@@ -83,8 +83,8 @@ import {
 } from "@/lib/galleryManifest";
 import { loadEngineIfWanted } from "@/lib/engineGate";
 import { usePhotoLimit } from "./session/useEngineGate";
-import { isSvgFile, rasterizeSvgToPng } from "@/lib/rasterizeSvg";
 import { isProjectFile } from "@/lib/projectFiles";
+import { isImportableFile, needsConversion, toDecodableFile } from "@/lib/importBoundary";
 import { hasReplicateAI, TIERS } from "@/lib/tiers";
 import { useUserMode } from "./session/useUserMode";
 import { capMessage, decideGalleryCap } from "./session/tierPending";
@@ -1522,13 +1522,13 @@ export function AppShell() {
 
   const openImportDialog = useCallback(async (source: Blob, file: File) => {
     try {
-      // SVGs are rasterized to PNG at the boundary (createImageBitmap can't
-      // decode them, and raw SVG never enters the pipeline — lib/rasterizeSvg).
-      // The gallery route gets the SVG itself: `handleAddPhotos` rasterizes it
-      // too, and keeps the markup for SVG export on the way.
+      // SVGs (and, Beta, HEICs) are converted at the boundary — createImageBitmap
+      // can't decode them and neither enters the pipeline (lib/importBoundary).
+      // The gallery route gets the file itself: `handleAddPhotos` converts it
+      // too, and keeps an SVG's markup for SVG export on the way.
       const galleryFile = file;
-      if (isSvgFile(file)) {
-        file = await rasterizeSvgToPng(file);
+      if (needsConversion(file)) {
+        file = await toDecodableFile(file);
         source = file;
       }
 
@@ -1688,9 +1688,9 @@ export function AppShell() {
       setIsDraggingImage(false);
       if (e.defaultPrevented) return; // a drop zone took it
       e.preventDefault(); // stop the browser from navigating to the image
-      // .svg, .ihorse (ADR-117), .psd and .ora drops can arrive with no mime.
+      // .svg, .ihorse (ADR-117), .psd, .ora and (Beta) .heic drops can come with no mime.
       const files = Array.from(e.dataTransfer?.files ?? []).filter(
-        (f) => f.type.startsWith("image/") || isSvgFile(f) || isProjectFile(f),
+        (f) => isImportableFile(f) || isProjectFile(f),
       );
       if (files.length === 0) {
         toast.error("That doesn't look like an image");
