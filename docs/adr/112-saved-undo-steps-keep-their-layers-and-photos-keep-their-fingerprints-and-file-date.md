@@ -273,9 +273,61 @@ and `set_text_restore_id` the other 8,357 B. Keeping the three rebuild helpers
 out of line saved 30 B, so it wasn't kept. The deploy sentinel has a floor
 (800,000 B) and no ceiling, so nothing trips.
 
-**Not measured:** a save straight after an op-log resume (the rebuild's cold
-cost) on a big photo, and memory after a v7 restore of a multi-layer document.
-Both are bounded by the 512 MB budget, but neither number exists yet.
+### Measured, 11-28 night: the two numbers that were missing
+
+Local box (WSL2, 12 GB), release wasm under Node 24, through
+`app/src/lib/editArchive.bench.test.ts` (skipped unless `BENCH_ARCHIVE` is
+set; the header says how to run it). One fresh wasm instance per run. The
+photo is 2078² of smooth color with grain, so its PNG is 4.2 MB, photo-sized.
+"v9.84" is master `8d48560`'s engine (`bf-525/pkg`, 980,450 B); "this" is
+`feat/243-trailer` (1,005,815 B). The trailer changes nothing in the engine,
+so these numbers are PR A's too. Every run was done twice; the spread is
+under 2%.
+
+**A save straight after an op-log resume** (10 shapes then 10 brush strokes,
+one layer: the log restored into a fresh engine, then `capture_state`):
+
+| | v9.84 | this |
+|---|---|---|
+| First save after the resume | 168 ms | **4,839 ms** |
+| Next save | 28 ms | 190 ms |
+| Frame bytes | 12,678,353 (no steps: the §2 bug) | 221,145,566 |
+| wasm memory after the first save | 180 MB | **1,284 MB** |
+
+For scale, the same document saved live (no resume):
+
+| | v9.84 | this |
+|---|---|---|
+| First save | 1,907 ms | 2,975 ms (+56%) |
+| Frame bytes | 148,076,335 | 221,145,566 (+49%) |
+| wasm memory after it | 967 MB | 1,475 MB (+52%) |
+
+**Memory after restoring a 4-layer document** (20 steps across the four
+layers, shapes and strokes alternating; the 512 MB budget keeps **7**):
+
+| | v9.84's restore (flattened steps) | this build's restore (steps keep layers) |
+|---|---|---|
+| wasm memory, peak | 244 MB | **607 MB (×2.5)** |
+| Process RSS after | 645–663 MB | 991 MB |
+| Restore time (Node, JS PNG decoder: compare, don't quote) | 2.9 s | 7.3 s |
+
+wasm linear memory never shrinks, so for the tab the peak IS the settled
+number. The ×2.5 is the design, not a leak: a flattened step holds one
+2078² buffer (17 MB), a step that keeps its layers holds four (69 MB), and the
+budget stops both at 512 MB of history; the rest is the restore's decode
+buffers.
+
+What the numbers say:
+
+- **The first save after an op-log resume is ~4.8 s and lifts the tab to
+  1.3 GB.** That is the §2 rebuild: it replays the log and encodes a PNG per
+  rebuilt step, all at once, on the first save. It is over the 2 s line the
+  night plan set, and it lands on the autosave after every resume of a big
+  photo with pixel edits. `strokeGate.ts` keeps it off a stroke, but the save
+  itself is that long.
+- **A restore of a multi-layer document holds ~2.5× the memory** of today's,
+  for the same 7 steps.
+- A live save costs about half again what it did (time, bytes, memory).
 
 ## Consequences
 
@@ -286,7 +338,11 @@ Both are bounded by the 512 MB budget, but neither number exists yet.
 + Find duplicates survives edits and reloads; `{date}` survives a reload.
 - Saves are bigger: a step that changed pixels and has overlays stores its
   layer PNG beside its composite PNG.
-- A save after an op-log resume rebuilds older steps once (cached after).
+- A save after an op-log resume rebuilds older steps once (cached after):
+  **4.8 s and 1.3 GB of wasm memory** at 2078² with 20 pixel and shape steps,
+  against 0.17 s and 180 MB today (Measured, 11-28 night). Over the 2 s line.
+- A restore of a 4-layer document peaks at **2.5×** today's wasm memory
+  (607 MB vs 244 MB for the same 7 steps), and wasm memory never shrinks.
 - Two archive layouts to read for good (v6 + trailer, and v7 once the writer
   switches). v9.84 and older read the trailer as plain v6; they can't read v7
   (section 4, row 2), which is why v7 waits.
