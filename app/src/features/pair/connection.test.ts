@@ -197,10 +197,15 @@ const flush = async () => {
   }
 };
 
-/** Flush until `cond` holds (or give up after a generous number of turns, and
- *  let the test's own assertion say what state it was left in). */
+/** Flush until `cond` holds. This waits on the STATE, with no cap of its own:
+ *  the WebCrypto work behind each step (the hash, the HMACs) resolves on
+ *  Node's thread pool, and a loaded machine can make that slower than any
+ *  fixed number of event-loop turns. The old cap (50 × 40 turns) ran out under
+ *  a full parallel run while the joiner was still `starting`, and the next
+ *  line read the state it had given up on (PARKING_LOT 11-28). A state that
+ *  never comes now fails as this test's own timeout, which names the test. */
 const until = async (cond: () => boolean) => {
-  for (let i = 0; i < 50 && !cond(); i++) await flush();
+  while (!cond()) await flush();
 };
 
 beforeEach(() => {
