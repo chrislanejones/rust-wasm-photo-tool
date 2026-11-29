@@ -34,11 +34,32 @@ because `capture_state` flattens each step before the JS sees it.
 
 ## Decision
 
-### 1. The archive record: version 7, and each step carries its layers
+### 1. The archive record: v6 + a trailer now, version 7 later, and each step carries its layers
 
-**Cloud archive v7** (`editArchive.ts`). Everything v6 had stays, in the same
-place, so the v7 reader is the v6 reader plus a tail. The header gains one
-word:
+**What the writer writes first: version 6 plus a trailer** (ADR-093's 1b,
+taken 11-28 night, see §4). The v6 body is unchanged, byte for byte, and the
+section table below comes after it, behind its own magic word:
+
+```text
+  magic(4) version(4)=6 canvas_w(4) canvas_h(4)
+  … the v6 body, byte for byte …
+  trailer_magic(4)="IHTX" compat(4)=7
+  section_count(4) { tag(4) len(4) bytes(len) } × N
+```
+
+v9.84's reader stops after the v6 qualities and never looks at what follows,
+so it reads this archive as a plain v6 one: composite, texts, shapes, the live
+layer stack, flattened undo. A reader that knows the trailer checks the magic;
+anything else after a v6 body is ignored (one diagnostics line), and a trailer
+whose `compat` is newer than the reader reads as plain v6, not as "newer",
+because the body is still fully readable.
+
+**Version 7, written later.** The same section table straight after the
+body, with `compat` moved into the header. The reader for it ships now and is
+tested on bytes in that layout; nothing writes it until `WRITE_VERSION` in
+`editArchive.ts` changes from 6 to 7. That switch waits until rolling back
+past this build is no longer a real option (one or two releases after it).
+The v7 layout:
 
 ```text
   magic(4) version(4)=7 compat(4)=7 canvas_w(4) canvas_h(4)
@@ -48,7 +69,7 @@ word:
   section_count(4) { tag(4) len(4) bytes(len) } × N
 ```
 
-v7 defines one section, **`STEP`**:
+Both define one section, **`STEP`**:
 
 ```text
   pool_count(4) { png } × P                 -- each distinct layer PNG once
@@ -119,8 +140,10 @@ numbers are in "Measured" below.
 
 | Record | Read as |
 |---|---|
-| Cloud v1–v6 | Exactly as today: flattened steps, texts only, fresh ids. `decodeArchive` is the v6 reader with a tail added after it |
+| Cloud v1–v6, no trailer | Exactly as today: flattened steps, texts only, fresh ids. `decodeArchive` is the v6 reader with a tail added after it |
 | Local, no `archiveVersion` | Exactly as today, through the old restore path |
+| Cloud v6 with a trailer (this build's) | Real layers per step, text ids kept |
+| Cloud v6 with bytes after the body that aren't a trailer | Plain v6, one diagnostics line |
 | Either, v7 | Real layers per step, text ids kept |
 
 An old record is **never rewritten in place**. It turns into v7 only when the
@@ -130,15 +153,30 @@ next normal save happens to write the photo.
 
 | What the old build has | What it does |
 |---|---|
-| v9.83 (or older) reading a v7 **cloud** archive | Throws "Unknown archive version", logs "Cloud archive for this photo could not be read", and falls back to the local copy. On a device with no local copy, **the photo opens with no edit.** Not a crash and not a silent half-read, but the edit isn't there on that device until it runs v9.84 |
-| v9.83 reading a v7 **local** record | Works: it reads the composite PNG and text list it always read and ignores the new fields. Undo is today's flattened undo |
+| v9.84 (or older) reading a **v6 + trailer** cloud archive (what this build writes) | Works: it reads the v6 body and stops. The photo opens with its edit, and undo is today's flattened undo |
+| v9.84 (or older) reading a **v7** cloud archive (once the writer switches) | Throws "Unknown archive version", logs "Cloud archive for this photo could not be read", and falls back to the local copy. On a device with no local copy, **the photo opens with no edit** |
+| v9.84 reading a **local** record from this build | Works: it reads the composite PNG and text list it always read and ignores the new fields. Undo is today's flattened undo |
 | v9.84 reading a future **v8+** cloud archive | If its `compat` word is 7 or lower, v9.84 reads what it knows and skips unknown sections. Otherwise `readArchive` returns `{ kind: "newer", version }` (no throw), the app logs "made by a newer version of Image Horse", and falls back to the local copy, changing nothing |
 
-The first row is the one hard-to-undo cost of choosing a version bump over
-ADR-093's 1b (a trailer the v6 reader would skip). With 1b, v9.83 would open
-the photo with flattened undo instead of no edit. The plan for today chose
-the bump; 1b is one change to `encodeArchive` (write 6 and no `compat` word)
-if Chris prefers it. Everything else in this ADR is the same either way.
+**Why the trailer first: a rollback is the bigger case.** The draft framed
+row 2 as an old tab on a second device. The likelier way to meet it is our
+own rollback: if the release with this ADR goes wrong, the fix is Vercel's
+instant rollback to v9.84, and with a v7 writer every photo saved to the
+cloud in between would open with **no edit** on any device without a local
+copy (a new browser, a cleared one, a phone). With the trailer, the
+rolled-back build opens those photos with their edit and today's flattened
+undo. The check is a test, not a hope: `editArchive.rollback.test.ts` hands
+this encoder's output to v9.84's reader, vendored verbatim from `8d48560`,
+and `e2e/archive/rollback-drill.spec.ts` reopens a saved photo in v9.84's own
+build.
+
+What the trailer costs: 8 bytes, and one more layout to read for as long as
+archives written now exist (forever, since they are user data). What it
+doesn't change: the `compat` word, the section table, `STEP`, the reserved
+`BRCH`, the local record, the restore path. Switching to v7 later is the one
+line in `editArchive.ts`; it drops nothing, it only moves `compat` into the
+header. Chris decides (Morning, 11-29): keep the trailer (recommended) or
+take v7 now.
 
 ### 5. Photo fields
 
@@ -175,8 +213,11 @@ in memory only. To save them without redesigning this record:
   index or "the live document"), not by `Snapshot::node`, which is per
   session.
 - A writer that adds `BRCH` and nothing else writes `version 8, compat 7`, so
-  v9.84 still reads the archive and drops only the branches (they are
-  evicted first anyway, ADR-086).
+  this build still reads the archive and drops only the branches (they are
+  evicted first anyway, ADR-086). While the writer is still on the v6
+  trailer, `BRCH` goes in the trailer's table with the trailer's `compat` left
+  at 7: v9.84 then reads the body, this build skips `BRCH`
+  (`editArchive.rollback.test.ts` pins that).
 - Locally: `SavedEdit.branches?`, same shape as the section.
 
 Nothing in v7 writes or reads `BRCH`; the section table is what reserves it.
@@ -190,6 +231,10 @@ Nothing in v7 writes or reads `BRCH`; the section table is what reserves it.
 | unit `editArchive.test.ts`: a step with 2 shapes, a callout and a boxed text round-trips identical, text ids the same | no shapes field; ids regenerate |
 | unit: archives written by **master's encoder** (checked in as fixtures) decode with the v7 reader | can't be red (the reader only grows); kept as a guard, and said so |
 | unit: a v8 archive with `compat` 8 → `{ kind: "newer" }`, no throw, input unchanged | master throws a generic "Unknown archive version" |
+| unit `editArchive.rollback.test.ts`: **v9.84's reader** (vendored verbatim, hash-checked) decodes this encoder's output: composite, texts, shapes and live layers identical, undo flattened, no throw | on the v7 writer, v9.84 throws "Unknown archive version" |
+| unit: a damaged trailer magic reads as plain v6 with one log line; a trailer needing a newer reader reads as plain v6; an unknown `BRCH` in the trailer is skipped | new path |
+| unit: the v7 layout reads back exactly what the trailer reads | guard for the later switch |
+| e2e `e2e/archive/rollback-drill.spec.ts` (by hand, needs v9.84's build): save in this build, reopen in v9.84 from the archive only → the photo opens with its edit | on the v7 writer the same drill opens with no edit |
 | Rust: the capture's rebuilt steps respect the undo budget, oldest first out | new path |
 | Rust: `capture_state` v3 carries each step's shapes, and step pixels are pooled | v2 has no step layers |
 | PR B: `{date}` after reload; edited photo still groups with its original; old photos open and hash once; fingerprints not recomputed when stored; Dexie still v20 | see PR B |
@@ -242,7 +287,9 @@ Both are bounded by the 512 MB budget, but neither number exists yet.
 - Saves are bigger: a step that changed pixels and has overlays stores its
   layer PNG beside its composite PNG.
 - A save after an op-log resume rebuilds older steps once (cached after).
-- v9.83 and older can't read a v7 cloud archive (section 4, row 1).
+- Two archive layouts to read for good (v6 + trailer, and v7 once the writer
+  switches). v9.84 and older read the trailer as plain v6; they can't read v7
+  (section 4, row 2), which is why v7 waits.
 - One more restore path (`stash_live_as_snapshot`) to keep tested at v1–v7.
 
 ## Pre-mortem
