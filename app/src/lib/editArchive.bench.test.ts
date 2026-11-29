@@ -7,6 +7,7 @@
 //   BENCH_ARCHIVE=make    pnpm exec vitest run src/lib/editArchive.bench.test.ts
 //   BENCH_ARCHIVE=resume  [BENCH_PKG=<other pkg dir>] pnpm exec vitest run …
 //   BENCH_ARCHIVE=restore BENCH_RESTORE=steps|flat     pnpm exec vitest run …
+//   BENCH_ARCHIVE=frame4  [BENCH_PKG=<other pkg dir>] pnpm exec vitest run …
 //
 // make    builds the documents with this checkout's engine and writes them to
 //         BENCH_OUT (default /tmp/ih-archive-bench): an op log of 10 shapes
@@ -166,6 +167,25 @@ test.skipIf(!MODE)(`archive bench: ${MODE}`, { timeout: 600_000 }, async () => {
       JSON.stringify(cap.annotations), JSON.stringify(cap.shapes), cap.layers, cap.activeLayerId, cap.exportQuality);
     writeFileSync(join(OUT, "four-layers.archive"), bytes);
     report({ mode: "make", doc: "4 layers, 20 steps", undo: cap.undoStack.length, stepsWithLayers: cap.undoStack.filter((s) => s.layers?.length).length, archiveBytes: bytes.length });
+    return;
+  }
+
+  if (MODE === "frame4") {
+    // ADR-112's costly row, on one layer of four: the photo below, two other
+    // layers with a stroke each, and 10 shapes then 10 strokes on layer 2.
+    // Steps that leave a layer's pixels alone should point at ONE pooled PNG
+    // for it, so the cost over v9.84 is the edited layer's own PNGs only.
+    const t = fresh();
+    call(t, "load_image", noise());
+    const ids = [call(t, "active_layer_id") as number];
+    for (let i = 0; i < 3; i++) ids.push(call(t, "add_layer", `Layer ${i + 2}`) as number);
+    call(t, "set_active_layer", ids[2]); stroke(t, 3);
+    call(t, "set_active_layer", ids[3]); stroke(t, 6);
+    call(t, "set_active_layer", ids[1]);
+    for (let i = 0; i < 10; i++) addRect(t, i);
+    for (let i = 0; i < 10; i++) stroke(t, i);
+    const c = ms(() => call(t, "capture_state") as Uint8Array);
+    report({ mode: "frame4", pkg: PKG, undo: call(t, "undo_count"), frameBytes: c.r.length, coldMs: c.ms, wasmMemAfter: memory.buffer.byteLength });
     return;
   }
 

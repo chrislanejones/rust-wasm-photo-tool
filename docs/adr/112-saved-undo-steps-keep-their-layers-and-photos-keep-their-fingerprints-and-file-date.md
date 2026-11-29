@@ -329,6 +329,21 @@ What the numbers say:
   for the same 7 steps.
 - A live save costs about half again what it did (time, bytes, memory).
 
+**Can the strokes-after-shapes cost be cut by pooling?** (the +42% row, 11-28
+night). Checked, no: the pool already dedupes ACROSS steps, not only within
+one. On one layer of four (the photo, two layers with a stroke each, then
+10 shapes and 10 strokes on layer 2; the budget keeps 7 steps), the frame is
+57,220,199 B on v9.84 and 59,172,972 B here (**+3.4%**), first save 1,165 →
+1,402 ms: the untouched layers are one pooled PNG each, and the edited layer
+is mostly transparent, so its PNGs are small. The +42% is the case where the
+strokes land on the PHOTO layer that also carries the shapes: every such step
+has its own raw layer, which is genuinely different pixels from the step
+before it, so there is nothing byte-identical to point at. Cutting it would
+mean dropping the step's composite (what v9.84 reads, so not while the
+trailer is the rollback guarantee) or storing the raw layer as a diff against
+the previous step's (a new encoding; not tonight). `BENCH_ARCHIVE=frame4`
+measures it.
+
 ## Consequences
 
 + A fallback undo after a reload gives back real shapes and layers, on every
