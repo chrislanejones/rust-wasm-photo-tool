@@ -1538,6 +1538,10 @@ mod capture_tests {
     /// The whole frame, read the way `decodeCapture` reads it.
     struct Frame3 {
         undo: Vec<Step>,
+        /// Read only by the op-log resume tests, which need `tiles`; without
+        /// it the field isn't there, so `cargo clippy --all-targets` with no
+        /// features has nothing unread to report.
+        #[cfg(feature = "tiles")]
         redo: Vec<Step>,
         live_layer_pngs: Vec<Vec<u8>>,
         pool: Vec<(u32, Vec<u8>)>,
@@ -1616,8 +1620,11 @@ mod capture_tests {
         assert_eq!(r.p, blob.len(), "v3 frame fully consumed");
         let redo = stacks.pop().unwrap(); // allow: rust-panic
         let undo = stacks.pop().unwrap(); // allow: rust-panic
+        #[cfg(not(feature = "tiles"))]
+        drop(redo);
         Frame3 {
             undo,
+            #[cfg(feature = "tiles")]
             redo,
             live_layer_pngs,
             pool,
