@@ -14,8 +14,10 @@
 //         then 10 brush strokes on one 2078² layer, and a 4-layer document
 //         with 20 steps across its layers, as this build's archive.
 // resume  restores that op log into a fresh engine (BENCH_PKG's, default this
-//         checkout's) and times the FIRST `capture_state` after it (the
-//         rebuild's cold cost, ADR-112 §2) and the next one.
+//         checkout's) and times the FIRST `capture_state` after it and the
+//         next one; then, on an engine with the idle build (feat/243-cost),
+//         runs it BENCH_CHUNK steps per call (default 1) to the end and times
+//         the save that carries the steps. wasm memory after each.
 // restore restores the 4-layer archive: `steps` the v7 restore (each step a
 //         real document), `flat` the same archive read as v9.84 reads it.
 //
@@ -200,7 +202,34 @@ test.skipIf(!MODE)(`archive bench: ${MODE}`, { timeout: 600_000 }, async () => {
     const before = memory.buffer.byteLength;
     const cold = ms(() => call(t, "capture_state") as Uint8Array);
     const warm = ms(() => call(t, "capture_state") as Uint8Array);
-    report({ mode: "resume", pkg: PKG, undoAfterResume: call(t, "undo_count"), coldMs: cold.ms, warmMs: warm.ms, frameBytes: cold.r.length, wasmMemBefore: before, wasmMemAfter: memory.buffer.byteLength });
+    const afterSave = memory.buffer.byteLength;
+    // feat/243-cost (2b): the idle build, a chunk per call as the app runs it,
+    // then the save that carries the steps. An engine without the idle build
+    // (v9.84, A′) skips this half.
+    let idle: object = { idleBuild: "n/a" };
+    if (typeof t.build_log_steps === "function") {
+      const chunk = Number(process.env.BENCH_CHUNK ?? 1);
+      const pending = call(t, "log_steps_pending") as number;
+      const chunks: number[] = [];
+      const memByChunk: number[] = [];
+      let left = pending;
+      while (left > 0) {
+        const c = ms(() => call(t, "build_log_steps", chunk) as number);
+        chunks.push(c.ms);
+        memByChunk.push(Math.round(memory.buffer.byteLength / 2 ** 20));
+        if (c.r >= left) throw new Error(`build_log_steps made no progress (${left} pending)`);
+        left = c.r;
+      }
+      const full = ms(() => call(t, "capture_state") as Uint8Array);
+      idle = {
+        pendingAfterResume: pending, chunk, chunks: chunks.length, chunkMs: chunks, memByChunkMb: memByChunk,
+        chunkMaxMs: Math.max(0, ...chunks), buildTotalMs: chunks.reduce((a, b) => a + b, 0),
+        saveWithStepsMs: full.ms, frameBytesWithSteps: full.r.length,
+        undoInFrame: decodeCapture(full.r).undoStack.length,
+        wasmMemAfterBuild: memory.buffer.byteLength,
+      };
+    }
+    report({ mode: "resume", pkg: PKG, undoAfterResume: call(t, "undo_count"), coldMs: cold.ms, warmMs: warm.ms, frameBytes: cold.r.length, wasmMemBefore: before, wasmMemAfterSave: afterSave, ...idle, wasmMemAfter: memory.buffer.byteLength });
     return;
   }
 
