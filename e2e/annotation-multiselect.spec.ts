@@ -1,7 +1,7 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { join } from "node:path";
-import { installAnnotationProbe, screenPoint } from "./annotation-benchmark-harness";
+import { installAnnotationProbe, screenPoint, stillScreenPoints } from "./annotation-benchmark-harness";
 import { findCallouts, type CalloutShape, type CalloutText } from "../app/src/lib/callouts";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -350,10 +350,11 @@ test("Shift-click a second shape while one is open in the edit box: both picked,
   await open(page);
   const ids = await seed(page, [{ rect: [100, 100, 120, 80] }, { rect: [400, 120, 100, 100] }]);
   await createTool(page, "Shapes");
-  const a = await screenPoint(page, 100, 140); // the first frame's left edge
+  // Read each point once the canvas holds still: see the outline test below.
+  const [a] = await stillScreenPoints(page, [{ x: 100, y: 140 }]); // the first frame's left edge
   await page.mouse.click(a.x, a.y);
   await expect(page.locator("svg[data-draw-overlay]")).toBeVisible();
-  const b = await screenPoint(page, 400, 170);
+  const [b] = await stillScreenPoints(page, [{ x: 400, y: 170 }]);
   await page.keyboard.down("Shift");
   await page.mouse.click(b.x, b.y);
   await page.keyboard.up("Shift");
@@ -366,18 +367,19 @@ test("an unfilled shape is picked by its outline, not its empty middle", async (
   await open(page);
   const [frame, inner] = await seed(page, [{ rect: [100, 100, 500, 400] }, { rect: [500, 380, 60, 60] }]);
   await createTool(page, "Select objects");
+  // Opening Create slides the canvas about 150 px over about 800 ms. A point
+  // read mid-slide misses a 4 px outline, so this test went red on master CI
+  // (11-29-2026). Read every point once the canvas has held still.
+  const [mid, edge, small] = await stillScreenPoints(page, [{ x: 300, y: 250 }, { x: 100, y: 250 }, { x: 560, y: 410 }]);
   // The empty middle of the big frame: nothing there, so nothing is picked.
-  const mid = await screenPoint(page, 300, 250);
   await page.mouse.click(mid.x, mid.y);
   await expect(bar(page)).toHaveCount(0);
   // Its outline picks it.
-  const edge = await screenPoint(page, 100, 250);
   await page.mouse.click(edge.x, edge.y);
   await expect(bar(page)).toContainText("1 selected");
   expect(await picked(page)).toEqual([`shape${frame}`]);
   // Shift on the small frame drawn inside the big one adds the small one,
   // not the big one again.
-  const small = await screenPoint(page, 560, 410);
   await page.keyboard.down("Shift");
   await page.mouse.click(small.x, small.y);
   await page.keyboard.up("Shift");
