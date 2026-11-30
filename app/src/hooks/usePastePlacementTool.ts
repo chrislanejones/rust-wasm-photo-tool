@@ -54,6 +54,14 @@ export function usePastePlacementTool({
   const sourceRef = useRef<{ pixels: Uint8Array; w: number; h: number } | null>(null);
   // Its size, as state, so the Resize & Compress button re-renders with it.
   const [sourceSize, setSourceSize] = useState<{ w: number; h: number } | null>(null);
+  // The file the paste came from, so "New Image" can send it to the gallery
+  // instead (the "oops, I meant a new photo" exit). Null for Resize Layer and
+  // for a paste that came without one.
+  const [pastedFile, setPastedFile] = useState<File | null>(null);
+  // Set just before the app itself switches tool to open Layers for a pending
+  // paste, so that one switch carries the placement over instead of committing
+  // it. Every other tool switch still commits.
+  const keepOnToolSwitchRef = useRef(false);
 
   const begin = useCallback(
     (
@@ -63,11 +71,13 @@ export function usePastePlacementTool({
       destX: number,
       destY: number,
       onCancel?: () => void,
-    ) => {
+      file?: File,
+    ): PastePlacementRect | null => {
       const t = toolRef.current;
       const canvas = canvasRef.current;
-      if (!t || !canvas) return;
+      if (!t || !canvas) return null;
       onCancelRef.current = onCancel ?? null;
+      setPastedFile(file ?? null);
       const bytes = new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength);
       sourceRef.current = { pixels: bytes, w: srcW, h: srcH };
       setSourceSize({ w: srcW, h: srcH });
@@ -88,8 +98,10 @@ export function usePastePlacementTool({
         width,
         height,
       );
-      setRect({ x, y, width, height, rotation: 0 });
+      const placed = { x, y, width, height, rotation: 0 };
+      setRect(placed);
       flushToCanvas();
+      return placed;
     },
     [toolRef, canvasRef, flushToCanvas],
   );
@@ -134,6 +146,7 @@ export function usePastePlacementTool({
     onCancelRef.current = null; // layer-resize cancel leaves the layer as-is
     sourceRef.current = null;
     setSourceSize(null);
+    setPastedFile(null);
     // v8.37 — the ENGINE decides the seed rect and this overlay draws THAT.
     //
     // The engine seeds the preview at the active layer's CONTENT BOUNDS (the
@@ -173,6 +186,7 @@ export function usePastePlacementTool({
       onCancelRef.current = null;
       sourceRef.current = null;
       setSourceSize(null);
+      setPastedFile(null);
       t.commit_paste_preview(filter);
       setRect(null);
       flushToCanvas();
@@ -187,6 +201,7 @@ export function usePastePlacementTool({
     t.cancel_paste_preview();
     sourceRef.current = null;
     setSourceSize(null);
+    setPastedFile(null);
     setRect(null);
     flushToCanvas();
     const cleanup = onCancelRef.current;
@@ -241,9 +256,36 @@ export function usePastePlacementTool({
   useEffect(() => {
     if (prevToolRef.current !== activeTool) {
       prevToolRef.current = activeTool;
+      if (keepOnToolSwitchRef.current) {
+        keepOnToolSwitchRef.current = false;
+        return;
+      }
       void commit(); // no-op when nothing is pending
     }
   }, [activeTool, commit]);
+
+  /** Let the NEXT tool switch keep the placement instead of committing it.
+   *  Call only right before a switch that will happen: a flag left set would
+   *  swallow the commit of some later, unrelated switch. */
+  const keepThroughToolSwitch = useCallback(() => {
+    keepOnToolSwitchRef.current = true;
+  }, []);
+
+  /**
+   * "Fit" / "Fill": size the box to the canvas at the paste's own aspect,
+   * centered and upright. Fit shows the whole paste inside the canvas; Fill
+   * covers the canvas edge to edge (a new background), cropping the overflow
+   * when placed.
+   */
+  const fitTo = useCallback(
+    (mode: "fit" | "fill") => {
+      const canvas = canvasRef.current;
+      if (!canvas || !rect) return;
+      const aspect = sourceSize ? { w: sourceSize.w, h: sourceSize.h } : { w: rect.width, h: rect.height };
+      update(fitRect(mode, aspect, { w: canvas.width, h: canvas.height }));
+    },
+    [canvasRef, rect, sourceSize, update],
+  );
 
   /**
    * "Resize & Compress": throw away the pixels the box no longer shows. A 4K
@@ -281,10 +323,16 @@ export function usePastePlacementTool({
   }, [toolRef, rect, flushToCanvas]);
 
   const canCompress = !!rect && !!sourceSize && compressTarget(rect, sourceSize) !== null;
+  const canvasEl = canvasRef.current;
+  const filled = !!rect && !!canvasEl && coversCanvas(rect, { w: canvasEl.width, h: canvasEl.height });
 
   return {
     rect,
     sourceSize,
+    pastedFile,
+    filled,
+    fitTo,
+    keepThroughToolSwitch,
     begin,
     beginLayerResize,
     update,
@@ -311,6 +359,39 @@ export function compressTarget(
   const h = Math.round(box.height / 2);
   if (w < MIN_COMPRESS_EDGE || h < MIN_COMPRESS_EDGE) return null;
   return { w, h };
+}
+
+/** The box Fit or Fill puts a paste of `src`'s aspect in, on a `canvas`-sized
+ *  document: centered, upright. Exported for the tests. */
+export function fitRect(
+  mode: "fit" | "fill",
+  src: { w: number; h: number },
+  canvas: { w: number; h: number },
+): PastePlacementRect {
+  const sx = canvas.w / src.w;
+  const sy = canvas.h / src.h;
+  const scale = mode === "fit" ? Math.min(sx, sy) : Math.max(sx, sy);
+  const width = Math.max(1, Math.round(src.w * scale));
+  const height = Math.max(1, Math.round(src.h * scale));
+  return {
+    x: Math.round((canvas.w - width) / 2),
+    y: Math.round((canvas.h - height) / 2),
+    width,
+    height,
+    rotation: 0,
+  };
+}
+
+/** True when an upright box covers the whole canvas — the bar then offers Fit
+ *  instead of Fill. */
+export function coversCanvas(rect: PastePlacementRect, canvas: { w: number; h: number }): boolean {
+  return (
+    rect.rotation % 360 === 0 &&
+    rect.x <= 0 &&
+    rect.y <= 0 &&
+    rect.x + rect.width >= canvas.w &&
+    rect.y + rect.height >= canvas.h
+  );
 }
 
 /** The box's four corners in canvas px, turned about its center. */
