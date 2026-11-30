@@ -17,9 +17,9 @@ import { isSuperseded } from "@/lib/engine/superseded";
 import { logDiagnostic } from "@/lib/diagnosticsLog";
 
 /** How long the editor must have made no edit before a step is built. */
-export const QUIET_MS = 1500;
+const QUIET_MS = 1500;
 /** Steps per engine call: one keeps each call short (~0.3 s at 2078²). */
-export const STEPS_PER_CALL = 1;
+const STEPS_PER_CALL = 1;
 
 export interface UndoHistoryBuildEngine {
   log_steps_pending?(): number | Promise<number>;
