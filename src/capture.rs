@@ -70,8 +70,8 @@ const POOL_LIVE_LAYER: u32 = 1;
 struct Frame(Vec<u8>);
 
 impl Frame {
-    fn new() -> Self {
-        Frame(Vec::new())
+    fn with_capacity(n: usize) -> Self {
+        Frame(Vec::with_capacity(n))
     }
     fn u32(&mut self, v: u32) {
         self.0.extend_from_slice(&v.to_le_bytes());
@@ -175,22 +175,6 @@ impl ImageHorseTool {
     /// is an aggregation and not a reimplementation — there is no second
     /// definition of "what the canvas PNG is" to drift from the first.
     pub fn capture_state(&self) -> Vec<u8> {
-        let mut f = Frame::new();
-        f.u32(CAPTURE_MAGIC);
-        f.u32(CAPTURE_VERSION);
-        f.u32(self.width());
-        f.u32(self.height());
-        // The autosave encoder: `Fast` deflate (see `codec::export_png_fast`),
-        // and only for pixels that changed since the last save (`SavePngs`).
-        let mut pngs = self.save_pngs.borrow_mut();
-        let mut kept = SavePngs::default();
-        let composite = crate::ImageBuffer {
-            width: self.width(),
-            height: self.height(),
-            data: self.get_image_data(),
-        };
-        f.bytes(kept.png(&mut pngs, None, &composite));
-
         // Steps the op log holds and the snapshot stacks don't (an op-log
         // resume), built by the idle build and cached. Empty in every other
         // session, and until the idle build has finished.
@@ -200,6 +184,21 @@ impl ImageHorseTool {
             &log_steps[..log_undo],
             &log_steps[log_undo..log_undo + log_redo],
         );
+        let mut pngs = self.save_pngs.borrow_mut();
+        let mut f = Frame::with_capacity(self.capture_size_hint(&pngs, log_undo, log_redo));
+        f.u32(CAPTURE_MAGIC);
+        f.u32(CAPTURE_VERSION);
+        f.u32(self.width());
+        f.u32(self.height());
+        // The autosave encoder: `Fast` deflate (see `codec::export_png_fast`),
+        // and only for pixels that changed since the last save (`SavePngs`).
+        let mut kept = SavePngs::default();
+        let composite = crate::ImageBuffer {
+            width: self.width(),
+            height: self.height(),
+            data: self.get_image_data(),
+        };
+        f.bytes(kept.png(&mut pngs, None, &composite));
 
         // Snapshot PNGs come from each snapshot's cache, so a save encodes only
         // the snapshots taken since the last one, not the whole stack again.
@@ -487,6 +486,59 @@ fn composite_is_layer(layers: &[crate::layer::Layer], i: usize, w: u32, h: u32) 
 }
 
 impl ImageHorseTool {
+    /// About how many bytes `capture_state`'s frame will be: every PNG it
+    /// writes (the last save's sizes for the canvas and the layers, each
+    /// step's own, and every pooled step PNG) plus 1 MB for the rest.
+    ///
+    /// WHY (feat/243-cost). A frame that grows by doubling copies itself at
+    /// every step, and the blocks it leaves behind are too small for the
+    /// next one: a 221 MB frame (20 steps at 2078²) took wasm memory from
+    /// 379 MB to 1,050 MB, and wasm memory is never given back. One
+    /// allocation of about the right size costs the frame and no more. A low
+    /// guess only means one late grow.
+    fn capture_size_hint(
+        &self,
+        prev: &SavePngs,
+        log_undo: &[LogStep],
+        log_redo: &[LogStep],
+    ) -> usize {
+        let fallback = (self.width() as usize) * (self.height() as usize) * 2;
+        let canvas = prev
+            .0
+            .iter()
+            .find(|(k, ..)| k.is_none())
+            .map_or(fallback, |(.., png)| png.len());
+        let layers: usize = (0..self.layer_count())
+            .map(|i| {
+                let id = self.layers.get(i).map(|l| l.id);
+                prev.0
+                    .iter()
+                    .find(|(k, ..)| *k == id)
+                    .map_or(fallback, |(.., png)| png.len())
+            })
+            .sum();
+        let logged: usize = log_undo
+            .iter()
+            .chain(log_redo)
+            .map(|s| s.composite_png.len())
+            .sum();
+        let snaps: usize = self
+            .hist
+            .undo_stack
+            .iter()
+            .chain(&self.hist.redo_stack)
+            .map(|s| s.encoded_png().len())
+            .sum();
+        let pooled: usize = self
+            .step_pngs
+            .borrow()
+            .0
+            .iter()
+            .map(|(_, png)| png.len())
+            .sum();
+        canvas + layers + logged + snaps + pooled + (1 << 20)
+    }
+
     /// The steps from the op log this save writes: how many of
     /// `self.log_steps` are undo steps and how many redo steps (undo first,
     /// oldest first; redo in the redo stack's order, farthest first).
