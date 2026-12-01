@@ -4,8 +4,9 @@ import type { Page } from "@playwright/test";
 // Paste SVG (Chris, 11-23-2026): the start screen is two rows of three tiles,
 //   Browse Files · Paste · New Canvas
 //   Sample Images · Create AI Image · Paste SVG
-// with Create AI Image always shown and disabled while online features are
-// off. Paste SVG opens a step like New Canvas: a big field for the code, Back
+// with Create AI Image always shown, and pressable even while online features
+// are off: it wears the Pro key badge and pressing it then says the switch is
+// off (the key-icon design, Chris 12-01-2026). Paste SVG opens a step like New Canvas: a big field for the code, Back
 // at the top, width × height and background, and Create Canvas makes an image
 // at exactly that size. (features/upload/PasteSvgPanel, lib/pastedSvg)
 
@@ -69,7 +70,7 @@ test.beforeEach(async ({ page }) => {
   await page.locator('input[type="file"]').first().waitFor({ state: "attached" });
 });
 
-test("the start screen is two rows of three, Create AI Image shown but off", async ({ page }) => {
+test("the start screen is two rows of three, Create AI Image shown and pressable", async ({ page }) => {
   for (const name of TILES) await expect(tile(page, name), name).toBeVisible();
   // The start screen fades and slides in, so a single read can land mid-move
   // (it did, once). Poll the whole layout until it holds.
@@ -88,8 +89,9 @@ test("the start screen is two rows of three, Create AI Image shown but off", asy
   await expect
     .poll(layout, { timeout: 5_000 })
     .toEqual({ rowOne: true, rowTwo: true, twoBelowOne: true, columns: true });
-  // Logged out with the switch off (every e2e build): there, but disabled.
-  await expect(tile(page, "Create AI Image")).toBeDisabled();
+  // Logged out with the switch off (every e2e build): there and pressable;
+  // pressing it says the switch is off and opens nothing.
+  await expect(tile(page, "Create AI Image")).toBeEnabled();
   await page.waitForTimeout(600);
   await page.screenshot({ path: "test-results/paste-svg-start-grid.png" });
 });

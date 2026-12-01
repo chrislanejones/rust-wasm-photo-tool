@@ -58,7 +58,7 @@ function SERVER_ROWS(): Op[] {
 const OPS: Op[] = [
   { op: "Crop, resize, filters, presets", where: "local", detail: "Your processor does the maths, in the page" },
   { op: "Arrows, pins, text, blur and redaction", where: "local", detail: "Real layers, so you can move or undo any of it" },
-  { op: "Shrinking to PNG · JPEG · WebP · AVIF", where: "local", detail: "Resize and compress in one step" },
+  { op: "Shrinking to PNG · JPEG · WebP · AVIF", where: "local", detail: "One click to resize, one to compress" },
   {
     op: "Your originals and edit history",
     where: "local",
@@ -225,7 +225,7 @@ export default function Home() {
             <p className="lede editor__lede">
               All of it is free and works offline. Your edits are kept in this browser between
               visits; sign in only if you want them on another machine, a share link, or the AI
-              tools &mdash; the padlock in the rail tells you which is which.
+              tools &mdash; the AI buttons wear a small gold key, and pressing one tells you what it needs.
             </p>
           </div>
         </section>

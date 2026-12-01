@@ -39,7 +39,7 @@ Start at **[the Contents](docs/README.md)**, or jump in:
 5. **[Keyboard Shortcuts](docs/05-Keyboard-Shortcuts.md)** — every binding. The in-app modal (`Alt + /`) is authoritative for the tool digits; this mirrors it.
 6. **[UI](docs/06.0-UI.md)** — the UI rules, what the UI is built from, and the UI work that shipped. Sections 6.1–6.3 are the rules, the inventory and the exceptions.
 7. **[OpenRaster (.ora)](docs/07-OpenRaster.md)** — layered interchange with Krita, GIMP and friends: how import/export work, and why this format.
-8. **[Plugins](docs/08-Plugins.md)** — features from outside the app, added from Settings → Plugins and kept on the device; the Photoshop PSD plugin lives in its own repository, and this is how to write one.
+8. **[Architecture Decisions (ADRs)](docs/adr/INDEX.md)** — why the design is the way it is: one record per decision that would be expensive to reverse, with what was rejected and what would make it wrong.
 9. **[MCP](docs/09-MCP.md)** — connecting Claude or Cursor to your Image Horse account: the tools, the limits, and what turns it on.
 10. **[AI Reference Storage](docs/10-AI-Reference-Storage.md)** — how a Create AI Image job owns the images you attach, and when they're deleted.
 11. **[CI](docs/11-CI.md)** — the workflow jobs, the deploy sentinel, the static guardrails, and the local git hooks.
@@ -48,11 +48,7 @@ Start at **[the Contents](docs/README.md)**, or jump in:
 14. **[The AppShell Refactor](docs/14-AppShell-Refactor.md)** — how the biggest files get smaller.
 15. **[The Engine Worker](docs/15.0-Engine-Worker.md)** — why the image engine runs in a web worker, and the three notes that got it there.
 16. **[Accessibility](docs/16-Accessibility.md)** — keyboard, focus, screen-reader names and announcements, reduced motion: what the editor does and how it's tested.
-
-At the back: the **[Change Summary](docs/Change-summary.md)** (every release, dated),
-the **[decisions](docs/adr/INDEX.md)** behind the design, the
-**[Parking Lot](docs/PARKING_LOT.md)** of known problems, and an
-**[archive](docs/archive/README.md)** of superseded notes, each one saying what went stale about it.
+17. **[Plugins](docs/08-Plugins.md)** — features from outside the app, added from Settings → Plugins and kept on the device; the Photoshop PSD plugin lives in its own repository, and this is how to write one.
 
 ## Tech Stack
 
@@ -99,28 +95,42 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v9.84 — 2026-11-28
+### v9.85 — 2026-12-01
 
-**Red shapes, one Export row, and photos that remember.**
+**Undo that survives a reload, a bar for pasted images, and one-click resize.**
 
-A new shape now fills red instead of white. A white shape on a white
-canvas was invisible, which is a strange way to say hello.
+Undo now survives closing the tab. Every saved step keeps its layers,
+shapes and text, so after a reload an undo brings a shape back as a shape
+you can select, not ink. The undo history rebuilds itself while the
+editor sits idle, so reopening a photo and saving right away is as quick
+as it ever was. And if the site ever has to roll back to v9.84, every
+photo saved today still opens.
 
-Export lost a row. Raster, Vector and With Layers are gone; the formats
-sit in one row instead (JPEG, PNG, WebP, AVIF, then SVG, then ORA and
-PSD), and anything that can't apply to your image is left out.
+A pasted image gets a row of buttons under it: Resize & Compress,
+Fill or Fit, New image (send it to the gallery instead), Delete and
+Place. When there's no room under the box, Tools › Layers opens with the
+same buttons.
 
-Photos remember more after a reload. Find duplicates keeps each photo's
-fingerprint, so it doesn't hash your whole gallery again, and a heavily
-edited photo still matches the original it came from. A `{date}` in a
-ZIP's file names keeps the file's own date too.
+Resize & Compress has two one-click buttons now. Resize Image fits the
+photo within 2500 px and applies it. Compress Image does what the
+gallery's Compress Image does: that size, then the quality that gets
+under Google's limit. The lightning bolts are gone; it's a Shrink icon
+everywhere.
 
-And a project saved back in v9.73, before stamps became text, has a test
-now proving it still opens: same picture, and one undo takes the stamp off.
+OCR opens even with online features off, like the AI tools. Paid
+buttons wear a small gold key and stay pressable; without a plan, or
+offline, pressing one tells you why instead of sitting there grayed out.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).
 
+
+## At the back
+
+The **[Change Summary](docs/Change-summary.md)** (every release, dated),
+the **[Parking Lot](docs/PARKING_LOT.md)** of known problems, and an
+**[archive](docs/archive/README.md)** of superseded notes, each one saying
+what went stale about it.
 
 ## License
 

@@ -17,7 +17,7 @@ links to the one before and after it, and back here.
 | 6.2 | [UI Inventory](06.2-UI-Inventory.md) | what the UI is actually built from, counted |
 | 6.3 | [UI Exceptions](06.3-UI-Exceptions.md) | every place that breaks a rule on purpose, and why |
 | 7 | [OpenRaster (.ora)](07-OpenRaster.md) | the .ora format contract |
-| 8 | [Plugins](08-Plugins.md) | adding a plugin from Settings → Plugins, and writing one |
+| 8 | [Architecture Decisions](adr/INDEX.md) | the ADRs: why, not what, and what each one rejected |
 | 9 | [MCP](09-MCP.md) | connecting an AI app to your account: the tools, the limits, and what turns it on |
 | 10 | [AI Reference Storage](10-AI-Reference-Storage.md) | how a Create AI Image job owns its reference uploads, and when they are deleted |
 | 11 | [CI](11-CI.md) | the gates, and which ones block |
@@ -29,6 +29,7 @@ links to the one before and after it, and back here.
 | 15.2 | [The a11.0 Finding](15.2-Engine-Worker-A11-Finding.md) | a real engine inside a worker that owns a transferred canvas |
 | 15.3 | [The a12 Design](15.3-Engine-Worker-A12-Design.md) | the transfer, and three things that blocked the first plan |
 | 16 | [Accessibility](16-Accessibility.md) | keyboard, focus, names, announcements, motion: what the editor does, and how it's tested |
+| 17 | [Plugins](08-Plugins.md) | adding a plugin from Settings → Plugins, and writing one |
 
 ## Back matter
 
@@ -39,7 +40,6 @@ on them.
 | --- | --- |
 | [Change Summary](Change-summary.md) | every release, dated, oldest first |
 | [Parking Lot](PARKING_LOT.md) | problems noticed but deliberately not fixed yet |
-| [Decisions](adr/INDEX.md) | the ADRs: why, not what |
 | [QC runs](qc/) | `imagehorse-qc` write-ups, one per run, with their screenshots |
 | [Day logs](day-logs/) | what a day or a night of work did, with its screenshots (older ones in [archive/day-logs](archive/day-logs/)) |
 | [Benchmarks](benchmarks/) | measured numbers behind engine decisions |

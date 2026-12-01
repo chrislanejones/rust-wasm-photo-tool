@@ -24,6 +24,22 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v9.85",
+    date: "2026-12-01",
+    headline: "Undo that survives a reload, a bar for pasted images, and one-click resize.",
+    entries: [
+      { tag: "feature", text: "Undo survives a reload with everything intact: an undone shape comes back as a shape you can select, and layers stay layers." },
+      { tag: "perf", text: "The undo history rebuilds while the editor sits idle, so the first save after reopening a photo stays quick." },
+      { tag: "infra", text: "Photos saved now still open if the site ever rolls back to v9.84." },
+      { tag: "feature", text: "A pasted image gets a row of buttons: Resize & Compress, Fill or Fit, New image, Delete and Place. No room under it? Tools › Layers opens with the same ones." },
+      { tag: "feature", text: "Resize & Compress has two one-click buttons: Resize Image fits the photo within 2500 px, Compress Image gets it under Google's limit." },
+      { tag: "ui", text: "Every lightning bolt is a Shrink icon now: the compress buttons, the savings badge and the Enhance group." },
+      { tag: "ui", text: "OCR opens even with online features off, like the AI tools." },
+      { tag: "ui", text: "Paid buttons wear a small gold key and stay pressable; without a plan, or offline, pressing one says why." },
+      { tag: "fix", text: "Two test flakes on busy machines are gone: phone pairing and clicking a shape's outline." },
+    ],
+  },
+  {
     version: "v9.84",
     date: "2026-11-28",
     headline: "Red shapes, one Export row, and photos that remember.",

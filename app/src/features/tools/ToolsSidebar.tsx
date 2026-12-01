@@ -21,6 +21,7 @@ import { useActiveSubTool } from "./activateSubTool";
 import { StampSettingsPanel } from "./settings/StampSettings";
 import { PanelCloseButton } from "@/components/ui/panel-close-button";
 import { TransformCropSettings } from "./settings/TransformCropSettings";
+import type { PastePlacementActions } from "@/features/canvas/pastePlacementActions";
 import {
   LayerSettings,
   type LayerMaskControls,
@@ -135,6 +136,8 @@ interface ToolsSidebarProps {
   onRotate90Cw: () => void;
   /** "Resize Layer" — see `TransformCropSettingsProps.onResizeLayer`. */
   onResizeLayer?: () => void;
+  /** A paste waiting to be placed — see `LayerSettingsProps.pendingPaste`. */
+  pendingPaste?: PastePlacementActions | null;
 
   /** Enhance › Levels: live preview and commit (useTransforms). */
   levels?: LevelsControls;
@@ -237,6 +240,7 @@ export function ToolsSidebar({
   onFlipV,
   onRotate90Cw,
   onResizeLayer,
+  pendingPaste,
   levels,
   adjust,
   presets,
@@ -517,6 +521,7 @@ export function ToolsSidebar({
             moveActive={moveActive ?? false}
             onToggleMove={onToggleMove ?? (() => {})}
             onResizeLayer={onResizeLayer}
+            pendingPaste={pendingPaste}
             layers={layers}
             onSelectLayer={onSelectLayer}
             mask={layerMask}

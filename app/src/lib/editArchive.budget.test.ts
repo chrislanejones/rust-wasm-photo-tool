@@ -1,0 +1,131 @@
+// feat/243-cost (Part 1): the cost of PR A (#243, ADR-112) as tests, at the
+// sizes the 11-28 night log measured. Release wasm under Node; slow (about a
+// minute) and memory-hungry, so they run only when asked, not on every vitest
+// run, and not in CI (there is no bench job, and workflow files were out of
+// scope the night these were written):
+//
+//   cd app
+//   BENCH_BUDGET=1 [BENCH_PKG=<other pkg dir>] pnpm exec vitest run src/lib/editArchive.budget.test.ts
+//
+// Red on A′ (feat/243-trailer, 606db13a): no idle build, so the first save
+// after a resume rebuilt all 20 steps: 4,837 ms, 1,225 MB of wasm memory.
+//
+// wasm memory only grows, so the document is MADE in one engine instance and
+// RESUMED in another: the glue module imported twice under two URLs is two
+// separate instances, and the resumed one's memory is the measure.
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { describe, expect, it } from "vitest";
+import { decodeCapture } from "./editPersistence";
+
+const PKG = resolve(process.env.BENCH_PKG ?? join(__dirname, "../../..", "pkg"));
+const SIDE = 2078;
+const MB = 2 ** 20;
+
+/** The targets from the 11-29 night plan. */
+const BUDGET = {
+  firstSaveAfterResumeMs: 250,
+  wasmAfterResumeAndBuildBytes: 400 * MB,
+  idleChunkMs: 500,
+};
+
+type Tool = Record<string, (...a: never[]) => unknown>;
+interface Glue {
+  initSync(o: { module: Uint8Array }): { memory: WebAssembly.Memory };
+  ImageHorseTool: new (w: number, h: number) => Tool;
+}
+async function instance(tag: string) {
+  const url = `${pathToFileURL(join(PKG, "stamp_tool.js")).href}?${tag}`;
+  const glue = (await import(/* @vite-ignore */ url)) as Glue;
+  const { memory } = glue.initSync({ module: readFileSync(join(PKG, "stamp_tool_bg.wasm")) });
+  return { glue, memory };
+}
+const call = (t: Tool, name: string, ...args: unknown[]) => (t[name] as (...a: unknown[]) => unknown)(...args);
+const ms = <T,>(f: () => T) => {
+  const t0 = performance.now();
+  const r = f();
+  return { r, ms: performance.now() - t0 };
+};
+
+/** A photo-like 2078² image (the bench's): smooth fields plus grain. */
+function photo(): Uint8Array {
+  const px = new Uint8Array(SIDE * SIDE * 4);
+  let s = 0x2545f491;
+  for (let y = 0; y < SIDE; y++) {
+    for (let x = 0; x < SIDE; x++) {
+      s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
+      const g = (s & 7) - 4, i = (y * SIDE + x) * 4;
+      px[i] = 120 + 80 * Math.sin(x / 210) + g;
+      px[i + 1] = 110 + 70 * Math.cos(y / 170) + g;
+      px[i + 2] = 100 + 60 * Math.sin((x + y) / 300) + g;
+      px[i + 3] = 255;
+    }
+  }
+  return px;
+}
+
+/** The night log's document: 10 shapes then 10 strokes on one layer, as an
+ *  op log (what an op-log resume reads back). */
+async function madeLog() {
+  const { glue } = await instance("maker");
+  const a = new glue.ImageHorseTool(SIDE, SIDE);
+  call(a, "set_oplog_undo", true);
+  call(a, "load_image", photo());
+  for (let i = 0; i < 10; i++) {
+    const x = 100 + (i % 5) * 380, y = 100 + Math.floor(i / 5) * 300;
+    call(a, "add_shape_annotation", 0, x, y, x + 300, y + 200, "#ff0000", 6, 0, 1, "#ff0000", "#ff0000", 0, 0, 0, 0, 0, new Uint16Array(4));
+    call(a, "recomposite");
+  }
+  for (let i = 0; i < 10; i++) {
+    const y = 150 + i * 170;
+    call(a, "paint_down", 80, y, 40, "#00ff00", 1, 0.8, "");
+    for (let x = 80; x < 2000; x += 40) call(a, "paint_move", x, y + Math.sin(x / 90) * 40);
+    call(a, "paint_up");
+    call(a, "recomposite");
+  }
+  const ops = call(a, "oplog_op_count") as number;
+  return {
+    base: call(a, "oplog_keyframe_png", 0) as Uint8Array,
+    annotations: call(a, "oplog_keyframe_annotations", 0) as Uint8Array,
+    frames: call(a, "oplog_encoded_ops", 0, ops) as Uint8Array,
+    cursor: call(a, "oplog_cursor") as number,
+  };
+}
+
+describe.skipIf(!process.env.BENCH_BUDGET)("PR A's cost after an op-log resume (2078², 20 steps)", () => {
+  it("the first save is v9.84's size of job, the idle build stays small, and the steps still get saved", { timeout: 600_000 }, async () => {
+    const log = await madeLog();
+    const { glue, memory } = await instance("resumed");
+    const t = new glue.ImageHorseTool(SIDE, SIDE);
+    call(t, "set_oplog_undo", true);
+    expect(call(t, "oplog_restore_png", log.base, log.annotations, log.frames, log.cursor), "the resume").toBe(true);
+    expect(call(t, "undo_count")).toBe(20);
+
+    // 1. The first save after the resume builds nothing.
+    const first = ms(() => decodeCapture(call(t, "capture_state") as Uint8Array));
+    expect(first.r.undoStack, "until the idle build is done, v9.84's save: no undo").toHaveLength(0);
+    expect(typeof t.log_steps_pending, "an engine with the idle build").toBe("function");
+    expect(call(t, "log_steps_pending"), "the save rebuilt nothing").toBe(20);
+    expect(first.ms, "first save after the resume, ms").toBeLessThanOrEqual(BUDGET.firstSaveAfterResumeMs);
+
+    // 2. The idle build, a step per call, as the app runs it.
+    let left = 20;
+    let slowest = 0;
+    while (left > 0) {
+      const c = ms(() => call(t, "build_log_steps", 1) as number);
+      expect(c.r, "every call makes progress").toBeLessThan(left);
+      left = c.r;
+      slowest = Math.max(slowest, c.ms);
+    }
+    expect(slowest, "the longest idle-build call, ms").toBeLessThanOrEqual(BUDGET.idleChunkMs);
+    expect(memory.buffer.byteLength, "wasm memory after the resume and the idle build").toBeLessThanOrEqual(
+      BUDGET.wasmAfterResumeAndBuildBytes,
+    );
+
+    // 3. The save after the build carries all 20 steps.
+    const full = decodeCapture(call(t, "capture_state") as Uint8Array);
+    expect(full.undoStack).toHaveLength(20);
+    expect(full.undoStack.every((s) => (s.layers?.length ?? 0) > 0), "each step with its layers").toBe(true);
+  });
+});

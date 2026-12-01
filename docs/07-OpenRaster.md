@@ -1,6 +1,6 @@
 # 7. OpenRaster (.ora) Export / Import
 
-[← 6.3 UI Exceptions](06.3-UI-Exceptions.md) · [Contents](README.md) · [8. Plugins →](08-Plugins.md)
+[← 6.3 UI Exceptions](06.3-UI-Exceptions.md) · [Contents](README.md) · [8. Architecture Decisions →](adr/INDEX.md)
 
 > See also: [Architecture](02-Architecture.md) · [File Map](03-File-Map.md).
 >
@@ -118,4 +118,4 @@ Ships a genuinely useful interop feature without over-engineering. This is a **s
 
 ---
 
-[← 6.3 UI Exceptions](06.3-UI-Exceptions.md) · [Contents](README.md) · [8. Plugins →](08-Plugins.md)
+[← 6.3 UI Exceptions](06.3-UI-Exceptions.md) · [Contents](README.md) · [8. Architecture Decisions →](adr/INDEX.md)

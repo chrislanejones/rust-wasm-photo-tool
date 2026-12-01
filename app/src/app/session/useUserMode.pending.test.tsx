@@ -6,14 +6,14 @@
 // Before the fix, the 2 s read as the free tier: the gallery count said
 // "3 photos · 24 max" and the OCR panel said it needs a Paid plan, then both
 // changed when the tier landed. The rule now: while the tier is pending, no
-// gate decides. The count shows a skeleton where the max goes (after the
+// gate decides (OCR's key-badged Extract Text says "checking", 12-01-2026). The count shows a skeleton where the max goes (after the
 // 300 ms grace), no upgrade prompt appears, and then it reads "100 max".
 //
 // The harness is the same composition AppShell uses — useUserMode →
 // usePhotoLimit → GalleryCount, and `aiEnabled` from hasReplicateAI — with
 // Clerk and Convex mocked at the module boundary. `users.me` matches by
 // getFunctionName: api refs are never `===`.
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useUserMode } from "./useUserMode";
 import { usePhotoLimit } from "./useEngineGate";
@@ -169,8 +169,19 @@ describe("a paid user whose users.me answers 2 s late", () => {
       await vi.advanceTimersByTimeAsync(10);
     });
     expect(count()).toMatch(/3\s*photos\s*·\s*24\s*max/);
-    // Now decided: the free user DOES see the OCR upgrade note.
-    expect(document.body.textContent).toMatch(/needs\s*sign-in/);
+    // Now decided: the free user DOES get the OCR upgrade answer. Since the
+    // key-icon design (12-01-2026) it comes from pressing the key-badged
+    // Extract Text, not from a standing note.
+    fireEvent.click(screen.getByRole("button", { name: /Extract Text/ }));
+    expect(toasts.calls).toContain("OCR needs sign-in and a Paid plan.");
+  });
+
+  it("pressing Extract Text while the tier is pending says it is checking, never no", async () => {
+    render(<Harness />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    fireEvent.click(screen.getByRole("button", { name: /Extract Text/ }));
+    expect(toasts.calls).toEqual(["Checking your plan. Try again in a moment."]);
+    expect(toasts.calls.join(" ")).not.toMatch(UPGRADE);
   });
 
   it("a tier that never answers stops waiting at the cap and reads as free", async () => {
