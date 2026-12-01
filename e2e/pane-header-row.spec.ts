@@ -76,13 +76,12 @@ test("New dialog: New Canvas and Create AI Image headers are [<] title [X]", asy
   await dialog.getByRole("button", { name: "Back", exact: true }).click();
   await expect(dialog.getByRole("button", { name: "Close", exact: true }), "the tile grid keeps its corner close").toHaveCount(1);
 
-  // Logged out (every e2e build) the AI tile is off, so this pane is reached
-  // only when it is there; the header is the same component either way.
+  // Every e2e build has online features off. The AI tile is pressable then
+  // (the key-icon design, 12-01-2026) but only says the switch is off, so its
+  // pane is reached only with them on; the header is the same component.
   const ai = dialog.getByRole("button", { name: /Create AI Image/i });
-  if ((await ai.count()) && (await ai.first().isEnabled())) {
-    await ai.first().click();
-    await expectRow(dialog, "Create AI Image", "pane-header-ai");
-  }
+  await ai.first().click();
+  await expect(page.getByText(/Online features are off/).first()).toBeVisible();
 });
 
 test("Export dialog: one step — one Export header, one close, no Back", async ({ page }) => {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { MutableRefObject } from "react";
-import { Type, PaintBucket, ScanText, Lock, Copy, Stamp } from "lucide-react";
+import { Type, PaintBucket, ScanText, Copy, Stamp } from "lucide-react";
 import type { ImageHorseTool } from "stamp_tool";
 import type { ToolSettings } from "@/lib/types";
 import { TEXT_COLORS } from "@/lib/colors";
@@ -23,6 +23,8 @@ import { OnlineFeaturesOffNotice } from "@/components/OnlineFeaturesOffNotice";
 import { SelectField } from "@/components/ui/select-field";
 import { ErrorNote } from "@/components/ui/status-note";
 import { Button } from "@/components/ui/button";
+import { ActionTile } from "@/components/ui/action-tile";
+import { toast } from "@/components/ui/sonner";
 import { ControlRow } from "@/components/ui/control-row";
 import { ToolPanel } from "@/components/ui/tool-panel";
 import { StampsSettings } from "./StampsSettings";
@@ -181,7 +183,7 @@ export function TextSettings({
   // on (useAIJob refuses it too).
   const onlineFeaturesEnabled = useUIStore((s) => s.onlineFeaturesEnabled);
   // Signed in, tier not answered yet: say nothing about plans until it is
-  // (app/session/useUserMode.ts). The button stays off — not yet, not "no".
+  // (app/session/useUserMode.ts). Pressing then says "checking", not "no".
   const tierPending = useUIStore((s) => s.tierPending);
   const canRunOcr =
     aiEnabled && onlineFeaturesEnabled && !!activePhotoId && !!stampToolRef.current;
@@ -193,6 +195,21 @@ export function TextSettings({
     setCopied(false);
     setOcrPhotoId(activePhotoId);
     void runOcr("ocr", activePhotoId, png);
+  };
+
+  const onExtractText = () => {
+    if (!aiEnabled) {
+      toast.info(
+        tierPending ? "Checking your plan. Try again in a moment." : "OCR needs sign-in and a Paid plan.",
+      );
+      return;
+    }
+    if (!onlineFeaturesEnabled) {
+      toast.info("Online features are off. Turn them on in Settings to send the image to the OCR server.");
+      return;
+    }
+    if (!canRunOcr) return;
+    void runOcrJob();
   };
 
   const copyOcrText = async () => {
@@ -558,31 +575,27 @@ export function TextSettings({
             {!onlineFeaturesEnabled && (
               <OnlineFeaturesOffNotice what="OCR sends the image to a server to read the text." />
             )}
-            {onlineFeaturesEnabled && !aiEnabled && !tierPending && (
-              <div className="flex items-start gap-2 p-3 rounded-lg bg-warning/10 border border-warning/30">
-                <Lock className="h-4 w-4 shrink-0 text-warning mt-0.5" />
-                <p className="text-2xs text-warning/90">
-                  OCR needs <strong>sign-in</strong> + a <strong>Paid</strong> plan.
-                </p>
-              </div>
-            )}
-            {/* ui/button, not the purple hand-rolled one it was: purple is in
-                no theme token, and AISettings retired the same pair for the
-                same reason (they "read as a different app"). */}
-            <Button
-              size="large"
-              onClick={runOcrJob}
-              disabled={!canRunOcr || ocrBusy}
+            {/* The key-icon design (Chris, 12-01-2026), the same as Enhance ›
+                AI's Remove Background: the gold key badge says it's a Paid
+                feature, and the tile stays pressable whatever the account.
+                Pressing it without a plan, or with online features off, says
+                why in a toast, instead of a greyed-out button under a Lock
+                warning paragraph. useAIJob still refuses the upload itself. */}
+            <ActionTile
+              pro
+              icon={ocrBusy ? () => <Spinner size={24} /> : ScanText}
+              label={
+                ocrPhase === "uploading"
+                  ? "Uploading..."
+                  : ocrPhase === "running"
+                    ? "Reading text..."
+                    : "Extract Text"
+              }
+              title="Read the text out of the image (Pro)"
+              onClick={onExtractText}
+              disabled={ocrBusy || !activePhotoId}
               className="w-full"
-            >
-              {!aiEnabled && !tierPending && <Lock className="h-3.5 w-3.5" />}
-              {ocrBusy && <Spinner size={14} />}
-              {ocrPhase === "uploading"
-                ? "Uploading..."
-                : ocrPhase === "running"
-                  ? "Reading text..."
-                  : "Extract Text"}
-            </Button>
+            />
             {ocrError && (
               <ErrorNote>{ocrError}</ErrorNote>
             )}

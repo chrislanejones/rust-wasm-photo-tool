@@ -644,8 +644,17 @@ export function NewActions({
                   <ActionTile
                     icon={Sparkles}
                     label="Create AI Image"
-                    onClick={() => setAiMode(true)}
-                    disabled={!aiGenerationAllowed}
+                    // The key-icon design (Chris, 12-01-2026): pressable with
+                    // online features off, and pressing says so. It does not
+                    // open the prompt panel then: that panel has no offline
+                    // gate of its own, and the prompt would leave the tab.
+                    onClick={() => {
+                      if (!aiGenerationAllowed) {
+                        toast.info("Online features are off. Turn them on with the switch below to create an AI image.");
+                        return;
+                      }
+                      setAiMode(true);
+                    }}
                     pro
                     title={
                       aiGenerationAllowed
