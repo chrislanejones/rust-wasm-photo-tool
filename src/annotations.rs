@@ -978,7 +978,7 @@ fn render_shape_flat(data: &mut [u8], w: u32, h: u32, s: &ShapeAnnotation) {
     let seed = crate::drawing::shape_wobble_seed(s.x0, s.y0, s.x1, s.y1);
     match s.a.0 {
         0 => {}
-        255 => render_shape_stroke(data, w, h, s, path.as_deref(), seed),
+        255 => render_shape_stroke(data, w, h, s, path.as_deref(), seed, (0.0, 0.0)),
         a => render_stroke_once(data, w, h, s, path.as_deref(), seed, a),
     }
 }
@@ -994,6 +994,7 @@ fn render_shape_stroke(
     s: &ShapeAnnotation,
     path: Option<&[(f64, f64)]>,
     seed: f64,
+    origin: (f64, f64),
 ) {
     let color = [s.r, s.g, s.b, 255];
     match s.kind {
@@ -1039,6 +1040,7 @@ fn render_shape_stroke(
                 None
             },
             seed,
+            origin,
         ),
     }
 }
@@ -1071,7 +1073,15 @@ fn render_stroke_once(
     let local_path: Option<Vec<(f64, f64)>> =
         path.map(|p| p.iter().map(|&(x, y)| (x - dx, y - dy)).collect());
     let mut tile = vec![0u8; tw as usize * th as usize * 4];
-    render_shape_stroke(&mut tile, tw, th, &local, local_path.as_deref(), seed);
+    render_shape_stroke(
+        &mut tile,
+        tw,
+        th,
+        &local,
+        local_path.as_deref(),
+        seed,
+        (dx, dy),
+    );
     for px in tile.chunks_exact_mut(4) {
         px[3] = ((px[3] as u32 * a as u32 + 127) / 255) as u8;
     }

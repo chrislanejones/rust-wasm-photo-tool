@@ -258,13 +258,38 @@ fn opaque_text_draws_the_bytes_it_drew_before_alpha() {
 
 /// The alpha channel of one shape drawn alone on a transparent canvas.
 fn stroke_alpha(kind: u8, hex: &str, width: f64, arrow: u8, sloppiness: u8, rot: f64) -> Vec<u8> {
-    let (w, h) = (220u32, 160u32);
+    stroke_alpha_at(
+        kind,
+        hex,
+        width,
+        arrow,
+        sloppiness,
+        rot,
+        (220, 160),
+        (30.0, 30.0, 190.0, 130.0),
+    )
+}
+
+/// [`stroke_alpha`] at any canvas size and bbox. A shape far from the corner
+/// is drawn into a tile at an OFFSET, which is where a wobble seeded from the
+/// tile's local coordinates would differ (review of #556).
+#[allow(clippy::too_many_arguments)]
+fn stroke_alpha_at(
+    kind: u8,
+    hex: &str,
+    width: f64,
+    arrow: u8,
+    sloppiness: u8,
+    rot: f64,
+    (w, h): (u32, u32),
+    bbox: (f64, f64, f64, f64),
+) -> Vec<u8> {
     let mut t = ImageHorseTool::new(w, h);
     t.load_image(&vec![0u8; (w * h * 4) as usize]);
     shape(
         &mut t,
         kind,
-        (30.0, 30.0, 190.0, 130.0),
+        bbox,
         hex,
         width,
         arrow,
@@ -353,6 +378,32 @@ fn a_half_alpha_stroke_is_uniform_across_its_joins_caps_and_arrowheads() {
         assert_composited_once(&opaque, &half, what);
     }
     assert_composited_once(&pen_alpha("#e11d48"), &pen_alpha("#e11d4880"), "pen path");
+}
+
+#[test]
+fn a_half_alpha_sketchy_ring_far_from_the_corner_wobbles_where_the_opaque_one_does() {
+    // Review of #556: the sketchy circle, the sketchy oval and the legacy hand
+    // circle used to seed their wobble from the TILE's coordinates, so at 50%
+    // their gap and tail jumped elsewhere on the ring.
+    for (kind, slop, what) in [
+        (1u8, 100u8, "sketchy circle"),
+        (41, 100, "sketchy oval"),
+        (3, 0, "legacy hand circle"),
+    ] {
+        let at = |hex: &str| {
+            stroke_alpha_at(
+                kind,
+                hex,
+                10.0,
+                0,
+                slop,
+                0.0,
+                (420, 320),
+                (100.0, 100.0, 300.0, 250.0),
+            )
+        };
+        assert_composited_once(&at("#2563eb"), &at("#2563eb80"), what);
+    }
 }
 
 #[test]
