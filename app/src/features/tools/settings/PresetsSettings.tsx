@@ -10,6 +10,7 @@
 // is the case that wants a dirty-rect path this engine does not have, so the
 // cheaper middle is one preview at a time on the real canvas — the same
 // machinery Levels already uses, at one remap per hover.
+import { usePublishPanelActions } from "@/features/tools/panelActions";
 import { useEffect, useRef, useState } from "react";
 import {
   Flame,
@@ -239,6 +240,18 @@ export function PresetsSettings({ presets, imageReady }: PresetsSettingsProps) {
       window.setTimeout(() => setApplied(null), 1400);
     }
   };
+
+  // Every preset is one click in the right-click menu too, through this
+  // panel's own commit (one undo step each, as here).
+  usePublishPanelActions(
+    "enhance/presets",
+    PRESETS.map((p) => ({
+      id: `preset-${p.label}`,
+      label: p.label,
+      disabledReason: imageReady ? undefined : "No image",
+      run: () => void commit(p),
+    })),
+  );
 
   return (
     <ToolPanel>
