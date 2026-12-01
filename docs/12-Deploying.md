@@ -245,6 +245,26 @@ only stopped the red checks that were standing in for it.
 
 ---
 
+## Checking a deployment from the API
+
+To ask "is this commit live?" without reaching the site (a cloud box can't:
+its proxy answers `403`), ask GitHub for the deployments **of that commit**:
+
+```bash
+sha=$(git rev-parse origin/master)
+gh api "repos/chrislanejones/rust-wasm-photo-tool/deployments?sha=$sha" \
+  --jq '.[] | [.id, .environment] | @tsv'
+gh api repos/chrislanejones/rust-wasm-photo-tool/deployments/<id>/statuses --jq '.[0].state'
+```
+
+Expect two, `Production – image-horse` and `Production – image-horse-marketing`,
+each `success`. **Don't filter by `?environment=Production`**: Vercel now names
+the environments per project, so that filter matches nothing current and
+returns an old September record, which reads as a stale deploy. The preflight
+in `scripts/cloud-setup.sh` runs this query.
+
+---
+
 ## After the first deploy on the new domain
 
 One-time, and none of it can be done from the repo:
