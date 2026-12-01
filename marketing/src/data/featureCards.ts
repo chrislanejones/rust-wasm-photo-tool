@@ -105,8 +105,8 @@ const CARD_COPY: Record<string, CardCopy> = {
   "Brush": {
     group: "annotate",
     title: "Brush",
-    plain: "Freehand painting with size, color and opacity.",
-    detail: "WASM paint_dab + paint_stroke_to; Create → Brush, with Pen and Blur Brush as sibling sub-tools.",
+    plain: "Freehand painting with size, color and opacity. Right-click the canvas for a small menu with the brush's own settings, right where you're working.",
+    detail: "WASM paint_dab + paint_stroke_to; Create → Brush, with Pen and Blur Brush as sibling sub-tools. The size, hardness and opacity presets are little pictures of what they do, not bare numbers. The right-click menu works the same for Pen, Clone Stamp, Blur Brush and Eraser.",
   },
   "Pen (Vector Paths)": {
     group: "annotate",
@@ -155,15 +155,15 @@ const CARD_COPY: Record<string, CardCopy> = {
     group: "annotate",
     title: "Fill Color and Stroke",
     plain:
-      "A new shape starts filled red, with no outline. A white shape on a white canvas was invisible. Hold Alt over the swatches, or click the Opacity %, and they become that color from 100% down to 0%.",
+      "A new shape starts filled red, with no outline. A white shape on a white canvas was invisible. Hold Alt over the swatches, or click the Opacity %, and they become that color from 100% down to 0%. Tap Ctrl and they become Tints & Shades: your color, lighter along the top row and darker along the bottom.",
     detail:
-      "The row's + opens Edit swatches: take a color off, add the one you picked, or Reset to the site colors, then OK. Your palette stays on this device. The checkerboard swatch is transparent, and a shape with no stroke given a transparent fill gets a stroke, so it can't vanish. The outline lives under Stroke, which starts at None. Diagram shapes can still fill with a gradient or the photo underneath pixelated.",
+      "Every swatch row is seven across and two rows tall, with gray and brown in the mix now. The row's + opens Edit swatches: take a color off, add the one you picked, or Reset to the site colors, then OK. Your palette stays on this device. The checkerboard swatch is transparent, and a shape with no stroke given a transparent fill gets a stroke, so it can't vanish. The outline lives under Stroke, which starts at None. Diagram shapes can still fill with a gradient or the photo underneath pixelated.",
   },
   Text: {
     group: "annotate",
     title: "Text",
     plain:
-      "Click to place text in a real typeface, size, weight and color. Your last 8 texts are one click away.",
+      "Click to place text in a real typeface, size, weight and color. Normal or Bold sits right beside the font. Your last 8 texts are one click away.",
     detail:
       "Liberation Sans, Serif and Mono (SIL OFL 1.1), regular and bold, handed to the engine at runtime (register_font).",
   },

@@ -24,6 +24,20 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v9.86",
+    date: "2026-12-01",
+    headline: "Right-click menus, Tints & Shades, and presets you can read at a glance.",
+    entries: [
+      { tag: "feature", text: "Right-click the canvas with the Brush, Pen, Clone Stamp, Blur Brush or Eraser for a small menu with that tool's own settings." },
+      { tag: "fix", text: "A right-click no longer paints a Clone Stamp stroke or drops a Pen point." },
+      { tag: "feature", text: "Tap Ctrl over any swatch row for Tints & Shades: your color, lighter on top and darker below." },
+      { tag: "ui", text: "Swatch rows are seven across and two rows tall, with gray and brown added." },
+      { tag: "ui", text: "Size, hardness and opacity presets are little pictures of what they do, not bare numbers." },
+      { tag: "ui", text: "Normal or Bold sits right beside the font." },
+      { tag: "ui", text: "The gold key stays on paid buttons and comes off the tool tiles." },
+    ],
+  },
+  {
     version: "v9.85",
     date: "2026-12-01",
     headline: "Undo that survives a reload, a bar for pasted images, and one-click resize.",
