@@ -214,7 +214,7 @@ export function TileSettings({
     case "pen":
       return (
         <>
-          <MenuColorRow label="Stroke color" value={t.strokeColor} onChange={(v) => set("strokeColor", v)} />
+          <MenuColorRow label="Stroke color" value={t.strokeColor} onChange={(v) => set("strokeColor", v)} opacity />
           <MenuNumberRow label="Stroke width" value={t.strokeWidth} min={1} max={40} unit="px" onChange={(v) => set("strokeWidth", v)} />
           <MenuChoiceRow
             label="Fill"
@@ -298,7 +298,7 @@ export function TileSettings({
         <>
           <FontRow engineRef={engineRef} />
           <MenuNumberRow label="Font size" value={t.fontSize} min={8} max={120} unit="px" onChange={(v) => set("fontSize", v)} />
-          <MenuColorRow label="Text color" value={t.textColor} onChange={(v) => set("textColor", v)} />
+          <MenuColorRow label="Text color" value={t.textColor} onChange={(v) => set("textColor", v)} opacity />
           <MenuSelectRow label="Weight" options={TEXT_WEIGHT} value={t.fontWeight ?? "normal"} onChange={(v) => set("fontWeight", v)} />
           <MenuChoiceRow label="Background" options={TEXT_BACKGROUND} value={t.bgKind} onChange={(v) => set("bgKind", v)} />
         </>
@@ -320,7 +320,7 @@ export function TileSettings({
         return (
           <>
             {pick}
-            <MenuColorRow label="Stroke" value={t.strokeColor} onChange={(v) => set("strokeColor", v)} />
+            <MenuColorRow label="Stroke" value={t.strokeColor} onChange={(v) => set("strokeColor", v)} opacity />
             <MenuNumberRow label="Stroke width" value={t.strokeWidth} min={1} max={10} unit="px" onChange={(v) => set("strokeWidth", v)} />
           </>
         );
@@ -351,6 +351,7 @@ export function TileSettings({
           <MenuColorRow
             label="Stroke"
             value={t.shapeStrokeColor}
+            opacity
             display={t.shapeStrokeWidth > 0 ? undefined : "None"}
             // A color picked while the stroke is None turns it on at 2 px,
             // as the panel does: a click that changed nothing would read broken.
@@ -372,7 +373,7 @@ export function TileSettings({
     case "pins":
       return (
         <>
-          <MenuColorRow label="Color" value={t.strokeColor} onChange={(v) => set("strokeColor", v)} />
+          <MenuColorRow label="Color" value={t.strokeColor} onChange={(v) => set("strokeColor", v)} opacity />
           {/* A pin's size IS the Stroke Width slider (ShapeSettings). */}
           <MenuNumberRow label="Size" value={t.strokeWidth} min={1} max={10} unit="px" onChange={(v) => set("strokeWidth", v)} />
           <NextPinRow style={t.pinLabel ?? "numbers"} />
@@ -396,7 +397,7 @@ export function TileSettings({
               )
             }
           />
-          <MenuColorRow label="Stroke" value={t.strokeColor} onChange={(v) => set("strokeColor", v)} />
+          <MenuColorRow label="Stroke" value={t.strokeColor} onChange={(v) => set("strokeColor", v)} opacity />
           <MenuNumberRow label="Width" value={t.strokeWidth} min={1} max={10} unit="px" onChange={(v) => set("strokeWidth", v)} />
         </>
       );
@@ -434,7 +435,7 @@ export function TileSettings({
           />
           {/* Live, as the panel's Word field is. 24 = its MAX_STAMP_CHARS. */}
           <MenuTextRow label="Word" value={t.stampLabel} maxLength={24} live placeholder="PAID" onChange={(v) => set("stampLabel", v)} />
-          <MenuColorRow label="Color" value={t.stampColor} onChange={(v) => set("stampColor", v)} />
+          <MenuColorRow label="Color" value={t.stampColor} onChange={(v) => set("stampColor", v)} opacity />
           <MenuNumberRow label="Size" value={t.stampSize} min={16} max={160} unit="px" onChange={(v) => set("stampSize", v)} />
         </>
       );
