@@ -19,8 +19,17 @@
 // "5" into Size never switches to the Batch group, V never picks Select
 // Objects, and Escape never reaches the Pen's own Escape (which commits the
 // path). Escape itself is taken on window capture (see the effect below).
+//
+// NOTHING PENDING IS COMMITTED BY TOUCHING IT (Night 2). A live shape edit, an
+// open text box and a pasted image each commit on a pointerdown "outside"
+// themselves. The panel and the catcher carry the same markers the sidebar
+// panels do — `data-draw-panel` (useDrawingTools) and `data-text-panel`
+// (useTextTool) — so changing Fill or Font from here live-updates the shape
+// or text in hand, exactly as the sidebar does, and a click away just closes.
+// (Paste placement never gets this panel: resolveCanvasMenu falls back.)
 import * as Dialog from "@radix-ui/react-dialog";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
+import type { ImageHorseTool } from "stamp_tool";
 import {
   Archive,
   Check,
@@ -29,11 +38,14 @@ import {
   Copy,
   Download,
   FlipHorizontal,
+  ListOrdered,
   MoreHorizontal,
+  PanelLeftOpen,
   MousePointer2,
   Pipette,
   Redo,
   RotateCcw,
+  ScanText,
   Trash2,
   Undo,
   X,
@@ -94,6 +106,13 @@ const COMMAND_ICON: Record<CompactCommandId, typeof Check> = {
   "reset-blur": RotateCcw,
   "reset-eraser": RotateCcw,
   "switch-to-brush": Check,
+  "reset-magic-eraser": RotateCcw,
+  "reset-text": RotateCcw,
+  "ocr-extract": ScanText,
+  "open-tools-panel": PanelLeftOpen,
+  "reset-shape-style": RotateCcw,
+  "pins-renumber": ListOrdered,
+  "reset-stamp": RotateCcw,
 };
 
 export function CompactCanvasMenu({
@@ -105,6 +124,7 @@ export function CompactCanvasMenu({
   shapeZMenu,
   stampSettings,
   onStampSettingsChange,
+  engineRef,
   onCommand,
   onClose,
   onReopenAt,
@@ -117,6 +137,7 @@ export function CompactCanvasMenu({
   shapeZMenu: ShapeZOrderMenu;
   stampSettings: StampSettings;
   onStampSettingsChange: (s: StampSettings) => void;
+  engineRef: MutableRefObject<ImageHorseTool | null>;
   onCommand: (id: CompactCommandId) => void;
   onClose: () => void;
   /** A right-click on the catcher: close here, open there. */
@@ -183,6 +204,8 @@ export function CompactCanvasMenu({
         <div
           data-canvas-menu-catcher=""
           data-pen-keep-selection=""
+          data-draw-panel=""
+          data-text-panel=""
           aria-hidden
           className="fixed inset-0 z-[var(--z-dialog)]"
           onPointerDown={(e) => {
@@ -201,6 +224,8 @@ export function CompactCanvasMenu({
           }}
           data-canvas-menu=""
           data-pen-keep-selection=""
+          data-draw-panel=""
+          data-text-panel=""
           aria-describedby="canvas-menu-status"
           onOpenAutoFocus={(e) => {
             // Focus the panel itself, not its first field: a right-click should
@@ -258,13 +283,16 @@ export function CompactCanvasMenu({
             </MenuSection>
           )}
 
-          <MenuSection>
-            <TileSettings
-              tile={resolution.tile}
-              stampSettings={stampSettings}
-              onStampSettingsChange={onStampSettingsChange}
-            />
-          </MenuSection>
+          {resolution.settings && resolution.tile !== "ocr" && (
+            <MenuSection>
+              <TileSettings
+                tile={resolution.tile}
+                stampSettings={stampSettings}
+                onStampSettingsChange={onStampSettingsChange}
+                engineRef={engineRef}
+              />
+            </MenuSection>
+          )}
 
           {resolution.commands.length > 0 && (
             <MenuSection>
@@ -273,6 +301,7 @@ export function CompactCanvasMenu({
                   key={c.id}
                   icon={COMMAND_ICON[c.id]}
                   label={c.label}
+                  pro={c.pro}
                   disabledReason={c.disabledReason}
                   onSelect={() => onCommand(c.id)}
                 />

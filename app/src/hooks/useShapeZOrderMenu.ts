@@ -64,19 +64,25 @@ export function useShapeZOrderMenu({
 
   const ids = useMemo(() => shapes.map((s) => s.id), [shapes]);
 
+  // A target is only a target while it is still a live shape on the active
+  // layer. An undo that removes it, a layer switch, or a delete from the
+  // panel while the menu is open all drop it here — so the menu stops
+  // offering its moves, rather than offering moves on a stale id.
+  const live = targetId !== null && ids.includes(targetId) ? targetId : null;
+
   const can = useCallback(
-    (dir: ZMove) =>
-      targetId !== null && zTargetIndex(ids, targetId, dir) !== null,
-    [ids, targetId],
+    (dir: ZMove) => live !== null && zTargetIndex(ids, live, dir) !== null,
+    [ids, live],
   );
 
   const move = useCallback(
     (dir: ZMove) => {
-      if (targetId === null) return;
-      void moveShape(targetId, dir);
+      // Re-validated at the moment of the move, not only when the menu drew.
+      if (live === null || zTargetIndex(ids, live, dir) === null) return;
+      void moveShape(live, dir);
     },
-    [targetId, moveShape],
+    [ids, live, moveShape],
   );
 
-  return { targetId, can, move, onContextMenu, onOpenChange };
+  return { targetId: live, can, move, onContextMenu, onOpenChange };
 }

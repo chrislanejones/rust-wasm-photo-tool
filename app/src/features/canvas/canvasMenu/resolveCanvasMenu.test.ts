@@ -24,7 +24,7 @@ const ids = (r: CanvasMenuResolution) => compact(r).commands.map((c) => c.id);
 const reason = (r: CanvasMenuResolution, id: string) =>
   compact(r).commands.find((c) => c.id === id)?.disabledReason;
 
-describe("resolveCanvasMenu — the five stable keys", () => {
+describe("resolveCanvasMenu — the five stable keys (Night 1)", () => {
   it("every compact key is a live sub-tool in the registry (no second registry)", () => {
     for (const key of Object.keys(COMPACT_TILES)) {
       const t = subToolByKey(key);
@@ -125,7 +125,7 @@ describe("resolveCanvasMenu — the five stable keys", () => {
 
 describe("resolveCanvasMenu — fallbacks and precedence", () => {
   it("an unsupported tile keeps the long-standing menu", () => {
-    for (const key of ["create/magic-eraser", "create/shapes", "edit/crop", "select/wand", "enhance/ai"]) {
+    for (const key of ["create/select-objects", "edit/crop", "select/wand", "enhance/ai"]) {
       expect(resolveCanvasMenu({ ...base, subToolKey: key })).toEqual({
         surface: "fallback",
         reason: "unsupported-tile",
@@ -134,7 +134,7 @@ describe("resolveCanvasMenu — fallbacks and precedence", () => {
     expect(resolveCanvasMenu({ ...base, subToolKey: undefined }).surface).toBe("fallback");
   });
 
-  it("every live sub-tool outside the five falls back (no accidental compact menu)", () => {
+  it("every live sub-tool outside the compact set falls back (no accidental compact menu)", () => {
     for (const { key } of LIVE_SUB_TOOLS) {
       const r = resolveCanvasMenu({ ...base, subToolKey: key });
       expect(r.surface === "compact", key).toBe(key in COMPACT_TILES);
@@ -176,6 +176,89 @@ describe("resolveCanvasMenu — fallbacks and precedence", () => {
     );
     expect(r.objectActions).toBe(true);
     expect(r.status).toBe("Path in progress");
+  });
+});
+
+describe("resolveCanvasMenu — Night 2's eight tiles", () => {
+  const key = (k: string, extra: Partial<CanvasMenuInput> = {}) =>
+    resolveCanvasMenu({ ...base, subToolKey: k, ...extra });
+
+  it("all 13 visible Create tiles are compact; hidden Select objects is not", () => {
+    const visible = LIVE_SUB_TOOLS.filter((t) => t.key.startsWith("create/") && !t.subTool.hiddenFromRail);
+    expect(visible).toHaveLength(13);
+    for (const t of visible) expect(key(t.key).surface, t.key).toBe("compact");
+    expect(key("create/select-objects")).toEqual({ surface: "fallback", reason: "unsupported-tile" });
+  });
+
+  it("Magic Eraser: local and guarded — with PatchMatch off, no settings and no commands", () => {
+    const on = compact(key("create/magic-eraser", { magicEraserAvailable: true }));
+    expect(on.status).toBe("Canvas · removal ready");
+    expect(on.settings).toBe(true);
+    expect(on.commands.map((c) => c.id)).toEqual(["reset-magic-eraser"]);
+    const off = compact(key("create/magic-eraser", { magicEraserAvailable: false }));
+    expect(off.status).toBe("Not available in this version");
+    expect(off.settings).toBe(false);
+    expect(off.commands).toEqual([]);
+  });
+
+  it("placing tiles never offer a 'place here' command — their own click places", () => {
+    for (const k of ["create/text", "create/shapes", "create/pins", "create/arrow", "create/emoji", "create/stamps"]) {
+      expect(ids(key(k)).some((id) => /place/.test(id)), k).toBe(false);
+      expect(compact(key(k)).status, k).toMatch(/Click|Drag|No emoji/);
+    }
+  });
+
+  const ocr = (o: Partial<NonNullable<CanvasMenuInput["ocr"]>>) =>
+    compact(key("create/ocr", { ocr: { panelReady: true, busy: false, online: true, plan: "ok", ...o } }));
+
+  it("OCR: Extract Text carries the key and stays pressable whatever the plan or online state", () => {
+    for (const s of [{ online: false }, { plan: "none" as const }, { plan: "pending" as const }, {}]) {
+      const r = ocr(s);
+      const extract = r.commands.find((c) => c.id === "ocr-extract")!;
+      expect(extract.pro).toBe(true);
+      expect(extract.disabledReason, JSON.stringify(s)).toBeUndefined();
+    }
+    expect(ocr({ online: false }).status).toBe("Online features off");
+    expect(ocr({ plan: "pending" }).status).toBe("Checking your plan");
+    expect(ocr({ plan: "none" }).status).toBe("Paid plan · online required");
+    expect(ocr({}).status).toBe("Ready to read text");
+  });
+
+  it("OCR: off only mid-job or with no panel to own the job", () => {
+    expect(reason(ocr({ busy: true }), "ocr-extract")).toBe("Reading text…");
+    const shut = ocr({ panelReady: false });
+    expect(reason(shut, "ocr-extract")).toBe("Open OCR settings first");
+    expect(ids(shut)).toContain("open-tools-panel");
+    // With the panel open, "Open OCR settings" would do nothing: not offered.
+    expect(ids(compact(key("create/ocr", { toolsPanelOpen: true })))).not.toContain("open-tools-panel");
+  });
+
+  it("Pins: the status names the next pin; Renumber needs a gap", () => {
+    const r = key("create/pins", { pins: { next: "C", canRenumber: false } });
+    expect(compact(r).status).toBe("Click the image to drop pin C");
+    expect(reason(r, "pins-renumber")).toBe("No gaps to close");
+    expect(reason(key("create/pins", { pins: { next: "4", canRenumber: true } }), "pins-renumber")).toBeUndefined();
+  });
+
+  it("Emoji: the chosen emoji is in the status; Choose emoji only while the panel is shut", () => {
+    expect(compact(key("create/emoji", { emoji: "🎉" })).status).toBe("Click the image to place 🎉");
+    expect(compact(key("create/emoji")).status).toBe("No emoji chosen yet");
+    expect(ids(key("create/emoji", { toolsPanelOpen: false }))).toEqual(["open-tools-panel"]);
+    expect(ids(key("create/emoji", { toolsPanelOpen: true }))).toEqual([]);
+  });
+
+  it("a pasted image being placed keeps the long-standing menu, on every tile", () => {
+    for (const k of Object.keys(COMPACT_TILES)) {
+      expect(key(k, { pastePlacementActive: true }), k).toEqual({ surface: "fallback", reason: "paste-placement" });
+    }
+  });
+
+  it("a shape hit leads on every new tile too", () => {
+    for (const k of ["create/text", "create/shapes", "create/stamps"]) {
+      const r = compact(key(k, { target: "shape" }));
+      expect(r.objectActions, k).toBe(true);
+      expect(r.status, k).toBe("Shape under pointer");
+    }
   });
 });
 

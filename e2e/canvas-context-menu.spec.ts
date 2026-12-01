@@ -280,7 +280,10 @@ test("Eraser: Switch to Brush activates the Brush tile", async ({ page }) => {
 
 test("other tiles keep the long-standing menu, and its commands still work", async ({ page }) => {
   await open(page);
-  await createTool(page, "Shapes");
+  // Every visible Create tile is compact since Night 2; another chapter's
+  // tile keeps the long-standing menu.
+  await page.getByRole("button", { name: "Edit", exact: true }).first().click();
+  await page.getByRole("toolbar", { name: "Edit sub-tools" }).getByRole("button", { name: "Canvas Size", exact: true }).click();
   await rightClick(page);
   await expect(page.getByRole("menu")).toBeVisible();
   await expect(menu(page)).toHaveCount(0);

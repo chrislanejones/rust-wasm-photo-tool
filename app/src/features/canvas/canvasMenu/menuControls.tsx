@@ -5,8 +5,8 @@
 //
 // No drag-scrub yet (Night 3). Every number is a real `<input type="number">`
 // with min / max / step, so typing, arrow keys and PageUp/PageDown all work.
-import { useId, useState, type ComponentType, type ReactNode } from "react";
-import { MoveHorizontal } from "lucide-react";
+import { useId, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import { ChevronDown, KeyRound, MoveHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToolButtonGroup, type ToolButtonOption } from "@/components/ui/tool-button-group";
 import { FIELD_NUMERIC } from "@/lib/styles";
@@ -106,10 +106,14 @@ export function MenuColorRow({
   label,
   value,
   onChange,
+  display,
 }: {
   label: string;
   value: string;
   onChange: (hex: string) => void;
+  /** Shown instead of the hex while the color is off ("None": a shape with
+   *  no fill or no stroke). The well still opens on the stored color. */
+  display?: string;
 }) {
   const id = useId();
   return (
@@ -131,8 +135,129 @@ export function MenuColorRow({
           onChange={(e) => onChange(e.target.value)}
           className="h-5 w-5 shrink-0 cursor-pointer rounded-sm border border-border bg-transparent p-0 focus:outline-none"
         />
-        <span className="ml-auto font-mono text-2xs uppercase text-text-primary">{value}</span>
+        <span className={cn("ml-auto font-mono text-2xs uppercase", display ? "text-text-muted" : "text-text-primary")}>
+          {display ?? value}
+        </span>
       </div>
+    </div>
+  );
+}
+
+/** A labelled dropdown in the value box (Font, Shape): the platform
+ *  `<select>`, so it is keyboard- and screen-reader-native. `style` lets an
+ *  option list preview itself (the font faces). */
+export function MenuSelectRow<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  optionStyle,
+}: {
+  label: string;
+  options: readonly { id: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  optionStyle?: (id: T) => CSSProperties | undefined;
+}) {
+  const id = useId();
+  return (
+    <div className={ROW}>
+      <label htmlFor={id} className={LABEL}>
+        {label}
+      </label>
+      <div
+        className={cn(
+          BOX_W,
+          "relative flex items-center rounded-md border border-border bg-bg-tertiary",
+          "focus-within:ring-1 focus-within:ring-theme-ring",
+        )}
+      >
+        <ChevronDown aria-hidden className="pointer-events-none absolute left-2 h-3 w-3 text-text-muted" />
+        <select
+          id={id}
+          value={value}
+          onChange={(e) => onChange(e.target.value as T)}
+          style={optionStyle?.(value)}
+          className="min-w-0 flex-1 appearance-none truncate bg-transparent py-1 pl-6 pr-2 text-right text-xs text-text-primary focus:outline-none"
+        >
+          {options.map((o) => (
+            <option key={o.id} value={o.id} style={optionStyle?.(o.id)}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+}
+
+/** A labelled short text box (a stamp's word, the next pin). Commits on blur
+ *  and Enter, like the sidebar's own fields; `live` commits every keystroke
+ *  instead, for a field the sidebar also updates as you type. */
+export function MenuTextRow({
+  label,
+  value,
+  onChange,
+  maxLength,
+  live = false,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  maxLength?: number;
+  live?: boolean;
+  placeholder?: string;
+}) {
+  const id = useId();
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft !== null && draft !== value) onChange(draft);
+    setDraft(null);
+  };
+  return (
+    <div className={ROW}>
+      <label htmlFor={id} className={LABEL}>
+        {label}
+      </label>
+      <input
+        id={id}
+        type="text"
+        value={live ? value : (draft ?? value)}
+        maxLength={maxLength}
+        placeholder={placeholder}
+        autoComplete="off"
+        spellCheck={false}
+        onChange={(e) => (live ? onChange(e.target.value) : setDraft(e.target.value))}
+        onBlur={live ? undefined : commit}
+        onKeyDown={(e) => {
+          if (live) return;
+          if (e.key === "Enter") commit();
+        }}
+        className={cn(
+          BOX_W,
+          "rounded-md border border-border bg-bg-tertiary px-2 py-1 text-right font-mono text-xs text-text-primary",
+          "focus:outline-none focus:ring-1 focus:ring-theme-ring",
+        )}
+      />
+    </div>
+  );
+}
+
+/** A label and a value that is shown, not edited here (the chosen emoji: its
+ *  picker is the Tools panel's). Same box, so the column still lines up. */
+export function MenuReadoutRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className={ROW}>
+      <span className={LABEL}>{label}</span>
+      <span
+        className={cn(
+          BOX_W,
+          "flex min-h-7 items-center justify-end rounded-md border border-border bg-bg-tertiary/50 px-2 text-xs text-text-primary",
+        )}
+      >
+        {children}
+      </span>
     </div>
   );
 }
@@ -176,6 +301,7 @@ export function MenuCommand({
   shortcut,
   disabledReason,
   destructive,
+  pro,
   onSelect,
 }: {
   icon: ComponentType<{ className?: string }>;
@@ -183,6 +309,8 @@ export function MenuCommand({
   shortcut?: string;
   disabledReason?: string;
   destructive?: boolean;
+  /** The gold key (v9.85): a Paid / online action, still pressable. */
+  pro?: boolean;
   onSelect: () => void;
 }) {
   const reasonId = useId();
@@ -201,6 +329,13 @@ export function MenuCommand({
     >
       <Icon className="h-3.5 w-3.5 shrink-0" />
       <span className="truncate">{label}</span>
+      {pro && (
+        <>
+          {/* The same key, size and gold as ToolButton's badge. */}
+          <KeyRound aria-hidden style={{ height: 12, width: 12 }} className="shrink-0 text-theme-primary" />
+          <span className="sr-only">Pro feature</span>
+        </>
+      )}
       {disabled ? (
         <span id={reasonId} className="ml-auto truncate text-2xs text-text-muted">
           {disabledReason}
