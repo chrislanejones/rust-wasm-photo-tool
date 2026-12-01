@@ -541,6 +541,10 @@ pub(crate) fn build_annotation_tile(
     // none. Drawn only on the background path: with no box there is nothing
     // to go around. Appended for the same reason as `font_id`.
     border: crate::annotations::TextBorder,
+    // The glyph fill's alpha (v18); 255 = opaque, every older text. Applied
+    // once to the finished glyph coverage, never per glyph. Appended for the
+    // same reason as `font_id`.
+    text_a: u8,
 ) -> (Vec<u8>, u32, u32, i32, i32) {
     // `align` is a 3×3 cell (ADR-104): the column places each line, the row
     // places the block in a box taller than the text.
@@ -575,6 +579,29 @@ pub(crate) fn build_annotation_tile(
         None => (rendered.pixels.as_slice(), raw_w, raw_h),
     };
     let st_i = st as i32;
+    // TRANSLUCENT TEXT (v18). `glyph_px` stays the opaque glyphs: it is what
+    // casts the text shadow, and a CSS `text-shadow` (the live preview) is
+    // cast by the glyph shapes whatever the text color's alpha. What gets
+    // PAINTED is the same pixels with the fill's alpha applied once, the
+    // outline knocked out under the letters so the fill is see-through rather
+    // than tinted by the outline it covers. `None` at 255: opaque text paints
+    // exactly the bytes it always did.
+    let translucent: Option<Vec<u8>> = (text_a < 255).then(|| {
+        if st > 0 {
+            outline_glyphs_translucent(
+                &rendered.pixels,
+                raw_w,
+                raw_h,
+                st,
+                [stroke.r, stroke.g, stroke.b, stroke.a],
+                text_a,
+            )
+        } else {
+            let mut px = rendered.pixels.clone();
+            scale_alpha(&mut px, text_a);
+            px
+        }
+    });
 
     // Reserve a uniform margin so the offset+blurred shadow isn't clipped — and
     // so the tile bbox (used by the Align tool) grows to include the shadow.
@@ -589,6 +616,9 @@ pub(crate) fn build_annotation_tile(
     if background_kind == 0 {
         // Fast path: nothing to compose (no shadow, no rotation).
         if !any_shadow && rotation_deg.abs() < 0.5 {
+            if let Some(px) = translucent {
+                return (px, glyph_w, glyph_h, -st_i, -st_i);
+            }
             return match outlined {
                 Some(px) => (px, glyph_w, glyph_h, -st_i, -st_i),
                 None => (rendered.pixels, raw_w, raw_h, 0, 0),
@@ -626,7 +656,7 @@ pub(crate) fn build_annotation_tile(
             &mut tile,
             tile_w as i32,
             tile_h as i32,
-            glyph_px,
+            translucent.as_deref().unwrap_or(glyph_px),
             glyph_w,
             glyph_h,
             tx,
@@ -785,7 +815,7 @@ pub(crate) fn build_annotation_tile(
         &mut tile,
         tile_w as i32,
         tile_h as i32,
-        glyph_px,
+        translucent.as_deref().unwrap_or(glyph_px),
         glyph_w,
         glyph_h,
         text_dx - st_i,
@@ -955,6 +985,66 @@ fn finish_tile(
 /// pixel, and a fully opaque pixel whose four neighbours are also fully
 /// opaque is skipped: its disc is covered by theirs, and the interior of a
 /// glyph is most of its ink.
+/// Multiply every pixel's alpha by `a / 255`: one composite's worth of
+/// opacity, applied to finished coverage so nothing inside it compounds.
+pub(crate) fn scale_alpha(px: &mut [u8], a: u8) {
+    for p in px.chunks_exact_mut(4) {
+        p[3] = ((p[3] as u32 * a as u32 + 127) / 255) as u8;
+    }
+}
+
+/// [`outline_glyphs`] for TRANSLUCENT text (v18): the outline with the
+/// letters knocked out of it, and the letters on top at `text_a`. Opaque
+/// letters hide the outline beneath them, so `outline_glyphs` can fill the
+/// whole silhouette; see-through letters would show it, and the fill would
+/// read as the outline's color instead of the photo's.
+pub(crate) fn outline_glyphs_translucent(
+    px: &[u8],
+    w: u32,
+    h: u32,
+    width: u32,
+    rgba: [u8; 4],
+    text_a: u8,
+) -> Vec<u8> {
+    // The opaque silhouette (outline ∪ letters), whose alpha is the coverage
+    // to cut the letters back out of.
+    let full = outline_glyphs(px, w, h, width, [rgba[0], rgba[1], rgba[2], 255]);
+    let mut out = vec![0u8; full.len()];
+    let s = width as usize;
+    let ow = (w + width * 2) as usize;
+    for (i, o) in out.chunks_exact_mut(4).enumerate() {
+        let ring = full[i * 4 + 3] as u32;
+        if ring == 0 {
+            continue;
+        }
+        let (x, y) = (i % ow, i / ow);
+        let glyph = if x >= s && y >= s && x - s < w as usize && y - s < h as usize {
+            px[((y - s) * w as usize + (x - s)) * 4 + 3] as u32
+        } else {
+            0
+        };
+        // The outline's own coverage is the silhouette's, less the letters.
+        let cov = ring.saturating_sub(glyph);
+        o[0] = rgba[0];
+        o[1] = rgba[1];
+        o[2] = rgba[2];
+        o[3] = ((cov * rgba[3] as u32 + 127) / 255) as u8;
+    }
+    let mut glyphs = px.to_vec();
+    scale_alpha(&mut glyphs, text_a);
+    crate::transform::paste_region(
+        &mut out,
+        ow as i32,
+        (h + width * 2) as i32,
+        &glyphs,
+        w,
+        h,
+        s as i32,
+        s as i32,
+    );
+    out
+}
+
 pub(crate) fn outline_glyphs(px: &[u8], w: u32, h: u32, width: u32, rgba: [u8; 4]) -> Vec<u8> {
     let s = width as i32;
     let ow = w + width * 2;
@@ -2288,6 +2378,10 @@ impl ImageHorseTool {
         border_g: u8,
         border_b: u8,
         border_a: u8,
+        // The glyph fill's ALPHA (v18), as `annotations_to_json` writes it
+        // (`"a"`). Optional and last: an archive written before it has no key,
+        // JS passes `undefined`, and the text restores opaque — what it was.
+        a: Option<u8>,
     ) -> u32 {
         let wanted = std::mem::take(&mut self.restore_text_id);
         let taken = wanted != 0
@@ -2359,6 +2453,7 @@ impl ImageHorseTool {
                 border_b,
                 border_a,
             ),
+            a.unwrap_or(255),
         );
         let layer = match self.text_restore_target {
             (0, _) => self.layers.get_mut(self.active),
@@ -2759,6 +2854,7 @@ mod tests {
                                 0,
                                 0,
                                 Default::default(),
+                                255,
                             );
                             assert_eq!((off_x, off_y), (0, 0), "unrotated tile offset");
                             let ink = crate::utils::ink_bounds(&tile, w, h)
@@ -2814,6 +2910,7 @@ mod tests {
                 0,
                 0,
                 Default::default(),
+                255,
             );
             let ink = crate::utils::ink_bounds(&tile, w, h).expect("tile has visible ink"); // allow: rust-panic
             (w, h, ink.1)
@@ -2929,6 +3026,7 @@ mod text_stroke_tile_tests {
             0,
             0,
             Default::default(),
+            255,
         )
     }
 
@@ -3041,6 +3139,7 @@ mod text_border_tile_tests {
             1,
             0,
             border,
+            255,
         )
     }
 
@@ -3211,6 +3310,7 @@ mod text_border_tile_tests {
             1,
             0,
             red,
+            255,
         );
         let is_red = |x: u32, y: u32| {
             let i = ((y * w + x) * 4) as usize;

@@ -1,0 +1,61 @@
+// Fixture generator (ADR-114, op log v18). Not part of the suite: copy to
+// tests/zz_capture.rs and run with
+// OUT=<dir> cargo test --features tiles --test zz_capture -- --ignored
+use stamp_tool::ImageHorseTool;
+
+#[test]
+#[ignore]
+fn capture() {
+    let out = std::env::var("OUT").expect("OUT"); // allow: rust-panic
+    let (w, h) = (320u32, 200u32);
+    let mut t = ImageHorseTool::new(w, h);
+    t.load_image(&vec![240u8; (w * h * 4) as usize]);
+    t.set_oplog_undo(true);
+    // A half-transparent bold red word, committed as ONE step: the add, then
+    // its alpha joined to it (the Text tool's commit, lib/commitSteps).
+    let a = t.add_text_annotation(
+        "HALF", 40.0, 220, 38, 38, true, 20, 20, 0.0, 0, 0, 0, 0, 0, 0, 0, 0, "",
+    );
+    t.recomposite();
+    t.continue_step();
+    t.set_text_color_alpha(a, 128);
+    t.recomposite();
+    // A rect with a 60% blue stroke, then a double arrow at 50% green.
+    let r = t.add_shape_annotation_full(
+        0, 150.0, 30.0, 300.0, 110.0, "#2563eb99", 10.0, 0, 0, "#000000", "#000000", 0, 16, 0, 0,
+        0.0, &[],
+    );
+    t.recomposite();
+    t.add_shape_annotation_full(
+        4, 30.0, 170.0, 290.0, 130.0, "#16a34a80", 9.0, 1, 0, "#000000", "#000000", 0, 16, 0, 0,
+        0.0, &[],
+    );
+    t.recomposite();
+    // The rect's stroke down to 25% as a step of its own: only its alpha moves.
+    t.update_shape_annotation_full(
+        r, 0, 150.0, 30.0, 300.0, 110.0, "#2563eb40", 10.0, 0, 0, "#000000", "#000000", 0, 16, 0,
+        0, 0.0, &[],
+    );
+    t.recomposite();
+    let n = t.oplog_op_count() as u32;
+    std::fs::write(format!("{out}/frames.bin"), t.oplog_encoded_ops(0, n)).unwrap(); // allow: rust-panic
+    std::fs::write(format!("{out}/annotations.bin"), t.oplog_keyframe_annotations(0)).unwrap(); // allow: rust-panic
+    std::fs::write(format!("{out}/base.png"), t.oplog_keyframe_png(0)).unwrap(); // allow: rust-panic
+    let px = t.get_image_data();
+    let fnv = px.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| {
+        (h ^ b as u64).wrapping_mul(0x0000_0100_0000_01b3)
+    });
+    std::fs::write(
+        format!("{out}/meta.txt"),
+        format!(
+            "ops {n} cursor {} broken {} coverage {} undo {} fnv {fnv:#018x}\n{}\n{}",
+            t.oplog_cursor(),
+            t.oplog_is_broken(),
+            t.oplog_coverage(),
+            t.undo_count(),
+            t.get_text_annotations(),
+            t.get_shape_annotations()
+        ),
+    )
+    .unwrap(); // allow: rust-panic
+}

@@ -283,6 +283,7 @@ fn text_add_replay_matches_live_annotation() {
             shadow_dx: 0,
             shadow_dy: 0,
             shadow_blur: 0,
+            a: 255,
         }),
         &mut doc,
     );
@@ -582,6 +583,7 @@ fn persist_restore_keeps_base_annotations_live() {
         shadow_dx: 0,
         shadow_dy: 0,
         shadow_blur: 0,
+        a: 255,
     };
     let base_ann = crate::ops::encode_annotations(std::slice::from_ref(&text), &[], None);
     let base_px = seed_pixels(64, 48);
@@ -2474,4 +2476,121 @@ fn bordered_text_replays_byte_identically_and_is_one_step() {
         t.recomposite();
         assert!(t.composite_cache == bordered, "{ctx}: redo restores it");
     }
+}
+
+/// v18 (ADR-114): a translucent text, a translucent arrow and a translucent
+/// pen path replay to the engine's own pixels; the text's alpha joins its
+/// commit's one undo step; moving the arrow keeps its alpha (a `ShapeEdit`
+/// cannot carry it); and changing only the alpha records only the alpha.
+#[test]
+fn translucent_text_and_strokes_replay_byte_identically() {
+    let (mut t, _px) = seeded_tool(400, 300);
+    t.set_oplog_undo(true);
+    let text = t.add_text_annotation(
+        "Half", 44.0, 200, 30, 30, true, 20, 20, 0.0, 1, 255, 255, 255, 160, 8, 6, 0, "",
+    );
+    t.recomposite();
+    t.continue_step();
+    assert!(t.set_text_stroke(text, 2, "#000000", 255));
+    t.continue_step();
+    assert!(t.set_text_color_alpha(text, 128));
+    t.recomposite();
+    assert_eq!(t.undo_count(), 1, "the text and its alpha are one step");
+    let arrow = t.add_shape_annotation_full(
+        4,
+        40.0,
+        150.0,
+        260.0,
+        230.0,
+        "#2563eb80",
+        9.0,
+        1,
+        0,
+        "#000000",
+        "#000000",
+        0,
+        16,
+        0,
+        0,
+        0.0,
+        &[],
+    );
+    t.recomposite();
+    t.add_bezier_annotation(
+        &[
+            300.0, 40.0, 300.0, 40.0, 380.0, 120.0, 380.0, 120.0, 380.0, 120.0, 290.0, 200.0,
+            290.0, 200.0,
+        ],
+        "#16a34a99",
+        12.0,
+        0,
+        "#000000",
+    );
+    t.recomposite();
+    // Move the arrow, same color: geometry only.
+    assert!(t.update_shape_annotation_full(
+        arrow,
+        4,
+        60.0,
+        160.0,
+        280.0,
+        240.0,
+        "#2563eb80",
+        9.0,
+        1,
+        0,
+        "#000000",
+        "#000000",
+        0,
+        16,
+        0,
+        0,
+        0.0,
+        &[],
+    ));
+    t.recomposite();
+    // Recolor it to another alpha only.
+    assert!(t.update_shape_annotation_full(
+        arrow,
+        4,
+        60.0,
+        160.0,
+        280.0,
+        240.0,
+        "#2563eb40",
+        9.0,
+        1,
+        0,
+        "#000000",
+        "#000000",
+        0,
+        16,
+        0,
+        0,
+        0.0,
+        &[],
+    ));
+    t.recomposite();
+    let ops = t.oplog_op_count();
+    let last = t
+        .oplog
+        .as_ref()
+        .unwrap() // allow: rust-panic
+        .ops()
+        .last()
+        .cloned();
+    assert_eq!(
+        last,
+        Some(crate::ops::Op::ShapeStrokeAlpha { id: arrow, a: 0x40 }),
+        "an alpha-only change is one alpha op ({ops} ops)"
+    );
+    let replay = t.oplog.as_ref().unwrap().live_document().composite_flat(); // allow: rust-panic
+    assert_flat_identical(&t.composite_cache, &replay, t.width(), "translucent");
+    assert_eq!(t.oplog_coverage(), 1);
+    assert_eq!(t.undo_count(), 5);
+    let translucent = t.composite_cache.clone();
+    assert!(t.undo());
+    assert!(t.redo());
+    t.recomposite();
+    assert!(t.composite_cache == translucent, "redo restores it");
 }

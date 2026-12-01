@@ -55,6 +55,11 @@ pub struct TextAnnotation {
     pub r: u8,
     pub g: u8,
     pub b: u8,
+    /// The glyph fill's alpha (v18): 255 is opaque, what every text written
+    /// before v18 means. Applied ONCE to the finished glyph coverage
+    /// (`layer::build_annotation_tile`), so overlapping glyphs never darken;
+    /// the outline and the shadow keep their own alphas.
+    pub a: u8,
     pub bold: bool,
     /// Which typeface the engine rasterises this annotation with. `""` is the
     /// embedded Liberation Sans and is what EVERY annotation written before
@@ -180,6 +185,24 @@ impl TextStroke {
 /// never grows the tile or moves the text: the anchor→ink mapping and the
 /// overlay preview need no border term.
 pub type TextBorder = TextStroke;
+/// A shape stroke's alpha, 0-255 (v18). `Default` is 255: opaque is what
+/// every shape written before v18 means, and what a skipped-field decode, an
+/// archive without the key and every `..Default::default()` constructor must
+/// all get.
+///
+/// The stroke (and a pin's disc and label) is drawn OPAQUE into a tile and
+/// the tile composited ONCE at this alpha (`render_shape_flat`), so the
+/// overlapping dabs a stroke is built from cannot darken its joins. 255 takes
+/// the old direct path and draws exactly the bytes it always drew.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StrokeAlpha(pub u8);
+
+impl Default for StrokeAlpha {
+    fn default() -> Self {
+        StrokeAlpha(255)
+    }
+}
+
 /// A live (non-destructive) shape/arrow annotation. Mirrors `TextAnnotation`:
 /// shapes sit in an overlay and are re-selectable / movable until
 /// `flatten_text_annotations` (which also flattens shapes) burns them into the
@@ -207,6 +230,11 @@ pub struct ShapeAnnotation {
     pub r: u8,
     pub g: u8,
     pub b: u8,
+    /// The stroke's alpha (v18). A newtype whose `Default` is OPAQUE, for the
+    /// reason `perspective` is a [`perspective::NormQuad`]: fifteen
+    /// constructors build with `..Default::default()`, and a bare `u8` would
+    /// have handed each of them an invisible stroke. See [`StrokeAlpha`].
+    pub a: StrokeAlpha,
     pub stroke_width: f64,
     /// Arrows only: 0=single-headed, 1=double-headed. Ignored for shapes.
     pub arrow_style: u8,
@@ -365,6 +393,8 @@ pub(crate) fn build_text_annotation(
     align: u8,
     // …and the box border (v17, ADR-109), for the same reason again.
     border: TextBorder,
+    // …and the glyph fill's alpha (v18), for the same reason again.
+    a: u8,
 ) -> TextAnnotation {
     let align = canonical_text_align(align);
     // The tile renders WRAPPED text; the annotation stores the author's RAW
@@ -403,6 +433,7 @@ pub(crate) fn build_text_annotation(
         align,
         wrap_width,
         border,
+        a,
     );
     // PERSPECTIVE IS THE LAST STAGE, deliberately: it warps the finished,
     // already-rotated tile. Doing it here rather than inside
@@ -438,6 +469,7 @@ pub(crate) fn build_text_annotation(
         r,
         g,
         b,
+        a,
         bold,
         font_id: font_id.to_string(),
         rotation_deg,
@@ -503,7 +535,7 @@ pub(crate) fn annotations_to_json(anns: &[TextAnnotation]) -> String {
             out.push(',');
         }
         out.push_str(&format!(
-            "{{\"id\":{},\"wrap_width\":{},\"box_height\":{},\"perspective\":{},\"text\":\"{}\",\"x\":{},\"y\":{},\"font_size\":{},\"r\":{},\"g\":{},\"b\":{},\"bold\":{},\"font_id\":\"{}\",\"rotation_deg\":{},\"tile_w\":{},\"tile_h\":{},\"tile_offset_x\":{},\"tile_offset_y\":{},\"background_kind\":{},\"bg_r\":{},\"bg_g\":{},\"bg_b\":{},\"bg_a\":{},\"bg_padding\":{},\"bg_corner_radius\":{},\"bg_tail\":{},\"shadow_box\":{},\"shadow_text\":{},\"shadow_r\":{},\"shadow_g\":{},\"shadow_b\":{},\"shadow_a\":{},\"shadow_dx\":{},\"shadow_dy\":{},\"shadow_blur\":{},\"stroke_width\":{},\"stroke_r\":{},\"stroke_g\":{},\"stroke_b\":{},\"stroke_a\":{},\"align\":{},\"border_width\":{},\"border_r\":{},\"border_g\":{},\"border_b\":{},\"border_a\":{}}}",
+            "{{\"id\":{},\"wrap_width\":{},\"box_height\":{},\"perspective\":{},\"text\":\"{}\",\"x\":{},\"y\":{},\"font_size\":{},\"r\":{},\"g\":{},\"b\":{},\"bold\":{},\"font_id\":\"{}\",\"rotation_deg\":{},\"tile_w\":{},\"tile_h\":{},\"tile_offset_x\":{},\"tile_offset_y\":{},\"background_kind\":{},\"bg_r\":{},\"bg_g\":{},\"bg_b\":{},\"bg_a\":{},\"bg_padding\":{},\"bg_corner_radius\":{},\"bg_tail\":{},\"shadow_box\":{},\"shadow_text\":{},\"shadow_r\":{},\"shadow_g\":{},\"shadow_b\":{},\"shadow_a\":{},\"shadow_dx\":{},\"shadow_dy\":{},\"shadow_blur\":{},\"stroke_width\":{},\"stroke_r\":{},\"stroke_g\":{},\"stroke_b\":{},\"stroke_a\":{},\"align\":{},\"border_width\":{},\"border_r\":{},\"border_g\":{},\"border_b\":{},\"border_a\":{},\"a\":{}}}",
             a.id,
             a.wrap_width,
             a.box_height,
@@ -525,6 +557,7 @@ pub(crate) fn annotations_to_json(anns: &[TextAnnotation]) -> String {
             a.shadow_dx, a.shadow_dy, a.shadow_blur,
             a.stroke.width, a.stroke.r, a.stroke.g, a.stroke.b, a.stroke.a, a.align,
             a.border.width, a.border.r, a.border.g, a.border.b, a.border.a,
+            a.a,
         ));
     }
     out.push(']');
@@ -650,10 +683,10 @@ pub(crate) fn shapes_to_json(shapes: &[ShapeAnnotation]) -> String {
         }
         pts.push(']');
         out.push_str(&format!(
-            "{{\"id\":{},\"kind\":{},\"x0\":{},\"y0\":{},\"x1\":{},\"y1\":{},\"r\":{},\"g\":{},\"b\":{},\"stroke_width\":{},\"arrow_style\":{},\"sloppiness\":{},\"starPoints\":{},\"cornerRadii\":[{},{},{},{}],\"rotation\":{},\"number\":{},\"label_kind\":{},\"fill_kind\":{},\"fill_r\":{},\"fill_g\":{},\"fill_b\":{},\"fill_a\":{},\"fill2_r\":{},\"fill2_g\":{},\"fill2_b\":{},\"fill2_a\":{},\"fill_angle\":{},\"fill_block\":{},\"perspective\":{},\"points\":{}}}",
+            "{{\"id\":{},\"kind\":{},\"x0\":{},\"y0\":{},\"x1\":{},\"y1\":{},\"r\":{},\"g\":{},\"b\":{},\"a\":{},\"stroke_width\":{},\"arrow_style\":{},\"sloppiness\":{},\"starPoints\":{},\"cornerRadii\":[{},{},{},{}],\"rotation\":{},\"number\":{},\"label_kind\":{},\"fill_kind\":{},\"fill_r\":{},\"fill_g\":{},\"fill_b\":{},\"fill_a\":{},\"fill2_r\":{},\"fill2_g\":{},\"fill2_b\":{},\"fill2_a\":{},\"fill_angle\":{},\"fill_block\":{},\"perspective\":{},\"points\":{}}}",
             s.id, s.kind,
             s.x0, s.y0, s.x1, s.y1,
-            s.r, s.g, s.b,
+            s.r, s.g, s.b, s.a.0,
             s.stroke_width,
             s.arrow_style,
             s.sloppiness,
@@ -758,6 +791,10 @@ fn shape_tile(s: &ShapeAnnotation, tw: u32, th: u32, under: &[u8]) -> Vec<u8> {
     let mut solid = s.clone();
     solid.fill_kind = 1;
     solid.fill_a = 255;
+    // The stroke's coverage, not its alpha: a translucent stroke was already
+    // blended over `under` in the tile, and scaling it again here would fade
+    // it twice.
+    solid.a = StrokeAlpha::default();
     render_shape_flat(&mut cover, tw, th, &solid);
     for i in (3..n).step_by(4) {
         tile[i] = ((tile[i] as u16 * cover[i] as u16 + 127) / 255) as u8;
@@ -908,7 +945,6 @@ pub(crate) fn render_shape_into(data: &mut [u8], w: u32, h: u32, s: &ShapeAnnota
 /// The unwarped rasteriser — every shape goes through here in the end, either
 /// straight onto the canvas or into the tile a warp resamples.
 fn render_shape_flat(data: &mut [u8], w: u32, h: u32, s: &ShapeAnnotation) {
-    let color = [s.r, s.g, s.b, 255];
     // Interior fill, painted BEFORE the stroke so the outline sits on top.
     // fill_kind: 1 = solid, 2 = linear gradient, 3 = pixelate. Every bbox shape
     // with an interior takes one — rect (0), circle (1), diamond (8), star (9),
@@ -933,6 +969,33 @@ fn render_shape_flat(data: &mut [u8], w: u32, h: u32, s: &ShapeAnnotation) {
             radii_f64(s.corner_radii),
         );
     }
+    let path = (s.kind == 7).then(|| crate::drawing::flatten_cubic_path(&s.points));
+    if let Some(pts) = &path {
+        if s.fill_kind != 0 {
+            crate::drawing::fill_polygon(data, w, h, pts, [s.fill_r, s.fill_g, s.fill_b, s.fill_a]);
+        }
+    }
+    let seed = crate::drawing::shape_wobble_seed(s.x0, s.y0, s.x1, s.y1);
+    match s.a.0 {
+        0 => {}
+        255 => render_shape_stroke(data, w, h, s, path.as_deref(), seed),
+        a => render_stroke_once(data, w, h, s, path.as_deref(), seed, a),
+    }
+}
+
+/// The STROKE half of [`render_shape_flat`], drawn opaque: the outline, the
+/// arrow, the pen line, or the pin (disc and label). `path` is the flattened
+/// pen path for kind 7; `seed` the sketch wobble's seed (see
+/// `drawing::draw_shape_seeded`).
+fn render_shape_stroke(
+    data: &mut [u8],
+    w: u32,
+    h: u32,
+    s: &ShapeAnnotation,
+    path: Option<&[(f64, f64)]>,
+    seed: f64,
+) {
+    let color = [s.r, s.g, s.b, 255];
     match s.kind {
         4 => crate::drawing::draw_arrow(
             data,
@@ -949,19 +1012,11 @@ fn render_shape_flat(data: &mut [u8], w: u32, h: u32, s: &ShapeAnnotation) {
         5 => render_pin(data, w, h, s),
         6 => crate::drawing::draw_polyline(data, w, h, &s.points, color, s.stroke_width),
         7 => {
-            let pts = crate::drawing::flatten_cubic_path(&s.points);
-            if s.fill_kind != 0 {
-                crate::drawing::fill_polygon(
-                    data,
-                    w,
-                    h,
-                    &pts,
-                    [s.fill_r, s.fill_g, s.fill_b, s.fill_a],
-                );
+            if let Some(pts) = path {
+                crate::drawing::draw_polyline(data, w, h, pts, color, s.stroke_width);
             }
-            crate::drawing::draw_polyline(data, w, h, &pts, color, s.stroke_width);
         }
-        _ => crate::drawing::draw_shape(
+        _ => crate::drawing::draw_shape_seeded(
             data,
             w,
             h,
@@ -983,8 +1038,97 @@ fn render_shape_flat(data: &mut [u8], w: u32, h: u32, s: &ShapeAnnotation) {
             } else {
                 None
             },
+            seed,
         ),
     }
+}
+
+/// A translucent stroke (v18), composited ONCE.
+///
+/// A stroke is not one shape: `draw_line_thick` stamps a disc every half
+/// pixel, a polyline is a run of such segments, an arrow is a shaft plus a
+/// head, and each piece is blended on its own. Opaque, that is invisible
+/// (opaque over opaque is the same color). At 50% every overlap would blend
+/// again and the joins, the caps and the arrowhead would come out darker
+/// than the line. So the stroke is drawn OPAQUE into a transparent tile
+/// cropped to its ink, and the tile is composited onto `data` once with its
+/// alpha scaled by `a`: every pixel the stroke covers gets the same alpha,
+/// and its anti-aliased rim keeps the opaque stroke's exact shape.
+fn render_stroke_once(
+    data: &mut [u8],
+    w: u32,
+    h: u32,
+    s: &ShapeAnnotation,
+    path: Option<&[(f64, f64)]>,
+    seed: f64,
+    a: u8,
+) {
+    let Some((tx, ty, tw, th)) = stroke_tile_rect(s, path, w, h) else {
+        return;
+    };
+    let (dx, dy) = (tx as f64, ty as f64);
+    let local = shape_translated(s, dx, dy);
+    let local_path: Option<Vec<(f64, f64)>> =
+        path.map(|p| p.iter().map(|&(x, y)| (x - dx, y - dy)).collect());
+    let mut tile = vec![0u8; tw as usize * th as usize * 4];
+    render_shape_stroke(&mut tile, tw, th, &local, local_path.as_deref(), seed);
+    for px in tile.chunks_exact_mut(4) {
+        px[3] = ((px[3] as u32 * a as u32 + 127) / 255) as u8;
+    }
+    crate::transform::paste_region(data, w as i32, h as i32, &tile, tw, th, tx, ty);
+}
+
+/// The canvas-clipped rectangle `(x, y, w, h)` a shape's stroke can ink:
+/// its geometry (the bbox, the pen points), turned through its rotation by
+/// taking the circle around the bbox, and grown by the stroke, the arrowhead
+/// and the sketch wobble. Generous on purpose: an over-wide tile costs
+/// transparent pixels, a clipped one would cut the stroke. `None` when it
+/// misses the canvas.
+fn stroke_tile_rect(
+    s: &ShapeAnnotation,
+    path: Option<&[(f64, f64)]>,
+    w: u32,
+    h: u32,
+) -> Option<(i32, i32, u32, u32)> {
+    let (mut x0, mut y0) = (s.x0.min(s.x1), s.y0.min(s.y1));
+    let (mut x1, mut y1) = (s.x0.max(s.x1), s.y0.max(s.y1));
+    for &(px, py) in s.points.iter().chain(path.unwrap_or(&[]).iter()) {
+        x0 = x0.min(px);
+        y0 = y0.min(py);
+        x1 = x1.max(px);
+        y1 = y1.max(py);
+    }
+    if s.rotation_deg != 0.0 && rotation_applies(s.kind) {
+        let (cx, cy) = ((x0 + x1) * 0.5, (y0 + y1) * 0.5);
+        let r = ((x1 - x0).powi(2) + (y1 - y0).powi(2)).sqrt() * 0.5;
+        (x0, y0, x1, y1) = (cx - r, cy - r, cx + r, cy + r);
+    }
+    // The wobble is bounded by a fraction of the shape's size plus the stroke
+    // (`drawing::wobble_amp`); a tenth of the diagonal and two widths covers
+    // it with room to spare.
+    let diag = ((x1 - x0).powi(2) + (y1 - y0).powi(2)).sqrt();
+    let wobble = if s.sloppiness > 0 {
+        diag * 0.1 + s.stroke_width * 2.0
+    } else {
+        0.0
+    };
+    let pad = shape_ink_pad(s) + wobble + 2.0;
+    if !(x0.is_finite() && y0.is_finite() && x1.is_finite() && y1.is_finite()) {
+        return None;
+    }
+    let left = ((x0 - pad).floor() as i64).max(0);
+    let top = ((y0 - pad).floor() as i64).max(0);
+    let right = ((x1 + pad).ceil() as i64).min(w as i64);
+    let bottom = ((y1 + pad).ceil() as i64).min(h as i64);
+    if right <= left || bottom <= top {
+        return None;
+    }
+    Some((
+        left as i32,
+        top as i32,
+        (right - left) as u32,
+        (bottom - top) as u32,
+    ))
 }
 /// Render a callout pin: a filled disc (from the bbox) with its label —
 /// a number (1, 2, 3…) or a letter (A, B, C…) — centered on it in a
@@ -1182,6 +1326,7 @@ impl ImageHorseTool {
                 r: c[0],
                 g: c[1],
                 b: c[2],
+                a: StrokeAlpha(c[3]),
                 stroke_width,
                 arrow_style,
                 sloppiness,
@@ -1242,6 +1387,9 @@ impl ImageHorseTool {
         star_points: u8,
         rotation_deg: f64,
         corner_radii: &[u16],
+        // v18: the stroke's alpha. Optional and LAST so a caller that predates
+        // it (or an archive without the key, `undefined`) restores opaque.
+        a: Option<u8>,
     ) -> u32 {
         let id = self.next_shape_id;
         self.next_shape_id = self.next_shape_id.wrapping_add(1).max(1);
@@ -1257,6 +1405,7 @@ impl ImageHorseTool {
                 r,
                 g,
                 b,
+                a: StrokeAlpha(a.unwrap_or(255)),
                 stroke_width,
                 arrow_style,
                 sloppiness,
@@ -1310,6 +1459,7 @@ impl ImageHorseTool {
                 r: c[0],
                 g: c[1],
                 b: c[2],
+                a: StrokeAlpha(c[3]),
                 stroke_width: 0.0,
                 arrow_style: 0,
                 number,
@@ -1332,6 +1482,8 @@ impl ImageHorseTool {
         g: u8,
         b: u8,
         label_kind: u8,
+        // v18, as on `restore_shape_annotation`: absent = opaque.
+        a: Option<u8>,
     ) -> u32 {
         let id = self.next_shape_id;
         self.next_shape_id = self.next_shape_id.wrapping_add(1).max(1);
@@ -1347,6 +1499,7 @@ impl ImageHorseTool {
                 r,
                 g,
                 b,
+                a: StrokeAlpha(a.unwrap_or(255)),
                 stroke_width: 0.0,
                 arrow_style: 0,
                 number,
@@ -1365,6 +1518,8 @@ impl ImageHorseTool {
         g: u8,
         b: u8,
         stroke_width: f64,
+        // v18, as on `restore_shape_annotation`: absent = opaque.
+        a: Option<u8>,
     ) -> u32 {
         let pts = flat_to_points(points);
         let (x0, y0, x1, y1) = points_bbox(&pts);
@@ -1382,6 +1537,7 @@ impl ImageHorseTool {
                 r,
                 g,
                 b,
+                a: StrokeAlpha(a.unwrap_or(255)),
                 stroke_width,
                 arrow_style: 0,
                 number: 0,
@@ -1420,6 +1576,7 @@ impl ImageHorseTool {
                 r: c[0],
                 g: c[1],
                 b: c[2],
+                a: StrokeAlpha(c[3]),
                 stroke_width,
                 arrow_style: 0,
                 number: 0,
@@ -1447,6 +1604,8 @@ impl ImageHorseTool {
         fill_g: u8,
         fill_b: u8,
         fill_a: u8,
+        // v18, as on `restore_shape_annotation`: absent = opaque.
+        a: Option<u8>,
     ) -> u32 {
         let pts = flat_to_points(points);
         let (x0, y0, x1, y1) = points_bbox(&pts);
@@ -1464,6 +1623,7 @@ impl ImageHorseTool {
                 r,
                 g,
                 b,
+                a: StrokeAlpha(a.unwrap_or(255)),
                 stroke_width,
                 arrow_style: 0,
                 number: 0,
@@ -1513,6 +1673,7 @@ impl ImageHorseTool {
             s.r = c[0];
             s.g = c[1];
             s.b = c[2];
+            s.a = StrokeAlpha(c[3]);
             s.stroke_width = stroke_width;
             s.fill_kind = fill_kind;
             s.fill_r = fc[0];
@@ -1576,6 +1737,7 @@ impl ImageHorseTool {
             s.r = c[0];
             s.g = c[1];
             s.b = c[2];
+            s.a = StrokeAlpha(c[3]);
             s.stroke_width = stroke_width;
             s.arrow_style = arrow_style;
             s.sloppiness = sloppiness;
@@ -2228,6 +2390,7 @@ impl ImageHorseTool {
             stroke,
             a.align,
             a.border,
+            a.a,
         );
         self.layers[self.active].text_annotations[idx] = rebuilt;
     }
@@ -2323,6 +2486,7 @@ impl ImageHorseTool {
             0,
             0.0,
             &[],
+            None,
         )
     }
 
@@ -2508,6 +2672,7 @@ impl ImageHorseTool {
             TextStroke::default(),
             TEXT_ALIGN_LEFT,
             TextBorder::default(),
+            255,
         );
         self.layers[self.active].text_annotations.push(ann);
         id
@@ -2626,6 +2791,7 @@ impl ImageHorseTool {
             align,
             wrap_width,
             self.layers[self.active].text_annotations[idx].border,
+            self.layers[self.active].text_annotations[idx].a,
         );
         let a = &mut self.layers[self.active].text_annotations[idx];
         a.text = text.to_string();
@@ -2725,6 +2891,7 @@ impl ImageHorseTool {
             a.stroke,
             a.align,
             a.border,
+            a.a,
         );
         self.layers[self.active].text_annotations[idx] = rebuilt;
         self.recomposite();
@@ -2800,6 +2967,7 @@ impl ImageHorseTool {
             a.stroke,
             a.align,
             a.border,
+            a.a,
         );
         self.layers[self.active].text_annotations[idx] = rebuilt;
         self.recomposite();
@@ -2905,6 +3073,7 @@ impl ImageHorseTool {
             a.stroke,
             a.align,
             a.border,
+            a.a,
         );
         self.layers[self.active].text_annotations[idx] = rebuilt;
         self.recomposite();
@@ -2974,6 +3143,7 @@ impl ImageHorseTool {
             a.stroke,
             a.align,
             a.border,
+            a.a,
         );
         self.layers[self.active].text_annotations[idx] = rebuilt;
         self.recomposite();
@@ -3188,6 +3358,7 @@ impl ImageHorseTool {
             align,
             wrap_w,
             self.layers[self.active].text_annotations[idx].border,
+            self.layers[self.active].text_annotations[idx].a,
         );
         let a = &mut self.layers[self.active].text_annotations[idx];
         a.shadow_box = on_box;
@@ -3260,6 +3431,36 @@ impl ImageHorseTool {
         let stroke = self.layers[self.active].text_annotations[idx].stroke;
         // Rebuilds through `build_text_annotation` with every field as it is
         // now, the new alignment included.
+        self.apply_text_stroke_at(idx, stroke);
+        self.recomposite();
+        true
+    }
+
+    /// Set a text's glyph fill ALPHA (v18): 0-255, 255 opaque. The color's
+    /// r,g,b ride on `add_text_annotation` / `update_text_annotation`, whose
+    /// positional signatures predate alpha; this is the alpha half of the
+    /// same color, sent by the commit as a joined setter (`lib/commitSteps`).
+    /// Returns false if `id` isn't on the active layer.
+    ///
+    /// The `set_text_border` contract: a no-op with no history snapshot when
+    /// nothing changes, a "Text Color" step otherwise, mapped 1:1 onto the
+    /// `Op::TextColorAlpha` the recorder emits.
+    pub fn set_text_color_alpha(&mut self, id: u32, alpha: u8) -> bool {
+        let Some(idx) = self.layers[self.active]
+            .text_annotations
+            .iter()
+            .position(|a| a.id == id)
+        else {
+            return false;
+        };
+        if self.layers[self.active].text_annotations[idx].a == alpha {
+            return true;
+        }
+        self.snap("Text Color");
+        self.layers[self.active].text_annotations[idx].a = alpha;
+        let stroke = self.layers[self.active].text_annotations[idx].stroke;
+        // Rebuilds through `build_text_annotation` with every field as it is
+        // now, the new alpha included.
         self.apply_text_stroke_at(idx, stroke);
         self.recomposite();
         true

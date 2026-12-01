@@ -100,6 +100,7 @@ fn a_text(id: u32, text: &str) -> TextParams {
         shadow_dx: 0,
         shadow_dy: 0,
         shadow_blur: 0,
+        a: 255,
     }
 }
 

@@ -26,6 +26,24 @@ fn fnv(bytes: &[u8]) -> u64 {
     })
 }
 
+/// The same frames with each frame's version byte set to the current one.
+///
+/// Re-encoding a log writes the CURRENT version byte. v18 (ADR-114) moved it
+/// on and changed no v17 payload, so a v17 log re-encodes to these bytes:
+/// every frame identical after its version byte. Frame layout:
+/// `[u32 LE length][version u8] postcard(op)`.
+fn as_current_version(frames: &[u8]) -> Vec<u8> {
+    let mut out = frames.to_vec();
+    let mut at = 0;
+    while at + 4 < out.len() {
+        let len = u32::from_le_bytes([out[at], out[at + 1], out[at + 2], out[at + 3]]) as usize;
+        out[at + 4] = stamp_tool::ops::OP_FORMAT_VERSION;
+        at += 4 + len;
+    }
+    assert_eq!(at, out.len(), "the frames parse end to end");
+    out
+}
+
 fn resume(annotations: &[u8], frames: &[u8], cursor: u32) -> ImageHorseTool {
     let mut t = ImageHorseTool::new(320, 200);
     assert!(
@@ -79,8 +97,8 @@ fn a_v17_log_round_trips_the_border_and_its_pixels() {
     );
     assert_eq!(
         t.oplog_encoded_ops(0, OPS),
-        FRAMES,
-        "re-encodes to the same bytes"
+        as_current_version(FRAMES),
+        "re-encodes to the same ops under the current version byte"
     );
 
     // Back one op: the bubble is there, unbordered; the stamp keeps its own.

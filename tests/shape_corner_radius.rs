@@ -245,6 +245,7 @@ fn update_restore_and_duplicate_carry_the_radii() {
         0,
         0.0,
         &[9, 9, 9, 9],
+        None,
     );
     assert_eq!(r.undo_count(), before, "restore pushes no history");
     assert!(r

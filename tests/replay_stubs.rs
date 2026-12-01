@@ -132,6 +132,7 @@ fn text_add_parity() {
         shadow_dx: 0,
         shadow_dy: 0,
         shadow_blur: 0,
+        a: 255,
     })];
     assert_replay_parity(&fx, &ops);
     assert_op_has_effect(&fx, &ops);
@@ -177,6 +178,7 @@ fn text_rotated_with_background_parity() {
         shadow_dx: 2,
         shadow_dy: 2,
         shadow_blur: 3,
+        a: 255,
     })];
     assert_replay_parity(&fx, &ops);
     assert_op_has_effect(&fx, &ops);
@@ -231,6 +233,7 @@ fn shape_perspective_parity() {
         fill_angle: 0,
         fill_block: 0,
         perspective: stamp_tool::perspective::IDENTITY_QUAD,
+        a: 255,
     };
     let keystone = [(0.25, 0.0), (0.75, 0.0), (1.0, 1.0), (0.0, 1.0)];
     let ops = [

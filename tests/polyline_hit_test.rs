@@ -17,7 +17,8 @@ fn l_stroke() -> (ImageHorseTool, i32) {
     let mut t = ImageHorseTool::new(200, 200);
     t.load_image(&vec![255u8; 200 * 200 * 4]);
     // (20,20) → (20,180) → (180,180), 4px black.
-    let id = t.restore_polyline_annotation(&[20.0, 20.0, 20.0, 180.0, 180.0, 180.0], 0, 0, 0, 4.0);
+    let id =
+        t.restore_polyline_annotation(&[20.0, 20.0, 20.0, 180.0, 180.0, 180.0], 0, 0, 0, 4.0, None);
     (t, id as i32)
 }
 

@@ -2983,6 +2983,7 @@ impl ImageHorseTool {
                             a.border.b,
                             a.border.a,
                         ),
+                        a.a,
                     )
                 })
                 .collect();
@@ -3944,7 +3945,7 @@ mod layer_tests {
         let m = t.measure_text("Hi", 24.0, false, "");
         let raw_h = m[1];
         t.commit_text(
-            "Hi", 24.0, 255, 255, 255, false, dest_x, dest_y, 0.0, 0, 0, 0, 0, 0, 5, 0, "",
+            "Hi", 24.0, 255, 255, 255, false, dest_x, dest_y, 0.0, 0, 0, 0, 0, 0, 5, 0, "", None,
         );
         let probe = px(&t, (dest_x - 3) as u32, dest_y as u32 + raw_h / 2);
         assert_eq!(
@@ -3966,6 +3967,7 @@ mod layer_tests {
         let raw_h = m[1];
         t.commit_text(
             "Hi", 24.0, 255, 255, 255, false, dest_x, dest_y, 0.0, 1, 10, 20, 30, 255, 5, 0, "",
+            None,
         );
         let probe = px(&t, (dest_x - 3) as u32, dest_y as u32 + raw_h / 2);
         assert_eq!(
@@ -3994,11 +3996,12 @@ mod layer_tests {
             if bg_on {
                 t.commit_text(
                     "Hi", 24.0, 255, 255, 255, false, dest_x, dest_y, 0.0, 1, 10, 20, 30, 255, 5,
-                    0, "",
+                    0, "", None,
                 );
             } else {
                 t.commit_text(
                     "Hi", 24.0, 255, 255, 255, false, dest_x, dest_y, 0.0, 0, 0, 0, 0, 0, 5, 0, "",
+                    None,
                 );
             }
             let row = dest_y as u32 + raw_h / 2;
@@ -4979,6 +4982,7 @@ mod layer_persistence_tests {
             0,
             0,
             0, // no box border (v17)
+            None,
         );
         assert_ne!(id, 0);
         let snap = &t.hist.undo_stack[0];
@@ -5031,6 +5035,7 @@ mod layer_persistence_tests {
                 0,
                 0,
                 0, // no box border (v17)
+                None,
             ),
             0
         );
@@ -5095,6 +5100,7 @@ mod layer_persistence_tests {
             0,
             0,
             0, // no box border (v17)
+            None,
         );
         t.finish_layer_restore(0);
         let json = t.get_layer_text_annotations(0);
@@ -5470,5 +5476,6 @@ pub(crate) fn text_from_params(t: &crate::ops::TextParams) -> crate::annotations
         t.stroke,
         t.align,
         t.border,
+        t.a,
     )
 }

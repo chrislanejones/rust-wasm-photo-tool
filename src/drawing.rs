@@ -809,6 +809,48 @@ pub fn draw_shape(
     radii: [f64; 4],
     rot: Option<Rotation>,
 ) {
+    draw_shape_seeded(
+        data,
+        w,
+        h,
+        from_x,
+        from_y,
+        to_x,
+        to_y,
+        shape,
+        color,
+        stroke_width,
+        sloppiness,
+        star_points,
+        radii,
+        rot,
+        shape_wobble_seed(from_x, from_y, to_x, to_y),
+    );
+}
+
+/// [`draw_shape`] with the sketch wobble's `seed` given rather than derived
+/// from the endpoints. The seed is a function of the ABSOLUTE endpoints, so a
+/// shape drawn into a tile at translated coordinates (the translucent stroke,
+/// `annotations::render_shape_flat`) must bring the seed of where it really
+/// is, or its wobble would differ from the opaque stroke and the preview.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn draw_shape_seeded(
+    data: &mut [u8],
+    w: u32,
+    h: u32,
+    from_x: f64,
+    from_y: f64,
+    to_x: f64,
+    to_y: f64,
+    shape: u32,
+    color: [u8; 4],
+    stroke_width: f64,
+    sloppiness: f64,
+    star_points: u32,
+    radii: [f64; 4],
+    rot: Option<Rotation>,
+    seed: f64,
+) {
     // Width 0 is "no stroke": a fill-first shape is its fill alone unless the
     // panel's Stroke section gives it an outline. Returning here rather than
     // letting 0 reach the primitives matters — `draw_line_thick` at width 0
@@ -819,7 +861,6 @@ pub fn draw_shape(
     }
     let wi = w as i32;
     let hi = h as i32;
-    let seed = shape_wobble_seed(from_x, from_y, to_x, to_y);
     // Rounded corners (Figma's corner radius): the outline is the rounded
     // polygon, and a sketchy one wobbles along it smoothly instead of
     // overshooting at every arc vertex. Square corners take the branches
@@ -1375,7 +1416,7 @@ pub fn triangle_vertices(x0: f64, y0: f64, x1: f64, y1: f64) -> Vec<(f64, f64)> 
 /// endpoints so the same shape always redraws identically (WASM has no
 /// Math.random, and the preview/overlay/raster layers must agree pixel-for-
 /// pixel). Mirrored by hand in `shapeWobbleSeed` (useDrawingTools).
-fn shape_wobble_seed(x0: f64, y0: f64, x1: f64, y1: f64) -> f64 {
+pub(crate) fn shape_wobble_seed(x0: f64, y0: f64, x1: f64, y1: f64) -> f64 {
     x0 * 31.17 + y0 * 47.53 + x1 * 13.91 + y1 * 67.37
 }
 
