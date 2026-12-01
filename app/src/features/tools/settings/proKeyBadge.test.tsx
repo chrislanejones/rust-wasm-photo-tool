@@ -76,6 +76,22 @@ describe("OCR › Extract Text", () => {
     expect(job.run).not.toHaveBeenCalled();
   });
 
+  it("says the editor is still loading when pressed before the engine is ready", () => {
+    render(
+      <TextSettings
+        settings={defaultToolSettings}
+        onChange={vi.fn()}
+        aiEnabled
+        activePhotoId="A"
+        stampToolRef={{ current: null }}
+      />,
+      { wrapper: TooltipProvider },
+    );
+    fireEvent.click(extract());
+    expect(toasts.info).toHaveBeenCalledWith(expect.stringMatching(/still loading/));
+    expect(job.run).not.toHaveBeenCalled();
+  });
+
   it("runs OCR when signed in on a plan with online features on", async () => {
     renderOcr(true);
     fireEvent.click(extract());

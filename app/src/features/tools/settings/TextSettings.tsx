@@ -208,6 +208,12 @@ export function TextSettings({
       toast.info("Online features are off. Turn them on in Settings to send the image to the OCR server.");
       return;
     }
+    // The engine ref is set once createLiveEngine resolves; a press before
+    // then says so rather than nothing (CodeRabbit, #548).
+    if (!stampToolRef.current) {
+      toast.info("The editor is still loading. Try again in a moment.");
+      return;
+    }
     if (!canRunOcr) return;
     void runOcrJob();
   };
