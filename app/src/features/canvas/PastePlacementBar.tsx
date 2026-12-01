@@ -29,7 +29,7 @@ import {
   CanvasActionBarButton,
   CanvasActionBarText,
 } from "@/components/ui/canvas-action-bar";
-import type { PastePlacementRect } from "@/hooks/usePastePlacementTool";
+import { PASTE_OWN_ENTER, type PastePlacementRect } from "@/hooks/usePastePlacementTool";
 import { pasteBarPlacement, type PastePlacementActions } from "./pastePlacementActions";
 
 interface Props extends PastePlacementActions {
@@ -80,7 +80,7 @@ function PasteBarButtons({
         onClick={onCompress}
         disabled={!canCompress}
         // Lit: the lead action, the one a freshly pasted image most often needs.
-        className="bg-theme-muted font-medium"
+        className="bg-theme-muted"
         title="Resize & Compress — keep only the pixels you need"
       >
         <Minimize2 aria-hidden className="size-4" /> Resize &amp; Compress
@@ -96,14 +96,19 @@ function PasteBarButtons({
         {filled ? <Shrink aria-hidden className="size-4" /> : <Expand aria-hidden className="size-4" />}
         {filled ? "Fit" : "Fill"}
       </CanvasActionBarButton>
+      {/* Enter on these does what they say, not Place (`PASTE_OWN_ENTER`). */}
       {onNewImage && (
-        <CanvasActionBarButton onClick={onNewImage} title="New image — add it to the gallery as its own photo instead">
-          <ImagePlus aria-hidden className="size-4" /> New image
-        </CanvasActionBarButton>
+        <span {...{ [PASTE_OWN_ENTER]: "" }} className="contents">
+          <CanvasActionBarButton onClick={onNewImage} title="New image — add it to the gallery as its own photo instead">
+            <ImagePlus aria-hidden className="size-4" /> New image
+          </CanvasActionBarButton>
+        </span>
       )}
-      <CanvasActionBarButton onClick={onDelete} title="Delete — remove the pasted image (Esc)">
-        <Trash2 aria-hidden className="size-4" /> Delete
-      </CanvasActionBarButton>
+      <span {...{ [PASTE_OWN_ENTER]: "" }} className="contents">
+        <CanvasActionBarButton onClick={onDelete} title="Delete — remove the pasted image (Esc)">
+          <Trash2 aria-hidden className="size-4" /> Delete
+        </CanvasActionBarButton>
+      </span>
       <span aria-hidden className="mx-0.5 h-4 w-px bg-theme-sidebar-border" />
       <CanvasActionBarButton onClick={onPlace} title="Place — bake it into the layer (Enter)">
         <Check aria-hidden className="size-4" /> Place

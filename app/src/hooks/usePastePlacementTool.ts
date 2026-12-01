@@ -221,6 +221,10 @@ export function usePastePlacementTool({
         return;
       }
       if (e.key === "Enter") {
+        // A focused Delete or New image answers Enter itself: Delete must
+        // delete, not place. Every other control keeps Enter = Place, so
+        // Enter after clicking Resize & Compress or Fill still places.
+        if (e.target instanceof Element && e.target.closest(`[${PASTE_OWN_ENTER}]`)) return;
         e.preventDefault();
         // `void` on all three commit() calls below: a DOM listener and an
         // effect cannot await, and since Stage 3.5 this returns a Promise.
@@ -345,6 +349,10 @@ export function usePastePlacementTool({
 
 /** Smallest edge Resize & Compress will halve down to. */
 const MIN_COMPRESS_EDGE = 16;
+
+/** Marks a paste control that answers Enter itself (Delete, New image): the
+ *  window's Enter = Place shortcut skips a key pressed inside it. */
+export const PASTE_OWN_ENTER = "data-paste-own-enter";
 
 /**
  * Where Resize & Compress resamples to, or null when it would not make the

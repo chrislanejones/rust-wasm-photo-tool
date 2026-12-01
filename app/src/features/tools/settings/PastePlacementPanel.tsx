@@ -8,6 +8,7 @@ import { ToolButton } from "@/components/ui/tool-button";
 import { SectionHeader } from "@/components/ui/section-header";
 import { PANEL_SECTION } from "@/lib/styles";
 import type { PastePlacementActions } from "@/features/canvas/pastePlacementActions";
+import { PASTE_OWN_ENTER } from "@/hooks/usePastePlacementTool";
 
 export function PastePlacementPanel({
   sourceSize,
@@ -45,15 +46,20 @@ export function PastePlacementPanel({
           onClick={onFitFill}
           title={filled ? "Fit — show the whole image inside the canvas" : "Fill — cover the canvas edge to edge"}
         />
+        {/* Enter on these does what they say, not Place (`PASTE_OWN_ENTER`). */}
         {onNewImage && (
-          <ActionTile
-            icon={ImagePlus}
-            label="New image"
-            onClick={onNewImage}
-            title="New image — add it to the gallery as its own photo instead"
-          />
+          <span {...{ [PASTE_OWN_ENTER]: "" }} className="contents">
+            <ActionTile
+              icon={ImagePlus}
+              label="New image"
+              onClick={onNewImage}
+              title="New image — add it to the gallery as its own photo instead"
+            />
+          </span>
         )}
-        <ActionTile icon={Trash2} label="Delete" onClick={onDelete} title="Delete — remove the pasted image (Esc)" />
+        <span {...{ [PASTE_OWN_ENTER]: "" }} className="contents">
+          <ActionTile icon={Trash2} label="Delete" onClick={onDelete} title="Delete — remove the pasted image (Esc)" />
+        </span>
         <ActionTile icon={Check} label="Place" onClick={onPlace} title="Place — bake it into the layer (Enter)" />
       </div>
     </div>

@@ -212,6 +212,26 @@ test("the bar fills, fits and deletes a small paste, layer and all", async ({ pa
   await expect(layerOptions(page)).toHaveCount(before);
 });
 
+test("Enter on a keyboard-focused Delete deletes the paste instead of placing it", async ({ page }) => {
+  const photo = await openEditor(page);
+  const before = await (async () => {
+    await openTool(page, "Edit", "Layers");
+    return layerOptions(page).count();
+  })();
+  await pasteBigPng(page, Math.round(photo.w / 2), Math.round(photo.h / 4));
+  await stackAsLayer(page);
+  await expect(bar(page)).toBeVisible();
+
+  // Reached by keyboard: a key first, so the focus ring shows (:focus-visible).
+  await page.keyboard.press("Shift");
+  const del = bar(page).getByRole("button", { name: /^Delete/ });
+  await del.focus();
+  await expect.poll(() => del.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
+  await page.keyboard.press("Enter");
+  await expect(bar(page)).toHaveCount(0);
+  await expect(layerOptions(page)).toHaveCount(before);
+});
+
 test("New image sends the paste to the gallery instead of a layer", async ({ page }) => {
   const photo = await openEditor(page);
   const photos = await photoCount(page);
