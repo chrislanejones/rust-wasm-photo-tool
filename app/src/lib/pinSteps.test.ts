@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { nextAfterDrop, nextPinNumber, parsePinLabel, pinSequence } from "./pinSteps";
-import { pinLabelText } from "./pinLabel";
+import { pinLabelKind, pinLabelText } from "./pinLabel";
 
 const pin = (number: number) => ({ kind: 5, number });
 
@@ -36,6 +36,30 @@ describe("nextAfterDrop", () => {
     expect(nextAfterDrop(3, 5, 3)).toBe(4);
     expect(nextAfterDrop(5, 5, 5)).toBeNull();
     expect(nextAfterDrop(5, 5, null)).toBeNull();
+  });
+});
+
+describe("Roman pin labels (kind 2)", () => {
+  it("draws and reads back I … MMMCMXCIX; digits outside that range", () => {
+    expect(pinLabelText(4, 2)).toBe("IV");
+    expect(pinLabelText(1994, 2)).toBe("MCMXCIV");
+    expect(pinLabelText(4000, 2)).toBe("4000");
+    for (const n of [1, 4, 9, 14, 40, 90, 400, 1994, 3999]) {
+      expect(parsePinLabel(pinLabelText(n, 2), "roman")).toBe(n);
+    }
+  });
+
+  it("the style decides an ambiguous label: C is the 3rd letter, or 100", () => {
+    expect(parsePinLabel("C")).toBe(3);
+    expect(parsePinLabel("c", "roman")).toBe(100);
+    expect(parsePinLabel("12", "roman")).toBe(12);
+    expect(parsePinLabel("IIII", "roman")).toBeNull();
+    expect(parsePinLabel("VX", "roman")).toBeNull();
+    expect(parsePinLabel("AB", "roman")).toBeNull();
+  });
+
+  it("the stored kind byte per style", () => {
+    expect([pinLabelKind("numbers"), pinLabelKind("letters"), pinLabelKind("roman"), pinLabelKind(undefined)]).toEqual([0, 1, 2, 0]);
   });
 });
 

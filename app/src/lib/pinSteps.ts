@@ -14,6 +14,7 @@ interface PinLike {
   number: number;
 }
 
+import { fromRoman, type PinLabelStyle } from "./pinLabel";
 export interface PinSequence {
   /** The highest number on the layer; 0 with no pins. */
   max: number;
@@ -46,10 +47,13 @@ export function nextAfterDrop(dropped: number, maxAfter: number, requested: numb
 }
 
 /** Read the Next field: digits, or a letter label (A = 1 … Z = 26, AA = 27),
- *  the inverse of `pinLabelText`. Null for anything else. */
-export function parsePinLabel(text: string): number | null {
+ *  or — with the Roman style on — a Roman numeral (XII = 12). The inverse of
+ *  `pinLabelText`. Null for anything else. The style decides "C": the 3rd
+ *  letter, or 100. */
+export function parsePinLabel(text: string, style?: PinLabelStyle): number | null {
   const t = text.trim().toUpperCase();
   if (/^\d+$/.test(t)) return Number(t) >= 1 ? Number(t) : null;
+  if (style === "roman") return fromRoman(t);
   if (!/^[A-Z]+$/.test(t)) return null;
   let n = 0;
   for (const c of t) n = n * 26 + (c.charCodeAt(0) - 64);

@@ -6,7 +6,7 @@
 // (hooks/usePinSteps); Escape, or an empty box, places nothing.
 import { useRef, useState } from "react";
 import { defaultLabelAt, type Pt } from "@/lib/callouts";
-import { pinLabelText } from "@/lib/pinLabel";
+import { pinLabelKind, pinLabelText } from "@/lib/pinLabel";
 import { nextPinNumber } from "@/lib/pinSteps";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { useToolStore } from "@/stores/useToolStore";
@@ -25,7 +25,7 @@ function PendingCallout({ at, canvas }: { at: Pt; canvas: HTMLCanvasElement }) {
   const pinNext = useAnnotationStore((s) => s.pinNext);
   const strokeWidth = useToolStore((s) => s.toolSettings.strokeWidth);
   const color = useToolStore((s) => s.toolSettings.strokeColor);
-  const letters = useToolStore((s) => s.toolSettings.pinLabel === "letters");
+  const labelKind = useToolStore((s) => pinLabelKind(s.toolSettings.pinLabel));
   const [text, setText] = useState("");
   const done = useRef(false);
 
@@ -49,7 +49,7 @@ function PendingCallout({ at, canvas }: { at: Pt; canvas: HTMLCanvasElement }) {
         <line x1={box.x} y1={box.y + 12} x2={pin.x} y2={pin.y} stroke={color} strokeWidth={Math.max(1, 3 * sx)} />
         <circle cx={pin.x} cy={pin.y} r={pinR * sx} fill={color} />
         <text x={pin.x} y={pin.y} fill="white" fontSize={pinR * sx} textAnchor="middle" dominantBaseline="central">
-          {pinLabelText(nextPinNumber(max, pinNext), letters ? 1 : 0)}
+          {pinLabelText(nextPinNumber(max, pinNext), labelKind)}
         </text>
       </svg>
       <input

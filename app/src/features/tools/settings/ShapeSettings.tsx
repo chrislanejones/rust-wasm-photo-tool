@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+import type { PinLabelStyle } from "@/lib/pinLabel";
 import { useState } from "react";
 import {
   Square,
@@ -49,9 +51,20 @@ const SHAPES = [
 // reads as a star; 12 is where the tips start to blur into a sunburst.
 const STAR_POINT_PRESETS = [3, 5, 8, 12] as const;
 
+/** The Roman style's icon: lucide has none, so the numeral itself, sized
+ *  like the icons beside it (Hash, Type). */
+function RomanGlyph({ className }: { className?: string }) {
+  return (
+    <span aria-hidden className={cn("inline-flex items-center justify-center font-serif text-xs font-bold leading-none", className)}>
+      IV
+    </span>
+  );
+}
+
 const PIN_LABELS = [
   { id: "numbers", label: "Numbers", icon: Hash },
   { id: "letters", label: "Letters", icon: Type },
+  { id: "roman", label: "Roman", icon: RomanGlyph },
 ] as const;
 
 const ARROW_STYLES = [
@@ -288,19 +301,20 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
             case "pens":
               return (
                 <>
-                  {/* Pin label style: Numbers / Letters — first, above the size. */}
+                  {/* Pin label style: Numbers / Letters / Roman, three in one
+                      row (Chris, 12-01-2026) — first, above the size. */}
                   <ToolButtonGroup
                     aria-label="Pin label style"
-                    stacked
+                    columns={3}
                     options={PIN_LABELS}
                     value={settings.pinLabel ?? "numbers"}
                     onChange={(id) =>
-                      onChange({ ...settings, pinLabel: id as "numbers" | "letters" })
+                      onChange({ ...settings, pinLabel: id as PinLabelStyle })
                     }
                   />
 
                   {/* Next number (insert a step) and Renumber. */}
-                  <PinStepsControls letters={settings.pinLabel === "letters"} />
+                  <PinStepsControls style={settings.pinLabel ?? "numbers"} />
 
                   {/* Color (pin fill), then the pin's size — which reuses the
                       Stroke Width slider. Palette first, as on every tab. */}

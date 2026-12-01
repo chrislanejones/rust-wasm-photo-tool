@@ -18,6 +18,8 @@ const SIZE_PRESETS = [8, 16, 24, 32] as const;
 const HARDNESS_PRESETS = [0, 33, 66, 100] as const;
 const OPACITY_PRESETS = [25, 50, 75, 100] as const;
 const EMOJI_SIZE_PRESETS = [32, 48, 64, 96] as const;
+/** The preset dots' glyph sizes, px — one per EMOJI_SIZE_PRESETS entry. */
+const EMOJI_GLYPH_PX = [10, 13, 16, 20] as const;
 
 interface StampSettingsPanelProps {
   settings: StampSettings;
@@ -162,8 +164,13 @@ export function StampSettingsPanel({
                   max={128}
                   onChange={(v) => onEmojiSizeChange?.(v)}
                   presets={EMOJI_SIZE_PRESETS}
-                  renderPreset={(size) => (
-                    <span style={{ fontSize: size * 0.4 }}>😀</span>
+                  // Each glyph fits INSIDE its 28px circle (the biggest was
+                  // 38px and pushed the ring off center — Chris, 12-01-2026).
+                  // Growing, not to scale: 32 → 96 reads as 10 → 20px.
+                  renderPreset={(_size, i) => (
+                    <span aria-hidden className="block leading-none" style={{ fontSize: EMOJI_GLYPH_PX[i] }}>
+                      😀
+                    </span>
                   )}
                 />
                 {emoji && (
