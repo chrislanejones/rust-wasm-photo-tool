@@ -25,7 +25,7 @@ import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { PlacementGrid, type PlacementCell } from "@/components/PlacementGrid";
 import type { ToolSettings } from "@/lib/types";
 import type { ShapesMode } from "@/stores/useToolStore";
-import { FILL_COLORS, TEXT_COLORS, TRANSPARENT, isTransparent } from "@/lib/colors";
+import { FILL_COLORS, FILL_PALETTE_KEY, TEXT_COLORS, TRANSPARENT, isTransparent } from "@/lib/colors";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { FILL_FIRST_KINDS, SHAPE_KIND_NAME, SHAPE_NAME_KIND } from "@/lib/drawEditState";
 import { cornerCount, strokeCornerOf } from "@/lib/shapeSloppiness";
@@ -82,7 +82,6 @@ const SHAPE_STROKE_ON = SHAPE_STROKE_PRESETS[1];
 
 /** The one editable Fill Color palette — the Shapes tab's fill and a diagram
  *  shape's solid fill share it (useEditablePalette). */
-const FILL_PALETTE_KEY = "fill";
 
 // Sloppiness presets — a ring per preset, true → hand-drawn (the preset-row
 // icon set), same 4-above-the-track layout as Opacity. 0 (firm) is a real

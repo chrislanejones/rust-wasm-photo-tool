@@ -1,3 +1,4 @@
+import { usePublishPanelActions } from "@/features/tools/panelActions";
 import {
   RotateCcw,
   RotateCw,
@@ -161,6 +162,35 @@ export function TransformCropSettings({
   // Single-mode again: the Select half split into its own tool, so the
   // ToolModeToggle wrapper (and its AdjustBody closure) went with it — this
   // is the tool's original Adjust content, returned directly.
+  // The canvas menu's Apply Crop and flips / turns (panelActions.ts): the
+  // panel's own handlers and gates. Each is a deliberate press — nothing here
+  // runs on opening the menu.
+  usePublishPanelActions(show("crop") && onApplyCrop ? "edit/crop" : null, [
+    {
+      id: "apply-crop",
+      label: "Apply Crop",
+      disabledReason: disabled ? "No image" : !hasCropSelection ? "Drag a crop box first" : undefined,
+      run: () => onApplyCrop?.(),
+    },
+  ]);
+  const turnOff = disabled ? "No image" : undefined;
+  usePublishPanelActions(show("transform") ? "edit/transform" : null, [
+    { id: "rot-cw", label: "Rotate 90°", disabledReason: turnOff, run: onRotate90Cw },
+    // −90° is three quarter turns, exactly as the panel's own tile does it.
+    {
+      id: "rot-ccw",
+      label: "Rotate −90°",
+      disabledReason: turnOff,
+      run: () => {
+        onRotate90Cw();
+        onRotate90Cw();
+        onRotate90Cw();
+      },
+    },
+    { id: "flip-h", label: "Flip horizontal", disabledReason: turnOff, run: onFlipH },
+    { id: "flip-v", label: "Flip vertical", disabledReason: turnOff, run: onFlipV },
+  ]);
+
   return (
     <div className="space-y-6">
       {/* ── Crop (first; no verbiage — just the ratio + apply) ───────────── */}

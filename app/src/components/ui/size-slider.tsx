@@ -16,6 +16,7 @@ import { ControlRow, type ControlRowProps } from "@/components/ui/control-row";
 import { PresetRow } from "@/components/ui/preset-row";
 import type { PresetGlyphVariant } from "@/components/ui/preset-glyph";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { ScrubNumberField } from "@/components/ui/scrub-number-field";
 
 // Presets divide the slider into equal segments so the thumb lines up under each dot.
 // e.g. 4 presets → segments at 0%, 33%, 67%, 100%.
@@ -65,6 +66,11 @@ interface CommonProps {
   /** Hover text on the value — how to reach the row's Alt form, said where
    *  the eye already is instead of in a lightbulb (Chris, 11-25-2026). */
   valueHint?: string;
+  /** The value slot is the shared ScrubNumberField (Night 5) instead of
+   *  text: drag it sideways or click to type — the same field the canvas
+   *  menu uses, bounded by `min`/`max` (or the presets' ends). Opt-in, and
+   *  ignored while `valueDisplay` replaces the number ("Mixed"). */
+  editableValue?: boolean;
 }
 
 interface PlainSliderProps extends CommonProps {
@@ -92,9 +98,25 @@ interface DotsSliderProps extends CommonProps {
 type SizeSliderProps = PlainSliderProps | DotsSliderProps;
 
 export function SizeSlider(props: SizeSliderProps) {
-  const { label, labelInfo, value, onChange, unit = "", valueDisplay, disabled, reason, onCommit, edited, action, valueHint } = props;
+  const { label, labelInfo, value, onChange, unit = "", valueDisplay, disabled, reason, onCommit, edited, action, valueHint, editableValue } = props;
   const display = valueDisplay ?? `${value}${unit}`;
-  const shownValue = valueHint ? (
+  const fieldMin = props.min ?? (props.presets ? props.presets[0] : 0);
+  const fieldMax = props.max ?? (props.presets ? props.presets[props.presets.length - 1] : 100);
+  const shownValue = editableValue && valueDisplay === undefined ? (
+    <ScrubNumberField
+      size="sm"
+      value={value}
+      min={fieldMin}
+      max={fieldMax}
+      step={props.presets ? 1 : (props.step ?? 1)}
+      unit={unit}
+      onChange={onChange}
+      onCommit={onCommit}
+      disabled={disabled}
+      aria-label={`${label} value`}
+      className="w-20"
+    />
+  ) : valueHint ? (
     <Tooltip>
       <TooltipTrigger asChild>
         <span tabIndex={-1} className="cursor-help">{display}</span>
@@ -163,7 +185,11 @@ export function SizeSlider(props: SizeSliderProps) {
                   // same setting. Step the actual value instead.
                   e.preventDefault();
                   if (disabled) return;
-                  const next = Math.max(presets[0], Math.min(presets[presets.length - 1], value + delta));
+                  // An editable value (the field) can sit outside the presets'
+                  // ends, so the arrows use the field's bounds there.
+                  const lo = editableValue ? fieldMin : presets[0];
+                  const hi = editableValue ? fieldMax : presets[presets.length - 1];
+                  const next = Math.max(lo, Math.min(hi, value + delta));
                   if (next === value) return;
                   keyboardValue.current = next;
                   onChange(next);

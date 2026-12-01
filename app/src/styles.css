@@ -965,6 +965,18 @@ textarea:focus-visible {
   outline: none;
 }
 
+/* The shared scrub number field (components/ui/scrub-number-field.tsx),
+   the same arrangement as .palette-search: the bordered box IS the field, so
+   the app's neutral dashed focus ring goes round the box and the inner input
+   draws none. Hover's accent border stays a different thing from focus. */
+[data-scrub-field]:has(input:focus-visible) {
+  outline: 2px dashed var(--focus-ring);
+  outline-offset: 2px;
+}
+[data-scrub-field] input:focus-visible {
+  outline: none;
+}
+
 .source-marker::before,
 .source-marker::after {
   content: "";

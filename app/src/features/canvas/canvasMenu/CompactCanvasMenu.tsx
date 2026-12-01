@@ -19,21 +19,40 @@
 // "5" into Size never switches to the Batch group, V never picks Select
 // Objects, and Escape never reaches the Pen's own Escape (which commits the
 // path). Escape itself is taken on window capture (see the effect below).
+//
+// NOTHING PENDING IS COMMITTED BY TOUCHING IT (Night 2). A live shape edit, an
+// open text box and a pasted image each commit on a pointerdown "outside"
+// themselves. The panel and the catcher carry the same markers the sidebar
+// panels do — `data-draw-panel` (useDrawingTools) and `data-text-panel`
+// (useTextTool) — so changing Fill or Font from here live-updates the shape
+// or text in hand, exactly as the sidebar does, and a click away just closes.
+// (Paste placement never gets this panel: resolveCanvasMenu falls back.)
 import * as Dialog from "@radix-ui/react-dialog";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
+import type { ImageHorseTool } from "stamp_tool";
 import {
   Archive,
   Check,
   Clipboard,
+  Crop,
+  FlipVertical,
+  RotateCw,
+  Scissors,
+  Shrink,
+  Sparkles,
   Command as CommandIcon,
   Copy,
   Download,
   FlipHorizontal,
+  ListOrdered,
   MoreHorizontal,
+  PanelLeftOpen,
   MousePointer2,
   Pipette,
   Redo,
   RotateCcw,
+  ScanText,
+  SlidersHorizontal,
   Trash2,
   Undo,
   X,
@@ -47,7 +66,10 @@ import { subToolByKey } from "@/features/tools/toolGroups";
 import { SHAPE_Z_MOVES } from "@/features/canvas/ShapeZOrderMenuItems";
 import type { ShapeZOrderMenu } from "@/hooks/useShapeZOrderMenu";
 import { MenuCommand, MenuSection, MenuToolButton } from "./menuControls";
+import { PrecisionContext } from "./precision";
+import { NUMBER_DRAFT_ATTR, NUMBER_SCRUB_ATTR } from "@/lib/numberField";
 import { TileSettings } from "./tileSettings";
+import { commitAnnotationEdits } from "@/lib/annotationEdits";
 import {
   clampMenuPosition,
   type CompactCommandId,
@@ -83,7 +105,7 @@ export interface CanvasMenuCommands {
 
 type Compact = Extract<CanvasMenuResolution, { surface: "compact" }>;
 
-const COMMAND_ICON: Record<CompactCommandId, typeof Check> = {
+const COMMAND_ICON: Record<Exclude<CompactCommandId, `panel:${string}`>, typeof Check> = {
   "sample-color": Pipette,
   "reset-brush": RotateCcw,
   "pen-finish": Check,
@@ -94,7 +116,34 @@ const COMMAND_ICON: Record<CompactCommandId, typeof Check> = {
   "reset-blur": RotateCcw,
   "reset-eraser": RotateCcw,
   "switch-to-brush": Check,
+  "reset-magic-eraser": RotateCcw,
+  "reset-text": RotateCcw,
+  "ocr-extract": ScanText,
+  "open-tools-panel": PanelLeftOpen,
+  "reset-shape-style": RotateCcw,
+  "pins-renumber": ListOrdered,
+  "reset-stamp": RotateCcw,
 };
+
+/** Icons for a Tools panel's published actions (panelActions.ts), by id. */
+const PANEL_ICON: Record<string, typeof Check> = {
+  rembg: Scissors,
+  inpaint: Sparkles,
+  resize: Shrink,
+  compress: Shrink,
+  reset: RotateCcw,
+  apply: Check,
+  "apply-crop": Crop,
+  "rot-cw": RotateCw,
+  "rot-ccw": RotateCcw,
+  "flip-h": FlipHorizontal,
+  "flip-v": FlipVertical,
+};
+
+function commandIcon(id: CompactCommandId): typeof Check {
+  if (id.startsWith("panel:")) return PANEL_ICON[id.slice("panel:".length)] ?? Check;
+  return COMMAND_ICON[id as Exclude<CompactCommandId, `panel:${string}`>];
+}
 
 export function CompactCanvasMenu({
   open,
@@ -105,6 +154,7 @@ export function CompactCanvasMenu({
   shapeZMenu,
   stampSettings,
   onStampSettingsChange,
+  engineRef,
   onCommand,
   onClose,
   onReopenAt,
@@ -117,6 +167,7 @@ export function CompactCanvasMenu({
   shapeZMenu: ShapeZOrderMenu;
   stampSettings: StampSettings;
   onStampSettingsChange: (s: StampSettings) => void;
+  engineRef: MutableRefObject<ImageHorseTool | null>;
   onCommand: (id: CompactCommandId) => void;
   onClose: () => void;
   /** A right-click on the catcher: close here, open there. */
@@ -129,7 +180,25 @@ export function CompactCanvasMenu({
   // STATE re-runs the measurement the moment it exists.
   const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  /** The visible viewport's size, so the panel never outgrows it (pinch zoom
+   *  can show less than the 288px the classes allow). */
+  const [fit, setFit] = useState<{ w: number; h: number } | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  // Precision mode (precision.ts). The toggle lives as long as the menu; Alt
+  // is momentary and only counts while focus is IN the menu (its keydown
+  // never leaves the panel, so Alt+click on the canvas, Alt+, and the OS's
+  // own Alt keep working everywhere else); a focused slider keeps the
+  // sliders up after Alt is released, until focus leaves it.
+  const [precisionOn, setPrecisionOn] = useState(false);
+  const [altHeld, setAltHeld] = useState(false);
+  const [sliderFocused, setSliderFocused] = useState(false);
+  const precise = precisionOn || altHeld || sliderFocused;
+  useEffect(() => {
+    if (!open) return;
+    const reset = () => setAltHeld(false);
+    window.addEventListener("blur", reset);
+    return () => window.removeEventListener("blur", reset);
+  }, [open]);
 
   // Measure, then clamp into the viewport with a 12px gutter (flipping at the
   // right/bottom edges). Re-measured when the content changes height — a
@@ -137,17 +206,32 @@ export function CompactCanvasMenu({
   useLayoutEffect(() => {
     const el = contentEl;
     if (!open || !el) return;
+    // The VISUAL viewport where there is one: pinch-zoomed or with an
+    // on-screen keyboard up, the layout viewport is bigger than what shows.
+    const vv = window.visualViewport;
+    // Panned while zoomed, it also starts somewhere other than 0,0: clamp in
+    // ITS coordinates, then add its origin back for `position: fixed`.
     const place = () => {
       const r = el.getBoundingClientRect();
-      setPos(clampMenuPosition(anchor.x, anchor.y, r.width, r.height, window.innerWidth, window.innerHeight));
+      const vw = vv?.width ?? window.innerWidth;
+      const vh = vv?.height ?? window.innerHeight;
+      const ox = vv?.offsetLeft ?? 0;
+      const oy = vv?.offsetTop ?? 0;
+      const p = clampMenuPosition(anchor.x - ox, anchor.y - oy, r.width, r.height, vw, vh);
+      setPos({ left: p.left + ox, top: p.top + oy });
+      setFit((f) => (f && f.w === vw && f.h === vh ? f : { w: vw, h: vh }));
     };
     place();
     const ro = new ResizeObserver(place);
     ro.observe(el);
     window.addEventListener("resize", place);
+    vv?.addEventListener("resize", place);
+    vv?.addEventListener("scroll", place);
     return () => {
       ro.disconnect();
       window.removeEventListener("resize", place);
+      vv?.removeEventListener("resize", place);
+      vv?.removeEventListener("scroll", place);
     };
   }, [open, contentEl, anchor.x, anchor.y]);
 
@@ -159,6 +243,12 @@ export function CompactCanvasMenu({
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      // A number row with an uncommitted edit, or a scrub in flight, takes
+      // this Escape to cancel it (NUMBER_DRAFT_ATTR); the next one closes.
+      // Still stopped here for the Pen's sake when the row is not focused —
+      // the scrubbing row's own window listener does that.
+      if (contentRef.current?.querySelector(`[${NUMBER_SCRUB_ATTR}]`)) return;
+      if ((e.target as Element | null)?.closest?.(`[${NUMBER_DRAFT_ATTR}]`)) return;
       e.preventDefault();
       e.stopPropagation();
       onClose();
@@ -168,6 +258,11 @@ export function CompactCanvasMenu({
   }, [open, onClose]);
 
   if (!resolved) return null;
+  const showsSettings = resolution.settings && resolution.tile !== "ocr";
+  const hasBody =
+    (resolution.objectActions && shapeZMenu.targetId !== null) ||
+    (showsSettings && !(resolution.tile === "panel" && !subToolKey.startsWith("select/"))) ||
+    resolution.commands.length > 0;
   const { group, subTool } = resolved;
   const Icon = subTool.icon;
   /** Run an action and close — what a menu item does. Undo / Redo / Zoom keep
@@ -183,6 +278,8 @@ export function CompactCanvasMenu({
         <div
           data-canvas-menu-catcher=""
           data-pen-keep-selection=""
+          data-draw-panel=""
+          data-text-panel=""
           aria-hidden
           className="fixed inset-0 z-[var(--z-dialog)]"
           onPointerDown={(e) => {
@@ -201,6 +298,8 @@ export function CompactCanvasMenu({
           }}
           data-canvas-menu=""
           data-pen-keep-selection=""
+          data-draw-panel=""
+          data-text-panel=""
           aria-describedby="canvas-menu-status"
           onOpenAutoFocus={(e) => {
             // Focus the panel itself, not its first field: a right-click should
@@ -217,16 +316,42 @@ export function CompactCanvasMenu({
           // The catcher handles outside presses (and swallows them), so Radix
           // must not ALSO treat them as interactions to act on.
           onInteractOutside={(e) => e.preventDefault()}
-          onKeyDown={(e) => e.stopPropagation()}
-          onKeyUp={(e) => e.stopPropagation()}
+          // Escape is the window-capture handler's alone (above). When that
+          // handler stands aside for a number row's edit, Radix's own
+          // document Escape must not close the dialog behind its back.
+          onEscapeKeyDown={(e) => e.preventDefault()}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === "Alt" && !e.repeat) {
+              // Inside the menu only: stops Windows from moving focus to the
+              // browser's menu bar on a bare Alt. Never prevented elsewhere.
+              e.preventDefault();
+              setAltHeld(true);
+            }
+          }}
+          onKeyUp={(e) => {
+            e.stopPropagation();
+            if (e.key === "Alt") setAltHeld(false);
+          }}
+          onFocus={(e) => setSliderFocused((e.target as Element).hasAttribute("data-precision-slider"))}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setSliderFocused(false);
+              setAltHeld(false);
+            }
+          }}
           onContextMenu={(e) => e.preventDefault()}
           style={{
             left: pos?.left ?? anchor.x,
             top: pos?.top ?? anchor.y,
             visibility: pos ? "visible" : "hidden",
+            ...(fit ? { maxWidth: Math.max(0, fit.w - 24), maxHeight: Math.max(0, fit.h - 24) } : {}),
           }}
           className={cn(
-            "fixed z-[var(--z-dialog)] flex max-h-[calc(100vh-24px)] w-72 flex-col gap-2 overflow-y-auto",
+            // 288px (Compact 01's 288–306), shrinking on a narrow window. The
+            // middle scrolls and the footer stays put; on a viewport too
+            // short even for that, the whole panel scrolls instead.
+            "fixed z-[var(--z-dialog)] flex max-h-[calc(100dvh-24px)] w-72 max-w-[calc(100vw-24px)] flex-col gap-2 overflow-y-auto",
             "rounded-lg border border-border bg-bg-secondary p-3 text-text-primary shadow-lg outline-none",
           )}
         >
@@ -242,6 +367,12 @@ export function CompactCanvasMenu({
             <span className="font-mono text-2xs uppercase tracking-wider text-text-muted">{group.label}</span>
           </div>
 
+          <PrecisionContext.Provider value={precise}>
+          {/* The scrolling middle. At least one row stays visible however short
+              the window; nothing at all when there is nothing to show (a
+              Batch tile with its panel open) rather than an empty band. */}
+          {hasBody && (
+          <div data-canvas-menu-body="" className="-mx-3 flex min-h-12 shrink flex-col gap-2 overflow-y-auto px-3">
           {/* Annotation target precedence: the shape's stacking moves lead. */}
           {resolution.objectActions && shapeZMenu.targetId !== null && (
             <MenuSection label="Shape">
@@ -258,27 +389,52 @@ export function CompactCanvasMenu({
             </MenuSection>
           )}
 
-          <MenuSection>
-            <TileSettings
-              tile={resolution.tile}
-              stampSettings={stampSettings}
-              onStampSettingsChange={onStampSettingsChange}
-            />
-          </MenuSection>
+          {resolution.settings && resolution.tile !== "ocr" && (
+            <MenuSection>
+              <TileSettings
+                tile={resolution.tile}
+                subToolKey={subToolKey}
+                stampSettings={stampSettings}
+                onStampSettingsChange={onStampSettingsChange}
+                engineRef={engineRef}
+              />
+            </MenuSection>
+          )}
 
           {resolution.commands.length > 0 && (
             <MenuSection>
               {resolution.commands.map((c) => (
                 <MenuCommand
                   key={c.id}
-                  icon={COMMAND_ICON[c.id]}
+                  icon={commandIcon(c.id)}
                   label={c.label}
+                  pro={c.pro}
                   disabledReason={c.disabledReason}
                   onSelect={() => onCommand(c.id)}
                 />
               ))}
             </MenuSection>
           )}
+
+          {resolution.settings && resolution.tile !== "ocr" && resolution.tile !== "panel" && (
+            <MenuSection>
+              <Button
+                variant="ghost"
+                aria-pressed={precisionOn}
+                onClick={() => setPrecisionOn((p) => !p)}
+                className="min-h-7 w-full justify-start gap-2 rounded-md px-2 py-1 font-normal"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                Precision sliders
+                <span aria-hidden className={cn("ml-auto font-mono text-2xs", precise ? "text-theme-primary" : "text-text-muted")}>
+                  {precise ? "On" : "Off · Alt"}
+                </span>
+              </Button>
+            </MenuSection>
+          )}
+          </div>
+          )}
+          </PrecisionContext.Provider>
 
           <AppWideFooter commands={commands} act={act} />
 
@@ -337,6 +493,14 @@ export function CompactCanvasMenu({
   );
 }
 
+/** Commit an open text or shape edit, then run `fn`. Pressing in this menu
+ *  never commits one (it carries `data-text-panel` / `data-draw-panel`), and
+ *  the composite leaves an annotation under edit out — so without this a
+ *  Copy or Export taken mid-edit would be missing it. */
+const afterEdits = (fn: () => void) => () => {
+  void commitAnnotationEdits().then(fn);
+};
+
 /** The one footer every compact menu shares, in one fixed order: history and
  *  zoom as a paired row, then clipboard, select, export, palette. */
 function AppWideFooter({
@@ -360,7 +524,7 @@ function AppWideFooter({
         label="Copy to Clipboard"
         shortcut="Ctrl+Shift+C"
         disabledReason={noImage}
-        onSelect={act(commands.copyToClipboard)}
+        onSelect={act(afterEdits(commands.copyToClipboard))}
       />
       <MenuCommand
         icon={MousePointer2}
@@ -373,7 +537,7 @@ function AppWideFooter({
         icon={Download}
         label={`Export ${commands.exportFormatLabel}`}
         disabledReason={noImage}
-        onSelect={act(commands.exportImage)}
+        onSelect={act(afterEdits(commands.exportImage))}
       />
       <MenuCommand
         icon={CommandIcon}

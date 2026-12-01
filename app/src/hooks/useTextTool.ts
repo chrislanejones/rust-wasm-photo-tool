@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTextBoxStore } from "@/stores/useTextBoxStore";
+import { registerAnnotationCommit } from "@/lib/annotationEdits";
 import type { ImageHorseTool } from "stamp_tool";
 import type { ToolSettings } from "@/lib/types";
 import { parseColorSync, warmColorParser } from "@/lib/colorParser";
@@ -844,6 +845,23 @@ export function useTextTool({
     });
   }, []);
 
+  // Every writer of size / weight / color reaches an open input, not only the
+  // sidebar's wrapped setter (AppShell's handleToolSettingsChange): the canvas
+  // menu's Text rows and its "Reset text style" write the store directly.
+  // A repeat from the sidebar sets the same value again, which is a no-op.
+  useEffect(
+    () =>
+      useToolStore.subscribe((s, prev) => {
+        const a = s.toolSettings;
+        const b = prev.toolSettings;
+        if (a === b || !textInputRef.current) return;
+        if (a.textColor !== b.textColor) setTextColor(a.textColor);
+        if (a.fontWeight !== b.fontWeight) setTextFontWeight(a.fontWeight);
+        if (a.fontSize !== b.fontSize) setTextFontSize(a.fontSize);
+      }),
+    [setTextColor, setTextFontWeight, setTextFontSize],
+  );
+
   // FIX (issue #4): fall back to canvas center when no previous click position
   // exists. Previously this silently stashed pendingText and nothing visible
   // happened when the user clicked a recent text in a fresh session.
@@ -934,6 +952,10 @@ export function useTextTool({
   const onTextBlur = useCallback(() => {
     /* intentionally empty — see comment above */
   }, []);
+
+  // The canvas menu's Copy / Export commit an open text first
+  // (lib/annotationEdits.ts); commitText is a no-op with nothing open.
+  useEffect(() => registerAnnotationCommit(commitText), [commitText]);
 
   // Outside-pointerdown listener: commits the text when the user clicks
   // anywhere that isn't the textarea, the TextSettings panel, or the text

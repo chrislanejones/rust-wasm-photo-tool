@@ -166,11 +166,15 @@ test("Brush: Sample color here takes the right-clicked pixel", async ({ page }) 
   await createTool(page, "Brush");
   await rightClick(page, 0.5, 0.5);
   const m = menu(page);
-  const color = m.getByLabel("Color", { exact: true });
-  await color.evaluate((el: HTMLInputElement) => el.value); // present
+  // The Color row is the app's swatch row (12-01-2026), the default red lit.
+  const red = m.getByRole("radiogroup", { name: "Color" }).getByRole("radio", { name: "Color #ef4444" });
+  await expect(red).toHaveAttribute("aria-checked", "true");
   await m.getByRole("button", { name: "Sample color here" }).click();
   // The fixture is paper: whatever the pixel is, it is not the default red.
-  await expect.poll(() => color.inputValue()).not.toBe("#ef4444");
+  await rightClick(page, 0.5, 0.5);
+  await expect(
+    menu(page).getByRole("radiogroup", { name: "Color" }).getByRole("radio", { name: "Color #ef4444" }),
+  ).toHaveAttribute("aria-checked", "false");
 });
 
 test("Pen: idle has no path actions; a path in progress can be cancelled or closed", async ({ page }) => {
@@ -244,8 +248,12 @@ test("Clone Stamp: set the source at the right-clicked point, then clear it", as
   await expect(menu(page).getByText("Source not set")).toBeVisible();
 
   // Stamp settings sync too (they live in their own store slice).
+  // Enter commits it (Night 3: an Escape straight after typing would cancel
+  // the edit first), then Escape closes.
   await field(menu(page), "Size").fill("40");
+  await page.keyboard.press("Enter");
   await page.keyboard.press("Escape");
+  await expect(menu(page)).toHaveCount(0);
   await expect(panel(page).getByRole("slider", { name: "Brush Size" })).toHaveAttribute("aria-valuetext", "40");
 });
 
@@ -280,7 +288,11 @@ test("Eraser: Switch to Brush activates the Brush tile", async ({ page }) => {
 
 test("other tiles keep the long-standing menu, and its commands still work", async ({ page }) => {
   await open(page);
-  await createTool(page, "Shapes");
+  // Every visible tile is compact since Night 4; Create's hidden Select
+  // objects (V) keeps the long-standing menu.
+  await createTool(page, "Brush");
+  await page.locator("#main-canvas").focus();
+  await page.keyboard.press("v");
   await rightClick(page);
   await expect(page.getByRole("menu")).toBeVisible();
   await expect(menu(page)).toHaveCount(0);
