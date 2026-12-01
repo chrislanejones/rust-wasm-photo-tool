@@ -282,6 +282,8 @@ export function AISettings({
             max={100}
             onChange={(v) => onChange({ ...settings, eraserSize: v })}
             presets={ERASER_SIZE_PRESETS}
+            // Holes onto the checkerboard: erasing reveals transparency.
+            variant="erase"
           />
           <SizeSlider
             label="Opacity"

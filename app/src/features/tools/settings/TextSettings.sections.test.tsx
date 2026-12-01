@@ -82,9 +82,10 @@ it("opening Stroke and picking a width turns the stroke on", () => {
   const { onChange } = renderPanel();
   expect(header("Stroke").textContent).toContain("Off");
   fireEvent.click(header("Stroke"));
-  const slider = screen.getByRole("slider", { name: /Stroke Width/ });
-  fireEvent.change(slider, { target: { value: "4" } });
+  // The row has presets now (Off · 2 · 6 · 20, drawn as stroke corners), so
+  // the slider's own value is a track position: pick a width by its preset.
+  fireEvent.click(screen.getByRole("radio", { name: "Stroke Width 6px" }));
   expect(onChange).toHaveBeenLastCalledWith(
-    expect.objectContaining({ textStrokeWidth: 4 }),
+    expect.objectContaining({ textStrokeWidth: 6 }),
   );
 });

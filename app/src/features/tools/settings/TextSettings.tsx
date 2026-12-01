@@ -69,6 +69,10 @@ const SHADOW_MODE_OPTIONS = [
 // A plain slider rather than the preset steps Shape's Stroke Width uses: a
 // preset track cannot reach 0, and 0 is how the stroke is turned off.
 const TEXT_STROKE_MAX = 20;
+/** Off, then three widths: the slider keeps its 0–20 px range (its last
+ *  preset is TEXT_STROKE_MAX). Drawn as the `stroke` preset glyph, like every other
+ *  Stroke Width row. */
+const TEXT_STROKE_PRESETS = [0, 2, 6, TEXT_STROKE_MAX] as const;
 
 const BG_KIND_OPTIONS = [
   { id: "none", label: "None" },
@@ -249,7 +253,7 @@ export function TextSettings({
               max={120}
               onChange={(v) => onChange({ ...settings, fontSize: v })}
               presets={FONT_SIZE_PRESETS}
-              variant="numbers"
+              variant="type-size"
             />
 
             {/* Font Family — real, and only as long as the list is. See above. */}
@@ -453,10 +457,10 @@ export function TextSettings({
               <SizeSlider
                 label="Stroke Width"
                 value={settings.textStrokeWidth}
-                min={0}
-                max={TEXT_STROKE_MAX}
                 unit="px"
                 onChange={(v) => onChange({ ...settings, textStrokeWidth: v })}
+                presets={TEXT_STROKE_PRESETS}
+                variant="stroke"
               />
               {settings.textStrokeWidth > 0 && (
                 <>

@@ -13,7 +13,8 @@
 import { strokeDown } from "@/lib/strokeGate";
 import { useId, useRef, type ReactNode } from "react";
 import { ControlRow, type ControlRowProps } from "@/components/ui/control-row";
-import { PresetRow, type PresetGlyph } from "@/components/ui/preset-row";
+import { PresetRow } from "@/components/ui/preset-row";
+import type { PresetGlyphVariant } from "@/components/ui/preset-glyph";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Presets divide the slider into equal segments so the thumb lines up under each dot.
@@ -75,13 +76,13 @@ interface PlainSliderProps extends CommonProps {
 }
 
 interface DotsSliderProps extends CommonProps {
-  /** The preset glyph — size dots, hardness, opacity, or numbers
-   *  (components/ui/preset-row.tsx has the icon set). */
-  variant?: PresetGlyph;
+  /** The preset glyph (components/ui/preset-glyph.tsx has the icon set). */
+  variant?: PresetGlyphVariant;
   presets: readonly number[];
   min?: number;
   max?: number;
-  blurredDots?: boolean;
+  /** `stroke` only: the shape's corner radius, px — the glyph bends with it. */
+  corner?: number;
   renderPreset?: (preset: number, index: number, isActive: boolean) => ReactNode;
   /** Shown IN PLACE of the preset row, the track keeping the presets' scale —
    *  a row's alternate form while Alt is held (Corner Radius's corners). */
@@ -127,7 +128,7 @@ export function SizeSlider(props: SizeSliderProps) {
     <ControlRow label={label} info={labelInfo} value={shownValue} reason={reason} edited={edited} action={action}>
       {({ reasonId }) => {
         if (props.presets) {
-          const { presets, blurredDots, renderPreset, variant = "dots", presetsSlot } = props;
+          const { presets, corner, renderPreset, variant = "dots", presetsSlot } = props;
           return (
             <>
             <div className="space-y-1.5">
@@ -138,7 +139,7 @@ export function SizeSlider(props: SizeSliderProps) {
                 onChange={onChange}
                 unit={unit}
                 variant={variant}
-                blurredDots={blurredDots}
+                corner={corner}
                 renderPreset={renderPreset}
                 disabled={disabled}
                 aria-describedby={reasonId}

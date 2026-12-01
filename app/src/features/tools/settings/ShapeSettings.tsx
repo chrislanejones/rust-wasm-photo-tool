@@ -13,7 +13,6 @@ import {
   Diamond,
   Star,
   Triangle,
-  Ban,
 } from "lucide-react";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { ToolModeToggle } from "@/components/ui/tool-mode-toggle";
@@ -27,7 +26,7 @@ import type { ShapesMode } from "@/stores/useToolStore";
 import { FILL_COLORS, TEXT_COLORS, TRANSPARENT, isTransparent } from "@/lib/colors";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { FILL_FIRST_KINDS, SHAPE_KIND_NAME, SHAPE_NAME_KIND } from "@/lib/drawEditState";
-import { cornerCount } from "@/lib/shapeSloppiness";
+import { cornerCount, strokeCornerOf } from "@/lib/shapeSloppiness";
 import { CornerRadiusControl } from "./CornerRadiusControl";
 import type { DiagramShapeName } from "@/lib/types";
 import { isDiagramKind } from "@/lib/diagramShapes";
@@ -234,7 +233,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                       }
                     />
                   ) : (
-                    <StrokeFirst settings={settings} onChange={onChange} />
+                    <StrokeFirst settings={settings} onChange={onChange} shape={editingShape ?? currentShape} />
                   )}
 
                   {/* Points — the star only. The count lives on the star rather
@@ -280,7 +279,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                     unit="%"
                   />
 
-                  {fillFirst && <ShapeStrokeSection settings={settings} onChange={onChange} />}
+                  {fillFirst && <ShapeStrokeSection settings={settings} onChange={onChange} shape={editingShape ?? currentShape} />}
                 </>
               );
 
@@ -320,7 +319,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                       diagram shape is read by its outline, so the color and
                       width come first, then Arrows · Flowchart · Basic ·
                       Block arrows. */}
-                  <StrokeFirst settings={settings} onChange={onChange} />
+                  <StrokeFirst settings={settings} onChange={onChange} shape={editingShape} />
 
                   <ControlRow label="Arrows">
                     {({ labelId }) => (
@@ -405,14 +404,6 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
 
 type PanelProps = Pick<ShapesSettingsProps, "settings" | "onChange">;
 
-/** The four growing dots every Stroke Width row shows above its track. */
-const strokeDot = (preset: number) => (
-  <span
-    className="rounded-full bg-theme-foreground"
-    style={{ width: preset * 2, height: preset * 2 }}
-  />
-);
-
 /** Stroke Color, then Stroke Width — the two controls of everything that is
  *  drawn as a stroke: the line, the arrow, a diagram shape's outline, and a
  *  pin (whose "stroke width" is its size, and whose color is just Color).
@@ -421,7 +412,8 @@ function StrokeFirst({
   settings,
   onChange,
   colorLabel = "Stroke Color",
-}: PanelProps & { colorLabel?: string }) {
+  shape,
+}: PanelProps & { colorLabel?: string; shape?: string }) {
   return (
     <>
       <ColorSwatchGrid
@@ -438,7 +430,8 @@ function StrokeFirst({
         max={10}
         onChange={(v) => onChange({ ...settings, strokeWidth: v })}
         presets={STROKE_WIDTH_PRESETS}
-        renderPreset={strokeDot}
+        variant="stroke"
+        corner={strokeCornerOf(shape, settings.cornerRadii)}
       />
     </>
   );
@@ -453,7 +446,7 @@ function StrokeFirst({
  *  first width: a color click that changed nothing on the canvas would read
  *  as broken. An OUTLINE-ONLY shape (a reselected older one) cannot go back
  *  to None — with no fill either it would be an invisible object. */
-function ShapeStrokeSection({ settings, onChange }: PanelProps) {
+function ShapeStrokeSection({ settings, onChange, shape }: PanelProps & { shape: string | undefined }) {
   const width = settings.shapeStrokeWidth;
   const least = settings.shapeFillMode === "none" ? 1 : 0;
   return (
@@ -478,9 +471,10 @@ function ShapeStrokeSection({ settings, onChange }: PanelProps) {
         valueDisplay={width > 0 ? undefined : "None"}
         onChange={(v) => onChange({ ...settings, shapeStrokeWidth: Math.max(least, v) })}
         presets={SHAPE_STROKE_PRESETS}
-        renderPreset={(preset) =>
-          preset > 0 ? strokeDot(preset) : <Ban aria-hidden className="size-3.5 text-theme-muted-foreground" />
-        }
+        // Each width as the shape's own corner, bent by its Corner Radius:
+        // change the radius and the row follows. 0 draws "no stroke".
+        variant="stroke"
+        corner={strokeCornerOf(shape, settings.cornerRadii)}
       />
     </CollapsibleSection>
   );
