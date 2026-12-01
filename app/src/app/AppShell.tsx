@@ -2650,9 +2650,7 @@ export function AppShell() {
         )}
       </AnimatePresence>
 
-      {/* The one right-click entry point: the compact tile menu for the five
-          Create tiles it covers, the long-standing menu for everything else
-          (features/canvas/canvasMenu). */}
+      {/* The one right-click entry point (features/canvas/canvasMenu). */}
       <CanvasContextMenu
         subToolKey={activeSubTool?.key}
         docReady={hasImage}
@@ -2665,6 +2663,8 @@ export function AppShell() {
         setCloneSourceAt={stamp.setCloneSourceAt}
         clearCloneSource={stamp.clearCloneSource}
         sampleColorAt={colorPicker.pickAt}
+        engineRef={stamp.toolRef}
+        pastePlacementActive={pastePlacement.rect !== null}
       >
           <motion.main
             id="main-canvas"

@@ -99,7 +99,9 @@ test("Select objects: the Reselect arrow and the right-click menu both open it",
 
   await createTool(page, "Shapes");
   await page.locator("canvas.main-canvas").click({ button: "right" });
-  await page.getByRole("menuitem", { name: /Select Objects/ }).click();
+  // Shapes has the compact right-click panel (canvasMenu, Night 2): Select
+  // Objects is in its shared footer.
+  await page.getByRole("dialog").getByRole("button", { name: /Select Objects/ }).click();
   await expect(panel(page).getByText("Select objects", { exact: true })).toBeVisible();
 });
 

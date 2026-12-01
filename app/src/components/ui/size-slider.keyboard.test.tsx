@@ -116,3 +116,36 @@ describe("preset SizeSlider keyboard navigation", () => {
     expect(onCommit).not.toHaveBeenCalled();
   });
 });
+
+// CodeRabbit #553: with `editableValue` the field accepts values past the
+// presets' ends (Brush Size 40 over presets that stop at 32), so the arrows
+// step by one within the FIELD's bounds there, not back to the last preset.
+describe("preset SizeSlider keyboard with an editable value", () => {
+  function BrushSize({ initialValue, onChange }: { initialValue: number; onChange: (v: number) => void }) {
+    const [value, setValue] = useState(initialValue);
+    return (
+      <SizeSlider
+        label="Size"
+        value={value}
+        onChange={(next) => { onChange(next); setValue(next); }}
+        presets={[25, 50, 75, 100]}
+        min={1}
+        max={200}
+        editableValue
+      />
+    );
+  }
+
+  it.each([
+    [40, "ArrowUp", 41],
+    [110, "ArrowRight", 111],
+    [10, "ArrowLeft", 9],
+    [10, "ArrowRight", 11],
+    [1, "ArrowDown", null],
+  ])("from %i, %s gives %s", (initialValue, key, expected) => {
+    const onChange = vi.fn();
+    render(<BrushSize initialValue={initialValue} onChange={onChange} />);
+    fireEvent.keyDown(screen.getByRole("slider", { name: "Size" }), { key });
+    expect(onChange.mock.calls).toEqual(expected === null ? [] : [[expected]]);
+  });
+});

@@ -1,3 +1,4 @@
+import { usePublishPanelActions } from "@/features/tools/panelActions";
 // ===== FILE: app/src/features/tools/settings/ResizeSettings.tsx =====
 import { useCallback, useEffect, useState } from "react";
 import { Scaling, FileArchive, Shrink } from "lucide-react";
@@ -422,6 +423,23 @@ export function ResizeSettings({
     onClick: () => void runCompressImage(),
     disabled: disabled || autoBusy || imageWidth <= 0,
   };
+
+  // The canvas menu's one-click Resize Image / Compress Image
+  // (panelActions.ts): these very handlers, gated where the buttons are.
+  usePublishPanelActions("enhance/compress", [
+    {
+      id: "resize",
+      label: "Resize Image",
+      disabledReason: autoBusy ? "Working…" : disabled ? "No image" : !autoResizes ? "Already within 2500 px" : undefined,
+      run: () => void runResizeImage(),
+    },
+    {
+      id: "compress",
+      label: "Compress Image",
+      disabledReason: autoBusy ? "Working…" : disabled || imageWidth <= 0 ? "No image" : undefined,
+      run: () => void runCompressImage(),
+    },
+  ]);
 
   return (
     <div className="flex flex-col h-full">

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
 import { Type, Bold, PaintBucket, ScanText, Copy, Stamp } from "lucide-react";
 import type { ImageHorseTool } from "stamp_tool";
@@ -29,6 +29,7 @@ import { toast } from "@/components/ui/sonner";
 import { ControlRow } from "@/components/ui/control-row";
 import { ToolPanel } from "@/components/ui/tool-panel";
 import { StampsSettings } from "./StampsSettings";
+import { useOcrSession } from "../ocrSession";
 
 /**
  * ⚠️ THIS LIST IS ONLY EVER THE FACES THE ENGINE CAN ACTUALLY RENDER.
@@ -204,6 +205,23 @@ export function TextSettings({
     if (!canRunOcr) return;
     void runOcrJob();
   };
+
+  // Publish THIS panel's Extract Text for the canvas menu (ocrSession.ts),
+  // through a ref so the store always calls the latest closure. Cleared when
+  // the panel leaves OCR or unmounts, so a stale handler is never called.
+  const extractRef = useRef(onExtractText);
+  useEffect(() => {
+    extractRef.current = onExtractText;
+  });
+  const publishOcr = useOcrSession((s) => s.publish);
+  useEffect(() => {
+    if (mode !== "ocr") return;
+    publishOcr({ extract: () => extractRef.current(), busy: ocrBusy, aiEnabled });
+  }, [mode, ocrBusy, aiEnabled, publishOcr]);
+  useEffect(() => {
+    if (mode !== "ocr") return;
+    return () => publishOcr({ extract: null, busy: false, aiEnabled: false });
+  }, [mode, publishOcr]);
 
   const copyOcrText = async () => {
     if (!textResult) return;

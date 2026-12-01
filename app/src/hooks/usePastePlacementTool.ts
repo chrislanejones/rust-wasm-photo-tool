@@ -220,6 +220,11 @@ export function usePastePlacementTool({
       ) {
         return;
       }
+      // A key something above already answered — Escape closing the canvas
+      // right-click menu (Radix prevents the default when it dismisses), or
+      // Enter picking one of its items — is not also Place or Cancel. Before
+      // this, Escape to shut that menu threw the pasted image away with it.
+      if (e.defaultPrevented) return;
       if (e.key === "Enter") {
         // A focused Delete or New image answers Enter itself: Delete must
         // delete, not place. Every other control keeps Enter = Place, so
