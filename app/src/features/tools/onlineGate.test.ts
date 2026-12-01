@@ -26,9 +26,14 @@ beforeEach(() => {
 });
 
 describe("which sub-tools the switch gates", () => {
-  it("is the requiresNetwork set minus the openOffline tiles, and it is not empty", () => {
+  it("is the requiresNetwork set minus the openOffline tiles: none today, OCR opens too", () => {
     const gated = LIVE_SUB_TOOLS.filter((r) => isBlockedOffline(r.subTool, false));
-    expect(gated.map((r) => r.key).sort()).toEqual(["create/ocr"]);
+    expect(gated.map((r) => r.key).sort()).toEqual([]);
+    // OCR opens with the switch off (12-01-2026, Chris: "make OCR at least
+    // open up"), like AI: its panel shows the online-features notice and a
+    // disabled button, and useAIJob refuses the upload.
+    expect(ocr().subTool.requiresNetwork).toBe(true);
+    expect(isBlockedOffline(ocr().subTool, false)).toBe(false);
     // Enhance › AI opens with the switch off (10-08): online features are off
     // by default, and a tile nobody could open hid the AI buttons from
     // everyone. Its panel refuses every request instead (AISettings).
@@ -42,9 +47,10 @@ describe("which sub-tools the switch gates", () => {
 });
 
 describe("activation", () => {
-  it("refuses OCR while the switch is off; Enhance › AI opens", () => {
+  it("opens OCR and Enhance › AI while the switch is off; their panels refuse the request", () => {
     activateSubTool(ocr());
-    expect(useToolStore.getState().activeTool).toBe("brush");
+    expect(useToolStore.getState().activeTool).toBe("text");
+    expect(useToolStore.getState().textMode).toBe("ocr");
     activateSubTool(ai());
     expect(useToolStore.getState().activeTool).toBe("ai");
   });
@@ -64,11 +70,11 @@ describe("activation", () => {
 });
 
 describe("turning the switch off", () => {
-  it("moves off a lit blocked sub-tool to its group's first tool", () => {
+  it("leaves OCR open — its panel refuses the request, not the tile", () => {
     useUIStore.setState({ onlineFeaturesEnabled: true });
     activateSubTool(ocr());
     useUIStore.getState().setOnlineFeaturesEnabled(false);
-    expect(useToolStore.getState().activeSubTool).not.toBe("create/ocr");
+    expect(useToolStore.getState().activeSubTool).toBe("create/ocr");
   });
 
   it("leaves Enhance › AI open — its panel refuses the request, not the tile", () => {
@@ -90,10 +96,9 @@ describe("command palette", () => {
   const entry = (online: boolean | undefined, id: string) =>
     buildPaletteCommands({ photoCount: 1, onlineFeatures: online }).find((c) => c.id === id)!;
 
-  it("disables server-backed entries while off, and when the flag is absent", () => {
-    expect(entry(false, "sub.create.ocr").disabled).toBe(true);
-    expect(entry(undefined, "sub.create.ocr").disabled).toBe(true);
-    // AI opens offline; its panel refuses the request.
+  it("keeps OCR and AI enabled while off: both open, and their panels refuse the request", () => {
+    expect(entry(false, "sub.create.ocr").disabled).toBe(false);
+    expect(entry(undefined, "sub.create.ocr").disabled).toBe(false);
     expect(entry(false, "sub.enhance.ai").disabled).toBe(false);
   });
 
