@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { Check, CircleX, Cloud, Dot, LoaderCircle, RefreshCw, TriangleAlert } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Brush, Check, ChevronRight, CircleX, Clipboard, Cloud, Command, Dot, Download, Droplets, Eraser, LoaderCircle, MousePointer2, PenTool, Pin, Redo2, RefreshCw, ScanText, Shapes, Smile, Sparkles, Stamp, TriangleAlert, Type, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import Footer from "../components/Footer";
 import NextCards from "../components/NextCards";
 import { external } from "../config";
@@ -34,8 +34,10 @@ type Theme = "light" | "dark";
 type Preview = Theme | "both";
 type TabId = "editor" | "marketing";
 
+const EDITOR_SECTIONS = [...SECTIONS, { id: "context-menus", title: "Contextual right-click menus (proposed)" }];
+
 const TABS: readonly { id: TabId; label: string; sub: string }[] = [
-  { id: "editor", label: "Image Horse Editor", sub: `the app · ${SECTIONS.length} sections` },
+  { id: "editor", label: "Image Horse Editor", sub: `the app · ${EDITOR_SECTIONS.length} sections` },
   { id: "marketing", label: "Image Horse Marketing", sub: `this site · ${SITE_SECTIONS.length} sections` },
 ];
 
@@ -44,7 +46,7 @@ function tabForHash(hash: string): TabId | null {
   const h = hash.replace(/^#/, "");
   if (!h) return null;
   if (h === "marketing" || h.startsWith("m-")) return "marketing";
-  if (h === "editor" || SECTIONS.some((s) => s.id === h)) return "editor";
+  if (h === "editor" || EDITOR_SECTIONS.some((s) => s.id === h)) return "editor";
   return null;
 }
 
@@ -455,6 +457,134 @@ function States({ preview }: { preview: Preview }) {
           <p className="ds-t-help"><RefreshCw size={12} /> Loading photo 4 of 12…</p>
         </div>
       </Specimen>
+    </section>
+  );
+}
+
+
+/* Proposed contextual canvas menus. These are static design specimens, not
+ * shipped editor controls. Keep all example values and actions illustrative. */
+const CONTEXT_MENUS = [
+  { name: "Brush", icon: Brush, fields: [["Color", "#EF4444"], ["Size", "20 px"], ["Opacity", "100%"], ["Hardness", "80%"]], mode: "Stroke stabilizer", options: ["Off", "Low", "Med", "High"], actions: ["Sample color here", "Reset brush settings"] },
+  { name: "Pen", icon: PenTool, fields: [["Stroke color", "#EF4444"], ["Stroke width", "3 px"], ["Fill", "None"]], mode: "Path", options: ["Open", "Closed"], actions: ["Finish path", "Close path", "Cancel path"] },
+  { name: "Clone Stamp", icon: Stamp, fields: [["Size", "32 px"], ["Opacity", "100%"], ["Hardness", "80%"]], mode: "Source", options: ["Set", "Clear"], actions: ["Set source here", "Clear source"] },
+  { name: "Blur Brush", icon: Droplets, fields: [["Size", "32 px"], ["Intensity", "50%"]], mode: "Effect", options: ["Blur", "Pixelate", "Solid"], actions: ["Reset blur settings"] },
+  { name: "Eraser", icon: Eraser, fields: [["Size", "24 px"], ["Opacity", "100%"], ["Hardness", "70%"]], mode: "Stroke stabilizer", options: ["Off", "Low", "Med", "High"], actions: ["Reset eraser settings", "Switch to Brush"] },
+  { name: "Magic Eraser", icon: Sparkles, fields: [["Size", "24 px"], ["Hardness", "70%"]], mode: "", options: [], actions: ["Undo removal", "Reset settings"] },
+  { name: "Text", icon: Type, fields: [["Font", "Sans"], ["Size", "24 px"], ["Color", "#000000"], ["Weight", "Regular"]], mode: "Background", options: ["None", "Plate", "Bubble"], actions: ["Edit text here", "Reset text style"] },
+  { name: "OCR", icon: ScanText, fields: [["Availability", "Online · Pro"]], mode: "", options: [], actions: ["Scan image", "Copy extracted text (if available)"] },
+  { name: "Shapes", icon: Shapes, fields: [["Shape", "Rectangle"], ["Fill", "#EF4444"], ["Stroke", "#000000"], ["Width", "2 px"]], mode: "", options: [], actions: ["Choose shape", "Reset shape style"] },
+  { name: "Pins", icon: Pin, fields: [["Color", "#EF4444"], ["Size", "24 px"], ["Next label", "3"]], mode: "Labels", options: ["Numbers", "Letters"], actions: ["Reset sequence"] },
+  { name: "Arrows & Diagram Shapes", icon: ArrowUpRight, fields: [["Shape", "Arrow"], ["Stroke", "#EF4444"], ["Width", "3 px"]], mode: "", options: [], actions: ["Open shape library", "Reset style"] },
+  { name: "Emoji", icon: Smile, fields: [["Emoji", "🙂"], ["Size", "64 px"]], mode: "", options: [], actions: ["Choose emoji", "Clear selection"] },
+  { name: "Stamps", icon: BadgeCheck, fields: [["Label", "Approved"], ["Color", "#22C55E"], ["Size", "48 px"]], mode: "", options: [], actions: ["Choose stamp", "Edit label"] },
+  { name: "Pen · idle", icon: PenTool, fields: [["Stroke color", "#EF4444"], ["Stroke width", "3 px"], ["Fill", "None"]], mode: "", options: [], actions: ["Start a path with a canvas click"] },
+  { name: "Existing annotation", icon: MousePointer2, fields: [["Target", "Annotation"]], mode: "", options: [], actions: ["Select object", "Duplicate object", "Bring forward", "Send backward", "Delete object"] },
+  { name: "Shared footer", icon: Command, fields: [], mode: "", options: [], actions: [] },
+] as const;
+
+const contextFieldStyle: CSSProperties = {
+  display: "inline-flex", alignItems: "center", gap: 6, justifyContent: "flex-end",
+  background: "var(--e-bg-tertiary)", border: "1px solid var(--e-input)",
+  borderRadius: "var(--e-radius-sm)", padding: "4px 8px",
+  fontFamily: "var(--font-mono, monospace)", fontSize: 12,
+};
+const contextRowStyle: CSSProperties = {
+  display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 28,
+};
+const contextRuleStyle: CSSProperties = { borderTop: "1px solid var(--e-input)", margin: "8px 0", paddingTop: 8 };
+
+function ContextMenuFooter() {
+  return (
+    <div style={contextRuleStyle}>
+      <div style={{ fontSize: 10, color: "var(--e-text-muted)", letterSpacing: "0.06em", marginBottom: 8 }}>APP-WIDE</div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 4 }}>
+        {[[Undo2, "Undo"], [Redo2, "Redo"], [ZoomIn, "Zoom +"], [ZoomOut, "Zoom −"]].map(([Glyph, label]) => {
+          const Icon = Glyph as typeof Undo2;
+          return <span key={String(label)} style={{ display: "grid", justifyItems: "center", gap: 4, background: "var(--e-bg-tertiary)", borderRadius: "var(--e-radius-sm)", padding: "8px 2px", fontSize: 10 }}><Icon size={16} />{String(label)}</span>;
+        })}
+      </div>
+      {[
+        { icon: Clipboard, label: "Copy to Clipboard", key: "Ctrl+Shift+C" },
+        { icon: MousePointer2, label: "Select Objects", key: "V" },
+        { icon: Download, label: "Export PNG", key: "" },
+        { icon: Command, label: "Command Palette", key: "Alt+," },
+      ].map(({ icon: Icon, label, key }) => (
+        <div key={label} style={contextRowStyle}>
+          <span style={{ display: "flex", alignItems: "center", gap: 8 }}><Icon size={14} />{label}</span>
+          {key && <kbd className="ds-kbd">{key}</kbd>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ContextMenuSpecimen({ item }: { item: typeof CONTEXT_MENUS[number] }) {
+  const Icon = item.icon;
+  return (
+    <div style={{
+      width: "100%", maxWidth: 288, justifySelf: "center", boxSizing: "border-box",
+      background: "var(--e-popover)", color: "var(--e-popover-foreground)",
+      border: "1px solid var(--e-input)", borderRadius: "var(--e-radius-lg)",
+      padding: 12, fontSize: 12, boxShadow: "0 8px 24px rgb(0 0 0 / 0.15)",
+    }}>
+      <div style={{ fontSize: 10, color: "var(--e-text-muted)", letterSpacing: "0.06em" }}>CREATE / CONTEXT</div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: 14, marginTop: 4 }}><Icon size={16} />{item.name}</div>
+      {item.fields.length > 0 && <div style={contextRuleStyle}>
+        {item.fields.map(([label, value]) => (
+          <div key={label} style={{ ...contextRowStyle, marginBottom: 4 }}>
+            <span>{label}</span>
+            <span style={contextFieldStyle}>
+              {value.startsWith("#") && <span style={{ width: 12, height: 12, background: value, borderRadius: 2, border: "1px solid var(--e-input)" }} />}
+              {value}
+            </span>
+          </div>
+        ))}
+      </div>}
+      {item.options.length > 0 && <div style={{ marginTop: 8 }}>
+        <div style={{ fontSize: 10, color: "var(--e-text-muted)", marginBottom: 4 }}>{item.mode}</div>
+        <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+          {item.options.map((option, i) => <span key={option} style={{ flex: "1 0 auto", textAlign: "center", padding: "4px 6px", borderRadius: "var(--e-radius-sm)", background: i === 0 ? "var(--e-secondary)" : "var(--e-bg-tertiary)", color: i === 0 ? "var(--e-primary-strong)" : "var(--e-text-secondary)", border: "1px solid var(--e-input)" }}>{option}</span>)}
+        </div>
+      </div>}
+      {item.actions.length > 0 && <div style={contextRuleStyle}>
+        {item.actions.map((action) => <div key={action} style={contextRowStyle}><span>{action}</span><ChevronRight size={14} /></div>)}
+      </div>}
+      <ContextMenuFooter />
+    </div>
+  );
+}
+
+function ContextualMenus({ preview }: { preview: Preview }) {
+  const [selected, setSelected] = useState("Brush");
+  const examples = selected === "all" ? CONTEXT_MENUS : CONTEXT_MENUS.filter((item) => item.name === selected);
+  return (
+    <section className="ds-sec" id="context-menus" aria-labelledby="context-menus-h">
+      <SectionHead id="context-menus" eyebrow="08 · Proposed" title="Contextual right-click menus">
+        A compact tool inspector at the pointer. The active chapter, tile and canvas target determine the upper
+        section; the same app-wide actions stay at the bottom. These are proposed design specimens, not shipped editor features.
+      </SectionHead>
+      <div className="ds-demo__ctl" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+        <label htmlFor="ds-context-tile">Preview a Create tile or scenario</label>
+        <select id="ds-context-tile" className="ds-btn-m" value={selected} onChange={(e) => setSelected(e.target.value)}>
+          <option value="all">All 16 examples</option>
+          {CONTEXT_MENUS.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+        </select>
+      </div>
+      <Specimen preview={preview} label="Compact context menu · proposed">
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 248px), 1fr))", gap: 12, alignItems: "start" }}>
+          {examples.map((item) => <ContextMenuSpecimen key={item.name} item={item} />)}
+        </div>
+      </Specimen>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 248px), 1fr))", gap: 8 }}>
+        {examples.map((item) => <div className="ds-card" key={item.name}>
+          <h3 className="ds-card__title">{item.name}</h3>
+          <p className="ds-card__body">{item.fields.map(([label]) => label).join(", ")}{item.mode && (item.fields.length ? " · " : "") + item.mode}{item.actions.length > 0 && (item.fields.length || item.mode ? " · " : "") + item.actions.join(", ")}{item.name === "Shared footer" && "Identical app-wide actions across tools."}</p>
+        </div>)}
+      </div>
+      <p className="ds-note">Shared footer: Undo, Redo, Zoom In, Zoom Out, Copy to Clipboard, Select Objects, export in the selected format, and Command Palette. PNG is an example. Preserve the remaining existing canvas commands in a deliberate secondary surface; destructive image deletion requires confirmation.</p>
+      <p className="ds-note">Interaction contract: reuse existing numeric and segmented controls, support keyboard entry alongside scrubbing, keep the surface open while adjusting settings, return focus on dismissal, and avoid drawing underneath it. Alt can reveal precision sliders if it does not conflict with existing shortcuts. Finish Path appears only during an active Pen path; object actions depend on a valid hit target. Offline, locked and loading states must never expose runnable unavailable commands. Example values and proposed actions must be validated against the live settings and engine before implementation.</p>
+      <p className="ds-note">Source: <a href={source("app/src/features/tools/toolGroups.ts")} {...external}>tool registry</a> · <a href={source("app/src/app/AppShell.tsx")} {...external}>existing canvas menu</a>.</p>
     </section>
   );
 }
@@ -874,7 +1004,7 @@ export default function DesignSystem() {
           <div className="ds-topbar" id="editor">
             <nav aria-label="On this page" className="ds-index">
               <ul>
-                {SECTIONS.map((s) => <li key={s.id}><a href={`#${s.id}`}>{s.title}</a></li>)}
+                {EDITOR_SECTIONS.map((s) => <li key={s.id}><a href={`#${s.id}`}>{s.title}</a></li>)}
               </ul>
             </nav>
             <ThemePreview value={preview} onChange={setPreview} />
@@ -886,11 +1016,12 @@ export default function DesignSystem() {
           <Components preview={preview} />
           <States preview={preview} />
           <Accessibility />
+          <ContextualMenus preview={preview} />
           <Coda
             id="editor-coda"
             title="Why write it down"
             lede="Because consistency is the feature. An editor where every slider, tile and dialog works the same way is one you stop thinking about, and that only lasts if the rules live somewhere a person can read them."
-            origin={<>Everything above is drawn from <span className="arch-mono arch-coda__file">docs/06.1-UI-Consistency.md</span> and the editor's own stylesheet. The Figma file is the same page as layers you can pull apart.</>}
+            origin={<>The shipped patterns above are drawn from <span className="arch-mono arch-coda__file">docs/06.1-UI-Consistency.md</span> and the editor's own stylesheet. The contextual menus are a proposed addition; the Figma file documents the existing system.</>}
             figma={FIGMA_FILES.editor}
             doc={{ label: "Read the UI consistency doc", path: "docs/06.1-UI-Consistency.md" }}
             foot={<>{num(Object.keys(EDITOR_TOKENS.light).length)} color tokens · {num(COMPONENTS.length)} components · {num(2)} themes</>}
