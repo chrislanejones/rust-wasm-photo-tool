@@ -98,20 +98,33 @@ export function useColorPicker({
     setMagnifier((prev) => ({ ...prev, visible: false }));
   }, []);
 
-  const onMouseDown = useCallback(
-    async (e: React.MouseEvent<HTMLCanvasElement>) => {
-      if (!active || e.button !== 0) return;
+  /** Pick the color at an IMAGE pixel and hand it to `onPickColor`. The one
+   *  read behind both the armed eyedropper's click and the canvas menu's
+   *  "Sample color here" (which captured its point when the menu opened), so
+   *  the two cannot disagree about what a pick does. Not gated on `active`:
+   *  the menu samples without arming the eyedropper. */
+  const pickAt = useCallback(
+    async (canvasX: number, canvasY: number) => {
       const tool = toolRef.current;
-      const coords = getCanvasCoords(e);
-      // Every read off the event happens BEFORE the await, deliberately: after
-      // one, `e` is only safe for the values already destructured out of it.
-      if (!tool || !coords) return;
-      const px = await tool.get_pixel(coords.canvasX, coords.canvasY);
+      if (!tool) return;
+      const px = await tool.get_pixel(canvasX, canvasY);
       const hex = rgbaToHex(px[0] ?? 0, px[1] ?? 0, px[2] ?? 0);
       onPickColor(hex);
     },
-    [active, toolRef, getCanvasCoords, onPickColor],
+    [toolRef, onPickColor],
   );
 
-  return { magnifier, onMouseMove, onMouseLeave, onMouseDown, RADIUS };
+  const onMouseDown = useCallback(
+    async (e: React.MouseEvent<HTMLCanvasElement>) => {
+      if (!active || e.button !== 0) return;
+      const coords = getCanvasCoords(e);
+      // Every read off the event happens BEFORE the await, deliberately: after
+      // one, `e` is only safe for the values already destructured out of it.
+      if (!toolRef.current || !coords) return;
+      await pickAt(coords.canvasX, coords.canvasY);
+    },
+    [active, toolRef, getCanvasCoords, pickAt],
+  );
+
+  return { magnifier, onMouseMove, onMouseLeave, onMouseDown, pickAt, RADIUS };
 }
