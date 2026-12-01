@@ -1,6 +1,6 @@
 // ===== FILE: app/src/features/tools/settings/ResizeSettings.tsx =====
 import { useCallback, useEffect, useState } from "react";
-import { Scaling, FileArchive, Zap } from "lucide-react";
+import { Scaling, FileArchive, Shrink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { canEncode } from "@/lib/encodeSupport";
@@ -103,12 +103,13 @@ interface ResizeSettingsProps {
   compressProgress: { completed: number; total: number };
 }
 
-// Auto (⚡, 11-18): the gallery's Compress Image(s) rules (useAutoCompress),
-// filled into BOTH sliders at once, so Apply still decides (and its label says
-// what moved). Size: fit within 2500 px a side, never larger than the photo.
-// Quality: start at 75 and step down to 50 until the encode at that size
-// passes Google's limit (the readout's own line), measured, not estimated.
-// The same ⚡ sits on the Scale row and the Quality row; both do this.
+// The two one-click buttons, a Shrink icon each (12-01-2026; they were one ⚡
+// Auto that filled both sliders and waited for Apply). The gallery's Compress
+// Image(s) rules (useAutoCompress), and each applies at once, as the gallery's
+// button does. Scale row, Resize Image: fit within 2500 px a side, never
+// larger than the photo, quality untouched. Quality row, Compress Image: the
+// same size, plus quality from 75 stepping down to 50 until the encode at that
+// size passes Google's limit (the readout's own line), measured, not estimated.
 const AUTO_MAX_SIDE = 2500;
 const AUTO_QUALITIES = [75, 70, 65, 60, 55, 50] as const;
 
@@ -343,44 +344,82 @@ export function ResizeSettings({
   const approx = isMeasured ? "" : "≈ ";
 
   const [autoBusy, setAutoBusy] = useState(false);
-  const runAuto = async () => {
-    if (autoBusy || disabled || imageWidth <= 0) return;
+  const autoResizes = autoW !== imageWidth || autoH !== imageHeight;
+  const runResizeImage = async () => {
+    if (autoBusy || disabled || !autoResizes) return;
     setWidth(String(autoW));
     setHeight(String(autoH));
-    // PNG is lossless: quality changes nothing there, so Auto is size only.
-    if (effectiveFormat === "png" || currentByteSize <= 0) return;
-    if (!measureApply) {
-      onQualityChange(AUTO_QUALITIES[0]);
-      return;
-    }
     setAutoBusy(true);
     try {
-      const limit = googleImageLimitBytes(autoW, autoH);
-      let pick: number = AUTO_QUALITIES[AUTO_QUALITIES.length - 1];
-      for (const q of AUTO_QUALITIES) {
-        const m = await measureApply({
-          w: autoW,
-          h: autoH,
-          filter: FILTER_CODE[method],
-          exportFormat: effectiveFormat,
-          quality: q,
-          keepSourceEncoding: false,
-          format: effectiveFormat,
-        }).catch(() => null);
-        if (m && m.bytes <= limit) {
-          pick = q;
-          break;
-        }
-      }
-      onQualityChange(pick);
+      await onResizeOnly(autoW, autoH, FILTER_CODE[method]);
     } finally {
       setAutoBusy(false);
     }
   };
-  const autoAction = {
-    label: "Auto compress: size and quality that pass Google's limit",
-    icon: Zap,
-    onClick: () => void runAuto(),
+  // Compress Image's quality pick lands through the parent (`quality` is its
+  // draft), and the Apply handler reads quality from the render it came from.
+  // So it applies one render later, once the prop carries the pick: calling it
+  // straight after `onQualityChange` would compress at the OLD quality.
+  const [compressAt, setCompressAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (compressAt === null || quality !== compressAt) return;
+    setCompressAt(null);
+    setAutoBusy(true);
+    void Promise.resolve(onResize(autoW, autoH, FILTER_CODE[method])).finally(() => setAutoBusy(false));
+  }, [compressAt, quality, onResize, autoW, autoH, method]);
+  const runCompressImage = async () => {
+    if (autoBusy || disabled || imageWidth <= 0) return;
+    setWidth(String(autoW));
+    setHeight(String(autoH));
+    // PNG is lossless: quality changes nothing there, so it is size only.
+    if (effectiveFormat === "png" || currentByteSize <= 0) {
+      if (!autoResizes) return;
+      setAutoBusy(true);
+      try {
+        await onResizeOnly(autoW, autoH, FILTER_CODE[method]);
+      } finally {
+        setAutoBusy(false);
+      }
+      return;
+    }
+    let pick: number = AUTO_QUALITIES[0];
+    if (measureApply) {
+      setAutoBusy(true);
+      try {
+        const limit = googleImageLimitBytes(autoW, autoH);
+        pick = AUTO_QUALITIES[AUTO_QUALITIES.length - 1];
+        for (const q of AUTO_QUALITIES) {
+          const m = await measureApply({
+            w: autoW,
+            h: autoH,
+            filter: FILTER_CODE[method],
+            exportFormat: effectiveFormat,
+            quality: q,
+            keepSourceEncoding: false,
+            format: effectiveFormat,
+          }).catch(() => null);
+          if (m && m.bytes <= limit) {
+            pick = q;
+            break;
+          }
+        }
+      } finally {
+        setAutoBusy(false);
+      }
+    }
+    onQualityChange(pick);
+    setCompressAt(pick);
+  };
+  const resizeAction = {
+    label: "Resize Image: fit within 2500 px a side, applied now",
+    icon: Shrink,
+    onClick: () => void runResizeImage(),
+    disabled: disabled || autoBusy || !autoResizes,
+  };
+  const compressAction = {
+    label: "Compress Image: size and quality that pass Google's limit, applied now",
+    icon: Shrink,
+    onClick: () => void runCompressImage(),
     disabled: disabled || autoBusy || imageWidth <= 0,
   };
 
@@ -425,7 +464,7 @@ export function ResizeSettings({
             onPercentChange={handlePercentChange}
             onToggleLock={() => setLockAspect((v) => !v)}
             scaleLast
-            scaleAction={autoAction}
+            scaleAction={resizeAction}
             edited={{
               isEdited: dimensionsChanged,
               onReset: () => {
@@ -455,7 +494,7 @@ export function ResizeSettings({
             max={100}
             unit="%"
             disabled={disabled}
-            action={autoAction}
+            action={compressAction}
             edited={{
               isEdited: qualityChanged,
               onReset: () => onQualityChange(appliedQuality),
