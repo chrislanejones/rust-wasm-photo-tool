@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { MutableRefObject } from "react";
-import { Type, PaintBucket, ScanText, Copy, Stamp } from "lucide-react";
+import { Type, Bold, PaintBucket, ScanText, Copy, Stamp } from "lucide-react";
 import type { ImageHorseTool } from "stamp_tool";
 import type { ToolSettings } from "@/lib/types";
 import { TEXT_COLORS } from "@/lib/colors";
@@ -71,6 +71,10 @@ const SHADOW_MODE_OPTIONS = [
 // A plain slider rather than the preset steps Shape's Stroke Width uses: a
 // preset track cannot reach 0, and 0 is how the stroke is turned off.
 const TEXT_STROKE_MAX = 20;
+/** Off, then three widths: the slider keeps its 0–20 px range (its last
+ *  preset is TEXT_STROKE_MAX). Drawn as the `stroke` preset glyph, like every other
+ *  Stroke Width row. */
+const TEXT_STROKE_PRESETS = [0, 2, 6, TEXT_STROKE_MAX] as const;
 
 const BG_KIND_OPTIONS = [
   { id: "none", label: "None" },
@@ -272,7 +276,7 @@ export function TextSettings({
               max={120}
               onChange={(v) => onChange({ ...settings, fontSize: v })}
               presets={FONT_SIZE_PRESETS}
-              variant="numbers"
+              variant="type-size"
             />
 
             {/* Font Family — real, and only as long as the list is. See above. */}
@@ -289,6 +293,12 @@ export function TextSettings({
               }
             >
               {({ labelId }) => (
+                // The weight sits BESIDE the face (Chris, 12-01-2026: "a
+                // button group next the dropdown … no more font weight
+                // line"). Icon-only, so each segment's label is its name:
+                // "Normal" and "Bold" are still what a screen reader hears.
+                <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
                 <SelectField
                   aria-labelledby={labelId}
                   value={settings.textFontId ?? ""}
@@ -310,21 +320,19 @@ export function TextSettings({
                     </option>
                   ))}
                 </SelectField>
-              )}
-            </ControlRow>
-
-            {/* Font Weight */}
-            <ControlRow label="Font Weight">
-              {({ labelId }) => (
+                </div>
                 <ToolButtonGroup
-                  aria-labelledby={labelId}
+                  segmented
+                  aria-label="Font Weight"
+                  className="shrink-0"
                   options={[
-                    { id: "normal", label: "Normal" },
-                    { id: "bold", label: "Bold" },
+                    { id: "normal", label: "Normal", icon: Type },
+                    { id: "bold", label: "Bold", icon: Bold },
                   ] as const}
                   value={settings.fontWeight ?? "normal"}
                   onChange={(id) => onChange({ ...settings, fontWeight: id })}
                 />
+                </div>
               )}
             </ControlRow>
 
@@ -472,10 +480,10 @@ export function TextSettings({
               <SizeSlider
                 label="Stroke Width"
                 value={settings.textStrokeWidth}
-                min={0}
-                max={TEXT_STROKE_MAX}
                 unit="px"
                 onChange={(v) => onChange({ ...settings, textStrokeWidth: v })}
+                presets={TEXT_STROKE_PRESETS}
+                variant="stroke"
               />
               {settings.textStrokeWidth > 0 && (
                 <>

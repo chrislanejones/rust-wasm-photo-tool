@@ -524,3 +524,14 @@ export function sloppyCirclePoints(
   }
   return path;
 }
+/**
+ * The radius a Stroke Width preset's corner glyph bends by, for the shape in
+ * hand (components/ui/preset-glyph.tsx, variant `stroke`): its first corner —
+ * top left on a rectangle — fully round for a circle, square for a shape with
+ * no corners to round (a line, an arrow) or none in hand at all.
+ */
+export function strokeCornerOf(shape: string | undefined, radii: readonly number[] | undefined): number {
+  if (shape === "circle") return Infinity;
+  if (!shape || cornerCount(shape) === 0) return 0;
+  return canonicalCornerRadii(shape, radii)[0];
+}

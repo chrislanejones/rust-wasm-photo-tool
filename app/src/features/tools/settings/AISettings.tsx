@@ -282,13 +282,15 @@ export function AISettings({
             max={100}
             onChange={(v) => onChange({ ...settings, eraserSize: v })}
             presets={ERASER_SIZE_PRESETS}
+            // Holes onto the checkerboard: erasing reveals transparency.
+            variant="erase"
           />
           <SizeSlider
             label="Opacity"
             value={settings.eraserOpacity}
             onChange={(v) => onChange({ ...settings, eraserOpacity: v })}
             presets={OPACITY_PRESETS}
-            variant="numbers"
+            variant="opacity"
             unit="%"
           />
           <SizeSlider
@@ -296,7 +298,7 @@ export function AISettings({
             value={settings.eraserHardness}
             onChange={(v) => onChange({ ...settings, eraserHardness: v })}
             presets={HARDNESS_PRESETS}
-            variant="numbers"
+            variant="hardness"
             unit="%"
           />
           {/* The engine has ALWAYS honoured this on the eraser — `erase_down`
@@ -335,7 +337,7 @@ export function AISettings({
               value={settings.eraserHardness}
               onChange={(v) => onChange({ ...settings, eraserHardness: v })}
               presets={HARDNESS_PRESETS}
-              variant="numbers"
+              variant="hardness"
               unit="%"
             />
             {/* Last in the row, matching Brush Eraser above. The mask drag is

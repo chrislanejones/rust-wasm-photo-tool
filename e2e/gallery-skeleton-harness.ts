@@ -66,7 +66,7 @@ export async function installHarness(page: Page): Promise<void> {
     const tick = () => {
       const reach = (sel: string) => [...document.querySelectorAll(sel)].filter((e) => !e.closest("[inert]")).length;
       w.__watch.region = Math.max(w.__watch.region, reach('[data-skeleton-region="gallery"]'));
-      w.__watch.tiles = Math.max(w.__watch.tiles, reach("[data-skeleton-skip] .skeleton"));
+      w.__watch.tiles = Math.max(w.__watch.tiles, reach("[data-gallery-strip] .skeleton"));
       w.__watch.frames++;
       requestAnimationFrame(tick);
     };
@@ -115,7 +115,10 @@ export async function probe(page: Page) {
   return page.evaluate(() => {
     const reach = <T extends Element>(sel: string) =>
       [...document.querySelectorAll<T>(sel)].filter((e) => !e.closest("[inert]") && (e as unknown as HTMLElement).offsetParent !== null);
-    const strip = reach<HTMLElement>("[data-skeleton-skip]")[0] ?? null;
+    // The strip by its own marker: the chrome carries `data-skeleton-skip`
+    // too now (the buttons never wait for the photos), so "the first skip"
+    // is the header.
+    const strip = reach<HTMLElement>("[data-gallery-strip]")[0] ?? null;
     const region = document.querySelector<HTMLElement>('[data-skeleton-region="gallery"]:not([inert] *)');
     const sr = strip?.getBoundingClientRect();
     const tiles = strip
@@ -152,6 +155,15 @@ export async function probe(page: Page) {
       statuses: gallery ? [...gallery.querySelectorAll('[role="status"]')].map((s) => s.textContent) : [],
       busy: gallery ? gallery.querySelectorAll('[aria-busy="true"]').length : 0,
       chromeInert: chrome.length > 0 && chrome.every((c) => c.inert),
+      // ANY chrome piece inert, or ANY of its text/buttons muted by the
+      // skeleton region's rule (transparent text). The chrome must be neither
+      // while the tiles load: the buttons never wait for the photos.
+      chromeAnyInert: chrome.some((c) => c.inert || !!c.closest("[inert]")),
+      chromeMuted: chrome.some((c) =>
+        [c, ...c.querySelectorAll<HTMLElement>("button, span, p")].some(
+          (el) => el.textContent?.trim() && getComputedStyle(el).color === "rgba(0, 0, 0, 0)",
+        ),
+      ),
       chromeCount: chrome.length,
       chromeBoxes: chrome.map((c) => {
         const r = c.getBoundingClientRect();
