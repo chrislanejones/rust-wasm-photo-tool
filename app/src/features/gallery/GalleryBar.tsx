@@ -460,7 +460,12 @@ export function GalleryBar({
   });
   // The status bar's loading indicator, while any tile is still decoding.
   useActivityWhile(gallery.busy);
-  const chromeInert = gallery.loading || undefined;
+  // The CHROME DOES NOT WAIT FOR THE PHOTOS (Chris, 12-01-2026: "make the
+  // buttons load early and not wait for the photos"). The count, Compress,
+  // Select / Delete All / Export and both chevrons are real and clickable from
+  // the first frame: none of them needs a thumbnail to have decoded. Only the
+  // tiles shimmer. `data-skeleton-skip` keeps the region's mute rule off each
+  // chrome piece, and nothing here is ever `inert`.
   // The strip is both the scroll target (stripRef) and the observer root.
   const { setRoot } = gallery;
   const stripRefCallback = useCallback(
@@ -518,8 +523,8 @@ export function GalleryBar({
         {comparing && (vertical ? <ModeRing radius="inherit" /> : <ModeRing inset={4} radius={16} />)}
         <GalleryLoadingRegion state={gallery} className={vertical ? "flex min-h-0 flex-1 flex-col p-3" : "@container p-4"}>
           <div
-            inert={chromeInert}
             data-gallery-chrome=""
+            data-skeleton-skip=""
             className={
               vertical
                 ? // Divider + padding so the photos never crowd the count/actions
@@ -613,8 +618,8 @@ export function GalleryBar({
           >
             <Button
               size="tiny"
-              inert={chromeInert}
               data-gallery-chrome=""
+              data-skeleton-skip=""
               onClick={() =>
                 stripRef.current?.scrollBy(
                   vertical
@@ -637,6 +642,7 @@ export function GalleryBar({
               ref={stripRefCallback}
               aria-busy={gallery.busy}
               data-skeleton-skip
+              data-gallery-strip=""
               className={
                 vertical
                   ? // Two thumbs per row, with breathing room between tiles + above.
@@ -749,8 +755,8 @@ export function GalleryBar({
 
             <Button
               size="tiny"
-              inert={chromeInert}
               data-gallery-chrome=""
+              data-skeleton-skip=""
               onClick={() =>
                 stripRef.current?.scrollBy(
                   vertical
@@ -772,7 +778,7 @@ export function GalleryBar({
 
           {/* Vertical (master bar): the count readout is pinned to the bottom. */}
           {vertical && (
-            <div inert={chromeInert} data-gallery-chrome="" className="mt-3 flex justify-center border-t border-border pt-3">
+            <div data-gallery-chrome="" data-skeleton-skip="" className="mt-3 flex justify-center border-t border-border pt-3">
               <GalleryCount
                 selectionActive={selectionActive}
                 selectedCount={selectedCount}

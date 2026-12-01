@@ -6,9 +6,9 @@
 // The strip opts out of the muting (`data-skeleton-skip`): its tiles have their
 // own skeleton-or-photo rule, and a decoded photo must stay a photo.
 //
-// It does NOT make anything inert itself. Only the chrome is locked; the strip
-// stays scrollable and a decoded tile stays clickable. The caller puts
-// `inert={loading}` on each chrome piece.
+// The chrome (header, chevrons, footer) opts out too, with the same
+// `data-skeleton-skip`: the buttons are real from the first frame and never
+// wait for a photo (Chris, 12-01-2026). Nothing is made inert.
 import { useMemo, type ReactNode } from "react";
 import { GalleryRevealContext, type GalleryLoading } from "./useGalleryLoading";
 

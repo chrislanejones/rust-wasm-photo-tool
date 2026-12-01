@@ -100,33 +100,25 @@ export function StampSettingsPanel({
                   presets={SIZE_PRESETS}
                 />
 
-                {/* Hardness */}
+                {/* Hardness — the same dot, its edge feathered → crisp. It
+                    used to draw GROWING dots, which is Brush Size's picture
+                    one row up: the two rows looked like the same control. */}
                 <SizeSlider
-                  variant="dots"
+                  variant="hardness"
                   label="Hardness"
                   value={Math.round(settings.hardness * 100)}
                   onChange={(v) => onChange({ ...settings, hardness: v / 100 })}
                   presets={HARDNESS_PRESETS}
                   unit="%"
-                  renderPreset={(preset) => {
-                    const dotSize =
-                      preset <= 0 ? 2 : preset <= 33 ? 4 : preset <= 66 ? 6 : 8;
-                    return (
-                      <span
-                        className="rounded-full bg-theme-foreground"
-                        style={{ width: dotSize, height: dotSize }}
-                      />
-                    );
-                  }}
                 />
 
-                {/* Opacity — preset dots (numbers) to match Brush Size / Hardness. */}
+                {/* Opacity — the same dot, its fill faint → solid. */}
                 <SizeSlider
                   label="Opacity"
                   value={Math.round(settings.opacity * 100)}
                   onChange={(v) => onChange({ ...settings, opacity: v / 100 })}
                   presets={OPACITY_PRESETS}
-                  variant="numbers"
+                  variant="opacity"
                   unit="%"
                 />
 

@@ -3,10 +3,13 @@
 // `PerPhotoRegion` locks a per-photo panel through a photo switch and, past
 // 300 ms, turns its controls into skeletons IN PLACE. This is the same grammar
 // for the gallery card: while any tile IN VIEW has nothing to show, or an
-// import is still opening files, the card's chrome (count, Compress, the action
-// buttons, both chevrons) goes skeleton as one piece and comes back as one
-// piece. Before this the header was real from the first frame while the tiles
-// under it filled in one at a time — a ragged card.
+// import is still opening files, the card is "loading": its empty tiles are
+// skeletons, one shimmer crosses it, and one status speaks.
+//
+// The CHROME is NOT part of it any more (Chris, 12-01-2026: "make the buttons
+// load early and not wait for the photos"). The count, Compress, the action
+// buttons and both chevrons opt out (`data-skeleton-skip`) and stay real and
+// clickable from the first frame: none of them needs a decoded thumbnail.
 //
 // What is NOT loading, on purpose:
 //   · an edit regenerating a thumbnail. The tile keeps its previous picture
@@ -64,11 +67,12 @@ export interface GalleryLoading {
   reportPending: (id: string, pending: boolean) => void;
   /** The gallery's ONE busy flag (any tile pending, in view or not). */
   busy: boolean;
-  /** Past the grace and under the cap: chrome is skeleton + inert. */
+  /** Past the grace and under the cap: empty tiles are skeletons, the card
+   *  shimmers. The chrome is unaffected (see the top of this file). */
   loading: boolean;
   /** Mode "together": tiles that were empty when the skeleton began stay held. */
   holdReveal: boolean;
-  /** The 15 s cap fired: chrome unlocked, a tile still waiting shows its error. */
+  /** The 15 s cap fired: the card stops loading, a tile still waiting shows its error. */
   capped: boolean;
   /** Empty tiles in view (plus imports) when the skeleton began — the number
    *  the one `role="status"` reads out. Frozen so it is said once, not counted

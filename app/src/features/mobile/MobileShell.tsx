@@ -499,7 +499,7 @@ export function MobileShell({
         </div>
       ) : (
         <GalleryLoadingRegion state={gallery} className="flex min-h-0 flex-1 flex-col">
-          <div ref={gallery.setRoot} data-skeleton-skip className="min-h-0 flex-1 overflow-y-auto p-3 pb-24">
+          <div ref={gallery.setRoot} data-skeleton-skip data-gallery-strip="" className="min-h-0 flex-1 overflow-y-auto p-3 pb-24">
             {/* ONE `aria-busy` for the grid, not one per tile. Thirty tiles
                 each announcing their own "Loading" is a worse experience than
                 silence; the grid says it once while any tile is still
@@ -525,7 +525,7 @@ export function MobileShell({
 
           {/* Count readout + the one-way-in Add button, pinned to the bottom
               like the status bar. */}
-          <div inert={gallery.loading || undefined} data-gallery-chrome="" className="flex items-center gap-3 border-t border-border bg-bg-secondary px-4 py-3">
+          <div data-gallery-chrome="" data-skeleton-skip="" className="flex items-center gap-3 border-t border-border bg-bg-secondary px-4 py-3">
             <p className="flex-1 text-xs text-text-muted">
               {photos.length} of {maxPhotos} photos
             </p>

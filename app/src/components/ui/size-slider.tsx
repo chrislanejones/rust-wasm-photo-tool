@@ -13,7 +13,7 @@
 import { strokeDown } from "@/lib/strokeGate";
 import { useId, useRef, type ReactNode } from "react";
 import { ControlRow, type ControlRowProps } from "@/components/ui/control-row";
-import { PresetRow } from "@/components/ui/preset-row";
+import { PresetRow, type PresetGlyph } from "@/components/ui/preset-row";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Presets divide the slider into equal segments so the thumb lines up under each dot.
@@ -75,7 +75,9 @@ interface PlainSliderProps extends CommonProps {
 }
 
 interface DotsSliderProps extends CommonProps {
-  variant?: "dots" | "numbers";
+  /** The preset glyph — size dots, hardness, opacity, or numbers
+   *  (components/ui/preset-row.tsx has the icon set). */
+  variant?: PresetGlyph;
   presets: readonly number[];
   min?: number;
   max?: number;
@@ -135,7 +137,7 @@ export function SizeSlider(props: SizeSliderProps) {
                 value={value}
                 onChange={onChange}
                 unit={unit}
-                variant={variant === "numbers" ? "numbers" : "dots"}
+                variant={variant}
                 blurredDots={blurredDots}
                 renderPreset={renderPreset}
                 disabled={disabled}

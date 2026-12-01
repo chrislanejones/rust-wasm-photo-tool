@@ -14,11 +14,14 @@ import {
 
 // UI Night 8 §1 — the gallery loads like Tools.
 //
-// The card goes skeleton as ONE piece, in place, and comes back as one piece:
-// past 300 ms with a tile in view still empty (or an import in flight) the
-// chrome — count, Compress, the action buttons, both chevrons — becomes muted
-// blocks of its own size and goes inert, empty tiles in view are skeletons,
-// one `role="status"` says how many, and nothing moves when it ends.
+// Past 300 ms with a tile in view still empty (or an import in flight) the
+// empty tiles in view are skeletons, one shimmer crosses the card, one
+// `role="status"` says how many, and nothing moves when it ends.
+//
+// The CHROME — count, Compress, the action buttons, both chevrons — is NOT
+// part of it: real and clickable from the first frame, never muted, never
+// inert (Chris, 12-01-2026: "make the buttons load early and not wait for the
+// photos").
 //
 // Every test here was broken once on purpose and seen red (SESSION_LOG.md /
 // the PR description list the break for each).
@@ -136,8 +139,9 @@ for (const shape of SHAPES) {
     }
     expect(during.loading, "still loading once settled").toBe(true);
 
-    // The chrome is skeleton (region attribute) AND inert.
-    expect(during.chromeInert, "every chrome piece is inert while it lasts").toBe(true);
+    // The buttons do not wait for the photos: real text, clickable.
+    expect(during.chromeAnyInert, "no chrome piece is inert while tiles load").toBe(false);
+    expect(during.chromeMuted, "no chrome piece is muted to a skeleton block").toBe(false);
     // Every empty tile in view is a skeleton — not ragged, not blank.
     const emptyInView = during.tiles.filter((t) => t.inView && !t.hasImg);
     expect(emptyInView.length, "the hold left tiles in view empty").toBeGreaterThan(0);

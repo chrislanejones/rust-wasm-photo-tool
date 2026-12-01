@@ -142,17 +142,18 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   presets={BRUSH_SIZE_PRESETS}
                 />
 
-                {/* Opacity — preset dots (numbers variant) to match Brush Size. */}
+                {/* Opacity — the same dot, its fill faint → solid (preset-row icon set). */}
                 <SizeSlider
                   label="Opacity"
                   value={settings.brushOpacity}
                   onChange={(v) => onChange({ ...settings, brushOpacity: v })}
                   presets={OPACITY_PRESETS}
-                  variant="numbers"
+                  variant="opacity"
                   unit="%"
                 />
 
-                {/* Hardness — edge softness of the brush dab (100% = crisp). */}
+                {/* Hardness — edge softness of the brush dab (100% = crisp); its
+                    presets draw that, the same dot feathered → crisp. */}
                 <SizeSlider
                   label="Hardness"
                   value={settings.brushHardness}
@@ -160,7 +161,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   max={100}
                   onChange={(v) => onChange({ ...settings, brushHardness: v })}
                   presets={HARDNESS_PRESETS}
-                  variant="numbers"
+                  variant="hardness"
                   unit="%"
                 />
 
