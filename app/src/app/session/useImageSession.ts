@@ -8,6 +8,7 @@
 // handleDuplicateSelected + selectedIds/clearSelection) intentionally stay in
 // AppShell — see PARKING_LOT.md. `loadPhotoFromEntry` + `activeIdRef` are
 // returned because the AppShell-resident handleDeleteSelected still uses them.
+import { useUndoHistoryStore } from "@/stores/useUndoHistoryStore";
 import { beginPendingImports, reportSwitchFailure, PhotoSaveError } from "./sessionFeedback";
 import { dropSuperseded, isSuperseded } from "@/lib/engine/superseded";
 import { useCallback, useEffect, useRef } from "react";
@@ -387,6 +388,26 @@ export function useImageSession({
     // boolean and cannot re-trigger once true, which is exactly why hiding a
     // second layer never scheduled a save (#53).
   }, [activePhotoId, stamp.state.undoCount, hasBeenModified, layerRevision]);
+
+  // The idle undo-history build finished (feat/243-cost, ADR-112 §2). The save
+  // the resume triggered may have run before it, writing no undo — what v9.84
+  // wrote after a resume — and marked the photo saved. Forget that mark, so the
+  // photo reads as unsaved and the debounce writes the steps now that they exist.
+  const historyBuilt = useUndoHistoryStore((s) => s.finished);
+  // Each finished build is handled once, so a later photo switch doesn't re-run it.
+  const handledBuildRef = useRef(0);
+  useEffect(() => {
+    if (historyBuilt === handledBuildRef.current || !activePhotoId) return;
+    if (useUndoHistoryStore.getState().photoId !== activePhotoId) return;
+    handledBuildRef.current = historyBuilt;
+    savedUndoRef.current.delete(activePhotoId);
+    dirtyRef.current = true;
+    const t = window.setTimeout(
+      () => void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current()),
+      0,
+    );
+    return () => window.clearTimeout(t);
+  }, [historyBuilt, activePhotoId]);
 
   // Leaving the page: last chance to write. Same treatment, for a smaller
   // reason: this used to remove and re-add both listeners on every render that

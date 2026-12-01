@@ -70,8 +70,8 @@ const POOL_LIVE_LAYER: u32 = 1;
 struct Frame(Vec<u8>);
 
 impl Frame {
-    fn new() -> Self {
-        Frame(Vec::new())
+    fn with_capacity(n: usize) -> Self {
+        Frame(Vec::with_capacity(n))
     }
     fn u32(&mut self, v: u32) {
         self.0.extend_from_slice(&v.to_le_bytes());
@@ -90,6 +90,38 @@ impl Frame {
 
 #[wasm_bindgen]
 impl ImageHorseTool {
+    /// How many undo steps an op-log resume left only in the log and the
+    /// idle build hasn't built yet (feat/243-cost, 2b). 0 = "undo history
+    /// ready": the next save carries every step. Cheap: builds nothing.
+    pub fn log_steps_pending(&self) -> u32 {
+        #[cfg(feature = "tiles")]
+        {
+            let wanted = self.log_step_positions();
+            self.refresh_log_steps(&wanted, 0) as u32
+        }
+        #[cfg(not(feature = "tiles"))]
+        {
+            0
+        }
+    }
+
+    /// Build at most `max_steps` of the pending steps (one forward replay,
+    /// streamed) and return how many are still pending. The idle build calls
+    /// this a step or two at a time, so an edit waits behind one short call,
+    /// never behind the whole history.
+    pub fn build_log_steps(&self, max_steps: u32) -> u32 {
+        #[cfg(feature = "tiles")]
+        {
+            let wanted = self.log_step_positions();
+            self.refresh_log_steps(&wanted, max_steps as usize) as u32
+        }
+        #[cfg(not(feature = "tiles"))]
+        {
+            let _ = max_steps;
+            0
+        }
+    }
+
     /// Everything the SAVE path needs, in one call.
     ///
     /// ⚠️ **Not to be confused with `capture_ui_state()`.** Two methods that
@@ -143,14 +175,23 @@ impl ImageHorseTool {
     /// is an aggregation and not a reimplementation — there is no second
     /// definition of "what the canvas PNG is" to drift from the first.
     pub fn capture_state(&self) -> Vec<u8> {
-        let mut f = Frame::new();
+        // Steps the op log holds and the snapshot stacks don't (an op-log
+        // resume), built by the idle build and cached. Empty in every other
+        // session, and until the idle build has finished.
+        let (log_undo, log_redo) = self.log_steps();
+        let log_steps = self.log_steps.borrow();
+        let (log_undo, log_redo) = (
+            &log_steps[..log_undo],
+            &log_steps[log_undo..log_undo + log_redo],
+        );
+        let mut pngs = self.save_pngs.borrow_mut();
+        let mut f = Frame::with_capacity(self.capture_size_hint(&pngs, log_undo, log_redo));
         f.u32(CAPTURE_MAGIC);
         f.u32(CAPTURE_VERSION);
         f.u32(self.width());
         f.u32(self.height());
         // The autosave encoder: `Fast` deflate (see `codec::export_png_fast`),
         // and only for pixels that changed since the last save (`SavePngs`).
-        let mut pngs = self.save_pngs.borrow_mut();
         let mut kept = SavePngs::default();
         let composite = crate::ImageBuffer {
             width: self.width(),
@@ -158,15 +199,6 @@ impl ImageHorseTool {
             data: self.get_image_data(),
         };
         f.bytes(kept.png(&mut pngs, None, &composite));
-
-        // Steps the op log holds and the snapshot stacks don't (an op-log
-        // resume), rebuilt once and cached. Empty in every other session.
-        let (log_undo, log_redo) = self.log_steps();
-        let log_steps = self.log_steps.borrow();
-        let (log_undo, log_redo) = (
-            &log_steps[..log_undo],
-            &log_steps[log_undo..log_undo + log_redo],
-        );
 
         // Snapshot PNGs come from each snapshot's cache, so a save encodes only
         // the snapshots taken since the last one, not the whole stack again.
@@ -271,7 +303,16 @@ impl ImageHorseTool {
             }
             f.u32(*active_id);
         }
-        // As with `SavePngs`: only the PNGs this save used are kept.
+        // As with `SavePngs`: only the PNGs this save used are kept, and the
+        // PNGs of every cached log step, written or not. A save between two
+        // chunks of the idle build writes none of them, and a step whose
+        // layer matched the live layer went in as "live" without its bytes:
+        // either way, pruning them would make the next save build it again.
+        for step in log_steps.iter() {
+            for print in &step.prints {
+                pool.keep(print);
+            }
+        }
         *step_pngs = pool.kept;
         f.0
     }
@@ -298,7 +339,22 @@ pub(crate) struct LogStep {
     generation: u64,
     pos: usize,
     redo: bool,
+    /// The log's Canvas when this step was built. `OpLog::set_canvas` moves
+    /// no id, generation or position, so the cache checks this too.
+    #[cfg(feature = "tiles")]
+    canvas: Option<crate::ops::CanvasParams>,
     label: String,
+    composite_png: Vec<u8>,
+    texts_json: String,
+    layers: Vec<StepLayerRecord>,
+    prints: Vec<PixelPrint>,
+    active_id: u32,
+}
+
+/// What `log_step_body` builds for one op position; a `LogStep` is this
+/// plus the label and the cache keys.
+#[cfg(feature = "tiles")]
+struct LogStepBody {
     composite_png: Vec<u8>,
     texts_json: String,
     layers: Vec<StepLayerRecord>,
@@ -372,6 +428,16 @@ impl<'a> StepPool<'a> {
         (self.entries.len() - 1) as u32
     }
 
+    /// Carry `print`'s PNG over to the kept set without writing it.
+    fn keep(&mut self, print: &PixelPrint) {
+        if self.kept.find(print).is_none() {
+            if let Some(i) = self.prev.find(print) {
+                let png = self.prev.0.swap_remove(i);
+                self.kept.0.push(png);
+            }
+        }
+    }
+
     fn snapshot(&mut self, snap: &crate::history::Snapshot) -> (Vec<StepLayerRecord>, u32) {
         let prints = snap.layer_prints();
         let mut out = Vec::with_capacity(snap.layers.len());
@@ -424,9 +490,63 @@ fn composite_is_layer(layers: &[crate::layer::Layer], i: usize, w: u32, h: u32) 
 }
 
 impl ImageHorseTool {
-    /// Bring `self.log_steps` up to date for this save and return how many of
-    /// its entries are undo steps and how many redo steps (undo first, oldest
-    /// first; redo in the redo stack's order, farthest first). ADR-112 §2.
+    /// About how many bytes `capture_state`'s frame will be: every PNG it
+    /// writes (the last save's sizes for the canvas and the layers, each
+    /// step's own, and every pooled step PNG) plus 1 MB for the rest.
+    ///
+    /// WHY (feat/243-cost). A frame that grows by doubling copies itself at
+    /// every step, and the blocks it leaves behind are too small for the
+    /// next one: a 221 MB frame (20 steps at 2078²) took wasm memory from
+    /// 379 MB to 1,050 MB, and wasm memory is never given back. One
+    /// allocation of about the right size costs the frame and no more. A low
+    /// guess only means one late grow.
+    fn capture_size_hint(
+        &self,
+        prev: &SavePngs,
+        log_undo: &[LogStep],
+        log_redo: &[LogStep],
+    ) -> usize {
+        let fallback = (self.width() as usize) * (self.height() as usize) * 2;
+        let canvas = prev
+            .0
+            .iter()
+            .find(|(k, ..)| k.is_none())
+            .map_or(fallback, |(.., png)| png.len());
+        let layers: usize = (0..self.layer_count())
+            .map(|i| {
+                let id = self.layers.get(i).map(|l| l.id);
+                prev.0
+                    .iter()
+                    .find(|(k, ..)| *k == id)
+                    .map_or(fallback, |(.., png)| png.len())
+            })
+            .sum();
+        let logged: usize = log_undo
+            .iter()
+            .chain(log_redo)
+            .map(|s| s.composite_png.len())
+            .sum();
+        let snaps: usize = self
+            .hist
+            .undo_stack
+            .iter()
+            .chain(&self.hist.redo_stack)
+            .map(|s| s.encoded_png().len())
+            .sum();
+        let pooled: usize = self
+            .step_pngs
+            .borrow()
+            .0
+            .iter()
+            .map(|(_, png)| png.len())
+            .sum();
+        canvas + layers + logged + snaps + pooled + (1 << 20)
+    }
+
+    /// The steps from the op log this save writes: how many of
+    /// `self.log_steps` are undo steps and how many redo steps (undo first,
+    /// oldest first; redo in the redo stack's order, farthest first).
+    /// ADR-112 §2.
     ///
     /// Only when the op log is the source of history (in scope, not broken,
     /// op-log undo on) and holds gestures the snapshot stacks don't: after an
@@ -437,11 +557,20 @@ impl ImageHorseTool {
     /// The steps share the undo budget (`max_bytes`, `max_history`) with the
     /// snapshots already held, counted as `Snapshot::bytes` counts them;
     /// newest kept, oldest dropped first.
+    ///
+    /// NEVER BUILDS (feat/243-cost, 2b). Rebuilding here put every step's
+    /// replay, composite and PNG encodes on the first save after a resume:
+    /// 4.8 s and 1.3 GB of wasm memory at 2078² (night log 11-28). The steps
+    /// are built by `build_log_steps`, a chunk at a time while the editor is
+    /// idle. Until all of them are, this writes none, which is what v9.84
+    /// wrote after a resume; a partial set would be an undo that skips.
     fn log_steps(&self) -> (usize, usize) {
         #[cfg(feature = "tiles")]
         {
             let wanted = self.log_step_positions();
-            self.refresh_log_steps(&wanted);
+            if self.refresh_log_steps(&wanted, 0) > 0 {
+                return (0, 0);
+            }
             let undo = wanted.iter().filter(|(_, _, redo)| !redo).count();
             (undo, wanted.len() - undo)
         }
@@ -535,16 +664,23 @@ impl ImageHorseTool {
         out
     }
 
-    /// Make `self.log_steps` hold exactly `wanted`, rebuilding (in one pass
-    /// over the log) only the steps the cache doesn't already hold.
+    /// Make `self.log_steps` hold the `wanted` steps it already has, build
+    /// at most `max_build` of the missing ones, and return how many are
+    /// still missing. `max_build` 0 builds nothing (the save path).
+    ///
+    /// STREAMED (feat/243-cost, 2a). One forward replay of the log; each step
+    /// is composited and encoded the moment the replay reaches it, and its
+    /// pixels are dropped before the next. Collecting every step's layer
+    /// stack first held them all at once: about 17 MB per 2078² layer per
+    /// step, never given back, because wasm memory only grows.
     #[cfg(feature = "tiles")]
-    fn refresh_log_steps(&self, wanted: &[(usize, &'static str, bool)]) {
+    fn refresh_log_steps(&self, wanted: &[(usize, &'static str, bool)], max_build: usize) -> usize {
         let mut cache = self.log_steps.borrow_mut();
         let Some(log) = self.oplog.as_ref() else {
             cache.clear();
-            return;
+            return 0;
         };
-        let (id, generation) = (log.id(), log.generation());
+        let (id, generation, canvas) = (log.id(), log.generation(), log.canvas());
         let step_pngs = self.step_pngs.borrow();
         let mut old: Vec<Option<LogStep>> =
             std::mem::take(&mut *cache).into_iter().map(Some).collect();
@@ -557,6 +693,7 @@ impl ImageHorseTool {
                         && s.generation == generation
                         && s.pos == pos
                         && s.redo == redo
+                        && s.canvas == canvas
                         // Its PNGs must still be held, or it can't be written.
                         && s.layers.iter().zip(&s.prints).all(|(l, p)| {
                             l.png_ref == SAME_AS_COMPOSITE || step_pngs.find(p).is_some()
@@ -572,71 +709,105 @@ impl ImageHorseTool {
             }
         }
         drop(step_pngs);
-        if !missing.is_empty() {
-            missing.sort_unstable();
-            missing.dedup();
-            let mut built: Vec<(usize, Vec<crate::layer::Layer>, usize, u32, u32)> = Vec::new();
-            log.for_each_document_at(&missing, |pos, doc| {
-                let (layers, active) = self.layers_from_log_document(doc);
-                built.push((pos, layers, active, doc.width(), doc.height()));
-            });
+        missing.sort_unstable();
+        missing.dedup();
+        let build: Vec<usize> = missing.iter().copied().take(max_build).collect();
+        let mut replay = self.log_replay.borrow_mut();
+        if !build.is_empty() {
             let mut step_pngs = self.step_pngs.borrow_mut();
-            for (slot, &(pos, label, redo)) in out.iter_mut().zip(wanted) {
-                if slot.is_some() {
-                    continue;
-                }
-                let Some((_, layers, active, w, h)) = built.iter().find(|b| b.0 == pos) else {
-                    continue;
-                };
-                let composite = crate::ImageBuffer {
-                    width: *w,
-                    height: *h,
-                    data: crate::layer::composite_layers(layers, *w, *h, None, None),
-                };
-                let mut records = Vec::new();
-                let mut prints = Vec::new();
-                for (i, layer) in layers.iter().enumerate() {
-                    let print = PixelPrint::of(&layer.buf);
-                    let png_ref = if composite_is_layer(layers, i, *w, *h) {
-                        SAME_AS_COMPOSITE
-                    } else {
-                        if step_pngs.find(&print).is_none() {
-                            step_pngs
-                                .0
-                                .push((print, crate::codec::export_png_fast(&layer.buf)));
-                        }
-                        0 // resolved per save by `StepPool::log_step`
-                    };
-                    prints.push(print);
-                    records.push(StepLayerRecord {
-                        id: layer.id,
-                        name: layer.name.clone(),
-                        visible: layer.visible,
-                        opacity: layer.opacity,
-                        png_ref,
-                        texts_json: crate::annotations::annotations_to_json(
-                            &layer.text_annotations,
-                        ),
-                        shapes_json: crate::annotations::shapes_to_json(&layer.shape_annotations),
-                    });
-                }
-                *slot = Some(LogStep {
-                    log: id,
-                    generation,
-                    pos,
-                    redo,
-                    label: label.to_string(),
-                    composite_png: crate::codec::export_png_fast(&composite),
-                    texts_json: crate::annotations::annotations_to_json(
-                        &layers[*active].text_annotations,
-                    ),
-                    layers: records,
-                    prints,
-                    active_id: layers[*active].id,
+            let from = replay
+                .take()
+                .filter(|(l, g, _, _)| *l == id && *g == generation)
+                .map(|(_, _, at, mut doc)| {
+                    // The Canvas is metadata the log applies to every
+                    // document at once; a paused replay missed any change.
+                    doc.canvas = canvas;
+                    (at, doc)
                 });
-            }
+            let stopped = log.replay_documents(from, &build, |pos, doc| {
+                let body = self.log_step_body(doc, &mut step_pngs);
+                #[cfg(test)]
+                self.log_steps_built.set(self.log_steps_built.get() + 1);
+                for (slot, &(at, label, redo)) in out.iter_mut().zip(wanted) {
+                    if slot.is_none() && at == pos {
+                        *slot = Some(LogStep {
+                            log: id,
+                            generation,
+                            pos,
+                            redo,
+                            canvas,
+                            label: label.to_string(),
+                            composite_png: body.composite_png.clone(),
+                            texts_json: body.texts_json.clone(),
+                            layers: body.layers.clone(),
+                            prints: body.prints.clone(),
+                            active_id: body.active_id,
+                        });
+                    }
+                }
+            });
+            *replay = stopped.map(|(at, doc)| (id, generation, at, doc));
+        }
+        let still = out.iter().filter(|s| s.is_none()).count();
+        if still == 0 {
+            // Finished: the replay document (one full-size copy of the
+            // pixels) isn't needed until the log moves on.
+            *replay = None;
         }
         *cache = out.into_iter().flatten().collect();
+        still
+    }
+
+    /// One step's frame parts from the document the replay is at: the
+    /// composite PNG, the active layer's texts, a record per layer, and each
+    /// layer's PNG put in `step_pngs` under its print (once per distinct
+    /// pixels). The layer pixels are dropped on return.
+    #[cfg(feature = "tiles")]
+    fn log_step_body(&self, doc: &crate::ops::Document, step_pngs: &mut StepPngs) -> LogStepBody {
+        let (layers, active) = self.layers_from_log_document(doc);
+        let (w, h) = (doc.width(), doc.height());
+        let composite = crate::ImageBuffer {
+            width: w,
+            height: h,
+            data: crate::layer::composite_layers(&layers, w, h, None, None),
+        };
+        // Held until the log moves on: no spare capacity (the encoder's
+        // growth left up to half again, measured ~1 MB a step at 2078²).
+        let mut composite_png = crate::codec::export_png_fast(&composite);
+        composite_png.shrink_to_fit();
+        drop(composite);
+        let mut records = Vec::with_capacity(layers.len());
+        let mut prints = Vec::with_capacity(layers.len());
+        for (i, layer) in layers.iter().enumerate() {
+            let print = PixelPrint::of(&layer.buf);
+            let png_ref = if composite_is_layer(&layers, i, w, h) {
+                SAME_AS_COMPOSITE
+            } else {
+                if step_pngs.find(&print).is_none() {
+                    let mut png = crate::codec::export_png_fast(&layer.buf);
+                    png.shrink_to_fit();
+                    step_pngs.0.push((print, png));
+                }
+                0 // resolved per save by `StepPool::log_step`
+            };
+            prints.push(print);
+            records.push(StepLayerRecord {
+                id: layer.id,
+                name: layer.name.clone(),
+                visible: layer.visible,
+                opacity: layer.opacity,
+                png_ref,
+                texts_json: crate::annotations::annotations_to_json(&layer.text_annotations),
+                shapes_json: crate::annotations::shapes_to_json(&layer.shape_annotations),
+            });
+        }
+        LogStepBody {
+            composite_png,
+            texts_json: crate::annotations::annotations_to_json(&layers[active].text_annotations),
+            layers: records,
+            prints,
+            active_id: layers[active].id,
+        }
     }
 
     /// The layer stack an op-log `Document` describes, with the live stack's
@@ -1378,6 +1549,10 @@ mod capture_tests {
     /// The whole frame, read the way `decodeCapture` reads it.
     struct Frame3 {
         undo: Vec<Step>,
+        /// Read only by the op-log resume tests, which need `tiles`; without
+        /// it the field isn't there, so `cargo clippy --all-targets` with no
+        /// features has nothing unread to report.
+        #[cfg(feature = "tiles")]
         redo: Vec<Step>,
         live_layer_pngs: Vec<Vec<u8>>,
         pool: Vec<(u32, Vec<u8>)>,
@@ -1456,8 +1631,11 @@ mod capture_tests {
         assert_eq!(r.p, blob.len(), "v3 frame fully consumed");
         let redo = stacks.pop().unwrap(); // allow: rust-panic
         let undo = stacks.pop().unwrap(); // allow: rust-panic
+        #[cfg(not(feature = "tiles"))]
+        drop(redo);
         Frame3 {
             undo,
+            #[cfg(feature = "tiles")]
             redo,
             live_layer_pngs,
             pool,
@@ -1649,6 +1827,7 @@ mod capture_tests {
         let (t, before) = resumed(64, 48);
         assert_eq!(t.undo_snapshot_count(), 0, "resumed: the stacks are empty");
         assert_eq!(t.undo_count(), 4, "and the log has the history");
+        assert_eq!(t.build_log_steps(u32::MAX), 0, "the idle build ran");
         let after = read_frame(&t.capture_state());
         assert_eq!(after.undo.len(), 4, "the save carries the log's four steps");
         for (i, (a, b)) in after.undo.iter().zip(&before.undo).enumerate() {
@@ -1675,6 +1854,7 @@ mod capture_tests {
     fn capture_after_an_oplog_resume_rebuilds_redo_past_the_cursor() {
         let (mut t, before) = resumed(64, 48);
         assert!(t.undo() && t.undo(), "two undos walk the log");
+        assert_eq!(t.build_log_steps(u32::MAX), 0);
         let f = read_frame(&t.capture_state());
         assert_eq!((f.undo.len(), f.redo.len()), (2, 2));
         // redo[1] is the next redo: the state after gesture 3, which is the
@@ -1690,6 +1870,7 @@ mod capture_tests {
     fn rebuilt_steps_respect_the_undo_budget_oldest_first_out() {
         let (mut t, before) = resumed(64, 48);
         t.hist.max_bytes = 64 * 48 * 4 * 2;
+        assert_eq!(t.build_log_steps(u32::MAX), 0);
         let f = read_frame(&t.capture_state());
         assert_eq!(f.undo.len(), 2, "two steps fit");
         assert_eq!(
@@ -1701,6 +1882,7 @@ mod capture_tests {
         // And the step cap.
         t.hist.max_bytes = usize::MAX;
         t.hist.max_history = 3;
+        assert_eq!(t.build_log_steps(u32::MAX), 0);
         assert_eq!(read_frame(&t.capture_state()).undo.len(), 3);
     }
 
@@ -1710,6 +1892,7 @@ mod capture_tests {
     #[test]
     fn rebuilt_steps_are_cached_between_saves() {
         let (t, _) = resumed(64, 48);
+        assert_eq!(t.build_log_steps(u32::MAX), 0);
         let first = t.capture_state();
         assert_eq!(t.log_steps.borrow().len(), 4);
         let ptr = t.log_steps.borrow()[0].composite_png.as_ptr();
@@ -1719,6 +1902,168 @@ mod capture_tests {
             ptr,
             "not rebuilt"
         );
+    }
+
+    /// 11-29 (feat/243-cost, 2b). Red on A′: the first save after an op-log
+    /// resume rebuilt every step from the log on the save path (4.8 s at
+    /// 2078², night log 11-28). A save no longer builds: until the idle build
+    /// has finished, it writes what v9.84 wrote after a resume, no undo.
+    #[cfg(feature = "tiles")]
+    #[test]
+    fn a_save_right_after_an_oplog_resume_rebuilds_nothing() {
+        let (t, _) = resumed(64, 48);
+        let f = read_frame(&t.capture_state());
+        assert_eq!(t.log_steps_built.get(), 0, "the save rebuilt no step");
+        assert!(
+            f.undo.is_empty() && f.redo.is_empty(),
+            "v9.84's save after a resume: no undo"
+        );
+        assert_eq!(
+            t.log_steps_pending(),
+            4,
+            "the four steps wait for the idle build"
+        );
+    }
+
+    /// The idle build runs in chunks, each a short engine call, and the save
+    /// after the last chunk carries every step: the same steps the snapshots
+    /// held before the resume.
+    #[cfg(feature = "tiles")]
+    #[test]
+    fn the_idle_build_runs_in_chunks_then_a_save_carries_every_step() {
+        let (t, before) = resumed(64, 48);
+        assert_eq!(t.build_log_steps(1), 3, "one built, three to go");
+        assert_eq!(t.build_log_steps(2), 1);
+        assert!(
+            read_frame(&t.capture_state()).undo.is_empty(),
+            "not finished: no steps yet"
+        );
+        assert_eq!(t.build_log_steps(10), 0, "finished");
+        assert_eq!(t.log_steps_built.get(), 4, "each step built once");
+        let f = read_frame(&t.capture_state());
+        assert_eq!(f.undo.len(), 4);
+        for (i, (a, b)) in f.undo.iter().zip(&before.undo).enumerate() {
+            assert_eq!(rgba(&a.composite), rgba(&b.composite), "step {i}");
+            assert_eq!(a.layers[0].shapes, b.layers[0].shapes, "step {i}");
+            assert_eq!(rgba(&a.layers[0].png), rgba(&b.layers[0].png), "step {i}");
+        }
+    }
+
+    /// A save between two chunks prunes the step PNGs to what it wrote, and
+    /// it wrote none: the steps already built must keep theirs, or the next
+    /// chunk would build them again.
+    #[cfg(feature = "tiles")]
+    #[test]
+    fn a_save_mid_build_keeps_the_steps_already_built() {
+        let (t, _) = resumed(64, 48);
+        assert_eq!(t.build_log_steps(3), 1);
+        t.capture_state();
+        assert_eq!(t.build_log_steps(10), 0);
+        assert_eq!(t.log_steps_built.get(), 4, "the save cost no rebuild");
+        let f = read_frame(&t.capture_state());
+        assert_eq!(f.undo.len(), 4);
+        assert_eq!(t.log_steps_built.get(), 4, "nor did the save after");
+    }
+
+    /// An edit between two chunks of the idle build: the build carries on
+    /// from where its replay stopped, and the steps it finishes are still the
+    /// pre-resume steps, with the new edit's own snapshot after them.
+    #[cfg(feature = "tiles")]
+    #[test]
+    fn an_edit_mid_build_leaves_the_rebuilt_steps_right() {
+        let (mut t, before) = resumed(64, 48);
+        assert_eq!(t.build_log_steps(2), 2);
+        t.add_shape_annotation(
+            0, 40.0, 30.0, 60.0, 44.0, "#123456", 2.0, 0, 1, "#123456", "#123456", 0, 0, 0,
+        );
+        t.recomposite();
+        assert_eq!(t.build_log_steps(10), 0);
+        assert_eq!(t.log_steps_built.get(), 4, "nothing built twice");
+        let f = read_frame(&t.capture_state());
+        assert_eq!(f.undo.len(), 5, "four from the log, one snapshot");
+        for (i, (a, b)) in f.undo.iter().zip(&before.undo).enumerate() {
+            assert_eq!(rgba(&a.composite), rgba(&b.composite), "step {i}");
+            assert_eq!(a.layers[0].shapes, b.layers[0].shapes, "step {i}");
+        }
+    }
+
+    /// #527 review: a rebuilt step is cached by log id, generation and
+    /// position, and a Canvas change moves none of them. The step built
+    /// before the change, and the ones the paused replay builds after it,
+    /// must all carry the log's current Canvas, or the next save writes the
+    /// old opacity into undo.
+    #[cfg(feature = "tiles")]
+    #[test]
+    fn a_canvas_change_mid_build_reaches_every_rebuilt_step() {
+        let mut t = ImageHorseTool::new(40, 30);
+        t.load_image_artboard(
+            &solid(20, 15, [200, 100, 50, 255]),
+            20,
+            15,
+            5,
+            8,
+            9,
+            10,
+            255,
+        );
+        t.set_oplog_undo(true);
+        for x in [4.0, 12.0, 20.0] {
+            t.add_shape_annotation(
+                0,
+                x,
+                4.0,
+                x + 6.0,
+                10.0,
+                "#ff0000",
+                2.0,
+                0,
+                1,
+                "#ff0000",
+                "#ff0000",
+                0,
+                0,
+                0,
+            );
+            t.recomposite();
+        }
+        assert!(!t.oplog_is_broken(), "every edit was recorded");
+        t.hist.clear();
+        assert_eq!(t.build_log_steps(1), 2, "one built, two to go");
+        let canvas = t.layers[t.canvas_idx().unwrap()].id; // allow: rust-panic
+        assert!(t.set_layer_opacity(canvas, 0.25));
+        t.recomposite();
+        assert_eq!(t.build_log_steps(u32::MAX), 0);
+        let f = read_frame(&t.capture_state());
+        assert!(f.undo.len() >= 3, "the three logged steps are there");
+        for (i, s) in f.undo.iter().take(3).enumerate() {
+            assert_eq!(s.layers[0].opacity, 0.25, "step {i}'s Canvas opacity");
+        }
+    }
+
+    /// #527 review: a snapshot restore installs layers with the ids they were
+    /// saved with. A rebuilt restore starts the layer id counter again for
+    /// each step (`begin_layer_restore_keep_history`), so undo to a step with
+    /// more layers than the live stack must still leave the counter above
+    /// every id it brought back.
+    #[test]
+    fn undo_to_a_step_with_more_layers_never_reissues_a_layer_id() {
+        let mut t = ImageHorseTool::new(8, 8);
+        t.load_image(&solid(8, 8, [1, 2, 3, 255]));
+        t.add_layer("a");
+        t.add_layer("b");
+        t.add_layer("c");
+        let four = t.make_snapshot("four layers");
+        // The live document as a rebuilt restore leaves it: one layer, the
+        // counter just past it.
+        t.begin_layer_restore_keep_history();
+        t.push_restored_layer(&solid(8, 8, [1, 2, 3, 255]), 8, 8, "Background", true, 1.0);
+        t.restore_snapshot(four);
+        t.add_layer("d");
+        let mut ids: Vec<u32> = t.layers.iter().map(|l| l.id).collect();
+        let n = ids.len();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), n, "every layer id is unique");
     }
 
     /// The canvas PNG and every layer PNG out of a frame, in order.

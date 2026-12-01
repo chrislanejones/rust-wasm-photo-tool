@@ -116,15 +116,36 @@ the layers, `finish_layer_restore`), then moves it into history
 (`stash_live_as_snapshot`), oldest first, and builds the live document last.
 An archive without step layers takes **today's path, unchanged**.
 
-### 2. Undo after an op-log resume: rebuilt from the log at write time
+### 2. Undo after an op-log resume: rebuilt from the log, in the background
 
 When the op log is the source (resumed, in scope, not broken) and it holds
-gestures older than the oldest snapshot, `capture_state` replays the log once,
-forward from its base, and writes a step for each of those gestures: the
-document before it, labelled with its name. The same for redo past the cursor
-when the redo stack is empty. Rebuilt **at write time**, not carried and not at
-resume: resume behavior, undo and the History panel stay exactly as they are
-today, and the archive gets what the log knew.
+gestures older than the oldest snapshot, the engine replays the log forward
+from its base and makes a step for each of those gestures: the document
+before it, labelled with its name. The same for redo past the cursor when the
+redo stack is empty. Resume behavior, undo and the History panel stay exactly
+as they are today; the archive gets what the log knew.
+
+**When (11-29 addendum, `feat/243-cost`).** Not inside a save. The first cut
+rebuilt every step inside `capture_state`, and the first save after a resume
+of a big photo took 4.8 s and 1.3 GB of wasm memory (Measured, 11-28 night).
+Now:
+
+- `capture_state` never builds. It writes the steps already built when ALL of
+  them are, and none otherwise, which is what v9.84 wrote after a resume. A
+  partial set would be an undo that skips steps.
+- The app builds them while the editor is idle (`lib/undoHistoryBuild`): after
+  1.5 s with no edit, `build_log_steps(1)` back to back until
+  `log_steps_pending()` is 0. Any edit restarts the quiet wait, so an edit
+  waits behind one call (about 0.3 s at 2078²), never the whole history.
+- **Streamed.** Each step is composited and PNG-encoded the moment the replay
+  reaches it, then its pixels are dropped. The replay resumes between calls
+  (`OpLog::replay_documents`, kept by log id and generation), so each op is
+  replayed once however the build is split.
+- `stores/useUndoHistoryStore`: `pending` 0 means "undo history ready". When a
+  build finishes, the autosave writes the steps, even if a save already ran
+  in between (that save marked the photo saved with no undo).
+- The step PNG pool keeps every built step's PNGs through a save that didn't
+  write them, so nothing is built twice.
 
 **Cap.** The rebuilt steps share the **512 MB** undo budget (`max_bytes`,
 ADR-086) with the snapshots the engine already holds, counted the same way
@@ -132,9 +153,8 @@ ADR-086) with the snapshots the engine already holds, counted the same way
 the oldest go first. A restore pushes through the same trim, so a reload
 cannot hold more than a live session could.
 
-**Cost.** A save rebuilds those steps once, then reuses them (keyed by the
-log's id, generation and op position) until the log changes. The measured
-numbers are in "Measured" below.
+**Cost.** Built once, then reused (keyed by the log's id, generation and op
+position) until the log changes. The numbers are in "Measured, 11-29 night".
 
 ### 3. Reading old archives
 
@@ -148,6 +168,14 @@ numbers are in "Measured" below.
 
 An old record is **never rewritten in place**. It turns into v7 only when the
 next normal save happens to write the photo.
+
+**Steps are decoded when restored, all of them (11-29: lazy decode not done).**
+A restore builds every saved step as a real document, so a 4-layer photo's 7
+steps hold four 2078² buffers each: **579 MB** peak against v9.84's 232 MB
+(Measured, 11-29 night). Keeping each step's layer PNGs encoded until undo
+reaches it would bring that near v9.84's, but it changes what a `Snapshot`
+holds, and about 217 places read a snapshot's layers. Parked, not done; the
+target (≤ 320 MB) is open.
 
 ### 4. An older build meeting newer data
 
@@ -344,6 +372,32 @@ trailer is the rollback guarantee) or storing the raw layer as a diff against
 the previous step's (a new encoding; not tonight). `BENCH_ARCHIVE=frame4`
 measures it.
 
+### Measured, 11-29 night: the cost, after `feat/243-cost`
+
+Same box, same harness, same document as the 11-28 night (10 shapes then 10
+strokes on one 2078² layer; release wasm under Node 24; each run twice, the
+spread under 3%). "A′" is `feat/243-trailer` (`606db13a`, 1,005,815 B);
+"this" is `feat/243-cost` (**1,009,740 B**, +3,925 B over A′).
+`BENCH_BUDGET=1 … editArchive.budget.test.ts` asserts the first three rows.
+
+| Measure | v9.84 | A′ | this | Target |
+|---|---|---|---|---|
+| First save after an op-log resume | 167 ms | 4,837 ms | **168 ms** | ≤ 250 ms ✓ |
+| wasm memory after that save | 172 MB | 1,225 MB | **149 MB** | — |
+| wasm memory after the resume + the whole idle build | — | (built in the save) | **392 MB** | ≤ 400 MB ✓ |
+| Idle build: slowest call / all 20 calls | — | — | 320 ms / 4.1 s | — |
+| The save that carries the 20 steps | — | (the first save) | 250–260 ms | — |
+| wasm memory after it | — | 1,225 MB | **604 MB** (392 + the 221 MB frame) | — |
+| 4-layer restore, wasm peak | 232 MB | 607 MB | **579 MB** | ≤ 320 MB ✗ (§3) |
+| Live first save, 20 snapshots, no resume | 1,940 ms, 923 MB | 2,968 ms, 1,407 MB | 2,860–2,897 ms, 1,297 MB | ≤ 2,300 ms ✗ (only if free) |
+
+The save that carries the steps still writes a frame of about 221 MB at this
+size: one fast-deflate composite PNG per step, the v6 body's format. Making
+that smaller is a format change (a better encoder for steps, or steps as
+diffs), not runtime, so it is not here. The frame is now allocated once at
+about its size: growing it by doubling took wasm memory from 379 MB to
+1,050 MB for that one save.
+
 ## Consequences
 
 + A fallback undo after a reload gives back real shapes and layers, on every
@@ -353,11 +407,23 @@ measures it.
 + Find duplicates survives edits and reloads; `{date}` survives a reload.
 - Saves are bigger: a step that changed pixels and has overlays stores its
   layer PNG beside its composite PNG.
-- A save after an op-log resume rebuilds older steps once (cached after):
-  **4.8 s and 1.3 GB of wasm memory** at 2078² with 20 pixel and shape steps,
-  against 0.17 s and 180 MB today (Measured, 11-28 night). Over the 2 s line.
+- ~~A save after an op-log resume rebuilds older steps once: 4.8 s and 1.3 GB
+  of wasm memory~~ (11-28). Since 11-29 the save builds nothing (168 ms,
+  149 MB at 2078²); the steps are built while the editor is idle.
+- **A save in the first seconds after a resume carries v9.84's undo**: none,
+  until the idle build has finished (about 1.5 s of quiet, then 0.1–0.3 s a step
+  at 2078²). The save after it carries every step. Close the tab inside that
+  window and the archive has no undo, as v9.84's would; the op log still has
+  it, so an op-log resume is unaffected.
+- The idle build holds the worker for one step at a time: an edit can wait up
+  to ~0.3 s at 2078², once.
 - A restore of a 4-layer document peaks at **2.5×** today's wasm memory
-  (607 MB vs 244 MB for the same 7 steps), and wasm memory never shrinks.
+  (579 MB vs 232 MB for the same 7 steps, 11-29), and wasm memory never
+  shrinks. Lazy step decode would fix it (§3); not done.
+- On a phone, import doesn't hash a fingerprint (the engine isn't loaded
+  there); the first Find duplicates after the window widens stores the
+  current fingerprint as the original. Nothing can edit a photo on a phone
+  before then, so nothing is lost (#528).
 - Two archive layouts to read for good (v6 + trailer, and v7 once the writer
   switches). v9.84 and older read the trailer as plain v6; they can't read v7
   (section 4, row 2), which is why v7 waits.

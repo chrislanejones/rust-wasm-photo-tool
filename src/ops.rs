@@ -2410,28 +2410,43 @@ impl OpLog {
 
     /// Hand `f` the document after exactly `n` ops for each `n` in
     /// `positions` (ascending, each `<= len()`), in ONE forward pass from the
-    /// nearest keyframe at or before the first. ADR-112: how `capture_state`
+    /// nearest keyframe at or before the first. ADR-112: how the idle build
     /// rebuilds the undo steps an op-log resume left only in the log. A
     /// position out of order or out of range is skipped.
-    pub fn for_each_document_at(&self, positions: &[usize], mut f: impl FnMut(usize, &Document)) {
-        let Some(&first) = positions.first() else {
-            return;
-        };
+    pub fn for_each_document_at(&self, positions: &[usize], f: impl FnMut(usize, &Document)) {
+        self.replay_documents(None, positions, f);
+    }
+
+    /// [`for_each_document_at`](Self::for_each_document_at), resumable: start
+    /// from `from` = (op count, the document after that many ops) when given
+    /// and not past the first position, else from the nearest keyframe.
+    /// Returns where the replay stopped, for the next call to carry on from,
+    /// so a build split over several short calls replays each op once
+    /// (feat/243-cost: replaying from the keyframe on every call made the
+    /// last of 20 steps cost 1.25 s at 2078²).
+    pub fn replay_documents(
+        &self,
+        from: Option<(usize, Document)>,
+        positions: &[usize],
+        mut f: impl FnMut(usize, &Document),
+    ) -> Option<(usize, Document)> {
+        let &first = positions.first()?;
         if first > self.ops.len() {
-            return;
+            return None;
         }
-        // The index-0 keyframe always exists; a log without one has nothing
-        // to give, so it gives nothing rather than panic.
-        let Some((kf_idx, base)) = self
-            .keyframes
-            .iter()
-            .filter(|(idx, _)| *idx <= first)
-            .max_by_key(|(idx, _)| *idx)
-        else {
-            return;
+        let (mut at, mut doc) = match from {
+            Some((at, doc)) if at <= first => (at, doc),
+            _ => {
+                // The index-0 keyframe always exists; a log without one has
+                // nothing to give, so it gives nothing rather than panic.
+                let (kf_idx, base) = self
+                    .keyframes
+                    .iter()
+                    .filter(|(idx, _)| *idx <= first)
+                    .max_by_key(|(idx, _)| *idx)?;
+                (*kf_idx, base.clone())
+            }
         };
-        let mut doc = base.clone();
-        let mut at = *kf_idx;
         for &n in positions {
             if n < at || n > self.ops.len() {
                 continue;
@@ -2442,6 +2457,7 @@ impl OpLog {
             at = n;
             f(n, &doc);
         }
+        Some((at, doc))
     }
 
     /// A new log over an empty `width`×`height` canvas. Index-0 keyframe is the

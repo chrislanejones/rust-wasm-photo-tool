@@ -413,6 +413,15 @@ test.describe("undoing a text's Placement never loses work (Night 10-24 §1)", (
     // The record from before the reload is cleared first, so what is read
     // below can only be that later save.
     await clearSavedEdits(page);
+    // feat/243-cost (2b): the steps are no longer rebuilt inside the first save
+    // after a resume. The engine builds them while the editor is idle, and the
+    // save after that carries them. Wait for that state, "undo history ready".
+    await expect
+      .poll(() => page.evaluate(() => window.__annotationTool.log_steps_pending()), {
+        timeout: 30_000,
+        message: "undo history ready",
+      })
+      .toBe(0);
     await expect
       .poll(async () => (await savedSteps(page)).undo, { timeout: 30_000, message: "saved record's undo steps" })
       .toBe(2);
