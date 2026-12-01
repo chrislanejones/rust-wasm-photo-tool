@@ -5,7 +5,7 @@
 //
 //   Brush: Color · Brush Size · Opacity · Hardness
 //   Pen:   Color · Stroke Width
-//   Text:  Text Color · Font Size · Font Family · Font Weight
+//   Text:  Text Color · Font Size · Font Family (its weight beside it)
 import { render } from "@testing-library/react";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 
@@ -40,6 +40,12 @@ it("Paint › Brush: Color first, then Brush Size, Opacity, Hardness", () => {
     { wrapper: TooltipProvider },
   );
   expect(rowLabels(container).slice(0, 4)).toEqual(["Color", "Brush Size", "Opacity", "Hardness"]);
+  // Hardness and Opacity draw their glyphs (preset-row's icon set), not numbers.
+  for (const name of ["Hardness presets", "Opacity presets"]) {
+    const radios = [...container.querySelectorAll(`[role="radiogroup"][aria-label="${name}"] [role="radio"]`)];
+    expect(radios.length, name).toBe(4);
+    expect(radios.map((r) => r.textContent), name).toEqual(["", "", "", ""]);
+  }
 });
 
 it("Paint › Pen: Color first, then Stroke Width", () => {
@@ -50,7 +56,7 @@ it("Paint › Pen: Color first, then Stroke Width", () => {
   expect(rowLabels(container).slice(0, 2)).toEqual(["Color", "Stroke Width"]);
 });
 
-it("Text: Text Color first, then Font Size, Font Family, Font Weight", () => {
+it("Text: Text Color first, then Font Size, Font Family — the weight on its row, no row of its own", () => {
   const { container } = render(
     <TextSettings
       settings={defaultToolSettings}
@@ -60,5 +66,8 @@ it("Text: Text Color first, then Font Size, Font Family, Font Weight", () => {
     />,
     { wrapper: TooltipProvider },
   );
-  expect(rowLabels(container).slice(0, 4)).toEqual(["Text Color", "Font Size", "Font Family", "Font Weight"]);
+  expect(rowLabels(container).slice(0, 3)).toEqual(["Text Color", "Font Size", "Font Family"]);
+  expect(rowLabels(container)).not.toContain("Font Weight");
+  const weight = container.querySelector('[role="radiogroup"][aria-label="Font Weight"]')!;
+  expect([...weight.querySelectorAll('[role="radio"]')].map((r) => r.getAttribute("aria-label"))).toEqual(["Normal", "Bold"]);
 });

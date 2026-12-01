@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { MutableRefObject } from "react";
-import { Type, PaintBucket, ScanText, Lock, Copy, Stamp } from "lucide-react";
+import { Type, Bold, PaintBucket, ScanText, Lock, Copy, Stamp } from "lucide-react";
 import type { ImageHorseTool } from "stamp_tool";
 import type { ToolSettings } from "@/lib/types";
 import { TEXT_COLORS } from "@/lib/colors";
@@ -266,6 +266,12 @@ export function TextSettings({
               }
             >
               {({ labelId }) => (
+                // The weight sits BESIDE the face (Chris, 12-01-2026: "a
+                // button group next the dropdown … no more font weight
+                // line"). Icon-only, so each segment's label is its name:
+                // "Normal" and "Bold" are still what a screen reader hears.
+                <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
                 <SelectField
                   aria-labelledby={labelId}
                   value={settings.textFontId ?? ""}
@@ -287,21 +293,19 @@ export function TextSettings({
                     </option>
                   ))}
                 </SelectField>
-              )}
-            </ControlRow>
-
-            {/* Font Weight */}
-            <ControlRow label="Font Weight">
-              {({ labelId }) => (
+                </div>
                 <ToolButtonGroup
-                  aria-labelledby={labelId}
+                  segmented
+                  aria-label="Font Weight"
+                  className="shrink-0"
                   options={[
-                    { id: "normal", label: "Normal" },
-                    { id: "bold", label: "Bold" },
+                    { id: "normal", label: "Normal", icon: Type },
+                    { id: "bold", label: "Bold", icon: Bold },
                   ] as const}
                   value={settings.fontWeight ?? "normal"}
                   onChange={(id) => onChange({ ...settings, fontWeight: id })}
                 />
+                </div>
               )}
             </ControlRow>
 
