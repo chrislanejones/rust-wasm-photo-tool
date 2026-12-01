@@ -249,6 +249,10 @@ export function CompactCanvasMenu({
       // the scrubbing row's own window listener does that.
       if (contentRef.current?.querySelector(`[${NUMBER_SCRUB_ATTR}]`)) return;
       if ((e.target as Element | null)?.closest?.(`[${NUMBER_DRAFT_ATTR}]`)) return;
+      // A dialog opened FROM the menu (a color row's "+" picker) owns its
+      // own Escape: it closes that dialog, not the whole menu.
+      const inDialog = (e.target as Element | null)?.closest?.("[role=dialog]");
+      if (inDialog && inDialog !== contentRef.current) return;
       e.preventDefault();
       e.stopPropagation();
       onClose();

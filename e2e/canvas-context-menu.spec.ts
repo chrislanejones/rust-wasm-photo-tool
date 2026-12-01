@@ -177,6 +177,20 @@ test("Brush: Sample color here takes the right-clicked pixel", async ({ page }) 
   ).toHaveAttribute("aria-checked", "false");
 });
 
+// Review of #555: the menu's color rows are the app's swatch row, "+" and all.
+// Escape in that "+" dialog closes the dialog, not the whole menu.
+test("Brush: the menu's color + opens the picker, and Escape there leaves the menu open", async ({ page }) => {
+  await open(page);
+  await createTool(page, "Brush");
+  await rightClick(page, 0.5, 0.5);
+  await menu(page).getByRole("button", { name: "Pick a custom color" }).click();
+  const picker = page.getByRole("dialog", { name: /color/i }).last();
+  await expect(picker).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(1); // the menu, still open
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "Brush" })).toBeVisible();
+});
+
 test("Pen: idle has no path actions; a path in progress can be cancelled or closed", async ({ page }) => {
   await open(page);
   await createTool(page, "Pen");

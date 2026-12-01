@@ -80,9 +80,6 @@ const STROKE_WIDTH_PRESETS = [2, 4, 6, 8] as const;
 const SHAPE_STROKE_PRESETS = [0, 2, 4, 8] as const;
 const SHAPE_STROKE_ON = SHAPE_STROKE_PRESETS[1];
 
-/** The one editable Fill Color palette — the Shapes tab's fill and a diagram
- *  shape's solid fill share it (useEditablePalette). */
-
 // Sloppiness presets — a ring per preset, true → hand-drawn (the preset-row
 // icon set), same 4-above-the-track layout as Opacity. 0 (firm) is a real
 // preset, then 25/50/100, so the hand-drawn range tops out at 100%.

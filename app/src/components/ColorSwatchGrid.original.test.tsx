@@ -90,3 +90,15 @@ it("the original's dashes and the step numbers use black on pale swatches (the l
   const number = original.querySelector("span[aria-hidden]") as HTMLElement;
   expect(number.style.color).toBe("rgb(0, 0, 0)");
 });
+
+// Review of #555: on a see-through step the dashes sit on the bare
+// checkerboard ring (the color fills only the inside), so they are inked
+// for the checker — black on light mode's — not for the blended color,
+// which picked white dashes for 60% black and made them vanish.
+it("a see-through original's dashes are inked for the checker ring they sit on", () => {
+  const { row } = grid({ opacity: true, value: "#00000099" });
+  fireEvent.pointerEnter(row);
+  fireEvent.keyDown(window, { key: "Alt" });
+  const original = radio("Opacity 60% (original)");
+  expect(original.style.borderColor).toBe("rgb(0, 0, 0)");
+});
