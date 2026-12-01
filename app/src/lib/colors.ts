@@ -14,17 +14,32 @@ export const PALETTE = {
   violet: "#8b5cf6",
   purple: "#a855f7",
   pink:   "#ec4899",
+  brown:  "#8b5a2b",
+  grey:   "#737373",
 } as const;
 
 const p = PALETTE;
 
+/** EVERY SWATCH ROW IS 7 ACROSS AND TWO ROWS DEEP BY DEFAULT (Chris,
+ *  12-01-2026): the default colors, the checkerboard and the "+" fill 14
+ *  slots exactly, the "+" last. The user's own saved colors are what make a
+ *  third row. Each list below is sized for the grids that use it;
+ *  `fitSwatchRows` pads or trims any other list to the same 14. */
+export const SWATCH_COLUMNS = 7;
+export const SWATCH_ROWS = 2;
+
+/** The INK list — text, strokes, brushes: no checkerboard, so 13 colors + the
+ *  "+". White first and red second: the default text color and the default
+ *  shape fill (`TEXT_COLORS[1]`). */
 export const TEXT_COLORS = [
-  p.white, p.red, p.orange, p.yellow, p.green, p.blue, p.violet, p.pink, p.black,
+  p.white, p.red, p.orange, p.yellow, p.green, p.teal, p.cyan,
+  p.blue, p.violet, p.pink, p.brown, p.grey, p.black,
 ] as const;
 
 /** Cyan first — the Photoshop guide convention and the pre-picker default. */
 export const GUIDE_COLORS = [
-  p.cyan, p.red, p.orange, p.yellow, p.green, p.blue, p.violet, p.pink, p.white, p.black,
+  p.cyan, p.red, p.orange, p.yellow, p.green, p.teal, p.blue,
+  p.violet, p.pink, p.brown, p.white, p.grey, p.black,
 ] as const;
 
 export const DEFAULT_GUIDE_COLOR = p.cyan;
@@ -33,8 +48,8 @@ export const DEFAULT_GUIDE_COLOR = p.cyan;
  *  full-strength monochrome overlay flattens the layer to a silhouette: a real
  *  use (and what the opacity slider is for), just rarely the first reach. */
 export const OVERLAY_COLORS = [
-  p.red, p.orange, p.yellow, p.green, p.teal, p.cyan,
-  p.blue, p.violet, p.purple, p.pink, p.white, p.black,
+  p.red, p.orange, p.yellow, p.green, p.teal, p.cyan, p.blue,
+  p.violet, p.pink, p.brown, p.grey, p.white, p.black,
 ] as const;
 
 /** Photoshop opens Color Overlay at full strength; the slider dials it back. */
@@ -58,15 +73,43 @@ export function isTransparent(color: string | null | undefined): boolean {
   return hex !== undefined && (hex.length === 4 ? hex[3] === "0" : hex.slice(6) === "00");
 }
 
-/** Every color the site ships with, in hue order — what the Fill Color
- *  palette starts as. The user can replace, remove and add to it
- *  (`useEditablePalette`); Reset brings this back. Starts like TEXT_COLORS
- *  (white, red), so the default shape fill (`TEXT_COLORS[1]`, red) is the
- *  second swatch. */
+/** What the Fill Color palette starts as, in hue order: 12 colors + the
+ *  checkerboard + the "+" = two full rows of 7. The user can replace, remove
+ *  and add to it (`useEditablePalette`); Reset brings this back. Starts like
+ *  TEXT_COLORS (white, red), so the default shape fill (`TEXT_COLORS[1]`,
+ *  red) is the second swatch. TEXT_COLORS less teal: a fill row has the
+ *  checkerboard in that slot. */
 export const FILL_COLORS = [
-  p.white, p.red, p.orange, p.yellow, p.green, p.teal,
-  p.cyan, p.blue, p.violet, p.purple, p.pink, p.black,
+  p.white, p.red, p.orange, p.yellow, p.green, p.cyan, p.blue,
+  p.violet, p.pink, p.brown, p.grey, p.black,
 ] as const;
+
+/** Every site color in hue order — what a short list is padded from. */
+const SITE_COLORS = [
+  p.white, p.red, p.orange, p.yellow, p.green, p.teal, p.cyan,
+  p.blue, p.violet, p.purple, p.pink, p.brown, p.grey, p.black,
+] as const;
+/** What a long list gives up first, so it still fits two rows. */
+const DROP_FIRST = [p.purple, p.teal, p.cyan, p.brown] as const;
+
+/** `colors` padded (from SITE_COLORS, skipping ones it has) or trimmed (from
+ *  DROP_FIRST, never its first color) to exactly `slots` — two rows of 7
+ *  less the checkerboard and "+" slots. A list that still runs long keeps
+ *  every color: whoever wrote it wanted them. */
+export function fitSwatchRows(colors: readonly string[], slots: number): string[] {
+  const out = [...colors];
+  const has = (c: string) => out.some((o) => o.toLowerCase() === c.toLowerCase());
+  for (const c of SITE_COLORS) {
+    if (out.length >= slots) break;
+    if (!has(c)) out.push(c);
+  }
+  for (const c of DROP_FIRST) {
+    if (out.length <= slots) break;
+    const i = out.findIndex((o, k) => k > 0 && o.toLowerCase() === c);
+    if (i > 0) out.splice(i, 1);
+  }
+  return out;
+}
 
 const HEX6 = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i;
 
@@ -109,3 +152,29 @@ export function keepAlpha(color: string, from: string): string {
 
 /** The steps the Fill Color row turns into while Alt is held over it. */
 export const OPACITY_STEPS = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 0] as const;
+
+/** `a` mixed `t` (0–1) of the way toward `b`, both `#rrggbb`. */
+function mix(a: string, b: string, t: number): string {
+  const ch = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  return (
+    "#" +
+    [0, 1, 2]
+      .map((i) => Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t))
+      .map((v) => v.toString(16).padStart(2, "0"))
+      .join("")
+  );
+}
+
+/** The steps a swatch row turns into while Tints & Shades is on (Ctrl, or a
+ *  click on the words under the row): two rows of 7 — the top row lightens
+ *  toward white and ends on the color itself, the bottom darkens toward
+ *  black. Opaque `#rrggbb`; a row with an opacity keeps its own on pick.
+ *  Empty for a color that isn't hex (nothing to mix). */
+export function tintsAndShades(color: string): string[] {
+  const base = rgbOf(color);
+  if (!/^#[0-9a-f]{6}$/.test(base)) return [];
+  const n = SWATCH_COLUMNS;
+  const tints = Array.from({ length: n }, (_, i) => mix(base, "#ffffff", (n - 1 - i) / n));
+  const shades = Array.from({ length: n }, (_, i) => mix(base, "#000000", (i + 1) / (n + 1)));
+  return [...tints, ...shades];
+}

@@ -12,6 +12,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { ToolModeToggle, type ToolMode } from "@/components/ui/tool-mode-toggle";
 import { batchToolModes } from "@/features/tools/toolModes";
 import { SizeSlider } from "@/components/ui/size-slider";
+import { CornerRadiusControl } from "./CornerRadiusControl";
 import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
 import { PlacementGrid, type PlacementCell } from "@/components/PlacementGrid";
 import { TEXT_COLORS, isTransparent } from "@/lib/colors";
@@ -767,22 +768,8 @@ const TEXT_BG_KIND_OPTIONS = [
 ] as const;
 type TextBgKind = (typeof TEXT_BG_KIND_OPTIONS)[number]["id"];
 
-// Same three discrete corner presets as the regular Text tool (see
-// TextSettings.tsx) — square / rounded / pill — kept in sync by hand since
-// each panel owns its own local (non-persisted) state.
-type TextBgCornerId = "circle" | "rounded" | "square";
-const TEXT_BG_CORNER_OPTIONS = [
-  { id: "circle", label: "Circle" },
-  { id: "rounded", label: "Rounded" },
-  { id: "square", label: "Square" },
-] as const;
-const TEXT_BG_CORNER_RADIUS: Record<TextBgCornerId, number> = {
-  square: 0,
-  rounded: 16,
-  circle: 999, // pill sentinel — clamped to min(w,h)/2 when rendered
-};
-const textBgCornerIdFromRadius = (r: number): TextBgCornerId =>
-  r <= 0 ? "square" : r >= 200 ? "circle" : "rounded";
+// The Text tool's corner presets (CornerRadiusControl's `box` variant —
+// square / rounded / pill), one component so the two panels can't drift.
 
 function TextBatchPanel({
   photos,
@@ -804,7 +791,7 @@ function TextBatchPanel({
   const [bgColor, setBgColor] = useState("#ffffff");
   const [bgPadding, setBgPadding] = useState(8);
   const [bgCornerRadius, setBgCornerRadius] = useState(
-    TEXT_BG_CORNER_RADIUS.rounded,
+    16, // Rounded — CornerRadiusControl's box preset
   );
   const [bgOpacity, setBgOpacity] = useState(100);
   const [position, setPosition] = useState<TextPosition>("bottom-right");
@@ -1215,12 +1202,7 @@ function TextBatchPanel({
             unit="px"
           />
 
-          <ControlRow label="Corners">
-            {({ labelId }) => (
-              <ToolButtonGroup aria-labelledby={labelId} options={TEXT_BG_CORNER_OPTIONS} columns={3}
-                value={textBgCornerIdFromRadius(bgCornerRadius)} onChange={(id) => setBgCornerRadius(TEXT_BG_CORNER_RADIUS[id])} />
-            )}
-          </ControlRow>
+          <CornerRadiusControl variant="box" value={bgCornerRadius} onChange={setBgCornerRadius} />
 
           <SizeSlider
             label="Opacity"

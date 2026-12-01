@@ -13,8 +13,22 @@
 // spelling of the canvas's Shift-drag on one corner dot.
 //
 // A star rounds every point alike (one radius), so it has no corners to pick.
-import { useEffect, useRef } from "react";
+//
+// ONE COMPONENT FOR EVERY CORNER RADIUS (Chris, 12-01-2026), two variants:
+//   • `shape` (default) — the above, with small print under the track that is
+//     also a button: "One corner · Alt" (RowModes, the swatch rows' spelling).
+//     A click pins the corners open without the key; a corner picked, or
+//     Escape, closes them.
+//   • `box` — one radius for a whole box (Text › Background, Batch › Text):
+//     the same numbers preset row, Square · Rounded · Pill. Three discrete
+//     radii, not a track — they keep the speech bubble's tail flush (Rust
+//     `build_annotation_tile`); Pill is the 999 sentinel, clamped to half the
+//     shorter side when drawn.
+import { useEffect, useRef, useState } from "react";
 import { SizeSlider } from "@/components/ui/size-slider";
+import { ControlRow } from "@/components/ui/control-row";
+import { PresetRow } from "@/components/ui/preset-row";
+import { RowModeButton, RowModes } from "@/components/ui/row-mode";
 import { ToolButton } from "@/components/ui/tool-button";
 import { useRadioGroup } from "@/components/ui/use-radio-group";
 import { useAltOverRow } from "@/hooks/useAltOverRow";
@@ -64,14 +78,61 @@ function CornerGlyph({ shape, lit }: { shape: string; lit: readonly number[] }) 
 const ALT_HINT_ALL = "Hold Alt (⌥) to round one corner at a time";
 const ALT_HINT_ONE = "Hold Alt (⌥) and pick All to round every corner again";
 
-interface Props {
+interface ShapeProps {
+  variant?: "shape";
   /** The shape whose corners these are (the reselected one, else the tile). */
   shape: string;
   settings: ToolSettings;
   onChange: (s: ToolSettings) => void;
 }
 
-export function CornerRadiusControl({ shape, settings, onChange }: Props) {
+interface BoxProps {
+  variant: "box";
+  /** The box's one radius, px (999 = pill). */
+  value: number;
+  onChange: (radius: number) => void;
+  label?: string;
+}
+
+export type CornerRadiusControlProps = ShapeProps | BoxProps;
+
+export function CornerRadiusControl(props: CornerRadiusControlProps) {
+  return props.variant === "box" ? <BoxCornerRadius {...props} /> : <ShapeCornerRadius {...props} />;
+}
+
+/** A box's corner presets: Square, Rounded, Pill. */
+const BOX_CORNER_RADII = [0, 16, 999] as const;
+/** Pill: at or past this the box is drawn as a pill. */
+const PILL_FROM = 200;
+const boxPreset = (r: number) => (r <= 0 ? 0 : r >= PILL_FROM ? 999 : 16);
+const boxName = (r: number) => (r <= 0 ? "Square" : r >= PILL_FROM ? "Pill" : "Rounded");
+
+function BoxCornerRadius({ value, onChange, label = "Corner Radius" }: BoxProps) {
+  const preset = boxPreset(value);
+  return (
+    <ControlRow
+      label={label}
+      value={preset === 999 ? "Pill" : `${preset}px`}
+      edited={{ isEdited: preset !== 0, onReset: () => onChange(0), dot: false }}
+    >
+      <PresetRow
+        label={label}
+        presets={BOX_CORNER_RADII}
+        value={preset}
+        onChange={onChange}
+        unit="px"
+        variant="numbers"
+        renderPreset={(r) => (
+          <span className="font-mono text-xs text-theme-foreground" title={boxName(r)}>
+            {r === 999 ? "Pill" : r}
+          </span>
+        )}
+      />
+    </ControlRow>
+  );
+}
+
+function ShapeCornerRadius({ shape, settings, onChange }: ShapeProps) {
   const radii = canonicalCornerRadii(shape, settings.cornerRadii);
   const cornersUsed = cornerCount(shape);
   const names = CORNER_NAMES[shape] ?? [];
@@ -85,7 +146,15 @@ export function CornerRadiusControl({ shape, settings, onChange }: Props) {
   useEffect(() => setCorner(null), [shape, setCorner]);
   useEffect(() => () => setCorner(null), [setCorner]);
 
-  const { alt, handlers } = useAltOverRow(perCorner);
+  const { alt: altHeld, handlers } = useAltOverRow(perCorner);
+  // "One corner" was clicked: the corners without a held key (touch, or
+  // anyone who'd rather click). A corner picked closes them.
+  const [pinned, setPinned] = useState(false);
+  const alt = perCorner && (altHeld || pinned);
+  const pick = (c: number | null) => {
+    setCorner(c);
+    setPinned(false);
+  };
   // The swap unmounts a focused preset (Alt down) or corner tile (Alt up):
   // hand focus to the picked corner, or back to the slider.
   const rowRef = useRef<HTMLDivElement>(null);
@@ -113,7 +182,7 @@ export function CornerRadiusControl({ shape, settings, onChange }: Props) {
     ids,
     selected: corner === null ? "all" : String(corner),
     isDisabled: () => false,
-    onSelect: (id) => setCorner(id === "all" ? null : Number(id)),
+    onSelect: (id) => pick(id === "all" ? null : Number(id)),
   });
   const tiles = alt ? (
     <div
@@ -132,7 +201,7 @@ export function CornerRadiusControl({ shape, settings, onChange }: Props) {
             active={all ? corner === null : corner === i - 1}
             aria-label={`${name}, ${shown === "Mixed" ? "mixed" : `${shown} px`}`}
             title={name}
-            onClick={() => setCorner(all ? null : i - 1)}
+            onClick={() => pick(all ? null : i - 1)}
             className="flex-col gap-1 px-0 py-1.5"
           >
             <CornerGlyph
@@ -147,7 +216,16 @@ export function CornerRadiusControl({ shape, settings, onChange }: Props) {
   ) : undefined;
 
   return (
-    <div {...handlers} ref={rowRef} className="relative">
+    <div
+      {...handlers}
+      ref={rowRef}
+      className="relative space-y-1.5"
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !pinned) return;
+        e.stopPropagation();
+        setPinned(false);
+      }}
+    >
       {/* The mode ring (Compare's): Alt is showing the corners, or one
           corner is being edited on its own. */}
       {(alt || corner !== null) && <ModeRing inset={6} radius={10} thickness={2} />}
@@ -167,12 +245,26 @@ export function CornerRadiusControl({ shape, settings, onChange }: Props) {
         edited={{
           isEdited: used.some((r) => r > 0),
           onReset: () => {
-            setCorner(null);
+            pick(null);
             onChange({ ...settings, cornerRadii: [0, 0, 0, 0] });
           },
           dot: false,
         }}
       />
+      {/* The small print: the Alt form, said where it can be clicked. */}
+      {perCorner && (
+        <RowModes>
+          <RowModeButton
+            keyHint="Alt"
+            how="hold"
+            active={alt || corner !== null}
+            onClick={() => setPinned((p) => !p)}
+            aria-label={`Corner Radius: one corner at a time. ${corner !== null ? ALT_HINT_ONE : ALT_HINT_ALL}, or click here.`}
+          >
+            {corner !== null ? names[corner] : "One corner"}
+          </RowModeButton>
+        </RowModes>
+      )}
     </div>
   );
 }

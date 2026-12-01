@@ -4,6 +4,10 @@ import { useUserColors } from "@/hooks/useUserColors";
 import { useEditablePalette, MAX_PALETTE_COLORS } from "@/hooks/useEditablePalette";
 import {
   OPACITY_STEPS,
+  SWATCH_COLUMNS,
+  SWATCH_ROWS,
+  fitSwatchRows,
+  tintsAndShades,
   keepAlpha,
   TRANSPARENT,
   alphaOf,
@@ -15,12 +19,11 @@ import { warmColorParser } from "@/lib/colorParser";
 import { ColorPickerDialog } from "@/components/ColorPickerDialog";
 import { Swatch, SwatchAction } from "@/components/ui/swatch";
 import { ControlRow } from "@/components/ui/control-row";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { RowModeButton, RowModes } from "@/components/ui/row-mode";
 import { useRadioGroup } from "@/components/ui/use-radio-group";
 import { useAltOverRow } from "@/hooks/useAltOverRow";
 import { useKeepFocusOnSwap } from "@/hooks/useKeepFocusOnSwap";
 import { ModeRing } from "@/components/ui/mode-ring";
-import { cn } from "@/lib/utils";
 
 interface Props {
   colors: readonly string[];
@@ -78,10 +81,17 @@ interface Entry {
 }
 
 const OPACITY_HINT = "Hold Alt (⌥ Option on a Mac) over the swatches to change the opacity";
-/** The readout's hover text — short, a tooltip not a manual. */
-const OPACITY_HINT_SHORT = "Hold Alt (⌥) to change opacity — or click";
 
 /**
+ * SEVEN ACROSS, TWO ROWS BY DEFAULT (Chris, 12-01-2026): the presets are
+ * fitted (`fitSwatchRows`) so presets + checkerboard + "+" fill 14 slots,
+ * the "+" last; the user's saved colors run on into a third row. Under the
+ * swatches, small print that is also a button (RowModes): "Opacity N%" on
+ * the left (rows with `opacity`; HOLD Alt) and "Tints & Shades" on the right
+ * (every row; TAP Ctrl to turn on, tap again to turn off). Tints & Shades
+ * swaps the swatches for the current color lightened (top row) and darkened
+ * (bottom row); it stays until turned off, Escape, or the other mode.
+ *
  * A row of preset swatches + the user's saved palette + the transparent
  * (checkerboard) swatch + a "+" that opens the
  * ColorPickerDialog (wheel / square, RGBA / HSL / hex fields). OK in
@@ -101,18 +111,48 @@ export function ColorSwatchGrid({
   opacity = false,
 }: Props) {
   const { userColors } = useUserColors();
-  const palette = useEditablePalette(paletteKey ?? "", colors);
+  // With the checkerboard swatch on, "transparent" lives in ITS slot (last
+  // before the "+"), never among the presets or the saved colors.
+  const keep = (c: string) => !transparent || !isTransparent(c);
+  const showPlus = allowCustom;
+  // Two full rows of 7: the defaults fitted round the checkerboard and "+".
+  const defaults = fitSwatchRows(
+    colors.filter(keep),
+    SWATCH_COLUMNS * SWATCH_ROWS - (transparent ? 1 : 0) - (showPlus ? 1 : 0),
+  );
+  const palette = useEditablePalette(paletteKey ?? "", defaults);
   const editable = paletteKey !== undefined;
+  const presets = editable ? palette.colors.filter(keep) : defaults;
+  const saved = allowCustom ? userColors.filter(keep) : [];
+
+  // The opacity row's color: the value's own, or — while the value is
+  // transparent (0%) — the last solid color this row held.
+  const lastSolid = useRef<string | null>(null);
+  if (value && !isTransparent(value)) lastSolid.current = rgbOf(value);
+  const base = lastSolid.current ?? presets[0] ?? "#000000";
   const [picker, setPicker] = useState<PickerTarget | null>(null);
   const pickerOpen = picker !== null;
   // The % was clicked: opacity mode without a held key (touch, or anyone
   // who'd rather click). A step picked closes it.
   const [pinned, setPinned] = useState(false);
-  const { alt, handlers } = useAltOverRow(opacity && !disabled);
+  // Tints & Shades is on, made from THIS color — fixed when it turned on, so
+  // picking a tint doesn't re-make the steps round the new pick.
+  const [tintBase, setTintBase] = useState<string | null>(null);
+  const toggleTints = () => {
+    setPinned(false);
+    setTintBase((t) => (t !== null ? null : base));
+  };
+  const { alt, handlers } = useAltOverRow(opacity && !disabled, {
+    onCtrlTap: disabled ? undefined : toggleTints,
+  });
   const opacityMode = opacity && !disabled && (alt || pinned);
+  // Holding Alt over Tints & Shades shows the opacity steps; letting go
+  // brings the tints back.
+  const tintsMode = !disabled && tintBase !== null && !opacityMode;
+  const mode = opacityMode ? "opacity" : tintsMode ? "tints" : "colors";
   // The swap unmounts a focused swatch: hand focus to the new set's lit one.
   const rowRef = useRef<HTMLDivElement>(null);
-  useKeepFocusOnSwap(rowRef, opacityMode, (root) =>
+  useKeepFocusOnSwap(rowRef, mode, (root) =>
     root.querySelector<HTMLElement>('[role="radio"][tabindex="0"]') ??
     root.querySelector<HTMLElement>('[role="radio"]'),
   );
@@ -123,17 +163,6 @@ export function ColorSwatchGrid({
     warmColorParser();
   }, []);
 
-  // With the checkerboard swatch on, "transparent" lives in ITS slot (last
-  // before the "+"), never among the presets or the saved colors.
-  const keep = (c: string) => !transparent || !isTransparent(c);
-  const presets = (editable ? palette.colors : colors).filter(keep);
-  const saved = allowCustom ? userColors.filter(keep) : [];
-
-  // The opacity row's color: the value's own, or — while the value is
-  // transparent (0%) — the last solid color this row held.
-  const lastSolid = useRef<string | null>(null);
-  if (!isTransparent(value)) lastSolid.current = rgbOf(value);
-  const base = lastSolid.current ?? presets[0] ?? "#000000";
   const pct = selected ? alphaOf(value) : 100;
 
   // A color swatch matches the value by its RGB when the row carries an
@@ -146,7 +175,23 @@ export function ColorSwatchGrid({
     onChange(opacity && !isTransparent(value) ? keepAlpha(c, value) : c);
 
   let entries: Entry[];
-  if (opacityMode) {
+  if (tintsMode) {
+    // Only the first step matching the value lights.
+    let lit = false;
+    const steps = tintsAndShades(tintBase ?? base);
+    entries = (steps.length ? steps : tintsAndShades(presets[0] ?? "#000000")).map((c, i) => {
+      const active = !lit && selected && !isTransparent(value) && rgbOf(value) === c;
+      if (active) lit = true;
+      return {
+        key: `tint:${i}`,
+        color: c,
+        shows: c,
+        label: `${i < SWATCH_COLUMNS ? "Tint" : "Shade"} ${c}`,
+        active,
+        pick: () => emit(c),
+      };
+    });
+  } else if (opacityMode) {
     entries = OPACITY_STEPS.map((n) => ({
       key: `opacity:${n}`,
       color: withAlpha(base, n),
@@ -219,42 +264,63 @@ export function ColorSwatchGrid({
 
   const plusLabel = editable ? `Edit ${label} swatches` : "Pick a custom color";
 
-  const readout = opacity ? (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          onClick={() => setPinned((p) => !p)}
+  const modes = (
+    <RowModes>
+      {opacity ? (
+        <RowModeButton
+          keyHint="Alt"
+          how="hold"
+          active={opacityMode}
+          onClick={() => {
+            setTintBase(null);
+            setPinned((p) => !p);
+          }}
           disabled={disabled}
-          aria-pressed={opacityMode}
           aria-label={`${label} opacity ${pct}%. ${OPACITY_HINT}, or click here.`}
-          className={cn(
-            "rounded-sm px-0.5 tabular-nums transition hover:text-theme-primary disabled:opacity-40",
-            opacityMode && "text-theme-primary",
-          )}
         >
-          <span className="text-theme-muted-foreground">Opacity</span> {pct}%
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="left" className="max-w-56 text-2xs leading-relaxed">
-        {OPACITY_HINT_SHORT}
-      </TooltipContent>
-    </Tooltip>
-  ) : undefined;
+          Opacity {pct}%
+        </RowModeButton>
+      ) : (
+        <span />
+      )}
+      <RowModeButton
+        keyHint="Ctrl"
+        how="tap"
+        active={tintsMode}
+        onClick={toggleTints}
+        disabled={disabled}
+        aria-label={`${label} tints and shades`}
+      >
+        Tints &amp; Shades
+      </RowModeButton>
+    </RowModes>
+  );
 
   return (
     <>
-      <div {...handlers} ref={rowRef} className="relative">
-        {/* The mode ring (Compare's): the swatches are opacity steps now. */}
-        {opacityMode && <ModeRing inset={6} radius={10} thickness={2} />}
+      <div
+        {...handlers}
+        ref={rowRef}
+        className="relative"
+        onKeyDown={(e) => {
+          // Escape leaves a clicked-on mode (a held Alt leaves on its own).
+          if (e.key !== "Escape" || (!pinned && tintBase === null)) return;
+          e.stopPropagation();
+          setPinned(false);
+          setTintBase(null);
+        }}
+      >
+        {/* The mode ring (Compare's): the swatches are opacity steps, or
+            tints & shades, now. */}
+        {mode !== "colors" && <ModeRing inset={6} radius={10} thickness={2} />}
         <ControlRow
           label={label}
           // No lightbulb (Chris, 11-25-2026: "not little light bulbs just
-          // everywhere"): the "Opacity N%" readout carries the hint itself.
-          value={readout}
+          // everywhere"): the small print under the swatches carries the hints.
         >
           {({ labelId }) => (
-            <div className="flex flex-wrap gap-2 py-1">
+            <>
+            <div className="grid grid-cols-7 justify-items-center gap-y-2 py-1">
               {/* `contents`: the group has no box of its own, so the swatches
                   and the "+" keep wrapping as ONE row of circles. The role
                   survives (checked in Chromium's accessibility tree, Night 3). */}
@@ -274,7 +340,7 @@ export function ColorSwatchGrid({
                   />
                 ))}
               </div>
-              {allowCustom && !opacityMode && (
+              {showPlus && mode === "colors" && (
                 <SwatchAction
                   onClick={() => setPicker({ kind: editable ? "add" : "pick" })}
                   disabled={disabled}
@@ -289,6 +355,8 @@ export function ColorSwatchGrid({
                 </SwatchAction>
               )}
             </div>
+            {modes}
+            </>
           )}
         </ControlRow>
       </div>
@@ -315,7 +383,7 @@ export function ColorSwatchGrid({
               ? {
                   label,
                   colors: palette.colors,
-                  defaults: colors,
+                  defaults,
                   max: MAX_PALETTE_COLORS,
                   save: palette.set,
                 }

@@ -11,6 +11,14 @@ import { useEffect, useRef, useState } from "react";
  * (`:focus-visible`) and the pointer isn't over another Alt row: a mouse click
  * on Corner Radius leaves focus there, and Alt over Fill Color must not light
  * both rows.
+ *
+ * CTRL TAP (Chris, 12-01-2026 — a swatch row's Tints & Shades). `onCtrlTap`
+ * runs on a BARE tap of Ctrl — down and up with no other key, click or wheel
+ * in between, so Ctrl+Z, Ctrl+click and Ctrl+scroll never count. It is a
+ * toggle, not a hold, and it listens only while the POINTER is on the row:
+ * screen readers use a bare Ctrl to stop speech (NVDA, JAWS), so a keyboard
+ * user focused on the row must never flip its mode by accident. Keyboard
+ * and touch reach the same mode through the visible button under the row.
  */
 let rowsUnderPointer = 0;
 
@@ -22,13 +30,52 @@ function keyboardFocused(): boolean {
   }
 }
 
-export function useAltOverRow(enabled: boolean) {
+export function useAltOverRow(
+  enabled: boolean,
+  { onCtrlTap }: { onCtrlTap?: () => void } = {},
+) {
   const [over, setOver] = useState(false);
   const [focused, setFocused] = useState(false);
   const [alt, setAlt] = useState(false);
   const live = enabled && (over || focused);
   const overRef = useRef(false);
   overRef.current = over;
+  const tapRef = useRef(onCtrlTap);
+  tapRef.current = onCtrlTap;
+  const tapping = !!onCtrlTap;
+  const tapLive = tapping && over;
+
+  useEffect(() => {
+    if (!tapLive) return;
+    // Ctrl went down here and nothing else has happened since.
+    let clean = false;
+    const down = (e: KeyboardEvent) => {
+      if (e.key === "Control") {
+        if (!e.repeat) clean = !e.altKey && !e.shiftKey && !e.metaKey;
+      } else clean = false;
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.key !== "Control") return;
+      const tap = clean && overRef.current;
+      clean = false;
+      if (tap) tapRef.current?.();
+    };
+    const spoil = () => {
+      clean = false;
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("pointerdown", spoil, true);
+    window.addEventListener("wheel", spoil, true);
+    window.addEventListener("blur", spoil);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("pointerdown", spoil, true);
+      window.removeEventListener("wheel", spoil, true);
+      window.removeEventListener("blur", spoil);
+    };
+  }, [tapLive]);
 
   useEffect(() => {
     if (!live) {
@@ -59,28 +106,31 @@ export function useAltOverRow(enabled: boolean) {
   }, [live]);
 
   // Unmounted (or switched off) with the pointer on it: it is no longer under it.
+  // Only an Alt row counts toward `rowsUnderPointer`: a Ctrl-only row (a
+  // swatch row with no opacity) must not stop Alt on a focused one.
+  const tracked = enabled || tapping;
   useEffect(() => {
-    if (!enabled) return;
+    if (!tracked) return;
     return () => {
-      if (overRef.current) rowsUnderPointer = Math.max(0, rowsUnderPointer - 1);
+      if (overRef.current && enabled) rowsUnderPointer = Math.max(0, rowsUnderPointer - 1);
       overRef.current = false;
     };
-  }, [enabled]);
+  }, [tracked, enabled]);
 
-  const handlers = enabled
+  const handlers = tracked
     ? {
         onPointerEnter: (e: React.PointerEvent) => {
-          if (!overRef.current) rowsUnderPointer++;
+          if (!overRef.current && enabled) rowsUnderPointer++;
           overRef.current = true;
           setOver(true);
-          setAlt(e.altKey);
+          if (enabled) setAlt(e.altKey);
         },
         // Alt pressed BEFORE the pointer arrived: no keydown reaches us.
         onPointerMove: (e: React.PointerEvent) => {
-          if (e.altKey !== alt) setAlt(e.altKey);
+          if (enabled && e.altKey !== alt) setAlt(e.altKey);
         },
         onPointerLeave: () => {
-          if (overRef.current) rowsUnderPointer = Math.max(0, rowsUnderPointer - 1);
+          if (overRef.current && enabled) rowsUnderPointer = Math.max(0, rowsUnderPointer - 1);
           overRef.current = false;
           setOver(false);
         },
