@@ -61,7 +61,7 @@ it("sloppiness: a ring, no numbers; 0 is a closed true circle, each step less ro
   const radios = [...container.querySelectorAll('[role="radio"]')];
   expect(radios.map((r) => r.textContent)).toEqual(["", "", "", ""]);
   const paths = radios.map((r) => r.querySelector("path")!.getAttribute("d")!);
-  // How far each ring strays from radius 6 about the centre (8, 8).
+  // How far each ring strays from radius 6 about the center (8, 8).
   const stray = paths.map((d) => {
     const nums = [...d.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map((m) => Math.hypot(Number(m[1]) - 8, Number(m[2]) - 8));
     return Math.max(...nums.map((r) => Math.abs(r - 6)));

@@ -130,7 +130,7 @@ export function PresetGlyph({ variant, preset, index, corner = 0 }: PresetGlyphP
     }
     case "opacity":
       // A faint outline keeps the low end findable: a 25% fill alone sits
-      // close to the panel colour.
+      // close to the panel color.
       return (
         <span aria-hidden className="rounded-full border border-theme-foreground/40" style={{ width: BOX, height: BOX }}>
           <span
