@@ -296,6 +296,21 @@ export function ColorSwatchGrid({
     </RowModes>
   );
 
+  // A pinned mode (Opacity clicked, or Tints & Shades from a Ctrl tap or the
+  // words) also leaves on an Escape pressed with focus outside the row; the
+  // row's own onKeyDown only hears keys from inside it (CodeRabbit, #550).
+  const modeOpen = pinned || tintBase !== null;
+  useEffect(() => {
+    if (!modeOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setPinned(false);
+      setTintBase(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modeOpen]);
+
   return (
     <>
       <div

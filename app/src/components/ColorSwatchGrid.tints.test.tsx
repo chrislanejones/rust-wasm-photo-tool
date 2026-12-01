@@ -114,6 +114,15 @@ it("the words under the row do the same for a mouse, touch or keyboard; Escape l
   expect(radios()[0]).toBe("Color #ffffff");
 });
 
+it("Escape leaves Tints & Shades even when focus is outside the row (CodeRabbit, #550)", () => {
+  renderGrid({ transparent: false, colors: TEXT_COLORS, value: "#ef4444" });
+  fireEvent.click(screen.getByRole("button", { name: "Fill Color tints and shades" }));
+  expect(radios()[6]).toBe("Tint #ef4444");
+  (document.activeElement as HTMLElement | null)?.blur();
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(radios()[0]).toBe("Color #ffffff");
+});
+
 it("a translucent fill keeps its opacity on a tint picked", () => {
   const { onChange } = renderGrid({ opacity: true, value: "#3b82f699" });
   fireEvent.click(screen.getByRole("button", { name: "Fill Color tints and shades" }));

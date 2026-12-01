@@ -148,3 +148,17 @@ it("the box variant: Square · Rounded · Pill as the same numbers preset row", 
   fireEvent.click(screen.getByRole("button", { name: "Reset Corner Radius" }));
   expect(onChange).toHaveBeenLastCalledWith(0);
 });
+
+it("the box variant shows the stored radius, and lights a preset only when it matches (CodeRabbit, #550)", () => {
+  // The Text tool's default bgCornerRadius is 8: not a preset.
+  render(<CornerRadiusControl variant="box" value={8} onChange={vi.fn()} />, { wrapper: TooltipProvider });
+  const row = document.querySelector('[data-slot="control-row"]')!;
+  expect(row.querySelector('[data-slot="value"]')!.textContent).toBe("8px");
+  for (const r of screen.getAllByRole("radio")) expect(r.getAttribute("aria-checked")).toBe("false");
+});
+
+it("the box variant reads Pill from 200 px up and lights the Pill preset", () => {
+  render(<CornerRadiusControl variant="box" value={999} onChange={vi.fn()} />, { wrapper: TooltipProvider });
+  expect(document.querySelector('[data-slot="control-row"] [data-slot="value"]')!.textContent).toBe("Pill");
+  expect(screen.getByRole("radio", { name: "Corner Radius 999px" }).getAttribute("aria-checked")).toBe("true");
+});

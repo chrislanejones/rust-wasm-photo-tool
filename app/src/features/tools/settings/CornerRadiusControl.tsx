@@ -108,17 +108,20 @@ const boxPreset = (r: number) => (r <= 0 ? 0 : r >= PILL_FROM ? 999 : 16);
 const boxName = (r: number) => (r <= 0 ? "Square" : r >= PILL_FROM ? "Pill" : "Rounded");
 
 function BoxCornerRadius({ value, onChange, label = "Corner Radius" }: BoxProps) {
-  const preset = boxPreset(value);
+  const pill = boxPreset(value) === 999;
+  // The readout is the stored radius (the Text default is 8, not a preset),
+  // and a preset lights only when it IS the value; any pill radius lights Pill.
+  const lit = pill ? 999 : (BOX_CORNER_RADII as readonly number[]).includes(value) ? value : -1;
   return (
     <ControlRow
       label={label}
-      value={preset === 999 ? "Pill" : `${preset}px`}
-      edited={{ isEdited: preset !== 0, onReset: () => onChange(0), dot: false }}
+      value={pill ? "Pill" : `${Math.max(0, value)}px`}
+      edited={{ isEdited: value > 0, onReset: () => onChange(0), dot: false }}
     >
       <PresetRow
         label={label}
         presets={BOX_CORNER_RADII}
-        value={preset}
+        value={lit}
         onChange={onChange}
         unit="px"
         variant="numbers"
