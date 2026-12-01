@@ -281,7 +281,9 @@ export function MenuChoiceRow<T extends string>({
 }
 
 /** One command row: icon, label, and either its shortcut or — when it cannot
- *  run — the reason, in the same slot. A disabled row is never silent. */
+ *  run — the reason, in the same slot. A disabled row is never silent.
+ *  The shortcut is a visible hint only, never `aria-keyshortcuts`: the panel
+ *  stops every key, so none of them works while the menu is open. */
 export function MenuCommand({
   icon: Icon,
   label,
@@ -307,7 +309,6 @@ export function MenuCommand({
       variant="ghost"
       disabled={disabled}
       aria-describedby={disabled ? reasonId : undefined}
-      aria-keyshortcuts={shortcut && !disabled ? ariaKeys(shortcut) : undefined}
       onClick={onSelect}
       className={cn(
         "min-h-7 w-full justify-start gap-2 rounded-md px-2 py-1 font-normal",
@@ -351,11 +352,6 @@ export function MenuSection({ label, children }: { label?: string; children: Rea
   );
 }
 
-/** "Ctrl+Shift+C" → "Control+Shift+C", the aria-keyshortcuts spelling. */
-function ariaKeys(shortcut: string): string {
-  return shortcut.replace(/\bCtrl\b/g, "Control");
-}
-
 /** A small labelled action button for a paired row (Undo / Redo / Zoom). */
 export function MenuToolButton({
   icon: Icon,
@@ -378,7 +374,8 @@ export function MenuToolButton({
       variant="secondary"
       disabled={disabled}
       aria-label={name}
-      aria-keyshortcuts={ariaKeys(shortcut)}
+      // The shortcut as hover text: a hint for outside the menu (see MenuCommand).
+      title={shortcut}
       onClick={onClick}
       // Icon over label (Compact 01 / Night 3 board): four equal cells.
       className="h-auto flex-col gap-0.5 rounded-md px-1 py-1.5 text-2xs"

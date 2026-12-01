@@ -49,6 +49,12 @@ const box = () => input().closest("[data-scrub-field]") as HTMLElement;
 const down = (x: number, id = 1) => fireEvent.pointerDown(box(), { pointerId: id, clientX: x, button: 0 });
 const move = (x: number, id = 1) => fireEvent.pointerMove(box(), { pointerId: id, clientX: x });
 const up = (x: number, id = 1) => fireEvent.pointerUp(box(), { pointerId: id, clientX: x });
+/** jsdom has no PointerEvent constructor for this one; React reads pointerId. */
+const lostCapture = (id: number) => {
+  const e = new Event("lostpointercapture", { bubbles: true });
+  Object.defineProperty(e, "pointerId", { value: id });
+  return e;
+};
 
 describe("ScrubNumberField", () => {
   it("hover changes nothing", () => {
@@ -108,7 +114,55 @@ describe("ScrubNumberField", () => {
     expect(input().value).toBe("20");
     down(100);
     move(200);
-    fireEvent(box(), new Event("lostpointercapture", { bubbles: true }));
+    fireEvent(box(), lostCapture(1));
+    expect(input().value).toBe("20");
+  });
+
+  // CodeRabbit #553: a second finger on the same box neither takes over nor
+  // cancels the first one's drag.
+  it("one pointer owns the drag: another pointer's cancel and capture loss are ignored", () => {
+    const spy = vi.fn();
+    const commit = vi.fn();
+    render(<Harness spy={spy} commit={commit} />);
+    down(100, 1);
+    move(110, 1);
+    expect(input().value).toBe("22");
+    down(300, 2); // ignored: pointer 1 owns it
+    fireEvent.pointerCancel(box(), { pointerId: 2 });
+    fireEvent(box(), lostCapture(2));
+    expect(input().value).toBe("22");
+    move(118, 1);
+    expect(input().value).toBe("24");
+    up(118, 1);
+    expect(commit).toHaveBeenLastCalledWith(24);
+  });
+
+  // CodeRabbit #553: released while the number has focus, the drag is
+  // accepted — the next Escape must not put the focus-time value back.
+  it("a drag released while the number has focus is the new Escape baseline", () => {
+    const spy = vi.fn();
+    render(<Harness spy={spy} />);
+    act(() => input().focus());
+    down(100);
+    move(110);
+    up(110);
+    expect(input().value).toBe("22");
+    const escape = fireEvent.keyDown(input(), { key: "Escape" });
+    expect(input().value).toBe("22");
+    expect(escape).toBe(true); // not taken: the surface's Escape (closes the menu)
+    expect(box().hasAttribute("data-number-draft")).toBe(false);
+  });
+
+  // CodeRabbit #553: Pins' Size (max 10) shows Pen's shared stroke width.
+  // Tabbing through it untouched must not write 10 over a stored 20.
+  it("blur leaves an untouched out-of-range value alone", () => {
+    const spy = vi.fn();
+    const commit = vi.fn();
+    render(<Harness spy={spy} commit={commit} initial={20} max={10} />);
+    act(() => input().focus());
+    act(() => input().blur());
+    expect(spy).not.toHaveBeenCalled();
+    expect(commit).not.toHaveBeenCalled();
     expect(input().value).toBe("20");
   });
 

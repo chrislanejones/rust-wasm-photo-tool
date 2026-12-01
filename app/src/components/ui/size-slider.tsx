@@ -185,7 +185,11 @@ export function SizeSlider(props: SizeSliderProps) {
                   // same setting. Step the actual value instead.
                   e.preventDefault();
                   if (disabled) return;
-                  const next = Math.max(presets[0], Math.min(presets[presets.length - 1], value + delta));
+                  // An editable value (the field) can sit outside the presets'
+                  // ends, so the arrows use the field's bounds there.
+                  const lo = editableValue ? fieldMin : presets[0];
+                  const hi = editableValue ? fieldMax : presets[presets.length - 1];
+                  const next = Math.max(lo, Math.min(hi, value + delta));
                   if (next === value) return;
                   keyboardValue.current = next;
                   onChange(next);

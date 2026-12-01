@@ -86,7 +86,8 @@ export function ScrubNumberField({
   const shown = draft && draft.base === value ? draft.text : String(value);
 
   // Pointer. `press` exists from pointerdown; it becomes a drag at 4px.
-  const press = useRef<{ id: number; x: number; start: number; moved: boolean } | null>(null);
+  // `last` is the value the drag last sent, the one a release accepts.
+  const press = useRef<{ id: number; x: number; start: number; last: number; moved: boolean } | null>(null);
   const [scrubbing, setScrubbing] = useState(false);
   const latest = useRef({ value, onChange });
   useEffect(() => {
@@ -103,7 +104,10 @@ export function ScrubNumberField({
     if (restore) {
       if (p.start !== latest.current.value) latest.current.onChange(p.start);
     } else {
-      onCommit?.(latest.current.value);
+      onCommit?.(p.last);
+      // Released while the number had focus: the drag is accepted, so it is
+      // the new Escape baseline — the next Escape closes, it does not undo it.
+      setFocusStart((f) => (f === null ? null : p.last));
     }
   };
 
@@ -174,12 +178,14 @@ export function ScrubNumberField({
         className,
       )}
       onPointerDown={(e) => {
-        if (disabled || e.button !== 0) return;
+        // One pointer owns a press until it ends: a second finger on the same
+        // box neither replaces nor cancels the first one's drag.
+        if (disabled || e.button !== 0 || press.current) return;
         // Already typing and pressing in the text: that is caret placement
         // and selection, which the browser owns.
         if (typing() && e.target === inputRef.current) return;
         e.preventDefault(); // no focus, no selection — not yet
-        press.current = { id: e.pointerId, x: e.clientX, start: value, moved: false };
+        press.current = { id: e.pointerId, x: e.clientX, start: value, last: value, moved: false };
         // Captured from the press, not from the 4px mark: a quick flick's
         // FIRST move can already be outside the box, and without capture the
         // box would never hear it. A click is unaffected — release focuses
@@ -198,6 +204,7 @@ export function ScrubNumberField({
           setDraft(null);
         }
         const next = scrubValue(p.start, dx, min, max, step);
+        p.last = next;
         if (next !== latest.current.value) onChange(next);
       }}
       onPointerUp={(e) => {
@@ -214,9 +221,11 @@ export function ScrubNumberField({
         inputRef.current?.focus();
         inputRef.current?.select();
       }}
-      onPointerCancel={() => endDrag(true)}
-      onLostPointerCapture={() => {
-        if (press.current?.moved) endDrag(true);
+      onPointerCancel={(e) => {
+        if (press.current?.id === e.pointerId) endDrag(true);
+      }}
+      onLostPointerCapture={(e) => {
+        if (press.current?.moved && press.current.id === e.pointerId) endDrag(true);
       }}
     >
       {/* The glyph's slot is always there; only the glyph appears. */}
@@ -243,7 +252,10 @@ export function ScrubNumberField({
         aria-describedby={[describedBy, hintId].filter(Boolean).join(" ")}
         onFocus={() => setFocusStart(value)}
         onBlur={(e) => {
-          const committed = commitText(e.target.value);
+          // Only a typed draft is committed (and clamped). An untouched number
+          // is left alone: Pins' Size (max 10) shares Pen's stroke width, and
+          // tabbing past it must not cut a 20 down to 10.
+          const committed = draft !== null ? commitText(e.target.value) : value;
           if (focusStart !== null && committed !== focusStart) onCommit?.(committed);
           setFocusStart(null);
         }}

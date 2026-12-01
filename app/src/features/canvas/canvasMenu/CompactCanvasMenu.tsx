@@ -69,6 +69,7 @@ import { MenuCommand, MenuSection, MenuToolButton } from "./menuControls";
 import { PrecisionContext } from "./precision";
 import { NUMBER_DRAFT_ATTR, NUMBER_SCRUB_ATTR } from "@/lib/numberField";
 import { TileSettings } from "./tileSettings";
+import { commitAnnotationEdits } from "@/lib/annotationEdits";
 import {
   clampMenuPosition,
   type CompactCommandId,
@@ -179,6 +180,9 @@ export function CompactCanvasMenu({
   // STATE re-runs the measurement the moment it exists.
   const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  /** The visible viewport's size, so the panel never outgrows it (pinch zoom
+   *  can show less than the 288px the classes allow). */
+  const [fit, setFit] = useState<{ w: number; h: number } | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   // Precision mode (precision.ts). The toggle lives as long as the menu; Alt
   // is momentary and only counts while focus is IN the menu (its keydown
@@ -205,21 +209,29 @@ export function CompactCanvasMenu({
     // The VISUAL viewport where there is one: pinch-zoomed or with an
     // on-screen keyboard up, the layout viewport is bigger than what shows.
     const vv = window.visualViewport;
+    // Panned while zoomed, it also starts somewhere other than 0,0: clamp in
+    // ITS coordinates, then add its origin back for `position: fixed`.
     const place = () => {
       const r = el.getBoundingClientRect();
       const vw = vv?.width ?? window.innerWidth;
       const vh = vv?.height ?? window.innerHeight;
-      setPos(clampMenuPosition(anchor.x, anchor.y, r.width, r.height, vw, vh));
+      const ox = vv?.offsetLeft ?? 0;
+      const oy = vv?.offsetTop ?? 0;
+      const p = clampMenuPosition(anchor.x - ox, anchor.y - oy, r.width, r.height, vw, vh);
+      setPos({ left: p.left + ox, top: p.top + oy });
+      setFit((f) => (f && f.w === vw && f.h === vh ? f : { w: vw, h: vh }));
     };
     place();
     const ro = new ResizeObserver(place);
     ro.observe(el);
     window.addEventListener("resize", place);
     vv?.addEventListener("resize", place);
+    vv?.addEventListener("scroll", place);
     return () => {
       ro.disconnect();
       window.removeEventListener("resize", place);
       vv?.removeEventListener("resize", place);
+      vv?.removeEventListener("scroll", place);
     };
   }, [open, contentEl, anchor.x, anchor.y]);
 
@@ -333,6 +345,7 @@ export function CompactCanvasMenu({
             left: pos?.left ?? anchor.x,
             top: pos?.top ?? anchor.y,
             visibility: pos ? "visible" : "hidden",
+            ...(fit ? { maxWidth: Math.max(0, fit.w - 24), maxHeight: Math.max(0, fit.h - 24) } : {}),
           }}
           className={cn(
             // 288px (Compact 01's 288–306), shrinking on a narrow window. The
@@ -480,6 +493,14 @@ export function CompactCanvasMenu({
   );
 }
 
+/** Commit an open text or shape edit, then run `fn`. Pressing in this menu
+ *  never commits one (it carries `data-text-panel` / `data-draw-panel`), and
+ *  the composite leaves an annotation under edit out — so without this a
+ *  Copy or Export taken mid-edit would be missing it. */
+const afterEdits = (fn: () => void) => () => {
+  void commitAnnotationEdits().then(fn);
+};
+
 /** The one footer every compact menu shares, in one fixed order: history and
  *  zoom as a paired row, then clipboard, select, export, palette. */
 function AppWideFooter({
@@ -503,7 +524,7 @@ function AppWideFooter({
         label="Copy to Clipboard"
         shortcut="Ctrl+Shift+C"
         disabledReason={noImage}
-        onSelect={act(commands.copyToClipboard)}
+        onSelect={act(afterEdits(commands.copyToClipboard))}
       />
       <MenuCommand
         icon={MousePointer2}
@@ -516,7 +537,7 @@ function AppWideFooter({
         icon={Download}
         label={`Export ${commands.exportFormatLabel}`}
         disabledReason={noImage}
-        onSelect={act(commands.exportImage)}
+        onSelect={act(afterEdits(commands.exportImage))}
       />
       <MenuCommand
         icon={CommandIcon}

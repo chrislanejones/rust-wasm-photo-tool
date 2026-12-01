@@ -96,6 +96,9 @@ export interface CanvasMenuInput {
     /** "ok" signed in with a plan · "pending" tier not answered · "none". */
     plan: "ok" | "pending" | "none";
   };
+  /** Shapes only: the shape the tile draws. A Line has no fill and its
+   *  stroke is the shared stroke, so "Reset fill and stroke" is not offered. */
+  shape?: string;
   /** Emoji only: an emoji is chosen (a click places it). */
   emoji?: string;
   /** Pins only: the next label (e.g. "3" or "C"), and whether Renumber can
@@ -179,8 +182,8 @@ function openPanel(label: string, input: CanvasMenuInput): CompactCommand[] {
 
 export function compactTileOf(key: string | undefined): CompactTile | undefined {
   if (!key) return undefined;
-  const create = (COMPACT_TILES as Record<string, CompactTile>)[key];
-  if (create) return create;
+  // Own keys only: "toString" and friends are inherited, not tiles.
+  if (Object.prototype.hasOwnProperty.call(COMPACT_TILES, key)) return (COMPACT_TILES as Record<string, CompactTile>)[key];
   // Every other chapter: a live tile the rail shows. Create's own keys never
   // reach here — its hidden Select objects keeps the long-standing menu.
   const t = subToolByKey(key);
@@ -304,7 +307,7 @@ export function resolveCanvasMenu(input: CanvasMenuInput): CanvasMenuResolution 
     }
     case "shapes":
       status = "Drag on the image to draw a shape";
-      commands = [{ id: "reset-shape-style", label: "Reset fill and stroke" }];
+      commands = input.shape === "line" ? [] : [{ id: "reset-shape-style", label: "Reset fill and stroke" }];
       break;
     case "pins": {
       const next = input.pins?.next;
@@ -362,7 +365,10 @@ export function resolveCanvasMenu(input: CanvasMenuInput): CanvasMenuResolution 
   }
   // A shape under the pointer names the target — unless a pen path is in
   // progress, which is the more urgent thing for the line to say.
-  if (objectActions && !(tile === "pen" && commands.length > 0)) status = "Shape under pointer";
+  // Nor when Magic Eraser is unavailable: that is what the line must say.
+  const keepStatus =
+    (tile === "pen" && commands.length > 0) || (tile === "magic-eraser" && input.magicEraserAvailable === false);
+  if (objectActions && !keepStatus) status = "Shape under pointer";
   return { surface: "compact", tile, status, objectActions, pointActions, settings, commands };
 }
 

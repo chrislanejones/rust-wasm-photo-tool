@@ -615,8 +615,13 @@ export function PenOverlay({
   const startDrag =
     (kind: "anchor" | "in" | "out", index: number) => (e: React.PointerEvent) => {
       // Primary button only: a right-click is the canvas menu, and on the
-      // FIRST anchor it used to close the path as the menu opened.
-      if (e.button !== 0) return;
+      // FIRST anchor it used to close the path as the menu opened. Stopped
+      // here too: a handle can stick out past the canvas, and the window's
+      // outside-click listener would finish the path before the menu opens.
+      if (e.button !== 0) {
+        e.stopPropagation();
+        return;
+      }
       e.stopPropagation();
       e.preventDefault();
       // Closing a path by clicking the FIRST anchor — the Photoshop gesture, and

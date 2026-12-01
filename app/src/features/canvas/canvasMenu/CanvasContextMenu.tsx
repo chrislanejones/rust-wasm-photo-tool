@@ -30,6 +30,7 @@ import { usePanelActionsStore } from "@/features/tools/panelActions";
 import { describeCoverage } from "@/lib/selectionCoverage";
 import { isPatchmatchEnabled } from "@/lib/patchmatch";
 import { pinLabelText } from "@/lib/pinLabel";
+import { useBreakpoint } from "@/lib/useBreakpoint";
 import { nextPinNumber } from "@/lib/pinSteps";
 import { CompactCanvasMenu, type CanvasMenuCommands } from "./CompactCanvasMenu";
 import { FallbackCanvasMenu } from "./FallbackCanvasMenu";
@@ -101,16 +102,31 @@ export function CanvasContextMenu({
   const ocrAiEnabled = useOcrSession((s) => s.aiEnabled);
   const online = useUIStore((s) => s.onlineFeaturesEnabled);
   const tierPending = useUIStore((s) => s.tierPending);
-  const toolsPanelOpen = useUIStore((s) => s.showTools);
+  // The same test AppShell mounts the Tools panel by: in the dock layout it
+  // is the Tools TAB, and `showTools` alone does not put it on screen.
+  const dock = useBreakpoint().dock;
+  const toolsPanelOpen = useUIStore((s) => (dock ? s.masterTab === "tools" : s.showTools));
+  const shape = useToolStore((s) => s.toolSettings.shape);
   // Night 4: the lit panel's own published actions, and Select's coverage.
   const panelActions = usePanelActionsStore((s) => (subToolKey ? s.byKey[subToolKey] : undefined));
   const coverage = useToolStore((s) => s.selectionCoverage);
   const { onOpenChange: onShapeMenuOpenChange } = shapeZMenu;
 
+  // A deferred open (a right-click mid-stroke opens on pointerup) that has
+  // not fired yet. Anything that closes the menu — a tool or photo switch
+  // included — cancels it, so it can never open on the next tool or photo.
+  const pendingOpen = useRef<(() => void) | null>(null);
+  const cancelPendingOpen = useCallback(() => {
+    if (pendingOpen.current) window.removeEventListener("pointerup", pendingOpen.current);
+    pendingOpen.current = null;
+  }, []);
+  useEffect(() => cancelPendingOpen, [cancelPendingOpen]);
+
   const close = useCallback(() => {
+    cancelPendingOpen();
     setCaptured(null);
     onShapeMenuOpenChange(false);
-  }, [onShapeMenuOpenChange]);
+  }, [onShapeMenuOpenChange, cancelPendingOpen]);
 
   // A photo switch invalidates the captured point (it was a pixel of the OLD
   // photo), and so does a tool switch from ANYWHERE ELSE: the menu was
@@ -161,6 +177,7 @@ export function CanvasContextMenu({
         online,
         plan: ocrAiEnabled ? "ok" : tierPending ? "pending" : "none",
       },
+      shape,
       emoji,
       pins: {
         next: pinLabelText(nextPinNumber(pinSequence.max, pinNext), pinLetters ? 1 : 0),
@@ -188,7 +205,13 @@ export function CanvasContextMenu({
     if (r.surface === "defer") {
       // A stroke or a pen drag is in flight. Opening now would end it under
       // the menu; open where it was asked for once the button comes up.
-      window.addEventListener("pointerup", () => capture(clientX, clientY), { once: true });
+      cancelPendingOpen();
+      const openLater = () => {
+        pendingOpen.current = null;
+        capture(clientX, clientY);
+      };
+      pendingOpen.current = openLater;
+      window.addEventListener("pointerup", openLater, { once: true });
       return;
     }
     capture(clientX, clientY);
@@ -240,7 +263,8 @@ export function CanvasContextMenu({
         useOcrSession.getState().extract?.();
         break;
       case "open-tools-panel":
-        useUIStore.getState().setShowTools(true);
+        if (dock) useUIStore.getState().setMasterTab("tools");
+        else useUIStore.getState().setShowTools(true);
         break;
       case "pins-renumber": {
         // Re-checked at press time: a pin removed since the menu opened can

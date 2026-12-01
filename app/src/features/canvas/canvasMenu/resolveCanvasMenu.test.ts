@@ -201,6 +201,25 @@ describe("resolveCanvasMenu — Night 2's eight tiles", () => {
     expect(off.commands).toEqual([]);
   });
 
+  // CodeRabbit #553 — three resolver findings.
+  it("Magic Eraser off keeps its status over a shape; the shape's moves still lead", () => {
+    const r = compact(key("create/magic-eraser", { magicEraserAvailable: false, target: "shape" }));
+    expect(r.status).toBe("Not available in this version");
+    expect(r.objectActions).toBe(true);
+  });
+
+  it("Shapes: Line has no 'Reset fill and stroke' (its rows are the shared stroke); Rectangle does", () => {
+    expect(ids(key("create/shapes", { shape: "line" }))).toEqual([]);
+    expect(ids(key("create/shapes", { shape: "rect" }))).toEqual(["reset-shape-style"]);
+    expect(ids(key("create/shapes"))).toEqual(["reset-shape-style"]);
+  });
+
+  it("an inherited key like 'toString' is not a tile", () => {
+    for (const k of ["toString", "constructor", "__proto__", "hasOwnProperty"]) {
+      expect(key(k), k).toEqual({ surface: "fallback", reason: "unsupported-tile" });
+    }
+  });
+
   it("placing tiles never offer a 'place here' command — their own click places", () => {
     for (const k of ["create/text", "create/shapes", "create/pins", "create/arrow", "create/emoji", "create/stamps"]) {
       expect(ids(key(k)).some((id) => /place/.test(id)), k).toBe(false);
