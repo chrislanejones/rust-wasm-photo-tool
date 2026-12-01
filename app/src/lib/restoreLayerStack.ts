@@ -90,16 +90,18 @@ export async function restoreLayerStack(
           s.x0, s.y0, s.x1, s.y1,
           s.number ?? 0, s.r, s.g, s.b,
           s.label_kind ?? 0,
+          s.a, // v18; absent = opaque
         );
       } else if (s.kind === 6) {
         const flat = new Float64Array((s.points ?? []).flat());
-        tool.restore_polyline_annotation(flat, s.r, s.g, s.b, s.stroke_width);
+        tool.restore_polyline_annotation(flat, s.r, s.g, s.b, s.stroke_width, s.a);
       } else if (s.kind === 7) {
         const flat = new Float64Array((s.points ?? []).flat());
         tool.restore_bezier_annotation(
           flat, s.r, s.g, s.b, s.stroke_width,
           s.fill_kind ?? 0,
           s.fill_r ?? 0, s.fill_g ?? 0, s.fill_b ?? 0, s.fill_a ?? 0,
+          s.a, // v18; absent = opaque
         );
       } else {
         tool.restore_shape_annotation(
@@ -120,6 +122,9 @@ export async function restoreLayerStack(
           s.rotation ?? 0,
           // Absent before corner radius shipped: square corners.
           Uint16Array.from(s.cornerRadii ?? []),
+          // The stroke's alpha (v18, ADR-114). Absent before it: the engine
+          // reads `undefined` as opaque, what those shapes were.
+          s.a,
         );
       }
     }
@@ -211,6 +216,9 @@ export function restoreStoredText(
     a.border_g ?? 0,
     a.border_b ?? 0,
     a.border_a ?? 0,
+    // The text color's alpha (v18, ADR-114). Absent before it: `undefined`,
+    // which the engine reads as opaque — what that text was. NOT `?? 0`.
+    a.a,
   );
 }
 

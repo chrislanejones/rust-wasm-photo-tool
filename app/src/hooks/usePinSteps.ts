@@ -28,6 +28,7 @@ import {
   type Pt,
 } from "@/lib/callouts";
 import type { Point, ShapeMeta } from "@/lib/drawEditState";
+import { hexWithAlpha } from "@/lib/drawEditState";
 import type { TextAlign, ToolSettings } from "@/lib/types";
 
 interface Options {
@@ -128,7 +129,7 @@ export async function rerouteCallouts(
     tool.continue_step();
     await tool.update_shape_annotation(
       m.id, LEADER_KIND.line, m.x0, m.y0, m.x1, m.y1,
-      rgbHex(line.r, line.g, line.b), line.stroke_width, line.arrow_style,
+      hexWithAlpha(line.r, line.g, line.b, line.a), line.stroke_width, line.arrow_style, // v18: keeps its alpha
       line.fill_kind, fill, fill, line.fill_angle, line.fill_block,
       line.sloppiness ?? 0, 0, 0, new Uint16Array(4),
     );

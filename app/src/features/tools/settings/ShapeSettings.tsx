@@ -434,6 +434,9 @@ function StrokeFirst({
         label={colorLabel}
         colors={TEXT_COLORS}
         transparent={false}
+        // The stroke's opacity, in the color: drawn opaque into a tile and
+        // composited once, so joins never darken (op log v18, ADR-114).
+        opacity
         value={settings.strokeColor}
         onChange={(color) => onChange({ ...settings, strokeColor: color })}
       />
@@ -469,6 +472,7 @@ function ShapeStrokeSection({ settings, onChange, shape }: PanelProps & { shape:
         label="Stroke Color"
         colors={TEXT_COLORS}
         transparent={false}
+        opacity
         value={settings.shapeStrokeColor}
         selected={width > 0}
         onChange={(color) =>

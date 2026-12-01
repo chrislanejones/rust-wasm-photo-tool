@@ -12,6 +12,7 @@ import type { ImageHorseTool } from "stamp_tool";
 import { joinedSetters } from "@/lib/commitSteps";
 import { measureTextAwaited } from "@/lib/engine/textMetricsCache";
 import { PALETTE } from "@/lib/colors";
+import { textColorAlphaEngineArg } from "@/lib/textOverlaySettings";
 
 export interface StampPreset {
   id: string;
@@ -96,7 +97,8 @@ export function stampAnchor(
 }
 
 /** Place a stamp centered on canvas point (cx, cy) as ONE undo step: the text,
- *  its centering and its border join the step the text opens (lib/commitSteps).
+ *  its centering, its border and its opacity join the step the text opens
+ *  (lib/commitSteps).
  *  Resolves with the new text's id, or null when there was nothing to place. */
 export async function placeStamp(
   tool: ImageHorseTool,
@@ -109,6 +111,8 @@ export async function placeStamp(
   const size = Math.max(8, Math.round(choice.size));
   const { padding, border, radius } = stampBox(size);
   const [r, g, b] = rgb(choice.color);
+  // The Color row's opacity (v18, ADR-114): the word and its border alike.
+  const alpha = textColorAlphaEngineArg(choice.color);
   // The width, measured in the face it is drawn in (the embedded bold).
   const m = await measureTextAwaited(tool, word, size, true, "");
   const w = m && m.length >= 1 ? m[0]! : size * word.length * 0.7;
@@ -128,7 +132,10 @@ export async function placeStamp(
         if (id >= 0) await tool.set_text_align(id, 1);
       },
       async (id) => {
-        if (id >= 0) await tool.set_text_border(id, border, choice.color, 255);
+        if (id >= 0) await tool.set_text_border(id, border, choice.color, alpha);
+      },
+      async (id) => {
+        if (id >= 0 && typeof tool.set_text_color_alpha === "function") await tool.set_text_color_alpha(id, alpha);
       },
     ],
   );

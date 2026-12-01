@@ -24,6 +24,7 @@ import {
 import { cornerHandles, radiusAfterDrag, type CornerHandle } from "@/lib/cornerRadiusHandles";
 import { useCornerFocusStore } from "@/stores/useCornerFocusStore";
 import { SHAPE_NAME_KIND, shapeCanFill } from "@/lib/drawEditState";
+import { alphaOf, rgbOf } from "@/lib/colors";
 import { diagramGeometry, diagramStrokes, strokesToPath } from "@/lib/diagramShapes";
 import {
   boxCenter,
@@ -461,21 +462,21 @@ export function ShapeEditOverlay({
       eff.strokeWidth,
       eff.arrowStyle === "double",
     );
-    preview = (
-      <>
+    preview = ( // ONE layer at the color's alpha, as the engine composites a stroke (ADR-114)
+      <g opacity={alphaOf(color) / 100}>
         <line
           x1={toSX(g.shaftStart.x)} y1={toSY(g.shaftStart.y)}
           x2={toSX(g.shaftEnd.x)}   y2={toSY(g.shaftEnd.y)}
-          stroke={color} strokeWidth={strokeW} strokeLinecap="round"
+          stroke={rgbOf(color)} strokeWidth={strokeW} strokeLinecap="round"
         />
         {g.heads.map((head, i) => (
           <polygon
             key={i}
             points={head.map((p) => `${toSX(p.x)},${toSY(p.y)}`).join(" ")}
-            fill={color}
+            fill={rgbOf(color)}
           />
         ))}
-      </>
+      </g>
     );
     bodyHit = (
       <line

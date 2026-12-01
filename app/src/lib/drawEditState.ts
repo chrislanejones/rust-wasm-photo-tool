@@ -290,6 +290,8 @@ export interface ShapeMeta {
   r: number;
   g: number;
   b: number;
+  /** The stroke's alpha 0-255 (v18, ADR-114); absent from an older engine. */
+  a?: number;
   stroke_width: number;
   arrow_style: number;
   /** Stroke sloppiness 0-100 (how hand-drawn the outline is). Absent on
@@ -440,14 +442,15 @@ export function panelFieldsForStyle(
     : { strokeColor, strokeWidth, fillMode, fillColor };
 }
 
-export function rgbToHex(r: number, g: number, b: number): string {
+function rgbToHex(r: number, g: number, b: number): string {
   const h = (n: number) => n.toString(16).padStart(2, "0");
   return `#${h(r)}${h(g)}${h(b)}`;
 }
 
-/** A fill as the panel holds it: `#rrggbb` opaque, `#rrggbbaa` translucent,
- *  `transparent` at alpha 0. A payload without alpha (older engine) is opaque. */
-function hexWithAlpha(r: number, g: number, b: number, a: number | undefined): string {
+/** A color as the panel holds it: `#rrggbb` opaque, `#rrggbbaa` translucent,
+ *  `transparent` at alpha 0. A payload without alpha (older engine, or a
+ *  stroke saved before v18) is opaque. Fills, strokes and text colors alike. */
+export function hexWithAlpha(r: number, g: number, b: number, a: number | undefined): string {
   if (a === 0) return TRANSPARENT;
   const hex = rgbToHex(r, g, b);
   return a === undefined || a >= 255 ? hex : hex + a.toString(16).padStart(2, "0");
@@ -481,7 +484,8 @@ export function editStateFromShape(sh: ShapeMeta): DrawEditState {
     editId: sh.id,
     style: {
       shape: shapeName,
-      strokeColor: rgbToHex(sh.r, sh.g, sh.b),
+      // The stroke's alpha too (v18, ADR-114), or a move re-commits it opaque.
+      strokeColor: hexWithAlpha(sh.r, sh.g, sh.b, sh.a),
       strokeWidth: sh.stroke_width,
       arrowStyle: sh.arrow_style === 1 ? "double" : "single",
       kindByte: sh.kind,

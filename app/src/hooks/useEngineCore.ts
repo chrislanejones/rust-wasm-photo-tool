@@ -821,17 +821,17 @@ export function useEngineCore(
             tool.restore_pin_annotation(
               s.x0, s.y0, s.x1, s.y1,
               s.number ?? 0, s.r, s.g, s.b,
-              s.label_kind ?? 0,
+              s.label_kind ?? 0, s.a, // v18 alpha; absent = opaque
             );
           } else if (s.kind === 6) {
             const flat = new Float64Array((s.points ?? []).flat());
-            tool.restore_polyline_annotation(flat, s.r, s.g, s.b, s.stroke_width);
+            tool.restore_polyline_annotation(flat, s.r, s.g, s.b, s.stroke_width, s.a);
           } else if (s.kind === 7) {
             const flat = new Float64Array((s.points ?? []).flat());
             tool.restore_bezier_annotation(
               flat, s.r, s.g, s.b, s.stroke_width,
               s.fill_kind ?? 0,
-              s.fill_r ?? 0, s.fill_g ?? 0, s.fill_b ?? 0, s.fill_a ?? 0,
+              s.fill_r ?? 0, s.fill_g ?? 0, s.fill_b ?? 0, s.fill_a ?? 0, s.a,
             );
           } else {
             tool.restore_shape_annotation(
@@ -846,7 +846,7 @@ export function useEngineCore(
               s.fill_angle ?? 0,
               s.fill_block ?? 0,
               s.sloppiness ?? 0, s.starPoints ?? 0, s.rotation ?? 0, // see PersistedShape
-              Uint16Array.from(s.cornerRadii ?? []),
+              Uint16Array.from(s.cornerRadii ?? []), s.a,
             );
           }
         }

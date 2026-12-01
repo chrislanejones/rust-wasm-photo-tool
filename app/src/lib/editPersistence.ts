@@ -190,6 +190,11 @@ export interface PersistedAnnotation {
   border_g?: number;
   border_b?: number;
   border_a?: number;
+  /** The text color's ALPHA, 0-255 (v18, ADR-114). Optional, not indexed, no
+   *  Dexie bump — the outline's reasoning above. Absent on every archive
+   *  written before it, and the restore path passes `undefined`, which the
+   *  engine reads as 255: opaque, exactly what that text was. */
+  a?: number;
 }
 
 /** One live (non-destructive) shape/arrow annotation, as emitted by Rust's
@@ -205,6 +210,10 @@ export interface PersistedShape {
   r: number;
   g: number;
   b: number;
+  /** The stroke's ALPHA, 0-255 (v18, ADR-114): the outline, the arrow, the
+   *  pen line, a pin's disc. Absent on saves before it = opaque (the engine
+   *  reads `undefined` as 255). Additive, like `rotation`; no Dexie bump. */
+  a?: number;
   stroke_width: number;
   arrow_style: number;
   /** Pin sequence index (kind 5). */

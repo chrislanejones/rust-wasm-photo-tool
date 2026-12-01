@@ -72,6 +72,9 @@ per-piece blend fails `tests/color_alpha.rs` on every stroke kind and on pins).
   hashes captured from the pre-v18 engine).
 - A translucent stroke costs a tile allocation per composite (its ink box,
   not the canvas). Opaque strokes pay nothing.
+- wasm 1,010,851 → 1,022,511 B (+11,660): ~4.5 K op-log ser/de (the two
+  variants, the 16th element), ~3 K the stroke split + tile path, ~2.7 K the
+  text alpha and outline knockout, the rest the setter and optional args.
 - A v17 build meets a v18 log as `UnsupportedVersion(18)` and falls back to
   the working copy (the v13 reasoning). The annotation tuple is now full.
 - The textarea previews an outlined translucent text slightly differently:

@@ -10,7 +10,8 @@ import { faceCss } from "@/lib/engineFonts";
 import { findForeignAnnotation } from "@/lib/annotationHitTest";
 import { followLabels, removeText } from "@/hooks/usePinSteps";
 import { useTextEditEnd } from "@/hooks/useTextEditEnd";
-import { noBoxPreviewWidth, textAlignEngineArg, textAlignFromEngine, textBorderEngineArgs, textStrokeEngineArgs } from "@/lib/textOverlaySettings";
+import { noBoxPreviewWidth, textAlignEngineArg, textAlignFromEngine, textBorderEngineArgs, textColorAlphaEngineArg, textStrokeEngineArgs } from "@/lib/textOverlaySettings";
+import { hexWithAlpha } from "@/lib/drawEditState";
 import { holdTextAlignForEdit, holdTextLookForEdit, releaseTextEditHold, useToolStore } from "@/stores/useToolStore";
 import { textLookOf, type AnnotationLook } from "@/lib/textLook";
 import { placeStamp } from "@/lib/stamps";
@@ -48,6 +49,8 @@ interface AnnotationMeta extends AnnotationLook {
   r: number;
   g: number;
   b: number;
+  /** The text color's alpha 0-255 (v18, ADR-114); absent before it. */
+  a?: number;
   bold: boolean;
   /** Engine typeface id; `""` = the embedded Liberation Sans. Absent on
    *  annotations from before v8.76, hence optional — `annotations_to_json`
@@ -74,16 +77,11 @@ interface UseTextToolOptions {
   active: boolean;
 }
 
-function rgbToHex(r: number, g: number, b: number): string {
-  const h = (n: number) => n.toString(16).padStart(2, "0");
-  return `#${h(r)}${h(g)}${h(b)}`;
-}
-
 /**
  * Parse a color string to RGB bytes. Routes through the Rust `parse_color`
  * WASM export so we accept the same forms (#rgb, #rrggbb, #rrggbbaa, rgb(),
- * rgba()) as the swatch grid's + button. Alpha is dropped since text fill
- * is rendered opaque. Falls back to a minimal #rrggbb parser only if WASM
+ * rgba()) as the swatch grid's + button. Alpha is dropped HERE: it travels
+ * on its own, as `set_text_color_alpha` (v18, ADR-114). Falls back to a minimal #rrggbb parser only if WASM
  * hasn't loaded yet (extremely unlikely — useTextTool is always reached
  * after the WASM tool is constructed).
  */
@@ -340,10 +338,10 @@ export function useTextTool({
       return;
     }
 
-    const hex = ti.textColor.replace("#", "");
-    const r = parseInt(hex.slice(0, 2), 16);
-    const g = parseInt(hex.slice(2, 4), 16);
-    const b = parseInt(hex.slice(4, 6), 16);
+    // r,g,b ride on the create/edit call; the alpha (`#rrggbbaa`, the Text
+    // Color row's Opacity · Alt) on its own joined setter below (v18).
+    const [r, g, b] = hexToRgb(ti.textColor);
+    const textAlpha = textColorAlphaEngineArg(ti.textColor);
     const bold = ti.fontWeight === "bold";
 
     // Pull background settings from the current toolSettings snapshot.
@@ -505,6 +503,10 @@ export function useTextTool({
         async (id) => {
           if (id !== null && id >= 0) await tool.set_text_border(id, ...textBorderEngineArgs(s));
         },
+        // v18 — the text color's alpha (ADR-114), same contract.
+        async (id) => {
+          if (id !== null && id >= 0 && typeof tool.set_text_color_alpha === "function") await tool.set_text_color_alpha(id, textAlpha);
+        },
       ],
     );
     releaseTextEditHold();
@@ -581,7 +583,7 @@ export function useTextTool({
         rotation: ann.rotation_deg,
         fontSize: ann.font_size,
         fontWeight: ann.bold ? "bold" : "normal",
-        textColor: rgbToHex(ann.r, ann.g, ann.b),
+        textColor: hexWithAlpha(ann.r, ann.g, ann.b, ann.a), // v18: with its alpha
       };
       lastPositionRef.current = {
         screenX,
