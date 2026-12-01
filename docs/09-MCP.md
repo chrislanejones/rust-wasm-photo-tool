@@ -1,6 +1,6 @@
 # 9. Image Horse MCP
 
-[← 8. Plugins](08-Plugins.md) · [Contents](README.md) · [10. AI Reference Storage →](10-AI-Reference-Storage.md)
+[← 8. Architecture Decisions](adr/INDEX.md) · [Contents](README.md) · [10. AI Reference Storage →](10-AI-Reference-Storage.md)
 
 Connect Claude, Cursor or another AI app to your Image Horse account. It's built, and it's off until the server switch is turned on. See [ADR-095](adr/095-image-horse-mcp-for-signed-in-users.md).
 
@@ -51,4 +51,4 @@ Settings → Connections shows the last 20 calls. The log keeps the app, the too
 
 ---
 
-[← 8. Plugins](08-Plugins.md) · [Contents](README.md) · [10. AI Reference Storage →](10-AI-Reference-Storage.md)
+[← 8. Architecture Decisions](adr/INDEX.md) · [Contents](README.md) · [10. AI Reference Storage →](10-AI-Reference-Storage.md)

@@ -1,6 +1,6 @@
-# 8. Plugins
+# 17. Plugins
 
-[← 7. OpenRaster (.ora)](07-OpenRaster.md) · [Contents](README.md) · [9. MCP →](09-MCP.md)
+[← 16. Accessibility](16-Accessibility.md) · [Contents](README.md)
 
 > See also: [Architecture](02-Architecture.md) · [File Map](03-File-Map.md) · [OpenRaster (.ora)](07-OpenRaster.md) · [ADR-076](adr/076-a-plugin-is-a-file-a-person-adds-from-settings-kept-on-the-device-and-a-format-plugin-never-touches-the-engine.md).
 
@@ -132,4 +132,4 @@ e2e/fixtures/layered-json.plugin.js      the test plugin
 
 ---
 
-[← 7. OpenRaster (.ora)](07-OpenRaster.md) · [Contents](README.md) · [9. MCP →](09-MCP.md)
+[← 16. Accessibility](16-Accessibility.md) · [Contents](README.md)

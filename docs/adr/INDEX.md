@@ -1,4 +1,6 @@
-# Architecture Decision Records
+# 8. Architecture Decision Records
+
+[← 7. OpenRaster (.ora)](../07-OpenRaster.md) · [Contents](../README.md) · [9. MCP →](../09-MCP.md)
 
 Why the load-bearing, hard-to-reverse decisions were made the way they
 were. New ADRs land as **Draft** (a proposal for review) and are flipped
