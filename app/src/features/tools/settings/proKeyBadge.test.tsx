@@ -101,11 +101,14 @@ describe("OCR › Extract Text", () => {
 });
 
 describe("the sub-tool row", () => {
-  it("puts the key badge on the Pro tiles (OCR) and on no others (Brush)", () => {
+  // Chris, 12-01-2026: "the key should not be on the tile — too hard to see
+  // what it is". The key stays on the Pro BUTTONS inside the panels.
+  it("puts no key on any tool tile, Pro ones included (OCR)", () => {
     useToolStore.setState({ activeTool: "text", activeSubTool: "create/ocr", textMode: "ocr" });
     render(<SubtoolRow />, { wrapper: TooltipProvider });
     const row = screen.getByRole("toolbar", { name: "Create sub-tools" });
-    expect(within(within(row).getByRole("button", { name: /^OCR/ })).getByText("Pro feature")).toBeTruthy();
-    expect(within(within(row).getByRole("button", { name: /^Brush/ })).queryByText("Pro feature")).toBeNull();
+    const ocr = within(row).getByRole("button", { name: /^OCR/ });
+    expect(within(ocr).queryByText("Pro feature")).toBeNull();
+    expect(row.querySelector(".lucide-key-round")).toBeNull();
   });
 });

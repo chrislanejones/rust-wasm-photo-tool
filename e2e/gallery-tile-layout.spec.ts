@@ -36,7 +36,7 @@ async function dismissNotices(page: Page): Promise<void> {
 /** Reachable gallery tiles (not inert, rendered). */
 const tileBoxes = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>("[data-skeleton-skip] [data-id]")]
+    [...document.querySelectorAll<HTMLElement>("[data-gallery-strip] [data-id]")]
       .filter((t) => !t.closest("[inert]") && t.offsetParent !== null)
       .map((t) => {
         const r = t.getBoundingClientRect();
@@ -62,7 +62,7 @@ async function importTwelve(page: Page, width: number, height: number): Promise<
   }
   await expect.poll(async () => (await tileBoxes(page)).length, { timeout: 60_000 }).toBe(12);
   await expect
-    .poll(() => page.evaluate(() => document.querySelectorAll("[data-skeleton-skip] [data-id] img").length), { timeout: 60_000 })
+    .poll(() => page.evaluate(() => document.querySelectorAll("[data-gallery-strip] [data-id] img").length), { timeout: 60_000 })
     .toBeGreaterThanOrEqual(12);
 }
 
@@ -95,7 +95,7 @@ for (const shape of [
 const shownTileButtons = (page: Page) =>
   page.evaluate(
     () =>
-      [...document.querySelectorAll<HTMLElement>('[data-skeleton-skip] button[aria-label="Remove image"], [data-skeleton-skip] button[aria-label="Select image"]')]
+      [...document.querySelectorAll<HTMLElement>('[data-gallery-strip] button[aria-label="Remove image"], [data-gallery-strip] button[aria-label="Select image"]')]
         .filter((b) => !b.closest("[inert]") && Number(getComputedStyle(b).opacity) > 0.01).length,
   );
 

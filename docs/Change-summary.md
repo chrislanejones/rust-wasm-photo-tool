@@ -12542,3 +12542,18 @@ Engine 980,450 → **1,010,314 B** (+29,864: the layer-keeping undo and its idle
 
 Verification: run after the trail data regen. TypeScript clean; lint 0 errors; guardrails pass; the marketing-cards contract passes (87 features, 87 cards); marketing build passes (29 URLs prerendered). Each PR merged with its full CI green (#527, #544, #546, #547, #548: 18 pass, 0 fail each); master CI green on every merge commit checked (#527 16/16, #544, #546, #547). #527's two quick-win review Majors were fixed before merge; the cloud-overwrite case (needs a design decision) and rebuilt-step memory after a crop are in its PR thread. Live after #547: engine sentinel PASS at 1,010,314 B, and OCR and AI both open with online features off.
 
+## v9.86 Change Summary — 2026-12-01
+
+**Right-click menus, Tints & Shades, and presets you can read at a glance.**
+
+| Area | Change |
+| --- | --- |
+| Canvas menu (#551) | A right-click with Brush, Pen, Clone Stamp, Blur Brush or Eraser opens a compact menu (`features/canvas/canvasMenu`): the tool's live settings from the same store fields as the sidebar, its commands with a reason when disabled, a footer (Undo/Redo/Zoom, Copy, Select Objects, Export ‹format›, Command Palette) and More actions. A non-modal Radix dialog, not an ARIA menu (it holds inputs). Other tools, an empty canvas and a loading document keep the long-standing menu. A right-click no longer strokes the Clone Stamp, moves its source, or drops or closes a Pen anchor; Escape closes the menu without committing a Pen path. AppShell's line cap 3,093 → 3,008. |
+| Swatches (#550) | Every swatch row is 7 across × 2 rows with the "+" last (`SWATCH_COLUMNS`, `fitSwatchRows`); `PALETTE` gains `brown` and `gray`. Tap Ctrl over a row (or click **Tints & Shades**) for the color lightened along the top and darkened along the bottom; Escape leaves it from anywhere. One `RowModeButton` for the Alt and Ctrl modes. One `CornerRadiusControl` with a `box` variant (Square · 16 · Pill) for the Text background and Batch; its readout is the stored radius. |
+| Presets (#549) | `PresetGlyph`: one component, a variant per property (dots, soft dots, erase, hardness, opacity, sloppiness, blur, stroke, type size). Normal / Bold beside Font Family; the Font Weight row is gone. Gallery buttons don't wait for photos to decode. |
+| Pro key (#552) | The gold key comes off the tool tiles (too small to read there) and stays on the Pro buttons inside the panels. |
+
+No engine change (1,010,314 B). No op-log or Dexie change.
+
+Verification: run after the trail data regen. Each PR merged with its full CI green (#549, #550, #551, #552: 18 pass, 0 fail). The three merged back to back were checked together on master before the release: TypeScript clean; lint 0 errors; guardrails pass; vitest 2,701 passed; e2e canvas-context-menu, shapes-fill-first, ui-night8-finish, stamps, ocr-opens-offline 26/26. #550's two review findings (Escape from outside the row, the Corner Radius readout) were fixed with tests that failed first; its new palette color was renamed `grey` → `gray`.
+

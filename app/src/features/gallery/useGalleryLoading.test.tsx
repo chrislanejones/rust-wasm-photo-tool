@@ -9,8 +9,8 @@ import type { ThumbImage } from "./useThumbImage";
 // UI Night 8 §1 — the gallery loads like Tools. The rules, as a hook:
 //
 //   · loading = a tile IN VIEW has nothing to show, or an import is in flight
-//   · 300 ms of grace (a cached restore shows nothing), then the chrome
-//     skeletons; it ends when the last tile in view lands
+//   · 300 ms of grace (a cached restore shows nothing), then the empty tiles
+//     skeleton (never the chrome); it ends when the last tile in view lands
 //   · a 15 s cap unlocks it and logs
 //   · one status, read once, with a number frozen at the start
 //

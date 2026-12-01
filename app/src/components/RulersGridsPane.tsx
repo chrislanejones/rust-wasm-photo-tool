@@ -1,5 +1,6 @@
 import { Frame, Grid3x3, LayoutGrid, Ruler } from "lucide-react";
 import { SizeSlider } from "@/components/ui/size-slider";
+import { PALETTE } from "@/lib/colors";
 import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
 import { SectionHeader } from "@/components/ui/section-header";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
@@ -51,13 +52,11 @@ const GRID_LAYOUTS: { id: GridKind; label: string; icon: typeof Grid3x3 }[] = [
 /** Fixed, high-contrast set — a grid overlay has to read against an arbitrary
  *  photo, so this is a functional palette, not a creative one. `allowCustom`
  *  is off for that reason: the user's saved paint colors are the wrong list
- *  to offer here. */
+ *  to offer here. Two full rows of 7 (no checkerboard, no "+"): the
+ *  high-contrast five first, then the site's hues and grays. */
 const GRID_COLORS: readonly string[] = [
-  "#ffffff",
-  "#000000",
-  "#ef4444",
-  "#22c55e",
-  "#06b6d4",
+  "#ffffff", "#000000", "#ef4444", "#22c55e", "#06b6d4", PALETTE.yellow, PALETTE.orange,
+  PALETTE.blue, PALETTE.violet, PALETTE.pink, PALETTE.teal, PALETTE.brown, PALETTE.gray, "#d4d4d4",
 ];
 
 export function RulersGridsPane({ value, onChange }: RulersGridsPaneProps) {

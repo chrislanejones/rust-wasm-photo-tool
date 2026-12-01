@@ -762,6 +762,7 @@ html.reduce-motion .per-photo-name-flash {
      · `GalleryLoadingRegion` — the gallery card while tiles in view are empty
        (UI Night 8 §1). Its strip carries `data-skeleton-skip`: the tiles have
        their own skeleton-or-photo rule and a decoded photo must stay a photo.
+       Its chrome carries it too: the buttons never wait for the photos.
    The skip is wrapped in `:where()` so it adds NO specificity — the rule wins
    exactly the fights it won before the gallery joined, so Tools looks the same.
 

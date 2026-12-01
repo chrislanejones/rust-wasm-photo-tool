@@ -45,10 +45,11 @@ it("the helpers: 8-digit hex carries the opacity, 0% is transparent, 100% plain 
   expect(rgbOf("#3B82F699")).toBe("#3b82f6");
 });
 
-it("shows 'Opacity 100%' and no lightbulb", () => {
+it("shows 'Opacity 100%' under the swatches, with its key, and no lightbulb", () => {
   renderGrid("#3b82f6");
+  // Small print that is also a button (Chris, 12-01-2026): the words + the key.
   expect(screen.getByRole("button", { name: /Fill Color opacity 100%/ }).textContent).toBe(
-    "Opacity 100%",
+    "Opacity 100%Alt",
   );
   expect(screen.queryByRole("button", { name: /info/ })).toBeNull();
 });

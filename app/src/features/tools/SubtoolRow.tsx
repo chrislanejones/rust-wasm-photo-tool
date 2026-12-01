@@ -20,8 +20,6 @@
 // the same distance and never a ragged half-tile. Create is the tall case at 13
 // sub-tools (three rows); Batch is the short one at three (one row).
 import { AnimatePresence, motion } from "framer-motion";
-import { KeyRound } from "lucide-react";
-import { useId } from "react";
 import {
   Tooltip,
   TooltipContent,
@@ -71,24 +69,18 @@ function SubtoolButton({
   disabled,
   description,
   note,
-  pro = false,
   onClick,
 }: {
   icon?: React.ComponentType<{ className?: string }>;
   label: string;
   active: boolean;
   disabled: boolean;
-  /** A Paid tool (`tier: "pro"`): the gold key in the corner, the same badge
-   *  as ToolButton's `pro`. The tile still opens; the panel's own buttons say
-   *  what a plan unlocks (Chris, 12-01-2026: the key-icon design, always). */
-  pro?: boolean;
   /** Second tooltip line — what the sub-tool does. */
   description: string;
   /** Replaces `description` for a Coming Soon tile. */
   note?: string;
   onClick: () => void;
 }) {
-  const proId = useId();
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -99,13 +91,9 @@ function SubtoolButton({
           disabled={disabled}
           aria-disabled={disabled}
           aria-label={label}
-          // The name stays the label (routes, tests and people find "OCR");
-          // "Pro feature" is read as its description.
-          aria-describedby={pro ? proId : undefined}
           aria-pressed={active}
           className={[
             "group flex aspect-square w-full items-center justify-center rounded-xl",
-            pro ? "relative" : "",
             "transition-all duration-200 ease-out",
             disabled
               ? TILE_DISABLED
@@ -115,15 +103,6 @@ function SubtoolButton({
                 ].join(" "),
           ].join(" ")}
         >
-          {pro && (
-            <>
-              <span aria-hidden className="pointer-events-none absolute left-1.5 top-1.5 text-theme-primary">
-                {/* Inline size, as in ToolButton: no class to lose to. */}
-                <KeyRound style={{ height: 12, width: 12 }} />
-              </span>
-              <span id={proId} className="sr-only">Pro feature</span>
-            </>
-          )}
           {Icon ? (
             <motion.span
               variants={hoverPop}
@@ -212,7 +191,6 @@ export function SubtoolRow({ disabled = false }: Props) {
                   active={!unavailable && resolved.key === activeSubTool?.key}
                   disabled={disabled || unavailable}
                   description={subTool.description}
-                  pro={subTool.tier === "pro"}
                   note={
                     comingSoon
                       ? subTool.note

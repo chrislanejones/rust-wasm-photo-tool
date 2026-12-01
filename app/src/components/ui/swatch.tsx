@@ -69,7 +69,7 @@ export function Swatch({
           isTranslucent && "checkerboard",
           disabled && "opacity-40 pointer-events-none",
           active
-            ? "scale-110 ring-2 ring-theme-ring ring-offset-2 ring-offset-theme-sidebar"
+            ? "scale-110 ring-2 ring-theme-ring ring-offset-1 ring-offset-theme-sidebar"
             : "hover:scale-105",
         ]
           .filter(Boolean)

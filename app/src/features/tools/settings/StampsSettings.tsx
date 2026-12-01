@@ -82,7 +82,7 @@ export function StampsSettings({ settings, onChange }: StampsSettingsProps) {
         unit="px"
         onChange={(v) => onChange({ ...settings, stampSize: v })}
         presets={STAMP_SIZE_PRESETS}
-        variant="numbers"
+        variant="type-size"
       />
     </div>
   );

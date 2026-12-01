@@ -1,6 +1,10 @@
 // The row of quick values above a slider — Brush Size's four dots, Opacity's
-// 25 / 50 / 75 / 100. ONE component for every preset row in the app; it used
-// to be inlined in SizeSlider as four raw buttons.
+// four fills. ONE component for every preset row in the app; it used to be
+// inlined in SizeSlider as four raw buttons.
+//
+// Each preset draws a PresetGlyph (preset-glyph.tsx: the icon set, one
+// component with a variant per property). The name of each option is still
+// "<label> <preset><unit>" for a screen reader.
 //
 // A SELECT, so a radio group (UI_CONSISTENCY §7). Picking a preset is exactly
 // one of N, and the ring on the matching one is a checked state that was
@@ -12,6 +16,7 @@
 import * as React from "react";
 import { useRadioGroup } from "@/components/ui/use-radio-group";
 import { cn } from "@/lib/utils";
+import { PresetGlyph, type PresetGlyphVariant } from "@/components/ui/preset-glyph";
 
 export interface PresetRowProps {
   /** The control's name: the group is "<label> presets", each option
@@ -21,10 +26,10 @@ export interface PresetRowProps {
   value: number;
   onChange: (v: number) => void;
   unit?: string;
-  /** `dots` draws growing dots (sizes); `numbers` prints the value. */
-  variant?: "dots" | "numbers";
-  /** Soft, half-opacity dots — the blur brush's footprint. */
-  blurredDots?: boolean;
+  /** The glyph each preset draws (preset-glyph.tsx). */
+  variant?: PresetGlyphVariant;
+  /** `stroke` only: the shape's corner radius, px (see PresetGlyph). */
+  corner?: number;
   /** Draw your own glyph per preset (Shapes, Stamps). */
   renderPreset?: (preset: number, index: number, isActive: boolean) => React.ReactNode;
   disabled?: boolean;
@@ -38,7 +43,7 @@ export function PresetRow({
   onChange,
   unit = "",
   variant = "dots",
-  blurredDots = false,
+  corner,
   renderPreset,
   disabled = false,
   "aria-describedby": describedBy,
@@ -79,19 +84,8 @@ export function PresetRow({
           >
             {renderPreset ? (
               renderPreset(preset, i, isActive)
-            ) : variant === "numbers" ? (
-              <span className="font-mono text-xs text-theme-foreground">{preset}</span>
             ) : (
-              <span
-                className="rounded-full bg-theme-foreground"
-                // Computed per index (4, 6, 8, 10px), so a style and not a
-                // class: four arbitrary-value utilities would be the drift.
-                style={{
-                  width: 4 + i * 2,
-                  height: 4 + i * 2,
-                  ...(blurredDots ? { opacity: 0.5, filter: "blur(1.5px)" } : {}),
-                }}
-              />
+              <PresetGlyph variant={variant} preset={preset} index={i} corner={corner} />
             )}
           </button>
         );

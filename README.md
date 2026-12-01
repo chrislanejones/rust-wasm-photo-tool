@@ -95,31 +95,25 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v9.85 — 2026-12-01
+### v9.86 — 2026-12-01
 
-**Undo that survives a reload, a bar for pasted images, and one-click resize.**
+**Right-click menus, Tints & Shades, and presets you can read at a glance.**
 
-Undo now survives closing the tab. Every saved step keeps its layers,
-shapes and text, so after a reload an undo brings a shape back as a shape
-you can select, not ink. The undo history rebuilds itself while the
-editor sits idle, so reopening a photo and saving right away is as quick
-as it ever was. And if the site ever has to roll back to v9.84, every
-photo saved today still opens.
+Right-click the canvas with the Brush, Pen, Clone Stamp, Blur Brush or
+Eraser and you get a small menu with that tool's own settings, right where
+you're working: size, hardness, opacity, the tool's commands, Undo, Copy,
+Export. A right-click also stopped painting a Clone Stamp stroke or
+dropping a Pen point by accident.
 
-A pasted image gets a row of buttons under it: Resize & Compress,
-Fill or Fit, New image (send it to the gallery instead), Delete and
-Place. When there's no room under the box, Tools › Layers opens with the
-same buttons.
+Every swatch row is now seven across and two rows tall, with gray and
+brown added. Tap Ctrl over a row and it turns into Tints & Shades: your
+color, lighter along the top and darker along the bottom. Escape puts it
+back.
 
-Resize & Compress has two one-click buttons now. Resize Image fits the
-photo within 2500 px and applies it. Compress Image does what the
-gallery's Compress Image does: that size, then the quality that gets
-under Google's limit. The lightning bolts are gone; it's a Shrink icon
-everywhere.
-
-OCR opens even with online features off, like the AI tools. Paid
-buttons wear a small gold key and stay pressable; without a plan, or
-offline, pressing one tells you why instead of sitting there grayed out.
+The size, hardness and opacity presets are little pictures of what they
+do instead of bare numbers, and Normal or Bold sits right beside the font
+now. The gold key stays on the paid buttons, like Extract Text, and comes
+off the tool tiles, where it was too small to make out.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

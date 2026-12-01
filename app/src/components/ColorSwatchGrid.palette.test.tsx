@@ -76,9 +76,10 @@ const radios = (name: string) =>
 
 it("the transparent swatch sits last in the group, right before the +", () => {
   render(<ColorSwatchGrid colors={DEFAULTS} value="#ffffff" onChange={() => {}} />);
-  expect(radios("Color")).toEqual([
-    "Color #ffffff", "Color #ef4444", "Color #000000", "Transparent (checkerboard)",
-  ]);
+  // Its own colors first, padded to two rows of 7 (Chris, 12-01-2026).
+  const all = radios("Color");
+  expect(all.slice(0, 3)).toEqual(["Color #ffffff", "Color #ef4444", "Color #000000"]);
+  expect(all.at(-1)).toBe("Transparent (checkerboard)");
   const transparent = screen.getByRole("radio", { name: "Transparent (checkerboard)" });
   const plus = screen.getByRole("button", { name: "Pick a custom color" });
   expect(transparent.compareDocumentPosition(plus) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -88,7 +89,10 @@ it("a 'transparent' preset moves to that slot instead of showing twice", () => {
   render(
     <ColorSwatchGrid colors={["transparent", "#ffffff"]} value="transparent" onChange={() => {}} />,
   );
-  expect(radios("Color")).toEqual(["Color #ffffff", "Transparent (checkerboard)"]);
+  const all = radios("Color");
+  expect(all[0]).toBe("Color #ffffff");
+  expect(all.filter((r) => r === "Transparent (checkerboard)")).toHaveLength(1);
+  expect(all.at(-1)).toBe("Transparent (checkerboard)");
   expect(screen.getByRole("radio", { name: "Transparent (checkerboard)" }).getAttribute("aria-checked"))
     .toBe("true");
 });
@@ -128,21 +132,21 @@ it("the dialog gets the palette; what it saves is the row, and OK uses the color
   );
   openDialog();
   expect(screen.getByRole("button", { name: /^ok in: Edit Fill Color swatches$/ })).toBeTruthy();
-  expect(screen.getAllByRole("button", { name: /^dialog remove / })).toHaveLength(DEFAULTS.length);
+  // The palette starts as the two-row default: 12 colors + checkerboard + "+".
+  expect(screen.getAllByRole("button", { name: /^dialog remove / })).toHaveLength(12);
+  const initial = radios("Fill Color");
+  expect(initial).toHaveLength(13);
 
   fireEvent.click(screen.getByRole("button", { name: "dialog add" }));
+  // An added color runs on into a third row, before the checkerboard.
   expect(radios("Fill Color")).toEqual([
-    "Color #ffffff", "Color #ef4444", "Color #000000", "Color #123456",
-    "Transparent (checkerboard)",
+    ...initial.slice(0, -1), "Color #123456", "Transparent (checkerboard)",
   ]);
   fireEvent.click(screen.getByRole("button", { name: "dialog remove #000000" }));
-  expect(radios("Fill Color")).toEqual([
-    "Color #ffffff", "Color #ef4444", "Color #123456", "Transparent (checkerboard)",
-  ]);
+  expect(radios("Fill Color")).not.toContain("Color #000000");
+  expect(radios("Fill Color")).toContain("Color #123456");
   fireEvent.click(screen.getByRole("button", { name: "dialog reset" }));
-  expect(radios("Fill Color")).toEqual([
-    "Color #ffffff", "Color #ef4444", "Color #000000", "Transparent (checkerboard)",
-  ]);
+  expect(radios("Fill Color")).toEqual(initial);
   // Saving the site's colors stores nothing: new site colors still arrive.
   expect(localStorage.getItem("image-horse-palette:test")).toBeNull();
 
@@ -173,7 +177,8 @@ it("two grids on the same palette stay in step, with no window event", () => {
   );
   openDialog();
   fireEvent.click(screen.getByRole("button", { name: "dialog remove #000000" }));
-  expect(radios("Fill B")).toEqual(["Color #ffffff", "Color #ef4444", "Transparent (checkerboard)"]);
+  expect(radios("Fill B")).not.toContain("Color #000000");
+  expect(radios("Fill B")).toEqual(radios("Fill Color"));
   expect(dispatch).not.toHaveBeenCalled();
   dispatch.mockRestore();
 });

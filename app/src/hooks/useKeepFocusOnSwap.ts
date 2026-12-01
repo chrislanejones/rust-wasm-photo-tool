@@ -9,7 +9,7 @@ import { useLayoutEffect, useRef, type RefObject } from "react";
 
 export function useKeepFocusOnSwap(
   ref: RefObject<HTMLElement | null>,
-  mode: boolean,
+  mode: unknown,
   pick: (root: HTMLElement) => HTMLElement | null,
 ) {
   const prev = useRef(mode);

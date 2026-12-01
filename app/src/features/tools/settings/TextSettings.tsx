@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
-import { Type, PaintBucket, ScanText, Copy, Stamp } from "lucide-react";
+import { Type, Bold, PaintBucket, ScanText, Copy, Stamp } from "lucide-react";
 import type { ImageHorseTool } from "stamp_tool";
 import type { ToolSettings } from "@/lib/types";
 import { TEXT_COLORS } from "@/lib/colors";
 import { SizeSlider } from "@/components/ui/size-slider";
+import { CornerRadiusControl } from "./CornerRadiusControl";
 import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import type { ToolMode } from "@/components/ui/tool-mode-toggle";
@@ -72,30 +73,16 @@ const SHADOW_MODE_OPTIONS = [
 // A plain slider rather than the preset steps Shape's Stroke Width uses: a
 // preset track cannot reach 0, and 0 is how the stroke is turned off.
 const TEXT_STROKE_MAX = 20;
+/** Off, then three widths: the slider keeps its 0–20 px range (its last
+ *  preset is TEXT_STROKE_MAX). Drawn as the `stroke` preset glyph, like every other
+ *  Stroke Width row. */
+const TEXT_STROKE_PRESETS = [0, 2, 6, TEXT_STROKE_MAX] as const;
 
 const BG_KIND_OPTIONS = [
   { id: "none", label: "None" },
   { id: "rect", label: "Text BG" },
   { id: "bubble", label: "Bubble" },
 ] as const;
-
-// Corner style as three presets instead of a free slider. Discrete radii keep
-// the bubble-tail geometry simple/flush (see Rust `build_annotation_tile`):
-// Square = sharp, Rounded = fixed radius, Circle = pill (Rust/CSS clamp the
-// large value to half the shorter side).
-type CornerId = "circle" | "rounded" | "square";
-const BG_CORNER_OPTIONS = [
-  { id: "circle", label: "Circle" },
-  { id: "rounded", label: "Rounded" },
-  { id: "square", label: "Square" },
-] as const;
-const CORNER_RADIUS: Record<CornerId, number> = {
-  square: 0,
-  rounded: 16,
-  circle: 999, // pill sentinel — clamped to min(w,h)/2 when rendered
-};
-const cornerIdFromRadius = (r: number): CornerId =>
-  r <= 0 ? "square" : r >= 200 ? "circle" : "rounded";
 
 export interface TextMemory {
   id: number;
@@ -290,7 +277,7 @@ export function TextSettings({
               max={120}
               onChange={(v) => onChange({ ...settings, fontSize: v })}
               presets={FONT_SIZE_PRESETS}
-              variant="numbers"
+              variant="type-size"
             />
 
             {/* Font Family — real, and only as long as the list is. See above. */}
@@ -307,6 +294,12 @@ export function TextSettings({
               }
             >
               {({ labelId }) => (
+                // The weight sits BESIDE the face (Chris, 12-01-2026: "a
+                // button group next the dropdown … no more font weight
+                // line"). Icon-only, so each segment's label is its name:
+                // "Normal" and "Bold" are still what a screen reader hears.
+                <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
                 <SelectField
                   aria-labelledby={labelId}
                   value={settings.textFontId ?? ""}
@@ -328,21 +321,19 @@ export function TextSettings({
                     </option>
                   ))}
                 </SelectField>
-              )}
-            </ControlRow>
-
-            {/* Font Weight */}
-            <ControlRow label="Font Weight">
-              {({ labelId }) => (
+                </div>
                 <ToolButtonGroup
-                  aria-labelledby={labelId}
+                  segmented
+                  aria-label="Font Weight"
+                  className="shrink-0"
                   options={[
-                    { id: "normal", label: "Normal" },
-                    { id: "bold", label: "Bold" },
+                    { id: "normal", label: "Normal", icon: Type },
+                    { id: "bold", label: "Bold", icon: Bold },
                   ] as const}
                   value={settings.fontWeight ?? "normal"}
                   onChange={(id) => onChange({ ...settings, fontWeight: id })}
                 />
+                </div>
               )}
             </ControlRow>
 
@@ -403,20 +394,13 @@ export function TextSettings({
                     onChange={(v) => onChange({ ...settings, bgPadding: v })}
                   />
 
-                  {/* Corner style — three presets, for both Text BG and Bubble. */}
-                  <ControlRow label="Corners">
-                    {({ labelId }) => (
-                      <ToolButtonGroup
-                        aria-labelledby={labelId}
-                        options={BG_CORNER_OPTIONS}
-                        value={cornerIdFromRadius(settings.bgCornerRadius)}
-                        onChange={(id) =>
-                          onChange({ ...settings, bgCornerRadius: CORNER_RADIUS[id] })
-                        }
-                        columns={3}
-                      />
-                    )}
-                  </ControlRow>
+                  {/* Corner Radius — the shared control's `box` variant
+                      (Square · Rounded · Pill), for both Text BG and Bubble. */}
+                  <CornerRadiusControl
+                    variant="box"
+                    value={settings.bgCornerRadius}
+                    onChange={(r) => onChange({ ...settings, bgCornerRadius: r })}
+                  />
 
                   {/* Tail direction — bubble only. Angle in degrees (0-359):
                       the slider sweeps the tail all the way around the bubble. */}
@@ -490,10 +474,10 @@ export function TextSettings({
               <SizeSlider
                 label="Stroke Width"
                 value={settings.textStrokeWidth}
-                min={0}
-                max={TEXT_STROKE_MAX}
                 unit="px"
                 onChange={(v) => onChange({ ...settings, textStrokeWidth: v })}
+                presets={TEXT_STROKE_PRESETS}
+                variant="stroke"
               />
               {settings.textStrokeWidth > 0 && (
                 <>

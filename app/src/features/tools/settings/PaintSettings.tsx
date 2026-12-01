@@ -20,6 +20,8 @@ const BRUSH_SIZE_PRESETS = [4, 8, 16, 32] as const;
 const OPACITY_PRESETS = [25, 50, 75, 100] as const;
 const HARDNESS_PRESETS = [25, 50, 75, 100] as const;
 const BLUR_SIZE_PRESETS = [8, 16, 32, 64] as const;
+/** Blur Intensity, px — the slider keeps its 1–20 range (the last preset). */
+const BLUR_INTENSITY_PRESETS = [1, 4, 10, 20] as const;
 const PIXEL_SIZE_PRESETS = [8, 16, 32, 48] as const;
 
 // Blur-brush modes — gaussian (soften), pixelate (mosaic), solid (redact).
@@ -145,7 +147,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   editableValue
                 />
 
-                {/* Opacity — preset dots (numbers variant) to match Brush Size. */}
+                {/* Opacity — the same dot, its fill faint → solid (preset-row icon set). */}
                 <SizeSlider
                   label="Opacity"
                   value={settings.brushOpacity}
@@ -155,12 +157,13 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   max={100}
                   onChange={(v) => onChange({ ...settings, brushOpacity: v })}
                   presets={OPACITY_PRESETS}
-                  variant="numbers"
+                  variant="opacity"
                   unit="%"
                   editableValue
                 />
 
-                {/* Hardness — edge softness of the brush dab (100% = crisp). */}
+                {/* Hardness — edge softness of the brush dab (100% = crisp); its
+                    presets draw that, the same dot feathered → crisp. */}
                 <SizeSlider
                   label="Hardness"
                   value={settings.brushHardness}
@@ -168,7 +171,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   max={100}
                   onChange={(v) => onChange({ ...settings, brushHardness: v })}
                   presets={HARDNESS_PRESETS}
-                  variant="numbers"
+                  variant="hardness"
                   unit="%"
                   editableValue
                 />
@@ -251,7 +254,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   max={128}
                   onChange={(v) => onChange({ ...settings, blurSize: v })}
                   presets={BLUR_SIZE_PRESETS}
-                  blurredDots
+                  variant="soft-dots"
                 />
 
                 {(settings.blurMode ?? "gaussian") === "gaussian" && (
@@ -259,8 +262,8 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                     label="Blur Intensity"
                     value={settings.blurIntensity}
                     onChange={(v) => onChange({ ...settings, blurIntensity: v })}
-                    min={1}
-                    max={20}
+                    presets={BLUR_INTENSITY_PRESETS}
+                    variant="blur"
                     unit="px"
                   />
                 )}
@@ -314,6 +317,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   max={40}
                   onChange={(v) => onChange({ ...settings, strokeWidth: v })}
                   presets={PEN_WIDTH_PRESETS}
+                  variant="stroke"
                 />
 
                 {/* Background — fills the closed path's interior (under the

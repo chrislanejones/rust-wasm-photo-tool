@@ -161,8 +161,9 @@ test("Stroke opens to Stroke Color then Stroke Width; a color turns it on; the a
   ]);
   await expect(page.getByRole("slider", { name: "Stroke Width" })).toHaveAttribute("aria-valuetext", "None");
 
-  // Blue (#3b82f6), the sixth swatch: the stroke goes from None to 2 px.
-  await swatch(page, "Stroke Color", 5).click();
+  // Blue (#3b82f6), picked by its color, not its place: the ink list's order
+  // moves when the palette does (the 7 × 2 grid moved blue off the sixth swatch).
+  await page.getByRole("radiogroup", { name: "Stroke Color", exact: true }).getByRole("radio", { name: "Color #3b82f6" }).click();
   await expect(page.getByRole("slider", { name: "Stroke Width" })).toHaveAttribute("aria-valuetext", "2");
   await page.getByRole("radio", { name: "Stroke Width 8" }).click();
 
