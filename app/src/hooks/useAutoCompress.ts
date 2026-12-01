@@ -6,7 +6,7 @@ import { autoCompressTarget } from "@/lib/webPerf";
 export interface CompressionProgress {
   /** Progress per photo ID: 0..100 for progress, -1 for error. Matches existing GalleryBar type. */
   items: Record<string, number>;
-  /** Savings info per photo (drives the gallery thumb Zap badge). */
+  /** Savings info per photo (drives the gallery thumb Shrink badge). */
   savings: Record<
     string,
     { originalSize: number; compressedSize: number; savingsPercent: number }

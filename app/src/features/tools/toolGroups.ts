@@ -41,7 +41,6 @@ import {
   Crop,
   Droplets,
   Eraser,
-  FileArchive,
   FileEdit,
   FlipHorizontal,
   Frame,
@@ -64,6 +63,7 @@ import {
   ScanEye,
   ScanText,
   Shapes,
+  Shrink,
   Smile,
   SquareDashed,
   SquareDashedBottom,
@@ -77,7 +77,6 @@ import {
   BroomSparkles,
   Sparkles,
   Wand2,
-  Zap,
 } from "lucide-react";
 
 export type ToolGroupId = "enhance" | "select" | "create" | "edit" | "batch";
@@ -196,7 +195,7 @@ export interface ToolGroupDefinition {
 const enhanceGroup: ToolGroupDefinition = {
   id: "enhance",
   label: "Enhance",
-  icon: Zap,
+  icon: Shrink,
   description: "Shrink it, resize it, adjust the pixels, or hand it to a model",
   shortcutKey: "1",
   subTools: [
@@ -212,7 +211,7 @@ const enhanceGroup: ToolGroupDefinition = {
       id: "compress",
       label: "Resize & Compress",
       description: "Set new dimensions and shrink the file — one panel, both scores",
-      icon: FileArchive,
+      icon: Shrink,
       tool: "compress",
       keywords: [
         "compress", "file size", "quality", "shrink", "optimize",
