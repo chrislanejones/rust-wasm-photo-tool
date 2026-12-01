@@ -96,6 +96,29 @@ const PIN_LABELS = [
 
 const STAMP_CUSTOM = "custom";
 
+/** Select's Combine — the Review panel's Combine section, the store field
+ *  every selection gesture reads (`selectionCombine`: 0 replace, 1 add,
+ *  2 subtract, 3 intersect). Same order as that section's strip. */
+const COMBINE = [
+  { id: "0", label: "New" },
+  { id: "1", label: "Add" },
+  { id: "2", label: "Subtract" },
+  { id: "3", label: "Intersect" },
+] as const;
+
+function CombineRow() {
+  const combine = useToolStore((s) => s.selectionCombine);
+  const setCombine = useToolStore((s) => s.setSelectionCombine);
+  return (
+    <MenuChoiceRow
+      label="Combine"
+      options={COMBINE}
+      value={String(combine) as (typeof COMBINE)[number]["id"]}
+      onChange={(id) => setCombine(Number(id) as 0 | 1 | 2 | 3)}
+    />
+  );
+}
+
 function StabilizerChoice() {
   const value = useToolStore((s) => s.toolSettings.paintStabilizer) ?? "off";
   const setToolSettings = useToolStore((s) => s.setToolSettings);
@@ -152,11 +175,14 @@ function NextPinRow({ letters }: { letters: boolean }) {
 
 export function TileSettings({
   tile,
+  subToolKey,
   stampSettings,
   onStampSettingsChange,
   engineRef,
 }: {
   tile: CompactTile;
+  /** The registry key — the "panel" adapter's rows depend on its chapter. */
+  subToolKey: string;
   stampSettings: StampSettings;
   onStampSettingsChange: (s: StampSettings) => void;
   /** The engine, for the faces it can render (Text's Font). */
@@ -366,6 +392,10 @@ export function TileSettings({
           <MenuNumberRow label="Size" value={t.emojiSize} min={16} max={128} unit="px" onChange={(v) => set("emojiSize", v)} />
         </>
       );
+    case "panel":
+      // Night 4's shared adapter: only Select has a store-backed row worth
+      // a compact control; every other chapter's settings stay in its panel.
+      return subToolKey.startsWith("select/") ? <CombineRow /> : null;
     case "stamps": {
       const preset = STAMP_PRESETS.find(
         (p) => p.label === stampWord(t.stampLabel) && p.color === t.stampColor,

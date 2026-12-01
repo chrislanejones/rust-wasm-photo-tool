@@ -1,3 +1,5 @@
+import { subToolByKey } from "@/features/tools/toolGroups";
+
 // Which canvas context menu opens, and what it may offer — decided in ONE
 // pure function so the rules can be tested without a canvas, an engine or a
 // DOM.
@@ -17,6 +19,15 @@
 //     outside the image — e.g. the gutter, or a keyboard invocation),
 //   - the gesture in flight (a primary-button drag is a stroke or a pen drag
 //     that must not be interrupted, so opening is DEFERRED until it ends).
+//
+// NIGHT 4 — EVERY CHAPTER. Every live, visible tile of Enhance, Select, Edit
+// and Batch resolves to ONE registry-driven adapter, tile "panel": its name
+// and icon from the registry, a status line, the Tools panel's own one-click
+// actions as that panel publishes them (features/tools/panelActions.ts), and
+// "Open … settings" while the panel is shut. No per-tile component, no
+// invented command: a tile whose panel publishes nothing offers the panel.
+// Create's hidden Select objects, Coming Soon tiles and unknown keys still
+// fall back to the long-standing menu.
 
 /** The Create tiles with a compact menu: Night 1's five, then Night 2's eight
  *  — every visible Create tile. */
@@ -36,7 +47,16 @@ export const COMPACT_TILES = {
   "create/stamps": "stamps",
 } as const;
 
-export type CompactTile = (typeof COMPACT_TILES)[keyof typeof COMPACT_TILES];
+/** The registry-driven adapter every non-Create tile shares (Night 4). */
+export type CompactTile = (typeof COMPACT_TILES)[keyof typeof COMPACT_TILES] | "panel";
+
+/** A Tools panel's published one-click action, as the resolver sees it. */
+export interface PanelActionInfo {
+  id: string;
+  label: string;
+  pro?: boolean;
+  disabledReason?: string;
+}
 
 /** Where the right-click landed. */
 export type CanvasHitTarget =
@@ -84,6 +104,13 @@ export interface CanvasMenuInput {
   /** The Tools panel is showing (where the pickers that don't fit a compact
    *  row live: the emoji picker, the 30 diagram shapes, OCR's result). */
   toolsPanelOpen?: boolean;
+  /** Night 4, "panel" tiles: what this tile's Tools panel published. */
+  panelActions?: readonly PanelActionInfo[];
+  /** Select: the live selection, already worded ("Selected 18% · 2.1 MP"),
+   *  or undefined when nothing is selected. */
+  selection?: string;
+  /** Batch: photos in the gallery. */
+  photoCount?: number;
 }
 
 export type CanvasMenuResolution =
@@ -128,7 +155,9 @@ export type CompactCommandId =
   | "open-tools-panel"
   | "reset-shape-style"
   | "pins-renumber"
-  | "reset-stamp";
+  | "reset-stamp"
+  /** A Tools panel's own action (panelActions.ts), by its id. */
+  | `panel:${string}`;
 
 export interface CompactCommand {
   id: CompactCommandId;
@@ -150,7 +179,13 @@ function openPanel(label: string, input: CanvasMenuInput): CompactCommand[] {
 
 export function compactTileOf(key: string | undefined): CompactTile | undefined {
   if (!key) return undefined;
-  return (COMPACT_TILES as Record<string, CompactTile>)[key];
+  const create = (COMPACT_TILES as Record<string, CompactTile>)[key];
+  if (create) return create;
+  // Every other chapter: a live tile the rail shows. Create's own keys never
+  // reach here — its hidden Select objects keeps the long-standing menu.
+  const t = subToolByKey(key);
+  if (!t || t.group.id === "create" || t.subTool.comingSoon || t.subTool.hiddenFromRail) return undefined;
+  return "panel";
 }
 
 export function resolveCanvasMenu(input: CanvasMenuInput): CanvasMenuResolution {
@@ -291,6 +326,39 @@ export function resolveCanvasMenu(input: CanvasMenuInput): CanvasMenuResolution 
       status = "Click the image to place a stamp";
       commands = [{ id: "reset-stamp", label: "Reset stamp" }];
       break;
+    case "panel": {
+      const resolved = input.subToolKey ? subToolByKey(input.subToolKey) : undefined;
+      const group = resolved?.group.id;
+      const label = resolved?.subTool.label ?? "tool";
+      // Batch NEVER runs from here: one click must not rename, strip or
+      // re-encode every photo. Its panel has the review-then-apply flow; the
+      // menu only points at it (and its footer is this image's, as ever).
+      if (group === "batch") {
+        const n = input.photoCount ?? 0;
+        status = `${n} photo${n === 1 ? "" : "s"} · runs from the Batch panel`;
+        settings = false;
+        commands = openPanel(`Open ${label} settings`, input);
+        break;
+      }
+      status =
+        group === "select"
+          ? (input.selection ?? "Nothing selected")
+          : (resolved?.subTool.description ?? label);
+      // Select keeps one row (Combine); the others' settings stay in the panel.
+      settings = group === "select";
+      commands = [
+        ...(input.panelActions ?? []).map(
+          (a): CompactCommand => ({
+            id: `panel:${a.id}`,
+            label: a.label,
+            ...(a.pro ? { pro: true } : {}),
+            ...(a.disabledReason !== undefined ? { disabledReason: a.disabledReason } : {}),
+          }),
+        ),
+        ...openPanel(`Open ${label} settings`, input),
+      ];
+      break;
+    }
   }
   // A shape under the pointer names the target — unless a pen path is in
   // progress, which is the more urgent thing for the line to say.

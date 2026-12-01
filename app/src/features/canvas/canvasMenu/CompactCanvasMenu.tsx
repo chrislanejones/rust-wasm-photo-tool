@@ -34,6 +34,12 @@ import {
   Archive,
   Check,
   Clipboard,
+  Crop,
+  FlipVertical,
+  RotateCw,
+  Scissors,
+  Shrink,
+  Sparkles,
   Command as CommandIcon,
   Copy,
   Download,
@@ -97,7 +103,7 @@ export interface CanvasMenuCommands {
 
 type Compact = Extract<CanvasMenuResolution, { surface: "compact" }>;
 
-const COMMAND_ICON: Record<CompactCommandId, typeof Check> = {
+const COMMAND_ICON: Record<Exclude<CompactCommandId, `panel:${string}`>, typeof Check> = {
   "sample-color": Pipette,
   "reset-brush": RotateCcw,
   "pen-finish": Check,
@@ -116,6 +122,26 @@ const COMMAND_ICON: Record<CompactCommandId, typeof Check> = {
   "pins-renumber": ListOrdered,
   "reset-stamp": RotateCcw,
 };
+
+/** Icons for a Tools panel's published actions (panelActions.ts), by id. */
+const PANEL_ICON: Record<string, typeof Check> = {
+  rembg: Scissors,
+  inpaint: Sparkles,
+  resize: Shrink,
+  compress: Shrink,
+  reset: RotateCcw,
+  apply: Check,
+  "apply-crop": Crop,
+  "rot-cw": RotateCw,
+  "rot-ccw": RotateCcw,
+  "flip-h": FlipHorizontal,
+  "flip-v": FlipVertical,
+};
+
+function commandIcon(id: CompactCommandId): typeof Check {
+  if (id.startsWith("panel:")) return PANEL_ICON[id.slice("panel:".length)] ?? Check;
+  return COMMAND_ICON[id as Exclude<CompactCommandId, `panel:${string}`>];
+}
 
 export function CompactCanvasMenu({
   open,
@@ -219,6 +245,11 @@ export function CompactCanvasMenu({
   }, [open, onClose]);
 
   if (!resolved) return null;
+  const showsSettings = resolution.settings && resolution.tile !== "ocr";
+  const hasBody =
+    (resolution.objectActions && shapeZMenu.targetId !== null) ||
+    (showsSettings && !(resolution.tile === "panel" && !subToolKey.startsWith("select/"))) ||
+    resolution.commands.length > 0;
   const { group, subTool } = resolved;
   const Icon = subTool.icon;
   /** Run an action and close — what a menu item does. Undo / Redo / Zoom keep
@@ -323,7 +354,11 @@ export function CompactCanvasMenu({
           </div>
 
           <PrecisionContext.Provider value={precise}>
-          <div data-canvas-menu-body="" className="-mx-3 flex min-h-24 shrink flex-col gap-2 overflow-y-auto px-3">
+          {/* The scrolling middle. At least one row stays visible however short
+              the window; nothing at all when there is nothing to show (a
+              Batch tile with its panel open) rather than an empty band. */}
+          {hasBody && (
+          <div data-canvas-menu-body="" className="-mx-3 flex min-h-12 shrink flex-col gap-2 overflow-y-auto px-3">
           {/* Annotation target precedence: the shape's stacking moves lead. */}
           {resolution.objectActions && shapeZMenu.targetId !== null && (
             <MenuSection label="Shape">
@@ -344,6 +379,7 @@ export function CompactCanvasMenu({
             <MenuSection>
               <TileSettings
                 tile={resolution.tile}
+                subToolKey={subToolKey}
                 stampSettings={stampSettings}
                 onStampSettingsChange={onStampSettingsChange}
                 engineRef={engineRef}
@@ -356,7 +392,7 @@ export function CompactCanvasMenu({
               {resolution.commands.map((c) => (
                 <MenuCommand
                   key={c.id}
-                  icon={COMMAND_ICON[c.id]}
+                  icon={commandIcon(c.id)}
                   label={c.label}
                   pro={c.pro}
                   disabledReason={c.disabledReason}
@@ -366,7 +402,7 @@ export function CompactCanvasMenu({
             </MenuSection>
           )}
 
-          {resolution.settings && resolution.tile !== "ocr" && (
+          {resolution.settings && resolution.tile !== "ocr" && resolution.tile !== "panel" && (
             <MenuSection>
               <Button
                 variant="ghost"
@@ -383,6 +419,7 @@ export function CompactCanvasMenu({
             </MenuSection>
           )}
           </div>
+          )}
           </PrecisionContext.Provider>
 
           <AppWideFooter commands={commands} act={act} />

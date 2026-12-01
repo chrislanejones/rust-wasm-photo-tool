@@ -26,6 +26,8 @@ import { useUIStore } from "@/stores/useUIStore";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { usePenSession } from "@/features/canvas/penSession";
 import { useOcrSession } from "@/features/tools/ocrSession";
+import { usePanelActionsStore } from "@/features/tools/panelActions";
+import { describeCoverage } from "@/lib/selectionCoverage";
 import { isPatchmatchEnabled } from "@/lib/patchmatch";
 import { pinLabelText } from "@/lib/pinLabel";
 import { nextPinNumber } from "@/lib/pinSteps";
@@ -100,6 +102,9 @@ export function CanvasContextMenu({
   const online = useUIStore((s) => s.onlineFeaturesEnabled);
   const tierPending = useUIStore((s) => s.tierPending);
   const toolsPanelOpen = useUIStore((s) => s.showTools);
+  // Night 4: the lit panel's own published actions, and Select's coverage.
+  const panelActions = usePanelActionsStore((s) => (subToolKey ? s.byKey[subToolKey] : undefined));
+  const coverage = useToolStore((s) => s.selectionCoverage);
   const { onOpenChange: onShapeMenuOpenChange } = shapeZMenu;
 
   const close = useCallback(() => {
@@ -162,6 +167,9 @@ export function CanvasContextMenu({
         canRenumber,
       },
       toolsPanelOpen,
+      panelActions,
+      selection: coverage ? describeCoverage(coverage) : undefined,
+      photoCount: commands.photoCount,
     });
 
   // While a pasted image is being placed the long-standing menu opens, as it
@@ -188,6 +196,17 @@ export function CanvasContextMenu({
 
   const run = (id: CompactCommandId) => {
     const p = captured?.point;
+    if (id.startsWith("panel:")) {
+      // Read at press time: the panel's handler as it is NOW, or nothing if
+      // the panel closed meanwhile — never a stale closure.
+      const key = subToolKey;
+      const action = key
+        ? usePanelActionsStore.getState().byKey[key]?.find((a) => `panel:${a.id}` === id)
+        : undefined;
+      if (action && action.disabledReason === undefined) action.run();
+      close();
+      return;
+    }
     const finish = usePenSession.getState().finish;
     switch (id) {
       case "sample-color":

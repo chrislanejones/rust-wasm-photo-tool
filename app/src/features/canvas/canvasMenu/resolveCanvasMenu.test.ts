@@ -125,7 +125,7 @@ describe("resolveCanvasMenu — the five stable keys (Night 1)", () => {
 
 describe("resolveCanvasMenu — fallbacks and precedence", () => {
   it("an unsupported tile keeps the long-standing menu", () => {
-    for (const key of ["create/select-objects", "edit/crop", "select/wand", "enhance/ai"]) {
+    for (const key of ["create/select-objects", "select/wand", "enhance/nope", "nowhere/at-all"]) {
       expect(resolveCanvasMenu({ ...base, subToolKey: key })).toEqual({
         surface: "fallback",
         reason: "unsupported-tile",
@@ -134,10 +134,10 @@ describe("resolveCanvasMenu — fallbacks and precedence", () => {
     expect(resolveCanvasMenu({ ...base, subToolKey: undefined }).surface).toBe("fallback");
   });
 
-  it("every live sub-tool outside the compact set falls back (no accidental compact menu)", () => {
-    for (const { key } of LIVE_SUB_TOOLS) {
+  it("every live sub-tool the rail shows is compact; only the hidden one falls back", () => {
+    for (const { key, subTool } of LIVE_SUB_TOOLS) {
       const r = resolveCanvasMenu({ ...base, subToolKey: key });
-      expect(r.surface === "compact", key).toBe(key in COMPACT_TILES);
+      expect(r.surface === "compact", key).toBe(!subTool.hiddenFromRail);
     }
   });
 
@@ -258,6 +258,73 @@ describe("resolveCanvasMenu — Night 2's eight tiles", () => {
       const r = compact(key(k, { target: "shape" }));
       expect(r.objectActions, k).toBe(true);
       expect(r.status, k).toBe("Shape under pointer");
+    }
+  });
+});
+
+describe("resolveCanvasMenu — Night 4: every chapter", () => {
+  const key = (k: string, extra: Partial<CanvasMenuInput> = {}) =>
+    resolveCanvasMenu({ ...base, subToolKey: k, ...extra });
+  const visible = LIVE_SUB_TOOLS.filter((t) => !t.subTool.hiddenFromRail);
+
+  it("42 visible live tiles across five chapters, each with a meaningful menu", () => {
+    expect(visible).toHaveLength(42);
+    const byGroup = Object.groupBy(visible, (t) => t.group.id);
+    expect(Object.fromEntries(Object.entries(byGroup).map(([g, ts]) => [g, ts!.length]))).toEqual({
+      enhance: 5, select: 6, create: 13, edit: 10, batch: 8,
+    });
+    for (const t of visible) {
+      const r = compact(key(t.key, { toolsPanelOpen: false }));
+      expect(r.status, t.key).not.toBe("");
+      // Something to do on every tile, even with nothing published: at the
+      // least, the way to its settings.
+      if (r.tile === "panel") expect(ids(r), t.key).toContain("open-tools-panel");
+    }
+  });
+
+  it("the same id in two chapters stays two tiles (batch/text vs create/text, batch/crop vs edit/crop)", () => {
+    expect(compact(key("create/text")).tile).toBe("text");
+    expect(compact(key("batch/text")).tile).toBe("panel");
+    expect(compact(key("edit/crop")).tile).toBe("panel");
+    expect(compact(key("batch/crop")).status).toMatch(/runs from the Batch panel/);
+  });
+
+  it("a panel's published actions become its commands, key badge and reasons intact", () => {
+    const r = compact(
+      key("enhance/ai", {
+        toolsPanelOpen: true,
+        panelActions: [
+          { id: "rembg", label: "Remove Background", pro: true },
+          { id: "inpaint", label: "Remove Object", pro: true, disabledReason: "Working…" },
+        ],
+      }),
+    );
+    expect(r.commands).toEqual([
+      { id: "panel:rembg", label: "Remove Background", pro: true },
+      { id: "panel:inpaint", label: "Remove Object", pro: true, disabledReason: "Working…" },
+    ]);
+  });
+
+  it("Batch never runs from the menu — it only points at its panel", () => {
+    for (const t of visible.filter((v) => v.group.id === "batch")) {
+      const r = compact(key(t.key, { photoCount: 3, panelActions: [{ id: "x", label: "Run" }] }));
+      expect(r.commands.filter((c) => c.id !== "open-tools-panel"), t.key).toEqual([]);
+      expect(r.status).toBe("3 photos · runs from the Batch panel");
+      expect(r.settings).toBe(false);
+    }
+  });
+
+  it("Select shows the live selection and keeps its Combine row", () => {
+    expect(compact(key("select/magic-wand")).status).toBe("Nothing selected");
+    const r = compact(key("select/rectangle", { selection: "Selected 18% · 2.1 MP" }));
+    expect(r.status).toBe("Selected 18% · 2.1 MP");
+    expect(r.settings).toBe(true);
+  });
+
+  it("paste placement and no document still fall back on every chapter", () => {
+    for (const t of visible) {
+      expect(key(t.key, { pastePlacementActive: true }).surface, t.key).toBe("fallback");
+      expect(key(t.key, { docReady: false }).surface, t.key).toBe("fallback");
     }
   });
 });
