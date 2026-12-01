@@ -15,7 +15,7 @@ export const PALETTE = {
   purple: "#a855f7",
   pink:   "#ec4899",
   brown:  "#8b5a2b",
-  grey:   "#737373",
+  gray:   "#737373",
 } as const;
 
 const p = PALETTE;
@@ -33,13 +33,13 @@ export const SWATCH_ROWS = 2;
  *  shape fill (`TEXT_COLORS[1]`). */
 export const TEXT_COLORS = [
   p.white, p.red, p.orange, p.yellow, p.green, p.teal, p.cyan,
-  p.blue, p.violet, p.pink, p.brown, p.grey, p.black,
+  p.blue, p.violet, p.pink, p.brown, p.gray, p.black,
 ] as const;
 
 /** Cyan first — the Photoshop guide convention and the pre-picker default. */
 export const GUIDE_COLORS = [
   p.cyan, p.red, p.orange, p.yellow, p.green, p.teal, p.blue,
-  p.violet, p.pink, p.brown, p.white, p.grey, p.black,
+  p.violet, p.pink, p.brown, p.white, p.gray, p.black,
 ] as const;
 
 export const DEFAULT_GUIDE_COLOR = p.cyan;
@@ -49,7 +49,7 @@ export const DEFAULT_GUIDE_COLOR = p.cyan;
  *  use (and what the opacity slider is for), just rarely the first reach. */
 export const OVERLAY_COLORS = [
   p.red, p.orange, p.yellow, p.green, p.teal, p.cyan, p.blue,
-  p.violet, p.pink, p.brown, p.grey, p.white, p.black,
+  p.violet, p.pink, p.brown, p.gray, p.white, p.black,
 ] as const;
 
 /** Photoshop opens Color Overlay at full strength; the slider dials it back. */
@@ -81,13 +81,13 @@ export function isTransparent(color: string | null | undefined): boolean {
  *  checkerboard in that slot. */
 export const FILL_COLORS = [
   p.white, p.red, p.orange, p.yellow, p.green, p.cyan, p.blue,
-  p.violet, p.pink, p.brown, p.grey, p.black,
+  p.violet, p.pink, p.brown, p.gray, p.black,
 ] as const;
 
 /** Every site color in hue order — what a short list is padded from. */
 const SITE_COLORS = [
   p.white, p.red, p.orange, p.yellow, p.green, p.teal, p.cyan,
-  p.blue, p.violet, p.purple, p.pink, p.brown, p.grey, p.black,
+  p.blue, p.violet, p.purple, p.pink, p.brown, p.gray, p.black,
 ] as const;
 /** What a long list gives up first, so it still fits two rows. */
 const DROP_FIRST = [p.purple, p.teal, p.cyan, p.brown] as const;

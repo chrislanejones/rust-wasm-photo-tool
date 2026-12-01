@@ -50,11 +50,11 @@ const tapCtrl = () => {
   fireEvent.keyUp(window, { key: "Control" });
 };
 
-it("the site lists fill exactly two rows of 7, with grey and brown, the + last", () => {
+it("the site lists fill exactly two rows of 7, with gray and brown, the + last", () => {
   expect(FILL_COLORS).toHaveLength(12); // + checkerboard + "+"
   for (const ink of [TEXT_COLORS, GUIDE_COLORS, OVERLAY_COLORS]) expect(ink).toHaveLength(13); // + "+"
   for (const list of [FILL_COLORS, TEXT_COLORS]) {
-    expect(list).toContain(PALETTE.grey);
+    expect(list).toContain(PALETTE.gray);
     expect(list).toContain(PALETTE.brown);
   }
   // A short list is padded, a long one trimmed (never its first color).
