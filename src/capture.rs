@@ -339,6 +339,10 @@ pub(crate) struct LogStep {
     generation: u64,
     pos: usize,
     redo: bool,
+    /// The log's Canvas when this step was built. `OpLog::set_canvas` moves
+    /// no id, generation or position, so the cache checks this too.
+    #[cfg(feature = "tiles")]
+    canvas: Option<crate::ops::CanvasParams>,
     label: String,
     composite_png: Vec<u8>,
     texts_json: String,
@@ -676,7 +680,7 @@ impl ImageHorseTool {
             cache.clear();
             return 0;
         };
-        let (id, generation) = (log.id(), log.generation());
+        let (id, generation, canvas) = (log.id(), log.generation(), log.canvas());
         let step_pngs = self.step_pngs.borrow();
         let mut old: Vec<Option<LogStep>> =
             std::mem::take(&mut *cache).into_iter().map(Some).collect();
@@ -689,6 +693,7 @@ impl ImageHorseTool {
                         && s.generation == generation
                         && s.pos == pos
                         && s.redo == redo
+                        && s.canvas == canvas
                         // Its PNGs must still be held, or it can't be written.
                         && s.layers.iter().zip(&s.prints).all(|(l, p)| {
                             l.png_ref == SAME_AS_COMPOSITE || step_pngs.find(p).is_some()
@@ -713,7 +718,12 @@ impl ImageHorseTool {
             let from = replay
                 .take()
                 .filter(|(l, g, _, _)| *l == id && *g == generation)
-                .map(|(_, _, at, doc)| (at, doc));
+                .map(|(_, _, at, mut doc)| {
+                    // The Canvas is metadata the log applies to every
+                    // document at once; a paused replay missed any change.
+                    doc.canvas = canvas;
+                    (at, doc)
+                });
             let stopped = log.replay_documents(from, &build, |pos, doc| {
                 let body = self.log_step_body(doc, &mut step_pngs);
                 #[cfg(test)]
@@ -725,6 +735,7 @@ impl ImageHorseTool {
                             generation,
                             pos,
                             redo,
+                            canvas,
                             label: label.to_string(),
                             composite_png: body.composite_png.clone(),
                             texts_json: body.texts_json.clone(),
@@ -1974,6 +1985,85 @@ mod capture_tests {
             assert_eq!(rgba(&a.composite), rgba(&b.composite), "step {i}");
             assert_eq!(a.layers[0].shapes, b.layers[0].shapes, "step {i}");
         }
+    }
+
+    /// #527 review: a rebuilt step is cached by log id, generation and
+    /// position, and a Canvas change moves none of them. The step built
+    /// before the change, and the ones the paused replay builds after it,
+    /// must all carry the log's current Canvas, or the next save writes the
+    /// old opacity into undo.
+    #[cfg(feature = "tiles")]
+    #[test]
+    fn a_canvas_change_mid_build_reaches_every_rebuilt_step() {
+        let mut t = ImageHorseTool::new(40, 30);
+        t.load_image_artboard(
+            &solid(20, 15, [200, 100, 50, 255]),
+            20,
+            15,
+            5,
+            8,
+            9,
+            10,
+            255,
+        );
+        t.set_oplog_undo(true);
+        for x in [4.0, 12.0, 20.0] {
+            t.add_shape_annotation(
+                0,
+                x,
+                4.0,
+                x + 6.0,
+                10.0,
+                "#ff0000",
+                2.0,
+                0,
+                1,
+                "#ff0000",
+                "#ff0000",
+                0,
+                0,
+                0,
+            );
+            t.recomposite();
+        }
+        assert!(!t.oplog_is_broken(), "every edit was recorded");
+        t.hist.clear();
+        assert_eq!(t.build_log_steps(1), 2, "one built, two to go");
+        let canvas = t.layers[t.canvas_idx().unwrap()].id; // allow: rust-panic
+        assert!(t.set_layer_opacity(canvas, 0.25));
+        t.recomposite();
+        assert_eq!(t.build_log_steps(u32::MAX), 0);
+        let f = read_frame(&t.capture_state());
+        assert!(f.undo.len() >= 3, "the three logged steps are there");
+        for (i, s) in f.undo.iter().take(3).enumerate() {
+            assert_eq!(s.layers[0].opacity, 0.25, "step {i}'s Canvas opacity");
+        }
+    }
+
+    /// #527 review: a snapshot restore installs layers with the ids they were
+    /// saved with. A rebuilt restore starts the layer id counter again for
+    /// each step (`begin_layer_restore_keep_history`), so undo to a step with
+    /// more layers than the live stack must still leave the counter above
+    /// every id it brought back.
+    #[test]
+    fn undo_to_a_step_with_more_layers_never_reissues_a_layer_id() {
+        let mut t = ImageHorseTool::new(8, 8);
+        t.load_image(&solid(8, 8, [1, 2, 3, 255]));
+        t.add_layer("a");
+        t.add_layer("b");
+        t.add_layer("c");
+        let four = t.make_snapshot("four layers");
+        // The live document as a rebuilt restore leaves it: one layer, the
+        // counter just past it.
+        t.begin_layer_restore_keep_history();
+        t.push_restored_layer(&solid(8, 8, [1, 2, 3, 255]), 8, 8, "Background", true, 1.0);
+        t.restore_snapshot(four);
+        t.add_layer("d");
+        let mut ids: Vec<u32> = t.layers.iter().map(|l| l.id).collect();
+        let n = ids.len();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), n, "every layer id is unique");
     }
 
     /// The canvas PNG and every layer PNG out of a frame, in order.

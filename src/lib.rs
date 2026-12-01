@@ -931,6 +931,12 @@ impl ImageHorseTool {
             self.oplog_broken = true;
         }
         self.layers = snap.layers;
+        // Restored layers keep the ids they were saved with, and a rebuilt
+        // restore (ADR-112) starts the counter again for each step. Keep it
+        // above every id that just came back; never lower it, because redo
+        // needs the ids undo released to stay unissued.
+        let top = self.layers.iter().map(|l| l.id).max().unwrap_or(0);
+        self.next_layer_id = self.next_layer_id.max(top.wrapping_add(1).max(1));
         self.active = snap.active.min(self.layers.len().saturating_sub(1));
         self.width = snap.width;
         self.height = snap.height;
