@@ -147,7 +147,7 @@ const PUBLISHED: [group: string, tile: string, action: RegExp][] = [
   ["Edit", "Perspective", /^(Apply|Place box)/],
   ["Edit", "Distort", /^(Apply|Place box)/],
   ["Edit", "Skew", /^(Apply|Place box)/],
-  ["Edit", "Color Picker", /^Activate Eyedropper/],
+  ["Edit", "Color Picker", /^(Activate Eyedropper|Stop picking)/],
   ["Edit", "Layers", /^Resize layer/],
   ["Edit", "Canvas Size", /^Fit canvas to image/],
   ["Edit", "Guides", /^Add horizontal guide/],
