@@ -124,6 +124,10 @@ export function CompactCanvasMenu({
 }) {
   const resolved = subToolByKey(subToolKey);
   const contentRef = useRef<HTMLDivElement | null>(null);
+  // Radix mounts the content a render after this component (Presence), so a
+  // plain ref is still null when the layout effect first runs. The element in
+  // STATE re-runs the measurement the moment it exists.
+  const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -131,7 +135,7 @@ export function CompactCanvasMenu({
   // right/bottom edges). Re-measured when the content changes height — a
   // Pen path starting, Fill turning Solid, More opening.
   useLayoutEffect(() => {
-    const el = contentRef.current;
+    const el = contentEl;
     if (!open || !el) return;
     const place = () => {
       const r = el.getBoundingClientRect();
@@ -145,7 +149,7 @@ export function CompactCanvasMenu({
       ro.disconnect();
       window.removeEventListener("resize", place);
     };
-  }, [open, anchor.x, anchor.y]);
+  }, [open, contentEl, anchor.x, anchor.y]);
 
   if (!resolved) return null;
   const { group, subTool } = resolved;
@@ -175,7 +179,10 @@ export function CompactCanvasMenu({
           }}
         />
         <Dialog.Content
-          ref={contentRef}
+          ref={(el) => {
+            contentRef.current = el;
+            setContentEl(el);
+          }}
           data-canvas-menu=""
           data-pen-keep-selection=""
           aria-describedby="canvas-menu-status"
