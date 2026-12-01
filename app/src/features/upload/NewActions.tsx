@@ -315,9 +315,10 @@ export function NewActions({
     const w = Math.max(1, parseInt(blankW, 10) || 0);
     const h = Math.max(1, parseInt(blankH, 10) || 0);
     if (!w || !h) return;
-    // Transparent → alpha 0 (rgb irrelevant); otherwise the chosen color, opaque.
-    const a = transparent ? 0 : 255;
+    // Transparent → alpha 0 (rgb irrelevant); otherwise the chosen color at
+    // the row's opacity (an `#rrggbbaa` from Opacity · Alt).
     const parsed = transparent ? null : await parseColor(bgColor);
+    const a = transparent ? 0 : (parsed?.a ?? 255);
     const r = parsed?.r ?? 0;
     const g = parsed?.g ?? 0;
     const b = parsed?.b ?? 0;
@@ -545,6 +546,7 @@ export function NewActions({
                     if (!isTransparent(c)) setBgColor(c);
                   }}
                   label="Background"
+                  opacity
                 />
 
                 {/* One binary with no visible pair: a SWITCH (UI_CONSISTENCY §7),

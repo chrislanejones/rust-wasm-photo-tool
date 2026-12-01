@@ -1190,6 +1190,7 @@ function TextBatchPanel({
             label="Background Color"
             colors={TEXT_COLORS}
             value={bgColor}
+            opacity={{ value: bgOpacity, onChange: setBgOpacity }}
             onChange={setBgColor}
           />
 

@@ -95,7 +95,8 @@ export function buildPastedSvg(
   svg: Extract<PastedSvg, { kind: "ok" }>,
   width: number,
   height: number,
-  background: { r: number; g: number; b: number } | null,
+  /** `a` 0–255, the row's opacity; opaque when absent. */
+  background: { r: number; g: number; b: number; a?: number } | null,
 ): string {
   const { text, frame } = svg;
   const root = findRootSvgTag(text)!;
@@ -115,10 +116,14 @@ export function buildPastedSvg(
   let under = "";
   if (background) {
     const hex = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
-    const fill = `#${hex(background.r)}${hex(background.g)}${hex(background.b)}`;
+    const alpha = background.a ?? 255;
+    // `fill-opacity`, not an 8-digit fill: every SVG renderer reads it.
+    const paint =
+      `fill="#${hex(background.r)}${hex(background.g)}${hex(background.b)}"` +
+      (alpha < 255 ? ` fill-opacity="${num(alpha / 255)}"` : "");
     under = frame
-      ? `<rect x="${num(frame.x)}" y="${num(frame.y)}" width="${num(frame.w)}" height="${num(frame.h)}" fill="${fill}"/>`
-      : `<rect width="100%" height="100%" fill="${fill}"/>`;
+      ? `<rect x="${num(frame.x)}" y="${num(frame.y)}" width="${num(frame.w)}" height="${num(frame.h)}" ${paint}/>`
+      : `<rect width="100%" height="100%" ${paint}/>`;
   }
   return text.slice(0, root.start) + tag + under + text.slice(root.end);
 }

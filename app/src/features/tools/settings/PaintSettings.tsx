@@ -8,9 +8,9 @@ import { isSmartEdgeEnabled } from "@/lib/smartEdge";
 import { SizeSlider } from "@/components/ui/size-slider";
 import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
 import { ToolButton } from "@/components/ui/tool-button";
+import { ControlRow } from "@/components/ui/control-row";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { StabilizerRow } from "./StabilizerRow";
-import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { Kbd } from "@/components/ui/kbd";
 import { ToolModeToggle } from "@/components/ui/tool-mode-toggle";
 import type { ToolMode } from "@/components/ui/tool-mode-toggle";
@@ -131,6 +131,8 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   colors={TEXT_COLORS}
                   transparent={false}
                   value={settings.brushColor}
+                  // The brush's own Opacity (1–100), the same value as the slider below.
+                  opacity={{ value: settings.brushOpacity, onChange: (v) => onChange({ ...settings, brushOpacity: Math.max(1, v) }) }}
                   onChange={(color) => onChange({ ...settings, brushColor: color })}
                 />
 
@@ -312,32 +314,32 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                 />
 
                 {/* Background — fills the closed path's interior (under the
-                    stroke). A closed dropdown like Placement and the Shapes'
-                    Fill (Chris, 11-07-2026); the summary keeps a fill that
-                    is ON visible while shut. */}
-                <CollapsibleSection
-                  label="Background"
-                  summary={settings.fillMode === "none" ? "None" : "Solid"}
-                >
-                  <ToolButtonGroup
-                    aria-label="Background"
-                    options={[
-                      { id: "none", label: "None" },
-                      { id: "solid", label: "Solid" },
-                    ]}
-                    value={settings.fillMode === "none" ? "none" : "solid"}
-                    onChange={(id) =>
-                      onChange({ ...settings, fillMode: id as ToolSettings["fillMode"] })
-                    }
-                  />
-                  {settings.fillMode !== "none" && (
-                    <ColorSwatchGrid
-                      colors={TEXT_COLORS}
-                      value={settings.fillColor}
-                      onChange={(color) => onChange({ ...settings, fillColor: color })}
+                    stroke). Two choices sit open, no dropdown (Chris,
+                    12-01-2026: "none | solid does not need a dropdown"). */}
+                <ControlRow label="Background">
+                  {({ labelId }) => (
+                    <ToolButtonGroup
+                      aria-labelledby={labelId}
+                      options={[
+                        { id: "none", label: "None" },
+                        { id: "solid", label: "Solid" },
+                      ]}
+                      value={settings.fillMode === "none" ? "none" : "solid"}
+                      onChange={(id) =>
+                        onChange({ ...settings, fillMode: id as ToolSettings["fillMode"] })
+                      }
                     />
                   )}
-                </CollapsibleSection>
+                </ControlRow>
+                {settings.fillMode !== "none" && (
+                  <ColorSwatchGrid
+                    label="Background Color"
+                    colors={TEXT_COLORS}
+                    value={settings.fillColor}
+                    opacity
+                    onChange={(color) => onChange({ ...settings, fillColor: color })}
+                  />
+                )}
 
                 {/* The pen was already stabilized (PenOverlay leashes anchor
                     moves and handle pulls off this same field) but had no

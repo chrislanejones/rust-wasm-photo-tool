@@ -99,7 +99,7 @@ export function PasteSvgPanel({ onBack, closable, initialText = "", onCreate }: 
     setBusy(true);
     try {
       const bg = transparent ? null : await parseColor(bgColor);
-      const svg = buildPastedSvg(parsed, wNum, hNum, bg ? { r: bg.r, g: bg.g, b: bg.b } : null);
+      const svg = buildPastedSvg(parsed, wNum, hNum, bg ? { r: bg.r, g: bg.g, b: bg.b, a: bg.a } : null);
       onCreate(
         markExactSvgSize(new File([svg], "pasted.svg", { type: "image/svg+xml" })),
       );
@@ -183,6 +183,7 @@ export function PasteSvgPanel({ onBack, closable, initialText = "", onCreate }: 
           if (!isTransparent(c)) setBgColor(c);
         }}
         label="Background"
+        opacity
       />
 
       <div className="flex items-center justify-between gap-2">

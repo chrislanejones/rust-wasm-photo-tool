@@ -523,12 +523,14 @@ function FillSection({ settings, onChange }: PanelProps) {
               named "Color". */}
           <ColorSwatchGrid
             label="From"
+            opacity
             colors={TEXT_COLORS}
             value={settings.fillColor}
             onChange={(color) => onChange({ ...settings, fillColor: color })}
           />
           <ColorSwatchGrid
             label="To"
+            opacity
             colors={TEXT_COLORS}
             value={settings.fillColor2}
             onChange={(color) => onChange({ ...settings, fillColor2: color })}

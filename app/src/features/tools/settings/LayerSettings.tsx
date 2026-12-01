@@ -567,6 +567,12 @@ export function LayerSettings({
               // A tint, not a fill: "no overlay" is the Remove button below.
               transparent={false}
               value={overlayColorOf(activeLayer)}
+              // The overlay's own strength (0–1), shown as a percent.
+              opacity={{
+                value: Math.round((activeLayer.overlay?.opacity ?? DEFAULT_OVERLAY_OPACITY) * 100),
+                onChange: (pct) =>
+                  overlay.onSet(activeLayer.id, activeLayer.overlay?.color ?? OVERLAY_COLORS[0], pct / 100),
+              }}
               disabled={disabled || activeLayerIsEmpty === true}
               onChange={(color) =>
                 overlay.onSet(
@@ -725,6 +731,7 @@ export function LayerSettings({
           colors={GUIDE_COLORS}
           transparent={false}
           value={guideColor}
+          opacity
           onChange={setGuideColor}
         />
 

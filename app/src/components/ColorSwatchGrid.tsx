@@ -61,7 +61,17 @@ interface Props {
    *  100%, `#rrggbbaa` below, `TRANSPARENT` at 0%; a color swatch picked
    *  keeps the opacity. Only for a value the engine stores alpha for (a
    *  shape's fill). */
-  opacity?: boolean;
+  opacity?: boolean | OpacityBinding;
+}
+
+/** The row's opacity kept OUTSIDE the color (Chris, 12-01-2026: every
+ *  picker has Opacity · Alt): a text stroke's own `textStrokeOpacity`, the
+ *  grid's `gridOpacity`, the brush's `brushOpacity`. The row shows and sets
+ *  that percent; the color it emits stays opaque `#rrggbb`. */
+export interface OpacityBinding {
+  /** 0–100. */
+  value: number;
+  onChange: (pct: number) => void;
 }
 
 type PickerTarget = { kind: "pick" } | { kind: "add" };
@@ -73,6 +83,9 @@ interface Entry {
   color: string;
   /** What the swatch SHOWS — the lit color swatch at the row's opacity. */
   shows: string;
+  /** The color (or step) the row started on, while a mode is on: drawn with
+   *  a dashed border like the "+" (Swatch `original`). */
+  original?: boolean;
   label?: string;
   text?: string;
   active: boolean;
@@ -142,10 +155,14 @@ export function ColorSwatchGrid({
     setPinned(false);
     setTintBase((t) => (t !== null ? null : base));
   };
-  const { alt, handlers } = useAltOverRow(opacity && !disabled, {
+  // `true`: the alpha lives in the color (`#rrggbbaa`, a shape's fill). An
+  // OpacityBinding: it lives in its own setting and the color stays opaque.
+  const hasOpacity = opacity !== false;
+  const bound = typeof opacity === "object" ? opacity : null;
+  const { alt, handlers } = useAltOverRow(hasOpacity && !disabled, {
     onCtrlTap: disabled ? undefined : toggleTints,
   });
-  const opacityMode = opacity && !disabled && (alt || pinned);
+  const opacityMode = hasOpacity && !disabled && (alt || pinned);
   // Holding Alt over Tints & Shades shows the opacity steps; letting go
   // brings the tints back.
   const tintsMode = !disabled && tintBase !== null && !opacityMode;
@@ -163,16 +180,22 @@ export function ColorSwatchGrid({
     warmColorParser();
   }, []);
 
-  const pct = selected ? alphaOf(value) : 100;
+  const pct = bound ? Math.round(bound.value) : selected ? alphaOf(value) : 100;
+  // The step the row was on when Opacity turned on: its original, marked
+  // while the steps show. Set on the way in, so a step picked doesn't move it.
+  const opacityStart = useRef<number | null>(null);
+  if (!opacityMode) opacityStart.current = null;
+  else if (opacityStart.current === null) opacityStart.current = pct;
 
   // A color swatch matches the value by its RGB when the row carries an
   // opacity (60% blue is still the blue swatch), exactly otherwise.
+  const inColor = opacity === true;
   const matches = (c: string) =>
-    opacity && !isTransparent(value) ? rgbOf(c) === rgbOf(value) : c === value;
+    inColor && !isTransparent(value) ? rgbOf(c) === rgbOf(value) : c === value;
   // A color picked keeps the row's opacity (its exact alpha byte, not the
   // rounded percent); from transparent it is solid.
   const emit = (c: string) =>
-    onChange(opacity && !isTransparent(value) ? keepAlpha(c, value) : c);
+    onChange(inColor && !isTransparent(value) ? keepAlpha(c, value) : c);
 
   let entries: Entry[];
   if (tintsMode) {
@@ -186,7 +209,9 @@ export function ColorSwatchGrid({
         key: `tint:${i}`,
         color: c,
         shows: c,
-        label: `${i < SWATCH_COLUMNS ? "Tint" : "Shade"} ${c}`,
+        // The top row ends on the color itself: the original.
+        original: i === SWATCH_COLUMNS - 1,
+        label: `${i < SWATCH_COLUMNS ? "Tint" : "Shade"} ${c}${i === SWATCH_COLUMNS - 1 ? " (original)" : ""}`,
         active,
         pick: () => emit(c),
       };
@@ -196,11 +221,13 @@ export function ColorSwatchGrid({
       key: `opacity:${n}`,
       color: withAlpha(base, n),
       shows: withAlpha(base, n),
-      label: `Opacity ${n}%`,
+      original: n === opacityStart.current,
+      label: `Opacity ${n}%${n === opacityStart.current ? " (original)" : ""}`,
       text: String(n),
       active: selected && pct === n,
       pick: () => {
-        onChange(withAlpha(base, n));
+        if (bound) bound.onChange(n);
+        else onChange(withAlpha(base, n));
         setPinned(false);
       },
     }));
@@ -218,7 +245,7 @@ export function ColorSwatchGrid({
         return {
           key: color,
           color,
-          shows: active && opacity ? value : color,
+          shows: active && hasOpacity ? (bound ? withAlpha(color, pct) : value) : color,
           active,
           pick: () => emit(color),
         };
@@ -228,7 +255,7 @@ export function ColorSwatchGrid({
         return {
           key: `user:${color}`,
           color,
-          shows: active && opacity ? value : color,
+          shows: active && hasOpacity ? (bound ? withAlpha(color, pct) : value) : color,
           active,
           pick: () => emit(color),
         };
@@ -266,7 +293,7 @@ export function ColorSwatchGrid({
 
   const modes = (
     <RowModes>
-      {opacity ? (
+      {hasOpacity ? (
         <RowModeButton
           keyHint="Alt"
           how="hold"
@@ -346,6 +373,7 @@ export function ColorSwatchGrid({
                     color={e.color}
                     shows={e.shows}
                     text={e.text}
+                    original={e.original}
                     label={e.label}
                     title={e.title}
                     active={e.active}
