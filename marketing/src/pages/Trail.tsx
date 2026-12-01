@@ -209,7 +209,10 @@ export default function Trail() {
   // Every month from the first release through December of the latest year,
   // oldest first, with its count. A month with no release yet still gets a
   // tile (disabled, "0 rel"), so the row reads as the whole year and December
-  // doesn't pop in the day its first release ships.
+  // doesn't pop in the day its first release ships. The row also always shows
+  // the month AFTER the latest commit day (Chris, 12-01-2026: January there
+  // in December, "even though no squares are filled"). It reads the commit
+  // data, not today's clock, so the prerendered page and the browser agree.
   const months = useMemo(() => {
     const per = new Map<string, number>();
     for (const r of RELEASES) {
@@ -219,11 +222,14 @@ export default function Trail() {
     const keys = [...per.keys()].sort();
     if (!keys.length) return [];
     const [y0, m0] = keys[0].split("-").map(Number);
-    const y1 = Number(keys[keys.length - 1].slice(0, 4));
+    const lastDay = Object.keys(COMMITS).sort().at(-1) ?? keys[keys.length - 1];
+    const [ly, lm] = lastDay.split("-").map(Number);
+    const next = lm === 12 ? `${ly + 1}-01` : `${ly}-${String(lm + 1).padStart(2, "0")}`;
+    const end = [`${keys[keys.length - 1].slice(0, 4)}-12`, next].sort().at(-1)!;
     const out: [string, number][] = [];
     let y = y0;
     let m = m0;
-    while (y <= y1) {
+    while (`${y}-${String(m).padStart(2, "0")}` <= end) {
       const k = `${y}-${String(m).padStart(2, "0")}`;
       out.push([k, per.get(k) ?? 0]);
       if (m === 12) { y += 1; m = 1; } else m += 1;

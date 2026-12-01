@@ -69,7 +69,7 @@ export const GROUPS: Group[] = [
       },
       {
         name: "PageSpeed budget",
-        body: "Compress All aims for the size Google actually allows each photo, instead of a flat 200 KB. Resize & Compress already shows that limit to everyone; this brings it to the one-click pass. Already behind a flag.",
+        body: "Compress All aims for the size Google actually allows each photo, instead of a flat 200 KB. Resize & Compress already shows that limit to everyone, and its Compress Image button aims for it on one photo; this brings it to the gallery's Compress All. Already behind a flag.",
         beta: "pagespeed-budget",
       },
       {

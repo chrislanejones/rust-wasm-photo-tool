@@ -149,15 +149,15 @@ const CARD_COPY: Record<string, CardCopy> = {
     plain:
       "Rectangles, circles, lines, diamonds, triangles and stars — firm, or hand-drawn with the Sloppiness slider. Pick how many points the star has — arrow keys change the focused Points slider one point at a time — and turn any shape by its handle.",
     detail:
-      "Rendered in WASM; Create → Shapes, with Arrow and Pins as their own sub-tools. Rotation is an angle beside the upright box, so a turned shape stays crisp and keeps its fill; Shift snaps to 15°.",
+      "Rendered in WASM; Create → Shapes, with Arrow and Pins as their own sub-tools. Rotation is an angle beside the upright box, so a turned shape stays crisp and keeps its fill; Shift snaps to 15°. Corner Radius rounds the rectangle, diamond, triangle and star; hold Alt over it to round one corner at a time.",
   },
   "Fill Color and Stroke": {
     group: "annotate",
     title: "Fill Color and Stroke",
     plain:
-      "A new shape starts filled with the first color in the palette and no outline. The Fill Color palette is yours: replace a swatch, remove one, add your own, or Reset to the site colors. The checkerboard swatch is transparent.",
+      "A new shape starts filled red, with no outline. A white shape on a white canvas was invisible. Hold Alt over the swatches, or click the Opacity %, and they become that color from 100% down to 0%.",
     detail:
-      "The outline lives under Stroke, which starts at None. Your palette stays on this device, saved only once you change it. A shape with no stroke given a transparent fill gets a stroke, so it can't vanish. The fill is clipped by the same outline the engine strokes, so the two can't disagree. Diagram shapes can still fill with a gradient or the photo underneath pixelated.",
+      "The row's + opens Edit swatches: take a color off, add the one you picked, or Reset to the site colors, then OK. Your palette stays on this device. The checkerboard swatch is transparent, and a shape with no stroke given a transparent fill gets a stroke, so it can't vanish. The outline lives under Stroke, which starts at None. Diagram shapes can still fill with a gradient or the photo underneath pixelated.",
   },
   Text: {
     group: "annotate",
@@ -247,9 +247,9 @@ const CARD_COPY: Record<string, CardCopy> = {
   "Stroke Stabilizer, everywhere": {
     group: "annotate",
     title: "Stroke Stabilizer",
-    plain: "Steadies a shaky hand on every brush — Off, Low, Medium or High.",
+    plain: "Steadies a shaky hand on every brush and the Pen — Off, Low, Medium or High.",
     detail:
-      "One pulled-string leash (src/stabilizer.rs) shared by Paint, Eraser, blur, pixelate, redact and clone stamp; a move inside the leash costs zero recomposites.",
+      "One pulled-string leash (src/stabilizer.rs) shared by Paint, Eraser, Pen, blur, pixelate, redact and clone stamp; a move inside the leash costs zero recomposites.",
   },
   "Placement grid": {
     group: "annotate",
@@ -269,8 +269,9 @@ const CARD_COPY: Record<string, CardCopy> = {
   OCR: {
     group: "annotate",
     title: "OCR",
-    plain: "Read the text out of an image.",
-    detail: "Its own sub-tool, Create → OCR, rather than a mode inside the Text panel.",
+    plain: "Read the text out of an image. Pro, with online features on.",
+    detail:
+      "Its own sub-tool, Create → OCR. It opens for everyone, even with online features off, and the panel says what it still needs. Nothing is sent until they're on.",
   },
 
   // ── Select & mask ────────────────────────────────────────────────────
@@ -288,15 +289,15 @@ const CARD_COPY: Record<string, CardCopy> = {
     plain:
       "Erase to transparent, or paint over something and have it filled in — locally and free. Pro adds background and object removal.",
     detail:
-      "Eraser and Magic Eraser (PatchMatch) run locally; Background Removal (rembg) and Object Removal (LaMa) run on Replicate.",
+      "Eraser and Magic Eraser (PatchMatch) run locally; Background Removal (rembg) and Object Removal (LaMa) run on Replicate. Pro buttons wear a small gold key and stay pressable: without a plan, or offline, pressing one says why.",
   },
   "Copy/Paste Regions": {
     group: "select",
     title: "Copy / Paste regions",
     plain:
-      "Copy a region from one photo and paste it into another, or paste from your clipboard — then move, resize and turn it before it lands.",
+      "Copy a region from one photo and paste it into another, or paste from your clipboard. Move, resize and turn it, then use the bar under it: Resize & Compress, Fill / Fit, New image, Delete or Place.",
     detail:
-      "Cross-photo pixel compositing with alpha blending. The placement box has a rotate handle (Shift snaps to 15°); the preview samples nearest-neighbour and the commit resamples smoothly.",
+      "New image sends the paste to the gallery as its own photo instead. No room under the box? Tools › Layers opens with the same buttons. The placement box has a rotate handle (Shift snaps to 15°); the preview samples nearest-neighbor and the commit resamples smoothly.",
   },
   "Color Picker": {
     group: "select",
@@ -351,9 +352,10 @@ const CARD_COPY: Record<string, CardCopy> = {
   "Resize & Compress": {
     group: "enhance",
     title: "Resize & Compress",
-    plain: "Resize, then Compress, then what the file would weigh against Google's limit for that many pixels.",
+    plain:
+      "Resize, then Compress, then what the file would weigh against Google's limit for that many pixels. Or one click: Resize Image, or Compress Image.",
     detail:
-      "Resampling fully in WASM and lands on the exact size you type. Image weight is the measured file Apply would write; the WebP · JPEG · PNG · AVIF row is a preview, and Apply keeps the photo's own format.",
+      "Resize Image fits the photo within 2500 px a side. Compress Image does that too, then tries quality 75 and lower, keeping the first that passes Google's limit, or 50 if none does. On a PNG it's size only. Both apply at once. Resampling is fully in WASM and lands on the exact size you type. Image weight is the measured file Apply would write; the WebP · JPEG · PNG · AVIF row is a preview, and Apply keeps the photo's own format.",
   },
   "PageSpeed budget (Beta: Settings › Beta)": {
     group: "enhance",
@@ -449,7 +451,15 @@ const CARD_COPY: Record<string, CardCopy> = {
     group: "layers",
     title: "Per-photo edit persistence",
     plain: "Switch photos and come back to the exact same session, undo history included.",
-    detail: "Full WASM canvas + undo/redo stack saved to IndexedDB, PNG-encoded per snapshot.",
+    detail: "The canvas and the undo/redo stack are saved to IndexedDB, and every saved step keeps its own layers, shapes and texts.",
+  },
+  "Undo survives a reload, objects and all": {
+    group: "layers",
+    title: "Undo survives a reload",
+    plain:
+      "Reopen a photo, press undo, and a shape comes back as a shape you can select, not paint. Every saved step keeps its layers.",
+    detail:
+      "After a reopen, the older steps are rebuilt from the op log while the editor is idle, so the first save after a reopen went from 4.8 s to 168 ms in our test. The archive is still v6 plus a trailer, so going back to v9.84 still opens every photo (ADR-112).",
   },
   "OpenRaster export and import": {
     group: "layers",
@@ -493,7 +503,7 @@ const CARD_COPY: Record<string, CardCopy> = {
     title: "Find duplicates",
     plain: "Find the burst shots, re-saves and turned or mirrored copies in your gallery, and tick the extras.",
     detail:
-      "Select ▾ → Find duplicates…. The engine fingerprints each thumbnail in all 8 orientations. The biggest copy, or the only edited one, is marked Keep, and an edited photo is never ticked for you. Nothing is deleted until you confirm.",
+      "Select ▾ → Find duplicates…. The engine fingerprints each thumbnail in all 8 orientations and keeps the fingerprints with the photo, so a reload hashes nothing and an edited photo still matches its original. The biggest copy, or the only edited one, is marked Keep, and an edited photo is never ticked for you. Nothing is deleted until you confirm.",
   },
   "Export recipes": {
     group: "export",
@@ -568,15 +578,16 @@ const CARD_COPY: Record<string, CardCopy> = {
     group: "export",
     title: "Export",
     plain:
-      "Alt+E opens one screen: this image or all of them, Raster, Vector or With Layers, then the format. What doesn't apply is left out.",
+      "Alt+E opens one screen: this image or all of them, then one Format row. What doesn't apply is left out.",
     detail:
-      "The footer says how compressed the download is. Lossless PNG via the Rust encoder; JPEG and WebP via the browser; AVIF through an encoder that loads on first use. An uploaded SVG comes back out as an SVG.",
+      "The footer says how compressed the download is, unless a recipe is picked, since the recipe re-encodes it. Lossless PNG via the Rust encoder; JPEG and WebP via the browser; AVIF through an encoder that loads on first use. An uploaded SVG comes back out as an SVG.",
   },
   "Export formats": {
     group: "export",
     title: "Export formats",
-    plain: "JPEG, PNG, WebP and AVIF are tiles in Export, with one line about the one you pick.",
-    detail: "A format plugin adds its own tile. The top bar's Export button, or Alt+E, opens the dialog.",
+    plain: "One row of tiles in Export: JPEG, PNG, WebP, AVIF · SVG · ORA, PSD, with one line about the one you pick.",
+    detail:
+      "SVG shows for an uploaded SVG, and ORA and PSD for one image at a time. PSD needs the PSD plugin, and a format plugin adds its own tile. The top bar's Export button, or Alt+E, opens the dialog.",
   },
   "Share links, and Settings → Shared": {
     group: "export",

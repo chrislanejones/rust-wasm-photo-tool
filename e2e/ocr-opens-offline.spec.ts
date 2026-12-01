@@ -37,4 +37,12 @@ test("with online features off, Create › OCR opens its panel and says why it c
 
   await expect(opts.getByText("OCR sends the image to a server to read the text.")).toBeVisible();
   await expect(page).toHaveURL(/#\/create\/ocr$/);
+
+  // The key-icon design (12-01-2026): Extract Text wears the Pro key and stays
+  // pressable; logged out, pressing it says what it needs instead of nothing.
+  const extract = opts.getByRole("button", { name: /Extract Text/ });
+  await expect(extract).toBeEnabled();
+  await expect(extract).toContainText("Pro feature");
+  await extract.click();
+  await expect(page.getByText("OCR needs sign-in and a Paid plan.")).toBeVisible();
 });
