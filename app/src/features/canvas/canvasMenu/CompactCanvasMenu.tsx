@@ -18,9 +18,9 @@
 // KEYS STAY HERE. Every keydown inside the panel stops at the panel, so typing
 // "5" into Size never switches to the Batch group, V never picks Select
 // Objects, and Escape never reaches the Pen's own Escape (which commits the
-// path). Radix closes on Escape from a document capture listener, before this.
+// path). Escape itself is taken on window capture (see the effect below).
 import * as Dialog from "@radix-ui/react-dialog";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Archive,
   Check,
@@ -150,6 +150,22 @@ export function CompactCanvasMenu({
       window.removeEventListener("resize", place);
     };
   }, [open, contentEl, anchor.x, anchor.y]);
+
+  // Escape is taken on WINDOW CAPTURE, ahead of everything. Left to Radix
+  // (a document capture listener) the dialog unmounts mid-dispatch, the
+  // panel's own stopPropagation never runs, and the Pen's window Escape —
+  // which COMMITS the path in progress — hears the same keypress.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [open, onClose]);
 
   if (!resolved) return null;
   const { group, subTool } = resolved;

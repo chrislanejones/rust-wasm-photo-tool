@@ -100,9 +100,11 @@ test("Brush: opens compact, edits stay in sync with the sidebar, and never paint
   await expect(footer.getByRole("button", { name: "Redo" })).toBeDisabled();
 
   // Menu → sidebar: the same live value.
-  await field(m, "Size").fill("33");
+  // 24: inside the sidebar slider's own preset range (4–32), so the
+  // keyboard step below can move it.
+  await field(m, "Size").fill("24");
   await expect(m).toBeVisible(); // editing keeps it open
-  await expect(panel(page).getByRole("slider", { name: "Brush Size" })).toHaveAttribute("aria-valuetext", "33");
+  await expect(panel(page).getByRole("slider", { name: "Brush Size" })).toHaveAttribute("aria-valuetext", "24");
   await field(m, "Opacity").fill("60");
   await m.getByRole("radio", { name: "Med" }).click();
 
@@ -126,7 +128,7 @@ test("Brush: opens compact, edits stay in sync with the sidebar, and never paint
   await panel(page).getByRole("slider", { name: "Brush Size" }).focus();
   await page.keyboard.press("ArrowRight");
   await rightClick(page);
-  await expect(field(menu(page), "Size")).toHaveValue("34");
+  await expect(field(menu(page), "Size")).toHaveValue("25");
   await expect(menu(page).getByRole("radio", { name: "Med" })).toHaveAttribute("aria-checked", "true");
 
   // Reset touches only the brush's own fields (the stabilizer is shared).
@@ -134,8 +136,9 @@ test("Brush: opens compact, edits stay in sync with the sidebar, and never paint
   await expect(field(menu(page), "Size")).toHaveValue("20");
   await expect(menu(page).getByRole("radio", { name: "Med" })).toHaveAttribute("aria-checked", "true");
 
-  // The press that dismisses it lands on the canvas and must not paint.
-  const p = await at(page, 0.6, 0.6);
+  // The press that dismisses it lands on the canvas — clear of the panel,
+  // which opened at (0.4, 0.4) — and must not paint.
+  const p = await at(page, 0.12, 0.15);
   await page.mouse.move(p.x, p.y);
   await page.mouse.down();
   await page.mouse.move(p.x + 60, p.y + 40, { steps: 8 });
@@ -213,6 +216,12 @@ test("Pen: idle has no path actions; a path in progress can be cancelled or clos
   await page.mouse.click(b.x, b.y);
   await rightClick(page, 0.45, 0.6);
   await menu(page).getByRole("button", { name: "Close path" }).click();
+  // Close keeps the closed path selected, exactly as Enter does, so it is
+  // still the overlay's to style. Finish bakes it in and lets go.
+  await rightClick(page, 0.45, 0.6);
+  await expect(menu(page).getByText("Editing path")).toBeVisible();
+  await expect(menu(page).getByRole("button", { name: "Close path" })).toHaveCount(0);
+  await menu(page).getByRole("button", { name: "Finish path" }).click();
   await expect.poll(() => pixels(page)).not.toBe(before);
 });
 
@@ -285,8 +294,12 @@ test("edges, keyboard invocation, and the secondary actions", async ({ page }) =
   await createTool(page, "Brush");
 
   // Bottom-right corner: the panel flips and stays inside the viewport.
-  const box = (await canvas(page).boundingBox())!;
-  await page.mouse.click(Math.min(box.x + box.width - 4, 1270), Math.min(box.y + box.height - 4, 890), { button: "right" });
+  // The lowest-right point of the canvas the gallery strip does not cover.
+  const main = (await page.locator("#main-canvas").boundingBox())!;
+  const strip = await page.getByText("Compress Image").first().boundingBox();
+  const bottom = Math.min(main.y + main.height, strip ? strip.y - 24 : 880) - 8;
+  await page.mouse.click(main.x + main.width - 12, bottom, { button: "right" });
+  await expect(menu(page)).toBeVisible();
   const r = (await menu(page).boundingBox())!;
   expect(r.x).toBeGreaterThanOrEqual(12);
   expect(r.y).toBeGreaterThanOrEqual(12);
