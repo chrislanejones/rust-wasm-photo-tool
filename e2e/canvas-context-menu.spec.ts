@@ -244,8 +244,12 @@ test("Clone Stamp: set the source at the right-clicked point, then clear it", as
   await expect(menu(page).getByText("Source not set")).toBeVisible();
 
   // Stamp settings sync too (they live in their own store slice).
+  // Enter commits it (Night 3: an Escape straight after typing would cancel
+  // the edit first), then Escape closes.
   await field(menu(page), "Size").fill("40");
+  await page.keyboard.press("Enter");
   await page.keyboard.press("Escape");
+  await expect(menu(page)).toHaveCount(0);
   await expect(panel(page).getByRole("slider", { name: "Brush Size" })).toHaveAttribute("aria-valuetext", "40");
 });
 

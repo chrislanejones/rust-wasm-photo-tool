@@ -46,6 +46,7 @@ import {
   Redo,
   RotateCcw,
   ScanText,
+  SlidersHorizontal,
   Trash2,
   Undo,
   X,
@@ -59,6 +60,7 @@ import { subToolByKey } from "@/features/tools/toolGroups";
 import { SHAPE_Z_MOVES } from "@/features/canvas/ShapeZOrderMenuItems";
 import type { ShapeZOrderMenu } from "@/hooks/useShapeZOrderMenu";
 import { MenuCommand, MenuSection, MenuToolButton } from "./menuControls";
+import { MENU_DRAFT_ATTR, MENU_SCRUB_ATTR, PrecisionContext } from "./precision";
 import { TileSettings } from "./tileSettings";
 import {
   clampMenuPosition,
@@ -151,6 +153,21 @@ export function CompactCanvasMenu({
   const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  // Precision mode (precision.ts). The toggle lives as long as the menu; Alt
+  // is momentary and only counts while focus is IN the menu (its keydown
+  // never leaves the panel, so Alt+click on the canvas, Alt+, and the OS's
+  // own Alt keep working everywhere else); a focused slider keeps the
+  // sliders up after Alt is released, until focus leaves it.
+  const [precisionOn, setPrecisionOn] = useState(false);
+  const [altHeld, setAltHeld] = useState(false);
+  const [sliderFocused, setSliderFocused] = useState(false);
+  const precise = precisionOn || altHeld || sliderFocused;
+  useEffect(() => {
+    if (!open) return;
+    const reset = () => setAltHeld(false);
+    window.addEventListener("blur", reset);
+    return () => window.removeEventListener("blur", reset);
+  }, [open]);
 
   // Measure, then clamp into the viewport with a 12px gutter (flipping at the
   // right/bottom edges). Re-measured when the content changes height — a
@@ -158,17 +175,24 @@ export function CompactCanvasMenu({
   useLayoutEffect(() => {
     const el = contentEl;
     if (!open || !el) return;
+    // The VISUAL viewport where there is one: pinch-zoomed or with an
+    // on-screen keyboard up, the layout viewport is bigger than what shows.
+    const vv = window.visualViewport;
     const place = () => {
       const r = el.getBoundingClientRect();
-      setPos(clampMenuPosition(anchor.x, anchor.y, r.width, r.height, window.innerWidth, window.innerHeight));
+      const vw = vv?.width ?? window.innerWidth;
+      const vh = vv?.height ?? window.innerHeight;
+      setPos(clampMenuPosition(anchor.x, anchor.y, r.width, r.height, vw, vh));
     };
     place();
     const ro = new ResizeObserver(place);
     ro.observe(el);
     window.addEventListener("resize", place);
+    vv?.addEventListener("resize", place);
     return () => {
       ro.disconnect();
       window.removeEventListener("resize", place);
+      vv?.removeEventListener("resize", place);
     };
   }, [open, contentEl, anchor.x, anchor.y]);
 
@@ -180,6 +204,12 @@ export function CompactCanvasMenu({
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      // A number row with an uncommitted edit, or a scrub in flight, takes
+      // this Escape to cancel it (MENU_DRAFT_ATTR); the next one closes.
+      // Still stopped here for the Pen's sake when the row is not focused —
+      // the scrubbing row's own window listener does that.
+      if (contentRef.current?.querySelector(`[${MENU_SCRUB_ATTR}]`)) return;
+      if ((e.target as Element | null)?.closest?.(`[${MENU_DRAFT_ATTR}]`)) return;
       e.preventDefault();
       e.stopPropagation();
       onClose();
@@ -242,8 +272,30 @@ export function CompactCanvasMenu({
           // The catcher handles outside presses (and swallows them), so Radix
           // must not ALSO treat them as interactions to act on.
           onInteractOutside={(e) => e.preventDefault()}
-          onKeyDown={(e) => e.stopPropagation()}
-          onKeyUp={(e) => e.stopPropagation()}
+          // Escape is the window-capture handler's alone (above). When that
+          // handler stands aside for a number row's edit, Radix's own
+          // document Escape must not close the dialog behind its back.
+          onEscapeKeyDown={(e) => e.preventDefault()}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === "Alt" && !e.repeat) {
+              // Inside the menu only: stops Windows from moving focus to the
+              // browser's menu bar on a bare Alt. Never prevented elsewhere.
+              e.preventDefault();
+              setAltHeld(true);
+            }
+          }}
+          onKeyUp={(e) => {
+            e.stopPropagation();
+            if (e.key === "Alt") setAltHeld(false);
+          }}
+          onFocus={(e) => setSliderFocused((e.target as Element).hasAttribute("data-precision-slider"))}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setSliderFocused(false);
+              setAltHeld(false);
+            }
+          }}
           onContextMenu={(e) => e.preventDefault()}
           style={{
             left: pos?.left ?? anchor.x,
@@ -251,7 +303,10 @@ export function CompactCanvasMenu({
             visibility: pos ? "visible" : "hidden",
           }}
           className={cn(
-            "fixed z-[var(--z-dialog)] flex max-h-[calc(100vh-24px)] w-72 flex-col gap-2 overflow-y-auto",
+            // 288px (Compact 01's 288–306), shrinking on a narrow window. The
+            // middle scrolls and the footer stays put; on a viewport too
+            // short even for that, the whole panel scrolls instead.
+            "fixed z-[var(--z-dialog)] flex max-h-[calc(100dvh-24px)] w-72 max-w-[calc(100vw-24px)] flex-col gap-2 overflow-y-auto",
             "rounded-lg border border-border bg-bg-secondary p-3 text-text-primary shadow-lg outline-none",
           )}
         >
@@ -267,6 +322,8 @@ export function CompactCanvasMenu({
             <span className="font-mono text-2xs uppercase tracking-wider text-text-muted">{group.label}</span>
           </div>
 
+          <PrecisionContext.Provider value={precise}>
+          <div data-canvas-menu-body="" className="-mx-3 flex min-h-24 shrink flex-col gap-2 overflow-y-auto px-3">
           {/* Annotation target precedence: the shape's stacking moves lead. */}
           {resolution.objectActions && shapeZMenu.targetId !== null && (
             <MenuSection label="Shape">
@@ -308,6 +365,25 @@ export function CompactCanvasMenu({
               ))}
             </MenuSection>
           )}
+
+          {resolution.settings && resolution.tile !== "ocr" && (
+            <MenuSection>
+              <Button
+                variant="ghost"
+                aria-pressed={precisionOn}
+                onClick={() => setPrecisionOn((p) => !p)}
+                className="min-h-7 w-full justify-start gap-2 rounded-md px-2 py-1 font-normal"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                Precision sliders
+                <span aria-hidden className={cn("ml-auto font-mono text-2xs", precise ? "text-theme-primary" : "text-text-muted")}>
+                  {precise ? "On" : "Off · Alt"}
+                </span>
+              </Button>
+            </MenuSection>
+          )}
+          </div>
+          </PrecisionContext.Provider>
 
           <AppWideFooter commands={commands} act={act} />
 
