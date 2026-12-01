@@ -10,8 +10,9 @@ import type { ShapeZOrderMenu } from "@/hooks/useShapeZOrderMenu";
 /** The four stacking moves, top of the menu = top of the stack. Shortcuts are
  *  the selected-shape chords from `useDrawingTools`; they act on the SELECTED
  *  shape where the menu acts on the right-clicked one, which is why both
- *  surfaces exist. */
-const MOVES: {
+ *  surfaces exist. Exported for the compact canvas menu (canvasMenu/), which
+ *  offers the same four moves as buttons rather than menu items. */
+export const SHAPE_Z_MOVES: readonly {
   dir: ZMove;
   label: string;
   shortcut: string;
@@ -71,7 +72,7 @@ export function ShapeZOrderMenuItems({
   if (menu.targetId === null) return null;
   return (
     <>
-      {MOVES.map(({ dir, label, shortcut, Icon, why }) => {
+      {SHAPE_Z_MOVES.map(({ dir, label, shortcut, Icon, why }) => {
         const enabled = menu.can(dir);
         return (
           <ContextMenuItem

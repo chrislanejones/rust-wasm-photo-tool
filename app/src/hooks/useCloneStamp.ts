@@ -116,21 +116,37 @@ export function useCloneStamp(canvasRef: RefObject<HTMLCanvasElement | null>) {
     presets,
   } = useTransforms(engine);
 
+  /** Set the clone source at an IMAGE pixel — exactly what Alt+click does.
+   *  The canvas menu's "Set clone source here" calls this with the point it
+   *  captured when it opened, so there is one way a source gets set. */
+  const setCloneSourceAt = useCallback(
+    (x: number, y: number) => {
+      const t = toolRef.current;
+      if (!t) return;
+      t.set_source(x, y);
+      sourcePosRef.current = { x, y };
+      sourceDisarmedRef.current = false; // fresh source re-arms the stamp
+      syncState();
+    },
+    [toolRef, sourcePosRef, sourceDisarmedRef, syncState],
+  );
+
   // ── Mouse / stroke handlers ───────────────────────────────────────────────
   const onMouseDown = useCallback(
     async (e: MouseEvent<HTMLCanvasElement>) => {
       const t = toolRef.current;
-      if (!t) return;
+      // Primary button only, as the paint, eraser and blur brushes already do.
+      // A right-click is the canvas menu: without this, a right press with a
+      // source set began a clone stroke under the menu as it opened, and an
+      // Alt+right-click moved the source.
+      if (!t || e.button !== 0) return;
       // Read off the event BEFORE any await — after one, `e` is only safe for
       // the values already destructured out of it. `altKey` is checked here for
       // the same reason.
       const { x, y } = getCanvasCoords(e);
       const alt = e.altKey;
       if (alt) {
-        t.set_source(x, y);
-        sourcePosRef.current = { x, y };
-        sourceDisarmedRef.current = false; // fresh source re-arms the stamp
-        syncState();
+        setCloneSourceAt(x, y);
         return;
       }
       // ADR-024 Stage 3.5 — A TRUTHY TRAP, and the reason this one keyword
@@ -154,7 +170,7 @@ export function useCloneStamp(canvasRef: RefObject<HTMLCanvasElement | null>) {
       t.begin_stroke(x, y, stabilizerRef.current);
       flushToCanvas();
     },
-    [toolRef, sourcePosRef, sourceDisarmedRef, isDrawingRef, getCanvasCoords, flushToCanvas, syncState],
+    [toolRef, sourceDisarmedRef, isDrawingRef, getCanvasCoords, flushToCanvas, setCloneSourceAt],
   );
 
   // v8.41 — BOTH halves of the v8.34 fix, via the shared coalescer.
@@ -285,6 +301,7 @@ export function useCloneStamp(canvasRef: RefObject<HTMLCanvasElement | null>) {
     onMouseMove,
     onMouseUp,
     clearCloneSource,
+    setCloneSourceAt,
     // NEW ↓
     generateThumbnail,
     generateThumbnailUrl,

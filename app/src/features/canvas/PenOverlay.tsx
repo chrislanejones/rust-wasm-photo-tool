@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StrokeLeash, getStrokeLeash, NO_LEASH } from "@/lib/strokeLeash";
 import { useToolStore } from "@/stores/useToolStore";
+import { usePenSession } from "./penSession";
 import type { Anchor, Pt } from "./penPath";
 import { serialize, deserialize, runExclusive, resolveHit } from "./penPath";
 
@@ -221,6 +222,19 @@ export function PenOverlay({
     [onCommit, onEditCommit, onEditCancel, onEditStart, setAnchors],
   );
 
+  // Publish the path in progress for the canvas context menu (penSession.ts):
+  // whether one exists, and THIS `finish`, so the menu's Finish / Close /
+  // Cancel end it exactly as Enter and Escape do. Cleared on unmount, so a
+  // stale `finish` is never reachable once the Pen is left.
+  const anchorCount = anchors.length;
+  useEffect(() => {
+    usePenSession.getState().publish({ anchorCount, editing: editingId !== null });
+  }, [anchorCount, editingId]);
+  useEffect(() => {
+    usePenSession.getState().setFinish((mode, keep) => void finish(mode, keep));
+  }, [finish]);
+  useEffect(() => () => usePenSession.getState().setFinish(null), []);
+
   // Leaving the pen unmounts this overlay, and a finished path now stays
   // selected — so the engine can be holding `editing_shape_id` at that moment,
   // hiding the baked path while the only thing drawing it disappears. The path
@@ -429,6 +443,9 @@ export function PenOverlay({
   useEffect(() => {
     const onUndoKey = (e: KeyboardEvent) => {
       if (e.shiftKey || !(e.ctrlKey || e.metaKey)) return;
+      // A text field keeps its own Ctrl+Z (the canvas menu's number boxes).
+      const t = e.target;
+      if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) return;
       if (e.key !== "z" && e.key !== "Z") return;
       // Only swallow it when there is something to swallow it for. With no
       // anchors down, this must reach the global handler so Ctrl+Z still
@@ -504,6 +521,10 @@ export function PenOverlay({
   };
 
   const onCanvasDown = async (e: React.PointerEvent) => {
+    // Primary button only. A right-click opens the canvas menu, which offers
+    // Finish / Close / Cancel for the path in progress — it must not also drop
+    // an anchor under the menu as it opens.
+    if (e.button !== 0) return;
     e.preventDefault();
     // Read the pointer position BEFORE any await — after one, `e` may have been
     // reused and the coordinates are no longer the ones that were clicked.
@@ -593,6 +614,9 @@ export function PenOverlay({
 
   const startDrag =
     (kind: "anchor" | "in" | "out", index: number) => (e: React.PointerEvent) => {
+      // Primary button only: a right-click is the canvas menu, and on the
+      // FIRST anchor it used to close the path as the menu opened.
+      if (e.button !== 0) return;
       e.stopPropagation();
       e.preventDefault();
       // Closing a path by clicking the FIRST anchor — the Photoshop gesture, and
