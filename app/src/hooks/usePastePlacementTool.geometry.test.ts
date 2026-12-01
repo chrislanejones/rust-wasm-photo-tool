@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boxCorners, compressTarget } from "./usePastePlacementTool";
+import { boxCorners, compressTarget, coversCanvas, fitRect } from "./usePastePlacementTool";
 
 describe("compressTarget (Resize & Compress)", () => {
   it("bakes the box's size when the box shows fewer pixels than the source", () => {
@@ -48,5 +48,35 @@ describe("boxCorners", () => {
     expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(100);
     expect((Math.max(...xs) + Math.min(...xs)) / 2).toBeCloseTo(50);
     expect((Math.max(...ys) + Math.min(...ys)) / 2).toBeCloseTo(25);
+  });
+});
+
+describe("fitRect (the bar's Fit / Fill)", () => {
+  const canvas = { w: 1000, h: 500 };
+
+  it("Fit shows the whole paste inside the canvas, centered", () => {
+    // A tall 400 × 800 phone screenshot on a wide photo: height-bound.
+    expect(fitRect("fit", { w: 400, h: 800 }, canvas)).toEqual({ x: 375, y: 0, width: 250, height: 500, rotation: 0 });
+  });
+
+  it("Fill covers the canvas edge to edge, overflow split evenly", () => {
+    expect(fitRect("fill", { w: 400, h: 800 }, canvas)).toEqual({ x: 0, y: -750, width: 1000, height: 2000, rotation: 0 });
+  });
+
+  it("Fill on a same-aspect paste is exactly the canvas", () => {
+    expect(fitRect("fill", { w: 4000, h: 2000 }, canvas)).toEqual({ x: 0, y: 0, width: 1000, height: 500, rotation: 0 });
+  });
+});
+
+describe("coversCanvas", () => {
+  const canvas = { w: 1000, h: 500 };
+  it("is true for Fill's box, so the button then offers Fit", () => {
+    expect(coversCanvas(fitRect("fill", { w: 400, h: 800 }, canvas), canvas)).toBe(true);
+  });
+  it("is false for Fit's box on a different aspect", () => {
+    expect(coversCanvas(fitRect("fit", { w: 400, h: 800 }, canvas), canvas)).toBe(false);
+  });
+  it("is false once the box is turned, even if it is big", () => {
+    expect(coversCanvas({ x: -10, y: -10, width: 2000, height: 2000, rotation: 15 }, canvas)).toBe(false);
   });
 });

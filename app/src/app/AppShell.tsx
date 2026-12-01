@@ -74,6 +74,7 @@ import { UploadDialog } from "@/features/upload/UploadDialog";
 import { ImageDropOverlay } from "@/features/upload/ImageDropOverlay";
 import { ImportImageDialog } from "@/features/upload/ImportImageDialog";
 import { PastePlacementBar } from "@/features/canvas/PastePlacementBar";
+import { usePasteActions } from "./session/usePasteActions";
 import { FirstRunScreen } from "@/features/upload/FirstRunScreen";
 import { NewActions } from "@/features/upload/NewActions";
 import { ResumeContent } from "@/features/upload/ResumeContent";
@@ -1760,6 +1761,8 @@ export function AppShell() {
     },
     [stamp.state.width, stamp.state.height],
   );
+  // The paste's actions: the bar under its box, or Tools › Layers when the bar has no room.
+  const { pendingPaste, layersPanelShowing, offerActions } = usePasteActions({ pastePlacement, canvasRef, addPhotos: handleAddPhotos, dock: bp.dock, startSurfaceOpen, activeSubToolId });
   const importToNewLayer = useCallback(async () => {
     const img = importImage;
     if (!img) return;
@@ -1773,12 +1776,11 @@ export function AppShell() {
     // oversized paste stays fully visible and resizable instead of baking in
     // at 1:1 and permanently clipping at the layer edges. Escape aborts the
     // paste and removes the layer it would have landed on.
-    pastePlacement.begin(img.pixels, img.w, img.h, x, y, () =>
-      void stamp.removeLayer(layerId),
-    );
+    const placed = pastePlacement.begin(img.pixels, img.w, img.h, x, y, () => void stamp.removeLayer(layerId), img.file);
     toast.success("Pasted on a new layer — Enter places it, Esc cancels");
     closeImportDialog();
-  }, [importImage, importDest, stamp, pastePlacement, closeImportDialog]);
+    offerActions(placed);
+  }, [importImage, importDest, stamp, pastePlacement, closeImportDialog, offerActions]);
   const importToGallery = useCallback(() => {
     const img = importImage;
     if (!img) return;
@@ -2327,7 +2329,7 @@ export function AppShell() {
 
       {/* Drag-an-image-anywhere affordance + the import choice dialog. */}
       <ImageDropOverlay show={isDraggingImage} />
-      <PastePlacementBar {...pastePlacement} onCompress={() => void pastePlacement.compress()} canvasRef={canvasRef} />
+      {pendingPaste && <PastePlacementBar {...pendingPaste} rect={pastePlacement.rect} canvasRef={canvasRef} shownInPanel={layersPanelShowing} />}
       <ImportImageDialog
         open={importImage !== null}
         onOpenChange={(o) => {
@@ -2563,6 +2565,7 @@ export function AppShell() {
             onFlipV={stamp.flipVertical}
             onRotate90Cw={stamp.rotate90Cw}
             onResizeLayer={pastePlacement.beginLayerResize}
+            pendingPaste={pendingPaste}
             levels={stamp.levels}
             adjust={stamp.adjust}
             presets={stamp.presets}
