@@ -104,3 +104,61 @@ it("the slider's description carries the Alt hint", () => {
     "Hold Alt (⌥) to round one corner at a time",
   );
 });
+
+// The small print under the track (Chris, 12-01-2026): the Alt form, said
+// where it can be clicked — the same RowModeButton as the swatch rows.
+it("'One corner · Alt' under the track opens the corners without the key; a pick closes them", () => {
+  renderControl("rect");
+  const one = screen.getByRole("button", { name: /^Corner Radius: one corner at a time/ });
+  expect(one.textContent).toBe("One cornerAlt");
+  expect(one.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(one);
+  expect(screen.getByRole("radiogroup", { name: "Corner" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: "Top Right, 24 px" }));
+  expect(screen.queryByRole("radiogroup", { name: "Corner" })).toBeNull();
+  // The small print now names the corner being edited, lit.
+  const lit = screen.getByRole("button", { name: /^Corner Radius: one corner at a time/ });
+  expect(lit.textContent).toBe("Top RightAlt");
+  expect(lit.getAttribute("aria-pressed")).toBe("true");
+});
+
+it("Escape closes corners opened by a click", () => {
+  renderControl("rect");
+  fireEvent.click(screen.getByRole("button", { name: /^Corner Radius: one corner at a time/ }));
+  fireEvent.keyDown(screen.getByRole("radio", { name: /^All corners/ }), { key: "Escape" });
+  expect(screen.queryByRole("radiogroup", { name: "Corner" })).toBeNull();
+});
+
+it("the star has no small print: no corners to pick", () => {
+  renderControl("star");
+  expect(screen.queryByRole("button", { name: /one corner at a time/ })).toBeNull();
+});
+
+it("the box variant: Square · Rounded · Pill as the same numbers preset row", () => {
+  const onChange = vi.fn();
+  render(<CornerRadiusControl variant="box" value={16} onChange={onChange} />, {
+    wrapper: TooltipProvider,
+  });
+  const group = screen.getByRole("radiogroup", { name: "Corner Radius presets" });
+  const names = Array.from(group.querySelectorAll('[role="radio"]')).map((r) => r.getAttribute("aria-label"));
+  expect(names).toEqual(["Corner Radius 0px", "Corner Radius 16px", "Corner Radius 999px"]);
+  expect(screen.getByRole("radio", { name: "Corner Radius 16px" }).getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(screen.getByRole("radio", { name: "Corner Radius 999px" }));
+  expect(onChange).toHaveBeenLastCalledWith(999);
+  fireEvent.click(screen.getByRole("button", { name: "Reset Corner Radius" }));
+  expect(onChange).toHaveBeenLastCalledWith(0);
+});
+
+it("the box variant shows the stored radius, and lights a preset only when it matches (CodeRabbit, #550)", () => {
+  // The Text tool's default bgCornerRadius is 8: not a preset.
+  render(<CornerRadiusControl variant="box" value={8} onChange={vi.fn()} />, { wrapper: TooltipProvider });
+  const row = document.querySelector('[data-slot="control-row"]')!;
+  expect(row.querySelector('[data-slot="value"]')!.textContent).toBe("8px");
+  for (const r of screen.getAllByRole("radio")) expect(r.getAttribute("aria-checked")).toBe("false");
+});
+
+it("the box variant reads Pill from 200 px up and lights the Pill preset", () => {
+  render(<CornerRadiusControl variant="box" value={999} onChange={vi.fn()} />, { wrapper: TooltipProvider });
+  expect(document.querySelector('[data-slot="control-row"] [data-slot="value"]')!.textContent).toBe("Pill");
+  expect(screen.getByRole("radio", { name: "Corner Radius 999px" }).getAttribute("aria-checked")).toBe("true");
+});

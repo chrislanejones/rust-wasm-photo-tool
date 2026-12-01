@@ -1,0 +1,112 @@
+// THE SMALL PRINT UNDER A ROW THAT HAS A SECOND FORM (Chris, 12-01-2026).
+//
+//   Fill Color
+//   ( ) ( ) ( ) ( ) ( ) ( ) ( )
+//   ( ) ( ) ( ) ( ) ( ) ( ) (+)
+//   Opacity 100%  Alt              Tints & Shades  Ctrl
+//
+// A modifier key on its own is invisible: nobody finds "hold Alt over the
+// swatches" by looking. So every row with a modifier form says so in small
+// print under it, and the words are a BUTTON — the same mode for a mouse
+// without the key, for touch, and for the keyboard (a screen reader hears
+// "Tints and shades, toggle button, not pressed"). The key is the shortcut,
+// never the only way in. Lit (primary) while its mode is on; the row's
+// ModeRing says the same thing round the whole row.
+//
+// One component for the swatch rows (Opacity · Alt, Tints & Shades · Ctrl)
+// and Corner Radius (One corner · Alt), so a new modifier row reads the same.
+import type * as React from "react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
+
+const MAC =
+  typeof navigator !== "undefined" &&
+  /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
+
+/** The key as this platform's keyboard prints it. */
+function keyName(key: "Alt" | "Ctrl"): string {
+  if (!MAC) return key;
+  return key === "Alt" ? "⌥" : "⌃";
+}
+
+/** The bar under the row: one mode on the left, one on the right. */
+export function RowModes({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div
+      data-slot="row-modes"
+      className={cn("flex min-h-4 items-center justify-between gap-2 text-2xs", className)}
+    >
+      {children}
+    </div>
+  );
+}
+
+interface RowModeButtonProps {
+  /** The mode's words — what the button says. */
+  children: React.ReactNode;
+  /** The modifier that reaches the same mode, printed after the words. */
+  keyHint: "Alt" | "Ctrl";
+  /** HOLD (Alt: while held) or TAP (Ctrl: on until tapped again) — for the
+   *  hover text. */
+  how: "hold" | "tap";
+  active: boolean;
+  onClick: () => void;
+  disabled?: boolean;
+  /** Accessible name, when the words alone don't say it (a readout's value). */
+  "aria-label"?: string;
+  className?: string;
+}
+
+export function RowModeButton({
+  children,
+  keyHint,
+  how,
+  active,
+  onClick,
+  disabled,
+  "aria-label": ariaLabel,
+  className,
+}: RowModeButtonProps) {
+  const key = keyName(keyHint);
+  const hover =
+    how === "hold"
+      ? `Hold ${keyHint === "Alt" && MAC ? "⌥ Option" : keyHint} over the row — or click`
+      : `Tap ${keyHint === "Ctrl" && MAC ? "⌃ Control" : keyHint} over the row to turn on or off — or click`;
+  // Its own provider: a swatch row renders in panels, dialogs and popovers,
+  // and a row must never crash for want of one up the tree.
+  return (
+    <TooltipProvider>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          data-slot="row-mode"
+          onClick={onClick}
+          disabled={disabled}
+          aria-pressed={active}
+          aria-label={ariaLabel}
+          className={cn(
+            "inline-flex items-center gap-1 rounded-sm px-0.5 tabular-nums transition hover:text-theme-primary disabled:opacity-40",
+            active ? "text-theme-primary" : "text-theme-muted-foreground",
+            className,
+          )}
+        >
+          <span>{children}</span>
+          <kbd
+            aria-hidden
+            className={cn(
+              "rounded-sm border px-1 py-px font-sans leading-none",
+              active ? "border-theme-primary/60" : "border-theme-border",
+            )}
+          >
+            {key}
+          </kbd>
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="bottom" className="max-w-56 text-2xs leading-relaxed">
+        {hover}
+      </TooltipContent>
+    </Tooltip>
+    </TooltipProvider>
+  );
+}

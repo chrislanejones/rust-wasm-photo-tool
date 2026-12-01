@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { Frame, Image as ImageIcon } from "lucide-react";
 import { SizeSlider } from "@/components/ui/size-slider";
+import { PALETTE } from "@/lib/colors";
 import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
 import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
 import type { Preferences } from "@/lib/preferences";
@@ -37,14 +38,13 @@ interface LayersCanvasPaneProps {
 }
 
 // First entry is the transparent/checkerboard backing (the default), followed by
-// a few neutral solid fills. `ColorSwatchGrid` renders these and tracks the
+// the neutral solid fills, then the site's hues — two full rows of 7 with the
+// checkerboard (no "+"). `ColorSwatchGrid` renders these and tracks the
 // active one against `value.canvasBgColor`.
 const BACKING_COLORS: string[] = [
-  "transparent",
-  "#ffffff",
-  "#d4d4d4",
-  "#737373",
-  "#000000",
+  "transparent", "#ffffff", "#d4d4d4", "#737373", "#000000",
+  PALETTE.red, PALETTE.orange, PALETTE.yellow, PALETTE.green, PALETTE.cyan,
+  PALETTE.blue, PALETTE.violet, PALETTE.pink, PALETTE.brown,
 ];
 
 export function LayersCanvasPane({
