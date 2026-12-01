@@ -67,6 +67,15 @@ export function Swatch({
   // the number and the original's dashes. Only worked out when drawn.
   const backdrops = useSwatchBackdrops();
   const ink = text || original ? swatchInk(paint, backdrops) : null;
+  // The dashes sit on the 2px border RING. On a see-through swatch the color
+  // fills only the inside (the span below), so the ring shows the bare
+  // checkerboard: score the dashes against THAT, not the blended color
+  // (review of #555 — black at 60% drew white dashes on a light checker).
+  const dashInk = original
+    ? isTranslucent || isTransparent
+      ? swatchInk("transparent", backdrops).ink
+      : ink?.ink
+    : undefined;
   const fill = isTransparent || isTranslucent ? {} : { backgroundColor: paint };
   return (
     <span className="relative inline-flex group/swatch">
@@ -87,7 +96,7 @@ export function Swatch({
         ]
           .filter(Boolean)
           .join(" ")}
-        style={original && ink ? { ...fill, borderColor: ink.ink } : fill}
+        style={dashInk ? { ...fill, borderColor: dashInk } : fill}
         aria-label={label ?? (color === "transparent" ? "Transparent (checkerboard)" : `Color ${color}`)}
         title={title}
       >

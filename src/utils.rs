@@ -82,8 +82,6 @@ pub(crate) fn point_segment_distance(px: f64, py: f64, ax: f64, ay: f64, bx: f64
     let cy = ay + t * dy;
     ((px - cx).powi(2) + (py - cy).powi(2)).sqrt()
 }
-/// A pin's drawn label: `number` as a digit string (kind 0) or as a
-/// spreadsheet-style letter sequence (kind 1): 1→A … 26→Z, 27→AA, 28→AB…
 /// Upper-case Roman numerals, 1–3999; outside that range (0, or a sequence
 /// past MMMCMXCIX) the plain digits, as a label must always read as something.
 pub(crate) fn roman(number: u32) -> String {
@@ -116,6 +114,9 @@ pub(crate) fn roman(number: u32) -> String {
     out
 }
 
+/// A pin's drawn label: `number` as a digit string (kind 0), as a
+/// spreadsheet-style letter sequence (kind 1): 1→A … 26→Z, 27→AA, 28→AB…,
+/// or as Roman numerals (kind 2).
 pub(crate) fn pin_label(number: u32, label_kind: u8) -> String {
     // 2: Roman numerals (Chris, 12-01-2026). Same stored byte as 0/1, so no
     // format change; an older build draws a 2 as digits.

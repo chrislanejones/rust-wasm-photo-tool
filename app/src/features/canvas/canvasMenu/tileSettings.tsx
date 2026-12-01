@@ -166,7 +166,8 @@ function NextPinRow({ style }: { style: PinLabelStyle }) {
     <MenuTextRow
       label="Next label"
       value={shown}
-      maxLength={4}
+      // "MMMDCCCLXXXVIII" (3888) is the longest Roman label.
+      maxLength={15}
       onChange={(text) => {
         const n = parsePinLabel(text, style);
         if (n !== null) setPinNext(n > max ? null : n);
