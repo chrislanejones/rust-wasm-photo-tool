@@ -196,6 +196,8 @@ export function RulersGridsPane({ value, onChange }: RulersGridsPaneProps) {
             colors={GRID_COLORS}
             transparent={false}
             value={value.gridColor}
+            // The grid's own Opacity (5–100): a 0 step keeps the floor.
+            opacity={{ value: value.gridOpacity, onChange: (v) => onChange({ gridOpacity: Math.max(5, v) }) }}
             onChange={(hex) => onChange({ gridColor: hex })}
             allowCustom={false}
           />

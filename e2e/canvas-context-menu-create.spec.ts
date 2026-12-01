@@ -147,7 +147,8 @@ test("Shapes: shape and fill from the menu light the sidebar; the line shows its
   const m = menu(page);
   await m.getByLabel("Shape", { exact: true }).selectOption("star");
   await expect(panel(page).getByRole("radio", { name: "Star" })).toHaveAttribute("aria-checked", "true");
-  await m.getByLabel("Fill", { exact: true }).fill("#3b82f6");
+  // The menu's Fill is the app's swatch row (12-01-2026): pick the blue swatch.
+  await m.getByRole("radiogroup", { name: "Fill" }).getByRole("radio", { name: "Color #3b82f6" }).click();
   await expect(panel(page).getByRole("radio", { name: "Color #3b82f6" }).first()).toHaveAttribute("aria-checked", "true");
   await m.getByLabel("Shape", { exact: true }).selectOption("line");
   await expect(m.getByLabel("Fill", { exact: true })).toHaveCount(0);

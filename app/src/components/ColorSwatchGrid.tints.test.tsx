@@ -82,13 +82,13 @@ it("tap Ctrl over the row: tints & shades of the color, until Ctrl again", () =>
   const steps = tintsAndShades("#3b82f6");
   expect(steps).toHaveLength(14);
   expect(steps[6]).toBe("#3b82f6"); // the top row ends on the color itself
-  expect(radios()).toEqual(steps.map((c, i) => `${i < 7 ? "Tint" : "Shade"} ${c}`));
+  expect(radios()).toEqual(steps.map((c, i) => `${i < 7 ? "Tint" : "Shade"} ${c}${i === 6 ? " (original)" : ""}`));
   expect(screen.queryByRole("button", { name: "Pick a custom color" })).toBeNull();
   expect(screen.getByRole("button", { name: "Fill Color tints and shades" }).getAttribute("aria-pressed")).toBe("true");
   // A pick stays in the mode, and the steps don't move round the pick.
   fireEvent.click(screen.getByRole("radio", { name: `Shade ${steps[9]}` }));
   expect(onChange).toHaveBeenLastCalledWith(steps[9]);
-  expect(radios()).toEqual(steps.map((c, i) => `${i < 7 ? "Tint" : "Shade"} ${c}`));
+  expect(radios()).toEqual(steps.map((c, i) => `${i < 7 ? "Tint" : "Shade"} ${c}${i === 6 ? " (original)" : ""}`));
   tapCtrl();
   expect(radios()[0]).toBe("Color #ffffff");
 });
@@ -109,7 +109,7 @@ it("the words under the row do the same for a mouse, touch or keyboard; Escape l
   const words = screen.getByRole("button", { name: "Fill Color tints and shades" });
   expect(words.textContent).toBe("Tints & ShadesCtrl");
   fireEvent.click(words);
-  expect(radios()[6]).toBe("Tint #ef4444");
+  expect(radios()[6]).toBe("Tint #ef4444 (original)");
   fireEvent.keyDown(screen.getAllByRole("radio")[0], { key: "Escape" });
   expect(radios()[0]).toBe("Color #ffffff");
 });
@@ -117,7 +117,7 @@ it("the words under the row do the same for a mouse, touch or keyboard; Escape l
 it("Escape leaves Tints & Shades even when focus is outside the row (CodeRabbit, #550)", () => {
   renderGrid({ transparent: false, colors: TEXT_COLORS, value: "#ef4444" });
   fireEvent.click(screen.getByRole("button", { name: "Fill Color tints and shades" }));
-  expect(radios()[6]).toBe("Tint #ef4444");
+  expect(radios()[6]).toBe("Tint #ef4444 (original)");
   (document.activeElement as HTMLElement | null)?.blur();
   fireEvent.keyDown(document.body, { key: "Escape" });
   expect(radios()[0]).toBe("Color #ffffff");

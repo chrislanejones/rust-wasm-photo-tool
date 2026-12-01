@@ -93,6 +93,13 @@ describe("buildPastedSvg", () => {
     expect(out.slice(root.end)).toBe('<rect x="-2" y="-2" width="28" height="14" fill="#ff0010"/><path d="M0 0"/></svg>');
   });
 
+  it("a see-through background (the row's Opacity) is the same rect with fill-opacity", () => {
+    const out = buildPastedSvg(ok("<svg viewBox=\"0 0 10 10\"><path/></svg>"), 10, 10, { r: 255, g: 0, b: 16, a: 128 });
+    expect(out).toContain('fill="#ff0010" fill-opacity="0.501961"');
+    const opaque = buildPastedSvg(ok("<svg viewBox=\"0 0 10 10\"><path/></svg>"), 10, 10, { r: 255, g: 0, b: 16, a: 255 });
+    expect(opaque).not.toContain("fill-opacity");
+  });
+
   it("transparent adds nothing", () => {
     expect(buildPastedSvg(ok(ICON), 24, 24, null)).not.toContain("<rect");
   });

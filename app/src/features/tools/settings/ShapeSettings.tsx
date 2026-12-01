@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+import type { PinLabelStyle } from "@/lib/pinLabel";
 import { useState } from "react";
 import {
   Square,
@@ -23,7 +25,7 @@ import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { PlacementGrid, type PlacementCell } from "@/components/PlacementGrid";
 import type { ToolSettings } from "@/lib/types";
 import type { ShapesMode } from "@/stores/useToolStore";
-import { FILL_COLORS, TEXT_COLORS, TRANSPARENT, isTransparent } from "@/lib/colors";
+import { FILL_COLORS, FILL_PALETTE_KEY, TEXT_COLORS, TRANSPARENT, isTransparent } from "@/lib/colors";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { FILL_FIRST_KINDS, SHAPE_KIND_NAME, SHAPE_NAME_KIND } from "@/lib/drawEditState";
 import { cornerCount, strokeCornerOf } from "@/lib/shapeSloppiness";
@@ -49,9 +51,20 @@ const SHAPES = [
 // reads as a star; 12 is where the tips start to blur into a sunburst.
 const STAR_POINT_PRESETS = [3, 5, 8, 12] as const;
 
+/** The Roman style's icon: lucide has none, so the numeral itself, sized
+ *  like the icons beside it (Hash, Type). */
+function RomanGlyph({ className }: { className?: string }) {
+  return (
+    <span aria-hidden className={cn("inline-flex items-center justify-center font-serif text-xs font-bold leading-none", className)}>
+      IV
+    </span>
+  );
+}
+
 const PIN_LABELS = [
   { id: "numbers", label: "Numbers", icon: Hash },
   { id: "letters", label: "Letters", icon: Type },
+  { id: "roman", label: "Roman", icon: RomanGlyph },
 ] as const;
 
 const ARROW_STYLES = [
@@ -66,10 +79,6 @@ const STROKE_WIDTH_PRESETS = [2, 4, 6, 8] as const;
 // color is picked while it is still None is the first real one.
 const SHAPE_STROKE_PRESETS = [0, 2, 4, 8] as const;
 const SHAPE_STROKE_ON = SHAPE_STROKE_PRESETS[1];
-
-/** The one editable Fill Color palette — the Shapes tab's fill and a diagram
- *  shape's solid fill share it (useEditablePalette). */
-const FILL_PALETTE_KEY = "fill";
 
 // Sloppiness presets — a ring per preset, true → hand-drawn (the preset-row
 // icon set), same 4-above-the-track layout as Opacity. 0 (firm) is a real
@@ -288,19 +297,20 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
             case "pens":
               return (
                 <>
-                  {/* Pin label style: Numbers / Letters — first, above the size. */}
+                  {/* Pin label style: Numbers / Letters / Roman, three in one
+                      row (Chris, 12-01-2026) — first, above the size. */}
                   <ToolButtonGroup
                     aria-label="Pin label style"
-                    stacked
+                    columns={3}
                     options={PIN_LABELS}
                     value={settings.pinLabel ?? "numbers"}
                     onChange={(id) =>
-                      onChange({ ...settings, pinLabel: id as "numbers" | "letters" })
+                      onChange({ ...settings, pinLabel: id as PinLabelStyle })
                     }
                   />
 
                   {/* Next number (insert a step) and Renumber. */}
-                  <PinStepsControls letters={settings.pinLabel === "letters"} />
+                  <PinStepsControls style={settings.pinLabel ?? "numbers"} />
 
                   {/* Color (pin fill), then the pin's size — which reuses the
                       Stroke Width slider. Palette first, as on every tab. */}
@@ -523,12 +533,14 @@ function FillSection({ settings, onChange }: PanelProps) {
               named "Color". */}
           <ColorSwatchGrid
             label="From"
+            opacity
             colors={TEXT_COLORS}
             value={settings.fillColor}
             onChange={(color) => onChange({ ...settings, fillColor: color })}
           />
           <ColorSwatchGrid
             label="To"
+            opacity
             colors={TEXT_COLORS}
             value={settings.fillColor2}
             onChange={(color) => onChange({ ...settings, fillColor2: color })}

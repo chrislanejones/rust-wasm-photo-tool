@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { SectionHeader } from "@/components/ui/section-header";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { TextField } from "@/components/ui/number-field";
-import { pinLabelText } from "@/lib/pinLabel";
+import { pinLabelKind, pinLabelText, type PinLabelStyle } from "@/lib/pinLabel";
 import { nextPinNumber, parsePinLabel } from "@/lib/pinSteps";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 
@@ -26,7 +26,7 @@ const LEADER = [
   { id: "arrow", label: "Arrow", icon: MoveUpRight },
 ] as const;
 
-export function PinStepsControls({ letters }: { letters: boolean }) {
+export function PinStepsControls({ style }: { style: PinLabelStyle }) {
   const { max, gaps } = useAnnotationStore((s) => s.pinSequence);
   const pinNext = useAnnotationStore((s) => s.pinNext);
   const setPinNext = useAnnotationStore((s) => s.setPinNext);
@@ -36,13 +36,13 @@ export function PinStepsControls({ letters }: { letters: boolean }) {
   const leader = useAnnotationStore((s) => s.calloutLeader);
   const setLeader = useAnnotationStore((s) => s.setCalloutLeader);
   const next = nextPinNumber(max, pinNext);
-  const shown = pinLabelText(next, letters ? 1 : 0);
+  const shown = pinLabelText(next, pinLabelKind(style));
   // What is being typed; the field shows the live Next value otherwise.
   const [draft, setDraft] = useState<string | null>(null);
 
   const commit = () => {
     if (draft === null) return;
-    const n = parsePinLabel(draft);
+    const n = parsePinLabel(draft, style);
     // "After the last" is the default, not a fixed number that goes stale.
     if (n !== null) setPinNext(n > max ? null : n);
     setDraft(null);
@@ -78,7 +78,7 @@ export function PinStepsControls({ letters }: { letters: boolean }) {
         <TextField
           label="Next"
           className="max-w-20"
-          inputMode={letters ? "text" : "numeric"}
+          inputMode={style === "numbers" ? "numeric" : "text"}
           value={draft ?? shown}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commit}

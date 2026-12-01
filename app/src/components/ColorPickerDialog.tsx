@@ -514,7 +514,7 @@ function PaletteSection({
           aria-label={addLabel}
           title={addLabel}
           className={cn(
-            "flex h-7 w-7 items-center justify-center rounded-full border-2 transition-all disabled:cursor-default",
+            "flex h-6 w-6 items-center justify-center rounded-full border-2 transition-all disabled:cursor-default",
             alreadySaved
               ? "border-theme-primary bg-theme-primary/15 text-theme-primary"
               : "border-dashed border-theme-border bg-theme-muted/20 text-theme-muted-foreground hover:border-theme-foreground/50 hover:text-theme-foreground disabled:opacity-40",

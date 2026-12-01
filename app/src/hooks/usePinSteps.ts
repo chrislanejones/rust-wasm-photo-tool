@@ -11,6 +11,7 @@
 // takes its leader and label with it, and a moved pin redraws its leader. A
 // moved label is followed from useTextTool, through `followLabels`. The
 // panel's Leader toggle picks a line (default) or an arrow for a new callout.
+import { pinLabelKind } from "@/lib/pinLabel";
 import { useCallback, useEffect, useRef } from "react";
 import { textAlignEngineArg } from "@/lib/textOverlaySettings";
 import type { ImageHorseTool } from "stamp_tool";
@@ -189,7 +190,7 @@ export function usePinSteps({ toolRef, settingsRef, shapes, afterChange }: Optio
       const s = settingsRef.current;
       const b = pinBox(p, s.strokeWidth);
       const { n, done } = await claimNumber(tool);
-      tool.insert_pin_annotation(b.x0, b.y0, b.x1, b.y1, n, s.strokeColor, s.pinLabel === "letters" ? 1 : 0);
+      tool.insert_pin_annotation(b.x0, b.y0, b.x1, b.y1, n, s.strokeColor, pinLabelKind(s.pinLabel));
       done();
       await afterChange();
     },
@@ -209,7 +210,7 @@ export function usePinSteps({ toolRef, settingsRef, shapes, afterChange }: Optio
       const at = defaultLabelAt(p, b.r, await tool.width());
       const [tr, tg, tb] = hexRgb(s.textColor);
       const [br, bg, bb] = hexRgb(s.bgColor);
-      await tool.insert_pin_annotation(b.x0, b.y0, b.x1, b.y1, n, s.strokeColor, s.pinLabel === "letters" ? 1 : 0);
+      await tool.insert_pin_annotation(b.x0, b.y0, b.x1, b.y1, n, s.strokeColor, pinLabelKind(s.pinLabel));
       tool.continue_step();
       const labelId = await tool.add_text_annotation(
         text.trim(), s.fontSize, tr, tg, tb, s.fontWeight === "bold",

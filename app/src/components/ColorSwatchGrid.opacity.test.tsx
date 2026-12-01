@@ -67,7 +67,7 @@ it("hold Alt over the row: the swatches become opacity steps; let go and the col
   fireEvent.pointerEnter(row);
   fireEvent.keyDown(window, { key: "Alt" });
   expect(radios().map((r) => r.getAttribute("aria-label"))).toEqual(
-    OPACITY_STEPS.map((n) => `Opacity ${n}%`),
+    OPACITY_STEPS.map((n) => `Opacity ${n}%${n === 100 ? " (original)" : ""}`),
   );
   expect(screen.queryByRole("button", { name: "Pick a custom color" })).toBeNull();
   fireEvent.click(screen.getByRole("radio", { name: "Opacity 60%" }));
@@ -107,7 +107,7 @@ it("Alt while a color swatch has focus moves focus to the lit step, and back on 
   fireEvent.pointerEnter(row);
   (screen.getByRole("radio", { name: "Color #3b82f6" }) as HTMLElement).focus();
   fireEvent.keyDown(window, { key: "Alt" });
-  expect(document.activeElement?.getAttribute("aria-label")).toBe("Opacity 100%");
+  expect(document.activeElement?.getAttribute("aria-label")).toBe("Opacity 100% (original)");
   fireEvent.keyUp(window, { key: "Alt" });
   expect(document.activeElement?.getAttribute("aria-label")).toBe("Color #3b82f6");
 });

@@ -65,7 +65,7 @@ export const NETWORK_PATHS: readonly NetworkPath[] = [
   {
     id: "ai_generation",
     label: "Create AI Image",
-    sends: "your prompt and any images you attach go to a generation server",
+    sends: "your prompt and any images go to an AI server",
     gate: "online-switch",
     disclosedAs: "Replicate",
     homeRow: "Remove background, remove object, read text",
@@ -78,16 +78,15 @@ export const NETWORK_PATHS: readonly NetworkPath[] = [
     // by name under this entry. The equality test in
     // app/src/lib/networkPaths.test.ts pins that every `requiresNetwork`
     // sub-tool is covered by this id.
-    sends: "the image goes to a server that runs the model",
+    sends: "the image goes to an AI server",
     gate: "online-switch",
     disclosedAs: "Replicate",
     homeRow: "Remove background, remove object, read text",
   },
   {
     id: "photo_backup",
-    label: "Your edits, backed up to your account",
-    sends:
-      "a flattened copy of each edited photo is kept on the server so another device can pick it up",
+    label: "Edit backup",
+    sends: "a flat copy of each edited photo is kept on our server, so your other devices can open it",
     gate: "online-switch",
     disclosedAs: "edit history off-device",
     homeRow: "Sync and share links",
@@ -95,7 +94,7 @@ export const NETWORK_PATHS: readonly NetworkPath[] = [
   {
     id: "settings_sync",
     label: "Your settings",
-    sends: "your preferences go to your account so other devices share them",
+    sends: "your preferences are kept on your account, so your devices match",
     gate: "own-toggle",
     toggle: "Settings › Sync",
     disclosedAs: "syncing your settings",
@@ -104,7 +103,7 @@ export const NETWORK_PATHS: readonly NetworkPath[] = [
   {
     id: "user_colors",
     label: "Your saved colors",
-    sends: "the swatches you save are kept on your account",
+    sends: "your saved swatches are kept on your account",
     gate: "signed-in",
     disclosedAs: "saved colors",
     homeRow: "Sync and share links",
@@ -112,7 +111,7 @@ export const NETWORK_PATHS: readonly NetworkPath[] = [
   {
     id: "share_links",
     label: "Share links",
-    sends: "a flattened copy of the photo is stored so anyone with the link can view it",
+    sends: "a flat copy is stored on our server for anyone with the link to see",
     // The online switch since QC F2 (#234): useShare refuses before it asks
     // for an upload URL.
     gate: "online-switch",
@@ -121,9 +120,8 @@ export const NETWORK_PATHS: readonly NetworkPath[] = [
   },
   {
     id: "transfer",
-    label: "Photos sent from your phone",
-    sends:
-      "each photo you send from your phone is kept on the server for up to 7 days, until your computer adds it to the gallery or you delete it",
+    label: "Send from phone",
+    sends: "each photo is held on our server up to 7 days, until your computer takes it or you delete it",
     // Behind the `transfer` Beta. The phone refuses before it asks for an
     // upload URL, and the editor does not read the inbox (features/transfer).
     gate: "online-switch",
@@ -132,9 +130,9 @@ export const NETWORK_PATHS: readonly NetworkPath[] = [
   },
   {
     id: "pair",
-    label: "Pairing a phone with a computer",
+    label: "Phone pairing",
     sends:
-      "to connect the two, the server holds their connection details (network addresses and a hash of the QR code's key, never the key itself) until they connect or 30 minutes pass, and a public STUN server (Cloudflare) sees each device's address; photos never go through either",
+      "our server holds both devices' network addresses for up to 35 minutes from the start (Cloudflare's STUN server sees them too); photos go device to device",
     // Behind the `pair` Beta (ADR-105). Both sides refuse before the first
     // call while the switch is off (features/pair).
     gate: "online-switch",
@@ -144,14 +142,14 @@ export const NETWORK_PATHS: readonly NetworkPath[] = [
   {
     id: "account",
     label: "Signing in",
-    sends: "your email and sign-in go to the account provider",
+    sends: "your email, to the sign-in provider",
     gate: "always",
     disclosedAs: "Clerk",
   },
   {
     id: "analytics",
     label: "Anonymous usage analytics",
-    sends: "page views and feature counts, with cookies — never your images, edits or filenames",
+    sends: "page views and feature counts, with cookies — never your photos or file names",
     gate: "always",
     disclosedAs: "Google Analytics",
   },

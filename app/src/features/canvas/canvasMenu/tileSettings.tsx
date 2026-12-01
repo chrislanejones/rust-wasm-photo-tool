@@ -21,7 +21,8 @@ import { DIAGRAM_SHAPES } from "@/lib/diagramShapes";
 import { SHAPE_NAME_KIND } from "@/lib/drawEditState";
 import { shapeKindLabel } from "@/lib/perspectiveTarget";
 import { STAMP_PRESETS, stampWord } from "@/lib/stamps";
-import { pinLabelText } from "@/lib/pinLabel";
+import { pinLabelKind, pinLabelText, type PinLabelStyle } from "@/lib/pinLabel";
+import { FILL_COLORS, FILL_PALETTE_KEY, TRANSPARENT, isTransparent } from "@/lib/colors";
 import { nextPinNumber, parsePinLabel } from "@/lib/pinSteps";
 import {
   MenuChoiceRow,
@@ -92,6 +93,7 @@ const TEXT_BACKGROUND = [
 const PIN_LABELS = [
   { id: "numbers", label: "Numbers" },
   { id: "letters", label: "Letters" },
+  { id: "roman", label: "Roman" },
 ] as const;
 
 const STAMP_CUSTOM = "custom";
@@ -155,18 +157,19 @@ function FontRow({ engineRef }: { engineRef: MutableRefObject<ImageHorseTool | n
 
 /** Pins' Next field: the panel's own rules (PinStepsControls) — a number or
  *  a letter, and "after the last" stored as null so it never goes stale. */
-function NextPinRow({ letters }: { letters: boolean }) {
+function NextPinRow({ style }: { style: PinLabelStyle }) {
   const { max } = useAnnotationStore((s) => s.pinSequence);
   const pinNext = useAnnotationStore((s) => s.pinNext);
   const setPinNext = useAnnotationStore((s) => s.setPinNext);
-  const shown = pinLabelText(nextPinNumber(max, pinNext), letters ? 1 : 0);
+  const shown = pinLabelText(nextPinNumber(max, pinNext), pinLabelKind(style));
   return (
     <MenuTextRow
       label="Next label"
       value={shown}
-      maxLength={4}
+      // "MMMDCCCLXXXVIII" (3888) is the longest Roman label.
+      maxLength={15}
       onChange={(text) => {
-        const n = parsePinLabel(text);
+        const n = parsePinLabel(text, style);
         if (n !== null) setPinNext(n > max ? null : n);
       }}
     />
@@ -197,7 +200,12 @@ export function TileSettings({
     case "brush":
       return (
         <>
-          <MenuColorRow label="Color" value={t.brushColor} onChange={(v) => set("brushColor", v)} />
+          <MenuColorRow
+            label="Color"
+            value={t.brushColor}
+            onChange={(v) => set("brushColor", v)}
+            opacity={{ value: t.brushOpacity, onChange: (v) => set("brushOpacity", Math.max(1, v)) }}
+          />
           <MenuNumberRow label="Size" value={t.brushSize} min={1} max={50} unit="px" onChange={(v) => set("brushSize", v)} />
           <MenuNumberRow label="Opacity" value={t.brushOpacity} min={1} max={100} unit="%" onChange={(v) => set("brushOpacity", v)} />
           <MenuNumberRow label="Hardness" value={t.brushHardness} min={0} max={100} unit="%" onChange={(v) => set("brushHardness", v)} />
@@ -216,7 +224,7 @@ export function TileSettings({
             onChange={(v) => set("fillMode", v as ToolSettings["fillMode"])}
           />
           {t.fillMode !== "none" && (
-            <MenuColorRow label="Fill color" value={t.fillColor} onChange={(v) => set("fillColor", v)} />
+            <MenuColorRow label="Fill color" value={t.fillColor} onChange={(v) => set("fillColor", v)} transparent opacity />
           )}
         </>
       );
@@ -326,9 +334,20 @@ export function TileSettings({
           {pick}
           <MenuColorRow
             label="Fill"
-            value={t.shapeFillColor}
-            display={noFill ? "None" : undefined}
-            onChange={(v) => setToolSettings((p) => ({ ...p, shapeFillMode: "solid", shapeFillColor: v }))}
+            colors={FILL_COLORS}
+            paletteKey={FILL_PALETTE_KEY}
+            transparent
+            opacity
+            value={noFill ? TRANSPARENT : t.shapeFillColor}
+            // As the panel's Fill Color: transparent IS no fill, and a shape
+            // with no stroke either then gets one (ShapeStrokeSection's rule).
+            onChange={(v) =>
+              setToolSettings((p) =>
+                isTransparent(v)
+                  ? { ...p, shapeFillMode: "none", shapeStrokeWidth: p.shapeStrokeWidth || 2 }
+                  : { ...p, shapeFillMode: "solid", shapeFillColor: v },
+              )
+            }
           />
           <MenuColorRow
             label="Stroke"
@@ -357,7 +376,7 @@ export function TileSettings({
           <MenuColorRow label="Color" value={t.strokeColor} onChange={(v) => set("strokeColor", v)} />
           {/* A pin's size IS the Stroke Width slider (ShapeSettings). */}
           <MenuNumberRow label="Size" value={t.strokeWidth} min={1} max={10} unit="px" onChange={(v) => set("strokeWidth", v)} />
-          <NextPinRow letters={t.pinLabel === "letters"} />
+          <NextPinRow style={t.pinLabel ?? "numbers"} />
           <MenuChoiceRow label="Labels" options={PIN_LABELS} value={t.pinLabel ?? "numbers"} onChange={(v) => set("pinLabel", v)} />
         </>
       );

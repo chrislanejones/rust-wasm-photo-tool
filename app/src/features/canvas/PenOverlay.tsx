@@ -387,6 +387,12 @@ export function PenOverlay({
   // Keyboard.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // A key something above already handled is not the Pen's: Escape in a
+      // dialog (the canvas menu's color picker — Radix closes it on document
+      // capture and marks it handled) must close that dialog only, never
+      // also commit the path underneath (review of #555). Paste placement
+      // follows the same rule.
+      if (e.defaultPrevented) return;
       if (e.key === "Enter") {
         // Closes the loop AND keeps it selected, so the panel's color and
         // Background controls are pointing at the path you just drew.

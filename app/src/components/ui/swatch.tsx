@@ -5,6 +5,8 @@
 import type * as React from "react";
 import { X } from "lucide-react";
 import type { RadioItemProps } from "@/components/ui/use-radio-group";
+import { swatchInk } from "@/lib/swatchInk";
+import { useSwatchBackdrops } from "@/lib/useSwatchBackdrops";
 
 interface SwatchProps {
   color: string;
@@ -13,6 +15,10 @@ interface SwatchProps {
   shows?: string;
   /** A number in the middle (the Alt opacity steps' percents). */
   text?: string;
+  /** The color the row started on, while Opacity or Tints & Shades is on:
+   *  a dashed border like the "+" swatch's (Chris, 12-01-2026), in an ink
+   *  that contrasts with this swatch in either theme. */
+  original?: boolean;
   active: boolean;
   onClick: () => void;
   onRemove?: () => void;
@@ -35,6 +41,7 @@ export function Swatch({
   color,
   shows,
   text,
+  original = false,
   active,
   onClick,
   onRemove,
@@ -56,6 +63,20 @@ export function Swatch({
   // reads as a darker opaque color (50% blue looks navy on the dark panel),
   // so it sits on the swatch checkerboard the same way the dialog previews it.
   const isTranslucent = /^#[0-9a-f]{8}$/i.test(paint) && !/ff$/i.test(paint);
+  // Black or white, whichever reads on what this swatch shows (lib/swatchInk):
+  // the number and the original's dashes. Only worked out when drawn.
+  const backdrops = useSwatchBackdrops();
+  const ink = text || original ? swatchInk(paint, backdrops) : null;
+  // The dashes sit on the 2px border RING. On a see-through swatch the color
+  // fills only the inside (the span below), so the ring shows the bare
+  // checkerboard: score the dashes against THAT, not the blended color
+  // (review of #555 — black at 60% drew white dashes on a light checker).
+  const dashInk = original
+    ? isTranslucent || isTransparent
+      ? swatchInk("transparent", backdrops).ink
+      : ink?.ink
+    : undefined;
+  const fill = isTransparent || isTranslucent ? {} : { backgroundColor: paint };
   return (
     <span className="relative inline-flex group/swatch">
       <button
@@ -64,7 +85,8 @@ export function Swatch({
         onClick={onClick}
         disabled={disabled}
         className={[
-          "relative w-7 h-7 rounded-full border-2 border-transparent transition-all overflow-hidden",
+          "relative w-6 h-6 rounded-full border-2 transition-all overflow-hidden",
+          original ? "border-dashed" : "border-transparent",
           isTransparent && "checkerboard-canvas",
           isTranslucent && "checkerboard",
           disabled && "opacity-40 pointer-events-none",
@@ -74,7 +96,7 @@ export function Swatch({
         ]
           .filter(Boolean)
           .join(" ")}
-        style={isTransparent || isTranslucent ? undefined : { backgroundColor: paint }}
+        style={dashInk ? { ...fill, borderColor: dashInk } : fill}
         aria-label={label ?? (color === "transparent" ? "Transparent (checkerboard)" : `Color ${color}`)}
         title={title}
       >
@@ -84,7 +106,8 @@ export function Swatch({
         {text && (
           <span
             aria-hidden
-            className="absolute inset-0 flex items-center justify-center font-mono text-2xs font-bold text-on-photo [text-shadow:0_0_3px_#000,0_0_2px_#000]"
+            className="absolute inset-0 flex items-center justify-center font-mono text-2xs font-bold"
+            style={ink ? { color: ink.ink, textShadow: `0 0 2px ${ink.halo}, 0 0 1px ${ink.halo}` } : undefined}
           >
             {text}
           </span>
@@ -126,7 +149,7 @@ export function SwatchAction({
       type="button"
       {...props}
       className={[
-        "flex items-center justify-center w-7 h-7 rounded-full border-2 transition-all",
+        "flex items-center justify-center w-6 h-6 rounded-full border-2 transition-all",
         open
           ? "border-theme-primary bg-theme-primary/15 text-theme-primary"
           : `${dashed ? "border-dashed " : ""}border-theme-border bg-theme-muted/20 text-theme-muted-foreground hover:text-theme-foreground hover:border-theme-foreground/50`,

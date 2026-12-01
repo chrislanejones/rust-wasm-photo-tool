@@ -209,5 +209,5 @@ export interface ToolSettings extends StampSettings {
 
   // Pins (Shapes tool → Pins tab) — drop auto-sequenced callout discs.
   /** Pin label style: numbers (1, 2, 3…) or letters (A, B, C…). */
-  pinLabel: "numbers" | "letters";
+  pinLabel: "numbers" | "letters" | "roman";
 }

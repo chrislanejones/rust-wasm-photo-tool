@@ -82,9 +82,47 @@ pub(crate) fn point_segment_distance(px: f64, py: f64, ax: f64, ay: f64, bx: f64
     let cy = ay + t * dy;
     ((px - cx).powi(2) + (py - cy).powi(2)).sqrt()
 }
-/// A pin's drawn label: `number` as a digit string (kind 0) or as a
-/// spreadsheet-style letter sequence (kind 1): 1→A … 26→Z, 27→AA, 28→AB…
+/// Upper-case Roman numerals, 1–3999; outside that range (0, or a sequence
+/// past MMMCMXCIX) the plain digits, as a label must always read as something.
+pub(crate) fn roman(number: u32) -> String {
+    if number == 0 || number > 3999 {
+        return number.to_string();
+    }
+    const TABLE: [(u32, &str); 13] = [
+        (1000, "M"),
+        (900, "CM"),
+        (500, "D"),
+        (400, "CD"),
+        (100, "C"),
+        (90, "XC"),
+        (50, "L"),
+        (40, "XL"),
+        (10, "X"),
+        (9, "IX"),
+        (5, "V"),
+        (4, "IV"),
+        (1, "I"),
+    ];
+    let mut n = number;
+    let mut out = String::new();
+    for (value, glyphs) in TABLE {
+        while n >= value {
+            out.push_str(glyphs);
+            n -= value;
+        }
+    }
+    out
+}
+
+/// A pin's drawn label: `number` as a digit string (kind 0), as a
+/// spreadsheet-style letter sequence (kind 1): 1→A … 26→Z, 27→AA, 28→AB…,
+/// or as Roman numerals (kind 2).
 pub(crate) fn pin_label(number: u32, label_kind: u8) -> String {
+    // 2: Roman numerals (Chris, 12-01-2026). Same stored byte as 0/1, so no
+    // format change; an older build draws a 2 as digits.
+    if label_kind == 2 {
+        return roman(number);
+    }
     if label_kind != 1 {
         return number.to_string();
     }
@@ -131,5 +169,44 @@ pub(crate) fn ink_bounds(pixels: &[u8], w: u32, h: u32) -> Option<(u32, u32, u32
         Some((min_x, min_y, max_x, max_y))
     } else {
         None
+    }
+}
+
+#[cfg(test)]
+mod pin_label_tests {
+    use super::{pin_label, roman};
+
+    #[test]
+    fn roman_numerals_cover_the_usual_and_the_subtractive_forms() {
+        let cases = [
+            (1, "I"),
+            (3, "III"),
+            (4, "IV"),
+            (9, "IX"),
+            (14, "XIV"),
+            (40, "XL"),
+            (90, "XC"),
+            (400, "CD"),
+            (1994, "MCMXCIV"),
+            (3999, "MMMCMXCIX"),
+        ];
+        for (n, want) in cases {
+            assert_eq!(roman(n), want, "{n}");
+        }
+    }
+
+    #[test]
+    fn roman_falls_back_to_digits_outside_its_range() {
+        assert_eq!(roman(0), "0");
+        assert_eq!(roman(4000), "4000");
+    }
+
+    #[test]
+    fn label_kinds_zero_one_two() {
+        assert_eq!(pin_label(12, 0), "12");
+        assert_eq!(pin_label(28, 1), "AB");
+        assert_eq!(pin_label(12, 2), "XII");
+        // An unknown kind still reads as digits, never blank.
+        assert_eq!(pin_label(12, 9), "12");
     }
 }

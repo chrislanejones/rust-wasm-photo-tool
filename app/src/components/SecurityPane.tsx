@@ -13,8 +13,8 @@ const NETWORK_SUB_TOOLS = LIVE_SUB_TOOLS.filter((r) => r.subTool.requiresNetwork
 
 /** "(when signed in)" and friends: why an unswitched path runs at all. */
 function unswitchedWhy(p: NetworkPath): string {
-  if (p.gate === "own-toggle") return ` It has its own switch, in ${p.toggle}.`;
-  if (p.gate === "signed-in") return " Only when you are signed in.";
+  if (p.gate === "own-toggle") return ` Own switch: ${p.toggle}.`;
+  if (p.gate === "signed-in") return " Signed in only.";
   return "";
 }
 
@@ -73,12 +73,11 @@ export function SecurityPane({
             Everything in your browser
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-text-muted">
-            Off — the default — your photos stay in this tab. Opening,
-            editing, compressing and exporting all run on your own machine in
-            WebAssembly, and your images, edits and gallery are stored in this
-            browser. On adds the features whose job is to send something out.
-            The same switch sits in the New dialog; changing it in either place
-            changes it in both.
+            Off (the default): your photos stay in this tab. Editing and
+            exporting run on your machine, and your photos and edits save in
+            this browser. On adds the features that need a server. Settings
+            sync and saved colors have their own rules, listed below. The New
+            dialog has the same switch.
           </p>
         </div>
         <ToggleButtonGroup
@@ -130,7 +129,7 @@ export function SecurityPane({
                       <strong>
                         {group.label} › {subTool.label}
                       </strong>{" "}
-                      — {subTool.description.toLowerCase()}; {p.sends}.
+                      — {p.sends}.
                     </li>
                   ))
                 : [
@@ -141,10 +140,9 @@ export function SecurityPane({
             )}
           </ul>
           <p className="mt-1 text-2xs leading-relaxed text-text-muted">
-            Off, those are grayed out and nothing is uploaded. Tools that run on
-            your machine, like Magic Eraser, stay available either way. Deleting
-            a copy you already uploaded still works with the switch off — it
-            sends nothing and it is how you take something back.
+            Off, those are grayed out and nothing uploads. On-device tools like
+            Magic Eraser work either way, and deleting something you already
+            uploaded still works.
           </p>
           <h4 className="mt-2 text-xs font-semibold text-text-secondary">
             What it does not cover

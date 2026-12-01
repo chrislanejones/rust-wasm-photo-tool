@@ -239,7 +239,8 @@ const TEXT_ALIGN_CELLS: readonly TextAlign[] = [
 
 /** Map the backing-canvas color pref to the rgba the Rust artboard fill expects.
  *  The sentinel "transparent" ⇒ a:0 (checkerboard shows through); a #rrggbb hex
- *  ⇒ that opaque color. The actual fill happens in Rust (`set_artboard_border`);
+ *  ⇒ that opaque color; a #rrggbbaa hex (the row's Opacity, 12-01-2026) ⇒ that
+ *  alpha. The actual fill happens in Rust (`set_artboard_border`);
  *  this only maps the chosen swatch to rgba. */
 export function canvasBgToRgba(c: string): {
   r: number;
@@ -259,11 +260,12 @@ export function canvasBgToRgba(c: string): {
   const r = parseInt(full.slice(0, 2), 16);
   const g = parseInt(full.slice(2, 4), 16);
   const b = parseInt(full.slice(4, 6), 16);
+  const a = full.length === 8 ? parseInt(full.slice(6, 8), 16) : 255;
   return {
     r: Number.isFinite(r) ? r : 255,
     g: Number.isFinite(g) ? g : 255,
     b: Number.isFinite(b) ? b : 255,
-    a: 255,
+    a: Number.isFinite(a) ? a : 255,
   };
 }
 

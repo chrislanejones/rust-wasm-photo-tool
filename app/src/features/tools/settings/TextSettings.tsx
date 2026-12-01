@@ -381,6 +381,7 @@ export function TextSettings({
                     label="Background Color"
                     colors={TEXT_COLORS}
                     value={settings.bgColor}
+                    opacity={{ value: settings.bgOpacity, onChange: (v) => onChange({ ...settings, bgOpacity: v }) }}
                     onChange={(color) => onChange({ ...settings, bgColor: color })}
                   />
 
@@ -444,6 +445,7 @@ export function TextSettings({
                         colors={TEXT_COLORS}
                         transparent={false}
                         value={settings.textBorderColor}
+                        opacity={{ value: settings.textBorderOpacity, onChange: (v) => onChange({ ...settings, textBorderOpacity: v }) }}
                         onChange={(color) => onChange({ ...settings, textBorderColor: color })}
                       />
                       <SizeSlider
@@ -486,6 +488,7 @@ export function TextSettings({
                     colors={TEXT_COLORS}
                     transparent={false}
                     value={settings.textStrokeColor}
+                    opacity={{ value: settings.textStrokeOpacity, onChange: (v) => onChange({ ...settings, textStrokeOpacity: v }) }}
                     onChange={(color) => onChange({ ...settings, textStrokeColor: color })}
                   />
                   <SizeSlider
@@ -536,6 +539,7 @@ export function TextSettings({
                     colors={TEXT_COLORS}
                     transparent={false}
                     value={settings.shadowColor}
+                    opacity={{ value: settings.shadowOpacity, onChange: (v) => onChange({ ...settings, shadowOpacity: v }) }}
                     onChange={(color) =>
                       onChange({ ...settings, shadowColor: color })
                     }

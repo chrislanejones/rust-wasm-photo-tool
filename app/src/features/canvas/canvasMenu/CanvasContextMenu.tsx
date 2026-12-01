@@ -29,7 +29,7 @@ import { useOcrSession } from "@/features/tools/ocrSession";
 import { usePanelActionsStore } from "@/features/tools/panelActions";
 import { describeCoverage } from "@/lib/selectionCoverage";
 import { isPatchmatchEnabled } from "@/lib/patchmatch";
-import { pinLabelText } from "@/lib/pinLabel";
+import { pinLabelKind, pinLabelText } from "@/lib/pinLabel";
 import { useBreakpoint } from "@/lib/useBreakpoint";
 import { nextPinNumber } from "@/lib/pinSteps";
 import { CompactCanvasMenu, type CanvasMenuCommands } from "./CompactCanvasMenu";
@@ -93,7 +93,7 @@ export function CanvasContextMenu({
   const setToolSettings = useToolStore((s) => s.setToolSettings);
   // Night 2's inputs — each read from the store the sidebar reads.
   const emoji = useToolStore((s) => s.toolSettings.emoji);
-  const pinLetters = useToolStore((s) => s.toolSettings.pinLabel === "letters");
+  const pinKind = useToolStore((s) => pinLabelKind(s.toolSettings.pinLabel));
   const pinSequence = useAnnotationStore((s) => s.pinSequence);
   const pinNext = useAnnotationStore((s) => s.pinNext);
   const canRenumber = useAnnotationStore((s) => s.pinSequence.gaps && s.renumberPins !== null);
@@ -180,7 +180,7 @@ export function CanvasContextMenu({
       shape,
       emoji,
       pins: {
-        next: pinLabelText(nextPinNumber(pinSequence.max, pinNext), pinLetters ? 1 : 0),
+        next: pinLabelText(nextPinNumber(pinSequence.max, pinNext), pinKind),
         canRenumber,
       },
       toolsPanelOpen,

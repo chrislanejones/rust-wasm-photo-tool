@@ -620,11 +620,26 @@ export function LayerSettings({
                 existing one. `value` is "" when unset so no circle reads as
                 selected, which is what makes "pick one to start" legible. */}
             <ColorSwatchGrid
+              // One row per layer: its remembered last color must not carry
+              // over to a layer with a different (or no) overlay.
+              key={activeLayer.id}
               label="Overlay Color"
               colors={OVERLAY_COLORS}
               // A tint, not a fill: "no overlay" is the Remove button below.
               transparent={false}
               value={overlayColorOf(activeLayer)}
+              // The overlay's own strength (0–1), shown as a percent — once the
+              // layer HAS an overlay. Before that there is nothing to make
+              // see-through: pick a color first (no step lit, no red surprise).
+              opacity={
+                activeLayer.overlay
+                  ? {
+                      value: Math.round(activeLayer.overlay.opacity * 100),
+                      onChange: (pct) =>
+                        overlay.onSet(activeLayer.id, activeLayer.overlay?.color ?? OVERLAY_COLORS[0], pct / 100),
+                    }
+                  : false
+              }
               disabled={disabled || activeLayerIsEmpty === true}
               onChange={(color) =>
                 overlay.onSet(
@@ -783,6 +798,7 @@ export function LayerSettings({
           colors={GUIDE_COLORS}
           transparent={false}
           value={guideColor}
+          opacity
           onChange={setGuideColor}
         />
 

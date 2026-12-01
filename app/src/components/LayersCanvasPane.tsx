@@ -99,6 +99,7 @@ export function LayersCanvasPane({
               label="Backing canvas"
               colors={BACKING_COLORS}
               value={value.canvasBgColor}
+              opacity
               onChange={(canvasBgColor) => onChange({ canvasBgColor })}
               allowCustom={false}
             />

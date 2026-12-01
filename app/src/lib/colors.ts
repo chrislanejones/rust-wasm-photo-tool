@@ -73,6 +73,10 @@ export function isTransparent(color: string | null | undefined): boolean {
   return hex !== undefined && (hex.length === 4 ? hex[3] === "0" : hex.slice(6) === "00");
 }
 
+/** The editable palette both Fill Color rows share (the Shapes and Arrows
+ *  tabs, and the right-click menu's Fill) — one key, one palette. */
+export const FILL_PALETTE_KEY = "fill";
+
 /** What the Fill Color palette starts as, in hue order: 12 colors + the
  *  checkerboard + the "+" = two full rows of 7. The user can replace, remove
  *  and add to it (`useEditablePalette`); Reset brings this back. Starts like
