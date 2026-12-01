@@ -10,6 +10,7 @@ import {
   useContext,
   useId,
   useState,
+  type ComponentProps,
   type ComponentType,
   type CSSProperties,
   type ReactNode,
@@ -20,6 +21,8 @@ import { ToolButtonGroup, type ToolButtonOption } from "@/components/ui/tool-but
 import { cn } from "@/lib/utils";
 import { PrecisionContext } from "./precision";
 import { ScrubNumberField } from "@/components/ui/scrub-number-field";
+import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
+import { TEXT_COLORS } from "@/lib/colors";
 import { quantize } from "@/lib/numberField";
 
 const ROW = "flex min-h-7 items-center justify-between gap-2";
@@ -87,46 +90,46 @@ export function MenuNumberRow({
   );
 }
 
-/** A color chip + its hex. The chip is the platform color input, so it is
- *  keyboard-reachable and announces as a color well. */
+/** A color in the menu: THE app's one color picker, `ColorSwatchGrid` —
+ *  swatches, Opacity · Alt where the setting has one, Tints & Shades · Ctrl,
+ *  the "+" dialog — the same component as the panel's row (Chris,
+ *  12-01-2026: "all should be same ui component"). In the menu the modes are
+ *  reached by clicking their words under the row: the open menu keeps its
+ *  keys to itself (Alt is its precision sliders there). */
 export function MenuColorRow({
   label,
   value,
   onChange,
   display,
+  colors = TEXT_COLORS,
+  transparent = false,
+  opacity,
+  paletteKey,
 }: {
   label: string;
   value: string;
   onChange: (hex: string) => void;
-  /** Shown instead of the hex while the color is off ("None": a shape with
-   *  no fill or no stroke). The well still opens on the stored color. */
+  /** Set while the color is OFF ("None": a shape with no fill or no
+   *  stroke): no swatch is lit, and a pick turns it on. */
   display?: string;
+  colors?: readonly string[];
+  /** The checkerboard swatch (fills and backgrounds; ink rows leave it off). */
+  transparent?: boolean;
+  opacity?: ComponentProps<typeof ColorSwatchGrid>["opacity"];
+  /** Shares an editable palette with the panel's row of the same key. */
+  paletteKey?: string;
 }) {
-  const id = useId();
   return (
-    <div className={ROW}>
-      <label htmlFor={id} className={LABEL}>
-        {label}
-      </label>
-      <div
-        className={cn(
-          BOX_W,
-          "flex items-center gap-2 rounded-md border border-border bg-bg-tertiary px-1 py-0.5",
-          "focus-within:ring-1 focus-within:ring-theme-ring",
-        )}
-      >
-        <input
-          id={id}
-          type="color"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="h-5 w-5 shrink-0 cursor-pointer rounded-sm border border-border bg-transparent p-0 focus:outline-none"
-        />
-        <span className={cn("ml-auto font-mono text-2xs uppercase", display ? "text-text-muted" : "text-text-primary")}>
-          {display ?? value}
-        </span>
-      </div>
-    </div>
+    <ColorSwatchGrid
+      label={label}
+      colors={colors}
+      value={value}
+      onChange={onChange}
+      selected={display === undefined}
+      transparent={transparent}
+      opacity={opacity}
+      paletteKey={paletteKey}
+    />
   );
 }
 

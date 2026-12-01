@@ -166,11 +166,15 @@ test("Brush: Sample color here takes the right-clicked pixel", async ({ page }) 
   await createTool(page, "Brush");
   await rightClick(page, 0.5, 0.5);
   const m = menu(page);
-  const color = m.getByLabel("Color", { exact: true });
-  await color.evaluate((el: HTMLInputElement) => el.value); // present
+  // The Color row is the app's swatch row (12-01-2026), the default red lit.
+  const red = m.getByRole("radiogroup", { name: "Color" }).getByRole("radio", { name: "Color #ef4444" });
+  await expect(red).toHaveAttribute("aria-checked", "true");
   await m.getByRole("button", { name: "Sample color here" }).click();
   // The fixture is paper: whatever the pixel is, it is not the default red.
-  await expect.poll(() => color.inputValue()).not.toBe("#ef4444");
+  await rightClick(page, 0.5, 0.5);
+  await expect(
+    menu(page).getByRole("radiogroup", { name: "Color" }).getByRole("radio", { name: "Color #ef4444" }),
+  ).toHaveAttribute("aria-checked", "false");
 });
 
 test("Pen: idle has no path actions; a path in progress can be cancelled or closed", async ({ page }) => {
