@@ -12,8 +12,11 @@
 //   dots      size      •  ●  ⬤        grows — Brush Size, Eraser Size
 //   hardness  edge      the same dot, its edge feathered → crisp
 //   opacity   fill      the same dot, its fill faint → solid
-//   numbers   (none)    the value printed, for a count (Points) or a
-//                       quantity with no picture (Sloppiness)
+//   sloppiness outline  a ring, true → hand-drawn: it wobbles more with the
+//                       value, and at the top its stroke overshoots where it
+//                       began, like a quick pen loop. An outline, not a dot,
+//                       because Sloppiness only ever moves the stroke.
+//   numbers   (none)    the value printed, for a count (Points)
 //
 // `blurredDots` is the blur brush's soft footprint on the `dots` glyph.
 // The name of each option is still "<label> <preset><unit>" for a screen reader.
@@ -29,11 +32,42 @@ import * as React from "react";
 import { useRadioGroup } from "@/components/ui/use-radio-group";
 import { cn } from "@/lib/utils";
 
-export type PresetGlyph = "dots" | "hardness" | "opacity" | "numbers";
+export type PresetGlyph = "dots" | "hardness" | "opacity" | "sloppiness" | "numbers";
 
 /** The one size the hardness and opacity dots share: the largest size dot,
  *  so a row of them reads as "this brush", varying only in edge or fill. */
-const GLYPH_DOT = 12;
+const GLYPH_DOT = 16;
+
+/**
+ * The sloppiness ring's outline, as an SVG path in a 16 × 16 box.
+ *
+ * `amount` 0–1. The radius wobbles by two fixed, out-of-phase waves (so every
+ * preset is the same hand, just shakier) and, past halfway, the pen keeps
+ * going a little past where it started, drifting outward, so the loop does
+ * not quite close. 0 is a true circle. Deterministic: the same preset always
+ * draws the same ring.
+ */
+function sloppyRingPath(amount: number): string {
+  const a = Math.max(0, Math.min(1, amount));
+  const R = 6;
+  const C = 8;
+  const overshoot = a > 0.5 ? (a - 0.5) * 2 * 0.9 : 0; // radians past the start
+  const end = Math.PI * 2 + overshoot;
+  const steps = 56;
+  const pts: string[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = (i / steps) * end;
+    // a^0.6, not a: at 16 px a linear wobble left 25 and 50 looking alike.
+    const wobble = a ** 0.6 * 0.22 * (0.6 * Math.sin(3 * t + 0.7) + 0.4 * Math.sin(5 * t + 2.1));
+    // The overshoot drifts outward, so the tail passes OUTSIDE the start.
+    const drift = t > Math.PI * 2 ? ((t - Math.PI * 2) / 0.9) * 0.12 : 0;
+    const r = R * (1 + wobble + drift);
+    const x = C + r * Math.cos(t - Math.PI / 2);
+    const y = C + r * Math.sin(t - Math.PI / 2);
+    pts.push(`${i ? "L" : "M"}${x.toFixed(2)} ${y.toFixed(2)}`);
+  }
+  return pts.join("") + (a === 0 ? "Z" : "");
+}
 
 /** One preset's picture, by the row's glyph. */
 function PresetGlyphMark({ variant, preset, index, blurred }: { variant: PresetGlyph; preset: number; index: number; blurred: boolean }) {
@@ -58,6 +92,20 @@ function PresetGlyphMark({ variant, preset, index, blurred }: { variant: PresetG
               : `radial-gradient(circle closest-side, var(--color-theme-foreground) ${core}%, transparent 100%)`,
         }}
       />
+    );
+  }
+  if (variant === "sloppiness") {
+    return (
+      <svg aria-hidden width={GLYPH_DOT} height={GLYPH_DOT} viewBox="0 0 16 16" className="overflow-visible text-theme-foreground">
+        <path
+          d={sloppyRingPath(preset / 100)}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
     );
   }
   if (variant === "opacity") {

@@ -46,7 +46,7 @@ const SHAPES = [
   { id: "triangle", label: "Triangle",  icon: Triangle },
 ] as const;
 
-// Star points — numbers variant like Sloppiness. 3 is the fewest that still
+// Star points — numbers variant: a count, which a picture would not say better. 3 is the fewest that still
 // reads as a star; 12 is where the tips start to blur into a sunburst.
 const STAR_POINT_PRESETS = [3, 5, 8, 12] as const;
 
@@ -72,9 +72,9 @@ const SHAPE_STROKE_ON = SHAPE_STROKE_PRESETS[1];
  *  shape's solid fill share it (useEditablePalette). */
 const FILL_PALETTE_KEY = "fill";
 
-// Sloppiness presets — numbers variant, same 4-above-the-track layout as the
-// Eraser's Opacity slider. 0 (firm) is a real preset, then 25/50/100, so the
-// hand-drawn range tops out at 100%.
+// Sloppiness presets — a ring per preset, true → hand-drawn (the preset-row
+// icon set), same 4-above-the-track layout as Opacity. 0 (firm) is a real
+// preset, then 25/50/100, so the hand-drawn range tops out at 100%.
 const SLOPPINESS_PRESETS = [0, 25, 50, 100] as const;
 // Sloppiness wobbles the stroke and never the fill, so a strokeless shape —
 // the fill-first default — shows no change.
@@ -276,7 +276,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                     value={settings.sloppiness ?? 0}
                     onChange={(v) => onChange({ ...settings, sloppiness: v })}
                     presets={SLOPPINESS_PRESETS}
-                    variant="numbers"
+                    variant="sloppiness"
                     unit="%"
                   />
 
@@ -363,7 +363,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                       value={settings.sloppiness ?? 0}
                       onChange={(v) => onChange({ ...settings, sloppiness: v })}
                       presets={SLOPPINESS_PRESETS}
-                      variant="numbers"
+                      variant="sloppiness"
                       unit="%"
                     />
                   )}
