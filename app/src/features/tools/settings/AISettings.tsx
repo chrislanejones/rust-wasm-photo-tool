@@ -36,6 +36,7 @@ import {
   pngDimensions,
 } from "@/lib/objectRemovalMask";
 import { useUIStore } from "@/stores/useUIStore";
+import { usePublishPanelActions } from "@/features/tools/panelActions";
 import { ErrorNote } from "@/components/ui/status-note";
 
 const OPACITY_PRESETS = [25, 50, 75, 100] as const;
@@ -174,6 +175,27 @@ export function AISettings({
   const canRun =
     aiEnabled && onlineFeaturesEnabled && !!activePhotoId && !!stampToolRef.current;
 
+  /** Remove Background / Remove Object pressed — from the tiles below or the
+   *  canvas menu (panelActions.ts), one handler, one set of gates. */
+  const pressAi = (id: "rembg" | "inpaint") => {
+    if (!aiEnabled) {
+      toast.info(
+        tierPending
+          ? "Checking your plan. Try again in a moment."
+          : "Remove Background and Remove Object need sign-in and a Paid plan.",
+      );
+      return;
+    }
+    if (!onlineFeaturesEnabled) {
+      toast.info("Online features are off. Turn them on in Settings to send the image to the AI server.");
+      return;
+    }
+    if (!canRun) return;
+    if (id === "rembg") void runModel("rembg");
+    else startMasking();
+  };
+
+
   const runModel = async (type: "rembg") => {
     const tool = stampToolRef.current;
     if (!tool || !activePhotoId) return;
@@ -252,6 +274,16 @@ export function AISettings({
   }, [masking, inpaintBusy, setMasking]);
 
   useEffect(() => () => setMasking(false), [setMasking]);
+
+  // The canvas menu's Remove Background / Remove Object (panelActions.ts):
+  // the tiles' own handler, the same gold key, the same "pressable whatever
+  // the account" rule. Off only where the tiles are off. Not while a mask is
+  // being painted — the panel replaces the tiles then, and so does the menu.
+  const aiOff = busy ? "Working…" : !activePhotoId ? "No image" : undefined;
+  usePublishPanelActions(isReplicate && !masking ? "enhance/ai" : null, [
+    { id: "rembg", label: "Remove Background", pro: true, disabledReason: aiOff, run: () => pressAi("rembg") },
+    { id: "inpaint", label: "Remove Object", pro: true, disabledReason: aiOff, run: () => pressAi("inpaint") },
+  ]);
 
   return (
     // The four mode tiles moved to the ToolsSidebar header (SubtoolRow), which
@@ -444,23 +476,7 @@ export function AISettings({
             // without one explains why instead of a greyed-out tile and a
             // warning paragraph.
             disabled={busy || !activePhotoId}
-            onChange={(id) => {
-              if (!aiEnabled) {
-                toast.info(
-                  tierPending
-                    ? "Checking your plan. Try again in a moment."
-                    : "Remove Background and Remove Object need sign-in and a Paid plan.",
-                );
-                return;
-              }
-              if (!onlineFeaturesEnabled) {
-                toast.info("Online features are off. Turn them on in Settings to send the image to the AI server.");
-                return;
-              }
-              if (!canRun) return;
-              if (id === "rembg") void runModel("rembg");
-              else startMasking();
-            }}
+            onChange={pressAi}
             options={[
               {
                 id: "rembg",

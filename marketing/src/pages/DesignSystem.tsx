@@ -8,7 +8,7 @@ import { EDITOR_TOKENS } from "../data/editorTokens";
 import { SITE_TOKENS } from "../data/siteTokens";
 import { oklchContrast } from "../lib/oklch";
 import {
-  A11Y_RULES, ASYNC_STATES, COLOR_GROUPS, COMPONENTS, DOCS, FIGMA_FILES, PRINCIPLES, RADII, REPO_BLOB,
+  A11Y_RULES, ASYNC_STATES, NUMBER_FIELD_STATES, COLOR_GROUPS, COMPONENTS, DOCS, FIGMA_FILES, PRINCIPLES, RADII, REPO_BLOB,
   SECTIONS, SITE_A11Y_RULES, SITE_COLOR_GROUPS, SITE_COMPONENTS, SITE_DOCS, SITE_LAYOUT, SITE_MOTION,
   SITE_PRINCIPLES, SITE_RADII, SITE_SECTIONS, SITE_SPACING, SITE_TYPE_SCALE, SPACING, SURFACES, TYPE_SCALE,
   type ComponentCategory,
@@ -448,6 +448,36 @@ function States({ preview }: { preview: Preview }) {
         skeletons, inert, until the new photo is really in. They never show the old photo's numbers under the new
         photo's name. A request the switch made pointless is dropped quietly, not shown as an error.
       </p>
+      <h3 className="ds-h3">Number fields</h3>
+      <p className="ds-note">
+        Every editable number in the tool panels and the right-click menu is one field. Hovering it only changes how it
+        looks. Drag it sideways to change the value, or click it to type one. Measurements and readouts are never
+        editable.
+      </p>
+      <table className="ds-table">
+        <caption className="visually-hidden">The number field's states</caption>
+        <thead><tr><th scope="col">State</th><th scope="col">Looks</th><th scope="col">Does</th></tr></thead>
+        <tbody>{NUMBER_FIELD_STATES.map((s) => <tr key={s.state}><th scope="row">{s.state}</th><td>{s.looks}</td><td>{s.does}</td></tr>)}</tbody>
+      </table>
+      <Specimen preview={preview} label="Brush Size: idle, hover, drag, typing, disabled">
+        <div className="ds-numfield-row">
+          {([
+            ["idle", "24", "Idle"],
+            ["hover", "24", "Hover"],
+            ["drag", "48", "Drag"],
+            ["focus", "48", "Typing"],
+            ["disabled", "24", "Disabled"],
+          ] as const).map(([cls, v, name]) => (
+            <div key={cls} className="ds-field">
+              <span className="ds-t-label">{name}</span>
+              <span className={`ds-input ds-numfield is-${cls}`}>
+                <span className="ds-numfield__glyph">↔</span>
+                <span className="ds-numfield__v">{v} px</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      </Specimen>
       <Specimen preview={preview} label="A document-dependent panel mid-switch">
         <div className="ds-panel is-mini">
           <div className="ds-ctl__top"><span className="ds-t-label">Image weight</span><span className="ds-skel" style={{ width: 54, height: 10 }} /></div>

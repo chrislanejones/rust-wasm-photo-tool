@@ -1,3 +1,4 @@
+import { usePublishPanelActions } from "@/features/tools/panelActions";
 // Enhance › Adjustments — a preview SESSION over an untouched copy (10-08),
 // the same shape as Levels.
 //
@@ -151,6 +152,16 @@ export function EffectsSettings({ adjust, imageReady, activePhotoId, undoCount }
   };
 
   const identity = isIdentity(values);
+
+  // The canvas menu's Reset (panelActions.ts) — this Reset, this undo step.
+  usePublishPanelActions("enhance/adjustments", [
+    {
+      id: "reset",
+      label: "Reset adjustments",
+      disabledReason: !imageReady ? "No image" : identity ? "Nothing to reset" : undefined,
+      run: resetAll,
+    },
+  ]);
 
   return (
     <ToolPanel>

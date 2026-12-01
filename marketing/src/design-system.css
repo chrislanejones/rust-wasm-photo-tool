@@ -425,6 +425,15 @@
   border-radius: var(--e-radius-md);
   background: var(--e-bg-primary);
 }
+/* the shared number field's states (scrub-number-field.tsx), static */
+.ds-numfield-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.ds-numfield { width: 104px; align-items: center; font-family: var(--font-outlier); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--e-text-primary); }
+.ds-numfield__glyph { width: 14px; color: var(--e-primary); visibility: hidden; }
+.ds-numfield.is-hover, .ds-numfield.is-drag { border-color: var(--e-primary); background: color-mix(in oklab, var(--e-primary) 10%, var(--e-bg-tertiary)); }
+.ds-numfield.is-drag { background: color-mix(in oklab, var(--e-primary) 20%, var(--e-bg-tertiary)); }
+.ds-numfield.is-hover .ds-numfield__glyph, .ds-numfield.is-drag .ds-numfield__glyph { visibility: visible; }
+.ds-numfield.is-focus { outline: 2px dashed var(--e-focus-ring); outline-offset: 2px; }
+.ds-numfield.is-disabled { opacity: 0.6; color: var(--e-text-muted); }
 .ds-ctl { display: grid; gap: 8px; }
 .ds-ctl__top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .ds-track { position: relative; display: block; height: 4px; border-radius: 2px; background: var(--e-bg-tertiary); }

@@ -1,3 +1,4 @@
+import { usePublishPanelActions } from "@/features/tools/panelActions";
 // Enhance › Levels — black point, white point and midtones, with the photo
 // updating as you drag.
 //
@@ -84,6 +85,13 @@ export function LevelsSettings({ levels, imageReady }: LevelsSettingsProps) {
     // sidebar's footer (HistogramFooter), which follows every edit itself.
     await levels.begin();
   };
+
+  // The canvas menu's Apply / Reset (panelActions.ts) — the footer's own.
+  const levelsOff = !imageReady ? "No image" : isIdentity ? "Levels are unchanged" : undefined;
+  usePublishPanelActions("enhance/levels", [
+    { id: "apply", label: "Apply levels", disabledReason: levelsOff, run: () => void apply() },
+    { id: "reset", label: "Reset levels", disabledReason: levelsOff, run: reset },
+  ]);
 
   return (
     <ToolPanel>

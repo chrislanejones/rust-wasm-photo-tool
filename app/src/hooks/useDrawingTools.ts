@@ -14,6 +14,7 @@ import { constrainCropFallback, freeCropRect } from "@/lib/cropRatioFallback";
 import { PressQueue } from "@/lib/pressQueue";
 import { removeCalloutOf, usePinSteps } from "@/hooks/usePinSteps";
 import { liveDragActive, takeLiveEdit, takeLiveRadii } from "@/lib/liveEditGeometry";
+import { registerAnnotationCommit } from "@/lib/annotationEdits";
 import {
   drawnShapeFor,
   editStateFromShape,
@@ -675,6 +676,8 @@ export function useDrawingTools({
     useToolStore.setState({ cropSelectionActive: cropSelection !== null });
   }, [cropSelection]);
 
+  // Menu Copy / Export commit a shape under edit first (lib/annotationEdits.ts).
+  useEffect(() => registerAnnotationCommit(commitEdit), [commitEdit]);
   // Pointerdown anywhere outside the overlay commits, except:
   //   • the overlay itself (handles/body — `[data-draw-overlay]`),
   //   • the shapes/arrows settings panel (`[data-draw-panel]`) so stroke and
