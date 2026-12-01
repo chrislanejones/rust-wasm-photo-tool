@@ -226,8 +226,13 @@ export function ColorSwatchGrid({
       text: String(n),
       active: selected && pct === n,
       pick: () => {
-        if (bound) bound.onChange(n);
-        else onChange(withAlpha(base, n));
+        if (bound) {
+          bound.onChange(n);
+          // From Transparent, a step above 0 brings the last solid color back
+          // (the steps already SHOW it): a percent on "no color" would change
+          // nothing you can see (review of #555, Batch background).
+          if (n > 0 && isTransparent(value)) onChange(base);
+        } else onChange(withAlpha(base, n));
         setPinned(false);
       },
     }));

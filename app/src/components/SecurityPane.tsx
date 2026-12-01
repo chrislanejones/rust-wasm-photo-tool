@@ -74,9 +74,10 @@ export function SecurityPane({
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-text-muted">
             Off (the default): your photos stay in this tab. Editing and
-            exporting run on your machine, and everything saves in this
-            browser. On adds the features that need a server. The New dialog
-            has the same switch.
+            exporting run on your machine, and your photos and edits save in
+            this browser. On adds the features that need a server. Settings
+            sync and saved colors have their own rules, listed below. The New
+            dialog has the same switch.
           </p>
         </div>
         <ToggleButtonGroup
