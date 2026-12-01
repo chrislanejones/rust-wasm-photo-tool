@@ -46,6 +46,7 @@
 // call (`set_selection_combine`) are untouched; only the control moved, so
 // every gesture path in this panel still combines exactly as it did. Each
 // mode's lightbulb says where it went.
+import { usePublishPanelActions } from "@/features/tools/panelActions";
 import {
   BoxSelect,
   SquareDashed,
@@ -210,6 +211,9 @@ export function SelectSettings({
   selection: SelectionControls;
 }) {
   const patchmatch = isPatchmatchEnabled();
+  // The six Select tiles share this panel; the right-click menu reads the
+  // LIT one's key, so the actions go out under it.
+  const litKey = useToolStore((s) => s.activeSubTool);
   const coverage = useToolStore((s) => s.selectionCoverage);
   const refine = useToolStore((s) => s.selectionRefine);
   const setRefine = useToolStore((s) => s.setSelectionRefine);
@@ -230,6 +234,21 @@ export function SelectSettings({
     onSelect: setParam,
   });
   const open = REFINE_PARAMS.find((r) => r.id === param) ?? REFINE_PARAMS[0];
+
+
+  // The Selection row's buttons, in the right-click menu (panelActions.ts):
+  // the same handlers, so their undo steps and toasts are this panel's.
+  const noSel = disabled ? "No image" : !selection.active ? "Nothing selected" : undefined;
+  usePublishPanelActions(litKey.startsWith("select/") ? litKey : null, [
+    { id: "all", label: "Select all", disabledReason: disabled ? "No image" : undefined, run: selection.onSelectAll },
+    { id: "deselect", label: "Deselect", disabledReason: noSel, run: selection.onDeselect },
+    { id: "delete", label: "Delete selection", disabledReason: noSel, run: selection.onDelete },
+    { id: "copy", label: "Copy to new layer", disabledReason: noSel, run: selection.onNewLayerCopy },
+    { id: "cut", label: "Cut to new layer", disabledReason: noSel, run: selection.onNewLayerCut },
+    ...(patchmatch
+      ? [{ id: "remove", label: "Remove object", disabledReason: noSel, run: selection.onRemoveObject }]
+      : []),
+  ]);
 
   return (
     <div className="space-y-4">

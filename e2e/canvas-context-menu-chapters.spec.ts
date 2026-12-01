@@ -138,6 +138,46 @@ test("Transform: a deliberate Rotate 90° from the menu is the panel's, and one 
   await expect.poll(() => canvas(page).getAttribute("width")).toBe("1200");
 });
 
+// 12-01-2026: every Enhance, Select and Edit tile publishes its panel's own
+// buttons (Batch on purpose does not). The first one each shows, by name.
+const PUBLISHED: [group: string, tile: string, action: RegExp][] = [
+  ["Enhance", "Presets", /^Enhance$/],
+  ["Select", "Rectangle", /^Select all/],
+  ["Select", "Magic Wand", /^Deselect/],
+  ["Edit", "Perspective", /^(Apply|Place box)/],
+  ["Edit", "Distort", /^(Apply|Place box)/],
+  ["Edit", "Skew", /^(Apply|Place box)/],
+  ["Edit", "Color Picker", /^Activate Eyedropper/],
+  ["Edit", "Layers", /^Resize layer/],
+  ["Edit", "Canvas Size", /^Fit canvas to image/],
+  ["Edit", "Guides", /^Add horizontal guide/],
+  ["Edit", "Rulers and Grid", /^(Show|Hide) rulers/],
+];
+
+test("every Enhance / Select / Edit tile offers its panel's own buttons", async ({ page }) => {
+  await open(page);
+  for (const [group, name, action] of PUBLISHED) {
+    await tile(page, group, name);
+    await rightClick(page);
+    await expect(menu(page).getByRole("button", { name: action }).first(), `${group} › ${name}`).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menu(page)).toHaveCount(0);
+  }
+});
+
+test("Guides: Add horizontal guide from the menu adds one, Clear takes it away", async ({ page }) => {
+  await open(page);
+  await tile(page, "Edit", "Guides");
+  await rightClick(page);
+  await expect(menu(page).getByRole("button", { name: /^Clear guides/ })).toBeDisabled();
+  await menu(page).getByRole("button", { name: "Add horizontal guide" }).click();
+  await rightClick(page);
+  await expect(menu(page).getByRole("button", { name: /^Clear guides/ })).toBeEnabled();
+  await menu(page).getByRole("button", { name: /^Clear guides/ }).click();
+  await rightClick(page);
+  await expect(menu(page).getByRole("button", { name: /^Clear guides/ })).toBeDisabled();
+});
+
 test("Crop: Apply Crop waits for a crop box and says so", async ({ page }) => {
   await open(page);
   await tile(page, "Edit", "Crop");

@@ -1,3 +1,4 @@
+import { toast } from "@/components/ui/sonner";
 import { usePublishPanelActions } from "@/features/tools/panelActions";
 import {
   RotateCcw,
@@ -171,6 +172,25 @@ export function TransformCropSettings({
       label: "Apply Crop",
       disabledReason: disabled ? "No image" : !hasCropSelection ? "Drag a crop box first" : undefined,
       run: () => onApplyCrop?.(),
+    },
+  ]);
+  // Color Picker: the eyedropper on/off, and the picked color copied as hex.
+  usePublishPanelActions(show("colorPicker") && onSetColorPickerActive ? "edit/color-picker" : null, [
+    {
+      id: "eyedropper",
+      label: colorPickerActive ? "Stop picking" : "Activate Eyedropper",
+      disabledReason: disabled ? "No image" : undefined,
+      run: () => onSetColorPickerActive?.(!colorPickerActive),
+    },
+    {
+      id: "copy-hex",
+      label: `Copy ${displayColor.toUpperCase()}`,
+      run: () => {
+        void navigator.clipboard?.writeText(displayColor.toUpperCase()).then(
+          () => toast.success(`Copied ${displayColor.toUpperCase()}`),
+          () => toast.error("Couldn't copy the color."),
+        );
+      },
     },
   ]);
   const turnOff = disabled ? "No image" : undefined;

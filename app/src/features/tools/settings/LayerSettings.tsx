@@ -1,3 +1,4 @@
+import { usePublishPanelActions } from "@/features/tools/panelActions";
 import { useEffect, useState } from "react";
 import {
   Move,
@@ -249,6 +250,48 @@ export function LayerSettings({
     section === undefined || section === v;
   /** The separator rule only earns its keep when sections are stacked. */
   const sep = section === undefined ? PANEL_DIVIDER : "";
+
+  // The right-click menu runs these sections' own buttons (panelActions.ts),
+  // each under its tile's key while that section is the one on screen.
+  const noImage = disabled ? "No image" : undefined;
+  usePublishPanelActions(section === "layer" ? "edit/resize-layer" : null, [
+    { id: "move", label: moveActive ? "Move: on" : "Move", disabledReason: noImage, run: onToggleMove },
+    {
+      id: "resize",
+      label: "Resize layer",
+      disabledReason: noImage ?? (onResizeLayer ? undefined : "Not available"),
+      run: () => onResizeLayer?.(),
+    },
+  ]);
+  usePublishPanelActions(section === "guides" ? "edit/guides" : null, [
+    { id: "h", label: "Add horizontal guide", disabledReason: noImage, run: () => addGuide("h", imgW, imgH) },
+    { id: "v", label: "Add vertical guide", disabledReason: noImage, run: () => addGuide("v", imgW, imgH) },
+    {
+      id: "clear",
+      label: "Clear guides",
+      disabledReason: noImage ?? (guides.length === 0 ? "No guides" : undefined),
+      run: clearGuides,
+    },
+    { id: "lock", label: guidesLocked ? "Unlock guides" : "Lock guides", disabledReason: noImage, run: toggleGuidesLock },
+  ]);
+  usePublishPanelActions(section === "canvas" ? "edit/canvas-size" : null, [
+    {
+      id: "fit",
+      label: `Fit canvas to image (${imgW} × ${imgH})`,
+      disabledReason: noImage ?? (canvasWidth === imgW && canvasHeight === imgH ? "Already fits" : undefined),
+      run: () => onResizeCanvas(imgW, imgH),
+    },
+    ...(onRemoveCanvas
+      ? [
+          {
+            id: "remove",
+            label: "Remove canvas",
+            disabledReason: noImage ?? (canRemoveCanvas ? undefined : "No canvas to remove"),
+            run: onRemoveCanvas,
+          },
+        ]
+      : []),
+  ]);
 
   return (
     <ToolPanel>
