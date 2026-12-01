@@ -209,3 +209,7 @@ required-features = ["tiles"]
 [[test]]
 name = "image_diff"
 required-features = ["tiles"]
+
+[[test]]
+name = "pin_label_fit"
+required-features = ["tiles"]

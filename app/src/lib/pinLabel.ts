@@ -54,3 +54,15 @@ export function pinLabelText(n: number, labelKind?: number): string {
   }
   return s;
 }
+
+/** The font size (image px) a pin of `radius` draws `label` at — Rust
+ *  `render_pin`'s rule: by character count (9 px floor), then shrunk until
+ *  the label's box fits inside the disc (review of #555). The engine measures
+ *  real ink; this estimates it (a bold glyph ≈ 0.62 em wide, 0.72 em tall),
+ *  which is all a live preview needs to stay on its disc. */
+export function pinLabelFontPx(label: string, radius: number): number {
+  const chars = Math.max(1, [...label].length);
+  const bySize = Math.max(9, radius * (chars <= 1 ? 1.2 : 1.9 / chars));
+  const reachPerPx = Math.hypot((chars * 0.62) / 2, 0.72 / 2);
+  return Math.min(bySize, (radius * 0.92) / reachPerPx);
+}

@@ -6,6 +6,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import type { GridKind, Preferences, RulerUnit } from "@/lib/preferences";
 import { ControlRow } from "@/components/ui/control-row";
+import { usePublishPanelActions } from "@/features/tools/panelActions";
 
 /**
  * Rulers & Grid — non-destructive canvas overlays persisted via
@@ -60,6 +61,11 @@ const GRID_COLORS: readonly string[] = [
 ];
 
 export function RulersGridsPane({ value, onChange }: RulersGridsPaneProps) {
+  // The right-click menu's two switches (panelActions.ts): this pane's own.
+  usePublishPanelActions("edit/rulers", [
+    { id: "rulers", label: value.rulers ? "Hide rulers" : "Show rulers", run: () => onChange({ rulers: !value.rulers }) },
+    { id: "grid", label: value.grid ? "Hide grid" : "Show grid", run: () => onChange({ grid: !value.grid }) },
+  ]);
   return (
     <div className="space-y-4">
       <div className="space-y-2">

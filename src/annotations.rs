@@ -1166,17 +1166,41 @@ pub(crate) fn render_pin(data: &mut [u8], w: u32, h: u32, s: &ShapeAnnotation) {
     // The embedded face, not the text tool's: a numbered pin is a fixed
     // graphic whose disc is sized from the glyph's ink box. Following a user
     // font would mean the pin resizes when the Text tool's dropdown changes.
-    let rendered = crate::text::render_text(
-        &label,
-        font_size,
-        nr,
-        ng,
-        nb,
-        true,
-        crate::fonts::DEFAULT_FONT_ID,
-    );
-    // Center by the glyph's visual ink box, not the padded line box, so it sits
-    // dead-center regardless of font ascent/descent padding.
+    let render = |size: f32| {
+        crate::text::render_text(
+            &label,
+            size,
+            nr,
+            ng,
+            nb,
+            true,
+            crate::fonts::DEFAULT_FONT_ID,
+        )
+    };
+    let mut rendered = render(font_size);
+    // The character count is only a guess at the width, and the 9 px floor
+    // can beat it: a long label ("LXXXVIII", or "1000" on a small pin) used to
+    // run past the disc. While the ink box's corners fall outside the circle,
+    // shrink by the real width — re-measured, as glyphs don't scale exactly
+    // linearly (review of #555). A label that already fits is drawn exactly
+    // as before; one that needs it may get small, but stays on the pin.
+    let mut size = font_size as f64;
+    for _ in 0..4 {
+        let Some((min_x, min_y, max_x, max_y)) =
+            ink_bounds(&rendered.pixels, rendered.width, rendered.height)
+        else {
+            break;
+        };
+        let half_w = (max_x - min_x + 1) as f64 * 0.5;
+        let half_h = (max_y - min_y + 1) as f64 * 0.5;
+        let reach = (half_w * half_w + half_h * half_h).sqrt();
+        let room = radius * 0.92;
+        if reach <= room {
+            break;
+        }
+        size = (size * room / reach * 0.97).max(1.0);
+        rendered = render(size as f32);
+    }
     let (dx, dy) = match ink_bounds(&rendered.pixels, rendered.width, rendered.height) {
         Some((min_x, min_y, max_x, max_y)) => {
             let box_cx = (min_x + max_x + 1) as f64 * 0.5;

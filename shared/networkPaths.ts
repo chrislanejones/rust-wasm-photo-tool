@@ -86,7 +86,7 @@ export const NETWORK_PATHS: readonly NetworkPath[] = [
   {
     id: "photo_backup",
     label: "Edit backup",
-    sends: "a flat copy of each edited photo, so your other devices can open it",
+    sends: "a flat copy of each edited photo is kept on our server, so your other devices can open it",
     gate: "online-switch",
     disclosedAs: "edit history off-device",
     homeRow: "Sync and share links",
@@ -94,7 +94,7 @@ export const NETWORK_PATHS: readonly NetworkPath[] = [
   {
     id: "settings_sync",
     label: "Your settings",
-    sends: "your preferences, so your devices match",
+    sends: "your preferences are kept on your account, so your devices match",
     gate: "own-toggle",
     toggle: "Settings › Sync",
     disclosedAs: "syncing your settings",
@@ -103,7 +103,7 @@ export const NETWORK_PATHS: readonly NetworkPath[] = [
   {
     id: "user_colors",
     label: "Your saved colors",
-    sends: "your saved swatches",
+    sends: "your saved swatches are kept on your account",
     gate: "signed-in",
     disclosedAs: "saved colors",
     homeRow: "Sync and share links",
@@ -111,7 +111,7 @@ export const NETWORK_PATHS: readonly NetworkPath[] = [
   {
     id: "share_links",
     label: "Share links",
-    sends: "a flat copy anyone with the link can see",
+    sends: "a flat copy is stored on our server for anyone with the link to see",
     // The online switch since QC F2 (#234): useShare refuses before it asks
     // for an upload URL.
     gate: "online-switch",
@@ -121,7 +121,7 @@ export const NETWORK_PATHS: readonly NetworkPath[] = [
   {
     id: "transfer",
     label: "Send from phone",
-    sends: "each photo, kept up to 7 days until your computer takes it or you delete it",
+    sends: "each photo is held on our server up to 7 days, until your computer takes it or you delete it",
     // Behind the `transfer` Beta. The phone refuses before it asks for an
     // upload URL, and the editor does not read the inbox (features/transfer).
     gate: "online-switch",
@@ -132,7 +132,7 @@ export const NETWORK_PATHS: readonly NetworkPath[] = [
     id: "pair",
     label: "Phone pairing",
     sends:
-      "both devices' network addresses for up to 30 minutes (Cloudflare's STUN server sees them too); photos go device to device",
+      "our server holds both devices' network addresses for up to 35 minutes from the start (Cloudflare's STUN server sees them too); photos go device to device",
     // Behind the `pair` Beta (ADR-105). Both sides refuse before the first
     // call while the switch is off (features/pair).
     gate: "online-switch",

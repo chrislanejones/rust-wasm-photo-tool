@@ -52,6 +52,7 @@ import {
   X,
 } from "lucide-react";
 import { ToolButton } from "@/components/ui/tool-button";
+import { usePublishPanelActions } from "@/features/tools/panelActions";
 import { ToolModeToggle } from "@/components/ui/tool-mode-toggle";
 import type { ToolMode } from "@/components/ui/tool-mode-toggle";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -111,6 +112,24 @@ export function PerspectiveSettings({ disabled }: { disabled: boolean }) {
   // not defensive padding — it is the honest state, and the alternative is a
   // button that silently does nothing.
   const ready = api !== null;
+  // The right-click menu runs THESE buttons (panelActions.ts), under the lit
+  // tile's key — Perspective, Distort and Skew are this one panel's modes.
+  const off = disabled ? "No image" : !ready ? "Not ready yet" : undefined;
+  usePublishPanelActions(
+    `edit/${mode}`,
+    dismissed
+      ? [{ id: "place", label: "Place box", disabledReason: off, run: arm }]
+      : [
+          {
+            id: "apply",
+            label: "Apply",
+            disabledReason: off ?? (!dirty ? "Nothing to apply" : !valid ? "The corners cross" : undefined),
+            run: () => void api?.apply(),
+          },
+          { id: "reset", label: "Reset", disabledReason: off ?? (!dirty ? "Already a rectangle" : undefined), run: () => api?.reset() },
+          { id: "cancel", label: "Cancel", disabledReason: off, run: () => api?.cancel() },
+        ],
+  );
   return (
     <div className="space-y-4">
       <ToolModeToggle

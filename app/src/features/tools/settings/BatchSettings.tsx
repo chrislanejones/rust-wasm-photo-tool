@@ -795,6 +795,18 @@ function TextBatchPanel({
     16, // Rounded — CornerRadiusControl's box preset
   );
   const [bgOpacity, setBgOpacity] = useState(100);
+  // The last solid background, so raising the Opacity slider while the
+  // background is Transparent brings that color back instead of changing
+  // nothing (review of #555) — the swatch row's own rule.
+  const lastSolidBg = useRef("#ffffff");
+  const pickBgColor = (c: string) => {
+    if (!isTransparent(c)) lastSolidBg.current = c;
+    setBgColor(c);
+  };
+  const changeBgOpacity = (v: number) => {
+    setBgOpacity(v);
+    if (v > 0 && isTransparent(bgColor)) setBgColor(lastSolidBg.current);
+  };
   const [position, setPosition] = useState<TextPosition>("bottom-right");
   const [margin, setMargin] = useState(24);
   const [running, setRunning] = useState(false);
@@ -1195,8 +1207,8 @@ function TextBatchPanel({
             label="Background Color"
             colors={TEXT_COLORS}
             value={bgColor}
-            opacity={{ value: bgOpacity, onChange: setBgOpacity }}
-            onChange={setBgColor}
+            opacity={{ value: bgOpacity, onChange: changeBgOpacity }}
+            onChange={pickBgColor}
           />
 
           <SizeSlider
@@ -1213,7 +1225,7 @@ function TextBatchPanel({
           <SizeSlider
             label="Opacity"
             value={bgOpacity}
-            onChange={setBgOpacity}
+            onChange={changeBgOpacity}
             min={0}
             max={100}
             unit="%"
