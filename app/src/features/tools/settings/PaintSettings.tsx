@@ -140,16 +140,24 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   max={50}
                   onChange={(v) => onChange({ ...settings, brushSize: v })}
                   presets={BRUSH_SIZE_PRESETS}
+                  // Night 5 pilot: the value is the shared scrub field —
+                  // the canvas menu's, with the menu's bounds.
+                  editableValue
                 />
 
                 {/* Opacity — preset dots (numbers variant) to match Brush Size. */}
                 <SizeSlider
                   label="Opacity"
                   value={settings.brushOpacity}
+                  // The field's bounds (the slider keeps its presets' range):
+                  // the same 1–100 the canvas menu and Alt shortcuts allow.
+                  min={1}
+                  max={100}
                   onChange={(v) => onChange({ ...settings, brushOpacity: v })}
                   presets={OPACITY_PRESETS}
                   variant="numbers"
                   unit="%"
+                  editableValue
                 />
 
                 {/* Hardness — edge softness of the brush dab (100% = crisp). */}
@@ -162,6 +170,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   presets={HARDNESS_PRESETS}
                   variant="numbers"
                   unit="%"
+                  editableValue
                 />
 
                 {/* ── Smart Brush (behind ih_smart_edge; see lib/smartEdge.ts) ──

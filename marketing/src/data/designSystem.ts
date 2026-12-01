@@ -101,6 +101,17 @@ export const COMPONENTS: readonly ComponentDoc[] = [
   { name: "PanelActionBar", category: "Surfaces", source: "app/src/components/ui/panel-action-bar.tsx", what: "The actions at the foot of a settings panel: Apply Crop, Reset and Apply, Resize." },
 ];
 
+/** The shared number field's states (app/src/components/ui/scrub-number-field.tsx):
+ *  one field in the tool panels and the canvas right-click menu. Shipped. */
+export const NUMBER_FIELD_STATES: readonly { state: string; looks: string; does: string }[] = [
+  { state: "Idle", looks: "muted border, mono digits, an empty ↔ slot", does: "shows the current value" },
+  { state: "Hover", looks: "accent border, faint fill, the ↔ glyph, a resize cursor", does: "nothing — no value change, no history" },
+  { state: "Drag", looks: "stronger accent fill", does: "a press that moves 4px scrubs: sideways distance maps onto the step, clamped; Escape or a cancel puts it back" },
+  { state: "Typing", looks: "the neutral dashed focus ring round the box", does: "a click without dragging selects the number; Enter applies, Escape cancels, half-typed values never apply" },
+  { state: "Precision", looks: "a slider under the number", does: "the same value, shown by a toggle (or Alt inside the menu)" },
+  { state: "Disabled", looks: "dimmed", does: "no pointer or key edits" },
+];
+
 export const ASYNC_STATES: readonly { state: string; means: string; shows: string }[] = [
   { state: "Ready", means: "nothing pending", shows: "nothing extra" },
   { state: "Loading", means: "fetching something that exists", shows: "skeletons in place of what it will fill" },

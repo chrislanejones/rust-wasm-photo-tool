@@ -3,60 +3,34 @@
 // field tokens) — only the row layout is new, because the sidebar's SizeSlider
 // is a two-line control and the menu is a one-line-per-setting surface.
 //
-// Every number is a real `<input type="number">` with min / max / step, so
-// typing, arrow keys and PageUp/PageDown all work; Night 3 added the drag
-// scrub on its ↔ handle and the precision slider under it (MenuNumberRow).
+// Every number is the shared ScrubNumberField (components/ui): a real
+// `<input type="number">` with min / max / step that can also be dragged
+// sideways; MenuNumberRow adds the precision slider under it.
 import {
   useContext,
-  useEffect,
   useId,
-  useRef,
   useState,
   type ComponentType,
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { ChevronDown, KeyRound, MoveHorizontal } from "lucide-react";
+import { ChevronDown, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToolButtonGroup, type ToolButtonOption } from "@/components/ui/tool-button-group";
-import { FIELD_NUMERIC } from "@/lib/styles";
 import { cn } from "@/lib/utils";
-import { MENU_DRAFT_ATTR, MENU_SCRUB_ATTR, PrecisionContext } from "./precision";
+import { PrecisionContext } from "./precision";
+import { ScrubNumberField } from "@/components/ui/scrub-number-field";
+import { quantize } from "@/lib/numberField";
 
 const ROW = "flex min-h-7 items-center justify-between gap-2";
 const LABEL = "min-w-0 truncate text-xs text-text-secondary";
 /** The right-hand box every value sits in, so numbers and colors line up. */
 const BOX_W = "w-28 shrink-0";
 
-function clampToRange(v: number, min: number, max: number, step = 1): number {
-  const snapped = Math.round(v / step) * step;
-  return Math.min(max, Math.max(min, snapped));
-}
 
-/** A drag of this many px is a scrub; less is a click (focus the number). */
-const SCRUB_THRESHOLD = 3;
-
-/** Pixels per step while scrubbing: a whole range in ~200px, but never
- *  coarser than 8px a step (a 0–8 width) or finer than 1px (a 1–100 size). */
-function pxPerStep(min: number, max: number, step: number): number {
-  const steps = Math.max(1, (max - min) / step);
-  return Math.min(8, Math.max(1, 200 / steps));
-}
-
-/** A labelled number box with a unit — the menu's one numeric control.
- *
- *  THREE WAYS IN, ONE VALUE (Night 3). Type into the number (it commits every
- *  valid in-range keystroke, so the sidebar moves with it, and clamps on blur
- *  / Enter). Drag the ↔ handle sideways to scrub — pointer capture for that
- *  gesture only, a 3px threshold so a click never jumps, every update clamped
- *  and snapped to `step`. Or, in precision mode, the slider under the row.
- *  All three write the same store field through `onChange`; none is history.
- *
- *  ESCAPE CANCELS FIRST. While a scrub is in flight, or the number was edited
- *  since it took focus, the row carries MENU_DRAFT_ATTR and Escape puts the
- *  value back to where it started — the menu stays open. The next Escape
- *  closes it. A pointercancel / lost capture mid-scrub restores too: an
- *  interrupted drag is not a decision. */
+/** A labelled number in the menu: the shared ScrubNumberField (Night 5 —
+ *  the same field a sidebar slider's value uses: drag it sideways, click to
+ *  type, Escape cancels first), and in precision mode a slider under it. */
 export function MenuNumberRow({
   label,
   value,
@@ -76,143 +50,22 @@ export function MenuNumberRow({
 }) {
   const id = useId();
   const precise = useContext(PrecisionContext);
-  // What is being typed, and the value it was typed against. An outside change
-  // (the sidebar, Ctrl+]) moves `value` off `base`, which retires the draft
-  // without an effect.
-  const [draft, setDraft] = useState<{ text: string; base: number } | null>(null);
-  // The value when the number took focus — what Escape goes back to.
-  const [focusStart, setFocusStart] = useState<number | null>(null);
-  const scrub = useRef<{ id: number; x: number; start: number; moved: boolean } | null>(null);
-  const [scrubbing, setScrubbing] = useState(false);
-  const shown = draft && draft.base === value ? draft.text : String(value);
-  const commit = (raw: string) => {
-    const n = Number(raw);
-    if (raw.trim() !== "" && Number.isFinite(n)) onChange(clampToRange(n, min, max, step));
-    setDraft(null);
-  };
-  const dirty = scrubbing || (focusStart !== null && (draft !== null || value !== focusStart));
-
-  const endScrub = (restore: boolean) => {
-    const s = scrub.current;
-    scrub.current = null;
-    setScrubbing(false);
-    if (restore && s?.moved && s.start !== value) onChange(s.start);
-  };
-
-  // Escape while scrubbing: the pointer is down and focus is wherever it was,
-  // so the row listens on the window for the length of the drag only.
-  useEffect(() => {
-    if (!scrubbing) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      e.stopPropagation();
-      endScrub(true);
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  });
-
   return (
-    <div
-      className="flex flex-col gap-1"
-      {...(dirty ? { [MENU_DRAFT_ATTR]: "" } : {})}
-      {...(scrubbing ? { [MENU_SCRUB_ATTR]: "" } : {})}
-    >
+    <div className="flex flex-col gap-1">
       <div className={ROW}>
         <label htmlFor={id} className={LABEL}>
           {label}
         </label>
-        <div
-          className={cn(
-            BOX_W,
-            "flex items-center gap-1 rounded-md border border-border bg-bg-tertiary px-2",
-            "focus-within:ring-1 focus-within:ring-theme-ring",
-            scrubbing && "ring-1 ring-theme-ring",
-          )}
-        >
-          {/* The scrub handle. Decorative to assistive tech — the number is
-              the control, and arrows on it step the same way. */}
-          <span
-            aria-hidden
-            data-scrub-handle=""
-            title={`Drag to change ${label}`}
-            className="-ml-1 flex h-6 w-5 shrink-0 cursor-ew-resize touch-none items-center justify-center text-text-muted hover:text-text-primary"
-            onPointerDown={(e) => {
-              if (e.button !== 0) return;
-              e.preventDefault(); // no text selection, no focus jump
-              e.currentTarget.setPointerCapture(e.pointerId);
-              scrub.current = { id: e.pointerId, x: e.clientX, start: value, moved: false };
-              setScrubbing(true);
-            }}
-            onPointerMove={(e) => {
-              const s = scrub.current;
-              if (!s || s.id !== e.pointerId) return;
-              const dx = e.clientX - s.x;
-              if (!s.moved && Math.abs(dx) < SCRUB_THRESHOLD) return;
-              s.moved = true;
-              const next = clampToRange(s.start + Math.round(dx / pxPerStep(min, max, step)) * step, min, max, step);
-              if (next !== value) onChange(next);
-            }}
-            onPointerUp={(e) => {
-              if (scrub.current?.id !== e.pointerId) return;
-              e.currentTarget.releasePointerCapture?.(e.pointerId);
-              endScrub(false);
-            }}
-            onPointerCancel={() => endScrub(true)}
-            onLostPointerCapture={() => {
-              if (scrub.current) endScrub(true);
-            }}
-          >
-            <MoveHorizontal className="h-3 w-3" />
-          </span>
-          <input
-            id={id}
-            type="number"
-            inputMode="decimal"
-            min={min}
-            max={max}
-            step={step}
-            value={shown}
-            onFocus={() => setFocusStart(value)}
-            onBlur={(e) => {
-              commit(e.target.value);
-              setFocusStart(null);
-            }}
-            onChange={(e) => {
-              const raw = e.target.value;
-              const n = Number(raw);
-              // Live while it is a valid in-range value, so the sidebar moves
-              // with it; anything else waits for blur / Enter to be clamped.
-              // Empty or garbage never reaches the store (no NaN).
-              const live = raw.trim() !== "" && Number.isFinite(n) && n >= min && n <= max;
-              const next = live ? clampToRange(n, min, max, step) : value;
-              setDraft({ text: raw, base: next });
-              if (live) onChange(next);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                commit(e.currentTarget.value);
-                setFocusStart(value); // accepted: Escape no longer undoes it
-              } else if (e.key === "Escape" && dirty) {
-                // The menu's own Escape stood aside (MENU_DRAFT_ATTR): this
-                // one cancels the edit. The next Escape closes the menu.
-                e.preventDefault();
-                setDraft(null);
-                if (focusStart !== null && focusStart !== value) onChange(focusStart);
-                setFocusStart(focusStart ?? value);
-              }
-            }}
-            onClick={(e) => e.currentTarget.select()}
-            className={cn(
-              FIELD_NUMERIC,
-              "min-w-0 flex-1 border-0 bg-transparent px-0 py-1 text-right font-mono text-xs focus:ring-0",
-            )}
-          />
-          <span aria-hidden className="font-mono text-2xs text-text-muted">
-            {unit}
-          </span>
-        </div>
+        <ScrubNumberField
+          id={id}
+          value={value}
+          min={min}
+          max={max}
+          step={step}
+          unit={unit}
+          onChange={onChange}
+          className={BOX_W}
+        />
       </div>
       {precise && (
         // Same bounds, step and value — a second view of one number, never
@@ -226,7 +79,7 @@ export function MenuNumberRow({
           max={max}
           step={step}
           value={value}
-          onChange={(e) => onChange(clampToRange(Number(e.target.value), min, max, step))}
+          onChange={(e) => onChange(quantize(Number(e.target.value), min, max, step))}
           className="w-full"
         />
       )}

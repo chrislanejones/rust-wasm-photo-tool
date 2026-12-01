@@ -66,7 +66,8 @@ import { subToolByKey } from "@/features/tools/toolGroups";
 import { SHAPE_Z_MOVES } from "@/features/canvas/ShapeZOrderMenuItems";
 import type { ShapeZOrderMenu } from "@/hooks/useShapeZOrderMenu";
 import { MenuCommand, MenuSection, MenuToolButton } from "./menuControls";
-import { MENU_DRAFT_ATTR, MENU_SCRUB_ATTR, PrecisionContext } from "./precision";
+import { PrecisionContext } from "./precision";
+import { NUMBER_DRAFT_ATTR, NUMBER_SCRUB_ATTR } from "@/lib/numberField";
 import { TileSettings } from "./tileSettings";
 import {
   clampMenuPosition,
@@ -231,11 +232,11 @@ export function CompactCanvasMenu({
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       // A number row with an uncommitted edit, or a scrub in flight, takes
-      // this Escape to cancel it (MENU_DRAFT_ATTR); the next one closes.
+      // this Escape to cancel it (NUMBER_DRAFT_ATTR); the next one closes.
       // Still stopped here for the Pen's sake when the row is not focused —
       // the scrubbing row's own window listener does that.
-      if (contentRef.current?.querySelector(`[${MENU_SCRUB_ATTR}]`)) return;
-      if ((e.target as Element | null)?.closest?.(`[${MENU_DRAFT_ATTR}]`)) return;
+      if (contentRef.current?.querySelector(`[${NUMBER_SCRUB_ATTR}]`)) return;
+      if ((e.target as Element | null)?.closest?.(`[${NUMBER_DRAFT_ATTR}]`)) return;
       e.preventDefault();
       e.stopPropagation();
       onClose();

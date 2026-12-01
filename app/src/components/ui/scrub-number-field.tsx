@@ -1,0 +1,297 @@
+// THE SHARED NUMBER FIELD (Night 5) — one control for every editable number
+// in the canvas menu (MenuNumberRow) and, opt-in, a sidebar slider's value
+// (SizeSlider `editableValue`). A native `<input type="number">` inside a
+// box that can also be DRAGGED sideways, the way design tools scrub.
+//
+//   Idle      fixed width, muted border, mono digits; the ↔ slot is
+//             reserved but empty, so nothing moves when it appears.
+//   Hover     accent border, faint fill, the ↔ glyph, ew-resize cursor —
+//             and nothing else: no value change, no history.
+//   Focus     the app's neutral dashed ring round the box (styles.css),
+//             distinct from hover's accent.
+//   Drag      a press that moves 4px is a drag (the pointer is captured from
+//             the press, so a fast flick isn't lost), accent tint, value = start + Δx mapped to the step (measured
+//             from the start every move, so rounding never accumulates),
+//             clamped to [min, max].
+//   Exact     a press that does NOT move is a click: the number is focused
+//             and selected for typing. Drafts may be "", "-", "." — they
+//             stay text until they are a number; Enter commits, Escape puts
+//             back the value it had on focus, blur clamps.
+//   Disabled  no pointer or key edits.
+//
+// Cancel restores: Escape mid-drag, pointercancel, lost capture, and an
+// unmount mid-drag (the menu closing on a tool or photo switch) all put the
+// start value back — an interrupted drag is not a decision. The page wheel is
+// never captured (see the wheel note below).
+import { useEffect, useId, useRef, useState } from "react";
+import { MoveHorizontal } from "lucide-react";
+import { FIELD_NUMERIC } from "@/lib/styles";
+import { cn } from "@/lib/utils";
+import {
+  NUMBER_DRAFT_ATTR,
+  NUMBER_SCRUB_ATTR,
+  SCRUB_THRESHOLD,
+  parseDraft,
+  quantize,
+  scrubValue,
+} from "@/lib/numberField";
+
+export interface ScrubNumberFieldProps {
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  /** Shown after the digits ("px", "%"); not part of the typed value. */
+  unit?: string;
+  onChange: (v: number) => void;
+  /** Called once when a drag is released or a typed value is committed —
+   *  for a caller that records a step at the END (SizeSlider's onCommit). */
+  onCommit?: (v: number) => void;
+  /** The input's id, for an outside `<label htmlFor>`. */
+  id?: string;
+  "aria-label"?: string;
+  "aria-describedby"?: string;
+  disabled?: boolean;
+  /** `md` (28px, the menu's rows) or `sm` (24px, a sidebar row's header). */
+  size?: "md" | "sm";
+  className?: string;
+}
+
+export function ScrubNumberField({
+  value,
+  min,
+  max,
+  step = 1,
+  unit = "",
+  onChange,
+  onCommit,
+  id: idProp,
+  "aria-label": ariaLabel,
+  "aria-describedby": describedBy,
+  disabled = false,
+  size = "md",
+  className,
+}: ScrubNumberFieldProps) {
+  const autoId = useId();
+  const id = idProp ?? autoId;
+  const hintId = `${autoId}-hint`;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // Typing. `draft` is what is in the box while it isn't the value; `base` is
+  // the value it was typed against, so an outside change (the sidebar,
+  // Ctrl+]) retires it without an effect.
+  const [draft, setDraft] = useState<{ text: string; base: number } | null>(null);
+  const [focusStart, setFocusStart] = useState<number | null>(null);
+  const shown = draft && draft.base === value ? draft.text : String(value);
+
+  // Pointer. `press` exists from pointerdown; it becomes a drag at 4px.
+  const press = useRef<{ id: number; x: number; start: number; moved: boolean } | null>(null);
+  const [scrubbing, setScrubbing] = useState(false);
+  const latest = useRef({ value, onChange });
+  useEffect(() => {
+    latest.current = { value, onChange };
+  });
+
+  const dirty = scrubbing || (focusStart !== null && (draft !== null || value !== focusStart));
+
+  const endDrag = (restore: boolean) => {
+    const p = press.current;
+    press.current = null;
+    setScrubbing(false);
+    if (!p?.moved) return;
+    if (restore) {
+      if (p.start !== latest.current.value) latest.current.onChange(p.start);
+    } else {
+      onCommit?.(latest.current.value);
+    }
+  };
+
+  // Escape mid-drag: focus is wherever it was, so the field listens on the
+  // window for the length of the drag only, ahead of everyone (capture).
+  useEffect(() => {
+    if (!scrubbing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      endDrag(true);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  });
+
+  // Unmounted mid-drag (the menu closed on a tool or photo switch): restore.
+  useEffect(
+    () => () => {
+      const p = press.current;
+      if (p?.moved && p.start !== latest.current.value) latest.current.onChange(p.start);
+      press.current = null;
+    },
+    [],
+  );
+
+  const commitText = (raw: string) => {
+    const n = parseDraft(raw);
+    let next = value;
+    if (n !== null) {
+      next = quantize(n, min, max, step);
+      if (next !== value) onChange(next);
+    }
+    setDraft(null);
+    return next;
+  };
+
+  const typing = () => document.activeElement === inputRef.current;
+  /** Focus is in the text: the box is a text field now — a caret cursor, and
+   *  no hover accent competing with the focus ring. */
+  const focused = focusStart !== null;
+
+  return (
+    <div
+      ref={rootRef}
+      data-scrub-field=""
+      title={disabled ? undefined : "Drag sideways, or click to type"}
+      {...(dirty ? { [NUMBER_DRAFT_ATTR]: "" } : {})}
+      {...(scrubbing ? { [NUMBER_SCRUB_ATTR]: "" } : {})}
+      aria-disabled={disabled || undefined}
+      className={cn(
+        "group/scrub relative flex items-center gap-1 rounded-md border px-1.5 transition-colors",
+        "motion-reduce:transition-none",
+        size === "md" ? "h-7" : "h-6",
+        // Horizontal drags scrub; vertical ones still scroll the menu on touch.
+        "touch-pan-y",
+        disabled
+          ? "cursor-not-allowed border-border bg-bg-tertiary/50 opacity-60"
+          : scrubbing
+            ? "cursor-ew-resize border-theme-primary bg-theme-primary/20"
+            : focused
+              ? "border-border bg-bg-tertiary"
+              : // Hover is cosmetic: the accent, the glyph, the cursor.
+                "cursor-ew-resize border-border bg-bg-tertiary hover:border-theme-primary hover:bg-theme-primary/10",
+        // Focus: the app's neutral dashed ring, round the box (styles.css,
+        // `[data-scrub-field]`), never the accent — hover owns the accent.
+        className,
+      )}
+      onPointerDown={(e) => {
+        if (disabled || e.button !== 0) return;
+        // Already typing and pressing in the text: that is caret placement
+        // and selection, which the browser owns.
+        if (typing() && e.target === inputRef.current) return;
+        e.preventDefault(); // no focus, no selection — not yet
+        press.current = { id: e.pointerId, x: e.clientX, start: value, moved: false };
+        // Captured from the press, not from the 4px mark: a quick flick's
+        // FIRST move can already be outside the box, and without capture the
+        // box would never hear it. A click is unaffected — release focuses
+        // the number itself below.
+        rootRef.current?.setPointerCapture?.(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        const p = press.current;
+        if (!p || p.id !== e.pointerId) return;
+        const dx = e.clientX - p.x;
+        if (!p.moved) {
+          if (Math.abs(dx) < SCRUB_THRESHOLD) return;
+          p.moved = true;
+          setScrubbing(true);
+          // Typing turns into dragging: the draft is gone, the drag owns it.
+          setDraft(null);
+        }
+        const next = scrubValue(p.start, dx, min, max, step);
+        if (next !== latest.current.value) onChange(next);
+      }}
+      onPointerUp={(e) => {
+        const p = press.current;
+        if (!p || p.id !== e.pointerId) return;
+        if (p.moved) {
+          rootRef.current?.releasePointerCapture?.(e.pointerId);
+          endDrag(false);
+          return;
+        }
+        // A click: exact entry.
+        press.current = null;
+        rootRef.current?.releasePointerCapture?.(e.pointerId);
+        inputRef.current?.focus();
+        inputRef.current?.select();
+      }}
+      onPointerCancel={() => endDrag(true)}
+      onLostPointerCapture={() => {
+        if (press.current?.moved) endDrag(true);
+      }}
+    >
+      {/* The glyph's slot is always there; only the glyph appears. */}
+      <span aria-hidden className="flex w-3.5 shrink-0 justify-center text-theme-primary">
+        <MoveHorizontal
+          className={cn(
+            "h-3 w-3 opacity-0 transition-opacity motion-reduce:transition-none",
+            !disabled && !focused && "group-hover/scrub:opacity-100",
+            scrubbing && "opacity-100",
+          )}
+        />
+      </span>
+      <input
+        ref={inputRef}
+        id={id}
+        type="number"
+        inputMode="decimal"
+        min={min}
+        max={max}
+        step={step}
+        value={shown}
+        disabled={disabled}
+        aria-label={ariaLabel}
+        aria-describedby={[describedBy, hintId].filter(Boolean).join(" ")}
+        onFocus={() => setFocusStart(value)}
+        onBlur={(e) => {
+          const committed = commitText(e.target.value);
+          if (focusStart !== null && committed !== focusStart) onCommit?.(committed);
+          setFocusStart(null);
+        }}
+        onChange={(e) => {
+          const raw = e.target.value;
+          const n = parseDraft(raw);
+          // Live while it is a valid in-range value, so whatever else shows
+          // this number (the sidebar, the menu) moves with it. Anything else
+          // waits for blur / Enter. No NaN ever reaches onChange.
+          const live = n !== null && n >= min && n <= max;
+          const next = live ? quantize(n, min, max, step) : value;
+          setDraft({ text: raw, base: next });
+          if (live && next !== value) onChange(next);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            const committed = commitText(e.currentTarget.value);
+            onCommit?.(committed);
+            setFocusStart(committed); // accepted: Escape no longer undoes it
+          } else if (e.key === "Escape" && dirty) {
+            // The surrounding surface stood aside (NUMBER_DRAFT_ATTR): this
+            // Escape cancels the edit. The next one is the surface's.
+            e.preventDefault();
+            e.stopPropagation();
+            setDraft(null);
+            if (focusStart !== null && focusStart !== value) onChange(focusStart);
+          }
+        }}
+        className={cn(
+          FIELD_NUMERIC,
+          "min-w-0 flex-1 border-0 bg-transparent px-0 py-0 text-right font-mono tabular-nums focus:ring-0",
+          // The box's focus ring is the focus indicator; no second outline
+          // inside it, and no native ▲▼ (the drag and the arrow keys do that).
+          "outline-none focus-visible:outline-none [appearance:textfield]",
+          "[&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
+          !focused && !disabled && "cursor-ew-resize",
+          size === "md" ? "text-xs" : "text-2xs",
+          disabled && "text-text-muted",
+        )}
+      />
+      {unit && (
+        <span aria-hidden className="font-mono text-2xs text-text-muted">
+          {unit}
+        </span>
+      )}
+      <span id={hintId} className="sr-only">
+        Drag sideways or type a value.
+      </span>
+    </div>
+  );
+}

@@ -53,9 +53,10 @@ const pixels = (page: Page) =>
     return sum;
   });
 
-/** The ↔ handle of a number row, found from its spinbutton. */
+/** A number row's drag surface — since Night 5 the whole field, found from
+ *  its spinbutton. */
 const handle = (m: Locator, name: string) =>
-  field(m, name).locator("xpath=..").locator("[data-scrub-handle]");
+  field(m, name).locator("xpath=ancestor::*[@data-scrub-field][1]");
 
 async function drag(page: Page, h: Locator, dx: number, opts: { release?: boolean } = {}) {
   const b = (await h.boundingBox())!;
@@ -93,6 +94,9 @@ test("scrub: drag the handle, the sidebar follows, nothing paints and nothing is
   await field(m, "Size").click();
   await expect(field(m, "Size")).toBeFocused();
   await expect(field(m, "Size")).toHaveValue("20");
+  // While typing, a press in the text places the caret (Night 5): leave the
+  // text, and the field is a drag surface again.
+  await field(m, "Size").blur();
 
   // Right is up, left is down; clamped to the row's own range.
   await drag(page, handle(m, "Size"), 24);
