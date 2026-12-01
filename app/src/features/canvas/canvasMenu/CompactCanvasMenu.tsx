@@ -1,0 +1,363 @@
+// The compact canvas menu: one tile's live settings, its context commands, and
+// the app-wide footer every tile shares.
+//
+// WHY A NON-MODAL DIALOG AND NOT A MENU. This surface holds number boxes and a
+// color well. An ARIA menu may only contain menu items, and focusable inputs
+// inside a Radix menuitem fight its roving focus and typeahead (a typed "1"
+// jumps to the item starting with "1"). So it is a dialog — Radix Dialog with
+// `modal={false}`: labelled by the tool name, described by the status line,
+// Escape and an outside click close it, focus moves in on open and back to
+// the canvas on close, and Tab is not trapped.
+//
+// THE CATCHER. Non-modal means the dialog does not block the page, but the
+// press that dismisses it must not ALSO paint: the long-standing Radix context
+// menu swallows that press, and a brush stroke from "click away to close" is
+// the bug this would otherwise ship. A transparent layer under the panel
+// takes that one press and closes; a right-click on it reopens the menu there.
+//
+// KEYS STAY HERE. Every keydown inside the panel stops at the panel, so typing
+// "5" into Size never switches to the Batch group, V never picks Select
+// Objects, and Escape never reaches the Pen's own Escape (which commits the
+// path). Radix closes on Escape from a document capture listener, before this.
+import * as Dialog from "@radix-ui/react-dialog";
+import { useLayoutEffect, useRef, useState } from "react";
+import {
+  Archive,
+  Check,
+  Clipboard,
+  Command as CommandIcon,
+  Copy,
+  Download,
+  FlipHorizontal,
+  MoreHorizontal,
+  MousePointer2,
+  Pipette,
+  Redo,
+  RotateCcw,
+  Trash2,
+  Undo,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import type { StampSettings } from "@/lib/types";
+import { subToolByKey } from "@/features/tools/toolGroups";
+import { SHAPE_Z_MOVES } from "@/features/canvas/ShapeZOrderMenuItems";
+import type { ShapeZOrderMenu } from "@/hooks/useShapeZOrderMenu";
+import { MenuCommand, MenuSection, MenuToolButton } from "./menuControls";
+import { TileSettings } from "./tileSettings";
+import {
+  clampMenuPosition,
+  type CompactCommandId,
+  type CanvasMenuResolution,
+} from "./resolveCanvasMenu";
+
+/** The app-wide actions, the same callbacks and predicates the long-standing
+ *  menu uses. Also what FallbackCanvasMenu renders. */
+export interface CanvasMenuCommands {
+  hasImage: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+  hasActiveRegion: boolean;
+  photoCount: number;
+  activePhotoId: string | null;
+  /** "PNG", "JPEG" … — the current export format, so the label follows it. */
+  exportFormatLabel: string;
+  undo: () => void;
+  redo: () => void;
+  zoomIn: () => void;
+  zoomOut: () => void;
+  copyRegion: () => void;
+  copyToClipboard: () => void;
+  exportImage: () => void;
+  exportAll: () => void;
+  activateEyedropper: () => void;
+  selectObjects: () => void;
+  flipHorizontal: () => void;
+  openCommandPalette: () => void;
+  /** Opens the existing Delete Image confirmation — never deletes directly. */
+  requestDeleteImage: () => void;
+}
+
+type Compact = Extract<CanvasMenuResolution, { surface: "compact" }>;
+
+const COMMAND_ICON: Record<CompactCommandId, typeof Check> = {
+  "sample-color": Pipette,
+  "reset-brush": RotateCcw,
+  "pen-finish": Check,
+  "pen-close": Check,
+  "pen-cancel": X,
+  "clone-set-source": Check,
+  "clone-clear-source": X,
+  "reset-blur": RotateCcw,
+  "reset-eraser": RotateCcw,
+  "switch-to-brush": Check,
+};
+
+export function CompactCanvasMenu({
+  open,
+  anchor,
+  subToolKey,
+  resolution,
+  commands,
+  shapeZMenu,
+  stampSettings,
+  onStampSettingsChange,
+  onCommand,
+  onClose,
+  onReopenAt,
+}: {
+  open: boolean;
+  anchor: { x: number; y: number };
+  subToolKey: string;
+  resolution: Compact;
+  commands: CanvasMenuCommands;
+  shapeZMenu: ShapeZOrderMenu;
+  stampSettings: StampSettings;
+  onStampSettingsChange: (s: StampSettings) => void;
+  onCommand: (id: CompactCommandId) => void;
+  onClose: () => void;
+  /** A right-click on the catcher: close here, open there. */
+  onReopenAt: (e: React.MouseEvent) => void;
+}) {
+  const resolved = subToolByKey(subToolKey);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  // Measure, then clamp into the viewport with a 12px gutter (flipping at the
+  // right/bottom edges). Re-measured when the content changes height — a
+  // Pen path starting, Fill turning Solid, More opening.
+  useLayoutEffect(() => {
+    const el = contentRef.current;
+    if (!open || !el) return;
+    const place = () => {
+      const r = el.getBoundingClientRect();
+      setPos(clampMenuPosition(anchor.x, anchor.y, r.width, r.height, window.innerWidth, window.innerHeight));
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(el);
+    window.addEventListener("resize", place);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", place);
+    };
+  }, [open, anchor.x, anchor.y]);
+
+  if (!resolved) return null;
+  const { group, subTool } = resolved;
+  const Icon = subTool.icon;
+  /** Run an action and close — what a menu item does. Undo / Redo / Zoom keep
+   *  the panel open instead: they are paired, repeatable controls. */
+  const act = (fn: () => void) => () => {
+    fn();
+    onClose();
+  };
+
+  return (
+    <Dialog.Root open={open} onOpenChange={(o) => !o && onClose()} modal={false}>
+      <Dialog.Portal>
+        <div
+          data-canvas-menu-catcher=""
+          data-pen-keep-selection=""
+          aria-hidden
+          className="fixed inset-0 z-[var(--z-dialog)]"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            onClose();
+          }}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            onReopenAt(e);
+          }}
+        />
+        <Dialog.Content
+          ref={contentRef}
+          data-canvas-menu=""
+          data-pen-keep-selection=""
+          aria-describedby="canvas-menu-status"
+          onOpenAutoFocus={(e) => {
+            // Focus the panel itself, not its first field: a right-click should
+            // not drop a caret into Color. Tab moves in from here.
+            e.preventDefault();
+            contentRef.current?.focus({ preventScroll: true });
+          }}
+          onCloseAutoFocus={(e) => {
+            // Back to the canvas, which is what opened it — as the Radix
+            // context menu returns focus to its trigger.
+            e.preventDefault();
+            document.getElementById("main-canvas")?.focus({ preventScroll: true });
+          }}
+          // The catcher handles outside presses (and swallows them), so Radix
+          // must not ALSO treat them as interactions to act on.
+          onInteractOutside={(e) => e.preventDefault()}
+          onKeyDown={(e) => e.stopPropagation()}
+          onKeyUp={(e) => e.stopPropagation()}
+          onContextMenu={(e) => e.preventDefault()}
+          style={{
+            left: pos?.left ?? anchor.x,
+            top: pos?.top ?? anchor.y,
+            visibility: pos ? "visible" : "hidden",
+          }}
+          className={cn(
+            "fixed z-[var(--z-dialog)] flex max-h-[calc(100vh-24px)] w-72 flex-col gap-2 overflow-y-auto",
+            "rounded-lg border border-border bg-bg-secondary p-3 text-text-primary shadow-lg outline-none",
+          )}
+        >
+          {/* Header: tool icon and name, its status below, the group marker. */}
+          <div className="flex items-start gap-2">
+            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-theme-primary" />
+            <div className="min-w-0 flex-1">
+              <Dialog.Title className="text-sm font-semibold leading-tight">{subTool.label}</Dialog.Title>
+              <p id="canvas-menu-status" className="text-2xs text-text-muted">
+                {resolution.status}
+              </p>
+            </div>
+            <span className="font-mono text-2xs uppercase tracking-wider text-text-muted">{group.label}</span>
+          </div>
+
+          {/* Annotation target precedence: the shape's stacking moves lead. */}
+          {resolution.objectActions && shapeZMenu.targetId !== null && (
+            <MenuSection label="Shape">
+              {SHAPE_Z_MOVES.map(({ dir, label, shortcut, Icon: MoveIcon, why }) => (
+                <MenuCommand
+                  key={dir}
+                  icon={MoveIcon}
+                  label={label}
+                  shortcut={shortcut}
+                  disabledReason={shapeZMenu.can(dir) ? undefined : why}
+                  onSelect={act(() => shapeZMenu.move(dir))}
+                />
+              ))}
+            </MenuSection>
+          )}
+
+          <MenuSection>
+            <TileSettings
+              tile={resolution.tile}
+              stampSettings={stampSettings}
+              onStampSettingsChange={onStampSettingsChange}
+            />
+          </MenuSection>
+
+          {resolution.commands.length > 0 && (
+            <MenuSection>
+              {resolution.commands.map((c) => (
+                <MenuCommand
+                  key={c.id}
+                  icon={COMMAND_ICON[c.id]}
+                  label={c.label}
+                  disabledReason={c.disabledReason}
+                  onSelect={() => onCommand(c.id)}
+                />
+              ))}
+            </MenuSection>
+          )}
+
+          <AppWideFooter commands={commands} act={act} />
+
+          {/* Everything the long-standing menu offered that the quick footer
+              does not, kept one click away rather than dropped. */}
+          <MenuSection>
+            <Button
+              variant="ghost"
+              aria-expanded={moreOpen}
+              aria-controls="canvas-menu-more"
+              onClick={() => setMoreOpen((o) => !o)}
+              className="min-h-7 w-full justify-start gap-2 rounded-md px-2 py-1 font-normal"
+            >
+              <MoreHorizontal className="h-3.5 w-3.5" />
+              More actions
+            </Button>
+            {moreOpen && (
+              <div id="canvas-menu-more" className="flex flex-col gap-1">
+                <MenuCommand
+                  icon={Copy}
+                  label="Copy Selection"
+                  shortcut="Ctrl+C"
+                  disabledReason={
+                    !commands.hasImage ? "No image" : !commands.hasActiveRegion ? "Nothing selected" : undefined
+                  }
+                  onSelect={act(commands.copyRegion)}
+                />
+                {commands.photoCount > 1 && (
+                  <MenuCommand icon={Archive} label="Export All (ZIP)" onSelect={act(commands.exportAll)} />
+                )}
+                <MenuCommand
+                  icon={Pipette}
+                  label="Activate Eyedropper"
+                  disabledReason={commands.hasImage ? undefined : "No image"}
+                  onSelect={act(commands.activateEyedropper)}
+                />
+                <MenuCommand
+                  icon={FlipHorizontal}
+                  label="Flip Horizontal"
+                  disabledReason={commands.hasImage ? undefined : "No image"}
+                  onSelect={act(commands.flipHorizontal)}
+                />
+                <MenuCommand
+                  icon={Trash2}
+                  label="Delete image…"
+                  destructive
+                  disabledReason={commands.activePhotoId ? undefined : "No image"}
+                  onSelect={act(commands.requestDeleteImage)}
+                />
+              </div>
+            )}
+          </MenuSection>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+/** The one footer every compact menu shares, in one fixed order: history and
+ *  zoom as a paired row, then clipboard, select, export, palette. */
+function AppWideFooter({
+  commands,
+  act,
+}: {
+  commands: CanvasMenuCommands;
+  act: (fn: () => void) => () => void;
+}) {
+  const noImage = commands.hasImage ? undefined : "No image";
+  return (
+    <MenuSection label="App-wide">
+      <div className="grid grid-cols-4 gap-1">
+        <MenuToolButton icon={Undo} label="Undo" shortcut="Ctrl+Z" disabled={!commands.canUndo} onClick={commands.undo} />
+        <MenuToolButton icon={Redo} label="Redo" shortcut="Ctrl+Shift+Z" disabled={!commands.canRedo} onClick={commands.redo} />
+        <MenuToolButton icon={ZoomIn} label="Zoom +" name="Zoom in" shortcut="Alt+=" onClick={commands.zoomIn} />
+        <MenuToolButton icon={ZoomOut} label="Zoom −" name="Zoom out" shortcut="Alt+-" onClick={commands.zoomOut} />
+      </div>
+      <MenuCommand
+        icon={Clipboard}
+        label="Copy to Clipboard"
+        shortcut="Ctrl+Shift+C"
+        disabledReason={noImage}
+        onSelect={act(commands.copyToClipboard)}
+      />
+      <MenuCommand
+        icon={MousePointer2}
+        label="Select Objects"
+        shortcut="V"
+        disabledReason={noImage}
+        onSelect={act(commands.selectObjects)}
+      />
+      <MenuCommand
+        icon={Download}
+        label={`Export ${commands.exportFormatLabel}`}
+        disabledReason={noImage}
+        onSelect={act(commands.exportImage)}
+      />
+      <MenuCommand
+        icon={CommandIcon}
+        label="Command Palette"
+        shortcut="Alt+,"
+        onSelect={act(commands.openCommandPalette)}
+      />
+    </MenuSection>
+  );
+}

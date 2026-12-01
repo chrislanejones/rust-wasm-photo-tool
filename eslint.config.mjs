@@ -231,8 +231,10 @@ export default tseslint.config(
     // 3112 -> 3093 (fill-first shapes, 11-19-2026): the two copies of the
     // edit overlay's nine `drawSettings` fields became one call each to
     // features/canvas/shapeDrawSettings.ts, which now picks them by kind.
+    // 3093 -> 3008 (canvas menus, Night 1): the canvas context menu moved to
+    // features/canvas/canvasMenu, behind one CanvasContextMenu wrapper.
     files: ["app/src/app/AppShell.tsx"],
-    rules: { "max-lines": ["error", { max: 3093 }] },
+    rules: { "max-lines": ["error", { max: 3008 }] },
   },
   {
     // 2950 -> 2909: the Perspective tool's canvas wiring moved out to

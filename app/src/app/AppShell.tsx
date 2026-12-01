@@ -66,7 +66,6 @@ import { CanvasArea } from "@/features/canvas/CanvasArea";
 import { GridThumbnails } from "@/features/canvas/GridThumbnails";
 import { batchHeroStyle, batchHostStyle, batchScrollerStyle, useBatchZoom } from "@/features/canvas/batchLayout";
 import { ReviewPanel } from "@/features/canvas/ReviewPanel";
-import { ShapeZOrderMenuItems } from "@/features/canvas/ShapeZOrderMenuItems";
 import type { ReselectObject } from "@/features/canvas/ReviewPanel";
 import { GalleryBar, type PhotoEntry } from "@/features/gallery/GalleryBar";
 import { autoCompressedPatch } from "@/lib/sizeDelta";
@@ -140,35 +139,14 @@ import { compareBaselineKey } from "@/lib/compareBaseline";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { useGuidesStore } from "@/stores/useGuidesStore";
-import {
-  ContextMenu,
-  ContextMenuTrigger,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuShortcut,
-} from "@/components/ui/context-menu";
+import { CanvasContextMenu } from "@/features/canvas/canvasMenu/CanvasContextMenu";
+import type { CanvasMenuCommands } from "@/features/canvas/canvasMenu/CompactCanvasMenu";
 import { ShareButton } from "@/components/ShareButton";
 import { DownloadDialog } from "@/components/DownloadDialog";
 import { downloadActiveSvgWithToast, downloadSvgZip } from "./session/svgDownload";
 import { useSvgSourceStore } from "@/stores/useSvgSourceStore";
 import { textOverlaySettings } from "@/lib/textOverlaySettings";
-import {
-  Undo,
-  Redo,
-  Download,
-  Clipboard,
-  Copy,
-  Command as CommandIcon,
-  Trash2,
-  ZoomIn,
-  ZoomOut,
-  RotateCcw,
-  Archive,
-  ImagePlus,
-  MousePointer2,
-  Pipette,
-} from "lucide-react";
+import { Trash2, ImagePlus } from "lucide-react";
 
 // TOOL_SHORTCUT is GONE (2026-07-28) — it was the pre-restructure eleven-tool
 // digit table, kept by hand, and it had gone stale in both columns. Slot 1 now
@@ -2199,6 +2177,18 @@ export function AppShell() {
   const canCompare = hasImage && !!activeOriginalKey && activeTool !== "emoji";
   const canUndo = hasImage && stamp.state.undoCount > 0;
   const canRedo = hasImage && stamp.state.redoCount > 0;
+  // The canvas menu's app-wide actions: the same callbacks and predicates the
+  // menu used inline before it moved to features/canvas/canvasMenu.
+  const canvasMenuCommands: CanvasMenuCommands = {
+    hasImage, canUndo, canRedo, hasActiveRegion,
+    photoCount: photos.length, activePhotoId, exportFormatLabel: formatName(exportFormat),
+    undo: stamp.undo, redo: stamp.redo, zoomIn: handleZoomIn, zoomOut: handleZoomOut,
+    copyRegion: handleCopyRegion, copyToClipboard: handleCopyToClipboard,
+    exportImage: handleExport, exportAll: handleExportAll,
+    activateEyedropper: handleActivateEyedropper, selectObjects: activateSelectObjects,
+    flipHorizontal: stamp.flipHorizontal, openCommandPalette: () => setShowCommandPalette(true),
+    requestDeleteImage: () => activePhotoId && setDeletePhotoId(activePhotoId),
+  };
 
   // Settings › Current Image (was the Alt+Delete Diagnostics window, 10-14-2026).
   const imageMeta: ImageMeta = {
@@ -2660,13 +2650,26 @@ export function AppShell() {
         )}
       </AnimatePresence>
 
-      <ContextMenu onOpenChange={shapeZMenu.onOpenChange}>
-        <ContextMenuTrigger asChild>
+      {/* The one right-click entry point: the compact tile menu for the five
+          Create tiles it covers, the long-standing menu for everything else
+          (features/canvas/canvasMenu). */}
+      <CanvasContextMenu
+        subToolKey={activeSubTool?.key}
+        docReady={hasImage}
+        canvasRef={canvasRef}
+        shapeZMenu={shapeZMenu}
+        commands={canvasMenuCommands}
+        stampSettings={stampSettings}
+        onStampSettingsChange={handleStampSettingsChange}
+        cloneSourceSet={stamp.state.hasSource}
+        setCloneSourceAt={stamp.setCloneSourceAt}
+        clearCloneSource={stamp.clearCloneSource}
+        sampleColorAt={colorPicker.pickAt}
+      >
           <motion.main
             id="main-canvas"
             aria-label="Image canvas"
             tabIndex={-1}
-            onContextMenu={shapeZMenu.onContextMenu}
             animate={{
               // Compact mode: clear the master bar (left). Wide: two-sided push.
               marginLeft: bp.dock
@@ -2890,87 +2893,7 @@ export function AppShell() {
               <MagnifierOverlay magnifier={colorPicker.magnifier} />
             </>
           </motion.main>
-        </ContextMenuTrigger>
-
-        <ContextMenuContent className="w-72">
-          {/* Shape stacking. Renders only when the right-click landed on a
-              shape on the active layer, so it sits above the general actions
-              the way object actions do in other editors -- and is simply
-              absent on empty canvas. It brings its own separators, so this
-              block reads correctly whether or not it draws anything. */}
-          <ShapeZOrderMenuItems menu={shapeZMenu} trailingSeparator />
-          <ContextMenuItem onClick={stamp.undo} disabled={!canUndo}>
-            <Undo className="h-4 w-4 mr-2" /> Undo
-            <ContextMenuShortcut>Ctrl+Z</ContextMenuShortcut>
-          </ContextMenuItem>
-          <ContextMenuItem onClick={stamp.redo} disabled={!canRedo}>
-            <Redo className="h-4 w-4 mr-2" /> Redo
-            <ContextMenuShortcut>Ctrl+Shift+Z</ContextMenuShortcut>
-          </ContextMenuItem>
-          <ContextMenuSeparator />
-          <ContextMenuItem
-            onClick={handleCopyRegion}
-            disabled={!hasImage || !hasActiveRegion}
-          >
-            <Copy className="h-4 w-4 mr-2" /> Copy Selection
-            <ContextMenuShortcut>Ctrl+C</ContextMenuShortcut>
-          </ContextMenuItem>
-          <ContextMenuItem onClick={handleCopyToClipboard} disabled={!hasImage}>
-            <Clipboard className="h-4 w-4 mr-2" /> Copy to Clipboard
-            <ContextMenuShortcut>Ctrl+Shift+C</ContextMenuShortcut>
-          </ContextMenuItem>
-          <ContextMenuItem onClick={handleExport} disabled={!hasImage}>
-            <Download className="h-4 w-4 mr-2" /> Export{" "}
-            {formatName(exportFormat)}
-          </ContextMenuItem>
-          {photos.length > 1 && (
-            <ContextMenuItem onClick={handleExportAll}>
-              <Archive className="h-4 w-4 mr-2" /> Export All (ZIP)
-            </ContextMenuItem>
-          )}
-          <ContextMenuSeparator />
-          <ContextMenuItem
-            onClick={handleActivateEyedropper}
-            disabled={!hasImage}
-          >
-            <Pipette className="h-4 w-4 mr-2" /> Activate Eyedropper
-          </ContextMenuItem>
-          <ContextMenuItem onClick={activateSelectObjects} disabled={!hasImage}>
-            <MousePointer2 className="h-4 w-4 mr-2" /> Select Objects
-            <ContextMenuShortcut>V</ContextMenuShortcut>
-          </ContextMenuItem>
-          <ContextMenuSeparator />
-          <ContextMenuItem onClick={handleZoomIn}>
-            <ZoomIn className="h-4 w-4 mr-2" /> Zoom In
-            <ContextMenuShortcut>Alt+=</ContextMenuShortcut>
-          </ContextMenuItem>
-          <ContextMenuItem onClick={handleZoomOut}>
-            <ZoomOut className="h-4 w-4 mr-2" /> Zoom Out
-            <ContextMenuShortcut>Alt+-</ContextMenuShortcut>
-          </ContextMenuItem>
-          <ContextMenuItem onClick={stamp.flipHorizontal} disabled={!hasImage}>
-            <RotateCcw className="h-4 w-4 mr-2" /> Flip Horizontal
-          </ContextMenuItem>
-          <ContextMenuSeparator />
-          {/* The "do anything" entry point used to sit at the very top of this
-              menu, which put the least-used item on a destructive screen: the
-              finger that lands here by habit is usually reaching for something
-              below, and the top row was never where it was. It lives here
-              instead — the last thing above Delete, which is where a catch-all
-              belongs when the row under it removes the photo. */}
-          <ContextMenuItem onClick={() => setShowCommandPalette(true)}>
-            <CommandIcon className="h-4 w-4 mr-2" /> Command Palette
-            <ContextMenuShortcut>Alt+,</ContextMenuShortcut>
-          </ContextMenuItem>
-          <ContextMenuItem
-            onClick={() => activePhotoId && setDeletePhotoId(activePhotoId)}
-            disabled={!activePhotoId}
-            className="text-destructive focus:text-destructive"
-          >
-            <Trash2 className="h-4 w-4 mr-2" /> Delete image
-          </ContextMenuItem>
-        </ContextMenuContent>
-      </ContextMenu>
+      </CanvasContextMenu>
 
       {/* Gallery: horizontal bottom strip in wide mode; the SAME bar inverted
           to vertical (up/down arrows, all controls) in the compact Gallery tab. */}
