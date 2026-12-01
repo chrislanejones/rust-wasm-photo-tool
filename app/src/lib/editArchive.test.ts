@@ -87,13 +87,45 @@ describe("archive v7: undo steps keep their layers", () => {
 });
 
 describe("archive v7: newer archives", () => {
-  const withHeader = (bytes: Uint8Array, version: number, compat: number) => {
-    const out = bytes.slice();
+  /** The same archive in the v7 layout: compat in the header, the section
+   *  table straight after the v6 body. The writer writes v6 + trailer for now
+   *  (ADR-112 §4, 1b) and v7 later, so the v7 reader is kept tested on bytes
+   *  made like this. */
+  const asV7 = (v6: Uint8Array) => {
+    const r = readArchive(v6);
+    if (r.kind !== "ok" || r.sectionsAt === undefined) throw new Error("no trailer");
+    const trailer = r.sectionsAt - 8; // magic(4) compat(4)
+    const out = new Uint8Array(v6.length + 4 - 8);
+    out.set(v6.subarray(0, 8)); // magic, version
+    out.set(v6.subarray(8, trailer), 12);
+    out.set(v6.subarray(r.sectionsAt), 12 + trailer - 8);
+    const v = new DataView(out.buffer);
+    v.setUint32(4, 7, true);
+    v.setUint32(8, 7, true); // compat
+    return out;
+  };
+  const withHeader = (v6: Uint8Array, version: number, compat: number) => {
+    const out = asV7(v6);
     const v = new DataView(out.buffer);
     v.setUint32(4, version, true);
     v.setUint32(8, compat, true);
     return out;
   };
+
+  /** Version and compat on an archive that is already in the v7 layout. */
+  const withHeaderV7 = (v7: Uint8Array, version: number, compat: number) => {
+    const out = v7.slice();
+    const v = new DataView(out.buffer);
+    v.setUint32(4, version, true);
+    v.setUint32(8, compat, true);
+    return out;
+  };
+
+  it("the v7 layout (what the writer switches to later) reads back what the trailer reads", () => {
+    const step: SnapEntry = { label: "A", png: png(18), layers: [layer(1, png(19), [text(2, "T")], [rect, pin])], activeLayerId: 1 };
+    const v6 = encode([step]);
+    expect(decodeArchive(asV7(v6))).toEqual(decodeArchive(v6));
+  });
 
   it("a newer archive this build can't read is a clean 'newer' answer: no throw, no change", () => {
     const bytes = withHeader(encode([]), 8, 8);
@@ -106,7 +138,7 @@ describe("archive v7: newer archives", () => {
 
   it("a newer archive that says v7 can read it is read, unknown sections skipped", () => {
     // Append an unknown section ("BRCH", what Time Machine would add) after STEP.
-    const base = encode([{ label: "A", png: png(14), layers: [layer(1, png(15), [], [rect])], activeLayerId: 1 }]);
+    const base = asV7(encode([{ label: "A", png: png(14), layers: [layer(1, png(15), [], [rect])], activeLayerId: 1 }]));
     const view = new DataView(base.buffer);
     // The section table is at the end: find its count by reading from the v6 tail.
     const body = readArchive(base);
@@ -122,7 +154,7 @@ describe("archive v7: newer archives", () => {
     grown.set(base);
     grown.set(extra, base.length);
     new DataView(grown.buffer).setUint32(sectionsAt, count + 1, true);
-    const r = readArchive(withHeader(grown, 8, 7));
+    const r = readArchive(withHeaderV7(grown, 8, 7));
     expect(r.kind).toBe("ok");
     if (r.kind !== "ok") return;
     expect(r.edit.undoStack[0].layers![0].shapes).toEqual([rect]);

@@ -675,6 +675,11 @@ export function useEngineCore(
       // re-sync the undo path performs.
       useAnnotationStore.getState().bumpAnnotations();
       useGalleryStore.getState().bumpDocumentRevision(opts?.photoId ?? photoId);
+      // The undo steps the log holds go into the saved archive once they're
+      // built, and they're built while the editor is idle, not inside the
+      // first save (feat/243-cost, ADR-112 §2). Not awaited: the resume is done.
+      const { startUndoHistoryBuild } = await import("@/lib/undoHistoryBuild");
+      void startUndoHistoryBuild(tool, opts?.photoId ?? photoId);
       return true;
     }),
     [flushToCanvas, syncState, serialLoad],

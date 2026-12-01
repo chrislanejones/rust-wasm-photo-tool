@@ -593,6 +593,16 @@ pub struct ImageHorseTool {
     /// kept by (log id, generation, op position) until the log moves on.
     /// ADR-112 §2.
     log_steps: std::cell::RefCell<Vec<crate::capture::LogStep>>,
+    /// Where the idle build's replay stopped: (log id, generation, op count,
+    /// the document after that many ops), so its next chunk carries on
+    /// instead of replaying from the keyframe (feat/243-cost). Dropped when
+    /// the build finishes.
+    #[cfg(feature = "tiles")]
+    log_replay: std::cell::RefCell<Option<(u64, u64, usize, crate::ops::Document)>>,
+    /// Test seam: how many steps `refresh_log_steps` has rebuilt from the
+    /// log, so a test can say "this save rebuilt nothing".
+    #[cfg(all(test, feature = "tiles"))]
+    pub(crate) log_steps_built: std::cell::Cell<usize>,
     /// One-shot id for the next `restore_text_annotation` (ADR-112: a v7
     /// restore keeps each text's saved id). 0 = mint a fresh one.
     restore_text_id: u32,
@@ -921,6 +931,12 @@ impl ImageHorseTool {
             self.oplog_broken = true;
         }
         self.layers = snap.layers;
+        // Restored layers keep the ids they were saved with, and a rebuilt
+        // restore (ADR-112) starts the counter again for each step. Keep it
+        // above every id that just came back; never lower it, because redo
+        // needs the ids undo released to stay unissued.
+        let top = self.layers.iter().map(|l| l.id).max().unwrap_or(0);
+        self.next_layer_id = self.next_layer_id.max(top.wrapping_add(1).max(1));
         self.active = snap.active.min(self.layers.len().saturating_sub(1));
         self.width = snap.width;
         self.height = snap.height;
@@ -1130,6 +1146,10 @@ impl ImageHorseTool {
             save_pngs: Default::default(),
             step_pngs: Default::default(),
             log_steps: Default::default(),
+            #[cfg(feature = "tiles")]
+            log_replay: Default::default(),
+            #[cfg(all(test, feature = "tiles"))]
+            log_steps_built: Default::default(),
             restore_text_id: 0,
             #[cfg(feature = "tiles")]
             tile_buf: crate::tiles::TileBuffer::new(width, height),
