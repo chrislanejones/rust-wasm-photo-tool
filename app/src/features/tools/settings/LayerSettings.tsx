@@ -262,6 +262,21 @@ export function LayerSettings({
       disabledReason: noImage ?? (onResizeLayer ? undefined : "Not available"),
       run: () => onResizeLayer?.(),
     },
+    // A masked layer's mask buttons, exactly as the panel shows them
+    // (CodeRabbit, #554). Add mask stays in the panel: it opens a choice.
+    ...(mask && activeLayer && activeLayer.hasMask
+      ? [
+          {
+            id: "mask-paint",
+            label: mask.editing ? "Stop painting mask" : "Paint mask",
+            disabledReason: noImage,
+            run: () => mask.onToggleEdit(activeLayer.id),
+          },
+          { id: "mask-invert", label: "Invert mask", disabledReason: noImage, run: () => mask.onInvert(activeLayer.id) },
+          { id: "mask-apply", label: "Apply mask", disabledReason: noImage, run: () => mask.onApply(activeLayer.id) },
+          { id: "mask-remove", label: "Remove mask", disabledReason: noImage, run: () => mask.onRemove(activeLayer.id) },
+        ]
+      : []),
   ]);
   usePublishPanelActions(section === "guides" ? "edit/guides" : null, [
     { id: "h", label: "Add horizontal guide", disabledReason: noImage, run: () => addGuide("h", imgW, imgH) },

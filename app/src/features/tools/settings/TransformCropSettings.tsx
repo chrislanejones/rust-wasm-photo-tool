@@ -186,8 +186,15 @@ export function TransformCropSettings({
       id: "copy-hex",
       label: `Copy ${displayColor.toUpperCase()}`,
       run: () => {
-        void navigator.clipboard?.writeText(displayColor.toUpperCase()).then(
-          () => toast.success(`Copied ${displayColor.toUpperCase()}`),
+        const hex = displayColor.toUpperCase();
+        // No clipboard API (an insecure context, an old browser): say so,
+        // rather than a press that does nothing (CodeRabbit, #554).
+        if (!navigator.clipboard?.writeText) {
+          toast.error("Couldn't copy the color.");
+          return;
+        }
+        void navigator.clipboard.writeText(hex).then(
+          () => toast.success(`Copied ${hex}`),
           () => toast.error("Couldn't copy the color."),
         );
       },
