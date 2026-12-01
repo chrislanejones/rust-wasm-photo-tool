@@ -10,6 +10,10 @@ import { join } from "node:path";
 //   4. a Resize & Compress bar hangs under the box and shrinks the paste's
 //      pixels, not just its box
 //
+// The bar's other actions (Chris, 11-30-2026): Fill / Fit, New image (the
+// paste goes to the gallery instead), Delete, Place. A paste too big to leave
+// room for the bar opens Tools › Layers instead, which carries the same ones.
+//
 // The paste is a synthetic ClipboardEvent carrying a PNG drawn in the page,
 // twice the photo's size so it arrives fit-scaled (the 4K-screenshot case).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -164,4 +168,103 @@ test("dragging the pasted box into the Tools panel closes it", async ({ page }) 
   await expect(tools(page)).toHaveCount(0);
   // The paste is still live — closing a panel is not a commit.
   await expect(bar(page)).toBeVisible();
+});
+
+// ── The bar's actions, and Layers when there is no room ──────────────────────
+
+const panelBlock = (page: Page) => page.getByTestId("paste-actions-panel");
+const layerOptions = (page: Page) => page.locator('select[title="Layer these controls act on"] option');
+/** The gallery's size, from the "2 of 2 · name" footer under Tools. */
+const photoCount = async (page: Page) =>
+  Number((await page.getByText(/^\d+ of \d+ ·/).first().textContent())?.match(/of (\d+)/)?.[1] ?? NaN);
+
+async function openTool(page: Page, group: string, sub: string): Promise<void> {
+  const opts = page.getByRole("region", { name: "Tool options" });
+  await opts.getByRole("button", { name: group, exact: true }).first().click();
+  await opts.getByRole("button", { name: sub, exact: true }).first().click();
+}
+
+test("the bar fills, fits and deletes a small paste, layer and all", async ({ page }) => {
+  const photo = await openEditor(page);
+  const before = await (async () => {
+    await openTool(page, "Edit", "Layers");
+    return layerOptions(page).count();
+  })();
+  await pasteBigPng(page, Math.round(photo.w / 2), Math.round(photo.h / 4));
+  await stackAsLayer(page);
+
+  // Room under a small box: the bar, with every action.
+  await expect(bar(page)).toBeVisible();
+  for (const name of [/Resize & Compress/, /^Fill/, /^New image/, /^Delete/, /^Place/]) {
+    await expect(bar(page).getByRole("button", { name })).toBeVisible();
+  }
+
+  // Fill covers the canvas; the button then offers Fit, which gives the
+  // paste's own aspect back.
+  await bar(page).getByRole("button", { name: /^Fill/ }).click();
+  await expect(bar(page).getByRole("button", { name: /^Fit/ })).toBeVisible();
+  await bar(page).getByRole("button", { name: /^Fit/ }).click();
+  await expect(bar(page).getByRole("button", { name: /^Fill/ })).toBeVisible();
+
+  // Delete is Esc: the box, the bar and the layer it would have landed on go.
+  await bar(page).getByRole("button", { name: /^Delete/ }).click();
+  await expect(bar(page)).toHaveCount(0);
+  await expect(layerOptions(page)).toHaveCount(before);
+});
+
+test("Enter on a keyboard-focused Delete deletes the paste instead of placing it", async ({ page }) => {
+  const photo = await openEditor(page);
+  const before = await (async () => {
+    await openTool(page, "Edit", "Layers");
+    return layerOptions(page).count();
+  })();
+  await pasteBigPng(page, Math.round(photo.w / 2), Math.round(photo.h / 4));
+  await stackAsLayer(page);
+  await expect(bar(page)).toBeVisible();
+
+  // Reached by keyboard: a key first, so the focus ring shows (:focus-visible).
+  await page.keyboard.press("Shift");
+  const del = bar(page).getByRole("button", { name: /^Delete/ });
+  await del.focus();
+  await expect.poll(() => del.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
+  await page.keyboard.press("Enter");
+  await expect(bar(page)).toHaveCount(0);
+  await expect(layerOptions(page)).toHaveCount(before);
+});
+
+test("New image sends the paste to the gallery instead of a layer", async ({ page }) => {
+  const photo = await openEditor(page);
+  const photos = await photoCount(page);
+  await pasteBigPng(page, Math.round(photo.w / 2), Math.round(photo.h / 4));
+  await stackAsLayer(page);
+  await bar(page).getByRole("button", { name: /^New image/ }).click();
+  await expect(bar(page)).toHaveCount(0);
+  await expect.poll(() => photoCount(page)).toBe(photos + 1);
+});
+
+test("a paste with no room for its bar opens Layers, which carries the actions", async ({ page }) => {
+  const photo = await openEditor(page);
+  // Zoomed in, the photo runs past the gallery strip: a paste fit to it
+  // leaves no room under its box. Zoom first; a click with a paste pending
+  // would place it.
+  const zoomIn = page.getByRole("button", { name: "Zoom in" }).first();
+  for (let i = 0; i < 3; i++) await zoomIn.click();
+  await pasteBigPng(page, photo.w * 2, photo.h * 2);
+  await stackAsLayer(page);
+
+  await expect(panelBlock(page)).toBeVisible();
+  await expect(bar(page)).toHaveCount(0);
+  // Opening Layers carried the placement over: the box is still live.
+  await expect(page.locator("svg[data-paste-overlay]")).toHaveCount(1);
+  await expect(panelBlock(page)).toContainText(`${photo.w * 2} × ${photo.h * 2}`);
+  if (process.env.PASTE_LAYERS_SHOT) await page.screenshot({ path: process.env.PASTE_LAYERS_SHOT });
+
+  await panelBlock(page).getByRole("button", { name: /Resize & Compress/ }).click();
+  await expect(panelBlock(page)).toContainText(/× /);
+  await expect(panelBlock(page)).not.toContainText(`${photo.w * 2} × ${photo.h * 2}`);
+
+  await panelBlock(page).getByRole("button", { name: /^Place/ }).click();
+  await expect(panelBlock(page)).toHaveCount(0);
+  await expect(page.locator("svg[data-paste-overlay]")).toHaveCount(0);
+  await expect(layerOptions(page).filter({ hasText: "Pasted Image" })).toHaveCount(1);
 });

@@ -211,7 +211,7 @@ export default function Architecture() {
       <main id="main" className="architecture">
         <header className="arch-head">
           <div className="arch-head__lead">
-            <p className="arch-head__eyebrow">Architecture · as of v9.77, 11-24-2026</p>
+            <p className="arch-head__eyebrow">Architecture · as of v9.85, 12-01-2026</p>
             <h1 className="arch-head__title">One half is the editor. The other half is optional.</h1>
           </div>
           <p className="arch-head__deck">
@@ -263,7 +263,7 @@ export default function Architecture() {
             <div className="arch-plane__head">
               <span className="arch-plane__name">Browser</span>
               <span className="arch-plane__note">
-                no server in the edit path · one 980 KB engine
+                no server in the edit path · one 1,010 KB engine
               </span>
             </div>
 

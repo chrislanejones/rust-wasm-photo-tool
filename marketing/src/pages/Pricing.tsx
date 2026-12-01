@@ -103,7 +103,7 @@ const MATRIX: { name: string; rows: Row[] }[] = [
     rows: [
       row("Clone stamp", [Y, Y, Y]),
       row("Paint / brush", [Y, Y, Y]),
-      row("Stroke stabilizer", [Y, Y, Y], "paint, eraser, blur, redact"),
+      row("Stroke stabilizer", [Y, Y, Y], "paint, pen, eraser, blur, redact"),
       row("Arrows, shapes, text, emoji", [Y, Y, Y]),
       row("Bézier pen", [Y, Y, Y], "re-editable paths"),
       row("Selection", [Y, Y, Y], "wand, lasso, color range, edge-aware"),
@@ -126,7 +126,7 @@ const MATRIX: { name: string; rows: Row[] }[] = [
     name: "Gallery and storage",
     rows: [
       row("Gallery", ["12 images", "24 images", "100 images"]),
-      row("Auto compress all", [Y, Y, Y]),
+      row("Compress Image / Compress All", [Y, Y, Y], "one click, in the gallery"),
       row("Pair a phone", [Y, Y, Y], "Beta · photos go straight between the two, no sign-in"),
       row("Edit persistence", [Y, Y, Y], "kept in this browser between visits"),
       row("Off-device copy of your edits", [N, Y, Y], "once you sign in"),

@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { slideFromBottom, slideFromLeft, springStandard, instantTransition } from "@/lib/animations";
 import { Thumb } from "./Thumb";
 import { usePhotoSwitching } from "@/hooks/usePhotoSwitching";
-import { Zap, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Trash2, Download, SquareX } from "lucide-react";
+import { Shrink, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Trash2, Download, SquareX } from "lucide-react";
 import { PanelCloseButton } from "@/components/ui/panel-close-button";
 import { Button } from "@/components/ui/button";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
@@ -303,23 +303,23 @@ function GalleryActions({
           >
             {some ? (
               <Button size="default" onClick={() => onAutoCompress("selected")} title="Compress the selected photos">
-                <Zap className="h-3.5 w-3.5" />
+                <Shrink className="h-3.5 w-3.5" />
                 <span className={label}>Compress Selected</span>
               </Button>
             ) : (
               <>
                 <Button size="default" onClick={() => onAutoCompress("selected")} title="Compress the photo on the canvas">
-                  <Zap className="h-3.5 w-3.5" />
+                  <Shrink className="h-3.5 w-3.5" />
                   <span className={label}>Compress Image</span>
                 </Button>
-                {/* Bolt, not the gallery icon. All three of these run the SAME
+                {/* Shrink, not the gallery icon. All three of these run the SAME
                     operation and differ only in scope, so the icon is the verb
                     ("compress") and the label is the scope — the gallery icon
                     made Compress All read as a different kind of action than
                     the button beside it. */}
                 {totalCount > 1 && (
                   <Button size="default" onClick={() => onAutoCompress("all")} title="Compress every photo in the gallery">
-                    <Zap className="h-3.5 w-3.5" />
+                    <Shrink className="h-3.5 w-3.5" />
                     <span className={label}>Compress All</span>
                   </Button>
                 )}

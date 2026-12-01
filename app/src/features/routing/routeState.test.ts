@@ -28,8 +28,8 @@ beforeEach(() => {
     colorPickerActive: false,
   });
   // ON here: these tests pin that every sub-tool is reachable by link.
-  // Enhance › AI and OCR upload the image and are refused while the switch
-  // is off — pinned below and in features/tools/onlineGate.test.ts.
+  // Enhance › AI and OCR upload the image; with the switch off they open but
+  // their requests are refused — pinned below and in onlineGate.test.ts.
   useUIStore.setState({ settingsOpen: false, settingsTab: "general", onlineFeaturesEnabled: true });
 });
 
@@ -107,10 +107,11 @@ describe("hash -> state", () => {
     expect(useToolStore.getState().textMode).toBe("ocr");
   });
 
-  it("a link cannot open OCR while online features are off; AI opens (its panel refuses the request)", () => {
+  it("a link opens OCR and AI while online features are off (their panels refuse the request)", () => {
     useUIStore.setState({ onlineFeaturesEnabled: false });
     apply("#/create/ocr");
-    expect(useToolStore.getState().activeTool).toBe("compress");
+    expect(useToolStore.getState().activeTool).toBe("text");
+    expect(useToolStore.getState().textMode).toBe("ocr");
     apply("#/enhance/ai");
     expect(useToolStore.getState().activeTool).toBe("ai");
   });

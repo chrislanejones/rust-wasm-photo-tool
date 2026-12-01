@@ -41,7 +41,6 @@ import {
   Crop,
   Droplets,
   Eraser,
-  FileArchive,
   FileEdit,
   FlipHorizontal,
   Frame,
@@ -64,6 +63,7 @@ import {
   ScanEye,
   ScanText,
   Shapes,
+  Shrink,
   Smile,
   SquareDashed,
   SquareDashedBottom,
@@ -77,7 +77,6 @@ import {
   BroomSparkles,
   Sparkles,
   Wand2,
-  Zap,
 } from "lucide-react";
 
 export type ToolGroupId = "enhance" | "select" | "create" | "edit" | "batch";
@@ -129,9 +128,9 @@ interface SubToolBase {
   requiresNetwork?: boolean;
   /** Openable while online features are off (10-08): the panel shows its
    *  buttons, and its handlers refuse the network call with a toast naming
-   *  the switch. Enhance › AI only — online features are OFF by default, so
+   *  the switch. Enhance › AI and Create › OCR — online features are OFF by default, so
    *  without this nobody saw the AI buttons at all. Every request is still
-   *  gated; OCR keeps the plain disabled tile. */
+   *  gated. Create › OCR too, since 12-01-2026. */
   openOffline?: boolean;
 }
 
@@ -196,7 +195,7 @@ export interface ToolGroupDefinition {
 const enhanceGroup: ToolGroupDefinition = {
   id: "enhance",
   label: "Enhance",
-  icon: Zap,
+  icon: Shrink,
   description: "Shrink it, resize it, adjust the pixels, or hand it to a model",
   shortcutKey: "1",
   subTools: [
@@ -212,7 +211,7 @@ const enhanceGroup: ToolGroupDefinition = {
       id: "compress",
       label: "Resize & Compress",
       description: "Set new dimensions and shrink the file — one panel, both scores",
-      icon: FileArchive,
+      icon: Shrink,
       tool: "compress",
       keywords: [
         "compress", "file size", "quality", "shrink", "optimize",
@@ -474,6 +473,10 @@ const createGroup: ToolGroupDefinition = {
       // it lives under Create with the drawing tools rather than next to AI.
       tier: "pro",
       requiresNetwork: true,
+      // Opens with online features off (12-01-2026), like Enhance › AI: the
+      // panel says the switch is off and its button stays off, and useAIJob
+      // refuses the upload. A tile nobody could open hid OCR from everyone.
+      openOffline: true,
     },
     {
       id: "shapes",

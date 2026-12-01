@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Check, Zap, Trash2, ImageOff, GitCompareArrows, Copy, ClipboardPaste } from "lucide-react";
+import { Check, Shrink, Trash2, ImageOff, GitCompareArrows, Copy, ClipboardPaste } from "lucide-react";
 import { springPop, thumbEnter, hoverPop, fadeIn } from "@/lib/animations";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
@@ -284,7 +284,7 @@ export function Thumb({ entry, index, isActive, onSelect, onRemove, progress, sa
               : `${sizeDelta}% smaller than the uploaded file`
           }
         >
-          <Zap className="h-2.5 w-2.5" />
+          <Shrink className="h-2.5 w-2.5" />
           {grew ? "+" : "-"}
           {Math.abs(sizeDelta)}%
         </div>

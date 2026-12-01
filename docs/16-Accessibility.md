@@ -1,6 +1,6 @@
 # 16. Accessibility
 
-[← 15.3 The a12 Design](15.3-Engine-Worker-A12-Design.md) · [Contents](README.md)
+[← 15.3 The a12 Design](15.3-Engine-Worker-A12-Design.md) · [Contents](README.md) · [17. Plugins →](08-Plugins.md)
 
 **WCAG 2.1 AA is a project rule, not a nice-to-have.** Every control can be
 reached and used from the keyboard, focus is always visible, and new UI is
@@ -45,4 +45,4 @@ fails a test that was written for something else entirely.
 
 ---
 
-[← 15.3 The a12 Design](15.3-Engine-Worker-A12-Design.md) · [Contents](README.md)
+[← 15.3 The a12 Design](15.3-Engine-Worker-A12-Design.md) · [Contents](README.md) · [17. Plugins →](08-Plugins.md)

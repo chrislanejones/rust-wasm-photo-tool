@@ -127,7 +127,7 @@ export const useGalleryStore = create<GalleryState>()(
       // `modifiedPhotos` are Sets — they don't survive JSON — and they're
       // per-session state anyway.
       //
-      // Why this exists: the Zap savings badge is keyed by photo id and lived
+      // Why this exists: the Shrink savings badge is keyed by photo id and lived
       // only in memory, so every reload silently dropped it even though the
       // photo it describes was restored from IndexedDB. Purely additive — a
       // missing key rehydrates to `{}`, so no migration is needed.

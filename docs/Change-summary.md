@@ -12522,3 +12522,23 @@ Verification: run after the trail data regen. TypeScript clean; lint 0 errors (5
 No engine change (980,450 B). No Dexie schema or op-log change. #527 (saved undo steps keep their layers) is held: CodeRabbit found duplicate layer ids after undo, stale Canvas opacity in cached steps, and a cloud-archive overwrite case.
 
 Verification: run after the trail data regen. TypeScript clean; lint 0 errors (56 warnings); guardrails pass; vitest 2,609/2,609 (clean worktree, no env file); marketing build passes. Each PR merged with its full CI green (#526, #529, #530: 18–19 pass, 0 fail; #528 after one rerun of an unrelated annotation-multiselect flake). #530 needed two fixes before it went green: the fixture hash placeholder plus one `.gitleaksignore` entry for the commit that first held it, and removing the unused `dumpIdb` export.
+
+## v9.85 Change Summary — 2026-12-01
+
+**Undo that survives a reload, a bar for pasted images, and one-click resize.**
+
+| Area | Change |
+| --- | --- |
+| Undo (#527, #532, #536) | Saved undo and redo steps keep their whole layer stack: pixels, shapes and texts with their ids (ADR-112). After a reload a shape comes back as a shape, and multi-layer documents keep their layers. The archive is written as **v6 + a trailer** (magic `IHTX`): v9.84's reader stops after the v6 body, so a rollback to v9.84 still opens every photo, flattened undo and all (ADR-112 §4). After an op-log resume the save no longer rebuilds history: the engine rebuilds it one step per call while the editor is idle (`log_steps_pending` / `build_log_steps`), and the next save carries it. First save after a resume at 2078²: v9.84 167 ms · first draft 4,837 ms · shipped **168 ms**. Review fixes before merge: undo to a step with more layers never reissues a layer id, and a cached rebuilt step follows a Canvas opacity change. |
+| Paste (#544) | A pasted image's bar carries Resize & Compress, Fill / Fit, New image (the file goes to the gallery instead of a layer), Delete and Place. The bar shows only where it fits under the box; otherwise Tools › Layers opens with the same actions and the switch keeps the placement. Enter on a keyboard-focused Delete or New image does that action, not Place. |
+| Resize & Compress (#546) | The Scale row's button is **Resize Image** (fit within 2500 px, applied at once) and the Quality row's is **Compress Image** (that size, then quality 75 → 50 until the measured encode passes Google's limit, applied at once; size only on PNG). It applies one render after the quality pick lands, so it never compresses at the old quality. Lucide **Shrink** replaces every lightning bolt: both buttons, the gallery's Compress Image / Selected / All, the savings badge, the Enhance group and its tile. |
+| OCR (#547) | Create › OCR opens with online features off, like Enhance › AI (`openOffline`); the upload is still refused at `useAIJob`. No sub-tool is blocked offline any more. |
+| Pro actions (#548) | The key-icon design everywhere: a gold `KeyRound` badge, pressable whatever the account, and a toast saying why when there's no plan, the plan is still loading, online features are off, or the editor is still loading. Applies to OCR's Extract Text (the Lock warning box is gone), the AI and OCR tiles, and New › Create AI Image (offline it says so and opens nothing, since its panel would send the prompt). |
+| Docs | ADRs are chapter 8 of the docs; Plugins moves to 17, so every other chapter keeps its number. ADR-113 (Time Machine branches as snapshot steps) is in as a draft (#531). |
+| Tests (#533, #535) | The pair test waits on state, not a count of turns; the multiselect outline test clicks once the canvas has stopped sliding (the 11-29 master CI flake). |
+| Marketing | Features, Home, Pricing, the compressor page and Coming Soon catch up with v9.78–v9.85. The Trail Log fills 11-29 through 12-01 and shows January. |
+
+Engine 980,450 → **1,010,314 B** (+29,864: the layer-keeping undo and its idle rebuild). No op-log change (v17). No Dexie schema change.
+
+Verification: run after the trail data regen. TypeScript clean; lint 0 errors; guardrails pass; the marketing-cards contract passes (87 features, 87 cards); marketing build passes (29 URLs prerendered). Each PR merged with its full CI green (#527, #544, #546, #547, #548: 18 pass, 0 fail each); master CI green on every merge commit checked (#527 16/16, #544, #546, #547). #527's two quick-win review Majors were fixed before merge; the cloud-overwrite case (needs a design decision) and rebuilt-step memory after a crop are in its PR thread. Live after #547: engine sentinel PASS at 1,010,314 B, and OCR and AI both open with online features off.
+

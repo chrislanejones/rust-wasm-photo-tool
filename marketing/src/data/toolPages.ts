@@ -85,13 +85,13 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     description:
       "Resize and compress on your own machine, and see what the file will weigh against Google PageSpeed's limit before you save it. WebP, JPEG, PNG or AVIF, and whole galleries at once.",
     h1: "Compress an image to the size you actually need",
-    lede: "Type a size or drag Scale, set the quality, and the panel shows what the file Apply would write actually weighs — next to the limit Google PageSpeed uses for that many pixels, with Pass or Over. It all runs on your own machine. Compress All does the whole gallery in one pass.",
+    lede: "Type a size or drag Scale, set the quality, and the panel shows what the file Apply would write actually weighs — next to the limit Google PageSpeed uses for that many pixels, with Pass or Over. Or skip the sliders: Resize Image and Compress Image each apply in one click. It all runs on your own machine, and Compress All does the whole gallery in one pass.",
     runsOn: "local",
     does: [
       "Resize to the exact width and height you type, or by Scale",
       "See the real file size against Google's image limit, Pass or Over",
       "See how much smaller or bigger it is than your upload",
-      "Or press ⚡ Auto: the size and the highest quality that pass, found by real encodes",
+      "Or one click: Resize Image fits it within 2500 px, Compress Image also lowers the quality toward Google's limit",
       "Compare WebP, JPEG, PNG and AVIF before you export",
       "Compress a whole gallery in one pass",
     ],

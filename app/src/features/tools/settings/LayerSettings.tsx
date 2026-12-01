@@ -42,6 +42,8 @@ import { MASK_SOURCE, type MaskSource } from "@/lib/selectionRefine";
 import { ControlRow } from "@/components/ui/control-row";
 import { ToolPanel } from "@/components/ui/tool-panel";
 import { Kbd } from "@/components/ui/kbd";
+import type { PastePlacementActions } from "@/features/canvas/pastePlacementActions";
+import { PastePlacementPanel } from "./PastePlacementPanel";
 
 /** A Minus stood on end — the vertical guide's glyph. A named component
  *  because `ToolButtonOption.icon` takes a component TYPE, not an element, so
@@ -140,6 +142,9 @@ interface LayerSettingsProps {
    *  separators — the pre-restructure behavior. Mirrors the same prop on
    *  TransformCropSettings. */
   section?: "layer" | "guides" | "canvas";
+  /** A paste waiting to be placed: its actions head the Layers section, the
+   *  same ones as the bar under its box. Null when nothing is pending. */
+  pendingPaste?: PastePlacementActions | null;
 }
 
 /**
@@ -169,6 +174,7 @@ export function LayerSettings({
   onRemoveCanvas,
   canRemoveCanvas,
   section,
+  pendingPaste,
 }: LayerSettingsProps) {
   const activePhotoId = useGalleryStore((s) => s.activePhotoId);
   // Mask brush size + feather — read straight from the store (PaintSettings'
@@ -246,6 +252,7 @@ export function LayerSettings({
 
   return (
     <ToolPanel>
+      {show("layer") && pendingPaste && <PastePlacementPanel {...pendingPaste} />}
       {/* ── Move or Resize the active layer ──────────────────────────────── */}
       {show("layer") && (
       <div className="space-y-2">

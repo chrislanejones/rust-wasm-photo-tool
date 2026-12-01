@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   MonitorSmartphone,
   Keyboard,
-  Maximize2,
   SlidersHorizontal,
   BarChart3,
   Zap,
@@ -62,6 +61,8 @@ import {
   RectangleHorizontal,
   SquarePen,
   FileCode,
+  Shrink,
+  Undo2,
 } from "lucide-react";
 
 const FEATURE_ICONS: Record<string, ElementType> = {
@@ -74,7 +75,8 @@ const FEATURE_ICONS: Record<string, ElementType> = {
   "Security tab": ShieldCheck,
   "Responsive / snapped windows": MonitorSmartphone,
   "Keyboard accessibility": Keyboard,
-  "Resize & Compress": Maximize2,
+  // Shrink, the editor's own Resize & Compress glyph since v9.85.
+  "Resize & Compress": Shrink,
   Adjustments: SlidersHorizontal,
   Levels: Aperture,
   Presets: SwatchBook,
@@ -130,6 +132,8 @@ const FEATURE_ICONS: Record<string, ElementType> = {
   "Text Border": RectangleHorizontal,
   "Re-editing keeps a text's look": SquarePen,
   "Paste SVG": FileCode,
+  // v9.85.
+  "Undo survives a reload, objects and all": Undo2,
 };
 
 // A DOT, not a square — deliberately. `Square` was the fallback, and "Blank
