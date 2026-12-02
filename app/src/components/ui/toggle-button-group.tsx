@@ -13,6 +13,12 @@ export interface ToggleGroupItem {
   key: string;
   icon: LucideIcon;
   label: string;
+  /** A count shown as a small badge after the label — Batch's "Main 4 /
+   *  Exceptions 0". A badge rather than " · 4" in the label: the spaced dot
+   *  cost three characters of a tight row and floated between the word and
+   *  its number. The accessible name still reads "Main · 4" (a visually
+   *  hidden " · "), so the name a screen reader or a spec sees is unchanged. */
+  count?: number;
   /** Whether this button is currently on. In the default TOGGLE mode any
    *  number may be on and each announces `aria-pressed`; in `mode="select"`
    *  this is the one checked radio. */
@@ -152,7 +158,7 @@ export function ToggleButtonGroup({
       )}
       {...groupSemantics}
     >
-      {items.map(({ key, icon: Icon, label, active, onToggle, tooltip, disabled, compareKeep }, i) => {
+      {items.map(({ key, icon: Icon, label, count, active, onToggle, tooltip, disabled, compareKeep }, i) => {
         const button = (
           <motion.button
             whileHover="hover"
@@ -161,7 +167,7 @@ export function ToggleButtonGroup({
             data-compare-keep={compareKeep ? "" : undefined}
             // SELECT: a radio in a roving group. TOGGLE: a toggle button.
             {...(isSelect ? radio.itemProps(i) : { "aria-pressed": active })}
-            title={tooltip ? undefined : label}
+            title={tooltip ? undefined : count === undefined ? label : `${label} · ${count}`}
             // #64: an `aria-label` REPLACES the accessible name, so it goes on
             // icon-only buttons and nowhere else. This component is both:
             // `compact` hides the <span>{label}</span> below, and only then is
@@ -212,6 +218,19 @@ export function ToggleButtonGroup({
               </motion.span>
             )}
             {!compact && <span>{label}</span>}
+            {!compact && count !== undefined && (
+              <>
+                <span className="sr-only"> · </span>
+                <span
+                  className={cn(
+                    "-mr-1 min-w-[1.25rem] shrink-0 rounded-full px-1.5 text-center text-2xs leading-4 tabular-nums",
+                    active ? "bg-bg-tertiary text-text-primary" : "bg-bg-elevated/60 text-text-muted",
+                  )}
+                >
+                  {count}
+                </span>
+              </>
+            )}
           </motion.button>
         );
 

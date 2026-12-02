@@ -20,20 +20,23 @@ export function BatchGroupToggle({
       <ToggleButtonGroup
         mode="select"
         aria-label="Which photos"
-        // Label-only and sized to the words: an even split wraps "Exceptions · 2".
+        // Label-only, the count in a badge, the two halves sharing the row.
         noIcons
+        fill
         items={[
           {
             key: "main",
             icon: Images,
-            label: `Main · ${groups.main.length}`,
+            label: "Main",
+            count: groups.main.length,
             active: group === "main",
             onToggle: () => setGroup("main"),
           },
           {
             key: "exceptions",
             icon: SquareDashed,
-            label: `Exceptions · ${groups.exceptions.length}`,
+            label: "Exceptions",
+            count: groups.exceptions.length,
             active: group === "exceptions",
             onToggle: () => setGroup("exceptions"),
           },
