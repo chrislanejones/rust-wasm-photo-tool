@@ -12557,3 +12557,20 @@ No engine change (1,010,314 B). No op-log or Dexie change.
 
 Verification: run after the trail data regen. Each PR merged with its full CI green (#549, #550, #551, #552: 18 pass, 0 fail). The three merged back to back were checked together on master before the release: TypeScript clean; lint 0 errors; guardrails pass; vitest 2,701 passed; e2e canvas-context-menu, shapes-fill-first, ui-night8-finish, stamps, ocr-opens-offline 26/26. #550's two review findings (Escape from outside the row, the Corner Radius readout) were fixed with tests that failed first; its new palette color was renamed `grey` → `gray`.
 
+
+## v9.87 Change Summary — 2026-12-02
+
+**A right-click menu on every tool, one color row everywhere, and see-through text that stays see-through.**
+
+| Area | Change |
+| --- | --- |
+| Right-click menus (#553) | All 42 visible tiles get the compact menu. Create's 13 tiles read and write the sidebar's own store, and a setting change is never an undo step. OCR runs the panel's own Extract Text through `features/tools/ocrSession.ts`, key badge included, and nothing uploads when the menu opens. Enhance, Select, Edit and Batch share one registry-driven adapter; panels publish their real buttons through `features/tools/panelActions.ts`. Batch never runs from the menu. One `ScrubNumberField` for editable numbers: drag 4px to scrub, click to type, Escape restores. Fix: Escape on a menu during paste placement no longer throws the paste away. |
+| Panel buttons in the menu (#554) | Enhance › Presets (every look, one undo step each); Select (Select all, Deselect, Delete, Copy / Cut to new layer, Remove object); Perspective, Distort, Skew (Apply, Reset, Cancel); Color Picker (Eyedropper, Copy #HEX); Layers; Canvas Size; Guides; Rulers and Grid. |
+| One color row (#555) | Every color picker is `ColorSwatchGrid`, the menu's included (they were the browser's color well). **Opacity · Alt** wherever the setting can store it, bound to the setting's own % or carried in the color; redaction stays 100%. The original color in a mode has a dashed border. Step numbers and the border pick black or white per swatch and theme (`lib/swatchInk.ts`, worst case 4.32:1 plus a halo). Swatches are 24px. Backing canvas, New image and Paste SVG backgrounds keep their alpha. Pins: Numbers \| Letters \| **Roman** (label kind byte `2`, no format change). Pen Background None \| Solid. Shorter online-features text in Settings › Security. |
+| Real opacity (#556, ADR-114) | Text color, Stamp word, Batch text, Pen, Line, Arrows, Shape stroke and Pins keep their alpha once committed. A stroke below 255 is drawn into a coverage mask and blended once, so joins and caps don't darken; an opaque stroke takes the old path, byte-identical. Op log **17 → 18**: appended ops `TextColorAlpha` (28) and `ShapeStrokeAlpha` (29), alpha fields `#[serde(skip)]` defaulting to 255, one annotation-blob tail element, optional JSON `"a"`. Older logs open opaque. No Dexie version change. |
+
+Engine: wasm 1,010,314 → **1,023,099 B** (+12,785). Op log v18. No Dexie change.
+
+Known gap: a see-through text with an outline shows the outline's inner half through the letters while you type; the committed text doesn't.
+
+Verification: run after the trail data regen. Each PR merged with its full CI green. QC `docs/qc/qc-1202.md`: **PASS** against a production build of master `47d45727`, 96 of 97 touched-area e2e tests, the one red being the Clerk-loader timing in a "nothing leaves" menu test, 3/3 on re-run (parked). TypeScript clean; lint 0 errors; guardrails pass; vitest 2,775 passed (the one red is the main checkout's `.env.local`, green in CI); marketing build 29 URLs.

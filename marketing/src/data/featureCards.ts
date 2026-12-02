@@ -163,7 +163,7 @@ const CARD_COPY: Record<string, CardCopy> = {
     group: "annotate",
     title: "Text",
     plain:
-      "Click to place text in a real typeface, size, weight and color. Normal or Bold sits right beside the font. Your last 8 texts are one click away.",
+      "Click to place text in a real typeface, size, weight and color. Normal or Bold sits right beside the font, and a 50% color stays 50% in the export. Your last 8 texts are one click away.",
     detail:
       "Liberation Sans, Serif and Mono (SIL OFL 1.1), regular and bold, handed to the engine at runtime (register_font).",
   },
@@ -216,7 +216,7 @@ const CARD_COPY: Record<string, CardCopy> = {
     plain:
       "Numbered pins that close the gap when one goes, and callouts: a pin, a label and a leader line in one click.",
     detail:
-      "Next inserts a step at any number, letters too; Renumber closes gaps. Each is one undo step. A leader follows its pin or label and survives a reload.",
+      "Numbers, letters or Roman numerals. Next inserts a step at any number; Renumber closes gaps. Each is one undo step. A leader follows its pin or label and survives a reload.",
   },
   "Emoji Stamp": {
     group: "annotate",

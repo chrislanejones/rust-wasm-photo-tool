@@ -24,6 +24,23 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v9.87",
+    date: "2026-12-02",
+    headline: "A right-click menu on every tool, one color row everywhere, and see-through text that stays see-through.",
+    entries: [
+      { tag: "feature", text: "Every tool tile has its own right-click menu with that tool's settings, not just the five painting tools." },
+      { tag: "feature", text: "Enhance, Select and Edit tiles put their panel's own buttons in the menu: preset looks, Deselect, Clear guides, Copy #HEX." },
+      { tag: "ui", text: "Drag a number in the menu sideways to change it. Escape backs out of the edit before it closes the menu." },
+      { tag: "ui", text: "Every color picker is the same row, the menu's too: hold Alt for opacity, tap Ctrl for Tints & Shades." },
+      { tag: "ui", text: "The color you started on gets a dashed ring, so you can find your way back." },
+      { tag: "rust", text: "Text, pen lines, arrows, shape outlines and pins keep their opacity once committed, in the export and after a reload." },
+      { tag: "fix", text: "A see-through background on a new image, the backing canvas or a pasted SVG comes out see-through." },
+      { tag: "fix", text: "Closing a menu with Escape while placing a paste no longer throws the paste away." },
+      { tag: "feature", text: "Pins can count in Roman numerals." },
+      { tag: "ui", text: "The online-features text in Settings is shorter." },
+    ],
+  },
+  {
     version: "v9.86",
     date: "2026-12-01",
     headline: "Right-click menus, Tints & Shades, and presets you can read at a glance.",

@@ -95,25 +95,27 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v9.86 — 2026-12-01
+### v9.87 — 2026-12-02
 
-**Right-click menus, Tints & Shades, and presets you can read at a glance.**
+**A right-click menu on every tool, one color row everywhere, and see-through text that stays see-through.**
 
-Right-click the canvas with the Brush, Pen, Clone Stamp, Blur Brush or
-Eraser and you get a small menu with that tool's own settings, right where
-you're working: size, hardness, opacity, the tool's commands, Undo, Copy,
-Export. A right-click also stopped painting a Clone Stamp stroke or
-dropping a Pen point by accident.
+Every tool tile has its own right-click menu now, not just the five
+painting tools. Enhance, Select and Edit tiles put their panel's own
+buttons in it: pick a preset look, deselect, clear the guides, copy the
+picked color as hex. Drag a number in the menu sideways to change it, and
+Escape backs out of an edit before it closes the menu.
 
-Every swatch row is now seven across and two rows tall, with gray and
-brown added. Tap Ctrl over a row and it turns into Tints & Shades: your
-color, lighter along the top and darker along the bottom. Escape puts it
-back.
+Every color picker is the same row, the right-click menu included. Hold
+Alt for opacity, tap Ctrl for Tints & Shades, and the color you started
+on gets a dashed ring so you can find your way back. Redaction stays at
+100% on purpose, since a see-through redaction isn't one.
 
-The size, hardness and opacity presets are little pictures of what they
-do instead of bare numbers, and Normal or Bold sits right beside the font
-now. The gold key stays on the paid buttons, like Extract Text, and comes
-off the tool tiles, where it was too small to make out.
+Text, pen lines, arrows, shape outlines and pins used to go solid the
+moment you committed them. Now 50% stays 50%: on the canvas, in the
+export and after a reload.
+
+Pins can count in Roman numerals, and the privacy text in Settings is
+shorter.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

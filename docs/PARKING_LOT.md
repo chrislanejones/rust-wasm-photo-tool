@@ -4,6 +4,22 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — e2e leftovers from #553–#556 (filed 12-02-2026, v9.87)
+
+- **"Nothing leaves" menu tests count the Clerk loader.** `canvas-context-menu-chapters.spec.ts:111`
+  (AI) and `canvas-context-menu-create.spec.ts:158` (OCR) collect every outside request after a
+  `loaded` mark. When `https://clerk.smoke.invalid/npm/@clerk/clerk-js@5/dist/clerk.browser.js`
+  (the build's placeholder auth script) starts late, it lands after the mark and the test goes red.
+  Master CI went red on it twice (`6671c0cb`, `47d45727`, shard 1/2), and the v9.87 QC run once;
+  each passed on re-run (OCR 3/3). `pair-send.spec.ts:58` already has the fix: a `clerkLoader`
+  filter. Copy it into both specs' `open()`.
+- **Fixed 10 s waits in the reload specs.** `color-alpha-survives-reload` (CodeRabbit nitpick on
+  #556) and its two siblings sleep before reloading instead of polling the persisted op log.
+  Polling needs the binary log decoded from IndexedDB, so it's one PR for all three.
+- **`night20-screen-reader.test.tsx` "Stamp presets" fails in the main checkout only** (its
+  `.env.local` turns auth on, so `ConvexProviderWithAuth` is missing). Green in CI and in clean
+  worktrees. Stub the env in the test.
+
 ## DONE — QC 11-26-2026 (`qc/1126`): two things that worked as built, decided by Chris 11-26-2026
 
 Found by `docs/qc/qc-1126.md`. Neither was a regression.
