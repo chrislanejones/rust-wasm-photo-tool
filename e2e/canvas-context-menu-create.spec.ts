@@ -106,9 +106,13 @@ test("each of the eight new tiles opens its own compact menu, and opening change
     for (const row of t.rows) await expect(m.getByLabel(row, { exact: true }), `${t.tile} › ${row}`).toBeVisible();
     for (const c of t.commands) await expect(m.getByRole("button", { name: new RegExp(`^${c}`) })).toBeVisible();
     // The one footer, unchanged.
+    // Undo/Redo/Zoom are the top bar's icon-only buttons: named, not labelled.
     await expect(footer(m).getByRole("button")).toHaveText([
-      "Undo", "Redo", "Zoom +", "Zoom −", /Copy to Clipboard/, /Select Objects/, /Export /, /Command Palette/,
+      "", "", "", "", /Copy to Clipboard/, /Select Objects/, /Export /, /Command Palette/,
     ]);
+    for (const [i, name] of ["Undo", "Redo", "Zoom out", "Zoom in"].entries()) {
+      await expect(footer(m).getByRole("button").nth(i)).toHaveAccessibleName(name);
+    }
     await shot(page, t.tile.toLowerCase().replace(/[^a-z]+/g, "-"));
     await page.keyboard.press("Escape");
     await expect(m).toHaveCount(0);

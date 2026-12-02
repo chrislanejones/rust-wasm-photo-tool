@@ -17,6 +17,8 @@ import {
 } from "react";
 import { ChevronDown, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
+import { BUTTON_PILL } from "@/lib/styles";
 import { ToolButtonGroup, type ToolButtonOption } from "@/components/ui/tool-button-group";
 import { shortcutLabel } from "@/lib/platform";
 import { cn } from "@/lib/utils";
@@ -356,36 +358,36 @@ export function MenuSection({ label, children }: { label?: string; children: Rea
   );
 }
 
-/** A small labelled action button for a paired row (Undo / Redo / Zoom). */
+/** One App-wide history/zoom button — the TOP BAR's button, not a menu cell.
+ *  Undo, Redo and both Zooms are the same `IconButton` here as in the bar
+ *  (30px, 18px glyph, transparent at rest inside a `BUTTON_PILL`), so the
+ *  four controls look identical wherever they appear. They used to be a
+ *  4-cell grid of icon-over-label secondary buttons that only existed here. */
 export function MenuToolButton({
-  icon: Icon,
+  icon,
   label,
-  name,
   shortcut,
   disabled,
   onClick,
 }: {
   icon: ComponentType<{ className?: string }>;
-  label: ReactNode;
-  /** Accessible name when the visible label is a symbol ("Zoom +"). */
-  name?: string;
+  /** Accessible name — icon-only now, so this is the only text. */
+  label: string;
   shortcut: string;
   disabled?: boolean;
   onClick: () => void;
 }) {
   return (
-    <Button
-      variant="secondary"
+    <IconButton
+      icon={icon}
+      label={label}
       disabled={disabled}
-      aria-label={name}
       // The shortcut as hover text: a hint for outside the menu (see MenuCommand).
       title={shortcutLabel(shortcut)}
       onClick={onClick}
-      // Icon over label (Compact 01 / Night 3 board): four equal cells.
-      className="h-auto flex-col gap-0.5 rounded-md px-1 py-1.5 text-2xs"
-    >
-      <Icon className="h-3.5 w-3.5 shrink-0" />
-      <span className="truncate">{label}</span>
-    </Button>
+    />
   );
 }
+
+/** The top bar's group container: the shared pill, kept on one row. */
+export const MENU_GROUP_PILL = `flex items-center shrink-0 ${BUTTON_PILL}`;

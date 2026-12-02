@@ -93,9 +93,13 @@ test("Brush: opens compact, edits stay in sync with the sidebar, and never paint
 
   // Shared footer, fixed order; Undo/Redo use the existing predicates.
   const footer = m.getByRole("group", { name: "App-wide" });
+  // Undo/Redo/Zoom are the top bar's icon-only buttons: named, not labelled.
   await expect(footer.getByRole("button")).toHaveText([
-    "Undo", "Redo", "Zoom +", "Zoom −", /Copy to Clipboard/, /Select Objects/, /Export /, /Command Palette/,
+    "", "", "", "", /Copy to Clipboard/, /Select Objects/, /Export /, /Command Palette/,
   ]);
+  for (const [i, name] of ["Undo", "Redo", "Zoom out", "Zoom in"].entries()) {
+    await expect(footer.getByRole("button").nth(i)).toHaveAccessibleName(name);
+  }
   await expect(footer.getByRole("button", { name: "Undo" })).toBeDisabled();
   await expect(footer.getByRole("button", { name: "Redo" })).toBeDisabled();
 

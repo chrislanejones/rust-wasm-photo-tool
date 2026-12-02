@@ -49,12 +49,12 @@ import {
   PanelLeftOpen,
   MousePointer2,
   Pipette,
-  Redo,
+  Redo2,
   RotateCcw,
   ScanText,
   SlidersHorizontal,
   Trash2,
-  Undo,
+  Undo2,
   X,
   ZoomIn,
   ZoomOut,
@@ -65,7 +65,7 @@ import type { StampSettings } from "@/lib/types";
 import { subToolByKey } from "@/features/tools/toolGroups";
 import { SHAPE_Z_MOVES } from "@/features/canvas/ShapeZOrderMenuItems";
 import type { ShapeZOrderMenu } from "@/hooks/useShapeZOrderMenu";
-import { MenuCommand, MenuSection, MenuToolButton } from "./menuControls";
+import { MENU_GROUP_PILL, MenuCommand, MenuSection, MenuToolButton } from "./menuControls";
 import { PrecisionContext } from "./precision";
 import { NUMBER_DRAFT_ATTR, NUMBER_SCRUB_ATTR } from "@/lib/numberField";
 import { TileSettings } from "./tileSettings";
@@ -90,6 +90,9 @@ export interface CanvasMenuCommands {
   exportFormatLabel: string;
   undo: () => void;
   redo: () => void;
+  /** Current zoom (1 = 100%) for the App-wide readout, as in the top bar.
+   *  Optional: without it the row shows the buttons alone. */
+  zoom?: number;
   zoomIn: () => void;
   zoomOut: () => void;
   copyRegion: () => void;
@@ -520,11 +523,34 @@ function AppWideFooter({
   const noImage = commands.hasImage ? undefined : "No image";
   return (
     <MenuSection label="App-wide">
-      <div className="grid grid-cols-4 gap-1">
-        <MenuToolButton icon={Undo} label="Undo" shortcut="Ctrl+Z" disabled={!commands.canUndo} onClick={commands.undo} />
-        <MenuToolButton icon={Redo} label="Redo" shortcut="Ctrl+Shift+Z" disabled={!commands.canRedo} onClick={commands.redo} />
-        <MenuToolButton icon={ZoomIn} label="Zoom +" name="Zoom in" shortcut="Alt+=" onClick={commands.zoomIn} />
-        <MenuToolButton icon={ZoomOut} label="Zoom −" name="Zoom out" shortcut="Alt+-" onClick={commands.zoomOut} />
+      {/* Same two groups as the top bar's left cluster: Undo/Redo, then
+          Zoom with its readout between the buttons. */}
+      <div className="flex items-center justify-between gap-2 px-1">
+        <div className={MENU_GROUP_PILL}>
+          <MenuToolButton icon={Undo2} label="Undo" shortcut="Ctrl+Z" disabled={!commands.canUndo} onClick={commands.undo} />
+          <MenuToolButton icon={Redo2} label="Redo" shortcut="Ctrl+Shift+Z" disabled={!commands.canRedo} onClick={commands.redo} />
+        </div>
+        <div className={MENU_GROUP_PILL}>
+          <MenuToolButton
+            icon={ZoomOut}
+            label="Zoom out"
+            shortcut="Alt+-"
+            disabled={commands.zoom !== undefined && commands.zoom <= 0.25}
+            onClick={commands.zoomOut}
+          />
+          {commands.zoom !== undefined && (
+            <span className="w-12 text-center font-mono text-xs font-semibold tabular-nums text-text-primary">
+              {Math.round(commands.zoom * 100)}%
+            </span>
+          )}
+          <MenuToolButton
+            icon={ZoomIn}
+            label="Zoom in"
+            shortcut="Alt+="
+            disabled={commands.zoom !== undefined && commands.zoom >= 4}
+            onClick={commands.zoomIn}
+          />
+        </div>
       </div>
       <MenuCommand
         icon={Clipboard}

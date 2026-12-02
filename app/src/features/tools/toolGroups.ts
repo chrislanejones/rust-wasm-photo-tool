@@ -46,6 +46,7 @@ import {
   Frame,
   Grid2x2,
   ImagePlus,
+  ImageUpscale,
   Lasso,
   MapPinOff,
   Layers,
@@ -67,7 +68,6 @@ import {
   Smile,
   SquareDashed,
   SquareDashedBottom,
-  SquareMousePointer,
   SquarePen,
   BadgeCheck,
   Stamp,
@@ -196,7 +196,7 @@ export interface ToolGroupDefinition {
 const enhanceGroup: ToolGroupDefinition = {
   id: "enhance",
   label: "Enhance",
-  icon: Shrink,
+  icon: ImageUpscale,
   description: "Shrink it, resize it, adjust the pixels, or hand it to a model",
   shortcutKey: "1",
   subTools: [
@@ -298,7 +298,7 @@ const enhanceGroup: ToolGroupDefinition = {
 const selectGroup: ToolGroupDefinition = {
   id: "select",
   label: "Select",
-  icon: SquareMousePointer,
+  icon: Lasso,
   description: "Wand, edge-aware, lasso, color range or marquee",
   shortcutKey: "2",
   subTools: [
