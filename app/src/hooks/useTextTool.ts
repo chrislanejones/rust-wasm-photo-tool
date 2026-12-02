@@ -12,7 +12,6 @@ import { findForeignAnnotation } from "@/lib/annotationHitTest";
 import { followLabels, removeText } from "@/hooks/usePinSteps";
 import { useTextEditEnd } from "@/hooks/useTextEditEnd";
 import { noBoxPreviewWidth, textAlignEngineArg, textAlignFromEngine, textBorderEngineArgs, textColorAlphaEngineArg, textStrokeEngineArgs } from "@/lib/textOverlaySettings";
-import { hexWithAlpha } from "@/lib/drawEditState";
 import { holdTextAlignForEdit, holdTextLookForEdit, releaseTextEditHold, useToolStore } from "@/stores/useToolStore";
 import { textLookOf, type AnnotationLook } from "@/lib/textLook";
 import { placeStamp } from "@/lib/stamps";
@@ -325,6 +324,8 @@ export function useTextTool({
     if (!ti.text.trim()) {
       // Empty text — if we were editing an existing annotation, remove it.
       if (editingId !== null) {
+        // The emptied text is gone: its held look (and color) goes with it.
+        releaseTextEditHold();
         await removeText(tool, editingId); // a callout's label takes the callout
         // A deleted text can't stay the Align target.
         useAnnotationStore
@@ -575,6 +576,7 @@ export function useTextTool({
       }
       const screenX = cr.left - ctr.left + boxX * scaleX;
       const screenY = cr.top - ctr.top + boxY * scaleY;
+      const look = textLookOf(ann);
       const next: TextInput = {
         screenX,
         screenY,
@@ -584,9 +586,8 @@ export function useTextTool({
         rotation: ann.rotation_deg,
         fontSize: ann.font_size,
         fontWeight: ann.bold ? "bold" : "normal",
-        // v18: with its alpha. A 0% text keeps its RGB (`#rrggbb00`, not
-        // `transparent`), so raising its opacity brings back its own color.
-        textColor: ann.a === 0 ? `${hexWithAlpha(ann.r, ann.g, ann.b, 255)}00` : hexWithAlpha(ann.r, ann.g, ann.b, ann.a),
+        // v18: with its alpha; a 0% text keeps its RGB (`textLookOf`).
+        textColor: look.textColor,
       };
       lastPositionRef.current = {
         screenX,
@@ -614,9 +615,11 @@ export function useTextTool({
       // it, and a grid change stays with this text; closing the editor puts
       // the saved choice back (restoreTextAlignPreference).
       holdTextAlignForEdit(textAlignFromEngine(ann.align));
-      // …and its whole box look, for the same reason: a commit reads the panel,
-      // so the panel has to hold what this text already is (ADR-109).
-      holdTextLookForEdit(textLookOf(ann));
+      // …and its whole look, its color included, for the same reason: a
+      // commit reads the panel, so the panel has to hold what this text
+      // already is (ADR-109). The Text Color row then builds its opacity
+      // steps from THIS text's color, not the panel's last one.
+      holdTextLookForEdit(look);
       textInputRef.current = next;
       setTextInput(next);
       // Suppress this annotation's baked tile while the textarea overlay is
