@@ -22,6 +22,18 @@ import type { PerspectiveTarget } from "@/lib/perspectiveTarget";
 // is the committed result — carried by the annotation and the op log, in the
 // engine, which is the only place that can honestly own it.
 
+/** What one quad moves (v9.89).
+ *
+ *  `layer`  — everything on the ACTIVE layer at once: its pixels, its text and
+ *             its shapes. The Layers panel is the picker; there is no second
+ *             one here. Text and shapes stay editable (lib/perspectiveLayer.ts).
+ *  `object` — one picked text or shape on that layer, non-destructively.
+ *
+ *  Layer is the default because it is what the tiles promise: before it, an
+ *  un-picked quad warped the PIXELS only, and a title sitting on the photo
+ *  stayed flat while the photo under it tilted — "only moves raster stuff". */
+export type PerspectiveScope = "layer" | "object";
+
 interface PerspectiveState {
   /** The live quad in IMAGE pixel coords, or null before there is an image
    *  — and also after a Cancel, which is what takes the box off the canvas. */
@@ -38,6 +50,12 @@ interface PerspectiveState {
    *  already-warped object re-selectable rather than only re-appliable. */
   target: PerspectiveTarget | null;
   setTarget: (t: PerspectiveTarget | null) => void;
+  /** Layer or object — see {@link PerspectiveScope}. Picking an object sets
+   *  `object`; choosing `layer` drops the pick. Object scope with NO pick is a
+   *  real state (the pick's layer was switched away, or the object was undone)
+   *  and draws no quad: it never falls back to warping pixels. */
+  scope: PerspectiveScope;
+  setScope: (s: PerspectiveScope) => void;
   /** True once a handle has moved off the starting rectangle. */
   dirty: boolean;
   /** True when the quad is convex and non-degenerate — Apply is gated on it. */
@@ -45,6 +63,11 @@ interface PerspectiveState {
   /** What the commit will transform: "Text", "Square", "Circle" … for the
    *  non-destructive path, null for the destructive pixel one. */
   targetLabel: string | null;
+  /** Why Apply cannot run however the corners sit — a hidden layer, an empty
+   *  one, object scope with nothing picked — or null. */
+  blocked: string | null;
+  /** True when Apply resamples no pixels: everything it moves stays editable. */
+  vector: boolean;
 
   /**
    * Set by Cancel (and Esc): the tool is active but the user has dismissed the
@@ -70,6 +93,8 @@ interface PerspectiveState {
     dirty: boolean;
     valid: boolean;
     targetLabel: string | null;
+    blocked: string | null;
+    vector: boolean;
   }) => void;
 
   /** Registered by `usePerspectiveTool` when it mounts, cleared on unmount.
@@ -88,16 +113,26 @@ interface PerspectiveState {
 export const usePerspectiveStore = create<PerspectiveState>((set) => ({
   quad: null,
   target: null,
+  scope: "layer",
   dirty: false,
   valid: false,
   targetLabel: null,
+  blocked: null,
+  vector: false,
   dismissed: false,
   api: null,
   setQuad: (q) => set({ quad: q }),
   // Picking an object is also an un-dismiss: the user asking to warp THAT is
   // asking for the box back, and leaving `dismissed` set would swallow the pick.
-  setTarget: (t) => set({ target: t, dismissed: false }),
-  dismiss: () => set({ quad: null, target: null, dirty: false, dismissed: true }),
+  // A pick is also a scope change: pointing the tool at THAT is asking to warp
+  // that object, not the layer it sits on.
+  setTarget: (t) =>
+    set(t ? { target: t, scope: "object", dismissed: false } : { target: null }),
+  setScope: (scope) =>
+    set(scope === "layer" ? { scope, target: null, dismissed: false } : { scope, dismissed: false }),
+  // The pick goes with the box, so the scope goes back to the whole layer:
+  // "Place box" after Esc must put a BOX down, not ask for an object again.
+  dismiss: () => set({ quad: null, target: null, scope: "layer", dirty: false, dismissed: true }),
   arm: () => set({ dismissed: false }),
   setStatus: (s) =>
     set((prev) =>
@@ -106,7 +141,9 @@ export const usePerspectiveStore = create<PerspectiveState>((set) => ({
       // quad changes constantly during a gesture; these three flags do not.
       prev.dirty === s.dirty &&
       prev.valid === s.valid &&
-      prev.targetLabel === s.targetLabel
+      prev.targetLabel === s.targetLabel &&
+      prev.blocked === s.blocked &&
+      prev.vector === s.vector
         ? prev
         : { ...prev, ...s },
     ),

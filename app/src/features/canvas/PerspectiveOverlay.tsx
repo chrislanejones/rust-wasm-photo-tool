@@ -217,40 +217,21 @@ export function PerspectiveOverlay({
     >
       {/* TARGET PICKERS — one transparent rect per vector object, BELOW the
           quad so a handle grab always wins over a target switch. Clicking an
-          object points the tool at it (non-destructive path); clicking the one
-          already targeted releases it back to the destructive pixel path, so
-          both directions are reachable without a second control.
+          object points the tool at it (object scope); clicking the one already
+          targeted releases it back to the WHOLE LAYER (v9.89 — it used to drop
+          to a pixel-only warp), so both directions are reachable without a
+          second control.
 
           Text AND shapes, since v8.76: the pick is keyed by (kind, id) because
           the engine keeps two id spaces, and a bare number would have made
           "square 3" and "text 3" the same target. */}
-      {targets.map((o) => {
-        const p0 = toScreen({ x: o.x, y: o.y });
-        const p1 = toScreen({ x: o.x + o.w, y: o.y + o.h });
-        const targeted = sameTarget(target, o);
-        return (
-          <rect
-            key={`${o.kind}${o.id}`}
-            x={Math.min(p0.x, p1.x)}
-            y={Math.min(p0.y, p1.y)}
-            width={Math.abs(p1.x - p0.x)}
-            height={Math.abs(p1.y - p0.y)}
-            fill="transparent"
-            stroke={targeted ? accent : "#94a3b8"}
-            strokeWidth={1}
-            strokeDasharray="4 3"
-            strokeOpacity={targeted ? 0 : 0.7}
-            style={{ pointerEvents: "auto", cursor: "pointer" }}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onTargetChange(targeted ? null : { kind: o.kind, id: o.id });
-            }}
-          >
-            <title>{`Warp this ${o.label}`}</title>
-          </rect>
-        );
-      })}
+      <TargetRects
+        targets={targets}
+        target={target}
+        accent={accent}
+        toScreen={toScreen}
+        onPick={onTargetChange}
+      />
 
       {/* Interior grid, behind the outline. */}
       {gridLines.map((points, i) => (
@@ -330,6 +311,93 @@ export function PerspectiveOverlay({
           />
         </g>
       ))}
+    </svg>
+  );
+}
+
+/** One transparent, clickable rect per vector object. Shared by the overlay
+ *  and by {@link PerspectiveTargetPickers}, so the pick looks and behaves the
+ *  same whether or not a quad is up. */
+function TargetRects({
+  targets,
+  target,
+  accent,
+  toScreen,
+  onPick,
+}: {
+  targets: PerspectiveTargetBox[];
+  target: PerspectiveTarget | null;
+  accent: string;
+  toScreen: (p: Pt) => Pt;
+  onPick: (t: PerspectiveTarget | null) => void;
+}) {
+  return (
+    <>
+      {targets.map((o) => {
+        const p0 = toScreen({ x: o.x, y: o.y });
+        const p1 = toScreen({ x: o.x + o.w, y: o.y + o.h });
+        const targeted = sameTarget(target, o);
+        return (
+          <rect
+            key={`${o.kind}${o.id}`}
+            data-testid="perspective-pick"
+            x={Math.min(p0.x, p1.x)}
+            y={Math.min(p0.y, p1.y)}
+            width={Math.abs(p1.x - p0.x)}
+            height={Math.abs(p1.y - p0.y)}
+            fill="transparent"
+            stroke={targeted ? accent : "#94a3b8"}
+            strokeWidth={1}
+            strokeDasharray="4 3"
+            strokeOpacity={targeted ? 0 : 0.7}
+            style={{ pointerEvents: "auto", cursor: "pointer" }}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onPick(targeted ? null : { kind: o.kind, id: o.id });
+            }}
+          >
+            <title>{`Warp this ${o.label}`}</title>
+          </rect>
+        );
+      })}
+    </>
+  );
+}
+
+/**
+ * Object scope with nothing picked: no quad to draw, only the objects to pick
+ * from. Without this the canvas would show nothing at all while the panel
+ * says "pick an object" — and there would be nowhere to pick it.
+ */
+export function PerspectiveTargetPickers({
+  rect,
+  sx,
+  sy,
+  targets,
+  onPick,
+}: {
+  rect: DOMRect;
+  sx: number;
+  sy: number;
+  targets: PerspectiveTargetBox[];
+  onPick: (t: PerspectiveTarget | null) => void;
+}) {
+  const toScreen = (p: Pt) => ({ x: rect.left + p.x * sx, y: rect.top + p.y * sy });
+  return (
+    <svg
+      data-testid="perspective-pickers"
+      style={{
+        position: "fixed",
+        inset: 0,
+        width: "100vw",
+        height: "100vh",
+        pointerEvents: "none",
+        zIndex: "var(--z-canvas-overlay)",
+        overflow: "hidden",
+      }}
+    >
+      <TargetRects targets={targets} target={null} accent="#22c55e" toScreen={toScreen} onPick={onPick} />
     </svg>
   );
 }

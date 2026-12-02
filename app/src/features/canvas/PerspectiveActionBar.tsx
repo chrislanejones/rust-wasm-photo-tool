@@ -25,9 +25,11 @@ interface Props {
   valid: boolean;
   /** False before a handle has moved: nothing to apply, nothing to reset. */
   dirty: boolean;
-  /** What is about to be transformed — "Square", "Text", … or null for the
-   *  destructive pixel path. Only changes the wording. */
+  /** What is about to be transformed — the layer's name, or "Square",
+   *  "Text", … for one object. Only changes the wording. */
   targetLabel: string | null;
+  /** Why Apply cannot run however the corners sit (a hidden layer), or null. */
+  blocked?: string | null;
   onApply: () => void;
   onReset: () => void;
   onCancel: () => void;
@@ -44,6 +46,7 @@ export function PerspectiveActionBar({
   valid,
   dirty,
   targetLabel,
+  blocked = null,
   onApply,
   onReset,
   onCancel,
@@ -53,7 +56,7 @@ export function PerspectiveActionBar({
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
   const bottom = Math.max(...ys);
 
-  const what = targetLabel ?? "pixels";
+  const what = targetLabel ?? "the layer";
   return (
     <CanvasActionBar
       x={cx}
@@ -63,11 +66,12 @@ export function PerspectiveActionBar({
     >
       <CanvasActionBarButton
         onClick={onApply}
-        disabled={!dirty || !valid}
+        disabled={!dirty || !valid || blocked !== null}
         title={
-          !valid
+          blocked ??
+          (!valid
             ? "The corners cross — untangle the quad first"
-            : `Apply the transform to ${what}`
+            : `Apply the transform to ${what}`)
         }
       >
         <Check aria-hidden className="size-4" /> Apply

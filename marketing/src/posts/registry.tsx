@@ -3,6 +3,7 @@ import { POSTS } from "../data/posts";
 import EngineInAWorker, { Topper as EngineInAWorkerTopper } from "./engine-in-a-worker";
 import EntropyIsTheDefault, { Topper as EntropyTopper } from "./entropy-is-the-default";
 import OfflineByConstruction, { Topper as OfflineByConstructionTopper } from "./offline-by-construction";
+import WarpTheLayerKeepTheWords from "./warp-the-layer-keep-the-words";
 
 /* slug → body. The only module that imports both halves of a post.
  *
@@ -11,6 +12,7 @@ import OfflineByConstruction, { Topper as OfflineByConstructionTopper } from "./
  * fallback into the HTML a crawler reads. A post is text. It ships as text.
  */
 export const POST_BODIES: Record<string, ComponentType> = {
+  "warp-the-layer-keep-the-words": WarpTheLayerKeepTheWords,
   "entropy-is-the-default": EntropyIsTheDefault,
   "offline-by-construction": OfflineByConstruction,
   "engine-in-a-worker": EngineInAWorker,

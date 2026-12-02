@@ -4923,6 +4923,24 @@ mod layer_persistence_tests {
     }
 
     #[test]
+    fn active_layer_content_bounds_is_the_pixel_box_or_empty() {
+        let mut t = ImageHorseTool::new(20, 20);
+        let mut px_data = solid(20, 20, [0, 0, 0, 0]);
+        for y in 5..9 {
+            for x in 3..9 {
+                let o = (y * 20 + x) * 4;
+                px_data[o..o + 4].copy_from_slice(&[200, 100, 50, 255]);
+            }
+        }
+        t.load_image(&px_data);
+        assert_eq!(t.active_layer_content_bounds(), vec![3, 5, 6, 4]);
+        // A clear layer has no pixel box: empty, NOT the whole document —
+        // the Perspective tool must not warp transparency on a text layer.
+        t.load_image(&solid(20, 20, [0, 0, 0, 0]));
+        assert_eq!(t.active_layer_content_bounds(), Vec::<u32>::new());
+    }
+
+    #[test]
     fn layer_resize_preview_noops_on_a_fully_transparent_layer() {
         let mut t = ImageHorseTool::new(8, 8);
         t.load_image(&solid(8, 8, [0, 0, 0, 0]));

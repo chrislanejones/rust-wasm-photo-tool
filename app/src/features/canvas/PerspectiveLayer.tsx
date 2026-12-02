@@ -11,11 +11,12 @@
 // prop drilling in either direction.
 import { useMemo } from "react";
 import type { ImageHorseTool } from "stamp_tool";
-import { PerspectiveOverlay } from "./PerspectiveOverlay";
+import { PerspectiveOverlay, PerspectiveTargetPickers } from "./PerspectiveOverlay";
 import { PerspectiveActionBar } from "./PerspectiveActionBar";
 import { usePerspectiveTool } from "@/hooks/usePerspectiveTool";
 import { usePerspectiveStore } from "@/stores/usePerspectiveStore";
 import { useToolStore } from "@/stores/useToolStore";
+import type { CloneStampState } from "@/hooks/useEngineCore";
 import {
   basisOfShape,
   sameTarget,
@@ -35,8 +36,15 @@ interface Props {
   annotations: { id: number; x: number; y: number; tile_w: number; tile_h: number }[];
   /** Shape annotations on the ACTIVE layer. */
   shapes: { id: number; kind: number; x0: number; y0: number; x1: number; y1: number }[];
-  /** A switch DROPS the target — see the note in `usePerspectiveTool`. */
-  activeLayerId: number;
+  /** The engine's synced state. Read for the active layer (a switch DROPS
+   *  the object pick and re-seeds layer scope — see `usePerspectiveTool`), its
+   *  name and visibility (a hidden layer is refused), and the history counters
+   *  that make `docRev`. Passed whole so CanvasArea — under a line cap that
+   *  only shrinks — hands over one prop, not four. */
+  engineState: Pick<
+    CloneStampState,
+    "activeLayerId" | "layers" | "undoCount" | "redoCount" | "historyNode"
+  >;
 }
 
 export function PerspectiveLayer({
@@ -48,11 +56,20 @@ export function PerspectiveLayer({
   imgH,
   annotations,
   shapes,
-  activeLayerId,
+  engineState,
 }: Props) {
+  const { activeLayerId } = engineState;
+  const layer = engineState.layers.find((l) => l.id === activeLayerId);
+  const layerName = layer?.name ?? "Layer";
+  // Unknown layer (mid-restore) reads as visible: refusing then would flash
+  // "hidden" over a layer that is not.
+  const layerVisible = layer?.visible ?? true;
+  const docRev = `${engineState.undoCount}:${engineState.redoCount}:${engineState.historyNode}`;
   const mode = useToolStore((s) => s.perspectiveMode);
   const target = usePerspectiveStore((s) => s.target);
   const setTarget = usePerspectiveStore((s) => s.setTarget);
+  const scope = usePerspectiveStore((s) => s.scope);
+  const setScope = usePerspectiveStore((s) => s.setScope);
 
   /**
    * Every vector object the tool can be pointed at, in one list.
@@ -100,13 +117,35 @@ export function PerspectiveLayer({
     imgW,
     imgH,
     activeLayerId,
+    scope,
+    layerName,
+    layerVisible,
+    docRev,
   });
 
-  if (!perspective.quad || imgW <= 0 || imgH <= 0) return null;
+  if (imgW <= 0 || imgH <= 0) return null;
   const r = canvasEl.getBoundingClientRect();
   const sx = r.width / canvasEl.width;
   const sy = r.height / canvasEl.height;
-  const vector = perspective.targetLabel !== null;
+  // Clicking the picked object again releases it to the WHOLE LAYER — an
+  // explicit, visible switch (the panel's Layer tile lights), never a quiet
+  // fall-through to a pixel warp.
+  const onTargetChange = (t: typeof target) => (t ? setTarget(t) : setScope("layer"));
+
+  // Object scope with nothing picked: no quad, but the objects stay clickable
+  // so the pick the panel is asking for can be made on the canvas.
+  if (!perspective.quad) {
+    if (scope !== "object" || perspective.blocked === "The layer is hidden") return null;
+    return (
+      <PerspectiveTargetPickers
+        rect={r}
+        sx={sx}
+        sy={sy}
+        targets={targets}
+        onPick={onTargetChange}
+      />
+    );
+  }
 
   return (
     <>
@@ -116,7 +155,7 @@ export function PerspectiveLayer({
         sy={sy}
         quad={perspective.quad}
         mode={mode}
-        vector={vector}
+        vector={perspective.vector}
         onChange={perspective.setQuad}
         // Pointer-up ends the GESTURE; it does not commit to the engine.
         // Applying on every release would make an exploratory drag
@@ -125,7 +164,7 @@ export function PerspectiveLayer({
         onCommit={() => {}}
         targets={targets}
         target={target}
-        onTargetChange={setTarget}
+        onTargetChange={onTargetChange}
       />
       <PerspectiveActionBar
         rect={r}
@@ -135,6 +174,7 @@ export function PerspectiveLayer({
         valid={perspective.valid}
         dirty={perspective.dirty}
         targetLabel={perspective.targetLabel}
+        blocked={perspective.blocked}
         onApply={() => void perspective.apply()}
         onReset={perspective.reset}
         onCancel={perspective.cancel}

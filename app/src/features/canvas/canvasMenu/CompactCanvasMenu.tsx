@@ -37,6 +37,7 @@ import {
   Crop,
   FlipVertical,
   RotateCw,
+  Scan,
   Scissors,
   Shrink,
   Sparkles,
@@ -63,6 +64,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { StampSettings } from "@/lib/types";
 import { subToolByKey } from "@/features/tools/toolGroups";
+import { activateSubTool } from "@/features/tools/activateSubTool";
+import { usePerspectiveStore } from "@/stores/usePerspectiveStore";
 import { SHAPE_Z_MOVES } from "@/features/canvas/ShapeZOrderMenuItems";
 import type { ShapeZOrderMenu } from "@/hooks/useShapeZOrderMenu";
 import { MENU_GROUP_PILL, MenuCommand, MenuSection, MenuToolButton } from "./menuControls";
@@ -396,6 +399,19 @@ export function CompactCanvasMenu({
                   onSelect={act(() => shapeZMenu.move(dir))}
                 />
               ))}
+              {/* The shape under the pointer, straight into Perspective's
+                  OBJECT scope — the same target the Pick handles set. */}
+              <MenuCommand
+                icon={Scan}
+                label="Transform object"
+                onSelect={act(() => {
+                  const id = shapeZMenu.targetId;
+                  const t = subToolByKey("edit/perspective");
+                  if (id === null || !t) return;
+                  activateSubTool(t);
+                  usePerspectiveStore.getState().setTarget({ kind: "shape", id });
+                })}
+              />
             </MenuSection>
           )}
 

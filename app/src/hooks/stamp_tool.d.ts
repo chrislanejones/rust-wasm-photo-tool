@@ -1166,6 +1166,12 @@ declare module "stamp_tool" {
      *  is transparent, so the flattened layer's non-transparent box is still
      *  just the photo. Pinned by tests/photo_bounds.rs. */
     photo_bounds(): Uint32Array;
+    /** The ACTIVE layer's pixel box `[x, y, w, h]` (tightest non-transparent
+     *  rect), or EMPTY for a layer with no pixels — a text-only or shapes-only
+     *  layer. The Perspective tool's layer scope unions it with the layer's
+     *  objects; empty means "skip the pixel warp", never "warp the document".
+     *  One alpha scan: call it once per seed, not per frame. */
+    active_layer_content_bounds(): Uint32Array;
     /** Every layer in the stack, Canvas included — what the Layers panel shows. */
     layer_count(): number;
     /** True once an unrecorded edit desynced the op log — snapshot undo only,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ImageHorseTool } from "stamp_tool";
 import { usePerspectiveStore } from "@/stores/usePerspectiveStore";
 import {
@@ -12,13 +12,32 @@ import {
   type Quad,
 } from "@/lib/perspective";
 import type { PerspectiveTargetBox } from "@/lib/perspectiveTarget";
+import {
+  layerFrame,
+  planLayerWarp,
+  readLayerContents,
+  unwarpedBase,
+  type LayerContents,
+  type Rect,
+} from "@/lib/perspectiveLayer";
+import type { PerspectiveScope } from "@/stores/usePerspectiveStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 
 /**
- * The Perspective tool's state and its commit paths (v8.42, vector-wide v8.76).
+ * The Perspective tool's state and its commit paths (v8.42, vector-wide v8.76,
+ * layer-wide v9.89).
  *
- * ONE QUAD, TWO KINDS OF TARGET. Which one is live is decided by whether a
- * vector object is selected, and the difference is not cosmetic:
+ * LAYER SCOPE (v9.89, the default). The quad starts on everything the ACTIVE
+ * layer holds — its pixels, its text, its shapes — and Apply moves all of it
+ * together: the pixels through `perspective_warp_region`, and each text and
+ * shape by composing the layer's homography onto its own stored quad, so the
+ * words stay words (lib/perspectiveLayer.ts has the proof). One undo step.
+ * The Layers panel is the picker; a hidden layer is refused, not warped blind.
+ *
+ * OBJECT SCOPE. One picked object, as below. With no pick it draws NO quad —
+ * it never falls back to warping pixels the user did not ask for.
+ *
+ * ONE QUAD, TWO KINDS OF TARGET (object scope, and the pre-v9.89 history):
  *
  *   • A selected OBJECT — a text annotation, a square, a circle, any shape the
  *     app draws — warps NON-DESTRUCTIVELY. The engine stores the corners on
@@ -66,8 +85,36 @@ interface Opts {
   /** The active layer's id. Not used for geometry: a layer switch DROPS the
    *  target, because the object it named is not on the canvas the user is now
    *  looking at, and warping it from there would be an edit to a layer they
-   *  cannot see. */
+   *  cannot see. In layer scope it re-seeds the quad onto the new layer. */
   activeLayerId: number;
+  /** Layer or object — see `PerspectiveScope`. */
+  scope: PerspectiveScope;
+  /** The active layer as the panel names it, and whether it is shown. A
+   *  hidden layer is refused: warping what you cannot see is a blind edit. */
+  layerName: string;
+  layerVisible: boolean;
+  /** Changes on every committed edit, undo and redo. Layer scope re-reads
+   *  the layer on it, so an Apply or a Ctrl+Z puts the box on what is there
+   *  NOW. Not per frame: a drag commits nothing, so it never changes mid-drag. */
+  docRev: string;
+}
+
+/** Read what the active layer holds, fresh from the engine: its pixel box and
+ *  both object lists, with their stored quads. */
+async function readActiveLayer(
+  t: ImageHorseTool,
+  imgW: number,
+  imgH: number,
+): Promise<LayerContents> {
+  // Feature-detected like every newer engine call: a stale pkg/ without it
+  // treats the whole document as the pixel box, which is the old behaviour.
+  const bounds =
+    typeof t.active_layer_content_bounds === "function"
+      ? await t.active_layer_content_bounds()
+      : [0, 0, imgW, imgH];
+  const texts = await t.get_text_annotations();
+  const shapes = await t.get_shape_annotations();
+  return readLayerContents(bounds, texts, shapes);
 }
 
 /** The starting rectangle, as a quad. Every gesture begins here. */
@@ -88,6 +135,10 @@ export function usePerspectiveTool({
   imgW,
   imgH,
   activeLayerId,
+  scope,
+  layerName,
+  layerVisible,
+  docRev,
 }: Opts) {
   // The live quad lives in the store, not local state — the overlay and the
   // panel both read it and they are in different subtrees (see the note on
@@ -106,21 +157,20 @@ export function usePerspectiveTool({
     null,
   );
 
-  /** The frame the quad should occupy for the current target. */
-  const frame = (() => {
-    if (target) return { x: target.x, y: target.y, w: target.w, h: target.h };
-    if (imgW <= 0 || imgH <= 0) return null;
-    // Pixel path with nothing selected: start at the middle half of the canvas
-    // rather than the whole thing. A quad pinned to the canvas edges has its
-    // corner handles under the window chrome, and dragging one outward
-    // immediately asks the engine for a warp larger than the document.
-    return {
-      x: Math.round(imgW * 0.25),
-      y: Math.round(imgH * 0.25),
-      w: Math.round(imgW * 0.5),
-      h: Math.round(imgH * 0.5),
-    };
-  })();
+  /** OBJECT scope's frame: the picked object's box, or nothing. (Before
+   *  v9.89 "nothing picked" seeded a pixel quad on the middle half of the
+   *  canvas; layer scope replaced that, and object scope no longer guesses.) */
+  const frame =
+    scope === "object" && target
+      ? { x: target.x, y: target.y, w: target.w, h: target.h }
+      : null;
+  /** LAYER scope's seed: the frame the quad started on and what was under it.
+   *  Apply maps through THIS frame — the one the user dragged from. */
+  const layerRef = useRef<{ frame: Rect; contents: LayerContents } | null>(null);
+  /** True when the layer has nothing to warp — the panel says so. */
+  const [layerEmpty, setLayerEmpty] = useState(false);
+  /** Whether the layer's seed includes pixels (destructive) or only objects. */
+  const [layerHasPixels, setLayerHasPixels] = useState(false);
 
   /**
    * ⚠️ THE SEED EFFECT KEYS ON THIS STRING, NOT ON `frame`, AND THAT IS
@@ -164,6 +214,8 @@ export function usePerspectiveTool({
    * that is deliberately distinguishable from "found it, and it is unwarped".
    */
   useEffect(() => {
+    // Layer scope seeds in its own effect below; this one owns object scope.
+    if (scope !== "object") return;
     let cancelled = false;
     const frame = frameRef.current;
     const target = targetRef.current;
@@ -244,7 +296,49 @@ export function usePerspectiveTool({
     // and wipes the drag — see the ⚠️ above. (No eslint-disable needed: the
     // rule cannot see through the ref, so it has nothing to complain about,
     // and adding a disable comment here would itself be flagged as unused.)
-  }, [frameKey, targetKey, dismissed, toolRef, setQuad]);
+  }, [frameKey, targetKey, dismissed, toolRef, setQuad, scope]);
+
+  /**
+   * LAYER scope: seed the quad on everything the active layer holds.
+   *
+   * Keyed on primitives for the same reason as above — `docRev` moves on a
+   * commit, an undo or a redo, never mid-drag — so the user's drag is never
+   * wiped, but an Apply re-seeds on the result instead of leaving a stale box
+   * whose next Apply would map through a frame that no longer exists.
+   */
+  const layerKey = `${photoId}|${activeLayerId}|${docRev}|${imgW}x${imgH}`;
+  const imgRef = useRef({ imgW, imgH });
+  imgRef.current = { imgW, imgH };
+  useEffect(() => {
+    if (scope !== "layer") {
+      layerRef.current = null;
+      return;
+    }
+    if (dismissed) {
+      setQuad(null);
+      baseRef.current = null;
+      layerRef.current = null;
+      return;
+    }
+    let cancelled = false;
+    const seed = async () => {
+      const t = toolRef.current;
+      const { imgW, imgH } = imgRef.current;
+      if (!t || imgW <= 0 || imgH <= 0) return;
+      const contents = await readActiveLayer(t, imgW, imgH);
+      if (cancelled) return;
+      const f = layerFrame(contents);
+      layerRef.current = f ? { frame: f, contents } : null;
+      baseRef.current = f;
+      setLayerEmpty(!f);
+      setLayerHasPixels(contents.raster !== null);
+      setQuad(f ? rectQuad(f.x, f.y, f.w, f.h) : null);
+    };
+    void seed();
+    return () => {
+      cancelled = true;
+    };
+  }, [layerKey, scope, dismissed, toolRef, setQuad]);
 
   /**
    * Drop the target when the ACTIVE LAYER changes.
@@ -260,6 +354,8 @@ export function usePerspectiveTool({
   useEffect(() => {
     if (firstLayerRef.current === activeLayerId) return;
     firstLayerRef.current = activeLayerId;
+    // Object scope STAYS object scope with no pick — the panel asks for one.
+    // Dropping silently to a pixel warp is the bug this tool used to have.
     setTarget(null);
   }, [activeLayerId, setTarget]);
 
@@ -293,9 +389,51 @@ export function usePerspectiveTool({
   const apply = useCallback(async (): Promise<boolean> => {
     const t = toolRef.current;
     const base = baseRef.current;
-    if (!t || !quad || !base || !isValidQuad(quad)) return false;
+    if (!t || !quad || !base || !isValidQuad(quad) || !layerVisible) return false;
+
+    /**
+     * Layer scope: the pixels, then every object, as ONE undo step.
+     *
+     * The first real change opens the step; `continue_step` right before each
+     * later setter joins it (ADR-088 — the same move a Smart Callout makes).
+     * The plan skips objects whose quad would not change, so every setter
+     * sent here is a real edit that snaps and so CONSUMES its join, rather
+     * than leaving it armed for the user's next, unrelated edit.
+     *
+     * The objects are re-read now, not taken from the seed: they are mapped
+     * through the seed's FRAME (what the quad was dragged from), but the
+     * corners each one is drawn at must be today's.
+     */
+    const commitLayer = async (): Promise<boolean> => {
+      const seed = layerRef.current;
+      if (!seed) return false;
+      const { imgW, imgH } = imgRef.current;
+      const contents = await readActiveLayer(t, imgW, imgH);
+      const plan = planLayerWarp(contents, seed.frame, quad);
+      if (!plan) return false;
+      let opened = false;
+      if (plan.raster) {
+        if (typeof t.perspective_warp_region !== "function") return false;
+        const r = plan.raster;
+        if (!(await t.perspective_warp_region(r.x, r.y, r.w, r.h, toFlat(quad)))) {
+          return false; // refused before any change: nothing to undo
+        }
+        opened = true;
+      }
+      for (const o of plan.objects) {
+        const flat = toFlat(o.quad);
+        if (opened) t.continue_step();
+        const ok =
+          o.kind === "text"
+            ? await t.set_text_perspective(o.id, flat)
+            : await t.set_shape_perspective(o.id, flat);
+        opened = opened || ok;
+      }
+      return opened;
+    };
 
     const commit = async (): Promise<boolean> => {
+      if (scope === "layer") return commitLayer();
       if (target) {
         // Normalise against the object's own box before storing — the engine
         // keeps fractions, not pixels, which is what lets the warp survive a
@@ -312,16 +450,9 @@ export function usePerspectiveTool({
         if (typeof t.set_shape_perspective !== "function") return false;
         return await t.set_shape_perspective(target.id, flat);
       }
-      if (typeof t.perspective_warp_region !== "function") return false;
-      // The pixel path takes ABSOLUTE canvas coords — there is no tile for the
-      // corners to be a fraction of.
-      return await t.perspective_warp_region(
-        base.x,
-        base.y,
-        base.w,
-        base.h,
-        toFlat(quad),
-      );
+      // Object scope with no pick has no quad, so it never gets here — and if
+      // it somehow did, it must NOT warp pixels nobody asked to warp.
+      return false;
     };
     const ok = await commit();
     if (!ok) return false;
@@ -332,7 +463,7 @@ export function usePerspectiveTool({
     // engines cannot disagree about what the step is called.
     syncState();
     return true;
-  }, [toolRef, quad, target, flushToCanvas, syncState]);
+  }, [toolRef, quad, target, scope, layerVisible, flushToCanvas, syncState]);
 
   /**
    * Esc CANCELS — it takes the box and its grid off the canvas entirely,
@@ -376,13 +507,25 @@ export function usePerspectiveTool({
     // Mount only: `arm` is a stable store action, so this runs once per visit.
   }, [arm]);
 
-  const targetLabel = target?.label ?? null;
+  /** What the commit will move, as the panel and the action bar name it: the
+   *  layer's name in layer scope, the object's kind in object scope. */
+  const targetLabel = scope === "layer" ? layerName : (target?.label ?? null);
+  /** Why Apply cannot run however the corners sit, or null. */
+  const blocked = !layerVisible
+    ? "The layer is hidden"
+    : scope === "layer" && layerEmpty
+      ? "Nothing on this layer"
+      : scope === "object" && !target
+        ? "Pick an object on this layer"
+        : null;
+  /** True when Apply leaves everything editable (no pixels resampled). */
+  const vector = scope === "object" ? target !== null : !layerHasPixels;
 
   // Publish the derived flags for the panel. `setStatus` no-ops when nothing
   // changed, so this is safe to run on every render including mid-drag.
   useEffect(() => {
-    setStatus({ dirty, valid, targetLabel });
-  }, [setStatus, dirty, valid, targetLabel]);
+    setStatus({ dirty, valid, targetLabel, blocked, vector });
+  }, [setStatus, dirty, valid, targetLabel, blocked, vector]);
 
   // Hand the panel its three actions. Cleared on unmount so the buttons
   // disable themselves rather than calling into a stale closure over a dead
@@ -401,37 +544,10 @@ export function usePerspectiveTool({
     apply,
     cancel: dismiss,
     targetLabel,
+    blocked,
+    vector,
     /** The identity, exported so callers can express "no warp" without
      *  importing the geometry module themselves. */
     IDENTITY_QUAD,
-  };
-}
-
-/**
- * The UNWARPED rect a stored text quad was normalized against, recovered from
- * the annotation's current (warped) bounds and the quad itself.
- *
- * `frame` is the bounding box of the warped tile, and the quad's own normalized
- * extent is the ratio between the two — so the original rect falls straight out
- * without asking the engine anything. Extracted from the seed effect because it
- * is pure arithmetic and the effect around it is not.
- */
-function unwarpedBase(
-  frame: { x: number; y: number; w: number; h: number },
-  stored: Quad,
-): { x: number; y: number; w: number; h: number } {
-  const xs = stored.map((p) => p.x);
-  const ys = stored.map((p) => p.y);
-  const minX = Math.min(...xs);
-  const minY = Math.min(...ys);
-  const spanX = Math.max(...xs) - minX || 1;
-  const spanY = Math.max(...ys) - minY || 1;
-  const baseW = frame.w / spanX;
-  const baseH = frame.h / spanY;
-  return {
-    x: frame.x - minX * baseW,
-    y: frame.y - minY * baseH,
-    w: baseW,
-    h: baseH,
   };
 }
