@@ -15,6 +15,8 @@ import { isNetworkPathAllowed } from "@/lib/networkPaths";
 import { useToolStore } from "@/stores/useToolStore";
 import type { ToolState } from "@/stores/useToolStore";
 import { useUIStore } from "@/stores/useUIStore";
+import { usePerspectiveStore } from "@/stores/usePerspectiveStore";
+import type { PerspectiveTarget } from "@/lib/perspectiveTarget";
 import { setModeOf, selectModeOf } from "./toolModes";
 import {
   ALL_SUB_TOOLS,
@@ -87,6 +89,19 @@ export const SELECT_OBJECTS_KEY = "create/select-objects";
 export function activateSelectObjects(): void {
   const t = subToolByKey(SELECT_OBJECTS_KEY);
   if (t) activateSubTool(t);
+}
+
+/** Edit › Perspective on the whole active layer, or on one object of it —
+ *  the right-click menu's "Transform layer" / "Transform object". The scope
+ *  is set AFTER the tile lights, so it is the one the tool opens with. */
+export const PERSPECTIVE_KEY = "edit/perspective";
+export function activateTransform(target: PerspectiveTarget | null = null): void {
+  const t = subToolByKey(PERSPECTIVE_KEY);
+  if (!t) return;
+  activateSubTool(t);
+  const store = usePerspectiveStore.getState();
+  if (target) store.setTarget(target);
+  else store.setScope("layer");
 }
 
 /** Activate a group's rail tile — its first live sub-tool. */
