@@ -579,7 +579,7 @@ function ContextualMenus({ preview }: { preview: Preview }) {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 248px), 1fr))", gap: 8 }}>
         {examples.map((item) => <div className="ds-card" key={item.name}>
           <h3 className="ds-card__title">{item.name}</h3>
-          <p className="ds-card__body">{item.fields.map(([label]) => label).join(", ")}{item.mode && (item.fields.length ? " · " : "") + item.mode}{item.actions.length > 0 && (item.fields.length || item.mode ? " · " : "") + item.actions.join(", ")}{item.name === "Shared footer" && "Identical app-wide actions across tools."}</p>
+          <p className="ds-card__body">{item.fields.map(([label]) => label).join(", ")}{item.mode && (item.fields.length ? " · " : "") + item.mode + (item.options.length ? `: ${item.options.join(", ")}` : "")}{item.actions.length > 0 && (item.fields.length || item.mode ? " · " : "") + item.actions.join(", ")}{item.name === "Shared footer" && "Identical app-wide actions across tools."}</p>
         </div>)}
       </div>
       <p className="ds-note">Shared footer: Undo, Redo, Zoom In, Zoom Out, Copy to Clipboard, Select Objects, export in the selected format, and Command Palette. PNG is an example. Preserve the remaining existing canvas commands in a deliberate secondary surface; destructive image deletion requires confirmation.</p>
