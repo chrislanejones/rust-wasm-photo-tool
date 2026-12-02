@@ -37,6 +37,7 @@ import { PasteSvgPanel } from "./PasteSvgPanel";
 import { isSvgFile } from "@/lib/rasterizeSvg";
 import { namePastedImage } from "@/lib/pastedImageName";
 import { ControlRow } from "@/components/ui/control-row";
+import { shortcutLabel } from "@/lib/platform";
 
 interface SizePreset {
   id: string;
@@ -395,8 +396,8 @@ export function NewActions({
         err instanceof Error && err.message === "clipboard-read-timeout";
       toast.error(
         timedOut
-          ? "The clipboard didn't answer. Click the page to focus it and try again, or press Ctrl+V."
-          : "Couldn't read the clipboard — your browser may have blocked it. Press Ctrl+V instead.",
+          ? shortcutLabel("The clipboard didn't answer. Click the page to focus it and try again, or press Ctrl+V.")
+          : shortcutLabel("Couldn't read the clipboard — your browser may have blocked it. Press Ctrl+V instead."),
       );
     } finally {
       if (timer !== undefined) window.clearTimeout(timer);
@@ -626,7 +627,7 @@ export function NewActions({
                   />
                   <ActionTile
                     icon={Clipboard}
-                    label="Paste (Ctrl+V)"
+                    label={shortcutLabel("Paste (Ctrl+V)")}
                     onClick={handlePasteClick}
                   />
                   <ActionTile

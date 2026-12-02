@@ -40,6 +40,7 @@ import type { SuperUserControls } from "@/components/SuperUserPane";
 import type { GeneralControls } from "@/components/GeneralPane";
 import type { OpenRasterControls } from "@/components/ExportPane";
 import { BUTTON_PILL } from "@/lib/styles";
+import { shortcutLabel } from "@/lib/platform";
 
 /** One button group in the bar: the shared pill, kept on one row. */
 const GROUP_PILL = `flex items-center shrink-0 ${BUTTON_PILL}`;
@@ -272,7 +273,8 @@ export function TopBar({
               <TooltipContent side="bottom">
                 <p className="font-semibold">Zoom</p>
                 <p className="text-muted-foreground text-xs">
-                  Alt + Scroll · Alt + / Alt −
+                  {shortcutLabel("Alt + Scroll")} · {shortcutLabel("Alt + =")} /{" "}
+                  {shortcutLabel("Alt + −")}
                 </p>
               </TooltipContent>
             </Tooltip>

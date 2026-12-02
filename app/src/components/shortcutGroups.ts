@@ -10,7 +10,15 @@
 // removed. `toolSurfaces.contract.test.ts` now fails if that recurs.
 import { TOOL_GROUPS } from "@/features/tools/toolGroups";
 
-export const SHORTCUT_GROUPS = [
+export interface ShortcutEntry {
+  keys: string[];
+  action: string;
+  /** The keys on a Mac, when they are not just `keys` in Mac symbols — a
+   *  browser binding the app does not own (Back is ⌘← there, not ⌥←). */
+  macKeys?: string[];
+}
+
+export const SHORTCUT_GROUPS: { title: string; shortcuts: ShortcutEntry[] }[] = [
   {
     title: "Tool groups (bare keys)",
     // DERIVED from the five-group registry, not hand-written. This list used to
@@ -35,9 +43,10 @@ export const SHORTCUT_GROUPS = [
       { keys: ["PgDn"], action: "Next Photo" },
       // Not an app binding: the browser's own Back / Forward. Every tool you
       // pick writes the address (`#/create/brush`, …), so Back steps through
-      // the tools you used. Listed because it works and nothing said so.
-      { keys: ["Alt", "←"], action: "Previous Tool (browser Back)" },
-      { keys: ["Alt", "→"], action: "Next Tool (browser Forward)" },
+      // the tools you used. Listed because it works and nothing said so. A
+      // Mac browser's Back is ⌘← (⌥← moves by a word), hence `macKeys`.
+      { keys: ["Alt", "←"], macKeys: ["Cmd", "←"], action: "Previous Tool (browser Back)" },
+      { keys: ["Alt", "→"], macKeys: ["Cmd", "→"], action: "Next Tool (browser Forward)" },
     ],
   },
   {

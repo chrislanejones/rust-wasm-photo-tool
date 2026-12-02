@@ -30,6 +30,7 @@ import { Command as CommandIcon, LayoutGrid, Navigation } from "lucide-react";
 import { useUIStore } from "@/stores/useUIStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { usePreferences } from "@/lib/preferences";
+import { shortcutLabel } from "@/lib/platform";
 import {
   navigateTo,
   parseHash,
@@ -113,7 +114,7 @@ function PaletteRow({
       {cmd.label}
       {cmd.shortcut && (
         <span className="ml-auto font-mono text-2xs tracking-wider text-text-muted">
-          {cmd.shortcut}
+          {shortcutLabel(cmd.shortcut)}
         </span>
       )}
     </CommandItem>

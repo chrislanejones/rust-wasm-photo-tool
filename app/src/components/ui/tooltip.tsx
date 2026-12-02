@@ -4,6 +4,7 @@ import * as React from "react"
 import * as TooltipPrimitive from "@radix-ui/react-tooltip"
 
 import { cn } from "@/lib/utils"
+import { shortcutLabel } from "@/lib/platform"
 
 const TooltipProvider = TooltipPrimitive.Provider
 
@@ -61,7 +62,7 @@ function HintTooltip({
       <TooltipTrigger asChild>{children}</TooltipTrigger>
       <TooltipContent side="bottom">
         <p className="font-semibold">{label}</p>
-        {shortcut && <p className="text-muted-foreground text-xs">{shortcut}</p>}
+        {shortcut && <p className="text-muted-foreground text-xs">{shortcutLabel(shortcut)}</p>}
       </TooltipContent>
     </Tooltip>
   )

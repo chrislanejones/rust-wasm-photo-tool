@@ -7,6 +7,7 @@ import { Fragment, useEffect, useState } from "react";
 import { ExternalLink, Hourglass } from "lucide-react";
 import type { CloneStampState } from "@/hooks/useCloneStamp";
 import { formatBytes } from "@/lib/format";
+import { shortcutLabel } from "@/lib/platform";
 import { describeUndoDepth, type UndoDepth } from "@/lib/undoDepth";
 import { useUploadDimensions } from "@/hooks/useUploadDimensions";
 import { useBreakpoint } from "@/lib/useBreakpoint";
@@ -249,7 +250,7 @@ export function StatusBar({
               direction={1}
               className="status-shortcut-hint"
             >
-              <Kbd>{h.keys}</Kbd> {h.label}
+              <Kbd>{shortcutLabel(h.keys)}</Kbd> {h.label}
             </PaneSwap>
           </Fragment>
         ))}

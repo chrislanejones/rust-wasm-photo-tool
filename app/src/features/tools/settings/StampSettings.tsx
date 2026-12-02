@@ -8,6 +8,7 @@ import { useToolStore } from "@/stores/useToolStore";
 import { ToolModeToggle } from "@/components/ui/tool-mode-toggle";
 import type { ToolMode } from "@/components/ui/tool-mode-toggle";
 import { useResolvedTheme } from "@/lib/useTheme";
+import { shortcutLabel } from "@/lib/platform";
 
 // The emoji list is ~80 KB gzipped. Imported at the top it rode in the main
 // chunk on every load; emoji-mart takes `data` as an async function, so the
@@ -44,7 +45,7 @@ const STAMP_TOOL_MODES: readonly ToolMode<StampMode>[] = [
     id: "clone",
     label: "Clone Stamp",
     icon: Copy,
-    info: "Alt+Click to set the clone source, then paint elsewhere on the canvas to stamp copies of it.",
+    info: shortcutLabel("Alt+Click to set the clone source, then paint elsewhere on the canvas to stamp copies of it."),
   },
   {
     id: "emojis",
