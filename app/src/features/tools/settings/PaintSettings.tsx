@@ -309,6 +309,8 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   colors={TEXT_COLORS}
                   transparent={false}
                   value={settings.strokeColor}
+                  // The pen line's opacity, in the color (op log v18).
+                  opacity
                   onChange={(color) => onChange({ ...settings, strokeColor: color })}
                 />
 

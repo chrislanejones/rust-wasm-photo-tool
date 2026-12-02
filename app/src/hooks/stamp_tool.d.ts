@@ -762,6 +762,9 @@ declare module "stamp_tool" {
       bg_padding: number,
       bg_corner_radius: number,
       font_id: string,
+      /** The text color's alpha 0-255, applied once to the glyphs (v18,
+       *  ADR-114). Omitted = opaque. */
+      a?: number,
     ): void;
     /** Returns [width, height] in pixels for the given text, without committing. */
     measure_text(
@@ -1134,6 +1137,10 @@ declare module "stamp_tool" {
      *  moves. Only visible with a background (rect or bubble). No-op, and no
      *  history step, when nothing visible changes (v17, ADR-109). */
     set_text_border(id: number, width: number, color_hex: string, alpha: number): boolean;
+    /** The text color's ALPHA, 0-255 (255 opaque), applied once to the
+     *  finished glyphs; r,g,b ride on add/update_text_annotation. No-op, and
+     *  no history step, when unchanged; else "Text Color" (v18, ADR-114). */
+    set_text_color_alpha(id: number, alpha: number): boolean;
     remove_text_annotation(id: number): boolean;
     get_text_annotations(): string;
     /** Returns the matching annotation id, or -1 if no hit. */
@@ -1373,6 +1380,9 @@ declare module "stamp_tool" {
       border_g: number,
       border_b: number,
       border_a: number,
+      /** The text color's alpha (v18, ADR-114), `"a"` in the JSON. Omitted
+       *  (an archive written before it) = opaque. */
+      a?: number,
     ): number;
     /** Finish a layer-restore: set active index + recomposite. */
     finish_layer_restore(active_index: number): void;
@@ -1421,12 +1431,16 @@ declare module "stamp_tool" {
       x0: number, y0: number, x1: number, y1: number,
       number: number, r: number, g: number, b: number,
       label_kind: number,
+      /** The disc's alpha (v18); omitted = opaque. */
+      a?: number,
     ): number;
     /** Restore a persisted polyline WITHOUT pushing history. Color is raw r,g,b. */
     restore_polyline_annotation(
       points: Float64Array,
       r: number, g: number, b: number,
       stroke_width: number,
+      /** The stroke's alpha (v18); omitted = opaque. */
+      a?: number,
     ): number;
     /** Add a Bézier pen path (kind 7). Flat cubic control sequence + optional
      *  fill (fill_kind 0=none, 1=solid). Pushes "Add Pen Path". */
@@ -1444,6 +1458,8 @@ declare module "stamp_tool" {
       stroke_width: number,
       fill_kind: number,
       fill_r: number, fill_g: number, fill_b: number, fill_a: number,
+      /** The stroke's alpha (v18); omitted = opaque. */
+      a?: number,
     ): number;
     /** Commit a Bézier-path reshape + restyle: snapshot "Edit Pen Path", replace
      *  points, and apply stroke color/width + solid Background fill (fill_kind
@@ -1503,6 +1519,10 @@ declare module "stamp_tool" {
       star_points: number,
       rotation_deg: number,
       corner_radii: Uint16Array,
+      /** The stroke's alpha (v18, ADR-114), `"a"` in the JSON; omitted (a
+       *  save from before it) = opaque. The add/update calls take it in
+       *  `color_hex` as `#rrggbbaa` instead. */
+      a?: number,
     ): number;
     /** Update a shape in full (geometry + style). Pushes an "Edit Shape" history step. */
     update_shape_annotation(

@@ -293,7 +293,24 @@ use serde::{Deserialize, Serialize};
 ///     (index 27).
 ///   * `encode_annotations` gained a FIFTEENTH tuple element, read as a tail
 ///     after v16's, so an empty tail is a v16-or-older blob: no borders.
-pub const OP_FORMAT_VERSION: u8 = 17;
+///
+/// **18** — REAL OPACITY for the colors the engine stored as RGB only: a
+/// text's glyph fill and a shape's stroke (ADR-114). The recipe once more,
+/// with one difference.
+///
+///   * `a` is `#[serde(skip)]` on [`TextParams`] and on [`ShapeParams`]; the
+///     `TextAdd`/`TextEdit`/`ShapeAdd`/`ShapeEdit` wire layouts are still
+///     v2's. THE DIFFERENCE: the skipped default is not the semantic one. A
+///     skipped `u8` is 0, invisible, and every older text and shape was
+///     opaque, so both fields deserialize through [`opaque`] to
+///     255 — the `default_quad_if_unset` problem, solved at the field.
+///   * Two APPENDED variants: [`Op::TextColorAlpha`] (index 28) and
+///     [`Op::ShapeStrokeAlpha`] (index 29).
+///   * `encode_annotations` gained a SIXTEENTH tuple element, the pair
+///     (text alphas, shape alphas), read as a tail after v17's, so an empty
+///     tail is a v17-or-older blob: all opaque. Sixteen is serde's tuple
+///     limit; a nineteenth version that needs room nests its tail.
+pub const OP_FORMAT_VERSION: u8 = 18;
 
 /// Number of ops between keyframe snapshots. Replay restores the nearest
 /// keyframe at or before the target, then applies the remainder.
@@ -447,6 +464,26 @@ pub struct TextParams {
     /// which is what every annotation written before v17 meant.
     #[serde(skip)]
     pub border: crate::annotations::TextBorder,
+    /// The glyph fill's ALPHA. v18.
+    ///
+    /// ⚠️ `#[serde(skip)]` for the identical reason as `wrap_width` above.
+    /// It travels in the sixteenth element of `encode_annotations` and as
+    /// [`Op::TextColorAlpha`] in the log. UNLIKE v15-v17, the skipped field's
+    /// zero is NOT what an older text meant — 0 is invisible — so the field
+    /// deserializes through [`opaque`] to 255, what every text
+    /// written before v18 was. The `default_quad_if_unset` lesson, applied at
+    /// the field.
+    #[serde(skip, default = "opaque")]
+    pub a: u8,
+}
+
+/// The serde default for a skipped ALPHA field (v18): opaque. A
+/// `#[serde(skip)]` `u8` would otherwise decode to 0, and every text and
+/// shape in a v17-or-older log would replay invisible. The
+/// `default_quad_if_unset` problem, fixed at the field instead of after the
+/// decode.
+fn opaque() -> u8 {
+    255
 }
 
 /// An all-zero quad is what `#[serde(skip)]` leaves behind on a v4-or-older
@@ -546,6 +583,15 @@ pub struct ShapeParams {
     /// pre-v8.76 shape meant.
     #[serde(skip)]
     pub perspective: [(f32, f32); 4],
+    /// The stroke's ALPHA. v18.
+    ///
+    /// ⚠️ `#[serde(skip)]` for the identical reason as `sloppiness` above,
+    /// and defaulted through [`opaque`] for the reason
+    /// [`TextParams::a`] is: a skipped `u8` reads 0, which would replay every
+    /// older shape invisible. Rides as [`Op::ShapeStrokeAlpha`] in the log
+    /// and in the sixteenth element of `encode_annotations`.
+    #[serde(skip, default = "opaque")]
+    pub a: u8,
 }
 
 impl TextParams {
@@ -587,6 +633,7 @@ impl TextParams {
             stroke: a.stroke,
             align: a.align,
             border: a.border,
+            a: a.a,
         }
     }
 
@@ -629,6 +676,8 @@ impl TextParams {
         self.align = prev.align;
         // v17: the seventh, the box border.
         self.border = prev.border;
+        // v18: the eighth, the fill's alpha.
+        self.a = prev.a;
     }
 }
 
@@ -666,6 +715,7 @@ impl ShapeParams {
             fill_angle: s.fill_angle,
             fill_block: s.fill_block,
             perspective: s.perspective.0,
+            a: s.a.0,
         }
     }
 
@@ -703,6 +753,7 @@ impl ShapeParams {
             fill_angle: self.fill_angle,
             fill_block: self.fill_block,
             perspective: crate::perspective::NormQuad(self.perspective),
+            a: crate::annotations::StrokeAlpha(self.a),
         }
     }
 
@@ -729,6 +780,8 @@ impl ShapeParams {
         self.star_points = prev.star_points;
         // v11 (ADR-082): the fifth, owned by `ShapeCornerRadii`.
         self.corner_radii = prev.corner_radii;
+        // v18: the sixth, owned by `ShapeStrokeAlpha`.
+        self.a = prev.a;
     }
 }
 
@@ -793,6 +846,7 @@ pub(crate) fn annotation_sync_ops(
                 let stroke = params.stroke;
                 let align = params.align;
                 let border = params.border;
+                let alpha = params.a;
                 pending.push(Op::TextAdd(params));
                 if wrap != 0 {
                     pending.push(Op::TextWrap {
@@ -834,6 +888,10 @@ pub(crate) fn annotation_sync_ops(
                 if border.is_on() {
                     pending.push(Op::text_border(a.id, border));
                 }
+                // Opaque is what a skipped-field decode already holds (v18).
+                if alpha != 255 {
+                    pending.push(Op::TextColorAlpha { id: a.id, a: alpha });
+                }
             }
             Some(t) => {
                 if t.wrap_width != params.wrap_width {
@@ -872,6 +930,12 @@ pub(crate) fn annotation_sync_ops(
                 if t.border != params.border {
                     pending.push(Op::text_border(a.id, params.border));
                 }
+                if t.a != params.a {
+                    pending.push(Op::TextColorAlpha {
+                        id: a.id,
+                        a: params.a,
+                    });
+                }
                 // Compare everything EXCEPT the four skipped fields,
                 // which the branches above already accounted for —
                 // otherwise a box-only drag would also emit a redundant
@@ -886,6 +950,7 @@ pub(crate) fn annotation_sync_ops(
                 without_box.stroke = params.stroke;
                 without_box.align = params.align;
                 without_box.border = params.border;
+                without_box.a = params.a;
                 if without_box != params {
                     pending.push(Op::TextEdit(params));
                 }
@@ -915,6 +980,7 @@ pub(crate) fn annotation_sync_ops(
                 let rotation_deg = params.rotation_deg;
                 let star_points = params.star_points;
                 let corner_radii = params.corner_radii;
+                let alpha = params.a;
                 pending.push(Op::ShapeAdd(params));
                 // The "unset" sentinel is the IDENTITY, not zero —
                 // emitting nothing leaves replay at the identity, which
@@ -952,6 +1018,10 @@ pub(crate) fn annotation_sync_ops(
                         radii: corner_radii,
                     });
                 }
+                // Opaque is what a skipped-field decode already holds (v18).
+                if alpha != 255 {
+                    pending.push(Op::ShapeStrokeAlpha { id: s.id, a: alpha });
+                }
             }
             Some(p) => {
                 if p.perspective != params.perspective {
@@ -984,6 +1054,12 @@ pub(crate) fn annotation_sync_ops(
                         radii: params.corner_radii,
                     });
                 }
+                if p.a != params.a {
+                    pending.push(Op::ShapeStrokeAlpha {
+                        id: s.id,
+                        a: params.a,
+                    });
+                }
                 // Compare everything EXCEPT the four skipped fields, which the
                 // branches above already accounted for — otherwise a
                 // rotate-only drag would also emit a redundant ShapeEdit
@@ -997,6 +1073,7 @@ pub(crate) fn annotation_sync_ops(
                 without_side.rotation_deg = params.rotation_deg;
                 without_side.star_points = params.star_points;
                 without_side.corner_radii = params.corner_radii;
+                without_side.a = params.a;
                 if without_side != params {
                     pending.push(Op::ShapeEdit(params));
                 }
@@ -1211,6 +1288,16 @@ pub enum Op {
     /// Appended after [`Op::TextAlign`] (index 27); same rule as every
     /// variant since v2.
     TextBorder { id: u32, width: u32, rgba: [u8; 4] },
+    /// v18 — a text's glyph fill ALPHA (0-255; 255 opaque). `#[serde(skip)]`
+    /// on [`TextParams::a`] means `TextAdd`/`TextEdit` cannot carry it.
+    /// Appended after [`Op::TextBorder`] (index 28); same rule as every
+    /// variant since v2.
+    TextColorAlpha { id: u32, a: u8 },
+    /// v18 — a shape's STROKE alpha (0-255; 255 opaque): the outline, the
+    /// arrow, the pen line, a pin's disc. `#[serde(skip)]` on
+    /// [`ShapeParams::a`] means `ShapeAdd`/`ShapeEdit` cannot carry it.
+    /// Appended after [`Op::TextColorAlpha`] (index 29).
+    ShapeStrokeAlpha { id: u32, a: u8 },
 }
 
 impl Op {
@@ -1271,6 +1358,10 @@ impl Op {
             Op::TextAlign { .. } => "Text Align",
             // `set_text_border`'s own snapshot label.
             Op::TextBorder { .. } => "Text Border",
+            // `set_text_color_alpha`'s own snapshot label.
+            Op::TextColorAlpha { .. } => "Text Color",
+            // A panel restyle, like sloppiness: the stroke's color row.
+            Op::ShapeStrokeAlpha { .. } => "Edit Shape",
         }
     }
 }
@@ -1497,6 +1588,13 @@ pub fn encode_annotations(
             )
         })
         .collect();
+    // v18 appends the per-TEXT fill alpha and the per-SHAPE stroke alpha as
+    // ONE sixteenth element, a pair: serde implements tuples up to sixteen
+    // elements, and this is the sixteenth. The next axis needs a nested tail.
+    let alphas: (Vec<u8>, Vec<u8>) = (
+        texts.iter().map(|t| t.a).collect(),
+        shapes.iter().map(|s| s.a).collect(),
+    );
     if let Ok(body) = postcard::to_allocvec(&(
         texts,
         shapes,
@@ -1513,6 +1611,7 @@ pub fn encode_annotations(
         &text_strokes,
         &text_aligns,
         &text_borders,
+        &alphas,
     )) {
         out.extend_from_slice(&body);
     }
@@ -1629,10 +1728,25 @@ pub fn decode_annotations(
                         }
                         // v17: the box borders. An empty tail is a
                         // v16-or-older blob, and every text keeps no border.
-                        if let Ok(borders) = postcard::from_bytes::<Vec<(u32, [u8; 4])>>(v17_tail) {
+                        if let Ok((borders, v18_tail)) =
+                            postcard::take_from_bytes::<Vec<(u32, [u8; 4])>>(v17_tail)
+                        {
                             for (t, (w, c)) in texts.iter_mut().zip(borders) {
                                 t.border =
                                     crate::annotations::TextBorder::new(w, c[0], c[1], c[2], c[3]);
+                            }
+                            // v18: the alphas. An empty tail is a v17-or-older
+                            // blob, and everything keeps the opaque 255 the
+                            // field's serde default already gave it.
+                            if let Ok((text_alphas, shape_alphas)) =
+                                postcard::from_bytes::<(Vec<u8>, Vec<u8>)>(v18_tail)
+                            {
+                                for (t, a) in texts.iter_mut().zip(text_alphas) {
+                                    t.a = a;
+                                }
+                                for (sp, a) in shapes.iter_mut().zip(shape_alphas) {
+                                    sp.a = a;
+                                }
                             }
                         }
                     }
@@ -1969,6 +2083,7 @@ fn build_text_tile(t: &TextParams) -> (Vec<u8>, u32, u32, i32, i32) {
         t.stroke,
         t.align,
         t.border,
+        t.a,
     );
     let pixels =
         std::sync::Arc::try_unwrap(a.tile_pixels).unwrap_or_else(|shared| (*shared).clone());
@@ -2200,6 +2315,16 @@ pub fn apply(op: &Op, doc: &mut Document) {
             if let Some(t) = doc.texts.iter_mut().find(|t| t.id == *id) {
                 t.border =
                     crate::annotations::TextBorder::new(*width, rgba[0], rgba[1], rgba[2], rgba[3]);
+            }
+        }
+        Op::TextColorAlpha { id, a } => {
+            if let Some(t) = doc.texts.iter_mut().find(|t| t.id == *id) {
+                t.a = *a;
+            }
+        }
+        Op::ShapeStrokeAlpha { id, a } => {
+            if let Some(sp) = doc.shapes.iter_mut().find(|s| s.id == *id) {
+                sp.a = *a;
             }
         }
         Op::ShapeRotation { id, rotation_deg } => {
@@ -2787,6 +2912,7 @@ mod tests {
             shadow_dx: 0,
             shadow_dy: 0,
             shadow_blur: 0,
+            a: 255,
         }
     }
 
@@ -2822,6 +2948,7 @@ mod tests {
             fill_angle: 0,
             fill_block: 0,
             perspective: crate::perspective::IDENTITY_QUAD,
+            a: 255,
         }
     }
 
@@ -3487,6 +3614,7 @@ mod v2_migration_tests {
             shadow_dx: 0,
             shadow_dy: 0,
             shadow_blur: 0,
+            a: 255,
         }
     }
 
@@ -3740,6 +3868,7 @@ mod v2_migration_tests {
             fill_angle: 0,
             fill_block: 0,
             perspective: crate::perspective::IDENTITY_QUAD,
+            a: 255,
         }
     }
 
@@ -4118,6 +4247,141 @@ mod v2_migration_tests {
         );
         assert_eq!(texts[0].align, 1, "and keeps its alignment");
         assert_eq!(texts[0].stroke.width, 3, "and its outline");
+    }
+
+    #[test]
+    fn params_wire_layouts_are_unchanged_by_the_alpha_fields() {
+        let mut t = a_text(4);
+        t.a = 90;
+        assert_eq!(
+            postcard::to_allocvec(&a_text(4)).unwrap(), // allow: rust-panic
+            postcard::to_allocvec(&t).unwrap(),         // allow: rust-panic
+            "a text's alpha must not appear on the wire"
+        );
+        let mut sp = a_shape(4);
+        sp.a = 90;
+        assert_eq!(
+            postcard::to_allocvec(&a_shape(4)).unwrap(), // allow: rust-panic
+            postcard::to_allocvec(&sp).unwrap(),         // allow: rust-panic
+            "a shape's alpha must not appear on the wire"
+        );
+    }
+
+    #[test]
+    fn a_skipped_alpha_decodes_opaque_not_invisible() {
+        // The difference from v15-v17: a skipped u8 reads 0, and 0 is not what
+        // an older text or shape meant. The field's serde default makes it 255.
+        let mut t = a_text(1);
+        t.a = 0;
+        let back: TextParams = postcard::from_bytes(&postcard::to_allocvec(&t).unwrap()).unwrap(); // allow: rust-panic
+        assert_eq!(back.a, 255, "a v17 TextAdd payload is an opaque text");
+        let mut sp = a_shape(2);
+        sp.a = 0;
+        let back: ShapeParams = postcard::from_bytes(&postcard::to_allocvec(&sp).unwrap()).unwrap(); // allow: rust-panic
+        assert_eq!(back.a, 255, "a v17 ShapeAdd payload is an opaque shape");
+    }
+
+    #[test]
+    fn v18_round_trips_alphas_and_v17_blobs_mean_opaque() {
+        let mut t = a_text(1);
+        t.a = 77;
+        t.border = crate::annotations::TextBorder::new(5, 220, 38, 38, 255);
+        let mut sp = a_shape(3);
+        sp.a = 99;
+        let blob = encode_annotations(&[t.clone(), a_text(2)], &[sp.clone(), a_shape(4)], None);
+        let (texts, shapes, _) = decode_annotations(&blob).unwrap(); // allow: rust-panic
+        assert_eq!(texts[0].a, 77, "the text's alpha survives");
+        assert_eq!(texts[1].a, 255, "an opaque text stays opaque");
+        assert_eq!(texts[0].border, t.border, "v17's element still reads");
+        assert_eq!(shapes[0].a, 99, "the shape's alpha survives");
+        assert_eq!(shapes[1].a, 255, "an opaque shape stays opaque");
+
+        // A v17 blob is the same tuple minus the sixteenth element.
+        let texts_in = [t.clone()];
+        let shapes_in = [sp.clone()];
+        let mut v17 = vec![17u8];
+        v17.extend_from_slice(
+            &postcard::to_allocvec(&(
+                &texts_in[..],
+                &shapes_in[..],
+                None::<CanvasParams>,
+                &vec![0u32],
+                &vec![0u32],
+                &vec![crate::perspective::IDENTITY_QUAD],
+                &vec![crate::perspective::IDENTITY_QUAD],
+                &vec![0u8],
+                &vec![""],
+                &vec![0.0f64],
+                &vec![0u8],
+                &vec![[0u16; 4]],
+                &vec![(0u32, [0u8; 4])],
+                &vec![0u8],
+                &vec![(5u32, [220u8, 38, 38, 255])],
+            ))
+            .unwrap(), // allow: rust-panic
+        );
+        let (texts, shapes, _) = decode_annotations(&v17).unwrap(); // allow: rust-panic
+        assert_eq!(texts[0].a, 255, "a v17 text was opaque");
+        assert_eq!(shapes[0].a, 255, "a v17 shape was opaque");
+        assert_eq!(texts[0].border.width, 5, "and keeps its border");
+    }
+
+    #[test]
+    fn alpha_ops_apply_to_the_right_annotation() {
+        let mut doc = Document::new(32, 32);
+        doc.texts.push(a_text(1));
+        doc.texts.push(a_text(2));
+        doc.shapes.push(a_shape(3));
+        doc.shapes.push(a_shape(4));
+        apply(&Op::TextColorAlpha { id: 2, a: 40 }, &mut doc);
+        apply(&Op::ShapeStrokeAlpha { id: 3, a: 60 }, &mut doc);
+        assert_eq!((doc.texts[0].a, doc.texts[1].a), (255, 40));
+        assert_eq!((doc.shapes[0].a, doc.shapes[1].a), (60, 255));
+        // An unknown id changes nothing and does not panic.
+        apply(&Op::ShapeStrokeAlpha { id: 99, a: 1 }, &mut doc);
+        assert_eq!(doc.shapes[1].a, 255);
+    }
+
+    #[test]
+    fn a_shape_edit_keeps_the_alpha_it_cannot_carry() {
+        let mut doc = Document::new(32, 32);
+        doc.shapes.push(a_shape(3));
+        apply(&Op::ShapeStrokeAlpha { id: 3, a: 60 }, &mut doc);
+        let mut moved = a_shape(3);
+        moved.x0 += 5.0;
+        // What a decoded ShapeEdit holds: the skipped field at its default.
+        moved.a = 255;
+        apply(&Op::ShapeEdit(moved), &mut doc);
+        assert_eq!(doc.shapes[0].a, 60, "a move is not a recolor");
+        let mut doc = Document::new(32, 32);
+        doc.texts.push(a_text(1));
+        apply(&Op::TextColorAlpha { id: 1, a: 50 }, &mut doc);
+        let mut edited = a_text(1);
+        edited.text = "edited".into();
+        apply(&Op::TextEdit(edited), &mut doc);
+        assert_eq!(doc.texts[0].a, 50, "retyping is not a recolor");
+    }
+
+    #[test]
+    fn sync_emits_an_alpha_op_only_for_a_translucent_item() {
+        let doc = Document::new(32, 32);
+        let mut shape = a_shape(3).to_annotation();
+        let opaque = annotation_sync_ops(&[], std::slice::from_ref(&shape), &doc);
+        assert!(
+            !opaque
+                .iter()
+                .any(|o| matches!(o, Op::ShapeStrokeAlpha { .. })),
+            "an opaque shape writes v17's ops exactly"
+        );
+        shape.a = crate::annotations::StrokeAlpha(128);
+        let ops = annotation_sync_ops(&[], std::slice::from_ref(&shape), &doc);
+        assert!(matches!(ops[0], Op::ShapeAdd(_)));
+        assert!(ops.contains(&Op::ShapeStrokeAlpha { id: 3, a: 128 }));
+        // Against a log that already has it at 255: the alpha alone, no edit.
+        let mut doc = Document::new(32, 32);
+        doc.shapes.push(a_shape(3));
+        let ops = annotation_sync_ops(&[], std::slice::from_ref(&shape), &doc);
+        assert_eq!(ops, vec![Op::ShapeStrokeAlpha { id: 3, a: 128 }]);
     }
 
     #[test]
@@ -4718,8 +4982,8 @@ mod v2_migration_tests {
         let blob = encode_annotations(&[], &[a_styled_star(2), a_shape(3)], None);
         assert_eq!(blob[0], OP_FORMAT_VERSION, "writes the current version");
         assert_eq!(
-            OP_FORMAT_VERSION, 17,
-            "17 adds the text box border (ADR-109); earlier op indices stay fixed"
+            OP_FORMAT_VERSION, 18,
+            "18 adds text fill and shape stroke alpha (ADR-114); earlier op indices stay fixed"
         );
         let (_, shapes, _) = decode_annotations(&blob).unwrap(); // allow: rust-panic
         assert_eq!(
@@ -4895,6 +5159,16 @@ mod v2_migration_tests {
             }),
             27,
             "TextBorder (v17)"
+        );
+        assert_eq!(
+            idx(&Op::TextColorAlpha { id: 1, a: 0 }),
+            28,
+            "TextColorAlpha (v18)"
+        );
+        assert_eq!(
+            idx(&Op::ShapeStrokeAlpha { id: 1, a: 0 }),
+            29,
+            "ShapeStrokeAlpha (v18)"
         );
     }
 

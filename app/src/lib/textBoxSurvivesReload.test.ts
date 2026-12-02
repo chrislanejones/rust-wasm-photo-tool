@@ -160,8 +160,9 @@ class RecordingTool {
    *  document whose first restore was a text. */
   sloppinessOfShape(nth: number): number | undefined {
     const call = this.shapeCalls[nth];
-    // Sloppiness sits before star points, rotation and (ADR-082) corner radii.
-    const at = call ? call.length - 4 : -1;
+    // Sloppiness sits before star points, rotation, (ADR-082) corner radii
+    // and (ADR-114) the stroke's alpha.
+    const at = call ? call.length - 5 : -1;
     return typeof call?.[at] === "number" ? (call[at] as number) : undefined;
   }
 }

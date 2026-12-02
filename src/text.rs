@@ -554,6 +554,9 @@ impl ImageHorseTool {
         bg_padding: u32,
         bg_corner_radius: u32,
         font_id: &str,
+        // The text color's alpha (v18), applied once to the glyphs. Optional
+        // and last: a caller that predates it draws opaque, as it always did.
+        a: Option<u8>,
     ) {
         // Clamp to the two kinds this entry point actually supports — any
         // other value falls back to "none" rather than reaching
@@ -599,6 +602,7 @@ impl ImageHorseTool {
             0, // left: this path has no box
             0,
             crate::annotations::TextBorder::default(),
+            a.unwrap_or(255),
         );
 
         self.snap("Text");

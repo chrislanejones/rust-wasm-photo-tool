@@ -40,6 +40,7 @@ import { useBatchGroups, useWhoLabel } from "./useBatchGroups";
 import { Button } from "@/components/ui/button";
 import { ControlRow } from "@/components/ui/control-row";
 import { ToolPanel } from "@/components/ui/tool-panel";
+import { textColorAlphaEngineArg } from "@/lib/textOverlaySettings";
 
 /** Batch › Text weight — a two-tile pick, the same group every other
  *  pick-one-of-N control in the panels uses. */
@@ -850,6 +851,7 @@ function TextBatchPanel({
       await init();
 
       const [r, g, b] = hexToRgb(textColor);
+      const textAlpha = textColorAlphaEngineArg(textColor); // v18: Opacity · Alt
       // Background params — 0 = none, 1 = solid rect (no bubble/tail on the
       // batch path; see the Rust `commit_text` doc comment). Padding grows
       // the box OUTWARD from the text without moving it (Rust side), so the
@@ -942,6 +944,7 @@ function TextBatchPanel({
               bgPad,
               bgRadius,
               fontId,
+              textAlpha,
             );
             // The `await` sits INSIDE the wrapper deliberately: `new Uint8Array` of a
             // Promise is an EMPTY typed array, not a throw, and `encode_png_pixels`
@@ -1083,6 +1086,7 @@ function TextBatchPanel({
               bgPad,
               bgRadius,
               fontId,
+              textAlpha,
             );
             flushToCanvas();
             syncState();
@@ -1185,6 +1189,7 @@ function TextBatchPanel({
         colors={TEXT_COLORS}
         transparent={false}
         value={textColor}
+        opacity
         onChange={setTextColor}
       />
 

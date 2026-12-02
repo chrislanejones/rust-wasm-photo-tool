@@ -64,6 +64,9 @@ interface Props {
   opacity?: boolean | OpacityBinding;
 }
 
+/** A 0% color that still carries its RGB. */
+const ZERO_ALPHA_HEX = /^#[0-9a-f]{6}00$/i;
+
 /** The row's opacity kept OUTSIDE the color (Chris, 12-01-2026: every
  *  picker has Opacity · Alt): a text stroke's own `textStrokeOpacity`, the
  *  grid's `gridOpacity`, the brush's `brushOpacity`. The row shows and sets
@@ -139,9 +142,14 @@ export function ColorSwatchGrid({
   const saved = allowCustom ? userColors.filter(keep) : [];
 
   // The opacity row's color: the value's own, or — while the value is
-  // transparent (0%) — the last solid color this row held.
+  // transparent (0%) — the last solid color this row held. A 0% value that
+  // still carries its RGB (`#rrggbb00`, a reopened see-through text) is its
+  // own base, so raising its opacity brings back ITS color, not this row's
+  // last one.
   const lastSolid = useRef<string | null>(null);
-  if (value && !isTransparent(value)) lastSolid.current = rgbOf(value);
+  if (value && (!isTransparent(value) || ZERO_ALPHA_HEX.test(value.trim()))) {
+    lastSolid.current = rgbOf(value);
+  }
   const base = lastSolid.current ?? presets[0] ?? "#000000";
   const [picker, setPicker] = useState<PickerTarget | null>(null);
   const pickerOpen = picker !== null;

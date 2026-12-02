@@ -809,6 +809,53 @@ pub fn draw_shape(
     radii: [f64; 4],
     rot: Option<Rotation>,
 ) {
+    draw_shape_seeded(
+        data,
+        w,
+        h,
+        from_x,
+        from_y,
+        to_x,
+        to_y,
+        shape,
+        color,
+        stroke_width,
+        sloppiness,
+        star_points,
+        radii,
+        rot,
+        shape_wobble_seed(from_x, from_y, to_x, to_y),
+        (0.0, 0.0),
+    );
+}
+
+/// [`draw_shape`] with the sketch wobble's `seed` given rather than derived
+/// from the endpoints. The seed is a function of the ABSOLUTE endpoints, so a
+/// shape drawn into a tile at translated coordinates (the translucent stroke,
+/// `annotations::render_shape_flat`) must bring the seed of where it really
+/// is, or its wobble would differ from the opaque stroke and the preview.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn draw_shape_seeded(
+    data: &mut [u8],
+    w: u32,
+    h: u32,
+    from_x: f64,
+    from_y: f64,
+    to_x: f64,
+    to_y: f64,
+    shape: u32,
+    color: [u8; 4],
+    stroke_width: f64,
+    sloppiness: f64,
+    star_points: u32,
+    radii: [f64; 4],
+    rot: Option<Rotation>,
+    seed: f64,
+    // Where (0, 0) of `data` sits in the image: (0, 0) normally, the tile's
+    // corner for a translucent stroke. The legacy hand circle's seed is a
+    // function of ABSOLUTE coordinates, so it needs this to match.
+    origin: (f64, f64),
+) {
     // Width 0 is "no stroke": a fill-first shape is its fill alone unless the
     // panel's Stroke section gives it an outline. Returning here rather than
     // letting 0 reach the primitives matters — `draw_line_thick` at width 0
@@ -819,7 +866,6 @@ pub fn draw_shape(
     }
     let wi = w as i32;
     let hi = h as i32;
-    let seed = shape_wobble_seed(from_x, from_y, to_x, to_y);
     // Rounded corners (Figma's corner radius): the outline is the rounded
     // polygon, and a sketchy one wobbles along it smoothly instead of
     // overshooting at every arc vertex. Square corners take the branches
@@ -894,6 +940,7 @@ pub fn draw_shape(
                     color,
                     stroke_width,
                     sloppiness,
+                    seed,
                 );
             } else {
                 let segments = (r * 4.0).max(60.0) as i32;
@@ -926,6 +973,7 @@ pub fn draw_shape(
         // 3 = Hand-drawn circle (legacy — superseded by sloppiness on a plain
         // circle, kept so old documents with kind 3 still render identically)
         3 => {
+            let (ox, oy) = origin;
             draw_hand_circle(
                 data,
                 wi,
@@ -936,6 +984,7 @@ pub fn draw_shape(
                 to_y,
                 color,
                 stroke_width,
+                hand_circle_seed(from_x + ox, from_y + oy, to_x + ox, to_y + oy),
             );
         }
         // 41 = Oval — a circle stretched to fill the bbox (the circle's oval
@@ -955,6 +1004,7 @@ pub fn draw_shape(
                     ry,
                     stroke_width,
                     sloppiness,
+                    seed,
                 );
                 if let Some(r) = rot {
                     for p in path.iter_mut() {
@@ -1375,7 +1425,7 @@ pub fn triangle_vertices(x0: f64, y0: f64, x1: f64, y1: f64) -> Vec<(f64, f64)> 
 /// endpoints so the same shape always redraws identically (WASM has no
 /// Math.random, and the preview/overlay/raster layers must agree pixel-for-
 /// pixel). Mirrored by hand in `shapeWobbleSeed` (useDrawingTools).
-fn shape_wobble_seed(x0: f64, y0: f64, x1: f64, y1: f64) -> f64 {
+pub(crate) fn shape_wobble_seed(x0: f64, y0: f64, x1: f64, y1: f64) -> f64 {
     x0 * 31.17 + y0 * 47.53 + x1 * 13.91 + y1 * 67.37
 }
 
@@ -1577,10 +1627,21 @@ fn draw_sloppy_circle(
     color: [u8; 4],
     stroke_width: f64,
     sloppiness: f64,
+    seed: f64,
 ) {
     // The SAME circle the clean branch and `fill_shape` use.
     let r = (to_x - from_x).abs().min((to_y - from_y).abs()) / 2.0;
-    let path = sloppy_ellipse_points(from_x, from_y, to_x, to_y, r, r, stroke_width, sloppiness);
+    let path = sloppy_ellipse_points(
+        from_x,
+        from_y,
+        to_x,
+        to_y,
+        r,
+        r,
+        stroke_width,
+        sloppiness,
+        seed,
+    );
     draw_polyline(data, w as u32, h as u32, &path, color, stroke_width);
 }
 
@@ -1596,6 +1657,9 @@ fn sloppy_ellipse_points(
     ry: f64,
     stroke_width: f64,
     sloppiness: f64,
+    // The ABSOLUTE endpoints' `shape_wobble_seed`, given by the caller so a
+    // shape drawn into a translated tile wobbles where it really is.
+    seed: f64,
 ) -> Vec<(f64, f64)> {
     let x = from_x.min(to_x);
     let y = from_y.min(to_y);
@@ -1603,7 +1667,6 @@ fn sloppy_ellipse_points(
     let bh = (to_y - from_y).abs();
     let cx = x + bw / 2.0;
     let cy = y + bh / 2.0;
-    let seed = shape_wobble_seed(from_x, from_y, to_x, to_y);
     let strength = sketch_strength(sloppiness);
     let diag = (bw * bw + bh * bh).sqrt().max(1e-6);
     let amp = wobble_amp(diag, stroke_width, strength);
@@ -1663,6 +1726,12 @@ fn pseudo_rand(seed: f64) -> f64 {
     (mixed >> 33) as f64 / (1u64 << 31) as f64
 }
 
+/// The legacy hand circle's own seed, from its ABSOLUTE endpoints (kept as it
+/// always was, so kind-3 documents render identically).
+fn hand_circle_seed(from_x: f64, from_y: f64, to_x: f64, to_y: f64) -> f64 {
+    from_x * 31.17 + from_y * 47.53 + to_x * 13.91 + to_y * 67.37
+}
+
 fn draw_hand_circle(
     data: &mut [u8],
     w: i32,
@@ -1673,6 +1742,7 @@ fn draw_hand_circle(
     to_y: f64,
     color: [u8; 4],
     stroke_width: f64,
+    seed: f64,
 ) {
     let x = from_x.min(to_x);
     let y = from_y.min(to_y);
@@ -1686,9 +1756,6 @@ fn draw_hand_circle(
     let cy = y + bh / 2.0;
     let rx = bw / 2.0;
     let ry = bh / 2.0;
-
-    // Deterministic seed from position
-    let seed = from_x * 31.17 + from_y * 47.53 + to_x * 13.91 + to_y * 67.37;
 
     // Randomized parameters (deterministic from seed)
     let start_offset = pseudo_rand(seed) * PI * 2.0;

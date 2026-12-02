@@ -11,7 +11,7 @@ import { faceCss } from "@/lib/engineFonts";
 import { findForeignAnnotation } from "@/lib/annotationHitTest";
 import { followLabels, removeText } from "@/hooks/usePinSteps";
 import { useTextEditEnd } from "@/hooks/useTextEditEnd";
-import { noBoxPreviewWidth, textAlignEngineArg, textAlignFromEngine, textBorderEngineArgs, textStrokeEngineArgs } from "@/lib/textOverlaySettings";
+import { noBoxPreviewWidth, textAlignEngineArg, textAlignFromEngine, textBorderEngineArgs, textColorAlphaEngineArg, textStrokeEngineArgs } from "@/lib/textOverlaySettings";
 import { holdTextAlignForEdit, holdTextLookForEdit, releaseTextEditHold, useToolStore } from "@/stores/useToolStore";
 import { textLookOf, type AnnotationLook } from "@/lib/textLook";
 import { placeStamp } from "@/lib/stamps";
@@ -49,6 +49,8 @@ interface AnnotationMeta extends AnnotationLook {
   r: number;
   g: number;
   b: number;
+  /** The text color's alpha 0-255 (v18, ADR-114); absent before it. */
+  a?: number;
   bold: boolean;
   /** Engine typeface id; `""` = the embedded Liberation Sans. Absent on
    *  annotations from before v8.76, hence optional — `annotations_to_json`
@@ -75,16 +77,11 @@ interface UseTextToolOptions {
   active: boolean;
 }
 
-function rgbToHex(r: number, g: number, b: number): string {
-  const h = (n: number) => n.toString(16).padStart(2, "0");
-  return `#${h(r)}${h(g)}${h(b)}`;
-}
-
 /**
  * Parse a color string to RGB bytes. Routes through the Rust `parse_color`
  * WASM export so we accept the same forms (#rgb, #rrggbb, #rrggbbaa, rgb(),
- * rgba()) as the swatch grid's + button. Alpha is dropped since text fill
- * is rendered opaque. Falls back to a minimal #rrggbb parser only if WASM
+ * rgba()) as the swatch grid's + button. Alpha is dropped HERE: it travels
+ * on its own, as `set_text_color_alpha` (v18, ADR-114). Falls back to a minimal #rrggbb parser only if WASM
  * hasn't loaded yet (extremely unlikely — useTextTool is always reached
  * after the WASM tool is constructed).
  */
@@ -327,6 +324,8 @@ export function useTextTool({
     if (!ti.text.trim()) {
       // Empty text — if we were editing an existing annotation, remove it.
       if (editingId !== null) {
+        // The emptied text is gone: its held look (and color) goes with it.
+        releaseTextEditHold();
         await removeText(tool, editingId); // a callout's label takes the callout
         // A deleted text can't stay the Align target.
         useAnnotationStore
@@ -341,10 +340,10 @@ export function useTextTool({
       return;
     }
 
-    const hex = ti.textColor.replace("#", "");
-    const r = parseInt(hex.slice(0, 2), 16);
-    const g = parseInt(hex.slice(2, 4), 16);
-    const b = parseInt(hex.slice(4, 6), 16);
+    // r,g,b ride on the create/edit call; the alpha (`#rrggbbaa`, the Text
+    // Color row's Opacity · Alt) on its own joined setter below (v18).
+    const [r, g, b] = hexToRgb(ti.textColor);
+    const textAlpha = textColorAlphaEngineArg(ti.textColor);
     const bold = ti.fontWeight === "bold";
 
     // Pull background settings from the current toolSettings snapshot.
@@ -506,6 +505,10 @@ export function useTextTool({
         async (id) => {
           if (id !== null && id >= 0) await tool.set_text_border(id, ...textBorderEngineArgs(s));
         },
+        // v18 — the text color's alpha (ADR-114), same contract.
+        async (id) => {
+          if (id !== null && id >= 0 && typeof tool.set_text_color_alpha === "function") await tool.set_text_color_alpha(id, textAlpha);
+        },
       ],
     );
     releaseTextEditHold();
@@ -573,6 +576,7 @@ export function useTextTool({
       }
       const screenX = cr.left - ctr.left + boxX * scaleX;
       const screenY = cr.top - ctr.top + boxY * scaleY;
+      const look = textLookOf(ann);
       const next: TextInput = {
         screenX,
         screenY,
@@ -582,7 +586,8 @@ export function useTextTool({
         rotation: ann.rotation_deg,
         fontSize: ann.font_size,
         fontWeight: ann.bold ? "bold" : "normal",
-        textColor: rgbToHex(ann.r, ann.g, ann.b),
+        // v18: with its alpha; a 0% text keeps its RGB (`textLookOf`).
+        textColor: look.textColor,
       };
       lastPositionRef.current = {
         screenX,
@@ -610,9 +615,11 @@ export function useTextTool({
       // it, and a grid change stays with this text; closing the editor puts
       // the saved choice back (restoreTextAlignPreference).
       holdTextAlignForEdit(textAlignFromEngine(ann.align));
-      // …and its whole box look, for the same reason: a commit reads the panel,
-      // so the panel has to hold what this text already is (ADR-109).
-      holdTextLookForEdit(textLookOf(ann));
+      // …and its whole look, its color included, for the same reason: a
+      // commit reads the panel, so the panel has to hold what this text
+      // already is (ADR-109). The Text Color row then builds its opacity
+      // steps from THIS text's color, not the panel's last one.
+      holdTextLookForEdit(look);
       textInputRef.current = next;
       setTextInput(next);
       // Suppress this annotation's baked tile while the textarea overlay is

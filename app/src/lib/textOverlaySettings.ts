@@ -8,6 +8,7 @@
 import type React from "react";
 import type { TextAlign, ToolSettings } from "@/lib/types";
 import { formatRgba, hexToRgba } from "@/lib/colorConvert";
+import { isTransparent } from "@/lib/colors";
 
 /** What `CanvasArea` reads to draw the open textarea and its live preview. */
 export interface TextOverlaySettings {
@@ -74,6 +75,16 @@ export function textStrokeEngineArgs(
     s.textStrokeColor ?? "#000000",
     Math.round(opacity * 2.55),
   ];
+}
+
+/** `set_text_color_alpha`'s argument: the Text Color's own alpha byte, 0-255
+ *  (v18, ADR-114). `#rrggbbaa` carries it (the row's Opacity · Alt), the
+ *  `transparent` step is 0, and every other color is opaque, as text always
+ *  was. The byte itself, not a rounded percent, so it re-commits unchanged. */
+export function textColorAlphaEngineArg(color: string): number {
+  if (isTransparent(color)) return 0;
+  const m = /^#[0-9a-f]{6}([0-9a-f]{2})$/i.exec(color.trim());
+  return m ? parseInt(m[1]!, 16) : 255;
 }
 
 /** `set_text_border`'s arguments after the id: width px, hex, alpha 0-255.

@@ -13,7 +13,7 @@
 // panel's Leader toggle picks a line (default) or an arrow for a new callout.
 import { pinLabelKind } from "@/lib/pinLabel";
 import { useCallback, useEffect, useRef } from "react";
-import { textAlignEngineArg } from "@/lib/textOverlaySettings";
+import { textAlignEngineArg, textColorAlphaEngineArg } from "@/lib/textOverlaySettings";
 import type { ImageHorseTool } from "stamp_tool";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { nextAfterDrop, nextPinNumber, pinSequence } from "@/lib/pinSteps";
@@ -28,6 +28,7 @@ import {
   type Pt,
 } from "@/lib/callouts";
 import type { Point, ShapeMeta } from "@/lib/drawEditState";
+import { hexWithAlpha } from "@/lib/drawEditState";
 import type { TextAlign, ToolSettings } from "@/lib/types";
 
 interface Options {
@@ -128,7 +129,7 @@ export async function rerouteCallouts(
     tool.continue_step();
     await tool.update_shape_annotation(
       m.id, LEADER_KIND.line, m.x0, m.y0, m.x1, m.y1,
-      rgbHex(line.r, line.g, line.b), line.stroke_width, line.arrow_style,
+      hexWithAlpha(line.r, line.g, line.b, line.a), line.stroke_width, line.arrow_style, // v18: keeps its alpha
       line.fill_kind, fill, fill, line.fill_angle, line.fill_block,
       line.sloppiness ?? 0, 0, 0, new Uint16Array(4),
     );
@@ -227,6 +228,13 @@ export function usePinSteps({ toolRef, settingsRef, shapes, afterChange }: Optio
       // cell they were saved with. One step with the pin; the join it leaves
       // armed is taken by the leader below, or cleared by the recomposite
       // `afterChange` ends with.
+      // v18 (ADR-114): the label keeps the Text Color's opacity, as a text
+      // placed with the Text tool does (review of #556). Same step.
+      const labelAlpha = textColorAlphaEngineArg(s.textColor);
+      if (labelAlpha !== 255) {
+        tool.continue_step();
+        await tool.set_text_color_alpha(labelId, labelAlpha);
+      }
       tool.continue_step();
       tool.set_text_align(labelId, textAlignEngineArg(NEW_LABEL_ALIGN));
       const label = (await readTexts(tool)).find((t) => t.id === labelId);

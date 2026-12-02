@@ -265,6 +265,9 @@ export function TextSettings({
               label="Text Color"
               colors={TEXT_COLORS}
               transparent={false}
+              // Real opacity, in the color (`#rrggbbaa`): the engine applies
+              // it once to the glyphs (op log v18, ADR-114).
+              opacity
               value={settings.textColor}
               onChange={(color) => onChange({ ...settings, textColor: color })}
             />

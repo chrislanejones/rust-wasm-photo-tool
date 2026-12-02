@@ -25,7 +25,8 @@ Captured 2026-09-20, before the renumber.
 | `base-keyframe-276x276.png` | — | the base keyframe pixels at op 0. Byte-identical across all four captures, so one copy serves them all |
 | `v15-text-wrap.frames.bin` (+ `.annotations.bin`) | **15** | a boxed text, then an unboxed label. Engine-written by master `a83c8b70` (generator: `capture-text-align.rs.txt`), not a browser. Its writer could not replay its own box (33a), see the sidecar |
 | `v16-text-align.frames.bin` (+ `.annotations.bin`) | **16** | the same session, then Center and Right (ADR-104). Engine-written, same generator |
-| `base-keyframe-320x200.png` | — | the base keyframe both of those start from |
+| `v18-color-alpha.frames.bin` (+ `.annotations.bin`) | **18** | a text at alpha 128 (add + joined `TextColorAlpha`), a 60% rect stroke, a 50% double arrow, then the rect down to 25% (one `ShapeStrokeAlpha`). Engine-written (ADR-114, generator `capture-color-alpha.rs.txt`); `tests/oplog_v18_color_alpha.rs` |
+| `base-keyframe-320x200.png` | — | the base keyframe those (and the v17/v18 fixtures) start from |
 | `v8-archive-edit-record.json` | — | the OTHER persisted copy of the same document (the `image-horse-edits` archive), pixels replaced by byte counts |
 | `v8-engine-text-annotations.json` | — | `get_text_annotations()` straight out of the engine, for comparison with the archive record above |
 

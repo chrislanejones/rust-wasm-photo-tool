@@ -6,7 +6,7 @@
 // nothing has to be announced from here to the canvas — the window
 // CustomEvent the Red Stamps panel used is gone with it.
 import type { ToolSettings } from "@/lib/types";
-import { TEXT_COLORS } from "@/lib/colors";
+import { TEXT_COLORS, keepAlpha, rgbOf } from "@/lib/colors";
 import { STAMP_PRESETS, stampWord } from "@/lib/stamps";
 import { SizeSlider } from "@/components/ui/size-slider";
 import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
@@ -26,14 +26,15 @@ interface StampsSettingsProps {
 }
 
 export function StampsSettings({ settings, onChange }: StampsSettingsProps) {
-  // A preset is "picked" while the word and color are still exactly its own;
-  // typing a word or choosing another color makes it a custom stamp.
+  // A preset is "picked" while the word and color are still exactly its own
+  // (at any opacity); typing a word or choosing another color makes it a
+  // custom stamp. Picking one keeps the row's opacity, as a swatch pick does.
   const picked = STAMP_PRESETS.find(
-    (p) => p.label === stampWord(settings.stampLabel) && p.color === settings.stampColor,
+    (p) => p.label === stampWord(settings.stampLabel) && rgbOf(p.color) === rgbOf(settings.stampColor),
   );
   const pick = (id: string) => {
     const p = STAMP_PRESETS.find((s) => s.id === id);
-    if (p) onChange({ ...settings, stampLabel: p.label, stampColor: p.color });
+    if (p) onChange({ ...settings, stampLabel: p.label, stampColor: keepAlpha(p.color, settings.stampColor) });
   };
   return (
     <div className="space-y-4" data-stamps-panel>
@@ -44,6 +45,8 @@ export function StampsSettings({ settings, onChange }: StampsSettingsProps) {
         label="Color"
         colors={TEXT_COLORS}
         transparent={false}
+        // The word and its border, at the row's opacity (op log v18).
+        opacity
         value={settings.stampColor}
         onChange={(color) => onChange({ ...settings, stampColor: color })}
       />

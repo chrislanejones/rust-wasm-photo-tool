@@ -1,0 +1,14 @@
+{
+  "capturedAtUtc": "2026-12-01",
+  "generator": "capture-color-alpha.rs.txt (copy to tests/zz_capture.rs; cargo test --features tiles --test zz_capture -- --ignored, OUT=<dir>)",
+  "document": "320x200 flat gray (240), oplog undo on",
+  "baseKeyframe": "base-keyframe-320x200.png (identical bytes)",
+  "file": "v18-color-alpha.frames.bin",
+  "crate": "feat/engine-color-alpha (OP_FORMAT_VERSION 18)",
+  "session": "a bold red HALF at alpha 128 as one step (add + joined TextColorAlpha); a rect with a 60% blue stroke; a double arrow at 50% green; then the rect's stroke down to 25% as its own step (one ShapeStrokeAlpha)",
+  "ops": 10,
+  "cursor": 10,
+  "undoSteps": 4,
+  "coverageAtCapture": 1,
+  "compositeFnv1a": "0x95b7a670acd7b718"
+}

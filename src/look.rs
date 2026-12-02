@@ -243,6 +243,12 @@ mod tests {
             rgba: [1, 2, 3, 255]
         }])
         .is_empty());
+        // Nor a text's or a shape's opacity (ADR-114).
+        assert!(look_of(&[
+            Op::TextColorAlpha { id: 1, a: 128 },
+            Op::ShapeStrokeAlpha { id: 2, a: 128 }
+        ])
+        .is_empty());
     }
 
     /// What `applyLookAsOneStep` (app/src/lib/look.ts) sends, on a real

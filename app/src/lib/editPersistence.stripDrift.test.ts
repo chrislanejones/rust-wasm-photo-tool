@@ -98,6 +98,7 @@ const FULL_ANNOTATION: Required<PersistedAnnotation> = {
   align: 1,
   border_width: 23,
   border_r: 24, border_g: 25, border_b: 26, border_a: 27,
+  a: 28,
 };
 
 describe("stripLiveAnnotations", () => {

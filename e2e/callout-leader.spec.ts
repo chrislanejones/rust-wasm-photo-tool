@@ -357,3 +357,16 @@ test.describe("§5 the leader can be a plain line", () => {
     expect(await inkBesideTip(page, 10, 6)).toEqual([true, true]);
   });
 });
+
+// Review of #556: a callout's label is a text in the Text tool's style, so it
+// keeps the Text Color's opacity (v18, ADR-114) like any other text does.
+test("a callout placed with a 50% Text Color has a 50% label", async ({ page }) => {
+  await open(page);
+  await createTool(page, "Text");
+  await page.getByRole("button", { name: /^Text Color opacity \d+%/ }).first().click();
+  await page.locator('[aria-label^="Opacity 50%"]').first().click();
+  await placeCallout(page, "Half");
+  const j = joined(await layer(page));
+  if (typeof j === "string") throw new Error(j);
+  expect((j.label as Text & { a?: number }).a, "the label is 50%").toBe(128);
+});

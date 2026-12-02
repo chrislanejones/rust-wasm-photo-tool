@@ -790,6 +790,7 @@ fn restore_takes_rotation_and_star_points_without_a_history_step() {
         8,
         -120.0,
         &[],
+        None,
     );
     assert_eq!(t.undo_count(), before, "restore pushes no history");
     let json = t.get_shape_annotations();

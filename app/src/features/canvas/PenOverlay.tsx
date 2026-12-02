@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { StrokeLeash, getStrokeLeash, NO_LEASH } from "@/lib/strokeLeash";
 import { useToolStore } from "@/stores/useToolStore";
+import { alphaOf } from "@/lib/colors";
 import { usePenSession } from "./penSession";
 import type { Anchor, Pt } from "./penPath";
 import { serialize, deserialize, runExclusive, resolveHit } from "./penPath";
@@ -695,7 +696,8 @@ export function PenOverlay({
           {fillMode && fillMode !== "none" && (
             <path d={d} fill={fillColor ?? "#000000"} fillOpacity={0.7} stroke="none" />
           )}
-          <path d={d} fill="none" stroke="rgba(0,0,0,0.55)" strokeWidth={sw + 2} strokeLinecap="round" strokeLinejoin="round" />
+          {/* The contrast halo, only under an OPAQUE line: a translucent one (ADR-114) would show it through and preview darker than it commits. */}
+          {alphaOf(color) === 100 && <path d={d} fill="none" stroke="rgba(0,0,0,0.55)" strokeWidth={sw + 2} strokeLinecap="round" strokeLinejoin="round" />}
           <path d={d} fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" />
         </>
       )}

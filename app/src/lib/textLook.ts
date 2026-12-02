@@ -1,5 +1,5 @@
-// A text's BOX LOOK as Text panel fields: its background, drop shadow,
-// outline and box border. What `holdTextLookForEdit` puts in the panel while
+// A text's LOOK as Text panel fields: its color (with its opacity, v18), and
+// its box: background, drop shadow, outline and box border. What `holdTextLookForEdit` puts in the panel while
 // that text is open in the editor, so committing it — retyping a stamp, say —
 // keeps the look it had instead of taking whatever the panel last held
 // (ADR-109). The engine JSON is the source: `annotations_to_json`'s fields.
@@ -7,6 +7,7 @@ import type { ToolSettings } from "@/lib/types";
 
 /** The panel fields one text's look occupies. */
 export const TEXT_LOOK_FIELDS = [
+  "textColor",
   "bgKind", "bgColor", "bgOpacity", "bgPadding", "bgCornerRadius", "bgTail",
   "shadowBox", "shadowText", "shadowColor", "shadowOpacity",
   "shadowOffsetX", "shadowOffsetY", "shadowBlur",
@@ -21,6 +22,8 @@ export type TextLook = Pick<ToolSettings, (typeof TEXT_LOOK_FIELDS)[number]>;
  *  ones, and each absent value means what it meant then — no shadow, no
  *  outline, no border. */
 export interface AnnotationLook {
+  /** The text's own color; `a` is its v18 alpha (absent = opaque). */
+  r?: number; g?: number; b?: number; a?: number;
   background_kind?: number;
   bg_r?: number; bg_g?: number; bg_b?: number; bg_a?: number;
   bg_padding?: number;
@@ -52,9 +55,20 @@ function pct(a = 255): number {
   return Math.round(Math.max(0, Math.min(255, a)) / 2.55);
 }
 
+/** The text color as the Text Color row holds it: `#rrggbb` when opaque,
+ *  `#rrggbbaa` when see-through. A 0% text keeps its RGB (`#rrggbb00`, not
+ *  `transparent`), so raising its opacity brings back its own color
+ *  (CodeRabbit on #556). */
+function textColorOf({ r, g, b, a }: AnnotationLook): string {
+  const rgb = hex(r, g, b);
+  if (a === undefined || a >= 255) return rgb;
+  return rgb + Math.max(0, Math.round(a)).toString(16).padStart(2, "0");
+}
+
 /** The panel fields that reproduce `a`'s look on commit. */
 export function textLookOf(a: AnnotationLook): TextLook {
   return {
+    textColor: textColorOf(a),
     bgKind: BG_KINDS[a.background_kind ?? 0] ?? "none",
     bgColor: hex(a.bg_r, a.bg_g, a.bg_b),
     bgOpacity: pct(a.bg_a),

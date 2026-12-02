@@ -52,6 +52,14 @@ describe("textLookOf", () => {
     expect(look.shadowBox || look.shadowText).toBe(false);
   });
 
+  it("reads the text color with its v18 alpha", () => {
+    const at = (a?: number) => textLookOf({ ...STAMP, r: 59, g: 130, b: 246, a }).textColor;
+    expect(at(undefined)).toBe("#3b82f6");
+    expect(at(255)).toBe("#3b82f6");
+    expect(at(128)).toBe("#3b82f680");
+    expect(at(0)).toBe("#3b82f600");
+  });
+
   it("covers exactly the fields it declares", () => {
     expect(Object.keys(textLookOf(STAMP)).sort()).toEqual([...TEXT_LOOK_FIELDS].sort());
   });
@@ -81,6 +89,17 @@ describe("the look held while an existing text is open", () => {
     expect(useToolStore.getState().toolSettings.bgKind).toBe("bubble");
     releaseTextEditHold();
     expect(pickTextLook(useToolStore.getState().toolSettings)).toEqual(before);
+  });
+
+  // CodeRabbit on #556: the Text Color row builds its opacity steps from the
+  // panel's color. Reopening a 0% blue text while the panel was red then
+  // brought it back RED at 50%. The panel holds the open text's own color.
+  it("holds the open text's color, a 0% one with its RGB, then puts the panel's back", () => {
+    useToolStore.getState().setToolSettings((t) => ({ ...t, textColor: "#ef4444" }));
+    holdTextLookForEdit(textLookOf({ ...STAMP, r: 59, g: 130, b: 246, a: 0 }));
+    expect(useToolStore.getState().toolSettings.textColor).toBe("#3b82f600");
+    releaseTextEditHold();
+    expect(useToolStore.getState().toolSettings.textColor).toBe("#ef4444");
   });
 
   it("releasing with nothing held changes nothing", () => {
