@@ -15,6 +15,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { ToolModeToggle } from "@/components/ui/tool-mode-toggle";
 import type { ToolMode } from "@/components/ui/tool-mode-toggle";
 import { PANEL_SECTION } from "@/lib/styles";
+import { shortcutLabel } from "@/lib/platform";
 
 const BRUSH_SIZE_PRESETS = [4, 8, 16, 32] as const;
 const OPACITY_PRESETS = [25, 50, 75, 100] as const;
@@ -48,7 +49,7 @@ export const PAINT_MODES: readonly ToolMode<PaintMode>[] = [
     info: (
       <>
         Freehand-paints the active layer in the selected color.{" "}
-        <Kbd>Ctrl+]</Kbd>/<Kbd>Ctrl+[</Kbd> grows/shrinks the brush.
+        <Kbd>{shortcutLabel("Ctrl+]")}</Kbd>/<Kbd>{shortcutLabel("Ctrl+[")}</Kbd> grows/shrinks the brush.
         Stroke Stabilizer smooths shaky drags.
       </>
     ),
@@ -61,7 +62,7 @@ export const PAINT_MODES: readonly ToolMode<PaintMode>[] = [
       <>
         Softens (Blur), mosaics (Pixelate), or fully redacts
         (Solid) whatever you drag over on the active layer.{" "}
-        <Kbd>Ctrl+]</Kbd>/<Kbd>Ctrl+[</Kbd> grows/shrinks the brush.
+        <Kbd>{shortcutLabel("Ctrl+]")}</Kbd>/<Kbd>{shortcutLabel("Ctrl+[")}</Kbd> grows/shrinks the brush.
       </>
     ),
   },

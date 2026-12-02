@@ -18,6 +18,7 @@ import {
 import { ChevronDown, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToolButtonGroup, type ToolButtonOption } from "@/components/ui/tool-button-group";
+import { shortcutLabel } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { PrecisionContext } from "./precision";
 import { ScrubNumberField } from "@/components/ui/scrub-number-field";
@@ -333,7 +334,7 @@ export function MenuCommand({
         </span>
       ) : shortcut ? (
         <span aria-hidden className="ml-auto font-mono text-2xs tracking-wider text-text-muted">
-          {shortcut}
+          {shortcutLabel(shortcut)}
         </span>
       ) : null}
     </Button>
@@ -378,7 +379,7 @@ export function MenuToolButton({
       disabled={disabled}
       aria-label={name}
       // The shortcut as hover text: a hint for outside the menu (see MenuCommand).
-      title={shortcut}
+      title={shortcutLabel(shortcut)}
       onClick={onClick}
       // Icon over label (Compact 01 / Night 3 board): four equal cells.
       className="h-auto flex-col gap-0.5 rounded-md px-1 py-1.5 text-2xs"

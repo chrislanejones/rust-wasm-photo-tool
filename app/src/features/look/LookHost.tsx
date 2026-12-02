@@ -31,6 +31,7 @@ import {
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useLookStore } from "@/stores/useLookStore";
 import { pasteLook, pasteTargets, type LiveEngine, type PasteRow } from "./pasteLook";
+import { shortcutLabel } from "@/lib/platform";
 
 export function LookHost(engine: LiveEngine) {
   const { stampToolRef } = engine;
@@ -121,7 +122,7 @@ function PasteLookDialog({ engine }: { engine: LiveEngine }) {
           <DialogDescription>
             {copied
               ? `From ${copied.fromName}, onto ${targets.length} ticked photo${targets.length === 1 ? "" : "s"}.`
-              : "Copy a look first: Ctrl+Alt+C on the open photo, or Select ▾ › Copy look."}
+              : shortcutLabel("Copy a look first: Ctrl+Alt+C on the open photo, or Select ▾ › Copy look.")}
             {copied && kinds.includes("adjustments") && " Auto tone pastes the values it picked, not Auto itself."}
           </DialogDescription>
         </DialogHeader>

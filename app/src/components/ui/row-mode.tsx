@@ -17,16 +17,15 @@
 // and Corner Radius (One corner · Alt), so a new modifier row reads the same.
 import type * as React from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { isMac as MAC, shortcutLabel } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 
-const MAC =
-  typeof navigator !== "undefined" &&
-  /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
-
-/** The key as this platform's keyboard prints it. */
+/** The key as this platform's keyboard prints it. The Ctrl tap
+ *  (useAltOverRow's `onCtrlTap`) reads `e.key === "Control"` and nothing
+ *  else, so on a Mac it is ⌃ Control, not ⌘ — hence "Control", not "Ctrl". */
 function keyName(key: "Alt" | "Ctrl"): string {
   if (!MAC) return key;
-  return key === "Alt" ? "⌥" : "⌃";
+  return shortcutLabel(key === "Alt" ? "Alt" : "Control", true);
 }
 
 /** The bar under the row: one mode on the left, one on the right. */

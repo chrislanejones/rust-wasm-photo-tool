@@ -87,6 +87,7 @@ import { isNoopRefine, type RefineSettings } from "@/lib/selectionRefine";
 import { PANEL_SECTION } from "@/lib/styles";
 import { Kbd } from "@/components/ui/kbd";
 import { StatusMark } from "@/components/ui/status-mark";
+import { shortcutLabel } from "@/lib/platform";
 
 /** Controls for the selection tools. Shared with the parent tool panel. */
 export interface SelectionControls {
@@ -172,9 +173,9 @@ const PANEL_MODES: readonly ToolMode<SelectionKind>[] = SELECT_MODES.map(
         {isMarqueeKind(m.id)
           ? "Press, drag and release on the canvas."
           : "Click the canvas to select."}{" "}
-        <Kbd>Alt+A</Kbd> selects all, <Kbd>Alt+D</Kbd> deselects. Whether this
+        <Kbd>{shortcutLabel("Alt+A")}</Kbd> selects all, <Kbd>{shortcutLabel("Alt+D")}</Kbd> deselects. Whether this
         replaces the selection or adds to it is Combine, in the Review panel
-        (<Kbd>Alt+R</Kbd>); <Kbd>Shift</Kbd> adds and <Kbd>Alt</Kbd> subtracts
+        (<Kbd>{shortcutLabel("Alt+R")}</Kbd>); <Kbd>{shortcutLabel("Shift")}</Kbd> adds and <Kbd>{shortcutLabel("Alt")}</Kbd> subtracts
         for one gesture whatever it says.
       </>
     ),
@@ -418,10 +419,10 @@ export function SelectSettings({
           title="Selection"
           info={
             <>
-              All selects the whole canvas (<Kbd>Alt+A</Kbd>); Deselect drops
-              the selection (<Kbd>Alt+D</Kbd>); Delete clears the selected
-              pixels. Copy (<Kbd>Ctrl+J</Kbd>) and Cut (
-              <Kbd>Ctrl+Shift+J</Kbd>) place the selection on a new layer
+              All selects the whole canvas (<Kbd>{shortcutLabel("Alt+A")}</Kbd>); Deselect drops
+              the selection (<Kbd>{shortcutLabel("Alt+D")}</Kbd>); Delete clears the selected
+              pixels. Copy (<Kbd>{shortcutLabel("Ctrl+J")}</Kbd>) and Cut (
+              <Kbd>{shortcutLabel("Ctrl+Shift+J")}</Kbd>) place the selection on a new layer
               above — Cut also removes it from this one.
               {patchmatch && (
                 <>
@@ -465,14 +466,14 @@ export function SelectSettings({
               id: "all",
               label: "All",
               icon: BoxSelect,
-              title: "Select all (Alt+A)",
+              title: shortcutLabel("Select all (Alt+A)"),
             },
             {
               id: "deselect",
               label: "Deselect",
               icon: SquareDashed,
               disabled: !selection.active,
-              title: "Deselect (Alt+D)",
+              title: shortcutLabel("Deselect (Alt+D)"),
             },
             {
               id: "delete",
@@ -486,14 +487,14 @@ export function SelectSettings({
               label: "Copy",
               icon: CopyPlus,
               disabled: !selection.active,
-              title: "Copy selection to a new layer (Ctrl+J)",
+              title: shortcutLabel("Copy selection to a new layer (Ctrl+J)"),
             },
             {
               id: "cut",
               label: "Cut",
               icon: Scissors,
               disabled: !selection.active,
-              title: "Cut selection to a new layer (Ctrl+Shift+J)",
+              title: shortcutLabel("Cut selection to a new layer (Ctrl+Shift+J)"),
             },
             // Only while the PatchMatch switch is on (lib/patchmatch.ts) —
             // the same gate its old section had.

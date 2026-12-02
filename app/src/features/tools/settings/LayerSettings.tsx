@@ -45,6 +45,7 @@ import { ToolPanel } from "@/components/ui/tool-panel";
 import { Kbd } from "@/components/ui/kbd";
 import type { PastePlacementActions } from "@/features/canvas/pastePlacementActions";
 import { PastePlacementPanel } from "./PastePlacementPanel";
+import { shortcutLabel } from "@/lib/platform";
 
 /** A Minus stood on end — the vertical guide's glyph. A named component
  *  because `ToolButtonOption.icon` takes a component TYPE, not an element, so
@@ -328,7 +329,7 @@ export function LayerSettings({
               </strong>{" "}
               opens a draggable bounding box to scale/reposition it, then
               Enter or click away to bake it in (Escape cancels). Both are
-              non-destructive until committed. <Kbd>Ctrl+M</Kbd> toggles Move.
+              non-destructive until committed. <Kbd>{shortcutLabel("Ctrl+M")}</Kbd> toggles Move.
             </>
           }
         />
@@ -532,7 +533,7 @@ export function LayerSettings({
                 <p className="px-0.5 text-2xs leading-relaxed text-theme-muted-foreground">
                   Hide paints black, Reveal paints white — press{" "}
                   <Kbd>X</Kbd> to swap, and{" "}
-                  <Kbd>Ctrl+[</Kbd>/
+                  <Kbd>{shortcutLabel("Ctrl+[")}</Kbd>/
                   <Kbd>]</Kbd> to resize the brush.
                 </p>
                 <SizeSlider

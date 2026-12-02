@@ -17,6 +17,7 @@ import { copyLook, useLookStore } from "@/stores/useLookStore";
 import { applyRule, parseSize, type SelectRule } from "@/lib/selectBy";
 import { cn } from "@/lib/utils";
 import { FindDuplicatesDialog } from "./FindDuplicatesDialog";
+import { shortcutLabel } from "@/lib/platform";
 
 const RULES: { label: string; rule: SelectRule }[] = [
   { label: "Portrait", rule: { kind: "portrait" } },
@@ -164,7 +165,7 @@ export function SelectByMenu({
             variant="ghost"
             role="menuitem"
             className={ITEM}
-            title="Copy the open photo's Adjustments, Preset and Levels (Ctrl+Alt+C)"
+            title={shortcutLabel("Copy the open photo's Adjustments, Preset and Levels (Ctrl+Alt+C)")}
             onClick={() => {
               setOpen(false);
               copyLook();
@@ -177,7 +178,7 @@ export function SelectByMenu({
             role="menuitem"
             className={ITEM}
             disabled={!hasLook}
-            title={hasLook ? "Paste the copied look onto the ticked photos (Ctrl+Alt+V)" : "Copy a look first"}
+            title={hasLook ? shortcutLabel("Paste the copied look onto the ticked photos (Ctrl+Alt+V)") : "Copy a look first"}
             onClick={() => {
               setOpen(false);
               useLookStore.getState().openPaste();

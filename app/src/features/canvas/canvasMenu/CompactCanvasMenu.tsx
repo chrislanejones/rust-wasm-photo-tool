@@ -75,6 +75,7 @@ import {
   type CompactCommandId,
   type CanvasMenuResolution,
 } from "./resolveCanvasMenu";
+import { shortcutLabel } from "@/lib/platform";
 
 /** The app-wide actions, the same callbacks and predicates the long-standing
  *  menu uses. Also what FallbackCanvasMenu renders. */
@@ -433,7 +434,7 @@ export function CompactCanvasMenu({
                 <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
                 Precision sliders
                 <span aria-hidden className={cn("ml-auto font-mono text-2xs", precise ? "text-theme-primary" : "text-text-muted")}>
-                  {precise ? "On" : "Off · Alt"}
+                  {precise ? "On" : `Off · ${shortcutLabel("Alt")}`}
                 </span>
               </Button>
             </MenuSection>

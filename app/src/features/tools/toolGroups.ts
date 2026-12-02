@@ -78,6 +78,7 @@ import {
   Sparkles,
   Wand2,
 } from "lucide-react";
+import { shortcutLabel } from "@/lib/platform";
 
 export type ToolGroupId = "enhance" | "select" | "create" | "edit" | "batch";
 
@@ -398,7 +399,7 @@ const createGroup: ToolGroupDefinition = {
     {
       id: "clone-stamp",
       label: "Clone Stamp",
-      description: "Alt+click a source point, then paint pixels from it",
+      description: shortcutLabel("Alt+click a source point, then paint pixels from it"),
       icon: Stamp,
       tool: "stamp",
       mode: "clone",

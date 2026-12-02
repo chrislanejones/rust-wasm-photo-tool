@@ -5,6 +5,7 @@ import {
   ContextMenuShortcut,
 } from "@/components/ui/context-menu";
 import type { ZMove } from "@/lib/shapeZOrder";
+import { shortcutLabel } from "@/lib/platform";
 import type { ShapeZOrderMenu } from "@/hooks/useShapeZOrderMenu";
 
 /** The four stacking moves, top of the menu = top of the stack. Shortcuts are
@@ -82,7 +83,7 @@ export function ShapeZOrderMenuItems({
             title={enabled ? label : why}
           >
             <Icon className="h-4 w-4 mr-2" /> {label}
-            <ContextMenuShortcut>{shortcut}</ContextMenuShortcut>
+            <ContextMenuShortcut>{shortcutLabel(shortcut)}</ContextMenuShortcut>
           </ContextMenuItem>
         );
       })}

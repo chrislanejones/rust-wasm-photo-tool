@@ -25,6 +25,7 @@ import {
 import { ShapeZOrderMenuItems } from "@/features/canvas/ShapeZOrderMenuItems";
 import type { ShapeZOrderMenu } from "@/hooks/useShapeZOrderMenu";
 import type { CanvasMenuCommands } from "./CompactCanvasMenu";
+import { shortcutLabel } from "@/lib/platform";
 
 export function FallbackCanvasMenu({
   commands: c,
@@ -43,20 +44,20 @@ export function FallbackCanvasMenu({
       <ShapeZOrderMenuItems menu={shapeZMenu} trailingSeparator />
       <ContextMenuItem onClick={c.undo} disabled={!c.canUndo}>
         <Undo className="h-4 w-4 mr-2" /> Undo
-        <ContextMenuShortcut>Ctrl+Z</ContextMenuShortcut>
+        <ContextMenuShortcut>{shortcutLabel("Ctrl+Z")}</ContextMenuShortcut>
       </ContextMenuItem>
       <ContextMenuItem onClick={c.redo} disabled={!c.canRedo}>
         <Redo className="h-4 w-4 mr-2" /> Redo
-        <ContextMenuShortcut>Ctrl+Shift+Z</ContextMenuShortcut>
+        <ContextMenuShortcut>{shortcutLabel("Ctrl+Shift+Z")}</ContextMenuShortcut>
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onClick={c.copyRegion} disabled={!c.hasImage || !c.hasActiveRegion}>
         <Copy className="h-4 w-4 mr-2" /> Copy Selection
-        <ContextMenuShortcut>Ctrl+C</ContextMenuShortcut>
+        <ContextMenuShortcut>{shortcutLabel("Ctrl+C")}</ContextMenuShortcut>
       </ContextMenuItem>
       <ContextMenuItem onClick={c.copyToClipboard} disabled={!c.hasImage}>
         <Clipboard className="h-4 w-4 mr-2" /> Copy to Clipboard
-        <ContextMenuShortcut>Ctrl+Shift+C</ContextMenuShortcut>
+        <ContextMenuShortcut>{shortcutLabel("Ctrl+Shift+C")}</ContextMenuShortcut>
       </ContextMenuItem>
       <ContextMenuItem onClick={c.exportImage} disabled={!c.hasImage}>
         <Download className="h-4 w-4 mr-2" /> Export {c.exportFormatLabel}
@@ -77,11 +78,11 @@ export function FallbackCanvasMenu({
       <ContextMenuSeparator />
       <ContextMenuItem onClick={c.zoomIn}>
         <ZoomIn className="h-4 w-4 mr-2" /> Zoom In
-        <ContextMenuShortcut>Alt+=</ContextMenuShortcut>
+        <ContextMenuShortcut>{shortcutLabel("Alt+=")}</ContextMenuShortcut>
       </ContextMenuItem>
       <ContextMenuItem onClick={c.zoomOut}>
         <ZoomOut className="h-4 w-4 mr-2" /> Zoom Out
-        <ContextMenuShortcut>Alt+-</ContextMenuShortcut>
+        <ContextMenuShortcut>{shortcutLabel("Alt+-")}</ContextMenuShortcut>
       </ContextMenuItem>
       <ContextMenuItem onClick={c.flipHorizontal} disabled={!c.hasImage}>
         <RotateCcw className="h-4 w-4 mr-2" /> Flip Horizontal
@@ -95,7 +96,7 @@ export function FallbackCanvasMenu({
           belongs when the row under it removes the photo. */}
       <ContextMenuItem onClick={c.openCommandPalette}>
         <CommandIcon className="h-4 w-4 mr-2" /> Command Palette
-        <ContextMenuShortcut>Alt+,</ContextMenuShortcut>
+        <ContextMenuShortcut>{shortcutLabel("Alt+,")}</ContextMenuShortcut>
       </ContextMenuItem>
       <ContextMenuItem
         onClick={c.requestDeleteImage}

@@ -30,6 +30,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { ToolButton } from "@/components/ui/tool-button";
 import type { PresetControls, PresetStack } from "@/hooks/useTransforms";
 import { ToolPanel } from "@/components/ui/tool-panel";
+import { shortcutLabel } from "@/lib/platform";
 
 /** The presets, in the engine's own units — brightness is a -1..1 fraction,
  *  contrast and saturation are factors (1 = as-is), and shadows/highlights are
@@ -283,7 +284,7 @@ export function PresetsSettings({ presets, imageReady }: PresetsSettingsProps) {
 
       <p className="text-xs text-muted-foreground" aria-live="polite">
         {applied
-          ? `${applied} applied — Ctrl+Z puts it back.`
+          ? `${applied} applied — ${shortcutLabel("Ctrl+Z")} puts it back.`
           : hovered
             ? `Previewing ${hovered}. Click to keep it.`
             : imageReady
