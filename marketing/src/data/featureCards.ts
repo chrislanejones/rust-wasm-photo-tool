@@ -673,7 +673,7 @@ const CARD_COPY: Record<string, CardCopy> = {
   "Keyboard Shortcut Modal": {
     group: "privacy",
     title: "Keyboard shortcut sheet",
-    plain: "Alt+/ shows every shortcut, grouped.",
+    plain: "Alt+/ shows every shortcut, grouped. On a Mac they read ⌘, ⌥ and ⇧.",
     detail: "Full reference overlay, two columns per group.",
   },
   "Responsive / snapped windows": {

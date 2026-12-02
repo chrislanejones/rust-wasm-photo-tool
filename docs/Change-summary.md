@@ -12574,3 +12574,18 @@ Engine: wasm 1,010,314 → **1,023,099 B** (+12,785). Op log v18. No Dexie chang
 Known gap: a see-through text with an outline shows the outline's inner half through the letters while you type; the committed text doesn't.
 
 Verification: run after the trail data regen. Each PR merged with its full CI green. QC `docs/qc/qc-1202.md`: **PASS** against a production build of master `47d45727`, 96 of 97 touched-area e2e tests, the one red being the Clerk-loader timing in a "nothing leaves" menu test, 3/3 on re-run (parked). TypeScript clean; lint 0 errors; guardrails pass; vitest 2,775 passed (the one red is the main checkout's `.env.local`, green in CI); marketing build 29 URLs.
+
+## v9.88 Change Summary — 2026-12-02
+
+**Mac shortcuts in Mac symbols, a cue when the tool panel has more below, and the top bar's buttons in every right-click menu.**
+
+| Area | Change |
+| --- | --- |
+| Mac shortcut labels (#557) | New `lib/platform.ts`: `isMac` (`userAgentData.platform`, then `platform`, then `userAgent`) and `shortcutLabel()`. On a Mac, Ctrl/Cmd → ⌘, Alt → ⌥, Shift → ⇧, Control → ⌃, in Apple's ⌃⌥⇧⌘ order with no "+". Off a Mac every label is unchanged. Labels only, 24 files; key handling is untouched. |
+| Scroll-more cue (#558) | New `hooks/useScrollMore.ts` measures on scroll, on resize (`ResizeObserver` on the box and its children) and on content swaps (`MutationObserver`), batched to one frame. `.scroll-more` masks the edge that has hidden content (20px top, 40px bottom). The Tools panel shows a 24px "Scroll for more" chevron only while content is hidden below; it is registered in `06.3-UI-Exceptions.md` §5 and uses `--z-canvas-overlay`. |
+| App-wide menu row (#558) | Undo / Redo and Zoom out · % · Zoom in are the top bar's `IconButton`s in two `BUTTON_PILL` groups (was a 4-cell grid of labelled buttons). The readout is the top bar's own zoom value; the zoom buttons disable at 25% and 400%, as in the bar. Accessible names stay "Undo", "Redo", "Zoom out", "Zoom in", and the three menu e2e specs check them. |
+| Group icons (#558) | Enhance `Shrink` → `ImageUpscale`; Select `SquareMousePointer` → `Lasso`. |
+
+Engine: no Rust change; wasm stays **1,023,099 B**. Op log v18. No Dexie change.
+
+Verification: run after the trail data regen. #557 merged with its full CI green. #558's CI never started on its own (no `pull_request` run was created, even after a reopen), so CI was dispatched on the branch; the first run caught two guardrail violations (a raw `z-10` and an unregistered raw `<button>`), fixed on the branch in `93692931`, and the second run passed all 15 jobs, both e2e shards included. On master: TypeScript clean; lint 0 errors; guardrails pass; vitest 2,854 passed (the one red is the main checkout's `.env.local`, green in CI); marketing build 29 URLs.

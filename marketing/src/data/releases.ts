@@ -24,6 +24,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v9.88",
+    date: "2026-12-02",
+    headline: "Mac shortcuts in Mac symbols, a cue when the tool panel has more below, and the top bar's buttons in every right-click menu.",
+    entries: [
+      { tag: "ui", text: "On a Mac, shortcut hints read ⌘Z and ⇧⌘C instead of Ctrl+Z." },
+      { tag: "ui", text: "When the tool panel has more below the fold, that edge fades and a small arrow scrolls you down to it." },
+      { tag: "ui", text: "Undo, Redo and Zoom in every right-click menu are the top bar's own buttons, with the zoom percent in between." },
+      { tag: "ui", text: "Enhance has a new icon, and Select has the lasso." },
+    ],
+  },
+  {
     version: "v9.87",
     date: "2026-12-02",
     headline: "A right-click menu on every tool, one color row everywhere, and see-through text that stays see-through.",
