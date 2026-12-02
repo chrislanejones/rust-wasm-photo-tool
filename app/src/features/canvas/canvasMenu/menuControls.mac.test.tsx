@@ -4,7 +4,7 @@
 // mapping itself is pinned in lib/platform.test.ts.
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { Copy, Undo } from "lucide-react";
+import { Copy, Undo2 } from "lucide-react";
 
 vi.mock("@/lib/platform", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/lib/platform")>();
@@ -25,7 +25,7 @@ describe("shortcut labels on a Mac", () => {
     const row = screen.getByRole("button", { name: /Copy to Clipboard/ });
     expect(row.textContent).toContain("⇧⌘C");
     expect(row.textContent).not.toContain("Ctrl");
-    render(<MenuToolButton icon={Undo} label="Undo" shortcut="Ctrl+Z" onClick={() => {}} />);
+    render(<MenuToolButton icon={Undo2} label="Undo" shortcut="Ctrl+Z" onClick={() => {}} />);
     expect(screen.getByRole("button", { name: /Undo/ }).getAttribute("title")).toBe("⌘Z");
   });
 

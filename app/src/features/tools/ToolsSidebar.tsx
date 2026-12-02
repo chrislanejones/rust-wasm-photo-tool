@@ -2,6 +2,9 @@
 // Item 7: "effects" replaces "blur" — includes brightness, contrast, blur
 import type { MeasureApply } from "./settings/ResizeSettings";
 import { motion } from "framer-motion";
+import { useRef } from "react";
+import { ChevronDown } from "lucide-react";
+import { useScrollMore } from "@/hooks/useScrollMore";
 import { slideFromLeft } from "@/lib/animations";
 import type {
   ToolType,
@@ -293,6 +296,10 @@ export function ToolsSidebar({
   histogram,
   onAIResult,
 }: ToolsSidebarProps) {
+  // The body scrolls, and on overlay-scrollbar systems (macOS) nothing shows
+  // that it does: fade the edge with hidden content and offer a nudge down.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const more = useScrollMore(bodyRef);
   // `effects` is two tiles — Adjustments and Levels — told apart by this mode.
   const effectsMode = useToolStore((s) => s.effectsMode);
   const documentRevision = useGalleryStore((s) => s.documentRevision);
@@ -389,7 +396,11 @@ export function ToolsSidebar({
         <SubtoolRow disabled={!imageReady} />
       </motion.div>
 
+      <div className="relative flex min-h-0 flex-1 flex-col">
       <motion.div
+        ref={bodyRef}
+        data-more-above={more.above || undefined}
+        data-more-below={more.below || undefined}
         // "position", not `layout`: this body only needs to SLIDE when the
         // sub-tool rows above change count. Full `layout` also animated its
         // SIZE, by scaling the contents — with the histogram footer below it,
@@ -405,7 +416,7 @@ export function ToolsSidebar({
         // comment that described it named a `pb-8` that was no longer in the
         // class, and the 32px token it pointed at was never applied to
         // anything.
-        className="flex-1 overflow-y-auto px-panel pt-panel pb-1.5 space-y-4 scrollbar-thin"
+        className="scroll-more flex-1 overflow-y-auto px-panel pt-panel pb-1.5 space-y-4 scrollbar-thin"
       >
         {/* Per-photo panels name their photo, cue every switch and lock while
             one is in flight (PerPhotoRegion). Per-tool panels don't. */}
@@ -596,6 +607,22 @@ export function ToolsSidebar({
         )}
         </PerPhotoRegion>
       </motion.div>
+      {/* "More below" — only while something is actually hidden. Outside the
+          masked body so the fade doesn't swallow it; tabIndex -1 because the
+          keyboard already scrolls the body by tabbing into it. */}
+      {more.below && (
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden
+          title="Scroll for more"
+          onClick={more.scrollDown}
+          className="absolute bottom-1 left-1/2 z-10 flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-bg-tertiary text-text-secondary shadow-sm transition-colors hover:bg-bg-elevated hover:text-text-primary"
+        >
+          <ChevronDown className="h-4 w-4" />
+        </button>
+      )}
+      </div>
       {/* Not gated on imageReady: hiding it mid-switch grew the scroll body,
           dropped its scrollbar and widened every control (photo-switch C3). */}
       {histogram && !!subToolId && HISTOGRAM_FOOTER_SUB_TOOLS.has(subToolId) && (

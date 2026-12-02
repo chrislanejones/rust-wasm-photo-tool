@@ -2552,6 +2552,37 @@ input[type="range"].slider-overlay::-moz-range-thumb {
   scrollbar-width: none;
 }
 
+/* SCROLL-MORE — fade the edge that has content hidden past it.
+   Overlay scrollbars (macOS, Windows auto-hide) are invisible until you
+   scroll, so an overflowing panel looks complete. `useScrollMore` sets the
+   two data attributes; the mask fades only the edges that have more. The mask
+   is on the scroll box itself, so the fade stays pinned to the visible edge
+   while the content moves under it. */
+.scroll-more {
+  --scroll-more-top: 0px;
+  --scroll-more-bottom: 0px;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--scroll-more-top),
+    #000 calc(100% - var(--scroll-more-bottom)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--scroll-more-top),
+    #000 calc(100% - var(--scroll-more-bottom)),
+    transparent 100%
+  );
+}
+.scroll-more[data-more-above] {
+  --scroll-more-top: 20px;
+}
+.scroll-more[data-more-below] {
+  --scroll-more-bottom: 40px;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    GLOBAL SCROLLBAR (dark, thin, unobtrusive)
    ═══════════════════════════════════════════════════════════════════════════ */

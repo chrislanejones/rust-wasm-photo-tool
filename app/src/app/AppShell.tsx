@@ -2182,7 +2182,7 @@ export function AppShell() {
   const canvasMenuCommands: CanvasMenuCommands = {
     hasImage, canUndo, canRedo, hasActiveRegion,
     photoCount: photos.length, activePhotoId, exportFormatLabel: formatName(exportFormat),
-    undo: stamp.undo, redo: stamp.redo, zoomIn: handleZoomIn, zoomOut: handleZoomOut,
+    undo: stamp.undo, redo: stamp.redo, zoom: shownZoom, zoomIn: handleZoomIn, zoomOut: handleZoomOut,
     copyRegion: handleCopyRegion, copyToClipboard: handleCopyToClipboard,
     exportImage: handleExport, exportAll: handleExportAll,
     activateEyedropper: handleActivateEyedropper, selectObjects: activateSelectObjects,

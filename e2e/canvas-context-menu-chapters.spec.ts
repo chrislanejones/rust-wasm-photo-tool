@@ -93,9 +93,13 @@ test("all 29 tiles of Enhance, Select, Edit and Batch open the compact menu, and
       await expect(m.locator("#canvas-menu-status")).not.toHaveText("");
       await expect(m.getByText(group, { exact: true }).first()).toBeVisible(); // the chapter marker
       await expect(page.getByRole("menu")).toHaveCount(0);
+      // Undo/Redo/Zoom are the top bar's icon-only buttons: named, not labelled.
       await expect(footer(m).getByRole("button")).toHaveText([
-        "Undo", "Redo", "Zoom +", "Zoom −", /Copy to Clipboard/, /Select Objects/, /Export /, /Command Palette/,
+        "", "", "", "", /Copy to Clipboard/, /Select Objects/, /Export /, /Command Palette/,
       ]);
+      for (const [i, name] of ["Undo", "Redo", "Zoom out", "Zoom in"].entries()) {
+        await expect(footer(m).getByRole("button").nth(i)).toHaveAccessibleName(name);
+      }
       if (name === names[0]) await shot(page, `n4-${group.toLowerCase()}`);
       await page.keyboard.press("Escape");
       await expect(m).toHaveCount(0);
