@@ -793,8 +793,12 @@ fn shape_tile(s: &ShapeAnnotation, tw: u32, th: u32, under: &[u8]) -> Vec<u8> {
     solid.fill_a = 255;
     // The stroke's coverage, not its alpha: a translucent stroke was already
     // blended over `under` in the tile, and scaling it again here would fade
-    // it twice.
-    solid.a = StrokeAlpha::default();
+    // it twice. An INVISIBLE stroke (alpha 0) has no coverage at all: left
+    // opaque here, its band would keep the copied `under` pixels and warp a
+    // ring of the photo out past the fill.
+    if s.a.0 != 0 {
+        solid.a = StrokeAlpha::default();
+    }
     render_shape_flat(&mut cover, tw, th, &solid);
     for i in (3..n).step_by(4) {
         tile[i] = ((tile[i] as u16 * cover[i] as u16 + 127) / 255) as u8;
@@ -1121,6 +1125,15 @@ fn stroke_tile_rect(
         diag * 0.1 + s.stroke_width * 2.0
     } else {
         0.0
+    };
+    // The hand-drawn circle (kind 3) wobbles at every sloppiness:
+    // `draw_hand_circle` adds up to 6.5 px of noise, a 3% squeeze of the
+    // radius and a small tilt. 7 px plus a twentieth of the diagonal covers
+    // all three.
+    let wobble = if s.kind == 3 {
+        wobble.max(7.0 + diag * 0.05)
+    } else {
+        wobble
     };
     let pad = shape_ink_pad(s) + wobble + 2.0;
     if !(x0.is_finite() && y0.is_finite() && x1.is_finite() && y1.is_finite()) {

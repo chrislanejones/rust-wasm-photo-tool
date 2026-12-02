@@ -120,3 +120,19 @@ it("Alt while the readout has focus leaves it there", () => {
   fireEvent.keyDown(window, { key: "Alt" });
   expect(document.activeElement).toBe(readout);
 });
+
+// CodeRabbit on #556: a reopened 0% text arrives as `#rrggbb00`. Its opacity
+// steps are ITS color, not whatever this row held before.
+it("a 0% value that keeps its RGB is its own opacity base", () => {
+  const onChange = vi.fn();
+  const { rerender } = render(
+    <ColorSwatchGrid label="Fill Color" colors={COLORS} value="#000000" onChange={onChange} opacity />,
+    { wrapper: TooltipProvider },
+  );
+  rerender(
+    <ColorSwatchGrid label="Fill Color" colors={COLORS} value="#3b82f600" onChange={onChange} opacity />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /Fill Color opacity/ }));
+  fireEvent.click(screen.getByRole("radio", { name: /^Opacity 50%/ }));
+  expect(onChange).toHaveBeenLastCalledWith(withAlpha("#3b82f6", 50));
+});

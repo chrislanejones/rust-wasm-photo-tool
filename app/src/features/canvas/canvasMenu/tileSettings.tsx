@@ -22,7 +22,7 @@ import { SHAPE_NAME_KIND } from "@/lib/drawEditState";
 import { shapeKindLabel } from "@/lib/perspectiveTarget";
 import { STAMP_PRESETS, stampWord } from "@/lib/stamps";
 import { pinLabelKind, pinLabelText, type PinLabelStyle } from "@/lib/pinLabel";
-import { FILL_COLORS, FILL_PALETTE_KEY, TRANSPARENT, isTransparent } from "@/lib/colors";
+import { FILL_COLORS, FILL_PALETTE_KEY, TRANSPARENT, isTransparent, keepAlpha, rgbOf } from "@/lib/colors";
 import { nextPinNumber, parsePinLabel } from "@/lib/pinSteps";
 import {
   MenuChoiceRow,
@@ -418,7 +418,7 @@ export function TileSettings({
       return subToolKey.startsWith("select/") ? <CombineRow /> : null;
     case "stamps": {
       const preset = STAMP_PRESETS.find(
-        (p) => p.label === stampWord(t.stampLabel) && p.color === t.stampColor,
+        (p) => p.label === stampWord(t.stampLabel) && rgbOf(p.color) === rgbOf(t.stampColor),
       );
       return (
         <>
@@ -431,7 +431,7 @@ export function TileSettings({
             value={preset?.id ?? STAMP_CUSTOM}
             onChange={(id) => {
               const p = STAMP_PRESETS.find((x) => x.id === id);
-              if (p) setToolSettings((prev) => ({ ...prev, stampLabel: p.label, stampColor: p.color }));
+              if (p) setToolSettings((prev) => ({ ...prev, stampLabel: p.label, stampColor: keepAlpha(p.color, prev.stampColor) }));
             }}
           />
           {/* Live, as the panel's Word field is. 24 = its MAX_STAMP_CHARS. */}

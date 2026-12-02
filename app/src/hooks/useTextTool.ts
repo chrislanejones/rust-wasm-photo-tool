@@ -584,7 +584,9 @@ export function useTextTool({
         rotation: ann.rotation_deg,
         fontSize: ann.font_size,
         fontWeight: ann.bold ? "bold" : "normal",
-        textColor: hexWithAlpha(ann.r, ann.g, ann.b, ann.a), // v18: with its alpha
+        // v18: with its alpha. A 0% text keeps its RGB (`#rrggbb00`, not
+        // `transparent`), so raising its opacity brings back its own color.
+        textColor: ann.a === 0 ? `${hexWithAlpha(ann.r, ann.g, ann.b, 255)}00` : hexWithAlpha(ann.r, ann.g, ann.b, ann.a),
       };
       lastPositionRef.current = {
         screenX,

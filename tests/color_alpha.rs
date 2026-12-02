@@ -497,3 +497,77 @@ fn half_alpha_text_is_see_through_and_its_glyphs_never_darken() {
         "inside a letter: the fill at 50%"
     );
 }
+
+#[test]
+fn a_half_alpha_thin_hand_circle_keeps_all_its_wobble() {
+    // CodeRabbit on #556: `draw_hand_circle` wobbles up to 6.5 px plus a 3%
+    // squeeze at sloppiness 0, past the tile a translucent stroke draws into,
+    // so a thin 50% ring lost the ink beyond it.
+    for (bbox, what) in [
+        ((60.0, 60.0, 360.0, 260.0), "wide hand circle"),
+        ((100.0, 40.0, 300.0, 280.0), "tall hand circle"),
+    ] {
+        let at = |hex: &str| stroke_alpha_at(3, hex, 2.0, 0, 0, 0.0, (420, 320), bbox);
+        assert_composited_once(&at("#2563eb"), &at("#2563eb80"), what);
+    }
+}
+
+#[test]
+fn an_invisible_stroke_on_a_rotated_mosaic_shows_no_band_of_the_photo() {
+    // CodeRabbit on #556: the rotated mosaic lifts the photo into a tile and
+    // keeps what the shape covers. An alpha-0 stroke counted as covering its
+    // band, so a ring of the photo, turned with the shape, showed past the
+    // fill. Outside the fill, the photo must be untouched.
+    let (w, h) = (240u32, 200u32);
+    let mut t = patterned(w, h);
+    let (x0, y0, x1, y1) = (60.0, 50.0, 180.0, 150.0);
+    shape(
+        &mut t,
+        0,
+        (x0, y0, x1, y1),
+        "#ff000000",
+        16.0,
+        0,
+        (3, "#000000"),
+        0,
+        0,
+        25.0,
+        &[],
+    );
+    t.recomposite();
+    let px = t.get_image_data();
+    let (cx, cy) = ((x0 + x1) * 0.5, (y0 + y1) * 0.5);
+    // Distance outside the rect in its own (unrotated) frame, either way round.
+    let outside = |x: f64, y: f64, deg: f64| {
+        let (s, c) = deg.to_radians().sin_cos();
+        let (dx, dy) = (x - cx, y - cy);
+        let (u, v) = (dx * c + dy * s, -dx * s + dy * c);
+        let ex = (u.abs() - (x1 - x0) * 0.5).max(0.0);
+        let ey = (v.abs() - (y1 - y0) * 0.5).max(0.0);
+        ex.max(ey)
+    };
+    let mut band = 0;
+    for y in 0..h {
+        for x in 0..w {
+            let (fx, fy) = (x as f64 + 0.5, y as f64 + 0.5);
+            let d = outside(fx, fy, 25.0).min(outside(fx, fy, -25.0));
+            if !(3.0..=7.0).contains(&d) {
+                continue;
+            }
+            band += 1;
+            let i = ((y * w + x) * 4) as usize;
+            let photo = [
+                (x * 3 % 256) as u8,
+                (y * 5 % 256) as u8,
+                ((x ^ y) % 256) as u8,
+                255,
+            ];
+            assert_eq!(
+                &px[i..i + 4],
+                &photo,
+                "({x}, {y}), {d:.1} px outside the fill, is not the photo"
+            );
+        }
+    }
+    assert!(band > 500, "the band was checked ({band} px)");
+}
