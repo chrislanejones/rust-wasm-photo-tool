@@ -617,7 +617,7 @@ export function ToolsSidebar({
           aria-hidden
           title="Scroll for more"
           onClick={more.scrollDown}
-          className="absolute bottom-1 left-1/2 z-10 flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-bg-tertiary text-text-secondary shadow-sm transition-colors hover:bg-bg-elevated hover:text-text-primary"
+          className="absolute bottom-1 left-1/2 z-[var(--z-canvas-overlay)] flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-bg-tertiary text-text-secondary shadow-sm transition-colors hover:bg-bg-elevated hover:text-text-primary"
         >
           <ChevronDown className="h-4 w-4" />
         </button>
