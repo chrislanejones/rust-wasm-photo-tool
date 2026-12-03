@@ -94,7 +94,7 @@ export function activateSelectObjects(): void {
 /** Edit › Perspective on the whole active layer, or on one object of it —
  *  the right-click menu's "Transform layer" / "Transform object". The scope
  *  is set AFTER the tile lights, so it is the one the tool opens with. */
-export const PERSPECTIVE_KEY = "edit/perspective";
+const PERSPECTIVE_KEY = "edit/perspective";
 export function activateTransform(target: PerspectiveTarget | null = null): void {
   const t = subToolByKey(PERSPECTIVE_KEY);
   if (!t) return;
