@@ -8,6 +8,7 @@
 import type { DiagramShapeName } from "@/lib/types";
 import {
   shapeWobbleSeed,
+  sloppyClosedFill,
   sloppyLoopPoints,
   sloppyPolylinePoints,
   type Point,
@@ -257,6 +258,22 @@ export function diagramStrokes(
       closed: false,
     })),
   ];
+}
+
+/** The closed outline a diagram shape's fill clips to: its clean outline when
+ *  firm, the hand-drawn one its stroke wobbles along when sketchy (corner
+ *  overrun left out). Mirrors the diagram arm of `sloppy_fill_outline`
+ *  (drawing.rs). */
+export function diagramFillOutline(
+  geom: DiagramGeometry,
+  from: Point,
+  to: Point,
+  sloppiness: number,
+  strokeWidth: number,
+): Point[] {
+  if (!(sloppiness > 0)) return geom.outline;
+  const seed = shapeWobbleSeed(from.x, from.y, to.x, to.y);
+  return sloppyClosedFill(geom.outline, geom.smooth, seed, sloppiness, Math.max(strokeWidth, 0));
 }
 
 /** An SVG path `d` for a set of strokes, through a point mapper. */

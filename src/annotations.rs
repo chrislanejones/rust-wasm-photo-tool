@@ -749,6 +749,23 @@ fn shape_ink_pad(s: &ShapeAnnotation) -> f64 {
     }
 }
 
+/// How far past its geometry a sketchy shape's wobble can reach, for a shape
+/// of bbox diagonal `diag`. The wobble is bounded by a fraction of the shape's
+/// size plus the stroke (`drawing::wobble_amp`); a tenth of the diagonal and
+/// two widths covers it with room to spare. 0 for a firm shape.
+fn wobble_pad(s: &ShapeAnnotation, diag: f64) -> f64 {
+    if s.sloppiness > 0 {
+        diag * 0.1 + s.stroke_width * 2.0
+    } else {
+        0.0
+    }
+}
+
+/// [`wobble_pad`] for the shape's own bbox.
+fn shape_wobble_pad(s: &ShapeAnnotation) -> f64 {
+    wobble_pad(s, (s.x1 - s.x0).hypot(s.y1 - s.y0))
+}
+
 /// The same shape, moved so that `(dx, dy)` becomes its origin — how a shape
 /// is expressed in the coordinates of a tile lifted out of the canvas.
 fn shape_translated(s: &ShapeAnnotation, dx: f64, dy: f64) -> ShapeAnnotation {
@@ -774,17 +791,21 @@ fn shape_translated(s: &ShapeAnnotation, dx: f64, dy: f64) -> ShapeAnnotation {
 /// the silhouette pass then throws away everything the shape does not actually
 /// cover — otherwise the whole padded tile would come back opaque and the warp
 /// would drag a rectangle of the photo along with the shape.
-fn shape_tile(s: &ShapeAnnotation, tw: u32, th: u32, under: &[u8]) -> Vec<u8> {
+///
+/// `seed` is the sketch wobble's seed from the shape's ABSOLUTE endpoints: the
+/// translated copy would derive a different one, and its wobble (stroke and
+/// fill) would no longer be the one the preview draws.
+fn shape_tile(s: &ShapeAnnotation, tw: u32, th: u32, under: &[u8], seed: f64) -> Vec<u8> {
     let n = tw as usize * th as usize * 4;
     let mut tile = vec![0u8; n];
     if s.fill_kind != 3 {
-        render_shape_flat(&mut tile, tw, th, s);
+        render_shape_flat(&mut tile, tw, th, s, seed);
         return tile;
     }
     if under.len() == n {
         tile.copy_from_slice(under);
     }
-    render_shape_flat(&mut tile, tw, th, s);
+    render_shape_flat(&mut tile, tw, th, s, seed);
     // Coverage = the same shape drawn opaque. Its alpha is the shape's own
     // anti-aliased coverage, so multiplying through keeps soft edges soft.
     let mut cover = vec![0u8; n];
@@ -799,7 +820,7 @@ fn shape_tile(s: &ShapeAnnotation, tw: u32, th: u32, under: &[u8]) -> Vec<u8> {
     if s.a.0 != 0 {
         solid.a = StrokeAlpha::default();
     }
-    render_shape_flat(&mut cover, tw, th, &solid);
+    render_shape_flat(&mut cover, tw, th, &solid, seed);
     for i in (3..n).step_by(4) {
         tile[i] = ((tile[i] as u16 * cover[i] as u16 + 127) / 255) as u8;
     }
@@ -851,7 +872,10 @@ fn render_shape_warped(data: &mut [u8], w: u32, h: u32, s: &ShapeAnnotation) -> 
     // what keeps strokes and arrowheads intact; an extreme keystone can push
     // the padded corners across the horizon while the bbox itself is still
     // finite, and a clipped stroke beats a vanished shape.
-    for pad in [shape_ink_pad(s), 0.0] {
+    let seed = drawing::shape_wobble_seed(s.x0, s.y0, s.x1, s.y1);
+    // The sketch wobble roams past the bbox too — the stroke and, since the
+    // fill follows it, the fill — so the padded tile makes room for it.
+    for pad in [shape_ink_pad(s) + shape_wobble_pad(s), 0.0] {
         let tx = (bx - pad).floor() as i32;
         let ty = (by - pad).floor() as i32;
         let tw = ((bx + bw + pad).ceil() - tx as f64).max(1.0) as u32;
@@ -892,7 +916,7 @@ fn render_shape_warped(data: &mut [u8], w: u32, h: u32, s: &ShapeAnnotation) -> 
         // `dst`, so drawing it into the tile as well would turn it twice.
         let mut in_tile = shape_translated(s, tx as f64, ty as f64);
         in_tile.rotation_deg = 0.0;
-        let tile = shape_tile(&in_tile, tw, th, &under);
+        let tile = shape_tile(&in_tile, tw, th, &under, seed);
         let Some(warped) = crate::perspective::warp_rgba(&tile, tw, th, &local) else {
             continue;
         };
@@ -943,12 +967,16 @@ pub(crate) fn render_shape_into(data: &mut [u8], w: u32, h: u32, s: &ShapeAnnota
     if (warped || rotated_fill) && render_shape_warped(data, w, h, s) {
         return;
     }
-    render_shape_flat(data, w, h, s);
+    let seed = drawing::shape_wobble_seed(s.x0, s.y0, s.x1, s.y1);
+    render_shape_flat(data, w, h, s, seed);
 }
 
 /// The unwarped rasteriser — every shape goes through here in the end, either
 /// straight onto the canvas or into the tile a warp resamples.
-fn render_shape_flat(data: &mut [u8], w: u32, h: u32, s: &ShapeAnnotation) {
+///
+/// `seed` is the sketch wobble's seed (`drawing::shape_wobble_seed` of the
+/// shape's absolute endpoints — see `shape_tile`), shared by fill and stroke.
+fn render_shape_flat(data: &mut [u8], w: u32, h: u32, s: &ShapeAnnotation, seed: f64) {
     // Interior fill, painted BEFORE the stroke so the outline sits on top.
     // fill_kind: 1 = solid, 2 = linear gradient, 3 = pixelate. Every bbox shape
     // with an interior takes one — rect (0), circle (1), diamond (8), star (9),
@@ -971,6 +999,13 @@ fn render_shape_flat(data: &mut [u8], w: u32, h: u32, s: &ShapeAnnotation) {
             s.fill_block,
             effective_star_points(s.star_points),
             radii_f64(s.corner_radii),
+            // The hand-drawn outline the stroke below wobbles along: same
+            // sloppiness, width and seed, so the fill roams with it.
+            Some(crate::drawing::Sketch {
+                sloppiness: s.sloppiness as f64,
+                stroke_width: s.stroke_width,
+                seed,
+            }),
         );
     }
     let path = (s.kind == 7).then(|| crate::drawing::flatten_cubic_path(&s.points));
@@ -979,7 +1014,6 @@ fn render_shape_flat(data: &mut [u8], w: u32, h: u32, s: &ShapeAnnotation) {
             crate::drawing::fill_polygon(data, w, h, pts, [s.fill_r, s.fill_g, s.fill_b, s.fill_a]);
         }
     }
-    let seed = crate::drawing::shape_wobble_seed(s.x0, s.y0, s.x1, s.y1);
     match s.a.0 {
         0 => {}
         255 => render_shape_stroke(data, w, h, s, path.as_deref(), seed, (0.0, 0.0)),
@@ -1117,15 +1151,8 @@ fn stroke_tile_rect(
         let r = ((x1 - x0).powi(2) + (y1 - y0).powi(2)).sqrt() * 0.5;
         (x0, y0, x1, y1) = (cx - r, cy - r, cx + r, cy + r);
     }
-    // The wobble is bounded by a fraction of the shape's size plus the stroke
-    // (`drawing::wobble_amp`); a tenth of the diagonal and two widths covers
-    // it with room to spare.
     let diag = ((x1 - x0).powi(2) + (y1 - y0).powi(2)).sqrt();
-    let wobble = if s.sloppiness > 0 {
-        diag * 0.1 + s.stroke_width * 2.0
-    } else {
-        0.0
-    };
+    let wobble = wobble_pad(s, diag);
     // The hand-drawn circle (kind 3) wobbles at every sloppiness:
     // `draw_hand_circle` adds up to 6.5 px of noise, a 3% squeeze of the
     // radius and a small tilt. 7 px plus a twentieth of the diagonal covers
