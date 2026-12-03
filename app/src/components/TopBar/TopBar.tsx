@@ -205,13 +205,15 @@ export function TopBar({
                 right"). Zoom is the right cluster's first group. See the shape
                 note on the Zoom group. */}
             <div className={compact ? "contents" : "flex items-center gap-3 min-w-0"}>
-              <div className={compact ? "contents" : GROUP_PILL}>
+              {/* A pill at EVERY width, compact included (2b): this and
+                  Zoom are the two groups Chris asked for, so they reverse the
+                  09-08 "no groups when compact" call; the rest stay flat. */}
+              <div className={GROUP_PILL}>
                 <IconButton
                   icon={Undo2}
                   label="Undo"
                   onClick={onUndo}
                   disabled={!canUndo}
-                  standalone={compact}
                   tooltip={{ shortcut: "Ctrl+Z" }}
                 />
                 <IconButton
@@ -219,7 +221,6 @@ export function TopBar({
                   label="Redo"
                   onClick={onRedo}
                   disabled={!canRedo}
-                  standalone={compact}
                   tooltip={{ shortcut: "Ctrl+Shift+Z" }}
                 />
               </div>
@@ -263,13 +264,12 @@ export function TopBar({
                       widgets. Note the buttons and their container do NOT share
                       a radius, and should not: 6px inside 10px is the nesting,
                       and it is the panel's, not an invention here. */}
-                  <div className={compact ? "flex items-center gap-1 shrink-0" : GROUP_PILL}>
+                  <div className={GROUP_PILL}>
                     <IconButton
                       icon={ZoomOut}
                       label="Zoom out"
                       onClick={onZoomOut}
                       disabled={zoom <= 0.25}
-                      standalone={compact}
                     />
                     {/* The % shows whenever the bar isn't compact. Compact hides
                         it; the buttons stay (Undo/Redo no longer drop out below
@@ -284,7 +284,6 @@ export function TopBar({
                       label="Zoom in"
                       onClick={onZoomIn}
                       disabled={zoom >= 4}
-                      standalone={compact}
                     />
                   </div>
                 </TooltipTrigger>

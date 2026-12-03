@@ -104,6 +104,19 @@ describe("TopBar: Undo/Redo on the left, Zoom on the right", () => {
     });
   }
 
+  // 2b: the 09-08 "no groups when compact" call is reversed for these two
+  // groups only (Chris: "make two button groups"). Revert 2b to keep compact flat.
+  for (const [w, name] of WIDTHS) {
+    it(`${name} ${w}px: Undo/Redo and Zoom each sit in a group pill`, () => {
+      const bar = render(w);
+      const pill = (b: HTMLElement | null) => b?.parentElement?.className.includes("bg-bg-tertiary") ?? false;
+      expect(pill(button(bar, "Undo")), "Undo/Redo pill").toBe(true);
+      expect(button(bar, "Undo")?.parentElement).toBe(button(bar, "Redo")?.parentElement);
+      expect(pill(button(bar, "Zoom in")), "Zoom pill").toBe(true);
+      expect(button(bar, "Zoom in")?.parentElement).toBe(button(bar, "Zoom out")?.parentElement);
+    });
+  }
+
   it("narrow 800px with the panels closed still shows Undo and Redo", () => {
     const bar = render(800, false);
     expect(button(bar, "Undo")).not.toBeNull();
