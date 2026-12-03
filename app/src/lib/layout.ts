@@ -19,9 +19,9 @@ export const GALLERY_OPEN_GUTTER = 112; // 168 - 56
 
 // ── Responsive breakpoints (window width, px) ────────────────────────────────
 // One source of truth for the top bar's collapse logic. Below BP_COMPACT the bar
-// goes icon-only and drops Undo/Redo (still reachable in the Review panel + via
-// Ctrl+Z); BP_TIGHT additionally collapses when both side panels are open and
-// eating the horizontal room.
+// goes icon-only and hides the zoom %; every button stays, Undo/Redo included
+// (12-03-2026). BP_TIGHT additionally collapses when both side panels are open
+// and eating the horizontal room.
 export const BP_COMPACT = 1000;
 export const BP_TIGHT = 1200;
 // Below BP_NARROW the side panels stop pushing the canvas and float as overlay

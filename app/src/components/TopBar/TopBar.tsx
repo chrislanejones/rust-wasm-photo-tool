@@ -127,12 +127,11 @@ export function TopBar({
   const comparingOther = useScreenshotCompareStore((s) => s.picking || s.otherId !== null);
   // Collapse the top bar to icon-only buttons (and drop the zoom %) when space
   // is tight: always under BP_COMPACT, and under BP_TIGHT when both side panels
-  // (toolbar + history) are open and eating the horizontal room. Below
-  // BP_COMPACT (`narrow`) we also drop Undo/Redo entirely — they live in the
-  // Review panel (and Ctrl+Z) — leaving Zoom as the left cluster.
-  const narrow = winWidth < BP_COMPACT;
+  // (toolbar + history) are open and eating the horizontal room. Undo/Redo
+  // stay at every width (Chris, 12-03-2026: "App-wide: undo, redo, zoom in,
+  // zoom out"); they used to drop out below BP_COMPACT.
   const compact =
-    narrow || (winWidth < BP_TIGHT && showTools && showHistory);
+    winWidth < BP_COMPACT || (winWidth < BP_TIGHT && showTools && showHistory);
 
   // New and Export are NOT in here any more (Chris, 2026-09-11). They were the
   // two odd ones out in a group of panel toggles — New opens a dialog, Export
@@ -201,83 +200,29 @@ export function TopBar({
                 : "grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-2.5 bg-bg-secondary/90 backdrop-blur-sm rounded-xl border border-border"
             }
           >
-            {/* Left cluster: Undo/Redo + Zoom, anchored left. Below BP_COMPACT
-                Undo/Redo drop out (they live in the Review panel + Ctrl+Z),
-                leaving Zoom as the left cluster. */}
+            {/* Left cluster: Undo / Redo, alone, at every width (Chris,
+                12-03-2026: "two button groups, one on the left and one on the
+                right"). Zoom is the right cluster's first group. See the shape
+                note on the Zoom group. */}
             <div className={compact ? "contents" : "flex items-center gap-3 min-w-0"}>
-            {!narrow && (
-              <>
-                {/* Undo / Redo — see the shape note on the Zoom group below. */}
-                <div className={compact ? "contents" : GROUP_PILL}>
-                  <IconButton
-                    icon={Undo2}
-                    label="Undo"
-                    onClick={onUndo}
-                    disabled={!canUndo}
-                    standalone={compact}
-                    tooltip={{ shortcut: "Ctrl+Z" }}
-                  />
-                  <IconButton
-                    icon={Redo2}
-                    label="Redo"
-                    onClick={onRedo}
-                    disabled={!canRedo}
-                    standalone={compact}
-                    tooltip={{ shortcut: "Ctrl+Shift+Z" }}
-                  />
-                </div>
-
-                {!compact && <div className="w-px h-6 bg-border shrink-0" />}
-              </>
-            )}
-
-            {/* Zoom */}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                {/* THE REVIEW PANEL'S SECTION TOGGLES ARE THE REFERENCE for
-                    every group in this bar (Chris, 2026-08-20). All five —
-                    Undo/Redo, this one, the Tools/Gallery/Review toggles, the
-                    New/Export pair and the cog/user pair — are that container copied
-                    literally, `p-1 rounded-lg bg-bg-tertiary`, holding its
-                    30px `rounded-md` buttons. The bar used to run three radii
-                    and two heights across four clusters; one box is what makes
-                    it read as a single object rather than four adjacent
-                    widgets. Note the buttons and their container do NOT share
-                    a radius, and should not: 6px inside 10px is the nesting,
-                    and it is the panel's, not an invention here. */}
-                <div className={compact ? "flex items-center gap-1 shrink-0" : GROUP_PILL}>
-                  <IconButton
-                    icon={ZoomOut}
-                    label="Zoom out"
-                    onClick={onZoomOut}
-                    disabled={zoom <= 0.25}
-                    standalone={compact}
-                  />
-                  {/* Show the % whenever there's room: wide, or narrow (where
-                      Undo/Redo dropped out and freed space). Hidden only in the
-                      cramped BP_TIGHT case (both side panels open, 1000–1200). */}
-                  {(narrow || !compact) && (
-                    <span className="text-xs font-semibold font-mono w-12 text-center tabular-nums text-text-primary">
-                      {Math.round(zoom * 100)}%
-                    </span>
-                  )}
-                  <IconButton
-                    icon={ZoomIn}
-                    label="Zoom in"
-                    onClick={onZoomIn}
-                    disabled={zoom >= 4}
-                    standalone={compact}
-                  />
-                </div>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                <p className="font-semibold">Zoom</p>
-                <p className="text-muted-foreground text-xs">
-                  {shortcutLabel("Alt + Scroll")} · {shortcutLabel("Alt + =")} /{" "}
-                  {shortcutLabel("Alt + −")}
-                </p>
-              </TooltipContent>
-            </Tooltip>
+              <div className={compact ? "contents" : GROUP_PILL}>
+                <IconButton
+                  icon={Undo2}
+                  label="Undo"
+                  onClick={onUndo}
+                  disabled={!canUndo}
+                  standalone={compact}
+                  tooltip={{ shortcut: "Ctrl+Z" }}
+                />
+                <IconButton
+                  icon={Redo2}
+                  label="Redo"
+                  onClick={onRedo}
+                  disabled={!canRedo}
+                  standalone={compact}
+                  tooltip={{ shortcut: "Ctrl+Shift+Z" }}
+                />
+              </div>
             </div>
 
             {/* Center cluster: the three panel toggles, flanked by dividers and
@@ -294,10 +239,8 @@ export function TopBar({
               {!compact && <div className="w-px h-6 bg-border shrink-0" />}
             </div>
 
-            {/* Right cluster: New/Export, then Settings + Clerk user menu,
-                anchored right — the mirror of the left cluster's Undo/Redo +
-                divider + Zoom, so the bar reads as two icon pairs flanking one
-                labeled group of tabs.
+            {/* Right cluster: Zoom, then New/Compare/Export, then Settings +
+                the Clerk user menu, anchored right.
 
                 Settings + user used to float loose against the bar background
                 while every other control sat in a group — the same near-miss
@@ -306,6 +249,56 @@ export function TopBar({
                 Zoom, and `grouped` turns off their standalone fill so the
                 container's own shows through. */}
             <div className={compact ? "contents" : "flex items-center justify-end gap-3 min-w-0"}>
+              {/* Zoom */}
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  {/* THE REVIEW PANEL'S SECTION TOGGLES ARE THE REFERENCE for
+                      every group in this bar (Chris, 2026-08-20). All five —
+                      Undo/Redo, this one, the Tools/Gallery/Review toggles, the
+                      New/Export pair and the cog/user pair — are that container copied
+                      literally, `p-1 rounded-lg bg-bg-tertiary`, holding its
+                      30px `rounded-md` buttons. The bar used to run three radii
+                      and two heights across four clusters; one box is what makes
+                      it read as a single object rather than four adjacent
+                      widgets. Note the buttons and their container do NOT share
+                      a radius, and should not: 6px inside 10px is the nesting,
+                      and it is the panel's, not an invention here. */}
+                  <div className={compact ? "flex items-center gap-1 shrink-0" : GROUP_PILL}>
+                    <IconButton
+                      icon={ZoomOut}
+                      label="Zoom out"
+                      onClick={onZoomOut}
+                      disabled={zoom <= 0.25}
+                      standalone={compact}
+                    />
+                    {/* The % shows whenever the bar isn't compact. Compact hides
+                        it; the buttons stay (Undo/Redo no longer drop out below
+                        BP_COMPACT to make room for it). */}
+                    {!compact && (
+                      <span className="text-xs font-semibold font-mono w-12 text-center tabular-nums text-text-primary">
+                        {Math.round(zoom * 100)}%
+                      </span>
+                    )}
+                    <IconButton
+                      icon={ZoomIn}
+                      label="Zoom in"
+                      onClick={onZoomIn}
+                      disabled={zoom >= 4}
+                      standalone={compact}
+                    />
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  <p className="font-semibold">Zoom</p>
+                  <p className="text-muted-foreground text-xs">
+                    {shortcutLabel("Alt + Scroll")} · {shortcutLabel("Alt + =")} /{" "}
+                    {shortcutLabel("Alt + −")}
+                  </p>
+                </TooltipContent>
+              </Tooltip>
+
+              {!compact && <div className="w-px h-6 bg-border shrink-0" />}
+
               {/* New / Compare / Export, no labels, in the Undo/Redo box.
                   New mirrors a panel so it can report `active`; Compare is a
                   real toggle (the A/B overlay); Export fires a download and
