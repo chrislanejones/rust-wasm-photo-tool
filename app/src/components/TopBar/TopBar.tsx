@@ -3,7 +3,7 @@ import { BlackFridayBanner } from "@/features/black-friday";
 import type { ImageMeta } from "@/components/ImageMetaPanel";
 import { motion } from "framer-motion";
 import { slideFromTop, springStandard, instantTransition } from "@/lib/animations";
-import { PANEL_OPEN_GUTTER, BP_COMPACT, BP_TIGHT } from "@/lib/layout";
+import { PANEL_OPEN_GUTTER, topBarCompact } from "@/lib/layout";
 import {
   Tooltip,
   TooltipContent,
@@ -125,13 +125,11 @@ export function TopBar({
   const photoCount = useGalleryStore((s) => s.photos.length);
   // On while compare mode is picking in the gallery or two photos are compared.
   const comparingOther = useScreenshotCompareStore((s) => s.picking || s.otherId !== null);
-  // Collapse the top bar to icon-only buttons (and drop the zoom %) when space
-  // is tight: always under BP_COMPACT, and under BP_TIGHT when both side panels
-  // (toolbar + history) are open and eating the horizontal room. Undo/Redo
-  // stay at every width (Chris, 12-03-2026: "App-wide: undo, redo, zoom in,
-  // zoom out"); they used to drop out below BP_COMPACT.
-  const compact =
-    winWidth < BP_COMPACT || (winWidth < BP_TIGHT && showTools && showHistory);
+  // Collapse the top bar to icon-only buttons (and drop the zoom %) whenever
+  // its labeled layout doesn't fit its own width (layout.ts `topBarCompact`).
+  // Undo/Redo stay at every width (Chris, 12-03-2026: "App-wide: undo, redo,
+  // zoom in, zoom out"); they used to drop out below BP_COMPACT.
+  const compact = topBarCompact(winWidth, showTools, showHistory, drawerMode);
 
   // New and Export are NOT in here any more (Chris, 2026-09-11). They were the
   // two odd ones out in a group of panel toggles — New opens a dialog, Export
@@ -197,7 +195,11 @@ export function TopBar({
                   // (Chris, 2026-09-08: "remove the button groups and just make
                   // top buttons with space-between".)
                   "flex items-center justify-between px-4 py-2.5 bg-bg-secondary/90 backdrop-blur-sm rounded-xl border border-border"
-                : "grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-2.5 bg-bg-secondary/90 backdrop-blur-sm rounded-xl border border-border"
+                : // The side columns are equal (so the tabs sit dead center)
+                  // whenever both fit; when the right cluster needs more than
+                  // half, it takes its own width and the tabs slide left
+                  // rather than being drawn over (12-03-2026).
+                  "grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 px-4 py-2.5 bg-bg-secondary/90 backdrop-blur-sm rounded-xl border border-border"
             }
           >
             {/* Left cluster: Undo / Redo, alone, at every width (Chris,

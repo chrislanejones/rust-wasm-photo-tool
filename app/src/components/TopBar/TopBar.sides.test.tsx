@@ -14,6 +14,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { TopBar } from "./TopBar";
+import { topBarCompact } from "@/lib/layout";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -74,7 +75,9 @@ function render(winWidth: number, panelsOpen = true): HTMLElement {
 const button = (bar: HTMLElement, name: string) =>
   bar.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
 
-// 1440 wide; 1100 with both panels open is BP_TIGHT's compact; 800 is narrow.
+// 1440 wide; 1100 with both panels open is BP_TIGHT's compact. 800 renders the
+// component's own below-BP_COMPACT branch; in the app the dock's MasterBar
+// replaces the top bar at ≤ 1000 px, so that one guards the component only.
 const WIDTHS = [
   [1440, "wide"],
   [1100, "tight (compact)"],
@@ -121,5 +124,24 @@ describe("TopBar: Undo/Redo on the left, Zoom on the right", () => {
     const bar = render(800, false);
     expect(button(bar, "Undo")).not.toBeNull();
     expect(button(bar, "Redo")).not.toBeNull();
+  });
+});
+
+describe("topBarCompact: compact by the bar's own width", () => {
+  it.each([
+    [1440, false, false, false], // bar 1416
+    [1440, true, false, false], // one panel: 1144
+    [1100, false, false, false], // 1076
+    [1440, true, true, true], // panels are overlay drawers: they don't narrow the bar
+  ])("%ipx tools=%s review=%s drawer=%s: labeled", (w, t, r, d) => {
+    expect(topBarCompact(w, t, r, d)).toBe(false);
+  });
+  it.each([
+    [1440, true, true, false], // both panels: 872, the labeled layout needs 880
+    [1300, true, true, false], // 732: the old BP_TIGHT rule left this labeled and overlapping
+    [1100, true, false, false], // 804
+    [999, false, false, false], // below BP_COMPACT
+  ])("%ipx tools=%s review=%s drawer=%s: compact", (w, t, r, d) => {
+    expect(topBarCompact(w, t, r, d)).toBe(true);
   });
 });

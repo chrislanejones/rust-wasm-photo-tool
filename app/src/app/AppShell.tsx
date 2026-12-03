@@ -129,7 +129,7 @@ import {
 import { useZipExport } from "./session/useZipExport";
 import { useExportFileName } from "@/hooks/useExportFileName";
 import { pinLabelText } from "@/lib/pinLabel";
-import { PANEL_OPEN_GUTTER, GALLERY_OPEN_GUTTER, BP_TIGHT } from "@/lib/layout";
+import { PANEL_OPEN_GUTTER, GALLERY_OPEN_GUTTER, topBarCompact } from "@/lib/layout";
 import { makeThumbnail } from "@/lib/workingCopy";
 import { clearWorkingCopyCache } from "@/lib/workingCopyCache";
 import { useUIStore } from "@/stores/useUIStore";
@@ -666,11 +666,11 @@ export function AppShell() {
   // wide desktop layout, where they float beside the canvas and the top bar
   // toggle is what brings one back. Everywhere else the chrome owns open/close
   // — the dock's tab strip, the narrow overlay drawers, and the compact top
-  // bar (both side panels open under BP_TIGHT) — so a corner X there is a
+  // bar (layout.ts `topBarCompact`) — so a corner X there is a
   // second, competing way to do the same thing. Chris, 2026-09-08: "don't let
   // the closing work in that compact/tablet mode".
   const panelsClosable =
-    !bp.dock && !bp.narrow && !(bp.width < BP_TIGHT && showTools && showHistory);
+    !bp.dock && !bp.narrow && !topBarCompact(bp.width, showTools, showHistory, bp.narrow);
   // Mobile-version notice (upload & view only): dismissed for this stretch of
   // being at phone width; reset once the window grows back so it re-appears.
   const mobileNoticeDismissed = useUIStore((s) => s.mobileNoticeDismissed);
