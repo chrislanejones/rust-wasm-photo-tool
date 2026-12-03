@@ -46,7 +46,7 @@ import {
   Frame,
   Grid2x2,
   ImagePlus,
-  ImageUpscale,
+  SquareSparkles,
   Lasso,
   MapPinOff,
   Layers,
@@ -196,7 +196,7 @@ export interface ToolGroupDefinition {
 const enhanceGroup: ToolGroupDefinition = {
   id: "enhance",
   label: "Enhance",
-  icon: ImageUpscale,
+  icon: SquareSparkles,
   description: "Shrink it, resize it, adjust the pixels, or hand it to a model",
   shortcutKey: "1",
   subTools: [
