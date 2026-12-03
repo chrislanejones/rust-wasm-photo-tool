@@ -1,4 +1,3 @@
-import { cn } from "@/lib/utils";
 import type { PinLabelStyle } from "@/lib/pinLabel";
 import { useState } from "react";
 import {
@@ -51,13 +50,16 @@ const SHAPES = [
 // reads as a star; 12 is where the tips start to blur into a sunburst.
 const STAR_POINT_PRESETS = [3, 5, 8, 12] as const;
 
-/** The Roman style's icon: lucide has none, so the numeral itself, sized
- *  like the icons beside it (Hash, Type). */
+/** The Roman style's icon: lucide has none, so the numeral itself, drawn as
+ *  an SVG on lucide's 24-unit box so the tile sizes it exactly like the icons
+ *  beside it (Hash, Type) — `[&_svg]` sets every icon's size, stacked or not. */
 function RomanGlyph({ className }: { className?: string }) {
   return (
-    <span aria-hidden className={cn("inline-flex items-center justify-center font-serif text-xs font-bold leading-none", className)}>
-      IV
-    </span>
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
+      <text x="12" y="17.5" textAnchor="middle" fontFamily="Georgia, 'Times New Roman', serif" fontSize="16" fontWeight="700">
+        IV
+      </text>
+    </svg>
   );
 }
 
@@ -298,9 +300,11 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
               return (
                 <>
                   {/* Pin label style: Numbers / Letters / Roman, three in one
-                      row (Chris, 12-01-2026) — first, above the size. */}
+                      row (Chris, 12-01-2026) — first, above the size. Stacked
+                      tiles like the Shape picker (Chris, 12-02-2026). */}
                   <ToolButtonGroup
                     aria-label="Pin label style"
+                    stacked
                     columns={3}
                     options={PIN_LABELS}
                     value={settings.pinLabel ?? "numbers"}

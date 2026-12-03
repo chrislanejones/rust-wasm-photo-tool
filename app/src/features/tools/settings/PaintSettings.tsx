@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Brush, Droplets, PenTool, Blend } from "lucide-react";
+import { Brush, Droplet, Droplets, Grid3x3, PenTool, Blend, Square } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { ToolSettings } from "@/lib/types";
 import type { BrushMode } from "@/stores/useToolStore";
 import { useToolStore } from "@/stores/useToolStore";
@@ -25,11 +26,17 @@ const BLUR_SIZE_PRESETS = [8, 16, 32, 64] as const;
 const BLUR_INTENSITY_PRESETS = [1, 4, 10, 20] as const;
 const PIXEL_SIZE_PRESETS = [8, 16, 32, 48] as const;
 
+/** Solid redaction's icon: a filled square, the box it paints over. */
+function SolidSquare({ className }: { className?: string }) {
+  return <Square aria-hidden className={cn("fill-current", className)} />;
+}
+
 // Blur-brush modes — gaussian (soften), pixelate (mosaic), solid (redact).
+// Stacked icon tiles, like the Shape picker (Chris, 12-02-2026).
 const BLUR_MODES = [
-  { id: "gaussian", label: "Blur" },
-  { id: "pixelate", label: "Pixelate" },
-  { id: "solid", label: "Solid" },
+  { id: "gaussian", label: "Blur", icon: Droplet },
+  { id: "pixelate", label: "Pixelate", icon: Grid3x3 },
+  { id: "solid", label: "Solid", icon: SolidSquare },
 ] as const;
 
 const PEN_WIDTH_PRESETS = [2, 4, 8, 16] as const;
@@ -241,6 +248,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                 {/* Mode: Gaussian blur / Pixelate / Solid redaction */}
                 <ToolButtonGroup
                   aria-label="Blur mode"
+                  stacked
                   columns={3}
                   options={BLUR_MODES}
                   value={settings.blurMode ?? "gaussian"}

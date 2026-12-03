@@ -16,8 +16,9 @@
 //   opacity     fill       one dot, faint → solid               Opacity
 //   sloppiness  outline    a ring, true → hand-drawn, its loop left open at
 //                          the top                              Sloppiness
-//   blur        picture    a framed photo blurring, the frame staying sharp
-//                          — the PICTURE is blurred, not the edge Blur Intensity
+//   blur        detail     three fine lines, crisp → smeared: the detail
+//                          blur takes away (Chris, 12-02-2026: not the photo)
+//                                                               Blur Intensity
 //   stroke      line       a corner as thick as the preset, bent by the
 //                          shape's Corner Radius (`corner`); 0 is "none"
 //                                                               Stroke Width
@@ -153,7 +154,7 @@ export function PresetGlyph({ variant, preset, index, corner = 0 }: PresetGlyphP
         </Svg>
       );
     case "blur":
-      return <BlurPicture px={preset} />;
+      return <BlurLines px={preset} />;
     case "stroke":
       return preset > 0 ? (
         <Svg>
@@ -208,31 +209,27 @@ function sloppyRingPath(amount: number): string {
 }
 
 /**
- * Blur Intensity: the photo inside blurs by `px`, the frame does not. A square
- * root, so 1 px still reads nearly sharp and 20 px as a smear (stdDeviation
- * 0.1 → 1.8 in the 16 px box; a gentler curve left 1 and 4 looking alike). Its own ids per glyph — a shared filter id
- * would blur all four alike.
+ * Blur Intensity: three fine vertical lines — the kind of detail a blur takes
+ * away — softened by `px`. Thin lines show the change at 16 px where a picture
+ * didn't (Chris, 12-02-2026). A square root, so 1 px still reads nearly sharp
+ * and 20 px as one soft smear (stdDeviation 0.1 → 1.8). Its own filter id per
+ * glyph: a shared id would blur all four alike.
  */
-function BlurPicture({ px }: { px: number }) {
+function BlurLines({ px }: { px: number }) {
   const id = React.useId();
   const sd = Math.max(0, 0.5 * Math.sqrt(Math.max(0, px)) - 0.4);
   return (
     <Svg>
       <defs>
-        <clipPath id={`${id}c`}>
-          <rect x="2" y="2" width="12" height="12" rx="2" />
-        </clipPath>
-        <filter id={`${id}f`} x="-30%" y="-30%" width="160%" height="160%">
+        <filter id={`${id}f`} x="-50%" y="-20%" width="200%" height="140%">
           <feGaussianBlur stdDeviation={sd} />
         </filter>
       </defs>
-      <g clipPath={`url(#${id}c)`}>
-        <g filter={`url(#${id}f)`} fill="currentColor">
-          <circle cx="10.6" cy="5.6" r="1.9" />
-          <path d="M1 15 L6.2 7.6 L9 11 L10.8 9.4 L15 15 Z" />
-        </g>
+      <g filter={`url(#${id}f)`} stroke="currentColor" strokeWidth={1.6} strokeLinecap="round">
+        <line x1="4" y1="3" x2="4" y2="13" />
+        <line x1="8" y1="3" x2="8" y2="13" />
+        <line x1="12" y1="3" x2="12" y2="13" />
       </g>
-      <rect x="1.5" y="1.5" width="13" height="13" rx="2.5" fill="none" stroke="currentColor" strokeOpacity={0.55} />
     </Svg>
   );
 }
