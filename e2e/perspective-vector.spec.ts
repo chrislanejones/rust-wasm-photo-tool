@@ -378,3 +378,303 @@ test.describe("Perspective reaches the objects the app draws", () => {
     ).toBe(0);
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LAYER scope (12-02-2026): with nothing picked, the box is the whole active
+// layer — its pixels AND its text and shapes — and Apply warps all of them as
+// ONE undo step, the text and shapes keeping their own quads (still editable,
+// never rasterised). Run once per drag rule: Perspective, Distort and Skew
+// share the quad, not the gesture, so each gets its own drag.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Call one engine method in the page and hand back its (awaited) answer. */
+async function engine<T>(page: Page, method: string, ...args: unknown[]): Promise<T> {
+  await installEngineProbe(page);
+  return page.evaluate(
+    async ({ method, args }) => {
+      const t = (window as unknown as { __probeTool: Record<string, (...a: unknown[]) => unknown> })
+        .__probeTool;
+      const v = await t[method](...args);
+      return (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v) as never;
+    },
+    { method, args },
+  );
+}
+
+/** The photo with a text on it (added straight to the engine) and a square
+ *  drawn through the Shapes tool — the draw is what syncs the panel, so the
+ *  text goes in first. */
+async function layerWithTextAndSquare(page: Page) {
+  await blockExternalNetwork(page);
+  await page.goto("/");
+  await importFixture(page);
+  const textId = await engine<number>(
+    page, "add_text_annotation",
+    "Hello", 28, 20, 20, 20, false, 30, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, "",
+  );
+  await engine(page, "recomposite");
+  await pickTool(page, "Create", "Shapes");
+  await dragOnCanvas(page, { x: 120, y: 120 }, { x: 200, y: 200 });
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(400);
+  const shapes = await engineShapes(page);
+  const square = shapes[shapes.length - 1];
+  return { textId, square };
+}
+
+const textQuad = (page: Page, id: number) => engine<number[]>(page, "text_perspective_of", id);
+const isIdentity = (q: number[]) => q.every((v) => v === 0) || q.every((v, i) => Math.abs(v - IDENTITY[i]) < 1e-6);
+
+for (const mode of ["Perspective", "Distort", "Skew"] as const) {
+  test(`${mode}: the whole layer — pixels, text and a square — warps as one step and stays editable`, async ({
+    page,
+  }) => {
+    const { textId, square } = await layerWithTextAndSquare(page);
+
+    await pickTool(page, "Edit", mode);
+    await expect(page.getByTestId("perspective-overlay")).toBeVisible();
+    // No pick: the target is the LAYER, and the panel says the vectors survive.
+    await expect(page.getByText(/Warping layer/i)).toBeVisible();
+    await expect(page.getByText(/text & shapes stay editable/i)).toBeVisible();
+
+    await snapshotComposite(page);
+    const undoBefore = await engine<number>(page, "undo_count");
+
+    // The box sits on the layer frame — here the whole 256×256 photo — so its
+    // top-left corner is the canvas's. Pull it in along the top edge.
+    const canvasBox = (await page.locator("canvas.main-canvas").boundingBox())!;
+    const scale = canvasBox.width / 256;
+    const tl = { x: canvasBox.x + 1, y: canvasBox.y + 1 };
+    await page.mouse.move(tl.x, tl.y);
+    await page.mouse.down();
+    await page.mouse.move(tl.x + 50 * scale, tl.y + (mode === "Distort" ? 20 * scale : 0), { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(200);
+    await page.getByTestId("perspective-actions").getByRole("button", { name: /Apply/ }).click();
+    await page.waitForTimeout(600);
+
+    // Every part moved: the pixels…
+    expect(
+      await compositeChangesOutside(page, { x0: 0, y0: 0, x1: 0, y1: 0 }, 0),
+      "the photo's pixels were warped",
+    ).toBeGreaterThan(0);
+    // …the square, as a quad stored ON the shape (its geometry untouched)…
+    expect(isIdentity(await storedQuad(page, square.id)), "the square carries the warp").toBe(false);
+    const after = (await engineShapes(page)).find((s) => s.id === square.id)!;
+    expect([after.x0, after.y0, after.x1, after.y1]).toEqual([square.x0, square.y0, square.x1, square.y1]);
+    // …and the text, which is still the same editable words.
+    expect(isIdentity(await textQuad(page, textId)), "the text carries the warp").toBe(false);
+    const texts = JSON.parse(await engine<string>(page, "get_text_annotations")) as { id: number; text: string }[];
+    expect(texts.find((t) => t.id === textId)?.text).toBe("Hello");
+
+    // ONE step: a single undo puts all three back.
+    expect(await engine<number>(page, "undo_count")).toBe(undoBefore + 1);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press("Control+z");
+    await page.waitForTimeout(600);
+    expect(isIdentity(await storedQuad(page, square.id)), "undo restores the square").toBe(true);
+    expect(isIdentity(await textQuad(page, textId)), "the same undo restores the text").toBe(true);
+    expect(
+      await compositeChangesOutside(page, { x0: 0, y0: 0, x1: 0, y1: 0 }, 0),
+      "and the pixels",
+    ).toBe(0);
+  });
+}
+
+test("Object scope never falls back to the pixels: no pick, no box, no Apply", async ({ page }) => {
+  const { square } = await layerWithTextAndSquare(page);
+  await pickTool(page, "Edit", "Perspective");
+  await expect(page.getByTestId("perspective-overlay")).toBeVisible();
+
+  await page.getByRole("radio", { name: "Object", exact: true }).click();
+  await page.waitForTimeout(300);
+  // The box is gone and the objects are offered instead; nothing to apply.
+  await expect(page.getByTestId("perspective-overlay")).toHaveCount(0);
+  await expect(page.getByText(/Pick an object on this layer/i)).toBeVisible();
+  await expect(page.getByTestId("perspective-pick").first()).toBeVisible();
+
+  // Picking the square brings the box back around IT.
+  const canvasBox = (await page.locator("canvas.main-canvas").boundingBox())!;
+  const scale = canvasBox.width / 256;
+  await page.mouse.click(
+    canvasBox.x + ((square.x0 + square.x1) / 2) * scale,
+    canvasBox.y + ((square.y0 + square.y1) / 2) * scale,
+  );
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId("perspective-overlay")).toBeVisible();
+  await expect(page.getByText(/Warping\s*Square/i)).toBeVisible();
+});
+
+test("a hidden layer is not transformed", async ({ page }) => {
+  await layerWithTextAndSquare(page);
+  await page.getByRole("button", { name: "Review", exact: true }).first().click();
+  await page.getByRole("button", { name: /^Hide / }).first().click();
+  await page.waitForTimeout(300);
+  await pickTool(page, "Edit", "Perspective");
+  await expect(page.getByText(/The layer is hidden/i).first()).toBeVisible();
+  // Apply is off in both places, and the canvas one says why (its title is
+  // its name).
+  await expect(
+    page.getByTestId("perspective-actions").getByRole("button", { name: "The layer is hidden" }),
+  ).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Apply", exact: true }).first()).toBeDisabled();
+});
+
+test("the picked object stays picked across Perspective → Distort → Skew", async ({ page }) => {
+  const { square } = await layerWithTextAndSquare(page);
+  await pickTool(page, "Edit", "Perspective");
+  const canvasBox = (await page.locator("canvas.main-canvas").boundingBox())!;
+  const scale = canvasBox.width / 256;
+  await page.mouse.click(
+    canvasBox.x + ((square.x0 + square.x1) / 2) * scale,
+    canvasBox.y + ((square.y0 + square.y1) / 2) * scale,
+  );
+  await page.waitForTimeout(300);
+  await expect(page.getByText(/Warping\s*Square/i)).toBeVisible();
+  for (const mode of ["Distort", "Skew"]) {
+    await pickTool(page, "Edit", mode);
+    await expect(page.getByTestId("perspective-overlay"), `${mode} keeps the box`).toBeVisible();
+    await expect(page.getByText(/Warping\s*Square/i), `${mode} keeps the square`).toBeVisible();
+  }
+});
+
+test("a layer warp survives a reload, and undo after the reload takes it back", async ({ page }) => {
+  const { textId, square } = await layerWithTextAndSquare(page);
+  await pickTool(page, "Edit", "Distort");
+  const canvasBox = (await page.locator("canvas.main-canvas").boundingBox())!;
+  const scale = canvasBox.width / 256;
+  await page.mouse.move(canvasBox.x + 1, canvasBox.y + 1);
+  await page.mouse.down();
+  await page.mouse.move(canvasBox.x + 40 * scale, canvasBox.y + 25 * scale, { steps: 10 });
+  await page.mouse.up();
+  await page.getByTestId("perspective-actions").getByRole("button", { name: /Apply/ }).click();
+  await page.waitForTimeout(600);
+  const shapeQuad = await storedQuad(page, square.id);
+  const wordsQuad = await textQuad(page, textId);
+  expect(isIdentity(shapeQuad) || isIdentity(wordsQuad)).toBe(false);
+
+  // Give the autosave time to write the archive and the op log, then resume.
+  await page.waitForTimeout(10_000);
+  await page.reload();
+  const resume = page.getByRole("button", { name: /Resume editing/ });
+  await expect(resume).toBeVisible({ timeout: 30_000 });
+  await resume.click();
+  await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 30_000 });
+  await page.waitForTimeout(1500);
+
+  // Same objects, same quads — the warp came back as quads, not as pixels.
+  const close = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - b[i]) < 1e-4);
+  expect(close(await storedQuad(page, square.id), shapeQuad), "the square's warp").toBe(true);
+  expect(close(await textQuad(page, textId), wordsQuad), "the text's warp").toBe(true);
+  const texts = JSON.parse(await engine<string>(page, "get_text_annotations")) as { id: number; text: string }[];
+  expect(texts.find((t) => t.id === textId)?.text, "still editable words").toBe("Hello");
+
+  // And the one step is still one step after the reload.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press("Control+z");
+  await page.waitForTimeout(800);
+  expect(isIdentity(await storedQuad(page, square.id)), "undo after reload: the square").toBe(true);
+  expect(isIdentity(await textQuad(page, textId)), "undo after reload: the text").toBe(true);
+});
+
+test("a text-only layer warps its words and leaves the photo below alone", async ({ page }) => {
+  await blockExternalNetwork(page);
+  await page.goto("/");
+  await importFixture(page);
+  // A new, empty layer on top — it becomes the active one.
+  await page.getByRole("button", { name: "Review", exact: true }).first().click();
+  await page.getByRole("button", { name: "Add layer" }).first().click();
+  await page.waitForTimeout(500);
+  const textId = await engine<number>(
+    page, "add_text_annotation",
+    "Hello", 28, 20, 20, 20, false, 60, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, "",
+  );
+  await engine(page, "recomposite");
+  expect(await engine<number[]>(page, "active_layer_content_bounds"), "the layer has no pixels").toEqual([]);
+
+  await pickTool(page, "Edit", "Skew");
+  await expect(page.getByTestId("perspective-overlay")).toBeVisible();
+  // Words only, so the status says the layer itself stays editable.
+  await expect(page.getByText(/Warping layer.*stays editable/i).first()).toBeVisible();
+
+  // The box hugs the text, not the document: drag its top-left corner.
+  const t = (JSON.parse(await engine<string>(page, "get_text_annotations")) as {
+    id: number; x: number; y: number; tile_offset_x: number; tile_offset_y: number; tile_w: number; tile_h: number;
+  }[]).find((a) => a.id === textId)!;
+  const canvasBox = (await page.locator("canvas.main-canvas").boundingBox())!;
+  const scale = canvasBox.width / 256;
+  const tl = {
+    x: canvasBox.x + (t.x + t.tile_offset_x) * scale,
+    y: canvasBox.y + (t.y + t.tile_offset_y) * scale,
+  };
+  await snapshotComposite(page);
+  await page.mouse.move(tl.x, tl.y);
+  await page.mouse.down();
+  await page.mouse.move(tl.x + 30 * scale, tl.y, { steps: 10 });
+  await page.mouse.up();
+  await page.getByTestId("perspective-actions").getByRole("button", { name: /Apply/ }).click();
+  await page.waitForTimeout(600);
+
+  expect(isIdentity(await textQuad(page, textId)), "the text carries the warp").toBe(false);
+  // Nothing outside the text's own neighbourhood moved: the photo layer was
+  // not touched, and nothing was flattened.
+  const box = { x0: t.x + t.tile_offset_x, y0: t.y + t.tile_offset_y, x1: t.x + t.tile_offset_x + t.tile_w, y1: t.y + t.tile_offset_y + t.tile_h };
+  expect(await compositeChangesOutside(page, box, 40), "the photo below is untouched").toBe(0);
+  expect(await engine<number[]>(page, "active_layer_content_bounds"), "still no pixels on the layer").toEqual([]);
+});
+
+test("a photo-only layer is a plain pixel warp, said as such", async ({ page }) => {
+  await blockExternalNetwork(page);
+  await page.goto("/");
+  await importFixture(page);
+  await pickTool(page, "Edit", "Perspective");
+  await expect(page.getByTestId("perspective-overlay")).toBeVisible();
+  await expect(page.getByText(/Warping layer/i).first()).toBeVisible();
+  await snapshotComposite(page);
+  const before = await engine<number>(page, "undo_count");
+  const canvasBox = (await page.locator("canvas.main-canvas").boundingBox())!;
+  await page.mouse.move(canvasBox.x + 1, canvasBox.y + 1);
+  await page.mouse.down();
+  await page.mouse.move(canvasBox.x + 50, canvasBox.y + 1, { steps: 10 });
+  await page.mouse.up();
+  await page.getByTestId("perspective-actions").getByRole("button", { name: /Apply/ }).click();
+  await page.waitForTimeout(600);
+  expect(await compositeChangesOutside(page, { x0: 0, y0: 0, x1: 0, y1: 0 }, 0)).toBeGreaterThan(0);
+  expect(await engine<number>(page, "undo_count")).toBe(before + 1);
+});
+
+test("right-click: Transform Layer from More actions, Transform object on a shape", async ({ page }) => {
+  const { square } = await layerWithTextAndSquare(page);
+  const canvasBox = (await page.locator("canvas.main-canvas").boundingBox())!;
+  const scale = canvasBox.width / 256;
+  const menu = page.getByRole("dialog");
+  const empty = { x: canvasBox.x + 20 * scale, y: canvasBox.y + 230 * scale };
+
+  // From another tool: More actions › Transform Layer puts the box on the layer.
+  await page.mouse.click(empty.x, empty.y, { button: "right" });
+  await menu.getByRole("button", { name: "More actions" }).click();
+  await menu.getByRole("button", { name: "Transform Layer", exact: true }).click();
+  await page.waitForTimeout(400);
+  await expect(page.getByTestId("perspective-overlay")).toBeVisible();
+  await expect(page.getByText(/Warping layer/i).first()).toBeVisible();
+
+  // Back in Shapes: right-click the square, pick Transform object.
+  await pickTool(page, "Create", "Shapes");
+  await page.mouse.click(
+    canvasBox.x + ((square.x0 + square.x1) / 2) * scale,
+    canvasBox.y + ((square.y0 + square.y1) / 2) * scale,
+    { button: "right" },
+  );
+  await menu.getByRole("group", { name: "Shape" }).getByRole("button", { name: "Transform object" }).click();
+  await page.waitForTimeout(400);
+  await expect(page.getByTestId("perspective-overlay")).toBeVisible();
+  await expect(page.getByText(/Warping\s*Square/i)).toBeVisible();
+
+  // Inside the tool the panel's own action is the one entry — not two.
+  await page.mouse.click(empty.x, empty.y, { button: "right" });
+  await menu.getByRole("button", { name: "More actions" }).click();
+  await expect(menu.getByRole("button", { name: /^Transform layer$/i })).toHaveCount(1);
+  await menu.getByRole("button", { name: /^Transform layer$/i }).click();
+  await page.waitForTimeout(400);
+  await expect(page.getByText(/Warping layer/i).first()).toBeVisible();
+});

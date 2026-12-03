@@ -295,6 +295,17 @@ function Spacing({ preview }: { preview: Preview }) {
           <div className="ds-actions"><span className="ds-btn is-ghost">Cancel</span><span className="ds-btn">Apply Crop</span></div>
         </div>
       </Specimen>
+      <Specimen preview={preview} label="Perspective: one quad, a layer or an object">
+        <div className="ds-panel">
+          <p className="ds-t-heading">Perspective</p>
+          <p className="ds-t-help"><span className="ds-dot" />Warping layer <strong>Photo</strong> — text &amp; shapes stay editable</p>
+          <div className="ds-ctl">
+            <div className="ds-ctl__top"><span className="ds-t-label">Target</span></div>
+            <div className="ds-grid2"><span className="ds-tile is-sm is-on">Layer</span><span className="ds-tile is-sm">Object</span></div>
+          </div>
+          <div className="ds-actions"><span className="ds-btn is-ghost">Cancel</span><span className="ds-btn">Apply</span></div>
+        </div>
+      </Specimen>
       <h3 className="ds-h3">Three surfaces</h3>
       <ul className="ds-surfaces">
         {SURFACES.map((s) => (
@@ -317,9 +328,9 @@ function ComponentSpecimen({ name }: { name: string }) {
     case "ToolButton":
       return (<div className="ds-row"><span className="ds-tile">Crop</span><span className="ds-tile is-on">Select</span><span className="ds-tile is-focus">Text</span><span className="ds-tile is-disabled">Batch</span></div>);
     case "ToggleButtonGroup":
-      return (<div className="ds-seg-e"><span>Left</span><span className="is-on">Center</span><span>Right</span></div>);
+      return (<div className="ds-seg-e"><span className="is-on">Main<b className="ds-count">4</b></span><span>Exceptions<b className="ds-count">0</b></span></div>);
     case "ToolButtonGroup":
-      return (<div className="ds-grid3"><span className="ds-tile is-sm is-on">Box</span><span className="ds-tile is-sm">Text</span><span className="ds-tile is-sm">Both</span></div>);
+      return (<div className="ds-grid2"><span className="ds-tile is-sm is-on">Layer</span><span className="ds-tile is-sm">Object</span></div>);
     case "NumberField":
       return (<label className="ds-field"><span className="ds-t-label">Width</span><span className="ds-input"><span className="ds-t-mono">1200</span><span className="ds-t-help">px</span></span></label>);
     case "SizeSlider":

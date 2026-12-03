@@ -81,6 +81,22 @@ export interface Post {
 
 export const POSTS: readonly Post[] = [
   {
+    slug: "warp-the-layer-keep-the-words",
+    headline: "Bend the whole layer. The words stay words.",
+    title: "Warp a whole layer, keep the text editable",
+    deck: "Perspective, Distort and Skew now take the whole layer — the photo, the text and the shapes — in one step, without flattening a single word. And a look at Chrome's HTML-in-Canvas trial, which is heading the same way.",
+    description:
+      "Perspective, Distort and Skew now warp a whole layer in one undo step, and the text and shapes stay editable. How it works, plus Chrome's HTML-in-Canvas trial.",
+    published: "2026-12-02",
+    tag: "design",
+    sources: [
+      "marketing/src/posts/warp-the-layer-keep-the-words.tsx",
+      "app/src/lib/perspectiveLayer.ts",
+      "app/src/hooks/usePerspectiveTool.ts",
+      "e2e/perspective-vector.spec.ts",
+    ],
+  },
+  {
     slug: "entropy-is-the-default",
     headline: "We spent a month taking the file apart. It got 556 lines longer.",
     title: "Why refactoring made our biggest file bigger",

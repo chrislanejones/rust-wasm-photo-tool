@@ -1234,6 +1234,30 @@ impl ImageHorseTool {
         vec![x, y, w, h]
     }
 
+    /// The ACTIVE layer's pixel bounds — the tightest rect of non-transparent
+    /// pixels, `[x, y, w, h]` in image px — or an EMPTY vec when the layer has
+    /// no pixels at all (a text-only or shapes-only layer).
+    ///
+    /// What the Perspective tool's LAYER scope starts its quad on: it unions
+    /// this with the layer's text and shape boxes, so one quad covers
+    /// everything on the layer. Empty is an answer, not an error: the caller
+    /// then skips the pixel warp entirely instead of resampling a clear rect.
+    ///
+    /// Deliberately NOT `layer_content_bbox`, which falls back to the whole
+    /// document for an empty layer — right for a resize preview, wrong here,
+    /// where it would put the quad around nothing and warp transparency.
+    ///
+    /// One alpha scan per call (`get_layers` explains why that must stay off
+    /// hot paths). The tool asks once per seed, not per frame.
+    pub fn active_layer_content_bounds(&self) -> Vec<u32> {
+        let Some(layer) = self.active_layer() else {
+            return Vec::new();
+        };
+        crate::tight_bbox(&layer.buf.data, self.width, self.height)
+            .map(|(x, y, w, h)| vec![x, y, w, h])
+            .unwrap_or_default()
+    }
+
     /// Every layer in the stack, Canvas included — what the Layers panel shows.
     pub fn layer_count(&self) -> usize {
         self.layers.len()

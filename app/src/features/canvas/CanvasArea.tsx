@@ -1182,7 +1182,7 @@ export const CanvasArea = React.forwardRef<HTMLCanvasElement, Props>(
             imgH={imgH}
             annotations={annotations ?? []}
             shapes={shapes ?? []}
-            activeLayerId={hookResult.state.activeLayerId}
+            engineState={hookResult.state}
           />
         )}
 

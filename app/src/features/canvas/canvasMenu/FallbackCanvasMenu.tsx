@@ -15,6 +15,7 @@ import {
   Undo,
   ZoomIn,
   ZoomOut,
+  Scan,
 } from "lucide-react";
 import {
   ContextMenuContent,
@@ -26,6 +27,7 @@ import { ShapeZOrderMenuItems } from "@/features/canvas/ShapeZOrderMenuItems";
 import type { ShapeZOrderMenu } from "@/hooks/useShapeZOrderMenu";
 import type { CanvasMenuCommands } from "./CompactCanvasMenu";
 import { shortcutLabel } from "@/lib/platform";
+import { activateTransform } from "@/features/tools/activateSubTool";
 
 export function FallbackCanvasMenu({
   commands: c,
@@ -86,6 +88,9 @@ export function FallbackCanvasMenu({
       </ContextMenuItem>
       <ContextMenuItem onClick={c.flipHorizontal} disabled={!c.hasImage}>
         <RotateCcw className="h-4 w-4 mr-2" /> Flip Horizontal
+      </ContextMenuItem>
+      <ContextMenuItem onClick={() => activateTransform()} disabled={!c.hasImage}>
+        <Scan className="h-4 w-4 mr-2" /> Transform Layer
       </ContextMenuItem>
       <ContextMenuSeparator />
       {/* The "do anything" entry point used to sit at the very top of this

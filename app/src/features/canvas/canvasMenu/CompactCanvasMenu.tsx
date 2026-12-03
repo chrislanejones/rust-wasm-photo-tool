@@ -37,6 +37,7 @@ import {
   Crop,
   FlipVertical,
   RotateCw,
+  Scan,
   Scissors,
   Shrink,
   Sparkles,
@@ -63,6 +64,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { StampSettings } from "@/lib/types";
 import { subToolByKey } from "@/features/tools/toolGroups";
+import { activateTransform } from "@/features/tools/activateSubTool";
 import { SHAPE_Z_MOVES } from "@/features/canvas/ShapeZOrderMenuItems";
 import type { ShapeZOrderMenu } from "@/hooks/useShapeZOrderMenu";
 import { MENU_GROUP_PILL, MenuCommand, MenuSection, MenuToolButton } from "./menuControls";
@@ -396,6 +398,16 @@ export function CompactCanvasMenu({
                   onSelect={act(() => shapeZMenu.move(dir))}
                 />
               ))}
+              {/* The shape under the pointer, straight into Perspective's
+                  OBJECT scope — the same target the Pick handles set. */}
+              <MenuCommand
+                icon={Scan}
+                label="Transform object"
+                onSelect={act(() => {
+                  const id = shapeZMenu.targetId;
+                  if (id !== null) activateTransform({ kind: "shape", id });
+                })}
+              />
             </MenuSection>
           )}
 
@@ -487,6 +499,16 @@ export function CompactCanvasMenu({
                   disabledReason={commands.hasImage ? undefined : "No image"}
                   onSelect={act(commands.flipHorizontal)}
                 />
+                {/* Perspective publishes its own "Transform layer" to the
+                    panel tile above; one entry per menu, not two. */}
+                {!("tool" in subTool && subTool.tool === "perspective") && (
+                  <MenuCommand
+                    icon={Scan}
+                    label="Transform Layer"
+                    disabledReason={commands.hasImage ? undefined : "No image"}
+                    onSelect={act(() => activateTransform())}
+                  />
+                )}
                 <MenuCommand
                   icon={Trash2}
                   label="Delete image…"
