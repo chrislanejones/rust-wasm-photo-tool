@@ -4,9 +4,37 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
-## OPEN — P0: Brush / Smart Brush leaves brown, coffee-like marks (filed 12-03-2026)
+## OPEN — Smart Brush strokes replay without their containment (found 12-03-2026)
 
-**Reported, not reproduced.** Chris reports unwanted brown, coffee-colored
+`Op::Stroke` records color, radius, hardness and opacity, but not that the Smart
+Brush was on, its strength, or the edges it read. Replay (`ops.rs`, `Op::Stroke`)
+calls the plain `dab_coverage`, so after a reload a Smart Brush stroke redraws
+as a Regular Brush stroke and can spill past the edges it stopped at. The fix
+needs `Op::Stroke` to carry the containment: an op-log bump (v18 → v19), Chris's
+call. Pinned by `i8_a_replayed_smart_stroke_is_the_painted_stroke`
+(`src/paint_color_tests.rs`, `#[ignore]` with the reason). The Smart Brush is a
+Beta behind `ih_smart_edge`, so nobody without the flag can hit it.
+
+## CAUSE FOUND 12-03-2026 — P0: Brush / Smart Brush leaves brown, coffee-like marks (filed 12-03-2026)
+
+**Outcome (night 12-03, `fix/brush-discoloration`; full log in
+`docs/day-logs/2026-12-03.md`).** The Brush and the Smart Brush are clean: every
+invariant (I1–I8) holds in Rust, and the app matrix measured 0 off-color pixels
+on white, black, transparent and a photo, after Magic Eraser, after a selection,
+after Perspective, at DPR 2, in export and after a reload. **The brown is the
+same panel's Blur Brush.** Blur and Pixelate averaged straight RGBA, so a
+transparent pixel's `(0,0,0)` counted as black wherever a dab reached
+transparency: every photo's edge (its 10 px transparent margin), paint on its
+own layer, cut-outs.
+
+| Part | State |
+|---|---|
+| Pixelate | **Fixed** (alpha-weighted cell average; opaque cells byte-identical). Rust B3 + e2e C3, red first |
+| Blur | **Fixed on `fix/blur-brush-premultiplied`, waiting for Chris**: `Op::Blur` replays through the same kernel, so saved blurs near transparency replay without their dark fringe after the fix |
+| Magic Eraser | No brown from it in tonight's runs; nothing to log |
+| Still open | If Chris saw brown with the plain Brush only, the questions in the day log |
+
+**Original brief (kept as written):** Chris reports unwanted brown, coffee-colored
 material while painting with the Brush and the Smart Brush. Nobody has seen it
 on a real canvas yet, and the only picture is an illustration. Never worked on
 before: no commit, PR, issue, ADR or note mentions it (searched 12-03-2026).

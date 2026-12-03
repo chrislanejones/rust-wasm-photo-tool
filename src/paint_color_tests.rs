@@ -325,8 +325,8 @@ fn i7_painting_one_layer_leaves_the_other_untouched() {
     let photo_idx = t.layers.iter().position(|l| l.buf.data == photo_before);
     assert!(photo_idx.is_some(), "the photo layer's bytes changed");
     assert_ne!(
-        t.active,
-        photo_idx.unwrap(),
+        Some(t.active),
+        photo_idx,
         "the stroke went to the photo layer"
     );
     // And the new layer's paint over transparent is the pick at every alpha.
@@ -367,8 +367,7 @@ fn i8_a_replayed_regular_stroke_is_the_painted_stroke() {
                 .iter()
                 .zip(&replayed)
                 .map(|(a, b)| (*a as i32 - *b as i32).abs())
-                .max()
-                .unwrap();
+                .fold(0, i32::max);
             assert!(
                 worst <= 1,
                 "{bg:?} hardness {hard}: replay differs by up to {worst}"
