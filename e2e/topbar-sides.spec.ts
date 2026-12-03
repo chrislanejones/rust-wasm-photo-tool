@@ -1,0 +1,140 @@
+import { test, expect } from "./guard/test";
+import type { Page } from "@playwright/test";
+import { join } from "node:path";
+import { mkdirSync } from "node:fs";
+
+// Chris, 12-03-2026: "App-wide: undo, redo, zoom in, zoom out. Make two button
+// groups, one on the left and one on the right."
+//
+// At 1440 and 1100 px, with the side panels open and closed (1100 with both
+// open is the compact bar). At ≤ 1000 px there is no top bar: the dock layout's
+// MasterBar takes over (bp.dock), so 800 px is not a TopBar case.
+//   • Undo sits at the bar's left edge; Zoom in sits right of the panel toggles
+//   • no two controls in the bar overlap, and none spills out of it
+//   • Ctrl+Z, Alt+= and Alt+− still work
+// TOPBAR_SHOTS=<dir> also saves a screenshot of every case, light and dark.
+
+const PHOTO = join(__dirname, "fixtures", "sky-building.png");
+const SHOTS = process.env.TOPBAR_SHOTS;
+
+async function open(page: Page, width: number, theme: "light" | "dark") {
+  await page.addInitScript((t) => localStorage.setItem("image-horse-prefs", JSON.stringify({ theme: t })), theme);
+  await page.setViewportSize({ width, height: 820 });
+  await page.goto("/");
+  const input = page.locator('input[type="file"]').first();
+  await input.waitFor({ state: "attached" });
+  await input.setInputFiles(PHOTO);
+  await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 30_000 });
+}
+
+const bar = (page: Page) => page.getByRole("toolbar", { name: "Editor controls" });
+
+/** Open or close Tools and Review so both match `open`. Waits first for the
+ *  load to finish laying out the panels (it opens the Gallery after the
+ *  canvas shows; a toggle clicked before that is overridden). */
+async function panels(page: Page, open: boolean) {
+  await expect(bar(page).getByRole("button", { name: "Gallery", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await settled(page);
+  for (const name of ["Tools", "Review"]) {
+    const b = bar(page).getByRole("button", { name, exact: true });
+    if ((await b.getAttribute("aria-pressed")) !== String(open)) await b.click();
+    await expect(b).toHaveAttribute("aria-pressed", String(open));
+  }
+}
+
+const box = async (page: Page, name: string) => (await bar(page).getByRole("button", { name, exact: true }).boundingBox())!;
+
+/** Wait until the bar's own box stops moving (the panel-clearance padding springs). */
+async function settled(page: Page) {
+  let last = "";
+  await expect
+    .poll(async () => {
+      const b = await bar(page).boundingBox();
+      const u = await box(page, "Undo");
+      const now = JSON.stringify([b, u]);
+      const same = now === last;
+      last = now;
+      return same;
+    })
+    .toBe(true);
+}
+
+const THEMES = SHOTS ? (["light", "dark"] as const) : (["dark"] as const);
+
+for (const width of [1440, 1100]) {
+  for (const panelsOpen of [true, false]) {
+    for (const theme of THEMES) {
+    test(`${width}px, panels ${panelsOpen ? "open" : "closed"}, ${theme}: Undo/Redo left, Zoom right, nothing overlaps`, async ({
+      page,
+    }) => {
+      await open(page, width, theme);
+      await panels(page, panelsOpen);
+      await settled(page);
+      if (SHOTS) {
+        mkdirSync(SHOTS, { recursive: true });
+        await page.screenshot({
+          path: join(SHOTS, `${width}-${panelsOpen ? "panels-open" : "panels-closed"}-${theme}.png`),
+          clip: { x: 0, y: 0, width, height: 90 },
+        });
+      }
+
+      const b = (await bar(page).boundingBox())!;
+      const undo = await box(page, "Undo");
+      const redo = await box(page, "Redo");
+      const zoomIn = await box(page, "Zoom in");
+      const zoomOut = await box(page, "Zoom out");
+      const review = await box(page, "Review");
+      expect(undo.x - b.x, "Undo within the bar's left padding").toBeLessThanOrEqual(24);
+      expect(redo.x, "Redo right after Undo").toBeGreaterThan(undo.x);
+      expect(zoomOut.x, "Zoom right of the panel toggles").toBeGreaterThan(review.x + review.width);
+      expect(zoomIn.x).toBeGreaterThan(zoomOut.x);
+
+      // No overlap and nothing outside the bar.
+      const buttons = bar(page).getByRole("button");
+      const boxes = [];
+      for (let i = 0; i < (await buttons.count()); i++) {
+        const bb = await buttons.nth(i).boundingBox();
+        if (bb && bb.width > 0) boxes.push({ name: (await buttons.nth(i).getAttribute("aria-label")) ?? `#${i}`, ...bb });
+      }
+      for (const x of boxes) {
+        expect(x.x, `${x.name} inside the bar`).toBeGreaterThanOrEqual(b.x - 0.5);
+        expect(x.x + x.width, `${x.name} inside the bar`).toBeLessThanOrEqual(b.x + b.width + 0.5);
+      }
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const [p, q] = [boxes[i]!, boxes[j]!];
+          const overlap = p.x < q.x + q.width - 0.5 && q.x < p.x + p.width - 0.5;
+          expect(overlap, `${p.name} overlaps ${q.name}`).toBe(false);
+        }
+      }
+    });
+    }
+  }
+}
+
+test("the shortcuts still work with the buttons moved", async ({ page }) => {
+  await open(page, 1100, "dark");
+  const zoomText = () => bar(page).getByText(/^\d+%$/).textContent().catch(() => null);
+  // Make an undoable edit: a Brush stroke.
+  await page.getByRole("button", { name: "Create", exact: true }).first().click();
+  await page.getByRole("button", { name: "Brush", exact: true }).first().click();
+  const c = (await page.locator("canvas.main-canvas").boundingBox())!;
+  await page.mouse.move(c.x + c.width * 0.3, c.y + c.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(c.x + c.width * 0.6, c.y + c.height * 0.5, { steps: 6 });
+  await page.mouse.up();
+  const undo = bar(page).getByRole("button", { name: "Undo", exact: true });
+  await expect(undo).toBeEnabled();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press("Control+z");
+  await expect(undo, "Ctrl+Z undid the stroke").toBeDisabled();
+
+  // Panels closed at 1100 so the % is shown (the bar isn't compact).
+  await panels(page, false);
+  const before = await zoomText();
+  await page.keyboard.press("Alt+=");
+  await expect.poll(zoomText, { message: "Alt+= zooms in" }).not.toBe(before);
+  const zoomed = await zoomText();
+  await page.keyboard.press("Alt+-");
+  await expect.poll(zoomText, { message: "Alt+− zooms out" }).not.toBe(zoomed);
+});
