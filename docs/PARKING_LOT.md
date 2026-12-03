@@ -4,6 +4,75 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — P0: Brush / Smart Brush leaves brown, coffee-like marks (filed 12-03-2026)
+
+**Reported, not reproduced.** Chris reports unwanted brown, coffee-colored
+material while painting with the Brush and the Smart Brush. Nobody has seen it
+on a real canvas yet, and the only picture is an illustration. Never worked on
+before: no commit, PR, issue, ADR or note mentions it (searched 12-03-2026).
+
+**Reproduce it before changing the engine.** If it won't reproduce, say so
+with the evidence. Don't ship a guessed fix.
+
+### What is already known (checked 12-03-2026 on `6eddf331`)
+
+| Fact | Where |
+|---|---|
+| Default brush color is red `#ef4444`, not brown | `app/src/lib/defaultToolSettings.ts:26` |
+| A **brown swatch `#8b5a2b`** has been in every color row since #550 (12-01-2026) | `app/src/lib/colors.ts:17` |
+| The app's accent and hover ring are a warm brown | `app/src/styles.css:207`, `ToolButton.tsx:47` |
+| Smart Brush is **off unless the `ih_smart_edge` Beta flag is on** (Settings › Beta, or `localStorage.ih_smart_edge = "1"`). Flag off, the engine never gets `set_smart_brush` | `app/src/lib/smartEdge.ts`, `lib/featureFlags.ts:180` |
+| The Smart Brush's feel was never signed off on a real canvas | ADR-014, `featureFlags.ts:184` |
+| Engine entry point | `src/paint.rs:313` `set_smart_brush(enabled, strength)` |
+| Brush engine files last changed 09-24-2026 (#231) | `git log -- src/paint.rs src/edges.rs` |
+
+So rule out the plain explanations first: the brown swatch picked by accident
+(it sits next to pink), and the warm-brown UI ring read as paint.
+
+### Files to read
+
+`src/paint.rs`, `src/edges.rs`, `app/src/hooks/usePaintTool.ts`,
+`app/src/lib/smartEdge.ts`, `app/src/features/tools/settings/PaintSettings.tsx`,
+`app/src/lib/defaultToolSettings.ts`.
+
+### Suspects, in no order (none confirmed)
+
+- RGB or alpha blending: premultiplied vs straight alpha, or a stroke blended over itself.
+- Brush settings left over after switching modes or tools.
+- The edge-detection buffers leaking into pixel colors (they may only limit WHERE paint goes).
+- Layer compositing and opacity.
+- A live stroke, the committed stroke and Undo/Redo replay drawing different pixels.
+- A selection overlay left over, especially after Magic Eraser.
+
+If the brown shows up during **Magic Eraser** instead, it's a different bug
+(PatchMatch rebuilding the area from nearby pixels). Log it separately and keep
+it out of this fix.
+
+### The test matrix
+
+| | Regular Brush | Smart Brush (flag on) |
+|---|---|---|
+| Backgrounds | white, black, transparent, a photo | same four |
+| Selected color | comes out exactly as picked (RGB) | same |
+| Opacity, hardness | work as set | same |
+| Edge containment | none | stops at object edges |
+| Texture or color it adds | **none** | **none** |
+
+Also check: one layer's paint doesn't touch another's, repeated strokes
+over the same spot, switching tools mid-session (Magic Eraser → Brush), export,
+and Undo/Redo after a reload (the saved op log).
+
+### Done means
+
+1. A reproduction (steps + a pixel readout), or a written "could not reproduce" with the matrix above as evidence.
+2. The fix in the engine or the hook, whichever owns the cause.
+3. A Rust pixel test that fails before the fix and passes after.
+4. A Chromium e2e test (Brush, and Smart Brush with the flag on).
+5. Before and after screenshots, of a test image. Not Chris's own photos.
+6. **Do not remove or switch off the Smart Brush to make it go away.**
+7. Gates: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` (plus `--features tiles`), `pnpm -C app exec tsc --noEmit`, `pnpm lint`, `pnpm -C app test`, `./scripts/guardrails.sh`. Run `pnpm run build:wasm` after any Rust edit. It touches the canvas, so `imagehorse-qc` is owed before the next release.
+8. Cloud box: start with `bash scripts/cloud-setup.sh`.
+
 ## OPEN — e2e leftovers from #553–#556 (filed 12-02-2026, v9.87)
 
 - **"Nothing leaves" menu tests count the Clerk loader.** `canvas-context-menu-chapters.spec.ts:111`
