@@ -406,3 +406,143 @@ fn i8_a_replayed_smart_stroke_is_the_painted_stroke() {
         "replay drew the Smart stroke without its containment"
     );
 }
+
+// ── The Blur Brush (Brush panel › Blur Brush): B1–B3 ────────────────────────
+// Found 12-03-2026 while reproducing the brown marks: the Blur Brush blurs and
+// pixelates RGBA in STRAIGHT alpha, so a dab that reaches a transparent pixel
+// averages that pixel's (0,0,0) into the color. Every photo layer has a 10 px
+// transparent margin, and paint on its own layer sits on transparency, so the
+// edge of a photo and a blurred stroke both go dark brown. Over transparency
+// the color must stay the color; only alpha may fade.
+
+/// The photo as the app holds it: a picture inside a 10 px transparent margin.
+fn framed_photo() -> Vec<u8> {
+    let inner = photo();
+    let mut v = vec![0u8; (W * H * 4) as usize];
+    for y in 10..H - 10 {
+        for x in 10..W - 10 {
+            let i = ((y * W + x) * 4) as usize;
+            v[i..i + 4].copy_from_slice(&inner[i..i + 4]);
+        }
+    }
+    v
+}
+
+/// Max channel drop, over pixels that are still visibly there (alpha ≥ 16),
+/// below the darkest OPAQUE neighbor in a 5×5 window of the original. A blur
+/// mixes colors; it may not invent a color darker than everything it mixed.
+fn darkest_invention(before: &[u8], after: &[u8]) -> (i32, usize) {
+    let (w, h) = (W as i32, H as i32);
+    let mut worst = (0, 0);
+    for y in 0..h {
+        for x in 0..w {
+            let i = (y * w + x) as usize;
+            if after[i * 4 + 3] < 16 || before[i * 4..i * 4 + 4] == after[i * 4..i * 4 + 4] {
+                continue;
+            }
+            for k in 0..3 {
+                let mut lo = 255i32;
+                for dy in -12..=12 {
+                    for dx in -12..=12 {
+                        let (xx, yy) = (x + dx, y + dy);
+                        if xx < 0 || yy < 0 || xx >= w || yy >= h {
+                            continue;
+                        }
+                        let j = (yy * w + xx) as usize;
+                        if before[j * 4 + 3] > 0 {
+                            lo = lo.min(before[j * 4 + k] as i32);
+                        }
+                    }
+                }
+                let drop = lo - after[i * 4 + k] as i32;
+                if drop > worst.0 {
+                    worst = (drop, i);
+                }
+            }
+        }
+    }
+    worst
+}
+
+fn effect(t: &mut ImageHorseTool, mode: &str, path: &[(f64, f64)], size: f64) {
+    t.effect_down(path[0].0, path[0].1, size, mode, 8, 8, "#000000", "off");
+    for &(x, y) in &path[1..] {
+        t.effect_move(x, y);
+    }
+    t.effect_up();
+    t.recomposite();
+}
+
+#[test]
+#[ignore = "fixed on fix/blur-brush-premultiplied: Op::Blur replays through this kernel, so the fix changes how SAVED blurs replay near transparency — Chris decides (PARKING_LOT 12-03-2026)"]
+fn b1_blurring_a_photos_edge_does_not_darken_it() {
+    let mut t = ImageHorseTool::new(W, H);
+    t.load_image(&framed_photo());
+    t.recomposite();
+    let before = layer(&t);
+    // Along the top edge of the picture, where the dab reaches the margin.
+    effect(&mut t, "gaussian", &[(14.0, 12.0), (80.0, 12.0)], 20.0);
+    let after = layer(&t);
+    let (drop, at) = darkest_invention(&before, &after);
+    assert!(
+        drop <= 2,
+        "the Blur Brush darkened the photo's edge by {drop} levels at px {at}: {:?} (was {:?})",
+        &after[at * 4..at * 4 + 4],
+        &before[at * 4..at * 4 + 4]
+    );
+}
+
+#[test]
+#[ignore = "fixed on fix/blur-brush-premultiplied: Op::Blur replays through this kernel, so the fix changes how SAVED blurs replay near transparency — Chris decides (PARKING_LOT 12-03-2026)"]
+fn b2_blurring_paint_on_its_own_layer_keeps_its_color() {
+    let mut t = tool(Bg::Photo);
+    let id = t.add_layer("Paint");
+    assert!(t.set_active_layer(id));
+    t.recomposite();
+    stroke(&mut t, &[(20.0, 32.0), (76.0, 32.0)], 12.0, RED.0, 1.0, 1.0);
+    let before = layer(&t);
+    effect(&mut t, "gaussian", &[(20.0, 32.0), (76.0, 32.0)], 24.0);
+    let after = layer(&t);
+    for i in 0..(W * H) as usize {
+        let a = rgb(&after, i);
+        if a[3] >= 16 {
+            for k in 0..3 {
+                assert!(
+                    (a[k] - RED.1[k] as i32).abs() <= 3,
+                    "px {i}: the blurred red stroke is {a:?} — dark where it should only fade (was {:?})",
+                    rgb(&before, i)
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn b3_pixelating_over_transparency_keeps_the_color() {
+    let mut t = tool(Bg::Photo);
+    let id = t.add_layer("Paint");
+    assert!(t.set_active_layer(id));
+    t.recomposite();
+    stroke(&mut t, &[(20.0, 32.0), (76.0, 32.0)], 6.0, RED.0, 1.0, 1.0);
+    effect(&mut t, "pixelate", &[(20.0, 32.0), (76.0, 32.0)], 24.0);
+    let after = layer(&t);
+    let mut cells = 0;
+    for i in 0..(W * H) as usize {
+        let a = rgb(&after, i);
+        if a[3] > 0 && a[3] < 255 {
+            cells += 1;
+        }
+        if a[3] >= 16 {
+            for k in 0..3 {
+                assert!(
+                    (a[k] - RED.1[k] as i32).abs() <= 3,
+                    "px {i}: pixelated red is {a:?}"
+                );
+            }
+        }
+    }
+    assert!(
+        cells > 0,
+        "the test needs cells that straddle the stroke's edge"
+    );
+}
