@@ -75,7 +75,8 @@ export const INPUTS = {
   // Unit tests: the app plus its tests and the vitest harness.
   unit: ["app", "shared", "convex", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"],
   // The browser harness itself.
-  e2eHarness: ["e2e/guard", "e2e/fixtures", "playwright.config.ts", "scripts/gate/e2e-server.mjs"],
+  // playwright.config.ts reads SERIAL_SPECS from rules.mjs, so it is a harness input.
+  e2eHarness: ["e2e/guard", "e2e/fixtures", "playwright.config.ts", "scripts/gate/e2e-server.mjs", "scripts/gate/rules.mjs"],
 };
 
 export const WASM_FEATURES = () => process.env.IH_WASM_FEATURES ?? "tiles,patchmatch";
