@@ -3,6 +3,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppShell } from "./AppShell";
 import { ShareViewer } from "@/components/ShareViewer";
 import { CommandPalette } from "@/features/commandPalette";
+import { VoiceHost } from "@/features/voice";
 import { RouteSync, SHARE_PARAM } from "@/features/routing";
 import { SyncProvider } from "@/lib/sync";
 import { PairHost } from "@/features/pair/PairHost";
@@ -29,6 +30,9 @@ export default function App() {
       {/* Global chrome mounted at the composition root, NOT inside AppShell
           (it must gain nothing new). Opened via Alt+, → useUIStore. */}
       <CommandPalette />
+      {/* Voice commands: the one recognizer behind both bars' mic and Alt+M,
+          and its floating "listening" bubble. See features/voice. */}
+      <VoiceHost />
       {/* URL <-> state mirror: #/tool/paint/blur, #/settings/security. Renders
           nothing; see features/routing. */}
       <RouteSync />

@@ -29,12 +29,12 @@ import {
   Undo2,
   Redo2,
   GitCompareArrows,
-  Mic,
 } from "lucide-react";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useScreenshotCompareStore } from "@/stores/useScreenshotCompareStore";
 import { toggleCompareMode } from "@/features/canvas/comparePick";
 import { IconButton } from "@/components/ui/icon-button";
+import { MicButton } from "@/features/voice";
 import { CompareIcon } from "@/components/icons/CompareIcon";
 import { UserMenu } from "@/components/UserMenu";
 import { SubscriptionButton } from "@/components/SubscriptionButton";
@@ -257,16 +257,16 @@ export function TopBar({
               </div>
             </div>
 
-            {/* Center cluster: the Mic placeholder + the three panel toggles, flanked by dividers and
+            {/* Center cluster: the Mic + the three panel toggles, flanked by dividers and
                 kept dead-centered on the bar by the grid's 1fr/auto/1fr cols. */}
             <div className={compact ? "contents" : "flex items-center gap-3"}>
               {!compact && <div className="w-px h-6 bg-border shrink-0" />}
-              {/* Microphone: a placeholder, disabled until it is wired up. It
-                  leads the panel toggles here as it leads Tools / Gallery /
-                  Review in the compact master bar's top row. Its own pill: it
-                  is an action, not one of the three panels. */}
+              {/* Microphone: voice commands (features/voice). It leads the
+                  panel toggles here as it leads Tools / Gallery / Review in
+                  the compact master bar's top row. Its own pill: it is an
+                  action, not one of the three panels. */}
               <div className={pill}>
-                <IconButton icon={Mic} label="Microphone" disabled tooltip />
+                <MicButton />
               </div>
               <ToggleButtonGroup
                 mode="toggle"

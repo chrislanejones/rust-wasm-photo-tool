@@ -1,6 +1,5 @@
 import { motion } from "framer-motion";
 import {
-  Mic,
   Upload,
   Wrench,
   Image as ImageIcon,
@@ -9,6 +8,7 @@ import {
 } from "lucide-react";
 import { slideFromLeft } from "@/lib/animations";
 import { IconButton } from "@/components/ui/icon-button";
+import { MicButton } from "@/features/voice";
 import { MASTER_BAR_CHROME_H, MASTER_BAR_SHELL } from "./constants";
 import type { MasterTab } from "@/stores/useUIStore";
 
@@ -37,7 +37,7 @@ const TABS: { id: MasterTab; icon: typeof Wrench; label: string }[] = [
 
 /**
  * Compact-mode (≤1000px) "master bar" chrome: a left strip of two rows — Mic
- * (disabled) + Tools/Gallery/Review tabs on top, New/Export + settings/user
+ * (voice commands) + Tools/Gallery/Review tabs on top, New/Export + settings/user
  * below. The active tab's content
  * (the embedded ToolsSidebar / vertical GalleryBar / embedded ReviewPanel) docks
  * flush below it. At this width the horizontal top bar and the floating side
@@ -60,7 +60,7 @@ export function MasterBar({
   // and the two rows line up column for column. Deliberately NOT the round
   // tool tiles of the panel below: these are bar buttons, not tools.
   //
-  //   row 1  Mic · Tools · Gallery · Review   (Mic is a placeholder, disabled)
+  //   row 1  Mic · Tools · Gallery · Review   (Mic = voice commands, features/voice)
   //   row 2  New · Export · settings · user   (the actions + account)
   //   height 1 + 12 padding + 30 + 6 gap + 30 = 79, inside MASTER_BAR_CHROME_H 80
   //
@@ -84,10 +84,11 @@ export function MasterBar({
       {/* The shared `IconButton` + its hint tooltip, `standalone` because
           there is no group pill behind this strip.
           NOT `aria-pressed={active ?? false}`: IconButton omits the
-          attribute when off, which is right for Mic, New and Export
+          attribute when off, which is right for New and Export
           (actions, never toggles). */}
-      {/* Microphone: not wired up yet, so it sits disabled in its slot. */}
-      <IconButton icon={Mic} label="Microphone" disabled standalone tooltip />
+      {/* Microphone: voice commands (features/voice). Click or Alt+M, speak,
+          and it runs. */}
+      <MicButton standalone />
       {TABS.map((t) => (
         <IconButton
           key={t.id}
