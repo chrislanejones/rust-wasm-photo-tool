@@ -473,7 +473,6 @@ fn effect(t: &mut ImageHorseTool, mode: &str, path: &[(f64, f64)], size: f64) {
 }
 
 #[test]
-#[ignore = "fixed on fix/blur-brush-premultiplied: Op::Blur replays through this kernel, so the fix changes how SAVED blurs replay near transparency — Chris decides (PARKING_LOT 12-03-2026)"]
 fn b1_blurring_a_photos_edge_does_not_darken_it() {
     let mut t = ImageHorseTool::new(W, H);
     t.load_image(&framed_photo());
@@ -492,7 +491,6 @@ fn b1_blurring_a_photos_edge_does_not_darken_it() {
 }
 
 #[test]
-#[ignore = "fixed on fix/blur-brush-premultiplied: Op::Blur replays through this kernel, so the fix changes how SAVED blurs replay near transparency — Chris decides (PARKING_LOT 12-03-2026)"]
 fn b2_blurring_paint_on_its_own_layer_keeps_its_color() {
     let mut t = tool(Bg::Photo);
     let id = t.add_layer("Paint");

@@ -274,3 +274,54 @@ test("C4 the stroke a reload replays is the stroke you painted", async ({ page }
   for (let i = 0; i < painted.length; i++) worst = Math.max(worst, Math.abs(painted[i]! - replayed[i]!));
   expect(worst, "replayed within ±1 of painted").toBeLessThanOrEqual(1);
 });
+
+test("C5 the Blur Brush keeps paint's color and doesn't darken a photo's edge", async ({ page }) => {
+  await open(page, PHOTO);
+  // (a) A photo's left edge: the layer's 10 px transparent margin is right beside it.
+  await page.getByRole("button", { name: "Blur Brush", exact: true }).click();
+  const w = await width(page);
+  const edgeBefore = await layer(page);
+  await drag(page, [
+    [14, 120],
+    [14, 380],
+  ]);
+  const edgeAfter = await layer(page);
+  let darkened = 0;
+  for (let y = 100; y < 400; y++) {
+    for (let x = 0; x < 40; x++) {
+      const i = (y * w + x) * 4;
+      if (edgeAfter[i + 3]! < 64) continue;
+      let lo = 255;
+      for (let dy = -12; dy <= 12; dy++) {
+        for (let dx = -12; dx <= 12; dx++) {
+          const j = ((y + dy) * w + (x + dx)) * 4;
+          if (x + dx < 0 || edgeBefore[j + 3] === 0) continue;
+          lo = Math.min(lo, edgeBefore[j]!, edgeBefore[j + 1]!, edgeBefore[j + 2]!);
+        }
+      }
+      if (lo - Math.min(edgeAfter[i]!, edgeAfter[i + 1]!, edgeAfter[i + 2]!) > 2) darkened++;
+    }
+  }
+  expect(darkened, "visible pixels darker than anything the blur mixed (it was 4,824)").toBe(0);
+
+  // (b) Paint on its own layer, blurred: it fades, it doesn't go brown.
+  await engine(page, "const id = await t.add_layer('Paint'); await t.set_active_layer(id);");
+  await page.getByRole("button", { name: "Brush", exact: true }).first().click();
+  await drag(page, [
+    [300, 300],
+    [900, 300],
+  ]);
+  await page.getByRole("button", { name: "Blur Brush", exact: true }).click();
+  await drag(page, [
+    [300, 300],
+    [900, 300],
+  ]);
+  const px = await layer(page);
+  const bad: string[] = [];
+  for (let i = 0; i < px.length; i += 4) {
+    if (px[i + 3]! >= 16 && [0, 1, 2].some((k) => Math.abs(px[i + k]! - PICK[k]!) > 3) && bad.length < 5) {
+      bad.push(`px ${i / 4}: ${px.slice(i, i + 4)}`);
+    }
+  }
+  expect(bad, "blurred paint stays #ef4444 and only fades").toEqual([]);
+});
