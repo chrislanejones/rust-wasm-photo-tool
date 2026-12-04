@@ -13,6 +13,103 @@ right edge by up to ~31 px. Same on master before #565 (CodeRabbit measured it
 there); #565's compact pills take no extra room. Fitting it needs a layout call,
 not a padding tweak: drop or fold a button at that width, or float the panels as
 drawers a little above BP_NARROW. Chris's call.
+## OPEN — Smart Brush strokes replay without their containment (found 12-03-2026)
+
+`Op::Stroke` records color, radius, hardness and opacity, but not that the Smart
+Brush was on, its strength, or the edges it read. Replay (`ops.rs`, `Op::Stroke`)
+calls the plain `dab_coverage`, so after a reload a Smart Brush stroke redraws
+as a Regular Brush stroke and can spill past the edges it stopped at. The fix
+needs `Op::Stroke` to carry the containment: an op-log bump (v18 → v19), Chris's
+call. Pinned by `i8_a_replayed_smart_stroke_is_the_painted_stroke`
+(`src/paint_color_tests.rs`, `#[ignore]` with the reason). The Smart Brush is a
+Beta behind `ih_smart_edge`, so nobody without the flag can hit it.
+
+## CAUSE FOUND 12-03-2026 — P0: Brush / Smart Brush leaves brown, coffee-like marks (filed 12-03-2026)
+
+**Outcome (night 12-03, `fix/brush-discoloration`; full log in
+`docs/day-logs/2026-12-03.md`).** The Brush and the Smart Brush paint clean:
+the live color invariants (I1–I7) hold for both in Rust, replay (I8) holds for
+the Brush (Smart Brush replay is the open entry above), and the app matrix measured 0 off-color pixels
+on white, black, transparent and a photo, after Magic Eraser, after a selection,
+after Perspective, at DPR 2, in export and after a reload. **The brown is the
+same panel's Blur Brush.** Blur and Pixelate averaged straight RGBA, so a
+transparent pixel's `(0,0,0)` counted as black wherever a dab reached
+transparency: every photo's edge (its 10 px transparent margin), paint on its
+own layer, cut-outs.
+
+| Part | State |
+|---|---|
+| Pixelate | **Fixed** (alpha-weighted cell average; opaque cells byte-identical). Rust B3 + e2e C3, red first |
+| Blur | **Fixed on `fix/blur-brush-premultiplied`, waiting for Chris**: `Op::Blur` replays through the same kernel, so saved blurs near transparency replay without their dark fringe after the fix |
+| Magic Eraser | No brown from it in tonight's runs; nothing to log |
+| Still open | If Chris saw brown with the plain Brush only, the questions in the day log |
+
+**Original brief (kept as written):** Chris reports unwanted brown, coffee-colored
+material while painting with the Brush and the Smart Brush. Nobody has seen it
+on a real canvas yet, and the only picture is an illustration. Never worked on
+before: no commit, PR, issue, ADR or note mentions it (searched 12-03-2026).
+
+**Reproduce it before changing the engine.** If it won't reproduce, say so
+with the evidence. Don't ship a guessed fix.
+
+### What is already known (checked 12-03-2026 on `6eddf331`)
+
+| Fact | Where |
+|---|---|
+| Default brush color is red `#ef4444`, not brown | `app/src/lib/defaultToolSettings.ts:26` |
+| A **brown swatch `#8b5a2b`** has been in every color row since #550 (12-01-2026) | `app/src/lib/colors.ts:17` |
+| The app's accent and hover ring are a warm brown | `app/src/styles.css:207`, `ToolButton.tsx:47` |
+| Smart Brush is **off unless the `ih_smart_edge` Beta flag is on** (Settings › Beta, or `localStorage.ih_smart_edge = "1"`). Flag off, the engine never gets `set_smart_brush` | `app/src/lib/smartEdge.ts`, `lib/featureFlags.ts:180` |
+| The Smart Brush's feel was never signed off on a real canvas | ADR-014, `featureFlags.ts:184` |
+| Engine entry point | `src/paint.rs:313` `set_smart_brush(enabled, strength)` |
+| Brush engine files last changed 09-24-2026 (#231) | `git log -- src/paint.rs src/edges.rs` |
+
+So rule out the plain explanations first: the brown swatch picked by accident
+(it sits next to pink), and the warm-brown UI ring read as paint.
+
+### Files to read
+
+`src/paint.rs`, `src/edges.rs`, `app/src/hooks/usePaintTool.ts`,
+`app/src/lib/smartEdge.ts`, `app/src/features/tools/settings/PaintSettings.tsx`,
+`app/src/lib/defaultToolSettings.ts`.
+
+### Suspects, in no order (none confirmed)
+
+- RGB or alpha blending: premultiplied vs straight alpha, or a stroke blended over itself.
+- Brush settings left over after switching modes or tools.
+- The edge-detection buffers leaking into pixel colors (they may only limit WHERE paint goes).
+- Layer compositing and opacity.
+- A live stroke, the committed stroke and Undo/Redo replay drawing different pixels.
+- A selection overlay left over, especially after Magic Eraser.
+
+If the brown shows up during **Magic Eraser** instead, it's a different bug
+(PatchMatch rebuilding the area from nearby pixels). Log it separately and keep
+it out of this fix.
+
+### The test matrix
+
+| | Regular Brush | Smart Brush (flag on) |
+|---|---|---|
+| Backgrounds | white, black, transparent, a photo | same four |
+| Selected color | comes out exactly as picked (RGB) | same |
+| Opacity, hardness | work as set | same |
+| Edge containment | none | stops at object edges |
+| Texture or color it adds | **none** | **none** |
+
+Also check: one layer's paint doesn't touch another's, repeated strokes
+over the same spot, switching tools mid-session (Magic Eraser → Brush), export,
+and Undo/Redo after a reload (the saved op log).
+
+### Done means
+
+1. A reproduction (steps + a pixel readout), or a written "could not reproduce" with the matrix above as evidence.
+2. The fix in the engine or the hook, whichever owns the cause.
+3. A Rust pixel test that fails before the fix and passes after.
+4. A Chromium e2e test (Brush, and Smart Brush with the flag on).
+5. Before and after screenshots, of a test image. Not Chris's own photos.
+6. **Do not remove or switch off the Smart Brush to make it go away.**
+7. Gates: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` (plus `--features tiles`), `pnpm -C app exec tsc --noEmit`, `pnpm lint`, `pnpm -C app test`, `./scripts/guardrails.sh`. Run `pnpm run build:wasm` after any Rust edit. It touches the canvas, so `imagehorse-qc` is owed before the next release.
+8. Cloud box: start with `bash scripts/cloud-setup.sh`.
 
 ## OPEN — e2e leftovers from #553–#556 (filed 12-02-2026, v9.87)
 

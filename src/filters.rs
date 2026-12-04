@@ -174,6 +174,30 @@ pub fn gaussian_blur_region(
     }
 }
 
+/// The alpha-weighted mean color of one cell: Σ(c·a) / Σa per channel, so a
+/// transparent pixel adds no color at all. `[0, 0, 0]` for a fully
+/// transparent cell. Scalar on purpose: only cells that straddle transparency
+/// get here, so the SIMD sum stays the hot path for photos.
+fn alpha_weighted_cell_rgb(data: &[u8], w: usize, cell: (i32, i32, i32, i32)) -> [u8; 3] {
+    let (x0, y0, x1, y1) = cell;
+    let mut acc = [0u64; 3];
+    let mut wsum = 0u64;
+    for y in y0 as usize..=y1 as usize {
+        for x in x0 as usize..=x1 as usize {
+            let i = (y * w + x) * 4;
+            let a = data[i + 3] as u64;
+            for (k, s) in acc.iter_mut().enumerate() {
+                *s += data[i + k] as u64 * a;
+            }
+            wsum += a;
+        }
+    }
+    if wsum == 0 {
+        return [0, 0, 0];
+    }
+    acc.map(|s| ((s + wsum / 2) / wsum).min(255) as u8)
+}
+
 /// Pixelate (mosaic) a circular brush region. Cells are snapped to a global
 /// `block`×`block` grid so repeated dabs land on the same squares; each cell is
 /// averaged over the part that lies within the image, then written back to the
@@ -230,7 +254,17 @@ pub fn pixelate_region(
                 sums[2].checked_div(n),
                 sums[3].checked_div(n),
             ) {
-                let avg = [r as u8, g as u8, b as u8, a as u8];
+                // A cell that reaches transparency averages its color WEIGHTED
+                // BY ALPHA. A plain average counts a transparent pixel's
+                // (0,0,0) as black and turns the cell dark brown (P0
+                // 12-03-2026: red paint on its own layer came out maroon). An
+                // all-opaque cell keeps the plain average, byte for byte.
+                let avg = if sums[3] == 255 * n {
+                    [r as u8, g as u8, b as u8, a as u8]
+                } else {
+                    let rgb = alpha_weighted_cell_rgb(data, w as usize, (cx0, cy0, cx1, cy1));
+                    [rgb[0], rgb[1], rgb[2], a as u8]
+                };
                 for yy in cy0..=cy1 {
                     for xx in cx0..=cx1 {
                         let dx = xx as f64 - cx;
