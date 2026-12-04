@@ -147,13 +147,17 @@ test("1100px: while Tools closes, no frame draws a control outside the bar or ov
 
   const sample = page.evaluate(
     () =>
-      new Promise<{ frames: number; worst: number }>((resolve) => {
+      new Promise<{ frames: number; worst: number; minW: number; maxW: number }>((resolve) => {
         const el = document.querySelector<HTMLElement>('[role="toolbar"][aria-label="Editor controls"]')!;
         let frames = 0;
         let worst = 0;
+        let minW = Infinity;
+        let maxW = 0;
         const t0 = performance.now();
         const tick = () => {
           const b = el.getBoundingClientRect();
+          minW = Math.min(minW, b.width);
+          maxW = Math.max(maxW, b.width);
           // The labeled layout (the one with the zoom %) only where the bar is
           // at least TOPBAR_MIN_WIDE (880 px): signed in, its row is 859 px.
           if (b.width < 879.5 && /\d+%/.test(el.textContent ?? "")) worst = Math.max(worst, 880 - b.width);
@@ -163,15 +167,20 @@ test("1100px: while Tools closes, no frame draws a control outside the bar or ov
             for (let j = i + 1; j < rs.length; j++)
               worst = Math.max(worst, Math.min(rs[i]!.right, rs[j]!.right) - Math.max(rs[i]!.left, rs[j]!.left));
           frames++;
-          if (performance.now() - t0 < 900) requestAnimationFrame(tick);
-          else resolve({ frames, worst });
+          // Until the bar has finished widening (or 3 s), so a late click
+          // cannot leave the sample with only the still, closed-panel frames.
+          if (b.width < 1070 && performance.now() - t0 < 3000) requestAnimationFrame(tick);
+          else resolve({ frames, worst, minW, maxW });
         };
         requestAnimationFrame(tick);
       }),
   );
   await tools.click();
-  const { frames, worst } = await sample;
+  const { frames, worst, minW, maxW } = await sample;
   expect(frames, "sampled the animation").toBeGreaterThan(10);
+  // The sample saw the whole spring: from the Tools-open bar to the settled one.
+  expect(minW, "first frames had Tools open").toBeLessThan(820);
+  expect(maxW, "last frames had Tools closed").toBeGreaterThan(1060);
   expect(worst, "px of overflow, or of a labeled layout in a bar under 880 px, worst frame").toBeLessThanOrEqual(0.5);
 });
 
