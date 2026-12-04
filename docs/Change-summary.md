@@ -12589,3 +12589,24 @@ Verification: run after the trail data regen. Each PR merged with its full CI gr
 Engine: no Rust change; wasm stays **1,023,099 B**. Op log v18. No Dexie change.
 
 Verification: run after the trail data regen. #557 merged with its full CI green. #558's CI never started on its own (no `pull_request` run was created, even after a reopen), so CI was dispatched on the branch; the first run caught two guardrail violations (a raw `z-10` and an unregistered raw `<button>`), fixed on the branch in `93692931`, and the second run passed all 15 jobs, both e2e shards included. On master: TypeScript clean; lint 0 errors; guardrails pass; vitest 2,854 passed (the one red is the main checkout's `.env.local`, green in CI); marketing build 29 URLs.
+
+## v9.89 Change Summary — 2026-12-04
+
+**Perspective that bends the whole layer, Blur and Pixelate that stop leaving brown smudges, and Undo and Zoom on opposite ends of the top bar.**
+
+| Area | Change |
+| --- | --- |
+| Layer Perspective (#560) | Perspective, Distort and Skew get a **Target** row: **Layer** warps the active layer's pixels, text and shapes with one homography H, composing H∘G onto each object's stored quad so text and shapes stay editable, all in one undo step (`lib/perspectiveLayer.ts`, `continue_step`). **Object** warps one picked object and no longer falls back to pixels. Hidden layers are refused. New engine call `active_layer_content_bounds()`. No new op: the existing `PerspectiveWarp`, `TextPerspective` and `ShapePerspective` ops. New blog post, "Warp a whole layer, keep the text editable". |
+| Brown marks: Pixelate (#563) | A Pixelate cell that reaches transparency averages color weighted by alpha (Σc·a / Σa); all-opaque cells keep the old average byte for byte. Pixelate is not in the op log, so nothing saved replays differently. New Rust invariants I1–I8 (`src/paint_color_tests.rs`) and Chromium spec `brush-color-exact`: Brush and Smart Brush paint the exact color on white, black, transparent and a photo, at DPR 2, in export and after a reload. |
+| Brown marks: Blur (#564) | `gaussian_blur_region` blurs in premultiplied alpha whenever the region has any pixel below 255 alpha (every photo layer has a 10 px transparent margin); fully opaque regions keep the old SIMD path, byte for byte. `Op::Blur` replays through the same kernel, so a saved blur near transparency now replays without its old dark fringe. |
+| Top bar (#565) | Undo · Redo is the left cluster and Zoom out · % · Zoom in leads the right cluster, at every width. The bar goes compact by its own width (`topBarCompact`, 880 px for the labeled row) rather than the window's, which also fixes an overlap at 1200–1450 px with both panels open; it stays compact while a panel springs shut (`topBarCompactAt`). Both groups keep a pill when compact. |
+| Tiles (#559, #562) | Pins and Blur Brush pickers are stacked icon tiles; blur intensity is drawn as lines. Enhance's rail icon is `SquareSparkles`. |
+| Design system page (#545) | Compact right-click menu specimens on the marketing Design System page. |
+| Tests (#567) | The "nothing leaves" menu specs stop counting the build's placeholder Clerk loader (still blocked), the way `pair-send` does. It had gone red 4 runs in 6. |
+
+Engine: wasm 1,023,099 → **1,026,443 B** (+3,344). Op log v18. No Dexie change.
+
+Known: Smart Brush strokes replay without their containment (no op-log field for it; parked). Signed in, the compact top bar overflows at ~1001–1031 px with both panels docked (on master before #565; parked).
+
+Verification: run after the trail data regen. Each PR merged with its full CI green (#563 and #565 after a re-run of the Clerk-loader test, fixed in #567). QC `docs/qc/qc-1204.md`: **PASS** against a production build of master `af597ce3`, 101 of 102 touched-area e2e tests, the one red being the Clerk-loader timing, 10/10 after the #567 fix. On master: TypeScript clean; lint 0 errors; guardrails pass; vitest 2,888 passed.
+

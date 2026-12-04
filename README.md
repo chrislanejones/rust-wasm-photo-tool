@@ -95,21 +95,25 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v9.88 — 2026-12-02
+### v9.89 — 2026-12-04
 
-**Mac shortcuts in Mac symbols, a cue when the tool panel has more below, and the top bar's buttons in every right-click menu.**
+**Perspective that bends the whole layer, Blur and Pixelate that stop leaving brown smudges, and Undo and Zoom on opposite ends of the top bar.**
 
-On a Mac, shortcut hints read ⌘Z and ⇧⌘C instead of Ctrl+Z. Everywhere
-else they stay the same.
+Perspective, Distort and Skew can take the whole layer now: the photo,
+the text and the shapes bend together in one undo step, and the words
+stay words you can still edit. Pick **Object** to warp just one thing.
+There's a post about how it works on the blog.
 
-Mac scroll bars hide until you scroll, so a long tool panel looked
-finished while its Apply button sat below the fold. Now the edge with
-more underneath fades out, and a small arrow at the bottom scrolls you
-down to it.
+The brown, coffee-colored marks were the Blur Brush. Blur and Pixelate
+treated empty pixels as black, so anywhere a stroke touched the edge of
+a photo or paint on its own layer, the color got dragged toward brown.
+Both average only what you can see now. The Brush and the Smart Brush
+were never the problem.
 
-Undo, Redo and Zoom at the bottom of every right-click menu are the top
-bar's own buttons now, with the zoom percent between the two zooms.
-Enhance has a new icon and Select has the lasso.
+Undo and Redo sit at the left end of the top bar and Zoom at the right,
+at every width. When the bar gets tight it goes icon-only before
+anything overlaps. Pins and the Blur Brush pick from stacked tiles, and
+Enhance has the square-sparkles icon.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

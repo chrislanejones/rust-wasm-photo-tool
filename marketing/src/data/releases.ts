@@ -24,6 +24,18 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v9.89",
+    date: "2026-12-04",
+    headline: "Perspective that bends the whole layer, Blur and Pixelate that stop leaving brown smudges, and Undo and Zoom on opposite ends of the top bar.",
+    entries: [
+      { tag: "feature", text: "Perspective, Distort and Skew can bend a whole layer, photo, text and shapes together, in one undo step. The text stays editable." },
+      { tag: "fix", text: "Blur and Pixelate stopped leaving brown smudges where a stroke touched the edge of a photo or paint on its own layer." },
+      { tag: "rust", text: "The blur works in premultiplied alpha near see-through pixels, so empty pixels no longer count as black." },
+      { tag: "ui", text: "Undo and Redo sit at the left end of the top bar and Zoom at the right, at every width, and the bar goes icon-only before anything overlaps." },
+      { tag: "ui", text: "Pins and the Blur Brush pick from stacked tiles, and Enhance has the square-sparkles icon." },
+    ],
+  },
+  {
     version: "v9.88",
     date: "2026-12-02",
     headline: "Mac shortcuts in Mac symbols, a cue when the tool panel has more below, and the top bar's buttons in every right-click menu.",
