@@ -2,8 +2,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useDelayedFlag } from "@/hooks/usePhotoSwitching";
 import { MASTER_BAR_CHROME_H, MASTER_BAR_SHELL } from "./constants";
 
-/** New, the three tabs, Export, settings, user: the bar's seven 30px slots. */
-const SLOTS = 7;
+/** Mic and the three tabs over New, Export, settings, user: two rows of four
+ *  30px slots. */
+const SLOTS = 8;
 
 /**
  * Shown while the lazy MasterBar chunk loads (the first time a window goes
