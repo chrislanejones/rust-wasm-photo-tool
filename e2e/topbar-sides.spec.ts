@@ -59,6 +59,28 @@ async function settled(page: Page) {
     .toBe(true);
 }
 
+/** No two buttons in the bar overlap, and none spills out of its box. */
+async function nothingOverlaps(page: Page) {
+  const b = (await bar(page).boundingBox())!;
+  const buttons = bar(page).getByRole("button");
+  const boxes = [];
+  for (let i = 0; i < (await buttons.count()); i++) {
+    const bb = await buttons.nth(i).boundingBox();
+    if (bb && bb.width > 0) boxes.push({ name: (await buttons.nth(i).getAttribute("aria-label")) ?? `#${i}`, ...bb });
+  }
+  for (const x of boxes) {
+    expect(x.x, `${x.name} inside the bar`).toBeGreaterThanOrEqual(b.x - 0.5);
+    expect(x.x + x.width, `${x.name} inside the bar`).toBeLessThanOrEqual(b.x + b.width + 0.5);
+  }
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const [p, q] = [boxes[i]!, boxes[j]!];
+      const overlap = p.x < q.x + q.width - 0.5 && q.x < p.x + p.width - 0.5;
+      expect(overlap, `${p.name} overlaps ${q.name}`).toBe(false);
+    }
+  }
+}
+
 const THEMES = SHOTS ? (["light", "dark"] as const) : (["dark"] as const);
 
 for (const width of [1440, 1100]) {
@@ -89,28 +111,69 @@ for (const width of [1440, 1100]) {
       expect(zoomOut.x, "Zoom right of the panel toggles").toBeGreaterThan(review.x + review.width);
       expect(zoomIn.x).toBeGreaterThan(zoomOut.x);
 
-      // No overlap and nothing outside the bar.
-      const buttons = bar(page).getByRole("button");
-      const boxes = [];
-      for (let i = 0; i < (await buttons.count()); i++) {
-        const bb = await buttons.nth(i).boundingBox();
-        if (bb && bb.width > 0) boxes.push({ name: (await buttons.nth(i).getAttribute("aria-label")) ?? `#${i}`, ...bb });
-      }
-      for (const x of boxes) {
-        expect(x.x, `${x.name} inside the bar`).toBeGreaterThanOrEqual(b.x - 0.5);
-        expect(x.x + x.width, `${x.name} inside the bar`).toBeLessThanOrEqual(b.x + b.width + 0.5);
-      }
-      for (let i = 0; i < boxes.length; i++) {
-        for (let j = i + 1; j < boxes.length; j++) {
-          const [p, q] = [boxes[i]!, boxes[j]!];
-          const overlap = p.x < q.x + q.width - 0.5 && q.x < p.x + p.width - 0.5;
-          expect(overlap, `${p.name} overlaps ${q.name}`).toBe(false);
-        }
-      }
+      await nothingOverlaps(page);
     });
     }
   }
 }
+
+// CodeRabbit on #565: just above BP_COMPACT with both panels docked, the bar
+// is the window less 568 px (433 px at 1001), narrower than the icon-only row.
+for (const width of [1001, 1025, 1050]) {
+  test(`${width}px, both panels open (compact): every control fits inside the bar`, async ({ page }) => {
+    await open(page, width, "dark");
+    await panels(page, true);
+    await settled(page);
+    await nothingOverlaps(page);
+  });
+}
+
+// CodeRabbit on #565: closing a panel switched to the labeled layout at once,
+// while the bar's side padding was still springing from 284 px down to 12 px.
+// Sample every frame of that animation: the labeled layout may not show in a
+// bar under 880 px, and nothing may spill out of the bar or over another
+// control. (Keyless, as here, the labeled row needs ~743 px, so the overlap
+// itself only shows signed in; the 880 rule is what protects that case.)
+test("1100px: while Tools closes, no frame draws a control outside the bar or over another", async ({ page }) => {
+  await open(page, 1100, "dark");
+  await expect(bar(page).getByRole("button", { name: "Gallery", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await settled(page);
+  const tools = bar(page).getByRole("button", { name: "Tools", exact: true });
+  if ((await tools.getAttribute("aria-pressed")) !== "true") await tools.click();
+  await expect(tools).toHaveAttribute("aria-pressed", "true");
+  if ((await bar(page).getByRole("button", { name: "Review", exact: true }).getAttribute("aria-pressed")) === "true")
+    await bar(page).getByRole("button", { name: "Review", exact: true }).click();
+  await settled(page);
+
+  const sample = page.evaluate(
+    () =>
+      new Promise<{ frames: number; worst: number }>((resolve) => {
+        const el = document.querySelector<HTMLElement>('[role="toolbar"][aria-label="Editor controls"]')!;
+        let frames = 0;
+        let worst = 0;
+        const t0 = performance.now();
+        const tick = () => {
+          const b = el.getBoundingClientRect();
+          // The labeled layout (the one with the zoom %) only where the bar is
+          // at least TOPBAR_MIN_WIDE (880 px): signed in, its row is 859 px.
+          if (b.width < 879.5 && /\d+%/.test(el.textContent ?? "")) worst = Math.max(worst, 880 - b.width);
+          const rs = [...el.querySelectorAll("button")].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0);
+          for (const r of rs) worst = Math.max(worst, r.right - b.right, b.left - r.left);
+          for (let i = 0; i < rs.length; i++)
+            for (let j = i + 1; j < rs.length; j++)
+              worst = Math.max(worst, Math.min(rs[i]!.right, rs[j]!.right) - Math.max(rs[i]!.left, rs[j]!.left));
+          frames++;
+          if (performance.now() - t0 < 900) requestAnimationFrame(tick);
+          else resolve({ frames, worst });
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+  await tools.click();
+  const { frames, worst } = await sample;
+  expect(frames, "sampled the animation").toBeGreaterThan(10);
+  expect(worst, "px of overflow, or of a labeled layout in a bar under 880 px, worst frame").toBeLessThanOrEqual(0.5);
+});
 
 test("the shortcuts still work with the buttons moved", async ({ page }) => {
   await open(page, 1100, "dark");

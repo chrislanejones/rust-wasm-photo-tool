@@ -40,9 +40,17 @@ export function topBarCompact(
   showHistory: boolean,
   drawerMode: boolean,
 ): boolean {
-  if (winWidth < BP_COMPACT) return true;
   const gutter = (open: boolean) => (!drawerMode && open ? PANEL_OPEN_GUTTER : 12);
-  return winWidth - gutter(showTools) - gutter(showHistory) < TOPBAR_MIN_WIDE;
+  return topBarCompactAt(winWidth, gutter(showTools), gutter(showHistory));
+}
+
+/** The same rule for side padding as it is drawn right now. While a panel
+ *  closes, the padding springs from PANEL_OPEN_GUTTER down to 12 and the bar
+ *  is narrower than its settled width; the bar stays compact until the labeled
+ *  layout fits the width it actually has. */
+export function topBarCompactAt(winWidth: number, padLeft: number, padRight: number): boolean {
+  if (winWidth < BP_COMPACT) return true;
+  return winWidth - padLeft - padRight < TOPBAR_MIN_WIDE;
 }
 // Below BP_NARROW the side panels stop pushing the canvas and float as overlay
 // drawers (one open at a time, behind a scrim) so a snapped half-screen window

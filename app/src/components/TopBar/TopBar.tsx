@@ -1,9 +1,10 @@
 // app/src/components/TopBar/TopBar.tsx
+import { useState } from "react";
 import { BlackFridayBanner } from "@/features/black-friday";
 import type { ImageMeta } from "@/components/ImageMetaPanel";
 import { motion } from "framer-motion";
 import { slideFromTop, springStandard, instantTransition } from "@/lib/animations";
-import { PANEL_OPEN_GUTTER, topBarCompact } from "@/lib/layout";
+import { PANEL_OPEN_GUTTER, topBarCompact, topBarCompactAt } from "@/lib/layout";
 import {
   Tooltip,
   TooltipContent,
@@ -44,6 +45,10 @@ import { shortcutLabel } from "@/lib/platform";
 
 /** One button group in the bar: the shared pill, kept on one row. */
 const GROUP_PILL = `flex items-center shrink-0 ${BUTTON_PILL}`;
+// The compact bar's two pills (Undo/Redo, Zoom) sit closer around their
+// buttons: just above BP_COMPACT with both panels docked the bar is ~433 px
+// and the full pill padding pushed the row past its right edge.
+const COMPACT_PILL = "flex items-center shrink-0 gap-0.5 p-0.5 rounded-lg bg-bg-tertiary";
 
 interface TopBarProps {
   zoom: number;
@@ -129,7 +134,23 @@ export function TopBar({
   // its labeled layout doesn't fit its own width (layout.ts `topBarCompact`).
   // Undo/Redo stay at every width (Chris, 12-03-2026: "App-wide: undo, redo,
   // zoom in, zoom out"); they used to drop out below BP_COMPACT.
-  const compact = topBarCompact(winWidth, showTools, showHistory, drawerMode);
+  const settledCompact = topBarCompact(winWidth, showTools, showHistory, drawerMode);
+  // While a panel closes, the side padding is still springing down, so the
+  // bar is narrower than settledCompact assumes. Stay compact until the
+  // padding being drawn leaves room for the labeled layout.
+  // The first frame after the toggle renders before the spring reports any
+  // padding, so the change is caught here, in the same render: from the wider
+  // of the old and new padding (React's "adjust state on a prop change").
+  const padLeft = !drawerMode && showTools ? PANEL_OPEN_GUTTER : 12;
+  const padRight = !drawerMode && showHistory ? PANEL_OPEN_GUTTER : 12;
+  const [springCompact, setSpringCompact] = useState(false);
+  const [prevPad, setPrevPad] = useState([padLeft, padRight]);
+  if (prevPad[0] !== padLeft || prevPad[1] !== padRight) {
+    setPrevPad([padLeft, padRight]);
+    setSpringCompact(topBarCompactAt(winWidth, Math.max(prevPad[0]!, padLeft), Math.max(prevPad[1]!, padRight)));
+  }
+  const compact = settledCompact || springCompact;
+  const pill = compact ? COMPACT_PILL : GROUP_PILL;
 
   // New and Export are NOT in here any more (Chris, 2026-09-11). They were the
   // two odd ones out in a group of panel toggles — New opens a dialog, Export
@@ -175,10 +196,16 @@ export function TopBar({
     >
       <motion.div
         animate={{
-          paddingLeft: !drawerMode && showTools ? PANEL_OPEN_GUTTER : 12,
-          paddingRight: !drawerMode && showHistory ? PANEL_OPEN_GUTTER : 12,
+          paddingLeft: padLeft,
+          paddingRight: padRight,
         }}
         transition={reduceMotion ? instantTransition : springStandard}
+        onUpdate={(v) =>
+          setSpringCompact(
+            topBarCompactAt(winWidth, parseFloat(String(v.paddingLeft)), parseFloat(String(v.paddingRight))),
+          )
+        }
+        onAnimationComplete={() => setSpringCompact(false)}
       >
         <div className="pointer-events-auto relative">
           {/* The toolbar role is on the bar's own surface, not the fixed
@@ -210,7 +237,7 @@ export function TopBar({
               {/* A pill at EVERY width, compact included (2b): this and
                   Zoom are the two groups Chris asked for, so they reverse the
                   09-08 "no groups when compact" call; the rest stay flat. */}
-              <div className={GROUP_PILL}>
+              <div className={pill}>
                 <IconButton
                   icon={Undo2}
                   label="Undo"
@@ -266,7 +293,7 @@ export function TopBar({
                       widgets. Note the buttons and their container do NOT share
                       a radius, and should not: 6px inside 10px is the nesting,
                       and it is the panel's, not an invention here. */}
-                  <div className={GROUP_PILL}>
+                  <div className={pill}>
                     <IconButton
                       icon={ZoomOut}
                       label="Zoom out"
