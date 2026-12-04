@@ -63,7 +63,10 @@ async function importFixture(page: Page): Promise<void> {
   await waitForCanvas(page);
 }
 
-/** Wait until the engine has blitted a real document to the main canvas. */
+/** Wait until the engine has blitted a real document to the main canvas.
+ *  A canvas element starts at the HTML default of 300×150 before the engine
+ *  sizes it; reading it then (a busy machine is enough) recorded 300 as the
+ *  imported width. No document here is 300×150, so wait past that. */
 async function waitForCanvas(page: Page): Promise<void> {
   const canvas = page.locator("canvas.main-canvas");
   await canvas.waitFor({ state: "visible", timeout: 30_000 });
@@ -72,11 +75,11 @@ async function waitForCanvas(page: Page): Promise<void> {
       () =>
         page.evaluate(() => {
           const c = document.querySelector<HTMLCanvasElement>("canvas.main-canvas");
-          return c ? c.width : 0;
+          return c && c.width > 0 && !(c.width === 300 && c.height === 150);
         }),
       { timeout: 30_000 },
     )
-    .toBeGreaterThan(0);
+    .toBe(true);
 }
 
 /** The document as the user sees it: engine-owned canvas dims + pixels. */

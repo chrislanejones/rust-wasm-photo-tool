@@ -3,6 +3,9 @@ import type { Page } from "@playwright/test";
 import { join } from "node:path";
 import { installAnnotationProbe, screenPoint } from "./annotation-benchmark-harness";
 
+// Every test builds its own page and document; none reads another's result.
+test.describe.configure({ mode: "parallel" });
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Stamps are text (ADR-109, op log v17).
 //

@@ -21,7 +21,14 @@ import { basename, join } from "node:path";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { expect, test } from "./guard/test";
 
-export const PAIR_LAUNCH = { launchOptions: { args: ["--disable-features=WebRtcHideLocalIpsWithMdns"] } };
+// `test.use({ launchOptions })` replaces the config's launchOptions, so carry
+// the PW_CHROMIUM_PATH override (playwright.config.ts) through as well.
+export const PAIR_LAUNCH = {
+  launchOptions: {
+    args: ["--disable-features=WebRtcHideLocalIpsWithMdns"],
+    ...(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {}),
+  },
+};
 
 export const CHECKER = join(__dirname, "fixtures", "checker.png");
 export const DESKTOP = { width: 1280, height: 800 };
