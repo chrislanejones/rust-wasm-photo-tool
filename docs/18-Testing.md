@@ -15,7 +15,7 @@ inputs, and prints one report. CI runs the same classifier.
 | **L0** cosmetic | CSS, colors, icons, spacing, copy, tooltips, docs; a `.tsx` edit that only changes strings, JSX text, comments or lucide icon names | `tsc`, ESLint on the changed files, guardrails, vitest for tests that import the changed files; the two contrast specs when a theme file changed | 30–90 s |
 | **L1** feature | panels, menus, sliders, shortcuts, React behavior, marketing, Convex functions | L0 + browser specs mapped to the area + the smoke suite | 2–5 min |
 | **L2** engine | Rust, WASM, canvas, brushes, image operations, worker communication | L1 + cargo fmt/clippy/test, the WASM build (reused when its inputs match), every unit test when Rust changed, the pixel specs | 5–15 min |
-| **L3** critical | undo, persistence, recovery, saved formats (`src/ops.rs`, Dexie, op log, archives, sync), CI, build, lockfiles, the gate itself | everything: full browser suite, timing specs, service-worker and keyless harnesses, Convex, marketing, gate-helper mutation run | full |
+| **L3** critical | undo, persistence, recovery, saved formats (`src/ops.rs`, Dexie, op log, archives, sync), the shared feature-registration contract (`features/registry/`; one feature's `*.feature.ts` is L1), CI, build, lockfiles, the gate itself | everything: full browser suite, timing specs, service-worker and keyless harnesses, Convex, marketing, gate-helper mutation run | full |
 
 How a file gets its lane: [`scripts/gate/rules.mjs`](../scripts/gate/rules.mjs),
 `LANE_RULES`, first match wins. A change takes the **highest** lane of its

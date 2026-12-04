@@ -114,6 +114,14 @@ export const LANE_RULES = [
       "convex/_generated/**",
     ],
   },
+  // ── L3: the shared feature-registration contract ─────────────────────────
+  // Every surface reads it (palette, both canvas menus, top bar), and palette
+  // ids are persisted. One feature's own `*.feature.ts` is not this: it is L1.
+  {
+    lane: "L3",
+    why: "shared feature-registration contract",
+    paths: ["app/src/features/registry/**"],
+  },
   // ── L0: prose ─────────────────────────────────────────────────────────────
   {
     lane: "L0",
@@ -179,8 +187,8 @@ export const LANE_RULES = [
   // build that none of it shipped (scripts/gate/check-no-playground.mjs).
   {
     lane: "L1",
-    why: "developer playground (dev only)",
-    paths: ["app/playground.html", "app/src/dev/**"],
+    why: "developer playground and scaffolding (dev only)",
+    paths: ["app/playground.html", "app/src/dev/**", "scripts/create-feature.mjs"],
   },
   // ── L1: everything else we know ──────────────────────────────────────────
   {
