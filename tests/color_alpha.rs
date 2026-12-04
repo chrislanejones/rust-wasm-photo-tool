@@ -243,7 +243,12 @@ fn texts_battery() -> Vec<u8> {
 }
 
 /// FNV-1a of `shapes_battery()` / `texts_battery()` on the pre-v18 engine.
-const SHAPES_BEFORE_V18: u64 = 0x3f30_1be4_decd_a3e8;
+///
+/// The shapes hash moved once since, on purpose: its first shape is a
+/// filled, sketchy, rotated rect, and the fill now follows the hand-drawn
+/// outline (`drawing::sloppy_fill_outline`), wobbling with the same seed
+/// as the preview. Every other shape's bytes are untouched.
+const SHAPES_BEFORE_V18: u64 = 0x7e38_23cc_9fcc_aa3f;
 const TEXTS_BEFORE_V18: u64 = 0x99be_dc58_69aa_45b3;
 
 #[test]

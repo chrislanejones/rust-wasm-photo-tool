@@ -555,10 +555,14 @@ fn lerp_rgba(a: [u8; 4], b: [u8; 4], t: f64) -> [u8; 4] {
 /// Rect and circle are clipped by the bbox and the inscribed circle as they
 /// always were; the three polygons are clipped by an even-odd test against the
 /// SAME vertex list `draw_shape` strokes (`star_points` is the effective count,
-/// which the caller maps from the stored "0 = classic"). The clip is the CLEAN
-/// outline for all of them: sloppiness wobbles the stroke, not the fill, so a
-/// hand-drawn star is a firm fill under a roaming outline — exactly how
-/// sloppiness has always met a filled rect.
+/// which the caller maps from the stored "0 = classic").
+///
+/// With a `sketch` whose sloppiness is above 0, every kind clips instead to
+/// the hand-drawn outline its stroke wobbles along (`sloppy_fill_outline`),
+/// so the fill roams with the stroke rather than sitting firm under it — and
+/// a fill-only shape, which has no stroke to wobble, is hand-drawn too.
+/// `None` (or sloppiness 0) is the clean clip, byte for byte as before.
+#[allow(clippy::too_many_arguments)]
 pub fn fill_shape(
     data: &mut [u8],
     w: u32,
@@ -575,6 +579,7 @@ pub fn fill_shape(
     fill_block: u32,
     star_points: u32,
     radii: [f64; 4],
+    sketch: Option<Sketch>,
 ) {
     let wi = w as i32;
     let hi = h as i32;
@@ -582,6 +587,30 @@ pub fn fill_shape(
     let maxx = x0.max(x1);
     let miny = y0.min(y1);
     let maxy = y0.max(y1);
+    // The hand-drawn clip, when there is one. It wobbles out past the bbox, so
+    // the pixel range below grows to cover it; the gradient keeps spanning the
+    // bbox (its `t` is clamped, so the wobble past an end is that end's color).
+    let sloppy: Option<Vec<(f64, f64)>> = sketch.and_then(|k| {
+        sloppy_fill_outline(
+            shape,
+            x0,
+            y0,
+            x1,
+            y1,
+            star_points,
+            radii,
+            k.sloppiness,
+            k.stroke_width,
+            k.seed,
+        )
+    });
+    let (mut rminx, mut rminy, mut rmaxx, mut rmaxy) = (minx, miny, maxx, maxy);
+    for &(x, y) in sloppy.as_deref().unwrap_or(&[]) {
+        rminx = rminx.min(x);
+        rminy = rminy.min(y);
+        rmaxx = rmaxx.max(x);
+        rmaxy = rmaxy.max(y);
+    }
     let cx = (minx + maxx) * 0.5;
     let cy = (miny + maxy) * 0.5;
     // Circle radius matches draw_shape's clean circle: min of the half-extents.
@@ -597,13 +626,31 @@ pub fn fill_shape(
             .filter(|_| shape != 0 || has_radius(radii))
             .or_else(|| crate::diagram::geometry(shape, x0, y0, x1, y1).map(|g| g.outline));
 
-    let px0 = (minx.floor() as i32).max(0);
-    let py0 = (miny.floor() as i32).max(0);
-    let px1 = (maxx.ceil() as i32).min(wi - 1);
-    let py1 = (maxy.ceil() as i32).min(hi - 1);
+    let px0 = (rminx.floor() as i32).max(0);
+    let py0 = (rminy.floor() as i32).max(0);
+    let px1 = (rmaxx.ceil() as i32).min(wi - 1);
+    let py1 = (rmaxy.ceil() as i32).min(hi - 1);
     if px0 > px1 || py0 > py1 {
         return;
     }
+
+    // Whether the pixel center (fx, fy) is inside the shape. A square rect
+    // with no sketch has no test: its pixel range IS its interior.
+    let inside = |fx: f64, fy: f64| -> bool {
+        if let Some(verts) = sloppy.as_deref() {
+            point_in_polygon(verts, fx, fy)
+        } else if shape == 1 {
+            let dx = fx - cx;
+            let dy = fy - cy;
+            (dx * dx + dy * dy).sqrt() <= radius
+        } else if shape == 41 {
+            in_ellipse(fx, fy, cx, cy, rx, ry)
+        } else if let Some(verts) = poly.as_deref() {
+            point_in_polygon(verts, fx, fy)
+        } else {
+            true
+        }
+    };
 
     // Pixelate/mosaic fill: average grid-aligned cells of the pixels already in
     // `data` (this layer + earlier-rendered shapes) and overwrite them, clipped
@@ -647,20 +694,8 @@ pub fn fill_shape(
                             if xx < px0 || xx > px1 || yy < py0 || yy > py1 {
                                 continue;
                             }
-                            if shape == 1 {
-                                let dx = xx as f64 + 0.5 - cx;
-                                let dy = yy as f64 + 0.5 - cy;
-                                if (dx * dx + dy * dy).sqrt() > radius {
-                                    continue;
-                                }
-                            } else if shape == 41 {
-                                if !in_ellipse(xx as f64 + 0.5, yy as f64 + 0.5, cx, cy, rx, ry) {
-                                    continue;
-                                }
-                            } else if let Some(verts) = poly.as_deref() {
-                                if !point_in_polygon(verts, xx as f64 + 0.5, yy as f64 + 0.5) {
-                                    continue;
-                                }
+                            if !inside(xx as f64 + 0.5, yy as f64 + 0.5) {
+                                continue;
                             }
                             let i = ((yy * wi + xx) * 4) as usize;
                             data[i..i + 4].copy_from_slice(&avg);
@@ -693,20 +728,8 @@ pub fn fill_shape(
         for px in px0..=px1 {
             let fx = px as f64 + 0.5;
             let fy = py as f64 + 0.5;
-            if shape == 1 {
-                let dx = fx - cx;
-                let dy = fy - cy;
-                if (dx * dx + dy * dy).sqrt() > radius {
-                    continue;
-                }
-            } else if shape == 41 {
-                if !in_ellipse(fx, fy, cx, cy, rx, ry) {
-                    continue;
-                }
-            } else if let Some(verts) = poly.as_deref() {
-                if !point_in_polygon(verts, fx, fy) {
-                    continue;
-                }
+            if !inside(fx, fy) {
+                continue;
             }
             let col = if fill_kind == 2 {
                 let t = ((proj(fx, fy) - pmin) / span).clamp(0.0, 1.0);
@@ -718,6 +741,17 @@ pub fn fill_shape(
             blend_pixel(data, idx, col);
         }
     }
+}
+
+/// What [`fill_shape`] needs to clip a sketchy shape's fill to its hand-drawn
+/// outline: the shape's sloppiness (0..=100), its stroke width (it floors the
+/// wobble, so the fill and the stroke must be handed the same one) and the
+/// wobble seed the stroke is drawn with (`draw_shape_seeded`).
+#[derive(Clone, Copy, Debug)]
+pub struct Sketch {
+    pub sloppiness: f64,
+    pub stroke_width: f64,
+    pub seed: f64,
 }
 
 /// Whether `(x, y)` is inside the axis-aligned ellipse centered on `(cx, cy)`
@@ -1005,6 +1039,7 @@ pub(crate) fn draw_shape_seeded(
                     stroke_width,
                     sloppiness,
                     seed,
+                    false,
                 );
                 if let Some(r) = rot {
                     for p in path.iter_mut() {
@@ -1548,6 +1583,22 @@ fn sloppy_polyline_points(
     stroke_width: f64,
     closed: bool,
 ) -> Vec<(f64, f64)> {
+    sloppy_edges(pts, seed, sloppiness, stroke_width, closed, true)
+}
+
+/// The body of [`sloppy_polyline_points`]. `overrun: false` is the FILL's
+/// version of the same outline: every edge is the same curve the stroke draws
+/// (the offset is a function of `t` alone), cut to `t` in 0..=1 so the pen's
+/// run past a corner does not become a sliver of fill poking out of it.
+/// Mirrored by hand in `sloppyEdges` (shapeSloppiness.ts).
+fn sloppy_edges(
+    pts: &[(f64, f64)],
+    seed: f64,
+    sloppiness: f64,
+    stroke_width: f64,
+    closed: bool,
+    overrun: bool,
+) -> Vec<(f64, f64)> {
     let strength = sketch_strength(sloppiness);
     if strength <= 0.0 || pts.len() < 2 {
         return pts.to_vec();
@@ -1572,8 +1623,14 @@ fn sloppy_polyline_points(
         // Signed corner overrun, as a share of the edge. Proportional to `amp`,
         // so it vanishes with everything else at sloppiness 0.
         let run = amp * CORNER_RUN / len;
-        let t0 = -(run * hair_noise(phase + 0.7, seed)).clamp(-CORNER_RUN_MAX, CORNER_RUN_MAX);
-        let t1 = 1.0 + (run * hair_noise(phase + 2.9, seed)).clamp(-CORNER_RUN_MAX, CORNER_RUN_MAX);
+        let (t0, t1) = if overrun {
+            (
+                -(run * hair_noise(phase + 0.7, seed)).clamp(-CORNER_RUN_MAX, CORNER_RUN_MAX),
+                1.0 + (run * hair_noise(phase + 2.9, seed)).clamp(-CORNER_RUN_MAX, CORNER_RUN_MAX),
+            )
+        } else {
+            (0.0, 1.0)
+        };
         for i in 0..=steps {
             let t = t0 + (t1 - t0) * (i as f64 / steps as f64);
             // Clamped at 0 so the overrun tails past a vertex keep the corner
@@ -1641,6 +1698,7 @@ fn draw_sloppy_circle(
         stroke_width,
         sloppiness,
         seed,
+        false,
     );
     draw_polyline(data, w as u32, h as u32, &path, color, stroke_width);
 }
@@ -1648,6 +1706,12 @@ fn draw_sloppy_circle(
 /// The sketchy ring around the bbox center with half-axes `rx`, `ry` — the
 /// circle's (`rx == ry`, every number as before the oval existed) and the
 /// oval's (41). Mirrored by hand in `sloppyCirclePoints` (shapeSloppiness.ts).
+///
+/// `ring: true` is the FILL's version: no lead-in tail, and the gap the pen
+/// leaves is closed by easing the wobble from the arc's end back to its
+/// start, so the fill sits under the same wobbly, tilted, squeezed ring with
+/// no chord cut across where the ends miss.
+#[allow(clippy::too_many_arguments)]
 fn sloppy_ellipse_points(
     from_x: f64,
     from_y: f64,
@@ -1660,6 +1724,7 @@ fn sloppy_ellipse_points(
     // The ABSOLUTE endpoints' `shape_wobble_seed`, given by the caller so a
     // shape drawn into a translated tile wobbles where it really is.
     seed: f64,
+    ring: bool,
 ) -> Vec<(f64, f64)> {
     let x = from_x.min(to_x);
     let y = from_y.min(to_y);
@@ -1689,7 +1754,8 @@ fn sloppy_ellipse_points(
     // Lead-in tail (fades to a point at its tip).
     let tail_steps = 10usize;
     let mut path: Vec<(f64, f64)> = Vec::with_capacity(tail_steps + num_points + 2);
-    for i in 0..=tail_steps {
+    // The fill's ring has no tail: it is a flourish of the pen, not an edge.
+    for i in (0..=tail_steps).filter(|_| !ring) {
         let t = i as f64 / tail_steps as f64;
         let angle = start_offset - tail_len * (1.0 - t);
         let n = noise(angle) * t;
@@ -1709,7 +1775,93 @@ fn sloppy_ellipse_points(
         let py = cy + (ry / squeeze + n) * (angle + tilt).sin();
         path.push((px, py));
     }
+    if ring && gap > 0.0 {
+        // Across the gap: the angle keeps turning to a full circle while the
+        // wobble eases from the arc's end value to its start value, so the
+        // ring closes smoothly. The closing point is the first point again.
+        let (n_end, n_start) = (noise(start_offset + main_arc), noise(start_offset));
+        let gap_steps = ((num_points as f64 * gap / (2.0 * PI)).ceil() as usize).max(2);
+        for i in 1..gap_steps {
+            let u = i as f64 / gap_steps as f64;
+            let angle = start_offset + main_arc + u * gap;
+            let n = n_end + (n_start - n_end) * u;
+            let squeeze = 1.0 + (angle * 2.0 + seed).sin() * squeeze_amt;
+            let px = cx + (rx * squeeze + n) * (angle + tilt).cos();
+            let py = cy + (ry / squeeze + n) * (angle + tilt).sin();
+            path.push((px, py));
+        }
+    }
     path
+}
+
+/// The closed outline a SKETCHY shape's fill clips to — the outline its
+/// stroke wobbles along, so a hand-drawn shape is hand-drawn all the way
+/// through: the fill roams with the stroke, and a fill-only shape (no stroke
+/// at all) is hand-drawn too. `None` when there is no wobble (sloppiness 0, a
+/// circle too small to wobble — the stroke draws those clean as well) or the
+/// kind has no interior; the caller then clips to the clean outline.
+///
+/// Built from the SAME generators and seed `draw_shape_seeded` strokes with,
+/// minus the pen's flourishes that are not an edge of anything: corner
+/// overrun (`sloppy_edges`) and the circle's lead-in tail and gap
+/// (`sloppy_ellipse_points(.., ring: true)`). `stroke_width` matters because
+/// it floors the wobble (`wobble_amp`). Mirrored by hand in
+/// `sloppyFillOutline` (shapeSloppiness.ts).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn sloppy_fill_outline(
+    shape: u8,
+    x0: f64,
+    y0: f64,
+    x1: f64,
+    y1: f64,
+    star_points: u32,
+    radii: [f64; 4],
+    sloppiness: f64,
+    stroke_width: f64,
+    seed: f64,
+) -> Option<Vec<(f64, f64)>> {
+    if sketch_strength(sloppiness) <= 0.0 {
+        return None;
+    }
+    let stroke_width = stroke_width.max(0.0);
+    if has_radius(radii) {
+        if let Some(verts) = corner_outline(shape as u32, x0, y0, x1, y1, star_points, radii) {
+            return Some(sloppy_loop_points(&verts, seed, sloppiness, stroke_width));
+        }
+    }
+    let edges =
+        |verts: &[(f64, f64)]| sloppy_edges(verts, seed, sloppiness, stroke_width, true, false);
+    match shape {
+        0 => {
+            let (ax, ay, bx, by) = (x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1));
+            Some(edges(&[(ax, ay), (bx, ay), (bx, by), (ax, by)]))
+        }
+        1 | 41 => {
+            let rx = (x1 - x0).abs() / 2.0;
+            let ry = (y1 - y0).abs() / 2.0;
+            let (rx, ry) = if shape == 1 {
+                let r = rx.min(ry);
+                (r, r)
+            } else {
+                (rx, ry)
+            };
+            (rx.min(ry) >= 2.0).then(|| {
+                sloppy_ellipse_points(x0, y0, x1, y1, rx, ry, stroke_width, sloppiness, seed, true)
+            })
+        }
+        8 => Some(edges(&diamond_vertices(x0, y0, x1, y1))),
+        9 => Some(edges(&star_vertices_n(x0, y0, x1, y1, star_points))),
+        10 => Some(edges(&triangle_vertices(x0, y0, x1, y1))),
+        11..=40 => {
+            let g = crate::diagram::geometry(shape, x0, y0, x1, y1)?;
+            Some(if g.smooth {
+                sloppy_loop_points(&g.outline, seed, sloppiness, stroke_width)
+            } else {
+                edges(&g.outline)
+            })
+        }
+        _ => None,
+    }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1992,6 +2144,7 @@ mod geometry_tests {
                 0,
                 5,
                 [0.0; 4],
+                None,
             );
             px
         };

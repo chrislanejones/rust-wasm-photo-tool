@@ -7,6 +7,7 @@ import {
   hasRadius,
   shapeWobbleSeed,
   sloppyCirclePoints,
+  sloppyFillOutline,
   sloppyOutlinePoints,
   sloppyPolylinePoints,
   type CornerRadii,
@@ -52,6 +53,51 @@ export function arrowGeometry(
     shaftEnd,
     heads: double ? [head(to, angle), head(from, angle + Math.PI)] : [head(to, angle)],
   };
+}
+
+/** A closed point list as an SVG path `d`, through the canvas→screen maps. */
+function closedPathD(
+  pts: readonly Point[],
+  toSX: (x: number) => number,
+  toSY: (y: number) => number,
+): string {
+  return (
+    pts
+      .map((p, i) => `${i === 0 ? "M" : "L"}${toSX(p.x).toFixed(2)} ${toSY(p.y).toFixed(2)}`)
+      .join(" ") + " Z"
+  );
+}
+
+/**
+ * SVG path for a SKETCHY shape's fill — the hand-drawn outline its stroke
+ * wobbles along, which is what the engine clips the fill to
+ * (`sloppy_fill_outline`, drawing.rs). "" when the fill is the clean shape
+ * (sloppiness 0, a circle too small to wobble): draw the clean fill then.
+ * Rect, diamond, star, triangle, circle and oval; a diagram shape passes its
+ * `diagramFillOutline` points to `fillOutlinePath` instead.
+ */
+export function sloppyFillPath(
+  from: Point,
+  to: Point,
+  shape: ShapeName,
+  sloppiness: number,
+  strokeWidth: number,
+  toSX: (x: number) => number,
+  toSY: (y: number) => number,
+  starPoints?: number,
+  cornerRadii?: CornerRadii,
+): string {
+  const pts = sloppyFillOutline(shape, from, to, sloppiness, strokeWidth, starPoints, cornerRadii);
+  return pts ? closedPathD(pts, toSX, toSY) : "";
+}
+
+/** A fill outline (e.g. `diagramFillOutline`) as a closed SVG path `d`. */
+export function fillOutlinePath(
+  pts: readonly Point[],
+  toSX: (x: number) => number,
+  toSY: (y: number) => number,
+): string {
+  return pts.length > 2 ? closedPathD(pts, toSX, toSY) : "";
 }
 
 /**
