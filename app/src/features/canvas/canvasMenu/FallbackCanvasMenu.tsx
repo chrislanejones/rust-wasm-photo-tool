@@ -28,6 +28,9 @@ import type { ShapeZOrderMenu } from "@/hooks/useShapeZOrderMenu";
 import type { CanvasMenuCommands } from "./CompactCanvasMenu";
 import { shortcutLabel } from "@/lib/platform";
 import { activateTransform } from "@/features/tools/activateSubTool";
+// Name and hint from the shared definition. The glyphs here (Undo/Redo) have
+// always been this menu's own, unlike Undo2/Redo2 elsewhere, and stay so.
+import { redoFeature, undoFeature } from "@/features/history/undoRedo.feature";
 
 export function FallbackCanvasMenu({
   commands: c,
@@ -45,12 +48,12 @@ export function FallbackCanvasMenu({
           block reads correctly whether or not it draws anything. */}
       <ShapeZOrderMenuItems menu={shapeZMenu} trailingSeparator />
       <ContextMenuItem onClick={c.undo} disabled={!c.canUndo}>
-        <Undo className="h-4 w-4 mr-2" /> Undo
-        <ContextMenuShortcut>{shortcutLabel("Ctrl+Z")}</ContextMenuShortcut>
+        <Undo className="h-4 w-4 mr-2" /> {undoFeature.label}
+        <ContextMenuShortcut>{shortcutLabel(undoFeature.shortcut)}</ContextMenuShortcut>
       </ContextMenuItem>
       <ContextMenuItem onClick={c.redo} disabled={!c.canRedo}>
-        <Redo className="h-4 w-4 mr-2" /> Redo
-        <ContextMenuShortcut>{shortcutLabel("Ctrl+Shift+Z")}</ContextMenuShortcut>
+        <Redo className="h-4 w-4 mr-2" /> {redoFeature.label}
+        <ContextMenuShortcut>{shortcutLabel(redoFeature.shortcut)}</ContextMenuShortcut>
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onClick={c.copyRegion} disabled={!c.hasImage || !c.hasActiveRegion}>
