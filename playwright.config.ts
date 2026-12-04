@@ -1,12 +1,16 @@
 import { defineConfig, devices } from "@playwright/test";
-import { PLACEHOLDER_CONVEX_URL, assertPlaceholderConvexUrl, demoEnv } from "./e2e/guard/backend";
+import { PLACEHOLDER_CONVEX_URL, assertPlaceholderConvexUrl } from "./e2e/guard/backend";
 
-// E2E harness (reintroduced 2026-07-14 for the oplog-canvas regression spec;
-// the original v7.12 harness was removed in the v7.14 repo cleanup — this
-// config restores only what e2e/oplog-canvas-restore.spec.ts needs). Runs
-// against the PRODUCTION build served by `vite preview` (the same surface QC
-// targets). One command — `pnpm exec playwright test` — builds nothing but boots the
-// preview server via `webServer` below, so the gate is self-contained.
+// E2E harness. Runs against the PRODUCTION build served by `vite preview` (the
+// same surface QC targets). `pnpm exec playwright test` is self-contained: the
+// `webServer` below builds what is missing and serves it.
+//
+// BUILD REUSE (Night 12-04). The server is scripts/gate/e2e-server.mjs, which
+// rebuilds pkg/ and www-dist/ only when their inputs changed (content
+// fingerprints, scripts/gate/fingerprint.mjs). Before, every run rebuilt the
+// app, so a one-spec check paid a full production build first.
+// `PW_SERVER=dev` serves the Vite dev server instead, for iterating on one spec
+// with hot reload; the gate and CI never use it.
 //
 // Port 4310+ per session rules (4200 is the user's own dev port).
 // Overridable because Windows reserves port ranges under WSL2 and 4311 has
@@ -31,7 +35,31 @@ const BASE_URL = `http://localhost:${PORT}`;
 // and every request by the auto fixture in e2e/guard/test.ts.
 const E2E_CONVEX_URL = PLACEHOLDER_CONVEX_URL;
 assertPlaceholderConvexUrl(E2E_CONVEX_URL);
-const DEMO_ENV = demoEnv(E2E_CONVEX_URL);
+// The served build is made with demoEnv() from the same module, inside
+// scripts/gate/artifacts.mjs.
+
+// PARALLELISM (Night 12-04). Every test gets its own browser context, so
+// IndexedDB, localStorage and the engine worker are per test. Files are spread
+// across workers; the tests inside one file still run in order on one worker
+// (fullyParallel stays false: several files build on earlier steps in the same
+// file). The few specs that MEASURE time or memory are the `serial` project:
+// one worker, run as their own pass (`pnpm test:e2e` runs `chromium`, then
+// `serial`; CI gives them their own job) so other workers never skew them. Not
+// a `dependencies` edge: with --shard that re-runs the parallel project's
+// dependencies in every shard, and a red parallel test would skip them.
+// Measured on a 4-core box: see docs/18-Testing.md.
+const WORKERS = process.env.PW_WORKERS ?? (process.env.CI ? 4 : 3);
+const SERIAL_SPECS = [
+  "**/annotation-performance.spec.ts", // records frame timings
+  "**/find-duplicates.spec.ts", // 200 decodes inside a 1 s budget
+  "**/batch-crop-full-res.spec.ts", // peak memory deltas
+  "**/topbar-sides.spec.ts", // samples the first frames of a panel close
+];
+const IGNORED = ["**/sw/**", "**/archive/**", "**/boot-no-keys.spec.ts"];
+
+// A sandbox whose preinstalled Chromium is not the revision this Playwright
+// pins can point at it; unset everywhere else.
+const launchOptions = process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {};
 
 export default defineConfig({
   testDir: "./e2e",
@@ -49,34 +77,46 @@ export default defineConfig({
   // Everything else in e2e/ runs, in CI too: the CI step runs this config
   // over the WHOLE directory, so a new spec is in the net the moment it lands
   // (Night 10-07 — 23 of 49 had been left out of a hand-kept list).
-  testIgnore: ["**/sw/**", "**/archive/**", "**/boot-no-keys.spec.ts"],
+  testIgnore: IGNORED,
   // Fails the run if the served build names a real Convex host, or if a spec
   // bypasses the guarded `test` (e2e/guard/).
   globalSetup: "./e2e/guard/global-setup.ts",
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  workers: 1,
-  reporter: [["list"]],
+  workers: WORKERS,
+  // `list` for people; JSON beside it feeds scripts/gate/timing-report.mjs (the
+  // 20 slowest tests). CI adds the blob reporter to merge shards.
+  reporter: process.env.CI
+    ? [["list"], ["json", { outputFile: "test-results/e2e-report.json" }], ["blob"]]
+    : [["list"], ["json", { outputFile: "test-results/e2e-report.json" }]],
   timeout: 120_000,
   expect: { timeout: 15_000 },
   use: {
     baseURL: BASE_URL,
-    trace: "on-first-retry",
+    // With retries at 0 this records nothing, which is deliberate: tracing
+    // every test costs a large share of the CPU on the green path. Re-run a
+    // failure with PW_TRACE=on (or --trace on) to get one.
+    trace: (process.env.PW_TRACE as "on" | undefined) ?? "on-first-retry",
     screenshot: "only-on-failure",
   },
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      testIgnore: [...IGNORED, ...SERIAL_SPECS],
+      use: { ...devices["Desktop Chrome"], launchOptions },
+    },
+    {
+      name: "serial",
+      testMatch: SERIAL_SPECS,
+      workers: 1,
+      use: { ...devices["Desktop Chrome"], launchOptions },
     },
   ],
   webServer: {
-    // Build (with the demo env baked in) then serve — makes `pnpm exec playwright test`
-    // a single self-contained gate that produces a bootable production surface.
-    command: `${DEMO_ENV} pnpm run build && pnpm --filter stamp-tool exec vite preview --port ${PORT} --strictPort`,
+    command: `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/e2e-server.mjs ${PORT}`,
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
-    timeout: 240_000,
+    timeout: 600_000, // a cold WASM build is minutes; a warm start is ~1 s
   },
 });
