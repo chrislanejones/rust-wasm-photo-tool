@@ -602,11 +602,15 @@ export const ENGINE_BASELINE_SPECS = [
 export const SMOKE_SPEC = "smoke.spec.ts";
 
 /** Specs that measure time or memory: the `serial` Playwright project. */
+// The specs that MEASURE wall-clock time or memory: one worker, their own
+// pass (playwright.config.ts reads this list). A spec belongs here when other
+// workers' load can push it past a real threshold it asserts.
 export const SERIAL_SPECS = [
-  "annotation-performance.spec.ts",
-  "find-duplicates.spec.ts",
-  "batch-crop-full-res.spec.ts",
-  "topbar-sides.spec.ts",
+  "annotation-performance.spec.ts", // records frame timings
+  "find-duplicates.spec.ts", // 200 decodes inside a 1 s budget
+  "batch-crop-full-res.spec.ts", // peak memory deltas
+  "topbar-sides.spec.ts", // samples the first frames of a panel close
+  "gallery-skeleton-region.spec.ts", // a 150 ms decode must beat the 300 ms skeleton grace
 ];
 
 // Tiny glob → RegExp: `**` any depth, `*` within a segment, `{a,b}` alternation.

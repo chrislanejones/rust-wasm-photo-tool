@@ -90,9 +90,10 @@ on identical inputs prints a warning to investigate instead.
   earlier steps; files whose tests are independent opt in with
   `test.describe.configure({ mode: "parallel" })`. Each test has its own
   browser context, so storage and the engine worker are per test.
-- **`serial` project.** The specs that measure time or memory
+- **`serial` project.** The specs that measure wall-clock time or memory
   (`annotation-performance`, `find-duplicates`, `batch-crop-full-res`,
-  `topbar-sides`) run on one worker, as their own pass.
+  `topbar-sides`, `gallery-skeleton-region`) run on one worker, as their own
+  pass. The list is `SERIAL_SPECS` in `scripts/gate/rules.mjs`.
 - **Server.** [`scripts/gate/e2e-server.mjs`](../scripts/gate/e2e-server.mjs)
   ensures `pkg/` and `www-dist/` (reused when current), then serves the
   production bundle with `vite preview`. `PW_SERVER=dev` serves the dev server

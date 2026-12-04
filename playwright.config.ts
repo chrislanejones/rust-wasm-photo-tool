@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { SERIAL_SPECS as SERIAL_SPEC_FILES } from "./scripts/gate/rules.mjs";
 import { PLACEHOLDER_CONVEX_URL, assertPlaceholderConvexUrl } from "./e2e/guard/backend";
 
 // E2E harness. Runs against the PRODUCTION build served by `vite preview` (the
@@ -51,12 +52,7 @@ assertPlaceholderConvexUrl(E2E_CONVEX_URL);
 // dev box) four ran the text-rendering specs out of memory and crashed
 // renderers; three peaked at 12 GB. Measured: see docs/18-Testing.md.
 const WORKERS = process.env.PW_WORKERS ?? 3;
-const SERIAL_SPECS = [
-  "**/annotation-performance.spec.ts", // records frame timings
-  "**/find-duplicates.spec.ts", // 200 decodes inside a 1 s budget
-  "**/batch-crop-full-res.spec.ts", // peak memory deltas
-  "**/topbar-sides.spec.ts", // samples the first frames of a panel close
-];
+const SERIAL_SPECS = SERIAL_SPEC_FILES.map((f: string) => `**/${f}`); // the list: scripts/gate/rules.mjs
 const JSON_REPORT = process.env.PW_JSON_REPORT ?? "test-results/e2e-report.json";
 const IGNORED = ["**/sw/**", "**/archive/**", "**/boot-no-keys.spec.ts"];
 
