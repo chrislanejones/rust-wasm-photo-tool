@@ -7,12 +7,20 @@
 // Prints markdown: the 20 slowest browser tests, the slowest spec files, the
 // suite's total test time against its wall time (the parallel speed-up), and,
 // locally, the most expensive gate checks from .cache/gate/history.jsonl.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT } from "./fingerprint.mjs";
 
 const fmt = (ms) => (ms >= 60_000 ? `${(ms / 60_000).toFixed(1)} min` : `${(ms / 1000).toFixed(1)} s`);
-const file = process.argv[2] ?? join(ROOT, "test-results", "e2e-report.json");
+// Default: the newest browser report, the gate's (.cache/gate/e2e-*.json)
+// or a plain `playwright test` run's.
+const newest = () => {
+  const dir = join(ROOT, ".cache", "gate");
+  const found = [join(ROOT, "test-results", "e2e-report.json")];
+  if (existsSync(dir)) for (const f of readdirSync(dir)) if (/^e2e-.*\.json$/.test(f)) found.push(join(dir, f));
+  return found.filter(existsSync).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0] ?? found[0];
+};
+const file = process.argv[2] ?? newest();
 const out = [];
 
 if (existsSync(file)) {

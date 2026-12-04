@@ -296,6 +296,9 @@ jobs:
         run: pnpm exec playwright test --project=chromium --pass-with-no-tests ${{ needs.classify.outputs.specs }}
       - name: Focused timing specs, alone
         if: needs.classify.outputs.e2e == 'focused' && needs.classify.outputs.serial_specs != ''
+        # Its own blob file: the default would clear the focused run's.
+        env:
+          PLAYWRIGHT_BLOB_OUTPUT_FILE: blob-report/serial.zip
         run: pnpm exec playwright test --project=serial ${{ needs.classify.outputs.serial_specs }}
       # Failure evidence only: screenshots + error-context.md (the page's
       # accessibility tree when it failed). Re-run with PW_TRACE=on for a trace.

@@ -57,6 +57,7 @@ const SERIAL_SPECS = [
   "**/batch-crop-full-res.spec.ts", // peak memory deltas
   "**/topbar-sides.spec.ts", // samples the first frames of a panel close
 ];
+const JSON_REPORT = process.env.PW_JSON_REPORT ?? "test-results/e2e-report.json";
 const IGNORED = ["**/sw/**", "**/archive/**", "**/boot-no-keys.spec.ts"];
 
 // A sandbox whose preinstalled Chromium is not the revision this Playwright
@@ -90,8 +91,8 @@ export default defineConfig({
   // `list` for people; JSON beside it feeds scripts/gate/timing-report.mjs (the
   // 20 slowest tests). CI adds the blob reporter to merge shards.
   reporter: process.env.CI
-    ? [["list"], ["json", { outputFile: "test-results/e2e-report.json" }], ["blob"]]
-    : [["list"], ["json", { outputFile: "test-results/e2e-report.json" }]],
+    ? [["list"], ["json", { outputFile: JSON_REPORT }], ["blob"]]
+    : [["list"], ["json", { outputFile: JSON_REPORT }]],
   timeout: 120_000,
   expect: { timeout: 15_000 },
   use: {
