@@ -1,8 +1,9 @@
-// Panel Lab: real settings panels at the sidebar's width or a narrow one, in
+// Panel Lab: real settings panels (and every scaffolded one, see
+// discoveredPanels.ts) at the sidebar's width or a narrow one, in
 // either theme, with the disabled state where the panel has one. For layout,
 // spacing and control states; the panel's effect on a document is the
 // editor's specs' business.
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { PaintSettings, PAINT_MODES } from "@/features/tools/settings/PaintSettings";
 import type { PaintMode } from "@/features/tools/settings/PaintSettings";
 import { ShapesSettings } from "@/features/tools/settings/ShapeSettings";
@@ -12,6 +13,7 @@ import type { ToolSettings } from "@/lib/types";
 import { BRUSH_FIXTURES } from "../fixtures";
 import { PanelFrame } from "../shared";
 import { settingsDiff, type LabProps, type PanelName } from "../model";
+import { DISCOVERED_PANELS } from "../discoveredPanels";
 
 export function PanelLab({ fixture, log, width, disabled, panel }: LabProps & { panel: PanelName }) {
   const [settings, setSettings] = useState<ToolSettings>(() => ({ ...BRUSH_FIXTURES[fixture] }));
@@ -48,6 +50,11 @@ export function PanelLab({ fixture, log, width, disabled, panel }: LabProps & { 
         />
       )}
       {panel === "Perspective" && <PerspectiveSettings disabled={disabled} />}
+      {DISCOVERED_PANELS.filter((p) => p.label === panel).map(({ label, Component }) => (
+        <Suspense key={label} fallback={<p className="text-xs text-text-secondary">Loading {label}…</p>}>
+          <Component disabled={disabled} />
+        </Suspense>
+      ))}
     </PanelFrame>
   );
 }

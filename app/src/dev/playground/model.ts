@@ -6,6 +6,7 @@ import { COMPACT_TILES } from "@/features/canvas/canvasMenu/resolveCanvasMenu";
 import type { ShapeZOrderMenu } from "@/hooks/useShapeZOrderMenu";
 import type { ToolSettings } from "@/lib/types";
 import { BRUSH_FIXTURES, MENU_FIXTURES, type MenuState } from "./fixtures";
+import { DISCOVERED_PANELS } from "./discoveredPanels";
 
 export type Log = (line: string) => void;
 
@@ -20,8 +21,11 @@ export interface LabProps {
 
 export const PANEL_WIDTHS = [260, 220] as const;
 
-export const PANELS = ["Paint", "Shapes", "Perspective"] as const;
-export type PanelName = (typeof PANELS)[number];
+/** The shipped panels the lab renders itself, then every scaffolded one
+ *  (discoveredPanels.ts). */
+export const BUILT_IN_PANELS = ["Paint", "Shapes", "Perspective"] as const;
+export const PANELS: readonly string[] = [...BUILT_IN_PANELS, ...DISCOVERED_PANELS.map((p) => p.label)];
+export type PanelName = string;
 
 /** Every Create tile with a compact menu, one tile of another chapter (the
  *  shared "panel" adapter), and Create's hidden Select objects (the

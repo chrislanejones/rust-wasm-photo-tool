@@ -48,6 +48,12 @@ it("Panel Lab: the narrow width applies, and a disabled Perspective panel render
   expect(screen.getByRole("region", { name: "Panel Lab" }).textContent).toMatch(/Perspective|corner/i);
 });
 
+it("Panel Lab: a scaffolded panel (src/dev/example-panel) shows up with nothing registered", async () => {
+  expect(pg.PANELS).toContain("Example Panel");
+  render(<pg.Playground initial={{ ...pg.INITIAL, lab: "Panel", panel: "Example Panel" }} />);
+  expect(await screen.findByRole("radiogroup", { name: "Example Panel" })).toBeTruthy();
+});
+
 it("Menu Lab: the real resolver picks the surface, and a command reaches the log", () => {
   render(<pg.Playground initial={{ ...pg.INITIAL, lab: "Menu", fixture: "mid-stroke" }} />);
   expect(screen.getByTestId("menu-resolution").textContent).toMatch(/defer/);
