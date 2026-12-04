@@ -18,8 +18,9 @@ Beta behind `ih_smart_edge`, so nobody without the flag can hit it.
 ## CAUSE FOUND 12-03-2026 — P0: Brush / Smart Brush leaves brown, coffee-like marks (filed 12-03-2026)
 
 **Outcome (night 12-03, `fix/brush-discoloration`; full log in
-`docs/day-logs/2026-12-03.md`).** The Brush and the Smart Brush are clean: every
-invariant (I1–I8) holds in Rust, and the app matrix measured 0 off-color pixels
+`docs/day-logs/2026-12-03.md`).** The Brush and the Smart Brush paint clean:
+the live color invariants (I1–I7) hold for both in Rust, replay (I8) holds for
+the Brush (Smart Brush replay is the open entry above), and the app matrix measured 0 off-color pixels
 on white, black, transparent and a photo, after Magic Eraser, after a selection,
 after Perspective, at DPR 2, in export and after a reload. **The brown is the
 same panel's Blur Brush.** Blur and Pixelate averaged straight RGBA, so a
