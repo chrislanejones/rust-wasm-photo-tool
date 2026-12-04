@@ -26,8 +26,9 @@ rolled_repo/
 .claude/
 .agents/
 .hallmark/
-AGENTS.md
-CLAUDE.md
+# AGENTS.md and CLAUDE.md are tracked (Night 12-04): one shared instruction
+# source for every agent. Machine-local notes go in CLAUDE.local.md.
+CLAUDE.local.md
 skills-lock.json
 
 # Build output (Netlify builds from source)
