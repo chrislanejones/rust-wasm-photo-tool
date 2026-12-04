@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "pnpm --filter stamp-tool dev",
     "dev:marketing": "pnpm --filter photo-horse-marketing dev",
+    "dev:playground": "pnpm --filter stamp-tool exec vite --open /playground.html",
     "build": "pnpm --filter stamp-tool build",
     "build:marketing": "pnpm --filter photo-horse-marketing build",
     "build:wasm": "./scripts/build-wasm.sh",

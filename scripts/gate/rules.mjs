@@ -174,6 +174,14 @@ export const LANE_RULES = [
       "marketing/public/**",
     ],
   },
+  // ── L1: the developer playground (dev only; never in the build) ──────────
+  // Its unit tests and the typecheck cover it; ensureApp() proves after every
+  // build that none of it shipped (scripts/gate/check-no-playground.mjs).
+  {
+    lane: "L1",
+    why: "developer playground (dev only)",
+    paths: ["app/playground.html", "app/src/dev/**"],
+  },
   // ── L1: everything else we know ──────────────────────────────────────────
   {
     lane: "L1",
