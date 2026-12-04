@@ -14,6 +14,8 @@ import { join } from "node:path";
 // degrades on a phone. If one of these is red, nothing else is worth running.
 // ─────────────────────────────────────────────────────────────────────────────
 
+test.describe.configure({ mode: "parallel" });
+
 const FIXTURE = join(__dirname, "fixtures", "checker.png"); // 256×256
 // The shipped default puts the photo on an artboard: photo + 2×10 px pad.
 const DOC = 256 + 2 * 10;
