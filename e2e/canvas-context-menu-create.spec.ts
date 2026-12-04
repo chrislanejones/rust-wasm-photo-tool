@@ -12,6 +12,9 @@ const SHOTS = process.env.CANVAS_MENU_SHOTS;
 
 /** Opens the editor on the fixture. Every request that leaves localhost is
  *  aborted AND counted, so a test can prove nothing was uploaded. */
+const clerkLoader = (u: string) =>
+  /^https:\/\/clerk\.[a-z0-9-]+\.invalid\/npm\/@clerk\/clerk-js@[^/]+\/dist\/clerk\.browser\.js$/.test(u);
+
 async function open(page: Page, init?: () => void) {
   const external: string[] = [];
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -20,7 +23,10 @@ async function open(page: Page, init?: () => void) {
     if (["localhost", "127.0.0.1"].includes(url.hostname) || ["blob:", "data:"].includes(url.protocol)) {
       return route.continue();
     }
-    external.push(url.href);
+    // The build's placeholder auth script (clerk.*.invalid) loads on its own
+    // schedule and sometimes lands after a test's `loaded` mark. It is still
+    // blocked, just not counted as something the menu sent (pair-send.spec.ts).
+    if (!clerkLoader(url.href)) external.push(url.href);
     return route.abort();
   });
   await page.addInitScript(() =>
