@@ -45,10 +45,11 @@ import { shortcutLabel } from "@/lib/platform";
 
 /** One button group in the bar: the shared pill, kept on one row. */
 const GROUP_PILL = `flex items-center shrink-0 ${BUTTON_PILL}`;
-// The compact bar's two pills (Undo/Redo, Zoom) sit closer around their
-// buttons: just above BP_COMPACT with both panels docked the bar is ~433 px
-// and the full pill padding pushed the row past its right edge.
-const COMPACT_PILL = "flex items-center shrink-0 gap-0.5 p-0.5 rounded-lg bg-bg-tertiary";
+// The compact bar's two pills (Undo/Redo, Zoom) are a tint behind their
+// buttons with no padding, so they take no more room than the flat compact row
+// did: just above BP_COMPACT with both panels docked the bar is ~433 px and
+// the full pill padding pushed the row past its right edge.
+const COMPACT_PILL = "flex items-center shrink-0 rounded-lg bg-bg-tertiary";
 
 interface TopBarProps {
   zoom: number;
