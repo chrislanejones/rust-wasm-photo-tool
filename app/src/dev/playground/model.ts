@@ -23,7 +23,7 @@ export const PANEL_WIDTHS = [260, 220] as const;
 
 /** The shipped panels the lab renders itself, then every scaffolded one
  *  (discoveredPanels.ts). */
-export const BUILT_IN_PANELS = ["Paint", "Shapes", "Perspective"] as const;
+const BUILT_IN_PANELS = ["Paint", "Shapes", "Perspective"] as const;
 export const PANELS: readonly string[] = [...BUILT_IN_PANELS, ...DISCOVERED_PANELS.map((p) => p.label)];
 export type PanelName = string;
 

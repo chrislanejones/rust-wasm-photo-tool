@@ -3,6 +3,7 @@
 // (vite builds index.html alone; scripts/gate/check-no-playground.mjs proves
 // it against the build output).
 import { useCallback, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { BRUSH_FIXTURES, MENU_FIXTURES, resetPlaygroundState } from "./fixtures";
 import {
@@ -79,22 +80,21 @@ export function Playground({ initial = INITIAL }: { initial?: PlaygroundState })
           <h1 className="text-base font-semibold">Image Horse playground</h1>
           <nav className="flex gap-1" aria-label="Labs">
             {LABS.map((lab) => (
-              <button
+              <Button
                 key={lab}
-                type="button"
+                variant={s.lab === lab ? "default" : "secondary"}
                 aria-pressed={s.lab === lab}
-                className={`rounded-md px-3 py-1 text-sm ${s.lab === lab ? "bg-accent text-accent-foreground" : "border border-border"}`}
                 onClick={() => set({ lab, fixture: firstFixture(lab) })}
               >
                 {lab} Lab
-              </button>
+              </Button>
             ))}
           </nav>
           <Select label="Fixture" value={s.fixture} options={fixtures} onChange={(fixture) => set({ fixture })} />
           <Select label="Theme" value={s.theme} options={["dark", "light"] as const} onChange={(theme) => set({ theme })} />
-          <button type="button" className="rounded-md border border-border px-3 py-1 text-sm" onClick={reset}>
+          <Button variant="secondary" onClick={reset}>
             Reset
-          </button>
+          </Button>
           <span
             className="ml-auto rounded-md border border-amber-500/60 bg-amber-500/10 px-2 py-1 text-xs"
             data-testid="mock-engine-badge"

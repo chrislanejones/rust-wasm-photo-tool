@@ -8,7 +8,7 @@ export function PanelFrame({ width, children }: { width: number; children: React
     <div
       data-testid="panel-frame"
       style={{ width }}
-      className="rounded-xl bg-bg-secondary border border-border"
+      className="rounded-lg bg-bg-secondary border border-border"
     >
       <div className="px-panel pt-panel pb-1.5 space-y-4">{children}</div>
     </div>

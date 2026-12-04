@@ -11,6 +11,7 @@ import type { MouseEvent as ReactMouseEvent } from "react";
 import { CompactCanvasMenu } from "@/features/canvas/canvasMenu/CompactCanvasMenu";
 import { FallbackCanvasMenu } from "@/features/canvas/canvasMenu/FallbackCanvasMenu";
 import { resolveCanvasMenu } from "@/features/canvas/canvasMenu/resolveCanvasMenu";
+import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import type { ImageHorseTool } from "stamp_tool";
 import type { StampSettings } from "@/lib/types";
@@ -67,16 +68,15 @@ export function MenuLab({ fixture, log, tile }: { fixture: string; log: Log; til
         <ContextMenuTrigger asChild disabled={resolution.surface !== "fallback"} onContextMenu={onStageContextMenu}>
           <div
             data-testid="menu-stage"
-            className="h-64 rounded-xl border border-dashed border-border bg-bg-tertiary grid place-items-center text-sm text-text-secondary select-none"
+            className="h-64 rounded-lg border border-dashed border-border bg-bg-tertiary grid place-items-center text-sm text-text-secondary select-none"
           >
             Right-click here
           </div>
         </ContextMenuTrigger>
         <FallbackCanvasMenu commands={commands} shapeZMenu={shapeZMenu} />
       </ContextMenu>
-      <button
-        type="button"
-        className="px-3 py-1.5 rounded-md border border-border text-sm"
+      <Button
+        variant="secondary"
         onClick={(e) => {
           const r = (e.currentTarget.previousElementSibling as HTMLElement).getBoundingClientRect();
           openAt(r.left + r.width / 2, r.top + r.height / 2);
@@ -84,7 +84,7 @@ export function MenuLab({ fixture, log, tile }: { fixture: string; log: Log; til
         disabled={resolution.surface !== "compact"}
       >
         Open at centre
-      </button>
+      </Button>
       {anchor && resolution.surface === "compact" && (
         <CompactCanvasMenu
           open
