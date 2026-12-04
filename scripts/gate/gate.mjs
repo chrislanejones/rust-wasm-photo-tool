@@ -310,7 +310,7 @@ const outcomes = [];
 const show = (o) => {
   const name = o.ch.label.padEnd(40);
   if (o.status === "reused") console.log(`    ${color(32, "✓")} ${name} ${color(90, `reused (inputs unchanged)`)}`);
-  else if (o.status === "pass") console.log(`    ${color(32, "✓")} ${name} ${fmt(o.secs)}${o.note === "reused" ? color(90, "  (pkg/ reused)") : ""}`);
+  else if (o.status === "pass") console.log(`    ${color(32, "✓")} ${name} ${fmt(o.secs)}${o.note === "reused" ? color(90, "  (pkg/ reused)") : o.note === "built" ? color(90, "  (pkg/ built this run)") : ""}`);
   else console.log(`    ${color(31, "✗")} ${name} ${fmt(o.secs)}`);
 };
 // Independent static/unit checks run side by side; Rust and the browser run

@@ -15,8 +15,8 @@
 //
 // GATE_NO_CACHE=1 ignores every stamp (release validation builds clean).
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { createHash } from "node:crypto";
 import { ROOT, appFingerprint, wasmFingerprint } from "./fingerprint.mjs";
 
@@ -36,10 +36,20 @@ const readStamp = (p, file) => {
   const [fp, sha] = readFileSync(p, "utf8").trim().split(" ");
   return sha === fileSha(file) ? fp : "";
 };
-const run = (cmd, args, env) => {
-  const r = spawnSync(cmd, args, { cwd: ROOT, stdio: "inherit", env: { ...process.env, ...env } });
-  if (r.status !== 0) throw new Error(`${cmd} ${args.join(" ")} exited ${r.status}`);
+// Quiet (inside the gate): the build's output goes to a log, not the report.
+const run = (cmd, args, env, quietLog) => {
+  let stdio = "inherit";
+  if (quietLog) {
+    mkdirSync(dirname(quietLog), { recursive: true });
+    const fd = openSync(quietLog, "w");
+    stdio = ["ignore", fd, fd];
+  }
+  const r = spawnSync(cmd, args, { cwd: ROOT, stdio, env: { ...process.env, ...env } });
+  if (r.status !== 0) throw new Error(`${cmd} ${args.join(" ")} exited ${r.status}${quietLog ? ` (log: ${quietLog})` : ""}`);
 };
+const buildLog = (quiet, name) => (quiet ? join(ROOT, ".cache", "gate", "logs", `${name}-build.log`) : undefined);
+// A build this process already made: the gate reports it as built, not reused.
+let wasmBuiltHere = false;
 
 export function wasmStatus() {
   const want = wasmFingerprint();
@@ -51,12 +61,13 @@ export function wasmStatus() {
 export function ensureWasm({ quiet = false } = {}) {
   const s = wasmStatus();
   if (s.current) {
-    if (!quiet) console.log(`  wasm: reused pkg/ (inputs unchanged, ${s.want.slice(0, 12)})`);
-    return "reused";
+    if (!quiet) console.log(`  wasm: ${wasmBuiltHere ? "built earlier in this run" : "reused pkg/ (inputs unchanged"}, ${s.want.slice(0, 12)}${wasmBuiltHere ? "" : ")"}`);
+    return wasmBuiltHere ? "built" : "reused";
   }
   console.log(`  wasm: inputs changed (${s.have.slice(0, 12) || "none"} → ${s.want.slice(0, 12)}), building`);
-  run("bash", ["scripts/build-wasm.sh"]);
+  run("bash", ["scripts/build-wasm.sh"], undefined, buildLog(quiet, "wasm"));
   writeFileSync(WASM_STAMP, `${s.want} ${fileSha(WASM_FILE)}\n`);
+  wasmBuiltHere = true;
   return "built";
 }
 
@@ -79,7 +90,7 @@ export function ensureApp(env, { quiet = false } = {}) {
   // vouching for a half-written www-dist/.
   mkdirSync(join(ROOT, ".cache", "gate"), { recursive: true });
   writeFileSync(APP_STAMP, "");
-  run("pnpm", ["run", "build"], env);
+  run("pnpm", ["run", "build"], env, buildLog(quiet, "app"));
   writeFileSync(APP_STAMP, `${s.want} ${fileSha(APP_FILE)}\n`);
   return "built";
 }
