@@ -94,7 +94,7 @@ export function isCosmeticDiff(path, mergeBase) {
   if (!diff.trim()) return false; // untracked: a new component is never cosmetic
   let before = "";
   try {
-    before = git(["show", `${mergeBase ?? "HEAD"}:${path}`]);
+    before = git(["show", `${mergeBase ?? "HEAD"}:${path}`], { stdio: ["ignore", "pipe", "ignore"] }); // absent in base: new file
   } catch {
     return false; // new file
   }
@@ -136,7 +136,7 @@ function specsByUiStrings(path, mergeBase) {
   const texts = [];
   if (existsSync(join(ROOT, path))) texts.push(readFileSync(join(ROOT, path), "utf8"));
   try {
-    texts.push(git(["show", `${mergeBase ?? "HEAD"}:${path}`]));
+    texts.push(git(["show", `${mergeBase ?? "HEAD"}:${path}`], { stdio: ["ignore", "pipe", "ignore"] }));
   } catch {
     /* new file */
   }
