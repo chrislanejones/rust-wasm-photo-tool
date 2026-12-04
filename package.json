@@ -18,6 +18,7 @@
     "test:convex": "node --test scripts/convex-deploy-check.test.mjs && vitest run",
     "test:e2e": "playwright test --project=chromium; s=$?; playwright test --project=serial || s=1; exit $s",
     "test:e2e:dev": "PW_SERVER=dev playwright test --project=chromium",
+    "test:e2e:smoke": "playwright test e2e/smoke.spec.ts",
     "test:e2e:sw": "playwright test --config playwright.sw.config.ts",
     "test:e2e:nokeys": "playwright test --config playwright.nokeys.config.ts",
     "wipe:test-account": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/wipe-test-account.mjs"
