@@ -18,12 +18,40 @@ export const PANEL_OPEN_GUTTER = SIDE_PANEL_WIDTH + 24; // 260 + 12 + 12 = 284
 export const GALLERY_OPEN_GUTTER = 112; // 168 - 56
 
 // ── Responsive breakpoints (window width, px) ────────────────────────────────
-// One source of truth for the top bar's collapse logic. Below BP_COMPACT the bar
-// goes icon-only and drops Undo/Redo (still reachable in the Review panel + via
-// Ctrl+Z); BP_TIGHT additionally collapses when both side panels are open and
-// eating the horizontal room.
+// One source of truth for the top bar's collapse logic: `topBarCompact` below.
+// At ≤ BP_COMPACT there is no top bar at all (the dock's MasterBar takes over).
 export const BP_COMPACT = 1000;
-export const BP_TIGHT = 1200;
+
+/** The narrowest top bar, in px, that fits its labeled layout: Undo/Redo
+ *  (72) + the three labeled panel tabs (339) + Zoom, New/Compare/Export and
+ *  Settings (392) + gaps and padding (56) = 859, measured 12-03-2026 in
+ *  Chromium, plus slack. Narrower, the bar goes compact (icon-only, no zoom %).
+ *  Re-measure if a control is added to the bar. */
+const TOPBAR_MIN_WIDE = 880;
+
+/** Whether the top bar is compact. It decides by the bar's OWN width (the
+ *  window less the side-panel gutters), so it goes compact whenever its
+ *  labeled layout would not fit — with one panel open too, not only with
+ *  both (the old BP_TIGHT rule let the clusters overlap between 1200 and
+ *  ~1450 px with both panels open). */
+export function topBarCompact(
+  winWidth: number,
+  showTools: boolean,
+  showHistory: boolean,
+  drawerMode: boolean,
+): boolean {
+  const gutter = (open: boolean) => (!drawerMode && open ? PANEL_OPEN_GUTTER : 12);
+  return topBarCompactAt(winWidth, gutter(showTools), gutter(showHistory));
+}
+
+/** The same rule for side padding as it is drawn right now. While a panel
+ *  closes, the padding springs from PANEL_OPEN_GUTTER down to 12 and the bar
+ *  is narrower than its settled width; the bar stays compact until the labeled
+ *  layout fits the width it actually has. */
+export function topBarCompactAt(winWidth: number, padLeft: number, padRight: number): boolean {
+  if (winWidth < BP_COMPACT) return true;
+  return winWidth - padLeft - padRight < TOPBAR_MIN_WIDE;
+}
 // Below BP_NARROW the side panels stop pushing the canvas and float as overlay
 // drawers (one open at a time, behind a scrim) so a snapped half-screen window
 // keeps a usable canvas. Below BP_MOBILE the editor is too small to use at all,

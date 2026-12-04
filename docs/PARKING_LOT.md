@@ -4,6 +4,15 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — signed in, the compact top bar overflows at 1001–~1031 px with both panels docked (filed 12-03-2026)
+
+Just above BP_COMPACT with Tools and Review both docked, the bar is the window
+less 568 px (433 px at 1001). Keyless it fits (#565's e2e checks 1001/1025/1050).
+Signed in, the user button adds ~30 px and the trailing controls cross the bar's
+right edge by up to ~31 px. Same on master before #565 (CodeRabbit measured it
+there); #565's compact pills take no extra room. Fitting it needs a layout call,
+not a padding tweak: drop or fold a button at that width, or float the panels as
+drawers a little above BP_NARROW. Chris's call.
 ## OPEN — Smart Brush strokes replay without their containment (found 12-03-2026)
 
 `Op::Stroke` records color, radius, hardness and opacity, but not that the Smart
