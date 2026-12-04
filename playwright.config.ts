@@ -47,8 +47,10 @@ assertPlaceholderConvexUrl(E2E_CONVEX_URL);
 // `serial`; CI gives them their own job) so other workers never skew them. Not
 // a `dependencies` edge: with --shard that re-runs the parallel project's
 // dependencies in every shard, and a red parallel test would skip them.
-// Measured on a 4-core box: see docs/18-Testing.md.
-const WORKERS = process.env.PW_WORKERS ?? (process.env.CI ? 4 : 3);
+// Three workers: on a 4-core, 16 GB machine (a GitHub runner, this repo's
+// dev box) four ran the text-rendering specs out of memory and crashed
+// renderers; three peaked at 12 GB. Measured: see docs/18-Testing.md.
+const WORKERS = process.env.PW_WORKERS ?? 3;
 const SERIAL_SPECS = [
   "**/annotation-performance.spec.ts", // records frame timings
   "**/find-duplicates.spec.ts", // 200 decodes inside a 1 s budget
