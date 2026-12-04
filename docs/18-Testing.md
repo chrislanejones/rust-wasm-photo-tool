@@ -114,7 +114,59 @@ It proves the editor works end to end; the feature specs prove the details.
 
 ## Measurements (12-04-2026)
 
-MEASUREMENTS_PLACEHOLDER
+Measured on the dev container: 4 cores, 15 GB, the same shape as a GitHub
+`ubuntu-latest` runner. "Before" is master at `f82dcb4` (CI timings from its
+runs).
+
+**The browser suite**
+
+| | Before | After |
+| --- | --- | --- |
+| Workers | 1 | 3 (4 ran the text specs out of memory; 3 peaked at 12.1 GB) |
+| CI, per shard | 26–31 min and 37–44 min (2 shards) | 73 min of test time ÷ (4 shards × 3 workers): about 6–8 min of tests per shard, an estimate until this PR's first CI run |
+| CI, whole run | 46–51 min | pending this PR's run |
+| Local full suite (parallel project) | not run locally (CI only) | 24.7 min wall, 73.1 min of test time (3.0× parallel), 395 passed |
+| Serial project (timing + WebRTC specs) | n/a | 4.1 min, 38 passed |
+| Slowest file (`text-preview-size`) | 14.8 min on one worker | spread across workers (in-file parallel) |
+| `one-tile-per-subtool` "every tile" test | 4.0 min (timed out at 4 workers) | 25.5 s (race fixed) |
+| Service-worker CI job | up to 27 min (apt install of Chromium deps: 1522 s) | Playwright container, no install |
+| Smoke suite | n/a | 9 tests, 18.5 s end to end |
+| One warm spec, one test | build + serve each time | 6.0 s end to end |
+
+**`pnpm gate` on six simulated changes** (Part H; each applied, gated
+against HEAD, then reverted)
+
+| Change | Lane | What ran | Time |
+| --- | --- | --- | --- |
+| Swap a top-bar icon (`TopBar.tsx`) | L0 | tsc, ESLint (1 file), guardrails, related unit tests | 12.6 s |
+| Panel spacing `p-3` → `p-4` (`BetaPane.tsx`) | L0 | same | 14.3 s |
+| Context-menu control (`menuControls.tsx`) | L1 | + app bundle, 5 specs incl. smoke | 1 min 31 s |
+| Brush size range (`PaintSettings.tsx`) | L1 | + app bundle, 4 specs incl. smoke | 2 min 19 s |
+| Rust image op (`src/levels.rs`) | L2 | + cargo fmt/clippy/test, every unit test, WASM rebuild (35.6 s), 9 specs incl. pixel baseline + smoke | 3 min 20 s – 4 min 47 s |
+| Saved-project logic (`oplogPersistence.ts`) | L3 | everything | 30 min, measured (8 checks reused) |
+
+**Reuse**
+
+| | Before | After |
+| --- | --- | --- |
+| WASM when `src/` is unchanged | `build-wasm.sh` every time (12 s no-op, minutes cold) | 0.0 s (stamp check) |
+| A second `pnpm gate` with nothing changed (L3) | n/a | 1 min 10 s, 11 checks reused |
+| A check that passed on identical inputs | re-run by hand | reported `reused` |
+
+**Stability.** Five clean full runs on 3 workers. Each of the three red ones
+had one failure, a different test each time. Each turned out to be load- or
+concurrency-sensitive, and each was fixed at its cause without retries or
+longer timeouts:
+
+- `gallery-skeleton-region` asserts a 300 ms wall-clock grace, so it runs
+  serial.
+- The WebRTC pairing specs failed 4 of 30 on 3 workers and passed 30 of 30
+  on 1, so they run serial.
+- `oplog-adjustments-undo` pressed undo before the resumed photo finished
+  loading. It and seven more specs now wait for that, as one spec already
+  did.
+
+The last run was green end to end.
 
 ---
 
