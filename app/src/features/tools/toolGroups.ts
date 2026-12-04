@@ -33,9 +33,7 @@
 // store tracks the active one. See docs/archive/toolbar-migration-map.md § Design note.
 import type { ToolType } from "@/lib/types";
 import {
-  Aperture,
   ArrowUpRight,
-  Bot,
   Brush,
   CircleDashed,
   Crop,
@@ -46,13 +44,10 @@ import {
   Frame,
   Grid2x2,
   ImagePlus,
-  SquareSparkles,
   Lasso,
   MapPinOff,
   Layers,
   Move3d,
-  PackageOpen,
-  Palette,
   PenTool,
   MousePointer2,
   Pin,
@@ -64,21 +59,29 @@ import {
   ScanEye,
   ScanText,
   Shapes,
-  Shrink,
   Smile,
   SquareDashed,
   SquareDashedBottom,
-  SquarePen,
   BadgeCheck,
   Stamp,
-  SunDim,
   SwatchBook,
   Type,
   BroomSparkles,
-  Sparkles,
   Wand2,
 } from "lucide-react";
 import { shortcutLabel } from "@/lib/platform";
+import {
+  AIEnhanceGlyph,
+  AdjustmentsEnhanceGlyph,
+  BatchGroupGlyph,
+  CreateGroupGlyph,
+  EditGroupGlyph,
+  EnhanceGroupGlyph,
+  LevelsEnhanceGlyph,
+  PresetsEnhanceGlyph,
+  ResizeEnhanceGlyph,
+  SelectGroupGlyph,
+} from "./ToolGlyphs";
 
 export type ToolGroupId = "enhance" | "select" | "create" | "edit" | "batch";
 
@@ -196,7 +199,7 @@ export interface ToolGroupDefinition {
 const enhanceGroup: ToolGroupDefinition = {
   id: "enhance",
   label: "Enhance",
-  icon: SquareSparkles,
+  icon: EnhanceGroupGlyph,
   description: "Shrink it, resize it, adjust the pixels, or hand it to a model",
   shortcutKey: "1",
   subTools: [
@@ -212,7 +215,7 @@ const enhanceGroup: ToolGroupDefinition = {
       id: "compress",
       label: "Resize & Compress",
       description: "Set new dimensions and shrink the file — one panel, both scores",
-      icon: Shrink,
+      icon: ResizeEnhanceGlyph,
       tool: "compress",
       keywords: [
         "compress", "file size", "quality", "shrink", "optimize",
@@ -223,7 +226,7 @@ const enhanceGroup: ToolGroupDefinition = {
       id: "adjustments",
       label: "Adjustments",
       description: "Brightness, contrast, saturation, shadows and sharpen",
-      icon: SunDim,
+      icon: AdjustmentsEnhanceGlyph,
       tool: "effects",
       // Adjustments and Levels share the `effects` tool id, so each carries a
       // mode — it is what selects the panel (toolModes.ts MODE_ACCESS).
@@ -241,7 +244,7 @@ const enhanceGroup: ToolGroupDefinition = {
       id: "levels",
       label: "Levels",
       description: "Set the black point, white point and midtones, with a live preview",
-      icon: Aperture,
+      icon: LevelsEnhanceGlyph,
       tool: "effects",
       mode: "levels",
       keywords: [
@@ -257,7 +260,7 @@ const enhanceGroup: ToolGroupDefinition = {
       id: "presets",
       label: "Presets",
       description: "One-click color looks, previewed on your photo before you commit",
-      icon: Sparkles,
+      icon: PresetsEnhanceGlyph,
       tool: "effects",
       mode: "presets",
       keywords: [
@@ -276,7 +279,7 @@ const enhanceGroup: ToolGroupDefinition = {
       id: "ai",
       label: "AI",
       description: "Background removal and object removal, run on a model",
-      icon: Bot,
+      icon: AIEnhanceGlyph,
       tool: "ai",
       mode: "rembg",
       keywords: [
@@ -298,7 +301,7 @@ const enhanceGroup: ToolGroupDefinition = {
 const selectGroup: ToolGroupDefinition = {
   id: "select",
   label: "Select",
-  icon: Lasso,
+  icon: SelectGroupGlyph,
   description: "Wand, edge-aware, lasso, color range or marquee",
   shortcutKey: "2",
   subTools: [
@@ -372,7 +375,7 @@ const selectGroup: ToolGroupDefinition = {
 const createGroup: ToolGroupDefinition = {
   id: "create",
   label: "Create",
-  icon: Palette,
+  icon: CreateGroupGlyph,
   description: "Paint, draw, stamp, annotate and type onto the image",
   shortcutKey: "3",
   subTools: [
@@ -570,7 +573,7 @@ const createGroup: ToolGroupDefinition = {
 const editGroup: ToolGroupDefinition = {
   id: "edit",
   label: "Edit",
-  icon: SquarePen,
+  icon: EditGroupGlyph,
   description: "Crop, transform, pick colors, and size the layer or canvas",
   shortcutKey: "4",
   subTools: [
@@ -723,7 +726,7 @@ const editGroup: ToolGroupDefinition = {
 const batchGroup: ToolGroupDefinition = {
   id: "batch",
   label: "Batch",
-  icon: PackageOpen,
+  icon: BatchGroupGlyph,
   description: "Stamp a logo, add text, crop or rename every loaded photo at once — tick exceptions to treat a few differently",
   shortcutKey: "5",
   subTools: [
