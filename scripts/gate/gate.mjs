@@ -268,6 +268,8 @@ function runCmd(ch) {
       // Its own port, so a dev-mode server someone left on 4311 is never
       // what the gate tests.
       env.PW_PORT ??= "4319";
+      // As CI sets it: a string, so the config's parsing is exercised locally too.
+      env.PW_WORKERS ??= "3";
       // Each browser check keeps its own JSON report where the next run will
       // not clear it (Playwright empties test-results/ on start): `pnpm timing`.
       env.PW_JSON_REPORT = join(ROOT, ".cache", "gate", `${ch.id}.json`);

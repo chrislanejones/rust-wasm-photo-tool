@@ -51,7 +51,9 @@ assertPlaceholderConvexUrl(E2E_CONVEX_URL);
 // Three workers: on a 4-core, 16 GB machine (a GitHub runner, this repo's
 // dev box) four ran the text-rendering specs out of memory and crashed
 // renderers; three peaked at 12 GB. Measured: see docs/18-Testing.md.
-const WORKERS = process.env.PW_WORKERS ?? 3;
+// An env value is a string: "3" must reach Playwright as 3 ("50%" stays as is).
+const WORKERS_ENV = process.env.PW_WORKERS;
+const WORKERS = WORKERS_ENV ? (WORKERS_ENV.endsWith("%") ? WORKERS_ENV : Number(WORKERS_ENV)) : 3;
 const SERIAL_SPECS = SERIAL_SPEC_FILES.map((f: string) => `**/${f}`); // the list: scripts/gate/rules.mjs
 const JSON_REPORT = process.env.PW_JSON_REPORT ?? "test-results/e2e-report.json";
 const IGNORED = ["**/sw/**", "**/archive/**", "**/boot-no-keys.spec.ts"];
