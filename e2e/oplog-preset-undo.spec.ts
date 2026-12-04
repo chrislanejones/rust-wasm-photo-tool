@@ -196,6 +196,8 @@ test("after a reload, the preset is still there and still one undo away on the o
   await page.reload();
   await page.getByRole("button", { name: /Resume editing/i }).click({ timeout: 30_000 });
   await waitForCanvas(page);
+  // The app drops an undo until the resumed photo stops loading (isPhotoSwitching).
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await exposeEngine(page);
 
   const resumed = await settled(page, 1);

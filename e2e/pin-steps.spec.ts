@@ -75,6 +75,8 @@ async function undoAfterReload(page: Page, after: number[], before: number[]) {
   await page.reload();
   await page.getByRole("button", { name: /Resume editing/i }).click();
   await expect.poll(() => page.locator("canvas.main-canvas").getAttribute("width")).toBe("1200");
+  // The app drops an undo until the resumed photo stops loading (isPhotoSwitching).
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await installAnnotationProbe(page);
   await expect.poll(() => numbers(page)).toEqual(after);
   await key(page, "Control+z");

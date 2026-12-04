@@ -246,6 +246,8 @@ test("Auto brightens a dark photo as one undo step that survives a reload", asyn
   await page.reload();
   await page.getByRole("button", { name: /Resume editing/i }).click({ timeout: 30_000 });
   await waitForCanvas(page);
+  // The app drops an undo until the resumed photo stops loading (isPhotoSwitching).
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await exposeEngine(page);
   expect((await state(page, 1)).hash, "the reload shows the Auto result").toBe(after.hash);
   await key(page, "Control+z");
