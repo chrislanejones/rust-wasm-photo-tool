@@ -3,7 +3,7 @@ import { useDelayedFlag } from "@/hooks/usePhotoSwitching";
 import { MASTER_BAR_CHROME_H, MASTER_BAR_SHELL } from "./constants";
 
 /** Mic and the three tabs over New, Export, settings, user: two rows of four
- *  30px slots. */
+ *  30px-tall slots, each stretched to its grid cell like the real buttons. */
 const SLOTS = 8;
 
 /**
@@ -30,7 +30,7 @@ export function MasterBarFallback() {
     >
       {showSlots &&
         Array.from({ length: SLOTS }, (_, i) => (
-          <Skeleton key={i} decorative variant="block" className="size-[30px]" />
+          <Skeleton key={i} decorative variant="block" className="h-[30px] w-full rounded-md" />
         ))}
     </div>
   );

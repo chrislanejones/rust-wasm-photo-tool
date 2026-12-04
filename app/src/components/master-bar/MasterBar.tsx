@@ -54,10 +54,11 @@ export function MasterBar({
   settingsSlot,
   userSlot,
 }: Props) {
-  // GEOMETRY. The bar is a FIXED 252 wide, laid out as a 4-column grid
-  // (MASTER_BAR_SHELL): two rows of four 30px buttons, each centred in its
-  // quarter, so both rows space out evenly and line up column for column — the
-  // loose, breathing spacing of the desktop top bar rather than one packed row.
+  // GEOMETRY. The bar is a FIXED 252 wide, laid out as a 4-column CSS grid
+  // (MASTER_BAR_SHELL): two rows of four buttons, each stretched to fill its
+  // cell — 55x30 rectangles with a 6px gap — so the strip is used edge to edge
+  // and the two rows line up column for column. Deliberately NOT the round
+  // tool tiles of the panel below: these are bar buttons, not tools.
   //
   //   row 1  Mic · Tools · Gallery · Review   (Mic is a placeholder, disabled)
   //   row 2  New · Export · settings · user   (the actions + account)

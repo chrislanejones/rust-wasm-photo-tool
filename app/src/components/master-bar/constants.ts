@@ -23,10 +23,15 @@ export const MASTER_BAR_WIDTH = 252;
 
 /** The bar's outer box. Shared with MasterBarFallback, which holds this exact
  *  box while the lazy chunk loads, so the two can never drift apart.
- *  A 4-column grid: two rows of four, each button centred in a quarter of the
- *  width, so both rows space out evenly and line up column for column. */
+ *  A 4-column CSS grid: two rows of four. Every child is STRETCHED to fill its
+ *  cell (`[&>*]:w-full!`), so the 30px squares become wide rectangles that eat
+ *  the strip's width with a `gap-1.5` between them: (238 content - 3*6) / 4 =
+ *  55px each. The `!` is needed because IconButton carries its own
+ *  `w-[30px]`, and Settings / User arrive pre-built from AppShell, so the
+ *  override has to come from the container. `[&>*]:flex justify-center`
+ *  centres whatever sits inside a non-button child (the signed-in avatar). */
 export const MASTER_BAR_SHELL =
-  "fixed left-2 top-2 z-[var(--z-panel)] grid w-[252px] grid-cols-4 content-center justify-items-center gap-y-1.5 overflow-hidden rounded-t-xl border border-b-0 border-border bg-bg-secondary p-1.5 shadow-panel";
+  "fixed left-2 top-2 z-[var(--z-panel)] grid w-[252px] grid-cols-4 content-center items-center gap-1.5 overflow-hidden [&>*]:flex [&>*]:w-full! [&>*]:justify-center rounded-t-xl border border-b-0 border-border bg-bg-secondary p-1.5 shadow-panel";
 
 /**
  * The content box the active tab (Tools / Gallery / Review) renders in, flush
