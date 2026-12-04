@@ -92,8 +92,11 @@ on identical inputs prints a warning to investigate instead.
   browser context, so storage and the engine worker are per test.
 - **`serial` project.** The specs that measure wall-clock time or memory
   (`annotation-performance`, `find-duplicates`, `batch-crop-full-res`,
-  `topbar-sides`, `gallery-skeleton-region`) run on one worker, as their own
-  pass. The list is `SERIAL_SPECS` in `scripts/gate/rules.mjs`.
+  `topbar-sides`, `gallery-skeleton-region`) and the ones that pair two
+  browsers over real WebRTC (`pair-connection`, `pair-send`,
+  `phone-no-engine`: concurrent handshakes on one machine interfere) run on
+  one worker, as their own pass. The list is `SERIAL_SPECS` in
+  `scripts/gate/rules.mjs`.
 - **Server.** [`scripts/gate/e2e-server.mjs`](../scripts/gate/e2e-server.mjs)
   ensures `pkg/` and `www-dist/` (reused when current), then serves the
   production bundle with `vite preview`. `PW_SERVER=dev` serves the dev server
