@@ -21,7 +21,15 @@
     "test:e2e:smoke": "playwright test e2e/smoke.spec.ts",
     "test:e2e:sw": "playwright test --config playwright.sw.config.ts",
     "test:e2e:nokeys": "playwright test --config playwright.nokeys.config.ts",
-    "wipe:test-account": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/wipe-test-account.mjs"
+    "wipe:test-account": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/wipe-test-account.mjs",
+    "gate": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/gate.mjs",
+    "gate:plan": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/gate.mjs --plan",
+    "gate:full": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/gate.mjs --full",
+    "check:quick": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/gate.mjs --only static",
+    "test:affected": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/gate.mjs --only unit",
+    "release:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/gate.mjs --release && node scripts/gate/release-verify.mjs",
+    "doctor": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/doctor.mjs",
+    "timing": "node scripts/gate/timing-report.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
