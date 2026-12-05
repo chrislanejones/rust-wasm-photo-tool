@@ -23,6 +23,9 @@ const E2E_CONVEX_URL = PLACEHOLDER_CONVEX_URL;
 assertPlaceholderConvexUrl(E2E_CONVEX_URL);
 const DEMO_ENV = demoEnv(E2E_CONVEX_URL);
 
+// As in playwright.config.ts: a preinstalled Chromium of another revision.
+const launchOptions = process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {};
+
 export default defineConfig({
   testDir: "./e2e/sw",
   globalSetup: "./e2e/guard/global-setup.ts",
@@ -41,7 +44,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: { ...devices["Desktop Chrome"], launchOptions },
     },
   ],
   webServer: {

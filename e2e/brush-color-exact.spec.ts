@@ -3,6 +3,9 @@ import type { Page } from "@playwright/test";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
 
+// Every test builds its own page and document; none reads another's result.
+test.describe.configure({ mode: "parallel" });
+
 // P0 12-03-2026: "brown, coffee-like marks" with the Brush and Smart Brush.
 //
 // Reads the ENGINE's layer bytes (`active_layer_rgba`, straight alpha), never

@@ -560,6 +560,8 @@ test("a layer warp survives a reload, and undo after the reload takes it back", 
   await expect(resume).toBeVisible({ timeout: 30_000 });
   await resume.click();
   await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 30_000 });
+  // The app drops an undo until the resumed photo stops loading (isPhotoSwitching).
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await page.waitForTimeout(1500);
 
   // Same objects, same quads — the warp came back as quads, not as pixels.

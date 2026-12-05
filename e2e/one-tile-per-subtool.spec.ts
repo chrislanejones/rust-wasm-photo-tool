@@ -128,7 +128,11 @@ test("phone width: no tile is lost", async ({ page }) => {
 test("every tile opens its own panel, headed with the tile's name", async ({ page }) => {
   test.setTimeout(240_000);
   await open(page);
-  // Batch needs a second photo before its tile wakes up.
+  // Batch needs a second photo before its tile wakes up. Add it through New,
+  // as a user does: once the first photo is in, the only file input is the
+  // New dialog's (the first-run screen's leaves with its fade-out, and a
+  // locator that caught it mid-fade passed only on a slow machine's timing).
+  await page.getByRole("button", { name: "New", exact: true }).first().click();
   await page.locator('input[type="file"]').first().setInputFiles(join(__dirname, "fixtures", "resize-256.png"));
   await expect(page.getByRole("button", { name: "Batch", exact: true }).first()).toBeEnabled();
   const rows: string[] = [];

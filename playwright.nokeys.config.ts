@@ -12,6 +12,9 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = Number(process.env.PW_NOKEYS_PORT ?? 4313);
 const BASE_URL = `http://localhost:${PORT}`;
 
+// As in playwright.config.ts: a preinstalled Chromium of another revision.
+const launchOptions = process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {};
+
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "boot-no-keys.spec.ts",
@@ -23,7 +26,7 @@ export default defineConfig({
   timeout: 120_000,
   expect: { timeout: 15_000 },
   use: { baseURL: BASE_URL, trace: "on-first-retry", screenshot: "only-on-failure" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], launchOptions } }],
   webServer: {
     command:
       `VITE_CONVEX_URL= VITE_CLERK_PUBLISHABLE_KEY= pnpm --filter stamp-tool exec vite build --outDir ../www-dist-nokeys && ` +
