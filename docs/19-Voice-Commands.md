@@ -1,6 +1,6 @@
 # 19. Voice commands: how the mic works, and the plan to make it work better
 
-[← 18. Testing](18-Testing.md) · [Contents](README.md)
+[← Contents](README.md)
 
 > See also: [ADR-115](adr/115-voice-commands-use-the-browsers-own-speech-recognizer-and-the-microphone-is-allowed-for-this-origin-only.md)
 > (what leaves the tab, the header, the off switch) · `app/src/features/voice/`.
