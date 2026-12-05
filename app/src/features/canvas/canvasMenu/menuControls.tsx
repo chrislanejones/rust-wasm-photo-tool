@@ -396,7 +396,7 @@ export const MenuToolButton = forwardRef<
 });
 
 /** The top bar's group container: the shared pill, kept on one row. */
-export const MENU_GROUP_PILL = `flex items-center shrink-0 ${BUTTON_PILL}`;
+const MENU_GROUP_PILL = `flex items-center shrink-0 ${BUTTON_PILL}`;
 
 /** What the App-wide row needs: history and zoom, as the menus carry them. */
 export interface AppWideRowCommands {
