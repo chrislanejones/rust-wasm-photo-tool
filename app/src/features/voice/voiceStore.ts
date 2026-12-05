@@ -23,7 +23,7 @@ export type VoiceBubble =
   | { kind: "hidden" }
   | { kind: "listening"; interim: string }
   | { kind: "done"; heard: string; label: string }
-  | { kind: "nomatch"; heard: string }
+  | { kind: "nomatch"; heard: string; suggestions?: string[] }
   | { kind: "error"; message: string }
   /** A destructive command was heard and waits for "yes" / Enter (ADR-115). */
   | { kind: "confirm"; label: string; heard: string }

@@ -30,6 +30,7 @@ links to the one before and after it, and back here.
 | 15.3 | [The a12 Design](15.3-Engine-Worker-A12-Design.md) | the transfer, and three things that blocked the first plan |
 | 16 | [Accessibility](16-Accessibility.md) | keyboard, focus, names, announcements, motion: what the editor does, and how it's tested |
 | 17 | [Plugins](08-Plugins.md) | adding a plugin from Settings → Plugins, and writing one |
+| 19 | [Voice Commands](19-Voice-Commands.md) | how the mic works, where it falls short, and the plan to make it better |
 
 ## Back matter
 

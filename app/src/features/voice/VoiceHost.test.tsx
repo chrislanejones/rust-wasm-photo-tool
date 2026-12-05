@@ -87,12 +87,13 @@ beforeEach(() => {
 afterEach(() => setPaletteActions(null));
 
 describe("speak and go", () => {
-  it("click → listening, one phrase, English, no continuous listening", () => {
+  it("click → listening, one phrase, English, past a pause (docs/19 1a)", () => {
     mount();
     expect(useVoiceStore.getState().status).toBe("idle");
     act(() => screen.getByRole("button", { name: "Microphone" }).click());
     expect(last?.started).toBe(true);
-    expect(last?.continuous).toBe(false);
+    // The app, not the browser's first pause, decides when the phrase is over.
+    expect(last?.continuous).toBe(true);
     expect(last?.interimResults).toBe(true);
     expect(last?.lang).toMatch(/^en/);
     expect(useVoiceStore.getState().status).toBe("listening");
@@ -149,6 +150,10 @@ describe("speak and go", () => {
     mount();
     act(() => toggleVoice());
     last!.say("make it pop", true);
+    // Not a command, so it waits for more words (docs/19 1a) — until the
+    // recognizer ends (or 1.2 s of silence, voiceListening.test.tsx).
+    expect(bubble()?.textContent).not.toContain("Didn't match a command");
+    last!.end();
     expect(zoomIn).not.toHaveBeenCalled();
     expect(bubble()?.textContent).toContain("Didn't match a command");
     expect(bubble()?.textContent).toContain("make it pop");
