@@ -25,7 +25,7 @@ export interface Release {
 export const RELEASES: Release[] = [
   {
     version: "v9.90",
-    date: "2026-12-04",
+    date: "2026-12-05",
     headline: "Faster work behind the scenes: one command tests a change, a full CI run takes about 22 minutes instead of 50, and new tools start from a workshop.",
     entries: [
       { tag: "infra", text: "One command, pnpm gate, tests a change. It runs only what that change could break, and skips anything that already passed on the same files." },

@@ -12610,3 +12610,31 @@ Known: Smart Brush strokes replay without their containment (no op-log field for
 
 Verification: run after the trail data regen. Each PR merged with its full CI green (#563 and #565 after a re-run of the Clerk-loader test, fixed in #567). QC `docs/qc/qc-1204.md`: **PASS** against a production build of master `af597ce3`, 101 of 102 touched-area e2e tests, the one red being the Clerk-loader timing, 10/10 after the #567 fix. On master: TypeScript clean; lint 0 errors; guardrails pass; vitest 2,888 passed.
 
+
+## v9.90 Change Summary — 2026-12-05
+
+**Faster work behind the scenes: one command tests a change, a full CI run takes about 22 minutes instead of 50, and new tools start from a workshop.**
+
+No change in the editor. Nights 1 and 2 of the development-speed work.
+
+| Area | Change |
+| --- | --- |
+| One gate (#569) | `pnpm gate` classifies the change (committed since the merge-base, staged, unstaged and untracked) into a risk lane: **L0** docs, CSS and icons; **L1** the rest of the app; **L2** Rust, WASM, canvas, brushes, image ops and workers; **L3** CI, build and validation infrastructure, dependencies, undo, persistence, recovery and saved formats. Unknown paths are L3, and a mixed change takes its highest lane. It runs only that lane's checks and skips any check that passed on identical inputs (`.cache/gate`; failures are never cached). Also `gate:plan`, `gate:full`, `doctor`, `timing`, `release:check`, `test:affected`, `check:quick` (`scripts/gate/`). |
+| CI (#569) | A `classify` job runs the gate's classifier, and every other job runs only if its lane needs it; master, nightly and manual runs are always L3. WASM and the e2e bundle are built once and shared. Browser tests run in the Playwright container, 3 workers × 4 shards at L3, with the timing specs in their own job. A newer push to a PR cancels its older run. `CI gate` is the one status to require. `nightly.yml` runs the full lane every night (it replaces the weekly cron); `release-guard.yml` fails a `v*` tag whose commit's own push run did not pass. |
+| Build reuse (#569) | `pkg/` and `www-dist/` carry a stamp of every input they were built from, so an unchanged engine or app is reused and anything else is rebuilt through the one build path (`GATE_NO_CACHE=1` forces it). |
+| Parallel e2e (#569) | Three workers locally and on CI. Specs that measure time or memory, `gallery-skeleton-region` and the three WebRTC pairing specs run in a one-worker `serial` project; the list lives once, in `scripts/gate/rules.mjs`. Retries stay at 0 and no timeout was raised. |
+| Load-sensitive tests (#569, #570) | Fixed by waiting on state: `one-tile-per-subtool` imports through New; `oplog-canvas-restore` waits past the 300×150 default canvas; eight specs wait for the resumed photo (`aria-busy`) before Undo; `photo-switch-paint` ignores reads taken while the document is locked; `text-preview-size` checks each size in its own test. `PW_WORKERS` is parsed as a number. |
+| Smoke suite (#569) | `pnpm test:e2e:smoke`: boot, import and render, a brush stroke, byte-exact undo and redo, add layer, PNG export, save and reopen, the canvas menu, and a phone without the engine. Nine tests, about 18 s on 3 workers. |
+| Engine audit (#569) | `engineAsyncMigration.contract.test.ts` no longer pins an exact awaited-call tally (268) that every feature had to bump; it keeps a floor (≥ 240) and the four invariant tests that catch real failures. |
+| Developer playground (#570) | `pnpm dev:playground`: the real Paint, Shapes and Perspective panels and the real canvas menu against fixture state, with light/dark, a deterministic Reset and an action log. Mock engine, in-memory storage, IndexedDB refused. Never shipped: every app build runs `scripts/gate/check-no-playground.mjs`. |
+| Feature registry (#570) | `defineFeature` in a `<feature>.feature.ts` next to the feature; `registry.test.ts` finds every one. Pilots: the Stroke Stabilizer (one level table) and Undo/Redo (one definition for the palette, both canvas menus, the top bar and the status bar). A capture of the 70 palette entries, top bar, panel row, menu tile and both canvas menus is byte-identical before and after. The shared registry is L3. |
+| Panel generator (#570) | `pnpm create:feature --name <name> --type panel` writes the definition, a panel and its test, refuses bad names and never overwrites. Its own output is committed under `src/dev/example-panel/` and checked byte for byte. |
+| Menu tests (#570) | The 29-tile chapter menu sweep moves from the browser (about 10 s) to `chapterTiles.test.tsx` (31 tests, about 0.8 s); the browser keeps one tile per chapter. |
+| Docs (#569, #570) | `AGENTS.md` (the one instruction file for every agent) and `CLAUDE.md` are tracked; new `docs/18-Testing.md`; `docs/11-CI.md` rewritten for lanes, the job table and releases. README Quick start lists `pnpm doctor`, `pnpm gate` and the playground. |
+| In the works | `/in-the-works` lists **Voice commands** (in review: the mic or Alt+M, palette commands only, destructive ones ask first, an off switch; ADR-115, proposed). |
+
+Engine: no Rust change; wasm stays **1,026,443 B** (the live sentinel on `127a1758`). Op log v18. No Dexie change.
+
+Measured: master CI on `127a1758` (run 47485954469) took **16 min 46 s** from start to the last job, against 46–51 min before #569. Its slowest job is e2e shard 4 (14 min 58 s): Playwright shards are contiguous slices of the spec list, so the text-rendering specs land together there. Splitting them evenly needs a workflow change, parked for Chris.
+
+Verification: run after the trail data regen. #569 and #570 each merged with their full CI green. One earlier #569 run went red once on shard 4 (`text-box-survives.spec.ts:263`, "after an Align", archive path) and was green on the next; it is not reproduced and stays on watch. Master CI on `127a1758` green, deploy sentinel PASS. Two back-to-back `pnpm gate:full` runs on 3 workers were clean. On the release commit: `pnpm gate` L1 **PASS** in 48.9 s (TypeScript, ESLint, guardrails, affected unit tests, marketing build, smoke). The trail data was regenerated with #569 and #570's commits fetched over the REST API (`gh pr view` uses GraphQL, which this session can't reach), so all 52 count on the days they were written; none fell back to the merge day.
