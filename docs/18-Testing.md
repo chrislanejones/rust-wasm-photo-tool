@@ -15,7 +15,7 @@ inputs, and prints one report. CI runs the same classifier.
 | **L0** cosmetic | CSS, colors, icons, spacing, copy, tooltips, docs; a `.tsx` edit that only changes strings, JSX text, comments or lucide icon names | `tsc`, ESLint on the changed files, guardrails, vitest for tests that import the changed files; the two contrast specs when a theme file changed | 30–90 s |
 | **L1** feature | panels, menus, sliders, shortcuts, React behavior, marketing, Convex functions | L0 + browser specs mapped to the area + the smoke suite | 2–5 min |
 | **L2** engine | Rust, WASM, canvas, brushes, image operations, worker communication | L1 + cargo fmt/clippy/test, the WASM build (reused when its inputs match), every unit test when Rust changed, the pixel specs | 5–15 min |
-| **L3** critical | undo, persistence, recovery, saved formats (`src/ops.rs`, Dexie, op log, archives, sync), CI, build, lockfiles, the gate itself | everything: full browser suite, timing specs, service-worker and keyless harnesses, Convex, marketing, gate-helper mutation run | full |
+| **L3** critical | undo, persistence, recovery, saved formats (`src/ops.rs`, Dexie, op log, archives, sync), the shared feature-registration contract (`features/registry/`; one feature's `*.feature.ts` is L1), CI, build, lockfiles, the gate itself | everything: full browser suite, timing specs, service-worker and keyless harnesses, Convex, marketing, gate-helper mutation run | full |
 
 How a file gets its lane: [`scripts/gate/rules.mjs`](../scripts/gate/rules.mjs),
 `LANE_RULES`, first match wins. A change takes the **highest** lane of its
@@ -111,6 +111,45 @@ on identical inputs prints a warning to investigate instead.
 test: boot (demo mode), import + render, brush stroke, undo/redo byte-exact,
 add layer, export PNG, save and reopen, canvas menu, phone without the engine.
 It proves the editor works end to end; the feature specs prove the details.
+
+## The developer playground
+
+```bash
+pnpm dev:playground
+```
+
+Opens `/playground.html` on the dev server: the real Paint, Shapes and
+Perspective panels and the real canvas context menu, against fixture state,
+with hot reload. Three labs:
+
+- **Brush:** the Paint panel at sidebar width; every change is logged as the
+  field it would write (`paintStabilizer: "off" → "high"`).
+- **Panel:** Paint, Shapes or Perspective at 260 or 220 px, disabled where the
+  panel has a disabled state.
+- **Menu:** a tile and a canvas state (empty canvas, on a shape, outside the
+  image, no image, mid-stroke) go through the real `resolveCanvasMenu`, and
+  the surface it picks renders: compact, the long-standing menu, or deferred.
+
+The header has a fixture picker, a light/dark switch and **Reset**, which
+lands on the same state every time. `?lab=Menu&theme=light` opens one view
+directly.
+
+**Mock engine.** No WASM is loaded and every command is a recorder: the labs
+show controls, layout and what a control dispatches, never pixels. What a
+setting paints is tested against the real engine by the browser specs.
+
+**Isolated.** `src/dev/playground/isolate.ts` runs before any store and swaps
+`localStorage`/`sessionStorage` for in-memory ones and makes IndexedDB refuse
+to open, so the playground can't read or write your editor settings or
+projects on the same origin.
+
+**Never shipped.** `vite build` builds `index.html` alone. After every app
+build, `ensureApp()` runs `scripts/gate/check-no-playground.mjs`, which fails
+if the output holds a playground file or the playground's marker string.
+Tests: `app/src/dev/playground/playground.test.tsx`.
+
+![Menu Lab, dark](images/playground-menu-dark.png)
+![Brush Lab, light](images/playground-brush-light.png)
 
 ## Measurements (12-04-2026)
 

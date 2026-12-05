@@ -24,6 +24,22 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v9.90",
+    date: "2026-12-04",
+    headline: "Faster work behind the scenes: one command tests a change, a full CI run takes about 22 minutes instead of 50, and new tools start from a workshop.",
+    entries: [
+      { tag: "infra", text: "One command, pnpm gate, tests a change. It runs only what that change could break, and skips anything that already passed on the same files." },
+      { tag: "infra", text: "A full CI run takes about 22 minutes, down from 46 to 51. Browser tests run three at a time on each of four machines." },
+      { tag: "infra", text: "The image engine and the app are rebuilt only when their own files change." },
+      { tag: "infra", text: "A nine-test smoke suite checks the editor end to end in under 20 seconds: open a photo, paint, undo, export, save and reopen." },
+      { tag: "fix", text: "Tests that could fail on a busy machine now wait for the photo to finish loading or switching." },
+      { tag: "infra", text: "A developer playground shows the Brush, Shapes and Perspective panels and the tools' right-click menus on their own, in light or dark, with no photo loaded. It never ships with the editor." },
+      { tag: "infra", text: "A tool's name, icon and shortcut are written once and shared by its panel, the right-click menus and the command palette. The Stroke Stabilizer and Undo and Redo go first." },
+      { tag: "infra", text: "One command starts a new tool panel, with its settings and its test." },
+      { tag: "infra", text: "The right-click menu check for 29 tool tiles takes under a second instead of ten." },
+    ],
+  },
+  {
     version: "v9.89",
     date: "2026-12-04",
     headline: "Perspective that bends the whole layer, Blur and Pixelate that stop leaving brown smudges, and Undo and Zoom on opposite ends of the top bar.",

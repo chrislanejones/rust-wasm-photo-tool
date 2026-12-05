@@ -50,12 +50,10 @@ import {
   PanelLeftOpen,
   MousePointer2,
   Pipette,
-  Redo2,
   RotateCcw,
   ScanText,
   SlidersHorizontal,
   Trash2,
-  Undo2,
   X,
   ZoomIn,
   ZoomOut,
@@ -78,6 +76,7 @@ import {
   type CanvasMenuResolution,
 } from "./resolveCanvasMenu";
 import { shortcutLabel } from "@/lib/platform";
+import { redoFeature, undoFeature } from "@/features/history/undoRedo.feature";
 
 /** The app-wide actions, the same callbacks and predicates the long-standing
  *  menu uses. Also what FallbackCanvasMenu renders. */
@@ -549,8 +548,8 @@ function AppWideFooter({
           Zoom with its readout between the buttons. */}
       <div className="flex items-center justify-between gap-2 px-1">
         <div className={MENU_GROUP_PILL}>
-          <MenuToolButton icon={Undo2} label="Undo" shortcut="Ctrl+Z" disabled={!commands.canUndo} onClick={commands.undo} />
-          <MenuToolButton icon={Redo2} label="Redo" shortcut="Ctrl+Shift+Z" disabled={!commands.canRedo} onClick={commands.redo} />
+          <MenuToolButton icon={undoFeature.icon} label={undoFeature.label} shortcut={undoFeature.shortcut} disabled={!commands.canUndo} onClick={commands.undo} />
+          <MenuToolButton icon={redoFeature.icon} label={redoFeature.label} shortcut={redoFeature.shortcut} disabled={!commands.canRedo} onClick={commands.redo} />
         </div>
         <div className={MENU_GROUP_PILL}>
           <MenuToolButton

@@ -19,6 +19,7 @@ import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "no
 import { dirname, join } from "node:path";
 import { createHash } from "node:crypto";
 import { ROOT, appFingerprint, wasmFingerprint } from "./fingerprint.mjs";
+import { assertNoPlayground } from "./check-no-playground.mjs";
 
 const WASM_STAMP = join(ROOT, "pkg", ".ih-fingerprint");
 const APP_STAMP = join(ROOT, ".cache", "gate", "www-dist.fingerprint");
@@ -91,6 +92,8 @@ export function ensureApp(env, { quiet = false } = {}) {
   mkdirSync(join(ROOT, ".cache", "gate"), { recursive: true });
   writeFileSync(APP_STAMP, "");
   run("pnpm", ["run", "build"], env, buildLog(quiet, "app"));
+  // Before the stamp: a bundle carrying the dev playground is never vouched for.
+  assertNoPlayground();
   writeFileSync(APP_STAMP, `${s.want} ${fileSha(APP_FILE)}\n`);
   return "built";
 }

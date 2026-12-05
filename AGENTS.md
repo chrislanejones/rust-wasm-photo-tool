@@ -93,6 +93,31 @@ Do **not** read all ADRs, `docs/qc/`, `docs/day-logs/`, `docs/archive/` or
 (`rg -n "<term>" docs/adr`). [03 File Map](docs/03-File-Map.md) says where a
 thing lives when you do not know.
 
+## Feature development
+
+- Prefer an existing feature module and registry over cross-cutting changes.
+  A feature's name, icon, shortcut hint and setting options live once, in its
+  `<feature>.feature.ts` (`defineFeature`, `app/src/features/registry/`); the
+  surfaces import it. Nothing to register: `registry.test.ts` finds every
+  `*.feature.ts` and checks ids, shortcuts and palette placement.
+- Use the developer playground (`pnpm dev:playground`) for panel, menu and
+  brush-control work: real components, fixture state, a deterministic Reset,
+  no WASM and no access to your saved data.
+- Reuse production components (`components/ui/`), design tokens, the
+  playground's fixtures and the existing action APIs (`CanvasMenuCommands`,
+  `usePublishPanelActions`, the palette's `ctx.actions`).
+- Scaffold only the files a feature needs. A new panel:
+  `pnpm create:feature --name <name> --type panel` (definition, panel, test).
+- Use focused tests while iterating and the standard `pnpm gate` for final
+  validation.
+- Mock tests verify UI behavior; real engine and browser tests verify pixel
+  and integration behavior.
+- Unknown or shared-infrastructure changes must escalate to the appropriate
+  validation lane (the registry contract itself is L3; one feature's
+  definition is L1).
+- Do not add unnecessary registration tables, documentation, manual counters
+  or per-feature QC.
+
 ## What is required, and what is not
 
 | Practice | Policy |

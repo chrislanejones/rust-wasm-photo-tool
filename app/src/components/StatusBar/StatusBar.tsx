@@ -23,6 +23,7 @@ import { StatusMark } from "@/components/ui/status-mark";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { PaneSwap } from "@/components/ui/dialog-pane";
+import { redoFeature, undoFeature } from "@/features/history/undoRedo.feature";
 
 export interface ShortcutHint {
   keys: string;
@@ -33,8 +34,8 @@ export interface ShortcutHint {
  *  through in the third slot (tool-specific shortcuts belong in
  *  `TOOL_SHORTCUT`/`TOOL_ACTION_SHORTCUT` in AppShell instead). */
 const BASE_HINTS: ShortcutHint[] = [
-  { keys: "Ctrl+Z", label: "undo" },
-  { keys: "Ctrl+Shift+Z", label: "redo" },
+  { keys: undoFeature.shortcut, label: "undo" },
+  { keys: redoFeature.shortcut, label: "redo" },
   { keys: "H or Space", label: "pan" },
   { keys: "PgUp/Dn", label: "photos" },
   { keys: "Alt+Scroll", label: "zoom" },
