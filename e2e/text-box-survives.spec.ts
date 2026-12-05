@@ -3,6 +3,9 @@ import type { Page } from "@playwright/test";
 import { join } from "node:path";
 import { installAnnotationProbe, screenPoint } from "./annotation-benchmark-harness";
 
+// Every test builds its own page and document; none reads another's result.
+test.describe.configure({ mode: "parallel" });
+
 // ─────────────────────────────────────────────────────────────────────────────
 // A dragged text box keeps its size on every way the editor brings it back
 // (33a; ADR-024-F7, open since v8.40: "wrap_width 340 → 0 after a reload").

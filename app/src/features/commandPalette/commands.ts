@@ -30,7 +30,6 @@ import {
   Moon,
   Navigation,
   PanelLeft,
-  Redo2,
   Ruler,
   Settings,
   Shield,
@@ -39,7 +38,6 @@ import {
   Beaker,
   Puzzle,
   Sun,
-  Undo2,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { ThemeChoice } from "@/lib/preferences";
@@ -52,6 +50,8 @@ import {
 import { useUIStore } from "@/stores/useUIStore";
 import { navigateTo, currentRouteUrl, currentRouteLabel } from "@/features/routing";
 import { isBlockedOffline } from "@/features/tools/activateSubTool";
+import type { FeatureDefinition } from "@/features/registry/defineFeature";
+import { redoFeature, undoFeature } from "@/features/history/undoRedo.feature";
 
 export type PaletteGroup = "tools" | "settings" | "actions";
 
@@ -130,6 +130,22 @@ const jumpToSubTool = (group: ToolGroupId, subTool: string) =>
 
 /** Settings panes are routes too (`#/settings/security`). */
 const openSettingsTab = (tab: SettingsTab) => navigateTo({ kind: "settings", tab });
+
+/** A palette entry's id, name, icon, hint and search terms from the feature's
+ *  definition (features/registry/defineFeature.ts). The entry keeps its own
+ *  `run` and `disabled`: those depend on the palette's context. */
+function fromFeature(
+  f: FeatureDefinition & { placement: { commandPalette: NonNullable<FeatureDefinition["placement"]["commandPalette"]> } },
+): Pick<PaletteCommand, "id" | "label" | "group" | "keywords" | "icon" | "shortcut"> {
+  return {
+    id: f.id,
+    label: f.label,
+    group: f.placement.commandPalette.group,
+    keywords: [...f.placement.commandPalette.keywords],
+    icon: f.icon,
+    shortcut: f.shortcut,
+  };
+}
 
 export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
   const ui = () => useUIStore.getState();
@@ -307,22 +323,12 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
       run: () => ui().setExportDialogOpen(true),
     },
     {
-      id: "action.undo",
-      label: "Undo",
-      group: "actions",
-      keywords: ["revert", "back"],
-      icon: Undo2,
-      shortcut: "Ctrl+Z",
+      ...fromFeature(undoFeature),
       disabled: !ctx.actions,
       run: () => ctx.actions?.undo(),
     },
     {
-      id: "action.redo",
-      label: "Redo",
-      group: "actions",
-      keywords: ["forward", "again"],
-      icon: Redo2,
-      shortcut: "Ctrl+Shift+Z",
+      ...fromFeature(redoFeature),
       disabled: !ctx.actions,
       run: () => ctx.actions?.redo(),
     },

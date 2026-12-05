@@ -84,35 +84,36 @@ const CHAPTERS: Record<string, string[]> = {
   Batch: ["Logo", "Text", "Crop", "Rename", "AI Rename", "Strip info", "Resize & Compress", "Redact"],
 };
 
-test("all 29 tiles of Enhance, Select, Edit and Batch open the compact menu, and opening edits nothing", async ({ page }) => {
-  test.setTimeout(180_000);
+// Every one of the 29 tiles gets the compact menu, with its heading, status,
+// chapter and footer: app/src/features/canvas/canvasMenu/chapterTiles.test.tsx
+// checks all of them through the resolver and the menu component (moved
+// there from here in Night 2: 9.8 s of browser for what that does in ms).
+// Here, one tile per chapter, for what only the browser shows: a real
+// right-click on the real canvas opens it, and opening edits nothing.
+test("a tile of each chapter opens the compact menu from a real right-click, and opening edits nothing", async ({ page }) => {
   // Two photos: Batch is only on the rail with two or more.
   await open(page, [FIXTURE_PNG, FIXTURE_PNG]);
   const before = await pixels(page);
-  let n = 0;
   for (const [group, names] of Object.entries(CHAPTERS)) {
-    for (const name of names) {
-      await tile(page, group, name);
-      await rightClick(page);
-      const m = menu(page);
-      await expect(m.getByRole("heading", { name }), `${group} › ${name}`).toBeVisible();
-      await expect(m.locator("#canvas-menu-status")).not.toHaveText("");
-      await expect(m.getByText(group, { exact: true }).first()).toBeVisible(); // the chapter marker
-      await expect(page.getByRole("menu")).toHaveCount(0);
-      // Undo/Redo/Zoom are the top bar's icon-only buttons: named, not labelled.
-      await expect(footer(m).getByRole("button")).toHaveText([
-        "", "", "", "", /Copy to Clipboard/, /Select Objects/, /Export /, /Command Palette/,
-      ]);
-      for (const [i, name] of ["Undo", "Redo", "Zoom out", "Zoom in"].entries()) {
-        await expect(footer(m).getByRole("button").nth(i)).toHaveAccessibleName(name);
-      }
-      if (name === names[0]) await shot(page, `n4-${group.toLowerCase()}`);
-      await page.keyboard.press("Escape");
-      await expect(m).toHaveCount(0);
-      n++;
+    const name = names[0]!;
+    await tile(page, group, name);
+    await rightClick(page);
+    const m = menu(page);
+    await expect(m.getByRole("heading", { name }), `${group} › ${name}`).toBeVisible();
+    await expect(m.locator("#canvas-menu-status")).not.toHaveText("");
+    await expect(m.getByText(group, { exact: true }).first()).toBeVisible(); // the chapter marker
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    // Undo/Redo/Zoom are the top bar's icon-only buttons: named, not labelled.
+    await expect(footer(m).getByRole("button")).toHaveText([
+      "", "", "", "", /Copy to Clipboard/, /Select Objects/, /Export /, /Command Palette/,
+    ]);
+    for (const [i, label] of ["Undo", "Redo", "Zoom out", "Zoom in"].entries()) {
+      await expect(footer(m).getByRole("button").nth(i)).toHaveAccessibleName(label);
     }
+    await shot(page, `n4-${group.toLowerCase()}`);
+    await page.keyboard.press("Escape");
+    await expect(m).toHaveCount(0);
   }
-  expect(n).toBe(29);
   expect(await pixels(page)).toBe(before);
   await rightClick(page);
   await expect(footer(menu(page)).getByRole("button", { name: "Undo" })).toBeDisabled();

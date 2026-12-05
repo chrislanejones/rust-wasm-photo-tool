@@ -131,6 +131,10 @@ test("Adjustments releases and Reset survive reload as exact undo steps", async 
   await waitForCanvas(page);
   await exposeEngine(page);
   expect((await state(page, 4)).hash).toBe(last.hash);
+  // Until the resumed photo stops loading (aria-busy), the app drops an undo
+  // press on purpose (`isPhotoSwitching`), as text-placement-undo.spec.ts
+  // notes; on a busy machine the first Ctrl+Z below landed in that window.
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   for (const [count, hash] of [[3, reset.hash], [2, contrast.hash], [1, bright.hash], [0, before.hash]] as const) {
     await key(page, "Control+z");
     expect((await state(page, count)).hash).toBe(hash);

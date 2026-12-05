@@ -102,14 +102,23 @@ const same = (a: Print | null, b: Print | null, tol = 2) =>
 
 const fmt = (p: Print | null) => (p ? `${p.w}x${p.h} rgb(${p.rgb.map((v) => v.toFixed(1)).join(",")})` : "none");
 
-/** Wait until the canvas stops changing: three equal reads 300 ms apart. */
+/** Wait until the canvas stops changing: three equal reads 300 ms apart,
+ *  none of them while a photo switch is in flight.
+ *
+ *  Equal reads alone are not "settled": on a loaded machine the OLD photo's
+ *  pixels can sit unchanged for well over 900 ms while the next one decodes,
+ *  and three equal reads of the photo being left were returned as the photo
+ *  arrived at (CI, 3 workers: the A→B→A round trip read B). CanvasArea marks
+ *  exactly that window with `data-document-locked` (usePhotoSwitching), so a
+ *  read taken under it never counts. */
 async function settled(page: Page): Promise<Print | null> {
   let last: Print | null = null;
   let stable = 0;
   for (let i = 0; i < 60 && stable < 3; i++) {
     await page.waitForTimeout(300);
+    const locked = (await page.locator("[data-document-locked]").count()) > 0;
     const p = await print(page);
-    stable = same(p, last, 0.01) ? stable + 1 : 0;
+    stable = !locked && same(p, last, 0.01) ? stable + 1 : 0;
     last = p;
   }
   return last;

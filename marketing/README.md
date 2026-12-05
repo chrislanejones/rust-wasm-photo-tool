@@ -34,5 +34,6 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v9.31 — 2026-10-16**, preset slider arrow keys change the setting
-by one, including Shapes → Points, and commit the final value on key release.
+Latest: **v9.90 — 2026-12-05**, faster work behind the scenes: one command
+(`pnpm gate`) tests a change, a full CI run takes about 22 minutes instead of
+50, and new tools start from a developer playground. No change in the editor.

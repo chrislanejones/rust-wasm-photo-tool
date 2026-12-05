@@ -23,6 +23,20 @@ pnpm run dev          # editor at localhost:5173
 engine. After changing anything under `src/`, run `build:wasm` again, or use
 `pnpm run build:all` to do both. A stale `pkg/` looks exactly like a broken feature.
 
+To test a change, run one command. `pnpm gate` reads what changed, picks a
+risk lane (L0 docs and styles up to L3 formats, CI and dependencies), runs only
+the checks that lane needs, and skips any check that already passed on the same
+files. `pnpm doctor` checks the machine first; `pnpm test:e2e:smoke` is the
+nine-test end-to-end smoke run. Lanes, commands and what each costs →
+**[18. Testing and the gate](docs/18-Testing.md)**; the rules every agent
+follows → **[AGENTS.md](AGENTS.md)**.
+
+```bash
+pnpm doctor           # machine prerequisites against the repo's pins
+pnpm gate             # test this change: classify, run its lane, one report
+pnpm dev:playground   # panels and right-click menus on their own, no photo, no engine
+```
+
 Convex and Clerk are optional: with no keys set the app runs fully logged-out,
 which is a supported path and not a degraded one. Full setup, deploy notes and
 environment variables → **[1. Getting Started](docs/01-Getting-Started.md)**.
@@ -49,6 +63,7 @@ Start at **[the Contents](docs/README.md)**, or jump in:
 15. **[The Engine Worker](docs/15.0-Engine-Worker.md)** — why the image engine runs in a web worker, and the three notes that got it there.
 16. **[Accessibility](docs/16-Accessibility.md)** — keyboard, focus, screen-reader names and announcements, reduced motion: what the editor does and how it's tested.
 17. **[Plugins](docs/08-Plugins.md)** — features from outside the app, added from Settings → Plugins and kept on the device; the Photoshop PSD plugin lives in its own repository, and this is how to write one.
+18. **[Testing and the gate](docs/18-Testing.md)** — `pnpm gate`, the four risk lanes, the browser harness and the smoke suite, and what each costs.
 
 ## Tech Stack
 
@@ -95,25 +110,28 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v9.89 — 2026-12-04
+### v9.90 — 2026-12-05
 
-**Perspective that bends the whole layer, Blur and Pixelate that stop leaving brown smudges, and Undo and Zoom on opposite ends of the top bar.**
+**Faster work behind the scenes: one command tests a change, a full CI run takes about 22 minutes instead of 50, and new tools start from a workshop.**
 
-Perspective, Distort and Skew can take the whole layer now: the photo,
-the text and the shapes bend together in one undo step, and the words
-stay words you can still edit. Pick **Object** to warp just one thing.
-There's a post about how it works on the blog.
+Nothing changes in the editor this time. This release is about how
+quickly a change can be checked and shipped.
 
-The brown, coffee-colored marks were the Blur Brush. Blur and Pixelate
-treated empty pixels as black, so anywhere a stroke touched the edge of
-a photo or paint on its own layer, the color got dragged toward brown.
-Both average only what you can see now. The Brush and the Smart Brush
-were never the problem.
+`pnpm gate` tests a change with one command. It runs only what that
+change could break, and skips anything that already passed on the same
+files. CI follows the same lanes: a full run on master takes about 22
+minutes, down from 46 to 51, with the browser tests running three at a
+time on each of four machines. The image engine and the app are rebuilt
+only when their own files change, and a nine-test smoke suite checks the
+editor end to end in under 20 seconds.
 
-Undo and Redo sit at the left end of the top bar and Zoom at the right,
-at every width. When the bar gets tight it goes icon-only before
-anything overlaps. Pins and the Blur Brush pick from stacked tiles, and
-Enhance has the square-sparkles icon.
+Tests that could fail on a busy machine now wait for the photo to finish
+loading or switching. None got a retry or a longer timeout.
+
+For building new tools: a developer playground shows the panels and the
+right-click menus on their own (it never ships with the editor), a tool's
+name, icon and shortcut are written once and shared everywhere they
+appear, and `pnpm create:feature` starts a new tool panel with its test.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

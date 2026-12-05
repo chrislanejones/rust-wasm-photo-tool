@@ -170,6 +170,8 @@ test("the leader follows the pin and the label, and still does after a reload", 
   await page.reload();
   await page.getByRole("button", { name: /Resume editing/i }).click();
   await expect.poll(() => page.locator("canvas.main-canvas").getAttribute("width")).toBe("1200");
+  // The app drops an undo until the resumed photo stops loading (isPhotoSwitching).
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await installAnnotationProbe(page);
   await expect.poll(() => callout(page)).toEqual(moved);
   await pins(page);
