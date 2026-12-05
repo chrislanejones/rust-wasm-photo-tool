@@ -5,7 +5,7 @@
 
 export type Key = "pk" | "fk" | "unique";
 
-export interface Field {
+interface Field {
   name: string;
   type: string;
   key?: Key;

@@ -42,7 +42,7 @@ export interface GalleryViewer {
   cloudAllowed: boolean;
 }
 
-export type GalleryMarkId = "failed" | "conflict" | "changedElsewhere" | "working" | "backedUp";
+type GalleryMarkId = "failed" | "conflict" | "changedElsewhere" | "working" | "backedUp";
 
 export interface GalleryMark {
   id: GalleryMarkId;

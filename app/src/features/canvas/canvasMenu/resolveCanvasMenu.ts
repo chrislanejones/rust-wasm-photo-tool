@@ -51,7 +51,7 @@ export const COMPACT_TILES = {
 export type CompactTile = (typeof COMPACT_TILES)[keyof typeof COMPACT_TILES] | "panel";
 
 /** A Tools panel's published one-click action, as the resolver sees it. */
-export interface PanelActionInfo {
+interface PanelActionInfo {
   id: string;
   label: string;
   pro?: boolean;
@@ -162,7 +162,7 @@ export type CompactCommandId =
   /** A Tools panel's own action (panelActions.ts), by its id. */
   | `panel:${string}`;
 
-export interface CompactCommand {
+interface CompactCommand {
   id: CompactCommandId;
   label: string;
   /** A Paid / online action: the gold key badge (the v9.85 key-icon design).

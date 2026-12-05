@@ -18,7 +18,7 @@
 const DB_NAME = "image-horse-edits";
 const STORE = "edits";
 
-export interface RotatedTextRow {
+interface RotatedTextRow {
   photoId: string;
   chars: number;
   rotationDeg: number;

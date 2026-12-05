@@ -7,7 +7,7 @@ import { create } from "zustand";
 import { DEFAULT_SENSITIVITY } from "@/lib/screenshotDiff";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 /** See `pending`. */
-export interface PendingPair {
+interface PendingPair {
   a: string;
   b: string;
   from: string | null;

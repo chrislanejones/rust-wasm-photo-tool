@@ -46,7 +46,7 @@ export interface GlPalette {
 }
 
 /** A label's ink, mapped to a CSS class so the DOM side stays on the tokens. */
-export type Tone = "ink" | "ink2" | "ink3" | "accent" | "accent2";
+type Tone = "ink" | "ink2" | "ink3" | "accent" | "accent2";
 
 export interface Chapter {
   /** Where the beat starts, as a fraction of the period. */
@@ -54,7 +54,7 @@ export interface Chapter {
   label: string;
 }
 
-export interface SyncState {
+interface SyncState {
   /** Position in the loop, 0–1. */
   frac: number;
   seconds: number;

@@ -7,6 +7,6 @@ export {
   SWITCHED_PATHS,
   UNSWITCHED_PATHS,
   isNetworkPathAllowed,
-  type NetworkGate,
+  
   type NetworkPath,
 } from "../../../shared/networkPaths";
