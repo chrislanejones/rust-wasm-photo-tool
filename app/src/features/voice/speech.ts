@@ -27,6 +27,13 @@ export interface RecognitionLike {
   abort(): void;
   onstart: ((e: Event) => void) | null;
   onaudiostart: ((e: Event) => void) | null;
+  /** Sound / speech detected and lost: drive the level bars (one microphone,
+   *  docs/19 1b). Optional: not every recognizer fires them. */
+  onsoundstart?: ((e: Event) => void) | null;
+  onspeechstart?: ((e: Event) => void) | null;
+  onspeechend?: ((e: Event) => void) | null;
+  /** Contextual biasing (Chrome 142+): `SpeechRecognitionPhrase[]`. */
+  phrases?: unknown[];
   onresult: ((e: RecognitionResultEvent) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: ((e: Event) => void) | null;
@@ -124,5 +131,189 @@ export function listenOnce(
   return {
     stop: () => rec.stop(),
     abort: () => rec.abort(),
+  };
+}
+
+// ── Listening for a command (docs/19-Voice-Commands.md, phase 1) ─────────────
+
+/** A pause this long after the last word ends the phrase (1a). */
+export const SILENCE_MS = 1_200;
+/** Never listen longer than this for one command (1a). */
+export const MAX_LISTEN_MS = 8_000;
+/** How much more likely the app's own words are, as SpeechRecognitionPhrase
+ *  boost (0–10, roughly the natural log of the odds; 3 ≈ 20×). */
+const PHRASE_BOOST = 3;
+
+/** Session memory: this browser's recognizer refused `phrases` once, so the
+ *  rest of the page's life doesn't ask it again (1c). */
+let phrasesRefused = false;
+/** Tests: forget what this page learned about the recognizer. */
+export function resetVoiceSessionMemory(): void {
+  phrasesRefused = false;
+}
+
+type PhraseCtor = new (phrase: string, boost?: number) => unknown;
+function phraseCtor(): PhraseCtor | null {
+  if (typeof window === "undefined") return null;
+  return (window as unknown as { SpeechRecognitionPhrase?: PhraseCtor }).SpeechRecognitionPhrase ?? null;
+}
+
+export interface CommandListenCallbacks extends ListenCallbacks {
+  /** Something is making sound / speaking: bump the level bars. */
+  onLevel?: (level: number) => void;
+  /** Does this phrase (the recognizer's ranked guesses) already name exactly
+   *  one command? Then stop listening now instead of waiting for silence. */
+  isComplete?: (alternatives: string[]) => boolean;
+}
+
+export interface CommandListenOptions {
+  /** The app's vocabulary, boosted where the browser supports it (1c). */
+  phrases?: readonly string[];
+}
+
+/**
+ * Listen for ONE command, patiently (1a). `continuous` so a pause after "um"
+ * doesn't end it; the app ends it instead: SILENCE_MS after the last word, at
+ * MAX_LISTEN_MS, when a final result already names a command, or on stop().
+ * The phrase delivered is every final segment so far plus the current words.
+ *
+ * Phrases (1c): set when the browser has SpeechRecognitionPhrase. If the
+ * recognizer then fails before hearing anything (for any reason but a blocked
+ * mic, no speech or an abort), the same press starts again without them, and
+ * the page stops offering them.
+ */
+export function listenForCommand(
+  Ctor: RecognitionCtor,
+  lang: string,
+  cb: CommandListenCallbacks,
+  opts: CommandListenOptions = {},
+): { stop: () => void; abort: () => void } {
+  let rec: RecognitionLike;
+  let delivered = false;
+  let ended = false;
+  let heardAnything = false;
+  let usedPhrases = false;
+  let finals: string[][] = [];
+  let interim = "";
+  let silence: ReturnType<typeof setTimeout> | null = null;
+  let max: ReturnType<typeof setTimeout> | null = null;
+
+  const clearTimers = () => {
+    if (silence) clearTimeout(silence);
+    if (max) clearTimeout(max);
+    silence = max = null;
+  };
+  /** The phrase so far as ranked guesses: earlier segments' best guesses, then
+   *  each guess for the latest segment; the words still in progress last. */
+  const phrase = (): string[] => {
+    const tail = interim.trim();
+    if (!finals.length) return tail ? [tail] : [];
+    const prefix = finals.slice(0, -1).map((f) => f[0] ?? "").join(" ");
+    const lastAlts = finals[finals.length - 1]!;
+    return lastAlts.map((a) => [prefix, a, tail].filter(Boolean).join(" ").trim());
+  };
+  const deliver = () => {
+    if (delivered) return;
+    delivered = true;
+    clearTimers();
+    const alts = phrase();
+    if (alts.length) cb.onFinal(alts);
+  };
+  const finish = () => {
+    clearTimers();
+    try {
+      rec.stop();
+    } catch {
+      deliver();
+    }
+  };
+
+  const begin = (withPhrases: boolean) => {
+    rec = new Ctor();
+    rec.lang = lang;
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 3;
+    usedPhrases = false;
+    const P = phraseCtor();
+    if (withPhrases && P && opts.phrases?.length && !phrasesRefused) {
+      try {
+        rec.phrases = opts.phrases.map((w) => new P(w, PHRASE_BOOST));
+        usedPhrases = true;
+      } catch {
+        phrasesRefused = true;
+      }
+    }
+    const level = (n: number) => () => cb.onLevel?.(n);
+    rec.onaudiostart = () => cb.onAudioStart?.();
+    rec.onsoundstart = level(0.5);
+    rec.onspeechstart = level(0.8);
+    rec.onspeechend = level(0);
+    rec.onresult = (e) => {
+      heardAnything = true;
+      let now = "";
+      const fresh: string[][] = [];
+      for (let i = 0; i < e.results.length; i++) {
+        const r = e.results[i]!;
+        if (r.isFinal) {
+          const alts: string[] = [];
+          for (let a = 0; a < r.length; a++) alts.push(r[a]!.transcript.trim());
+          fresh.push(alts);
+        } else {
+          now += r[0]?.transcript ?? "";
+        }
+      }
+      finals = fresh;
+      interim = now;
+      cb.onLevel?.(1);
+      if (delivered) return;
+      const words = phrase()[0] ?? "";
+      if (words) cb.onInterim?.(words);
+      if (silence) clearTimeout(silence);
+      silence = setTimeout(finish, SILENCE_MS);
+      // A finished segment that already names one command: no need to wait.
+      const lastIsFinal = e.results.length > 0 && e.results[e.results.length - 1]!.isFinal;
+      if (lastIsFinal && !interim.trim() && cb.isComplete?.(phrase())) {
+        deliver();
+        finish();
+      }
+    };
+    rec.onerror = (e) => {
+      const kind = classifyRecognitionError(e.error);
+      if (usedPhrases && !heardAnything && kind !== "blocked" && kind !== "no-speech" && kind !== "aborted") {
+        // The recognizer can't take our vocabulary. Same press, without it.
+        phrasesRefused = true;
+        retrying = true;
+        return;
+      }
+      // An error ends the phrase: what was half-heard before it never runs.
+      delivered = true;
+      clearTimers();
+      cb.onError(kind, e.error);
+    };
+    rec.onend = () => {
+      if (retrying) {
+        retrying = false;
+        begin(false);
+        return;
+      }
+      if (ended) return;
+      ended = true;
+      deliver();
+      cb.onEnd();
+    };
+    rec.start();
+  };
+  let retrying = false;
+
+  begin(true);
+  max = setTimeout(finish, MAX_LISTEN_MS);
+  return {
+    stop: () => finish(),
+    abort: () => {
+      clearTimers();
+      delivered = true;
+      rec.abort();
+    },
   };
 }

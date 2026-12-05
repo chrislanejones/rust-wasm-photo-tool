@@ -27,11 +27,14 @@ import { useBreakpoint } from "@/lib/useBreakpoint";
 import {
   matchVoiceCommand,
   normalizeTranscript,
+  suggestVoiceCommands,
+  voiceVocabulary,
   type VoiceAction,
   type VoiceMatch,
 } from "./matchVoiceCommand";
 import {
   getRecognitionCtor,
+  listenForCommand,
   listenOnce,
   recognitionLang,
   type RecognitionCtor,
@@ -113,7 +116,6 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
 
   const session = useRef<{ stop: () => void; abort: () => void } | null>(null);
   const hideTimer = useRef<number | null>(null);
-  const meter = useRef<{ stream: MediaStream; ctx: AudioContext; raf: number } | null>(null);
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
   /** A destructive command heard and waiting for its answer. `listen` is set
    *  while the first recognizer is still ending; the answer recognizer starts
@@ -126,47 +128,26 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     onKey: (e: KeyboardEvent) => void;
   } | null>(null);
 
+  /** The level bars. ONE microphone (docs/19 1b): no capture of our own next
+   *  to the recognizer's. The bars follow what the recognizer reports — sound,
+   *  speech, each new word — and ease back down between them. */
+  const decay = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showLevel = useCallback(
+    (level: number) => {
+      if (reduceMotion) return;
+      bars.current.forEach((b, i) => {
+        if (b) b.style.transform = `scaleY(${0.25 + level * BAR_SHAPE[i]! * 0.75})`;
+      });
+      if (decay.current) clearTimeout(decay.current);
+      if (level > 0.3) decay.current = setTimeout(() => showLevel(level * 0.5), 160);
+    },
+    [reduceMotion],
+  );
   const stopMeter = useCallback(() => {
-    const m = meter.current;
-    meter.current = null;
-    if (!m) return;
-    cancelAnimationFrame(m.raf);
-    m.stream.getTracks().forEach((t) => t.stop());
-    void m.ctx.close().catch(() => {});
+    if (decay.current) clearTimeout(decay.current);
+    decay.current = null;
     bars.current.forEach((b) => b && (b.style.transform = ""));
   }, []);
-
-  /** The live voice meter. Runs only once the recognizer reports audio, i.e.
-   *  after the user allowed the mic, so this second request never prompts.
-   *  If it fails, the bars just pulse — the meter is decoration. */
-  const startMeter = useCallback(async () => {
-    if (reduceMotion || meter.current || !navigator.mediaDevices?.getUserMedia) return;
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!session.current) {
-        stream.getTracks().forEach((t) => t.stop());
-        return;
-      }
-      const ctx = new AudioContext();
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;
-      ctx.createMediaStreamSource(stream).connect(analyser);
-      const data = new Uint8Array(analyser.fftSize);
-      const tick = () => {
-        analyser.getByteTimeDomainData(data);
-        let sum = 0;
-        for (const v of data) sum += ((v - 128) / 128) ** 2;
-        const level = Math.min(1, Math.sqrt(sum / data.length) * 4);
-        bars.current.forEach((b, i) => {
-          if (b) b.style.transform = `scaleY(${0.25 + level * BAR_SHAPE[i]! * 0.75})`;
-        });
-        if (meter.current) meter.current.raf = requestAnimationFrame(tick);
-      };
-      meter.current = { stream, ctx, raf: requestAnimationFrame(tick) };
-    } catch {
-      // No meter; the pulsing bars stand in.
-    }
-  }, [reduceMotion]);
 
   const hideLater = useCallback((ms: number) => {
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
@@ -309,8 +290,18 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     setBubble({ kind: "listening", interim: "" });
 
     let finished = false;
-    session.current = listenOnce(Ctor, recognitionLang(navigator.language), {
-      onAudioStart: () => void startMeter(),
+    session.current = listenForCommand(Ctor, recognitionLang(navigator.language), {
+      onLevel: showLevel,
+      // Stop as soon as a finished segment names one command (docs/19 1a).
+      isComplete: (alts) =>
+        matchVoiceCommand(
+          alts,
+          buildPaletteCommands({
+            photoCount: live.current.photoCount,
+            onlineFeatures: live.current.onlineFeatures,
+            actions: live.current.actions,
+          }),
+        ) !== null,
       onInterim: (text) => setBubble({ kind: "listening", interim: text }),
       onFinal: (alts) => {
         finished = true;
@@ -322,8 +313,9 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         });
         const m = matchVoiceCommand(alts, palette);
         if (!m) {
-          setBubble({ kind: "nomatch", heard });
-          hideLater(3200);
+          // Shown, never run (docs/19 1e).
+          setBubble({ kind: "nomatch", heard, suggestions: suggestVoiceCommands(alts, palette) });
+          hideLater(4200);
           return;
         }
         if (m.kind === "palette" && !m.disabled && palette.find((c) => c.id === m.id)?.destructive) {
@@ -375,8 +367,17 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         // A destructive command is waiting: now listen for its answer.
         if (confirm.current?.listen) listenForAnswer();
       },
+    }, {
+      // The app's own words, boosted where the browser supports it (docs/19 1c).
+      phrases: voiceVocabulary(
+        buildPaletteCommands({
+          photoCount: live.current.photoCount,
+          onlineFeatures: live.current.onlineFeatures,
+          actions: live.current.actions,
+        }),
+      ),
     });
-  }, [Ctor, askFirst, hideLater, listenForAnswer, run, startMeter, stopMeter]);
+  }, [Ctor, askFirst, hideLater, listenForAnswer, run, showLevel, stopMeter]);
 
   const toggle = useCallback(() => {
     // The mic (or Alt+M) during a confirm is not a yes.
@@ -486,6 +487,9 @@ function VoiceBubbleView({
           <>
             <span className="text-text-primary">Didn't match a command</span>
             <span className="text-text-secondary"> · “{bubble.heard}”</span>
+            {bubble.suggestions?.length ? (
+              <span className="text-text-secondary"> · Try: {bubble.suggestions.join(" · ")}</span>
+            ) : null}
           </>
         )}
         {bubble.kind === "error" && <span className="text-text-primary">{bubble.message}</span>}

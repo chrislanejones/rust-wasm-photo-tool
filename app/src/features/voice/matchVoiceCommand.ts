@@ -63,10 +63,12 @@ const withLeads = (names: string[]) =>
   names.flatMap((n) => [n, ...LEAD_VERBS.map((v) => `${v} ${n}`)]);
 
 export const VOICE_PHRASES: Record<VoiceAction, string[]> = {
-  undo: ["undo", "undo that", "go back", "undo last"],
-  redo: ["redo", "redo that", "do again"],
-  "zoom-in": ["zoom in", "zoom closer", "closer", "bigger", "enlarge"],
-  "zoom-out": ["zoom out", "zoom away", "further", "smaller"],
+  // Known mis-hearings last on each line (docs/19 1d): what a general
+  // recognizer writes for these words.
+  undo: ["undo", "undo that", "go back", "undo last", "undue", "undo it"],
+  redo: ["redo", "redo that", "do again", "read oh", "redo it", "re do"],
+  "zoom-in": ["zoom in", "zoom closer", "closer", "bigger", "enlarge", "zoom inn", "room in"],
+  "zoom-out": ["zoom out", "zoom away", "further", "smaller", "room out"],
   "panel-tools": withLeads(["tools", "tool", "tools panel"]),
   "panel-gallery": withLeads(["gallery", "photos", "pictures", "images"]),
   "panel-review": withLeads(["review", "history", "edit history"]),
@@ -191,4 +193,65 @@ export function matchVoiceCommand(
     if (m) return m;
   }
   return null;
+}
+
+// ── Help on a miss, and the words to boost (docs/19 1c, 1e) ─────────────────
+
+/** Two words are "the same" for a suggestion when equal, or when one is a
+ *  prefix of the other and both are at least 4 letters ("brushes" ~ "brush"). */
+function sameWord(a: string, b: string): boolean {
+  if (a === b) return true;
+  return a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a));
+}
+
+/**
+ * Up to `limit` commands that share a word with what was heard, best first.
+ * ONLY for the "Didn't match" bubble: a suggestion is shown, never run — the
+ * matcher's never-guess rule is untouched.
+ */
+export function suggestVoiceCommands(
+  alternatives: string | readonly string[],
+  palette: readonly VoicePaletteEntry[] = [],
+  limit = 3,
+): string[] {
+  const list = typeof alternatives === "string" ? [alternatives] : alternatives;
+  const heard = new Set(list.flatMap((a) => normalizeTranscript(a).split(" ")).filter((w) => w.length >= 3));
+  if (!heard.size) return [];
+  const score = (names: string[]) => {
+    const words = new Set(names.flatMap((n) => normalizeTranscript(n.replace(/…/g, "")).split(" ")));
+    let n = 0;
+    for (const h of heard) if ([...words].some((w) => sameWord(h, w))) n++;
+    return n;
+  };
+  const candidates: { label: string; score: number }[] = [];
+  for (const [action, phrases] of Object.entries(VOICE_PHRASES) as [VoiceAction, string[]][]) {
+    candidates.push({ label: VOICE_ACTION_LABEL[action], score: score([VOICE_ACTION_LABEL[action], ...phrases]) });
+  }
+  for (const c of palette) {
+    if (c.disabled) continue;
+    candidates.push({ label: c.label, score: score([c.label, c.label.split("›").pop() ?? "", ...c.keywords]) });
+  }
+  const seen = new Set<string>();
+  return candidates
+    .filter((c) => c.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .filter((c) => !seen.has(c.label) && seen.add(c.label))
+    .slice(0, limit)
+    .map((c) => c.label);
+}
+
+/**
+ * The app's own words, for the recognizer to expect (SpeechRecognitionPhrase,
+ * docs/19 1c): every starter phrase, and each palette entry's name after "›".
+ * Known mis-hearings are left out — boosting them would make them likelier.
+ */
+export function voiceVocabulary(palette: readonly VoicePaletteEntry[] = [], max = 200): string[] {
+  const MISHEARD = new Set(["undue", "undo it", "read oh", "redo it", "re do", "zoom inn", "room in", "room out"]);
+  const out = new Set<string>();
+  for (const phrases of Object.values(VOICE_PHRASES)) for (const p of phrases) if (!MISHEARD.has(p)) out.add(p);
+  for (const c of palette) {
+    const name = normalizeTranscript((c.label.split("›").pop() ?? c.label).replace(/…/g, ""));
+    if (name) out.add(name);
+  }
+  return [...out].slice(0, max);
 }
