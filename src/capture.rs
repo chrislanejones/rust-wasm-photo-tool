@@ -442,11 +442,16 @@ impl<'a> StepPool<'a> {
         let prints = snap.layer_prints();
         let mut out = Vec::with_capacity(snap.layers.len());
         for (i, layer) in snap.layers.iter().enumerate() {
-            let png_ref = if composite_is_layer(&snap.layers, i, snap.width, snap.height) {
-                SAME_AS_COMPOSITE
-            } else {
-                self.slot(prints[i], || crate::codec::export_png_fast(&layer.buf))
-            };
+            let png_ref =
+                if composite_is_layer(&snap.layers, i, snap.width, snap.height, snap.is_packed()) {
+                    SAME_AS_COMPOSITE
+                } else {
+                    // A packed step already holds this layer's PNG (2c).
+                    self.slot(prints[i], || match snap.packed_png(i) {
+                        Some(png) => png.to_vec(),
+                        None => crate::codec::export_png_fast(&layer.buf),
+                    })
+                };
             out.push(StepLayerRecord {
                 id: layer.id,
                 name: layer.name.clone(),
@@ -476,7 +481,15 @@ impl<'a> StepPool<'a> {
 
 /// Whether the composite of `layers` is exactly `layers[i]`'s pixels: the
 /// single-visible-layer fast path of `composite_layers_into`, the same test.
-fn composite_is_layer(layers: &[crate::layer::Layer], i: usize, w: u32, h: u32) -> bool {
+/// `packed`: the layers' pixels are PNGs elsewhere (`Snapshot::packed`), so
+/// their buffers are empty and only their size is checked.
+fn composite_is_layer(
+    layers: &[crate::layer::Layer],
+    i: usize,
+    w: u32,
+    h: u32,
+    packed: bool,
+) -> bool {
     let mut visible = layers.iter().enumerate().filter(|(_, l)| l.visible);
     let (Some((only, l)), None) = (visible.next(), visible.next()) else {
         return false;
@@ -486,7 +499,11 @@ fn composite_is_layer(layers: &[crate::layer::Layer], i: usize, w: u32, h: u32) 
         && l.mask.is_none()
         && l.overlay.is_none()
         && crate::layer::layer_has_no_overlays(l)
-        && l.buf.data.len() == (w as usize) * (h as usize) * 4
+        && if packed {
+            l.buf.width == w && l.buf.height == h
+        } else {
+            l.buf.data.len() == (w as usize) * (h as usize) * 4
+        }
 }
 
 impl ImageHorseTool {
@@ -780,7 +797,7 @@ impl ImageHorseTool {
         let mut prints = Vec::with_capacity(layers.len());
         for (i, layer) in layers.iter().enumerate() {
             let print = PixelPrint::of(&layer.buf);
-            let png_ref = if composite_is_layer(&layers, i, w, h) {
+            let png_ref = if composite_is_layer(&layers, i, w, h, false) {
                 SAME_AS_COMPOSITE
             } else {
                 if step_pngs.find(&print).is_none() {
