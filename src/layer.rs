@@ -87,6 +87,29 @@ pub struct Layer {
 }
 
 impl Layer {
+    /// This layer with an empty pixel buffer of the same size: everything but
+    /// the pixels, for a history step that holds them elsewhere (a packed
+    /// restored step, `history::Snapshot::pack`). The mask and the overlays
+    /// come along.
+    pub(crate) fn clone_without_pixels(&self) -> Layer {
+        Layer {
+            id: self.id,
+            name: self.name.clone(),
+            kind: self.kind,
+            visible: self.visible,
+            opacity: self.opacity,
+            buf: crate::ImageBuffer {
+                width: self.buf.width,
+                height: self.buf.height,
+                data: Vec::new(),
+            },
+            mask: self.mask.clone(),
+            overlay: self.overlay,
+            text_annotations: self.text_annotations.clone(),
+            shape_annotations: self.shape_annotations.clone(),
+        }
+    }
+
     /// A new `Content` layer — the default for everything the user creates.
     /// The Canvas fill is built with [`Layer::new_canvas`].
     pub(crate) fn new(id: u32, name: String, width: u32, height: u32) -> Self {
