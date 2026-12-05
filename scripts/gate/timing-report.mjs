@@ -42,7 +42,7 @@ if (existsSync(file)) {
   tests
     .sort((a, b) => b.ms - a.ms)
     .slice(0, 20)
-    .forEach((t, i) => out.push(`| ${i + 1} | \`${t.file}:${t.line}\` ${t.title.replace(/\|/g, "\\|").slice(0, 90)} | ${fmt(t.ms)} | ${t.status} |`));
+    .forEach((t, i) => out.push(`| ${i + 1} | \`${t.file}:${t.line}\` ${t.title.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").slice(0, 90)} | ${fmt(t.ms)} | ${t.status} |`));
   const byFile = new Map();
   for (const t of tests) byFile.set(t.file, (byFile.get(t.file) ?? 0) + t.ms);
   out.push("", "| Slowest spec files | Time |", "|---|---|");
