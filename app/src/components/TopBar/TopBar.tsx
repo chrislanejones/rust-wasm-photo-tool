@@ -24,11 +24,10 @@ import {
   Wrench,
   BookOpenCheck,
   ArrowDownFromLine,
-  ZoomIn,
-  ZoomOut,
   GitCompareArrows,
 } from "lucide-react";
 import { redoFeature, undoFeature } from "@/features/history/undoRedo.feature";
+import { ZOOM_LIMITS, zoomInFeature, zoomOutFeature } from "@/features/canvas/zoom.feature";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useScreenshotCompareStore } from "@/stores/useScreenshotCompareStore";
 import { toggleCompareMode } from "@/features/canvas/comparePick";
@@ -295,10 +294,10 @@ export function TopBar({
                       and it is the panel's, not an invention here. */}
                   <div className={pill}>
                     <IconButton
-                      icon={ZoomOut}
-                      label="Zoom out"
+                      icon={zoomOutFeature.icon}
+                      label={zoomOutFeature.label}
                       onClick={onZoomOut}
-                      disabled={zoom <= 0.25}
+                      disabled={zoom <= ZOOM_LIMITS.min}
                     />
                     {/* The % shows whenever the bar isn't compact. Compact hides
                         it; the buttons stay (Undo/Redo no longer drop out below
@@ -309,10 +308,10 @@ export function TopBar({
                       </span>
                     )}
                     <IconButton
-                      icon={ZoomIn}
-                      label="Zoom in"
+                      icon={zoomInFeature.icon}
+                      label={zoomInFeature.label}
                       onClick={onZoomIn}
-                      disabled={zoom >= 4}
+                      disabled={zoom >= ZOOM_LIMITS.max}
                     />
                   </div>
                 </TooltipTrigger>

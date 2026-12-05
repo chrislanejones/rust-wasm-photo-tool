@@ -1,6 +1,13 @@
-// The long-standing canvas context menu, moved out of AppShell unchanged.
-// Every tile without a compact menu still gets exactly this (Night 1 wires
-// five Create tiles; the other chapters keep this until theirs land).
+// The long-standing canvas context menu. It opens when the compact menu
+// can't: with no document, while a pasted image is being placed, and for a
+// tile with no compact menu (Create's hidden Select objects).
+//
+// Its history and zoom are the App-wide row every canvas menu shares
+// (menuControls' AppWideRow): Undo · Redo pinned left, Zoom out · % · Zoom in
+// pinned right, the top bar's own buttons (Chris, 12-03: "two button groups,
+// one on the left and one on the right … this is for the right click"). They
+// replaced four plain rows. Each button is a menu item, so the arrow keys
+// reach them in screen order, and pressing one keeps the menu open.
 import {
   Archive,
   Clipboard,
@@ -9,12 +16,8 @@ import {
   Download,
   MousePointer2,
   Pipette,
-  Redo,
   RotateCcw,
   Trash2,
-  Undo,
-  ZoomIn,
-  ZoomOut,
   Scan,
 } from "lucide-react";
 import {
@@ -28,9 +31,7 @@ import type { ShapeZOrderMenu } from "@/hooks/useShapeZOrderMenu";
 import type { CanvasMenuCommands } from "./CompactCanvasMenu";
 import { shortcutLabel } from "@/lib/platform";
 import { activateTransform } from "@/features/tools/activateSubTool";
-// Name and hint from the shared definition. The glyphs here (Undo/Redo) have
-// always been this menu's own, unlike Undo2/Redo2 elsewhere, and stay so.
-import { redoFeature, undoFeature } from "@/features/history/undoRedo.feature";
+import { AppWideRow, MenuSection } from "./menuControls";
 
 export function FallbackCanvasMenu({
   commands: c,
@@ -47,14 +48,13 @@ export function FallbackCanvasMenu({
           absent on empty canvas. It brings its own separators, so this
           block reads correctly whether or not it draws anything. */}
       <ShapeZOrderMenuItems menu={shapeZMenu} trailingSeparator />
-      <ContextMenuItem onClick={c.undo} disabled={!c.canUndo}>
-        <Undo className="h-4 w-4 mr-2" /> {undoFeature.label}
-        <ContextMenuShortcut>{shortcutLabel(undoFeature.shortcut)}</ContextMenuShortcut>
-      </ContextMenuItem>
-      <ContextMenuItem onClick={c.redo} disabled={!c.canRedo}>
-        <Redo className="h-4 w-4 mr-2" /> {redoFeature.label}
-        <ContextMenuShortcut>{shortcutLabel(redoFeature.shortcut)}</ContextMenuShortcut>
-      </ContextMenuItem>
+      {/* First, so the arrow keys start on Undo. The groups sit on the
+          menu's own padding, flush left and flush right. */}
+      <div className="pb-1">
+        <MenuSection label="App-wide">
+          <AppWideRow commands={c} menuItems className="px-0" />
+        </MenuSection>
+      </div>
       <ContextMenuSeparator />
       <ContextMenuItem onClick={c.copyRegion} disabled={!c.hasImage || !c.hasActiveRegion}>
         <Copy className="h-4 w-4 mr-2" /> Copy Selection
@@ -81,14 +81,6 @@ export function FallbackCanvasMenu({
         <ContextMenuShortcut>V</ContextMenuShortcut>
       </ContextMenuItem>
       <ContextMenuSeparator />
-      <ContextMenuItem onClick={c.zoomIn}>
-        <ZoomIn className="h-4 w-4 mr-2" /> Zoom In
-        <ContextMenuShortcut>{shortcutLabel("Alt+=")}</ContextMenuShortcut>
-      </ContextMenuItem>
-      <ContextMenuItem onClick={c.zoomOut}>
-        <ZoomOut className="h-4 w-4 mr-2" /> Zoom Out
-        <ContextMenuShortcut>{shortcutLabel("Alt+-")}</ContextMenuShortcut>
-      </ContextMenuItem>
       <ContextMenuItem onClick={c.flipHorizontal} disabled={!c.hasImage}>
         <RotateCcw className="h-4 w-4 mr-2" /> Flip Horizontal
       </ContextMenuItem>
