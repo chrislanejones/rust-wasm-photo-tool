@@ -13,11 +13,15 @@
 // wasm memory only grows, so the document is MADE in one engine instance and
 // RESUMED in another: the glue module imported twice under two URLs is two
 // separate instances, and the resumed one's memory is the measure.
-import { readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { encodeArchive, readArchive } from "./editArchive";
 import { decodeCapture } from "./editPersistence";
+import { restoreLayerStack, restoreSavedSteps } from "./restoreLayerStack";
+import { decodePng } from "./__fixtures__/nodePng";
 
 const PKG = resolve(process.env.BENCH_PKG ?? join(__dirname, "../../..", "pkg"));
 const SIDE = 2078;
@@ -28,6 +32,8 @@ const BUDGET = {
   firstSaveAfterResumeMs: 250,
   wasmAfterResumeAndBuildBytes: 400 * MB,
   idleChunkMs: 500,
+  /** ADR-112 §3 (2c): v9.84 peaked at 232 MB restoring the same 7 steps. */
+  fourLayerRestoreBytes: 320 * MB,
 };
 
 type Tool = Record<string, (...a: never[]) => unknown>;
@@ -127,5 +133,92 @@ describe.skipIf(!process.env.BENCH_BUDGET)("PR A's cost after an op-log resume (
     const full = decodeCapture(call(t, "capture_state") as Uint8Array);
     expect(full.undoStack).toHaveLength(20);
     expect(full.undoStack.every((s) => (s.layers?.length ?? 0) > 0), "each step with its layers").toBe(true);
+  });
+});
+
+/** The bench's 4-layer document (editArchive.bench.test.ts, "make"): 20
+ *  steps, shapes and strokes on every layer in turn. The 512 MB undo budget
+ *  keeps the newest 7 (four 2078² buffers each). */
+function fourLayerDoc(glue: Glue) {
+  const t = new glue.ImageHorseTool(SIDE, SIDE);
+  call(t, "load_image", photo());
+  const ids = [call(t, "active_layer_id") as number];
+  for (let i = 0; i < 3; i++) ids.push(call(t, "add_layer", `Layer ${i + 2}`) as number);
+  for (let i = 0; i < 20; i++) {
+    call(t, "set_active_layer", ids[i % 4]);
+    const x = 100 + (i % 5) * 380, y = 100 + Math.floor(i / 5) * 300;
+    if (i % 2 === 0) {
+      call(t, "add_shape_annotation", 0, x, y, x + 300, y + 200, "#ff0000", 6, 0, 1, "#ff0000", "#ff0000", 0, 0, 0, 0, 0, new Uint16Array(4));
+    } else {
+      call(t, "paint_down", 80, 150 + i * 80, 40, "#00ff00", 1, 0.8, "");
+      for (let px = 80; px < 2000; px += 40) call(t, "paint_move", px, 150 + i * 80 + Math.sin(px / 90) * 40);
+      call(t, "paint_up");
+    }
+    call(t, "recomposite");
+  }
+  return t;
+}
+
+/** Each undo step's composite, newest first, as a hash: undo all the way
+ *  down, then redo back up, leaving the document where it was. */
+function stepPrints(t: Tool): string[] {
+  const out: string[] = [];
+  const n = call(t, "undo_count") as number;
+  for (let i = 0; i < n; i++) {
+    call(t, "undo");
+    out.push(createHash("sha256").update(call(t, "get_image_data") as Uint8Array).digest("hex"));
+  }
+  for (let i = 0; i < n; i++) call(t, "redo");
+  return out;
+}
+
+describe.skipIf(!process.env.BENCH_BUDGET)("2c: a 4-layer v7 restore (2078², 20 steps, 7 kept)", () => {
+  // Red on master b8f6072 (every saved step decoded as it is restored): the
+  // 11-29 night measured 579 MB here.
+  it("peaks under 320 MB of wasm memory, and every step's pixels come back byte for byte", { timeout: 600_000 }, async () => {
+    const maker = await instance("maker4");
+    const a = fourLayerDoc(maker.glue);
+    const cap = decodeCapture(call(a, "capture_state") as Uint8Array);
+    const read = readArchive(
+      encodeArchive(cap.canvasW, cap.canvasH, cap.canvasPng, cap.undoStack, cap.redoStack,
+        JSON.stringify(cap.annotations), JSON.stringify(cap.shapes), cap.layers, cap.activeLayerId, cap.exportQuality),
+    );
+    if (read.kind !== "ok") throw new Error("the archive did not read");
+    const saved = read.edit;
+    expect(saved.undoStack.length, "the steps the budget kept").toBe(7);
+    expect(saved.undoStack.every((s) => (s.layers?.length ?? 0) === 4), "each with its 4 layers").toBe(true);
+    const want = stepPrints(a);
+
+    // The restore as useEngineCore runs it for a v7 record.
+    const { glue, memory } = await instance("restored4");
+    const t = new glue.ImageHorseTool(saved.canvasW, saved.canvasH);
+    const { rgba } = await decodePng(saved.canvasPng);
+    call(t, "load_image", new Uint8Array(rgba.buffer));
+    const t0 = performance.now();
+    await restoreSavedSteps(t as never, saved, decodePng);
+    await restoreLayerStack(t as never, saved.layers, saved.activeLayerId, decodePng, { keepHistory: true, keepTextIds: true });
+    const restoreMs = Math.round(performance.now() - t0);
+    const peak = memory.buffer.byteLength;
+    // The numbers, for ADR-112's "Measured" (vitest hides a passing test's
+    // console): one line in the archive bench's results file.
+    // Not asserted: the first save after the restore, which packing makes
+    // cheaper (the steps' PNGs are already made) by about what it adds to the
+    // restore.
+    const save = ms(() => call(t, "capture_state") as Uint8Array);
+    const afterSave = memory.buffer.byteLength;
+    // The undo that reaches a packed step decodes it.
+    const undo = ms(() => call(t, "undo"));
+    call(t, "redo");
+    const out = process.env.BENCH_OUT ?? "/tmp/ih-archive-bench";
+    mkdirSync(out, { recursive: true });
+    appendFileSync(join(out, "results.jsonl"), `${JSON.stringify({ at: new Date().toISOString(), mode: "budget-4-layer-restore", pkg: PKG, wasmPeakMB: Math.round(peak / MB), restoreMs, firstSaveMs: Math.round(save.ms), firstUndoMs: Math.round(undo.ms), wasmAfterSaveMB: Math.round(afterSave / MB) })}\n`);
+    expect(call(t, "undo_count")).toBe(7);
+    expect(peak, "wasm memory after the restore (it never shrinks: this is the peak)").toBeLessThanOrEqual(
+      BUDGET.fourLayerRestoreBytes,
+    );
+
+    // The same pixels at every step, undo and redo, as the document had
+    // before it was saved.
+    expect(stepPrints(t), "each step's composite").toEqual(want);
   });
 });
