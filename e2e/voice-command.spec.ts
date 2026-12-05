@@ -1,5 +1,5 @@
 import { test, expect } from "./guard/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { join } from "node:path";
 
 // Voice commands (features/voice), in the real app. A headless browser can't
@@ -83,3 +83,34 @@ test("compact: the master bar's mic, say 'gallery', and the Gallery tab opens", 
   await expect(gallery).toHaveAttribute("aria-pressed", "true");
   await expect(bubble(page)).toContainText("Gallery");
 });
+
+// ── The bars' order, with the mic in them ───────────────────────────────────
+// Wide (>1000): one top bar, Undo · Redo … Microphone · Tools · Gallery ·
+// Review … Zoom … New · Export · Settings · user, the mic leading the panel
+// toggles.
+
+/** The left-to-right order of these controls inside `scope`, by their boxes.
+ *  "user" is the account slot: Sign in, or its skeleton while Clerk loads
+ *  (always, here: the e2e build's Clerk host is a placeholder that never answers). */
+async function orderByX(scope: Locator, names: string[]) {
+  const control = (name: string) =>
+    name === "user"
+      ? scope.getByRole("button", { name: "Sign in", exact: true }).or(scope.getByTestId("auth-slot-skeleton"))
+      : scope.getByRole("button", { name, exact: true });
+  return Promise.all(names.map(async (name) => ({ name, box: (await control(name).first().boundingBox())! })));
+}
+
+for (const width of [1440, 1100]) {
+  test(`wide ${width}: the top bar reads Undo · Redo … Mic · Tools · Gallery · Review … Zoom … New · Export · Settings · user`, async ({ page }) => {
+    await open(page, width);
+    const bar = page.getByRole("toolbar", { name: "Editor controls" });
+    const boxes = await orderByX(bar, [
+      "Undo", "Redo", "Microphone", "Tools", "Gallery", "Review",
+      "Zoom out", "Zoom in", "New", "Export", "Settings", "user",
+    ]);
+    const xs = boxes.map((b) => b.box.x);
+    expect(boxes.map((b) => b.name), `x: ${xs.join(", ")}`).toEqual(
+      [...boxes].sort((a, b) => a.box.x - b.box.x).map((b) => b.name),
+    );
+  });
+}
