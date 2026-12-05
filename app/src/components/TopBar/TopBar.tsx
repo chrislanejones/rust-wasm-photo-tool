@@ -224,7 +224,10 @@ export function TopBar({
                   // the pills, the dividers and the three-column grid all go.
                   // (Chris, 2026-09-08: "remove the button groups and just make
                   // top buttons with space-between".)
-                  "flex items-center justify-between px-4 py-2.5 bg-bg-secondary/90 backdrop-blur-sm rounded-xl border border-border"
+                  // px-2, not the wide bar's px-4: at 1001 px with both
+                  // panels docked the bar is 433 px and the row (with the
+                  // voice mic) needs 422 of it (topbar-sides.spec.ts).
+                  "flex items-center justify-between px-2 py-2.5 bg-bg-secondary/90 backdrop-blur-sm rounded-xl border border-border"
                 : // The side columns are equal (so the tabs sit dead center)
                   // whenever both fit; when the right cluster needs more than
                   // half, it takes its own width and the tabs slide left

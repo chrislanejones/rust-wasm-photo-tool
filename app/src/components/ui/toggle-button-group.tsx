@@ -198,6 +198,11 @@ export function ToggleButtonGroup({
               // No pill behind a bare button, so it carries the idle fill
               // itself — same rule as IconButton's `standalone`.
               bare && !active && "bg-bg-tertiary",
+              // Bare (the compact top bar) is icon-only, so it is the same
+              // 30px square as every other control in that row, not 42 x 30.
+              // The 12 px a side it gives back is what lets the voice mic fit
+              // at 1001 px with both panels open (topbar-sides.spec.ts).
+              bare && "px-1.5",
               // Disabled wins over the hover styles above — without this the
               // ring and color shift still fire on a button that does nothing.
               disabled && "pointer-events-none opacity-40",
