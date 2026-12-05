@@ -1,6 +1,8 @@
 # ADR-048: Security headers ship, and the CSP ships REPORT-ONLY because a wrong one only fails in production
 Date: 2026-09-07   Status: draft
 
+> **Amended by [ADR-115](115-voice-commands-use-the-browsers-own-speech-recognizer-and-the-microphone-is-allowed-for-this-origin-only.md)** (proposed 2026-12-04): the `Permissions-Policy` allows the microphone for this origin only, `microphone=(self)`, for voice commands. Camera and geolocation stay off.
+
 ## Context
 
 Both sites sent `Strict-Transport-Security` and nothing else — no
