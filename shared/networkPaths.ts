@@ -140,6 +140,19 @@ export const NETWORK_PATHS: readonly NetworkPath[] = [
     homeRow: "Sync and share links",
   },
   {
+    id: "voice_commands",
+    label: "Voice commands",
+    // ADR-115. The browser's own recognizer (Web Speech API): Chrome sends the
+    // audio to Google, Edge to Microsoft, Safari to Apple. Nothing of ours is
+    // in the path. Only between a press of the mic (or Alt+M) and the end of
+    // one phrase. Firefox has no recognizer and never asks for the mic.
+    sends:
+      "the audio of what you say after pressing the mic goes to your browser's maker to become text; never your photos, and nothing to our server",
+    gate: "own-toggle",
+    toggle: "Settings › Security › Voice commands",
+    disclosedAs: "voice commands",
+  },
+  {
     id: "account",
     label: "Signing in",
     sends: "your email, to the sign-in provider",

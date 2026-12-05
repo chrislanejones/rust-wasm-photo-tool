@@ -311,6 +311,19 @@ describe("sanity: the harness actually reaches the real handler", () => {
     useVoiceStore.setState({ toggle: null });
   });
 
+  it("Alt+M does nothing while voice is switched off in Settings", () => {
+    const toggle = vi.fn();
+    useVoiceStore.setState({ toggle, enabled: false });
+    mount(baseProps());
+    const e = new KeyboardEvent("keydown", { code: "KeyM", altKey: true, bubbles: true, cancelable: true });
+    act(() => {
+      window.dispatchEvent(e);
+    });
+    expect(toggle).not.toHaveBeenCalled();
+    expect(e.defaultPrevented).toBe(false);
+    useVoiceStore.setState({ toggle: null, enabled: true });
+  });
+
   it("publishes zoom to the palette bridge for voice", () => {
     const onZoomIn = vi.fn();
     mount(baseProps({ onZoomIn }));

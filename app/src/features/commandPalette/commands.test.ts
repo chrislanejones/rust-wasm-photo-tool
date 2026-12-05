@@ -171,3 +171,60 @@ describe("sub-tools that were previously unreachable", () => {
     expect(useToolStore.getState().colorPickerActive).toBe(false);
   });
 });
+
+// ── destructive (ADR-115 §5) ─────────────────────────────────────────────────
+// Voice runs a palette command the moment the phrase ends, unless it is marked
+// `destructive`; then it asks first. So every command has to be on one side on
+// purpose. This is the audit from ADR-115: each static id below was read and
+// found to open, toggle, navigate or be its own undo. A NEW id fails here until
+// it is added to one list or the other.
+//
+// `group.*` and `sub.*` are built from toolGroups.ts and only open a tool.
+const AUDITED_NOT_DESTRUCTIVE = [
+  "settings.open",
+  "settings.security",
+  "settings.sync",
+  "settings.shared",
+  "settings.beta",
+  "settings.plugins",
+  "settings.toggle-rulers",
+  "settings.toggle-grid",
+  "settings.theme-dark",
+  "settings.theme-light",
+  "settings.theme-system",
+  "action.new",
+  "action.export",
+  "action.undo",
+  "action.redo",
+  "action.toggle-tools",
+  "action.toggle-gallery",
+  "action.toggle-history",
+  "action.copy-link",
+  "action.goto",
+  "action.shortcuts",
+  "action.current-image",
+];
+/** Commands that delete or replace work without a normal undo. None today. */
+const AUDITED_DESTRUCTIVE: string[] = [];
+
+describe("every command is audited as destructive or not (voice confirms the destructive ones)", () => {
+  const cmds = buildPaletteCommands({
+    photoCount: 3,
+    onlineFeatures: true,
+    prefs: { rulers: false, grid: false, theme: "dark", set: () => {} },
+    actions: { undo: () => {}, redo: () => {} },
+    promptRoute: () => {},
+  });
+  const statics = cmds.filter((c) => !c.id.startsWith("group.") && !c.id.startsWith("sub."));
+
+  it("no static command is unaudited", () => {
+    const audited = new Set([...AUDITED_NOT_DESTRUCTIVE, ...AUDITED_DESTRUCTIVE]);
+    expect(statics.map((c) => c.id).filter((id) => !audited.has(id))).toEqual([]);
+  });
+
+  it("the destructive ones say so, and only they do", () => {
+    for (const c of cmds) {
+      expect(!!c.destructive, c.id).toBe(AUDITED_DESTRUCTIVE.includes(c.id));
+    }
+  });
+});
