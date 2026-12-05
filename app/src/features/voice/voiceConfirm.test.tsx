@@ -11,7 +11,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { setPaletteActions } from "@/features/commandPalette";
-import { VoiceController } from "./VoiceHost";
+import { CONFIRM_MS, VoiceController } from "./VoiceHost";
 import { toggleVoice, useVoiceStore } from "./voiceStore";
 import type { RecognitionLike, RecognitionResultEvent } from "./speech";
 
@@ -163,7 +163,7 @@ describe("a destructive command asks first", () => {
     act(() => toggleVoice());
     last().say("delete layer");
     act(() => {
-      vi.advanceTimersByTime(8_000);
+      vi.advanceTimersByTime(CONFIRM_MS);
     });
     act(() => {
       fireEvent.keyDown(window, { key: "Enter" });
