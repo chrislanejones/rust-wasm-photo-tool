@@ -58,9 +58,9 @@ const combo = (s: string) => {
 const dupes = (xs: string[]) => [...new Set(xs.filter((x, i) => xs.indexOf(x) !== i))];
 
 describe("feature definitions", () => {
-  it("are found (both pilots: the stabilizer, Undo and Redo)", () => {
+  it("are found (the pilots: the stabilizer, Undo and Redo; then Zoom)", () => {
     expect(FEATURES.map((x) => x.f.id).sort()).toEqual(
-      expect.arrayContaining(["action.redo", "action.undo", "setting.paint-stabilizer"]),
+      expect.arrayContaining(["action.redo", "action.undo", "setting.paint-stabilizer", "view.zoom-in", "view.zoom-out"]),
     );
   });
 
@@ -123,10 +123,16 @@ describe("the command palette", () => {
 // it. The binding lives in useKeyboardShortcuts; press the hint and see it
 // arrive. A new definition with a shortcut must be added here, which is the
 // point: its author proves the key works.
-const BOUND_TO: Record<string, "onUndo" | "onRedo"> = {
+const BOUND_TO: Record<string, "onUndo" | "onRedo" | "onZoomIn" | "onZoomOut"> = {
   "action.undo": "onUndo",
   "action.redo": "onRedo",
+  "view.zoom-in": "onZoomIn",
+  "view.zoom-out": "onZoomOut",
 };
+
+/** The key's `code` as a US keyboard sends it: letters are KeyX, and the two
+ *  zoom keys are Equal and Minus (useKeyboardShortcuts binds them by code). */
+const CODE: Record<string, string> = { "=": "Equal", "-": "Minus" };
 
 describe("shortcut hints reach their binding", () => {
   const withShortcut = FEATURES.filter((x) => x.f.shortcut);
@@ -137,7 +143,7 @@ describe("shortcut hints reach their binding", () => {
 
   for (const { f } of withShortcut) {
     it(`${f.shortcut} → ${f.label}`, () => {
-      const handlers = { onUndo: vi.fn(), onRedo: vi.fn() };
+      const handlers = { onUndo: vi.fn(), onRedo: vi.fn(), onZoomIn: vi.fn(), onZoomOut: vi.fn() };
       const host = document.createElement("div");
       document.body.appendChild(host);
       const root = createRoot(host);
@@ -152,8 +158,6 @@ describe("shortcut hints reach their binding", () => {
           setShowGallery: vi.fn(),
           setShowHistory: vi.fn(),
           setShowShortcutModal: vi.fn(),
-          onZoomIn: vi.fn(),
-          onZoomOut: vi.fn(),
         });
         return null;
       };
@@ -165,7 +169,7 @@ describe("shortcut hints reach their binding", () => {
         window.dispatchEvent(
           new KeyboardEvent("keydown", {
             key: shift ? key.toUpperCase() : key.toLowerCase(),
-            code: `Key${key.toUpperCase()}`,
+            code: CODE[key] ?? `Key${key.toUpperCase()}`,
             ctrlKey: parts.includes("Ctrl"),
             shiftKey: shift,
             altKey: parts.includes("Alt"),

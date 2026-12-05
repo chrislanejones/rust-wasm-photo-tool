@@ -105,7 +105,7 @@ test("Select objects (no compact menu): History left, Zoom right, Zoom in ×3 ke
   await expect(page.getByRole("menu")).toHaveCount(0);
 });
 
-test("paste placement: the same row, and the placement survives the menu", async ({ page }) => {
+test("paste placement: the same row, Zoom in ×3 by Enter, and the placement survives the menu", async ({ page }) => {
   await open(page);
   await createTool(page, "Text");
   await page.evaluate(async () => {
@@ -128,7 +128,18 @@ test("paste placement: the same row, and the placement survives the menu", async
   const menu = page.getByRole("menu");
   await expect(menu).toBeVisible();
   await expectPinned(menu);
-  await zoomThreeTimes(page, menu);
+  // From the keyboard: a CLICK anywhere outside the placement commits it (any
+  // pointerdown does, usePastePlacementTool; the old Zoom In row did too), so
+  // here Zoom in is pressed with Enter, three times, and the menu stays open.
+  const readout = menu.getByRole("group", { name: "Zoom" }).getByText(/^\d+%$/);
+  let last = parseInt((await readout.textContent())!, 10);
+  await menu.getByRole("menuitem", { name: "Zoom in" }).focus();
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => parseInt((await readout.textContent())!, 10)).toBeGreaterThan(last);
+    last = parseInt((await readout.textContent())!, 10);
+    await expect(menu).toBeVisible();
+  }
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(page.locator("svg[data-paste-overlay]")).toBeVisible();
