@@ -48,6 +48,6 @@
     "globals": "^17.14.0",
     "typescript": "catalog:",
     "typescript-eslint": "^8.72.1",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   }
 }
