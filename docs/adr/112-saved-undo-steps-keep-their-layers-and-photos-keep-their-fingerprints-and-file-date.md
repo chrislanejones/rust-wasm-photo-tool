@@ -178,9 +178,11 @@ prints are taken at the same moment, so a save never decodes a packed step:
 it writes the PNGs it holds. A step is decoded when it is used
 (`restore_snapshot`: undo, redo, branch travel). `Snapshot::bytes` counts a
 packed step at its decoded size, so the 512 MB budget keeps exactly the steps
-it kept before. Nothing a `Snapshot` exposes changed for the ~217 readers of
-its layers; the handful that read pixels in place (the save's step pool,
-`snapshot_is_live`, `encoded_png`) handle a packed step. No format change: the
+it kept before. The "~217 readers" turned out to be six that read a stored
+step's pixels in place (`encoded_png`, `layer_prints`, `bytes`, the save's
+step pool, `composite_is_layer`, `snapshot_is_live`); every other reader
+touches a step only after `restore_snapshot` has made it live, or reads only
+its names and annotations. No format change: the
 archive, the local record and the op log are as they were. Numbers in
 "Measured, 12-05".
 
