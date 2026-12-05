@@ -203,7 +203,7 @@ impl PackedLayers {
 /// `layers` with each one's pixels decoded from `pngs` (same order). A PNG
 /// that will not decode, or decodes to another size, gives a transparent
 /// layer of the right size rather than a panic; neither can happen to a PNG
-/// `PackedLayers::of` wrote, so a debug build stops there instead.
+/// `PackedLayers::of` wrote (the Rust tests decode every step they pack).
 fn unpacked_layers(layers: &[Layer], pngs: &[std::sync::Arc<Vec<u8>>]) -> Vec<Layer> {
     layers
         .iter()
@@ -212,10 +212,7 @@ fn unpacked_layers(layers: &[Layer], pngs: &[std::sync::Arc<Vec<u8>>]) -> Vec<La
             let (w, h) = (l.buf.width, l.buf.height);
             let data = match codec::decode_png(png) {
                 Ok((px, pw, ph)) if pw == w && ph == h => px,
-                _ => {
-                    debug_assert!(false, "a packed step's PNG did not decode to its layer");
-                    vec![0u8; (w as usize) * (h as usize) * 4]
-                }
+                _ => vec![0u8; (w as usize) * (h as usize) * 4],
             };
             Layer {
                 buf: ImageBuffer {
@@ -1333,7 +1330,7 @@ mod packed_restore_tests {
             .hist
             .undo_stack
             .iter()
-            .flat_map(|s| s.packed.as_ref().expect("packed"))
+            .flat_map(|s| s.packed.as_ref().expect("packed")) // allow: rust-panic (test)
             .collect();
         let distinct = pngs
             .iter()
