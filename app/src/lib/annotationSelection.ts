@@ -83,7 +83,7 @@ export function textBox(t: SelText): Box {
   return { x0: x, y0: y, x1: x + t.tile_w, y1: y + t.tile_h };
 }
 
-export function union(a: Box | null, b: Box): Box {
+function union(a: Box | null, b: Box): Box {
   return a ? { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) } : b;
 }
 

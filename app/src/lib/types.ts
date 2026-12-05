@@ -1,13 +1,5 @@
 // ===== FILE: app/src/lib/types.ts =====
 
-export interface ImageData {
-  id: string;
-  file: File;
-  url: string;
-  name: string;
-  size: number;
-}
-
 export type ToolType =
   | "stamp"
   | "compress"

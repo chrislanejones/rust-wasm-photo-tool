@@ -9,7 +9,7 @@
 // - "Under N KB" searches quality per photo, highest quality that fits.
 import type { ExportFormat } from "@/lib/exportImage";
 
-export type ResizeFit = "width" | "long";
+type ResizeFit = "width" | "long";
 export type ResizeFormat = "keep" | ExportFormat;
 
 export interface BatchResizeLook {

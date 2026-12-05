@@ -3,7 +3,7 @@
 // The feature list, from docs/04-Features.md — the repo's own canonical list.
 // 87 features across 2 groups.
 
-export interface Feature {
+interface Feature {
   name: string;
   body: string;
 }

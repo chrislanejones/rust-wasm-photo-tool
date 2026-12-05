@@ -109,7 +109,7 @@ export async function removeText(tool: ImageHorseTool, id: number): Promise<void
  *  — right after `continue_step`, which makes that edit join the step the
  *  move opened instead of pushing one. Both are sent in the same tick, so no
  *  recomposite can clear the join between them. */
-export async function rerouteCallouts(
+async function rerouteCallouts(
   tool: ImageHorseTool,
   before: CalloutLayer,
   now: CalloutLayer,

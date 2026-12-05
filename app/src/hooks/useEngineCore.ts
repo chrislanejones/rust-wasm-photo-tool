@@ -95,7 +95,7 @@ export interface LayerInfo {
 }
 
 /** A layer's Color Overlay style, mirrored from the Rust `get_layers()` JSON. */
-export interface LayerColorOverlay {
+interface LayerColorOverlay {
   /** `#rrggbb`. */
   color: string;
   /** 0..1. */

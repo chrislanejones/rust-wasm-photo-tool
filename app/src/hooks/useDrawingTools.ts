@@ -36,7 +36,7 @@ import {
 // The drawing stack's types and pure helpers live in lib/drawEditState.ts and
 // are re-exported here, so every existing `@/hooks/useDrawingTools` import
 // keeps working unchanged.
-export type { CropSelection, DrawEditState, Point, ShapeMeta, ShapeStylePatch } from "@/lib/drawEditState";
+export type { CropSelection, DrawEditState, Point, ShapeMeta } from "@/lib/drawEditState";
 export { pendingShapeType, panelStylePatch } from "@/lib/drawEditState";
 
 interface UseDrawingToolsOptions {
