@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   matchVoiceCommand,
+  suggestVoiceCommands,
   normalizeTranscript,
   VOICE_PHRASES,
   type VoicePaletteEntry,
@@ -103,5 +104,43 @@ describe("alternatives", () => {
     expect(action(["room in", "zoom in"])).toBe("zoom-in");
     expect(action(["make it pop", "gallery"])).toBe("panel-gallery");
     expect(action(["nope", "nah"])).toBeNull();
+  });
+});
+
+// ── Phase 1 (docs/19-Voice-Commands.md) ─────────────────────────────────────
+describe("known mis-hearings (1d)", () => {
+  it.each([
+    ["undue", "undo"],
+    ["undo it", "undo"],
+    ["read oh", "redo"],
+    ["redo it", "redo"],
+    ["zoom inn", "zoom-in"],
+    ["room in", "zoom-in"],
+    ["room out", "zoom-out"],
+  ])("%j → %s", (said, want) => {
+    expect(action(said)).toBe(want);
+  });
+
+  it("each alias is a phrase in the table, so the two-actions check guards it", () => {
+    const all = Object.values(VOICE_PHRASES).flat();
+    for (const a of ["undue", "read oh", "zoom inn", "room in", "room out"]) expect(all).toContain(a);
+  });
+});
+
+describe("suggestions on a miss (1e): shown, never run", () => {
+  it("'zoom' alone suggests Zoom in and Zoom out", () => {
+    expect(matchVoiceCommand("zoom", PALETTE)).toBeNull();
+    const s = suggestVoiceCommands("zoom", PALETTE);
+    expect(s).toContain("Zoom in");
+    expect(s).toContain("Zoom out");
+  });
+
+  it("a tool word suggests the tool", () => {
+    expect(suggestVoiceCommands("brushes please", PALETTE)).toContain("Draw › Brush");
+  });
+
+  it("at most three, and nothing for words that share nothing", () => {
+    expect(suggestVoiceCommands("theme mode light dark", PALETTE).length).toBeLessThanOrEqual(3);
+    expect(suggestVoiceCommands("make it pop", PALETTE)).toEqual([]);
   });
 });
