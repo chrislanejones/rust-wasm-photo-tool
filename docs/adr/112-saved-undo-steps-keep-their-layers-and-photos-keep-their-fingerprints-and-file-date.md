@@ -169,13 +169,20 @@ position) until the log changes. The numbers are in "Measured, 11-29 night".
 An old record is **never rewritten in place**. It turns into v7 only when the
 next normal save happens to write the photo.
 
-**Steps are decoded when restored, all of them (11-29: lazy decode not done).**
-A restore builds every saved step as a real document, so a 4-layer photo's 7
-steps hold four 2078² buffers each: **579 MB** peak against v9.84's 232 MB
-(Measured, 11-29 night). Keeping each step's layer PNGs encoded until undo
-reaches it would bring that near v9.84's, but it changes what a `Snapshot`
-holds, and about 217 places read a snapshot's layers. Parked, not done; the
-target (≤ 320 MB) is open.
+**Steps stay packed until they are used (12-05, 2c).** A restore still builds
+every saved step as a real document, but `stash_live_as_snapshot` keeps it as
+PNGs, not pixels (`Snapshot::packed`): one per layer, encoded from the pixels
+the restore just built (lossless, so they come back byte for byte) and shared
+between steps whose layer was left alone. The flattened PNG and the pixel
+prints are taken at the same moment, so a save never decodes a packed step:
+it writes the PNGs it holds. A step is decoded when it is used
+(`restore_snapshot`: undo, redo, branch travel). `Snapshot::bytes` counts a
+packed step at its decoded size, so the 512 MB budget keeps exactly the steps
+it kept before. Nothing a `Snapshot` exposes changed for the ~217 readers of
+its layers; the handful that read pixels in place (the save's step pool,
+`snapshot_is_live`, `encoded_png`) handle a packed step. No format change: the
+archive, the local record and the op log are as they were. Numbers in
+"Measured, 12-05".
 
 ### 4. An older build meeting newer data
 
@@ -388,7 +395,7 @@ spread under 3%). "A′" is `feat/243-trailer` (`606db13a`, 1,005,815 B);
 | Idle build: slowest call / all 20 calls | — | — | 320 ms / 4.1 s | — |
 | The save that carries the 20 steps | — | (the first save) | 250–260 ms | — |
 | wasm memory after it | — | 1,225 MB | **604 MB** (392 + the 221 MB frame) | — |
-| 4-layer restore, wasm peak | 232 MB | 607 MB | **579 MB** | ≤ 320 MB ✗ (§3) |
+| 4-layer restore, wasm peak | 232 MB | 607 MB | **579 MB** | ≤ 320 MB ✗ (§3; 232 MB since 12-05, below) |
 | Live first save, 20 snapshots, no resume | 1,940 ms, 923 MB | 2,968 ms, 1,407 MB | 2,860–2,897 ms, 1,297 MB | ≤ 2,300 ms ✗ (only if free) |
 
 The save that carries the steps still writes a frame of about 221 MB at this
@@ -397,6 +404,29 @@ that smaller is a format change (a better encoder for steps, or steps as
 diffs), not runtime, so it is not here. The frame is now allocated once at
 about its size: growing it by doubling took wasm memory from 379 MB to
 1,050 MB for that one save.
+
+### Measured, 12-05: the 4-layer restore, with steps packed (2c)
+
+`BENCH_BUDGET=1 … editArchive.budget.test.ts`, "2c: a 4-layer v7 restore":
+the bench's 4-layer document (2078², 20 steps, shapes and strokes on every
+layer, 7 steps kept by the budget), captured, written with `encodeArchive`,
+read back and restored as `useEngineCore` restores a v7 record, in a fresh
+engine instance. Same box, release wasm under Node, three runs of each;
+"before" is master `b8f6072`'s engine.
+
+| Measure | Before | After (2c) | Target |
+|---|---|---|---|
+| 4-layer restore, wasm peak | **579 MB** (×3) | **232 MB** (×3) | ≤ 320 MB ✓ |
+| The restore (Node's JS PNG decoder, so slower than a browser) | 7.0–7.5 s | 8.1–8.8 s | — |
+| The first save after it | 1.7–1.9 s | **0.39–0.41 s** | — |
+| wasm memory after that save | 779 MB | **333 MB** | — |
+| The first undo after it (into a packed step: four PNG decodes) | 10–12 ms | **108–117 ms** | — |
+| Every step's composite, undo and redo, against the document before the save | equal | **equal** (SHA-256 of each) | byte for byte |
+
+The restore is about 1.1–1.6 s longer because the steps' PNGs and flattened
+PNGs are made there, while the pixels are at hand. The first save used to
+make them, and is that much shorter: restore plus first save is about the
+same. 232 MB is v9.84's own figure for the same 7 steps.
 
 ## Consequences
 
@@ -417,9 +447,14 @@ about its size: growing it by doubling took wasm memory from 379 MB to
   it, so an op-log resume is unaffected.
 - The idle build holds the worker for one step at a time: an edit can wait up
   to ~0.3 s at 2078², once.
-- A restore of a 4-layer document peaks at **2.5×** today's wasm memory
-  (579 MB vs 232 MB for the same 7 steps, 11-29), and wasm memory never
-  shrinks. Lazy step decode would fix it (§3); not done.
+- ~~A restore of a 4-layer document peaks at **2.5×** today's wasm memory
+  (579 MB vs 232 MB for the same 7 steps, 11-29)~~. Since 12-05 restored steps
+  stay packed until used (§3): 232 MB, v9.84's figure. The restore takes
+  ~1.1–1.6 s longer and the first save after it ~1.4 s less.
+- A packed step is decoded on the undo or redo that reaches it, once: a PNG
+  decode per layer on that press, **~110 ms** for four 2078² layers against
+  ~11 ms for a decoded step (12-05). Felt as a short pause on the first undo
+  after a reload, per step, not after that.
 - On a phone, import doesn't hash a fingerprint (the engine isn't loaded
   there); the first Find duplicates after the window widens stores the
   current fingerprint as the original. Nothing can edit a photo on a phone
