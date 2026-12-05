@@ -6,6 +6,7 @@ import { useToolStore } from "@/stores/useToolStore";
 import { GROUP_BY_KEY, type ToolGroupId } from "@/features/tools/toolGroups";
 import { activateSelectObjects } from "@/features/tools/activateSubTool";
 import { setPaletteActions } from "@/features/commandPalette";
+import { isVoiceEnabled, toggleVoice } from "@/features/voice";
 import { navigateTo } from "@/features/routing";
 
 // Digits 1-5 select the five tool GROUPS, in rail order. The table is no
@@ -177,9 +178,9 @@ export function useKeyboardShortcuts({
   // registering here gives the palette the same reach with zero AppShell
   // edits and no CustomEvents.
   useEffect(() => {
-    setPaletteActions({ undo: onUndo, redo: onRedo });
+    setPaletteActions({ undo: onUndo, redo: onRedo, zoomIn: onZoomIn, zoomOut: onZoomOut });
     return () => setPaletteActions(null);
-  }, [onUndo, onRedo]);
+  }, [onUndo, onRedo, onZoomIn, onZoomOut]);
 
   useEffect(() => {
     const syncPan = () => {
@@ -419,6 +420,18 @@ export function useKeyboardShortcuts({
         if (e.code === "Slash") {
           e.preventDefault();
           setShowShortcutModal((v) => !v);
+          return;
+        }
+
+        // Alt+M → voice command: start listening, or stop and use what was
+        // heard. Reads the voice store directly, like Alt+, above — the mic
+        // is global chrome, not an AppShell prop. (Ctrl+M is Move-layer; Alt+M
+        // was free.)
+        // Voice switched off in Settings › Security: Alt+M is unbound and
+        // falls through like any unused Alt chord (ADR-115).
+        if (e.code === "KeyM" && !e.shiftKey && isVoiceEnabled()) {
+          e.preventDefault();
+          toggleVoice();
           return;
         }
 

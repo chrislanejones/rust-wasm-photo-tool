@@ -12,6 +12,11 @@ import { create } from "zustand";
 interface PaletteActions {
   undo: () => void;
   redo: () => void;
+  /** Voice commands ("zoom in") reach zoom through the same bridge; the
+   *  palette itself has no zoom entries. Optional so older registrations and
+   *  tests that only publish undo/redo still type-check. */
+  zoomIn?: () => void;
+  zoomOut?: () => void;
 }
 
 interface PaletteActionsState {

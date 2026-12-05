@@ -125,6 +125,12 @@ for (const width of [1001, 1025, 1050]) {
     await panels(page, true);
     await settled(page);
     await nothingOverlaps(page);
+    // The account slot too: keyless it is a skeleton, not a button, so
+    // nothingOverlaps does not see it. With the voice mic in the row (12-05)
+    // it ended 42 px past the bar's right edge at 1001.
+    const b = (await bar(page).boundingBox())!;
+    const user = (await bar(page).getByTestId("auth-slot-skeleton").or(bar(page).getByRole("button", { name: "Sign in" })).boundingBox())!;
+    expect(user.x + user.width, "the account slot inside the bar").toBeLessThanOrEqual(b.x + b.width + 0.5);
   });
 }
 

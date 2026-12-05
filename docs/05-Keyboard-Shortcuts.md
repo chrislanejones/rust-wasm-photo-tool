@@ -52,6 +52,7 @@ Reset Zoom — that is a different chord.)
 | `Alt + G`      | Toggle Gallery |
 | `Alt + R`      | Toggle Review |
 | `Alt + C`      | Toggle A/B Compare |
+| `Alt + M`      | Voice command: start listening, or stop and use what was heard |
 | `Alt + /`      | Toggle this shortcut modal |
 | `Alt + S`      | Open Settings |
 

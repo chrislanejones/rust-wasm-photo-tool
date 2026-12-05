@@ -71,6 +71,10 @@ export interface PaletteCommand {
    *  back to you rather than taking you somewhere (Go to route… re-arms the
    *  search field as a jump box). */
   keepOpen?: boolean;
+  /** Deletes or replaces work without a normal undo (a layer, a photo, a
+   *  revert to original). Voice asks "Say yes or press Enter" before running
+   *  one (ADR-115). None today; commands.test.ts makes every command decide. */
+  destructive?: boolean;
   run: () => void;
 }
 

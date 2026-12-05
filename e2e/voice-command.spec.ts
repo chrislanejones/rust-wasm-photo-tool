@@ -1,0 +1,148 @@
+import { test, expect } from "./guard/test";
+import type { Locator, Page } from "@playwright/test";
+import { join } from "node:path";
+
+// Voice commands (features/voice), in the real app. A headless browser can't
+// hear, so the browser's recognizer is replaced by a stub that "hears"
+// whatever `window.__say` holds. Everything after the transcript is real:
+// Alt+M and the mic button, the matcher, the command running with no confirm
+// step, and the bubble saying what it did.
+
+const PHOTO = join(__dirname, "fixtures", "sky-building.png");
+
+async function open(page: Page, width: number) {
+  await page.addInitScript(() => {
+    // Shown once, then remembered; keep it out of the way here.
+    localStorage.setItem("image-horse-voice-online-note", "1");
+    class StubRecognition {
+      lang = "";
+      continuous = true;
+      interimResults = false;
+      maxAlternatives = 1;
+      onaudiostart: (() => void) | null = null;
+      onresult: ((e: unknown) => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      onstart = null;
+      start() {
+        const w = window as unknown as { __say: string; __starts: number };
+        w.__starts = (w.__starts ?? 0) + 1;
+        setTimeout(() => {
+          this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: w.__say }], { isFinal: true })] });
+          this.onend?.();
+        }, 50);
+      }
+      stop() {}
+      abort() {
+        this.onend?.();
+      }
+    }
+    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = StubRecognition;
+  });
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto("/");
+  if (width <= 1000) await page.getByRole("button", { name: "Continue", exact: true }).click();
+  const input = page.locator('input[type="file"]').first();
+  await input.waitFor({ state: "attached" });
+  await input.setInputFiles(PHOTO);
+  await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 30_000 });
+}
+
+const say = (page: Page, words: string) =>
+  page.evaluate((w) => ((window as unknown as { __say: string }).__say = w), words);
+const bubble = (page: Page) => page.getByTestId("voice-bubble");
+
+test("desktop: Alt+M, say 'zoom in', and it zooms — no confirm", async ({ page }) => {
+  await open(page, 1440);
+  const zoom = page.getByRole("toolbar", { name: "Editor controls" }).getByText(/^\d+%$/);
+  const before = parseInt((await zoom.textContent())!, 10);
+
+  await say(page, "Zoom in, please");
+  await page.locator("body").press("Alt+m");
+  await expect(bubble(page)).toContainText("Zoom in");
+  await expect.poll(async () => parseInt((await zoom.textContent())!, 10)).toBeGreaterThan(before);
+
+  // Words that name no command do nothing, and the bubble says so.
+  await expect(bubble(page)).toBeHidden({ timeout: 5000 });
+  const after = await zoom.textContent();
+  await say(page, "make it pop");
+  await page.locator("body").press("Alt+m");
+  await expect(bubble(page)).toContainText("Didn't match a command");
+  await expect(bubble(page)).toContainText("make it pop");
+  expect(await zoom.textContent()).toBe(after);
+});
+
+test("compact: the master bar's mic, say 'gallery', and the Gallery tab opens", async ({ page }) => {
+  await open(page, 768);
+  const bar = page.getByRole("region", { name: "Master bar" });
+  const gallery = bar.getByRole("button", { name: "Gallery", exact: true });
+  await expect(bar.getByRole("button", { name: "Tools", exact: true })).toHaveAttribute("aria-pressed", "true");
+
+  await say(page, "open the gallery");
+  await bar.getByRole("button", { name: "Microphone", exact: true }).click();
+  await expect(gallery).toHaveAttribute("aria-pressed", "true");
+  await expect(bubble(page)).toContainText("Gallery");
+});
+
+// ── The bars' order, with the mic in them ───────────────────────────────────
+// Wide (>1000): one top bar, Undo · Redo … Microphone · Tools · Gallery ·
+// Review … Zoom … New · Export · Settings · user, the mic leading the panel
+// toggles. Narrow (≤1000): the master bar is ONE row, master's own (New ·
+// Tools · Gallery · Review · Export · Settings · user) with the mic placed
+// just before Tools, and the docked panel flush below its 50px strip.
+
+/** The left-to-right order of these controls inside `scope`, by their boxes.
+ *  "user" is the account slot: Sign in, or its skeleton while Clerk loads
+ *  (always, here: the e2e build's Clerk host is a placeholder that never answers). */
+async function orderByX(scope: Locator, names: string[]) {
+  const control = (name: string) =>
+    name === "user"
+      ? scope.getByRole("button", { name: "Sign in", exact: true }).or(scope.getByTestId("auth-slot-skeleton"))
+      : scope.getByRole("button", { name, exact: true });
+  return Promise.all(names.map(async (name) => ({ name, box: (await control(name).first().boundingBox())! })));
+}
+
+for (const width of [1440, 1100]) {
+  test(`wide ${width}: the top bar reads Undo · Redo … Mic · Tools · Gallery · Review … Zoom … New · Export · Settings · user`, async ({ page }) => {
+    await open(page, width);
+    const bar = page.getByRole("toolbar", { name: "Editor controls" });
+    const boxes = await orderByX(bar, [
+      "Undo", "Redo", "Microphone", "Tools", "Gallery", "Review",
+      "Zoom out", "Zoom in", "New", "Export", "Settings", "user",
+    ]);
+    const xs = boxes.map((b) => b.box.x);
+    expect(boxes.map((b) => b.name), `x: ${xs.join(", ")}`).toEqual(
+      [...boxes].sort((a, b) => a.box.x - b.box.x).map((b) => b.name),
+    );
+  });
+}
+
+test("narrow 800: the master bar is one row, New · Mic · Tools · Gallery · Review · Export · Settings · user", async ({ page }) => {
+  await open(page, 800);
+  const bar = page.getByRole("region", { name: "Master bar" });
+  // The bar slides in on load: measure it at rest (`fixed left-2`, 8 px), not
+  // mid-slide (it was read once at x = -28).
+  await expect.poll(() => bar.evaluate((el) => el.getBoundingClientRect().left)).toBe(8);
+  const boxes = await orderByX(bar, ["New", "Microphone", "Tools", "Gallery", "Review", "Export", "Settings", "user"]);
+  const xs = boxes.map((b) => Math.round(b.box.x));
+  // Left to right in this order …
+  expect(boxes.map((b) => b.name), `x: ${xs.join(", ")}`).toEqual(
+    [...boxes].sort((a, b) => a.box.x - b.box.x).map((b) => b.name),
+  );
+  // … on one row …
+  const mid = (b: { box: { y: number; height: number } }) => b.box.y + b.box.height / 2;
+  for (const b of boxes) expect(Math.abs(mid(b) - mid(boxes[0])), b.name).toBeLessThanOrEqual(1);
+  // … inside master's 50px strip, every button whole (none clipped by the 252px box).
+  const strip = (await bar.boundingBox())!;
+  expect(strip.height).toBe(50);
+  for (const b of boxes) {
+    expect(b.box.x, b.name).toBeGreaterThanOrEqual(strip.x);
+    expect(b.box.x + b.box.width, b.name).toBeLessThanOrEqual(strip.x + strip.width);
+  }
+
+  // Alt+M still toggles listening from here.
+  const gallery = bar.getByRole("button", { name: "Gallery", exact: true });
+  await say(page, "open the gallery");
+  await page.locator("body").press("Alt+m");
+  await expect(gallery).toHaveAttribute("aria-pressed", "true");
+});

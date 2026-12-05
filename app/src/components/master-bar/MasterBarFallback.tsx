@@ -2,8 +2,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useDelayedFlag } from "@/hooks/usePhotoSwitching";
 import { MASTER_BAR_CHROME_H, MASTER_BAR_SHELL } from "./constants";
 
-/** New, the three tabs, Export, settings, user: the bar's seven 30px slots. */
-const SLOTS = 7;
+/** New, Mic, the three tabs, Export, settings, user: the bar's eight 28px
+ *  slots (seven while voice is off; this placeholder doesn't wait to know). */
+const SLOTS = 8;
 
 /**
  * Shown while the lazy MasterBar chunk loads (the first time a window goes
@@ -29,7 +30,7 @@ export function MasterBarFallback() {
     >
       {showSlots &&
         Array.from({ length: SLOTS }, (_, i) => (
-          <Skeleton key={i} decorative variant="block" className="size-[30px]" />
+          <Skeleton key={i} decorative variant="block" className="size-[28px]" />
         ))}
     </div>
   );
