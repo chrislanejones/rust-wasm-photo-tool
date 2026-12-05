@@ -3,7 +3,9 @@
 //   • owns the browser's speech recognizer (speech.ts),
 //   • registers `toggle` in the voice store, which the mic buttons and Alt+M call,
 //   • matches what was heard (matchVoiceCommand.ts — word matching, no AI),
-//   • runs the command straight away — click, speak, done; no confirm step,
+//   • runs the command straight away — click, speak, done; no confirm step —
+//     unless the palette marks it `destructive`: then it asks "Say yes or
+//     press Enter" and listens once more for the answer (ADR-115 §5),
 //   • shows the floating bubble: a live voice meter + your words as you speak,
 //     then what it did.
 //
@@ -22,7 +24,12 @@ import { useGalleryStore } from "@/stores/useGalleryStore";
 import { usePreferences } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
 import { useBreakpoint } from "@/lib/useBreakpoint";
-import { matchVoiceCommand, type VoiceAction, type VoiceMatch } from "./matchVoiceCommand";
+import {
+  matchVoiceCommand,
+  normalizeTranscript,
+  type VoiceAction,
+  type VoiceMatch,
+} from "./matchVoiceCommand";
 import {
   getRecognitionCtor,
   listenOnce,
@@ -36,6 +43,14 @@ import { useVoiceStore, type VoiceBubble } from "./voiceStore";
 const NOTE_KEY = "image-horse-voice-online-note";
 
 const BAR_SHAPE = [0.55, 0.8, 1, 0.8, 0.55];
+
+/** How long a destructive command waits for "yes" / Enter before it cancels. */
+export const CONFIRM_MS = 8_000;
+
+/** The answers that run a destructive command. Anything else — "no", another
+ *  command, silence — cancels: a wrong delete is worse than saying it twice. */
+const YES = new Set(["yes", "yeah", "yep", "yup", "yes do it", "do it", "confirm", "go ahead", "sure"]);
+const isYes = (alts: readonly string[]) => alts.some((a) => YES.has(normalizeTranscript(a)));
 
 function setBubble(bubble: VoiceBubble) {
   useVoiceStore.setState({ bubble });
@@ -67,7 +82,11 @@ interface Props {
  */
 export function VoiceHost({ recognition }: Props) {
   const bp = useBreakpoint();
-  if (bp.mobile) return null;
+  // Off in Settings › Security (ADR-115): no controller, so the recognizer is
+  // never constructed and nothing registers the toggle (Alt+M, the mic). A
+  // switch-off mid-sentence unmounts the controller, whose cleanup aborts it.
+  const enabled = useVoiceStore((s) => s.enabled);
+  if (bp.mobile || !enabled) return null;
   return <VoiceController compact={bp.dock} recognition={recognition} />;
 }
 
@@ -96,6 +115,16 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   const hideTimer = useRef<number | null>(null);
   const meter = useRef<{ stream: MediaStream; ctx: AudioContext; raf: number } | null>(null);
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
+  /** A destructive command heard and waiting for its answer. `listen` is set
+   *  while the first recognizer is still ending; the answer recognizer starts
+   *  from that session's onEnd, never while it is still running. */
+  const confirm = useRef<{
+    match: VoiceMatch;
+    listen: boolean;
+    session: { stop: () => void; abort: () => void } | null;
+    timer: ReturnType<typeof setTimeout>;
+    onKey: (e: KeyboardEvent) => void;
+  } | null>(null);
 
   const stopMeter = useCallback(() => {
     const m = meter.current;
@@ -198,6 +227,75 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     return byAction[m.action]() ? m.label : null;
   }, []);
 
+  /** End a pending confirm: run it on yes, otherwise say it was cancelled. */
+  const finishConfirm = useCallback(
+    (yes: boolean) => {
+      const c = confirm.current;
+      if (!c) return;
+      confirm.current = null;
+      clearTimeout(c.timer);
+      window.removeEventListener("keydown", c.onKey, true);
+      c.session?.abort();
+      if (useVoiceStore.getState().status === "listening") useVoiceStore.setState({ status: "idle" });
+      if (!yes) {
+        setBubble({ kind: "cancelled", label: c.match.label });
+        hideLater(1600);
+        return;
+      }
+      const label = run(c.match);
+      if (label) {
+        setBubble({ kind: "done", heard: "yes", label });
+        hideLater(1600);
+      } else {
+        setBubble({ kind: "error", message: `${c.match.label} isn't available right now` });
+        hideLater(2600);
+      }
+    },
+    [hideLater, run],
+  );
+
+  /** A destructive command was heard: ask, and take Enter / Escape at once.
+   *  The spoken answer is listened for once the first phrase has ended. */
+  const askFirst = useCallback(
+    (match: VoiceMatch, heard: string) => {
+      if (hideTimer.current) window.clearTimeout(hideTimer.current);
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key !== "Enter" && e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        finishConfirm(e.key === "Enter");
+      };
+      // Capture phase: the answer must not also reach a dialog or the canvas.
+      window.addEventListener("keydown", onKey, true);
+      confirm.current = {
+        match,
+        listen: true,
+        session: null,
+        timer: setTimeout(() => finishConfirm(false), CONFIRM_MS),
+        onKey,
+      };
+      setBubble({ kind: "confirm", label: match.label, heard });
+    },
+    [finishConfirm],
+  );
+
+  /** One more phrase, for the answer. Started from the first session's onEnd. */
+  const listenForAnswer = useCallback(() => {
+    const c = confirm.current;
+    if (!c || !Ctor) return;
+    c.listen = false;
+    useVoiceStore.setState({ status: "listening" });
+    c.session = listenOnce(Ctor, recognitionLang(navigator.language), {
+      onFinal: (alts) => finishConfirm(isYes(alts)),
+      // No speech or an error: Enter / Escape still answer until the timer.
+      onError: () => {},
+      onEnd: () => {
+        if (confirm.current === c) c.session = null;
+        if (useVoiceStore.getState().status === "listening") useVoiceStore.setState({ status: "idle" });
+      },
+    });
+  }, [Ctor, finishConfirm]);
+
   const start = useCallback(() => {
     if (!Ctor) {
       toast.info("Voice commands aren't supported in this browser", {
@@ -226,6 +324,10 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         if (!m) {
           setBubble({ kind: "nomatch", heard });
           hideLater(3200);
+          return;
+        }
+        if (m.kind === "palette" && !m.disabled && palette.find((c) => c.id === m.id)?.destructive) {
+          askFirst(m, heard);
           return;
         }
         const label = run(m);
@@ -270,14 +372,18 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         if (s.status === "listening") useVoiceStore.setState({ status: "idle" });
         // Ended with nothing at all (stopped before a word): just close.
         if (!finished && s.bubble.kind === "listening") setBubble({ kind: "hidden" });
+        // A destructive command is waiting: now listen for its answer.
+        if (confirm.current?.listen) listenForAnswer();
       },
     });
-  }, [Ctor, hideLater, run, startMeter, stopMeter]);
+  }, [Ctor, askFirst, hideLater, listenForAnswer, run, startMeter, stopMeter]);
 
   const toggle = useCallback(() => {
-    if (session.current) session.current.stop();
+    // The mic (or Alt+M) during a confirm is not a yes.
+    if (confirm.current) finishConfirm(false);
+    else if (session.current) session.current.stop();
     else start();
-  }, [start]);
+  }, [finishConfirm, start]);
 
   // Register, and settle the starting status.
   useEffect(() => {
@@ -311,6 +417,13 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   // Leaving the editor mid-sentence: drop the session and the mic.
   useEffect(
     () => () => {
+      const c = confirm.current;
+      if (c) {
+        confirm.current = null;
+        clearTimeout(c.timer);
+        window.removeEventListener("keydown", c.onKey, true);
+        c.session?.abort();
+      }
       session.current?.abort();
       stopMeter();
       if (hideTimer.current) window.clearTimeout(hideTimer.current);
@@ -376,6 +489,18 @@ function VoiceBubbleView({
           </>
         )}
         {bubble.kind === "error" && <span className="text-text-primary">{bubble.message}</span>}
+        {bubble.kind === "confirm" && (
+          <>
+            <span className="font-semibold text-text-primary">{bubble.label}?</span>
+            <span className="text-text-secondary"> · Say yes or press Enter</span>
+          </>
+        )}
+        {bubble.kind === "cancelled" && (
+          <>
+            <span className="text-text-primary">Cancelled</span>
+            <span className="text-text-secondary"> · {bubble.label}</span>
+          </>
+        )}
       </span>
     </div>
   );

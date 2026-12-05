@@ -34,7 +34,7 @@ import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useScreenshotCompareStore } from "@/stores/useScreenshotCompareStore";
 import { toggleCompareMode } from "@/features/canvas/comparePick";
 import { IconButton } from "@/components/ui/icon-button";
-import { MicButton } from "@/features/voice";
+import { MicButton, useVoiceStore } from "@/features/voice";
 import { CompareIcon } from "@/components/icons/CompareIcon";
 import { UserMenu } from "@/components/UserMenu";
 import { SubscriptionButton } from "@/components/SubscriptionButton";
@@ -130,6 +130,8 @@ export function TopBar({
   imageMeta,
 }: TopBarProps) {
   const photoCount = useGalleryStore((s) => s.photos.length);
+  // Settings › Security › Voice commands off: no mic pill (ADR-115).
+  const voiceEnabled = useVoiceStore((s) => s.enabled);
   // On while compare mode is picking in the gallery or two photos are compared.
   const comparingOther = useScreenshotCompareStore((s) => s.picking || s.otherId !== null);
   // Collapse the top bar to icon-only buttons (and drop the zoom %) whenever
@@ -265,9 +267,11 @@ export function TopBar({
                   panel toggles here as it leads Tools / Gallery / Review in
                   the compact master bar's top row. Its own pill: it is an
                   action, not one of the three panels. */}
-              <div className={pill}>
-                <MicButton />
-              </div>
+              {voiceEnabled && (
+                <div className={pill}>
+                  <MicButton />
+                </div>
+              )}
               <ToggleButtonGroup
                 mode="toggle"
                 items={toggleButtons}
