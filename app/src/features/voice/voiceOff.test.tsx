@@ -74,7 +74,7 @@ describe("the voice switch", () => {
     expect(screen.queryByRole("button", { name: "Microphone" })).toBeNull();
   });
 
-  it("off: no mic button in the master bar, and its grid cell stays (two rows of four)", () => {
+  it("off: no mic button in the master bar's slot either, and nothing left in its place", () => {
     act(() => setVoiceEnabled(false));
     const { container } = render(
       <TooltipProvider>
@@ -82,9 +82,7 @@ describe("the voice switch", () => {
       </TooltipProvider>,
     );
     expect(screen.queryByRole("button", { name: "Microphone" })).toBeNull();
-    const cell = container.querySelector("[data-testid='mic-slot-off']");
-    expect(cell).not.toBeNull();
-    expect(cell?.getAttribute("aria-hidden")).toBe("true");
+    expect(container.childElementCount).toBe(0);
   });
 
   it("off: the recognizer is never constructed and the toggle (Alt+M, the mic) is unregistered", () => {

@@ -87,7 +87,9 @@ test("compact: the master bar's mic, say 'gallery', and the Gallery tab opens", 
 // ── The bars' order, with the mic in them ───────────────────────────────────
 // Wide (>1000): one top bar, Undo · Redo … Microphone · Tools · Gallery ·
 // Review … Zoom … New · Export · Settings · user, the mic leading the panel
-// toggles.
+// toggles. Narrow (≤1000): the master bar is ONE row, master's own (New ·
+// Tools · Gallery · Review · Export · Settings · user) with the mic placed
+// just before Tools, and the docked panel flush below its 50px strip.
 
 /** The left-to-right order of these controls inside `scope`, by their boxes.
  *  "user" is the account slot: Sign in, or its skeleton while Clerk loads
@@ -114,3 +116,33 @@ for (const width of [1440, 1100]) {
     );
   });
 }
+
+test("narrow 800: the master bar is one row, New · Mic · Tools · Gallery · Review · Export · Settings · user", async ({ page }) => {
+  await open(page, 800);
+  const bar = page.getByRole("region", { name: "Master bar" });
+  // The bar slides in on load: measure it at rest (`fixed left-2`, 8 px), not
+  // mid-slide (it was read once at x = -28).
+  await expect.poll(() => bar.evaluate((el) => el.getBoundingClientRect().left)).toBe(8);
+  const boxes = await orderByX(bar, ["New", "Microphone", "Tools", "Gallery", "Review", "Export", "Settings", "user"]);
+  const xs = boxes.map((b) => Math.round(b.box.x));
+  // Left to right in this order …
+  expect(boxes.map((b) => b.name), `x: ${xs.join(", ")}`).toEqual(
+    [...boxes].sort((a, b) => a.box.x - b.box.x).map((b) => b.name),
+  );
+  // … on one row …
+  const mid = (b: { box: { y: number; height: number } }) => b.box.y + b.box.height / 2;
+  for (const b of boxes) expect(Math.abs(mid(b) - mid(boxes[0])), b.name).toBeLessThanOrEqual(1);
+  // … inside master's 50px strip, every button whole (none clipped by the 252px box).
+  const strip = (await bar.boundingBox())!;
+  expect(strip.height).toBe(50);
+  for (const b of boxes) {
+    expect(b.box.x, b.name).toBeGreaterThanOrEqual(strip.x);
+    expect(b.box.x + b.box.width, b.name).toBeLessThanOrEqual(strip.x + strip.width);
+  }
+
+  // Alt+M still toggles listening from here.
+  const gallery = bar.getByRole("button", { name: "Gallery", exact: true });
+  await say(page, "open the gallery");
+  await page.locator("body").press("Alt+m");
+  await expect(gallery).toHaveAttribute("aria-pressed", "true");
+});
