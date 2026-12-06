@@ -34,6 +34,9 @@ export interface RecognitionLike {
   onspeechend?: ((e: Event) => void) | null;
   /** Contextual biasing (Chrome 142+): `SpeechRecognitionPhrase[]`. */
   phrases?: unknown[];
+  /** On-device recognition: when true the browser must recognize on this
+   *  device and may not send the audio anywhere. Set before start(). */
+  processLocally?: boolean;
   onresult: ((e: RecognitionResultEvent) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: ((e: Event) => void) | null;
@@ -45,6 +48,77 @@ export interface RecognitionResultEvent {
 }
 
 export type RecognitionCtor = new () => RecognitionLike;
+
+// ── On-device recognition (docs/19 Phase II, ADR-115 addendum) ──────────────
+//
+// The Web Speech API's on-device additions: two statics on the constructor,
+//   available({ langs, processLocally: true }) → "unavailable" | "downloadable"
+//                                               | "downloading" | "available"
+//   install({ langs, processLocally: true })   → Promise<boolean>
+// and `processLocally` on the instance. All three are feature-detected; a
+// browser without them is "unsupported", never an error. NOT VERIFIED against
+// a real browser from this repo's CI (a headless browser has no recognizer):
+// see the manual checklist in docs/19.
+
+interface LocalSpeechOptions {
+  langs: string[];
+  processLocally: true;
+}
+interface LocalSpeechStatics {
+  available?: (o: LocalSpeechOptions) => Promise<string>;
+  install?: (o: LocalSpeechOptions) => Promise<boolean>;
+}
+
+/** What `available()` answered, folded to what the app distinguishes. */
+export type LocalSpeechAvailability = "unsupported" | "downloadable" | "downloading" | "available";
+
+/** This browser has the on-device statics at all. Constructs nothing. */
+export function hasLocalSpeechApi(Ctor: RecognitionCtor | null): boolean {
+  const c = Ctor as (RecognitionCtor & LocalSpeechStatics) | null;
+  return !!c && typeof c.available === "function" && typeof c.install === "function";
+}
+
+/** Ask the browser whether `lang` can be recognized on this device.
+ *  Constructs no recognizer and touches no microphone. */
+export async function queryLocalSpeech(Ctor: RecognitionCtor | null, lang: string): Promise<LocalSpeechAvailability> {
+  if (!hasLocalSpeechApi(Ctor)) return "unsupported";
+  try {
+    const answer = await (Ctor as LocalSpeechStatics).available!({ langs: [lang], processLocally: true });
+    return answer === "available" || answer === "downloadable" || answer === "downloading" ? answer : "unsupported";
+  } catch {
+    return "unsupported";
+  }
+}
+
+/** Ask the browser to download its own language pack for `lang`. Call ONLY
+ *  from an explicit click (the browser may require a user gesture, and the
+ *  policy requires the choice). Resolves false on any failure. */
+export async function installLocalSpeech(Ctor: RecognitionCtor | null, lang: string): Promise<boolean> {
+  if (!hasLocalSpeechApi(Ctor)) return false;
+  try {
+    return (await (Ctor as LocalSpeechStatics).install!({ langs: [lang], processLocally: true })) === true;
+  } catch {
+    return false;
+  }
+}
+
+/** What every recognizer start must obey (voicePolicy.ts). */
+export interface ListenPolicy {
+  /** Recognition must stay on this device. Applied before EVERY start. There
+   *  is no path in this file from a local failure to a remote recognizer. */
+  processLocally: boolean;
+  /** Asked before every recognizer is constructed, retries included. False:
+   *  nothing is constructed and the session ends with a "policy" error. */
+  mayStart: () => boolean;
+}
+
+/** One recognizer, built under the policy, or null when it may not exist. */
+function construct(Ctor: RecognitionCtor, policy: ListenPolicy): RecognitionLike | null {
+  if (!policy.mayStart()) return null;
+  const rec = new Ctor();
+  if (policy.processLocally) rec.processLocally = true;
+  return rec;
+}
 
 /** The browser's recognizer constructor, or null (Firefox, old browsers). */
 export function getRecognitionCtor(win: unknown = typeof window === "undefined" ? undefined : window): RecognitionCtor | null {
@@ -59,10 +133,22 @@ export function recognitionLang(navLang: string | undefined): string {
   return navLang && /^en(-|$)/i.test(navLang) ? navLang : "en-US";
 }
 
-export type VoiceErrorKind = "blocked" | "no-speech" | "network" | "other" | "aborted";
+export type VoiceErrorKind =
+  | "blocked"
+  | "no-speech"
+  | "network"
+  | "other"
+  | "aborted"
+  /** The policy said no at a start: nothing was constructed. */
+  | "policy"
+  /** On-device recognition was required and the browser could not do it. */
+  | "local-unavailable";
 
 /** The recognizer's error strings, folded to what the UI distinguishes. */
-function classifyRecognitionError(error: string): VoiceErrorKind {
+function classifyRecognitionError(error: string, local = false): VoiceErrorKind {
+  // On-device only: a missing or unusable language pack. It is reported, and
+  // that is all; nothing here retries it through a remote recognizer.
+  if (local && (error === "language-not-supported" || error === "service-not-allowed")) return "local-unavailable";
   switch (error) {
     case "not-allowed":
     case "service-not-allowed":
@@ -100,8 +186,14 @@ export function listenOnce(
   Ctor: RecognitionCtor,
   lang: string,
   cb: ListenCallbacks,
+  policy: ListenPolicy,
 ): { stop: () => void; abort: () => void } {
-  const rec = new Ctor();
+  const rec = construct(Ctor, policy);
+  if (!rec) {
+    cb.onError("policy", "policy");
+    cb.onEnd();
+    return { stop: () => {}, abort: () => {} };
+  }
   rec.lang = lang;
   rec.continuous = false;
   rec.interimResults = true;
@@ -125,7 +217,7 @@ export function listenOnce(
     }
     if (!delivered && interim) cb.onInterim?.(interim);
   };
-  rec.onerror = (e) => cb.onError(classifyRecognitionError(e.error), e.error);
+  rec.onerror = (e) => cb.onError(classifyRecognitionError(e.error, policy.processLocally), e.error);
   rec.onend = () => cb.onEnd();
   rec.start();
   return {
@@ -164,11 +256,16 @@ export interface CommandListenCallbacks extends ListenCallbacks {
   /** Does this phrase (the recognizer's ranked guesses) already name exactly
    *  one command? Then stop listening now instead of waiting for silence. */
   isComplete?: (alternatives: string[]) => boolean;
+  /** The phrase is over (silence, the time limit or a second press) and the
+   *  recognizer is finishing: the words so far, before the final arrives. */
+  onFinishing?: (heard: string) => void;
 }
 
 export interface CommandListenOptions {
   /** The app's vocabulary, boosted where the browser supports it (1c). */
   phrases?: readonly string[];
+  /** What every start in this session must obey, the phrase retry included. */
+  policy: ListenPolicy;
 }
 
 /**
@@ -186,9 +283,9 @@ export function listenForCommand(
   Ctor: RecognitionCtor,
   lang: string,
   cb: CommandListenCallbacks,
-  opts: CommandListenOptions = {},
+  opts: CommandListenOptions,
 ): { stop: () => void; abort: () => void } {
-  let rec: RecognitionLike;
+  let rec: RecognitionLike | null = null;
   let delivered = false;
   let ended = false;
   let heardAnything = false;
@@ -221,15 +318,27 @@ export function listenForCommand(
   };
   const finish = () => {
     clearTimers();
+    if (!delivered && !ended) cb.onFinishing?.(phrase()[0] ?? "");
     try {
-      rec.stop();
+      rec?.stop();
     } catch {
       deliver();
     }
   };
 
   const begin = (withPhrases: boolean) => {
-    rec = new Ctor();
+    // The policy is asked again here: a retry is a start like any other.
+    const next = construct(Ctor, opts.policy);
+    if (!next) {
+      rec = null;
+      delivered = true;
+      ended = true;
+      clearTimers();
+      cb.onError("policy", "policy");
+      cb.onEnd();
+      return;
+    }
+    rec = next;
     rec.lang = lang;
     rec.continuous = true;
     rec.interimResults = true;
@@ -279,8 +388,8 @@ export function listenForCommand(
       }
     };
     rec.onerror = (e) => {
-      const kind = classifyRecognitionError(e.error);
-      if (usedPhrases && !heardAnything && kind !== "blocked" && kind !== "no-speech" && kind !== "aborted") {
+      const kind = classifyRecognitionError(e.error, opts.policy.processLocally);
+      if (usedPhrases && !heardAnything && kind !== "blocked" && kind !== "no-speech" && kind !== "aborted" && kind !== "local-unavailable") {
         // The recognizer can't take our vocabulary. Same press, without it.
         phrasesRefused = true;
         retrying = true;
@@ -307,13 +416,15 @@ export function listenForCommand(
   let retrying = false;
 
   begin(true);
-  max = setTimeout(finish, MAX_LISTEN_MS);
+  if (!ended) max = setTimeout(finish, MAX_LISTEN_MS);
   return {
     stop: () => finish(),
+    // Cancel: nothing heard so far is delivered, and a pending retry dies.
     abort: () => {
       clearTimers();
       delivered = true;
-      rec.abort();
+      retrying = false;
+      rec?.abort();
     },
   };
 }

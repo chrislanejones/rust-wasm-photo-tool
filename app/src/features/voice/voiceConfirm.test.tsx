@@ -12,8 +12,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { setPaletteActions } from "@/features/commandPalette";
 import { CONFIRM_MS, VoiceController } from "./VoiceHost";
-import { toggleVoice, useVoiceStore } from "./voiceStore";
+import { setVoicePreference, toggleVoice, useVoiceStore } from "./voiceStore";
 import type { RecognitionLike, RecognitionResultEvent } from "./speech";
+
+import { useUIStore } from "@/stores/useUIStore";
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { info: vi.fn(), error: vi.fn(), success: vi.fn() }) }));
 
@@ -81,6 +83,11 @@ function mount() {
 }
 
 beforeEach(() => {
+  // These suites drive the controller itself: voice chosen (Browser
+  // recognition) with online features on. The policy has its own suite.
+  localStorage.clear();
+  setVoicePreference("browser");
+  useUIStore.setState({ onlineFeaturesEnabled: true });
   created.length = 0;
   deleteLayer.mockReset();
   zoomIn.mockReset();

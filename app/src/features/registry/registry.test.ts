@@ -182,3 +182,90 @@ describe("shortcut hints reach their binding", () => {
     });
   }
 });
+
+// Voice metadata (defineFeature.ts `voice`): what a definition is called out
+// loud. The registry holds the words, the bounds and what the command needs;
+// the command itself runs in features/voice/voiceActions.ts.
+describe("definitions that can be said", () => {
+  const said = FEATURES.filter((x) => x.f.voice);
+  /** As the matcher reads a phrase: case and spacing do not make two. */
+  const spoken = (alias: string) => alias.toLowerCase().replace(/\s+/g, " ").trim();
+
+  it("exist, and every one of them is in the voice feature's match list", async () => {
+    const { VOICE_FEATURES } = await import("@/features/voice/voiceCommands.feature");
+    expect(said.length).toBeGreaterThan(0);
+    expect(said.map((x) => x.f.id).sort()).toEqual(VOICE_FEATURES.map((f) => f.id).sort());
+  });
+
+  it("each has a handler, and no handler is left without a definition", async () => {
+    const { VOICE_COMMAND_IDS } = await import("@/features/voice/voiceActions");
+    expect(said.map((x) => x.f.id).sort()).toEqual([...VOICE_COMMAND_IDS].sort());
+  });
+
+  it("no phrase is claimed twice, by one definition or by two", () => {
+    expect(dupes(said.flatMap((x) => x.f.voice!.aliases.map(spoken))), "voice phrase claimed twice").toEqual([]);
+  });
+
+  it("no phrase collides with the starter table (undo, zoom in, gallery…)", async () => {
+    const { VOICE_PHRASES, normalizeTranscript } = await import("@/features/voice/matchVoiceCommand");
+    const starter = new Set(Object.values(VOICE_PHRASES).flat().map(normalizeTranscript));
+    for (const { f } of said) {
+      for (const a of f.voice!.aliases) {
+        expect(starter.has(normalizeTranscript(a.replace("{n}", "7"))), `${f.id}: "${a}" is a starter phrase`).toBe(false);
+      }
+    }
+  });
+
+  it("a phrase is lowercase words, with the number slot exactly when the command takes a number", () => {
+    for (const { f } of said) {
+      const v = f.voice!;
+      expect(v.aliases.length, `${f.id}: no phrases`).toBeGreaterThan(0);
+      for (const a of v.aliases) {
+        expect(a, `${f.id}: "${a}"`).toMatch(/^[a-z0-9 ]+( \{n\}( [a-z ]+)?)?$|^\{n\}/);
+        expect(a.split("{n}").length - 1, `${f.id}: "${a}" slots`).toBe(v.param ? 1 : 0);
+      }
+    }
+  });
+
+  it("bounds are whole numbers, in order, and the settings they move ship inside them", () => {
+    const FIELD: Record<string, keyof typeof defaultToolSettings> = {
+      "voice.brush-size": "brushSize",
+      "voice.brush-opacity": "brushOpacity",
+      "voice.brush-hardness": "brushHardness",
+    };
+    for (const { f } of said) {
+      const p = f.voice!.param;
+      if (!p) continue;
+      expect(Number.isInteger(p.min) && Number.isInteger(p.max), `${f.id}: bounds`).toBe(true);
+      expect(p.min, `${f.id}: min ≤ max`).toBeLessThanOrEqual(p.max);
+      const field = FIELD[f.id];
+      if (field) {
+        const shipped = defaultToolSettings[field] as number;
+        expect(shipped >= p.min && shipped <= p.max, `${f.id}: shipped default ${shipped} outside ${p.min}–${p.max}`).toBe(true);
+      }
+    }
+  });
+
+  it("declare only known requirements and confirmation classes", () => {
+    for (const { f } of said) {
+      for (const r of f.voice!.requires ?? []) expect(["ai", "online"], `${f.id}: requires ${r}`).toContain(r);
+      if (f.voice!.confirm) expect(["destructive", "transmits"], `${f.id}`).toContain(f.voice!.confirm);
+    }
+  });
+
+  it("keep the ids a saved phrase stores (never rename one)", () => {
+    expect(said.map((x) => x.f.id).sort()).toEqual([
+      "action.redo",
+      "action.undo",
+      "voice.brush-hardness",
+      "voice.brush-opacity",
+      "voice.brush-size",
+      "voice.compare",
+      "voice.go-offline",
+      "voice.help",
+      "voice.next-photo",
+      "voice.prev-photo",
+      "voice.zoom-reset",
+    ]);
+  });
+});

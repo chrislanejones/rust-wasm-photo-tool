@@ -55,6 +55,28 @@ export interface FeatureDefinition {
   };
   /** For a setting: the field it reads and writes, and its choices. */
   setting?: { field: string; options: readonly FeatureOption[] };
+  /** How the feature is said (features/voice). Metadata only: the command
+   *  itself runs in the voice feature's handler for this id, through the same
+   *  action APIs the other surfaces use. registry.test.ts checks every alias
+   *  is claimed once, the bounds are sane and the id has a handler. */
+  voice?: FeatureVoice;
+}
+
+export interface FeatureVoice {
+  /** Complete spoken phrases, lowercase. `{n}` marks where the number goes
+   *  (exactly once, and only with `param`). A phrase is matched whole, never
+   *  as part of a longer one. */
+  aliases: readonly string[];
+  /** The number the command takes. The unit's own word after it ("pixels",
+   *  "percent", "times") is optional when spoken. A value outside
+   *  [min, max] is refused, never clamped. */
+  param?: { unit: "px" | "percent" | "count"; min: number; max: number };
+  /** What must be allowed for the command to run (voicePolicy.ts). */
+  requires?: readonly ("ai" | "online")[];
+  /** "destructive": deletes or replaces work without a normal undo.
+   *  "transmits": sends something off this device. Either one asks
+   *  "Say yes or press Enter" first. Omitted: runs at once. */
+  confirm?: "destructive" | "transmits";
 }
 
 /** Identity at runtime; the point is the type check and the literal types. */

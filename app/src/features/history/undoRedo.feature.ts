@@ -24,6 +24,12 @@ export const undoFeature = defineFeature({
     contextMenu: {},
     toolbar: true,
   },
+  // "Undo twice": the same undo, pressed up to ten times. Plain "undo" is in
+  // the voice feature's starter table (matchVoiceCommand.ts).
+  voice: {
+    aliases: ["undo {n}", "undo {n} steps", "undo last {n}", "go back {n}"],
+    param: { unit: "count", min: 1, max: 10 },
+  },
 });
 
 export const redoFeature = defineFeature({
@@ -35,5 +41,9 @@ export const redoFeature = defineFeature({
     commandPalette: { group: "actions", keywords: ["forward", "again"] },
     contextMenu: {},
     toolbar: true,
+  },
+  voice: {
+    aliases: ["redo {n}", "redo {n} steps"],
+    param: { unit: "count", min: 1, max: 10 },
   },
 });

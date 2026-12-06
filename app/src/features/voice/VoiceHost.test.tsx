@@ -11,8 +11,9 @@ import { setPaletteActions } from "@/features/commandPalette";
 import { useUIStore } from "@/stores/useUIStore";
 import { VoiceController } from "./VoiceHost";
 import { MicButton } from "./MicButton";
-import { toggleVoice, useVoiceStore } from "./voiceStore";
+import { setVoicePreference, toggleVoice, useVoiceStore } from "./voiceStore";
 import type { RecognitionLike, RecognitionResultEvent } from "./speech";
+
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { info: vi.fn(), error: vi.fn(), success: vi.fn() }) }));
 
@@ -76,6 +77,11 @@ function mount(compact = false, recognition: typeof FakeRecognition | null = Fak
 const bubble = () => screen.queryByTestId("voice-bubble");
 
 beforeEach(() => {
+  // These suites drive the controller itself: voice chosen (Browser
+  // recognition) with online features on. The policy has its own suite.
+  localStorage.clear();
+  setVoicePreference("browser");
+  useUIStore.setState({ onlineFeaturesEnabled: true });
   last = null;
   created.length = 0;
   zoomIn.mockReset();

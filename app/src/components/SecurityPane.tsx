@@ -1,10 +1,22 @@
-import { useId } from "react";
-import { Tag, MapPinOff, Eraser, Laptop, Cloud, Mic, MicOff } from "lucide-react";
+import { useEffect, useId } from "react";
+import { Tag, MapPinOff, Eraser, Laptop, Cloud, Globe, Mic, MicOff } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ReasonNote } from "@/components/ui/status-note";
 import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
 import type { MetadataStripMode } from "@/lib/exif";
 import { LIVE_SUB_TOOLS } from "@/features/tools/toolGroups";
 import { SWITCHED_PATHS, UNSWITCHED_PATHS, type NetworkPath } from "@/lib/networkPaths";
-import { setVoiceEnabled, useVoiceStore } from "@/features/voice";
+import {
+  VoicePhrases,
+  downloadLocalPack,
+  getRecognitionCtor,
+  hasLocalSpeechApi,
+  refreshLocalPack,
+  setVoicePreference,
+  useVoiceCapability,
+  useVoiceStore,
+  voiceReasonMessage,
+} from "@/features/voice";
 
 /** The sub-tools behind the registry's `ai_processing` entry — each carries
  *  `requiresNetwork` in toolGroups.ts. Not a second list: it is how that one
@@ -41,8 +53,9 @@ interface SecurityPaneProps {
  *
  * 1. **Everything in your browser** — the New dialog's online-features switch,
  *    shown again with room to explain itself.
- * 2. **Voice commands** — the mic in both bars and Alt+M (ADR-115). Per
- *    device, writes immediately, like the online switch.
+ * 2. **Voice commands** — the mic in both bars and Alt+M (ADR-115): Off,
+ *    On-device only, or Browser recognition. Per device, writes immediately,
+ *    like the online switch. Nothing listens until one is chosen.
  * 3. **Export metadata (EXIF)** — whether camera metadata (GPS, capture time,
  *    lens) survives an export.
  *
@@ -69,7 +82,16 @@ export function SecurityPane({
   const exifId = useId();
   const scopeId = useId();
   const voiceId = useId();
-  const voiceOn = useVoiceStore((s) => s.enabled);
+  const packWhyId = useId();
+  const voicePreference = useVoiceStore((s) => s.preference);
+  const localPack = useVoiceStore((s) => s.localPack);
+  const voice = useVoiceCapability();
+  const localApi = hasLocalSpeechApi(getRecognitionCtor());
+  // On-device mode: ask the browser where its language pack stands. No
+  // recognizer is constructed and the microphone is not touched.
+  useEffect(() => {
+    if (voicePreference === "local") void refreshLocalPack();
+  }, [voicePreference]);
   return (
     <div className="space-y-6">
       <section className="space-y-3">
@@ -175,11 +197,13 @@ export function SecurityPane({
             Voice commands
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-text-muted">
-            Press the mic, or Alt+M, and say a command. To turn speech into
-            text, your browser sends the audio of what you say to its maker
-            (Google, Microsoft or Apple); your photos never leave the tab, and
-            nothing goes to our server. Off hides the mic and turns Alt+M off,
-            on this device.
+            Press the mic, or Alt+M, and say a command. Voice is its own
+            choice: it does not need the AI tools, and it matches your words
+            against the editor's list of commands, with no AI of ours. Your
+            photos never leave the tab for it, nothing goes to our server, and
+            no audio or transcript is stored. Turning speech into text is
+            itself done by a speech model, in your browser or at its maker;
+            the two choices below are where.
           </p>
         </div>
         <ToggleButtonGroup
@@ -188,21 +212,91 @@ export function SecurityPane({
           aria-labelledby={voiceId}
           items={[
             {
-              key: "voice-on",
-              icon: Mic,
-              label: "On",
-              active: voiceOn,
-              onToggle: () => setVoiceEnabled(true),
-            },
-            {
               key: "voice-off",
               icon: MicOff,
               label: "Off",
-              active: !voiceOn,
-              onToggle: () => setVoiceEnabled(false),
+              active: voicePreference === "off",
+              onToggle: () => setVoicePreference("off"),
+            },
+            {
+              key: "voice-local",
+              icon: Mic,
+              label: "On-device only",
+              active: voicePreference === "local",
+              onToggle: () => setVoicePreference("local"),
+            },
+            {
+              key: "voice-browser",
+              icon: Globe,
+              label: "Browser recognition",
+              active: voicePreference === "browser",
+              onToggle: () => setVoicePreference("browser"),
             },
           ]}
         />
+        <ul className="list-disc space-y-0.5 pl-5 text-2xs leading-relaxed text-text-muted">
+          <li>
+            <strong>Off</strong> hides the mic and turns Alt+M off, on this
+            device. The microphone is never asked for.
+          </li>
+          <li>
+            <strong>On-device only</strong>: your browser recognizes speech on
+            this device, and the audio is never sent anywhere. It needs a
+            browser that can do that and a one-time language pack, which your
+            browser downloads from its maker. It works with online features
+            off. If it can't run here, voice stays off: it never switches to
+            the other choice by itself.
+          </li>
+          <li>
+            <strong>Browser recognition</strong>: your browser may send the
+            audio of what you say to its maker (Google, Microsoft or Apple)
+            to turn it into text, from the press of the mic to the end of the
+            phrase. Because audio leaves this device, it also needs Online
+            features on.
+          </li>
+        </ul>
+        <p
+          role="status"
+          data-testid="voice-status"
+          data-reason={voice.reason}
+          className="pl-1 text-xs leading-relaxed text-text-secondary"
+        >
+          {voicePreference === "unset"
+            ? "Not chosen yet: voice is off and nothing listens."
+            : voice.canListen
+              ? voice.mode === "local"
+                ? "Ready. Speech is recognized on this device."
+                : "Ready. Speech goes through your browser's recognizer."
+              : `${voiceReasonMessage(voice.reason)}.`}
+        </p>
+        {!localApi && voicePreference !== "local" && (
+          <ReasonNote>This browser can't recognize speech on the device, so On-device only won't work here.</ReasonNote>
+        )}
+        {voicePreference === "local" && (localPack === "downloadable" || localPack === "failed" || localPack === "downloading") && (
+          <div className="space-y-1 pl-1">
+            <Button
+              disabled={!voice.canDownloadPack}
+              aria-describedby={voice.canDownloadPack ? undefined : packWhyId}
+              onClick={() => void downloadLocalPack()}
+            >
+              {localPack === "downloading"
+                ? "Downloading the language pack…"
+                : localPack === "failed"
+                  ? "Try the language pack again"
+                  : "Download the language pack"}
+            </Button>
+            {localPack !== "downloading" && !voice.canDownloadPack && (
+              <ReasonNote id={packWhyId}>
+                The download needs Online features on. You can turn them off again afterwards; on-device voice
+                keeps working.
+              </ReasonNote>
+            )}
+            <p className="text-2xs leading-relaxed text-text-muted">
+              Your browser fetches the pack from its maker and keeps it. It does not tell this page how big it is.
+            </p>
+          </div>
+        )}
+        {voicePreference !== "off" && voicePreference !== "unset" && <VoicePhrases />}
       </section>
       <section className="space-y-3">
         <div>

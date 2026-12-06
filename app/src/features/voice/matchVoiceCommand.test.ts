@@ -144,3 +144,106 @@ describe("suggestions on a miss (1e): shown, never run", () => {
     expect(suggestVoiceCommands("make it pop", PALETTE)).toEqual([]);
   });
 });
+
+// ── Typed commands (docs/19 Phase II §5) ─────────────────────────────────────
+import { isReservedVoicePhrase } from "./matchVoiceCommand";
+
+describe("spoken numbers and units become one spelling", () => {
+  it.each([
+    ["Brush size forty pixels", "brush size 40 pixels"],
+    ["brush size 40px", "brush size 40 pixels"],
+    ["Opacity 50%", "opacity 50 percent"],
+    ["opacity fifty percent", "opacity 50 percent"],
+    ["zoom to two hundred percent", "zoom to 200 percent"],
+    ["one hundred and twenty five", "125"],
+    ["a hundred", "100"],
+    ["undo twice", "undo 2 times"],
+    ["undo three times", "undo 3 times"],
+    ["twenty-five", "25"],
+    // "to" and "for" stay words: they are not 2 and 4 here.
+    ["go to tools", "go to tools"],
+    ["zoom to fit", "zoom to fit"],
+  ])("%s → %s", (said, normal) => {
+    expect(normalizeTranscript(said)).toBe(normal);
+  });
+});
+
+describe("typed commands: a whole phrase, one number, inside the bounds", () => {
+  it.each([
+    ["brush size 40 pixels", "voice.brush-size", 40],
+    ["Brush size forty", "voice.brush-size", 40],
+    ["set brush size to 12", "voice.brush-size", 12],
+    ["opacity 50 percent", "voice.brush-opacity", 50],
+    ["Opacity 50%", "voice.brush-opacity", 50],
+    ["hardness seventy five percent", "voice.brush-hardness", 75],
+    ["undo twice", "action.undo", 2],
+    ["undo 3 times", "action.undo", 3],
+    ["redo twice", "action.redo", 2],
+  ])("%s", (said, id, value) => {
+    expect(matchVoiceCommand(said, PALETTE)).toMatchObject({ kind: "command", id, value });
+  });
+
+  it.each([
+    ["next photo", "voice.next-photo"],
+    ["previous photo", "voice.prev-photo"],
+    ["fit image", "voice.zoom-reset"],
+    ["zoom to one hundred percent", "voice.zoom-reset"],
+    ["compare changes", "voice.compare"],
+    ["show original", "voice.compare"],
+    ["disable AI", "voice.go-offline"],
+    ["What can I say?", "voice.help"],
+  ])("%s", (said, id) => {
+    const m = matchVoiceCommand(said, PALETTE);
+    expect(m).toMatchObject({ kind: "command", id });
+    expect((m as { value?: number }).value).toBeUndefined();
+  });
+
+  it("an out-of-range value is refused, not clamped, and says the range", () => {
+    for (const said of ["brush size 400", "brush size 0", "opacity 0 percent", "hardness 101", "undo 50 times"]) {
+      expect(matchVoiceCommand(said, PALETTE), said).toMatchObject({ kind: "invalid" });
+    }
+    expect(matchVoiceCommand("brush size 400")).toMatchObject({ message: "Brush size goes from 1 px to 50 px" });
+  });
+
+  it("a later guess inside the bounds beats an earlier one outside them", () => {
+    expect(matchVoiceCommand(["brush size 400", "brush size 40"])).toMatchObject({ kind: "command", value: 40 });
+  });
+
+  it("a partial or padded phrase is not a command", () => {
+    for (const said of ["brush size", "brush size big", "brush size 40 and opacity 50", "make brush size 40 quickly", "opacity", "zoom to 200 percent"]) {
+      const m = matchVoiceCommand(said);
+      expect(m?.kind === "command" || m?.kind === "invalid", said).toBe(false);
+    }
+  });
+
+  it("the wrong unit is not this command", () => {
+    expect(matchVoiceCommand("brush size 40 percent")).toBeNull();
+    expect(matchVoiceCommand("opacity 50 pixels")).toBeNull();
+  });
+
+  it("plain undo is still the starter action; the starter table wins", () => {
+    expect(matchVoiceCommand("undo")).toMatchObject({ kind: "action", action: "undo" });
+  });
+});
+
+describe("a phrase the user saved", () => {
+  const custom = [{ phrase: "big brush", commandId: "voice.brush-size", value: 45 }];
+  it("runs its command with its saved value", () => {
+    expect(matchVoiceCommand("Big brush, please", [], custom)).toMatchObject({ kind: "command", id: "voice.brush-size", value: 45 });
+  });
+  it("never takes over a built-in phrase", () => {
+    const hijack = [{ phrase: "undo", commandId: "voice.go-offline" }];
+    expect(matchVoiceCommand("undo", [], hijack)).toMatchObject({ kind: "action", action: "undo" });
+    expect(isReservedVoicePhrase("undo")).toBe(true);
+    expect(isReservedVoicePhrase("Brush size 20")).toBe(true);
+    expect(isReservedVoicePhrase("big brush")).toBe(false);
+  });
+  it("is ignored when its value is no longer inside the bounds, or its command is gone", () => {
+    expect(matchVoiceCommand("big brush", [], [{ phrase: "big brush", commandId: "voice.brush-size", value: 500 }])).toBeNull();
+    expect(matchVoiceCommand("big brush", [], [{ phrase: "big brush", commandId: "voice.nope" }])).toBeNull();
+  });
+  it("two saved commands for one phrase is not a match", () => {
+    const two = [...custom, { phrase: "big brush", commandId: "voice.brush-opacity", value: 10 }];
+    expect(matchVoiceCommand("big brush", [], two)).toBeNull();
+  });
+});

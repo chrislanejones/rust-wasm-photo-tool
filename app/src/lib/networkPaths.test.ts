@@ -57,9 +57,9 @@ describe("equality with the gates as they were", () => {
 });
 
 describe("the switch gates exactly what it gated before", () => {
-  it("SWITCHED_PATHS is the three the switch always covered, plus share links (QC F2), Transfer (ADR-102) and pairing (ADR-105)", () => {
+  it("SWITCHED_PATHS is the three the switch always covered, plus share links (QC F2), Transfer (ADR-102), pairing (ADR-105) and browser speech recognition (ADR-115 addendum)", () => {
     expect(SWITCHED_PATHS.map((p) => p.id).sort()).toEqual(
-      ["ai_generation", "ai_processing", "photo_backup", "share_links", "transfer", "pair"].sort(),
+      ["ai_generation", "ai_processing", "photo_backup", "share_links", "transfer", "pair", "voice_commands"].sort(),
     );
   });
 
