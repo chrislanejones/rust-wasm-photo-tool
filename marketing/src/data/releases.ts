@@ -10,7 +10,7 @@
 
 export type Tag = "feature" | "perf" | "fix" | "rust" | "ui" | "infra" | "mock";
 
-export interface Entry {
+interface Entry {
   tag: Tag;
   text: string;
 }

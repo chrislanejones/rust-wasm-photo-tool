@@ -66,7 +66,7 @@ export interface AdjustControls {
 }
 
 /** What Auto sets. Saturation, Sharpen and Blur are left as they are. */
-export type AutoToneValues = Pick<AdjustValues, "brightness" | "contrast" | "shadows" | "highlights">;
+type AutoToneValues = Pick<AdjustValues, "brightness" | "contrast" | "shadows" | "highlights">;
 
 /** One color preset's five components, in the engine's own units: brightness
  *  is a -1..1 fraction, contrast and saturation are factors (1 = as-is), and

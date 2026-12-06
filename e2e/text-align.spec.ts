@@ -79,8 +79,58 @@ async function lineInk(page: Page, blank: number[], t: Text) {
   return { bands, center: x0 + t.tile_w / 2 };
 }
 
+/** SHA-256 of the composite, hashed in the page. Comparing two composites
+ *  used to ship both, 4.3 M numbers each, across the DevTools protocol first:
+ *  on a loaded CI shard that alone ran to tens of seconds (12-05). */
+const compositeDigest = (page: Page): Promise<string> =>
+  page.evaluate(async () => {
+    const data = await window.__annotationTool.get_image_data();
+    const sum = await crypto.subtle.digest("SHA-256", data);
+    return Array.from(new Uint8Array(sum), (b) => b.toString(16).padStart(2, "0")).join("");
+  });
+
+/** Both autosaves have caught up with the engine: the op log's head record
+ *  counts every op the engine holds, and the edit archive holds the text.
+ *  Read from IndexedDB, as the reload will. This replaced a fixed 7 s sleep
+ *  (12-05): the saves are 2.5 s and 2 s after the last edit when the machine
+ *  is idle, and later on a loaded one. */
+async function waitForSaves(page: Page, text: string) {
+  await expect.poll(async () => {
+    const ops = await page.evaluate(async () => await window.__annotationTool.oplog_op_count());
+    return page.evaluate(async ({ ops, text }) => {
+      // Never open a database that isn't there: open() would CREATE it empty,
+      // at version 1, and the app's own versioned open would then skip its
+      // upgrade and find no store.
+      const names = new Set((await indexedDB.databases()).map((d) => d.name));
+      const all = (name: string, store: string) =>
+        !names.has(name)
+          ? Promise.resolve([] as unknown[])
+          : new Promise<unknown[]>((resolve) => {
+              const req = indexedDB.open(name);
+              req.onerror = () => resolve([]);
+              req.onsuccess = () => {
+                const db = req.result;
+                if (!db.objectStoreNames.contains(store)) { db.close(); resolve([]); return; }
+                const get = db.transaction(store, "readonly").objectStore(store).getAll();
+                get.onsuccess = () => { db.close(); resolve(get.result); };
+                get.onerror = () => { db.close(); resolve([]); };
+              };
+            });
+      const has = (v: unknown, depth: number): boolean => {
+        if (typeof v === "string") return v.includes(text);
+        if (!v || typeof v !== "object" || depth > 8 || ArrayBuffer.isView(v) || v instanceof Blob) return false;
+        return Object.values(v).some((x) => has(x, depth + 1));
+      };
+      const manifests = (await all("image-horse-dexie", "oplogManifests")) as { opCount: number; stale?: boolean }[];
+      const log = manifests.some((m) => !m.stale && m.opCount === ops) ? "log saved" : `log ${JSON.stringify(manifests.map((m) => m.opCount))} of ${ops}`;
+      const archive = (await all("image-horse-edits", "edits")).some((r) => has(r, 0)) ? "archive saved" : "archive pending";
+      return `${log}, ${archive}`;
+    }, { ops, text });
+  }).toBe("log saved, archive saved");
+}
+
 async function reloadAndResume(page: Page, retireLog: boolean) {
-  await page.waitForTimeout(7000);
+  await waitForSaves(page, "HHHHHHHH");
   if (retireLog) {
     await page.evaluate(() => new Promise<void>((resolve) => {
       const req = indexedDB.open("image-horse-dexie");
@@ -175,10 +225,10 @@ for (const retireLog of [false, true]) {
   test(`centered text survives a reload by the ${retireLog ? "archive" : "op log"}`, async ({ page }) => {
     await open(page);
     const { blank } = await placeCentered(page);
-    const before = await composite(page);
+    const before = await compositeDigest(page);
     await reloadAndResume(page, retireLog);
     await expectCentered(page, blank);
-    expect((await composite(page)).join(",") === before.join(","), "the same pixels").toBe(true);
+    expect(await compositeDigest(page), "the same pixels").toBe(before);
   });
 }
 
@@ -283,13 +333,13 @@ for (const retireLog of [false, true]) {
     const placed = await placeInTallBox(page, "Center");
     expect(placed.align, "middle center: row 1 * 3 + column 1").toBe(4);
     expect(placed.box_height, "a box taller than two lines").toBeGreaterThan(150);
-    const before = await composite(page);
+    const before = await compositeDigest(page);
     await reloadAndResume(page, retireLog);
     const [back] = await texts(page);
     const { id: _a, ...was } = placed;
     const { id: _b, ...now } = back;
     expect(now, "every field but the id (the archive gives a fresh one)").toEqual(was);
-    expect((await composite(page)).join(",") === before.join(","), "the same pixels").toBe(true);
+    expect(await compositeDigest(page), "the same pixels").toBe(before);
   });
 }
 

@@ -40,7 +40,7 @@
 //     the memory profile identical to the loop it replaced.
 
 /** Where a photo's exported bytes come from. */
-export type ExportSource = "edit" | "original";
+type ExportSource = "edit" | "original";
 
 export interface ExportDecision<TEdit> {
   photoId: string;

@@ -5,7 +5,7 @@
 import { create } from "zustand";
 import type { LookStep } from "@/lib/look";
 
-export interface CopiedLook {
+interface CopiedLook {
   steps: LookStep[];
   /** The photo it came from: skipped on paste, and named in the dialog. */
   fromId: string;

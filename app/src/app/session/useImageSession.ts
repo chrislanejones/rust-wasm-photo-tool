@@ -110,7 +110,7 @@ export function isDirty(
  * keeps its lane; the quiet window is the same for both, long enough that
  * a save lands between bursts, not between strokes.
  */
-export const AUTOSAVE_QUIET_MS = 2500;
+const AUTOSAVE_QUIET_MS = 2500;
 
 export function autosaveDelayMs(stats: OplogStats | null, undoCount: number): number {
   // ⚠️ "The log is ACTIVE" is NOT the safety condition, and the first cut of

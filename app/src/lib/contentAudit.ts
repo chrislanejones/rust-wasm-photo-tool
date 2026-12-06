@@ -572,7 +572,7 @@ export function formatAuditMarkdown(r: ContentAuditReport): string {
 // repair costs the edits it was pointed at. IndexedDB is user data with no
 // backup. Detect, report, and let a human decide.
 
-export interface ArchiveCollision {
+interface ArchiveCollision {
   /** The shared canvas dimensions, e.g. "1445×2128". */
   dimensions: string;
   /** Photo ids whose archives all carry these dimensions. */
@@ -581,7 +581,7 @@ export interface ArchiveCollision {
   photoDimensions: string[];
 }
 
-export interface ArchiveDrift {
+interface ArchiveDrift {
   photoId: string;
   archive: string;
   photo: string;

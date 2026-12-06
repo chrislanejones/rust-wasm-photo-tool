@@ -18,7 +18,7 @@
  */
 
 /** OpenRaster composite-op → the canvas 2D name. Unknown ops draw as normal. */
-export const OPS: Record<string, GlobalCompositeOperation> = {
+const OPS: Record<string, GlobalCompositeOperation> = {
   "svg:src-over": "source-over",
   "svg:multiply": "multiply",
   "svg:screen": "screen",
@@ -191,7 +191,7 @@ export interface OraLayer {
   png?: Bytes;
 }
 
-export interface OraCheck {
+interface OraCheck {
   label: string;
   ok: boolean;
 }
@@ -370,7 +370,7 @@ function paint(g: CanvasRenderingContext2D, d: OraDoc) {
 }
 
 /** The visible stack flattened into a new canvas, transparent or on white. */
-export function composite(d: OraDoc, onWhite = false): HTMLCanvasElement {
+function composite(d: OraDoc, onWhite = false): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = d.w;
   c.height = d.h;

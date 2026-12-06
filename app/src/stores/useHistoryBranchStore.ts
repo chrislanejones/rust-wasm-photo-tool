@@ -14,7 +14,7 @@
 import { create } from "zustand";
 import { parseBranches, type HistoryBranch } from "@/lib/historyForks";
 
-export interface HistoryBranchActions {
+interface HistoryBranchActions {
   /** Travel to a branch's tip; the timeline being left becomes a branch. */
   restore: (id: number) => void | Promise<void>;
   /** Forget one branch. */

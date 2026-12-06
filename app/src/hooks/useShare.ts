@@ -30,7 +30,7 @@ interface CreateShareInput {
  *  reported as "signed out", which is a different thing and was a lie for the
  *  case that actually happens: Clerk signs you in, Convex rejects the token,
  *  and the button tells a signed-in user to sign in. */
-export type ShareAvailability =
+type ShareAvailability =
   | "ready"
   | "online-off" // signed in, but "Everything in your browser" is on — nothing may leave the tab
   | "connecting" // Convex handshake still in flight — not an answer yet

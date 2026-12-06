@@ -91,7 +91,7 @@ Thumbnails/thumbnail.png // ≤256×256 preview (optional but expected)
 
 ```
 app/src/lib/openraster/
-├── index.ts      // exportOra(tool) / importOra(file, tool)
+├── index.ts      // importOraAsNewPhoto, downloadOraWithToast: what the app imports
 ├── export.ts     // build the archive
 ├── import.ts     // read + rebuild the stack
 ├── stackXml.ts   // build + parse stack.xml
