@@ -137,7 +137,8 @@ describe("topBarCompact: compact by the bar's own width", () => {
     expect(topBarCompact(w, t, r, d)).toBe(false);
   });
   it.each([
-    [1440, true, true, false], // both panels: 872, the labeled layout needs 880
+    [1440, true, true, false], // both panels: 872, the labeled layout needs 930
+    [1480, true, true, false], // 912: room for the row without the mic, not with it
     [1300, true, true, false], // 732: the old BP_TIGHT rule left this labeled and overlapping
     [1100, true, false, false], // 804
     [999, false, false, false], // below BP_COMPACT
@@ -149,7 +150,10 @@ describe("topBarCompact: compact by the bar's own width", () => {
 describe("topBarCompactAt: compact by the padding being drawn", () => {
   it.each([
     [1100, 284, 12, true], // Tools just started closing: 804, still compact
-    [1100, 250, 12, true], // mid-spring: 838, not yet room for the labeled 880
+    [1100, 250, 12, true], // mid-spring: 838, not yet room for the labeled 930
+    [1100, 150, 50, true], // 900: past the old 880, still short of the mic's 930
+    [1100, 158, 13, true], // 929: one short
+    [1100, 158, 12, false], // 930: exactly enough
     [1100, 150, 12, false], // 938: the labeled layout fits now
     [1100, 12, 12, false], // settled, both closed
     [999, 12, 12, true], // below BP_COMPACT

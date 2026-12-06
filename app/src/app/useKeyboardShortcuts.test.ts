@@ -16,6 +16,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useUIStore } from "@/stores/useUIStore";
+import { useVoiceStore } from "@/features/voice";
+import { usePaletteActionsStore } from "@/features/commandPalette";
 import { useKeyboardShortcuts } from "./useKeyboardShortcuts";
 import { GROUP_BY_KEY, TOOL_GROUPS } from "@/features/tools/toolGroups";
 
@@ -289,6 +291,61 @@ describe("sanity: the harness actually reaches the real handler", () => {
     });
     expect(onZoomOut).toHaveBeenCalledTimes(1);
     expect(onGroupChange).not.toHaveBeenCalled();
+  });
+
+  it("Alt+M toggles the voice command; Ctrl+M stays Move-layer", () => {
+    const toggle = vi.fn();
+    const onToggleMove = vi.fn();
+    useVoiceStore.setState({ toggle });
+    mount(baseProps({ onToggleMove }));
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM", altKey: true, bubbles: true }));
+    });
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(onToggleMove).not.toHaveBeenCalled();
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM", ctrlKey: true, bubbles: true }));
+    });
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(onToggleMove).toHaveBeenCalledTimes(1);
+    useVoiceStore.setState({ toggle: null });
+  });
+
+  it("Alt+M does nothing while voice is switched off in Settings", () => {
+    const toggle = vi.fn();
+    useVoiceStore.setState({ toggle, enabled: false });
+    mount(baseProps());
+    const e = new KeyboardEvent("keydown", { code: "KeyM", altKey: true, bubbles: true, cancelable: true });
+    act(() => {
+      window.dispatchEvent(e);
+    });
+    expect(toggle).not.toHaveBeenCalled();
+    expect(e.defaultPrevented).toBe(false);
+    useVoiceStore.setState({ toggle: null, enabled: true });
+  });
+
+  it("a held Alt+M toggles once: auto-repeats don't stop the listening", () => {
+    const toggle = vi.fn();
+    useVoiceStore.setState({ toggle });
+    mount(baseProps());
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM", altKey: true, bubbles: true }));
+    });
+    const held = new KeyboardEvent("keydown", { code: "KeyM", altKey: true, repeat: true, bubbles: true, cancelable: true });
+    act(() => {
+      window.dispatchEvent(held);
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM", altKey: true, repeat: true, bubbles: true }));
+    });
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(held.defaultPrevented).toBe(true);
+    useVoiceStore.setState({ toggle: null });
+  });
+
+  it("publishes zoom to the palette bridge for voice", () => {
+    const onZoomIn = vi.fn();
+    mount(baseProps({ onZoomIn }));
+    usePaletteActionsStore.getState().actions?.zoomIn?.();
+    expect(onZoomIn).toHaveBeenCalledTimes(1);
   });
 
   it("Alt+C toggles A/B Compare", () => {

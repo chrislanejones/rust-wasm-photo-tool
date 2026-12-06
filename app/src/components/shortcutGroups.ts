@@ -58,6 +58,7 @@ export const SHORTCUT_GROUPS: { title: string; shortcuts: ShortcutEntry[] }[] = 
       { keys: ["Alt", "G"], action: "Toggle Gallery" },
       { keys: ["Alt", "R"], action: "Toggle Review" },
       { keys: ["Alt", "C"], action: "Toggle A/B Compare" },
+      { keys: ["Alt", "M"], action: "Voice Command" },
       { keys: ["Alt", "/"], action: "Toggle This Modal" },
     ],
   },

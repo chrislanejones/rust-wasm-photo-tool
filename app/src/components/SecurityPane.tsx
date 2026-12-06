@@ -1,9 +1,10 @@
 import { useId } from "react";
-import { Tag, MapPinOff, Eraser, Laptop, Cloud } from "lucide-react";
+import { Tag, MapPinOff, Eraser, Laptop, Cloud, Mic, MicOff } from "lucide-react";
 import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
 import type { MetadataStripMode } from "@/lib/exif";
 import { LIVE_SUB_TOOLS } from "@/features/tools/toolGroups";
 import { SWITCHED_PATHS, UNSWITCHED_PATHS, type NetworkPath } from "@/lib/networkPaths";
+import { setVoiceEnabled, useVoiceStore } from "@/features/voice";
 
 /** The sub-tools behind the registry's `ai_processing` entry — each carries
  *  `requiresNetwork` in toolGroups.ts. Not a second list: it is how that one
@@ -40,7 +41,9 @@ interface SecurityPaneProps {
  *
  * 1. **Everything in your browser** — the New dialog's online-features switch,
  *    shown again with room to explain itself.
- * 2. **Export metadata (EXIF)** — whether camera metadata (GPS, capture time,
+ * 2. **Voice commands** — the mic in both bars and Alt+M (ADR-115). Per
+ *    device, writes immediately, like the online switch.
+ * 3. **Export metadata (EXIF)** — whether camera metadata (GPS, capture time,
  *    lens) survives an export.
  *
  * ⚠️ THE TWO CONTROLS COMMIT DIFFERENTLY, and that asymmetry is deliberate.
@@ -65,6 +68,8 @@ export function SecurityPane({
   const onlineId = useId();
   const exifId = useId();
   const scopeId = useId();
+  const voiceId = useId();
+  const voiceOn = useVoiceStore((s) => s.enabled);
   return (
     <div className="space-y-6">
       <section className="space-y-3">
@@ -164,6 +169,41 @@ export function SecurityPane({
         </div>
       </section>
 
+      <section className="space-y-3" data-testid="security-voice">
+        <div>
+          <h3 id={voiceId} className="text-sm font-semibold text-text-primary">
+            Voice commands
+          </h3>
+          <p className="mt-1 text-xs leading-relaxed text-text-muted">
+            Press the mic, or Alt+M, and say a command. To turn speech into
+            text, your browser sends the audio of what you say to its maker
+            (Google, Microsoft or Apple); your photos never leave the tab, and
+            nothing goes to our server. Off hides the mic and turns Alt+M off,
+            on this device.
+          </p>
+        </div>
+        <ToggleButtonGroup
+          fill
+          mode="select"
+          aria-labelledby={voiceId}
+          items={[
+            {
+              key: "voice-on",
+              icon: Mic,
+              label: "On",
+              active: voiceOn,
+              onToggle: () => setVoiceEnabled(true),
+            },
+            {
+              key: "voice-off",
+              icon: MicOff,
+              label: "Off",
+              active: !voiceOn,
+              onToggle: () => setVoiceEnabled(false),
+            },
+          ]}
+        />
+      </section>
       <section className="space-y-3">
         <div>
           <h3 id={exifId} className="text-sm font-semibold text-text-primary">

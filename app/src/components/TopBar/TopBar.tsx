@@ -32,6 +32,7 @@ import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useScreenshotCompareStore } from "@/stores/useScreenshotCompareStore";
 import { toggleCompareMode } from "@/features/canvas/comparePick";
 import { IconButton } from "@/components/ui/icon-button";
+import { MicButton, useVoiceStore } from "@/features/voice";
 import { CompareIcon } from "@/components/icons/CompareIcon";
 import { UserMenu } from "@/components/UserMenu";
 import { SubscriptionButton } from "@/components/SubscriptionButton";
@@ -127,6 +128,8 @@ export function TopBar({
   imageMeta,
 }: TopBarProps) {
   const photoCount = useGalleryStore((s) => s.photos.length);
+  // Settings › Security › Voice commands off: no mic pill (ADR-115).
+  const voiceEnabled = useVoiceStore((s) => s.enabled);
   // On while compare mode is picking in the gallery or two photos are compared.
   const comparingOther = useScreenshotCompareStore((s) => s.picking || s.otherId !== null);
   // Collapse the top bar to icon-only buttons (and drop the zoom %) whenever
@@ -220,7 +223,10 @@ export function TopBar({
                   // the pills, the dividers and the three-column grid all go.
                   // (Chris, 2026-09-08: "remove the button groups and just make
                   // top buttons with space-between".)
-                  "flex items-center justify-between px-4 py-2.5 bg-bg-secondary/90 backdrop-blur-sm rounded-xl border border-border"
+                  // px-2, not the wide bar's px-4: at 1001 px with both
+                  // panels docked the bar is 433 px and the row (with the
+                  // voice mic) needs 422 of it (topbar-sides.spec.ts).
+                  "flex items-center justify-between px-2 py-2.5 bg-bg-secondary/90 backdrop-blur-sm rounded-xl border border-border"
                 : // The side columns are equal (so the tabs sit dead center)
                   // whenever both fit; when the right cluster needs more than
                   // half, it takes its own width and the tabs slide left
@@ -254,10 +260,19 @@ export function TopBar({
               </div>
             </div>
 
-            {/* Center cluster: the three panel toggles, flanked by dividers and
+            {/* Center cluster: the Mic + the three panel toggles, flanked by dividers and
                 kept dead-centered on the bar by the grid's 1fr/auto/1fr cols. */}
             <div className={compact ? "contents" : "flex items-center gap-3"}>
               {!compact && <div className="w-px h-6 bg-border shrink-0" />}
+              {/* Microphone: voice commands (features/voice). It leads the
+                  panel toggles here as it leads Tools / Gallery / Review in
+                  the compact master bar's top row. Its own pill: it is an
+                  action, not one of the three panels. */}
+              {voiceEnabled && (
+                <div className={pill}>
+                  <MicButton />
+                </div>
+              )}
               <ToggleButtonGroup
                 mode="toggle"
                 items={toggleButtons}

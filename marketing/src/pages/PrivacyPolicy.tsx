@@ -26,9 +26,9 @@ export default function PrivacyPolicy() {
         <header className="legal-head">
           <div className="legal-head__lead">
             <p className="legal-head__eyebrow">
-              Privacy Policy &middot; updated <time dateTime="2026-11-23">11-23-2026</time>
+              Privacy Policy &middot; updated <time dateTime="2026-12-05">12-05-2026</time>
             </p>
-            <h1 className="legal-head__title">Four things leave your device. Here they are.</h1>
+            <h1 className="legal-head__title">Five things can leave your device. Here they are.</h1>
           </div>
           <p className="legal-head__deck">
             Editing happens on your machine. This page is about the exceptions, and there are only
@@ -49,8 +49,9 @@ export default function PrivacyPolicy() {
             <p className="legal-summary__label">Leaves your device</p>
             <p className="legal-summary__text">
               Anonymous usage analytics, your account details if you make an account, the cloud
-              features that run when you are signed in or pair a phone, and the AI tools, which are
-              off until you switch them on.
+              features that run when you are signed in or pair a phone, the AI tools, which are off
+              until you switch them on, and the audio of voice commands, which your browser can send
+              to its maker to turn into text, only while you are speaking one.
             </p>
           </div>
         </div>
@@ -65,10 +66,11 @@ export default function PrivacyPolicy() {
               do not need an account to use it.
             </p>
             <p>
-              Four things do leave your device, and each one is listed below: anonymous usage
+              Five things can leave your device, and each one is listed below: anonymous usage
               analytics, your account details if you make an account, the cloud features that
-              run when you are signed in or pair a phone, and the AI tools, which are off until you
-              switch them on.
+              run when you are signed in or pair a phone, the AI tools, which are off until you
+              switch them on, and the audio of voice commands, which your browser can send to its
+              maker to turn into text, only while you are speaking one.
             </p>
           </section>
 
@@ -217,6 +219,24 @@ export default function PrivacyPolicy() {
           </section>
 
           <section className="legal-board__section">
+            <h2>Voice commands</h2>
+            <p>
+              You can press the microphone button, or Alt+M, and say a command such as
+              &ldquo;zoom in&rdquo; or &ldquo;open the gallery&rdquo;. Turning speech into text is
+              done by your browser, not by us: Chrome sends the audio of what you say to Google
+              and Edge sends it to Microsoft, under their own privacy terms. Safari uses
+              Apple&rsquo;s speech recognition, which can run on your device or send the audio to
+              Apple. Whatever is sent is only the audio from the moment you press the button to the
+              end of the phrase, and only to them. Your photos never leave the tab for this, nothing
+              goes to our server, and no AI of ours is involved: the words that come back are
+              matched against the editor&rsquo;s own list of commands. Firefox has no speech recognizer, so there the
+              button does nothing and never asks for the microphone. The microphone is allowed for
+              the editor&rsquo;s own pages only. Settings &rsaquo; Security &rsaquo; Voice commands
+              turns voice commands off on that device, which removes the button and the shortcut.
+            </p>
+          </section>
+
+          <section className="legal-board__section">
             <h2>Payment</h2>
             <p>
               The paid tier is billed by Stripe. Stripe handles the card details and we never see
@@ -235,6 +255,10 @@ export default function PrivacyPolicy() {
               <li className="legal-board__card">
                 <strong>Leave online features off.</strong> That is the shipped default, and it
                 keeps every picture in the tab.
+              </li>
+              <li className="legal-board__card">
+                <strong>Turn voice commands off.</strong> Settings &rsaquo; Security &rsaquo; Voice
+                commands removes the microphone button on that device, so no audio is ever sent.
               </li>
               <li className="legal-board__card">
                 <strong>Strip metadata on export.</strong> Camera info in the Download dialog, the

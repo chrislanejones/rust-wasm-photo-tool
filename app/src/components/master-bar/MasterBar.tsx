@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { slideFromLeft } from "@/lib/animations";
 import { IconButton } from "@/components/ui/icon-button";
+import { MicButton, useVoiceStore } from "@/features/voice";
 import { MASTER_BAR_CHROME_H, MASTER_BAR_SHELL } from "./constants";
 import type { MasterTab } from "@/stores/useUIStore";
 
@@ -36,7 +37,8 @@ const TABS: { id: MasterTab; icon: typeof Wrench; label: string }[] = [
 
 /**
  * Compact-mode (≤1000px) "master bar" chrome: a single left strip with the New
- * action + Tools/Gallery/Review tabs + settings/user. The active tab's content
+ * action + the Mic (voice commands) + Tools/Gallery/Review tabs + Export +
+ * settings/user. The active tab's content
  * (the embedded ToolsSidebar / vertical GalleryBar / embedded ReviewPanel) docks
  * flush below it. At this width the horizontal top bar and the floating side
  * panels are gone — the app is this bar + the status bar + the canvas. Lazily
@@ -52,7 +54,14 @@ export function MasterBar({
   settingsSlot,
   userSlot,
 }: Props) {
-  // GEOMETRY, because this bar is a FIXED 252 wide and the height is mirrored
+  // Settings › Security › Voice commands off: no mic, and the other seven
+  // spread across the row as they did before it (ADR-115).
+  const voiceEnabled = useVoiceStore((s) => s.enabled);
+  // GEOMETRY. 12-05-2026: EIGHT slots now, at 28px (MASTER_BAR_SHELL says
+  // why: eight 30px buttons are 240 against a 238 content box). The arithmetic
+  // below is the seven-button history it replaced.
+  //
+  // GEOMETRY (before the Mic), because this bar is a FIXED 252 wide and the height is mirrored
   // elsewhere. Every button is 30px (the shared `IconButton`, sized to the
   // Review panel's toggles) and the cog/user pair sits in a `p-1` container:
   //
@@ -83,8 +92,8 @@ export function MasterBar({
       className={MASTER_BAR_SHELL}
       style={{ height: MASTER_BAR_CHROME_H }}
     >
-      {/* New · Tools · Gallery · Review · Export, one run of five, then
-          settings/user. New and Export are actions; the middle three are tabs. */}
+      {/* New · Mic · Tools · Gallery · Review · Export, one run of six, then
+          settings/user. New, Mic and Export are actions; the three are tabs. */}
       {/* The shared `IconButton` + its hint tooltip, `standalone` because
           there is no group pill behind this strip. This was a private
           `IconBtn` wrapper; before that, a 32px button with its own active
@@ -94,6 +103,9 @@ export function MasterBar({
           attribute when off, which is right for New and Export (actions,
           never toggles). */}
       <IconButton icon={Upload} label="New" onClick={onNew} active={newActive} standalone tooltip />
+      {/* Microphone: voice commands (features/voice). Click or Alt+M, speak,
+          and it runs. Just before the tabs, as in the wide top bar. */}
+      {voiceEnabled && <MicButton standalone />}
       {TABS.map((t) => (
         <IconButton
           key={t.id}

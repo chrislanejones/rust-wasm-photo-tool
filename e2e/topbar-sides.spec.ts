@@ -125,15 +125,21 @@ for (const width of [1001, 1025, 1050]) {
     await panels(page, true);
     await settled(page);
     await nothingOverlaps(page);
+    // The account slot too: keyless it is a skeleton, not a button, so
+    // nothingOverlaps does not see it. With the voice mic in the row (12-05)
+    // it ended 42 px past the bar's right edge at 1001.
+    const b = (await bar(page).boundingBox())!;
+    const user = (await bar(page).getByTestId("auth-slot-skeleton").or(bar(page).getByRole("button", { name: "Sign in" })).boundingBox())!;
+    expect(user.x + user.width, "the account slot inside the bar").toBeLessThanOrEqual(b.x + b.width + 0.5);
   });
 }
 
 // CodeRabbit on #565: closing a panel switched to the labeled layout at once,
 // while the bar's side padding was still springing from 284 px down to 12 px.
 // Sample every frame of that animation: the labeled layout may not show in a
-// bar under 880 px, and nothing may spill out of the bar or over another
+// bar under 930 px, and nothing may spill out of the bar or over another
 // control. (Keyless, as here, the labeled row needs ~743 px, so the overlap
-// itself only shows signed in; the 880 rule is what protects that case.)
+// itself only shows signed in; the 930 rule is what protects that case.)
 test("1100px: while Tools closes, no frame draws a control outside the bar or over another", async ({ page }) => {
   await open(page, 1100, "dark");
   await expect(bar(page).getByRole("button", { name: "Gallery", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -159,8 +165,9 @@ test("1100px: while Tools closes, no frame draws a control outside the bar or ov
           minW = Math.min(minW, b.width);
           maxW = Math.max(maxW, b.width);
           // The labeled layout (the one with the zoom %) only where the bar is
-          // at least TOPBAR_MIN_WIDE (880 px): signed in, its row is 859 px.
-          if (b.width < 879.5 && /\d+%/.test(el.textContent ?? "")) worst = Math.max(worst, 880 - b.width);
+          // at least TOPBAR_MIN_WIDE (930 px): signed in, its row is 909 px
+          // with the voice mic.
+          if (b.width < 929.5 && /\d+%/.test(el.textContent ?? "")) worst = Math.max(worst, 930 - b.width);
           const rs = [...el.querySelectorAll("button")].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0);
           for (const r of rs) worst = Math.max(worst, r.right - b.right, b.left - r.left);
           for (let i = 0; i < rs.length; i++)
@@ -182,7 +189,7 @@ test("1100px: while Tools closes, no frame draws a control outside the bar or ov
   expect(frames, "sampled more than one frame").toBeGreaterThan(1);
   expect(minW, "first frames had Tools open").toBeLessThan(820);
   expect(maxW, "last frames had Tools closed").toBeGreaterThan(1060);
-  expect(worst, "px of overflow, or of a labeled layout in a bar under 880 px, worst frame").toBeLessThanOrEqual(0.5);
+  expect(worst, "px of overflow, or of a labeled layout in a bar under 930 px, worst frame").toBeLessThanOrEqual(0.5);
 });
 
 test("the shortcuts still work with the buttons moved", async ({ page }) => {
