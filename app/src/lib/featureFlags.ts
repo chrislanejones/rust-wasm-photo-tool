@@ -20,9 +20,11 @@
 //   • OPT-IN       — default OFF, `"1"` enables. Used for things that have not
 //     earned trust yet.
 //
-// None of these is a user preference. The KILL switches have no Settings UI on
-// purpose: they exist so one profile can turn a suspect subsystem off, and a
-// person hunting for a setting must not find one.
+// None of these is a user preference. The KILL switches exist so one profile
+// can turn a suspect subsystem off. They DO have a surface now: Settings ›
+// Feature Flags lists every row here with Disable / Enable (FeatureFlagsPanel,
+// moved there from Diagnostics on 10-14-2026). This comment said they had no
+// Settings UI on purpose until 12-05; docs/Feature-Flags.md is the inventory.
 //
 // The OPT-IN ones do have a surface now — Settings › Beta (ADR-064), the ring
 // of invited people who see a thing before everyone. An opt-in entry carries
@@ -45,7 +47,7 @@ import { isUploadRetryEnabled } from "@/lib/uploadBudget";
 import { webgpuEnabled } from "@/lib/webgpu/detect";
 import { engineWorkerEnabled } from "@/lib/engine/port";
 
-export type FlagKind = "kill" | "optin";
+type FlagKind = "kill" | "optin";
 
 /** What Settings › Beta shows for an opt-in flag. Its presence is what puts a
  *  flag in the ring; a flag without it is DevTools-only. The key and the read

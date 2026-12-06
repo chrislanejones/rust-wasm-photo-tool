@@ -9,8 +9,6 @@ import type { PinSequence } from "@/lib/pinSteps";
 import type { LeaderStyle, Pt } from "@/lib/callouts";
 import { NONE, type Picked } from "@/lib/annotationSelection";
 
-export type { ReselectObject };
-
 interface AnnotationState {
   selectedObject: ReselectObject | null;
   setSelectedObject: (v: SetArg<ReselectObject | null>) => void;

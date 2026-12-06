@@ -1,0 +1,159 @@
+// @vitest-environment jsdom
+//
+// Chris, 12-03-2026: "App-wide: undo, redo, zoom in, zoom out. Make two button
+// groups, one on the left and one on the right."
+//
+//   • Undo · Redo is the toolbar's FIRST group, at every width
+//   • Zoom out · % · Zoom in is in the RIGHT cluster, at every width
+//   • below BP_COMPACT Undo and Redo no longer drop out
+//   • keyboard order follows the screen: Undo, Redo, the toggles, Zoom, New…
+//   • (2b) both groups keep their pill at compact widths
+import { describe, it, expect, afterEach, vi } from "vitest";
+import * as React from "react";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { TopBar } from "./TopBar";
+import { topBarCompact, topBarCompactAt } from "@/lib/layout";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+vi.mock("@/components/UserMenu", () => ({ UserMenu: () => null }));
+vi.mock("@/components/SubscriptionButton", () => ({ SubscriptionButton: () => null }));
+vi.mock("@/features/black-friday", () => ({ BlackFridayBanner: () => null }));
+
+let root: Root | null = null;
+let host: HTMLDivElement | null = null;
+
+afterEach(() => {
+  act(() => root?.unmount());
+  host?.remove();
+  root = null;
+  host = null;
+});
+
+function render(winWidth: number, panelsOpen = true): HTMLElement {
+  host = document.createElement("div");
+  document.body.appendChild(host);
+  root = createRoot(host);
+  const noop = () => {};
+  act(() =>
+    root!.render(
+      <TooltipProvider>
+        <TopBar
+          zoom={1}
+          onZoomIn={noop}
+          onZoomOut={noop}
+          onUndo={noop}
+          onRedo={noop}
+          canUndo
+          canRedo
+          showUpload={false}
+          showTools={panelsOpen}
+          showGallery={false}
+          showHistory={panelsOpen}
+          onToggleUpload={noop}
+          onToggleTools={noop}
+          onToggleGallery={noop}
+          onToggleHistory={noop}
+          onExport={noop}
+          canExport
+          compareActive={false}
+          canCompare
+          onToggleCompare={noop}
+          winWidth={winWidth}
+          drawerMode={winWidth < 900}
+          general={{} as never}
+          openRaster={{} as never}
+        />
+      </TooltipProvider>,
+    ),
+  );
+  return host.querySelector<HTMLElement>('[role="toolbar"]')!;
+}
+
+const button = (bar: HTMLElement, name: string) =>
+  bar.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+
+// 1440 wide; 1100 with both panels open is BP_TIGHT's compact. 800 renders the
+// component's own below-BP_COMPACT branch; in the app the dock's MasterBar
+// replaces the top bar at ≤ 1000 px, so that one guards the component only.
+const WIDTHS = [
+  [1440, "wide"],
+  [1100, "tight (compact)"],
+  [800, "narrow (compact)"],
+] as const;
+
+describe("TopBar: Undo/Redo on the left, Zoom on the right", () => {
+  for (const [w, name] of WIDTHS) {
+    it(`${name} ${w}px: Undo and Redo are the first group, Zoom is in the right cluster`, () => {
+      const bar = render(w);
+      const first = bar.firstElementChild as HTMLElement;
+      const last = bar.lastElementChild as HTMLElement;
+      expect(button(bar, "Undo"), "Undo is rendered").not.toBeNull();
+      expect(button(bar, "Redo"), "Redo is rendered").not.toBeNull();
+      expect(first.contains(button(bar, "Undo")), "Undo in the left cluster").toBe(true);
+      expect(first.contains(button(bar, "Zoom in")), "Zoom NOT in the left cluster").toBe(false);
+      expect(last.contains(button(bar, "Zoom in")), "Zoom in the right cluster").toBe(true);
+      expect(last.contains(button(bar, "Zoom out")), "Zoom out in the right cluster").toBe(true);
+    });
+
+    it(`${name} ${w}px: keyboard order is Undo, Redo, the toggles, Zoom, New`, () => {
+      const bar = render(w);
+      const order = Array.from(bar.querySelectorAll("button"))
+        .map((b) => b.getAttribute("aria-label") ?? b.textContent?.trim() ?? "")
+        .filter((n) => ["Undo", "Redo", "Tools", "Zoom out", "Zoom in", "New"].includes(n));
+      expect(order).toEqual(["Undo", "Redo", "Tools", "Zoom out", "Zoom in", "New"]);
+    });
+  }
+
+  // 2b: the 09-08 "no groups when compact" call is reversed for these two
+  // groups only (Chris: "make two button groups"). Revert 2b to keep compact flat.
+  for (const [w, name] of WIDTHS) {
+    it(`${name} ${w}px: Undo/Redo and Zoom each sit in a group pill`, () => {
+      const bar = render(w);
+      const pill = (b: HTMLElement | null) => b?.parentElement?.className.includes("bg-bg-tertiary") ?? false;
+      expect(pill(button(bar, "Undo")), "Undo/Redo pill").toBe(true);
+      expect(button(bar, "Undo")?.parentElement).toBe(button(bar, "Redo")?.parentElement);
+      expect(pill(button(bar, "Zoom in")), "Zoom pill").toBe(true);
+      expect(button(bar, "Zoom in")?.parentElement).toBe(button(bar, "Zoom out")?.parentElement);
+    });
+  }
+
+  it("narrow 800px with the panels closed still shows Undo and Redo", () => {
+    const bar = render(800, false);
+    expect(button(bar, "Undo")).not.toBeNull();
+    expect(button(bar, "Redo")).not.toBeNull();
+  });
+});
+
+describe("topBarCompact: compact by the bar's own width", () => {
+  it.each([
+    [1440, false, false, false], // bar 1416
+    [1440, true, false, false], // one panel: 1144
+    [1100, false, false, false], // 1076
+    [1440, true, true, true], // panels are overlay drawers: they don't narrow the bar
+  ])("%ipx tools=%s review=%s drawer=%s: labeled", (w, t, r, d) => {
+    expect(topBarCompact(w, t, r, d)).toBe(false);
+  });
+  it.each([
+    [1440, true, true, false], // both panels: 872, the labeled layout needs 880
+    [1300, true, true, false], // 732: the old BP_TIGHT rule left this labeled and overlapping
+    [1100, true, false, false], // 804
+    [999, false, false, false], // below BP_COMPACT
+  ])("%ipx tools=%s review=%s drawer=%s: compact", (w, t, r, d) => {
+    expect(topBarCompact(w, t, r, d)).toBe(true);
+  });
+});
+
+describe("topBarCompactAt: compact by the padding being drawn", () => {
+  it.each([
+    [1100, 284, 12, true], // Tools just started closing: 804, still compact
+    [1100, 250, 12, true], // mid-spring: 838, not yet room for the labeled 880
+    [1100, 150, 12, false], // 938: the labeled layout fits now
+    [1100, 12, 12, false], // settled, both closed
+    [999, 12, 12, true], // below BP_COMPACT
+  ])("%ipx pad %i/%i: compact=%s", (w, l, r, want) => {
+    expect(topBarCompactAt(w, l, r)).toBe(want);
+  });
+});

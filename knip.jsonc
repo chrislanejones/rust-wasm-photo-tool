@@ -1,0 +1,47 @@
+{
+  // knip (knip.dev), scoped to the two workspaces: the editor (app/) and the
+  // marketing site (marketing/). Run: pnpm knip. Every entry below says WHY it exists, the rule .fallowrc.jsonc
+  // and scripts/dead-exports-audit.mjs keep for their exceptions: an
+  // unexplained exemption is how a real finding gets buried.
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreIssues": {
+    // The plugin API's public surface (docs/08-Plugins.md, ADR-076): what a
+    // plugin author is told to build against, used or not inside the app.
+    "app/src/lib/plugins/index.ts": ["exports", "types"],
+    // TEST-ONLY, vendored VERBATIM from v9.84 and checked against that file's
+    // sha256 by editArchive.rollback.test.ts: an edit here fails that test.
+    "app/src/lib/__fixtures__/archive/masterV6Reader.ts": ["exports", "types"],
+    // `parseSnapshotAnnotations` is the old name of `stripLiveAnnotations`,
+    // kept as a second export because that verbatim v9.84 reader (and
+    // editArchive.ts, written to match it) import it by that name.
+    "app/src/lib/editPersistence.ts": ["duplicates"]
+  },
+  "workspaces": {
+    "app": {
+      "entry": [
+        // The component playground's entry: app/playground.html loads it by
+        // a <script src>, which knip does not read (dev only; the gate's
+        // check-no-playground keeps it out of the production build).
+        "src/dev/playground/main.tsx"
+      ],
+      "ignoreDependencies": [
+        // Not a package: a Vite alias for the wasm-pack output in ../pkg
+        // (app/vite.config.ts), imported as "stamp_tool" everywhere.
+        "stamp_tool"
+      ]
+    },
+    "marketing": {
+      "entry": [
+        // Built by name: `vite build --ssr src/entry-server.tsx` in this
+        // package's build script, then run by scripts/prerender.mjs.
+        "src/entry-server.tsx",
+        // The DESIGN-SYNC build's entry (.design-sync/config.json, a hidden
+        // directory knip does not read). ds-shim is imported by ds-entry.
+        "src/ds-entry.ts",
+        // Spawned by name from gen-trail-data.mjs and prerender.mjs (sitemap
+        // lastmod), never imported.
+        "scripts/*.mjs"
+      ]
+    }
+  }
+}

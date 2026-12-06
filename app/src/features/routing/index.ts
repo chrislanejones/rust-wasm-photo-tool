@@ -13,4 +13,3 @@ export { RouteSync } from "./RouteSync";
 export { navigateTo, currentRouteUrl, currentRouteLabel } from "./navigate";
 export { parseHash, describeRoute, currentHash } from "./routeState";
 export { formatRoute, SETTINGS_TAB_LABELS, SHARE_PARAM } from "./routes";
-export type { Route } from "./routes";

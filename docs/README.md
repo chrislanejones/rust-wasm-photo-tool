@@ -30,6 +30,7 @@ links to the one before and after it, and back here.
 | 15.3 | [The a12 Design](15.3-Engine-Worker-A12-Design.md) | the transfer, and three things that blocked the first plan |
 | 16 | [Accessibility](16-Accessibility.md) | keyboard, focus, names, announcements, motion: what the editor does, and how it's tested |
 | 17 | [Plugins](08-Plugins.md) | adding a plugin from Settings → Plugins, and writing one |
+| 18 | [Testing and the gate](18-Testing.md) | `pnpm gate`, the four validation lanes, the browser harness, and what each costs |
 
 ## Back matter
 

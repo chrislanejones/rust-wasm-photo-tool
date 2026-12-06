@@ -1234,3 +1234,7 @@ mod magic_eraser_brush_tests {
         );
     }
 }
+
+#[cfg(test)]
+#[path = "paint_color_tests.rs"]
+mod color_tests;

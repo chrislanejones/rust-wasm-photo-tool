@@ -21,7 +21,7 @@
 import { DIAGRAM_SHAPES } from "@/lib/diagramShapes";
 
 /** Which id space a target's id belongs to. */
-export type PerspectiveTargetKind = "text" | "shape";
+type PerspectiveTargetKind = "text" | "shape";
 
 /** The tool's current target — an object, never a rectangle of pixels. */
 export interface PerspectiveTarget {

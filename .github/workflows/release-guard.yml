@@ -1,0 +1,34 @@
+name: Release guard
+
+# A release must point at a commit whose OWN full CI run passed: the push run
+# of that exact SHA (full lane by construction, see ci.yml). Not a nightly of
+# an older commit, not a pull-request run of a merge preview. Waits for that
+# run if it is still going, and fails if it failed or never ran.
+on:
+  push:
+    tags: ["v*"]
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit to check (default: the ref this runs on)"
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  verify:
+    name: Release commit passed full CI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/gate/release-verify.mjs --sha "${{ inputs.sha || github.sha }}" --wait 45
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

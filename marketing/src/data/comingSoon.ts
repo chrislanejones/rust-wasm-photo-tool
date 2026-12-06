@@ -2,7 +2,7 @@
  * band so the two can never disagree. Rules for entries live in
  * pages/ComingSoon.tsx. */
 
-export interface Entry {
+interface Entry {
   name: string;
   body?: string;
   /** Already behind a flag in the editor's Beta ring — you can switch it on.
@@ -51,6 +51,10 @@ export const GROUPS: Group[] = [
         name: "Connect an AI app to your account",
         body: "A Settings page that shows what an app like Claude would be able to reach in your account, and what it never could. Nothing connects yet; this is the preview. Already behind a flag.",
         beta: "mcp-connector",
+      },
+      {
+        name: "Voice commands",
+        body: "Press the mic, or Alt+M, and say a command: “zoom in”, “undo”, “open the gallery”. It runs only commands the editor already has, and asks first before anything that deletes. What you say goes to your browser’s maker (Google, Microsoft or Apple) to become text; your photos never leave the tab, nothing goes to our server, and a switch in Settings turns it off. In review.",
       },
       {
         name: "Offline",

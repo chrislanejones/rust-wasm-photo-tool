@@ -113,6 +113,8 @@ async function reloadAndResume(page: Page): Promise<void> {
   await expect(resume, "the welcome-back screen offers Resume").toBeVisible({ timeout: 30_000 });
   await resume.click();
   await waitForCanvas(page);
+  // The app drops an undo until the resumed photo stops loading (isPhotoSwitching).
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 }
 
 test.beforeEach(async ({ page }) => {

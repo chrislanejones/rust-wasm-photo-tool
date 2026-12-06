@@ -39,7 +39,7 @@ import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { ReasonNote } from "@/components/ui/status-note";
 import { cn } from "@/lib/utils";
 
-export interface ControlRowIds {
+interface ControlRowIds {
   /** id of the visible label text — for `aria-labelledby`. */
   labelId: string;
   /** id of the reason line, present only while a reason renders — for

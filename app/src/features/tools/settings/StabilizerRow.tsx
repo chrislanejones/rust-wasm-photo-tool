@@ -1,27 +1,15 @@
 import { ControlRow } from "@/components/ui/control-row";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
-import type { ToolSettings } from "@/lib/types";
-import {
-  StabilizerOffIcon,
-  StabilizerLowIcon,
-  StabilizerMedIcon,
-  StabilizerHighIcon,
-} from "./stabilizerIcons";
+import { labelFor } from "@/features/registry/defineFeature";
+import { stabilizerFeature, type StabilizerLevel as Level } from "./stabilizer.feature";
 
 /** Stroke-stabilizer strength (off → high leash). Off by default.
  *
- *  THE SINGLE COPY. This table used to be inlined in `PaintSettings`, and the
- *  multi-tool plan (`docs/Stroke-Stabilizer-Multi-Tool-Plan.md` §2) is explicit
- *  that it must not be duplicated once a second panel renders it — four
- *  independent copies of a level table is four places to forget to update. */
-const STABILIZER_LEVELS = [
-  { id: "off",  label: "Off",  icon: StabilizerOffIcon  },
-  { id: "low",  label: "Low",  icon: StabilizerLowIcon  },
-  { id: "med",  label: "Med",  icon: StabilizerMedIcon  },
-  { id: "high", label: "High", icon: StabilizerHighIcon },
-] as const;
-
-type Level = ToolSettings["paintStabilizer"];
+ *  THE SINGLE COPY of the level table is `stabilizer.feature.ts`, which the
+ *  canvas menu reads too. The multi-tool plan
+ *  (`docs/Stroke-Stabilizer-Multi-Tool-Plan.md` §2) is explicit that it must
+ *  not be duplicated once a second surface renders it. */
+const STABILIZER_LEVELS = stabilizerFeature.setting.options;
 
 interface Props {
   /** Current level. `undefined` is tolerated and reads as "off" — the setting
@@ -42,7 +30,7 @@ interface Props {
  * person who turns stabilization on because their hand shakes wants it on
  * everywhere, not once per tool.
  */
-export function StabilizerRow({ value, onChange, label = "Stroke Stabilizer" }: Props) {
+export function StabilizerRow({ value, onChange, label = labelFor(stabilizerFeature, "panel") }: Props) {
   return (
     // A ControlRow with no value slot: the lit tile already says the level.
     // The radio group is named by the label on screen, not a repeat of it.

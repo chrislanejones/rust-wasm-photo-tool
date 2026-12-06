@@ -46,7 +46,7 @@ import {
   Frame,
   Grid2x2,
   ImagePlus,
-  ImageUpscale,
+  SquareSparkles,
   Lasso,
   MapPinOff,
   Layers,
@@ -88,7 +88,7 @@ export type ToolGroupId = "enhance" | "select" | "create" | "edit" | "batch";
  *  escape hatch — every field here is a control the user could click by hand
  *  today, so activating the sub-tool stays behavior-preserving rather than
  *  becoming a second, privileged way to drive the app. */
-export interface SubToolPreselect {
+interface SubToolPreselect {
   /** Edit › Color Picker. Exactly what the panel's existing toggle sets. */
   colorPicker?: boolean;
 }
@@ -167,7 +167,7 @@ export interface LiveSubTool extends SubToolBase {
  *  carries no `tool`, so there is nothing for a route or a dispatch case to
  *  resolve to, and the exhaustive checks downstream can't accidentally treat
  *  it as live. */
-export interface ComingSoonSubTool extends SubToolBase {
+interface ComingSoonSubTool extends SubToolBase {
   comingSoon: true;
   /** Shown in the disabled tile's tooltip. */
   note: string;
@@ -196,7 +196,7 @@ export interface ToolGroupDefinition {
 const enhanceGroup: ToolGroupDefinition = {
   id: "enhance",
   label: "Enhance",
-  icon: ImageUpscale,
+  icon: SquareSparkles,
   description: "Shrink it, resize it, adjust the pixels, or hand it to a model",
   shortcutKey: "1",
   subTools: [
