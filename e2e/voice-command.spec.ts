@@ -7,13 +7,21 @@ import { join } from "node:path";
 // whatever `window.__say` holds. Everything after the transcript is real:
 // Alt+M and the mic button, the matcher, the command running with no confirm
 // step, and the bubble saying what it did.
+//
+// The stub is a browser WITH on-device recognition (the `available` /
+// `install` statics), and these tests choose "On-device only": the one voice
+// mode that runs with online features off, which is how the e2e build starts.
+// The stub records, per start, whether it was told to stay on the device.
 
 const PHOTO = join(__dirname, "fixtures", "sky-building.png");
 
-async function open(page: Page, width: number) {
-  await page.addInitScript(() => {
+async function open(page: Page, width: number, mode: "local" | null = "local") {
+  await page.addInitScript((mode) => {
     // Shown once, then remembered; keep it out of the way here.
     localStorage.setItem("image-horse-voice-online-note", "1");
+    // Settings › Security › Voice commands. Only on the first load of the
+    // test, so a choice made in Settings survives a reload.
+    if (mode && !localStorage.getItem("image-horse-voice-mode")) localStorage.setItem("image-horse-voice-mode", mode);
     class StubRecognition {
       lang = "";
       continuous = true;
@@ -24,9 +32,17 @@ async function open(page: Page, width: number) {
       onerror: ((e: unknown) => void) | null = null;
       onend: (() => void) | null = null;
       onstart = null;
+      processLocally = false;
+      static available() {
+        return Promise.resolve("available");
+      }
+      static install() {
+        return Promise.resolve(true);
+      }
       start() {
-        const w = window as unknown as { __say: string; __starts: number };
+        const w = window as unknown as { __say: string; __starts: number; __local: boolean[] };
         w.__starts = (w.__starts ?? 0) + 1;
+        (w.__local ??= []).push(this.processLocally === true);
         setTimeout(() => {
           this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: w.__say }], { isFinal: true })] });
           this.onend?.();
@@ -38,7 +54,7 @@ async function open(page: Page, width: number) {
       }
     }
     (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = StubRecognition;
-  });
+  }, mode);
   await page.setViewportSize({ width, height: 900 });
   await page.goto("/");
   if (width <= 1000) await page.getByRole("button", { name: "Continue", exact: true }).click();
@@ -51,6 +67,11 @@ async function open(page: Page, width: number) {
 const say = (page: Page, words: string) =>
   page.evaluate((w) => ((window as unknown as { __say: string }).__say = w), words);
 const bubble = (page: Page) => page.getByTestId("voice-bubble");
+const starts = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { __starts?: number; __local?: boolean[] };
+    return { count: w.__starts ?? 0, local: w.__local ?? [] };
+  });
 
 test("desktop: Alt+M, say 'zoom in', and it zooms — no confirm", async ({ page }) => {
   await open(page, 1440);
@@ -145,4 +166,66 @@ test("narrow 800: the master bar is one row, New · Mic · Tools · Gallery · R
   await say(page, "open the gallery");
   await page.locator("body").press("Alt+m");
   await expect(gallery).toHaveAttribute("aria-pressed", "true");
+});
+
+// ── The capability policy, in the real app (ADR-115 addendum) ───────────────
+
+test("a new device has not chosen: the mic opens Settings › Security and nothing listens", async ({ page }) => {
+  await open(page, 1440, null);
+  await say(page, "zoom in");
+  await page.getByRole("toolbar", { name: "Editor controls" }).getByRole("button", { name: "Microphone", exact: true }).click();
+  const voice = page.getByTestId("security-voice");
+  await expect(voice).toBeVisible();
+  await expect(voice.getByTestId("voice-status")).toContainText("Not chosen yet");
+  for (const name of ["Off", "On-device only", "Browser recognition"]) {
+    await expect(voice.getByRole("radio", { name, exact: true })).toHaveAttribute("aria-checked", "false");
+  }
+  expect((await starts(page)).count).toBe(0);
+});
+
+test("policy: on-device runs with online features off and stays local; Browser recognition is then blocked, with no recognizer started", async ({ page }) => {
+  await open(page, 1440);
+  const zoom = page.getByRole("toolbar", { name: "Editor controls" }).getByText(/^\d+%$/);
+  const before = parseInt((await zoom.textContent())!, 10);
+
+  // Online features are off (the shipped default), and on-device voice works.
+  await say(page, "zoom in");
+  await page.locator("body").press("Alt+m");
+  await expect(bubble(page)).toContainText("Zoom in");
+  await expect.poll(async () => parseInt((await zoom.textContent())!, 10)).toBeGreaterThan(before);
+  const ran = await starts(page);
+  expect(ran.count).toBeGreaterThan(0);
+  // Every start was told to stay on this device.
+  expect(ran.local.every(Boolean), `processLocally per start: ${ran.local.join(", ")}`).toBe(true);
+  await expect(bubble(page)).toBeHidden({ timeout: 5000 });
+
+  // The transition: choose Browser recognition while online features are off.
+  await page.evaluate(() => (location.hash = "#/settings/security"));
+  const voice = page.getByTestId("security-voice");
+  await voice.getByRole("radio", { name: "Browser recognition", exact: true }).click();
+  await expect(voice.getByTestId("voice-status")).toHaveAttribute("data-reason", "remote-needs-online");
+  await page.keyboard.press("Escape");
+  await expect(voice).toBeHidden();
+
+  // The mic now explains instead of listening, and no recognizer is started.
+  const zoomed = await zoom.textContent();
+  await say(page, "zoom in");
+  await page.locator("body").press("Alt+m");
+  await expect(bubble(page)).toContainText("needs Online features on");
+  expect((await starts(page)).count).toBe(ran.count);
+  expect(await zoom.textContent()).toBe(zoomed);
+});
+
+test("a typed command: 'brush size 40 pixels' moves the Brush panel's own slider", async ({ page }) => {
+  await open(page, 1440);
+  await say(page, "brush");
+  await page.locator("body").press("Alt+m");
+  await expect(bubble(page)).toContainText("Brush");
+  await expect(bubble(page)).toHaveAttribute("data-kind", "done");
+  await expect(bubble(page)).toBeHidden({ timeout: 5000 });
+
+  await say(page, "Brush size forty pixels");
+  await page.locator("body").press("Alt+m");
+  await expect(bubble(page)).toContainText("→ 40 px");
+  await expect(page.getByRole("slider", { name: "Brush Size" })).toHaveAttribute("aria-valuetext", "40");
 });
