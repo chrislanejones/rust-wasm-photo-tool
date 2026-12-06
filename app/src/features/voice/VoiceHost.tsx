@@ -104,6 +104,10 @@ const contextNow = () => ({
 interface Props {
   /** Test seam: the recognizer constructor. Defaults to the browser's. */
   recognition?: RecognitionCtor | null;
+  /** Test and Voice Lab seam: more commands that ask first, on top of the
+   *  ones the palette and the registry mark. It can only ADD a question; it
+   *  cannot remove one. */
+  confirmFor?: (m: VoiceMatch) => "destructive" | "transmits" | undefined;
 }
 
 /**
@@ -129,7 +133,7 @@ interface ControllerProps extends Props {
 type Session = { stop: () => void; abort: () => void };
 type RunResult = { ok: true; label: string; detail?: string; help?: boolean } | { ok: false; message: string };
 
-export function VoiceController({ compact, recognition }: ControllerProps) {
+export function VoiceController({ compact, recognition, confirmFor }: ControllerProps) {
   const Ctor = useMemo(
     () => (recognition !== undefined ? recognition : getRecognitionCtor()),
     [recognition],
@@ -142,8 +146,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   const onlineFeatures = useUIStore((s) => s.onlineFeaturesEnabled);
   const [prefs, applyPrefs] = usePreferences();
   const actions = usePaletteActionsStore((s) => s.actions);
-  const live = useRef({ compact, photoCount, onlineFeatures, prefs, applyPrefs, actions });
-  live.current = { compact, photoCount, onlineFeatures, prefs, applyPrefs, actions };
+  const live = useRef({ compact, photoCount, onlineFeatures, prefs, applyPrefs, actions, confirmFor });
+  live.current = { compact, photoCount, onlineFeatures, prefs, applyPrefs, actions, confirmFor };
 
   /** What voice may do right now (voicePolicy.ts), from the live switches. */
   const capability = useCallback((): VoiceCapability => readVoiceCapability(Ctor !== null), [Ctor]);
@@ -488,8 +492,9 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
           return;
         }
         const destructive = m.kind === "palette" && !m.disabled && palette.find((c) => c.id === m.id)?.destructive;
-        const marked = m.kind === "command" ? voiceFeature(m.id)?.voice?.confirm : undefined;
-        if (destructive || marked) {
+        const marked =
+          (m.kind === "command" ? voiceFeature(m.id)?.voice?.confirm : undefined) ?? live.current.confirmFor?.(m);
+        if (m.kind !== "invalid" && (destructive || marked)) {
           const effect =
             marked === "transmits" ? "This sends something off this device" : "This can't be undone the normal way";
           askFirst(m, heard, effect, owner);

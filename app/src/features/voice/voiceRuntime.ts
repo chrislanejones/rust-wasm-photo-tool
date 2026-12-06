@@ -22,16 +22,13 @@ export function readVoiceCapability(recognizer: boolean = getRecognitionCtor() !
   });
 }
 
-/** The same, as a hook: re-renders when a switch it reads changes. */
+/** The same, as a hook: re-renders when a switch it reads changes. Whether
+ *  there is a recognizer is the controller's finding (`status`), so a
+ *  recognizer handed to the controller (a test's, the Voice Lab's) counts. */
 export function useVoiceCapability(): VoiceCapability {
   const preference = useVoiceStore((s) => s.preference);
   const localPack = useVoiceStore((s) => s.localPack);
+  const recognizer = useVoiceStore((s) => s.status !== "unsupported");
   const online = useUIStore((s) => s.onlineFeaturesEnabled);
-  return resolveVoiceCapability({
-    preference,
-    online,
-    ai: online,
-    recognizer: getRecognitionCtor() !== null,
-    localPack,
-  });
+  return resolveVoiceCapability({ preference, online, ai: online, recognizer, localPack });
 }
