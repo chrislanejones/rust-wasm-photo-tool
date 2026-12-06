@@ -86,6 +86,18 @@ describe("the palette fallback", () => {
     });
   });
 
+  it("a command's own name beats another command's keyword", () => {
+    const real = [
+      { id: "sub.draw.brush", label: "Create › Brush", keywords: ["brush", "paint"] },
+      { id: "sub.draw.blur", label: "Create › Blur Brush", keywords: ["brush", "soften"] },
+    ];
+    expect(matchVoiceCommand("brush", real)).toMatchObject({ kind: "palette", id: "sub.draw.brush" });
+    expect(matchVoiceCommand("blur brush", real)).toMatchObject({ kind: "palette", id: "sub.draw.blur" });
+    // Two commands CALLED the same thing stay ambiguous.
+    const twins = [...real, { id: "other.brush", label: "Edit › Brush", keywords: [] }];
+    expect(matchVoiceCommand("brush", twins)).toBeNull();
+  });
+
   it("never picks one of two — a word two commands share is no match", () => {
     expect(action("theme")).toBeNull();
     expect(action("appearance")).toBeNull();

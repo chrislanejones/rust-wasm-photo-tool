@@ -327,13 +327,17 @@ function stripLead(s: string): string | null {
   return null;
 }
 
-/** The names a palette entry answers to: its label, the part after the last
- *  "›", and each keyword — all normalized. */
+const normalizeNames = (names: readonly string[]): string[] =>
+  names.map((n) => normalizeTranscript(n.replace(/…/g, ""))).filter(Boolean);
+
+/** What a palette entry is CALLED: its label, and the part after the last "›". */
+function paletteLabels(c: VoicePaletteEntry): string[] {
+  return normalizeNames([c.label, c.label.split("›").pop() ?? ""]);
+}
+
+/** Every name a palette entry answers to: what it is called, plus each keyword. */
 function paletteNames(c: VoicePaletteEntry): string[] {
-  const names = [c.label, c.label.split("›").pop() ?? "", ...c.keywords];
-  return names
-    .map((n) => normalizeTranscript(n.replace(/…/g, "")))
-    .filter(Boolean);
+  return [...paletteLabels(c), ...normalizeNames(c.keywords)];
 }
 
 function matchOne(
@@ -354,7 +358,11 @@ function matchOne(
   const bare = stripLead(s);
   if (bare) candidates.push(bare);
   for (const cand of candidates) {
-    const hits = palette.filter((c) => paletteNames(c).includes(cand));
+    // A command's own name beats another command's keyword: "brush" is the
+    // Brush, even though Blur Brush lists "brush" as a search word. Two
+    // commands CALLED the same thing are still ambiguous.
+    const named = palette.filter((c) => paletteLabels(c).includes(cand));
+    const hits = named.length > 0 ? named : palette.filter((c) => paletteNames(c).includes(cand));
     // Ambiguous or nothing: no match. Never pick one of two.
     if (hits.length === 1) {
       const c = hits[0]!;
