@@ -1314,6 +1314,33 @@ mod packed_restore_tests {
         }
     }
 
+    /// Review on #576: a layer whose decoded pixels pass the png crate's
+    /// default 64 MiB `Limits` must still unpack. It does, because in png 0.18
+    /// the limit counts the decoder's own scratch (one row, ancillary chunks),
+    /// not the output buffer `decode_png` allocates. 4200×4100 RGBA is
+    /// 68.9 MB. If a png bump ever counts the output, this goes red instead of
+    /// undo quietly giving back a transparent layer.
+    #[test]
+    fn a_layer_past_64_mib_unpacks_byte_for_byte() {
+        let (w, h) = (4200u32, 4100u32);
+        assert!(
+            (w * h * 4) as usize > 64 * 1024 * 1024,
+            "setup: past the default limit"
+        );
+        let mut l = crate::layer::Layer::new(1, "big".into(), w, h);
+        for (i, b) in l.buf.data.iter_mut().enumerate() {
+            *b = (i % 251) as u8;
+        }
+        let print = crate::capture::PixelPrint::of(&l.buf);
+        let png = super::PackPool::default().png(print, &l.buf);
+        let back = super::unpacked_layers(&[l.clone_without_pixels()], &[png]);
+        // Not assert_eq!: a failure would print 69 MB.
+        assert!(
+            back[0].buf.data == l.buf.data,
+            "the large layer's pixels come back as stored"
+        );
+    }
+
     #[test]
     fn the_budget_counts_a_packed_step_at_its_decoded_size() {
         let t = restored();
