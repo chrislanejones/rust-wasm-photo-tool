@@ -7,14 +7,17 @@
 // `<input type="number">` with min / max / step that can also be dragged
 // sideways; MenuNumberRow adds the precision slider under it.
 import {
+  forwardRef,
   useContext,
   useId,
   useState,
   type ComponentProps,
   type ComponentType,
   type CSSProperties,
+  type ReactElement,
   type ReactNode,
 } from "react";
+import * as ContextMenuPrimitive from "@radix-ui/react-context-menu";
 import { ChevronDown, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
@@ -27,6 +30,8 @@ import { ScrubNumberField } from "@/components/ui/scrub-number-field";
 import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
 import { TEXT_COLORS } from "@/lib/colors";
 import { quantize } from "@/lib/numberField";
+import { redoFeature, undoFeature } from "@/features/history/undoRedo.feature";
+import { ZOOM_LIMITS, zoomInFeature, zoomOutFeature } from "@/features/canvas/zoom.feature";
 
 const ROW = "flex min-h-7 items-center justify-between gap-2";
 const LABEL = "min-w-0 truncate text-xs text-text-secondary";
@@ -363,31 +368,118 @@ export function MenuSection({ label, children }: { label?: string; children: Rea
  *  (30px, 18px glyph, transparent at rest inside a `BUTTON_PILL`), so the
  *  four controls look identical wherever they appear. They used to be a
  *  4-cell grid of icon-over-label secondary buttons that only existed here. */
-export function MenuToolButton({
-  icon,
-  label,
-  shortcut,
-  disabled,
-  onClick,
-}: {
-  icon: ComponentType<{ className?: string }>;
-  /** Accessible name — icon-only now, so this is the only text. */
-  label: string;
-  shortcut: string;
-  disabled?: boolean;
-  onClick: () => void;
-}) {
+export const MenuToolButton = forwardRef<
+  HTMLButtonElement,
+  {
+    icon: ComponentType<{ className?: string }>;
+    /** Accessible name — icon-only now, so this is the only text. */
+    label: string;
+    shortcut: string;
+    disabled?: boolean;
+    onClick: () => void;
+  } & Omit<ComponentProps<typeof IconButton>, "icon" | "label" | "onClick" | "disabled">
+>(function MenuToolButton({ icon, label, shortcut, disabled, onClick, ...rest }, ref) {
+  // `rest` and the ref are for a parent that makes the button a menu item
+  // (AppWideRow in the fallback menu wraps it in a Radix item with asChild).
   return (
     <IconButton
+      ref={ref}
       icon={icon}
       label={label}
       disabled={disabled}
       // The shortcut as hover text: a hint for outside the menu (see MenuCommand).
       title={shortcutLabel(shortcut)}
       onClick={onClick}
+      {...rest}
     />
+  );
+});
+
+/** The top bar's group container: the shared pill, kept on one row. */
+const MENU_GROUP_PILL = `flex items-center shrink-0 ${BUTTON_PILL}`;
+
+/** What the App-wide row needs: history and zoom, as the menus carry them. */
+export interface AppWideRowCommands {
+  canUndo: boolean;
+  canRedo: boolean;
+  undo: () => void;
+  redo: () => void;
+  /** Current zoom (1 = 100%); the readout and the limits need it. */
+  zoom?: number;
+  zoomIn: () => void;
+  zoomOut: () => void;
+}
+
+/** Make one App-wide button a Radix menu item: the arrow keys reach it in
+ *  screen order and Enter presses it, while pressing it KEEPS the menu open
+ *  (`preventDefault` on select), so Zoom in can be pressed three times. The
+ *  bare primitive, not ui/context-menu's styled item: the button keeps the
+ *  top bar's look. `textValue` is the name for typeahead (typing `u` reaches
+ *  Undo): Radix reads it, else the item's text, never aria-label, and these
+ *  buttons draw only a glyph. */
+function asMenuItem(button: ReactElement, disabled: boolean | undefined, textValue: string) {
+  return (
+    <ContextMenuPrimitive.Item asChild disabled={disabled} textValue={textValue} onSelect={(e) => e.preventDefault()}>
+      {button}
+    </ContextMenuPrimitive.Item>
   );
 }
 
-/** The top bar's group container: the shared pill, kept on one row. */
-export const MENU_GROUP_PILL = `flex items-center shrink-0 ${BUTTON_PILL}`;
+/** The App-wide row every canvas menu shares: the top bar's two groups,
+ *  **Undo · Redo** pinned left and **Zoom out · % · Zoom in** pinned right.
+ *  Names, glyphs and hints come from the feature definitions
+ *  (undoRedo.feature.ts, zoom.feature.ts), the buttons are the top bar's
+ *  `IconButton`, and pressing one never closes the menu.
+ *
+ *  `menuItems`: set inside a Radix context menu (the fallback menu), where only
+ *  menu items take keyboard focus. The compact menu is a dialog and leaves it
+ *  off. */
+export function AppWideRow({
+  commands: c,
+  menuItems = false,
+  className,
+}: {
+  commands: AppWideRowCommands;
+  menuItems?: boolean;
+  /** Replaces the row's small side inset (the fallback menu pins the groups
+   *  to its own padding instead). */
+  className?: string;
+}) {
+  const wrap = (button: ReactElement, disabled: boolean | undefined, name: string) =>
+    menuItems ? asMenuItem(button, disabled, name) : button;
+  const zoomOutOff = c.zoom !== undefined && c.zoom <= ZOOM_LIMITS.min;
+  const zoomInOff = c.zoom !== undefined && c.zoom >= ZOOM_LIMITS.max;
+  return (
+    <div className={cn("flex items-center justify-between gap-2", className ?? "px-1")}>
+      <div role="group" aria-label="History" className={MENU_GROUP_PILL}>
+        {wrap(
+          <MenuToolButton icon={undoFeature.icon} label={undoFeature.label} shortcut={undoFeature.shortcut} disabled={!c.canUndo} onClick={c.undo} />,
+          !c.canUndo,
+          undoFeature.label,
+        )}
+        {wrap(
+          <MenuToolButton icon={redoFeature.icon} label={redoFeature.label} shortcut={redoFeature.shortcut} disabled={!c.canRedo} onClick={c.redo} />,
+          !c.canRedo,
+          redoFeature.label,
+        )}
+      </div>
+      <div role="group" aria-label="Zoom" className={MENU_GROUP_PILL}>
+        {wrap(
+          <MenuToolButton icon={zoomOutFeature.icon} label={zoomOutFeature.label} shortcut={zoomOutFeature.shortcut} disabled={zoomOutOff} onClick={c.zoomOut} />,
+          zoomOutOff,
+          zoomOutFeature.label,
+        )}
+        {c.zoom !== undefined && (
+          <span className="w-12 text-center font-mono text-xs font-semibold tabular-nums text-text-primary">
+            {Math.round(c.zoom * 100)}%
+          </span>
+        )}
+        {wrap(
+          <MenuToolButton icon={zoomInFeature.icon} label={zoomInFeature.label} shortcut={zoomInFeature.shortcut} disabled={zoomInOff} onClick={c.zoomIn} />,
+          zoomInOff,
+          zoomInFeature.label,
+        )}
+      </div>
+    </div>
+  );
+}
