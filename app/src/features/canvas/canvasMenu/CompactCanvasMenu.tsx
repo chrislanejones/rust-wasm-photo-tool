@@ -55,8 +55,6 @@ import {
   SlidersHorizontal,
   Trash2,
   X,
-  ZoomIn,
-  ZoomOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -65,7 +63,7 @@ import { subToolByKey } from "@/features/tools/toolGroups";
 import { activateTransform } from "@/features/tools/activateSubTool";
 import { SHAPE_Z_MOVES } from "@/features/canvas/ShapeZOrderMenuItems";
 import type { ShapeZOrderMenu } from "@/hooks/useShapeZOrderMenu";
-import { MENU_GROUP_PILL, MenuCommand, MenuSection, MenuToolButton } from "./menuControls";
+import { AppWideRow, MenuCommand, MenuSection } from "./menuControls";
 import { PrecisionContext } from "./precision";
 import { NUMBER_DRAFT_ATTR, NUMBER_SCRUB_ATTR } from "@/lib/numberField";
 import { TileSettings } from "./tileSettings";
@@ -76,7 +74,6 @@ import {
   type CanvasMenuResolution,
 } from "./resolveCanvasMenu";
 import { shortcutLabel } from "@/lib/platform";
-import { redoFeature, undoFeature } from "@/features/history/undoRedo.feature";
 
 /** The app-wide actions, the same callbacks and predicates the long-standing
  *  menu uses. Also what FallbackCanvasMenu renders. */
@@ -544,35 +541,8 @@ function AppWideFooter({
   const noImage = commands.hasImage ? undefined : "No image";
   return (
     <MenuSection label="App-wide">
-      {/* Same two groups as the top bar's left cluster: Undo/Redo, then
-          Zoom with its readout between the buttons. */}
-      <div className="flex items-center justify-between gap-2 px-1">
-        <div className={MENU_GROUP_PILL}>
-          <MenuToolButton icon={undoFeature.icon} label={undoFeature.label} shortcut={undoFeature.shortcut} disabled={!commands.canUndo} onClick={commands.undo} />
-          <MenuToolButton icon={redoFeature.icon} label={redoFeature.label} shortcut={redoFeature.shortcut} disabled={!commands.canRedo} onClick={commands.redo} />
-        </div>
-        <div className={MENU_GROUP_PILL}>
-          <MenuToolButton
-            icon={ZoomOut}
-            label="Zoom out"
-            shortcut="Alt+-"
-            disabled={commands.zoom !== undefined && commands.zoom <= 0.25}
-            onClick={commands.zoomOut}
-          />
-          {commands.zoom !== undefined && (
-            <span className="w-12 text-center font-mono text-xs font-semibold tabular-nums text-text-primary">
-              {Math.round(commands.zoom * 100)}%
-            </span>
-          )}
-          <MenuToolButton
-            icon={ZoomIn}
-            label="Zoom in"
-            shortcut="Alt+="
-            disabled={commands.zoom !== undefined && commands.zoom >= 4}
-            onClick={commands.zoomIn}
-          />
-        </div>
-      </div>
+      {/* Same two groups as the top bar: Undo/Redo left, Zoom right. */}
+      <AppWideRow commands={commands} />
       <MenuCommand
         icon={Clipboard}
         label="Copy to Clipboard"

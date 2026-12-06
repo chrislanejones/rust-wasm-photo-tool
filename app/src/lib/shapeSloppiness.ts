@@ -110,6 +110,21 @@ export function sloppyPolylinePoints(
   strokeWidth: number,
   closed: boolean,
 ): Point[] {
+  return sloppyEdges(pts, seed, sloppiness, strokeWidth, closed, true);
+}
+
+/** The body of `sloppyPolylinePoints`. `overrun: false` is the FILL's version
+ *  of the same outline: each edge is the same curve the stroke draws, cut to
+ *  t in 0..1 so the pen's run past a corner is not a sliver of fill poking
+ *  out of it. Mirrors `sloppy_edges` (drawing.rs). */
+function sloppyEdges(
+  pts: Point[],
+  seed: number,
+  sloppiness: number,
+  strokeWidth: number,
+  closed: boolean,
+  overrun: boolean,
+): Point[] {
   const strength = sketchStrength(sloppiness);
   if (strength <= 0 || pts.length < 2) return pts;
   const amp = wobbleAmp(pointsDiag(pts), strokeWidth, strength);
@@ -133,8 +148,8 @@ export function sloppyPolylinePoints(
     const bowAmt = bow * len * hairNoise(phase, seed);
     const run = (amp * CORNER_RUN) / len;
     const clampRun = (v: number) => Math.min(Math.max(v, -CORNER_RUN_MAX), CORNER_RUN_MAX);
-    const t0 = -clampRun(run * hairNoise(phase + 0.7, seed));
-    const t1 = 1 + clampRun(run * hairNoise(phase + 2.9, seed));
+    const t0 = overrun ? -clampRun(run * hairNoise(phase + 0.7, seed)) : 0;
+    const t1 = overrun ? 1 + clampRun(run * hairNoise(phase + 2.9, seed)) : 1;
     for (let i = 0; i <= steps; i++) {
       const t = t0 + (t1 - t0) * (i / steps);
       const fade = Math.max(t * (1 - t) * 4, 0);
@@ -460,6 +475,9 @@ const CIRCLE_SQUEEZE = 0.05;
  *  `oval` stretches the ring to the whole bbox (one radius per axis) — the
  *  oval shape (kind 41). With it off every number is the circle's as before.
  *
+ *  `ring` is the FILL's version: no lead-in tail, and the gap the pen leaves
+ *  is closed by easing the wobble from the arc's end back to its start.
+ *
  *  Mirrors `draw_sloppy_circle` / `sloppy_ellipse_points` (drawing.rs). */
 export function sloppyCirclePoints(
   from: Point,
@@ -467,6 +485,7 @@ export function sloppyCirclePoints(
   sloppiness: number,
   strokeWidth: number,
   oval = false,
+  ring = false,
 ): Point[] {
   const x = Math.min(from.x, to.x);
   const y = Math.min(from.y, to.y);
@@ -500,7 +519,7 @@ export function sloppyCirclePoints(
   const path: Point[] = [];
   // Lead-in tail (fades to a point at its tip).
   const tailSteps = 10;
-  for (let i = 0; i <= tailSteps; i++) {
+  for (let i = 0; i <= tailSteps && !ring; i++) {
     const t = i / tailSteps;
     const angle = startOffset - tailLen * (1 - t);
     const n = noise(angle) * t;
@@ -522,7 +541,66 @@ export function sloppyCirclePoints(
       y: cy + (ry / squeeze + n) * Math.sin(angle + tilt),
     });
   }
+  if (ring && gap > 0) {
+    // Across the gap: the angle turns on to a full circle while the wobble
+    // eases from the arc's end value to its start value.
+    const nEnd = noise(startOffset + mainArc);
+    const nStart = noise(startOffset);
+    const gapSteps = Math.max(2, Math.ceil((numPoints * gap) / (2 * Math.PI)));
+    for (let i = 1; i < gapSteps; i++) {
+      const u = i / gapSteps;
+      const angle = startOffset + mainArc + u * gap;
+      const n = nEnd + (nStart - nEnd) * u;
+      const squeeze = 1 + Math.sin(angle * 2 + seed) * squeezeAmt;
+      path.push({
+        x: cx + (rx * squeeze + n) * Math.cos(angle + tilt),
+        y: cy + (ry / squeeze + n) * Math.sin(angle + tilt),
+      });
+    }
+  }
   return path;
+}
+
+/** The closed outline a SKETCHY shape's fill clips to — the outline its
+ *  stroke wobbles along, minus the pen's flourishes (corner overrun, the
+ *  circle's tail and gap) — or `null` when the fill is the clean shape
+ *  (sloppiness 0, a circle too small to wobble, a line). Rect, diamond, star,
+ *  triangle, circle and oval; a diagram shape's is `diagramFillOutline`.
+ *  Mirrors `sloppy_fill_outline` (drawing.rs). */
+export function sloppyFillOutline(
+  shape: string,
+  from: Point,
+  to: Point,
+  sloppiness: number,
+  strokeWidth: number,
+  starPoints?: number,
+  radii?: CornerRadii,
+): Point[] | null {
+  if (sketchStrength(sloppiness) <= 0) return null;
+  const width = Math.max(strokeWidth, 0);
+  const seed = shapeWobbleSeed(from.x, from.y, to.x, to.y);
+  if (shape === "circle" || shape === "oval") {
+    const pts = sloppyCirclePoints(from, to, sloppiness, width, shape === "oval", true);
+    return pts.length > 2 ? pts : null;
+  }
+  const outline = closedOutline(shape, from, to, starPoints, radii);
+  if (!outline) return null;
+  return sloppyClosedFill(outline, hasRadius(radii), seed, sloppiness, width);
+}
+
+/** A closed outline's fill under sloppiness: a smooth one (rounded corners, a
+ *  curved diagram) wobbles round the loop as its stroke does, a cornered one
+ *  takes its stroke's edges without the corner overrun. */
+export function sloppyClosedFill(
+  outline: Point[],
+  smooth: boolean,
+  seed: number,
+  sloppiness: number,
+  strokeWidth: number,
+): Point[] {
+  return smooth
+    ? sloppyLoopPoints(outline, seed, sloppiness, strokeWidth)
+    : sloppyEdges(outline, seed, sloppiness, strokeWidth, true, false);
 }
 /**
  * The radius a Stroke Width preset's corner glyph bends by, for the shape in

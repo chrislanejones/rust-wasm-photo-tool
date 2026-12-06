@@ -148,7 +148,7 @@ ui_count() { printf '%s\n' "$ui_counts" | awk -v k="$1" '$1==k {print $2}'; }
 # DOES change pixels (12px → 10px). The chrome family (Tools/Gallery cards, top
 # bar, master bar) and the modal surfaces stay: changing one of a family alone
 # splits it, and picking the family's radius is a call for Chris.
-check "ui-spacing" 40 "spacing off the scale — docs/06.1-UI-Consistency.md R1" "$(ui_count ui-spacing)"
+check "ui-spacing" 38 "spacing off the scale — docs/06.1-UI-Consistency.md R1" "$(ui_count ui-spacing)"
 check "ui-radius" 22 "radius outside rounded-sm/md/lg/full — R3" "$(ui_count ui-radius)"
 check "ui-raw-button" 12 "raw <button> outside components/ui/ — use ui/button" "$(ui_count ui-raw-button)"
 

@@ -474,10 +474,10 @@ function VoiceBubbleView({
       role="status"
       aria-live="polite"
       data-testid="voice-bubble"
-      className="pointer-events-none fixed left-1/2 bottom-[calc(var(--panel-bottom)+16px)] z-[var(--z-dialog)] flex max-w-[min(520px,calc(100vw-32px))] -translate-x-1/2 items-center gap-3 rounded-full border border-theme-primary/40 bg-bg-elevated px-4 py-2.5 shadow-panel"
+      className="pointer-events-none fixed left-1/2 bottom-[calc(var(--panel-bottom)+16px)] z-[var(--z-dialog)] flex max-w-[min(520px,calc(100vw-32px))] -translate-x-1/2 items-center gap-3 rounded-full border border-theme-primary/40 bg-bg-elevated px-4 py-2 shadow-panel"
     >
       {listening ? (
-        <span aria-hidden className="flex h-5 items-center gap-[3px]">
+        <span aria-hidden className="flex h-5 items-center gap-0.5">
           {BAR_SHAPE.map((h, i) => (
             <span
               key={i}

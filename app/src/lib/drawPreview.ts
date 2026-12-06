@@ -6,11 +6,12 @@ import {
   hasRadius,
   shapeWobbleSeed,
   sloppyCirclePoints,
+  sloppyFillOutline,
   sloppyOutlinePoints,
   sloppyPolylinePoints,
   type CornerRadii,
 } from "@/lib/shapeSloppiness";
-import { diagramGeometry, diagramStrokes } from "@/lib/diagramShapes";
+import { diagramFillOutline, diagramGeometry, diagramStrokes } from "@/lib/diagramShapes";
 import { SHAPE_NAME_KIND } from "@/lib/drawEditState";
 import { hexToRgba } from "@/lib/colorConvert";
 import { rgbOf } from "@/lib/colors";
@@ -130,8 +131,9 @@ export function drawShapePreview(
   sloppiness: number,
   starPoints: number,
   cornerRadii?: CornerRadii,
-  /** A solid interior, painted under the stroke on the CLEAN outline — the
-   *  engine's rule: sloppiness roams the stroke, never the fill. */
+  /** A solid interior, painted under the stroke — on the clean outline, or
+   *  on the hand-drawn one the stroke wobbles along when sloppy, as the
+   *  engine fills it (`sloppy_fill_outline`). */
   fill?: string,
 ) {
   // A diagram shape (11..=40): its outline and detail strokes, firm or
@@ -161,10 +163,23 @@ export function drawShapePreview(
       g.lineTo(to.x, to.y);
     }
   };
-  if (!diagram && fill && shape !== "line") {
+  if (fill && shape !== "line") {
+    // Sketchy → the outline the stroke wobbles along; firm (or a circle too
+    // small to wobble) → the clean one.
+    const sloppyFill = diagram
+      ? diagramFillOutline(diagram, from, to, sloppiness, width)
+      : sloppyFillOutline(shape, from, to, sloppiness, width, starPoints, cornerRadii);
     ctx.fillStyle = fill;
-    cleanPath(ctx);
-    ctx.fill();
+    if (sloppyFill && sloppyFill.length > 2) {
+      ctx.beginPath();
+      ctx.moveTo(sloppyFill[0].x, sloppyFill[0].y);
+      for (let i = 1; i < sloppyFill.length; i++) ctx.lineTo(sloppyFill[i].x, sloppyFill[i].y);
+      ctx.closePath();
+      ctx.fill("evenodd");
+    } else {
+      cleanPath(ctx);
+      ctx.fill();
+    }
   }
   if (!diagram && width <= 0) {
     // A shape with no stroke has only its fill to be seen by, and a white

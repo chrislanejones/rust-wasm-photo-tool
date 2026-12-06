@@ -23,6 +23,7 @@
  * version numbers that will be stale by the next release.
  */
 
+import PostAudio from "../components/PostAudio";
 import { external, repoFile } from "../config";
 
 /* FIG 1 — one layer, before and after. The right-hand polygons are the left
@@ -67,13 +68,14 @@ export default function WarpTheLayerKeepTheWords() {
   return (
     <>
       <p className="post__sourcenote">
-        Describes the Perspective, Distort and Skew tools as of December 2nd, 2026. The behaviour
+        Describes the Perspective, Distort and Skew tools as of December 2nd, 2026. The behavior
         below is pinned by{" "}
         <a href={repoFile("e2e/perspective-vector.spec.ts")} {...external}>
           perspective-vector.spec.ts
         </a>
         , which drives the real editor through all three.
       </p>
+      <PostAudio src="/audio/warp-the-layer-keep-the-words.mp3" minutes={5} />
 
       <p>
         Image Horse has had a perspective tool for a while: four corners, drag them, Apply. It came in

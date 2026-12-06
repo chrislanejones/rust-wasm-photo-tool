@@ -181,12 +181,12 @@ it("Pins: Color, then the size", () => {
   expect(labels.indexOf("Color")).toBeLessThan(labels.indexOf("Stroke Width"));
 });
 
-it("Sloppiness says why it does nothing on a strokeless shape, and only then", () => {
-  // Default: fill-first square, stroke None. The row stays, with a lightbulb.
+it("Sloppiness needs no 'add a stroke' hint: the fill roams with it on a strokeless shape", () => {
+  // Default: fill-first square, stroke None. Sloppiness wobbles the fill
+  // itself now, so there is nothing to explain.
   const first = renderPanel();
-  expect(screen.getByRole("button", { name: "Sloppiness info" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Sloppiness info" })).toBeNull();
   first.container.remove();
-  // A stroke is on: the hint is gone (sloppiness now visibly roams it).
   renderPanel({ shapeStrokeWidth: 4 });
   expect(screen.queryByRole("button", { name: "Sloppiness info" })).toBeNull();
 });

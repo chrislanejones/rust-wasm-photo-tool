@@ -85,6 +85,9 @@ sent the engine a width of 0: the slider started at 1.
   stroke, its lightbulb says "Sloppiness shapes the outline: add a stroke
   under Stroke to see it." Corner Radius needs no such note: `fill_shape`
   clips by the same rounded `corner_outline`, so the fill rounds too.
+  *(Superseded 12-03-2026: the fill now follows the hand-drawn outline —
+  `drawing::sloppy_fill_outline` — so a strokeless shape is hand-drawn too,
+  and the lightbulb is gone.)*
 - A build from before this ADR that replays a log holding a width-0 shape
   strokes it at width 0, which `draw_line_thick` renders as a dotted outline.
 - Connect from a strokeless shape has no stroke to copy, so the connector

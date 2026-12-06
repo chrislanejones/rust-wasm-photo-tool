@@ -25,7 +25,7 @@ import { cornerHandles, radiusAfterDrag, type CornerHandle } from "@/lib/cornerR
 import { useCornerFocusStore } from "@/stores/useCornerFocusStore";
 import { SHAPE_NAME_KIND, shapeCanFill } from "@/lib/drawEditState";
 import { alphaOf, rgbOf } from "@/lib/colors";
-import { diagramGeometry, diagramStrokes, strokesToPath } from "@/lib/diagramShapes";
+import { diagramFillOutline, diagramGeometry, diagramStrokes, strokesToPath } from "@/lib/diagramShapes";
 import {
   boxCenter,
   pinAfterResize,
@@ -47,7 +47,7 @@ import {
 import { useToolStore } from "@/stores/useToolStore";
 import { ROTATE_CURSOR } from "./canvasCursor";
 import { closePanelsHitBy, panelsUnder, screenCorners } from "./panelYield";
-import { arrowGeometry, sloppyShapePath } from "./shapeOverlayPath";
+import { arrowGeometry, fillOutlinePath, sloppyFillPath, sloppyShapePath } from "./shapeOverlayPath";
 import { shapeFillPreview } from "./shapeFillPreview";
 
 /** Live stroke/shape settings — read at render so panel tweaks update the
@@ -421,6 +421,13 @@ export function ShapeEditOverlay({
   // gets one (`shapeCanFill`); the line is the one that does not.
   const fillCfg = eff;
   const { fill: fillAttr, defs: gradientDef } = shapeFillPreview(fillCfg, shapeCanFill(shape));
+  // A sketchy shape's fill follows the hand-drawn outline its stroke wobbles
+  // along — the engine's clip (`sloppy_fill_outline`). "" = the clean fill.
+  // even-odd, the rule the engine's point-in-polygon test fills by.
+  const sloppyFillD = sloppy && shape !== "line" && kind !== "arrow"
+    ? sloppyFillPath(start, end, shape, sloppyAmt, eff.strokeWidth, toSX, toSY, starPoints, radii)
+    : "";
+  const sloppyFillLayer = (d: string) => <path d={d} fill={fillAttr} fillRule="evenodd" />;
 
   // Move handle (line + dot above the box) — same geometry as the
   // text overlay's "balloon string".
@@ -514,10 +521,9 @@ export function ShapeEditOverlay({
     const cr = (Math.min(bx1 - bx0, by1 - by0) / 2) * sx;
     const ccx = vx + vw / 2;
     const ccy = vy + vh / 2;
-    // Fill stays a clean circle of that same radius; only the STROKE
-    // roams, and it now roams around the SAME circle (it used to wobble
-    // around the bbox ellipse, so fill and outline disagreed).
-    const fillLayer = (
+    // The fill is that same circle, or — sketchy — the wobbly ring the
+    // stroke draws, closed across the gap where the pen's ends miss.
+    const fillLayer = sloppyFillD ? sloppyFillLayer(sloppyFillD) : (
       <circle cx={ccx} cy={ccy} r={cr} fill={fillAttr} />
     );
     // An empty sketchy path means the circle is too small to wobble;
@@ -548,7 +554,9 @@ export function ShapeEditOverlay({
     // The circle stretched to its whole bbox (kind 41) — one radius per axis.
     const ccx = vx + vw / 2;
     const ccy = vy + vh / 2;
-    const fillLayer = <ellipse cx={ccx} cy={ccy} rx={vw / 2} ry={vh / 2} fill={fillAttr} />;
+    const fillLayer = sloppyFillD
+      ? sloppyFillLayer(sloppyFillD)
+      : <ellipse cx={ccx} cy={ccy} rx={vw / 2} ry={vh / 2} fill={fillAttr} />;
     const sloppyD = sloppy
       ? sloppyShapePath(start, end, "oval", sloppyAmt, eff.strokeWidth, toSX, toSY)
       : "";
@@ -578,18 +586,24 @@ export function ShapeEditOverlay({
       />
     );
   } else if (diagram) {
-    // A diagram shape: the fill on its clean outline (what `fill_shape`
-    // clips to), then the outline and its detail strokes — firm or sketchy,
-    // the points the engine strokes.
+    // A diagram shape: the fill on the outline `fill_shape` clips to (the
+    // clean one, or the hand-drawn one when sketchy), then the outline and
+    // its detail strokes — firm or sketchy, the points the engine strokes.
     const g = diagram;
     const toS = (p: Point) => ({ x: toSX(p.x), y: toSY(p.y) });
     preview = (
       <>
         {gradientDef}
-        <polygon
-          points={g.outline.map((p) => `${toSX(p.x)},${toSY(p.y)}`).join(" ")}
-          fill={fillAttr}
-        />
+        {sloppy ? (
+          sloppyFillLayer(
+            fillOutlinePath(diagramFillOutline(g, start, end, sloppyAmt, eff.strokeWidth), toSX, toSY),
+          )
+        ) : (
+          <polygon
+            points={g.outline.map((p) => `${toSX(p.x)},${toSY(p.y)}`).join(" ")}
+            fill={fillAttr}
+          />
+        )}
         <path
           d={strokesToPath(diagramStrokes(g, start, end, sloppyAmt, eff.strokeWidth), toS)}
           fill="none" stroke={color} strokeWidth={strokeW}
@@ -605,10 +619,10 @@ export function ShapeEditOverlay({
     // sketchy → the same vertices pushed through the wobble path generator.
     const verts = closedOutline(shape, start, end, starPoints, radii) ?? [];
     const pts = verts.map((p) => `${toSX(p.x)},${toSY(p.y)}`).join(" ");
-    // The fill is its own clean polygon, on the SAME vertices — sloppiness
-    // roams the stroke only, which is what `fill_shape` does on the Rust side
-    // (it clips the fill to the clean outline whatever the wobble).
-    const fillLayer = (
+    // The fill is the polygon on the SAME vertices — or, sketchy, the
+    // hand-drawn outline the stroke wobbles along, which is what
+    // `fill_shape` clips to on the Rust side.
+    const fillLayer = sloppyFillD ? sloppyFillLayer(sloppyFillD) : (
       <polygon points={pts} fill={fillAttr} />
     );
     const strokeLayer = sloppy ? (
@@ -640,7 +654,7 @@ export function ShapeEditOverlay({
           .map((p) => `${toSX(p.x)},${toSY(p.y)}`)
           .join(" ")
       : "";
-    const fillLayer = rounded ? (
+    const fillLayer = sloppyFillD ? sloppyFillLayer(sloppyFillD) : rounded ? (
       <polygon points={roundPts} fill={fillAttr} />
     ) : (
       <rect x={vx} y={vy} width={vw} height={vh} fill={fillAttr} />
