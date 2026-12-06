@@ -71,7 +71,7 @@ const ZERO_ALPHA_HEX = /^#[0-9a-f]{6}00$/i;
  *  picker has Opacity · Alt): a text stroke's own `textStrokeOpacity`, the
  *  grid's `gridOpacity`, the brush's `brushOpacity`. The row shows and sets
  *  that percent; the color it emits stays opaque `#rrggbb`. */
-export interface OpacityBinding {
+interface OpacityBinding {
   /** 0–100. */
   value: number;
   onChange: (pct: number) => void;

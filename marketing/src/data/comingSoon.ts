@@ -2,7 +2,7 @@
  * band so the two can never disagree. Rules for entries live in
  * pages/ComingSoon.tsx. */
 
-export interface Entry {
+interface Entry {
   name: string;
   body?: string;
   /** Already behind a flag in the editor's Beta ring — you can switch it on.

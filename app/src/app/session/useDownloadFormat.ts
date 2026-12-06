@@ -16,7 +16,7 @@ export type DownloadFormat = ExportFormat | "ora" | "svg" | PluginFormatId;
  *  id, e.g. "psd". Any string that is not one of the built-ins above — the
  *  dialog resolves it against the ACTIVE plugin formats on every render, so a
  *  plugin switched off while the dialog is open drops back to a raster pick. */
-export type PluginFormatId = string & { readonly __plugin?: never };
+type PluginFormatId = string & { readonly __plugin?: never };
 
 export function isExportFormat(v: string): v is ExportFormat {
   return (EXPORT_FORMATS as readonly string[]).includes(v);

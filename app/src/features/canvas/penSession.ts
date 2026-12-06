@@ -13,7 +13,7 @@
 import { create } from "zustand";
 
 /** How a path ends — the overlay's own modes, unchanged. */
-export type PenFinishMode = "commit-close" | "commit-open" | "cancel";
+type PenFinishMode = "commit-close" | "commit-open" | "cancel";
 
 export interface PenSessionState {
   /** Anchors down on the path in progress (new or re-opened). 0 = idle. */

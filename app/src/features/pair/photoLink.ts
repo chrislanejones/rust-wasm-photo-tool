@@ -45,25 +45,25 @@ export interface WireChannel {
   removeEventListener(type: string, fn: (e: MessageEvent) => void): void;
 }
 
-export interface ManifestEntry {
+interface ManifestEntry {
   name: string;
   type: string;
   bytes: number;
   sha256: string;
 }
 
-export interface Skipped {
+interface Skipped {
   index: number;
   name: string;
   reason: string;
 }
 
-export interface Failed {
+interface Failed {
   name: string;
   error: string;
 }
 
-export type DeclineReason = "declined" | "busy" | "full" | "refused";
+type DeclineReason = "declined" | "busy" | "full" | "refused";
 export type Dir = "in" | "out";
 export type Outcome = "done" | "declined" | "canceled" | "disconnected" | "refused";
 
@@ -202,7 +202,7 @@ function toHex(buf: ArrayBuffer): string {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export async function sha256Hex(buf: ArrayBuffer): Promise<string> {
+async function sha256Hex(buf: ArrayBuffer): Promise<string> {
   return toHex(await crypto.subtle.digest("SHA-256", buf));
 }
 

@@ -35,13 +35,13 @@ export function parseRgba(color: string): Rgba | null {
 }
 
 /** `fg` laid over an opaque `bg`, straight alpha. */
-export function over(fg: Rgba, bg: Rgba): Rgba {
+function over(fg: Rgba, bg: Rgba): Rgba {
   const mix = (f: number, b: number) => f * fg.a + b * (1 - fg.a);
   return { r: mix(fg.r, bg.r), g: mix(fg.g, bg.g), b: mix(fg.b, bg.b), a: 1 };
 }
 
 /** WCAG relative luminance of an opaque color. */
-export function luminance({ r, g, b }: Rgba): number {
+function luminance({ r, g, b }: Rgba): number {
   const lin = (v: number) => {
     const s = v / 255;
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;

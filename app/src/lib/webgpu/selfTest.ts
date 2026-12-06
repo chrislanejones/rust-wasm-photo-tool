@@ -18,7 +18,7 @@ import { gaussianBlurCpu, setEngineKernel, hasEngineKernel } from "./blurReferen
 import { gaussianBlurGpu, __resetGpuBlurContextForTest } from "./gpuBlur";
 import { probeWebGpu } from "./detect";
 
-export interface CaseResult {
+interface CaseResult {
   name: string;
   width: number;
   height: number;
@@ -35,7 +35,7 @@ export interface CaseResult {
   samples: Array<{ index: number; x: number; y: number; channel: string; cpu: number; gpu: number }>;
 }
 
-export interface SelfTestReport {
+interface SelfTestReport {
   adapter: string;
   /** "engine" = exact. "ported" = the fround fallback, which cannot be
    *  bit-exact (`f32::exp`), so a non-zero delta may be the KERNEL rather than

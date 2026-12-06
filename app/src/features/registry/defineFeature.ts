@@ -21,7 +21,7 @@
 import type { ComponentType } from "react";
 import type { PaletteGroup } from "@/features/commandPalette/commands";
 
-export type FeatureIcon = ComponentType<{ className?: string }>;
+type FeatureIcon = ComponentType<{ className?: string }>;
 
 /** One choice of a setting (a radio tile, a segmented button). */
 export interface FeatureOption<V extends string = string> {

@@ -46,7 +46,7 @@ export interface StrokePoint {
  *  (paint's "did anything change" contract); anything else — including
  *  `undefined`, for fire-and-forget calls like `continue_stroke` — schedules
  *  one. May be sync (local engine) or async (worker port). */
-export type SendMove = (
+type SendMove = (
   x: number,
   y: number,
 ) => Promise<boolean | void> | boolean | void;

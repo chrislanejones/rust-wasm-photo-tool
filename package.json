@@ -28,6 +28,7 @@
     "gate:plan": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/gate.mjs --plan",
     "gate:full": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/gate.mjs --full",
     "check:quick": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/gate.mjs --only static",
+    "knip": "knip --workspace app --workspace marketing",
     "test:affected": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/gate.mjs --only unit",
     "release:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/gate.mjs --release && node scripts/gate/release-verify.mjs",
     "doctor": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/doctor.mjs",
@@ -48,6 +49,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.14.0",
+    "knip": "6.51.1",
     "typescript": "catalog:",
     "typescript-eslint": "^8.72.1",
     "vitest": "^5.1.0"
