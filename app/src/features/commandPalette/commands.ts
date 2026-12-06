@@ -75,6 +75,10 @@ export interface PaletteCommand {
    *  revert to original). Voice asks "Say yes or press Enter" before running
    *  one (ADR-115). None today; commands.test.ts makes every command decide. */
   destructive?: boolean;
+  /** Opens a tool that sends the image to an AI server (the sub-tool's
+   *  `requiresNetwork`). Voice refuses these while AI commands are not
+   *  allowed, whichever recognizer heard them (voicePolicy.ts). */
+  ai?: boolean;
   run: () => void;
 }
 
@@ -186,6 +190,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
       group: "tools",
       keywords: [...subTool.keywords, group.label, subTool.description],
       icon: subTool.icon,
+      ai: subTool.requiresNetwork === true ? true : undefined,
       disabled:
         (group.id === "batch" && ctx.photoCount <= 1) ||
         isBlockedOffline(subTool, ctx.onlineFeatures === true),

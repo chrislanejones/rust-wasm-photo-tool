@@ -173,12 +173,29 @@ export function useKeyboardShortcuts({
   // sources, so releasing Space must not end a pan that H latched.
   const panOnRef = useRef(false);
 
+  const bridged = useRef({ onZoomReset, onNextPhoto, onPrevPhoto, onToggleCompare });
+  useEffect(() => {
+    bridged.current = { onZoomReset, onNextPhoto, onPrevPhoto, onToggleCompare };
+  });
+
   // Publish the session handlers the command palette reuses (undo/redo).
   // This hook already receives them from AppShell for Ctrl+Z/Ctrl+Shift+Z —
   // registering here gives the palette the same reach with zero AppShell
   // edits and no CustomEvents.
   useEffect(() => {
-    setPaletteActions({ undo: onUndo, redo: onRedo, zoomIn: onZoomIn, zoomOut: onZoomOut });
+    setPaletteActions({
+      undo: onUndo,
+      redo: onRedo,
+      zoomIn: onZoomIn,
+      zoomOut: onZoomOut,
+      // Read at call time: AppShell passes some of these as fresh closures
+      // every render, and republishing the bridge each render would re-render
+      // every surface that reads it.
+      zoomReset: () => bridged.current.onZoomReset?.(),
+      nextPhoto: () => bridged.current.onNextPhoto?.(),
+      prevPhoto: () => bridged.current.onPrevPhoto?.(),
+      toggleCompare: () => bridged.current.onToggleCompare?.(),
+    });
     return () => setPaletteActions(null);
   }, [onUndo, onRedo, onZoomIn, onZoomOut]);
 

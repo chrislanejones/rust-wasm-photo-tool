@@ -9,7 +9,7 @@
 // entries while no session handlers exist.
 import { create } from "zustand";
 
-interface PaletteActions {
+export interface PaletteActions {
   undo: () => void;
   redo: () => void;
   /** Voice commands ("zoom in") reach zoom through the same bridge; the
@@ -17,6 +17,12 @@ interface PaletteActions {
    *  tests that only publish undo/redo still type-check. */
   zoomIn?: () => void;
   zoomOut?: () => void;
+  /** More of the handlers useKeyboardShortcuts already receives, for voice
+   *  ("reset zoom", "next photo", "compare"): Alt+0, PgDn / PgUp, Alt+C. */
+  zoomReset?: () => void;
+  nextPhoto?: () => void;
+  prevPhoto?: () => void;
+  toggleCompare?: () => void;
 }
 
 interface PaletteActionsState {
