@@ -36,7 +36,7 @@ export const AVAILABILITY_MESSAGE: Record<Exclude<TransferAvailability, "ready">
 
 // ── The phone: a queue of files, one upload at a time ────────────────────────
 
-export type SendStatus = "waiting" | "sending" | "sent" | "failed" | "canceled";
+type SendStatus = "waiting" | "sending" | "sent" | "failed" | "canceled";
 
 export interface SendItem {
   key: string;

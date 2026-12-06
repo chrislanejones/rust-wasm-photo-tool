@@ -28,7 +28,7 @@ export interface DownloadOraOptions {
  * browser download. Throws with a user-facing message on failure — callers
  * are expected to catch it and surface the message via toast.
  */
-export async function downloadOraProject({
+async function downloadOraProject({
   stampToolRef,
   flushToCanvas,
   syncState,

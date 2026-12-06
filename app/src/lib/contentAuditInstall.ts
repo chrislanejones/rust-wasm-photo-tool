@@ -20,12 +20,12 @@ import {
   type ArchiveCorruptionReport,
 } from "./contentAudit";
 
-export interface ContentAuditResult {
+interface ContentAuditResult {
   report: ContentAuditReport;
   markdown: string;
 }
 
-export interface ArchiveCorruptionResult {
+interface ArchiveCorruptionResult {
   report: ArchiveCorruptionReport;
   markdown: string;
 }

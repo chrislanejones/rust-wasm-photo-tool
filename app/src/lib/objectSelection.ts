@@ -42,7 +42,7 @@ export interface ObjectRef {
 
 /** Which of the engine's two marquee producers rasterizes a footprint.
  *  `rect_select` and `ellipse_select` take the same four corners. */
-export type MarqueeProducer = "rect" | "ellipse";
+type MarqueeProducer = "rect" | "ellipse";
 
 /** An object's footprint, in IMAGE pixels — the corners a marquee producer
  *  takes, plus which producer it is. Any corner order is fine (the engine

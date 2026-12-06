@@ -32,7 +32,7 @@ export interface Frame {
 
 /** One recorded crop: after it, at `undoCount`, a `docW`×`docH` document
  *  showed exactly `frame` of the SVG. */
-export interface SvgCropRecord {
+interface SvgCropRecord {
   undoCount: number;
   docW: number;
   docH: number;

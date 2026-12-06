@@ -2,7 +2,7 @@
  * `oklch(74% 0.180 55)` → linear sRGB → WCAG relative luminance. */
 
 /** Linear-light sRGB for an `oklch(L% C H)` string, or null if it isn't one. */
-export function oklchToLinearRgb(css: string): [number, number, number] | null {
+function oklchToLinearRgb(css: string): [number, number, number] | null {
   const m = /^oklch\(\s*([\d.]+)%\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(css.trim());
   if (!m) return null;
   const L = Number(m[1]) / 100;

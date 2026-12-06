@@ -22,7 +22,7 @@ import { panelSwap } from "@/lib/animations";
 import { cn } from "@/lib/utils";
 
 /** +1 stepping into a pane, −1 stepping back out of one. */
-export type PaneDirection = 1 | -1;
+type PaneDirection = 1 | -1;
 
 interface PaneSwapProps {
   /** Unique per pane — a change of key IS the swap. */

@@ -44,7 +44,7 @@ export type DecodeToRgba = (
 ) => Promise<{ pixels: Uint8ClampedArray; width: number; height: number }>;
 
 /** The codec read Auto Compress uses: decode, draw once, read the pixels. */
-export const decodeToRgba: DecodeToRgba = async (bytes, mime) => {
+const decodeToRgba: DecodeToRgba = async (bytes, mime) => {
   const bitmap = await createImageBitmap(new Blob([bytes], { type: mime }));
   const oc = new OffscreenCanvas(bitmap.width, bitmap.height);
   const ctx = oc.getContext("2d")!;
