@@ -38,6 +38,9 @@ const PHONE_GRID = ".grid.grid-cols-3:not([inert] *)";
  *  skeleton while Clerk loads, and under the placeholder key Clerk never
  *  finishes, so a page-wide `.skeleton` count measured the header too. */
 const GRID_SKELETON = `${PHONE_GRID} .skeleton`;
+/** THUMB_SKELETON_DELAY_MS (gallery/useThumbImage.ts): how long a tile waits
+ *  on its decode before it may draw a placeholder. */
+const GRACE_MS = 300;
 
 /** Every phone tile's box, plus what it is currently drawing. */
 const measure = (page: Page) =>
@@ -218,38 +221,65 @@ test("an ordinary open flashes no placeholder at all — watched every frame", a
   //   master  peak 9 of 9 placeholders across 226 frames
   //   now     peak 0          across 223 frames
   //
-  // ⚠️ Polled from a rAF loop INSIDE the page, not by round-tripping. A flash
-  // that lasts two frames is invisible to a polling test driver, and "I did
-  // not see one" would then be the same answer whether or not there was one.
+  // ⚠️ "PEAK 0" WAS A STATEMENT ABOUT THE MACHINE, NOT THE APP. A placeholder
+  // is part of the design in two cases: its tile has waited out the grace
+  // (THUMB_SKELETON_DELAY_MS), or the grid as a whole is loading (an import
+  // or an in-view tile past the grace: useGalleryLoading, which marks the
+  // card `data-skeleton-region="gallery"` in the same render). A slow
+  // machine reaches both, so "peak 0" failed on a loaded CI worker (12-05,
+  // #573's shard 2: "Received: 9"; reproduced at 4× CPU throttle: 9 of 9, all
+  // in the phone grid, all drawn while the card was loading). The defect is
+  // the third case: a placeholder at the tile's mount while the card is NOT
+  // loading. That is what is counted, so the result no longer depends on load.
+  //
+  // ⚠️ Watched from INSIDE the page, not by round-tripping. A flash that
+  // lasts two frames is invisible to a polling test driver, and "I did not
+  // see one" would then be the same answer whether or not there was one. A
+  // MutationObserver sees every commit, so a mount and a placeholder drawn in
+  // the same one are 0 ms apart.
   await page.setViewportSize({ width: 390, height: 844 });
   await blockExternalNetwork(page);
   await page.goto("/");
 
-  await page.evaluate(() => {
-    const w = window as unknown as { __peak: number; __frames: number };
-    w.__peak = 0;
-    w.__frames = 0;
-    const tick = () => {
-      w.__peak = Math.max(w.__peak, document.querySelectorAll(".grid.grid-cols-3 .skeleton").length);
-      w.__frames++;
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  });
+  await page.evaluate(
+    ({ grid, grace }) => {
+      type Watch = { mounted: Record<string, number>; drawn: number; flashes: string[] };
+      const w = window as unknown as { __watch: Watch };
+      const watch: Watch = (w.__watch = { mounted: {}, drawn: 0, flashes: [] });
+      const seen = new Set<string>();
+      const scan = () => {
+        const now = performance.now();
+        for (const tile of document.querySelectorAll<HTMLElement>(`${grid} button.photo-thumb-grid`)) {
+          const id = tile.dataset.id!;
+          watch.mounted[id] ??= now;
+          if (seen.has(id) || !tile.querySelector(".skeleton")) continue;
+          seen.add(id);
+          watch.drawn++;
+          const age = now - watch.mounted[id]!;
+          const cardLoading = !!tile.closest('[data-skeleton-region="gallery"]');
+          if (age < grace && !cardLoading) watch.flashes.push(`${id} at ${Math.round(age)} ms, card idle`);
+        }
+      };
+      new MutationObserver(scan).observe(document.body, { childList: true, subtree: true, attributes: true });
+      scan();
+    },
+    { grid: PHONE_GRID, grace: GRACE_MS },
+  );
 
   const input = page.locator('input[type="file"]').first();
   await input.waitFor({ state: "attached" });
   await input.setInputFiles(ALL);
   await expect(page.locator("button.photo-thumb-grid")).toHaveCount(9, { timeout: 60_000 });
-  await page.waitForTimeout(2500);
+  // Every tile has its picture: nothing more can be drawn in its place.
+  await expect(page.locator(PHONE_GRID)).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
 
   const r = await page.evaluate(() => {
-    const w = window as unknown as { __peak: number; __frames: number };
-    return { peak: w.__peak, frames: w.__frames };
+    const { mounted, drawn, flashes } = (window as unknown as { __watch: { mounted: object; drawn: number; flashes: string[] } }).__watch;
+    return { tiles: Object.keys(mounted).length, drawn, flashes };
   });
   console.log("flash watch: " + JSON.stringify(r));
 
-  // The control: a watcher that never ran would also report a peak of 0.
-  expect(r.frames, "the frame watcher actually ran").toBeGreaterThan(60);
-  expect(r.peak, "no placeholder is drawn on an ordinary open").toBe(0);
+  // The control: a watcher that never ran would also report no flash.
+  expect(r.tiles, "the watcher saw every tile mount").toBe(9);
+  expect(r.flashes, "no placeholder at a tile's mount while the grid is not loading").toEqual([]);
 });

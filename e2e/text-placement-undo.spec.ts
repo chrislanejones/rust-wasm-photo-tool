@@ -310,6 +310,18 @@ test.describe("undoing a text's Placement never loses work (Night 10-24 §1)", (
     await openText(page, t);
     await place(page, "Bottom right");
     await escapeElsewhere(page);
+    // The leader follows its label in a second step (useTextTool's
+    // followLabels, after the label's move reaches React), so for a moment the
+    // label is at its new place and the leader still starts at the old one:
+    // sampled on every run, label 966,728 with the leader at 351,421. A loaded
+    // CI worker read that moment as `placed` (12-05, the L3 lane: redo gave
+    // the followed leader, 966,750). Read once the callout is whole again.
+    await expect
+      .poll(async () => {
+        const l = await layer(page);
+        return findCallouts(l.shapes, l.texts).length;
+      }, { message: "the leader has followed the moved label" })
+      .toBe(1);
     const placed = await layer(page);
     // callout-leader.spec's sequence: one Ctrl+Z, one redo, then the reload.
     await key(page, "Control+z");
