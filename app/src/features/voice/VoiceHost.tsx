@@ -75,7 +75,7 @@ function showOnlineNoteOnce() {
   }
   toast.info("Voice uses your browser's speech service", {
     description:
-      "To turn speech into text, your browser sends the audio of what you say to its maker (Google, Microsoft or Apple). Only the spoken command — your photos never leave the tab.",
+      "To turn speech into text, Chrome sends the audio of what you say to Google and Edge sends it to Microsoft. Safari can do it on your device or send it to Apple. Only the spoken command goes — your photos never leave the tab.",
     duration: 9000,
   });
 }

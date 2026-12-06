@@ -5,7 +5,7 @@
 // WHAT THIS IS AND ISN'T. This is the browser's own recognizer, not the app's
 // AI features: no account, no credits, nothing on our servers. Chrome and Edge
 // send the audio to Google's / Microsoft's speech service to turn it into
-// text; Safari uses Apple's. Firefox ships no recognizer at all, so there the
+// text; Safari uses Apple's, on the device when it can. Firefox ships no recognizer at all, so there the
 // mic says so and never asks for the microphone. Photos never go anywhere —
 // only the audio of the spoken command.
 //
