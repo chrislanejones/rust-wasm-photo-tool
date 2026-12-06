@@ -33,14 +33,13 @@ import {
   MenuTextRow,
 } from "./menuControls";
 import type { CompactTile } from "./resolveCanvasMenu";
+import { labelFor } from "@/features/registry/defineFeature";
+import { stabilizerFeature, type StabilizerLevel } from "@/features/tools/settings/stabilizer.feature";
 
-const STABILIZER = [
-  { id: "off", label: "Off" },
-  { id: "low", label: "Low" },
-  { id: "med", label: "Med" },
-  { id: "high", label: "High" },
-] as const;
-type Stabilizer = ToolSettings["paintStabilizer"];
+// The panel's own levels (stabilizer.feature.ts), text only: the menu row is
+// narrower than the panel's icon tiles, and it has always been words.
+const STABILIZER = stabilizerFeature.setting.options.map(({ id, label }) => ({ id, label }));
+type Stabilizer = StabilizerLevel;
 
 const BLUR_EFFECTS = [
   { id: "gaussian", label: "Blur" },
@@ -126,7 +125,7 @@ function StabilizerChoice() {
   const setToolSettings = useToolStore((s) => s.setToolSettings);
   return (
     <MenuChoiceRow
-      label="Stabilizer"
+      label={labelFor(stabilizerFeature, "contextMenu")}
       options={STABILIZER}
       value={value}
       onChange={(v: Stabilizer) => setToolSettings((p) => ({ ...p, paintStabilizer: v }))}

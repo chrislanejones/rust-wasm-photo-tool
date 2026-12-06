@@ -26,10 +26,9 @@ import {
   ArrowDownFromLine,
   ZoomIn,
   ZoomOut,
-  Undo2,
-  Redo2,
   GitCompareArrows,
 } from "lucide-react";
+import { redoFeature, undoFeature } from "@/features/history/undoRedo.feature";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useScreenshotCompareStore } from "@/stores/useScreenshotCompareStore";
 import { toggleCompareMode } from "@/features/canvas/comparePick";
@@ -240,18 +239,18 @@ export function TopBar({
                   09-08 "no groups when compact" call; the rest stay flat. */}
               <div className={pill}>
                 <IconButton
-                  icon={Undo2}
-                  label="Undo"
+                  icon={undoFeature.icon}
+                  label={undoFeature.label}
                   onClick={onUndo}
                   disabled={!canUndo}
-                  tooltip={{ shortcut: "Ctrl+Z" }}
+                  tooltip={{ shortcut: undoFeature.shortcut }}
                 />
                 <IconButton
-                  icon={Redo2}
-                  label="Redo"
+                  icon={redoFeature.icon}
+                  label={redoFeature.label}
                   onClick={onRedo}
                   disabled={!canRedo}
-                  tooltip={{ shortcut: "Ctrl+Shift+Z" }}
+                  tooltip={{ shortcut: redoFeature.shortcut }}
                 />
               </div>
             </div>

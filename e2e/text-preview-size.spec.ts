@@ -3,6 +3,9 @@ import type { Page } from "@playwright/test";
 import { join } from "node:path";
 import { installAnnotationProbe, screenPoint } from "./annotation-benchmark-harness";
 
+// Every test builds its own page and document; none reads another's result.
+test.describe.configure({ mode: "parallel" });
+
 // ─────────────────────────────────────────────────────────────────────────────
 // The text preview is the committed text (ADR-106).
 //
@@ -210,47 +213,53 @@ const SIZES = [
   { size: 96, y: 430 },
 ] as const;
 
+// One test per face AND size. The three sizes are independent (each text has
+// its own band and is checked on its own), and one test doing all three ran
+// 1.5–1.7 min against the 2 min limit on CI, then past it when the three faces
+// shared a runner — the same reason the Text in Box cells below are split.
 for (const face of FACES) {
-  test(`HHHHHHHH in ${face.label} at 24, 48 and 96: the preview's ink is the committed ink, and re-editing moves nothing`, async ({ page }) => {
-    await open(page);
-    await textTool(page);
-    await pickFace(page, face.label);
-    const blank = await composite(page);
-    const before = await page.screenshot();
-    // Committed straight through the engine, so 96 (past the panel's 72) is
-    // reachable; opening each one is then the re-edit path.
-    const ids = await page.evaluate(async ([fid, sizes]) => {
-      const tool = window.__annotationTool;
-      const out: number[] = [];
-      for (const { size, y } of sizes as Array<{ size: number; y: number }>)
-        out.push(await tool.add_text_annotation("HHHHHHHH", size, 0, 0, 0, false, 60, y, 0, 0, 255, 255, 255, 255, 8, 8, 135, fid as string));
-      await tool.recomposite();
-      return out;
-    }, [face.id, SIZES] as const);
+  for (const one of SIZES) {
+    test(`HHHHHHHH in ${face.label} at ${one.size}: the preview's ink is the committed ink, and re-editing moves nothing`, async ({ page }) => {
+      await open(page);
+      await textTool(page);
+      await pickFace(page, face.label);
+      const blank = await composite(page);
+      const before = await page.screenshot();
+      // Committed straight through the engine, so 96 (past the panel's 72) is
+      // reachable; opening each one is then the re-edit path.
+      const ids = await page.evaluate(async ([fid, sizes]) => {
+        const tool = window.__annotationTool;
+        const out: number[] = [];
+        for (const { size, y } of sizes as Array<{ size: number; y: number }>)
+          out.push(await tool.add_text_annotation("HHHHHHHH", size, 0, 0, 0, false, 60, y, 0, 0, 255, 255, 255, 255, 8, 8, 135, fid as string));
+        await tool.recomposite();
+        return out;
+      }, [face.id, [one]] as const);
 
-    for (let n = 0; n < SIZES.length; n++) {
-      const { size } = SIZES[n];
-      const t = (await texts(page)).find((a) => a.id === ids[n])!;
-      const committed = await committedInk(page, blank, t);
-      expect(committed, "one line committed").toHaveLength(1);
-      const hash = await compositeHash(page);
+      {
+        const { size } = one;
+        const t = (await texts(page)).find((a) => a.id === ids[0])!;
+        const committed = await committedInk(page, blank, t);
+        expect(committed, "one line committed").toHaveLength(1);
+        const hash = await compositeHash(page);
 
-      const at = await screenPoint(page, t.x + t.tile_w / 2, t.y + t.tile_h / 2);
-      await page.mouse.click(at.x, at.y);
-      await expect(page.locator("textarea").first()).toHaveValue("HHHHHHHH");
-      const preview = await previewInk(page, before);
-      console.log(`[text-preview-size] ${JSON.stringify({ face: face.label, size, preview, committed })}`);
-      expectSameInk(preview, committed, `${face.label} ${size}`);
-      if (preview.length === 1)
-        expect.soft(Math.abs((preview[0][1] - preview[0][0]) - (committed[0][1] - committed[0][0])), `${face.label} ${size}: ink width`).toBeLessThanOrEqual(1);
+        const at = await screenPoint(page, t.x + t.tile_w / 2, t.y + t.tile_h / 2);
+        await page.mouse.click(at.x, at.y);
+        await expect(page.locator("textarea").first()).toHaveValue("HHHHHHHH");
+        const preview = await previewInk(page, before);
+        console.log(`[text-preview-size] ${JSON.stringify({ face: face.label, size, preview, committed })}`);
+        expectSameInk(preview, committed, `${face.label} ${size}`);
+        if (preview.length === 1)
+          expect.soft(Math.abs((preview[0][1] - preview[0][0]) - (committed[0][1] - committed[0][0])), `${face.label} ${size}: ink width`).toBeLessThanOrEqual(1);
 
-      // Commit it unchanged: the same place, the same pixels.
-      await commitAway(page);
-      const back = (await texts(page)).find((a) => a.id === ids[n])!;
-      expect.soft([back.x, back.y, back.font_size], `${face.label} ${size}: re-edit moved it`).toEqual([t.x, t.y, t.font_size]);
-      expect.soft(await compositeHash(page), `${face.label} ${size}: re-edit changed the pixels`).toBe(hash);
-    }
-  });
+        // Commit it unchanged: the same place, the same pixels.
+        await commitAway(page);
+        const back = (await texts(page)).find((a) => a.id === ids[0])!;
+        expect.soft([back.x, back.y, back.font_size], `${face.label} ${size}: re-edit moved it`).toEqual([t.x, t.y, t.font_size]);
+        expect.soft(await compositeHash(page), `${face.label} ${size}: re-edit changed the pixels`).toBe(hash);
+      }
+    });
+  }
 }
 
 const AT = { x: 300, y: 250 };

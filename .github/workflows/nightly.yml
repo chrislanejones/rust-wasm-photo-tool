@@ -1,0 +1,26 @@
+name: Nightly regression
+
+# The whole of CI at the full lane on master's tip, every night: every spec,
+# the timing specs, the service-worker and keyless harnesses, a fresh WASM
+# build, and the security scans (cargo audit, pnpm audit, gitleaks, CodeQL),
+# which also catch advisories disclosed while nothing changed.
+#
+# A green nightly validates the commit it ran on and nothing newer. Releases
+# are checked against their OWN commit's push run (release-guard.yml,
+# `pnpm release:check`), never against a nightly.
+on:
+  schedule:
+    - cron: "17 7 * * *" # 07:17 UTC daily
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: write # cargo audit posts a check-run
+  security-events: write # CodeQL
+
+jobs:
+  regression:
+    uses: ./.github/workflows/ci.yml
+    with:
+      full: true
+    secrets: inherit
