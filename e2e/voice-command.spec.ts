@@ -79,15 +79,15 @@ test("compact: the master bar's mic, say 'gallery', and the Gallery tab opens", 
   await expect(bar.getByRole("button", { name: "Tools", exact: true })).toHaveAttribute("aria-pressed", "true");
 
   await say(page, "open the gallery");
-  await bar.getByRole("button", { name: "Microphone", exact: true }).click();
+  await bar.getByRole("button", { name: "Voice", exact: true }).click();
   await expect(gallery).toHaveAttribute("aria-pressed", "true");
   await expect(bubble(page)).toContainText("Gallery");
 });
 
 // ── The bars' order, with the mic in them ───────────────────────────────────
-// Wide (>1000): one top bar, Undo · Redo … Microphone · Tools · Gallery ·
-// Review … Zoom … New · Export · Settings · user, the mic leading the panel
-// toggles. Narrow (≤1000): the master bar is ONE row, master's own (New ·
+// Wide (>1000): one top bar, Undo · Redo … Voice · Tools · Gallery ·
+// Review … Zoom … New · Export · Settings · user, Voice leading the panel
+// toggles in their one group. Narrow (≤1000): the master bar is ONE row, master's own (New ·
 // Tools · Gallery · Review · Export · Settings · user) with the mic placed
 // just before Tools, and the docked panel flush below its 50px strip.
 
@@ -103,11 +103,11 @@ async function orderByX(scope: Locator, names: string[]) {
 }
 
 for (const width of [1440, 1100]) {
-  test(`wide ${width}: the top bar reads Undo · Redo … Mic · Tools · Gallery · Review … Zoom … New · Export · Settings · user`, async ({ page }) => {
+  test(`wide ${width}: the top bar reads Undo · Redo … Voice · Tools · Gallery · Review … Zoom … New · Export · Settings · user`, async ({ page }) => {
     await open(page, width);
     const bar = page.getByRole("toolbar", { name: "Editor controls" });
     const boxes = await orderByX(bar, [
-      "Undo", "Redo", "Microphone", "Tools", "Gallery", "Review",
+      "Undo", "Redo", "Voice", "Tools", "Gallery", "Review",
       "Zoom out", "Zoom in", "New", "Export", "Settings", "user",
     ]);
     const xs = boxes.map((b) => b.box.x);
@@ -123,7 +123,7 @@ test("narrow 800: the master bar is one row, New · Mic · Tools · Gallery · R
   // The bar slides in on load: measure it at rest (`fixed left-2`, 8 px), not
   // mid-slide (it was read once at x = -28).
   await expect.poll(() => bar.evaluate((el) => el.getBoundingClientRect().left)).toBe(8);
-  const boxes = await orderByX(bar, ["New", "Microphone", "Tools", "Gallery", "Review", "Export", "Settings", "user"]);
+  const boxes = await orderByX(bar, ["New", "Voice", "Tools", "Gallery", "Review", "Export", "Settings", "user"]);
   const xs = boxes.map((b) => Math.round(b.box.x));
   // Left to right in this order …
   expect(boxes.map((b) => b.name), `x: ${xs.join(", ")}`).toEqual(

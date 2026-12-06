@@ -32,7 +32,7 @@ import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useScreenshotCompareStore } from "@/stores/useScreenshotCompareStore";
 import { toggleCompareMode } from "@/features/canvas/comparePick";
 import { IconButton } from "@/components/ui/icon-button";
-import { MicButton, useVoiceStore } from "@/features/voice";
+import { useVoiceToggleItem } from "@/features/voice";
 import { CompareIcon } from "@/components/icons/CompareIcon";
 import { UserMenu } from "@/components/UserMenu";
 import { SubscriptionButton } from "@/components/SubscriptionButton";
@@ -128,8 +128,9 @@ export function TopBar({
   imageMeta,
 }: TopBarProps) {
   const photoCount = useGalleryStore((s) => s.photos.length);
-  // Settings › Security › Voice commands off: no mic pill (ADR-115).
-  const voiceEnabled = useVoiceStore((s) => s.enabled);
+  // Voice leads the panel toggles, in their group. Null when Settings ›
+  // Security › Voice commands is off (ADR-115): the group is the three again.
+  const voiceItem = useVoiceToggleItem();
   // On while compare mode is picking in the gallery or two photos are compared.
   const comparingOther = useScreenshotCompareStore((s) => s.picking || s.otherId !== null);
   // Collapse the top bar to icon-only buttons (and drop the zoom %) whenever
@@ -160,7 +161,12 @@ export function TopBar({
   // `active: false` to sit here at all. They are an icon-only pair in the
   // right cluster now, shaped exactly like Undo/Redo, so the center group is
   // what it claims to be: the three side panels, labeled.
+  // Voice is first: an action (start listening), not a panel, but it sits
+  // with them as one group (Chris, 12-06-2026: "making the mic a button in
+  // that button group ... voice with these - Tools Gallery Review"). It had
+  // its own pill just before this group.
   const toggleButtons: ToggleGroupItem[] = [
+    ...(voiceItem ? [voiceItem] : []),
     {
       key: "T",
       icon: Wrench,
@@ -260,19 +266,10 @@ export function TopBar({
               </div>
             </div>
 
-            {/* Center cluster: the Mic + the three panel toggles, flanked by dividers and
+            {/* Center cluster: Voice + the three panel toggles, one group, flanked by dividers and
                 kept dead-centered on the bar by the grid's 1fr/auto/1fr cols. */}
             <div className={compact ? "contents" : "flex items-center gap-3"}>
               {!compact && <div className="w-px h-6 bg-border shrink-0" />}
-              {/* Microphone: voice commands (features/voice). It leads the
-                  panel toggles here as it leads Tools / Gallery / Review in
-                  the compact master bar's top row. Its own pill: it is an
-                  action, not one of the three panels. */}
-              {voiceEnabled && (
-                <div className={pill}>
-                  <MicButton />
-                </div>
-              )}
               <ToggleButtonGroup
                 mode="toggle"
                 items={toggleButtons}

@@ -120,6 +120,27 @@ describe("TopBar: Undo/Redo on the left, Zoom on the right", () => {
     });
   }
 
+  // Chris, 12-06-2026: the mic is a button IN the Tools / Gallery / Review
+  // group, labeled Voice, not a pill of its own beside it.
+  for (const [w, name] of WIDTHS) {
+    it(`${name} ${w}px: Voice leads Tools / Gallery / Review in their one group`, () => {
+      const bar = render(w);
+      const named = (n: string) =>
+        Array.from(bar.querySelectorAll("button")).find(
+          (b) => (b.getAttribute("aria-label") ?? b.textContent?.trim()) === n,
+        );
+      const voice = named("Voice");
+      expect(voice, "Voice is rendered").toBeDefined();
+      for (const n of ["Tools", "Gallery", "Review"]) {
+        expect(named(n)?.parentElement, `${n} shares Voice's group`).toBe(voice?.parentElement);
+      }
+      const group = Array.from(voice!.parentElement!.children).map(
+        (b) => b.getAttribute("aria-label") ?? b.textContent?.trim(),
+      );
+      expect(group.slice(0, 4)).toEqual(["Voice", "Tools", "Gallery", "Review"]);
+    });
+  }
+
   it("narrow 800px with the panels closed still shows Undo and Redo", () => {
     const bar = render(800, false);
     expect(button(bar, "Undo")).not.toBeNull();
@@ -137,8 +158,9 @@ describe("topBarCompact: compact by the bar's own width", () => {
     expect(topBarCompact(w, t, r, d)).toBe(false);
   });
   it.each([
-    [1440, true, true, false], // both panels: 872, the labeled layout needs 930
-    [1480, true, true, false], // 912: room for the row without the mic, not with it
+    [1440, true, true, false], // both panels: 872, the labeled layout needs 985
+    [1480, true, true, false], // 912: room for the row without voice, not with it
+    [1540, true, true, false], // 972: room for the old mic pill, not for the Voice tab
     [1300, true, true, false], // 732: the old BP_TIGHT rule left this labeled and overlapping
     [1100, true, false, false], // 804
     [999, false, false, false], // below BP_COMPACT
@@ -150,11 +172,12 @@ describe("topBarCompact: compact by the bar's own width", () => {
 describe("topBarCompactAt: compact by the padding being drawn", () => {
   it.each([
     [1100, 284, 12, true], // Tools just started closing: 804, still compact
-    [1100, 250, 12, true], // mid-spring: 838, not yet room for the labeled 930
-    [1100, 150, 50, true], // 900: past the old 880, still short of the mic's 930
-    [1100, 158, 13, true], // 929: one short
-    [1100, 158, 12, false], // 930: exactly enough
-    [1100, 150, 12, false], // 938: the labeled layout fits now
+    [1100, 250, 12, true], // mid-spring: 838, not yet room for the labeled 985
+    [1100, 150, 50, true], // 900: past the old 880, still short
+    [1100, 150, 12, true], // 938: enough for the old mic pill (930), not for the Voice tab
+    [1100, 104, 12, true], // 984: one short
+    [1100, 103, 12, false], // 985: exactly enough
+    [1100, 90, 12, false], // 998: the labeled layout fits now
     [1100, 12, 12, false], // settled, both closed
     [999, 12, 12, true], // below BP_COMPACT
   ])("%ipx pad %i/%i: compact=%s", (w, l, r, want) => {

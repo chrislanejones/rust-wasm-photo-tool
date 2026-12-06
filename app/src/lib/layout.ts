@@ -25,12 +25,14 @@ export const BP_COMPACT = 1000;
 /** The narrowest top bar, in px, that fits its labeled layout: Undo/Redo
  *  (72) + the three labeled panel tabs (339) + Zoom, New/Compare/Export and
  *  Settings (392) + gaps and padding (56) = 859, measured 12-03-2026 in
- *  Chromium; + the voice mic's pill (30 px button + 8 padding) and its 12 px
- *  gap = 909; plus slack. Counted whether or not voice is on: a bar that goes
- *  compact a little early with voice off never spills with it on. Narrower,
- *  the bar goes compact (icon-only, no zoom %). Re-measure if a control is
- *  added to the bar. */
-const TOPBAR_MIN_WIDE = 930;
+ *  Chromium; + the voice mic's own pill and its 12 px gap = 909. 12-06-2026
+ *  the mic became Voice, a fourth labeled button IN the panel tabs' group
+ *  (100 px like the others): the center cluster measured 54 px wider than
+ *  with the pill, so ~964; plus slack. Counted whether or not voice is on: a
+ *  bar that goes compact a little early with voice off never spills with it
+ *  on. Narrower, the bar goes compact (icon-only, no zoom %). Re-measure if a
+ *  control is added to the bar. */
+const TOPBAR_MIN_WIDE = 985;
 
 /** Whether the top bar is compact. It decides by the bar's OWN width (the
  *  window less the side-panel gutters), so it goes compact whenever its

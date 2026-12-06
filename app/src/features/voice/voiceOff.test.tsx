@@ -3,11 +3,11 @@
 // Settings › Security › Voice commands, OFF (ADR-115 §6): no mic in either
 // bar, Alt+M does nothing, and the browser's recognizer is never constructed.
 // The choice is per device: one localStorage key, written only when off.
-import { act, render, screen } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { VoiceController, VoiceHost } from "./VoiceHost";
-import { MicButton } from "./MicButton";
+import { MicButton, useVoiceToggleItem } from "./MicButton";
 import {
   VOICE_ENABLED_KEY,
   isVoiceEnabled,
@@ -66,14 +66,10 @@ describe("the voice switch", () => {
     expect(localStorage.getItem(VOICE_ENABLED_KEY)).toBeNull();
   });
 
-  it("off: no mic button in the top bar's slot", () => {
+  it("off: no Voice item in the top bar's Tools / Gallery / Review group", () => {
     act(() => setVoiceEnabled(false));
-    render(
-      <TooltipProvider>
-        <MicButton />
-      </TooltipProvider>,
-    );
-    expect(screen.queryByRole("button", { name: "Microphone" })).toBeNull();
+    const { result } = renderHook(() => useVoiceToggleItem());
+    expect(result.current).toBeNull();
   });
 
   it("off: no mic button in the master bar's slot either, and nothing left in its place", () => {
@@ -83,7 +79,7 @@ describe("the voice switch", () => {
         <MicButton standalone />
       </TooltipProvider>,
     );
-    expect(screen.queryByRole("button", { name: "Microphone" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Voice" })).toBeNull();
     expect(container.childElementCount).toBe(0);
   });
 
@@ -166,7 +162,7 @@ describe("the voice switch", () => {
         <VoiceController compact={false} recognition={CountingRecognition} />
       </TooltipProvider>,
     );
-    expect(screen.getByRole("button", { name: "Microphone" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Voice" })).toBeTruthy();
     act(() => toggleVoice());
     expect(constructed).toBe(1);
   });

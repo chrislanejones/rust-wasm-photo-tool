@@ -32,6 +32,11 @@ export interface ToggleGroupItem {
    *  state any of these groups can land in, and re-deriving it costs more than
    *  the six lines. */
   disabled?: boolean;
+  /** Can't be used here, but still explains why: muted and `aria-disabled`,
+   *  yet focusable, hoverable and clickable, so its tooltip and its click can
+   *  say why. `disabled` would swallow both. The top bar's Voice in a browser
+   *  without speech recognition. */
+  unavailable?: boolean;
   /** Optional rich hover tooltip (e.g. label + keyboard shortcut). When
    *  omitted the label is used as a plain `title`. */
   tooltip?: ButtonHint;
@@ -158,12 +163,13 @@ export function ToggleButtonGroup({
       )}
       {...groupSemantics}
     >
-      {items.map(({ key, icon: Icon, label, count, active, onToggle, tooltip, disabled, compareKeep }, i) => {
+      {items.map(({ key, icon: Icon, label, count, active, onToggle, tooltip, disabled, unavailable, compareKeep }, i) => {
         const button = (
           <motion.button
             whileHover="hover"
             onClick={onToggle}
             disabled={disabled}
+            aria-disabled={unavailable ? "true" : undefined}
             data-compare-keep={compareKeep ? "" : undefined}
             // SELECT: a radio in a roving group. TOGGLE: a toggle button.
             {...(isSelect ? radio.itemProps(i) : { "aria-pressed": active })}
@@ -176,7 +182,10 @@ export function ToggleButtonGroup({
             // its label, so the old unconditional form was correct by luck. The
             // first descriptive tooltip anyone writes would have silently
             // renamed the button out from under its own visible text.
-            aria-label={compact ? (tooltip?.label ?? label) : undefined}
+            // The LABEL, not the tooltip's text, as IconButton does: a tooltip
+            // may describe the current state (Voice: "Listening… click to
+            // stop"), and a name that changed with it would not be a name.
+            aria-label={compact ? label : undefined}
             className={cn(
               "flex items-center justify-center gap-2 px-3 py-1.5 rounded-md text-xs font-semibold font-mono",
               "transition-all duration-200 ease-out",
@@ -206,6 +215,8 @@ export function ToggleButtonGroup({
               // Disabled wins over the hover styles above — without this the
               // ring and color shift still fire on a button that does nothing.
               disabled && "pointer-events-none opacity-40",
+              // Muted without dropping pointer events (see `unavailable`).
+              unavailable && "!text-text-muted cursor-not-allowed",
             )}
           >
             {/* ONE glyph size, labeled or not: 18px, matching the top bar's
