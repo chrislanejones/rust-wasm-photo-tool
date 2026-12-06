@@ -9,7 +9,7 @@
 //
 // Each button is a Radix menu item, so the arrow keys reach it in screen
 // order, and pressing one keeps the menu open (Zoom in three times in a row).
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/platform", async (importOriginal) => {
@@ -114,6 +114,20 @@ describe("the fallback menu's App-wide row", () => {
     expect(c.undo).toHaveBeenCalledOnce();
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Redo" }));
     expect(c.redo).not.toHaveBeenCalled();
+  });
+
+  it("typing a letter reaches the icon-only buttons by name (u → Undo, z → Zoom out)", async () => {
+    // Radix menu typeahead reads an item's `textValue`, else its textContent,
+    // never aria-label. The buttons draw only a glyph, so without a textValue
+    // they are invisible to typeahead (the old text rows were not).
+    const menu = open(commands());
+    fireEvent.keyDown(menu, { key: "u" });
+    await waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toBe("Undo"));
+    fireEvent.keyDown(menu, { key: "Escape" });
+    cleanup();
+    const again = open(commands());
+    fireEvent.keyDown(again, { key: "z" });
+    await waitFor(() => expect(document.activeElement?.getAttribute("aria-label")).toBe("Zoom out"));
   });
 
   it("Escape closes it", () => {

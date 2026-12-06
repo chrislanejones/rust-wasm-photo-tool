@@ -414,10 +414,12 @@ export interface AppWideRowCommands {
  *  screen order and Enter presses it, while pressing it KEEPS the menu open
  *  (`preventDefault` on select), so Zoom in can be pressed three times. The
  *  bare primitive, not ui/context-menu's styled item: the button keeps the
- *  top bar's look. */
-function asMenuItem(button: ReactElement, disabled: boolean | undefined) {
+ *  top bar's look. `textValue` is the name for typeahead (typing `u` reaches
+ *  Undo): Radix reads it, else the item's text, never aria-label, and these
+ *  buttons draw only a glyph. */
+function asMenuItem(button: ReactElement, disabled: boolean | undefined, textValue: string) {
   return (
-    <ContextMenuPrimitive.Item asChild disabled={disabled} onSelect={(e) => e.preventDefault()}>
+    <ContextMenuPrimitive.Item asChild disabled={disabled} textValue={textValue} onSelect={(e) => e.preventDefault()}>
       {button}
     </ContextMenuPrimitive.Item>
   );
@@ -443,8 +445,8 @@ export function AppWideRow({
    *  to its own padding instead). */
   className?: string;
 }) {
-  const wrap = (button: ReactElement, disabled: boolean | undefined) =>
-    menuItems ? asMenuItem(button, disabled) : button;
+  const wrap = (button: ReactElement, disabled: boolean | undefined, name: string) =>
+    menuItems ? asMenuItem(button, disabled, name) : button;
   const zoomOutOff = c.zoom !== undefined && c.zoom <= ZOOM_LIMITS.min;
   const zoomInOff = c.zoom !== undefined && c.zoom >= ZOOM_LIMITS.max;
   return (
@@ -453,16 +455,19 @@ export function AppWideRow({
         {wrap(
           <MenuToolButton icon={undoFeature.icon} label={undoFeature.label} shortcut={undoFeature.shortcut} disabled={!c.canUndo} onClick={c.undo} />,
           !c.canUndo,
+          undoFeature.label,
         )}
         {wrap(
           <MenuToolButton icon={redoFeature.icon} label={redoFeature.label} shortcut={redoFeature.shortcut} disabled={!c.canRedo} onClick={c.redo} />,
           !c.canRedo,
+          redoFeature.label,
         )}
       </div>
       <div role="group" aria-label="Zoom" className={MENU_GROUP_PILL}>
         {wrap(
           <MenuToolButton icon={zoomOutFeature.icon} label={zoomOutFeature.label} shortcut={zoomOutFeature.shortcut} disabled={zoomOutOff} onClick={c.zoomOut} />,
           zoomOutOff,
+          zoomOutFeature.label,
         )}
         {c.zoom !== undefined && (
           <span className="w-12 text-center font-mono text-xs font-semibold tabular-nums text-text-primary">
@@ -472,6 +477,7 @@ export function AppWideRow({
         {wrap(
           <MenuToolButton icon={zoomInFeature.icon} label={zoomInFeature.label} shortcut={zoomInFeature.shortcut} disabled={zoomInOff} onClick={c.zoomIn} />,
           zoomInOff,
+          zoomInFeature.label,
         )}
       </div>
     </div>
