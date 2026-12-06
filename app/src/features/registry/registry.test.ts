@@ -34,10 +34,16 @@ const isDefinition = (v: unknown): v is FeatureDefinition =>
 
 const FEATURES: { file: string; name: string; f: FeatureDefinition }[] = Object.entries(modules).flatMap(
   ([file, mod]) =>
-    Object.entries(mod)
-      .filter(([, v]) => isDefinition(v))
-      .map(([name, f]) => ({ file, name, f: f as FeatureDefinition })),
-);
+    // A file exports each definition by name, or one list of them (the voice
+    // file: its definitions are only ever used through VOICE_FEATURES).
+    Object.entries(mod).flatMap(([name, v]) =>
+      isDefinition(v)
+        ? [{ file, name, f: v }]
+        : Array.isArray(v)
+          ? v.filter(isDefinition).map((f, i) => ({ file, name: `${name}[${i}]`, f }))
+          : [],
+    ),
+).filter((e, i, all) => all.findIndex((o) => o.f === e.f) === i);
 
 const palette = () =>
   buildPaletteCommands({

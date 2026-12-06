@@ -40,7 +40,7 @@ export const brushHardnessVoice = defineFeature({
   },
 });
 
-export const zoomResetVoice = defineFeature({
+const zoomResetVoice = defineFeature({
   id: "voice.zoom-reset",
   label: "Reset zoom",
   placement: {},
@@ -49,28 +49,28 @@ export const zoomResetVoice = defineFeature({
   },
 });
 
-export const nextPhotoVoice = defineFeature({
+const nextPhotoVoice = defineFeature({
   id: "voice.next-photo",
   label: "Next photo",
   placement: {},
   voice: { aliases: ["next photo", "next picture", "next image", "next", "go to next photo"] },
 });
 
-export const prevPhotoVoice = defineFeature({
+const prevPhotoVoice = defineFeature({
   id: "voice.prev-photo",
   label: "Previous photo",
   placement: {},
   voice: { aliases: ["previous photo", "previous picture", "previous image", "previous", "go to previous photo"] },
 });
 
-export const compareVoice = defineFeature({
+const compareVoice = defineFeature({
   id: "voice.compare",
   label: "Compare with original",
   placement: {},
   voice: { aliases: ["compare", "compare changes", "show original", "before and after", "show before"] },
 });
 
-export const goOfflineVoice = defineFeature({
+const goOfflineVoice = defineFeature({
   id: "voice.go-offline",
   label: "Online features off",
   placement: {},
@@ -80,7 +80,7 @@ export const goOfflineVoice = defineFeature({
   },
 });
 
-export const helpVoice = defineFeature({
+const helpVoice = defineFeature({
   id: "voice.help",
   label: "What can I say?",
   placement: {},

@@ -22,7 +22,7 @@ import {
 } from "./matchVoiceCommand";
 
 export const VOICE_ALIASES_KEY = "image-horse-voice-phrases";
-export const MAX_VOICE_ALIASES = 30;
+const MAX_VOICE_ALIASES = 30;
 const MAX_PHRASE_LENGTH = 60;
 
 /** The words that answer a confirmation: never a command's name. */

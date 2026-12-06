@@ -254,10 +254,6 @@ const TYPED: TypedPattern[] = (() => {
   return out;
 })();
 
-/** The typed commands' phrases without their number slot, for the checks
- *  that keep a custom phrase off a built-in one. */
-export const TYPED_PHRASE_KEYS: readonly string[] = TYPED.map((t) => t.key);
-
 function matchTyped(s: string): VoiceMatch | null {
   type Typed = Extract<VoiceMatch, { kind: "command" }> | Extract<VoiceMatch, { kind: "invalid" }>;
   let hit: Typed | null = null;

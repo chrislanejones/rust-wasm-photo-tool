@@ -234,7 +234,7 @@ export function SecurityPane({
             },
           ]}
         />
-        <ul className="list-disc space-y-0.5 pl-5 text-2xs leading-relaxed text-text-muted">
+        <ul className="list-disc space-y-0.5 pl-4 text-2xs leading-relaxed text-text-muted">
           <li>
             <strong>Off</strong> hides the mic and turns Alt+M off, on this
             device. The microphone is never asked for.
