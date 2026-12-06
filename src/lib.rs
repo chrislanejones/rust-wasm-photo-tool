@@ -875,6 +875,7 @@ impl ImageHorseTool {
             export_quality: self.export_quality,
             #[cfg(feature = "tiles")]
             oplog_cursor: self.oplog.as_ref().map(|l| l.cursor()),
+            packed: None,
             #[cfg(not(feature = "tiles"))]
             oplog_cursor: None,
         }
@@ -920,7 +921,10 @@ impl ImageHorseTool {
     }
 
     /// Replace the live state with a snapshot's layer stack (used by undo/redo).
-    fn restore_snapshot(&mut self, snap: Snapshot) {
+    fn restore_snapshot(&mut self, mut snap: Snapshot) {
+        // A packed restored step (ADR-112 §3, 2c) is decoded here, when it is
+        // used, and not before.
+        snap.unpack();
         // A snapshot restore rewinds the engine in a way an append-only op
         // log cannot represent — if a log with recorded ops exists, it is
         // now stale. Mark it broken (recording + oplog-undo stop; snapshot
@@ -1912,16 +1916,27 @@ impl ImageHorseTool {
         snap.width == self.width
             && snap.height == self.height
             && snap.layers.len() == self.layers.len()
-            && snap.layers.iter().zip(&self.layers).all(|(a, b)| {
-                a.visible == b.visible
+            && snap
+                .layers
+                .iter()
+                .zip(&self.layers)
+                .enumerate()
+                .all(|(i, (a, b))| {
+                    a.visible == b.visible
                     && a.opacity == b.opacity
                     && a.buf.width == b.buf.width
                     && a.buf.height == b.buf.height
-                    && a.buf.data == b.buf.data
+                    // A packed step's pixels are its print (taken from them
+                    // when it was packed), not a buffer.
+                    && if snap.is_packed() {
+                        snap.layer_prints().get(i) == Some(&crate::capture::PixelPrint::of(&b.buf))
+                    } else {
+                        a.buf.data == b.buf.data
+                    }
                     && a.mask == b.mask
                     && a.text_annotations.len() == b.text_annotations.len()
                     && a.shape_annotations.len() == b.shape_annotations.len()
-            })
+                })
     }
 
     /// Seek the log to `target` and bring the engine along. The press that

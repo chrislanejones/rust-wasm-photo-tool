@@ -70,6 +70,20 @@ pub struct Snapshot {
     /// snapshot's pixels never change once pushed (the overlay writers above
     /// change texts, not pixels), so it is hashed once, not on every save.
     pub prints: std::cell::OnceCell<Vec<crate::capture::PixelPrint>>,
+    /// A restored step's layer pixels, still PNG-encoded (ADR-112 §3, 2c):
+    /// one PNG per entry of `layers`, same order, while each layer's
+    /// `buf.data` is empty. `None` for every snapshot a live session builds.
+    ///
+    /// A v7 restore used to hold every saved step as decoded layers: four
+    /// 2078² buffers per step on a 4-layer photo, 579 MB of wasm memory for 7
+    /// steps against v9.84's 232 MB. Now a step is decoded when it is USED
+    /// (`unpack`: undo, redo, branch travel), and until then it costs its
+    /// PNGs, shared between steps whose layer pixels are the same (`Arc`).
+    /// The PNGs are encoded from the very pixels the restore built
+    /// (`export_png_fast`, lossless), so unpacking gives them back byte for
+    /// byte. `bytes()` still counts the decoded size, so the undo budget keeps
+    /// exactly the steps it kept before.
+    pub packed: Option<Vec<std::sync::Arc<Vec<u8>>>>,
 }
 
 impl Snapshot {
@@ -83,15 +97,20 @@ impl Snapshot {
         })
     }
 
-    /// The flattened PNG, encoded on first use and cached (see `png`).
+    /// The flattened PNG, encoded on first use and cached (see `png`). A
+    /// packed step's is set when it is packed; if a text restore cleared it
+    /// since, the layers are decoded into a copy just for this.
     pub fn encoded_png(&self) -> &[u8] {
         self.png.get_or_init(|| {
-            let data = composite_layers(&self.layers, self.width, self.height, None, None);
-            codec::export_png_fast(&ImageBuffer {
-                width: self.width,
-                height: self.height,
-                data,
-            })
+            let unpacked;
+            let layers = match &self.packed {
+                Some(pngs) => {
+                    unpacked = unpacked_layers(&self.layers, pngs);
+                    &unpacked
+                }
+                None => &self.layers,
+            };
+            composite_png(layers, self.width, self.height)
         })
     }
 
@@ -99,9 +118,138 @@ impl Snapshot {
     /// layer's pixel buffer (width·height·4); the annotation vecs are negligible
     /// by comparison, so they're omitted. The selection adds 1 byte/px when
     /// present.
+    ///
+    /// A packed step counts as its decoded size: the budget then keeps exactly
+    /// the steps it kept before packing existed, and a step that is unpacked
+    /// later never takes the history over what the trim allowed.
     pub fn bytes(&self) -> usize {
-        self.layers.iter().map(|l| l.buf.data.len()).sum::<usize>()
+        self.layers
+            .iter()
+            .map(|l| self.layer_bytes(l))
+            .sum::<usize>()
             + self.selection.as_ref().map_or(0, |s| s.len())
+    }
+
+    fn layer_bytes(&self, l: &Layer) -> usize {
+        if self.packed.is_some() {
+            (l.buf.width as usize) * (l.buf.height as usize) * 4
+        } else {
+            l.buf.data.len()
+        }
+    }
+
+    /// Whether this step's layer pixels are still PNGs (see `packed`).
+    pub fn is_packed(&self) -> bool {
+        self.packed.is_some()
+    }
+
+    /// Layer `i`'s PNG while packed: what the save writes for it, so a
+    /// packed step is never decoded just to be encoded again.
+    pub(crate) fn packed_png(&self, i: usize) -> Option<&[u8]> {
+        self.packed.as_ref()?.get(i).map(|p| p.as_slice())
+    }
+
+    /// Decode a packed step's layers in place. A no-op for any other step.
+    /// Called before a step's pixels are used: `restore_snapshot` (undo,
+    /// redo, branch travel) and anything that compares them.
+    pub fn unpack(&mut self) {
+        if let Some(pngs) = self.packed.take() {
+            self.layers = unpacked_layers(&self.layers, &pngs);
+        }
+    }
+}
+
+/// The flattened PNG of `layers`: `encoded_png`'s, and `PackedLayers::of`'s.
+fn composite_png(layers: &[Layer], width: u32, height: u32) -> Vec<u8> {
+    let data = composite_layers(layers, width, height, None, None);
+    codec::export_png_fast(&ImageBuffer {
+        width,
+        height,
+        data,
+    })
+}
+
+/// A layer stack packed for a history step (see [`Snapshot::packed`]): the
+/// layers without their pixels, a PNG of each (shared through the pool), and
+/// the prints and flattened PNG taken from the pixels while they are here, so
+/// a save never has to decode the step. Built straight from the live stack,
+/// with no decoded copy of it.
+pub(crate) struct PackedLayers {
+    pub layers: Vec<Layer>,
+    pub pngs: Vec<std::sync::Arc<Vec<u8>>>,
+    pub prints: Vec<crate::capture::PixelPrint>,
+    pub composite: Vec<u8>,
+}
+
+impl PackedLayers {
+    pub(crate) fn of(layers: &[Layer], width: u32, height: u32, pool: &mut PackPool) -> Self {
+        let prints: Vec<_> = layers
+            .iter()
+            .map(|l| crate::capture::PixelPrint::of(&l.buf))
+            .collect();
+        PackedLayers {
+            composite: composite_png(layers, width, height),
+            pngs: layers
+                .iter()
+                .zip(&prints)
+                .map(|(l, p)| pool.png(*p, &l.buf))
+                .collect(),
+            layers: layers.iter().map(|l| l.clone_without_pixels()).collect(),
+            prints,
+        }
+    }
+}
+
+/// `layers` with each one's pixels decoded from `pngs` (same order). A PNG
+/// that will not decode, or decodes to another size, gives a transparent
+/// layer of the right size rather than a panic; neither can happen to a PNG
+/// `PackedLayers::of` wrote (the Rust tests decode every step they pack).
+fn unpacked_layers(layers: &[Layer], pngs: &[std::sync::Arc<Vec<u8>>]) -> Vec<Layer> {
+    layers
+        .iter()
+        .zip(pngs)
+        .map(|(l, png)| {
+            let (w, h) = (l.buf.width, l.buf.height);
+            let data = match codec::decode_png(png) {
+                Ok((px, pw, ph)) if pw == w && ph == h => px,
+                _ => vec![0u8; (w as usize) * (h as usize) * 4],
+            };
+            Layer {
+                buf: ImageBuffer {
+                    width: w,
+                    height: h,
+                    data,
+                },
+                ..l.clone_without_pixels()
+            }
+        })
+        .collect()
+}
+
+/// The PNGs packed steps share (see [`PackedLayers::of`]), by pixel print: a
+/// layer the restore left alone between two steps is encoded once. Holds
+/// only weak references, so a PNG goes when the last step using it does.
+#[derive(Default)]
+pub struct PackPool(Vec<(crate::capture::PixelPrint, std::sync::Weak<Vec<u8>>)>);
+
+impl PackPool {
+    fn png(
+        &mut self,
+        print: crate::capture::PixelPrint,
+        buf: &ImageBuffer,
+    ) -> std::sync::Arc<Vec<u8>> {
+        self.0.retain(|(_, w)| w.strong_count() > 0);
+        if let Some(png) = self
+            .0
+            .iter()
+            .find(|(p, _)| *p == print)
+            .and_then(|(_, w)| w.upgrade())
+        {
+            return png;
+        }
+        let png = std::sync::Arc::new(codec::export_png_fast(buf));
+        self.0.push((print, std::sync::Arc::downgrade(&png)));
+        png
     }
 }
 
@@ -172,11 +320,15 @@ pub struct History {
     current_node: u64,
     /// Source of [`Branch::id`]s. Starts at 1 so 0 is never a valid branch.
     next_branch_id: u32,
+    /// The PNGs packed restored steps share (ADR-112 §3, 2c). Weak, so it
+    /// holds nothing a step doesn't.
+    pub pack_pool: PackPool,
 }
 
 impl History {
     pub fn new() -> Self {
         Self {
+            pack_pool: PackPool::default(),
             undo_stack: VecDeque::new(),
             redo_stack: Vec::new(),
             max_history: settings::DEFAULT_MAX_HISTORY,
@@ -724,6 +876,7 @@ impl ImageHorseTool {
             selection: None,
             selection_only: false,
             oplog_cursor: None,
+            packed: None,
         });
     }
 
@@ -745,6 +898,7 @@ impl ImageHorseTool {
             selection: None,
             selection_only: false,
             oplog_cursor: None,
+            packed: None,
         });
     }
 
@@ -766,19 +920,28 @@ impl ImageHorseTool {
         }
         self.hist.generation += 1;
         let node = self.hist.mint_node();
+        // Packed (2c): the step keeps PNGs of its layers, not the layers'
+        // pixels, until undo or redo reaches it (see `Snapshot::packed`).
+        let packed = PackedLayers::of(
+            &self.layers,
+            self.width,
+            self.height,
+            &mut self.hist.pack_pool,
+        );
         let snap = Snapshot {
             node,
-            png: Default::default(),
-            prints: Default::default(),
+            png: std::cell::OnceCell::from(packed.composite),
+            prints: std::cell::OnceCell::from(packed.prints),
             export_quality: self.export_quality,
             label: label.to_string(),
-            layers: self.layers.clone(),
+            layers: packed.layers,
             active: self.active,
             width: self.width,
             height: self.height,
             selection: None,
             selection_only: false,
             oplog_cursor: None,
+            packed: Some(packed.pngs),
         };
         if stack == 1 {
             self.hist.undo_stack.push_back(snap);
@@ -843,6 +1006,7 @@ mod branch_budget_tests {
             selection: None,
             selection_only: false,
             oplog_cursor: None,
+            packed: None,
             export_quality: 75,
         }
     }
@@ -1038,5 +1202,191 @@ mod history_node_tests {
         assert!(t.undo());
         assert!(t.redo());
         assert_eq!(t.history_node(), cropped);
+    }
+}
+
+/// ADR-112 §3 (2c): a v7 restore keeps its saved steps packed until they are
+/// used. Built the way `restoreSavedSteps` builds them: each step as a live
+/// stack (`begin_layer_restore_keep_history`, the layers,
+/// `finish_layer_restore`), then `stash_live_as_snapshot`.
+#[cfg(test)]
+mod packed_restore_tests {
+    use crate::ImageHorseTool;
+
+    const W: u32 = 64;
+    const H: u32 = 48;
+
+    /// Layer `layer`'s pixels in step `step`: a different pattern per layer,
+    /// soft alpha on every layer but the bottom (the straight-alpha RGB a
+    /// canvas round trip would lose), and only layer `step % 4` changing from
+    /// one step to the next, as a real history does.
+    fn pixels(layer: usize, step: usize) -> Vec<u8> {
+        let edits = (0..=step).filter(|s| s % 4 == layer).count() as u32;
+        let mut px = vec![0u8; (W * H * 4) as usize];
+        for (i, p) in px.chunks_exact_mut(4).enumerate() {
+            let (x, y) = (i as u32 % W, i as u32 / W);
+            p[0] = (x * 3 + layer as u32 * 50 + edits * 7) as u8;
+            p[1] = (y * 5 + edits * 11) as u8;
+            p[2] = (x ^ y) as u8;
+            p[3] = if layer == 0 {
+                255
+            } else {
+                ((x + y + edits) % 7 * 40) as u8
+            };
+        }
+        px
+    }
+
+    fn build(t: &mut ImageHorseTool, step: usize) {
+        t.begin_layer_restore_keep_history();
+        for l in 0..4 {
+            t.push_restored_layer(&pixels(l, step), W, H, &format!("L{l}"), true, 1.0);
+        }
+        t.finish_layer_restore(3);
+    }
+
+    /// Steps 0..6 into undo, step 7 into redo, step 6 live: the restore's order.
+    fn restored() -> ImageHorseTool {
+        let mut t = ImageHorseTool::new(W, H);
+        t.begin_layer_restore();
+        for step in 0..6 {
+            build(&mut t, step);
+            assert!(t.stash_live_as_snapshot(1, &format!("step {step}")));
+        }
+        build(&mut t, 7);
+        assert!(t.stash_live_as_snapshot(2, "step 7"));
+        build(&mut t, 6);
+        t
+    }
+
+    fn live_pixels(t: &ImageHorseTool) -> Vec<Vec<u8>> {
+        t.layers.iter().map(|l| l.buf.data.clone()).collect()
+    }
+
+    fn expected(step: usize) -> Vec<Vec<u8>> {
+        (0..4).map(|l| pixels(l, step)).collect()
+    }
+
+    #[test]
+    fn restored_steps_hold_no_decoded_pixels_until_used() {
+        let t = restored();
+        let held: usize = t
+            .hist
+            .undo_stack
+            .iter()
+            .chain(&t.hist.redo_stack)
+            .flat_map(|s| &s.layers)
+            .map(|l| l.buf.data.len())
+            .sum();
+        assert_eq!(
+            held,
+            0,
+            "decoded pixel bytes held by 7 restored steps of 4 layers (eager: {})",
+            7 * 4 * W * H * 4
+        );
+        assert_eq!(
+            live_pixels(&t),
+            expected(6),
+            "the live document is built as before"
+        );
+    }
+
+    #[test]
+    fn undo_and_redo_give_back_every_step_byte_for_byte() {
+        let mut t = restored();
+        for step in (0..6).rev() {
+            assert!(t.undo(), "undo to step {step}");
+            assert_eq!(live_pixels(&t), expected(step), "step {step}'s pixels");
+            assert_eq!(t.layers.len(), 4);
+            assert_eq!(
+                t.layers[1].name, "L1",
+                "the layer's name comes back with it"
+            );
+        }
+        assert!(!t.undo(), "nothing before step 0");
+        for step in 1..=7 {
+            assert!(t.redo(), "redo to step {step}");
+            assert_eq!(
+                live_pixels(&t),
+                expected(step),
+                "step {step}'s pixels on redo"
+            );
+        }
+    }
+
+    /// Review on #576: a layer whose decoded pixels pass the png crate's
+    /// default 64 MiB `Limits` must still unpack. It does, because in png 0.18
+    /// the limit counts the decoder's own scratch (one row, ancillary chunks),
+    /// not the output buffer `decode_png` allocates. 4200×4100 RGBA is
+    /// 68.9 MB. If a png bump ever counts the output, this goes red instead of
+    /// undo quietly giving back a transparent layer.
+    #[test]
+    fn a_layer_past_64_mib_unpacks_byte_for_byte() {
+        let (w, h) = (4200u32, 4100u32);
+        assert!(
+            (w * h * 4) as usize > 64 * 1024 * 1024,
+            "setup: past the default limit"
+        );
+        let mut l = crate::layer::Layer::new(1, "big".into(), w, h);
+        for (i, b) in l.buf.data.iter_mut().enumerate() {
+            *b = (i % 251) as u8;
+        }
+        let print = crate::capture::PixelPrint::of(&l.buf);
+        let png = super::PackPool::default().png(print, &l.buf);
+        let back = super::unpacked_layers(&[l.clone_without_pixels()], &[png]);
+        // Not assert_eq!: a failure would print 69 MB.
+        assert!(
+            back[0].buf.data == l.buf.data,
+            "the large layer's pixels come back as stored"
+        );
+    }
+
+    #[test]
+    fn the_budget_counts_a_packed_step_at_its_decoded_size() {
+        let t = restored();
+        let one = 4 * (W * H * 4) as usize;
+        for s in &t.hist.undo_stack {
+            assert_eq!(s.bytes(), one, "{}", s.label);
+        }
+    }
+
+    #[test]
+    fn layers_left_alone_between_steps_share_one_png() {
+        let t = restored();
+        let pngs: Vec<_> = t
+            .hist
+            .undo_stack
+            .iter()
+            .flat_map(|s| s.packed.as_ref().expect("packed")) // allow: rust-panic (test)
+            .collect();
+        let distinct = pngs
+            .iter()
+            .enumerate()
+            .filter(|(i, p)| !pngs[..*i].iter().any(|q| std::sync::Arc::ptr_eq(q, p)))
+            .count();
+        // 4 layers in step 0, then one changed layer per step.
+        assert_eq!(pngs.len(), 24);
+        assert_eq!(distinct, 4 + 5);
+    }
+
+    #[test]
+    fn a_save_writes_the_same_frame_packed_or_decoded() {
+        let mut t = restored();
+        let packed = t.capture_state();
+        // Undo to the bottom, redo to the top, then undo once: back where the
+        // restore left off, with every step a decoded snapshot again (the
+        // ones undo and redo push are built from the live stack).
+        while t.undo() {}
+        while t.redo() {}
+        assert!(t.undo());
+        assert!(t
+            .hist
+            .undo_stack
+            .iter()
+            .chain(&t.hist.redo_stack)
+            .all(|s| !s.is_packed()));
+        assert_eq!((t.hist.undo_stack.len(), t.hist.redo_stack.len()), (6, 1));
+        assert_eq!(live_pixels(&t), expected(6));
+        assert_eq!(t.capture_state(), packed, "the saved frame, byte for byte");
     }
 }
