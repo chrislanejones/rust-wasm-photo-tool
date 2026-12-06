@@ -71,3 +71,103 @@ tab except phase 3, which makes it **less**.
    more forgiving and slower to run.
 2. Phase 3: offer "on this device only" at all? It is the one change that takes
    the audio cost in ADR-115 to zero, at the price of a language-pack download.
+
+## Phase II as built (12-06-2026, `claude/voice-phase-2`)
+
+Phases 2c and 3 above, plus a settings rework. The rules are in the
+[ADR-115 addendum](adr/115-voice-commands-use-the-browsers-own-speech-recognizer-and-the-microphone-is-allowed-for-this-origin-only.md);
+this section is the map. Phase 2a ("again") and 2b (hold to talk) are still
+not built.
+
+### Who decides whether voice may listen
+
+| File | Job |
+|---|---|
+| `voicePolicy.ts` | `resolveVoiceCapability({preference, online, ai, recognizer, localPack})` → `{mode, canListen, reason, processLocally, aiCommands, canDownloadPack}`. Pure. The table in the ADR, row for row in `voicePolicy.test.ts` |
+| `voiceRuntime.ts` | reads the stores and the browser, calls the resolver (`readVoiceCapability`, `useVoiceCapability`) |
+| `speech.ts` | `ListenPolicy.mayStart()` is asked before **every** `new SpeechRecognition()`; sets `processLocally`; `queryLocalSpeech` / `installLocalSpeech` wrap the on-device statics, feature-detected |
+| `localPack.ts` | the language pack's state: unknown, unsupported, downloadable, downloading, available, failed |
+| `VoiceHost.tsx` | the doors (mic, Alt+M, start, retry, confirm, run), the session token, abort on a policy change, Escape, tab hidden, unmount |
+
+### What can be said
+
+Everything from Phase 1, plus commands that take a number. The parser is a
+fixed pattern per phrase (`matchVoiceCommand.ts`): digits or spoken numbers
+("forty", "one hundred"), an optional unit, the whole sentence or nothing.
+Out of range is refused with the range, never clamped.
+
+| Say | Does | Needs |
+|---|---|---|
+| "brush size 40", "set brush size to forty pixels" | Brush size, 1 to 50 px | the Brush open |
+| "opacity 60 percent" | Brush opacity, 1 to 100 % | the Brush open |
+| "hardness 80" | Brush hardness, 0 to 100 % | the Brush open |
+| "undo 3", "go back three" / "redo 2" | up to that many steps | something to undo or redo |
+| "reset zoom", "actual size", "zoom to fit" | zoom back to 100 % | |
+| "next photo", "previous photo" | moves through the gallery | more than one photo |
+| "compare", "show original" | toggles compare | a photo |
+| "go offline", "disable AI" | Online features off | |
+| "what can I say", "help" | lists examples in the bubble | |
+| a tool's name ("brush", "crop") | opens it, as before. A tool's own name now beats another tool's search keyword, so "brush" is the Brush and not ambiguous with Blur Brush | |
+
+A command is declared next to its feature: `defineFeature({ voice: { aliases,
+param, requires, confirm } })`. The registry stays metadata; the handlers are
+in `voiceActions.ts`. `registry.test.ts` fails on a phrase claimed twice, a
+phrase that collides with the starter table, a `{n}` without a `param`, and a
+voice feature with no handler. A command with `confirm` re-checks its
+`requires` when "yes" is heard, not only when it was first said.
+
+**Your own phrases.** Settings › Security › Voice commands › "Your phrases":
+up to 30, this device only (`localStorage` `image-horse-voice-phrases`). A
+phrase cannot shadow a built-in or a tool name, and built-ins always win.
+
+**Macros** (the plan's stretch item) were not built.
+
+### Storage
+
+| Key | Holds | Synced |
+|---|---|---|
+| `image-horse-voice-mode` | `off`, `local` or `browser` | no |
+| `image-horse-voice-commands` | the old on/off key; read once, see the ADR | no |
+| `image-horse-voice-phrases` | the user's own phrases and the command each runs | no |
+
+No audio and no transcript is stored, logged, or sent to analytics. What was
+heard lives in the bubble until it closes.
+
+### Trying it without a microphone
+
+`pnpm dev:playground` → **Voice** lab ([18-Testing](18-Testing.md)): a fake
+recognizer, the real `VoiceHost`, switches for the setting, Online features
+and the pack state, and fixture phrases. It is excluded from the production
+build like the rest of the playground.
+
+### Manual checklist: NOT RUN
+
+None of these was run for this branch: it was built in a container with no
+microphone. The automated tests use a fake recognizer, which proves the
+wiring and the policy, and nothing about a real browser's on-device support.
+
+| # | Check | Chrome | Edge | Safari | Firefox | Android Chrome | iOS Safari |
+|---|---|---|---|---|---|---|---|
+| 1 | Fresh profile: mic visible, press says how to turn voice on, no permission prompt | not run | not run | not run | not run | not run | not run |
+| 2 | On-device only: status line reports the pack state truthfully | not run | not run | not run | not run | not run | not run |
+| 3 | Download language pack, with Online features on; state reaches "available" | not run | not run | n/a? | n/a | not run | n/a? |
+| 4 | On-device, Online features off, network cable out: "zoom in" runs | not run | not run | not run | n/a | not run | not run |
+| 5 | On-device: DevTools Network shows no request while speaking | not run | not run | not run | n/a | not run | not run |
+| 6 | Browser recognition with Online features off: blocked, no permission prompt | not run | not run | not run | n/a | not run | not run |
+| 7 | Browser recognition + Online on: "brush size forty" with the Brush open | not run | not run | not run | n/a | not run | not run |
+| 8 | Turn Online features off while listening: session ends at once | not run | not run | not run | n/a | not run | not run |
+| 9 | Escape, tab switch, and a second fast press each end the session cleanly | not run | not run | not run | n/a | not run | not run |
+| 10 | One microphone indicator only, gone when the bubble closes | not run | not run | not run | n/a | not run | not run |
+| 11 | Screen reader: one announcement per state, not per word | not run | not run | not run | n/a | not run | not run |
+
+Known unknowns for that pass: whether `available()` takes
+`{ langs, processLocally }` exactly as written, whether `install()` needs a
+user gesture on every browser, and the Phase 3 "why not now" list above
+(Brave, ChromeOS, `language-not-supported` after install).
+
+### Deferred
+
+"zoom to 150 percent" (needs a set-zoom action), color by name, brightness
+and the other adjustments, layers, feather, export format and quality (each
+needs an action the app does not expose yet), "again", hold to talk, macros.
+"undo 5" with three steps left undoes three and says "up to 5 steps".

@@ -69,7 +69,7 @@ export default function PrivacyPolicy() {
               analytics, your account details if you make an account, the cloud features that
               run when you are signed in or pair a phone, the AI tools, which are off until you
               switch them on, and the audio of voice commands, which goes to your browser&rsquo;s
-              maker only while you are speaking one.
+              maker only if you choose browser recognition, and only while you are speaking one.
             </p>
           </section>
 
@@ -221,16 +221,35 @@ export default function PrivacyPolicy() {
             <h2>Voice commands</h2>
             <p>
               You can press the microphone button, or Alt+M, and say a command such as
-              &ldquo;zoom in&rdquo; or &ldquo;open the gallery&rdquo;. Turning speech into text is
-              done by your browser, not by us: Chrome sends the audio of what you say to Google,
-              Edge to Microsoft, and Safari to Apple, under their own privacy terms. Only the
-              audio from the moment you press the button to the end of the phrase is sent, and
-              only to them. Your photos never leave the tab for this, nothing goes to our server,
-              and no AI of ours is involved: the words that come back are matched against the
-              editor&rsquo;s own list of commands. Firefox has no speech recognizer, so there the
-              button does nothing and never asks for the microphone. The microphone is allowed for
-              the editor&rsquo;s own pages only. Settings &rsaquo; Security &rsaquo; Voice commands
-              turns voice commands off on that device, which removes the button and the shortcut.
+              &ldquo;zoom in&rdquo; or &ldquo;brush size 40&rdquo;. Voice commands are off until
+              you choose how they listen, in Settings &rsaquo; Security &rsaquo; Voice commands, on
+              each device. There are two ways, and they differ in where your voice goes.
+            </p>
+            <p>
+              <strong>On-device only.</strong> Your browser recognizes the speech on your own
+              device, and the audio is not sent anywhere. It needs a browser that can do this and a
+              one-time language pack, which your browser downloads from its maker when you press
+              the download button. It works with online features off. If your browser cannot do
+              it, voice stays off: it never switches to the other way by itself.
+            </p>
+            <p>
+              <strong>Browser recognition.</strong> Turning speech into text is done by your
+              browser, not by us, and your browser may send the audio to its maker to do it:
+              Chrome to Google, Edge to Microsoft, and Safari to Apple, under their own privacy
+              terms. Only the audio from the moment you press the button to the end of the phrase
+              is sent, and only to them. Because audio leaves your device, this way also needs
+              online features switched on.
+            </p>
+            <p>
+              Either way, your photos never leave the tab for voice commands and nothing goes to
+              our server. We do not record or store the audio or the words: they are matched against
+              the editor&rsquo;s own list of commands and then dropped. Recognizing speech is done
+              by a speech model, in your browser or at its maker; no AI of ours is involved, and
+              voice commands do not need the AI tools. Phrases you add yourself are typed, and are
+              kept in your browser on that device only. Firefox has no speech recognizer, so there
+              the button does nothing and never asks for the microphone. The microphone is allowed
+              for the editor&rsquo;s own pages only. Choosing Off removes the button and the
+              shortcut on that device.
             </p>
           </section>
 
@@ -255,8 +274,9 @@ export default function PrivacyPolicy() {
                 keeps every picture in the tab.
               </li>
               <li className="legal-board__card">
-                <strong>Turn voice commands off.</strong> Settings &rsaquo; Security &rsaquo; Voice
-                commands removes the microphone button on that device, so no audio is ever sent.
+                <strong>Keep voice commands off, or on this device.</strong> They are off until you
+                choose. Settings &rsaquo; Security &rsaquo; Voice commands offers On-device only,
+                which sends no audio, and Off, which removes the microphone button.
               </li>
               <li className="legal-board__card">
                 <strong>Strip metadata on export.</strong> Camera info in the Download dialog, the

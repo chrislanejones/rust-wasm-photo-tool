@@ -182,3 +182,77 @@ replaces work and is not marked `destructive`.
 2. Should voice also require the online-features switch?
 3. The master-bar layout under this branch (two rows of four) is untouched
    here; that is a separate call.
+
+## Addendum 12-06-2026: three settings, off until chosen, on-device first (Phase II)
+
+Branch `claude/voice-phase-2`, on top of #574. This changes the Decision above
+in four places and answers both open questions. The rest of it stands: no
+server of ours, no AI in the matcher, never a guess, destructive commands ask,
+`microphone=(self)`.
+
+**1. One switch becomes three settings.** Settings › Security › Voice commands
+is now **Off / On-device only / Browser recognition**, per device
+(`localStorage` `image-horse-voice-mode`, not synced).
+
+**2. Default is Off (open question 1).** A device that has never chosen
+behaves as Off: no recognizer is constructed and the microphone is never asked
+for. The mic button stays visible so the feature can be found; pressing it
+says how to turn voice on.
+
+**3. The old key is not consent to send audio.** The earlier
+`image-horse-voice-commands` key (written only when Off) is read once: `"0"`
+becomes Off, anything else becomes "never chosen". Nobody is moved into
+Browser recognition by an upgrade; it takes a click on that option.
+
+**4. Browser recognition needs the online switch too (open question 2).**
+`voice_commands` in `shared/networkPaths.ts` moves from `own-toggle` to
+`online-switch`. Remote recognition needs BOTH the explicit choice and Online
+features on. On-device needs neither, and works with Online features off.
+
+| Voice setting | Online features | Listens? | Audio leaves the device? |
+|---|---|---|---|
+| Off, or never chosen | any | no | no |
+| On-device only | off or on | yes, when the language pack is installed | no |
+| On-device only, pack missing | off | no; says a pack is needed | no |
+| On-device only, pack missing | on | no, until the user clicks Download | no (the browser downloads a pack) |
+| Browser recognition | off | no; says why | no |
+| Browser recognition | on | yes | yes, to the browser's maker |
+
+One pure function, `resolveVoiceCapability` (`features/voice/voicePolicy.ts`),
+answers this with a typed reason. It is asked at the mic button, at Alt+M,
+before every recognizer is constructed (retries and the yes/no confirm
+included), and again just before a heard command runs. When the setting or the
+online switch changes mid-session, the session is aborted, a pending
+confirmation is cleared, and late callbacks are dropped by a session token.
+
+**On-device never falls back.** In On-device mode every recognizer is started
+with `processLocally = true`. If the browser cannot do it, or a local start
+fails, voice stops and says so. It is never retried through the remote
+recognizer.
+
+**The language pack.** `SpeechRecognition.install()` is called only on a click
+on "Download language pack" in Settings, and only with Online features on. No
+size is shown because the API does not report one.
+
+**AI commands.** The plan's table has an "AI" input next to "Online". The
+product has no separate AI switch: every AI tool sits behind Online features
+(`requiresNetwork`). The resolver takes `ai` as its own input and the caller
+passes the online value, so a real AI switch later is a one-line change. A
+heard palette command marked `ai` is refused while Online features are off,
+whichever recognizer heard it. Saying "go offline" or "disable AI" turns
+Online features off.
+
+**Not verified against a real browser.** The on-device calls (`available()`,
+`install()`, `processLocally`) were written from the API's published shape and
+are feature-detected, but this branch was built in a container with no
+microphone and no access to the browser docs. Every on-device test uses a fake
+recognizer. Docs/19 carries the manual checklist; until it is run on Chrome
+and Edge, On-device is "built, unproven".
+
+**Pre-mortem warning sign for this addendum:** a recognizer constructed
+anywhere without going through `ListenPolicy.mayStart()` (`speech.ts`).
+
+**Consequences, changed:** the audio cost in the list above is now opt-in and
+doubly gated; one more `localStorage` key (`image-horse-voice-phrases`, the
+user's own phrases); transcripts are still never stored, logged or sent to
+analytics.

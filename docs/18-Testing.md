@@ -120,7 +120,7 @@ pnpm dev:playground
 
 Opens `/playground.html` on the dev server: the real Paint, Shapes and
 Perspective panels and the real canvas context menu, against fixture state,
-with hot reload. Three labs:
+with hot reload. Four labs:
 
 - **Brush:** the Paint panel at sidebar width; every change is logged as the
   field it would write (`paintStabilizer: "off" → "high"`).
@@ -129,6 +129,11 @@ with hot reload. Three labs:
 - **Menu:** a tile and a canvas state (empty canvas, on a shape, outside the
   image, no image, mid-stroke) go through the real `resolveCanvasMenu`, and
   the surface it picks renders: compact, the long-standing menu, or deferred.
+
+- **Voice:** the real `VoiceHost` against a fake recognizer. Switches for the
+  voice setting, Online features and the on-device pack state; fixture
+  phrases to "say"; the capability the resolver returns, and each recognizer
+  start with its `processLocally` flag. No microphone is ever opened.
 
 The header has a fixture picker, a light/dark switch and **Reset**, which
 lands on the same state every time. `?lab=Menu&theme=light` opens one view
