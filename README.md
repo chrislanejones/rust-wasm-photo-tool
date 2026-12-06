@@ -111,26 +111,18 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v9.91 — 2026-12-05
+### v9.92 — 2026-12-06
 
-**Voice commands, sketchy shapes that are hand-drawn all the way through, and saved undo history that reopens in less than half the memory.**
+**The voice pop-up and Settings now say which browser sends your speech where.**
 
-Click the mic in the top bar, or press Alt+M, and say a command: "zoom
-in", "undo", "open the gallery". It only runs commands the editor already
-has, and anything that deletes asks first. Your browser turns the speech
-into text (Chrome sends it to Google, Edge to Microsoft, Safari may keep
-it on the device), your photos stay in the tab, nothing goes to our
-server, and a switch in Settings turns it off everywhere.
+The first time you click the mic, and in Settings › Security, the editor
+used to say your audio goes to "Google, Microsoft or Apple". Now it names
+each one: Chrome sends it to Google, Edge sends it to Microsoft, and
+Safari can turn your speech into text on your device or send it to
+Apple. That's what the privacy page already said.
 
-A sketchy shape's fill now follows the same wobbly outline as its stroke,
-so the whole shape looks hand-drawn, and a big one redraws in 25 ms
-instead of 885. Reopening a saved photo keeps its old undo steps packed
-until you go back to them: a four-layer photo peaks at 232 MB instead of
-579.
-
-The long-standing right-click menu gets the top bar's row, Undo and Redo
-on the left and Zoom on the right, and the newest blog post has a
-narration like the others.
+Voice commands themselves came out yesterday in v9.91: click the mic in
+the top bar, or press Alt+M, and say "zoom in" or "undo".
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

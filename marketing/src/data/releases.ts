@@ -24,6 +24,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v9.92",
+    date: "2026-12-06",
+    headline: "The voice pop-up and Settings now say which browser sends your speech where.",
+    entries: [
+      { tag: "fix", text: "The voice pop-up and Settings › Security name each browser: Chrome sends your speech to Google, Edge to Microsoft, and Safari can turn it into text on your device or send it to Apple." },
+    ],
+  },
+  {
     version: "v9.91",
     date: "2026-12-05",
     headline: "Voice commands, sketchy shapes that are hand-drawn all the way through, and saved undo history that reopens in less than half the memory.",

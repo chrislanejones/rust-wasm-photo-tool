@@ -12657,3 +12657,15 @@ Verification: run after the trail data regen. #569 and #570 each merged with the
 Engine: Rust changed (#566 fill clip, #576 history packing); wasm **1,037,939 B**, built on `0faaca68`. Op log v18, no Dexie change.
 
 Verification: every PR merged with its full CI green (#574's shard 4 needed one rerun; `voice-command.spec.ts` passed 20/20 locally at 3 workers). On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 57.7 s. Trail data: 12-04 = 37 commits, 12-05 = 41.
+
+## v9.92 Change Summary — 2026-12-06
+
+**The voice pop-up and Settings now say which browser sends your speech where.**
+
+| Area | Change |
+| --- | --- |
+| Voice wording (#578) | The one-time voice pop-up and **Settings › Security › Voice commands** said the audio goes to "Google, Microsoft or Apple". They now match the privacy page: Chrome sends it to Google, Edge to Microsoft, and Safari can recognize on the device or send it to Apple. The `speech.ts` header comment says the same. Copy only, no behavior change. |
+
+Engine: no Rust change; wasm stays **1,037,939 B** (v9.91). Op log v18, no Dexie change.
+
+Verification: #578 merged with all 24 checks green and no CodeRabbit findings; its `pnpm gate` was L1 **PASS** in 1 min 32 s. On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 41.3 s. Trail data: 12-04 = 37 commits, 12-05 = 42, 12-06 = 3.
