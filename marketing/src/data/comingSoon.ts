@@ -53,10 +53,6 @@ export const GROUPS: Group[] = [
         beta: "mcp-connector",
       },
       {
-        name: "Voice commands",
-        body: "Press the mic, or Alt+M, and say a command: “zoom in”, “undo”, “open the gallery”. It runs only commands the editor already has, and asks first before anything that deletes. What you say goes to your browser’s maker (Google, Microsoft or Apple) to become text; your photos never leave the tab, nothing goes to our server, and a switch in Settings turns it off. In review.",
-      },
-      {
         name: "Offline",
         body: "Open the editor with no connection at all and keep working. The engine already runs on your machine; this is the last piece that doesn't.",
       },

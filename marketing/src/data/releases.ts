@@ -24,6 +24,22 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v9.91",
+    date: "2026-12-05",
+    headline: "Voice commands, sketchy shapes that are hand-drawn all the way through, and saved undo history that reopens in less than half the memory.",
+    entries: [
+      { tag: "feature", text: "Voice commands: click the mic in the top bar or press Alt+M and say a command, like “zoom in” or “undo”. It only runs commands the editor already has, and anything that deletes asks first." },
+      { tag: "feature", text: "Your browser turns the speech into text. Your photos stay in the tab, nothing goes to our server, and a switch in Settings turns voice off in every open tab." },
+      { tag: "rust", text: "A sketchy shape’s fill follows the same hand-drawn outline as its stroke, so the whole shape looks drawn by hand. A big one redraws in 25 ms instead of 885." },
+      { tag: "perf", text: "Reopening a saved photo keeps its old undo steps packed until you go back to them. A four-layer photo peaks at 232 MB of memory instead of 579." },
+      { tag: "ui", text: "The long-standing right-click menu gets the top bar’s row: Undo and Redo on the left, Zoom on the right. Zoom in can be pressed three times without the menu closing." },
+      { tag: "ui", text: "The top bar makes room for the mic, and switches to icons a little sooner to fit it." },
+      { tag: "feature", text: "The “Warp a whole layer” blog post has a narration you can listen to, like the other posts." },
+      { tag: "fix", text: "Tests that waited a fixed time now wait for what they check, so a busy machine doesn’t fail them." },
+      { tag: "infra", text: "All 15 feature flags are written down with what each one turns off, and unused code came out of the app and the engine." },
+    ],
+  },
+  {
     version: "v9.90",
     date: "2026-12-05",
     headline: "Faster work behind the scenes: one command tests a change, a full CI run takes about 22 minutes instead of 50, and new tools start from a workshop.",

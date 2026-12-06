@@ -64,6 +64,7 @@ Start at **[the Contents](docs/README.md)**, or jump in:
 16. **[Accessibility](docs/16-Accessibility.md)** — keyboard, focus, screen-reader names and announcements, reduced motion: what the editor does and how it's tested.
 17. **[Plugins](docs/08-Plugins.md)** — features from outside the app, added from Settings → Plugins and kept on the device; the Photoshop PSD plugin lives in its own repository, and this is how to write one.
 18. **[Testing and the gate](docs/18-Testing.md)** — `pnpm gate`, the four risk lanes, the browser harness and the smoke suite, and what each costs.
+19. **[Voice Commands](docs/19-Voice-Commands.md)** — the mic and Alt+M: which commands it runs, where the audio goes in each browser, and the off switch.
 
 ## Tech Stack
 
@@ -110,28 +111,26 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v9.90 — 2026-12-05
+### v9.91 — 2026-12-05
 
-**Faster work behind the scenes: one command tests a change, a full CI run takes about 22 minutes instead of 50, and new tools start from a workshop.**
+**Voice commands, sketchy shapes that are hand-drawn all the way through, and saved undo history that reopens in less than half the memory.**
 
-Nothing changes in the editor this time. This release is about how
-quickly a change can be checked and shipped.
+Click the mic in the top bar, or press Alt+M, and say a command: "zoom
+in", "undo", "open the gallery". It only runs commands the editor already
+has, and anything that deletes asks first. Your browser turns the speech
+into text (Chrome sends it to Google, Edge to Microsoft, Safari may keep
+it on the device), your photos stay in the tab, nothing goes to our
+server, and a switch in Settings turns it off everywhere.
 
-`pnpm gate` tests a change with one command. It runs only what that
-change could break, and skips anything that already passed on the same
-files. CI follows the same lanes: a full run on master takes about 22
-minutes, down from 46 to 51, with the browser tests running three at a
-time on each of four machines. The image engine and the app are rebuilt
-only when their own files change, and a nine-test smoke suite checks the
-editor end to end in under 20 seconds.
+A sketchy shape's fill now follows the same wobbly outline as its stroke,
+so the whole shape looks hand-drawn, and a big one redraws in 25 ms
+instead of 885. Reopening a saved photo keeps its old undo steps packed
+until you go back to them: a four-layer photo peaks at 232 MB instead of
+579.
 
-Tests that could fail on a busy machine now wait for the photo to finish
-loading or switching. None got a retry or a longer timeout.
-
-For building new tools: a developer playground shows the panels and the
-right-click menus on their own (it never ships with the editor), a tool's
-name, icon and shortcut are written once and shared everywhere they
-appear, and `pnpm create:feature` starts a new tool panel with its test.
+The long-standing right-click menu gets the top bar's row, Undo and Redo
+on the left and Zoom on the right, and the newest blog post has a
+narration like the others.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).
