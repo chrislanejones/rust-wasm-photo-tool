@@ -113,8 +113,17 @@ test("boots logged out (demo mode)", async ({ page }) => {
 
 test("an imported image renders on the canvas", async ({ page }) => {
   await openFixture(page);
-  const lit = await page.locator("canvas.main-canvas").evaluate((c: HTMLCanvasElement) => [c.width, c.height]);
-  expect(lit).toEqual([DOC, DOC]);
+  // Polled, not read once. The canvas is the engine worker's
+  // (`transferControlToOffscreen`, ADR-024), so this element takes the new size
+  // only when the worker's next frame is presented: there are moments when
+  // `t.width()` is already 276 and the element still says the default 300×150
+  // (probed on master: 2 opens in 8). A loaded CI worker read one (12-05,
+  // #576's shard 3: "Received: [300, 150]").
+  await expect
+    .poll(() => page.locator("canvas.main-canvas").evaluate((c: HTMLCanvasElement) => [c.width, c.height]), {
+      message: "the canvas element takes the document's size",
+    })
+    .toEqual([DOC, DOC]);
   const px = await engine<number[]>(page, "return await t.get_image_data();");
   expect(px.length).toBe(DOC * DOC * 4);
   expect(px.some((v, i) => i % 4 !== 3 && v > 0), "the composite is not blank").toBe(true);
