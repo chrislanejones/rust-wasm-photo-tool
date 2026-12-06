@@ -26,7 +26,7 @@ export type CardGroupKey =
   | "privacy"
   | "hood";
 
-export interface CardGroup {
+interface CardGroup {
   key: CardGroupKey;
   name: string;
   /** The filter-tile label, where the full name is too long for a tile. */
@@ -90,7 +90,7 @@ const CARD_GROUPS: CardGroup[] = [
   },
 ];
 
-export interface CardCopy {
+interface CardCopy {
   group: CardGroupKey;
   /** Display name; the generated name is often longer. */
   title: string;
@@ -740,7 +740,7 @@ const CARD_COPY: Record<string, CardCopy> = {
   },
 };
 
-export interface Card {
+interface Card {
   /** The generated name — also what the anchor id is slugged from, so the
    *  ⌘K palette's /features#<slug> deep links keep landing. */
   name: string;

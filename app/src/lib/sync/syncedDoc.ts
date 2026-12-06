@@ -31,7 +31,7 @@ import { currentAccount, readEntry, updateEntry, EMPTY_ENTRY, type LedgerEntry }
 import type { LocalDocState } from "./reconcile";
 import type { SyncKey } from "./keys";
 
-export interface AdoptContext {
+interface AdoptContext {
   /** True when a person may be in the middle of something in this tab: the
    *  value came from ANOTHER DEVICE while this tab's session was already under
    *  way. A document may then hold back the fields that would change what the

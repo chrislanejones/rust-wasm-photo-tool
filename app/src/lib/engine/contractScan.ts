@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 // no `.ts` in it — so `walk()` returns an empty list and every assertion over it
 // passes VACUOUSLY. Verified by planting a real violation: from the repo root
 // the guard stayed green; from `app/` it caught it.
-export const APP_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
+const APP_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 export const REPO = join(APP_ROOT, "..");
 export const SRC = join(APP_ROOT, "src");
 

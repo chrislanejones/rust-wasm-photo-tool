@@ -15,7 +15,7 @@
  * one the home page shows.
  */
 
-export type PostTag = "engineering" | "rust" | "performance" | "privacy" | "design";
+type PostTag = "engineering" | "rust" | "performance" | "privacy" | "design";
 
 export interface Post {
   /** URL segment — the post lives at `/blog/<slug>`.

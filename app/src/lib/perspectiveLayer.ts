@@ -43,7 +43,7 @@ export interface Rect {
 /** A text annotation as the layer warp needs it. `frame` is its CURRENT
  *  (possibly already warped) tile box in image px — `x + tile_offset_x`, the
  *  same box the canvas hover draws. `quad` is its stored normalized quad. */
-export interface LayerText {
+interface LayerText {
   id: number;
   frame: Rect;
   quad: Quad;
@@ -51,7 +51,7 @@ export interface LayerText {
 
 /** A shape as the layer warp needs it: its basis (the bbox, never moved by a
  *  warp — see `basisOfShape`) and its stored normalized quad. */
-export interface LayerShape {
+interface LayerShape {
   id: number;
   basis: Rect;
   quad: Quad;
@@ -66,7 +66,7 @@ export interface LayerContents {
 }
 
 /** One object's new quad, normalized over its own basis, ready to commit. */
-export interface ObjectWarp {
+interface ObjectWarp {
   kind: "text" | "shape";
   id: number;
   quad: Quad;

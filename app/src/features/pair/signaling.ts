@@ -8,7 +8,7 @@ import type { ConvexReactClient } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { PAIR_STUN_URL } from "./protocol";
 
-export type Refusal = { ok: false; reason: "unavailable" | "invalid" | "busy" };
+type Refusal = { ok: false; reason: "unavailable" | "invalid" | "busy" };
 
 /** What `watch` reports: the answer for the computer, and both sides'
  *  candidates. Null once the session is gone (closed, expired, or never). */
@@ -72,7 +72,7 @@ function convexSignaling(client: ConvexReactClient): PairSignaling {
 }
 
 /** The e2e relay's shape: one async call per operation. */
-export type RelayCall = (op: string, args: unknown) => Promise<unknown>;
+type RelayCall = (op: string, args: unknown) => Promise<unknown>;
 
 declare global {
   interface Window {

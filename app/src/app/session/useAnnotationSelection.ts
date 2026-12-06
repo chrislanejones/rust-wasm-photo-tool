@@ -244,5 +244,3 @@ export function useAnnotationSelection({ toolRef, flushToCanvas, syncState, acti
 
   return { picked, setPicked, geometry, refresh, moveBy, align, distribute, remove, duplicate, selectAll };
 }
-
-export type AnnotationSelection = ReturnType<typeof useAnnotationSelection>;

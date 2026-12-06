@@ -19,7 +19,7 @@
 // anywhere — see SelectSettings.tsx / AISettings.tsx — so the engine call
 // below is never reached on a build that can't run it.
 
-export interface PatchmatchWasmExports {
+interface PatchmatchWasmExports {
   remove_object(): boolean;
 }
 

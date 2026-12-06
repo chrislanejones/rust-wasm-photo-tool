@@ -8,7 +8,7 @@ import type { RulerUnit } from "@/lib/preferences";
 import { useMemo, type ReactElement } from "react";
 
 /** The subset of preferences that drives the canvas guides. */
-export interface CanvasGuides {
+interface CanvasGuides {
   rulers: boolean;
   /** Tick label unit. Optional so an older caller (or a persisted pref from
    *  before this existed) still renders — it falls back to "px". */
