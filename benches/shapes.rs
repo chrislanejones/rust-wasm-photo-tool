@@ -121,6 +121,40 @@ fn bench_shapes(c: &mut Criterion) {
     c.bench_function("shape_unrotated_filled_rect_recomposite_1", |b| {
         b.iter(|| filled_flat.recomposite());
     });
+
+    // A big sketchy filled circle: its fill clips to a hand-drawn outline of
+    // hundreds of vertices, so the clip test is what this one measures.
+    let mut sketchy = tool_with_big_sketchy_circle();
+    c.bench_function("shape_sketchy_filled_circle_1000_recomposite_1", |b| {
+        b.iter(|| sketchy.recomposite());
+    });
+}
+
+/// One 1000×1000 circle, solid fill, sloppiness 60, on a 1100×1100 canvas.
+fn tool_with_big_sketchy_circle() -> ImageHorseTool {
+    let (w, h) = (1100u32, 1100u32);
+    let mut t = ImageHorseTool::new(w, h);
+    t.load_image(&vec![200u8; (w * h * 4) as usize]);
+    t.add_shape_annotation_full(
+        1,
+        50.0,
+        50.0,
+        1050.0,
+        1050.0,
+        "#d03030",
+        4.0,
+        0,
+        1,
+        "#3050d0",
+        "#30d050",
+        45,
+        0,
+        60,
+        0,
+        0.0,
+        &[],
+    );
+    t
 }
 
 /// One 80×120 rect, stroke 4, for the per-route comparison above.

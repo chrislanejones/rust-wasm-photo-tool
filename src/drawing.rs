@@ -105,6 +105,61 @@ fn point_in_polygon(verts: &[(f64, f64)], x: f64, y: f64) -> bool {
     inside
 }
 
+/// [`point_in_polygon`] for a whole block of pixel rows, with the edge walk
+/// done once per row instead of once per pixel. A sketchy circle's hand-drawn
+/// clip has hundreds of vertices, so per-pixel tests on a 1000 px circle cost
+/// hundreds of millions of edge visits per fill.
+///
+/// For each pixel row `py` in `py0..=py1` it stores the x of every edge
+/// crossing at the row's center `py + 0.5`, computed with exactly the same
+/// half-open rule and arithmetic as `point_in_polygon`. `contains` then counts
+/// the crossings right of `x` among that row's few, so the answer is the same
+/// bit for bit; only the work moves. The rows are left unsorted on purpose: a
+/// row has a handful of crossings, and `sort_by` would monomorphize ~7 KB of
+/// stable-sort machinery into the binary (see `annotation_group.rs`).
+struct ScanlineClip {
+    py0: i32,
+    /// Crossing x values, row after row.
+    xs: Vec<f64>,
+    /// `xs[starts[r]..starts[r + 1]]` is row `py0 + r`.
+    starts: Vec<usize>,
+}
+
+impl ScanlineClip {
+    fn new(verts: &[(f64, f64)], py0: i32, py1: i32) -> Self {
+        let n = verts.len();
+        let mut xs: Vec<f64> = Vec::new();
+        let mut starts = vec![0];
+        for py in py0..=py1 {
+            if n >= 3 {
+                let y = py as f64 + 0.5;
+                for i in 0..n {
+                    let (xi, yi) = verts[i];
+                    let (xj, yj) = verts[(i + 1) % n];
+                    if (yi <= y && yj > y) || (yj <= y && yi > y) {
+                        let t = (y - yi) / (yj - yi);
+                        xs.push(xi + t * (xj - xi));
+                    }
+                }
+            }
+            starts.push(xs.len());
+        }
+        Self { py0, xs, starts }
+    }
+
+    /// Whether the pixel center `(x, py + 0.5)` is inside — the same answer
+    /// as `point_in_polygon(verts, x, py as f64 + 0.5)`.
+    fn contains(&self, x: f64, py: i32) -> bool {
+        let Ok(r) = usize::try_from(py - self.py0) else {
+            return false;
+        };
+        let (Some(&a), Some(&b)) = (self.starts.get(r), self.starts.get(r + 1)) else {
+            return false;
+        };
+        self.xs[a..b].iter().filter(|&&c| c > x).count() % 2 == 1
+    }
+}
+
 /// Scanline even-odd fill of an arbitrary (possibly concave) closed polygon
 /// given as a point list — used to fill the interior of a flattened Bézier pen
 /// path. Source-over blended; the boundary is left to the stroke on top.
@@ -634,11 +689,18 @@ pub fn fill_shape(
         return;
     }
 
+    // The hand-drawn outline has hundreds of vertices, so its crossings are
+    // found once per row rather than once per pixel.
+    let sloppy_clip = sloppy
+        .as_deref()
+        .map(|verts| ScanlineClip::new(verts, py0, py1));
+
     // Whether the pixel center (fx, fy) is inside the shape. A square rect
-    // with no sketch has no test: its pixel range IS its interior.
+    // with no sketch has no test: its pixel range IS its interior. Every
+    // caller passes a pixel center, so `fy.floor()` is that pixel's row.
     let inside = |fx: f64, fy: f64| -> bool {
-        if let Some(verts) = sloppy.as_deref() {
-            point_in_polygon(verts, fx, fy)
+        if let Some(clip) = sloppy_clip.as_ref() {
+            clip.contains(fx, fy.floor() as i32)
         } else if shape == 1 {
             let dx = fx - cx;
             let dy = fy - cy;
@@ -2034,6 +2096,45 @@ fn draw_hand_circle(
 #[cfg(test)]
 mod geometry_tests {
     use super::*;
+
+    /// The per-row clip a sketchy fill uses answers exactly what the
+    /// per-pixel even-odd test answers, pixel for pixel, including rows past
+    /// the outline and pixel centers that land on a vertex's row.
+    #[test]
+    fn scanline_clip_matches_point_in_polygon() {
+        let seed = shape_wobble_seed(10.0, 12.0, 90.0, 70.0);
+        let mut outlines: Vec<Vec<(f64, f64)>> = Vec::new();
+        for kind in [0u8, 1, 8, 9, 10, 41, 14, 20] {
+            for s in [25.0, 60.0, 100.0] {
+                if let Some(v) =
+                    sloppy_fill_outline(kind, 10.0, 12.0, 90.0, 70.0, 5, [0.0; 4], s, 3.0, seed)
+                {
+                    outlines.push(v);
+                }
+            }
+        }
+        assert!(!outlines.is_empty());
+        // Integer and half-integer vertices: edges that start, end and lie
+        // flat exactly on pixel-center rows.
+        outlines.push(vec![
+            (5.5, 5.5),
+            (40.0, 5.5),
+            (40.0, 30.5),
+            (22.5, 15.5),
+            (5.5, 30.5),
+        ]);
+        outlines.push(vec![(1.0, 1.0), (2.0, 2.0)]);
+        for verts in &outlines {
+            let clip = ScanlineClip::new(verts, 0, 99);
+            for py in -2..102 {
+                for px in -2..102 {
+                    let (fx, fy) = (px as f64 + 0.5, py as f64 + 0.5);
+                    let want = (0..=99).contains(&py) && point_in_polygon(verts, fx, fy);
+                    assert_eq!(clip.contains(fx, py), want, "({px}, {py})");
+                }
+            }
+        }
+    }
 
     /// `star_vertices` exactly as it stood before the point count existed —
     /// kept here, verbatim, as the reference the five-point case must match.
