@@ -10,16 +10,26 @@ Written 12-05-2026, after #248 (`claude/sweet-mayer-e3d3i7`) and its safety pass
 browser's own recognizer, no AI, no server of ours, palette-only matching,
 never a guess, destructive commands ask first.
 
-## How it works today
+## How it works now (after phase 1)
 
 | Step | Where | What it does |
 |---|---|---|
 | Press | `MicButton.tsx`, Alt+M (`useKeyboardShortcuts.ts`) | calls the toggle `VoiceHost` registered in `voiceStore` |
+| Listen | `speech.ts` `listenForCommand` | one `SpeechRecognition`, `continuous = true`, `interimResults = true`, `maxAlternatives = 3`, English |
+| Level | `VoiceHost.tsx` `showLevel` | moves the five bars from the recognizer's own sound, speech and result events. No second microphone: nothing calls `getUserMedia` |
+| End | the app | 1.2 s after the last word, at 8 s, when a final result names one command, or when the user presses again |
+| Match | `matchVoiceCommand.ts` | normalize, fixed starter table, then the palette's labels and keywords; exactly one hit or nothing |
+| Run | `VoiceHost.tsx` `run` | the palette command's `run()` or a fixed action; destructive ones ask first, and `speech.ts` `listenOnce` (`continuous = false`) hears the yes or no |
+
+## How it worked before phase 1
+
+The problems below were read from this version.
+
+| Step | Where | What it did |
+|---|---|---|
 | Listen | `speech.ts` `listenOnce` | one `SpeechRecognition`, `continuous = false`, `interimResults = true`, `maxAlternatives = 3`, English |
 | Meter | `VoiceHost.tsx` `startMeter` | a **second** `getUserMedia({ audio: true })` + `AnalyserNode` to move five bars |
-| End | the browser | the recognizer stops itself at the first pause |
-| Match | `matchVoiceCommand.ts` | normalize, fixed starter table, then the palette's labels and keywords; exactly one hit or nothing |
-| Run | `VoiceHost.tsx` `run` | the palette command's `run()` or a fixed action; destructive ones ask first |
+| End | the browser | the recognizer stopped itself at the first pause |
 
 ## Where it falls short (read from the code; no field reports yet)
 

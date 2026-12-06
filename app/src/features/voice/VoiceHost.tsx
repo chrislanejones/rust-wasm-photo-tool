@@ -14,7 +14,7 @@
 // action bridge (registered by useKeyboardShortcuts), and the panels go
 // through the UI store — the master-bar tab in the compact layout, the
 // floating panel otherwise.
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
 import { Check } from "lucide-react";
@@ -24,6 +24,7 @@ import { useGalleryStore } from "@/stores/useGalleryStore";
 import { usePreferences } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
 import { useBreakpoint } from "@/lib/useBreakpoint";
+import { holdsTabClaim, subscribeTabClaim } from "@/lib/sync/leader";
 import {
   matchVoiceCommand,
   normalizeTranscript,
@@ -54,6 +55,12 @@ export const CONFIRM_MS = 8_000;
  *  command, silence — cancels: a wrong delete is worse than saying it twice. */
 const YES = new Set(["yes", "yeah", "yep", "yup", "yes do it", "do it", "confirm", "go ahead", "sure"]);
 const isYes = (alts: readonly string[]) => alts.some((a) => YES.has(normalizeTranscript(a)));
+
+/** The newest recognizer session on this page. The bubble, the status and the
+ *  meter are shared by every controller instance (a remount, a breakpoint
+ *  crossing), so a session's late callbacks write them only while it is still
+ *  this one: an aborted session's end must not close the next one's bubble. */
+let liveSession = 0;
 
 function setBubble(bubble: VoiceBubble) {
   useVoiceStore.setState({ bubble });
@@ -89,7 +96,10 @@ export function VoiceHost({ recognition }: Props) {
   // never constructed and nothing registers the toggle (Alt+M, the mic). A
   // switch-off mid-sentence unmounts the controller, whose cleanup aborts it.
   const enabled = useVoiceStore((s) => s.enabled);
-  if (bp.mobile || !enabled) return null;
+  // A parked tab (another tab took the editing claim) runs no commands: the
+  // controller unmounts, which aborts a session still listening.
+  const holdsClaim = useSyncExternalStore(subscribeTabClaim, holdsTabClaim, holdsTabClaim);
+  if (bp.mobile || !enabled || !holdsClaim) return null;
   return <VoiceController compact={bp.dock} recognition={recognition} />;
 }
 
@@ -265,6 +275,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     const c = confirm.current;
     if (!c || !Ctor) return;
     c.listen = false;
+    const id = ++liveSession;
     useVoiceStore.setState({ status: "listening" });
     c.session = listenOnce(Ctor, recognitionLang(navigator.language), {
       onFinal: (alts) => finishConfirm(isYes(alts)),
@@ -272,6 +283,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       onError: () => {},
       onEnd: () => {
         if (confirm.current === c) c.session = null;
+        if (id !== liveSession) return;
         if (useVoiceStore.getState().status === "listening") useVoiceStore.setState({ status: "idle" });
       },
     });
@@ -290,8 +302,12 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     setBubble({ kind: "listening", interim: "" });
 
     let finished = false;
+    const id = ++liveSession;
+    const mine = () => id === liveSession;
     session.current = listenForCommand(Ctor, recognitionLang(navigator.language), {
-      onLevel: showLevel,
+      onLevel: (level) => {
+        if (mine()) showLevel(level);
+      },
       // Stop as soon as a finished segment names one command (docs/19 1a).
       isComplete: (alts) =>
         matchVoiceCommand(
@@ -302,9 +318,12 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
             actions: live.current.actions,
           }),
         ) !== null,
-      onInterim: (text) => setBubble({ kind: "listening", interim: text }),
+      onInterim: (text) => {
+        if (mine()) setBubble({ kind: "listening", interim: text });
+      },
       onFinal: (alts) => {
         finished = true;
+        if (!mine()) return;
         const heard = (alts[0] ?? "").trim();
         const palette = buildPaletteCommands({
           photoCount: live.current.photoCount,
@@ -333,6 +352,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       },
       onError: (kind) => {
         finished = true;
+        if (!mine()) return;
         if (kind === "aborted") {
           setBubble({ kind: "hidden" });
           return;
@@ -358,6 +378,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         hideLater(2600);
       },
       onEnd: () => {
+        if (!mine()) return;
         session.current = null;
         stopMeter();
         const s = useVoiceStore.getState();
@@ -428,6 +449,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       session.current?.abort();
       stopMeter();
       if (hideTimer.current) window.clearTimeout(hideTimer.current);
+      // No timer is left to hide what's showing: don't leave it up for good.
+      setBubble({ kind: "hidden" });
     },
     [stopMeter],
   );

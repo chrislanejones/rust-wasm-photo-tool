@@ -84,3 +84,13 @@ export function setVoiceEnabled(on: boolean): void {
   }
   useVoiceStore.setState({ enabled: on });
 }
+
+// Switched off (or on) in another tab: follow it here too, so that tab's
+// choice also takes this tab's mic and Alt+M away. VoiceHost unmounts its
+// controller when `enabled` goes false, which aborts a session in progress.
+// `key === null` is a localStorage.clear() somewhere.
+globalThis.addEventListener?.("storage", (e: StorageEvent) => {
+  if (e.key !== VOICE_ENABLED_KEY && e.key !== null) return;
+  const enabled = readEnabled();
+  if (enabled !== useVoiceStore.getState().enabled) useVoiceStore.setState({ enabled });
+});

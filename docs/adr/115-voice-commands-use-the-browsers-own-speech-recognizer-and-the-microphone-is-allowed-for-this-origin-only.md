@@ -44,10 +44,12 @@ The microphone is allowed for this origin only: `microphone=(self)`. Camera
 and geolocation stay `()`.**
 
 1. **The header.** `Permissions-Policy: camera=(), microphone=(self),
-   geolocation=(), interest-cohort=()`. `self` means the editor's own pages;
-   no iframe and no other origin may ask for the microphone. A test pins all
-   three values (`app/src/lib/permissionsPolicy.test.ts`), so widening camera
-   or geolocation, or widening the microphone past `self`, fails CI.
+   geolocation=(), interest-cohort=()`. `self` means the editor's own
+   origin, and that includes a same-origin iframe. A cross-origin iframe or
+   any other origin is not on the list and cannot use the microphone. A test
+   pins all three values (`app/src/lib/permissionsPolicy.test.ts`), so
+   widening camera or geolocation, or widening the microphone past `self`,
+   fails CI.
 2. **What leaves the tab.** Only the audio of the spoken command, from the
    moment the mic is pressed until the phrase ends, and only to the
    browser's maker (Google, Microsoft or Apple), because that is how the

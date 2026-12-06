@@ -431,7 +431,9 @@ export function useKeyboardShortcuts({
         // falls through like any unused Alt chord (ADR-115).
         if (e.code === "KeyM" && !e.shiftKey && isVoiceEnabled()) {
           e.preventDefault();
-          toggleVoice();
+          // A held Alt+M auto-repeats; only the first press toggles, or the
+          // repeat would stop listening mid-phrase.
+          if (!e.repeat) toggleVoice();
           return;
         }
 

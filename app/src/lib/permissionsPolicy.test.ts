@@ -38,6 +38,8 @@ describe("Permissions-Policy (vercel.json)", () => {
     );
     expect(all).toHaveLength(1);
     expect(all[0]!.source).toBe("/(.*)");
+    // And once inside that block: a second entry would go unchecked below.
+    expect(policies()).toHaveLength(1);
   });
 
   it("allows the microphone for this origin only (voice commands, ADR-115)", () => {

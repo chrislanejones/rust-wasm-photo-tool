@@ -26,6 +26,8 @@ describe("normalizeTranscript", () => {
     expect(normalizeTranscript("Can you open the Gallery?")).toBe("open gallery");
     expect(normalizeTranscript("  um  UNDO  ")).toBe("undo");
     expect(normalizeTranscript("Could you, uh, go to tools")).toBe("go to tools");
+    expect(normalizeTranscript("Um, can you zoom in?")).toBe("zoom in");
+    expect(normalizeTranscript("Hey, please could you undo that")).toBe("undo that");
   });
 });
 

@@ -15,7 +15,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { setPaletteActions } from "@/features/commandPalette";
 import { VoiceController } from "./VoiceHost";
 import { toggleVoice, useVoiceStore } from "./voiceStore";
-import { resetVoiceSessionMemory, SILENCE_MS, MAX_LISTEN_MS } from "./speech";
+import { listenForCommand, resetVoiceSessionMemory, SILENCE_MS, MAX_LISTEN_MS } from "./speech";
 import type { RecognitionLike, RecognitionResultEvent } from "./speech";
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { info: vi.fn(), error: vi.fn(), success: vi.fn() }) }));
@@ -173,6 +173,32 @@ describe("1a. patient listening", () => {
   });
 });
 
+describe("one session owns the bubble", () => {
+  it("an aborted session's late error and end leave the next session alone", () => {
+    const first = render(
+      <TooltipProvider>
+        <VoiceController compact={false} recognition={FakeRecognition} />
+      </TooltipProvider>,
+    );
+    act(() => toggleVoice());
+    const old = last();
+    // A real browser reports the abort later, not inside abort().
+    old.abort = () => {};
+    first.unmount();
+    mount();
+    act(() => toggleVoice());
+    expect(created).toHaveLength(2);
+    act(() => {
+      old.onerror?.({ error: "aborted" });
+      old.onend?.(new Event("end"));
+    });
+    expect(useVoiceStore.getState().status).toBe("listening");
+    expect(bubble()?.textContent).toContain("Listening");
+    last().settle("zoom in");
+    expect(zoomIn).toHaveBeenCalledOnce();
+  });
+});
+
 describe("1b. one microphone", () => {
   it("the meter never opens its own capture", () => {
     const getUserMedia = vi.fn(() => new Promise<MediaStream>(() => {}));
@@ -239,5 +265,35 @@ describe("1c. the app's words, boosted", () => {
     last().settle("zoom in");
     act(() => toggleVoice());
     expect(last().phrases).toEqual([]);
+  });
+
+  // The refusal arrives as an error, then the end. Canceling in between must
+  // not let that end start the retry: the mic would turn back on after the user
+  // turned it off, with nothing left that could stop it.
+  const refusedThenCanceled = (cancel: (h: { stop: () => void; abort: () => void }) => void) => {
+    (window as { SpeechRecognitionPhrase?: unknown }).SpeechRecognitionPhrase = FakePhrase;
+    const onEnd = vi.fn();
+    const handle = listenForCommand(
+      FakeRecognition,
+      "en-US",
+      { onFinal: vi.fn(), onError: vi.fn(), onEnd },
+      { phrases: ["zoom in"] },
+    );
+    expect(created).toHaveLength(1);
+    last().onerror?.({ error: "phrases-not-supported" });
+    cancel(handle);
+    return onEnd;
+  };
+
+  it("aborted between the refusal and its end: no second recognizer starts", () => {
+    const onEnd = refusedThenCanceled((h) => h.abort());
+    expect(created).toHaveLength(1);
+    expect(onEnd).toHaveBeenCalledOnce();
+  });
+
+  it("stopped between the refusal and its end: no second recognizer starts", () => {
+    const onEnd = refusedThenCanceled((h) => h.stop());
+    expect(created).toHaveLength(1);
+    expect(onEnd).toHaveBeenCalledOnce();
   });
 });

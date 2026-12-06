@@ -16,6 +16,7 @@ import {
   useVoiceStore,
 } from "./voiceStore";
 import type { RecognitionLike } from "./speech";
+import { setHoldsTabClaim } from "@/lib/sync/leader";
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { info: vi.fn(), error: vi.fn(), success: vi.fn() }) }));
 
@@ -49,6 +50,7 @@ beforeEach(() => {
   useVoiceStore.setState({ status: "idle", bubble: { kind: "hidden" }, toggle: null });
 });
 afterEach(() => {
+  setHoldsTabClaim(true);
   setVoiceEnabled(true);
   localStorage.clear();
 });
@@ -110,6 +112,51 @@ describe("the voice switch", () => {
     act(() => setVoiceEnabled(false));
     expect(useVoiceStore.getState().toggle).toBeNull();
     expect(useVoiceStore.getState().status).not.toBe("listening");
+  });
+
+  it("switched off in another tab: this tab's mic goes too, and its session stops", () => {
+    render(
+      <TooltipProvider>
+        <VoiceHost recognition={CountingRecognition} />
+      </TooltipProvider>,
+    );
+    act(() => toggleVoice());
+    expect(useVoiceStore.getState().status).toBe("listening");
+    localStorage.setItem(VOICE_ENABLED_KEY, "off");
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: VOICE_ENABLED_KEY, newValue: "off" }));
+    });
+    expect(isVoiceEnabled()).toBe(false);
+    expect(useVoiceStore.getState().toggle).toBeNull();
+    expect(useVoiceStore.getState().status).not.toBe("listening");
+  });
+
+  it("a parked tab (another tab took the editing claim) stops listening and runs nothing", () => {
+    render(
+      <TooltipProvider>
+        <VoiceHost recognition={CountingRecognition} />
+      </TooltipProvider>,
+    );
+    act(() => toggleVoice());
+    expect(useVoiceStore.getState().status).toBe("listening");
+    act(() => setHoldsTabClaim(false));
+    expect(useVoiceStore.getState().toggle).toBeNull();
+    expect(useVoiceStore.getState().status).not.toBe("listening");
+    act(() => toggleVoice());
+    expect(constructed).toBe(1);
+    act(() => setHoldsTabClaim(true));
+    expect(useVoiceStore.getState().toggle).not.toBeNull();
+  });
+
+  it("switching off while a result is showing takes the bubble down with it", () => {
+    render(
+      <TooltipProvider>
+        <VoiceHost recognition={CountingRecognition} />
+      </TooltipProvider>,
+    );
+    act(() => useVoiceStore.setState({ bubble: { kind: "done", heard: "zoom in", label: "Zoom in" } }));
+    act(() => setVoiceEnabled(false));
+    expect(useVoiceStore.getState().bubble.kind).toBe("hidden");
   });
 
   it("on: the controller still works as before", () => {

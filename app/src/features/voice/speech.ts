@@ -221,6 +221,9 @@ export function listenForCommand(
   };
   const finish = () => {
     clearTimers();
+    // Stopped (by the user, silence or the time limit): a pending retry
+    // without phrases must not start a new recognizer after this.
+    retrying = false;
     try {
       rec.stop();
     } catch {
@@ -313,6 +316,8 @@ export function listenForCommand(
     abort: () => {
       clearTimers();
       delivered = true;
+      // Canceled: never let the refused recognizer's end start the retry.
+      retrying = false;
       rec.abort();
     },
   };

@@ -324,6 +324,23 @@ describe("sanity: the harness actually reaches the real handler", () => {
     useVoiceStore.setState({ toggle: null, enabled: true });
   });
 
+  it("a held Alt+M toggles once: auto-repeats don't stop the listening", () => {
+    const toggle = vi.fn();
+    useVoiceStore.setState({ toggle });
+    mount(baseProps());
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM", altKey: true, bubbles: true }));
+    });
+    const held = new KeyboardEvent("keydown", { code: "KeyM", altKey: true, repeat: true, bubbles: true, cancelable: true });
+    act(() => {
+      window.dispatchEvent(held);
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM", altKey: true, repeat: true, bubbles: true }));
+    });
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(held.defaultPrevented).toBe(true);
+    useVoiceStore.setState({ toggle: null });
+  });
+
   it("publishes zoom to the palette bridge for voice", () => {
     const onZoomIn = vi.fn();
     mount(baseProps({ onZoomIn }));

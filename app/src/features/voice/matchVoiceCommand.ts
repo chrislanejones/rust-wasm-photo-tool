@@ -101,8 +101,14 @@ export function normalizeTranscript(raw: string): string {
     .replace(/[^a-z0-9' ]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+  // Openers and leading filler together, so "um, can you zoom in" loses both.
   for (let changed = true; changed; ) {
     changed = false;
+    const first = s.split(" ", 1)[0]!;
+    if (FILLER.has(first)) {
+      s = s.slice(first.length).trim();
+      changed = true;
+    }
     for (const o of OPENERS) {
       if (s === o || s.startsWith(`${o} `)) {
         s = s.slice(o.length).trim();
