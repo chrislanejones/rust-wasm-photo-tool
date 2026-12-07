@@ -55,8 +55,8 @@ export function VoiceHelpSheet() {
   return (
     <Dialog open={open} onOpenChange={setVoiceHelpOpen}>
       <DialogContent className="flex max-h-[80vh] flex-col">
-        <DialogHeader className="px-5 py-4">
-          <DialogTitle className="flex items-center gap-2.5 font-mono text-sm font-semibold text-text-primary">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 font-mono text-sm font-semibold text-text-primary">
             <Mic aria-hidden className="h-[18px] w-[18px] text-accent" />
             What you can say
           </DialogTitle>

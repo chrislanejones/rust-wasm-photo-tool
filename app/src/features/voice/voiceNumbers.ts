@@ -112,7 +112,7 @@ const TURNS: Record<string, number> = {
 };
 
 /** The bubble's name for each, before the value. */
-export const NUMBER_COMMAND_LABEL: Record<VoiceNumberCommand, string> = {
+const NUMBER_COMMAND_LABEL: Record<VoiceNumberCommand, string> = {
   zoom: "Zoom",
   "brush-size": "Brush size",
   opacity: "Opacity",

@@ -104,7 +104,7 @@ export const VOICE_PHRASES: Record<VoiceAction, string[]> = {
  *  the bare name names several commands. Each phrase names the GROUP, the
  *  same as clicking its rail tile. Added from the audit in
  *  voicePaletteAudit.test.ts; a phrase here, never a looser matcher. */
-export const VOICE_PALETTE_PHRASES: Record<string, string[]> = {
+const VOICE_PALETTE_PHRASES: Record<string, string[]> = {
   "group.enhance": withLeads(["enhance", "enhance tools"]),
   // Not "select tools": that is a lead verb + "tools", the Tools panel.
   "group.select": ["select", "use select", "open select", "go to select", "switch to select", ...withLeads(["selection tools"])],
