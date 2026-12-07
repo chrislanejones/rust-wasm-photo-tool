@@ -62,6 +62,11 @@ interface Props {
    *  keeps the opacity. Only for a value the engine stores alpha for (a
    *  shape's fill). */
   opacity?: boolean | OpacityBinding;
+  /** The "Tints & Shades · Ctrl" mode under the swatches. Default true; false
+   *  where a plain pick is all the row needs (Settings › Backing canvas):
+   *  no words under the row and no Ctrl tap. With `opacity` off too, the row
+   *  has no small print at all. */
+  tints?: boolean;
 }
 
 /** A 0% color that still carries its RGB. */
@@ -125,6 +130,7 @@ export function ColorSwatchGrid({
   transparent = true,
   paletteKey,
   opacity = false,
+  tints = true,
 }: Props) {
   const { userColors } = useUserColors();
   // With the checkerboard swatch on, "transparent" lives in ITS slot (last
@@ -168,12 +174,12 @@ export function ColorSwatchGrid({
   const hasOpacity = opacity !== false;
   const bound = typeof opacity === "object" ? opacity : null;
   const { alt, handlers } = useAltOverRow(hasOpacity && !disabled, {
-    onCtrlTap: disabled ? undefined : toggleTints,
+    onCtrlTap: disabled || !tints ? undefined : toggleTints,
   });
   const opacityMode = hasOpacity && !disabled && (alt || pinned);
   // Holding Alt over Tints & Shades shows the opacity steps; letting go
   // brings the tints back.
-  const tintsMode = !disabled && tintBase !== null && !opacityMode;
+  const tintsMode = tints && !disabled && tintBase !== null && !opacityMode;
   const mode = opacityMode ? "opacity" : tintsMode ? "tints" : "colors";
   // The swap unmounts a focused swatch: hand focus to the new set's lit one.
   const rowRef = useRef<HTMLDivElement>(null);
@@ -304,7 +310,7 @@ export function ColorSwatchGrid({
 
   const plusLabel = editable ? `Edit ${label} swatches` : "Pick a custom color";
 
-  const modes = (
+  const modes = !hasOpacity && !tints ? null : (
     <RowModes>
       {hasOpacity ? (
         <RowModeButton
@@ -323,16 +329,18 @@ export function ColorSwatchGrid({
       ) : (
         <span />
       )}
-      <RowModeButton
-        keyHint="Ctrl"
-        how="tap"
-        active={tintsMode}
-        onClick={toggleTints}
-        disabled={disabled}
-        aria-label={`${label} tints and shades`}
-      >
-        Tints &amp; Shades
-      </RowModeButton>
+      {tints && (
+        <RowModeButton
+          keyHint="Ctrl"
+          how="tap"
+          active={tintsMode}
+          onClick={toggleTints}
+          disabled={disabled}
+          aria-label={`${label} tints and shades`}
+        >
+          Tints &amp; Shades
+        </RowModeButton>
+      )}
     </RowModes>
   );
 
