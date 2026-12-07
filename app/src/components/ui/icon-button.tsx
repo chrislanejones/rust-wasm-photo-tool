@@ -4,6 +4,7 @@ import { hoverPop } from "@/lib/animations";
 import { cn } from "@/lib/utils";
 import { HOVER_RING, TILE_SELECTED } from "@/lib/styles";
 import { HintTooltip, type ButtonHint } from "@/components/ui/tooltip";
+import { BETA_CORNER, BetaBadge, betaName } from "@/components/ui/beta-badge";
 
 /**
  * A single square icon button — the top bar's Undo / Redo / Zoom controls,
@@ -93,19 +94,24 @@ export interface IconButtonProps
   /** Hover hint (the shared `HintTooltip`). `true` shows the label alone;
    *  an object can add the keyboard shortcut. Omit for no tooltip. */
   tooltip?: true | ButtonHint;
+  /** A beta feature (Voice): the shared Beta pill on the top-right corner,
+   *  clear of the glyph, and the name "<label> (Beta)" (beta-badge.tsx). */
+  beta?: boolean;
 }
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
-  ({ icon: Icon, label, active = false, standalone = false, tooltip, className, ...props }, ref) => {
+  ({ icon: Icon, label, active = false, standalone = false, tooltip, beta = false, className, ...props }, ref) => {
+    const name = beta ? betaName(label) : label;
     const button = (
       <motion.button
         ref={ref}
         whileHover="hover"
         type="button"
-        aria-label={label}
+        aria-label={name}
         aria-pressed={active || undefined}
         className={cn(
           "group flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-md",
+          beta && "relative",
           "transition-all duration-200 ease-out",
           // Same border-carries-state rule as the rail: the width is on BOTH
           // branches so the content box never changes size between them.
@@ -145,12 +151,13 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
         >
           <Icon className="h-full w-full" />
         </motion.span>
+        {beta && <BetaBadge decorative className={BETA_CORNER} />}
       </motion.button>
     );
     if (!tooltip) return button;
     const hint = tooltip === true ? {} : tooltip;
     return (
-      <HintTooltip label={hint.label ?? label} shortcut={hint.shortcut}>
+      <HintTooltip label={hint.label ?? name} shortcut={hint.shortcut}>
         {button}
       </HintTooltip>
     );
