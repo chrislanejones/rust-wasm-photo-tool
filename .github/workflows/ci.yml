@@ -200,6 +200,11 @@ jobs:
         run: |
           ./scripts/gate-run.test.sh
           ./scripts/gate-run.test.sh --prove-red
+      # The classifier's own tests: lanes, and no per-feature rows in the L3
+      # registry files (scripts/gate/classify.test.mjs).
+      - name: Gate classifier tests
+        if: needs.classify.outputs.release == 'true'
+        run: node --test scripts/gate/classify.test.mjs
 
   # ---------- Unit ----------
   unit:

@@ -121,55 +121,80 @@ describe("the command palette", () => {
 
 // A hint that names a key nothing binds is a lie on every surface that prints
 // it. The binding lives in useKeyboardShortcuts; press the hint and see it
-// arrive. A new definition with a shortcut must be added here, which is the
-// point: its author proves the key works.
-const BOUND_TO: Record<string, "onUndo" | "onRedo" | "onZoomIn" | "onZoomOut"> = {
-  "action.undo": "onUndo",
-  "action.redo": "onRedo",
-  "view.zoom-in": "onZoomIn",
-  "view.zoom-out": "onZoomOut",
-};
+// arrive at the handler the definition names in `boundTo`. That proof sits
+// beside the hint in the feature's own `*.feature.ts`, so adding a feature
+// with a shortcut never edits this file (the gate rates this file L3; one
+// feature's definition is L1).
 
-/** The key's `code` as a US keyboard sends it: letters are KeyX, and the two
- *  zoom keys are Equal and Minus (useKeyboardShortcuts binds them by code). */
-const CODE: Record<string, string> = { "=": "Equal", "-": "Minus" };
+/** The keydown a US keyboard sends for a hint's last part. Letters are KeyX,
+ *  digits DigitN, named keys ("Delete", "ArrowLeft") are their own key and
+ *  code, and the punctuation below by name (useKeyboardShortcuts binds the
+ *  zoom keys by code: Equal and Minus). */
+const PUNCTUATION: Record<string, string> = {
+  "=": "Equal",
+  "-": "Minus",
+  "[": "BracketLeft",
+  "]": "BracketRight",
+  ";": "Semicolon",
+  "'": "Quote",
+  ",": "Comma",
+  ".": "Period",
+  "/": "Slash",
+  "\\": "Backslash",
+  "`": "Backquote",
+};
+function keyOf(part: string, shift: boolean): { key: string; code: string } {
+  if (part.length > 1) return { key: part, code: part };
+  if (/^[0-9]$/.test(part)) return { key: part, code: `Digit${part}` };
+  if (part in PUNCTUATION) return { key: part, code: PUNCTUATION[part]! };
+  return { key: shift ? part.toUpperCase() : part.toLowerCase(), code: `Key${part.toUpperCase()}` };
+}
+
+type Options = Parameters<typeof useKeyboardShortcuts>[0];
 
 describe("shortcut hints reach their binding", () => {
   const withShortcut = FEATURES.filter((x) => x.f.shortcut);
 
-  it("every definition with a shortcut is proven below", () => {
-    expect(withShortcut.map((x) => x.f.id).filter((id) => !(id in BOUND_TO))).toEqual([]);
+  it("a definition has a shortcut exactly when it names the handler it reaches", () => {
+    expect(withShortcut.filter((x) => !x.f.boundTo).map((x) => `${x.f.id} (${x.file})`), "shortcut without boundTo").toEqual([]);
+    expect(FEATURES.filter((x) => x.f.boundTo && !x.f.shortcut).map((x) => `${x.f.id} (${x.file})`), "boundTo without shortcut").toEqual([]);
   });
 
   for (const { f } of withShortcut) {
     it(`${f.shortcut} → ${f.label}`, () => {
-      const handlers = { onUndo: vi.fn(), onRedo: vi.fn(), onZoomIn: vi.fn(), onZoomOut: vi.fn() };
+      // A spy for every handler the hook requires and every one a definition
+      // names: a hint that reaches the wrong handler fails as surely as one
+      // that reaches none.
+      const required: Options = {
+        onUndo: vi.fn(),
+        onRedo: vi.fn(),
+        onZoomIn: vi.fn(),
+        onZoomOut: vi.fn(),
+        onExport: vi.fn(),
+        onDeleteAll: vi.fn(),
+        onAdjustBrushSize: vi.fn(),
+        setShowUpload: vi.fn(),
+        setShowTools: vi.fn(),
+        setShowGallery: vi.fn(),
+        setShowHistory: vi.fn(),
+        setShowShortcutModal: vi.fn(),
+      };
+      const spies: Record<string, ReturnType<typeof vi.fn>> = { ...(required as unknown as Record<string, ReturnType<typeof vi.fn>>) };
+      for (const { f: other } of FEATURES) if (other.boundTo) spies[other.boundTo] ??= vi.fn();
       const host = document.createElement("div");
       document.body.appendChild(host);
       const root = createRoot(host);
       const Harness = () => {
-        useKeyboardShortcuts({
-          ...handlers,
-          onExport: vi.fn(),
-          onDeleteAll: vi.fn(),
-          onAdjustBrushSize: vi.fn(),
-          setShowUpload: vi.fn(),
-          setShowTools: vi.fn(),
-          setShowGallery: vi.fn(),
-          setShowHistory: vi.fn(),
-          setShowShortcutModal: vi.fn(),
-        });
+        useKeyboardShortcuts(spies as unknown as Options);
         return null;
       };
       act(() => root.render(React.createElement(Harness)));
       const parts = f.shortcut!.split("+");
-      const key = parts.at(-1)!;
       const shift = parts.includes("Shift");
       act(() => {
         window.dispatchEvent(
           new KeyboardEvent("keydown", {
-            key: shift ? key.toUpperCase() : key.toLowerCase(),
-            code: CODE[key] ?? `Key${key.toUpperCase()}`,
+            ...keyOf(parts.at(-1)!, shift),
             ctrlKey: parts.includes("Ctrl"),
             shiftKey: shift,
             altKey: parts.includes("Alt"),
@@ -180,9 +205,10 @@ describe("shortcut hints reach their binding", () => {
       });
       act(() => root.unmount());
       host.remove();
-      const want = BOUND_TO[f.id]!;
-      expect(handlers[want], `${f.shortcut} did not reach ${want}`).toHaveBeenCalledTimes(1);
-      for (const [name, fn] of Object.entries(handlers)) if (name !== want) expect(fn).not.toHaveBeenCalled();
+      const want = f.boundTo!;
+      expect(spies[want], `${f.shortcut} did not reach ${want}`).toHaveBeenCalledTimes(1);
+      for (const [name, fn] of Object.entries(spies))
+        if (name !== want) expect(fn, `${f.shortcut} also reached ${name}`).not.toHaveBeenCalled();
     });
   }
 });

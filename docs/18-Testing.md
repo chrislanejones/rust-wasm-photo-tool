@@ -22,6 +22,13 @@ How a file gets its lane: [`scripts/gate/rules.mjs`](../scripts/gate/rules.mjs),
 files. A path no rule names is **L3**. Editing the rules, the classifier or a
 workflow is L3.
 
+A test file takes the lane of the area it tests: a test beside one feature is
+that feature's lane, a test of an L3 area stays L3. So whatever proves ONE
+feature lives with that feature, never as a row in an L3 file: a shortcut's
+proof is `boundTo` in its own `*.feature.ts`, and `registry.test.ts` reads it
+from there. `scripts/gate/classify.test.mjs` pins these lanes and fails if an
+L3 registry file keys anything by a feature's id (L3 runs it).
+
 The changed set is the union of commits on the branch since the merge-base
 with `origin/master`, staged, unstaged and untracked files.
 

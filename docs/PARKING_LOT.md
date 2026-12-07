@@ -4,6 +4,24 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — 6 browser specs red on master since #579 (Voice joins the panel group) (filed 12-07-2026)
+
+Master CI fails on `e9a98cda` (#579) and `f9d4a342` (v9.93), run 47756218326;
+`fix/gate-lane-rules` reproduced the same six locally (403 passed, 6 failed):
+
+| Spec | Test |
+|---|---|
+| `shape-under-panels.spec.ts:88` | the shape's box sits under the Tools panel |
+| `shape-under-panels.spec.ts:121` | dragging the shape into the Tools panel closes it |
+| `paste-new-layer.spec.ts:130` | the pasted box sits under the Tools panel |
+| `paste-new-layer.spec.ts:159` | dragging the pasted box into the Tools panel closes it |
+| `paste-new-layer.spec.ts:245` | a paste with no room for its bar opens Layers |
+| `gallery-tile-layout.spec.ts:102` | hovering the bar reveals its close button |
+
+All six wait on a panel (`[data-paste-yields="tools"]` after `Alt+KeyT`, or the
+"Close Gallery" button) that never shows. #579 ran L1 (8 specs), so the full
+suite first saw it on master. Not investigated further.
+
 ## OPEN — signed in, the compact top bar overflows at 1001–~1031 px with both panels docked (filed 12-03-2026)
 
 Just above BP_COMPACT with Tools and Review both docked, the bar is the window

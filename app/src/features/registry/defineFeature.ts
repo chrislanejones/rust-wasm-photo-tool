@@ -8,7 +8,8 @@
 // imports it and keeps its own layout, state and behaviour.
 //
 // WHAT THIS IS NOT. It does not render anything, route anything, bind a key or
-// run a command. The key binding stays in `app/useKeyboardShortcuts.ts`, the
+// run a command. The key binding stays in `app/useKeyboardShortcuts.ts` (a
+// definition only NAMES the handler its shortcut reaches, `boundTo`), the
 // command's `run` stays with the surface that owns its context, the setting's
 // value stays in its store. No plugin runtime, no dynamic loading: a
 // definition is a plain object imported where it is used, so lazy-loaded
@@ -17,11 +18,24 @@
 // WHERE DEFINITIONS LIVE. Next to the feature, in a file named
 // `<feature>.feature.ts`, exporting `defineFeature(...)` values. There is no
 // list to add them to: `registry.test.ts` finds every `*.feature.ts` and checks
-// ids, shortcuts and palette placement across all of them.
+// ids, shortcuts and palette placement across all of them. Whatever proves one
+// feature (its shortcut's `boundTo`) lives in its own file, never in a table in
+// that test: the gate rates this folder L3, one feature's definition L1.
 import type { ComponentType } from "react";
+import type { KeyboardShortcutOptions } from "@/app/useKeyboardShortcuts";
 import type { PaletteGroup } from "@/features/commandPalette/commands";
 
 type FeatureIcon = ComponentType<{ className?: string }>;
+
+/** A useKeyboardShortcuts handler that takes no arguments: what a shortcut
+ *  can reach. */
+export type ShortcutHandler = {
+  [K in keyof KeyboardShortcutOptions]-?: K extends `on${string}`
+    ? NonNullable<KeyboardShortcutOptions[K]> extends () => void
+      ? K
+      : never
+    : never;
+}[keyof KeyboardShortcutOptions];
 
 /** One choice of a setting (a radio tile, a segmented button). */
 export interface FeatureOption<V extends string = string> {
@@ -41,6 +55,10 @@ export interface FeatureDefinition {
    *  ("Ctrl+Shift+Z"; lib/platform's shortcutLabel adapts it for a Mac).
    *  The binding itself lives in app/useKeyboardShortcuts.ts. */
   shortcut?: string;
+  /** The useKeyboardShortcuts handler that pressing `shortcut` reaches; set
+   *  exactly when `shortcut` is. registry.test.ts presses the hint and expects
+   *  this handler, and only this one, to run. */
+  boundTo?: ShortcutHandler;
   /** Only the surfaces the feature really appears on. A setting control is
    *  not a command, so it has no palette placement. */
   placement: {

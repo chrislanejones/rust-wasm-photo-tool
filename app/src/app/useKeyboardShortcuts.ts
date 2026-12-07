@@ -40,7 +40,7 @@ function isActivatable(el: EventTarget | null): boolean {
   return !(node as HTMLButtonElement).disabled;
 }
 
-interface KeyboardShortcutOptions {
+export interface KeyboardShortcutOptions {
   onUndo: () => void;
   onRedo: () => void;
   onExport: () => void;

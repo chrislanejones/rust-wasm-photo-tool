@@ -99,7 +99,9 @@ thing lives when you do not know.
   A feature's name, icon, shortcut hint and setting options live once, in its
   `<feature>.feature.ts` (`defineFeature`, `app/src/features/registry/`); the
   surfaces import it. Nothing to register: `registry.test.ts` finds every
-  `*.feature.ts` and checks ids, shortcuts and palette placement.
+  `*.feature.ts` and checks ids, shortcuts and palette placement. A shortcut
+  names the handler it reaches (`boundTo`) in the same definition; never add
+  a per-feature row to the registry test, which would make the change L3.
 - Use the developer playground (`pnpm dev:playground`) for panel, menu and
   brush-control work: real components, fixture state, a deterministic Reset,
   no WASM and no access to your saved data.

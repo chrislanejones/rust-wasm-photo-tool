@@ -7,8 +7,8 @@
 //
 // The KEY BINDING is not here: Alt+= and Alt+- are bound once, in
 // app/useKeyboardShortcuts.ts (by `e.code`, Equal and Minus). `shortcut` is the
-// hint the surfaces print, and registry.test.ts checks that pressing it
-// reaches that binding.
+// hint the surfaces print, `boundTo` names the handler it reaches, and
+// registry.test.ts presses the one and expects the other.
 import { ZoomIn, ZoomOut } from "lucide-react";
 import { defineFeature } from "@/features/registry/defineFeature";
 
@@ -20,6 +20,7 @@ export const zoomInFeature = defineFeature({
   label: "Zoom in",
   icon: ZoomIn,
   shortcut: "Alt+=",
+  boundTo: "onZoomIn",
   placement: { contextMenu: {}, toolbar: true },
 });
 
@@ -28,5 +29,6 @@ export const zoomOutFeature = defineFeature({
   label: "Zoom out",
   icon: ZoomOut,
   shortcut: "Alt+-",
+  boundTo: "onZoomOut",
   placement: { contextMenu: {}, toolbar: true },
 });
