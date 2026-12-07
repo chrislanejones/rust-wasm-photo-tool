@@ -2,4 +2,14 @@
 // imports from HERE, not from the feature's internals).
 export { VoiceHost } from "./VoiceHost";
 export { MicButton, useVoiceToggleItem, VOICE_LABEL } from "./MicButton";
-export { isVoiceEnabled, setVoiceEnabled, toggleVoice, useVoiceStore } from "./voiceStore";
+export {
+  isVoiceEnabled,
+  pressVoice,
+  releaseVoice,
+  setVoiceEnabled,
+  setVoiceHelpOpen,
+  setVoiceLocalOnly,
+  voiceIsOnDevice,
+  toggleVoice,
+  useVoiceStore,
+} from "./voiceStore";

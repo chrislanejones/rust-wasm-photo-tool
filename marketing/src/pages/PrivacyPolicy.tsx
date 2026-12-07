@@ -26,7 +26,7 @@ export default function PrivacyPolicy() {
         <header className="legal-head">
           <div className="legal-head__lead">
             <p className="legal-head__eyebrow">
-              Privacy Policy &middot; updated <time dateTime="2026-12-05">12-05-2026</time>
+              Privacy Policy &middot; updated <time dateTime="2026-12-07">12-07-2026</time>
             </p>
             <h1 className="legal-head__title">Five things can leave your device. Here they are.</h1>
           </div>
@@ -226,7 +226,9 @@ export default function PrivacyPolicy() {
               done by your browser, not by us: Chrome sends the audio of what you say to Google
               and Edge sends it to Microsoft, under their own privacy terms. Safari uses
               Apple&rsquo;s speech recognition, which can run on your device or send the audio to
-              Apple. Whatever is sent is only the audio from the moment you press the button to the
+              Apple. If you choose &ldquo;This device only&rdquo; in Settings &rsaquo; Security and your
+              browser can do it, speech is turned into text on your device and the audio goes
+              nowhere. Whatever is sent is only the audio from the moment you press the button to the
               end of the phrase, and only to them. Your photos never leave the tab for this, nothing
               goes to our server, and no AI of ours is involved: the words that come back are
               matched against the editor&rsquo;s own list of commands. Firefox has no speech recognizer, so there the

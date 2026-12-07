@@ -17,6 +17,11 @@ interface PaletteActions {
    *  tests that only publish undo/redo still type-check. */
   zoomIn?: () => void;
   zoomOut?: () => void;
+  /** Alt+0's road: 100 % and no pan. Voice's "zoom to 100" (docs/19 2c). */
+  zoomReset?: () => void;
+  /** A quarter turn clockwise, the Transform panel's Rotate 90° road. Voice's
+   *  "rotate right"; "rotate left" is three, as the panel's −90° is. */
+  rotateCw?: () => void;
 }
 
 interface PaletteActionsState {

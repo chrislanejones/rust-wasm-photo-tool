@@ -10,16 +10,18 @@ Written 12-05-2026, after #248 (`claude/sweet-mayer-e3d3i7`) and its safety pass
 browser's own recognizer, no AI, no server of ours, palette-only matching,
 never a guess, destructive commands ask first.
 
-## How it works now (after phase 1)
+## How it works now (after phase 2)
 
 | Step | Where | What it does |
 |---|---|---|
-| Press | `MicButton.tsx`, Alt+M (`useKeyboardShortcuts.ts`) | calls the toggle `VoiceHost` registered in `voiceStore` |
+| Press | `MicButton.tsx` (both bars), Alt+M (`useKeyboardShortcuts.ts`) | calls `press` / `release`, which `VoiceHost` registers in `voiceStore`. A tap listens patiently; held past 300 ms it listens until you let go |
 | Listen | `speech.ts` `listenForCommand` | one `SpeechRecognition`, `continuous = true`, `interimResults = true`, `maxAlternatives = 3`, English |
 | Level | `VoiceHost.tsx` `showLevel` | moves the five bars from the recognizer's own sound, speech and result events. No second microphone: nothing calls `getUserMedia` |
 | End | the app | 1.2 s after the last word, at 8 s, when a final result names one command, or when the user presses again |
-| Match | `matchVoiceCommand.ts` | normalize, fixed starter table, then the palette's labels and keywords; exactly one hit or nothing |
-| Run | `VoiceHost.tsx` `run` | the palette command's `run()` or a fixed action; destructive ones ask first, and `speech.ts` `listenOnce` (`continuous = false`) hears the yes or no |
+| Match | `matchVoiceCommand.ts` | normalize, a number pattern (`voiceNumbers.ts`), the fixed starter table, a few exact palette phrases, then the palette's labels and keywords; exactly one hit or nothing |
+| Run | `VoiceHost.tsx` `run` | the palette command's `run()`, a fixed action, or a number through the owning panel's road; destructive ones ask first, and `speech.ts` `listenOnce` (`continuous = false`) hears the yes or no |
+| Again | `VoiceHost.tsx` `repeatLast` | the last command that ran, once more. Never a destructive one |
+| Help | `VoiceHelpSheet.tsx` | "help" or "what can I say" opens a sheet built from the same tables the matcher reads |
 
 ## How it worked before phase 1
 
@@ -59,25 +61,57 @@ tab except phase 3, which makes it **less**.
 | **1d. Known mis-hearings** | P4 | a small alias table in the matcher (`undue`/`undo it` → undo, `read oh`/`redo it` → redo, `zoom inn`/`room in` → zoom in, …), each one a phrase in `VOICE_PHRASES` so the "claimed by two actions" check still guards it | each alias matches; the uniqueness check still throws on a clash |
 | **1e. Suggest on a miss** | P5 | on no match, the bubble lists up to three commands that share a word with what was heard ("Try: Zoom in · Zoom out"). **Display only; nothing runs** | "zoom" alone → suggestions include Zoom in and Zoom out; nothing runs |
 
-### Phase 2 (next PR): repeat without pressing again
+### Phase 2 (`feat/voice-phase-2`, `bbeff0fd`): repeat without pressing again
 
-| Fix | For | How |
-|---|---|---|
-| 2a. "Again" | P7 | "again" / "one more" re-runs the last voice command if it is not destructive |
-| 2b. Hold to talk | P7 | holding Alt+M (or the mic) listens until release, then matches what was said. A tap keeps today's behavior |
-| 2c. Numbers | — | "zoom to 100", "brush size 20": only where a palette command takes a number, matched by pattern, never fuzzy |
+| Fix | For | Status | How |
+|---|---|---|---|
+| 2a. "Again" | P7 | done | "again", "one more", "do that again", "repeat" re-run the last voice command. Nothing before it: "Nothing to repeat". A destructive one (even confirmed): "Won't repeat Delete layer", and nothing runs |
+| 2b. Hold to talk | P7 | done | Alt+M, the Voice button (both bars) or Space on it, held past **300 ms**, listens until you let go: no 1.2 s silence end. Let go with nothing said: "Didn't hear anything". A tap is still patient listening. The pointer is captured, so letting go off the button still ends it |
+| 2c. Numbers | — | done, two left out | by pattern only, 0–1000 in words or digits. Out of range is clamped and the bubble says so ("Brush size 50 (the most)"). See the table below |
+| 2d. Every palette command reachable | P5 | done | a test says every palette label to the matcher (`voicePaletteAudit.test.ts`). Five failed: the group names **Enhance, Select, Create, Edit, Batch** are also keywords of every tool in the group. Each got exact phrases (`VOICE_PALETTE_PHRASES`); the matcher did not change |
+| 2e. Help sheet | P5 | done | "help" or "what can I say" opens it. The Voice tooltip says so. Rows come from the phrase tables, so it can't list a phrase that doesn't work |
 
-### Phase 3 (needs Chris + an ADR-115 addendum): on this device
+#### Numbers (2c)
 
-| Fix | For | How |
-|---|---|---|
-| 3a. On-device when it's there | P6 | `SpeechRecognition.available({ langs: [lang], processLocally: true })`; when `"available"`, set `processLocally = true`: the audio never leaves the device, and voice works offline. The bubble and Settings say which one is in use |
-| 3b. Download for offline | P6 | Settings › Security › Voice commands › "Use on this device only": calls `SpeechRecognition.install()` on that click (a user gesture), shows progress, then 3a applies |
-| Why not now | | the API is new and still moving: browsers report `"downloadable"` by default to hide what is installed, a `language-not-supported` error after install has been reported, Brave hangs in `"downloading"`, and ChromeOS was switched off. It needs a real-browser pass on Chrome, Edge and a Chromium fork before it ships, and the privacy page changes with it |
+| Say | Sets | Road | Range |
+|---|---|---|---|
+| "brush size 20", "size 20" | Brush size (Blur brush too) | the Brush panel's slider (`setToolSettings`) | the slider's, `paintLimits.ts` |
+| "opacity 50", "opacity 50 percent" | Brush opacity | the Brush panel's slider | 1–100 |
+| "opacity 50" with the Pen | the alpha in the Pen's color | the Pen's color row (`withAlpha`) | 0–100 |
+| "zoom to 100" | 100 %, no pan | Alt+0 | 100 only |
+| "rotate right", "rotate 90", "rotate left", "rotate 180" | quarter turns | the Transform panel's Rotate 90° (left is three, as its −90° is) | steps of 90 |
+
+Left out, because the road doesn't exist outside `AppShell.tsx`:
+
+| Pattern | Why |
+|---|---|
+| "zoom to 50" (any zoom but 100) | zoom has steps (Alt+= / Alt+-) and a reset, no "set to N". Voice says "say zoom in or zoom out" |
+| "opacity 50" with Text | the Text panel's color goes through `AppShell`'s `handleToolSettingsChange`, which also updates the text box being typed. Voice says "pick Brush or Pen" |
+
+### Phase 3 (`feat/voice-on-device`, stacked on phase 2): on this device
+
+Built to be reverted. The code, the ADR-115 addendum and the privacy line are
+three commits, so Chris can keep the code without the privacy wording, or drop
+all three.
+
+| Fix | For | Status | How |
+|---|---|---|---|
+| 3a. On-device by default when it's there | P6 | **not built** | the plan asked `available()` on load and used the device whenever it said so. In Playwright's Chromium 159 (headless, 12-07), **calling `available()` crashes the tab**: every app spec failed with "Page crashed" until the call came out. So nothing is asked on load or on a press |
+| 3b. This device only | P6 | built | Settings › Security › Voice commands › "This device only". That click asks `SpeechRecognition.available({ langs: [lang], processLocally: true })`, runs `install()` if the pack is missing (with "Downloading…" and a result), and turns it on. While it's on, every session sets `processLocally = true`: the audio never leaves the device and voice works offline. It never falls back to the browser's service: if the recognizer can't do it, the bubble says why and a toast offers to set it up again |
+| Indicator | | built | while listening, the bubble says "On this device" or "Browser's speech service"; the Voice tooltip says the same, and Settings says which is in use |
+| Privacy | | built | one sentence in the privacy policy's Voice commands section |
+| Real browsers | | **not done** | the API is new and still moving: `available()` crashes headless Chromium 159's tab (measured), browsers can report `"downloadable"` to hide what is installed, `language-not-supported` after install has been reported, Brave hangs in `"downloading"`. Tested here only with a stubbed recognizer. Before it ships: does the click crash real Chrome and Edge? A Chromium fork? |
 
 ## Open for Chris
 
 1. Phase 1's timings: 1.2 s of silence ends a phrase, 8 s at most. Longer is
-   more forgiving and slower to run.
-2. Phase 3: offer "on this device only" at all? It is the one change that takes
-   the audio cost in ADR-115 to zero, at the price of a language-pack download.
+   more forgiving and slower to run. A hold (phase 2) also stops at 8 s.
+2. "help" used to reach Keyboard Shortcuts by voice (its keyword); it now
+   opens the voice help sheet. "keyboard shortcuts" still opens the dialog.
+   Likewise "again" used to reach Redo (its keyword) and now repeats the last
+   voice command. "redo" and "do again" still redo.
+3. Phase 3 is built (`feat/voice-on-device`) as an opt-in only: keep it?
+   "This device only" asks the browser and downloads a language pack on its
+   click, and takes the audio cost in ADR-115 to zero where it works. The
+   automatic default is out because `available()` crashed the tab in
+   Chromium 159; it can come back once a real-browser pass says it's safe.

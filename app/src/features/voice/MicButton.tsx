@@ -6,10 +6,10 @@
 // toggle; VoiceHost does the listening.
 import { Mic, MicOff, type LucideIcon } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
-import type { ToggleGroupItem } from "@/components/ui/toggle-button-group";
+import type { PressHandlers, ToggleGroupItem } from "@/components/ui/toggle-button-group";
 import type { ButtonHint } from "@/components/ui/tooltip";
 import { toast } from "sonner";
-import { toggleVoice, useVoiceStore } from "./voiceStore";
+import { pressVoice, releaseVoice, toggleVoice, useVoiceStore, voiceIsOnDevice } from "./voiceStore";
 
 /** The button's accessible name, in both bars. The tooltip says what it does
  *  right now; the name stays put. */
@@ -23,15 +23,48 @@ interface VoiceControl {
    *  (the only place that says WHY) would never show, and a click explains
    *  instead of doing nothing. */
   unavailable: boolean;
-  onClick: () => void;
+  onClick: (e?: { detail: number }) => void;
+  /** Hold to talk (docs/19 2b): pointer or Space down starts, up ends. Absent
+   *  when there is nothing to listen with. */
+  press?: PressHandlers;
   tooltip: ButtonHint;
 }
+
+/** Down/up on the button itself. The pointer is captured, so letting go
+ *  outside the button still ends a hold. Space is handled here (and its
+ *  keyup click cancelled) so a held Space is a hold too; Enter keeps the
+ *  ordinary click. */
+const PRESS: PressHandlers = {
+  onPointerDown: (e) => {
+    if (e.button !== 0) return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // No capture (an old browser, a synthetic event): the release still comes.
+    }
+    pressVoice();
+  },
+  onPointerUp: () => releaseVoice(),
+  onPointerCancel: () => releaseVoice(),
+  onLostPointerCapture: () => releaseVoice(),
+  onKeyDown: (e) => {
+    if (e.key !== " ") return;
+    e.preventDefault();
+    if (!e.repeat) pressVoice();
+  },
+  onKeyUp: (e) => {
+    if (e.key !== " ") return;
+    e.preventDefault();
+    releaseVoice();
+  },
+};
 
 /** Null when voice is switched off in Settings › Security (ADR-115): no
  *  button at all, in either bar. */
 function useVoiceControl(): VoiceControl | null {
   const status = useVoiceStore((s) => s.status);
   const enabled = useVoiceStore((s) => s.enabled);
+  const onDevice = useVoiceStore((s) => voiceIsOnDevice(s));
   if (!enabled) return null;
 
   if (status === "unsupported") {
@@ -52,14 +85,20 @@ function useVoiceControl(): VoiceControl | null {
     icon: status === "blocked" ? MicOff : Mic,
     active: listening,
     unavailable: false,
-    onClick: () => toggleVoice(),
+    // The pointer and Space already did it through PRESS. A click with no
+    // pointer behind it (Enter, a screen reader, `el.click()`) still toggles.
+    onClick: (e) => {
+      if (e && e.detail > 0) return;
+      toggleVoice();
+    },
+    press: PRESS,
     tooltip: {
       label:
         status === "blocked"
           ? "Microphone blocked — allow it from the lock icon in the address bar"
           : listening
             ? "Listening… click to stop"
-            : "Voice command — click and say it",
+            : `Click or hold, and speak (${onDevice ? "on this device" : "browser's speech service"}). Say “help” for the list`,
       shortcut: status === "blocked" ? undefined : "Alt + M",
     },
   };
@@ -76,6 +115,7 @@ export function useVoiceToggleItem(): ToggleGroupItem | null {
     active: v.active,
     unavailable: v.unavailable,
     onToggle: v.onClick,
+    press: v.press,
     tooltip: v.tooltip,
   };
 }
@@ -96,6 +136,7 @@ export function MicButton({ standalone = false }: Props) {
       icon={v.icon}
       label={VOICE_LABEL}
       onClick={v.onClick}
+      {...v.press}
       active={v.active}
       {...(v.unavailable
         ? { "aria-disabled": "true", className: "!text-text-muted cursor-not-allowed" }
