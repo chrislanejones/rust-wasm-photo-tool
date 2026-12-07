@@ -96,7 +96,7 @@ jobs:
       - name: Reuse a pkg/ built from identical inputs
         id: cache
         if: needs.classify.outputs.release != 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: pkg
           key: ${{ steps.key.outputs.key }}
@@ -119,7 +119,7 @@ jobs:
       - name: Build the shipped configuration (or confirm the reused one)
         run: node scripts/gate/artifacts.mjs wasm
       - if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         continue-on-error: true # a concurrent run may have saved the same key
         with:
           path: pkg
