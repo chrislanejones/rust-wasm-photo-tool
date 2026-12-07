@@ -79,7 +79,7 @@ describe("the voice switch", () => {
         <MicButton standalone />
       </TooltipProvider>,
     );
-    expect(screen.queryByRole("button", { name: "Voice" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Voice (Beta)" })).toBeNull();
     const cell = container.querySelector("[data-testid='mic-slot-off']");
     expect(cell).not.toBeNull();
     expect(cell?.getAttribute("aria-hidden")).toBe("true");
@@ -164,7 +164,7 @@ describe("the voice switch", () => {
         <VoiceController compact={false} recognition={CountingRecognition} />
       </TooltipProvider>,
     );
-    expect(screen.getByRole("button", { name: "Voice" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Voice (Beta)" })).toBeTruthy();
     act(() => toggleVoice());
     expect(constructed).toBe(1);
   });

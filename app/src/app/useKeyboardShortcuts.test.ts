@@ -348,6 +348,39 @@ describe("sanity: the harness actually reaches the real handler", () => {
     expect(onZoomIn).toHaveBeenCalledTimes(1);
   });
 
+  it("publishes zoom reset and the quarter turn for voice's numbers (docs/19 2c)", () => {
+    const onZoomReset = vi.fn();
+    const onRotateCw = vi.fn();
+    mount(baseProps({ onZoomReset, onRotateCw }));
+    usePaletteActionsStore.getState().actions?.zoomReset?.();
+    usePaletteActionsStore.getState().actions?.rotateCw?.();
+    expect(onZoomReset).toHaveBeenCalledTimes(1);
+    expect(onRotateCw).toHaveBeenCalledTimes(1);
+  });
+
+  it("Alt+M is a press: keydown presses, the M or Alt keyup releases, a blur releases (docs/19 2b)", () => {
+    const press = vi.fn();
+    const release = vi.fn();
+    useVoiceStore.setState({ press, release });
+    mount(baseProps());
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM", altKey: true, bubbles: true }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM", altKey: true, repeat: true, bubbles: true }));
+    });
+    expect(press).toHaveBeenCalledTimes(1);
+    expect(release).not.toHaveBeenCalled();
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyM", bubbles: true }));
+    });
+    expect(release).toHaveBeenCalledTimes(1);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keyup", { code: "AltLeft", key: "Alt", bubbles: true }));
+      window.dispatchEvent(new Event("blur"));
+    });
+    expect(release).toHaveBeenCalledTimes(3);
+    useVoiceStore.setState({ press: null, release: null });
+  });
+
   it("Alt+C toggles A/B Compare", () => {
     const onToggleCompare = vi.fn();
     mount(baseProps({ onToggleCompare }));

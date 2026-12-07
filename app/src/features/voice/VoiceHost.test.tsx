@@ -4,7 +4,7 @@
 // browser's: click (toggle) → listening bubble → live words → the command runs
 // with no confirm step → the bubble says what it did. Plus the two ways it
 // can't run: no recognizer (Firefox) and a blocked microphone.
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { setPaletteActions } from "@/features/commandPalette";
@@ -74,6 +74,7 @@ function mount(compact = false, recognition: typeof FakeRecognition | null = Fak
 }
 
 const bubble = () => screen.queryByTestId("voice-bubble");
+const field = () => screen.getByTestId("voice-field") as HTMLInputElement;
 
 beforeEach(() => {
   last = null;
@@ -90,7 +91,7 @@ describe("speak and go", () => {
   it("click → listening, one phrase, English, past a pause (docs/19 1a)", () => {
     mount();
     expect(useVoiceStore.getState().status).toBe("idle");
-    act(() => screen.getByRole("button", { name: "Voice" }).click());
+    act(() => screen.getByRole("button", { name: "Voice (Beta)" }).click());
     expect(last?.started).toBe(true);
     // The app, not the browser's first pause, decides when the phrase is over.
     expect(last?.continuous).toBe(true);
@@ -98,7 +99,7 @@ describe("speak and go", () => {
     expect(last?.lang).toMatch(/^en/);
     expect(useVoiceStore.getState().status).toBe("listening");
     expect(bubble()?.textContent).toContain("Listening");
-    expect(screen.getByRole("button", { name: "Voice" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Voice (Beta)" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("shows the words live while you speak", () => {
@@ -156,7 +157,8 @@ describe("speak and go", () => {
     last!.end();
     expect(zoomIn).not.toHaveBeenCalled();
     expect(bubble()?.textContent).toContain("Didn't match a command");
-    expect(bubble()?.textContent).toContain("make it pop");
+    // What was heard sits in the field, to fix and send.
+    expect(field().value).toBe("make it pop");
   });
 
   it("clicking again while listening stops and uses what was heard", () => {
@@ -177,20 +179,135 @@ describe("when it can't", () => {
     expect(bubble()).toBeNull();
   });
 
-  it("no speech says so instead of silently closing", () => {
+  it("no speech: listens again (twice, same press) before saying so", () => {
     mount();
     act(() => toggleVoice());
     last!.fail("no-speech");
+    expect(created).toHaveLength(2);
+    expect(bubble()?.textContent).toContain("Didn't catch that, still listening");
+    expect(useVoiceStore.getState().status).toBe("listening");
+    last!.fail("no-speech");
+    expect(created).toHaveLength(3);
+    last!.fail("no-speech");
+    expect(created).toHaveLength(3);
     expect(bubble()?.textContent).toContain("Didn't hear anything");
+    // …with the field, to type it instead.
+    expect(field().value).toBe("");
+    expect(useVoiceStore.getState().status).toBe("idle");
+  });
+
+  it("no microphone (audio-capture) says so, and does NOT mark the mic blocked", () => {
+    mount();
+    act(() => toggleVoice());
+    last!.fail("audio-capture");
+    expect(bubble()?.textContent).toContain("No microphone found");
+    expect(useVoiceStore.getState().status).toBe("idle");
+  });
+
+  it("a recognizer that can't start says so instead of a mic stuck on listening", () => {
+    class Throws extends FakeRecognition {
+      start(): void {
+        throw new DOMException("already started", "InvalidStateError");
+      }
+    }
+    mount(false, Throws);
+    act(() => toggleVoice());
+    expect(useVoiceStore.getState().status).toBe("idle");
+    expect(bubble()?.textContent).toContain("Voice stopped");
   });
 
   it("no recognizer (Firefox): unsupported, never starts, button stays hoverable", () => {
     mount(false, null);
     expect(useVoiceStore.getState().status).toBe("unsupported");
-    const btn = screen.getByRole("button", { name: "Voice" });
+    const btn = screen.getByRole("button", { name: "Voice (Beta)" });
     expect(btn.getAttribute("aria-disabled")).toBe("true");
     expect(btn.hasAttribute("disabled")).toBe(false);
     act(() => btn.click());
     expect(last).toBeNull();
+    // The field opens instead: typing still works without a recognizer.
+    expect(document.activeElement).toBe(field());
+    act(() => {
+      fireEvent.change(field(), { target: { value: "zoom in" } });
+    });
+    act(() => {
+      fireEvent.submit(field().form!);
+    });
+    expect(zoomIn).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the field: fix the words, or type them", () => {
+  const type = (text: string) =>
+    act(() => {
+      fireEvent.change(field(), { target: { value: text } });
+    });
+  const enter = () =>
+    act(() => {
+      fireEvent.submit(field().form!);
+    });
+
+  it("a miss: fix the words and press Enter — the fixed command runs", () => {
+    mount();
+    act(() => toggleVoice());
+    last!.say("zoom it", true);
+    last!.end();
+    expect(zoomIn).not.toHaveBeenCalled();
+    // Not focused on its own: the app's shortcuts keep working.
+    expect(document.activeElement).not.toBe(field());
+    type("zoom in");
+    enter();
+    expect(zoomIn).toHaveBeenCalledOnce();
+    expect(bubble()?.textContent).toContain("Zoom in");
+    expect(screen.queryByTestId("voice-field")).toBeNull();
+  });
+
+  it("typed words that still name nothing keep the field up, and never run a guess", () => {
+    mount();
+    act(() => toggleVoice());
+    last!.say("blah", true);
+    last!.end();
+    type("make it pop");
+    enter();
+    expect(zoomIn).not.toHaveBeenCalled();
+    expect(bubble()?.textContent).toContain("Didn't match a command");
+    expect(field().value).toBe("make it pop");
+  });
+
+  it("the pencil while listening: stops without running, the words in a focused field", () => {
+    mount();
+    act(() => toggleVoice());
+    last!.say("zoom", false);
+    act(() => screen.getByRole("button", { name: "Edit the words" }).click());
+    expect(useVoiceStore.getState().status).toBe("idle");
+    expect(zoomIn).not.toHaveBeenCalled();
+    expect(field().value).toBe("zoom");
+    expect(document.activeElement).toBe(field());
+    type("zoom in");
+    enter();
+    expect(zoomIn).toHaveBeenCalledOnce();
+  });
+
+  it("Escape in the field closes it, and runs nothing", () => {
+    mount();
+    act(() => toggleVoice());
+    last!.say("zoom it", true);
+    last!.end();
+    type("zoom in");
+    act(() => {
+      fireEvent.keyDown(field(), { key: "Escape" });
+    });
+    expect(bubble()).toBeNull();
+    expect(zoomIn).not.toHaveBeenCalled();
+  });
+
+  it("a suggestion clicked runs through the same matcher", () => {
+    mount();
+    act(() => toggleVoice());
+    last!.say("zoom please", true);
+    last!.end();
+    const zoomInSuggestion = screen.queryByRole("button", { name: "Zoom in" });
+    expect(zoomInSuggestion).toBeTruthy();
+    act(() => zoomInSuggestion!.click());
+    expect(zoomIn).toHaveBeenCalledOnce();
   });
 });

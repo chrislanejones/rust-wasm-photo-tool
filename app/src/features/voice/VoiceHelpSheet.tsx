@@ -1,0 +1,139 @@
+// "What can I say?" (docs/19 2e). Said aloud ("help", "what can I say"), it
+// opens this sheet. Every row is read from the tables the matcher uses —
+// VOICE_PHRASES, the number patterns, the "again" phrases — so the sheet
+// cannot promise a phrase the matcher refuses, and a phrase added there shows
+// up here without a second edit.
+import { Copy, Mic } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { BetaBadge } from "@/components/ui/beta-badge";
+import { Kbd } from "@/components/ui/kbd";
+import { shortcutLabel } from "@/lib/platform";
+import { VOICE_ACTION_LABEL, VOICE_PHRASES, type VoiceAction } from "./matchVoiceCommand";
+import { NUMBER_PATTERNS } from "./voiceNumbers";
+import { setVoiceHelpOpen, useVoiceStore, type VoiceHeard } from "./voiceStore";
+import { focusVoiceButton } from "./MicButton";
+
+/** The starter rows: each action's name and its first two phrases. "again"
+ *  and "help" get their own lines below. */
+const STARTERS = (Object.keys(VOICE_PHRASES) as VoiceAction[])
+  .filter((a) => a !== "again" && a !== "help")
+  .map((a) => ({ does: VOICE_ACTION_LABEL[a], say: VOICE_PHRASES[a].slice(0, 2) }));
+
+function Said({ children }: { children: string }) {
+  return <span className="font-mono text-text-primary">“{children}”</span>;
+}
+
+function Rows({ rows }: { rows: { say: string[]; does: string }[] }) {
+  return (
+    <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+      {rows.map((r) => (
+        <div key={r.does} className="contents">
+          <dt className="min-w-0">
+            {r.say.map((p, i) => (
+              <span key={p}>
+                {i > 0 && <span className="text-text-secondary"> or </span>}
+                <Said>{p}</Said>
+              </span>
+            ))}
+          </dt>
+          <dd className="min-w-0 text-text-secondary">{r.does}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="font-mono text-xs font-semibold text-text-primary">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** "heard → result", one per line, newest first: what Copy puts on the
+ *  clipboard for a bug report. */
+const historyText = (rows: VoiceHeard[]) => rows.map((r) => `${r.heard} → ${r.result}`).join("\n");
+
+/** The last few things heard (12-07-2026): in memory only, for this session. */
+function Recent() {
+  const history = useVoiceStore((s) => s.history);
+  if (history.length === 0) return null;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(historyText(history));
+      toast.success("Copied — paste it into a bug report");
+    } catch {
+      toast.info("Couldn't copy — select the list instead");
+    }
+  };
+  return (
+    <section className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <h3 className="font-mono text-xs font-semibold text-text-primary">Recently heard</h3>
+        <Button type="button" variant="secondary" onClick={() => void copy()} className="ml-auto py-1.5">
+          <Copy aria-hidden />
+          Copy
+        </Button>
+      </div>
+      <ul aria-label="Recently heard" className="flex flex-col gap-1 text-sm">
+        {history.map((r, i) => (
+          <li key={i} className="flex min-w-0 gap-2">
+            <Said>{r.heard}</Said>
+            <span className="text-text-secondary">→</span>
+            <span className="min-w-0 truncate text-text-secondary">{r.result}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-2xs text-text-muted">Kept for this session only — never saved or sent.</p>
+    </section>
+  );
+}
+
+export function VoiceHelpSheet() {
+  const open = useVoiceStore((s) => s.helpOpen);
+  return (
+    <Dialog open={open} onOpenChange={setVoiceHelpOpen}>
+      <DialogContent
+        className="flex max-h-[80vh] flex-col"
+        // Closed (Escape, its ✕, a click outside): back to the Voice button,
+        // as every close of the voice tool does.
+        onCloseAutoFocus={(e) => {
+          e.preventDefault();
+          focusVoiceButton();
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 font-mono text-sm font-semibold text-text-primary">
+            <Mic aria-hidden className="h-[18px] w-[18px] text-accent" />
+            What you can say
+            <BetaBadge />
+          </DialogTitle>
+          <DialogDescription>
+            Press Voice or <Kbd>{shortcutLabel("Alt")}</Kbd> <Kbd>M</Kbd> and say one. Hold either to talk, and let go to run it.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody className="flex min-h-0 flex-col gap-4 overflow-y-auto">
+          <Recent />
+          <Section title="To start">
+            <Rows rows={STARTERS} />
+          </Section>
+          <Section title="With a number">
+            <Rows rows={NUMBER_PATTERNS.map((p) => ({ say: [p.say], does: p.does }))} />
+          </Section>
+          <Section title="Once more">
+            <Rows rows={[{ say: VOICE_PHRASES.again.slice(0, 2), does: "The last command again (never a delete)" }]} />
+          </Section>
+          <Section title="Anything in the command palette">
+            <p className="text-sm text-text-secondary">
+              Say a tool or a Settings page by its name, the way the palette (<Kbd>{shortcutLabel("Alt")}</Kbd> <Kbd>,</Kbd>) lists it.
+            </p>
+          </Section>
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
+  );
+}

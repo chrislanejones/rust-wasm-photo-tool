@@ -7,7 +7,17 @@
 //     unless the palette marks it `destructive`: then it asks "Say yes or
 //     press Enter" and listens once more for the answer (ADR-115 §5),
 //   • shows the floating bubble: a live voice meter + your words as you speak,
-//     then what it did.
+//     then what it did. When the words came out wrong (a miss, an error, or
+//     the pencil while listening) the bubble holds a text field at the bottom
+//     of the page: fix the words, or type a command, and press Enter. Typed
+//     words go through the same matcher as spoken ones — never a guess,
+//   • phase 2 (docs/19): "again" re-runs the last command unless it was
+//     destructive, a press held past HOLD_MS listens until release, numbers
+//     ("brush size 20") go through the owning panel's own road, and "what can
+//     I say" opens the help sheet,
+//   • phase 3: with "This device only" on (Settings), recognizes on the
+//     device, so the audio never leaves it, and never falls back to the
+//     browser's service.
 //
 // Commands go through the SAME roads as the rest of the app: palette entries
 // run their own `run()` (commands.ts), undo/redo/zoom go through the palette's
@@ -17,12 +27,15 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
-import { Check } from "lucide-react";
 import { buildPaletteCommands, usePaletteActionsStore } from "@/features/commandPalette";
 import { useUIStore } from "@/stores/useUIStore";
+import { useToolStore } from "@/stores/useToolStore";
+import { useViewStore, ZOOM_MAX_PERCENT, ZOOM_MIN_PERCENT } from "@/stores/useViewStore";
+import { useTextBoxStore } from "@/stores/useTextBoxStore";
+import { withAlpha } from "@/lib/colors";
+import { PAINT_LIMITS } from "@/features/tools/settings/paintLimits";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { usePreferences } from "@/lib/preferences";
-import { cn } from "@/lib/utils";
 import { useBreakpoint } from "@/lib/useBreakpoint";
 import { holdsTabClaim, subscribeTabClaim } from "@/lib/sync/leader";
 import {
@@ -33,23 +46,47 @@ import {
   type VoiceAction,
   type VoiceMatch,
 } from "./matchVoiceCommand";
+import type { VoiceNumberMatch } from "./voiceNumbers";
+import { VoiceHelpSheet } from "./VoiceHelpSheet";
+import { focusVoiceButton } from "./MicButton";
+import { BAR_SHAPE, VoiceBubbleView } from "./VoiceBubble";
 import {
   getRecognitionCtor,
+  installOnDevice,
   listenForCommand,
+  onDeviceAvailability,
   listenOnce,
   recognitionLang,
+  type CommandListenHandle,
   type RecognitionCtor,
 } from "./speech";
-import { useVoiceStore, type VoiceBubble } from "./voiceStore";
+import { recordHeard, setVoiceLocalOnly, useVoiceStore, voiceIsOnDevice, type VoiceBubble } from "./voiceStore";
 
 /** localStorage: the one-time "your audio goes to the browser's speech
  *  service" note has been shown. */
 const NOTE_KEY = "image-horse-voice-online-note";
 
-const BAR_SHAPE = [0.55, 0.8, 1, 0.8, 0.55];
 
 /** How long a destructive command waits for "yes" / Enter before it cancels. */
 export const CONFIRM_MS = 8_000;
+/** How long a miss or an error (each with its field) stays up untouched.
+ *  Pointing at the bubble or focusing its field holds it open. */
+const FIELD_IDLE_MS = 6_000;
+
+/** A press held longer than this is hold to talk (docs/19 2b): listening
+ *  lasts until the release. Shorter is a tap: patient listening, as before. */
+export const HOLD_MS = 300;
+
+/** What running a match came to: the label the bubble shows, or why not. */
+type RunResult = { label: string } | { error: string };
+
+/** "Brush size 50 (the most)": a number said out of range is clamped, and the
+ *  bubble says so. */
+function clampSaid(name: string, said: number, lo: number, hi: number, unit = ""): { value: number; label: string } {
+  const value = Math.max(lo, Math.min(hi, Math.round(said)));
+  const note = said > hi ? " (the most)" : said < lo ? " (the least)" : "";
+  return { value, label: `${name} ${value}${unit}${note}` };
+}
 
 /** The answers that run a destructive command. Anything else — "no", another
  *  command, silence — cancels: a wrong delete is worse than saying it twice. */
@@ -64,6 +101,51 @@ let liveSession = 0;
 
 function setBubble(bubble: VoiceBubble) {
   useVoiceStore.setState({ bubble });
+}
+
+/** "This device only" is on, and the recognizer couldn't work on the device
+ *  (the pack is missing, or the language isn't offered there). Say so, and
+ *  offer to set it up again: the toast's button is the click it needs. */
+function explainLocalOnly() {
+  setBubble({ kind: "error", message: "Voice is set to this device only, and on-device speech isn't ready" });
+  const enable = useVoiceStore.getState().enableOnDevice;
+  toast.info("On-device speech isn't ready", {
+    description:
+      "Set it up again, or choose Browser's choice in Settings › Security to use your browser's speech service.",
+    action: enable ? { label: "Set up", onClick: () => void enable() } : undefined,
+  });
+}
+
+/** localStorage: the first-use tip ("Try 'zoom in'…") has been shown, or
+ *  dismissed. Once per browser. */
+export const TIP_KEY = "image-horse-voice-tip-seen";
+
+function tipSeen(): boolean {
+  try {
+    return localStorage.getItem(TIP_KEY) !== null;
+  } catch {
+    return true; // storage blocked: never nag
+  }
+}
+
+function markTipSeen() {
+  try {
+    localStorage.setItem(TIP_KEY, "1");
+  } catch {
+    // Storage blocked: it was shown once this tab, which is enough.
+  }
+}
+
+type ListeningBubble = Extract<VoiceBubble, { kind: "listening" }>;
+const listeningBubble = (): ListeningBubble | null => {
+  const b = useVoiceStore.getState().bubble;
+  return b.kind === "listening" ? b : null;
+};
+/** Change the listening bubble, keeping the rest (the tip stays up while the
+ *  words arrive). Nothing if it is no longer listening. */
+function patchListening(patch: Partial<Omit<ListeningBubble, "kind">>) {
+  const b = listeningBubble();
+  if (b) setBubble({ ...b, ...patch });
 }
 
 function showOnlineNoteOnce() {
@@ -124,7 +206,15 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   const live = useRef({ compact, photoCount, onlineFeatures, prefs, applyPrefs, actions });
   live.current = { compact, photoCount, onlineFeatures, prefs, applyPrefs, actions };
 
-  const session = useRef<{ stop: () => void; abort: () => void } | null>(null);
+  const session = useRef<CommandListenHandle | null>(null);
+  /** The running (or last) session recognizes on the device; its "yes"
+   *  for a destructive command is heard the same way. */
+  const onDeviceSession = useRef(false);
+  /** The press that is down (Alt+M, the Voice button), for hold to talk. */
+  const pressing = useRef<{ timer: ReturnType<typeof setTimeout> | null; held: boolean } | null>(null);
+  /** The session a press is holding open: the release ends it, and ending
+   *  with nothing heard says so. */
+  const heldSession = useRef(0);
   const hideTimer = useRef<number | null>(null);
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
   /** A destructive command heard and waiting for its answer. `listen` is set
@@ -164,8 +254,83 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     hideTimer.current = window.setTimeout(() => setBubble({ kind: "hidden" }), ms);
   }, []);
 
-  /** Run a match. Returns the label shown, or null when it can't run now. */
-  const run = useCallback((m: VoiceMatch): string | null => {
+  /** A number command (2c), through the road the owning control uses: the
+   *  Brush panel's settings (no undo step, as its slider makes none), Alt+0's
+   *  zoom reset, the Transform panel's quarter turn. */
+  const runNumber = useCallback((m: VoiceNumberMatch): RunResult => {
+    const l = live.current;
+    const tools = useToolStore.getState();
+    const unavailable = { error: `${m.label} isn't available right now` };
+    switch (m.command) {
+      case "zoom": {
+        // 100 is Alt+0's road: zoom AND pan back home, as the help sheet says.
+        if (m.value === 100) {
+          if (!l.actions?.zoomReset) return unavailable;
+          l.actions.zoomReset();
+          return { label: "Zoom 100 %" };
+        }
+        // Any other N: the view store's set-zoom road (useCanvasActions), to
+        // the engine's own limits.
+        const zoomTo = useViewStore.getState().zoomTo;
+        const c = clampSaid("Zoom", m.value, ZOOM_MIN_PERCENT, ZOOM_MAX_PERCENT, " %");
+        if (!zoomTo || !zoomTo(c.value)) return unavailable;
+        return { label: c.label };
+      }
+      case "brush-size": {
+        const lim =
+          tools.activeTool !== "brush"
+            ? null
+            : tools.brushMode === "paint"
+              ? { key: "brushSize" as const, ...PAINT_LIMITS.brushSize }
+              : tools.brushMode === "blur"
+                ? { key: "blurSize" as const, ...PAINT_LIMITS.blurSize }
+                : null;
+        if (!lim) return { error: "Pick a brush first" };
+        const c = clampSaid("Brush size", m.value, lim.min, lim.max);
+        tools.setToolSettings((p) => ({ ...p, [lim.key]: c.value }));
+        return { label: c.label };
+      }
+      case "opacity": {
+        if (tools.activeTool === "brush" && tools.brushMode === "paint") {
+          const { min, max } = PAINT_LIMITS.brushOpacity;
+          const c = clampSaid("Opacity", m.value, min, max, " %");
+          tools.setToolSettings((p) => ({ ...p, brushOpacity: c.value }));
+          return { label: c.label };
+        }
+        if (tools.activeTool === "brush" && tools.brushMode === "pen") {
+          // The Pen's opacity is in its color (op log v18), as its row sets it.
+          const c = clampSaid("Opacity", m.value, 0, 100, " %");
+          tools.setToolSettings((p) => ({ ...p, strokeColor: withAlpha(p.strokeColor, c.value) }));
+          return { label: c.label };
+        }
+        if (tools.activeTool === "text") {
+          // Text's opacity is in its color too (op log v18, ADR-114), as the
+          // Text Color row sets it; a box being typed takes it as well, as
+          // the panel's change does.
+          const c = clampSaid("Opacity", m.value, 0, 100, " %");
+          const color = withAlpha(tools.toolSettings.textColor, c.value);
+          tools.setToolSettings((p) => ({ ...p, textColor: color }));
+          useTextBoxStore.getState().setLiveTextColor?.(color);
+          return { label: c.label };
+        }
+        return { error: "Opacity works with Brush, Pen or Text — pick one first" };
+      }
+      case "rotate": {
+        const turns = (((m.value / 90) % 4) + 4) % 4;
+        if (!Number.isInteger(turns) || turns === 0) {
+          return { error: "Rotate turns a quarter at a time — say rotate left or rotate right" };
+        }
+        if (!l.actions?.rotateCw || l.photoCount === 0) return unavailable;
+        // Left is three quarter turns, exactly as the Transform panel's −90°.
+        for (let i = 0; i < turns; i++) l.actions.rotateCw();
+        return { label: turns === 1 ? "Rotate right" : turns === 3 ? "Rotate left" : "Rotate 180°" };
+      }
+    }
+  }, []);
+
+  /** Run a match: the label shown, or why it can't run now. */
+  const run = useCallback((m: VoiceMatch): RunResult => {
+    if (m.kind === "number") return runNumber(m);
     const l = live.current;
     const ui = useUIStore.getState();
     const palette = buildPaletteCommands({
@@ -188,7 +353,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     const setPref = (patch: Partial<{ grid: boolean; rulers: boolean }>) =>
       l.applyPrefs({ ...l.prefs, ...patch });
 
-    if (m.kind === "palette") return runPalette(m.id) ? m.label : null;
+    const unavailable = { error: `${m.label} isn't available right now` };
+    if (m.kind === "palette") return runPalette(m.id) ? { label: m.label } : unavailable;
 
     const panel = (tab: "tools" | "gallery" | "review") => {
       if (l.compact) ui.setMasterTab(tab);
@@ -214,9 +380,53 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       "grid-hide": () => (setPref({ grid: false }), true),
       "rulers-show": () => (setPref({ rulers: true }), true),
       "rulers-hide": () => (setPref({ rulers: false }), true),
+      help: () => (useVoiceStore.setState({ helpOpen: true }), true),
+      // Handled by the caller (`repeatLast`), which knows what ran last.
+      again: () => false,
     };
-    return byAction[m.action]() ? m.label : null;
-  }, []);
+    return byAction[m.action]() ? { label: m.label } : unavailable;
+  }, [runNumber]);
+
+  /** The last voice command that ran, for "again" (2a). A destructive one is
+   *  kept only so "again" can say it won't. */
+  const lastRun = useRef<{ match: VoiceMatch; destructive: boolean } | null>(null);
+
+  /** Show what running came to, and remember a command that ran. */
+  const showResult = useCallback(
+    (m: VoiceMatch, heard: string, r: RunResult, destructive = false) => {
+      recordHeard(heard, "label" in r ? r.label : r.error);
+      if ("label" in r) {
+        if (!(m.kind === "action" && m.action === "help")) lastRun.current = { match: m, destructive };
+        setBubble({ kind: "done", heard, label: r.label });
+        hideLater(1600);
+      } else {
+        setBubble({ kind: "error", message: r.error });
+        hideLater(FIELD_IDLE_MS);
+      }
+    },
+    [hideLater],
+  );
+
+  /** "Again": the last command once more, never a destructive one. */
+  const repeatLast = useCallback(
+    (heard: string) => {
+      const last = lastRun.current;
+      if (!last) {
+        recordHeard(heard, "Nothing to repeat");
+        setBubble({ kind: "error", message: "Nothing to repeat" });
+        hideLater(2600);
+        return;
+      }
+      if (last.destructive) {
+        recordHeard(heard, `Won't repeat ${last.match.label}`);
+        setBubble({ kind: "error", message: `Won't repeat ${last.match.label}` });
+        hideLater(2600);
+        return;
+      }
+      showResult(last.match, heard, run(last.match));
+    },
+    [hideLater, run, showResult],
+  );
 
   /** End a pending confirm: run it on yes, otherwise say it was cancelled. */
   const finishConfirm = useCallback(
@@ -233,39 +443,37 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         hideLater(1600);
         return;
       }
-      const label = run(c.match);
-      if (label) {
-        setBubble({ kind: "done", heard: "yes", label });
-        hideLater(1600);
-      } else {
-        setBubble({ kind: "error", message: `${c.match.label} isn't available right now` });
-        hideLater(2600);
-      }
+      showResult(c.match, "yes", run(c.match), true);
     },
-    [hideLater, run],
+    [hideLater, run, showResult],
   );
 
   /** A destructive command was heard: ask, and take Enter / Escape at once.
    *  The spoken answer is listened for once the first phrase has ended. */
   const askFirst = useCallback(
-    (match: VoiceMatch, heard: string) => {
+    (match: VoiceMatch, heard: string, typed: boolean) => {
       if (hideTimer.current) window.clearTimeout(hideTimer.current);
+      // Enter is the yes. Escape is the tool's own close (closeVoice), which
+      // is a no in this state too.
       const onKey = (e: KeyboardEvent) => {
-        if (e.key !== "Enter" && e.key !== "Escape") return;
+        if (e.key !== "Enter") return;
         e.preventDefault();
         e.stopPropagation();
-        finishConfirm(e.key === "Enter");
+        finishConfirm(true);
       };
       // Capture phase: the answer must not also reach a dialog or the canvas.
       window.addEventListener("keydown", onKey, true);
       confirm.current = {
         match,
-        listen: true,
+        // Typed: nothing is listening, so nothing to hand over to; Enter or
+        // Escape answers.
+        listen: !typed,
         session: null,
         timer: setTimeout(() => finishConfirm(false), CONFIRM_MS),
         onKey,
       };
-      setBubble({ kind: "confirm", label: match.label, heard });
+      recordHeard(heard, `${match.label}? (asked first)`);
+      setBubble({ kind: "confirm", label: match.label, heard, typed });
     },
     [finishConfirm],
   );
@@ -286,20 +494,141 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         if (id !== liveSession) return;
         if (useVoiceStore.getState().status === "listening") useVoiceStore.setState({ status: "idle" });
       },
-    });
+    }, { processLocally: onDeviceSession.current });
   }, [Ctor, finishConfirm]);
 
-  const start = useCallback(() => {
+  /** A finished phrase, spoken or typed: match it, then run, ask or say so.
+   *  Typed words take exactly the same road (never a guess). */
+  const handlePhrase = useCallback(
+    (alts: string[], typed: boolean) => {
+      const heard = (alts[0] ?? "").trim();
+      const palette = buildPaletteCommands({
+        photoCount: live.current.photoCount,
+        onlineFeatures: live.current.onlineFeatures,
+        actions: live.current.actions,
+      });
+      const m = matchVoiceCommand(alts, palette);
+      if (!m) {
+        // Shown, never run (docs/19 1e) — in the field, to fix and send.
+        recordHeard(heard, "no match");
+        setBubble({ kind: "nomatch", heard, suggestions: suggestVoiceCommands(alts, palette) });
+        // Typed: the field stays for another go until Escape or a click away.
+        if (!typed) hideLater(FIELD_IDLE_MS);
+        else if (hideTimer.current) window.clearTimeout(hideTimer.current);
+        return;
+      }
+      if (m.kind === "palette" && !m.disabled && palette.find((c) => c.id === m.id)?.destructive) {
+        askFirst(m, heard, typed);
+        return;
+      }
+      if (m.kind === "action" && m.action === "again") {
+        repeatLast(heard);
+        return;
+      }
+      showResult(m, heard, run(m));
+    },
+    [askFirst, hideLater, repeatLast, run, showResult],
+  );
+
+  /** Open (or update) the field with these words. Listening stops — without
+   *  running what was heard — so the words can be fixed first. */
+  const editText = useCallback((text: string, note?: string, suggestions?: string[]) => {
+    if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    // The bubble first: the session's end then sees a bubble that isn't
+    // "listening" and leaves it up.
+    setBubble({ kind: "edit", text, note, suggestions });
+    session.current?.abort();
+  }, []);
+
+  /** Enter in the field (or a suggestion clicked). */
+  const submitText = useCallback(
+    (text: string) => {
+      const words = text.trim();
+      if (!words) return;
+      if (hideTimer.current) window.clearTimeout(hideTimer.current);
+      handlePhrase([words], true);
+    },
+    [handlePhrase],
+  );
+
+  /** Esc and the ✕, in every state (Chris, 12-07-2026): stop the mic, run
+   *  nothing, close, and put focus back on the Voice button. Listening or a
+   *  hold: the recognizer is aborted and any late result is ignored. A
+   *  destructive confirm: it is a no. The text field, a miss, an error, what
+   *  ran, the first-use tip: dismissed. */
+  const closeVoice = useCallback(() => {
+    const c = confirm.current;
+    if (c) {
+      confirm.current = null;
+      clearTimeout(c.timer);
+      window.removeEventListener("keydown", c.onKey, true);
+      c.session?.abort();
+    }
+    if (pressing.current?.timer) clearTimeout(pressing.current.timer);
+    pressing.current = null;
+    heldSession.current = 0;
+    // A new session id first: the aborted session's late callbacks (its end,
+    // an error, a final that was already on its way) are no longer "mine".
+    liveSession++;
+    const s = session.current;
+    session.current = null;
+    s?.abort();
+    stopMeter();
+    if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    markTipSeen();
+    useVoiceStore.setState({ bubble: { kind: "hidden" }, ...(useVoiceStore.getState().status === "listening" ? { status: "idle" } : {}) });
+    focusVoiceButton();
+  }, [stopMeter]);
+
+  // Escape is the tool's only while the tool is open — a bubble showing or a
+  // session running — so it never takes Escape from a menu, a dialog or the
+  // canvas underneath. Topmost first: with the help sheet open, the sheet
+  // takes this Escape (its own dialog handling) and the bubble the next one.
+  const open = useVoiceStore((s) => s.bubble.kind !== "hidden");
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || useVoiceStore.getState().helpOpen) return;
+      e.preventDefault();
+      e.stopPropagation();
+      closeVoice();
+    };
+    // Capture: ahead of the canvas's and the menus' own Escape.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [open, closeVoice]);
+
+  /** Pointing at the bubble or focusing its field keeps it up… */
+  const holdBubble = useCallback(() => {
+    if (hideTimer.current) window.clearTimeout(hideTimer.current);
+  }, []);
+  /** …and leaving lets a miss, an error or a field fade again. */
+  const releaseBubble = useCallback(() => {
+    const k = useVoiceStore.getState().bubble.kind;
+    if (k === "nomatch" || k === "error" || k === "edit") hideLater(FIELD_IDLE_MS);
+  }, [hideLater]);
+
+  const start = useCallback((): number | null => {
     if (!Ctor) {
       toast.info("Voice commands aren't supported in this browser", {
-        description: "Try Chrome, Edge or Safari.",
+        description: "Try Chrome, Edge or Safari — or type the command in the field.",
       });
-      return;
+      editText("", "No speech recognition here — type a command");
+      return null;
     }
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
-    showOnlineNoteOnce();
+    // Phase 3: "This device only" (Settings) recognizes on the device and
+    // never falls back to the browser's speech service.
+    const local = voiceIsOnDevice();
+    // The audio goes nowhere on the device, so the where-it-goes note isn't
+    // true there; it shows on the first press that uses the service.
+    if (!local) showOnlineNoteOnce();
+    onDeviceSession.current = local;
     useVoiceStore.setState({ status: "listening" });
-    setBubble({ kind: "listening", interim: "" });
+    // The first press in this browser carries the tip (once, ever).
+    const tip = !tipSeen();
+    if (tip) markTipSeen();
+    setBubble({ kind: "listening", interim: "", tip });
 
     let finished = false;
     const id = ++liveSession;
@@ -319,42 +648,33 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
           }),
         ) !== null,
       onInterim: (text) => {
-        if (mine()) setBubble({ kind: "listening", interim: text });
+        if (mine()) patchListening({ interim: text, note: undefined });
+      },
+      onSilence: () => {
+        if (mine()) patchListening({ countdown: (listeningBubble()?.countdown ?? 0) + 1 });
+      },
+      onRestart: () => {
+        if (mine()) patchListening({ note: "Didn't catch that, still listening", countdown: undefined });
       },
       onFinal: (alts) => {
         finished = true;
         if (!mine()) return;
-        const heard = (alts[0] ?? "").trim();
-        const palette = buildPaletteCommands({
-          photoCount: live.current.photoCount,
-          onlineFeatures: live.current.onlineFeatures,
-          actions: live.current.actions,
-        });
-        const m = matchVoiceCommand(alts, palette);
-        if (!m) {
-          // Shown, never run (docs/19 1e).
-          setBubble({ kind: "nomatch", heard, suggestions: suggestVoiceCommands(alts, palette) });
-          hideLater(4200);
-          return;
-        }
-        if (m.kind === "palette" && !m.disabled && palette.find((c) => c.id === m.id)?.destructive) {
-          askFirst(m, heard);
-          return;
-        }
-        const label = run(m);
-        if (label) {
-          setBubble({ kind: "done", heard, label });
-          hideLater(1600);
-        } else {
-          setBubble({ kind: "error", message: `${m.label} isn't available right now` });
-          hideLater(2600);
-        }
+        // Pressed the pencil (or typed) mid-phrase: the field has the words.
+        if (useVoiceStore.getState().bubble.kind === "edit") return;
+        handlePhrase(alts, false);
       },
       onError: (kind) => {
         finished = true;
         if (!mine()) return;
         if (kind === "aborted") {
           setBubble({ kind: "hidden" });
+          return;
+        }
+        // On the device and it failed for a reason that isn't the mic or
+        // silence: the pack or the language isn't there. Never the service.
+        if (local && kind !== "blocked" && kind !== "no-speech" && kind !== "no-mic") {
+          explainLocalOnly();
+          hideLater(4200);
           return;
         }
         if (kind === "blocked") {
@@ -366,16 +686,21 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
           });
           return;
         }
+        // Each with the field: typing the command still works.
         setBubble({
           kind: "error",
           message:
             kind === "no-speech"
-              ? "Didn't hear anything — try again"
-              : kind === "network"
-                ? "Voice needs an internet connection"
-                : "Voice stopped — try again",
+              ? "Didn't hear anything — try again, or type it"
+              : kind === "no-mic"
+                ? "No microphone found — check it's connected and not in use"
+                : kind === "network"
+                  ? navigator.onLine === false
+                    ? "You're offline — voice needs an internet connection"
+                    : "Couldn't reach the speech service — try again, or type it"
+                  : "Voice stopped — try again, or type it",
         });
-        hideLater(2600);
+        hideLater(FIELD_IDLE_MS);
       },
       onEnd: () => {
         if (!mine()) return;
@@ -383,12 +708,20 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         stopMeter();
         const s = useVoiceStore.getState();
         if (s.status === "listening") useVoiceStore.setState({ status: "idle" });
-        // Ended with nothing at all (stopped before a word): just close.
-        if (!finished && s.bubble.kind === "listening") setBubble({ kind: "hidden" });
+        // Ended with nothing at all (stopped before a word): just close. A
+        // hold released with nothing heard says so: the user meant to speak.
+        if (!finished && s.bubble.kind === "listening") {
+          if (heldSession.current === id) {
+            setBubble({ kind: "error", message: "Didn't hear anything — try again" });
+            hideLater(2600);
+          } else setBubble({ kind: "hidden" });
+        }
+        if (heldSession.current === id) heldSession.current = 0;
         // A destructive command is waiting: now listen for its answer.
         if (confirm.current?.listen) listenForAnswer();
       },
     }, {
+      processLocally: local,
       // The app's own words, boosted where the browser supports it (docs/19 1c).
       phrases: voiceVocabulary(
         buildPaletteCommands({
@@ -398,7 +731,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         }),
       ),
     });
-  }, [Ctor, askFirst, hideLater, listenForAnswer, run, showLevel, stopMeter]);
+    return id;
+  }, [Ctor, editText, handlePhrase, hideLater, listenForAnswer, showLevel, stopMeter]);
 
   const toggle = useCallback(() => {
     // The mic (or Alt+M) during a confirm is not a yes.
@@ -407,11 +741,72 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     else start();
   }, [finishConfirm, start]);
 
+  /** Down (2b). Starts listening, or ends what is running, like a click. If
+   *  it started a session and is still down at HOLD_MS, it is a hold: no
+   *  silence end, and the release runs what was heard. */
+  const press = useCallback(() => {
+    if (pressing.current) return;
+    const p: { timer: ReturnType<typeof setTimeout> | null; held: boolean } = { timer: null, held: false };
+    pressing.current = p;
+    if (confirm.current || session.current) {
+      toggle();
+      return;
+    }
+    const id = start();
+    if (id === null) return;
+    p.timer = setTimeout(() => {
+      p.timer = null;
+      if (id !== liveSession || !session.current) return;
+      p.held = true;
+      heldSession.current = id;
+      session.current.hold();
+    }, HOLD_MS);
+  }, [start, toggle]);
+
+  /** Up. A tap changes nothing (patient listening goes on); a hold's
+   *  release ends the phrase and runs it. */
+  const release = useCallback(() => {
+    const p = pressing.current;
+    if (!p) return;
+    pressing.current = null;
+    if (p.timer) clearTimeout(p.timer);
+    if (p.held && heldSession.current === liveSession) session.current?.stop();
+  }, []);
+
   // Register, and settle the starting status.
   useEffect(() => {
-    useVoiceStore.setState({ toggle, status: Ctor ? "idle" : "unsupported" });
-    return () => useVoiceStore.setState({ toggle: null });
-  }, [toggle, Ctor]);
+    useVoiceStore.setState({ toggle, press, release, status: Ctor ? "idle" : "unsupported" });
+    return () => useVoiceStore.setState({ toggle: null, press: null, release: null });
+  }, [toggle, press, release, Ctor]);
+
+  // Phase 3: register "This device only" for Settings. Nothing is asked on
+  // load: in Chromium 159, calling `available()` crashed the tab (measured
+  // 12-07, headless), so it runs only from that opt-in click.
+  useEffect(() => {
+    if (!Ctor) return;
+    const lang = recognitionLang(navigator.language);
+    const enable = async () => {
+      useVoiceStore.setState({ install: { state: "checking" } });
+      const a = await onDeviceAvailability(Ctor, lang);
+      useVoiceStore.setState({ onDevice: a });
+      if (a === "available") {
+        useVoiceStore.setState({ install: { state: "idle" } });
+        setVoiceLocalOnly(true);
+        return true;
+      }
+      if (a !== "downloadable" && a !== "downloading") {
+        useVoiceStore.setState({ install: { state: "idle" } });
+        return false;
+      }
+      useVoiceStore.setState({ install: { state: "downloading" } });
+      const ok = await installOnDevice(Ctor, lang);
+      useVoiceStore.setState(ok ? { onDevice: "available", install: { state: "done" } } : { install: { state: "failed" } });
+      if (ok) setVoiceLocalOnly(true);
+      return ok;
+    };
+    useVoiceStore.setState({ enableOnDevice: typeof Ctor.available === "function" ? enable : null });
+    return () => useVoiceStore.setState({ enableOnDevice: null });
+  }, [Ctor]);
 
   // A mic the user already blocked shows as blocked before the first click,
   // and un-blocks itself when they re-allow it from the address bar.
@@ -447,6 +842,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         c.session?.abort();
       }
       session.current?.abort();
+      if (pressing.current?.timer) clearTimeout(pressing.current.timer);
+      pressing.current = null;
       stopMeter();
       if (hideTimer.current) window.clearTimeout(hideTimer.current);
       // No timer is left to hide what's showing: don't leave it up for good.
@@ -455,80 +852,20 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     [stopMeter],
   );
 
-  return <VoiceBubbleView barRef={(i, el) => (bars.current[i] = el)} reduceMotion={!!reduceMotion} />;
-}
-
-/** The floating capsule above the status bar. */
-function VoiceBubbleView({
-  barRef,
-  reduceMotion,
-}: {
-  barRef: (i: number, el: HTMLSpanElement | null) => void;
-  reduceMotion: boolean;
-}) {
-  const bubble = useVoiceStore((s) => s.bubble);
-  if (bubble.kind === "hidden") return null;
-  const listening = bubble.kind === "listening";
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      data-testid="voice-bubble"
-      className="pointer-events-none fixed left-1/2 bottom-[calc(var(--panel-bottom)+16px)] z-[var(--z-dialog)] flex max-w-[min(520px,calc(100vw-32px))] -translate-x-1/2 items-center gap-3 rounded-full border border-theme-primary/40 bg-bg-elevated px-4 py-2 shadow-panel"
-    >
-      {listening ? (
-        <span aria-hidden className="flex h-5 items-center gap-0.5">
-          {BAR_SHAPE.map((h, i) => (
-            <span
-              key={i}
-              ref={(el) => barRef(i, el)}
-              className={cn(
-                "block h-5 w-[3px] origin-center rounded-full bg-theme-primary transition-transform duration-75",
-                !reduceMotion && "animate-pulse",
-              )}
-              style={{ transform: `scaleY(${0.25 + h * 0.2})` }}
-            />
-          ))}
-        </span>
-      ) : bubble.kind === "done" ? (
-        <Check aria-hidden className="h-4 w-4 shrink-0 text-theme-primary" />
-      ) : null}
-      <span className="min-w-0 truncate text-sm">
-        {bubble.kind === "listening" &&
-          (bubble.interim ? (
-            <span className="text-text-primary">{bubble.interim}</span>
-          ) : (
-            <span className="text-text-secondary">Listening… say a command</span>
-          ))}
-        {bubble.kind === "done" && (
-          <>
-            <span className="font-semibold text-text-primary">{bubble.label}</span>
-            <span className="text-text-secondary"> · “{bubble.heard}”</span>
-          </>
-        )}
-        {bubble.kind === "nomatch" && (
-          <>
-            <span className="text-text-primary">Didn't match a command</span>
-            <span className="text-text-secondary"> · “{bubble.heard}”</span>
-            {bubble.suggestions?.length ? (
-              <span className="text-text-secondary"> · Try: {bubble.suggestions.join(" · ")}</span>
-            ) : null}
-          </>
-        )}
-        {bubble.kind === "error" && <span className="text-text-primary">{bubble.message}</span>}
-        {bubble.kind === "confirm" && (
-          <>
-            <span className="font-semibold text-text-primary">{bubble.label}?</span>
-            <span className="text-text-secondary"> · Say yes or press Enter</span>
-          </>
-        )}
-        {bubble.kind === "cancelled" && (
-          <>
-            <span className="text-text-primary">Cancelled</span>
-            <span className="text-text-secondary"> · {bubble.label}</span>
-          </>
-        )}
-      </span>
-    </div>
+    <>
+      <VoiceBubbleView
+        barRef={(i, el) => (bars.current[i] = el)}
+        reduceMotion={!!reduceMotion}
+        field={{
+          edit: editText,
+          submit: submitText,
+          close: closeVoice,
+          hold: holdBubble,
+          release: releaseBubble,
+        }}
+      />
+      <VoiceHelpSheet />
+    </>
   );
 }

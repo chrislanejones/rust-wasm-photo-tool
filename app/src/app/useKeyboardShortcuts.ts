@@ -6,7 +6,7 @@ import { useToolStore } from "@/stores/useToolStore";
 import { GROUP_BY_KEY, type ToolGroupId } from "@/features/tools/toolGroups";
 import { activateSelectObjects } from "@/features/tools/activateSubTool";
 import { setPaletteActions } from "@/features/commandPalette";
-import { isVoiceEnabled, toggleVoice } from "@/features/voice";
+import { isVoiceEnabled, pressVoice, releaseVoice } from "@/features/voice";
 import { navigateTo } from "@/features/routing";
 
 // Digits 1-5 select the five tool GROUPS, in rail order. The table is no
@@ -178,9 +178,16 @@ export function useKeyboardShortcuts({
   // registering here gives the palette the same reach with zero AppShell
   // edits and no CustomEvents.
   useEffect(() => {
-    setPaletteActions({ undo: onUndo, redo: onRedo, zoomIn: onZoomIn, zoomOut: onZoomOut });
+    setPaletteActions({
+      undo: onUndo,
+      redo: onRedo,
+      zoomIn: onZoomIn,
+      zoomOut: onZoomOut,
+      zoomReset: onZoomReset,
+      rotateCw: onRotateCw,
+    });
     return () => setPaletteActions(null);
-  }, [onUndo, onRedo, onZoomIn, onZoomOut]);
+  }, [onUndo, onRedo, onZoomIn, onZoomOut, onZoomReset, onRotateCw]);
 
   useEffect(() => {
     const syncPan = () => {
@@ -424,16 +431,17 @@ export function useKeyboardShortcuts({
         }
 
         // Alt+M → voice command: start listening, or stop and use what was
-        // heard. Reads the voice store directly, like Alt+, above — the mic
+        // heard. Held past HOLD_MS it is hold to talk: the keyup ends it
+        // (docs/19 2b; the keyup handler below). Reads the voice store directly, like Alt+, above — the mic
         // is global chrome, not an AppShell prop. (Ctrl+M is Move-layer; Alt+M
         // was free.)
         // Voice switched off in Settings › Security: Alt+M is unbound and
         // falls through like any unused Alt chord (ADR-115).
         if (e.code === "KeyM" && !e.shiftKey && isVoiceEnabled()) {
           e.preventDefault();
-          // A held Alt+M auto-repeats; only the first press toggles, or the
+          // A held Alt+M auto-repeats; only the first press counts, or the
           // repeat would stop listening mid-phrase.
-          if (!e.repeat) toggleVoice();
+          if (!e.repeat) pressVoice();
           return;
         }
 
@@ -511,6 +519,9 @@ export function useKeyboardShortcuts({
     };
 
     const handleKeyUp = (e: KeyboardEvent) => {
+      // Letting go of Alt+M (either key) ends a held voice command. A no-op
+      // unless a press is down, so a plain M or Alt keyup does nothing.
+      if (e.code === "KeyM" || e.key === "Alt") releaseVoice();
       // Only end pan mode if it actually started on keydown. If a button was
       // focused we deliberately let the keydown through, so spaceHeldRef stays
       // false — and we must NOT preventDefault here, or we'd cancel the
@@ -533,6 +544,8 @@ export function useKeyboardShortcuts({
     // A held Space has the same problem: its keyup lands in the other window,
     // spaceHeldRef stays true, and the hand cursor never goes away.
     const handleBlur = () => {
+      // Alt-Tab while holding Alt+M: the keyup goes elsewhere. End the hold.
+      releaseVoice();
       if (handDownAtRef.current === null && !spaceHeldRef.current) return;
       handDownAtRef.current = null;
       spaceHeldRef.current = false;

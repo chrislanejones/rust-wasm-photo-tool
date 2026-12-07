@@ -6,14 +6,35 @@
 // toggle; VoiceHost does the listening.
 import { Mic, MicOff, type LucideIcon } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
-import type { ToggleGroupItem } from "@/components/ui/toggle-button-group";
+import type { PressHandlers, ToggleGroupItem } from "@/components/ui/toggle-button-group";
 import type { ButtonHint } from "@/components/ui/tooltip";
 import { toast } from "sonner";
-import { toggleVoice, useVoiceStore } from "./voiceStore";
+import { betaName } from "@/components/ui/beta-badge";
+import { pressVoice, releaseVoice, toggleVoice, useVoiceStore } from "./voiceStore";
 
 /** The button's accessible name, in both bars. The tooltip says what it does
  *  right now; the name stays put. */
 export const VOICE_LABEL = "Voice";
+/** …and, while Voice is Beta, the name it is known by: "Voice (Beta)". The
+ *  visible label stays "Voice" with the Beta pill beside it (or on the
+ *  icon-only button's corner); the pill itself is hidden from screen readers
+ *  so the name says Beta once. */
+export const VOICE_NAME = betaName(VOICE_LABEL);
+
+/** After the tool closes, focus goes back to the Voice button: whichever of
+ *  the bars' buttons is on screen (the master bar's or the top bar's). */
+export function focusVoiceButton() {
+  const named = document.querySelectorAll<HTMLButtonElement>(`button[aria-label="${VOICE_NAME}"]`);
+  const shown = Array.from(named).find((b) => b.getClientRects().length > 0) ?? named[0];
+  shown?.focus();
+}
+
+/** The tooltip, by state: what it is when idle, and why not otherwise. */
+export function voiceTooltipLabel(status: "idle" | "listening" | "blocked"): string {
+  if (status === "blocked") return "Microphone blocked — allow it from the lock icon in the address bar";
+  if (status === "listening") return "Listening… click to stop";
+  return "Voice commands (Beta): say a command, or type it";
+}
 
 interface VoiceControl {
   icon: LucideIcon;
@@ -23,9 +44,41 @@ interface VoiceControl {
    *  (the only place that says WHY) would never show, and a click explains
    *  instead of doing nothing. */
   unavailable: boolean;
-  onClick: () => void;
+  onClick: (e?: { detail: number }) => void;
+  /** Hold to talk (docs/19 2b): pointer or Space down starts, up ends. Absent
+   *  when there is nothing to listen with. */
+  press?: PressHandlers;
   tooltip: ButtonHint;
 }
+
+/** Down/up on the button itself. The pointer is captured, so letting go
+ *  outside the button still ends a hold. Space is handled here (and its
+ *  keyup click cancelled) so a held Space is a hold too; Enter keeps the
+ *  ordinary click. */
+const PRESS: PressHandlers = {
+  onPointerDown: (e) => {
+    if (e.button !== 0) return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // No capture (an old browser, a synthetic event): the release still comes.
+    }
+    pressVoice();
+  },
+  onPointerUp: () => releaseVoice(),
+  onPointerCancel: () => releaseVoice(),
+  onLostPointerCapture: () => releaseVoice(),
+  onKeyDown: (e) => {
+    if (e.key !== " ") return;
+    e.preventDefault();
+    if (!e.repeat) pressVoice();
+  },
+  onKeyUp: (e) => {
+    if (e.key !== " ") return;
+    e.preventDefault();
+    releaseVoice();
+  },
+};
 
 /** Null when voice is switched off in Settings › Security (ADR-115): no
  *  button at all, in either bar. */
@@ -39,11 +92,17 @@ function useVoiceControl(): VoiceControl | null {
       icon: MicOff,
       active: false,
       unavailable: true,
-      onClick: () =>
-        toast.info("Voice commands aren't supported in this browser", {
-          description: "Try Chrome, Edge or Safari.",
-        }),
-      tooltip: { label: "Voice commands aren't supported in this browser" },
+      // The controller (when mounted) says so AND opens the field, so the
+      // command can still be typed; without one, just say so.
+      onClick: () => {
+        const toggle = useVoiceStore.getState().toggle;
+        if (toggle) toggle();
+        else
+          toast.info("Voice commands aren't supported in this browser", {
+            description: "Try Chrome, Edge or Safari.",
+          });
+      },
+      tooltip: { label: "Voice commands aren't supported in this browser — click to type one" },
     };
   }
 
@@ -52,14 +111,15 @@ function useVoiceControl(): VoiceControl | null {
     icon: status === "blocked" ? MicOff : Mic,
     active: listening,
     unavailable: false,
-    onClick: () => toggleVoice(),
+    // The pointer and Space already did it through PRESS. A click with no
+    // pointer behind it (Enter, a screen reader, `el.click()`) still toggles.
+    onClick: (e) => {
+      if (e && e.detail > 0) return;
+      toggleVoice();
+    },
+    press: PRESS,
     tooltip: {
-      label:
-        status === "blocked"
-          ? "Microphone blocked — allow it from the lock icon in the address bar"
-          : listening
-            ? "Listening… click to stop"
-            : "Voice command — click and say it",
+      label: voiceTooltipLabel(status),
       shortcut: status === "blocked" ? undefined : "Alt + M",
     },
   };
@@ -73,9 +133,11 @@ export function useVoiceToggleItem(): ToggleGroupItem | null {
     key: "V",
     icon: v.icon,
     label: VOICE_LABEL,
+    beta: true,
     active: v.active,
     unavailable: v.unavailable,
     onToggle: v.onClick,
+    press: v.press,
     tooltip: v.tooltip,
   };
 }
@@ -95,7 +157,9 @@ export function MicButton({ standalone = false }: Props) {
     <IconButton
       icon={v.icon}
       label={VOICE_LABEL}
+      beta
       onClick={v.onClick}
+      {...v.press}
       active={v.active}
       {...(v.unavailable
         ? { "aria-disabled": "true", className: "!text-text-muted cursor-not-allowed" }

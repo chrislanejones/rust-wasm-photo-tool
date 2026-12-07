@@ -9,6 +9,11 @@
 // mic says so and never asks for the microphone. Photos never go anywhere —
 // only the audio of the spoken command.
 //
+// ON THE DEVICE (docs/19 phase 3). Opt-in: with Settings' "This device only"
+// on, `processLocally` is set and the audio never leaves the device. That
+// click asks `available()` and runs `install()` if the pack is missing; neither
+// runs anywhere else (see onDeviceAvailability).
+//
 // PERMISSION. Starting recognition is what makes the browser ask "Allow
 // microphone?". The site's Permissions-Policy must allow `microphone=(self)`
 // (vercel.json) or the browser refuses before asking. A user who clicks Block
@@ -34,6 +39,9 @@ export interface RecognitionLike {
   onspeechend?: ((e: Event) => void) | null;
   /** Contextual biasing (Chrome 142+): `SpeechRecognitionPhrase[]`. */
   phrases?: unknown[];
+  /** On-device recognition (Chrome 139+): the audio never leaves the device.
+   *  Set only when `available()` said "available" (docs/19 phase 3). */
+  processLocally?: boolean;
   onresult: ((e: RecognitionResultEvent) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: ((e: Event) => void) | null;
@@ -44,7 +52,20 @@ export interface RecognitionResultEvent {
   results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
 }
 
-export type RecognitionCtor = new () => RecognitionLike;
+/** What `SpeechRecognition.available()` answers for a language. */
+export type OnDeviceAvailability = "available" | "downloadable" | "downloading" | "unavailable";
+
+interface OnDeviceOptions {
+  langs: string[];
+  processLocally: boolean;
+}
+
+/** The constructor, with the on-device statics where the browser has them
+ *  (Chrome 139+). Absent everywhere else: nothing about voice changes. */
+export type RecognitionCtor = (new () => RecognitionLike) & {
+  available?: (o: OnDeviceOptions) => Promise<OnDeviceAvailability>;
+  install?: (o: OnDeviceOptions) => Promise<boolean>;
+};
 
 /** The browser's recognizer constructor, or null (Firefox, old browsers). */
 export function getRecognitionCtor(win: unknown = typeof window === "undefined" ? undefined : window): RecognitionCtor | null {
@@ -59,15 +80,18 @@ export function recognitionLang(navLang: string | undefined): string {
   return navLang && /^en(-|$)/i.test(navLang) ? navLang : "en-US";
 }
 
-export type VoiceErrorKind = "blocked" | "no-speech" | "network" | "other" | "aborted";
+export type VoiceErrorKind = "blocked" | "no-mic" | "no-speech" | "network" | "other" | "aborted";
 
-/** The recognizer's error strings, folded to what the UI distinguishes. */
+/** The recognizer's error strings, folded to what the UI distinguishes.
+ *  `audio-capture` is no working microphone (none plugged in, or another app
+ *  holds it): NOT a refusal, so it never marks the mic as blocked. */
 function classifyRecognitionError(error: string): VoiceErrorKind {
   switch (error) {
     case "not-allowed":
     case "service-not-allowed":
-    case "audio-capture":
       return "blocked";
+    case "audio-capture":
+      return "no-mic";
     case "no-speech":
       return "no-speech";
     case "network":
@@ -100,9 +124,11 @@ export function listenOnce(
   Ctor: RecognitionCtor,
   lang: string,
   cb: ListenCallbacks,
+  opts: { processLocally?: boolean } = {},
 ): { stop: () => void; abort: () => void } {
   const rec = new Ctor();
   rec.lang = lang;
+  if (opts.processLocally) rec.processLocally = true;
   rec.continuous = false;
   rec.interimResults = true;
   rec.maxAlternatives = 3;
@@ -140,6 +166,12 @@ export function listenOnce(
 export const SILENCE_MS = 1_200;
 /** Never listen longer than this for one command (1a). */
 export const MAX_LISTEN_MS = 8_000;
+/** After stop(), the recognizer has this long to report its end. Some
+ *  builds never do (a stuck mic button); then the phrase ends without it. */
+export const END_GRACE_MS = 1_500;
+/** A recognizer that ends on its own before anyone spoke (Safari, Chrome on a
+ *  flaky connection) is started again this many times, within MAX_LISTEN_MS. */
+const MAX_RESTARTS = 2;
 /** How much more likely the app's own words are, as SpeechRecognitionPhrase
  *  boost (0–10, roughly the natural log of the odds; 3 ≈ 20×). */
 const PHRASE_BOOST = 3;
@@ -147,9 +179,53 @@ const PHRASE_BOOST = 3;
 /** Session memory: this browser's recognizer refused `phrases` once, so the
  *  rest of the page's life doesn't ask it again (1c). */
 let phrasesRefused = false;
+/** Session memory: what `available()` said, per language (phase 3). Asked
+ *  once; a successful install updates it. */
+const onDevice = new Map<string, Promise<OnDeviceAvailability | null>>();
 /** Tests: forget what this page learned about the recognizer. */
 export function resetVoiceSessionMemory(): void {
   phrasesRefused = false;
+  onDevice.clear();
+}
+
+const onDeviceOptions = (lang: string): OnDeviceOptions => ({ langs: [lang], processLocally: true });
+
+/**
+ * Can this browser recognize `lang` on the device? Cached per page. Null when
+ * the browser has no `available()` (Safari, Firefox, older Chrome). Never
+ * downloads anything; that is `installOnDevice`.
+ *
+ * ⚠️ CALL ONLY FROM A CLICK on "This device only". In Chromium 159 (headless,
+ * 12-07-2026) calling it crashed the tab, so it must never run on load or on
+ * a press of the mic.
+ */
+export function onDeviceAvailability(Ctor: RecognitionCtor, lang: string): Promise<OnDeviceAvailability | null> {
+  if (typeof Ctor.available !== "function") return Promise.resolve(null);
+  let p = onDevice.get(lang);
+  if (!p) {
+    p = Ctor.available(onDeviceOptions(lang)).catch(() => null);
+    onDevice.set(lang, p);
+  }
+  return p;
+}
+
+/**
+ * Download the on-device language pack. Call ONLY from a click: the browser
+ * requires a user gesture, and nothing is downloaded without one. True when
+ * the pack is there afterwards.
+ */
+export async function installOnDevice(Ctor: RecognitionCtor, lang: string): Promise<boolean> {
+  if (typeof Ctor.install !== "function") return false;
+  let ok: boolean;
+  try {
+    ok = await Ctor.install(onDeviceOptions(lang));
+  } catch {
+    ok = false;
+  }
+  // Ask again next time: installed is "available", a failure may have moved it.
+  onDevice.delete(lang);
+  if (ok) onDevice.set(lang, Promise.resolve("available"));
+  return ok;
 }
 
 type PhraseCtor = new (phrase: string, boost?: number) => unknown;
@@ -164,11 +240,27 @@ export interface CommandListenCallbacks extends ListenCallbacks {
   /** Does this phrase (the recognizer's ranked guesses) already name exactly
    *  one command? Then stop listening now instead of waiting for silence. */
   isComplete?: (alternatives: string[]) => boolean;
+  /** The end-of-phrase silence started (or started again after more words):
+   *  the phrase ends in `ms` unless more is said. For the bubble's countdown. */
+  onSilence?: (ms: number) => void;
+  /** The recognizer ended or dropped before a word and listening starts again
+   *  on its own, same press. For the bubble's "still listening". */
+  onRestart?: () => void;
+}
+
+/** A command session: stop (finish and deliver what was heard), abort (drop
+ *  it), hold (hold to talk, 2b: listen until stop, with no silence end). */
+export interface CommandListenHandle {
+  stop: () => void;
+  abort: () => void;
+  hold: () => void;
 }
 
 export interface CommandListenOptions {
   /** The app's vocabulary, boosted where the browser supports it (1c). */
   phrases?: readonly string[];
+  /** Recognize on the device (phase 3): only when `available()` said so. */
+  processLocally?: boolean;
 }
 
 /**
@@ -181,14 +273,18 @@ export interface CommandListenOptions {
  * recognizer then fails before hearing anything (for any reason but a blocked
  * mic, no speech or an abort), the same press starts again without them, and
  * the page stops offering them.
+ *
+ * Hold (2b): after `hold()`, a pause and a finished command no longer end
+ * the phrase; only `stop()` (the release), an error or MAX_LISTEN_MS do.
  */
 export function listenForCommand(
   Ctor: RecognitionCtor,
   lang: string,
   cb: CommandListenCallbacks,
   opts: CommandListenOptions = {},
-): { stop: () => void; abort: () => void } {
+): CommandListenHandle {
   let rec: RecognitionLike;
+  let holding = false;
   let delivered = false;
   let ended = false;
   let heardAnything = false;
@@ -197,11 +293,28 @@ export function listenForCommand(
   let interim = "";
   let silence: ReturnType<typeof setTimeout> | null = null;
   let max: ReturnType<typeof setTimeout> | null = null;
+  let grace: ReturnType<typeof setTimeout> | null = null;
+  /** Stopped or aborted by the app (or the user): never restart after this. */
+  let stopping = false;
+  /** The current recognizer reported an error (other than a phrases refusal). */
+  let errored = false;
+  let restarts = 0;
+  const startedAt = Date.now();
 
   const clearTimers = () => {
     if (silence) clearTimeout(silence);
     if (max) clearTimeout(max);
     silence = max = null;
+  };
+  /** The one way the session ends: once, after the last recognizer is done. */
+  const end = () => {
+    if (ended) return;
+    ended = true;
+    clearTimers();
+    if (grace) clearTimeout(grace);
+    grace = null;
+    deliver();
+    cb.onEnd();
   };
   /** The phrase so far as ranked guesses: earlier segments' best guesses, then
    *  each guess for the latest segment; the words still in progress last. */
@@ -224,19 +337,36 @@ export function listenForCommand(
     // Stopped (by the user, silence or the time limit): a pending retry
     // without phrases must not start a new recognizer after this.
     retrying = false;
+    stopping = true;
+    if (ended) return;
     try {
       rec.stop();
     } catch {
-      deliver();
+      end();
+      return;
+    }
+    // A recognizer that never reports its end must not leave the mic
+    // "listening" with nothing able to stop it.
+    if (!ended && !grace) {
+      grace = setTimeout(() => {
+        try {
+          rec.abort();
+        } catch {
+          // Already gone.
+        }
+        end();
+      }, END_GRACE_MS);
     }
   };
 
   const begin = (withPhrases: boolean) => {
+    errored = false;
     rec = new Ctor();
     rec.lang = lang;
     rec.continuous = true;
     rec.interimResults = true;
     rec.maxAlternatives = 3;
+    if (opts.processLocally) rec.processLocally = true;
     usedPhrases = false;
     const P = phraseCtor();
     if (withPhrases && P && opts.phrases?.length && !phrasesRefused) {
@@ -272,8 +402,11 @@ export function listenForCommand(
       if (delivered) return;
       const words = phrase()[0] ?? "";
       if (words) cb.onInterim?.(words);
+      // Held: the release ends it, not a pause or a finished command.
+      if (holding) return;
       if (silence) clearTimeout(silence);
       silence = setTimeout(finish, SILENCE_MS);
+      cb.onSilence?.(SILENCE_MS);
       // A finished segment that already names one command: no need to wait.
       const lastIsFinal = e.results.length > 0 && e.results[e.results.length - 1]!.isFinal;
       if (lastIsFinal && !interim.trim() && cb.isComplete?.(phrase())) {
@@ -289,36 +422,87 @@ export function listenForCommand(
         retrying = true;
         return;
       }
+      if (delivered || ended) return;
+      // Nothing heard yet and time left: a no-speech or dropped-connection
+      // error from one recognizer isn't the end of the press. Start again.
+      if (
+        !stopping &&
+        !heardAnything &&
+        restarts < MAX_RESTARTS &&
+        (kind === "no-speech" || kind === "network") &&
+        Date.now() - startedAt < MAX_LISTEN_MS - SILENCE_MS
+      ) {
+        restarting = true;
+        return;
+      }
       // An error ends the phrase: what was half-heard before it never runs.
+      errored = true;
       delivered = true;
       clearTimers();
       cb.onError(kind, e.error);
     };
     rec.onend = () => {
+      if (ended) return;
       if (retrying) {
         retrying = false;
         begin(false);
         return;
       }
-      if (ended) return;
-      ended = true;
-      deliver();
-      cb.onEnd();
+      // Ended on its own before a word, with time left (Safari stops after a
+      // short silence; Chrome after a no-speech): listen again, same press.
+      const early = !stopping && !heardAnything && !errored && !delivered;
+      if (
+        (restarting || early) &&
+        !stopping &&
+        restarts < MAX_RESTARTS &&
+        Date.now() - startedAt < MAX_LISTEN_MS - SILENCE_MS
+      ) {
+        restarting = false;
+        restarts++;
+        cb.onRestart?.();
+        begin(true);
+        return;
+      }
+      restarting = false;
+      end();
     };
-    rec.start();
+    try {
+      rec.start();
+    } catch (err) {
+      // InvalidStateError (already started) or a recognizer that can't start
+      // at all: say so and end, instead of a mic stuck on "listening".
+      if (!delivered) {
+        delivered = true;
+        clearTimers();
+        cb.onError("other", err instanceof Error ? err.name : "start-failed");
+      }
+      end();
+    }
   };
   let retrying = false;
+  let restarting = false;
 
   begin(true);
   max = setTimeout(finish, MAX_LISTEN_MS);
   return {
     stop: () => finish(),
+    hold: () => {
+      holding = true;
+      if (silence) clearTimeout(silence);
+      silence = null;
+    },
     abort: () => {
       clearTimers();
       delivered = true;
+      stopping = true;
       // Canceled: never let the refused recognizer's end start the retry.
       retrying = false;
-      rec.abort();
+      restarting = false;
+      try {
+        rec.abort();
+      } catch {
+        end();
+      }
     },
   };
 }

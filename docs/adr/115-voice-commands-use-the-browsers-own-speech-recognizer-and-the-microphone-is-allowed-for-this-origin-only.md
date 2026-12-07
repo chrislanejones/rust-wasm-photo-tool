@@ -184,3 +184,75 @@ replaces work and is not marked `destructive`.
 2. Should voice also require the online-features switch?
 3. The master-bar layout under this branch (two rows of four) is untouched
    here; that is a separate call.
+
+## Addendum, 2026-12-07: on the device when the browser can
+
+Status: **Proposed**, Chris decides (`feat/voice-on-device`, stacked on
+`feat/voice-phase-2`). It changes where the audio goes, and only toward fewer
+places. The header, the matcher, the off switch and the destructive confirm
+above do not change.
+
+### Decision
+
+1. **On the device, as an opt-in.** Settings › Security › Voice commands
+   has "Browser's choice" (default) and "This device only". Choosing This
+   device only asks `SpeechRecognition.available({ langs: [lang],
+   processLocally: true })` on that click, runs `install()` if the pack is
+   missing (the user gesture it requires), shows the download, and turns on
+   only if it worked. While it is on, every voice session sets
+   `processLocally = true`: the audio never leaves the device, and voice
+   works offline. It never falls back to the browser's service; if the
+   recognizer can't do it, voice says why and offers to set it up again. Per
+   device (`localStorage` `image-horse-voice-on-device-only`), like the off
+   switch: not synced, no prefs format change. A browser without
+   `available()` (Safari, Firefox, older Chrome) shows the choice as not
+   possible and behaves exactly as before.
+2. **Not automatic.** The plan was to ask `available()` on every load and use
+   the device whenever it said so. In Playwright's Chromium 159 (headless,
+   measured 12-07-2026) **calling `available()` crashes the tab**; with the
+   call on load, every app spec failed with "Page crashed". So the editor
+   never calls it on load or on a press, only on the opt-in click.
+3. **Nothing is downloaded without a click.** `available()` and `install()`
+   run only from Settings' button or the toast's Set up button.
+4. **Say which one is in use.** The listening bubble, the Voice tooltip and
+   Settings say "On this device" or "Browser's speech service".
+
+### Alternatives considered
+
+- **This device only by default.** Rejected for now: on most machines the
+  pack is not installed, so voice would refuse until a download the user
+  never asked for.
+- **On the device automatically whenever `available()` says so.** The plan.
+  Rejected for now: the call crashed the tab in Chromium 159. Revisit after
+  a real-browser pass on Chrome and Edge.
+- **Download the pack on first use.** Rejected: a download nobody clicked,
+  and the API needs a user gesture anyway.
+- **A WASM model of our own.** Rejected again (see above): tens of megabytes,
+  and a model of ours in the path.
+
+### Pre-mortem
+
+1. **"It said on this device, but the audio went to Google."** A browser
+   reports `"available"` and still uses its service. *Mitigation:* we can
+   only set the flag the API gives us; the privacy line says "when the
+   browser offers it", not a guarantee. *Warning sign:* a network request to
+   the speech service while the bubble says On this device.
+2. **Voice stops working after a browser update.** The pack is removed or the
+   API changes shape; with This device only on, voice refuses. *Mitigation:*
+   it says why and offers the download; Browser's choice restores the old
+   behavior.
+3. **The API is still moving.** Browsers can answer `"downloadable"` to hide
+   what is installed, `language-not-supported` after install has been
+   reported, Brave hangs in `"downloading"`. *Mitigation:* built and tested
+   with a stubbed recognizer only; a real-browser pass on Chrome, Edge and a
+   Chromium fork is owed before it ships (docs/19).
+
+### Consequences
+
++ A user who chooses This device only sends no audio anywhere and gets
+  voice offline, where the browser can do it.
+− Everyone else still sends audio to the browser's maker, even where the
+  device could do it, until the automatic default is safe.
+− One more per-device `localStorage` key.
+− A language pack download (the browser's own, from its maker) for This
+  device only.

@@ -16,15 +16,25 @@ export type Pan = { x: number; y: number };
 
 const HOME: Pan = { x: 0, y: 0 };
 
+/** The engine's own zoom limits (`set_zoom` clamps to 0.1–10.0, src/lib.rs). */
+export const ZOOM_MIN_PERCENT = 10;
+export const ZOOM_MAX_PERCENT = 1000;
+
 interface ViewState {
   pan: Pan;
   setPan: (pan: Pan) => void;
   /** Back to (0, 0). A no-op when already there, so nothing re-renders. */
   resetPan: () => void;
+  /** Set the zoom to a percentage (12-07-2026: voice's "zoom to 150"). The
+   *  road is registered by app/session/useCanvasActions while the editor is
+   *  mounted, so it goes through the engine like the zoom buttons. Null with
+   *  no editor. Returns false when it can't (Batch keeps its own zoom). */
+  zoomTo: ((percent: number) => boolean) | null;
 }
 
 export const useViewStore = create<ViewState>()((set) => ({
   pan: HOME,
   setPan: (pan) => set({ pan }),
   resetPan: () => set((s) => (s.pan.x === 0 && s.pan.y === 0 ? s : { pan: HOME })),
+  zoomTo: null,
 }));

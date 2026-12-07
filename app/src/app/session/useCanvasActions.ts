@@ -3,10 +3,11 @@
 // handle; the export path also needs the active format/quality (passed in),
 // reads the camera-info choice from Preferences at export time, and reads the
 // gallery photos/active id from useGalleryStore.
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import type { useCloneStamp } from "@/hooks/useCloneStamp";
 import { useGalleryStore } from "@/stores/useGalleryStore";
-import { useViewStore } from "@/stores/useViewStore";
+import { useViewStore, ZOOM_MAX_PERCENT, ZOOM_MIN_PERCENT } from "@/stores/useViewStore";
+import { useToolStore } from "@/stores/useToolStore";
 import { toast } from "@/components/ui/sonner";
 import { dropSuperseded, isSuperseded } from "@/lib/engine/superseded";
 import { getOriginal } from "@/lib/dexie/originalsAdapter";
@@ -74,6 +75,26 @@ export function useCanvasActions({
     stamp.toolRef.current?.set_zoom(1.0);
     stamp.syncState();
     useViewStore.getState().resetPan();
+  }, [stamp]);
+
+  // Zoom to a percentage (voice's "zoom to 150"): the engine's set_zoom, as
+  // Alt+0 uses, without moving the pan. Registered in the view store so the
+  // caller needs no editor handle. Batch shows its own view (useBatchZoom),
+  // whose zoom this engine call would not move.
+  useEffect(() => {
+    const zoomTo = (percent: number) => {
+      if (useToolStore.getState().activeTool === "emoji") return false;
+      const tool = stamp.toolRef.current;
+      if (!tool) return false;
+      const p = Math.max(ZOOM_MIN_PERCENT, Math.min(ZOOM_MAX_PERCENT, percent));
+      tool.set_zoom(p / 100);
+      stamp.syncState();
+      return true;
+    };
+    useViewStore.setState({ zoomTo });
+    return () => {
+      if (useViewStore.getState().zoomTo === zoomTo) useViewStore.setState({ zoomTo: null });
+    };
   }, [stamp]);
 
   const handleCopyToClipboard = useCallback(async () => {

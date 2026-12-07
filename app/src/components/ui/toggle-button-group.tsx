@@ -5,7 +5,15 @@ import { hoverPop } from "@/lib/animations";
 import type { LucideIcon } from "lucide-react";
 import { HintTooltip, type ButtonHint } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { BETA_CORNER, BetaBadge, betaName } from "@/components/ui/beta-badge";
 import { HOVER_RING, BUTTON_PILL } from "@/lib/styles";
+
+/** Down/up handlers for a button that also does something while held (the
+ *  top bar's Voice: hold to talk). */
+export type PressHandlers = Pick<
+  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  "onPointerDown" | "onPointerUp" | "onPointerCancel" | "onLostPointerCapture" | "onKeyDown" | "onKeyUp"
+>;
 
 /** One independently-toggleable button in a {@link ToggleButtonGroup}. */
 export interface ToggleGroupItem {
@@ -19,11 +27,18 @@ export interface ToggleGroupItem {
    *  its number. The accessible name still reads "Main · 4" (a visually
    *  hidden " · "), so the name a screen reader or a spec sees is unchanged. */
   count?: number;
+  /** A beta feature (Voice): the shared Beta pill after the label, or on the
+   *  corner when the group is icon-only, and the name "<label> (Beta)". */
+  beta?: boolean;
   /** Whether this button is currently on. In the default TOGGLE mode any
    *  number may be on and each announces `aria-pressed`; in `mode="select"`
    *  this is the one checked radio. */
   active: boolean;
-  onToggle: () => void;
+  /** The click. Gets the event, so a button with `press` handlers can tell a
+   *  pointer click (already handled on down/up) from Enter (`detail` 0). */
+  onToggle: (e?: { detail: number }) => void;
+  /** Optional down/up handlers, spread on the button. */
+  press?: PressHandlers;
   /** Grays the button out and drops it from the tab order. Added for the top
    *  bar's Export, which was an ACTION sitting in a group of toggles and
    *  needed a way to say "not yet" when there was no image to export. Export
@@ -163,11 +178,12 @@ export function ToggleButtonGroup({
       )}
       {...groupSemantics}
     >
-      {items.map(({ key, icon: Icon, label, count, active, onToggle, tooltip, disabled, unavailable, compareKeep }, i) => {
+      {items.map(({ key, icon: Icon, label, count, beta, active, onToggle, press, tooltip, disabled, unavailable, compareKeep }, i) => {
         const button = (
           <motion.button
             whileHover="hover"
             onClick={onToggle}
+            {...press}
             disabled={disabled}
             aria-disabled={unavailable ? "true" : undefined}
             data-compare-keep={compareKeep ? "" : undefined}
@@ -185,9 +201,12 @@ export function ToggleButtonGroup({
             // The LABEL, not the tooltip's text, as IconButton does: a tooltip
             // may describe the current state (Voice: "Listening… click to
             // stop"), and a name that changed with it would not be a name.
-            aria-label={compact ? label : undefined}
+            // A beta item is named "<label> (Beta)" in both forms: its pill
+            // is decoration, so the name says it once (beta-badge.tsx).
+            aria-label={beta ? betaName(label) : compact ? label : undefined}
             className={cn(
               "flex items-center justify-center gap-2 px-3 py-1.5 rounded-md text-xs font-semibold font-mono",
+              beta && compact && "relative",
               "transition-all duration-200 ease-out",
               // `px-3 py-1.5` around an 18px glyph is a 30px box, and that box
               // is now the reference the bars are built from — IconButton was
@@ -234,6 +253,7 @@ export function ToggleButtonGroup({
               </motion.span>
             )}
             {!compact && <span>{label}</span>}
+            {beta && <BetaBadge decorative className={compact ? BETA_CORNER : "-mr-1"} />}
             {!compact && count !== undefined && (
               <>
                 <span className="sr-only"> · </span>
@@ -254,7 +274,7 @@ export function ToggleButtonGroup({
         // `fill` / flex-1 still divides the row evenly.
         if (!tooltip) return <Fragment key={key}>{button}</Fragment>;
         return (
-          <HintTooltip key={key} label={tooltip.label ?? label} shortcut={tooltip.shortcut}>
+          <HintTooltip key={key} label={tooltip.label ?? (beta ? betaName(label) : label)} shortcut={tooltip.shortcut}>
             {button}
           </HintTooltip>
         );

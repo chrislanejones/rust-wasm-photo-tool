@@ -840,6 +840,17 @@ export function useTextTool({
     });
   }, []);
 
+  // The same setter, for callers without AppShell's handle (voice): only
+  // while a box is open, as AppShell only calls it then.
+  const boxOpen = textInput !== null;
+  useEffect(() => {
+    if (!boxOpen) return;
+    useTextBoxStore.setState({ setLiveTextColor: setTextColor });
+    return () => {
+      if (useTextBoxStore.getState().setLiveTextColor === setTextColor) useTextBoxStore.setState({ setLiveTextColor: null });
+    };
+  }, [boxOpen, setTextColor]);
+
   /** Live-update the open input's font weight. */
   const setTextFontWeight = useCallback((fontWeight: string) => {
     setTextInput((prev) => {

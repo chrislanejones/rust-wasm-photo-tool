@@ -137,7 +137,7 @@ describe("a destructive command asks first", () => {
     expect(bubble()?.textContent).toContain("Cancelled");
   });
 
-  it("…Escape cancels", () => {
+  it("…Escape cancels, and closes the voice tool (voiceClose.test.tsx)", () => {
     mount();
     act(() => toggleVoice());
     last().say("delete layer");
@@ -145,7 +145,7 @@ describe("a destructive command asks first", () => {
       fireEvent.keyDown(window, { key: "Escape" });
     });
     expect(deleteLayer).not.toHaveBeenCalled();
-    expect(bubble()?.textContent).toContain("Cancelled");
+    expect(bubble()).toBeNull();
   });
 
   it("…anything that isn't yes cancels (never a guess)", () => {
@@ -173,6 +173,28 @@ describe("a destructive command asks first", () => {
 });
 
 describe("everything else still runs at once", () => {
+  it("typed 'delete layer' asks too, and only Enter / Escape answer (nothing listens)", () => {
+    mount();
+    act(() => toggleVoice());
+    last().say("blah");
+    const field = screen.getByTestId("voice-field") as HTMLInputElement;
+    act(() => {
+      fireEvent.change(field, { target: { value: "delete layer" } });
+    });
+    const before = created.length;
+    act(() => {
+      fireEvent.submit(field.form!);
+    });
+    expect(deleteLayer).not.toHaveBeenCalled();
+    expect(bubble()?.textContent).toContain("Delete Layer?");
+    expect(bubble()?.textContent).toContain("Press Enter to run it");
+    expect(created).toHaveLength(before);
+    act(() => {
+      fireEvent.keyDown(window, { key: "Enter" });
+    });
+    expect(deleteLayer).toHaveBeenCalledOnce();
+  });
+
   it("'zoom in' runs with no confirm", () => {
     mount();
     act(() => toggleVoice());

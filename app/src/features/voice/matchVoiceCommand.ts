@@ -3,17 +3,25 @@
 // filler, then look the phrase up. The browser's speech recognizer has already
 // turned audio into text by the time anything here runs.
 //
-// TWO TABLES, in order:
+// IN ORDER:
+//   0. A number command ("brush size 20", voiceNumbers.ts), by pattern only.
 //   1. VOICE_PHRASES — the fixed starter set (undo, zoom in, gallery, …), with
 //      a few spoken alternatives each. Some of these have no palette entry
 //      (zoom) or mean "show" where the palette means "toggle" (the panels).
 //   2. The command palette's own registry — label, the part of a label after
 //      "›" (so "brush" finds "Draw › Brush"), and every keyword. That is the
-//      whole tool list for free, written once, in commands.ts.
+//      whole tool list for free, written once, in commands.ts. Before it,
+//      VOICE_PALETTE_PHRASES: exact phrases for the few palette entries whose
+//      own label also names other entries (a group's name is a keyword of
+//      every tool in it), found by the reachability audit (docs/19 2d).
 //
 // NEVER GUESSES. A palette word that names two different commands ("theme")
 // is not a match; nothing at all is not a match. The caller says "didn't match
 // a command" and does nothing — a wrong edit is worse than a repeat.
+import { normalizeTranscript } from "./normalizeTranscript";
+import { matchVoiceNumber, type VoiceNumberMatch } from "./voiceNumbers";
+
+export { normalizeTranscript };
 
 /** The fixed actions. Each is run by VoiceHost; the palette ones it reaches
  *  through the palette registry so there is still one road per action. */
@@ -33,10 +41,14 @@ export type VoiceAction =
   | "grid-show"
   | "grid-hide"
   | "rulers-show"
-  | "rulers-hide";
+  | "rulers-hide"
+  /** Re-run the last voice command, unless it was destructive (2a). */
+  | "again"
+  /** Open the sheet of what you can say (2e). */
+  | "help";
 
 /** What the bubble says after running it. */
-const VOICE_ACTION_LABEL: Record<VoiceAction, string> = {
+export const VOICE_ACTION_LABEL: Record<VoiceAction, string> = {
   undo: "Undo",
   redo: "Redo",
   "zoom-in": "Zoom in",
@@ -53,6 +65,8 @@ const VOICE_ACTION_LABEL: Record<VoiceAction, string> = {
   "grid-hide": "Hide grid",
   "rulers-show": "Show rulers",
   "rulers-hide": "Hide rulers",
+  again: "Again",
+  help: "What you can say",
 };
 
 /** Verbs people put in front of a panel or tool name. "open gallery", "go to
@@ -81,46 +95,23 @@ export const VOICE_PHRASES: Record<VoiceAction, string[]> = {
   "grid-hide": ["hide grid", "grid off", "turn off grid", "turn grid off"],
   "rulers-show": ["show rulers", "rulers on", "turn on rulers", "turn rulers on", "show ruler"],
   "rulers-hide": ["hide rulers", "rulers off", "turn off rulers", "turn rulers off", "hide ruler"],
+  again: ["again", "one more", "one more time", "do that again", "repeat", "repeat that", "same again"],
+  help: ["what can i say", "help", "voice help", "what can you do", "voice commands", "list commands"],
 };
 
-/** Words that carry no command. Removed wherever they appear. */
-const FILLER = new Set([
-  "please", "hey", "ok", "okay", "um", "uh", "erm", "now", "the", "a", "an",
-  "my", "this", "just", "thanks", "thank", "you",
-]);
-/** Polite openers, removed only from the front. */
-const OPENERS = ["can you", "could you", "would you", "will you", "i want to", "i'd like to", "let's", "lets"];
-
-/** Lowercase, no punctuation, no filler, single spaces. */
-export function normalizeTranscript(raw: string): string {
-  let s = raw
-    .toLowerCase()
-    // Curly apostrophes from some recognizers, then everything that isn't a
-    // letter, digit, apostrophe or space.
-    .replace(/[‘’]/g, "'")
-    .replace(/[^a-z0-9' ]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  // Openers and leading filler together, so "um, can you zoom in" loses both.
-  for (let changed = true; changed; ) {
-    changed = false;
-    const first = s.split(" ", 1)[0]!;
-    if (FILLER.has(first)) {
-      s = s.slice(first.length).trim();
-      changed = true;
-    }
-    for (const o of OPENERS) {
-      if (s === o || s.startsWith(`${o} `)) {
-        s = s.slice(o.length).trim();
-        changed = true;
-      }
-    }
-  }
-  return s
-    .split(" ")
-    .filter((w) => w && !FILLER.has(w))
-    .join(" ");
-}
+/** Exact phrases for palette entries their own label can't reach: a tool
+ *  group's name ("Enhance") is also a keyword of every tool in the group, so
+ *  the bare name names several commands. Each phrase names the GROUP, the
+ *  same as clicking its rail tile. Added from the audit in
+ *  voicePaletteAudit.test.ts; a phrase here, never a looser matcher. */
+const VOICE_PALETTE_PHRASES: Record<string, string[]> = {
+  "group.enhance": withLeads(["enhance", "enhance tools"]),
+  // Not "select tools": that is a lead verb + "tools", the Tools panel.
+  "group.select": ["select", "use select", "open select", "go to select", "switch to select", ...withLeads(["selection tools"])],
+  "group.create": withLeads(["create", "create tools"]),
+  "group.edit": withLeads(["edit", "edit tools"]),
+  "group.batch": withLeads(["batch", "batch tools"]),
+};
 
 /** The slice of a palette entry the matcher reads. */
 export interface VoicePaletteEntry {
@@ -132,7 +123,8 @@ export interface VoicePaletteEntry {
 
 export type VoiceMatch =
   | { kind: "action"; action: VoiceAction; label: string }
-  | { kind: "palette"; id: string; label: string; disabled: boolean };
+  | { kind: "palette"; id: string; label: string; disabled: boolean }
+  | VoiceNumberMatch;
 
 const PHRASE_INDEX: Map<string, VoiceAction> = (() => {
   const m = new Map<string, VoiceAction>();
@@ -148,33 +140,62 @@ const PHRASE_INDEX: Map<string, VoiceAction> = (() => {
   return m;
 })();
 
+const PALETTE_PHRASE_INDEX: Map<string, string> = (() => {
+  const m = new Map<string, string>();
+  for (const [id, phrases] of Object.entries(VOICE_PALETTE_PHRASES)) {
+    for (const p of phrases) {
+      const key = normalizeTranscript(p);
+      if (PHRASE_INDEX.has(key) || (m.has(key) && m.get(key) !== id)) {
+        throw new Error(`voice phrase "${p}" claimed by two actions`);
+      }
+      m.set(key, id);
+    }
+  }
+  return m;
+})();
+
 /** Strip one leading verb ("use brush" → "brush"), or return null. */
 function stripLead(s: string): string | null {
   for (const v of LEAD_VERBS) if (s.startsWith(`${v} `)) return s.slice(v.length + 1);
   return null;
 }
 
-/** The names a palette entry answers to: its label, the part after the last
- *  "›", and each keyword — all normalized. */
+const normalizeNames = (names: readonly string[]): string[] =>
+  names.map((n) => normalizeTranscript(n.replace(/…/g, ""))).filter(Boolean);
+
+/** What a palette entry is CALLED: its label, and the part after the last "›". */
+function paletteLabels(c: VoicePaletteEntry): string[] {
+  return normalizeNames([c.label, c.label.split("›").pop() ?? ""]);
+}
+
+/** Every name a palette entry answers to: what it is called, plus each keyword. */
 function paletteNames(c: VoicePaletteEntry): string[] {
-  const names = [c.label, c.label.split("›").pop() ?? "", ...c.keywords];
-  return names
-    .map((n) => normalizeTranscript(n.replace(/…/g, "")))
-    .filter(Boolean);
+  return [...paletteLabels(c), ...normalizeNames(c.keywords)];
 }
 
 function matchOne(text: string, palette: readonly VoicePaletteEntry[]): VoiceMatch | null {
   const s = normalizeTranscript(text);
   if (!s) return null;
 
+  const number = matchVoiceNumber(text);
+  if (number) return number;
+
   const action = PHRASE_INDEX.get(s);
   if (action) return { kind: "action", action, label: VOICE_ACTION_LABEL[action] };
+
+  const phraseId = PALETTE_PHRASE_INDEX.get(s);
+  const named = phraseId ? palette.find((c) => c.id === phraseId) : undefined;
+  if (named) return { kind: "palette", id: named.id, label: named.label, disabled: !!named.disabled };
 
   const candidates = [s];
   const bare = stripLead(s);
   if (bare) candidates.push(bare);
   for (const cand of candidates) {
-    const hits = palette.filter((c) => paletteNames(c).includes(cand));
+    // A command's own name beats another command's keyword: "brush" is the
+    // Brush, even though Blur Brush lists "brush" as a search word. Two
+    // commands CALLED the same thing are still ambiguous.
+    const named = palette.filter((c) => paletteLabels(c).includes(cand));
+    const hits = named.length > 0 ? named : palette.filter((c) => paletteNames(c).includes(cand));
     // Ambiguous or nothing: no match. Never pick one of two.
     if (hits.length === 1) {
       const c = hits[0]!;
