@@ -231,8 +231,10 @@ export default function PrivacyPolicy() {
               nowhere. Whatever is sent is only the audio from the moment you press the button to the
               end of the phrase, and only to them. Your photos never leave the tab for this, nothing
               goes to our server, and no AI of ours is involved: the words that come back are
-              matched against the editor&rsquo;s own list of commands. Firefox has no speech recognizer, so there the
-              button does nothing and never asks for the microphone. The microphone is allowed for
+              matched against the editor&rsquo;s own list of commands. The last few commands heard are kept
+              in the tab&rsquo;s memory for the voice help sheet, never saved or sent, and are gone
+              when you reload. Firefox has no speech recognizer, so there the button opens a field to
+              type a command instead and never asks for the microphone. The microphone is allowed for
               the editor&rsquo;s own pages only. Settings &rsaquo; Security &rsaquo; Voice commands
               turns voice commands off on that device, which removes the button and the shortcut.
             </p>

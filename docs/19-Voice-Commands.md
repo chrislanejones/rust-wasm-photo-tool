@@ -2,6 +2,27 @@
 
 [← Contents](README.md)
 
+> **Voice is Beta** (12-07-2026). The Voice button wears a Beta pill and is
+> named "Voice (Beta)"; the bubble, Settings › Security, the help sheet and
+> Settings › Beta say so too. It stays **on by default**, as shipped in v9.91.
+> Nobody has tried it with a real recognizer yet: headless Chromium has no
+> speech service behind it, so every test here drives a fake one. The
+> by-hand check at the end of this page is the first real one.
+
+## What works, and what doesn't yet (`feat/voice-beta`)
+
+| | Works | Doesn't yet |
+|---|---|---|
+| Speaking | patient listening (1.2 s silence, 8 s max), hold to talk, "again", numbers, every palette command by name | never tried with a real recognizer (see the checklist) |
+| Fixing what it heard | a miss, an error or the pencil opens a text field: fix the words or type a command, Enter runs it through the same matcher | — |
+| Firefox (no recognizer) | the Voice button opens the text field | speaking, of course |
+| Closing | Esc and the ✕ ("Close voice", with an Esc keycap) in every state: nothing runs, the mic goes off, focus returns to Voice | — |
+| Zoom | "zoom to N" for 10–1000 % (the engine's limits), "zoom to 100" is Alt+0 | Batch (its view keeps its own zoom: "isn't available right now") |
+| Opacity | Brush, Pen, and Text (the text color's alpha, the box being typed too) | Shapes, layers |
+| Destructive commands | ask first; Esc / ✕ is a no; "again" never repeats one | no palette command is marked destructive today, so this path is proven only with a test's mocked "Delete Layer" |
+| On this device | opt-in: Settings › Security › "This device only" | `available()` crashed headless Chromium 159's tab: it is asked **only** on that click. Real Chrome / Edge untested |
+| History | the help sheet lists the last 10 things heard and what came of each, with Copy; memory only | — |
+
 > See also: [ADR-115](adr/115-voice-commands-use-the-browsers-own-speech-recognizer-and-the-microphone-is-allowed-for-this-origin-only.md)
 > (what leaves the tab, the header, the off switch) · `app/src/features/voice/`.
 
@@ -21,7 +42,9 @@ never a guess, destructive commands ask first.
 | Match | `matchVoiceCommand.ts` | normalize, a number pattern (`voiceNumbers.ts`), the fixed starter table, a few exact palette phrases, then the palette's labels and keywords; exactly one hit or nothing |
 | Run | `VoiceHost.tsx` `run` | the palette command's `run()`, a fixed action, or a number through the owning panel's road; destructive ones ask first, and `speech.ts` `listenOnce` (`continuous = false`) hears the yes or no |
 | Again | `VoiceHost.tsx` `repeatLast` | the last command that ran, once more. Never a destructive one |
-| Help | `VoiceHelpSheet.tsx` | "help" or "what can I say" opens a sheet built from the same tables the matcher reads |
+| Help | `VoiceHelpSheet.tsx` | "help" or "what can I say" opens a sheet built from the same tables the matcher reads, with the last 10 things heard |
+| Bubble | `VoiceBubble.tsx` | "Voice · Beta" header with Esc and ✕; the words as they arrive, a countdown bar for the 1.2 s end, Stop, the pencil; the text field on a miss or an error |
+| Close | `VoiceHost.tsx` `closeVoice` | Esc (only while the tool is open, capture phase) and the ✕: aborts the recognizer, cancels a hold or a confirm, hides the bubble, focus back to Voice |
 
 ## How it worked before phase 1
 
@@ -78,15 +101,14 @@ tab except phase 3, which makes it **less**.
 | "brush size 20", "size 20" | Brush size (Blur brush too) | the Brush panel's slider (`setToolSettings`) | the slider's, `paintLimits.ts` |
 | "opacity 50", "opacity 50 percent" | Brush opacity | the Brush panel's slider | 1–100 |
 | "opacity 50" with the Pen | the alpha in the Pen's color | the Pen's color row (`withAlpha`) | 0–100 |
-| "zoom to 100" | 100 %, no pan | Alt+0 | 100 only |
+| "opacity 50" with Text | the alpha in the Text Color, and the box being typed | `useTextBoxStore.setLiveTextColor`, the setter AppShell's settings change uses (registered by `useTextTool` while a box is open) | 0–100 |
+| "zoom to 100" | 100 %, pan home | Alt+0 | — |
+| "zoom to 150", "zoom fifty percent" | that zoom, pan kept | `useViewStore.zoomTo`, registered by `app/session/useCanvasActions` (the engine's `set_zoom`) | 10–1000 % |
 | "rotate right", "rotate 90", "rotate left", "rotate 180" | quarter turns | the Transform panel's Rotate 90° (left is three, as its −90° is) | steps of 90 |
 
-Left out, because the road doesn't exist outside `AppShell.tsx`:
-
-| Pattern | Why |
-|---|---|
-| "zoom to 50" (any zoom but 100) | zoom has steps (Alt+= / Alt+-) and a reset, no "set to N". Voice says "say zoom in or zoom out" |
-| "opacity 50" with Text | the Text panel's color goes through `AppShell`'s `handleToolSettingsChange`, which also updates the text box being typed. Voice says "pick Brush or Pen" |
+Both rows phase 2 left out (any zoom, Text opacity) were added on
+`feat/voice-beta` (`7e7db185`) through roads outside `AppShell.tsx`. The plan
+named a Zoom % field to share the zoom road; the app has none today.
 
 ### Phase 3 (`feat/voice-on-device`, stacked on phase 2): on this device
 
@@ -101,6 +123,45 @@ all three.
 | Indicator | | built | while listening, the bubble says "On this device" or "Browser's speech service"; the Voice tooltip says the same, and Settings says which is in use |
 | Privacy | | built | one sentence in the privacy policy's Voice commands section |
 | Real browsers | | **not done** | the API is new and still moving: `available()` crashes headless Chromium 159's tab (measured), browsers can report `"downloadable"` to hide what is installed, `language-not-supported` after install has been reported, Brave hangs in `"downloading"`. Tested here only with a stubbed recognizer. Before it ships: does the click crash real Chrome and Edge? A Chromium fork? |
+
+### Beta (`feat/voice-beta`, 12-07-2026): one branch, working better
+
+Folds the five voice branches into one. Where two did the same thing
+differently, the stricter one stayed: typed commands are exciting-fermi's
+field (same matcher, never a guess), and on-device is `feat/voice-on-device`'s
+opt-in (never `available()` on load or on a press).
+
+| Fix | Commit | Test (red first) |
+|---|---|---|
+| Beta badge, shared (`components/ui/beta-badge.tsx`), on every Voice surface | `f4b88539`, `da415c38` | `beta-badge.test.tsx`, `voiceBeta.test.tsx`, `beta-badge-contrast.spec.ts` (6.31:1 light, 11.11:1 dark) |
+| Esc and ✕ in every state | `287cbc87`, `4aa4514d` | `voiceClose.test.tsx` (each state × Esc and ✕), `voice-command.spec.ts` |
+| Countdown bar, Stop, first-use tip, "Didn't catch that, still listening" | `287cbc87` | `voiceListeningBubble.test.tsx` |
+| Zoom to any N; Text opacity | `7e7db185` | `useCanvasActions.zoomTo.test.tsx`, `voicePhase2.test.tsx` |
+| Recently heard, with Copy | `5f3447ae` | `voiceHistory.test.tsx` |
+| Every palette command reachable, on the merge | — | `voicePaletteAudit.test.ts` passes with #579–#581 in |
+| Voice lab in the playground | `350d211c` | `playground.test.tsx` |
+
+## Check it by hand in real Chrome (10 minutes)
+
+No test here has heard a real voice. Please run these in Chrome (then Edge,
+and Safari if handy) on the preview build, with a microphone:
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Press **Voice**, say "zoom in" | zooms; bubble says "Zoom in" |
+| 2 | Say "um… open the gallery" (pause in the middle) | the gallery opens (patient listening) |
+| 3 | Pick Brush, hold Alt+M, say "brush size twenty", release | the brush size is 20 |
+| 4 | Say "zoom in", then press Voice and say "again" | zooms again |
+| 5 | Say "zoom to 150" | 150 %; then "zoom to 100" puts it back home |
+| 6 | Press Voice, then **Escape**; press Voice, then click **✕**; say "what can I say", then Escape | each closes, nothing runs, the mic light goes off, focus is on Voice |
+| 7 | Say something that isn't a command | "Didn't match a command", "Try: …" and a text field with what it heard; fix it and press Enter |
+| 8 | Settings › Security › Voice commands › **This device only** | either it sets up on-device, or it says it isn't available. **Tell us if the tab crashes** (the Chromium 159 crash) |
+| 9 | Say "what can I say" | the help sheet, with the last few things heard; Copy works |
+| 10 | The first press in a fresh profile | the tip "Try “zoom in”, “brush”, “undo”…", and never again |
+
+The plan's "say delete layer, it asks first" can't be checked by hand: no
+palette command is destructive today, so "delete layer" is a miss. The
+ask-first path is covered by tests with a mocked command.
 
 ## Open for Chris
 
