@@ -130,3 +130,15 @@ it("a translucent fill keeps its opacity on a tint picked", () => {
   fireEvent.click(screen.getByRole("radio", { name: `Tint ${steps[0]}` }));
   expect(onChange).toHaveBeenLastCalledWith(`${steps[0]}99`);
 });
+
+it("tints={false}: no Tints & Shades words and no Ctrl tap (Settings › Backing canvas, 12-07-2026)", () => {
+  const { row } = renderGrid({ tints: false });
+  expect(screen.queryByText("Tints & Shades")).toBeNull();
+  const before = radios();
+  fireEvent.pointerEnter(row);
+  fireEvent.mouseEnter(row);
+  tapCtrl();
+  expect(radios()).toEqual(before);
+  // The "+" is still there.
+  expect(screen.getByRole("button", { name: "Pick a custom color" })).toBeTruthy();
+});

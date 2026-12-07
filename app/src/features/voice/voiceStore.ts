@@ -17,16 +17,23 @@ export type VoiceStatus = "unsupported" | "idle" | "listening" | "blocked";
  *  - hidden
  *  - listening: live words while you speak
  *  - done:      the command that ran, then it fades
- *  - nomatch:   what was heard, and that it named no command
- *  - error:     one line on why it stopped (no speech, offline, …) */
+ *  - nomatch:   what was heard, and that it named no command — in a field
+ *               you can fix and send with Enter
+ *  - error:     one line on why it stopped (no speech, offline, …), and a
+ *               field to type the command instead */
 export type VoiceBubble =
   | { kind: "hidden" }
   | { kind: "listening"; interim: string }
   | { kind: "done"; heard: string; label: string }
   | { kind: "nomatch"; heard: string; suggestions?: string[] }
   | { kind: "error"; message: string }
-  /** A destructive command was heard and waits for "yes" / Enter (ADR-115). */
-  | { kind: "confirm"; label: string; heard: string }
+  /** The words in a field to fix or type, then Enter: opened from the
+   *  listening bubble's pencil, or by typing into a miss or an error.
+   *  `note` is the line above the field (why it's open). */
+  | { kind: "edit"; text: string; note?: string; suggestions?: string[] }
+  /** A destructive command was heard (or typed) and waits for "yes" / Enter
+   *  (ADR-115). Typed: only Enter / Escape answer, nothing listens. */
+  | { kind: "confirm"; label: string; heard: string; typed?: boolean }
   /** The answer was no, Escape, something else, or nothing in time. */
   | { kind: "cancelled"; label: string };
 

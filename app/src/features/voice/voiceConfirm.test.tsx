@@ -173,6 +173,28 @@ describe("a destructive command asks first", () => {
 });
 
 describe("everything else still runs at once", () => {
+  it("typed 'delete layer' asks too, and only Enter / Escape answer (nothing listens)", () => {
+    mount();
+    act(() => toggleVoice());
+    last().say("blah");
+    const field = screen.getByTestId("voice-field") as HTMLInputElement;
+    act(() => {
+      fireEvent.change(field, { target: { value: "delete layer" } });
+    });
+    const before = created.length;
+    act(() => {
+      fireEvent.submit(field.form!);
+    });
+    expect(deleteLayer).not.toHaveBeenCalled();
+    expect(bubble()?.textContent).toContain("Delete Layer?");
+    expect(bubble()?.textContent).toContain("Press Enter to run it");
+    expect(created).toHaveLength(before);
+    act(() => {
+      fireEvent.keyDown(window, { key: "Enter" });
+    });
+    expect(deleteLayer).toHaveBeenCalledOnce();
+  });
+
   it("'zoom in' runs with no confirm", () => {
     mount();
     act(() => toggleVoice());

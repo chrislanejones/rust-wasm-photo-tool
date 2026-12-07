@@ -7,7 +7,10 @@
 //     unless the palette marks it `destructive`: then it asks "Say yes or
 //     press Enter" and listens once more for the answer (ADR-115 §5),
 //   • shows the floating bubble: a live voice meter + your words as you speak,
-//     then what it did.
+//     then what it did. When the words came out wrong (a miss, an error, or
+//     the pencil while listening) the bubble holds a text field at the bottom
+//     of the page: fix the words, or type a command, and press Enter. Typed
+//     words go through the same matcher as spoken ones — never a guess.
 //
 // Commands go through the SAME roads as the rest of the app: palette entries
 // run their own `run()` (commands.ts), undo/redo/zoom go through the palette's
@@ -15,14 +18,17 @@
 // through the UI store — the master-bar tab in the compact layout, the
 // floating panel otherwise.
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import type { FocusEvent } from "react";
 import { useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
-import { Check } from "lucide-react";
+import { Check, CornerDownLeft, Pencil, X } from "lucide-react";
 import { buildPaletteCommands, usePaletteActionsStore } from "@/features/commandPalette";
 import { useUIStore } from "@/stores/useUIStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { usePreferences } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
+import { FIELD_BASE_GROUP } from "@/lib/styles";
+import { Button } from "@/components/ui/button";
 import { useBreakpoint } from "@/lib/useBreakpoint";
 import { holdsTabClaim, subscribeTabClaim } from "@/lib/sync/leader";
 import {
@@ -50,6 +56,9 @@ const BAR_SHAPE = [0.55, 0.8, 1, 0.8, 0.55];
 
 /** How long a destructive command waits for "yes" / Enter before it cancels. */
 export const CONFIRM_MS = 8_000;
+/** How long a miss or an error (each with its field) stays up untouched.
+ *  Pointing at the bubble or focusing its field holds it open. */
+const FIELD_IDLE_MS = 6_000;
 
 /** The answers that run a destructive command. Anything else — "no", another
  *  command, silence — cancels: a wrong delete is worse than saying it twice. */
@@ -248,7 +257,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   /** A destructive command was heard: ask, and take Enter / Escape at once.
    *  The spoken answer is listened for once the first phrase has ended. */
   const askFirst = useCallback(
-    (match: VoiceMatch, heard: string) => {
+    (match: VoiceMatch, heard: string, typed: boolean) => {
       if (hideTimer.current) window.clearTimeout(hideTimer.current);
       const onKey = (e: KeyboardEvent) => {
         if (e.key !== "Enter" && e.key !== "Escape") return;
@@ -260,12 +269,14 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       window.addEventListener("keydown", onKey, true);
       confirm.current = {
         match,
-        listen: true,
+        // Typed: nothing is listening, so nothing to hand over to; Enter or
+        // Escape answers.
+        listen: !typed,
         session: null,
         timer: setTimeout(() => finishConfirm(false), CONFIRM_MS),
         onKey,
       };
-      setBubble({ kind: "confirm", label: match.label, heard });
+      setBubble({ kind: "confirm", label: match.label, heard, typed });
     },
     [finishConfirm],
   );
@@ -289,11 +300,83 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     });
   }, [Ctor, finishConfirm]);
 
+  /** A finished phrase, spoken or typed: match it, then run, ask or say so.
+   *  Typed words take exactly the same road (never a guess). */
+  const handlePhrase = useCallback(
+    (alts: string[], typed: boolean) => {
+      const heard = (alts[0] ?? "").trim();
+      const palette = buildPaletteCommands({
+        photoCount: live.current.photoCount,
+        onlineFeatures: live.current.onlineFeatures,
+        actions: live.current.actions,
+      });
+      const m = matchVoiceCommand(alts, palette);
+      if (!m) {
+        // Shown, never run (docs/19 1e) — in the field, to fix and send.
+        setBubble({ kind: "nomatch", heard, suggestions: suggestVoiceCommands(alts, palette) });
+        // Typed: the field stays for another go until Escape or a click away.
+        if (!typed) hideLater(FIELD_IDLE_MS);
+        else if (hideTimer.current) window.clearTimeout(hideTimer.current);
+        return;
+      }
+      if (m.kind === "palette" && !m.disabled && palette.find((c) => c.id === m.id)?.destructive) {
+        askFirst(m, heard, typed);
+        return;
+      }
+      const label = run(m);
+      if (label) {
+        setBubble({ kind: "done", heard, label });
+        hideLater(1600);
+      } else {
+        setBubble({ kind: "error", message: `${m.label} isn't available right now` });
+        hideLater(FIELD_IDLE_MS);
+      }
+    },
+    [askFirst, hideLater, run],
+  );
+
+  /** Open (or update) the field with these words. Listening stops — without
+   *  running what was heard — so the words can be fixed first. */
+  const editText = useCallback((text: string, note?: string, suggestions?: string[]) => {
+    if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    // The bubble first: the session's end then sees a bubble that isn't
+    // "listening" and leaves it up.
+    setBubble({ kind: "edit", text, note, suggestions });
+    session.current?.abort();
+  }, []);
+
+  /** Enter in the field (or a suggestion clicked). */
+  const submitText = useCallback(
+    (text: string) => {
+      const words = text.trim();
+      if (!words) return;
+      if (hideTimer.current) window.clearTimeout(hideTimer.current);
+      handlePhrase([words], true);
+    },
+    [handlePhrase],
+  );
+
+  const closeBubble = useCallback(() => {
+    if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    setBubble({ kind: "hidden" });
+  }, []);
+
+  /** Pointing at the bubble or focusing its field keeps it up… */
+  const holdBubble = useCallback(() => {
+    if (hideTimer.current) window.clearTimeout(hideTimer.current);
+  }, []);
+  /** …and leaving lets a miss, an error or a field fade again. */
+  const releaseBubble = useCallback(() => {
+    const k = useVoiceStore.getState().bubble.kind;
+    if (k === "nomatch" || k === "error" || k === "edit") hideLater(FIELD_IDLE_MS);
+  }, [hideLater]);
+
   const start = useCallback(() => {
     if (!Ctor) {
       toast.info("Voice commands aren't supported in this browser", {
-        description: "Try Chrome, Edge or Safari.",
+        description: "Try Chrome, Edge or Safari — or type the command in the field.",
       });
+      editText("", "No speech recognition here — type a command");
       return;
     }
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
@@ -324,31 +407,9 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       onFinal: (alts) => {
         finished = true;
         if (!mine()) return;
-        const heard = (alts[0] ?? "").trim();
-        const palette = buildPaletteCommands({
-          photoCount: live.current.photoCount,
-          onlineFeatures: live.current.onlineFeatures,
-          actions: live.current.actions,
-        });
-        const m = matchVoiceCommand(alts, palette);
-        if (!m) {
-          // Shown, never run (docs/19 1e).
-          setBubble({ kind: "nomatch", heard, suggestions: suggestVoiceCommands(alts, palette) });
-          hideLater(4200);
-          return;
-        }
-        if (m.kind === "palette" && !m.disabled && palette.find((c) => c.id === m.id)?.destructive) {
-          askFirst(m, heard);
-          return;
-        }
-        const label = run(m);
-        if (label) {
-          setBubble({ kind: "done", heard, label });
-          hideLater(1600);
-        } else {
-          setBubble({ kind: "error", message: `${m.label} isn't available right now` });
-          hideLater(2600);
-        }
+        // Pressed the pencil (or typed) mid-phrase: the field has the words.
+        if (useVoiceStore.getState().bubble.kind === "edit") return;
+        handlePhrase(alts, false);
       },
       onError: (kind) => {
         finished = true;
@@ -366,16 +427,21 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
           });
           return;
         }
+        // Each with the field: typing the command still works.
         setBubble({
           kind: "error",
           message:
             kind === "no-speech"
-              ? "Didn't hear anything — try again"
-              : kind === "network"
-                ? "Voice needs an internet connection"
-                : "Voice stopped — try again",
+              ? "Didn't hear anything — try again, or type it"
+              : kind === "no-mic"
+                ? "No microphone found — check it's connected and not in use"
+                : kind === "network"
+                  ? navigator.onLine === false
+                    ? "You're offline — voice needs an internet connection"
+                    : "Couldn't reach the speech service — try again, or type it"
+                  : "Voice stopped — try again, or type it",
         });
-        hideLater(2600);
+        hideLater(FIELD_IDLE_MS);
       },
       onEnd: () => {
         if (!mine()) return;
@@ -398,7 +464,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         }),
       ),
     });
-  }, [Ctor, askFirst, hideLater, listenForAnswer, run, showLevel, stopMeter]);
+  }, [Ctor, editText, handlePhrase, hideLater, listenForAnswer, showLevel, stopMeter]);
 
   const toggle = useCallback(() => {
     // The mic (or Alt+M) during a confirm is not a yes.
@@ -455,80 +521,215 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     [stopMeter],
   );
 
-  return <VoiceBubbleView barRef={(i, el) => (bars.current[i] = el)} reduceMotion={!!reduceMotion} />;
+  return (
+    <VoiceBubbleView
+      barRef={(i, el) => (bars.current[i] = el)}
+      reduceMotion={!!reduceMotion}
+      field={{
+        edit: editText,
+        submit: submitText,
+        close: closeBubble,
+        hold: holdBubble,
+        release: releaseBubble,
+      }}
+    />
+  );
 }
 
-/** The floating capsule above the status bar. */
+interface FieldActions {
+  edit: (text: string, note?: string, suggestions?: string[]) => void;
+  submit: (text: string) => void;
+  close: () => void;
+  hold: () => void;
+  release: () => void;
+}
+
+/** The floating capsule above the status bar. With a field (a miss, an
+ *  error, the pencil) it grows into a small card: the line, then the words in
+ *  a text field with Enter to run, then any suggestions. */
 function VoiceBubbleView({
   barRef,
   reduceMotion,
+  field: act,
 }: {
   barRef: (i: number, el: HTMLSpanElement | null) => void;
   reduceMotion: boolean;
+  field: FieldActions;
 }) {
   const bubble = useVoiceStore((s) => s.bubble);
+  const input = useRef<HTMLInputElement>(null);
+  // The field opened on purpose (the pencil, or no recognizer): type at once.
+  // A miss or an error never takes focus — the shortcuts keep working.
+  useEffect(() => {
+    if (bubble.kind === "edit" && input.current && document.activeElement !== input.current) {
+      input.current.focus();
+    }
+  }, [bubble.kind]);
   if (bubble.kind === "hidden") return null;
   const listening = bubble.kind === "listening";
+  const hasField = bubble.kind === "nomatch" || bubble.kind === "error" || bubble.kind === "edit";
+  const value = bubble.kind === "edit" ? bubble.text : bubble.kind === "nomatch" ? bubble.heard : "";
+  // Why the field is up, kept as the line above it while you type.
+  const note =
+    bubble.kind === "edit"
+      ? bubble.note
+      : bubble.kind === "nomatch"
+        ? "Didn't match a command"
+        : bubble.kind === "error"
+          ? bubble.message
+          : undefined;
+  const suggestions =
+    bubble.kind === "nomatch" || bubble.kind === "edit" ? (bubble.suggestions ?? []) : [];
+  const onBlur = (e: FocusEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) act.release();
+  };
   return (
     <div
-      role="status"
-      aria-live="polite"
       data-testid="voice-bubble"
-      className="pointer-events-none fixed left-1/2 bottom-[calc(var(--panel-bottom)+16px)] z-[var(--z-dialog)] flex max-w-[min(520px,calc(100vw-32px))] -translate-x-1/2 items-center gap-3 rounded-full border border-theme-primary/40 bg-bg-elevated px-4 py-2 shadow-panel"
+      onPointerEnter={hasField ? act.hold : undefined}
+      onPointerLeave={
+        hasField
+          ? () => {
+              // Still typing in it: stay until the field loses focus.
+              if (document.activeElement !== input.current) act.release();
+            }
+          : undefined
+      }
+      onFocus={hasField ? act.hold : undefined}
+      onBlur={hasField ? onBlur : undefined}
+      className={cn(
+        "fixed left-1/2 bottom-[calc(var(--panel-bottom)+16px)] z-[var(--z-dialog)] -translate-x-1/2 border border-theme-primary/40 bg-bg-elevated px-4 py-2 shadow-panel",
+        hasField
+          ? "pointer-events-auto flex w-[min(520px,calc(100vw-32px))] flex-col gap-2 rounded-lg py-3"
+          : listening
+            ? "pointer-events-auto flex max-w-[min(520px,calc(100vw-32px))] items-center gap-3 rounded-full"
+            : "pointer-events-none flex max-w-[min(520px,calc(100vw-32px))] items-center gap-3 rounded-full",
+      )}
     >
-      {listening ? (
-        <span aria-hidden className="flex h-5 items-center gap-0.5">
-          {BAR_SHAPE.map((h, i) => (
-            <span
-              key={i}
-              ref={(el) => barRef(i, el)}
-              className={cn(
-                "block h-5 w-[3px] origin-center rounded-full bg-theme-primary transition-transform duration-75",
-                !reduceMotion && "animate-pulse",
-              )}
-              style={{ transform: `scaleY(${0.25 + h * 0.2})` }}
-            />
-          ))}
+      <div className="flex min-w-0 items-center gap-3">
+        {listening ? (
+          <span aria-hidden className="flex h-5 items-center gap-0.5">
+            {BAR_SHAPE.map((h, i) => (
+              <span
+                key={i}
+                ref={(el) => barRef(i, el)}
+                className={cn(
+                  "block h-5 w-[3px] origin-center rounded-full bg-theme-primary transition-transform duration-75",
+                  !reduceMotion && "animate-pulse",
+                )}
+                style={{ transform: `scaleY(${0.25 + h * 0.2})` }}
+              />
+            ))}
+          </span>
+        ) : bubble.kind === "done" ? (
+          <Check aria-hidden className="h-4 w-4 shrink-0 text-theme-primary" />
+        ) : null}
+        <span role="status" aria-live="polite" className="min-w-0 flex-1 truncate text-sm">
+          {bubble.kind === "listening" &&
+            (bubble.interim ? (
+              <span className="text-text-primary">{bubble.interim}</span>
+            ) : (
+              <span className="text-text-secondary">Listening… say a command</span>
+            ))}
+          {bubble.kind === "done" && (
+            <>
+              <span className="font-semibold text-text-primary">{bubble.label}</span>
+              <span className="text-text-secondary"> · “{bubble.heard}”</span>
+            </>
+          )}
+          {hasField && (
+            <span className={note ? "text-text-primary" : "text-text-secondary"}>
+              {note ?? "Type a command, then press Enter"}
+            </span>
+          )}
+          {bubble.kind === "confirm" && (
+            <>
+              <span className="font-semibold text-text-primary">{bubble.label}?</span>
+              <span className="text-text-secondary">
+                {bubble.typed ? " · Press Enter to run it, Escape to cancel" : " · Say yes or press Enter"}
+              </span>
+            </>
+          )}
+          {bubble.kind === "cancelled" && (
+            <>
+              <span className="text-text-primary">Cancelled</span>
+              <span className="text-text-secondary"> · {bubble.label}</span>
+            </>
+          )}
         </span>
-      ) : bubble.kind === "done" ? (
-        <Check aria-hidden className="h-4 w-4 shrink-0 text-theme-primary" />
-      ) : null}
-      <span className="min-w-0 truncate text-sm">
-        {bubble.kind === "listening" &&
-          (bubble.interim ? (
-            <span className="text-text-primary">{bubble.interim}</span>
-          ) : (
-            <span className="text-text-secondary">Listening… say a command</span>
+        {listening && (
+          // Misheard? Stop here and fix the words (nothing runs until Enter).
+          <Button
+            type="button"
+            size="tiny"
+            variant="ghost"
+            onClick={() => act.edit(bubble.interim)}
+            aria-label="Edit the words"
+            title="Stop listening and edit the words"
+            className="shrink-0"
+          >
+            <Pencil aria-hidden className="h-3.5 w-3.5" />
+          </Button>
+        )}
+        {hasField && (
+          <Button
+            type="button"
+            size="tiny"
+            variant="ghost"
+            onClick={act.close}
+            aria-label="Close"
+            title="Close (Escape)"
+            className="shrink-0"
+          >
+            <X aria-hidden className="h-3.5 w-3.5" />
+          </Button>
+        )}
+      </div>
+      {hasField && (
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            act.submit(value);
+          }}
+        >
+          <div className={cn(FIELD_BASE_GROUP, "flex min-w-0 flex-1 items-center")}>
+            <input
+              ref={input}
+              type="text"
+              value={value}
+              placeholder="Type a command, e.g. zoom in"
+              aria-label="Voice command words"
+              data-testid="voice-field"
+              onChange={(e) => act.edit(e.target.value, note, suggestions)}
+              onKeyDown={(e) => {
+                if (e.key !== "Escape") return;
+                e.preventDefault();
+                e.stopPropagation();
+                act.close();
+              }}
+              spellCheck={false}
+              autoComplete="off"
+              enterKeyHint="go"
+              className="min-w-0 flex-1 bg-transparent px-3 py-1.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none"
+            />
+          </div>
+          <Button type="submit" disabled={!value.trim()} className="shrink-0 py-1.5">
+            Run
+            <CornerDownLeft aria-hidden />
+          </Button>
+        </form>
+      )}
+      {suggestions.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-secondary">
+          <span>Try:</span>
+          {suggestions.map((s) => (
+            <Button key={s} type="button" variant="secondary" onClick={() => act.submit(s)} className="px-2 py-1">
+              {s}
+            </Button>
           ))}
-        {bubble.kind === "done" && (
-          <>
-            <span className="font-semibold text-text-primary">{bubble.label}</span>
-            <span className="text-text-secondary"> · “{bubble.heard}”</span>
-          </>
-        )}
-        {bubble.kind === "nomatch" && (
-          <>
-            <span className="text-text-primary">Didn't match a command</span>
-            <span className="text-text-secondary"> · “{bubble.heard}”</span>
-            {bubble.suggestions?.length ? (
-              <span className="text-text-secondary"> · Try: {bubble.suggestions.join(" · ")}</span>
-            ) : null}
-          </>
-        )}
-        {bubble.kind === "error" && <span className="text-text-primary">{bubble.message}</span>}
-        {bubble.kind === "confirm" && (
-          <>
-            <span className="font-semibold text-text-primary">{bubble.label}?</span>
-            <span className="text-text-secondary"> · Say yes or press Enter</span>
-          </>
-        )}
-        {bubble.kind === "cancelled" && (
-          <>
-            <span className="text-text-primary">Cancelled</span>
-            <span className="text-text-secondary"> · {bubble.label}</span>
-          </>
-        )}
-      </span>
+        </div>
+      )}
     </div>
   );
 }
