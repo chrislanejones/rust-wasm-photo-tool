@@ -27,6 +27,8 @@ async function open(page: Page, width: number) {
       start() {
         const w = window as unknown as { __say: string; __starts: number };
         w.__starts = (w.__starts ?? 0) + 1;
+        // Nothing to say yet: keep listening (the Esc / ✕ test).
+        if (w.__say === undefined) return;
         setTimeout(() => {
           this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: w.__say }], { isFinal: true })] });
           this.onend?.();
@@ -97,6 +99,28 @@ test("desktop: Alt+M, say 'zoom in', and it zooms — no confirm", async ({ page
   await field.press("Enter");
   await expect(bubble(page)).toContainText("Zoom in");
   await expect.poll(async () => parseInt((await zoom.textContent())!, 10)).toBeGreaterThan(parseInt(after!, 10));
+});
+
+test("Esc and ✕ close the voice tool, run nothing, and give focus back to Voice", async ({ page }) => {
+  await open(page, 1440);
+  const voice = page.getByRole("toolbar", { name: "Editor controls" }).getByRole("button", { name: "Voice (Beta)", exact: true });
+  const zoom = page.getByRole("toolbar", { name: "Editor controls" }).getByText(/^\d+%$/);
+  const before = await zoom.textContent();
+
+  await page.locator("body").press("Alt+m");
+  await expect(bubble(page)).toContainText("Listening");
+  await expect(bubble(page).getByTestId("voice-esc-cap")).toHaveText("Esc");
+  await page.keyboard.press("Escape");
+  await expect(bubble(page)).toHaveCount(0);
+  await expect(voice).toBeFocused();
+  await expect(voice).not.toHaveAttribute("aria-pressed", "true");
+
+  await voice.click();
+  await expect(bubble(page)).toContainText("Listening");
+  await bubble(page).getByRole("button", { name: "Close voice" }).click();
+  await expect(bubble(page)).toHaveCount(0);
+  await expect(voice).toBeFocused();
+  expect(await zoom.textContent()).toBe(before);
 });
 
 test("compact: the master bar's mic, say 'gallery', and the Gallery tab opens", async ({ page }) => {
