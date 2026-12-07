@@ -54,6 +54,14 @@ interface VoiceState {
   /** Registered by VoiceHost. Null until it mounts (and in the phone layout,
    *  which loads no editor), so Alt+M is a no-op there. */
   toggle: (() => void) | null;
+  /** Hold to talk (docs/19 2b), registered by VoiceHost beside `toggle`. A
+   *  press starts listening (or ends a session already running); a release
+   *  more than HOLD_MS later ends it and runs what was heard. A tap keeps
+   *  today's patient listening. */
+  press: (() => void) | null;
+  release: (() => void) | null;
+  /** The "What can I say?" sheet (2e). */
+  helpOpen: boolean;
 }
 
 export const useVoiceStore = create<VoiceState>(() => ({
@@ -61,11 +69,33 @@ export const useVoiceStore = create<VoiceState>(() => ({
   status: "idle",
   bubble: { kind: "hidden" },
   toggle: null,
+  press: null,
+  release: null,
+  helpOpen: false,
 }));
 
 /** Alt+M and the mic buttons: start listening, or stop and use what was heard. */
 export function toggleVoice(): void {
   useVoiceStore.getState().toggle?.();
+}
+
+/** Alt+M down and the Voice button's pointer / Space down. Falls back to the
+ *  toggle where no press is registered. */
+export function pressVoice(): void {
+  const s = useVoiceStore.getState();
+  if (s.press) s.press();
+  else s.toggle?.();
+}
+
+/** Alt+M up, the Voice button's pointer / Space up, or the window losing
+ *  focus. Nothing happens unless a press is down. */
+export function releaseVoice(): void {
+  useVoiceStore.getState().release?.();
+}
+
+/** Open or close the "What can I say?" sheet. */
+export function setVoiceHelpOpen(open: boolean): void {
+  useVoiceStore.setState({ helpOpen: open });
 }
 
 /** Whether voice commands are switched on, on this device. */

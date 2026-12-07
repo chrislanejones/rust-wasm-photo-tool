@@ -12,6 +12,7 @@ import { ToolButton } from "@/components/ui/tool-button";
 import { ControlRow } from "@/components/ui/control-row";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { StabilizerRow } from "./StabilizerRow";
+import { PAINT_LIMITS } from "./paintLimits";
 import { Kbd } from "@/components/ui/kbd";
 import { ToolModeToggle } from "@/components/ui/tool-mode-toggle";
 import type { ToolMode } from "@/components/ui/tool-mode-toggle";
@@ -148,8 +149,8 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                 <SizeSlider
                   label="Brush Size"
                   value={settings.brushSize}
-                  min={1}
-                  max={50}
+                  min={PAINT_LIMITS.brushSize.min}
+                  max={PAINT_LIMITS.brushSize.max}
                   onChange={(v) => onChange({ ...settings, brushSize: v })}
                   presets={BRUSH_SIZE_PRESETS}
                   // Night 5 pilot: the value is the shared scrub field —
@@ -163,8 +164,8 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   value={settings.brushOpacity}
                   // The field's bounds (the slider keeps its presets' range):
                   // the same 1–100 the canvas menu and Alt shortcuts allow.
-                  min={1}
-                  max={100}
+                  min={PAINT_LIMITS.brushOpacity.min}
+                  max={PAINT_LIMITS.brushOpacity.max}
                   onChange={(v) => onChange({ ...settings, brushOpacity: v })}
                   presets={OPACITY_PRESETS}
                   variant="opacity"
@@ -261,8 +262,8 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                 <SizeSlider
                   label="Brush Size"
                   value={settings.blurSize}
-                  min={4}
-                  max={128}
+                  min={PAINT_LIMITS.blurSize.min}
+                  max={PAINT_LIMITS.blurSize.max}
                   onChange={(v) => onChange({ ...settings, blurSize: v })}
                   presets={BLUR_SIZE_PRESETS}
                   variant="soft-dots"

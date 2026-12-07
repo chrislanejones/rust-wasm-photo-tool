@@ -7,6 +7,13 @@ import { HintTooltip, type ButtonHint } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { HOVER_RING, BUTTON_PILL } from "@/lib/styles";
 
+/** Down/up handlers for a button that also does something while held (the
+ *  top bar's Voice: hold to talk). */
+export type PressHandlers = Pick<
+  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  "onPointerDown" | "onPointerUp" | "onPointerCancel" | "onLostPointerCapture" | "onKeyDown" | "onKeyUp"
+>;
+
 /** One independently-toggleable button in a {@link ToggleButtonGroup}. */
 export interface ToggleGroupItem {
   /** Stable React key. */
@@ -23,7 +30,11 @@ export interface ToggleGroupItem {
    *  number may be on and each announces `aria-pressed`; in `mode="select"`
    *  this is the one checked radio. */
   active: boolean;
-  onToggle: () => void;
+  /** The click. Gets the event, so a button with `press` handlers can tell a
+   *  pointer click (already handled on down/up) from Enter (`detail` 0). */
+  onToggle: (e?: { detail: number }) => void;
+  /** Optional down/up handlers, spread on the button. */
+  press?: PressHandlers;
   /** Grays the button out and drops it from the tab order. Added for the top
    *  bar's Export, which was an ACTION sitting in a group of toggles and
    *  needed a way to say "not yet" when there was no image to export. Export
@@ -163,11 +174,12 @@ export function ToggleButtonGroup({
       )}
       {...groupSemantics}
     >
-      {items.map(({ key, icon: Icon, label, count, active, onToggle, tooltip, disabled, unavailable, compareKeep }, i) => {
+      {items.map(({ key, icon: Icon, label, count, active, onToggle, press, tooltip, disabled, unavailable, compareKeep }, i) => {
         const button = (
           <motion.button
             whileHover="hover"
             onClick={onToggle}
+            {...press}
             disabled={disabled}
             aria-disabled={unavailable ? "true" : undefined}
             data-compare-keep={compareKeep ? "" : undefined}

@@ -166,6 +166,14 @@ export interface CommandListenCallbacks extends ListenCallbacks {
   isComplete?: (alternatives: string[]) => boolean;
 }
 
+/** A command session: stop (finish and deliver what was heard), abort (drop
+ *  it), hold (hold to talk, 2b: listen until stop, with no silence end). */
+export interface CommandListenHandle {
+  stop: () => void;
+  abort: () => void;
+  hold: () => void;
+}
+
 export interface CommandListenOptions {
   /** The app's vocabulary, boosted where the browser supports it (1c). */
   phrases?: readonly string[];
@@ -181,14 +189,18 @@ export interface CommandListenOptions {
  * recognizer then fails before hearing anything (for any reason but a blocked
  * mic, no speech or an abort), the same press starts again without them, and
  * the page stops offering them.
+ *
+ * Hold (2b): after `hold()`, a pause and a finished command no longer end
+ * the phrase; only `stop()` (the release), an error or MAX_LISTEN_MS do.
  */
 export function listenForCommand(
   Ctor: RecognitionCtor,
   lang: string,
   cb: CommandListenCallbacks,
   opts: CommandListenOptions = {},
-): { stop: () => void; abort: () => void } {
+): CommandListenHandle {
   let rec: RecognitionLike;
+  let holding = false;
   let delivered = false;
   let ended = false;
   let heardAnything = false;
@@ -272,6 +284,8 @@ export function listenForCommand(
       if (delivered) return;
       const words = phrase()[0] ?? "";
       if (words) cb.onInterim?.(words);
+      // Held: the release ends it, not a pause or a finished command.
+      if (holding) return;
       if (silence) clearTimeout(silence);
       silence = setTimeout(finish, SILENCE_MS);
       // A finished segment that already names one command: no need to wait.
@@ -313,6 +327,11 @@ export function listenForCommand(
   max = setTimeout(finish, MAX_LISTEN_MS);
   return {
     stop: () => finish(),
+    hold: () => {
+      holding = true;
+      if (silence) clearTimeout(silence);
+      silence = null;
+    },
     abort: () => {
       clearTimers();
       delivered = true;

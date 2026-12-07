@@ -7,7 +7,11 @@
 //     unless the palette marks it `destructive`: then it asks "Say yes or
 //     press Enter" and listens once more for the answer (ADR-115 §5),
 //   • shows the floating bubble: a live voice meter + your words as you speak,
-//     then what it did.
+//     then what it did,
+//   • phase 2 (docs/19): "again" re-runs the last command unless it was
+//     destructive, a press held past HOLD_MS listens until release, numbers
+//     ("brush size 20") go through the owning panel's own road, and "what can
+//     I say" opens the help sheet.
 //
 // Commands go through the SAME roads as the rest of the app: palette entries
 // run their own `run()` (commands.ts), undo/redo/zoom go through the palette's
@@ -20,6 +24,9 @@ import { toast } from "sonner";
 import { Check } from "lucide-react";
 import { buildPaletteCommands, usePaletteActionsStore } from "@/features/commandPalette";
 import { useUIStore } from "@/stores/useUIStore";
+import { useToolStore } from "@/stores/useToolStore";
+import { withAlpha } from "@/lib/colors";
+import { PAINT_LIMITS } from "@/features/tools/settings/paintLimits";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { usePreferences } from "@/lib/preferences";
 import { cn } from "@/lib/utils";
@@ -33,11 +40,14 @@ import {
   type VoiceAction,
   type VoiceMatch,
 } from "./matchVoiceCommand";
+import type { VoiceNumberMatch } from "./voiceNumbers";
+import { VoiceHelpSheet } from "./VoiceHelpSheet";
 import {
   getRecognitionCtor,
   listenForCommand,
   listenOnce,
   recognitionLang,
+  type CommandListenHandle,
   type RecognitionCtor,
 } from "./speech";
 import { useVoiceStore, type VoiceBubble } from "./voiceStore";
@@ -50,6 +60,21 @@ const BAR_SHAPE = [0.55, 0.8, 1, 0.8, 0.55];
 
 /** How long a destructive command waits for "yes" / Enter before it cancels. */
 export const CONFIRM_MS = 8_000;
+
+/** A press held longer than this is hold to talk (docs/19 2b): listening
+ *  lasts until the release. Shorter is a tap: patient listening, as before. */
+export const HOLD_MS = 300;
+
+/** What running a match came to: the label the bubble shows, or why not. */
+type RunResult = { label: string } | { error: string };
+
+/** "Brush size 50 (the most)": a number said out of range is clamped, and the
+ *  bubble says so. */
+function clampSaid(name: string, said: number, lo: number, hi: number, unit = ""): { value: number; label: string } {
+  const value = Math.max(lo, Math.min(hi, Math.round(said)));
+  const note = said > hi ? " (the most)" : said < lo ? " (the least)" : "";
+  return { value, label: `${name} ${value}${unit}${note}` };
+}
 
 /** The answers that run a destructive command. Anything else — "no", another
  *  command, silence — cancels: a wrong delete is worse than saying it twice. */
@@ -124,7 +149,12 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   const live = useRef({ compact, photoCount, onlineFeatures, prefs, applyPrefs, actions });
   live.current = { compact, photoCount, onlineFeatures, prefs, applyPrefs, actions };
 
-  const session = useRef<{ stop: () => void; abort: () => void } | null>(null);
+  const session = useRef<CommandListenHandle | null>(null);
+  /** The press that is down (Alt+M, the Voice button), for hold to talk. */
+  const pressing = useRef<{ timer: ReturnType<typeof setTimeout> | null; held: boolean } | null>(null);
+  /** The session a press is holding open: the release ends it, and ending
+   *  with nothing heard says so. */
+  const heldSession = useRef(0);
   const hideTimer = useRef<number | null>(null);
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
   /** A destructive command heard and waiting for its answer. `listen` is set
@@ -164,8 +194,65 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     hideTimer.current = window.setTimeout(() => setBubble({ kind: "hidden" }), ms);
   }, []);
 
-  /** Run a match. Returns the label shown, or null when it can't run now. */
-  const run = useCallback((m: VoiceMatch): string | null => {
+  /** A number command (2c), through the road the owning control uses: the
+   *  Brush panel's settings (no undo step, as its slider makes none), Alt+0's
+   *  zoom reset, the Transform panel's quarter turn. */
+  const runNumber = useCallback((m: VoiceNumberMatch): RunResult => {
+    const l = live.current;
+    const tools = useToolStore.getState();
+    const unavailable = { error: `${m.label} isn't available right now` };
+    switch (m.command) {
+      case "zoom":
+        // Zoom has no "set to N" road, only steps and Alt+0's reset.
+        if (m.value !== 100) return { error: "Voice can set zoom to 100 % — say zoom in or zoom out for the rest" };
+        if (!l.actions?.zoomReset) return unavailable;
+        l.actions.zoomReset();
+        return { label: "Zoom 100 %" };
+      case "brush-size": {
+        const lim =
+          tools.activeTool !== "brush"
+            ? null
+            : tools.brushMode === "paint"
+              ? { key: "brushSize" as const, ...PAINT_LIMITS.brushSize }
+              : tools.brushMode === "blur"
+                ? { key: "blurSize" as const, ...PAINT_LIMITS.blurSize }
+                : null;
+        if (!lim) return { error: "Pick a brush first" };
+        const c = clampSaid("Brush size", m.value, lim.min, lim.max);
+        tools.setToolSettings((p) => ({ ...p, [lim.key]: c.value }));
+        return { label: c.label };
+      }
+      case "opacity": {
+        if (tools.activeTool === "brush" && tools.brushMode === "paint") {
+          const { min, max } = PAINT_LIMITS.brushOpacity;
+          const c = clampSaid("Opacity", m.value, min, max, " %");
+          tools.setToolSettings((p) => ({ ...p, brushOpacity: c.value }));
+          return { label: c.label };
+        }
+        if (tools.activeTool === "brush" && tools.brushMode === "pen") {
+          // The Pen's opacity is in its color (op log v18), as its row sets it.
+          const c = clampSaid("Opacity", m.value, 0, 100, " %");
+          tools.setToolSettings((p) => ({ ...p, strokeColor: withAlpha(p.strokeColor, c.value) }));
+          return { label: c.label };
+        }
+        return { error: "Opacity works with Brush or Pen — pick one first" };
+      }
+      case "rotate": {
+        const turns = (((m.value / 90) % 4) + 4) % 4;
+        if (!Number.isInteger(turns) || turns === 0) {
+          return { error: "Rotate turns a quarter at a time — say rotate left or rotate right" };
+        }
+        if (!l.actions?.rotateCw || l.photoCount === 0) return unavailable;
+        // Left is three quarter turns, exactly as the Transform panel's −90°.
+        for (let i = 0; i < turns; i++) l.actions.rotateCw();
+        return { label: turns === 1 ? "Rotate right" : turns === 3 ? "Rotate left" : "Rotate 180°" };
+      }
+    }
+  }, []);
+
+  /** Run a match: the label shown, or why it can't run now. */
+  const run = useCallback((m: VoiceMatch): RunResult => {
+    if (m.kind === "number") return runNumber(m);
     const l = live.current;
     const ui = useUIStore.getState();
     const palette = buildPaletteCommands({
@@ -188,7 +275,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     const setPref = (patch: Partial<{ grid: boolean; rulers: boolean }>) =>
       l.applyPrefs({ ...l.prefs, ...patch });
 
-    if (m.kind === "palette") return runPalette(m.id) ? m.label : null;
+    const unavailable = { error: `${m.label} isn't available right now` };
+    if (m.kind === "palette") return runPalette(m.id) ? { label: m.label } : unavailable;
 
     const panel = (tab: "tools" | "gallery" | "review") => {
       if (l.compact) ui.setMasterTab(tab);
@@ -214,9 +302,50 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       "grid-hide": () => (setPref({ grid: false }), true),
       "rulers-show": () => (setPref({ rulers: true }), true),
       "rulers-hide": () => (setPref({ rulers: false }), true),
+      help: () => (useVoiceStore.setState({ helpOpen: true }), true),
+      // Handled by the caller (`repeatLast`), which knows what ran last.
+      again: () => false,
     };
-    return byAction[m.action]() ? m.label : null;
-  }, []);
+    return byAction[m.action]() ? { label: m.label } : unavailable;
+  }, [runNumber]);
+
+  /** The last voice command that ran, for "again" (2a). A destructive one is
+   *  kept only so "again" can say it won't. */
+  const lastRun = useRef<{ match: VoiceMatch; destructive: boolean } | null>(null);
+
+  /** Show what running came to, and remember a command that ran. */
+  const showResult = useCallback(
+    (m: VoiceMatch, heard: string, r: RunResult, destructive = false) => {
+      if ("label" in r) {
+        if (!(m.kind === "action" && m.action === "help")) lastRun.current = { match: m, destructive };
+        setBubble({ kind: "done", heard, label: r.label });
+        hideLater(1600);
+      } else {
+        setBubble({ kind: "error", message: r.error });
+        hideLater(2600);
+      }
+    },
+    [hideLater],
+  );
+
+  /** "Again": the last command once more, never a destructive one. */
+  const repeatLast = useCallback(
+    (heard: string) => {
+      const last = lastRun.current;
+      if (!last) {
+        setBubble({ kind: "error", message: "Nothing to repeat" });
+        hideLater(2600);
+        return;
+      }
+      if (last.destructive) {
+        setBubble({ kind: "error", message: `Won't repeat ${last.match.label}` });
+        hideLater(2600);
+        return;
+      }
+      showResult(last.match, heard, run(last.match));
+    },
+    [hideLater, run, showResult],
+  );
 
   /** End a pending confirm: run it on yes, otherwise say it was cancelled. */
   const finishConfirm = useCallback(
@@ -233,16 +362,9 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         hideLater(1600);
         return;
       }
-      const label = run(c.match);
-      if (label) {
-        setBubble({ kind: "done", heard: "yes", label });
-        hideLater(1600);
-      } else {
-        setBubble({ kind: "error", message: `${c.match.label} isn't available right now` });
-        hideLater(2600);
-      }
+      showResult(c.match, "yes", run(c.match), true);
     },
-    [hideLater, run],
+    [hideLater, run, showResult],
   );
 
   /** A destructive command was heard: ask, and take Enter / Escape at once.
@@ -289,12 +411,12 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     });
   }, [Ctor, finishConfirm]);
 
-  const start = useCallback(() => {
+  const start = useCallback((): number | null => {
     if (!Ctor) {
       toast.info("Voice commands aren't supported in this browser", {
         description: "Try Chrome, Edge or Safari.",
       });
-      return;
+      return null;
     }
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
     showOnlineNoteOnce();
@@ -341,14 +463,11 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
           askFirst(m, heard);
           return;
         }
-        const label = run(m);
-        if (label) {
-          setBubble({ kind: "done", heard, label });
-          hideLater(1600);
-        } else {
-          setBubble({ kind: "error", message: `${m.label} isn't available right now` });
-          hideLater(2600);
+        if (m.kind === "action" && m.action === "again") {
+          repeatLast(heard);
+          return;
         }
+        showResult(m, heard, run(m));
       },
       onError: (kind) => {
         finished = true;
@@ -383,8 +502,15 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         stopMeter();
         const s = useVoiceStore.getState();
         if (s.status === "listening") useVoiceStore.setState({ status: "idle" });
-        // Ended with nothing at all (stopped before a word): just close.
-        if (!finished && s.bubble.kind === "listening") setBubble({ kind: "hidden" });
+        // Ended with nothing at all (stopped before a word): just close. A
+        // hold released with nothing heard says so: the user meant to speak.
+        if (!finished && s.bubble.kind === "listening") {
+          if (heldSession.current === id) {
+            setBubble({ kind: "error", message: "Didn't hear anything — try again" });
+            hideLater(2600);
+          } else setBubble({ kind: "hidden" });
+        }
+        if (heldSession.current === id) heldSession.current = 0;
         // A destructive command is waiting: now listen for its answer.
         if (confirm.current?.listen) listenForAnswer();
       },
@@ -398,7 +524,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         }),
       ),
     });
-  }, [Ctor, askFirst, hideLater, listenForAnswer, run, showLevel, stopMeter]);
+    return id;
+  }, [Ctor, askFirst, hideLater, listenForAnswer, repeatLast, run, showLevel, showResult, stopMeter]);
 
   const toggle = useCallback(() => {
     // The mic (or Alt+M) during a confirm is not a yes.
@@ -407,11 +534,43 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     else start();
   }, [finishConfirm, start]);
 
+  /** Down (2b). Starts listening, or ends what is running, like a click. If
+   *  it started a session and is still down at HOLD_MS, it is a hold: no
+   *  silence end, and the release runs what was heard. */
+  const press = useCallback(() => {
+    if (pressing.current) return;
+    const p: { timer: ReturnType<typeof setTimeout> | null; held: boolean } = { timer: null, held: false };
+    pressing.current = p;
+    if (confirm.current || session.current) {
+      toggle();
+      return;
+    }
+    const id = start();
+    if (id === null) return;
+    p.timer = setTimeout(() => {
+      p.timer = null;
+      if (id !== liveSession || !session.current) return;
+      p.held = true;
+      heldSession.current = id;
+      session.current.hold();
+    }, HOLD_MS);
+  }, [start, toggle]);
+
+  /** Up. A tap changes nothing (patient listening goes on); a hold's
+   *  release ends the phrase and runs it. */
+  const release = useCallback(() => {
+    const p = pressing.current;
+    if (!p) return;
+    pressing.current = null;
+    if (p.timer) clearTimeout(p.timer);
+    if (p.held && heldSession.current === liveSession) session.current?.stop();
+  }, []);
+
   // Register, and settle the starting status.
   useEffect(() => {
-    useVoiceStore.setState({ toggle, status: Ctor ? "idle" : "unsupported" });
-    return () => useVoiceStore.setState({ toggle: null });
-  }, [toggle, Ctor]);
+    useVoiceStore.setState({ toggle, press, release, status: Ctor ? "idle" : "unsupported" });
+    return () => useVoiceStore.setState({ toggle: null, press: null, release: null });
+  }, [toggle, press, release, Ctor]);
 
   // A mic the user already blocked shows as blocked before the first click,
   // and un-blocks itself when they re-allow it from the address bar.
@@ -447,6 +606,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         c.session?.abort();
       }
       session.current?.abort();
+      if (pressing.current?.timer) clearTimeout(pressing.current.timer);
+      pressing.current = null;
       stopMeter();
       if (hideTimer.current) window.clearTimeout(hideTimer.current);
       // No timer is left to hide what's showing: don't leave it up for good.
@@ -455,7 +616,12 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     [stopMeter],
   );
 
-  return <VoiceBubbleView barRef={(i, el) => (bars.current[i] = el)} reduceMotion={!!reduceMotion} />;
+  return (
+    <>
+      <VoiceBubbleView barRef={(i, el) => (bars.current[i] = el)} reduceMotion={!!reduceMotion} />
+      <VoiceHelpSheet />
+    </>
+  );
 }
 
 /** The floating capsule above the status bar. */
