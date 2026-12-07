@@ -25,7 +25,8 @@ class FakeRecognition implements RecognitionLike {
   interimResults = false;
   maxAlternatives = 1;
   aborted = false;
-  onstart = null;
+  stopped = false;
+  onstart: ((e: Event) => void) | null = null;
   onaudiostart: ((e: Event) => void) | null = null;
   onresult: ((e: RecognitionResultEvent) => void) | null = null;
   onerror: ((e: { error: string }) => void) | null = null;
@@ -34,7 +35,12 @@ class FakeRecognition implements RecognitionLike {
     created.push(this);
   }
   start() {}
+  /** The recognizer answers: the mic is live. */
+  begin() {
+    act(() => this.onstart?.(new Event("start")));
+  }
   stop() {
+    this.stopped = true;
     this.onend?.(new Event("end"));
   }
   abort() {
@@ -72,9 +78,11 @@ beforeEach(() => {
 afterEach(() => setPaletteActions(null));
 
 describe("4. a clearer listening state", () => {
-  it("'Listening…' first, then the words as they arrive", () => {
+  it("'Starting the microphone…' until the recognizer answers, then 'Listening…', then the words", () => {
     mount();
     act(() => toggleVoice());
+    expect(bubble()?.textContent).toContain("Starting the microphone…");
+    last().begin();
     expect(bubble()?.textContent).toContain("Listening…");
     last().interim("zoom");
     expect(bubble()?.textContent).toContain("zoom");
@@ -88,16 +96,30 @@ describe("4. a clearer listening state", () => {
     expect(screen.getByTestId("voice-countdown")).toBeTruthy();
   });
 
-  it("Stop ends listening with no command run", () => {
+  // Day 1 (docs/19): Stop FINISHES the phrase; the ✕ and Esc drop it
+  // (voiceClose.test.tsx).
+  it("Stop finishes the phrase: what was heard runs, once", () => {
     mount();
     act(() => toggleVoice());
     const rec = last();
+    rec.begin();
     rec.interim("zoom in");
     act(() => screen.getByRole("button", { name: "Stop" }).click());
-    expect(rec.aborted).toBe(true);
-    expect(zoomIn).not.toHaveBeenCalled();
-    expect(bubble()).toBeNull();
+    expect(rec.stopped).toBe(true);
+    expect(rec.aborted).toBe(false);
+    expect(zoomIn).toHaveBeenCalledOnce();
+    expect(bubble()?.textContent).toContain("Zoom in");
     expect(useVoiceStore.getState().status).toBe("idle");
+  });
+
+  it("Stop with a number still in progress offers it instead of running it", () => {
+    mount();
+    act(() => toggleVoice());
+    last().begin();
+    last().interim("zoom to fifty");
+    act(() => screen.getByRole("button", { name: "Stop" }).click());
+    expect(bubble()?.textContent).toContain("Check the number, then press Enter");
+    expect(screen.getByRole("button", { name: "Zoom 50 %" })).toBeTruthy();
   });
 });
 

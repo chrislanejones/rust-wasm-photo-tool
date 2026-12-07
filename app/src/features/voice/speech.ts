@@ -80,7 +80,11 @@ export function recognitionLang(navLang: string | undefined): string {
   return navLang && /^en(-|$)/i.test(navLang) ? navLang : "en-US";
 }
 
-export type VoiceErrorKind = "blocked" | "no-mic" | "no-speech" | "network" | "other" | "aborted";
+/** `no-start`: the recognizer was started and never answered at all (no
+ *  start, no audio, no error) within START_TIMEOUT_MS. Seen in headless
+ *  Chromium (docs/day-logs/2026-12-07-voice.md); a hung speech service or a
+ *  mic held by another app looks the same. */
+export type VoiceErrorKind = "blocked" | "no-mic" | "no-speech" | "network" | "other" | "aborted" | "no-start";
 
 /** The recognizer's error strings, folded to what the UI distinguishes.
  *  `audio-capture` is no working microphone (none plugged in, or another app
@@ -108,8 +112,10 @@ export interface ListenCallbacks {
   onAudioStart?: () => void;
   /** Words so far, while still speaking. */
   onInterim?: (text: string) => void;
-  /** The finished phrase: the recognizer's ranked guesses, best first. */
-  onFinal: (alternatives: string[]) => void;
+  /** The finished phrase: the recognizer's ranked guesses, best first.
+   *  `unconfirmed`: some of the words were still in progress (interim) when
+   *  the phrase ended: the recognizer never confirmed them (Day 1). */
+  onFinal: (alternatives: string[], info?: { unconfirmed: boolean }) => void;
   onError: (kind: VoiceErrorKind, raw: string) => void;
   /** Always last, whatever happened. */
   onEnd: () => void;
@@ -166,9 +172,15 @@ export function listenOnce(
 export const SILENCE_MS = 1_200;
 /** Never listen longer than this for one command (1a). */
 export const MAX_LISTEN_MS = 8_000;
-/** After stop(), the recognizer has this long to report its end. Some
- *  builds never do (a stuck mic button); then the phrase ends without it. */
+/** After stop() or abort(), the recognizer has this long to report its end.
+ *  Some builds never do (a stuck mic button); then the phrase ends without it. */
 export const END_GRACE_MS = 1_500;
+/** A recognizer that gives no sign of life at all (no start, no audio, no
+ *  result, no error) this long after start() never will: say so, instead of
+ *  "Listening…" over a dead mic for 8 s (Day 1). Armed only when the
+ *  microphone is already allowed (`startTimeout` below): with an "Allow
+ *  microphone?" prompt open, a slow reader must not be cut off. */
+export const START_TIMEOUT_MS = 4_000;
 /** A recognizer that ends on its own before anyone spoke (Safari, Chrome on a
  *  flaky connection) is started again this many times, within MAX_LISTEN_MS. */
 const MAX_RESTARTS = 2;
@@ -246,6 +258,12 @@ export interface CommandListenCallbacks extends ListenCallbacks {
   /** The recognizer ended or dropped before a word and listening starts again
    *  on its own, same press. For the bubble's "still listening". */
   onRestart?: () => void;
+  /** The recognizer answered (start, audio, a result): the mic is live. Once
+   *  per session. For the bubble's "Starting…" → "Listening…". */
+  onStarted?: () => void;
+  /** Every recognizer event and app decision, for the opt-in diagnostics
+   *  (voiceDiagnostics.ts). Names only, plus the words for a result. */
+  onEvent?: (type: string, detail?: string) => void;
 }
 
 /** A command session: stop (finish and deliver what was heard), abort (drop
@@ -261,6 +279,9 @@ export interface CommandListenOptions {
   phrases?: readonly string[];
   /** Recognize on the device (phase 3): only when `available()` said so. */
   processLocally?: boolean;
+  /** Arm START_TIMEOUT_MS (Day 1). Off unless the caller knows the mic is
+   *  already allowed; a session that never starts still says so at its end. */
+  startTimeout?: boolean;
 }
 
 /**
@@ -300,6 +321,18 @@ export function listenForCommand(
   let errored = false;
   let restarts = 0;
   const startedAt = Date.now();
+  /** The recognizer has shown any sign of life (Day 1, START_TIMEOUT_MS). */
+  let alive = false;
+  let startTimer: ReturnType<typeof setTimeout> | null = null;
+  const ev = (type: string, detail?: string) => cb.onEvent?.(type, detail);
+  const markAlive = (type: string) => {
+    ev(type);
+    if (alive) return;
+    alive = true;
+    if (startTimer) clearTimeout(startTimer);
+    startTimer = null;
+    cb.onStarted?.();
+  };
 
   const clearTimers = () => {
     if (silence) clearTimeout(silence);
@@ -312,9 +345,32 @@ export function listenForCommand(
     ended = true;
     clearTimers();
     if (grace) clearTimeout(grace);
-    grace = null;
+    if (startTimer) clearTimeout(startTimer);
+    grace = startTimer = null;
+    // Ended without the recognizer ever answering, and nobody cancelled:
+    // say the mic didn't start rather than closing without a word.
+    if (!alive && !delivered) {
+      delivered = true;
+      ev("never-started");
+      cb.onError("no-start", "never-started");
+    }
     deliver();
+    ev("session-end");
     cb.onEnd();
+  };
+  /** A recognizer told to stop or abort must still end the session if it
+   *  never reports `end` itself: the mic must not stay "listening". */
+  const armGrace = () => {
+    if (ended || grace) return;
+    grace = setTimeout(() => {
+      ev("end-grace");
+      try {
+        rec.abort();
+      } catch {
+        // Already gone.
+      }
+      end();
+    }, END_GRACE_MS);
   };
   /** The phrase so far as ranked guesses: earlier segments' best guesses, then
    *  each guess for the latest segment; the words still in progress last. */
@@ -330,7 +386,9 @@ export function listenForCommand(
     delivered = true;
     clearTimers();
     const alts = phrase();
-    if (alts.length) cb.onFinal(alts);
+    const unconfirmed = interim.trim() !== "";
+    ev("deliver", unconfirmed ? "with unconfirmed words" : "final");
+    if (alts.length) cb.onFinal(alts, { unconfirmed });
   };
   const finish = () => {
     clearTimers();
@@ -347,16 +405,7 @@ export function listenForCommand(
     }
     // A recognizer that never reports its end must not leave the mic
     // "listening" with nothing able to stop it.
-    if (!ended && !grace) {
-      grace = setTimeout(() => {
-        try {
-          rec.abort();
-        } catch {
-          // Already gone.
-        }
-        end();
-      }, END_GRACE_MS);
-    }
+    armGrace();
   };
 
   const begin = (withPhrases: boolean) => {
@@ -377,12 +426,20 @@ export function listenForCommand(
         phrasesRefused = true;
       }
     }
-    const level = (n: number) => () => cb.onLevel?.(n);
-    rec.onaudiostart = () => cb.onAudioStart?.();
-    rec.onsoundstart = level(0.5);
-    rec.onspeechstart = level(0.8);
-    rec.onspeechend = level(0);
+    const level = (type: string, n: number) => () => {
+      markAlive(type);
+      cb.onLevel?.(n);
+    };
+    rec.onstart = () => markAlive("start");
+    rec.onaudiostart = () => {
+      markAlive("audiostart");
+      cb.onAudioStart?.();
+    };
+    rec.onsoundstart = level("soundstart", 0.5);
+    rec.onspeechstart = level("speechstart", 0.8);
+    rec.onspeechend = level("speechend", 0);
     rec.onresult = (e) => {
+      markAlive("result");
       heardAnything = true;
       let now = "";
       const fresh: string[][] = [];
@@ -398,6 +455,7 @@ export function listenForCommand(
       }
       finals = fresh;
       interim = now;
+      ev(fresh.length && !now ? "result-final" : "result-interim", phrase()[0]);
       cb.onLevel?.(1);
       if (delivered) return;
       const words = phrase()[0] ?? "";
@@ -405,7 +463,10 @@ export function listenForCommand(
       // Held: the release ends it, not a pause or a finished command.
       if (holding) return;
       if (silence) clearTimeout(silence);
-      silence = setTimeout(finish, SILENCE_MS);
+      silence = setTimeout(() => {
+        ev("silence");
+        finish();
+      }, SILENCE_MS);
       cb.onSilence?.(SILENCE_MS);
       // A finished segment that already names one command: no need to wait.
       const lastIsFinal = e.results.length > 0 && e.results[e.results.length - 1]!.isFinal;
@@ -415,6 +476,8 @@ export function listenForCommand(
       }
     };
     rec.onerror = (e) => {
+      markAlive("error");
+      ev("error-kind", e.error);
       const kind = classifyRecognitionError(e.error);
       if (usedPhrases && !heardAnything && kind !== "blocked" && kind !== "no-speech" && kind !== "aborted") {
         // The recognizer can't take our vocabulary. Same press, without it.
@@ -442,6 +505,7 @@ export function listenForCommand(
       cb.onError(kind, e.error);
     };
     rec.onend = () => {
+      ev("end");
       if (ended) return;
       if (retrying) {
         retrying = false;
@@ -459,6 +523,7 @@ export function listenForCommand(
       ) {
         restarting = false;
         restarts++;
+        ev("restart", String(restarts));
         cb.onRestart?.();
         begin(true);
         return;
@@ -466,7 +531,29 @@ export function listenForCommand(
       restarting = false;
       end();
     };
+    // No sign of life at all in START_TIMEOUT_MS: the mic never started.
+    // Armed once, for the first recognizer; a restart has already answered.
+    if (opts.startTimeout && !alive && !startTimer) {
+      startTimer = setTimeout(() => {
+        startTimer = null;
+        if (alive || ended) return;
+        ev("start-timeout");
+        // Like an error: nothing half-heard runs, and no restart follows.
+        delivered = true;
+        stopping = true;
+        retrying = restarting = false;
+        clearTimers();
+        cb.onError("no-start", "start-timeout");
+        try {
+          rec.abort();
+        } catch {
+          // Already gone.
+        }
+        end();
+      }, START_TIMEOUT_MS);
+    }
     try {
+      ev("start-called", withPhrases && usedPhrases ? "with phrases" : undefined);
       rec.start();
     } catch (err) {
       // InvalidStateError (already started) or a recognizer that can't start
@@ -483,15 +570,22 @@ export function listenForCommand(
   let restarting = false;
 
   begin(true);
-  max = setTimeout(finish, MAX_LISTEN_MS);
+  max = setTimeout(() => {
+    ev("max-time");
+    finish();
+  }, MAX_LISTEN_MS);
   return {
-    stop: () => finish(),
+    stop: () => {
+      ev("stop");
+      finish();
+    },
     hold: () => {
       holding = true;
       if (silence) clearTimeout(silence);
       silence = null;
     },
     abort: () => {
+      ev("abort");
       clearTimers();
       delivered = true;
       stopping = true;
@@ -502,7 +596,11 @@ export function listenForCommand(
         rec.abort();
       } catch {
         end();
+        return;
       }
+      // Day 1: a recognizer that never reports its end after an abort left
+      // the mic "listening" until the next press. End it ourselves.
+      armGrace();
     },
   };
 }

@@ -55,7 +55,7 @@ class FakeRecognition implements RecognitionLike {
   started = false;
   stopped = false;
   results: Result[] = [];
-  onstart = null;
+  onstart: ((e: Event) => void) | null = null;
   onaudiostart: ((e: Event) => void) | null = null;
   onresult: ((e: RecognitionResultEvent) => void) | null = null;
   onerror: ((e: { error: string }) => void) | null = null;
@@ -65,6 +65,8 @@ class FakeRecognition implements RecognitionLike {
   }
   start() {
     this.started = true;
+    // A real recognizer answers `start` at once.
+    this.onstart?.(new Event("start"));
   }
   stop() {
     this.stopped = true;

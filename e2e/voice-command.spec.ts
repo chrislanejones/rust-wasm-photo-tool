@@ -23,10 +23,13 @@ async function open(page: Page, width: number) {
       onresult: ((e: unknown) => void) | null = null;
       onerror: ((e: unknown) => void) | null = null;
       onend: (() => void) | null = null;
-      onstart = null;
+      onstart: (() => void) | null = null;
       start() {
         const w = window as unknown as { __say: string; __starts: number };
         w.__starts = (w.__starts ?? 0) + 1;
+        // A real recognizer answers `start` at once; until it does the
+        // bubble says "Starting the microphone…" (docs/19 Day 1).
+        this.onstart?.();
         // Nothing to say yet: keep listening (the Esc / ✕ test).
         if (w.__say === undefined) return;
         setTimeout(() => {

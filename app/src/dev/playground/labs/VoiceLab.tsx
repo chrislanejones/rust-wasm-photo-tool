@@ -23,6 +23,12 @@ import { setPaletteActions } from "@/features/commandPalette";
 import { MicButton, setVoiceLocalOnly, useVoiceStore } from "@/features/voice";
 import { VoiceController } from "@/features/voice/VoiceHost";
 import type { RecognitionCtor, RecognitionLike, RecognitionResultEvent } from "@/features/voice/speech";
+import {
+  clearVoiceDiagnostics,
+  formatVoiceDiagnostics,
+  setVoiceDiagnostics,
+  useVoiceDiagnostics,
+} from "@/features/voice/voiceDiagnostics";
 import { defaultToolSettings } from "@/lib/defaultToolSettings";
 import { useToolStore } from "@/stores/useToolStore";
 import { useUIStore } from "@/stores/useUIStore";
@@ -129,6 +135,10 @@ function applyFixture(fx: VoiceFixture): void {
 
 const PHRASES = [
   "zoom in",
+  "could you zoom in please",
+  "go to the crop tool",
+  "turn opacity down to fifty",
+  "don't undo",
   "again",
   "brush size 40",
   "brush size 400",
@@ -184,6 +194,12 @@ export function VoiceLab({ fixture, log }: { fixture: string; log: Log }) {
       offVoice();
     };
   }, [log]);
+
+  // Day 1 diagnostics: on while the lab is open, labeled simulated.
+  useEffect(() => {
+    setVoiceDiagnostics(true, "simulated");
+    return () => setVoiceDiagnostics(false);
+  }, []);
 
   const rec = () => live.current;
   return (
@@ -259,6 +275,35 @@ export function VoiceLab({ fixture, log }: { fixture: string; log: Log }) {
         Bubble: {bubbleKind}
       </p>
       <VoiceController compact={compact} recognition={Recognition} />
+      <SessionLog />
+    </div>
+  );
+}
+
+/** The controller's own diagnostics (voiceDiagnostics.ts), newest last:
+ *  every recognizer event, the match and what ran, per press. */
+function SessionLog() {
+  const events = useVoiceDiagnostics((s) => s.events);
+  const copy = () => void navigator.clipboard?.writeText(formatVoiceDiagnostics(events)).catch(() => {});
+  return (
+    <div className="space-y-2 rounded-lg bg-bg-secondary p-3" data-testid="voice-lab-diagnostics">
+      <div className="flex items-center gap-2">
+        <h3 className="text-sm font-semibold">Session log · simulated recognizer</h3>
+        <Button variant="secondary" className="ml-auto" onClick={copy}>
+          Copy (words redacted)
+        </Button>
+        <Button variant="ghost" onClick={clearVoiceDiagnostics}>
+          Clear
+        </Button>
+      </div>
+      <ol className="max-h-48 overflow-y-auto font-mono text-2xs text-text-secondary">
+        {events.slice(-40).map((e, i) => (
+          <li key={i}>
+            #{e.session} +{e.at}ms {e.type}
+            {e.detail ? ` · ${e.detail}` : ""}
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

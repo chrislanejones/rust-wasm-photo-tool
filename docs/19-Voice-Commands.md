@@ -141,10 +141,98 @@ opt-in (never `available()` on load or on a press).
 | Every palette command reachable, on the merge | — | `voicePaletteAudit.test.ts` passes with #579–#581 in |
 | Voice lab in the playground | `350d211c` | `playground.test.tsx` |
 
+### Day 1 (`claude/gracious-keller-paw8il`, 12-07-2026): safer, more forgiving, no dangling sessions
+
+The AI-off path is the only path: voice never uses AI, an account or our
+server, whatever the online-features switch says. "No AI" is **not** "on this
+device": unless "This device only" is on, the browser's own speech service
+still hears the audio (ADR-115). The bubble now says both, apart: "Commands, no
+AI · Browser's speech service" (or "On this device"), in every state.
+
+#### What was wrong, and how it was found
+
+| # | Problem | Evidence | Fix |
+|---|---|---|---|
+| D1 | A recognizer that never answers left "Listening…" over a dead mic for 8 s, then closed with no reason | the 12-07 day log: headless Chromium, no `start`, no event at all until our abort | `START_TIMEOUT_MS` (4 s): no sign of life (start, audio, result, error) → abort, "The microphone didn't start — check the mic permission…, or type it", the field. Armed only when the Permissions API says the mic is already **granted**, so an open "Allow microphone?" prompt is never cut off; otherwise the 8 s cap ends it and the same message says why, instead of closing silently |
+| D2 | A session the app aborted (the pencil, a confirm handover) waited for the recognizer's `end`; one that never sent it kept the mic "listening" until the next press | read from `speech.ts`: `abort()` had no grace timer, `stop()` did | `abort()` arms the same `END_GRACE_MS` end as `stop()` |
+| D3 | Words the recognizer never confirmed could run a number: "zoom to fifty" with "…five" still coming | `deliver()` included the interim tail | the phrase says it was `unconfirmed`; a number on unconfirmed words is offered ("Check the number, then press Enter", a chip), never run. Other commands still run, as an incomplete one matches nothing |
+| D4 | The recognizer's alternatives were tried in order and the first match ran, even when another alternative named a different command | read from `matchVoiceCommand` | guesses must agree; two different commands (or two numbers) are offered as chips, none run (`resolveVoicePhrase`) |
+| D5 | "don't undo", "not zoom in" matched nothing only by luck of the tables | — | a negation is refused whole, before any lookup, and offers nothing |
+| D6 | Everyday wrappers missed: "show me the gallery", "open up", "change to dark mode", "go to the crop tool", "undo what I just did", "zoom in for me", "turn opacity down to fifty", "rotate the picture left" | 24 red in `voiceMatchSafety.test.ts` against master | more lead verbs, trailing "for me" / "tool" / "panel" off only when the rest is a whole command, set-verbs and "up to / down to" before a number, "the picture / it" after rotate |
+| D7 | Bare "crop" and "text" matched nothing: two tools each (Edit › Crop and Batch › Crop) | the real palette, said to the matcher | exact phrases: bare "crop" / "text" / "resize and compress" mean the one-photo tool; "batch crop" still reaches Batch |
+| D8 | A blocked microphone only toasted: no field to type the command | read from `VoiceHost.tsx` | the error bubble with its field, and the toast |
+| D9 | Stop and ✕ did the same thing | the brief: Stop finishes, ✕/Esc abort | **Stop now finishes the phrase** (what was heard runs, through the same gates); ✕ and Esc still drop it |
+| D10 | "Listening…" showed before the recognizer answered | — | "Starting the microphone…" until `start` / `audiostart` / a result |
+
+Not changed: the 1.2 s silence, the 8 s cap, 300 ms hold, phrase boosting and
+its one retry, the single recognizer (no `getUserMedia`), on-device opt-in
+(`available()` / `install()` only from the Settings click), "again" never
+repeating a destructive command, the palette audit.
+
+#### The session, now
+
+`idle → starting → listening → (silence | Stop | release | 8 s | a finished command) → matched / offered / error → idle`
+
+| Timer | When it runs | Ends with |
+|---|---|---|
+| start, 4 s | from `start()` until any sign of life; **only with the mic already granted** | "The microphone didn't start", field |
+| (no start, not granted) | the 8 s cap and the end grace | the same message, at the end |
+| silence, 1.2 s | only after words arrive (never before the first word) | the phrase |
+| total, 8 s | from the press | the phrase |
+| end grace, 1.5 s | after `stop()` **or `abort()`** | the session, even with no `end` from the recognizer |
+
+One phrase runs at most once: `delivered` in `speech.ts` and the session id in
+`VoiceHost.tsx` drop repeated finals, a late `end`, and anything after ✕ / Esc
+(`voiceLifecycle.test.tsx`).
+
+#### Phrases
+
+| Said | Now | Before |
+|---|---|---|
+| "could you zoom in please", "zoom in for me" | Zoom in | Zoom in / nothing |
+| "open up the gallery", "show me the gallery" | shows Gallery (never toggles it shut) | nothing |
+| "undo what I just did" | Undo | nothing |
+| "change to dark mode" | Dark mode | nothing |
+| "go to the crop tool", "crop" | Edit › Crop | nothing |
+| "change brush size to twenty" | Brush size 20 (with Brush on) | nothing |
+| "turn opacity down to fifty" | Opacity 50 % (Brush, Pen or Text) — sets 50, it doesn't step | nothing |
+| "rotate the picture left" | Rotate left | nothing |
+| "show me my layers" | Edit › Layers | nothing |
+| "make the brush bigger" | suggestions only. **Deferred**: no bounded brush step exists to reach | suggestions |
+| "make it black and white" | suggestions (Presets first among them). **Deferred**: "black and white" opens Presets, which applies nothing; a real one-step grayscale is Day 2 | suggestions |
+| "make that bigger", "zoom" | suggestions, nothing runs | same |
+| "don't undo", "not zoom in" | "Heard “don't” or “not” — nothing ran" | nothing (by luck) |
+| "undo" / "redo" as two guesses | both offered, neither runs | Undo ran |
+
+#### Diagnostics (opt-in, memory only)
+
+Open the editor with `?voice-diagnostics` in the address. Every press is
+logged in memory — the recognizer's events, the decision, what ran, with
+timings — and the help sheet ("what can I say") gets **Copy diagnostics**. The
+copy counts the words instead of including them. Nothing is saved or sent;
+reload and it's gone. The Voice Lab (`pnpm dev:playground`) shows the same log
+live, labeled **simulated**.
+
+#### Real recognizer, headless (not a microphone pass)
+
+Chromium 158 (Playwright's, headless), the built editor, **no stub**, the real
+`webkitSpeechRecognition`, `?voice-diagnostics`:
+
+| Setup | What the recognizer did | What the user sees now |
+|---|---|---|
+| fake media device | `phrases-not-supported` (×2) → retry without phrases → `start` → `audio-capture` in 45 ms | "No microphone found — …", field; typed "what can I say" ran |
+| no media flags | `phrases-not-supported` (×2) → retry → `not-allowed` in 51 ms | "Microphone blocked — allow it from the lock icon…, or type it", field; typed command ran |
+
+No crash. **Real speech: NOT VERIFIED.** There is no microphone or speech
+service in this container; no stubbed or headless run here heard a voice.
+
 ## Check it by hand in real Chrome (10 minutes)
 
 No test here has heard a real voice. Please run these in Chrome (then Edge,
 and Safari if handy) on the preview build, with a microphone:
+
+Open the preview with `?voice-diagnostics` and press **Copy diagnostics** in
+the help sheet after each odd result; paste it into the report.
 
 | # | Do | Expect |
 |---|---|---|
@@ -158,6 +246,11 @@ and Safari if handy) on the preview build, with a microphone:
 | 8 | Settings › Security › Voice commands › **This device only** | either it sets up on-device, or it says it isn't available. **Tell us if the tab crashes** (the Chromium 159 crash) |
 | 9 | Say "what can I say" | the help sheet, with the last few things heard; Copy works |
 | 10 | The first press in a fresh profile | the tip "Try “zoom in”, “brush”, “undo”…", and never again |
+| 11 | Day 1 phrases: "could you zoom in please", "show me the gallery", "change to dark mode", "go to the crop tool", "rotate the picture left" | each runs once, and the editor changes (not just the bubble) |
+| 12 | Say "don't undo" | "nothing ran"; nothing changed |
+| 13 | Press Voice, say "zoom in", press **Stop** before the pause | it zooms once (Stop finishes); ✕ instead runs nothing |
+| 14 | Block the mic (lock icon), press Voice; then allow it again | "Microphone blocked … or type it" with a field; after allowing, Voice listens again |
+| 15 | Count, over the phrases above: right / attempted, no match, wrong action, ran twice, didn't start | Day 1 target: no wrong and no doubled action. 95 % right is the Day 2 target, not claimed |
 
 The plan's "say delete layer, it asks first" can't be checked by hand: no
 palette command is destructive today, so "delete layer" is a miss. The

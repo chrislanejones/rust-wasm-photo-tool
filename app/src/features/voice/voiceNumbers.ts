@@ -88,14 +88,26 @@ function parseNumber(s: string): number | null {
   return wordsToNumber(s);
 }
 
+/** What "rotate" can name: "rotate the picture left". */
+const ROTATE_OBJECTS = ["photo", "image", "picture", "it"];
+
 /** The leads each command answers to. "size 20" counts only while a brush is
  *  lit; VoiceHost says "Pick a brush first" otherwise. */
 const LEADS: [VoiceNumberCommand, string[]][] = [
   ["zoom", ["zoom", "zoom to", "zoom at", "set zoom to", "zoom level"]],
   ["brush-size", ["brush size", "brush size to", "size", "size to", "set brush size to", "set size to"]],
   ["opacity", ["opacity", "opacity to", "set opacity to"]],
-  ["rotate", ["rotate", "rotate by", "turn", "rotate photo", "rotate image"]],
+  ["rotate", ["rotate", "rotate by", "turn", ...ROTATE_OBJECTS.map((o) => `rotate ${o}`)]],
 ];
+
+/** Verbs in front of a lead that change nothing (Day 1): "change brush size
+ *  to 20", "turn opacity down to 50", "make the brush size 20". Taken off only
+ *  in front of a size or opacity lead, so "turn left" stays a rotate. */
+const SET_VERBS = /^(?:set|change|make|put|turn) (?=(?:brush size|size|opacity|zoom)\b)/;
+
+/** Words between a lead and its number that change nothing: "opacity down
+ *  to 50" sets 50, as the words say; nothing here steps by an amount. */
+const TO_WORDS = /^(?:(?:up|down) )?(?:to )?/;
 
 /** Units after the number that change nothing. */
 const UNITS = ["percent", "per cent", "degrees", "degree", "pixels", "pixel", "px"];
@@ -127,10 +139,11 @@ export function matchVoiceNumber(raw: string): VoiceNumberMatch | null {
   // A minus sign is punctuation to the normalizer; say it as a word first.
   let s = normalizeTranscript(raw.replace(/[-−–]\s*(?=\d)/g, " minus "));
   for (const u of UNITS) if (s.endsWith(` ${u}`)) s = s.slice(0, -u.length - 1);
+  s = s.replace(SET_VERBS, "");
   if (!s) return null;
 
-  // "rotate left", "rotate clockwise"
-  const turn = /^(?:rotate|turn|rotate photo|rotate image) (.+)$/.exec(s);
+  // "rotate left", "rotate clockwise", "rotate the picture left"
+  const turn = new RegExp(`^(?:rotate|turn)(?: (?:${ROTATE_OBJECTS.join("|")}))? (.+)$`).exec(s);
   if (turn && turn[1]! in TURNS) {
     const value = TURNS[turn[1]!]!;
     return { kind: "number", command: "rotate", value, label: `Rotate ${value > 0 ? "right" : "left"}` };
@@ -143,6 +156,7 @@ export function matchVoiceNumber(raw: string): VoiceNumberMatch | null {
   for (const { command, lead } of leads) {
     if (!s.startsWith(`${lead} `)) continue;
     let rest = s.slice(lead.length + 1);
+    if (command !== "rotate") rest = rest.replace(TO_WORDS, "");
     let sign = 1;
     if (command === "rotate" && rest.startsWith("minus ")) {
       sign = -1;

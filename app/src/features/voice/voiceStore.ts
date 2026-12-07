@@ -27,9 +27,19 @@ export type VoiceBubble =
   /** `tip`: the first-use tip, once per browser. `note`: why it is still
    *  listening (a restart). `countdown`: bumped each time the end-of-phrase
    *  silence starts, so the bubble's countdown bar starts over. */
-  | { kind: "listening"; interim: string; tip?: boolean; note?: string; countdown?: number }
+  | {
+      kind: "listening";
+      interim: string;
+      tip?: boolean;
+      note?: string;
+      countdown?: number;
+      /** Pressed, and the recognizer hasn't answered yet: "Starting…" (Day 1). */
+      starting?: boolean;
+    }
   | { kind: "done"; heard: string; label: string }
-  | { kind: "nomatch"; heard: string; suggestions?: string[] }
+  /** `note` replaces "Didn't match a command" when there is a better reason:
+   *  a "don't", two commands heard, a number never confirmed (Day 1). */
+  | { kind: "nomatch"; heard: string; suggestions?: string[]; note?: string }
   | { kind: "error"; message: string }
   /** The words in a field to fix or type, then Enter: opened from the
    *  listening bubble's pencil, or by typing into a miss or an error.

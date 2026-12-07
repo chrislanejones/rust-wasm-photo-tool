@@ -26,7 +26,7 @@ class FakeRecognition implements RecognitionLike {
   maxAlternatives = 1;
   started = false;
   stopped = false;
-  onstart = null;
+  onstart: ((e: Event) => void) | null = null;
   onaudiostart: ((e: Event) => void) | null = null;
   onresult: ((e: RecognitionResultEvent) => void) | null = null;
   onerror: ((e: { error: string }) => void) | null = null;
@@ -36,6 +36,8 @@ class FakeRecognition implements RecognitionLike {
   }
   start() {
     this.started = true;
+    // A real recognizer answers `start` at once.
+    this.onstart?.(new Event("start"));
     last = created[created.length - 1] ?? null;
   }
   stop() {
@@ -171,12 +173,15 @@ describe("speak and go", () => {
 });
 
 describe("when it can't", () => {
-  it("a blocked microphone shows as blocked", () => {
+  it("a blocked microphone shows as blocked, and keeps a field to type the command", () => {
     mount();
     act(() => toggleVoice());
     last!.fail("not-allowed");
     expect(useVoiceStore.getState().status).toBe("blocked");
-    expect(bubble()).toBeNull();
+    expect(bubble()?.textContent).toContain("Microphone blocked");
+    fireEvent.change(field(), { target: { value: "zoom in" } });
+    fireEvent.submit(field().closest("form")!);
+    expect(zoomIn).toHaveBeenCalledOnce();
   });
 
   it("no speech: listens again (twice, same press) before saying so", () => {

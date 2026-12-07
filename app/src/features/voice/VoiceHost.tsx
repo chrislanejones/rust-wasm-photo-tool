@@ -41,15 +41,16 @@ import { holdsTabClaim, subscribeTabClaim } from "@/lib/sync/leader";
 import {
   matchVoiceCommand,
   normalizeTranscript,
-  suggestVoiceCommands,
+  resolveVoicePhrase,
   voiceVocabulary,
   type VoiceAction,
   type VoiceMatch,
 } from "./matchVoiceCommand";
+import { recordVoiceEvent } from "./voiceDiagnostics";
 import type { VoiceNumberMatch } from "./voiceNumbers";
 import { VoiceHelpSheet } from "./VoiceHelpSheet";
 import { focusVoiceButton } from "./MicButton";
-import { BAR_SHAPE, VoiceBubbleView } from "./VoiceBubble";
+import { BAR_SHAPE, VoiceBubbleView, voiceErrorMessage } from "./VoiceBubble";
 import {
   getRecognitionCtor,
   installOnDevice,
@@ -207,6 +208,9 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   live.current = { compact, photoCount, onlineFeatures, prefs, applyPrefs, actions };
 
   const session = useRef<CommandListenHandle | null>(null);
+  /** The microphone permission reads "granted" (Permissions API): only then
+   *  does a silent recognizer count as dead after START_TIMEOUT_MS. */
+  const micGranted = useRef(false);
   /** The running (or last) session recognizes on the device; its "yes"
    *  for a destructive command is heard the same way. */
   const onDeviceSession = useRef(false);
@@ -395,6 +399,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   const showResult = useCallback(
     (m: VoiceMatch, heard: string, r: RunResult, destructive = false) => {
       recordHeard(heard, "label" in r ? r.label : r.error);
+      recordVoiceEvent(liveSession, "label" in r ? "ran" : "not-run", "label" in r ? r.label : r.error);
       if ("label" in r) {
         if (!(m.kind === "action" && m.action === "help")) lastRun.current = { match: m, destructive };
         setBubble({ kind: "done", heard, label: r.label });
@@ -498,25 +503,40 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   }, [Ctor, finishConfirm]);
 
   /** A finished phrase, spoken or typed: match it, then run, ask or say so.
-   *  Typed words take exactly the same road (never a guess). */
+   *  Typed words take exactly the same road (never a guess). `unconfirmed`:
+   *  the recognizer never finalized some of the words (Day 1). */
   const handlePhrase = useCallback(
-    (alts: string[], typed: boolean) => {
+    (alts: string[], typed: boolean, unconfirmed = false) => {
       const heard = (alts[0] ?? "").trim();
       const palette = buildPaletteCommands({
         photoCount: live.current.photoCount,
         onlineFeatures: live.current.onlineFeatures,
         actions: live.current.actions,
       });
-      const m = matchVoiceCommand(alts, palette);
-      if (!m) {
+      const r = resolveVoicePhrase(alts, palette);
+      recordVoiceEvent(liveSession, typed ? "typed" : "heard", heard, true);
+      recordVoiceEvent(liveSession, `resolve-${r.kind}`, r.kind === "match" ? r.match.label : undefined);
+      // A number on words the recognizer never confirmed ("opacity fifty"
+      // with "…five" still coming) is offered, not run: Enter or the chip.
+      const unsure = r.kind === "match" && unconfirmed && !typed && r.match.kind === "number";
+      if (r.kind !== "match" || unsure) {
         // Shown, never run (docs/19 1e) — in the field, to fix and send.
-        recordHeard(heard, "no match");
-        setBubble({ kind: "nomatch", heard, suggestions: suggestVoiceCommands(alts, palette) });
+        const [result, note, suggestions] =
+          r.kind === "negated"
+            ? ["negated", "Heard “don't” or “not” — nothing ran", []]
+            : r.kind === "choose"
+              ? ["two commands heard", "Heard two different commands — pick one", r.options]
+              : r.kind === "none"
+                ? ["no match", undefined, r.suggestions]
+                : ["unconfirmed number", "Check the number, then press Enter", [r.match.label]];
+        recordHeard(heard, result);
+        setBubble({ kind: "nomatch", heard, note, suggestions });
         // Typed: the field stays for another go until Escape or a click away.
         if (!typed) hideLater(FIELD_IDLE_MS);
         else if (hideTimer.current) window.clearTimeout(hideTimer.current);
         return;
       }
+      const m = r.match;
       if (m.kind === "palette" && !m.disabled && palette.find((c) => c.id === m.id)?.destructive) {
         askFirst(m, heard, typed);
         return;
@@ -628,12 +648,17 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     // The first press in this browser carries the tip (once, ever).
     const tip = !tipSeen();
     if (tip) markTipSeen();
-    setBubble({ kind: "listening", interim: "", tip });
+    setBubble({ kind: "listening", interim: "", tip, starting: true });
 
     let finished = false;
     const id = ++liveSession;
     const mine = () => id === liveSession;
+    recordVoiceEvent(id, "press", local ? "on this device" : "browser's speech service");
     session.current = listenForCommand(Ctor, recognitionLang(navigator.language), {
+      onEvent: (type, detail) => recordVoiceEvent(id, type, detail, type.startsWith("result")),
+      onStarted: () => {
+        if (mine()) patchListening({ starting: false });
+      },
       onLevel: (level) => {
         if (mine()) showLevel(level);
       },
@@ -656,12 +681,12 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       onRestart: () => {
         if (mine()) patchListening({ note: "Didn't catch that, still listening", countdown: undefined });
       },
-      onFinal: (alts) => {
+      onFinal: (alts, info) => {
         finished = true;
         if (!mine()) return;
         // Pressed the pencil (or typed) mid-phrase: the field has the words.
         if (useVoiceStore.getState().bubble.kind === "edit") return;
-        handlePhrase(alts, false);
+        handlePhrase(alts, false, info?.unconfirmed);
       },
       onError: (kind) => {
         finished = true;
@@ -679,7 +704,9 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         }
         if (kind === "blocked") {
           useVoiceStore.setState({ status: "blocked" });
-          setBubble({ kind: "hidden" });
+          // Day 1: the field stays, so a typed command still works.
+          setBubble({ kind: "error", message: voiceErrorMessage(kind, false) });
+          hideLater(FIELD_IDLE_MS);
           toast.error("Microphone blocked", {
             description:
               "Allow the microphone from the lock icon in the address bar, then press the mic again.",
@@ -687,19 +714,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
           return;
         }
         // Each with the field: typing the command still works.
-        setBubble({
-          kind: "error",
-          message:
-            kind === "no-speech"
-              ? "Didn't hear anything — try again, or type it"
-              : kind === "no-mic"
-                ? "No microphone found — check it's connected and not in use"
-                : kind === "network"
-                  ? navigator.onLine === false
-                    ? "You're offline — voice needs an internet connection"
-                    : "Couldn't reach the speech service — try again, or type it"
-                  : "Voice stopped — try again, or type it",
-        });
+        setBubble({ kind: "error", message: voiceErrorMessage(kind, navigator.onLine === false) });
         hideLater(FIELD_IDLE_MS);
       },
       onEnd: () => {
@@ -722,6 +737,9 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       },
     }, {
       processLocally: local,
+      // Only with the mic already allowed: an open permission prompt is not
+      // a dead mic (Day 1).
+      startTimeout: micGranted.current,
       // The app's own words, boosted where the browser supports it (docs/19 1c).
       phrases: voiceVocabulary(
         buildPaletteCommands({
@@ -816,6 +834,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     if (!Ctor || !navigator.permissions?.query) return;
     let perm: PermissionStatus | null = null;
     const sync = () => {
+      micGranted.current = perm?.state === "granted";
       const s = useVoiceStore.getState().status;
       if (perm?.state === "denied") useVoiceStore.setState({ status: "blocked" });
       else if (s === "blocked") useVoiceStore.setState({ status: "idle" });
@@ -860,6 +879,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         field={{
           edit: editText,
           submit: submitText,
+          // Stop finishes the phrase (it runs); with no session, it closes.
+          stop: () => (session.current ? session.current.stop() : closeVoice()),
           close: closeVoice,
           hold: holdBubble,
           release: releaseBubble,
