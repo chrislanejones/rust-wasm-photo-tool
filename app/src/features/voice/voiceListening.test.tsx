@@ -15,7 +15,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { setPaletteActions } from "@/features/commandPalette";
 import { VoiceController } from "./VoiceHost";
 import { toggleVoice, useVoiceStore } from "./voiceStore";
-import { listenForCommand, resetVoiceSessionMemory, SILENCE_MS, MAX_LISTEN_MS } from "./speech";
+import { END_GRACE_MS, listenForCommand, resetVoiceSessionMemory, SILENCE_MS, MAX_LISTEN_MS } from "./speech";
 import type { RecognitionLike, RecognitionResultEvent } from "./speech";
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { info: vi.fn(), error: vi.fn(), success: vi.fn() }) }));
@@ -169,6 +169,46 @@ describe("1a. patient listening", () => {
     act(() => toggleVoice());
     last().hear("zoom in");
     act(() => toggleVoice()); // press again: stop and use what was heard
+    expect(zoomIn).toHaveBeenCalledOnce();
+  });
+});
+
+describe("robust listening", () => {
+  it("a recognizer that ends on its own before a word starts again (same press)", () => {
+    mount();
+    act(() => toggleVoice());
+    act(() => last().onend?.(new Event("end")));
+    expect(created).toHaveLength(2);
+    expect(useVoiceStore.getState().status).toBe("listening");
+    last().settle("zoom in");
+    expect(zoomIn).toHaveBeenCalledOnce();
+  });
+
+  it("…but not once the time is nearly up: it closes", () => {
+    mount();
+    act(() => toggleVoice());
+    act(() => {
+      vi.advanceTimersByTime(MAX_LISTEN_MS - SILENCE_MS);
+    });
+    act(() => last().onend?.(new Event("end")));
+    expect(created).toHaveLength(1);
+    expect(useVoiceStore.getState().status).toBe("idle");
+    expect(bubble()).toBeNull();
+  });
+
+  it("stop() with no end event from the recognizer: the phrase still ends", () => {
+    mount();
+    act(() => toggleVoice());
+    // A recognizer that never reports its end.
+    last().stop = () => {};
+    last().abort = () => {};
+    last().hear("zoom in");
+    act(() => toggleVoice());
+    expect(useVoiceStore.getState().status).toBe("listening");
+    act(() => {
+      vi.advanceTimersByTime(END_GRACE_MS);
+    });
+    expect(useVoiceStore.getState().status).toBe("idle");
     expect(zoomIn).toHaveBeenCalledOnce();
   });
 });

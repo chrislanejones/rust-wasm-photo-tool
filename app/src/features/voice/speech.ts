@@ -80,15 +80,18 @@ export function recognitionLang(navLang: string | undefined): string {
   return navLang && /^en(-|$)/i.test(navLang) ? navLang : "en-US";
 }
 
-export type VoiceErrorKind = "blocked" | "no-speech" | "network" | "other" | "aborted";
+export type VoiceErrorKind = "blocked" | "no-mic" | "no-speech" | "network" | "other" | "aborted";
 
-/** The recognizer's error strings, folded to what the UI distinguishes. */
+/** The recognizer's error strings, folded to what the UI distinguishes.
+ *  `audio-capture` is no working microphone (none plugged in, or another app
+ *  holds it): NOT a refusal, so it never marks the mic as blocked. */
 function classifyRecognitionError(error: string): VoiceErrorKind {
   switch (error) {
     case "not-allowed":
     case "service-not-allowed":
-    case "audio-capture":
       return "blocked";
+    case "audio-capture":
+      return "no-mic";
     case "no-speech":
       return "no-speech";
     case "network":
@@ -163,6 +166,12 @@ export function listenOnce(
 export const SILENCE_MS = 1_200;
 /** Never listen longer than this for one command (1a). */
 export const MAX_LISTEN_MS = 8_000;
+/** After stop(), the recognizer has this long to report its end. Some
+ *  builds never do (a stuck mic button); then the phrase ends without it. */
+export const END_GRACE_MS = 1_500;
+/** A recognizer that ends on its own before anyone spoke (Safari, Chrome on a
+ *  flaky connection) is started again this many times, within MAX_LISTEN_MS. */
+const MAX_RESTARTS = 2;
 /** How much more likely the app's own words are, as SpeechRecognitionPhrase
  *  boost (0–10, roughly the natural log of the odds; 3 ≈ 20×). */
 const PHRASE_BOOST = 3;
@@ -278,11 +287,28 @@ export function listenForCommand(
   let interim = "";
   let silence: ReturnType<typeof setTimeout> | null = null;
   let max: ReturnType<typeof setTimeout> | null = null;
+  let grace: ReturnType<typeof setTimeout> | null = null;
+  /** Stopped or aborted by the app (or the user): never restart after this. */
+  let stopping = false;
+  /** The current recognizer reported an error (other than a phrases refusal). */
+  let errored = false;
+  let restarts = 0;
+  const startedAt = Date.now();
 
   const clearTimers = () => {
     if (silence) clearTimeout(silence);
     if (max) clearTimeout(max);
     silence = max = null;
+  };
+  /** The one way the session ends: once, after the last recognizer is done. */
+  const end = () => {
+    if (ended) return;
+    ended = true;
+    clearTimers();
+    if (grace) clearTimeout(grace);
+    grace = null;
+    deliver();
+    cb.onEnd();
   };
   /** The phrase so far as ranked guesses: earlier segments' best guesses, then
    *  each guess for the latest segment; the words still in progress last. */
@@ -305,14 +331,30 @@ export function listenForCommand(
     // Stopped (by the user, silence or the time limit): a pending retry
     // without phrases must not start a new recognizer after this.
     retrying = false;
+    stopping = true;
+    if (ended) return;
     try {
       rec.stop();
     } catch {
-      deliver();
+      end();
+      return;
+    }
+    // A recognizer that never reports its end must not leave the mic
+    // "listening" with nothing able to stop it.
+    if (!ended && !grace) {
+      grace = setTimeout(() => {
+        try {
+          rec.abort();
+        } catch {
+          // Already gone.
+        }
+        end();
+      }, END_GRACE_MS);
     }
   };
 
   const begin = (withPhrases: boolean) => {
+    errored = false;
     rec = new Ctor();
     rec.lang = lang;
     rec.continuous = true;
@@ -373,25 +415,64 @@ export function listenForCommand(
         retrying = true;
         return;
       }
+      if (delivered || ended) return;
+      // Nothing heard yet and time left: a no-speech or dropped-connection
+      // error from one recognizer isn't the end of the press. Start again.
+      if (
+        !stopping &&
+        !heardAnything &&
+        restarts < MAX_RESTARTS &&
+        (kind === "no-speech" || kind === "network") &&
+        Date.now() - startedAt < MAX_LISTEN_MS - SILENCE_MS
+      ) {
+        restarting = true;
+        return;
+      }
       // An error ends the phrase: what was half-heard before it never runs.
+      errored = true;
       delivered = true;
       clearTimers();
       cb.onError(kind, e.error);
     };
     rec.onend = () => {
+      if (ended) return;
       if (retrying) {
         retrying = false;
         begin(false);
         return;
       }
-      if (ended) return;
-      ended = true;
-      deliver();
-      cb.onEnd();
+      // Ended on its own before a word, with time left (Safari stops after a
+      // short silence; Chrome after a no-speech): listen again, same press.
+      const early = !stopping && !heardAnything && !errored && !delivered;
+      if (
+        (restarting || early) &&
+        !stopping &&
+        restarts < MAX_RESTARTS &&
+        Date.now() - startedAt < MAX_LISTEN_MS - SILENCE_MS
+      ) {
+        restarting = false;
+        restarts++;
+        begin(true);
+        return;
+      }
+      restarting = false;
+      end();
     };
-    rec.start();
+    try {
+      rec.start();
+    } catch (err) {
+      // InvalidStateError (already started) or a recognizer that can't start
+      // at all: say so and end, instead of a mic stuck on "listening".
+      if (!delivered) {
+        delivered = true;
+        clearTimers();
+        cb.onError("other", err instanceof Error ? err.name : "start-failed");
+      }
+      end();
+    }
   };
   let retrying = false;
+  let restarting = false;
 
   begin(true);
   max = setTimeout(finish, MAX_LISTEN_MS);
@@ -405,9 +486,15 @@ export function listenForCommand(
     abort: () => {
       clearTimers();
       delivered = true;
+      stopping = true;
       // Canceled: never let the refused recognizer's end start the retry.
       retrying = false;
-      rec.abort();
+      restarting = false;
+      try {
+        rec.abort();
+      } catch {
+        end();
+      }
     },
   };
 }

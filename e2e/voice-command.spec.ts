@@ -89,8 +89,14 @@ test("desktop: Alt+M, say 'zoom in', and it zooms — no confirm", async ({ page
   await say(page, "make it pop");
   await page.locator("body").press("Alt+m");
   await expect(bubble(page)).toContainText("Didn't match a command");
-  await expect(bubble(page)).toContainText("make it pop");
+  // …with what was heard in a field: fix it and press Enter, and it runs.
+  const field = bubble(page).getByRole("textbox", { name: "Voice command words" });
+  await expect(field).toHaveValue("make it pop");
   expect(await zoom.textContent()).toBe(after);
+  await field.fill("zoom in");
+  await field.press("Enter");
+  await expect(bubble(page)).toContainText("Zoom in");
+  await expect.poll(async () => parseInt((await zoom.textContent())!, 10)).toBeGreaterThan(parseInt(after!, 10));
 });
 
 test("compact: the master bar's mic, say 'gallery', and the Gallery tab opens", async ({ page }) => {

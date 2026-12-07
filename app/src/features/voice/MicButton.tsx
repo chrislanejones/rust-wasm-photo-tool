@@ -72,11 +72,17 @@ function useVoiceControl(): VoiceControl | null {
       icon: MicOff,
       active: false,
       unavailable: true,
-      onClick: () =>
-        toast.info("Voice commands aren't supported in this browser", {
-          description: "Try Chrome, Edge or Safari.",
-        }),
-      tooltip: { label: "Voice commands aren't supported in this browser" },
+      // The controller (when mounted) says so AND opens the field, so the
+      // command can still be typed; without one, just say so.
+      onClick: () => {
+        const toggle = useVoiceStore.getState().toggle;
+        if (toggle) toggle();
+        else
+          toast.info("Voice commands aren't supported in this browser", {
+            description: "Try Chrome, Edge or Safari.",
+          });
+      },
+      tooltip: { label: "Voice commands aren't supported in this browser — click to type one" },
     };
   }
 

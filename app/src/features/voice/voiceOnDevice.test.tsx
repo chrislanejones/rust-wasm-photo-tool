@@ -230,7 +230,12 @@ describe("offline", () => {
     Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
     await mount(FakeRecognition);
     act(() => toggleVoice());
+    // Before any word a dropped connection restarts listening twice (the
+    // sturdier listening from the typed-field work); the third one reports.
     last().fail("network");
-    expect(bubble()).toContain("Voice needs an internet connection");
+    last().fail("network");
+    expect(bubble()).toContain("Listening");
+    last().fail("network");
+    expect(bubble()).toContain("You're offline — voice needs an internet connection");
   });
 });
