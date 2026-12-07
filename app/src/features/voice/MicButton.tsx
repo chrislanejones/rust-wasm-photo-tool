@@ -9,7 +9,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import type { PressHandlers, ToggleGroupItem } from "@/components/ui/toggle-button-group";
 import type { ButtonHint } from "@/components/ui/tooltip";
 import { toast } from "sonner";
-import { pressVoice, releaseVoice, toggleVoice, useVoiceStore } from "./voiceStore";
+import { pressVoice, releaseVoice, toggleVoice, useVoiceStore, voiceIsOnDevice } from "./voiceStore";
 
 /** The button's accessible name, in both bars. The tooltip says what it does
  *  right now; the name stays put. */
@@ -64,6 +64,7 @@ const PRESS: PressHandlers = {
 function useVoiceControl(): VoiceControl | null {
   const status = useVoiceStore((s) => s.status);
   const enabled = useVoiceStore((s) => s.enabled);
+  const onDevice = useVoiceStore((s) => voiceIsOnDevice(s));
   if (!enabled) return null;
 
   if (status === "unsupported") {
@@ -97,7 +98,7 @@ function useVoiceControl(): VoiceControl | null {
           ? "Microphone blocked — allow it from the lock icon in the address bar"
           : listening
             ? "Listening… click to stop"
-            : "Click or hold, and speak. Say “help” for the list",
+            : `Click or hold, and speak (${onDevice ? "on this device" : "browser's speech service"}). Say “help” for the list`,
       shortcut: status === "blocked" ? undefined : "Alt + M",
     },
   };

@@ -8,6 +8,8 @@ export {
   releaseVoice,
   setVoiceEnabled,
   setVoiceHelpOpen,
+  setVoiceLocalOnly,
+  voiceIsOnDevice,
   toggleVoice,
   useVoiceStore,
 } from "./voiceStore";

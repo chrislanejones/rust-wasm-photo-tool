@@ -88,13 +88,19 @@ Left out, because the road doesn't exist outside `AppShell.tsx`:
 | "zoom to 50" (any zoom but 100) | zoom has steps (Alt+= / Alt+-) and a reset, no "set to N". Voice says "say zoom in or zoom out" |
 | "opacity 50" with Text | the Text panel's color goes through `AppShell`'s `handleToolSettingsChange`, which also updates the text box being typed. Voice says "pick Brush or Pen" |
 
-### Phase 3 (needs Chris + an ADR-115 addendum): on this device
+### Phase 3 (`feat/voice-on-device`, stacked on phase 2): on this device
 
-| Fix | For | How |
-|---|---|---|
-| 3a. On-device when it's there | P6 | `SpeechRecognition.available({ langs: [lang], processLocally: true })`; when `"available"`, set `processLocally = true`: the audio never leaves the device, and voice works offline. The bubble and Settings say which one is in use |
-| 3b. Download for offline | P6 | Settings › Security › Voice commands › "Use on this device only": calls `SpeechRecognition.install()` on that click (a user gesture), shows progress, then 3a applies |
-| Why not now | | the API is new and still moving: browsers report `"downloadable"` by default to hide what is installed, a `language-not-supported` error after install has been reported, Brave hangs in `"downloading"`, and ChromeOS was switched off. It needs a real-browser pass on Chrome, Edge and a Chromium fork before it ships, and the privacy page changes with it |
+Built to be reverted. The code, the ADR-115 addendum and the privacy line are
+three commits, so Chris can keep the code without the privacy wording, or drop
+all three.
+
+| Fix | For | Status | How |
+|---|---|---|---|
+| 3a. On-device by default when it's there | P6 | **not built** | the plan asked `available()` on load and used the device whenever it said so. In Playwright's Chromium 159 (headless, 12-07), **calling `available()` crashes the tab**: every app spec failed with "Page crashed" until the call came out. So nothing is asked on load or on a press |
+| 3b. This device only | P6 | built | Settings › Security › Voice commands › "This device only". That click asks `SpeechRecognition.available({ langs: [lang], processLocally: true })`, runs `install()` if the pack is missing (with "Downloading…" and a result), and turns it on. While it's on, every session sets `processLocally = true`: the audio never leaves the device and voice works offline. It never falls back to the browser's service: if the recognizer can't do it, the bubble says why and a toast offers to set it up again |
+| Indicator | | built | while listening, the bubble says "On this device" or "Browser's speech service"; the Voice tooltip says the same, and Settings says which is in use |
+| Privacy | | built | one sentence in the privacy policy's Voice commands section |
+| Real browsers | | **not done** | the API is new and still moving: `available()` crashes headless Chromium 159's tab (measured), browsers can report `"downloadable"` to hide what is installed, `language-not-supported` after install has been reported, Brave hangs in `"downloading"`. Tested here only with a stubbed recognizer. Before it ships: does the click crash real Chrome and Edge? A Chromium fork? |
 
 ## Open for Chris
 
@@ -104,5 +110,8 @@ Left out, because the road doesn't exist outside `AppShell.tsx`:
    opens the voice help sheet. "keyboard shortcuts" still opens the dialog.
    Likewise "again" used to reach Redo (its keyword) and now repeats the last
    voice command. "redo" and "do again" still redo.
-3. Phase 3: offer "on this device only" at all? It is the one change that takes
-   the audio cost in ADR-115 to zero, at the price of a language-pack download.
+3. Phase 3 is built (`feat/voice-on-device`) as an opt-in only: keep it?
+   "This device only" asks the browser and downloads a language pack on its
+   click, and takes the audio cost in ADR-115 to zero where it works. The
+   automatic default is out because `available()` crashed the tab in
+   Chromium 159; it can come back once a real-browser pass says it's safe.

@@ -5,6 +5,7 @@
 // palette's action bridge: a Zustand store, so no CustomEvents and no props
 // threaded through two bars.
 import { create } from "zustand";
+import type { OnDeviceAvailability } from "./speech";
 
 /** What the mic button shows.
  *  - unsupported: this browser has no recognizer (Firefox)
@@ -37,6 +38,18 @@ export type VoiceBubble =
  *  default (ADR-115 §6). */
 export const VOICE_ENABLED_KEY = "image-horse-voice-commands";
 
+/** localStorage: Settings › Security › Voice commands › "This device only"
+ *  (docs/19 phase 3). Per device, like the switch above. "on" or absent. */
+export const VOICE_LOCAL_ONLY_KEY = "image-horse-voice-on-device-only";
+
+function readLocalOnly(): boolean {
+  try {
+    return localStorage.getItem(VOICE_LOCAL_ONLY_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+
 function readEnabled(): boolean {
   try {
     return localStorage.getItem(VOICE_ENABLED_KEY) !== "off";
@@ -62,6 +75,18 @@ interface VoiceState {
   release: (() => void) | null;
   /** The "What can I say?" sheet (2e). */
   helpOpen: boolean;
+  /** Phase 3. What the browser said about recognizing English on the
+   *  device, asked on the "This device only" click: null = it can't say (no
+   *  `available()`), "unknown" = not asked. */
+  onDevice: OnDeviceAvailability | null | "unknown";
+  /** "This device only": recognize on the device, never the browser's
+   *  speech service. */
+  localOnly: boolean;
+  /** Setting it up from Settings: asking the browser, then the download. */
+  install: { state: "idle" | "checking" | "downloading" | "done" | "failed" };
+  /** Registered by VoiceHost: ask, download if needed, turn it on. Call only
+   *  from a click. Null where the browser has no on-device recognition. */
+  enableOnDevice: (() => Promise<boolean>) | null;
 }
 
 export const useVoiceStore = create<VoiceState>(() => ({
@@ -72,7 +97,27 @@ export const useVoiceStore = create<VoiceState>(() => ({
   press: null,
   release: null,
   helpOpen: false,
+  onDevice: "unknown",
+  localOnly: readLocalOnly(),
+  install: { state: "idle" },
+  enableOnDevice: null,
 }));
+
+/** True when the next command is recognized on the device. */
+export function voiceIsOnDevice(s: Pick<VoiceState, "localOnly"> = useVoiceStore.getState()): boolean {
+  return s.localOnly;
+}
+
+/** Settings › Security › Voice commands › This device only. Writes at once. */
+export function setVoiceLocalOnly(on: boolean): void {
+  try {
+    if (on) localStorage.setItem(VOICE_LOCAL_ONLY_KEY, "on");
+    else localStorage.removeItem(VOICE_LOCAL_ONLY_KEY);
+  } catch {
+    // Storage blocked: the choice still holds for this tab.
+  }
+  useVoiceStore.setState({ localOnly: on });
+}
 
 /** Alt+M and the mic buttons: start listening, or stop and use what was heard. */
 export function toggleVoice(): void {

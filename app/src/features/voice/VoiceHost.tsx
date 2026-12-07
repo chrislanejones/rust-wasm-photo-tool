@@ -11,7 +11,10 @@
 //   • phase 2 (docs/19): "again" re-runs the last command unless it was
 //     destructive, a press held past HOLD_MS listens until release, numbers
 //     ("brush size 20") go through the owning panel's own road, and "what can
-//     I say" opens the help sheet.
+//     I say" opens the help sheet,
+//   • phase 3: with "This device only" on (Settings), recognizes on the
+//     device, so the audio never leaves it, and never falls back to the
+//     browser's service.
 //
 // Commands go through the SAME roads as the rest of the app: palette entries
 // run their own `run()` (commands.ts), undo/redo/zoom go through the palette's
@@ -44,13 +47,15 @@ import type { VoiceNumberMatch } from "./voiceNumbers";
 import { VoiceHelpSheet } from "./VoiceHelpSheet";
 import {
   getRecognitionCtor,
+  installOnDevice,
   listenForCommand,
+  onDeviceAvailability,
   listenOnce,
   recognitionLang,
   type CommandListenHandle,
   type RecognitionCtor,
 } from "./speech";
-import { useVoiceStore, type VoiceBubble } from "./voiceStore";
+import { setVoiceLocalOnly, useVoiceStore, voiceIsOnDevice, type VoiceBubble } from "./voiceStore";
 
 /** localStorage: the one-time "your audio goes to the browser's speech
  *  service" note has been shown. */
@@ -89,6 +94,19 @@ let liveSession = 0;
 
 function setBubble(bubble: VoiceBubble) {
   useVoiceStore.setState({ bubble });
+}
+
+/** "This device only" is on, and the recognizer couldn't work on the device
+ *  (the pack is missing, or the language isn't offered there). Say so, and
+ *  offer to set it up again: the toast's button is the click it needs. */
+function explainLocalOnly() {
+  setBubble({ kind: "error", message: "Voice is set to this device only, and on-device speech isn't ready" });
+  const enable = useVoiceStore.getState().enableOnDevice;
+  toast.info("On-device speech isn't ready", {
+    description:
+      "Set it up again, or choose Browser's choice in Settings › Security to use your browser's speech service.",
+    action: enable ? { label: "Set up", onClick: () => void enable() } : undefined,
+  });
 }
 
 function showOnlineNoteOnce() {
@@ -150,6 +168,9 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   live.current = { compact, photoCount, onlineFeatures, prefs, applyPrefs, actions };
 
   const session = useRef<CommandListenHandle | null>(null);
+  /** The running (or last) session recognizes on the device; its "yes"
+   *  for a destructive command is heard the same way. */
+  const onDeviceSession = useRef(false);
   /** The press that is down (Alt+M, the Voice button), for hold to talk. */
   const pressing = useRef<{ timer: ReturnType<typeof setTimeout> | null; held: boolean } | null>(null);
   /** The session a press is holding open: the release ends it, and ending
@@ -408,7 +429,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         if (id !== liveSession) return;
         if (useVoiceStore.getState().status === "listening") useVoiceStore.setState({ status: "idle" });
       },
-    });
+    }, { processLocally: onDeviceSession.current });
   }, [Ctor, finishConfirm]);
 
   const start = useCallback((): number | null => {
@@ -419,7 +440,13 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       return null;
     }
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
-    showOnlineNoteOnce();
+    // Phase 3: "This device only" (Settings) recognizes on the device and
+    // never falls back to the browser's speech service.
+    const local = voiceIsOnDevice();
+    // The audio goes nowhere on the device, so the where-it-goes note isn't
+    // true there; it shows on the first press that uses the service.
+    if (!local) showOnlineNoteOnce();
+    onDeviceSession.current = local;
     useVoiceStore.setState({ status: "listening" });
     setBubble({ kind: "listening", interim: "" });
 
@@ -476,6 +503,13 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
           setBubble({ kind: "hidden" });
           return;
         }
+        // On the device and it failed for a reason that isn't the mic or
+        // silence: the pack or the language isn't there. Never the service.
+        if (local && kind !== "blocked" && kind !== "no-speech") {
+          explainLocalOnly();
+          hideLater(4200);
+          return;
+        }
         if (kind === "blocked") {
           useVoiceStore.setState({ status: "blocked" });
           setBubble({ kind: "hidden" });
@@ -515,6 +549,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         if (confirm.current?.listen) listenForAnswer();
       },
     }, {
+      processLocally: local,
       // The app's own words, boosted where the browser supports it (docs/19 1c).
       phrases: voiceVocabulary(
         buildPaletteCommands({
@@ -571,6 +606,35 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     useVoiceStore.setState({ toggle, press, release, status: Ctor ? "idle" : "unsupported" });
     return () => useVoiceStore.setState({ toggle: null, press: null, release: null });
   }, [toggle, press, release, Ctor]);
+
+  // Phase 3: register "This device only" for Settings. Nothing is asked on
+  // load: in Chromium 159, calling `available()` crashed the tab (measured
+  // 12-07, headless), so it runs only from that opt-in click.
+  useEffect(() => {
+    if (!Ctor) return;
+    const lang = recognitionLang(navigator.language);
+    const enable = async () => {
+      useVoiceStore.setState({ install: { state: "checking" } });
+      const a = await onDeviceAvailability(Ctor, lang);
+      useVoiceStore.setState({ onDevice: a });
+      if (a === "available") {
+        useVoiceStore.setState({ install: { state: "idle" } });
+        setVoiceLocalOnly(true);
+        return true;
+      }
+      if (a !== "downloadable" && a !== "downloading") {
+        useVoiceStore.setState({ install: { state: "idle" } });
+        return false;
+      }
+      useVoiceStore.setState({ install: { state: "downloading" } });
+      const ok = await installOnDevice(Ctor, lang);
+      useVoiceStore.setState(ok ? { onDevice: "available", install: { state: "done" } } : { install: { state: "failed" } });
+      if (ok) setVoiceLocalOnly(true);
+      return ok;
+    };
+    useVoiceStore.setState({ enableOnDevice: typeof Ctor.available === "function" ? enable : null });
+    return () => useVoiceStore.setState({ enableOnDevice: null });
+  }, [Ctor]);
 
   // A mic the user already blocked shows as blocked before the first click,
   // and un-blocks itself when they re-allow it from the address bar.
@@ -633,6 +697,7 @@ function VoiceBubbleView({
   reduceMotion: boolean;
 }) {
   const bubble = useVoiceStore((s) => s.bubble);
+  const onDevice = useVoiceStore((s) => voiceIsOnDevice(s));
   if (bubble.kind === "hidden") return null;
   const listening = bubble.kind === "listening";
   return (
@@ -666,6 +731,11 @@ function VoiceBubbleView({
           ) : (
             <span className="text-text-secondary">Listening… say a command</span>
           ))}
+        {bubble.kind === "listening" && (
+          <span className="text-text-secondary" data-testid="voice-where">
+            {" "}· {onDevice ? "On this device" : "Browser's speech service"}
+          </span>
+        )}
         {bubble.kind === "done" && (
           <>
             <span className="font-semibold text-text-primary">{bubble.label}</span>

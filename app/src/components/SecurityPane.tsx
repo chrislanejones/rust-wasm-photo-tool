@@ -4,7 +4,7 @@ import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
 import type { MetadataStripMode } from "@/lib/exif";
 import { LIVE_SUB_TOOLS } from "@/features/tools/toolGroups";
 import { SWITCHED_PATHS, UNSWITCHED_PATHS, type NetworkPath } from "@/lib/networkPaths";
-import { setVoiceEnabled, useVoiceStore } from "@/features/voice";
+import { setVoiceEnabled, setVoiceLocalOnly, useVoiceStore } from "@/features/voice";
 
 /** The sub-tools behind the registry's `ai_processing` entry — each carries
  *  `requiresNetwork` in toolGroups.ts. Not a second list: it is how that one
@@ -70,6 +70,7 @@ export function SecurityPane({
   const scopeId = useId();
   const voiceId = useId();
   const voiceOn = useVoiceStore((s) => s.enabled);
+  const whereId = useId();
   return (
     <div className="space-y-6">
       <section className="space-y-3">
@@ -178,8 +179,10 @@ export function SecurityPane({
             Press the mic, or Alt+M, and say a command. To turn speech into
             text, Chrome sends the audio of what you say to Google and Edge
             sends it to Microsoft; Safari can do it on your device or send it
-            to Apple. Your photos never leave the tab, and nothing goes to our
-            server. Off hides the mic and turns Alt+M off, on this device.
+            to Apple. Where the browser can do it on this device, it does, and
+            the audio goes nowhere. Your photos never leave the tab, and
+            nothing goes to our server. Off hides the mic and turns Alt+M off,
+            on this device.
           </p>
         </div>
         <ToggleButtonGroup
@@ -203,6 +206,7 @@ export function SecurityPane({
             },
           ]}
         />
+        {voiceOn && <VoiceWhere labelId={whereId} />}
       </section>
       <section className="space-y-3">
         <div>
@@ -272,6 +276,63 @@ export function SecurityPane({
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+/** Voice commands › where speech is turned into text (docs/19 phase 3).
+ *  "This device only" asks the browser on this click, downloads the language
+ *  pack if it needs one, and from then on voice never uses the browser's
+ *  service. Nothing about it runs before the click. */
+function VoiceWhere({ labelId }: { labelId: string }) {
+  const onDevice = useVoiceStore((s) => s.onDevice);
+  const localOnly = useVoiceStore((s) => s.localOnly);
+  const install = useVoiceStore((s) => s.install.state);
+  const enableOnDevice = useVoiceStore((s) => s.enableOnDevice);
+  // The browser can't do it here: no on-device API at all, or it said so.
+  const cannot = !enableOnDevice || onDevice === null || onDevice === "unavailable";
+  const busy = install === "checking" || install === "downloading";
+  const chooseDevice = () => {
+    if (!cannot && !busy && !localOnly) void enableOnDevice?.();
+  };
+  const status = (() => {
+    if (install === "checking") return "Asking your browser…";
+    if (install === "downloading") return "Downloading the English speech pack…";
+    if (install === "failed") return "Couldn't download the speech pack. Try again, or keep your browser's service.";
+    if (localOnly) return "In use: on this device. The audio goes nowhere.";
+    if (cannot) return "This browser can't turn speech into text on the device.";
+    return "In use: your browser's speech service. This device only asks your browser first, and downloads an English speech pack if it needs one.";
+  })();
+  return (
+    <div className="space-y-2">
+      <p id={labelId} className="text-xs font-semibold text-text-primary">
+        Use on this device only
+      </p>
+      <ToggleButtonGroup
+        fill
+        mode="select"
+        aria-labelledby={labelId}
+        items={[
+          {
+            key: "voice-cloud",
+            icon: Cloud,
+            label: "Browser's choice",
+            active: !localOnly,
+            onToggle: () => setVoiceLocalOnly(false),
+          },
+          {
+            key: "voice-device",
+            icon: Laptop,
+            label: "This device only",
+            active: localOnly,
+            unavailable: cannot && !localOnly,
+            onToggle: chooseDevice,
+          },
+        ]}
+      />
+      <p role="status" className="text-xs leading-relaxed text-text-muted" data-testid="voice-where-status">
+        {status}
+      </p>
     </div>
   );
 }

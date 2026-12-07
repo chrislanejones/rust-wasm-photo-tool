@@ -9,6 +9,11 @@
 // mic says so and never asks for the microphone. Photos never go anywhere —
 // only the audio of the spoken command.
 //
+// ON THE DEVICE (docs/19 phase 3). Opt-in: with Settings' "This device only"
+// on, `processLocally` is set and the audio never leaves the device. That
+// click asks `available()` and runs `install()` if the pack is missing; neither
+// runs anywhere else (see onDeviceAvailability).
+//
 // PERMISSION. Starting recognition is what makes the browser ask "Allow
 // microphone?". The site's Permissions-Policy must allow `microphone=(self)`
 // (vercel.json) or the browser refuses before asking. A user who clicks Block
@@ -34,6 +39,9 @@ export interface RecognitionLike {
   onspeechend?: ((e: Event) => void) | null;
   /** Contextual biasing (Chrome 142+): `SpeechRecognitionPhrase[]`. */
   phrases?: unknown[];
+  /** On-device recognition (Chrome 139+): the audio never leaves the device.
+   *  Set only when `available()` said "available" (docs/19 phase 3). */
+  processLocally?: boolean;
   onresult: ((e: RecognitionResultEvent) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: ((e: Event) => void) | null;
@@ -44,7 +52,20 @@ export interface RecognitionResultEvent {
   results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
 }
 
-export type RecognitionCtor = new () => RecognitionLike;
+/** What `SpeechRecognition.available()` answers for a language. */
+export type OnDeviceAvailability = "available" | "downloadable" | "downloading" | "unavailable";
+
+interface OnDeviceOptions {
+  langs: string[];
+  processLocally: boolean;
+}
+
+/** The constructor, with the on-device statics where the browser has them
+ *  (Chrome 139+). Absent everywhere else: nothing about voice changes. */
+export type RecognitionCtor = (new () => RecognitionLike) & {
+  available?: (o: OnDeviceOptions) => Promise<OnDeviceAvailability>;
+  install?: (o: OnDeviceOptions) => Promise<boolean>;
+};
 
 /** The browser's recognizer constructor, or null (Firefox, old browsers). */
 export function getRecognitionCtor(win: unknown = typeof window === "undefined" ? undefined : window): RecognitionCtor | null {
@@ -100,9 +121,11 @@ export function listenOnce(
   Ctor: RecognitionCtor,
   lang: string,
   cb: ListenCallbacks,
+  opts: { processLocally?: boolean } = {},
 ): { stop: () => void; abort: () => void } {
   const rec = new Ctor();
   rec.lang = lang;
+  if (opts.processLocally) rec.processLocally = true;
   rec.continuous = false;
   rec.interimResults = true;
   rec.maxAlternatives = 3;
@@ -147,9 +170,53 @@ const PHRASE_BOOST = 3;
 /** Session memory: this browser's recognizer refused `phrases` once, so the
  *  rest of the page's life doesn't ask it again (1c). */
 let phrasesRefused = false;
+/** Session memory: what `available()` said, per language (phase 3). Asked
+ *  once; a successful install updates it. */
+const onDevice = new Map<string, Promise<OnDeviceAvailability | null>>();
 /** Tests: forget what this page learned about the recognizer. */
 export function resetVoiceSessionMemory(): void {
   phrasesRefused = false;
+  onDevice.clear();
+}
+
+const onDeviceOptions = (lang: string): OnDeviceOptions => ({ langs: [lang], processLocally: true });
+
+/**
+ * Can this browser recognize `lang` on the device? Cached per page. Null when
+ * the browser has no `available()` (Safari, Firefox, older Chrome). Never
+ * downloads anything; that is `installOnDevice`.
+ *
+ * ⚠️ CALL ONLY FROM A CLICK on "This device only". In Chromium 159 (headless,
+ * 12-07-2026) calling it crashed the tab, so it must never run on load or on
+ * a press of the mic.
+ */
+export function onDeviceAvailability(Ctor: RecognitionCtor, lang: string): Promise<OnDeviceAvailability | null> {
+  if (typeof Ctor.available !== "function") return Promise.resolve(null);
+  let p = onDevice.get(lang);
+  if (!p) {
+    p = Ctor.available(onDeviceOptions(lang)).catch(() => null);
+    onDevice.set(lang, p);
+  }
+  return p;
+}
+
+/**
+ * Download the on-device language pack. Call ONLY from a click: the browser
+ * requires a user gesture, and nothing is downloaded without one. True when
+ * the pack is there afterwards.
+ */
+export async function installOnDevice(Ctor: RecognitionCtor, lang: string): Promise<boolean> {
+  if (typeof Ctor.install !== "function") return false;
+  let ok: boolean;
+  try {
+    ok = await Ctor.install(onDeviceOptions(lang));
+  } catch {
+    ok = false;
+  }
+  // Ask again next time: installed is "available", a failure may have moved it.
+  onDevice.delete(lang);
+  if (ok) onDevice.set(lang, Promise.resolve("available"));
+  return ok;
 }
 
 type PhraseCtor = new (phrase: string, boost?: number) => unknown;
@@ -177,6 +244,8 @@ export interface CommandListenHandle {
 export interface CommandListenOptions {
   /** The app's vocabulary, boosted where the browser supports it (1c). */
   phrases?: readonly string[];
+  /** Recognize on the device (phase 3): only when `available()` said so. */
+  processLocally?: boolean;
 }
 
 /**
@@ -249,6 +318,7 @@ export function listenForCommand(
     rec.continuous = true;
     rec.interimResults = true;
     rec.maxAlternatives = 3;
+    if (opts.processLocally) rec.processLocally = true;
     usedPhrases = false;
     const P = phraseCtor();
     if (withPhrases && P && opts.phrases?.length && !phrasesRefused) {
