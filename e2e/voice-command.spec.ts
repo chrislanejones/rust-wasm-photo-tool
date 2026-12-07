@@ -45,7 +45,28 @@ async function open(page: Page, width: number) {
   const input = page.locator('input[type="file"]').first();
   await input.waitFor({ state: "attached" });
   await input.setInputFiles(PHOTO);
-  await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 30_000 });
+  const canvas = page.locator("canvas.main-canvas");
+  await canvas.waitFor({ state: "visible", timeout: 30_000 });
+  // Then let the import finish laying out: the panels slide in after it and
+  // the view is re-fit, which throws away a zoom made before it (voice or
+  // Alt+=, measured: lost inside ~300 ms of the canvas showing, kept 3 s
+  // later). Rest = the same canvas box for a full second, as
+  // zoom-reset-pan.spec.ts waits. Without it the desktop test's "zoom in"
+  // ran, said so, and left 100% under CI load.
+  let last = "";
+  let same = 0;
+  await expect
+    .poll(
+      async () => {
+        const r = (await canvas.boundingBox())!;
+        const now = [r.x, r.y, r.width, r.height].map(Math.round).join(",");
+        same = now === last ? same + 1 : 0;
+        last = now;
+        return same;
+      },
+      { intervals: [250] },
+    )
+    .toBeGreaterThanOrEqual(4);
 }
 
 const say = (page: Page, words: string) =>
@@ -79,17 +100,18 @@ test("compact: the master bar's mic, say 'gallery', and the Gallery tab opens", 
   await expect(bar.getByRole("button", { name: "Tools", exact: true })).toHaveAttribute("aria-pressed", "true");
 
   await say(page, "open the gallery");
-  await bar.getByRole("button", { name: "Microphone", exact: true }).click();
+  await bar.getByRole("button", { name: "Voice", exact: true }).click();
   await expect(gallery).toHaveAttribute("aria-pressed", "true");
   await expect(bubble(page)).toContainText("Gallery");
 });
 
 // ── The bars' order, with the mic in them ───────────────────────────────────
-// Wide (>1000): one top bar, Undo · Redo … Microphone · Tools · Gallery ·
-// Review … Zoom … New · Export · Settings · user, the mic leading the panel
-// toggles. Narrow (≤1000): the master bar is ONE row, master's own (New ·
-// Tools · Gallery · Review · Export · Settings · user) with the mic placed
-// just before Tools, and the docked panel flush below its 50px strip.
+// Wide (>1000): one top bar, Undo · Redo … Voice · Tools · Gallery ·
+// Review … Zoom … New · Export · Settings · user, Voice leading the panel
+// toggles in their one group. Narrow (≤1000): the master bar is two rows of
+// four rectangles, Voice · Tools · Gallery · Review over New · Export ·
+// Settings · user, column for column, and the docked panel flush below its
+// 80px strip.
 
 /** The left-to-right order of these controls inside `scope`, by their boxes.
  *  "user" is the account slot: Sign in, or its skeleton while Clerk loads
@@ -103,11 +125,11 @@ async function orderByX(scope: Locator, names: string[]) {
 }
 
 for (const width of [1440, 1100]) {
-  test(`wide ${width}: the top bar reads Undo · Redo … Mic · Tools · Gallery · Review … Zoom … New · Export · Settings · user`, async ({ page }) => {
+  test(`wide ${width}: the top bar reads Undo · Redo … Voice · Tools · Gallery · Review … Zoom … New · Export · Settings · user`, async ({ page }) => {
     await open(page, width);
     const bar = page.getByRole("toolbar", { name: "Editor controls" });
     const boxes = await orderByX(bar, [
-      "Undo", "Redo", "Microphone", "Tools", "Gallery", "Review",
+      "Undo", "Redo", "Voice", "Tools", "Gallery", "Review",
       "Zoom out", "Zoom in", "New", "Export", "Settings", "user",
     ]);
     const xs = boxes.map((b) => b.box.x);
@@ -117,28 +139,41 @@ for (const width of [1440, 1100]) {
   });
 }
 
-test("narrow 800: the master bar is one row, New · Mic · Tools · Gallery · Review · Export · Settings · user", async ({ page }) => {
+test("narrow 800: the master bar is two rows of four, Voice · Tools · Gallery · Review over New · Export · Settings · user", async ({ page }) => {
   await open(page, 800);
   const bar = page.getByRole("region", { name: "Master bar" });
   // The bar slides in on load: measure it at rest (`fixed left-2`, 8 px), not
   // mid-slide (it was read once at x = -28).
   await expect.poll(() => bar.evaluate((el) => el.getBoundingClientRect().left)).toBe(8);
-  const boxes = await orderByX(bar, ["New", "Microphone", "Tools", "Gallery", "Review", "Export", "Settings", "user"]);
-  const xs = boxes.map((b) => Math.round(b.box.x));
-  // Left to right in this order …
-  expect(boxes.map((b) => b.name), `x: ${xs.join(", ")}`).toEqual(
-    [...boxes].sort((a, b) => a.box.x - b.box.x).map((b) => b.name),
-  );
-  // … on one row …
-  const mid = (b: { box: { y: number; height: number } }) => b.box.y + b.box.height / 2;
-  for (const b of boxes) expect(Math.abs(mid(b) - mid(boxes[0])), b.name).toBeLessThanOrEqual(1);
-  // … inside master's 50px strip, every button whole (none clipped by the 252px box).
+  const top = await orderByX(bar, ["Voice", "Tools", "Gallery", "Review"]);
+  const bottom = await orderByX(bar, ["New", "Export", "Settings", "user"]);
+  const midY = (b: { box: { y: number; height: number } }) => b.box.y + b.box.height / 2;
+  const midX = (b: { box: { x: number; width: number } }) => b.box.x + b.box.width / 2;
+  for (const row of [top, bottom]) {
+    // Left to right in this order, on one row …
+    expect(row.map((b) => b.name), `x: ${row.map((b) => Math.round(b.box.x)).join(", ")}`).toEqual(
+      [...row].sort((a, b) => a.box.x - b.box.x).map((b) => b.name),
+    );
+    for (const b of row) expect(Math.abs(midY(b) - midY(row[0]!)), b.name).toBeLessThanOrEqual(1);
+  }
+  // … the second row below the first, column for column …
+  expect(midY(bottom[0]!)).toBeGreaterThan(midY(top[0]!) + 20);
+  for (let i = 0; i < 4; i++)
+    expect(Math.abs(midX(bottom[i]!) - midX(top[i]!)), `${top[i]!.name} over ${bottom[i]!.name}`).toBeLessThanOrEqual(1);
+  // … the top row stretched into rectangles, not 30px squares …
+  for (const b of top) expect(b.box.width, b.name).toBeGreaterThan(50);
+  // … inside the 80px strip, every button whole (none clipped by the 252px box).
   const strip = (await bar.boundingBox())!;
-  expect(strip.height).toBe(50);
-  for (const b of boxes) {
+  expect(strip.height).toBe(80);
+  for (const b of [...top, ...bottom]) {
     expect(b.box.x, b.name).toBeGreaterThanOrEqual(strip.x);
     expect(b.box.x + b.box.width, b.name).toBeLessThanOrEqual(strip.x + strip.width);
+    expect(b.box.y + b.box.height, b.name).toBeLessThanOrEqual(strip.y + strip.height);
   }
+  // … and the docked panel (MASTER_BAR_CONTENT_BOX, `top-[88px]`) starts
+  // where the strip ends, so the two still read as one panel.
+  const dock = (await page.locator('[class*="top-[88px]"]').first().boundingBox())!;
+  expect(Math.abs(dock.y - (strip.y + strip.height)), "docked panel flush below the strip").toBeLessThanOrEqual(0.5);
 
   // Alt+M still toggles listening from here.
   const gallery = bar.getByRole("button", { name: "Gallery", exact: true });
