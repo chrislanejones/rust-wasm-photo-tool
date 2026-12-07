@@ -60,7 +60,7 @@ import {
   type CommandListenHandle,
   type RecognitionCtor,
 } from "./speech";
-import { setVoiceLocalOnly, useVoiceStore, voiceIsOnDevice, type VoiceBubble } from "./voiceStore";
+import { recordHeard, setVoiceLocalOnly, useVoiceStore, voiceIsOnDevice, type VoiceBubble } from "./voiceStore";
 
 /** localStorage: the one-time "your audio goes to the browser's speech
  *  service" note has been shown. */
@@ -394,6 +394,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   /** Show what running came to, and remember a command that ran. */
   const showResult = useCallback(
     (m: VoiceMatch, heard: string, r: RunResult, destructive = false) => {
+      recordHeard(heard, "label" in r ? r.label : r.error);
       if ("label" in r) {
         if (!(m.kind === "action" && m.action === "help")) lastRun.current = { match: m, destructive };
         setBubble({ kind: "done", heard, label: r.label });
@@ -411,11 +412,13 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     (heard: string) => {
       const last = lastRun.current;
       if (!last) {
+        recordHeard(heard, "Nothing to repeat");
         setBubble({ kind: "error", message: "Nothing to repeat" });
         hideLater(2600);
         return;
       }
       if (last.destructive) {
+        recordHeard(heard, `Won't repeat ${last.match.label}`);
         setBubble({ kind: "error", message: `Won't repeat ${last.match.label}` });
         hideLater(2600);
         return;
@@ -469,6 +472,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         timer: setTimeout(() => finishConfirm(false), CONFIRM_MS),
         onKey,
       };
+      recordHeard(heard, `${match.label}? (asked first)`);
       setBubble({ kind: "confirm", label: match.label, heard, typed });
     },
     [finishConfirm],
@@ -506,6 +510,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       const m = matchVoiceCommand(alts, palette);
       if (!m) {
         // Shown, never run (docs/19 1e) — in the field, to fix and send.
+        recordHeard(heard, "no match");
         setBubble({ kind: "nomatch", heard, suggestions: suggestVoiceCommands(alts, palette) });
         // Typed: the field stays for another go until Escape or a click away.
         if (!typed) hideLater(FIELD_IDLE_MS);

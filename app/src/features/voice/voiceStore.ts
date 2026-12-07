@@ -68,6 +68,16 @@ function readEnabled(): boolean {
   }
 }
 
+/** One phrase heard (or typed) and what came of it, for the help sheet. */
+export interface VoiceHeard {
+  heard: string;
+  /** What ran ("Zoom in"), "no match", or why it didn't run. */
+  result: string;
+}
+
+/** How many the help sheet keeps. */
+export const VOICE_HISTORY_MAX = 10;
+
 interface VoiceState {
   /** Settings › Security › Voice commands. Off: no mic in either bar, Alt+M
    *  does nothing, and VoiceHost never constructs the recognizer. */
@@ -85,6 +95,9 @@ interface VoiceState {
   release: (() => void) | null;
   /** The "What can I say?" sheet (2e). */
   helpOpen: boolean;
+  /** The last VOICE_HISTORY_MAX phrases, newest first (12-07-2026). In this
+   *  store's memory only: never written to storage or sent, gone on reload. */
+  history: VoiceHeard[];
   /** Phase 3. What the browser said about recognizing English on the
    *  device, asked on the "This device only" click: null = it can't say (no
    *  `available()`), "unknown" = not asked. */
@@ -107,6 +120,7 @@ export const useVoiceStore = create<VoiceState>(() => ({
   press: null,
   release: null,
   helpOpen: false,
+  history: [],
   onDevice: "unknown",
   localOnly: readLocalOnly(),
   install: { state: "idle" },
@@ -146,6 +160,13 @@ export function pressVoice(): void {
  *  focus. Nothing happens unless a press is down. */
 export function releaseVoice(): void {
   useVoiceStore.getState().release?.();
+}
+
+/** Remember a phrase and what came of it (memory only). */
+export function recordHeard(heard: string, result: string): void {
+  const h = heard.trim();
+  if (!h) return;
+  useVoiceStore.setState((s) => ({ history: [{ heard: h, result }, ...s.history].slice(0, VOICE_HISTORY_MAX) }));
 }
 
 /** Open or close the "What can I say?" sheet. */
