@@ -9,8 +9,9 @@
 //
 // The KEY BINDING is not here and must not move here: Ctrl+Z / Ctrl+Shift+Z
 // (and Ctrl+Y) are bound once, in app/useKeyboardShortcuts.ts, behind the
-// photo-switch guard. `shortcut` is the hint the surfaces print, and
-// registry.test.ts checks that pressing it reaches that binding.
+// photo-switch guard. `shortcut` is the hint the surfaces print, `boundTo`
+// names the handler it reaches, and registry.test.ts presses the one and
+// expects the other.
 import { Redo2, Undo2 } from "lucide-react";
 import { defineFeature } from "@/features/registry/defineFeature";
 
@@ -19,6 +20,7 @@ export const undoFeature = defineFeature({
   label: "Undo",
   icon: Undo2,
   shortcut: "Ctrl+Z",
+  boundTo: "onUndo",
   placement: {
     commandPalette: { group: "actions", keywords: ["revert", "back"] },
     contextMenu: {},
@@ -31,6 +33,7 @@ export const redoFeature = defineFeature({
   label: "Redo",
   icon: Redo2,
   shortcut: "Ctrl+Shift+Z",
+  boundTo: "onRedo",
   placement: {
     commandPalette: { group: "actions", keywords: ["forward", "again"] },
     contextMenu: {},

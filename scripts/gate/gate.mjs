@@ -140,6 +140,17 @@ if (p.marketing)
     cmd: ["pnpm", "--filter", "photo-horse-marketing", "build"],
     inputs: () => hash(treeHash(["marketing", "pnpm-lock.yaml"])),
   });
+// The classifier's own tests (lanes, and no per-feature rows in the L3
+// registry files). Every change they can catch is L3, so L3 runs them.
+if (p.release)
+  add({
+    id: "gate-classify",
+    label: "Gate classifier tests",
+    group: "static",
+    parallel: true,
+    cmd: ["node", "--test", "scripts/gate/classify.test.mjs"],
+    inputs: () => hash(fp.all()),
+  });
 if (p.rust) {
   add({ id: "cargo-fmt", label: "cargo fmt", group: "rust", cmd: ["cargo", "fmt", "--all", "--check"], inputs: () => fp.rust() });
   add({
