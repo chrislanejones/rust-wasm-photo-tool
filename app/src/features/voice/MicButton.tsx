@@ -21,6 +21,14 @@ export const VOICE_LABEL = "Voice";
  *  so the name says Beta once. */
 export const VOICE_NAME = betaName(VOICE_LABEL);
 
+/** After the tool closes, focus goes back to the Voice button: whichever of
+ *  the bars' buttons is on screen (the master bar's or the top bar's). */
+export function focusVoiceButton() {
+  const named = document.querySelectorAll<HTMLButtonElement>(`button[aria-label="${VOICE_NAME}"]`);
+  const shown = Array.from(named).find((b) => b.getClientRects().length > 0) ?? named[0];
+  shown?.focus();
+}
+
 /** The tooltip, by state: what it is when idle, and why not otherwise. */
 export function voiceTooltipLabel(status: "idle" | "listening" | "blocked"): string {
   if (status === "blocked") return "Microphone blocked — allow it from the lock icon in the address bar";

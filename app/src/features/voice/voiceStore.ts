@@ -24,7 +24,10 @@ export type VoiceStatus = "unsupported" | "idle" | "listening" | "blocked";
  *               field to type the command instead */
 export type VoiceBubble =
   | { kind: "hidden" }
-  | { kind: "listening"; interim: string }
+  /** `tip`: the first-use tip, once per browser. `note`: why it is still
+   *  listening (a restart). `countdown`: bumped each time the end-of-phrase
+   *  silence starts, so the bubble's countdown bar starts over. */
+  | { kind: "listening"; interim: string; tip?: boolean; note?: string; countdown?: number }
   | { kind: "done"; heard: string; label: string }
   | { kind: "nomatch"; heard: string; suggestions?: string[] }
   | { kind: "error"; message: string }

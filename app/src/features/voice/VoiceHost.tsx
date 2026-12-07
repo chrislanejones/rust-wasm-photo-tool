@@ -46,6 +46,7 @@ import {
 } from "./matchVoiceCommand";
 import type { VoiceNumberMatch } from "./voiceNumbers";
 import { VoiceHelpSheet } from "./VoiceHelpSheet";
+import { focusVoiceButton } from "./MicButton";
 import { BAR_SHAPE, VoiceBubbleView } from "./VoiceBubble";
 import {
   getRecognitionCtor,
@@ -111,6 +112,38 @@ function explainLocalOnly() {
       "Set it up again, or choose Browser's choice in Settings › Security to use your browser's speech service.",
     action: enable ? { label: "Set up", onClick: () => void enable() } : undefined,
   });
+}
+
+/** localStorage: the first-use tip ("Try 'zoom in'…") has been shown, or
+ *  dismissed. Once per browser. */
+export const TIP_KEY = "image-horse-voice-tip-seen";
+
+function tipSeen(): boolean {
+  try {
+    return localStorage.getItem(TIP_KEY) !== null;
+  } catch {
+    return true; // storage blocked: never nag
+  }
+}
+
+function markTipSeen() {
+  try {
+    localStorage.setItem(TIP_KEY, "1");
+  } catch {
+    // Storage blocked: it was shown once this tab, which is enough.
+  }
+}
+
+type ListeningBubble = Extract<VoiceBubble, { kind: "listening" }>;
+const listeningBubble = (): ListeningBubble | null => {
+  const b = useVoiceStore.getState().bubble;
+  return b.kind === "listening" ? b : null;
+};
+/** Change the listening bubble, keeping the rest (the tip stays up while the
+ *  words arrive). Nothing if it is no longer listening. */
+function patchListening(patch: Partial<Omit<ListeningBubble, "kind">>) {
+  const b = listeningBubble();
+  if (b) setBubble({ ...b, ...patch });
 }
 
 function showOnlineNoteOnce() {
@@ -397,11 +430,13 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   const askFirst = useCallback(
     (match: VoiceMatch, heard: string, typed: boolean) => {
       if (hideTimer.current) window.clearTimeout(hideTimer.current);
+      // Enter is the yes. Escape is the tool's own close (closeVoice), which
+      // is a no in this state too.
       const onKey = (e: KeyboardEvent) => {
-        if (e.key !== "Enter" && e.key !== "Escape") return;
+        if (e.key !== "Enter") return;
         e.preventDefault();
         e.stopPropagation();
-        finishConfirm(e.key === "Enter");
+        finishConfirm(true);
       };
       // Capture phase: the answer must not also reach a dialog or the canvas.
       window.addEventListener("keydown", onKey, true);
@@ -491,10 +526,52 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     [handlePhrase],
   );
 
-  const closeBubble = useCallback(() => {
+  /** Esc and the ✕, in every state (Chris, 12-07-2026): stop the mic, run
+   *  nothing, close, and put focus back on the Voice button. Listening or a
+   *  hold: the recognizer is aborted and any late result is ignored. A
+   *  destructive confirm: it is a no. The text field, a miss, an error, what
+   *  ran, the first-use tip: dismissed. */
+  const closeVoice = useCallback(() => {
+    const c = confirm.current;
+    if (c) {
+      confirm.current = null;
+      clearTimeout(c.timer);
+      window.removeEventListener("keydown", c.onKey, true);
+      c.session?.abort();
+    }
+    if (pressing.current?.timer) clearTimeout(pressing.current.timer);
+    pressing.current = null;
+    heldSession.current = 0;
+    // A new session id first: the aborted session's late callbacks (its end,
+    // an error, a final that was already on its way) are no longer "mine".
+    liveSession++;
+    const s = session.current;
+    session.current = null;
+    s?.abort();
+    stopMeter();
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
-    setBubble({ kind: "hidden" });
-  }, []);
+    markTipSeen();
+    useVoiceStore.setState({ bubble: { kind: "hidden" }, ...(useVoiceStore.getState().status === "listening" ? { status: "idle" } : {}) });
+    focusVoiceButton();
+  }, [stopMeter]);
+
+  // Escape is the tool's only while the tool is open — a bubble showing or a
+  // session running — so it never takes Escape from a menu, a dialog or the
+  // canvas underneath. Topmost first: with the help sheet open, the sheet
+  // takes this Escape (its own dialog handling) and the bubble the next one.
+  const open = useVoiceStore((s) => s.bubble.kind !== "hidden");
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || useVoiceStore.getState().helpOpen) return;
+      e.preventDefault();
+      e.stopPropagation();
+      closeVoice();
+    };
+    // Capture: ahead of the canvas's and the menus' own Escape.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [open, closeVoice]);
 
   /** Pointing at the bubble or focusing its field keeps it up… */
   const holdBubble = useCallback(() => {
@@ -523,7 +600,10 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     if (!local) showOnlineNoteOnce();
     onDeviceSession.current = local;
     useVoiceStore.setState({ status: "listening" });
-    setBubble({ kind: "listening", interim: "" });
+    // The first press in this browser carries the tip (once, ever).
+    const tip = !tipSeen();
+    if (tip) markTipSeen();
+    setBubble({ kind: "listening", interim: "", tip });
 
     let finished = false;
     const id = ++liveSession;
@@ -543,7 +623,13 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
           }),
         ) !== null,
       onInterim: (text) => {
-        if (mine()) setBubble({ kind: "listening", interim: text });
+        if (mine()) patchListening({ interim: text, note: undefined });
+      },
+      onSilence: () => {
+        if (mine()) patchListening({ countdown: (listeningBubble()?.countdown ?? 0) + 1 });
+      },
+      onRestart: () => {
+        if (mine()) patchListening({ note: "Didn't catch that, still listening", countdown: undefined });
       },
       onFinal: (alts) => {
         finished = true;
@@ -749,7 +835,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         field={{
           edit: editText,
           submit: submitText,
-          close: closeBubble,
+          close: closeVoice,
           hold: holdBubble,
           release: releaseBubble,
         }}

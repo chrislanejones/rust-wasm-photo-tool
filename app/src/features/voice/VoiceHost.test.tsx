@@ -184,7 +184,7 @@ describe("when it can't", () => {
     act(() => toggleVoice());
     last!.fail("no-speech");
     expect(created).toHaveLength(2);
-    expect(bubble()?.textContent).toContain("Listening");
+    expect(bubble()?.textContent).toContain("Didn't catch that, still listening");
     expect(useVoiceStore.getState().status).toBe("listening");
     last!.fail("no-speech");
     expect(created).toHaveLength(3);

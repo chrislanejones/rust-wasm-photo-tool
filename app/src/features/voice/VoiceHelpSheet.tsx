@@ -11,6 +11,7 @@ import { shortcutLabel } from "@/lib/platform";
 import { VOICE_ACTION_LABEL, VOICE_PHRASES, type VoiceAction } from "./matchVoiceCommand";
 import { NUMBER_PATTERNS } from "./voiceNumbers";
 import { setVoiceHelpOpen, useVoiceStore } from "./voiceStore";
+import { focusVoiceButton } from "./MicButton";
 
 /** The starter rows: each action's name and its first two phrases. "again"
  *  and "help" get their own lines below. */
@@ -55,7 +56,15 @@ export function VoiceHelpSheet() {
   const open = useVoiceStore((s) => s.helpOpen);
   return (
     <Dialog open={open} onOpenChange={setVoiceHelpOpen}>
-      <DialogContent className="flex max-h-[80vh] flex-col">
+      <DialogContent
+        className="flex max-h-[80vh] flex-col"
+        // Closed (Escape, its ✕, a click outside): back to the Voice button,
+        // as every close of the voice tool does.
+        onCloseAutoFocus={(e) => {
+          e.preventDefault();
+          focusVoiceButton();
+        }}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 font-mono text-sm font-semibold text-text-primary">
             <Mic aria-hidden className="h-[18px] w-[18px] text-accent" />

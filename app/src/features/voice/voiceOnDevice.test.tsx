@@ -234,7 +234,7 @@ describe("offline", () => {
     // sturdier listening from the typed-field work); the third one reports.
     last().fail("network");
     last().fail("network");
-    expect(bubble()).toContain("Listening");
+    expect(bubble()).toContain("Didn't catch that, still listening");
     last().fail("network");
     expect(bubble()).toContain("You're offline — voice needs an internet connection");
   });

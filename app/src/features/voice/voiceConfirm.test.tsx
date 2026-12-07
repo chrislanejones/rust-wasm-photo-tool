@@ -137,7 +137,7 @@ describe("a destructive command asks first", () => {
     expect(bubble()?.textContent).toContain("Cancelled");
   });
 
-  it("…Escape cancels", () => {
+  it("…Escape cancels, and closes the voice tool (voiceClose.test.tsx)", () => {
     mount();
     act(() => toggleVoice());
     last().say("delete layer");
@@ -145,7 +145,7 @@ describe("a destructive command asks first", () => {
       fireEvent.keyDown(window, { key: "Escape" });
     });
     expect(deleteLayer).not.toHaveBeenCalled();
-    expect(bubble()?.textContent).toContain("Cancelled");
+    expect(bubble()).toBeNull();
   });
 
   it("…anything that isn't yes cancels (never a guess)", () => {

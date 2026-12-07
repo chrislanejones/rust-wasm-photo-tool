@@ -240,6 +240,12 @@ export interface CommandListenCallbacks extends ListenCallbacks {
   /** Does this phrase (the recognizer's ranked guesses) already name exactly
    *  one command? Then stop listening now instead of waiting for silence. */
   isComplete?: (alternatives: string[]) => boolean;
+  /** The end-of-phrase silence started (or started again after more words):
+   *  the phrase ends in `ms` unless more is said. For the bubble's countdown. */
+  onSilence?: (ms: number) => void;
+  /** The recognizer ended or dropped before a word and listening starts again
+   *  on its own, same press. For the bubble's "still listening". */
+  onRestart?: () => void;
 }
 
 /** A command session: stop (finish and deliver what was heard), abort (drop
@@ -400,6 +406,7 @@ export function listenForCommand(
       if (holding) return;
       if (silence) clearTimeout(silence);
       silence = setTimeout(finish, SILENCE_MS);
+      cb.onSilence?.(SILENCE_MS);
       // A finished segment that already names one command: no need to wait.
       const lastIsFinal = e.results.length > 0 && e.results[e.results.length - 1]!.isFinal;
       if (lastIsFinal && !interim.trim() && cb.isComplete?.(phrase())) {
@@ -452,6 +459,7 @@ export function listenForCommand(
       ) {
         restarting = false;
         restarts++;
+        cb.onRestart?.();
         begin(true);
         return;
       }

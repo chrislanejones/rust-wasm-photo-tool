@@ -3,13 +3,19 @@
 // an error or the pencil — a text field to fix or type the command. Split out
 // of VoiceHost.tsx, which keeps the listening and the running.
 import { useEffect, useRef } from "react";
+import { motion } from "framer-motion";
 import type { FocusEvent } from "react";
 import { Check, CornerDownLeft, Pencil, X } from "lucide-react";
 import { BetaBadge } from "@/components/ui/beta-badge";
+import { Kbd } from "@/components/ui/kbd";
 import { Button } from "@/components/ui/button";
 import { FIELD_BASE_GROUP } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import { SILENCE_MS } from "./speech";
 import { useVoiceStore, voiceIsOnDevice } from "./voiceStore";
+
+/** The first-use tip (once per browser, VoiceHost decides when). */
+export const VOICE_TIP = "Try “zoom in”, “brush”, “undo”. Say “what can I say” for more.";
 
 /** The meter's five bars, tallest in the middle. */
 export const BAR_SHAPE = [0.55, 0.8, 1, 0.8, 0.55];
@@ -79,11 +85,9 @@ export function VoiceBubbleView({
       className={cn(
         "fixed left-1/2 bottom-[calc(var(--panel-bottom)+16px)] z-[var(--z-dialog)] -translate-x-1/2 border border-theme-primary/40 bg-bg-elevated px-4 py-2 shadow-panel",
         "flex flex-col gap-1.5 rounded-lg",
-        hasField
-          ? "pointer-events-auto w-[min(520px,calc(100vw-32px))] py-3"
-          : listening
-            ? "pointer-events-auto max-w-[min(520px,calc(100vw-32px))]"
-            : "pointer-events-none max-w-[min(520px,calc(100vw-32px))]",
+        // Every state can be closed with its ✕, so every state takes clicks.
+        "pointer-events-auto",
+        hasField ? "w-[min(520px,calc(100vw-32px))] py-3" : "min-w-[240px] max-w-[min(520px,calc(100vw-32px))]",
       )}
     >
       {/* Whose bubble this is, and that it is Beta (12-07-2026). */}
@@ -91,6 +95,23 @@ export function VoiceBubbleView({
         <span className="font-mono font-semibold text-text-primary">Voice</span>
         <span aria-hidden>·</span>
         <BetaBadge />
+        {/* Esc and ✕ in every state (Chris, 12-07-2026). The keycap is the
+            hint; the button's name already says what it does, so the keycap
+            is hidden from screen readers. */}
+        <span aria-hidden="true" className="ml-auto">
+          <Kbd data-testid="voice-esc-cap">Esc</Kbd>
+        </span>
+        <Button
+          type="button"
+          size="tiny"
+          variant="ghost"
+          onClick={act.close}
+          aria-label="Close voice"
+          title="Close (Esc)"
+          className="-my-1 -mr-2 shrink-0"
+        >
+          <X aria-hidden className="h-3.5 w-3.5" />
+        </Button>
       </div>
       <div className="flex min-w-0 items-center gap-3">
         {listening ? (
@@ -115,7 +136,7 @@ export function VoiceBubbleView({
             (bubble.interim ? (
               <span className="text-text-primary">{bubble.interim}</span>
             ) : (
-              <span className="text-text-secondary">Listening… say a command</span>
+              <span className="text-text-secondary">{bubble.note ?? "Listening… say a command"}</span>
             ))}
           {bubble.kind === "listening" && (
             <span className="text-text-secondary" data-testid="voice-where">
@@ -162,20 +183,28 @@ export function VoiceBubbleView({
             <Pencil aria-hidden className="h-3.5 w-3.5" />
           </Button>
         )}
-        {hasField && (
-          <Button
-            type="button"
-            size="tiny"
-            variant="ghost"
-            onClick={act.close}
-            aria-label="Close"
-            title="Close (Escape)"
-            className="shrink-0"
-          >
-            <X aria-hidden className="h-3.5 w-3.5" />
+        {listening && (
+          // Ends listening, runs nothing (the ✕ does the same; this is the
+          // word for it while the mic is on).
+          <Button type="button" size="tiny" variant="secondary" onClick={act.close} className="shrink-0">
+            Stop
           </Button>
         )}
       </div>
+      {listening && bubble.countdown ? (
+        // The 1.2 s end-of-phrase silence, as a bar running out. Starts over
+        // (a new key) whenever more words arrive.
+        <motion.span
+          key={bubble.countdown}
+          data-testid="voice-countdown"
+          aria-hidden
+          className="block h-0.5 origin-left rounded-full bg-theme-primary/60"
+          initial={{ scaleX: 1 }}
+          animate={{ scaleX: reduceMotion ? 1 : 0 }}
+          transition={{ duration: SILENCE_MS / 1000, ease: "linear" }}
+        />
+      ) : null}
+      {listening && bubble.tip && <p className="text-xs text-text-secondary">{VOICE_TIP}</p>}
       {hasField && (
         <form
           className="flex items-center gap-2"
