@@ -45,7 +45,28 @@ async function open(page: Page, width: number) {
   const input = page.locator('input[type="file"]').first();
   await input.waitFor({ state: "attached" });
   await input.setInputFiles(PHOTO);
-  await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 30_000 });
+  const canvas = page.locator("canvas.main-canvas");
+  await canvas.waitFor({ state: "visible", timeout: 30_000 });
+  // Then let the import finish laying out: the panels slide in after it and
+  // the view is re-fit, which throws away a zoom made before it (voice or
+  // Alt+=, measured: lost inside ~300 ms of the canvas showing, kept 3 s
+  // later). Rest = the same canvas box for a full second, as
+  // zoom-reset-pan.spec.ts waits. Without it the desktop test's "zoom in"
+  // ran, said so, and left 100% under CI load.
+  let last = "";
+  let same = 0;
+  await expect
+    .poll(
+      async () => {
+        const r = (await canvas.boundingBox())!;
+        const now = [r.x, r.y, r.width, r.height].map(Math.round).join(",");
+        same = now === last ? same + 1 : 0;
+        last = now;
+        return same;
+      },
+      { intervals: [250] },
+    )
+    .toBeGreaterThanOrEqual(4);
 }
 
 const say = (page: Page, words: string) =>
