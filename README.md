@@ -121,7 +121,7 @@ Click it, or press Alt+M, and say a command. On a narrow window the bar
 on the left is back to two rows of four, with Voice first. Turn voice
 off in Settings and the button is gone from both bars.
 
-The top bar now switches to icons below 985 px wide (it was 930), so the
+The top bar now switches to icons below 980 px wide (it was 930), so the
 labeled row always fits.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
