@@ -24,6 +24,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v9.94",
+    date: "2026-12-07",
+    headline: "A 1280 px laptop with a side panel open keeps its labeled top bar, and the panels keep their close buttons.",
+    entries: [
+      { tag: "fix", text: "On a 1280 px window with Tools open, the top bar keeps its labels and the side panels keep their close buttons. v9.93 had made it one pixel too wide." },
+      { tag: "infra", text: "Adding a keyboard shortcut no longer pushes a small UI change into the full half-hour test run." },
+    ],
+  },
+  {
     version: "v9.93",
     date: "2026-12-07",
     headline: "The mic is now Voice, a button with the panels it works beside.",

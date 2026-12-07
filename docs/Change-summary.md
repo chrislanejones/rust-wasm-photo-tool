@@ -12683,3 +12683,16 @@ Verification: #578 merged with all 24 checks green and no CodeRabbit findings; i
 Engine: no Rust change; wasm stays **1,037,939 B** (v9.91). Op log v18, no Dexie change.
 
 Verification: #579 merged with CI green on its last commit (unit 794/794; focused e2e 43 + 9 passed, including `topbar-sides` and `voice-command`). CodeRabbit hit its free review limit and did not review; the diff was read by hand. On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 44.8 s. Trail data: 12-05 = 42, 12-06 = 5, 12-07 = 2.
+
+## v9.94 Change Summary — 2026-12-07
+
+**A 1280 px laptop with a side panel open keeps its labeled top bar, and the panels keep their close buttons.**
+
+| Area | Change |
+| --- | --- |
+| Top bar (#581) | `TOPBAR_MIN_WIDE` **985 → 980**. #579's 985 made a 1280 px window with one panel open (bar 984 px) go icon-only, and a compact bar also removes the side panels' close buttons (`panelsClosable`). That turned 6 full-suite browser specs red on master (`paste-new-layer` ×3, `shape-under-panels` ×2, `gallery-tile-layout` ×1); #579's CI had run only focused specs. 980 keeps 16 px over the measured ~964 px signed-in row. New `topbar-sides` test at 1280 with Tools open (red at 985), plus a unit row. |
+| Gate (#580) | Each feature names the shortcut handler it reaches (`boundTo`) in its own `*.feature.ts`; `registry.test.ts` reads it from there instead of a `BOUND_TO` map. Adding a shortcut like #573's Zoom no longer edits an L3 file, so that change is **L1 instead of L3** (focused specs, not the ~30 min full suite). No lane rule loosened. New `scripts/gate/classify.test.mjs` runs in `pnpm gate` and CI at L3 and fails if an L3 registry file keys anything by one feature's id. |
+
+Engine: no Rust change; wasm stays **1,037,939 B** (v9.91). Op log v18, no Dexie change.
+
+Verification: #581 merged with all 24 checks green (its gate L1 PASS in 1 m 39 s; the 6 specs + `topbar-sides` 23 passed locally). #580 merged with all 27 checks green after an update from master, including the full e2e suite. Neither got a CodeRabbit review (free limit); both diffs were read by hand. `PARKING_LOT.md`'s entry for the 6 specs is marked fixed. On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 39.8 s. Trail data: 12-05 = 42, 12-06 = 5, 12-07 = 6.

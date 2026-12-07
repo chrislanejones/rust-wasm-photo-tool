@@ -111,18 +111,19 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v9.93 — 2026-12-07
+### v9.94 — 2026-12-07
 
-**The mic is now Voice, a button with the panels it works beside.**
+**A 1280 px laptop with a side panel open keeps its labeled top bar, and the panels keep their close buttons.**
 
-In the top bar, Voice sits first in the Tools / Gallery / Review group,
-labeled like the others, instead of in its own pill off to the side.
-Click it, or press Alt+M, and say a command. On a narrow window the bar
-on the left is back to two rows of four, with Voice first. Turn voice
-off in Settings and the button is gone from both bars.
+v9.93 asked for 985 px before the top bar shows its labels. A 1280 px
+window with Tools open leaves the bar 984, one pixel short, so it
+switched to icons, and when the bar is icons-only the side panels drop
+their close buttons too. The bar now needs 980 px, which still leaves
+room to spare for the labeled row with Voice in it.
 
-The top bar now switches to icons below 980 px wide (it was 930), so the
-labeled row always fits.
+The test gate got faster for the next feature like this one, too: adding
+a keyboard shortcut no longer drags a small UI change into the full
+half-hour test run.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

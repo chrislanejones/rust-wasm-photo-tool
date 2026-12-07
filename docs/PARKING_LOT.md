@@ -4,7 +4,10 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
-## OPEN — 6 browser specs red on master since #579 (Voice joins the panel group) (filed 12-07-2026)
+## FIXED 12-07-2026 (#581) — 6 browser specs red on master since #579 (Voice joins the panel group) (filed 12-07-2026)
+
+> **Fixed by #581 (`bb34ce4c`):** #579 raised `TOPBAR_MIN_WIDE` to 985. These specs run at Playwright's default 1280 px; with Tools open the bar is 1280 − 284 − 12 = 984, one short, so it went compact, and AppShell's `panelsClosable` drops the panels' close buttons and `data-paste-yields` whenever the bar is compact. 980 keeps the measured ~964 px signed-in row with 16 px of slack. A new `topbar-sides` test pins 1280 with Tools open (red at 985). #580's full suite was green on top of it.
+
 
 Master CI fails on `e9a98cda` (#579) and `f9d4a342` (v9.93), run 47756218326;
 `fix/gate-lane-rules` reproduced the same six locally (403 passed, 6 failed):
