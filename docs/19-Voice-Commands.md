@@ -10,16 +10,18 @@ Written 12-05-2026, after #248 (`claude/sweet-mayer-e3d3i7`) and its safety pass
 browser's own recognizer, no AI, no server of ours, palette-only matching,
 never a guess, destructive commands ask first.
 
-## How it works now (after phase 1)
+## How it works now (after phase 2)
 
 | Step | Where | What it does |
 |---|---|---|
-| Press | `MicButton.tsx`, Alt+M (`useKeyboardShortcuts.ts`) | calls the toggle `VoiceHost` registered in `voiceStore` |
+| Press | `MicButton.tsx` (both bars), Alt+M (`useKeyboardShortcuts.ts`) | calls `press` / `release`, which `VoiceHost` registers in `voiceStore`. A tap listens patiently; held past 300 ms it listens until you let go |
 | Listen | `speech.ts` `listenForCommand` | one `SpeechRecognition`, `continuous = true`, `interimResults = true`, `maxAlternatives = 3`, English |
 | Level | `VoiceHost.tsx` `showLevel` | moves the five bars from the recognizer's own sound, speech and result events. No second microphone: nothing calls `getUserMedia` |
 | End | the app | 1.2 s after the last word, at 8 s, when a final result names one command, or when the user presses again |
-| Match | `matchVoiceCommand.ts` | normalize, fixed starter table, then the palette's labels and keywords; exactly one hit or nothing |
-| Run | `VoiceHost.tsx` `run` | the palette command's `run()` or a fixed action; destructive ones ask first, and `speech.ts` `listenOnce` (`continuous = false`) hears the yes or no |
+| Match | `matchVoiceCommand.ts` | normalize, a number pattern (`voiceNumbers.ts`), the fixed starter table, a few exact palette phrases, then the palette's labels and keywords; exactly one hit or nothing |
+| Run | `VoiceHost.tsx` `run` | the palette command's `run()`, a fixed action, or a number through the owning panel's road; destructive ones ask first, and `speech.ts` `listenOnce` (`continuous = false`) hears the yes or no |
+| Again | `VoiceHost.tsx` `repeatLast` | the last command that ran, once more. Never a destructive one |
+| Help | `VoiceHelpSheet.tsx` | "help" or "what can I say" opens a sheet built from the same tables the matcher reads |
 
 ## How it worked before phase 1
 
@@ -59,13 +61,32 @@ tab except phase 3, which makes it **less**.
 | **1d. Known mis-hearings** | P4 | a small alias table in the matcher (`undue`/`undo it` → undo, `read oh`/`redo it` → redo, `zoom inn`/`room in` → zoom in, …), each one a phrase in `VOICE_PHRASES` so the "claimed by two actions" check still guards it | each alias matches; the uniqueness check still throws on a clash |
 | **1e. Suggest on a miss** | P5 | on no match, the bubble lists up to three commands that share a word with what was heard ("Try: Zoom in · Zoom out"). **Display only; nothing runs** | "zoom" alone → suggestions include Zoom in and Zoom out; nothing runs |
 
-### Phase 2 (next PR): repeat without pressing again
+### Phase 2 (`feat/voice-phase-2`, `bbeff0fd`): repeat without pressing again
 
-| Fix | For | How |
-|---|---|---|
-| 2a. "Again" | P7 | "again" / "one more" re-runs the last voice command if it is not destructive |
-| 2b. Hold to talk | P7 | holding Alt+M (or the mic) listens until release, then matches what was said. A tap keeps today's behavior |
-| 2c. Numbers | — | "zoom to 100", "brush size 20": only where a palette command takes a number, matched by pattern, never fuzzy |
+| Fix | For | Status | How |
+|---|---|---|---|
+| 2a. "Again" | P7 | done | "again", "one more", "do that again", "repeat" re-run the last voice command. Nothing before it: "Nothing to repeat". A destructive one (even confirmed): "Won't repeat Delete layer", and nothing runs |
+| 2b. Hold to talk | P7 | done | Alt+M, the Voice button (both bars) or Space on it, held past **300 ms**, listens until you let go: no 1.2 s silence end. Let go with nothing said: "Didn't hear anything". A tap is still patient listening. The pointer is captured, so letting go off the button still ends it |
+| 2c. Numbers | — | done, two left out | by pattern only, 0–1000 in words or digits. Out of range is clamped and the bubble says so ("Brush size 50 (the most)"). See the table below |
+| 2d. Every palette command reachable | P5 | done | a test says every palette label to the matcher (`voicePaletteAudit.test.ts`). Five failed: the group names **Enhance, Select, Create, Edit, Batch** are also keywords of every tool in the group. Each got exact phrases (`VOICE_PALETTE_PHRASES`); the matcher did not change |
+| 2e. Help sheet | P5 | done | "help" or "what can I say" opens it. The Voice tooltip says so. Rows come from the phrase tables, so it can't list a phrase that doesn't work |
+
+#### Numbers (2c)
+
+| Say | Sets | Road | Range |
+|---|---|---|---|
+| "brush size 20", "size 20" | Brush size (Blur brush too) | the Brush panel's slider (`setToolSettings`) | the slider's, `paintLimits.ts` |
+| "opacity 50", "opacity 50 percent" | Brush opacity | the Brush panel's slider | 1–100 |
+| "opacity 50" with the Pen | the alpha in the Pen's color | the Pen's color row (`withAlpha`) | 0–100 |
+| "zoom to 100" | 100 %, no pan | Alt+0 | 100 only |
+| "rotate right", "rotate 90", "rotate left", "rotate 180" | quarter turns | the Transform panel's Rotate 90° (left is three, as its −90° is) | steps of 90 |
+
+Left out, because the road doesn't exist outside `AppShell.tsx`:
+
+| Pattern | Why |
+|---|---|
+| "zoom to 50" (any zoom but 100) | zoom has steps (Alt+= / Alt+-) and a reset, no "set to N". Voice says "say zoom in or zoom out" |
+| "opacity 50" with Text | the Text panel's color goes through `AppShell`'s `handleToolSettingsChange`, which also updates the text box being typed. Voice says "pick Brush or Pen" |
 
 ### Phase 3 (needs Chris + an ADR-115 addendum): on this device
 
@@ -78,6 +99,10 @@ tab except phase 3, which makes it **less**.
 ## Open for Chris
 
 1. Phase 1's timings: 1.2 s of silence ends a phrase, 8 s at most. Longer is
-   more forgiving and slower to run.
-2. Phase 3: offer "on this device only" at all? It is the one change that takes
+   more forgiving and slower to run. A hold (phase 2) also stops at 8 s.
+2. "help" used to reach Keyboard Shortcuts by voice (its keyword); it now
+   opens the voice help sheet. "keyboard shortcuts" still opens the dialog.
+   Likewise "again" used to reach Redo (its keyword) and now repeats the last
+   voice command. "redo" and "do again" still redo.
+3. Phase 3: offer "on this device only" at all? It is the one change that takes
    the audio cost in ADR-115 to zero, at the price of a language-pack download.
