@@ -152,13 +152,14 @@ describe("topBarCompact: compact by the bar's own width", () => {
   it.each([
     [1440, false, false, false], // bar 1416
     [1440, true, false, false], // one panel: 1144
+    [1280, true, false, false], // one panel on a 1280 laptop: 984, labeled (985 broke this)
     [1100, false, false, false], // 1076
     [1440, true, true, true], // panels are overlay drawers: they don't narrow the bar
   ])("%ipx tools=%s review=%s drawer=%s: labeled", (w, t, r, d) => {
     expect(topBarCompact(w, t, r, d)).toBe(false);
   });
   it.each([
-    [1440, true, true, false], // both panels: 872, the labeled layout needs 985
+    [1440, true, true, false], // both panels: 872, the labeled layout needs 980
     [1480, true, true, false], // 912: room for the row without voice, not with it
     [1540, true, true, false], // 972: room for the old mic pill, not for the Voice tab
     [1300, true, true, false], // 732: the old BP_TIGHT rule left this labeled and overlapping
@@ -172,11 +173,12 @@ describe("topBarCompact: compact by the bar's own width", () => {
 describe("topBarCompactAt: compact by the padding being drawn", () => {
   it.each([
     [1100, 284, 12, true], // Tools just started closing: 804, still compact
-    [1100, 250, 12, true], // mid-spring: 838, not yet room for the labeled 985
+    [1100, 250, 12, true], // mid-spring: 838, not yet room for the labeled 980
     [1100, 150, 50, true], // 900: past the old 880, still short
     [1100, 150, 12, true], // 938: enough for the old mic pill (930), not for the Voice tab
-    [1100, 104, 12, true], // 984: one short
-    [1100, 103, 12, false], // 985: exactly enough
+    [1100, 109, 12, true], // 979: one short
+    [1100, 108, 12, false], // 980: exactly enough
+    [1100, 104, 12, false], // 984: a 1280 window with one panel open stays labeled
     [1100, 90, 12, false], // 998: the labeled layout fits now
     [1100, 12, 12, false], // settled, both closed
     [999, 12, 12, true], // below BP_COMPACT
