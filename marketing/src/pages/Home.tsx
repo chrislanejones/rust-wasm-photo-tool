@@ -219,8 +219,9 @@ export default function Home() {
               Crop · Resize · Brightness and contrast · Auto tone · Twelve presets · Copy a look to
               other photos · Blur · Arrows, boxes, pins and callouts · Text bubbles in three
               typefaces · Emoji · Blur, pixelate and black-box redaction · Magic-wand select · Magic
-              eraser · Layers · Undo to a thousand steps · Compare two screenshots · Find duplicates
-              · Batch crop, resize, redaction and logo stamping · Export to PNG, JPEG, WebP or AVIF
+              eraser · Layers · Warp a whole layer, text still editable · Undo to a thousand steps ·
+              Compare two screenshots · Find duplicates · Batch crop, resize, redaction and logo
+              stamping · Export to PNG, JPEG, WebP or AVIF · Voice commands (Beta)
             </p>
             <p className="lede editor__lede">
               All of it is free and works offline. Your edits are kept in this browser between
@@ -289,6 +290,13 @@ export default function Home() {
               </tbody>
             </table>
           </div>
+
+          <p className="runs__note">
+            One more, with no sign-in: <strong>Voice commands</strong> (Beta). Press Voice or
+            Alt+M and your browser sends what you say to its maker &mdash; Google, Microsoft or
+            Apple &mdash; to turn it into text. Never a photo, and nothing to us. Settings &rsaquo;
+            Security turns it off.
+          </p>
 
           <p className="runs__note">
             The whole editor is about <span className="fig">1&nbsp;MB</span> to download &mdash;

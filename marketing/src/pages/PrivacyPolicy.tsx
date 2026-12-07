@@ -221,7 +221,7 @@ export default function PrivacyPolicy() {
           <section className="legal-board__section">
             <h2>Voice commands</h2>
             <p>
-              You can press the microphone button, or Alt+M, and say a command such as
+              Voice commands are a Beta. You can press Voice in the top bar, or Alt+M, and say a command such as
               &ldquo;zoom in&rdquo; or &ldquo;open the gallery&rdquo;. Turning speech into text is
               done by your browser, not by us: Chrome sends the audio of what you say to Google
               and Edge sends it to Microsoft, under their own privacy terms. Safari uses
@@ -229,7 +229,7 @@ export default function PrivacyPolicy() {
               Apple. If you choose &ldquo;This device only&rdquo; in Settings &rsaquo; Security and your
               browser can do it, speech is turned into text on your device and the audio goes
               nowhere. Whatever is sent is only the audio from the moment you press the button to the
-              end of the phrase, and only to them. Your photos never leave the tab for this, nothing
+              end of the phrase (or until you let go, if you hold it), and only to them. Your photos never leave the tab for this, nothing
               goes to our server, and no AI of ours is involved: the words that come back are
               matched against the editor&rsquo;s own list of commands. The last few commands heard are kept
               in the tab&rsquo;s memory for the voice help sheet, never saved or sent, and are gone
@@ -262,7 +262,7 @@ export default function PrivacyPolicy() {
               </li>
               <li className="legal-board__card">
                 <strong>Turn voice commands off.</strong> Settings &rsaquo; Security &rsaquo; Voice
-                commands removes the microphone button on that device, so no audio is ever sent.
+                commands removes the Voice button on that device, so no audio is ever sent.
               </li>
               <li className="legal-board__card">
                 <strong>Strip metadata on export.</strong> Camera info in the Download dialog, the
