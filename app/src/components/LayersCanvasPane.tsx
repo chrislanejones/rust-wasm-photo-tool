@@ -38,9 +38,9 @@ interface LayersCanvasPaneProps {
 }
 
 // First entry is the transparent/checkerboard backing (the default), followed by
-// the neutral solid fills, then the site's hues — two full rows of 7 with the
-// checkerboard (no "+"). `ColorSwatchGrid` renders these and tracks the
-// active one against `value.canvasBgColor`.
+// the neutral solid fills, then the site's hues — fitted to two full rows of 7
+// with the checkerboard and the "+" (any other color). `ColorSwatchGrid`
+// renders these and tracks the active one against `value.canvasBgColor`.
 const BACKING_COLORS: string[] = [
   "transparent", "#ffffff", "#d4d4d4", "#737373", "#000000",
   PALETTE.red, PALETTE.orange, PALETTE.yellow, PALETTE.green, PALETTE.cyan,
@@ -99,9 +99,10 @@ export function LayersCanvasPane({
               label="Backing canvas"
               colors={BACKING_COLORS}
               value={value.canvasBgColor}
-              opacity
+              // A plain pick (Chris, 12-07-2026): no Opacity · Alt and no
+              // Tints & Shades · Ctrl, but the "+" for any other color.
+              tints={false}
               onChange={(canvasBgColor) => onChange({ canvasBgColor })}
-              allowCustom={false}
             />
             <p className="text-2xs text-text-muted leading-relaxed">
               The Background layer’s fill. “Transparent” shows the checkerboard
