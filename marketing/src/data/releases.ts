@@ -24,6 +24,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v9.93",
+    date: "2026-12-07",
+    headline: "The mic is now Voice, a button with the panels it works beside.",
+    entries: [
+      { tag: "ui", text: "In the top bar, Voice is the first button in the Tools / Gallery / Review group, labeled like the others, instead of its own pill off to the side." },
+      { tag: "ui", text: "On a narrow window the bar on the left is back to two rows of four, with Voice first." },
+      { tag: "fix", text: "The top bar switches to icons below 985 px wide, so the labeled row with Voice in it always fits." },
+    ],
+  },
+  {
     version: "v9.92",
     date: "2026-12-06",
     headline: "The voice pop-up and Settings now say which browser sends your speech where.",

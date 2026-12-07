@@ -12669,3 +12669,17 @@ Verification: every PR merged with its full CI green (#574's shard 4 needed one 
 Engine: no Rust change; wasm stays **1,037,939 B** (v9.91). Op log v18, no Dexie change.
 
 Verification: #578 merged with all 24 checks green and no CodeRabbit findings; its `pnpm gate` was L1 **PASS** in 1 min 32 s. On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 41.3 s. Trail data: 12-04 = 37 commits, 12-05 = 42, 12-06 = 3.
+
+## v9.93 Change Summary — 2026-12-07
+
+**The mic is now Voice, a button with the panels it works beside.**
+
+| Area | Change |
+| --- | --- |
+| Top bar (#579) | The mic's own pill is gone: **Voice** is the first labeled button in the Tools / Gallery / Review group. The labeled row now needs **985 px** (was 930) and goes compact below that, voice on or off. |
+| Master bar (#579) | Back to two rows of four, 55 px wide cells: Voice · Tools · Gallery · Review over New · Export · Settings · user. Chrome strip 50 → 80 px; the panel below starts at 88 px. With voice off, Voice's cell stays empty so the others keep their places. |
+| Voice button (#579) | One `useVoiceControl` hook drives both bars, so they can't disagree on icon, name or hint. The accessible name is "Voice" in both and stays put while the tooltip changes ("Listening… click to stop"). In a browser without speech recognition it is muted and `aria-disabled`, not `disabled`, so its tooltip and click still say why. `ToggleGroupItem` gains `unavailable` for that; a compact group's `aria-label` is now the label, not the tooltip text. |
+
+Engine: no Rust change; wasm stays **1,037,939 B** (v9.91). Op log v18, no Dexie change.
+
+Verification: #579 merged with CI green on its last commit (unit 794/794; focused e2e 43 + 9 passed, including `topbar-sides` and `voice-command`). CodeRabbit hit its free review limit and did not review; the diff was read by hand. On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 44.8 s. Trail data: 12-05 = 42, 12-06 = 5, 12-07 = 2.

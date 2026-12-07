@@ -111,18 +111,18 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v9.92 — 2026-12-06
+### v9.93 — 2026-12-07
 
-**The voice pop-up and Settings now say which browser sends your speech where.**
+**The mic is now Voice, a button with the panels it works beside.**
 
-The first time you click the mic, and in Settings › Security, the editor
-used to say your audio goes to "Google, Microsoft or Apple". Now it names
-each one: Chrome sends it to Google, Edge sends it to Microsoft, and
-Safari can turn your speech into text on your device or send it to
-Apple. That's what the privacy page already said.
+In the top bar, Voice sits first in the Tools / Gallery / Review group,
+labeled like the others, instead of in its own pill off to the side.
+Click it, or press Alt+M, and say a command. On a narrow window the bar
+on the left is back to two rows of four, with Voice first. Turn voice
+off in Settings and the button is gone from both bars.
 
-Voice commands themselves came out yesterday in v9.91: click the mic in
-the top bar, or press Alt+M, and say "zoom in" or "undo".
+The top bar now switches to icons below 985 px wide (it was 930), so the
+labeled row always fits.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).
