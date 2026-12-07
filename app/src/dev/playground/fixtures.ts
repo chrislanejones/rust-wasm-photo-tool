@@ -84,6 +84,52 @@ export const MENU_FIXTURES: Record<string, MenuState> = {
   },
 };
 
+/** What the Voice Lab starts from: the switches voice reads, what the fake
+ *  browser can do, and how its fake recognizer behaves. */
+export interface VoiceFixture {
+  /** Settings › Voice commands › This device only. */
+  localOnly: boolean;
+  online: boolean;
+  /** The fake browser: no recognizer at all, one without the on-device API,
+   *  or one with it. */
+  browser: "none" | "remote-only" | "local-capable";
+  /** What the fake `available()` answers (local-capable only). Asked only
+   *  from the "Set up on this device" click, never on load. */
+  pack: "available" | "downloadable" | "downloading" | "unavailable";
+  /** The fake recognizer fails with this error as it starts. */
+  failOnStart?: string;
+  /** The Brush is the open tool. */
+  brush?: boolean;
+  note: string;
+}
+
+export const VOICE_FIXTURES: Record<string, VoiceFixture> = {
+  "browser speech service": {
+    localOnly: false, online: true, browser: "local-capable", pack: "available",
+    note: "The default. Press the mic, then feed the fake recognizer.",
+  },
+  "this device only, ready": {
+    localOnly: true, online: false, browser: "local-capable", pack: "available", brush: true,
+    note: "On-device speech. Every start must be processLocally.",
+  },
+  "this device only, pack missing": {
+    localOnly: true, online: true, browser: "local-capable", pack: "downloadable", failOnStart: "language-not-supported",
+    note: "On-device chosen, the pack isn't there: it says so and never falls back to the service.",
+  },
+  "unsupported browser": {
+    localOnly: false, online: true, browser: "none", pack: "unavailable",
+    note: "No SpeechRecognition at all (Firefox): the mic opens the field to type a command.",
+  },
+  "permission denied": {
+    localOnly: false, online: true, browser: "remote-only", pack: "unavailable", failOnStart: "not-allowed",
+    note: "The recognizer answers not-allowed on start.",
+  },
+  "no microphone": {
+    localOnly: false, online: true, browser: "remote-only", pack: "unavailable", failOnStart: "audio-capture",
+    note: "No microphone found: the bubble says so, with the field.",
+  },
+};
+
 /** Back to a clean slate: empty in-memory storage and the tool store's own
  *  initial state (the menu's settings rows read and write that store). */
 export function resetPlaygroundState(): void {

@@ -5,7 +5,7 @@ import type { CanvasMenuCommands } from "@/features/canvas/canvasMenu/CompactCan
 import { COMPACT_TILES } from "@/features/canvas/canvasMenu/resolveCanvasMenu";
 import type { ShapeZOrderMenu } from "@/hooks/useShapeZOrderMenu";
 import type { ToolSettings } from "@/lib/types";
-import { BRUSH_FIXTURES, MENU_FIXTURES, type MenuState } from "./fixtures";
+import { BRUSH_FIXTURES, MENU_FIXTURES, VOICE_FIXTURES, type MenuState } from "./fixtures";
 import { DISCOVERED_PANELS } from "./discoveredPanels";
 
 export type Log = (line: string) => void;
@@ -79,7 +79,7 @@ export function mockShapeZMenu(state: MenuState, log: Log): ShapeZOrderMenu {
   };
 }
 
-export const LABS = ["Brush", "Panel", "Menu"] as const;
+export const LABS = ["Brush", "Panel", "Menu", "Voice"] as const;
 export type LabName = (typeof LABS)[number];
 
 export interface PlaygroundState {
@@ -92,7 +92,11 @@ export interface PlaygroundState {
   tile: string;
 }
 
-export const firstFixture = (lab: LabName) => Object.keys(lab === "Menu" ? MENU_FIXTURES : BRUSH_FIXTURES)[0];
+/** The fixture table a lab picks from. */
+export const fixturesFor = (lab: LabName): Record<string, unknown> =>
+  lab === "Menu" ? MENU_FIXTURES : lab === "Voice" ? VOICE_FIXTURES : BRUSH_FIXTURES;
+
+export const firstFixture = (lab: LabName) => Object.keys(fixturesFor(lab))[0];
 
 export const INITIAL: PlaygroundState = {
   lab: "Brush",

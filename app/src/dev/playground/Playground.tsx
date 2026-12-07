@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { BRUSH_FIXTURES, MENU_FIXTURES, resetPlaygroundState } from "./fixtures";
+import { resetPlaygroundState } from "./fixtures";
 import {
   INITIAL,
   LABS,
@@ -13,11 +13,13 @@ import {
   PANELS,
   PANEL_WIDTHS,
   firstFixture,
+  fixturesFor,
   type PlaygroundState,
 } from "./model";
 import { BrushLab } from "./labs/BrushLab";
 import { PanelLab } from "./labs/PanelLab";
 import { MenuLab } from "./labs/MenuLab";
+import { VoiceLab } from "./labs/VoiceLab";
 
 function Select<T extends string | number>({
   label,
@@ -70,7 +72,7 @@ export function Playground({ initial = INITIAL }: { initial?: PlaygroundState })
     setGeneration((g) => g + 1);
   };
 
-  const fixtures = Object.keys(s.lab === "Menu" ? MENU_FIXTURES : BRUSH_FIXTURES);
+  const fixtures = Object.keys(fixturesFor(s.lab));
   const labKey = `${generation}:${s.lab}:${s.fixture}:${s.panel}:${s.tile}`;
 
   return (
@@ -99,13 +101,13 @@ export function Playground({ initial = INITIAL }: { initial?: PlaygroundState })
             className="ml-auto rounded-md border border-amber-500/60 bg-amber-500/10 px-2 py-1 text-xs"
             data-testid="mock-engine-badge"
           >
-            Mock engine: no WASM, no saved data. Pixels are verified by the engine and browser specs.
+            Mock engine: no WASM, no saved data, no microphone. Pixels are verified by the engine and browser specs.
           </span>
         </header>
 
         <main className="grid gap-6 p-6 md:grid-cols-[minmax(0,1fr)_20rem]">
           <section className="space-y-4" aria-label={`${s.lab} Lab`}>
-            {s.lab !== "Menu" && (
+            {s.lab !== "Menu" && s.lab !== "Voice" && (
               <div className="flex flex-wrap gap-4">
                 {s.lab === "Panel" && (
                   <Select label="Panel" value={s.panel} options={PANELS} onChange={(panel) => set({ panel })} />
@@ -128,6 +130,7 @@ export function Playground({ initial = INITIAL }: { initial?: PlaygroundState })
                 <PanelLab fixture={s.fixture} log={append} width={s.width} disabled={s.disabled} panel={s.panel} />
               )}
               {s.lab === "Menu" && <MenuLab fixture={s.fixture} log={append} tile={s.tile} />}
+              {s.lab === "Voice" && <VoiceLab fixture={s.fixture} log={append} />}
             </div>
           </section>
 
