@@ -91,7 +91,7 @@ describe("speak and go", () => {
   it("click → listening, one phrase, English, past a pause (docs/19 1a)", () => {
     mount();
     expect(useVoiceStore.getState().status).toBe("idle");
-    act(() => screen.getByRole("button", { name: "Voice" }).click());
+    act(() => screen.getByRole("button", { name: "Voice (Beta)" }).click());
     expect(last?.started).toBe(true);
     // The app, not the browser's first pause, decides when the phrase is over.
     expect(last?.continuous).toBe(true);
@@ -99,7 +99,7 @@ describe("speak and go", () => {
     expect(last?.lang).toMatch(/^en/);
     expect(useVoiceStore.getState().status).toBe("listening");
     expect(bubble()?.textContent).toContain("Listening");
-    expect(screen.getByRole("button", { name: "Voice" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Voice (Beta)" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("shows the words live while you speak", () => {
@@ -219,7 +219,7 @@ describe("when it can't", () => {
   it("no recognizer (Firefox): unsupported, never starts, button stays hoverable", () => {
     mount(false, null);
     expect(useVoiceStore.getState().status).toBe("unsupported");
-    const btn = screen.getByRole("button", { name: "Voice" });
+    const btn = screen.getByRole("button", { name: "Voice (Beta)" });
     expect(btn.getAttribute("aria-disabled")).toBe("true");
     expect(btn.hasAttribute("disabled")).toBe(false);
     act(() => btn.click());

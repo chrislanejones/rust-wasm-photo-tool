@@ -129,7 +129,7 @@ describe("TopBar: Undo/Redo on the left, Zoom on the right", () => {
         Array.from(bar.querySelectorAll("button")).find(
           (b) => (b.getAttribute("aria-label") ?? b.textContent?.trim()) === n,
         );
-      const voice = named("Voice");
+      const voice = named("Voice (Beta)");
       expect(voice, "Voice is rendered").toBeDefined();
       for (const n of ["Tools", "Gallery", "Review"]) {
         expect(named(n)?.parentElement, `${n} shares Voice's group`).toBe(voice?.parentElement);
@@ -137,7 +137,7 @@ describe("TopBar: Undo/Redo on the left, Zoom on the right", () => {
       const group = Array.from(voice!.parentElement!.children).map(
         (b) => b.getAttribute("aria-label") ?? b.textContent?.trim(),
       );
-      expect(group.slice(0, 4)).toEqual(["Voice", "Tools", "Gallery", "Review"]);
+      expect(group.slice(0, 4)).toEqual(["Voice (Beta)", "Tools", "Gallery", "Review"]);
     });
   }
 

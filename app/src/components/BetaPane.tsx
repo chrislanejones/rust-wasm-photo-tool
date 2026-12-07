@@ -10,7 +10,9 @@
 // Changes commit as pressed, like Sync's switch on desktop — this pane has no
 // Apply, and a beta switch is not a Settings preference.
 import { useState, useSyncExternalStore, useId } from "react";
-import { Beaker, Link2, RotateCw } from "lucide-react";
+import { Beaker, Link2, Mic, RotateCw } from "lucide-react";
+import { BetaBadge } from "@/components/ui/beta-badge";
+import { useUIStore } from "@/stores/useUIStore";
 import { Button } from "@/components/ui/button";
 import { PaneHeading } from "@/components/ui/pane-heading";
 import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
@@ -93,6 +95,29 @@ function BetaRow({ feature }: { feature: BetaFeature }) {
   );
 }
 
+/** Voice commands are Beta too, but not one of the switches above: Voice is
+ *  on by default (ADR-115) and has its own switch in Security, so this row
+ *  says so and takes you there instead of copying the switch. */
+function VoiceBetaRow() {
+  const headingId = useId();
+  return (
+    <section data-testid="beta-voice" className="space-y-2 rounded-lg border border-border bg-bg-elevated p-3">
+      <h3 id={headingId} className="flex items-center gap-2 text-sm font-semibold text-text-primary">
+        Voice commands
+        <BetaBadge />
+      </h3>
+      <p className="text-xs leading-relaxed text-text-muted">
+        Say a command, or type it. On by default; its switch, and where your
+        speech is turned into text, are in Security.
+      </p>
+      <Button onClick={() => useUIStore.getState().setSettingsTab("security")}>
+        <Mic aria-hidden />
+        Open Voice settings
+      </Button>
+    </section>
+  );
+}
+
 export function BetaPane() {
   return (
     <div className="space-y-4">
@@ -111,6 +136,8 @@ export function BetaPane() {
       ) : (
         BETA_FEATURES.map((f) => <BetaRow key={f.id} feature={f} />)
       )}
+
+      <VoiceBetaRow />
 
       <p className="text-2xs leading-relaxed text-text-muted">
         An invite link turns one feature on for whoever opens it, on the device

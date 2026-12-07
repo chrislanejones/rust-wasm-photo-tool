@@ -199,7 +199,7 @@ describe("2b. hold to talk", () => {
 
   it("the Voice button: pointer down, hold, pointer up", () => {
     mount();
-    const btn = screen.getByRole("button", { name: "Voice" });
+    const btn = screen.getByRole("button", { name: "Voice (Beta)" });
     const capture = vi.fn();
     btn.setPointerCapture = capture;
     fireEvent.pointerDown(btn, { button: 0, pointerId: 7 });
@@ -215,7 +215,7 @@ describe("2b. hold to talk", () => {
 
   it("letting go outside the button (capture lost, or cancelled) still ends it", () => {
     mount();
-    const btn = screen.getByRole("button", { name: "Voice" });
+    const btn = screen.getByRole("button", { name: "Voice (Beta)" });
     btn.setPointerCapture = vi.fn();
     fireEvent.pointerDown(btn, { button: 0, pointerId: 1 });
     wait(HOLD_MS + 50);
@@ -226,7 +226,7 @@ describe("2b. hold to talk", () => {
 
   it("Space held on the focused button is a hold too", () => {
     mount();
-    const btn = screen.getByRole("button", { name: "Voice" });
+    const btn = screen.getByRole("button", { name: "Voice (Beta)" });
     btn.focus();
     fireEvent.keyDown(btn, { key: " " });
     fireEvent.keyDown(btn, { key: " ", repeat: true });
@@ -239,7 +239,7 @@ describe("2b. hold to talk", () => {
 
   it("Enter (a click with no pointer) still toggles", () => {
     mount();
-    const btn = screen.getByRole("button", { name: "Voice" });
+    const btn = screen.getByRole("button", { name: "Voice (Beta)" });
     act(() => btn.click());
     expect(status()).toBe("listening");
   });
@@ -307,7 +307,7 @@ describe("2e. what can I say", () => {
   it("opens the help sheet, built from the phrase tables", () => {
     mount();
     say("what can I say");
-    const sheet = screen.getByRole("dialog", { name: "What you can say" });
+    const sheet = screen.getByRole("dialog", { name: /^What you can say/ });
     expect(sheet.textContent).toContain("zoom in");
     expect(sheet.textContent).toContain("brush size 20");
     expect(sheet.textContent).toContain("again");

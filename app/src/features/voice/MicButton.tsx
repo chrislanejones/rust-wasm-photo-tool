@@ -9,11 +9,24 @@ import { IconButton } from "@/components/ui/icon-button";
 import type { PressHandlers, ToggleGroupItem } from "@/components/ui/toggle-button-group";
 import type { ButtonHint } from "@/components/ui/tooltip";
 import { toast } from "sonner";
-import { pressVoice, releaseVoice, toggleVoice, useVoiceStore, voiceIsOnDevice } from "./voiceStore";
+import { betaName } from "@/components/ui/beta-badge";
+import { pressVoice, releaseVoice, toggleVoice, useVoiceStore } from "./voiceStore";
 
 /** The button's accessible name, in both bars. The tooltip says what it does
  *  right now; the name stays put. */
 export const VOICE_LABEL = "Voice";
+/** …and, while Voice is Beta, the name it is known by: "Voice (Beta)". The
+ *  visible label stays "Voice" with the Beta pill beside it (or on the
+ *  icon-only button's corner); the pill itself is hidden from screen readers
+ *  so the name says Beta once. */
+export const VOICE_NAME = betaName(VOICE_LABEL);
+
+/** The tooltip, by state: what it is when idle, and why not otherwise. */
+export function voiceTooltipLabel(status: "idle" | "listening" | "blocked"): string {
+  if (status === "blocked") return "Microphone blocked — allow it from the lock icon in the address bar";
+  if (status === "listening") return "Listening… click to stop";
+  return "Voice commands (Beta): say a command, or type it";
+}
 
 interface VoiceControl {
   icon: LucideIcon;
@@ -64,7 +77,6 @@ const PRESS: PressHandlers = {
 function useVoiceControl(): VoiceControl | null {
   const status = useVoiceStore((s) => s.status);
   const enabled = useVoiceStore((s) => s.enabled);
-  const onDevice = useVoiceStore((s) => voiceIsOnDevice(s));
   if (!enabled) return null;
 
   if (status === "unsupported") {
@@ -99,12 +111,7 @@ function useVoiceControl(): VoiceControl | null {
     },
     press: PRESS,
     tooltip: {
-      label:
-        status === "blocked"
-          ? "Microphone blocked — allow it from the lock icon in the address bar"
-          : listening
-            ? "Listening… click to stop"
-            : `Click or hold, and speak (${onDevice ? "on this device" : "browser's speech service"}). Say “help” for the list`,
+      label: voiceTooltipLabel(status),
       shortcut: status === "blocked" ? undefined : "Alt + M",
     },
   };
@@ -118,6 +125,7 @@ export function useVoiceToggleItem(): ToggleGroupItem | null {
     key: "V",
     icon: v.icon,
     label: VOICE_LABEL,
+    beta: true,
     active: v.active,
     unavailable: v.unavailable,
     onToggle: v.onClick,
@@ -141,6 +149,7 @@ export function MicButton({ standalone = false }: Props) {
     <IconButton
       icon={v.icon}
       label={VOICE_LABEL}
+      beta
       onClick={v.onClick}
       {...v.press}
       active={v.active}

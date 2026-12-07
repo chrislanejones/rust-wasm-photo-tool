@@ -106,7 +106,7 @@ test("compact: the master bar's mic, say 'gallery', and the Gallery tab opens", 
   await expect(bar.getByRole("button", { name: "Tools", exact: true })).toHaveAttribute("aria-pressed", "true");
 
   await say(page, "open the gallery");
-  await bar.getByRole("button", { name: "Voice", exact: true }).click();
+  await bar.getByRole("button", { name: "Voice (Beta)", exact: true }).click();
   await expect(gallery).toHaveAttribute("aria-pressed", "true");
   await expect(bubble(page)).toContainText("Gallery");
 });
@@ -134,8 +134,10 @@ for (const width of [1440, 1100]) {
   test(`wide ${width}: the top bar reads Undo · Redo … Voice · Tools · Gallery · Review … Zoom … New · Export · Settings · user`, async ({ page }) => {
     await open(page, width);
     const bar = page.getByRole("toolbar", { name: "Editor controls" });
+    // Voice is Beta: the pill after its label, and the name says it once.
+    await expect(bar.getByRole("button", { name: "Voice (Beta)", exact: true }).locator("[data-beta-badge]")).toHaveText("Beta");
     const boxes = await orderByX(bar, [
-      "Undo", "Redo", "Voice", "Tools", "Gallery", "Review",
+      "Undo", "Redo", "Voice (Beta)", "Tools", "Gallery", "Review",
       "Zoom out", "Zoom in", "New", "Export", "Settings", "user",
     ]);
     const xs = boxes.map((b) => b.box.x);
@@ -151,7 +153,7 @@ test("narrow 800: the master bar is two rows of four, Voice · Tools · Gallery 
   // The bar slides in on load: measure it at rest (`fixed left-2`, 8 px), not
   // mid-slide (it was read once at x = -28).
   await expect.poll(() => bar.evaluate((el) => el.getBoundingClientRect().left)).toBe(8);
-  const top = await orderByX(bar, ["Voice", "Tools", "Gallery", "Review"]);
+  const top = await orderByX(bar, ["Voice (Beta)", "Tools", "Gallery", "Review"]);
   const bottom = await orderByX(bar, ["New", "Export", "Settings", "user"]);
   const midY = (b: { box: { y: number; height: number } }) => b.box.y + b.box.height / 2;
   const midX = (b: { box: { x: number; width: number } }) => b.box.x + b.box.width / 2;

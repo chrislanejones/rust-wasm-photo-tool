@@ -5,6 +5,7 @@ import type { MetadataStripMode } from "@/lib/exif";
 import { LIVE_SUB_TOOLS } from "@/features/tools/toolGroups";
 import { SWITCHED_PATHS, UNSWITCHED_PATHS, type NetworkPath } from "@/lib/networkPaths";
 import { setVoiceEnabled, setVoiceLocalOnly, useVoiceStore } from "@/features/voice";
+import { BetaBadge } from "@/components/ui/beta-badge";
 
 /** The sub-tools behind the registry's `ai_processing` entry — each carries
  *  `requiresNetwork` in toolGroups.ts. Not a second list: it is how that one
@@ -172,8 +173,9 @@ export function SecurityPane({
 
       <section className="space-y-3" data-testid="security-voice">
         <div>
-          <h3 id={voiceId} className="text-sm font-semibold text-text-primary">
+          <h3 id={voiceId} className="flex items-center gap-2 text-sm font-semibold text-text-primary">
             Voice commands
+            <BetaBadge />
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-text-muted">
             Press the mic, or Alt+M, and say a command. To turn speech into

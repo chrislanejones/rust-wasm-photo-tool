@@ -5,6 +5,7 @@
 // up here without a second edit.
 import { Mic } from "lucide-react";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { BetaBadge } from "@/components/ui/beta-badge";
 import { Kbd } from "@/components/ui/kbd";
 import { shortcutLabel } from "@/lib/platform";
 import { VOICE_ACTION_LABEL, VOICE_PHRASES, type VoiceAction } from "./matchVoiceCommand";
@@ -59,6 +60,7 @@ export function VoiceHelpSheet() {
           <DialogTitle className="flex items-center gap-2 font-mono text-sm font-semibold text-text-primary">
             <Mic aria-hidden className="h-[18px] w-[18px] text-accent" />
             What you can say
+            <BetaBadge />
           </DialogTitle>
           <DialogDescription>
             Press Voice or <Kbd>{shortcutLabel("Alt")}</Kbd> <Kbd>M</Kbd> and say one. Hold either to talk, and let go to run it.
