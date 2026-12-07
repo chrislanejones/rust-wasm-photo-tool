@@ -28,11 +28,14 @@ export const BP_COMPACT = 1000;
  *  Chromium; + the voice mic's own pill and its 12 px gap = 909. 12-06-2026
  *  the mic became Voice, a fourth labeled button IN the panel tabs' group
  *  (100 px like the others): the center cluster measured 54 px wider than
- *  with the pill, so ~964; plus slack. Counted whether or not voice is on: a
+ *  with the pill, so ~964; plus slack, but NOT past 984: a 1280 px window
+ *  with one panel open gives the bar 1280 − 284 − 12 = 984, and at 985 that
+ *  common laptop width went icon-only and its panels lost their close
+ *  buttons (12-07-2026). Counted whether or not voice is on: a
  *  bar that goes compact a little early with voice off never spills with it
  *  on. Narrower, the bar goes compact (icon-only, no zoom %). Re-measure if a
  *  control is added to the bar. */
-const TOPBAR_MIN_WIDE = 985;
+const TOPBAR_MIN_WIDE = 980;
 
 /** Whether the top bar is compact. It decides by the bar's OWN width (the
  *  window less the side-panel gutters), so it goes compact whenever its

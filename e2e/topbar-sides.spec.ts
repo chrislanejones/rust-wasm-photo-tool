@@ -117,6 +117,22 @@ for (const width of [1440, 1100]) {
   }
 }
 
+// 1280 px is a common laptop width. With Tools open the bar gets 984 px, and
+// it must stay labeled there: compact, the side panels lose their close
+// buttons (AppShell's panelsClosable). TOPBAR_MIN_WIDE 985 broke exactly this.
+test("1280px, Tools open: the bar stays labeled and Tools can be closed", async ({ page }) => {
+  await open(page, 1280, "dark");
+  await expect(bar(page).getByRole("button", { name: "Gallery", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await settled(page);
+  const tools = bar(page).getByRole("button", { name: "Tools", exact: true });
+  if ((await tools.getAttribute("aria-pressed")) !== "true") await tools.click();
+  await expect(tools).toHaveAttribute("aria-pressed", "true");
+  await settled(page);
+  await expect(bar(page)).toContainText(/\d+%/);
+  await expect(page.getByRole("button", { name: "Close Tools" })).toBeVisible();
+  await nothingOverlaps(page);
+});
+
 // CodeRabbit on #565: just above BP_COMPACT with both panels docked, the bar
 // is the window less 568 px (433 px at 1001), narrower than the icon-only row.
 for (const width of [1001, 1025, 1050]) {
@@ -137,9 +153,9 @@ for (const width of [1001, 1025, 1050]) {
 // CodeRabbit on #565: closing a panel switched to the labeled layout at once,
 // while the bar's side padding was still springing from 284 px down to 12 px.
 // Sample every frame of that animation: the labeled layout may not show in a
-// bar under 985 px, and nothing may spill out of the bar or over another
+// bar under 980 px, and nothing may spill out of the bar or over another
 // control. (Keyless, as here, the labeled row needs ~800 px, so the overlap
-// itself only shows signed in; the 985 rule is what protects that case.)
+// itself only shows signed in; the 980 rule is what protects that case.)
 test("1100px: while Tools closes, no frame draws a control outside the bar or over another", async ({ page }) => {
   await open(page, 1100, "dark");
   await expect(bar(page).getByRole("button", { name: "Gallery", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -165,9 +181,9 @@ test("1100px: while Tools closes, no frame draws a control outside the bar or ov
           minW = Math.min(minW, b.width);
           maxW = Math.max(maxW, b.width);
           // The labeled layout (the one with the zoom %) only where the bar is
-          // at least TOPBAR_MIN_WIDE (985 px): signed in, its row is ~964 px
+          // at least TOPBAR_MIN_WIDE (980 px): signed in, its row is ~964 px
           // with Voice in the panel tabs' group.
-          if (b.width < 984.5 && /\d+%/.test(el.textContent ?? "")) worst = Math.max(worst, 985 - b.width);
+          if (b.width < 979.5 && /\d+%/.test(el.textContent ?? "")) worst = Math.max(worst, 980 - b.width);
           const rs = [...el.querySelectorAll("button")].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0);
           for (const r of rs) worst = Math.max(worst, r.right - b.right, b.left - r.left);
           for (let i = 0; i < rs.length; i++)
@@ -189,7 +205,7 @@ test("1100px: while Tools closes, no frame draws a control outside the bar or ov
   expect(frames, "sampled more than one frame").toBeGreaterThan(1);
   expect(minW, "first frames had Tools open").toBeLessThan(820);
   expect(maxW, "last frames had Tools closed").toBeGreaterThan(1060);
-  expect(worst, "px of overflow, or of a labeled layout in a bar under 985 px, worst frame").toBeLessThanOrEqual(0.5);
+  expect(worst, "px of overflow, or of a labeled layout in a bar under 980 px, worst frame").toBeLessThanOrEqual(0.5);
 });
 
 test("the shortcuts still work with the buttons moved", async ({ page }) => {
