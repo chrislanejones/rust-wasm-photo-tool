@@ -15,7 +15,7 @@ import { SILENCE_MS } from "./speech";
 import { useVoiceStore, voiceIsOnDevice } from "./voiceStore";
 
 /** The first-use tip (once per browser, VoiceHost decides when). */
-export const VOICE_TIP = "Try “zoom in”, “brush”, “undo”. Say “what can I say” for more.";
+const VOICE_TIP = "Try “zoom in”, “brush”, “undo”. Say “what can I say” for more.";
 
 /** The meter's five bars, tallest in the middle. */
 export const BAR_SHAPE = [0.55, 0.8, 1, 0.8, 0.55];

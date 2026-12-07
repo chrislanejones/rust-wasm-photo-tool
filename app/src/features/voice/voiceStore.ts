@@ -76,7 +76,7 @@ export interface VoiceHeard {
 }
 
 /** How many the help sheet keeps. */
-export const VOICE_HISTORY_MAX = 10;
+const VOICE_HISTORY_MAX = 10;
 
 interface VoiceState {
   /** Settings › Security › Voice commands. Off: no mic in either bar, Alt+M
