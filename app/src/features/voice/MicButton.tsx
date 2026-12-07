@@ -1,6 +1,6 @@
-// The voice-command button in both bars: the compact master bar's slot after
-// New (`MicButton`), and the desktop top bar's Tools / Gallery / Review group,
-// where it is the group's first item, labeled "Voice" (`useVoiceToggleItem`).
+// The voice-command button in both bars, first before Tools / Gallery / Review
+// in each: the compact master bar's first grid cell (`MicButton`), and the
+// desktop top bar's group, labeled "Voice" (`useVoiceToggleItem`).
 // Both read the same `useVoiceControl` below, so the two bars cannot disagree
 // about the icon, the name or the hint. It only reads the voice store and calls
 // toggle; VoiceHost does the listening.
@@ -85,10 +85,12 @@ interface Props {
   standalone?: boolean;
 }
 
-/** The master bar's mic: a lone icon button. */
+/** The master bar's mic: the first cell of its two rows of four. */
 export function MicButton({ standalone = false }: Props) {
   const v = useVoiceControl();
-  if (!v) return null;
+  // Off: the master bar is a 4-column grid whose source order is its layout,
+  // so the slot stays as an empty cell and the other seven keep their places.
+  if (!v) return standalone ? <span aria-hidden="true" data-testid="mic-slot-off" /> : null;
   return (
     <IconButton
       icon={v.icon}
