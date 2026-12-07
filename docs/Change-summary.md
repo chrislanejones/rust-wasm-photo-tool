@@ -12696,3 +12696,21 @@ Verification: #579 merged with CI green on its last commit (unit 794/794; focuse
 Engine: no Rust change; wasm stays **1,037,939 B** (v9.91). Op log v18, no Dexie change.
 
 Verification: #581 merged with all 24 checks green (its gate L1 PASS in 1 m 39 s; the 6 specs + `topbar-sides` 23 passed locally). #580 merged with all 27 checks green after an update from master, including the full e2e suite. Neither got a CodeRabbit review (free limit); both diffs were read by hand. `PARKING_LOT.md`'s entry for the 6 specs is marked fixed. On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 39.8 s. Trail data: 12-05 = 42, 12-06 = 5, 12-07 = 6.
+
+## v9.95 Change Summary — 2026-12-07
+
+**Voice is now Beta: Esc closes it whatever it's doing, it shows the words as you say them, and it can zoom to any size.**
+
+| Area | Change |
+| --- | --- |
+| Voice (#588) | One branch replacing #582 (phase 2), #583 (phase 3, on-device), the voice half of `claude/exciting-fermi-p91g0i` and two commits of `claude/voice-phase-2` (`0e474c9` cherry-picked, `fa3b7b6` Voice lab ported). **Phase 2:** "again" (never a destructive command), hold to talk, spoken numbers, every palette command by name, the "What you can say" sheet. **Phase 3:** Settings › Security › **This device only**, opt-in; `available()` / `install()` run only from that click (calling `available()` on load crashed headless Chromium 159's tab). **Text field:** a miss, an error or the pencil opens it to fix the words or type a command, matched the same way (Firefox's Voice button opens it). Sturdier listening: an early end restarts twice within the 8 s limit and says "Didn't catch that, still listening". |
+| Voice Beta (#588) | `BetaBadge` (`components/ui/beta-badge.tsx`, `--primary-strong` on `--bg-elevated`, 6.31:1 light / 11.11:1 dark, pinned by `beta-badge-contrast.spec.ts`) on the Voice button in both bars, the bubble header, the help sheet, Settings › Security and a new Settings › Beta row. Accessible name "Voice (Beta)"; tooltip "Voice commands (Beta): say a command, or type it". No ratchet raised; bar layout unchanged. |
+| Voice closing (#588) | Esc (capture phase, only while the tool is open) and the header ✕ ("Close voice", "Close (Esc)", Esc keycap) close it in every state, listening, confirm, edit, miss, error: the recognizer is aborted, nothing runs, focus returns to Voice. During a confirm, Esc now closes with no "Cancelled" message. |
+| Voice listening (#588) | Words as they arrive, a countdown bar for the 1.2 s end-of-phrase silence, Stop, and a one-line first-use tip (once ever, `image-horse-voice-tip-seen`). |
+| Voice commands (#588) | "zoom to N" for 10–1000 % through a new `zoomTo` road in `app/session/useCanvasActions.ts` (not in Batch); "opacity N" for Text (the color's alpha, the box being typed too). The help sheet lists the last 10 things heard and what came of each, with Copy: memory only, never in storage or IndexedDB, gone on reload. |
+| Backing canvas (#587) | `ColorSwatchGrid` gains `tints` (default true). Settings › Layers and Canvas › Backing canvas drops Opacity (Alt) and Tints & Shades (Ctrl) and gains the "+"; `fitSwatchRows` keeps two rows of 7. |
+| Dependencies (#587, #588, from #589) | `serde_json` 1.0.151 → 1.0.157 for RUSTSEC-2026-0649 and -0650 (published 12-06, turned `cargo audit` red everywhere on 12-07). A dev dependency only (`criterion`); nothing shipped used it. |
+
+Engine: no Rust source change; `Cargo.lock` moves one dev dependency. Op log v18, no Dexie change.
+
+Verification: #587 merged with 23 checks green (1 neutral CodeQL, 1 skipped), full e2e 4/4 shards and the timing specs included; its gate L1 **PASS** in 1 m 56 s. #588 merged with 22 checks green (CodeQL and CodeRabbit neutral, 1 skipped), full e2e 4/4 and the timing specs included; its gate L1 **PASS** in 17 m 55 s. The `serde_json` bump alone (#589) passed `pnpm gate` L3 in 36 m 55 s and every CI check, then was folded into both and closed. CodeRabbit found nothing on #587 and hit its free limit on #588; that diff was read by hand. Every new voice test was red first against a fake recognizer; no real recognizer has run yet (the by-hand check is in chapter 19). #582 and #583 closed as superseded. On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 1 m 1 s. Trail data: 12-06 = 6, 12-07 = 31.

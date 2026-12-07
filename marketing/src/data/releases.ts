@@ -24,6 +24,21 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v9.95",
+    date: "2026-12-07",
+    headline: "Voice is now Beta: Esc closes it whatever it's doing, it shows the words as you say them, and it can zoom to any size.",
+    entries: [
+      { tag: "feature", text: "Voice is marked Beta everywhere it appears. Esc or the ✕ closes it whatever it's doing, and nothing runs." },
+      { tag: "feature", text: "While voice listens it shows the words as you say them, a bar counting down to the end of the phrase, and a Stop button." },
+      { tag: "feature", text: "Misheard? Fix the words and press Enter, or type a command instead. In Firefox, the Voice button opens that field." },
+      { tag: "feature", text: "Say “again” to repeat the last command, hold the button to talk longer, say “zoom to 150” for any zoom, and “opacity 40” for Text too." },
+      { tag: "feature", text: "“What can I say” lists every phrase you can use, and the last ten things voice heard, kept for this tab only." },
+      { tag: "feature", text: "Settings › Security › This device only keeps your speech on the device, where the browser can do that." },
+      { tag: "ui", text: "Settings › Backing canvas is a plain color pick, with a “+” for any other color." },
+      { tag: "infra", text: "A security fix for a library used only by the benchmarks." },
+    ],
+  },
+  {
     version: "v9.94",
     date: "2026-12-07",
     headline: "A 1280 px laptop with a side panel open keeps its labeled top bar, and the panels keep their close buttons.",

@@ -111,19 +111,27 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v9.94 — 2026-12-07
+### v9.95 — 2026-12-07
 
-**A 1280 px laptop with a side panel open keeps its labeled top bar, and the panels keep their close buttons.**
+**Voice is now Beta: Esc closes it whatever it's doing, it shows the words as you say them, and it can zoom to any size.**
 
-v9.93 asked for 985 px before the top bar shows its labels. A 1280 px
-window with Tools open leaves the bar 984, one pixel short, so it
-switched to icons, and when the bar is icons-only the side panels drop
-their close buttons too. The bar now needs 980 px, which still leaves
-room to spare for the labeled row with Voice in it.
+Voice wears a **Beta** pill wherever it appears: the button in both bars,
+the bubble, the help sheet and Settings. It still runs only the editor's
+own commands, and your photos never leave the tab.
 
-The test gate got faster for the next feature like this one, too: adding
-a keyboard shortcut no longer drags a small UI change into the full
-half-hour test run.
+Esc or the ✕ now close it whatever it's doing, whether it's listening,
+asking, or waiting for you to fix what it heard, and nothing runs. While
+it listens you see the words as they arrive, a bar counting down to the
+end of the phrase, and a Stop button. If it misheard, fix the words in
+the field and press Enter, or type a command instead (that's how Firefox
+uses it). Say "again" to repeat the last command, hold the button to talk
+for longer, say "zoom to 150" for any zoom, and "opacity 40" now works on
+Text too. "What can I say" lists every phrase, plus the last ten things it
+heard, kept for this tab only. Settings › Security › This device only
+keeps speech on the device where the browser can.
+
+Settings › Layers and Canvas › Backing canvas is a plain color pick now,
+with a "+" for any other color.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).
