@@ -5,7 +5,7 @@
 import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import type { FocusEvent } from "react";
-import { Check, CornerDownLeft, Pencil, X } from "lucide-react";
+import { Check, CornerDownLeft, Pencil, Square, X } from "lucide-react";
 import { BetaBadge } from "@/components/ui/beta-badge";
 import { Kbd } from "@/components/ui/kbd";
 import { Button } from "@/components/ui/button";
@@ -186,7 +186,8 @@ export function VoiceBubbleView({
         {listening && (
           // Ends listening, runs nothing (the ✕ does the same; this is the
           // word for it while the mic is on).
-          <Button type="button" size="tiny" variant="secondary" onClick={act.close} className="shrink-0">
+          <Button type="button" variant="secondary" onClick={act.close} className="shrink-0 py-1.5">
+            <Square aria-hidden />
             Stop
           </Button>
         )}

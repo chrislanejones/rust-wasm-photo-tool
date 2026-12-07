@@ -74,7 +74,7 @@ function Recent() {
     <section className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <h3 className="font-mono text-xs font-semibold text-text-primary">Recently heard</h3>
-        <Button type="button" size="tiny" variant="secondary" onClick={() => void copy()} className="ml-auto">
+        <Button type="button" variant="secondary" onClick={() => void copy()} className="ml-auto py-1.5">
           <Copy aria-hidden />
           Copy
         </Button>
