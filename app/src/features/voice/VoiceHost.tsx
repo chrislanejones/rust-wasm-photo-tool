@@ -30,6 +30,8 @@ import { toast } from "sonner";
 import { buildPaletteCommands, usePaletteActionsStore } from "@/features/commandPalette";
 import { useUIStore } from "@/stores/useUIStore";
 import { useToolStore } from "@/stores/useToolStore";
+import { useViewStore, ZOOM_MAX_PERCENT, ZOOM_MIN_PERCENT } from "@/stores/useViewStore";
+import { useTextBoxStore } from "@/stores/useTextBoxStore";
 import { withAlpha } from "@/lib/colors";
 import { PAINT_LIMITS } from "@/features/tools/settings/paintLimits";
 import { useGalleryStore } from "@/stores/useGalleryStore";
@@ -260,12 +262,20 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     const tools = useToolStore.getState();
     const unavailable = { error: `${m.label} isn't available right now` };
     switch (m.command) {
-      case "zoom":
-        // Zoom has no "set to N" road, only steps and Alt+0's reset.
-        if (m.value !== 100) return { error: "Voice can set zoom to 100 % — say zoom in or zoom out for the rest" };
-        if (!l.actions?.zoomReset) return unavailable;
-        l.actions.zoomReset();
-        return { label: "Zoom 100 %" };
+      case "zoom": {
+        // 100 is Alt+0's road: zoom AND pan back home, as the help sheet says.
+        if (m.value === 100) {
+          if (!l.actions?.zoomReset) return unavailable;
+          l.actions.zoomReset();
+          return { label: "Zoom 100 %" };
+        }
+        // Any other N: the view store's set-zoom road (useCanvasActions), to
+        // the engine's own limits.
+        const zoomTo = useViewStore.getState().zoomTo;
+        const c = clampSaid("Zoom", m.value, ZOOM_MIN_PERCENT, ZOOM_MAX_PERCENT, " %");
+        if (!zoomTo || !zoomTo(c.value)) return unavailable;
+        return { label: c.label };
+      }
       case "brush-size": {
         const lim =
           tools.activeTool !== "brush"
@@ -293,7 +303,17 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
           tools.setToolSettings((p) => ({ ...p, strokeColor: withAlpha(p.strokeColor, c.value) }));
           return { label: c.label };
         }
-        return { error: "Opacity works with Brush or Pen — pick one first" };
+        if (tools.activeTool === "text") {
+          // Text's opacity is in its color too (op log v18, ADR-114), as the
+          // Text Color row sets it; a box being typed takes it as well, as
+          // the panel's change does.
+          const c = clampSaid("Opacity", m.value, 0, 100, " %");
+          const color = withAlpha(tools.toolSettings.textColor, c.value);
+          tools.setToolSettings((p) => ({ ...p, textColor: color }));
+          useTextBoxStore.getState().setLiveTextColor?.(color);
+          return { label: c.label };
+        }
+        return { error: "Opacity works with Brush, Pen or Text — pick one first" };
       }
       case "rotate": {
         const turns = (((m.value / 90) % 4) + 4) % 4;

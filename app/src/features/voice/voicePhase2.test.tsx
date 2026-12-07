@@ -11,6 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { setPaletteActions } from "@/features/commandPalette";
 import { useToolStore } from "@/stores/useToolStore";
+import { useViewStore, ZOOM_MAX_PERCENT, ZOOM_MIN_PERCENT } from "@/stores/useViewStore";
+import { useTextBoxStore } from "@/stores/useTextBoxStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { defaultToolSettings } from "@/lib/defaultToolSettings";
 import { HOLD_MS, VoiceController } from "./VoiceHost";
@@ -283,13 +285,69 @@ describe("2c. numbers", () => {
     expect(tools().strokeColor).toBe("#ef444480");
   });
 
-  it('"zoom to 100" is Alt+0\'s road; any other zoom says what works', () => {
+  it('"zoom to 100" is Alt+0\'s road (zoom and pan home)', () => {
     mount();
     say("zoom to one hundred");
     expect(zoomReset).toHaveBeenCalledOnce();
-    say("zoom to 9000");
-    expect(zoomReset).toHaveBeenCalledOnce();
-    expect(bubble()).toContain("zoom in or zoom out");
+  });
+
+  describe("zoom to any N (12-07: the set-zoom road in the view store)", () => {
+    const zoomTo = vi.fn(() => true);
+    beforeEach(() => {
+      zoomTo.mockClear();
+      useViewStore.setState({ zoomTo });
+    });
+    afterEach(() => useViewStore.setState({ zoomTo: null }));
+
+    it('"zoom to 150" → 150 %', () => {
+      mount();
+      say("zoom to 150");
+      expect(zoomTo).toHaveBeenCalledWith(150);
+      expect(bubble()).toContain("Zoom 150 %");
+    });
+
+    it('"zoom fifty percent" → 50 %', () => {
+      mount();
+      say("zoom fifty percent");
+      expect(zoomTo).toHaveBeenCalledWith(50);
+    });
+
+    it("out of range is clamped to the canvas's limits, and said", () => {
+      mount();
+      say("zoom to 9000");
+      expect(zoomTo).toHaveBeenCalledWith(ZOOM_MAX_PERCENT);
+      expect(bubble()).toContain(`Zoom ${ZOOM_MAX_PERCENT} % (the most)`);
+      say("zoom to 2");
+      expect(zoomTo).toHaveBeenLastCalledWith(ZOOM_MIN_PERCENT);
+      expect(bubble()).toContain("(the least)");
+    });
+
+    it("no road (no photo open, or Batch): isn't available, nothing set", () => {
+      useViewStore.setState({ zoomTo: null });
+      mount();
+      say("zoom to 150");
+      expect(bubble()).toContain("isn't available right now");
+    });
+  });
+
+  describe("Text opacity (12-07): in the text color, as the Text panel's row sets it", () => {
+    beforeEach(() => useToolStore.setState({ activeTool: "text" as never }));
+    afterEach(() => useTextBoxStore.setState({ setLiveTextColor: null }));
+
+    it('"opacity fifty" with Text lit → the Text Color\'s alpha is 50 %', () => {
+      mount();
+      say("opacity fifty");
+      expect(tools().textColor.toLowerCase()).toMatch(/80$/);
+      expect(bubble()).toContain("Opacity 50 %");
+    });
+
+    it("with a text box open, the box being typed changes too (the panel's road)", () => {
+      const live = vi.fn();
+      useTextBoxStore.setState({ setLiveTextColor: live });
+      mount();
+      say("opacity 50");
+      expect(live).toHaveBeenCalledWith(tools().textColor);
+    });
   });
 
   it('"rotate left" is three quarter turns, like the panel\'s −90°; 45 runs nothing', () => {

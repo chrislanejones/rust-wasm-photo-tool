@@ -37,6 +37,12 @@ interface TextBoxState {
    *  two are one box: clearing only the width would leave a stale height on
    *  the next annotation the user opens. */
   clearWrapWidth: () => void;
+  /** While a text box is open for typing: put a new Text Color on it, as the
+   *  Text panel's color row does (AppShell's settings change calls the same
+   *  useTextTool setter). Registered by useTextTool, null with no box open.
+   *  For voice's "opacity 50" with Text lit (12-07-2026), which has no
+   *  AppShell handle. */
+  setLiveTextColor: ((color: string) => void) | null;
 }
 
 /** Below this the box stops being a box and starts being a column of single
@@ -54,4 +60,5 @@ export const useTextBoxStore = create<TextBoxState>()((set) => ({
   setWrapWidth: (w) => set({ wrapWidth: w > 0 ? Math.max(MIN_WRAP_WIDTH, Math.round(w)) : 0 }),
   setBoxHeight: (h) => set({ boxHeight: h > 0 ? Math.max(MIN_BOX_HEIGHT, Math.round(h)) : 0 }),
   clearWrapWidth: () => set({ wrapWidth: 0, boxHeight: 0 }),
+  setLiveTextColor: null,
 }));

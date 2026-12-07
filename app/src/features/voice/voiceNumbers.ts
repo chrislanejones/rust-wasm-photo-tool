@@ -161,9 +161,10 @@ export function matchVoiceNumber(raw: string): VoiceNumberMatch | null {
  *  says every example to the matcher, so the sheet can't promise a phrase the
  *  matcher refuses. */
 export const NUMBER_PATTERNS: { say: string; does: string }[] = [
+  { say: "zoom to 150", does: "Any zoom, 10 to 1000 %" },
   { say: "zoom to 100", does: "Back to 100 %, like Alt + 0" },
   { say: "brush size 20", does: "The brush's size, with Brush on" },
-  { say: "opacity 50 percent", does: "Brush or Pen opacity" },
+  { say: "opacity 50 percent", does: "Brush, Pen or Text opacity" },
   { say: "rotate left", does: "Turn the photo a quarter turn" },
   { say: "rotate 90", does: "Turn it right, in quarter turns" },
 ];
