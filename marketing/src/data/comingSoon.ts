@@ -95,7 +95,10 @@ export const GROUPS: Group[] = [
         body: "AI Rename names a photo from its colors, tone and a rough subject today. This is the version that can say what is actually in it.",
       },
       { name: "Photoshop's blend modes", body: "Multiply, screen, overlay and the rest, on real layer stacks." },
-      { name: "Talk to it", body: "Say what you want changed instead of finding the tool." },
+      {
+        name: "Talk to it, in your own words",
+        body: "Voice commands are in the editor now, as a Beta: say “zoom in” or “brush size 40” and it runs that command. This is the next half: describe the change you want, in your own words, instead of naming the command.",
+      },
       {
         name: "Your own tools, plugged in",
         body: "The door is open for file formats: add a plugin in Settings and its format joins the Export dialog. A plugin that adds a tool to the toolbar is the half still to come.",

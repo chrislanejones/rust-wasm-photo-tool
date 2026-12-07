@@ -624,9 +624,9 @@ const CARD_COPY: Record<string, CardCopy> = {
   "Beta features": {
     group: "privacy",
     title: "Beta features",
-    plain: "Try unfinished things early — or hand a friend a link that turns one on for them.",
+    plain: "Try unfinished things early — nine switches today — or hand a friend a link that turns one on for them.",
     detail:
-      "Settings → Beta; choices kept in this browser and never sent anywhere; ?beta=none clears them all.",
+      "Settings → Beta: the Smart Brush, Blur on the graphics card, Keep the steps you undo, the PageSpeed budget, photo info in the engine, Pair a phone, Send photos from your phone, Trash for share links and the MCP preview. Voice commands are Beta too, but on by default, with their switch in Security. ?beta=none clears them all.",
   },
   "Photo info, handled by the engine (Beta: Settings › Beta)": {
     group: "privacy",
@@ -676,12 +676,20 @@ const CARD_COPY: Record<string, CardCopy> = {
     plain: "Alt+/ shows every shortcut, grouped. On a Mac they read ⌘, ⌥ and ⇧.",
     detail: "Full reference overlay, two columns per group.",
   },
+  "Voice commands": {
+    group: "privacy",
+    title: "Voice commands (Beta)",
+    plain:
+      "Click Voice or press Alt+M and say a command, like “zoom in”, “undo” or “brush size 40”. Misheard? Fix the words, or type the command instead. Esc closes it.",
+    detail:
+      "Runs palette commands only, plus numbers and “again”; anything that deletes asks first. Your browser turns the speech into text (Chrome → Google, Edge → Microsoft, Safari on the device or Apple); never a photo, nothing to our server. On by default; Settings › Security turns it off.",
+  },
   "Responsive / snapped windows": {
     group: "privacy",
     title: "Responsive windows",
     plain: "Panels float on narrow screens; phones get a view-and-gallery surface.",
     detail:
-      "One useBreakpoint hook: icon-only bar below ~1000px, overlay drawers below ~900px, phone surface below ~600px.",
+      "One useBreakpoint hook: the top bar goes icon-only when its labeled row, Voice included, doesn't fit; overlay drawers below ~900px; phone surface below ~600px.",
   },
   "Diagnostics Log": {
     group: "privacy",

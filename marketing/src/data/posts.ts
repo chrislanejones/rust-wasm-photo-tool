@@ -88,6 +88,7 @@ export const POSTS: readonly Post[] = [
     description:
       "Perspective, Distort and Skew now warp a whole layer in one undo step, and the text and shapes stay editable. How it works, plus Chrome's HTML-in-Canvas trial.",
     published: "2026-12-02",
+    version: "v9.89",
     tag: "design",
     sources: [
       "marketing/src/posts/warp-the-layer-keep-the-words.tsx",

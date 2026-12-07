@@ -28,7 +28,7 @@ const FILTERS = [
  * `performance.getEntriesByType("resource")` for origins that are not ours. */
 const NOTES: Record<Tier, string> = {
   all: "Everything, including the parts that aren’t built yet.",
-  demo: "No account, and no photo ever goes to a server — every edit runs on your machine. Clerk's SDK still calls its own servers on load, so it isn't a zero-network page. The dashed plane stays shut, apart from one Beta: Pair a phone asks the server to introduce your phone to this browser, and the photos then go straight between the two. This is the editor everyone gets, and it is the whole editor.",
+  demo: "No account, and no photo ever goes to a server — every edit runs on your machine. Clerk's SDK still calls its own servers on load, so it isn't a zero-network page. The dashed plane stays shut, apart from one Beta: Pair a phone asks the server to introduce your phone to this browser, and the photos then go straight between the two. Voice commands (Beta) go to your browser's own speech service, not to us, and never carry a photo. This is the editor everyone gets, and it is the whole editor.",
   free: "Signing in adds sync, history and share links, and as Betas, a trash for share links and sending photos from your phone. The AI proxy stays dark: nothing is sent to Replicate on this tier.",
   pro: "Everything that ships today. Paid is the only entitlement where a photo of yours reaches an inference server. An admin is entitled to all of this by role, not by purchase.",
 };
@@ -43,6 +43,7 @@ const EDGE: Node[] = [
   ["Share delivery", "ShareViewer · view counts, timestamps only", "free pro"],
   ["Transfer inbox", "Beta · phone → your computer · owner-only", "free pro"],
   ["Pair a phone", "Beta · the server introduces the two · photos go device to device over WebRTC", "demo free pro"],
+  ["Browser speech service", "Beta · Voice commands · one phrase of audio to Google, Microsoft or Apple · never a photo, never our server", "demo free pro"],
 ];
 
 interface Group {
@@ -80,12 +81,12 @@ const GROUPS: Group[] = [
       ["stamp · transform", "Clone brush · flip / rotate / resize / crop", "demo free pro"],
       ["filters", "Brightness · contrast · saturation · shadows / highlights · sharpen · gaussian blur", "demo free pro"],
       ["levels · presets · adjust", "Black / white / midtones · a preset is a stack of filters · Adjustments worked out from an untouched copy · one shared preview slot", "demo free pro"],
-      ["perspective", "Four-corner warp for shapes, text and pixels · homography solved in Rust", "demo free pro"],
+      ["perspective", "Four-corner warp for a whole layer — pixels, text and shapes in one step, text still editable · homography solved in Rust", "demo free pro"],
       ["drawing · text · fonts", "Arrows / shapes / bézier · 3 typefaces, registered at runtime, rasterized in Rust", "demo free pro"],
       ["describe", "Local image description — names a photo from its content, no account", "demo free pro"],
       ["diff · dhash · look · auto tone", "Compare two photos pixel by pixel · look-alike fingerprints in all 8 orientations for Find duplicates · Copy look read from the op log · Auto tone from the histogram", "demo free pro"],
-      // OP_FORMAT_VERSION in src/ops.rs is 17 (11-23-2026, v9.74).
-      ["codec · history", "PNG encode (Rust) · palette PNGs · undo snapshots · op log at format v17", "demo free pro"],
+      // OP_FORMAT_VERSION in src/ops.rs is 18 (12-02-2026, v9.87, ADR-114).
+      ["codec · history", "PNG encode (Rust) · palette PNGs · undo snapshots · op log at format v18", "demo free pro"],
       ["exif", "Camera info read, kept or stripped · checked byte for byte against the JavaScript way · Beta", "demo free pro"],
       ["ops · tiles · patchmatch", "Op log · tile buffer · Magic Eraser fill", "demo free pro"],
       ["simd", "v128/f32x4 kernels · scalar fallback", "demo free pro"],
@@ -211,7 +212,7 @@ export default function Architecture() {
       <main id="main" className="architecture">
         <header className="arch-head">
           <div className="arch-head__lead">
-            <p className="arch-head__eyebrow">Architecture · as of v9.85, 12-01-2026</p>
+            <p className="arch-head__eyebrow">Architecture · as of v9.95, 12-07-2026</p>
             <h1 className="arch-head__title">One half is the editor. The other half is optional.</h1>
           </div>
           <p className="arch-head__deck">

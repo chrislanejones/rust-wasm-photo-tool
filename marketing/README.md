@@ -34,6 +34,5 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v9.90 — 2026-12-05**, faster work behind the scenes: one command
-(`pnpm gate`) tests a change, a full CI run takes about 22 minutes instead of
-50, and new tools start from a developer playground. No change in the editor.
+Latest: **v9.95 — 2026-12-07**, Voice is now Beta: Esc closes it whatever it's
+doing, it shows the words as you say them, and it can zoom to any size.
