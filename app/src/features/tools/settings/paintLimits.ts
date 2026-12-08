@@ -5,4 +5,12 @@ export const PAINT_LIMITS = {
   brushSize: { min: 1, max: 50 },
   blurSize: { min: 4, max: 128 },
   brushOpacity: { min: 1, max: 100 },
+  /** The Brush's Hardness slider. */
+  brushHardness: { min: 0, max: 100 },
+  // The Eraser's: the canvas menu's Eraser rows (tileSettings.tsx) and the
+  // Eraser panel's size slider (AISettings.tsx) use the same numbers. Voice's
+  // "eraser size 30" reads these (docs/19 Day 2).
+  eraserSize: { min: 1, max: 100 },
+  eraserOpacity: { min: 1, max: 100 },
+  eraserHardness: { min: 0, max: 100 },
 } as const;

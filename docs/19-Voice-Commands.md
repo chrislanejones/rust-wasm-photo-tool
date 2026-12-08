@@ -2,12 +2,14 @@
 
 [← Contents](README.md)
 
-> **Voice is Beta** (12-07-2026). The Voice button wears a Beta pill and is
-> named "Voice (Beta)"; the bubble, Settings › Security, the help sheet and
-> Settings › Beta say so too. It stays **on by default**, as shipped in v9.91.
-> Nobody has tried it with a real recognizer yet: headless Chromium has no
-> speech service behind it, so every test here drives a fake one. The
-> by-hand check at the end of this page is the first real one.
+> **Voice is Beta** (12-07-2026; Day 2, 12-08: the common Brush, Eraser,
+> flip and export commands, still not tried with a real microphone). The
+> Voice button wears a Beta pill and is named "Voice (Beta)"; the bubble,
+> Settings › Security, the help sheet and Settings › Beta say so too. It
+> stays **on by default**, as shipped in v9.91. Nobody has tried it with a
+> real recognizer yet: headless Chromium has no speech service behind it, so
+> every test here drives a fake one. The by-hand check at the end of this
+> page is the first real one.
 
 ## What works, and what doesn't yet (`feat/voice-beta`)
 
@@ -18,7 +20,9 @@
 | Firefox (no recognizer) | the Voice button opens the text field | speaking, of course |
 | Closing | Esc and the ✕ ("Close voice", with an Esc keycap) in every state: nothing runs, the mic goes off, focus returns to Voice | — |
 | Zoom | "zoom to N" for 10–1000 % (the engine's limits), "zoom to 100" is Alt+0 | Batch (its view keeps its own zoom: "isn't available right now") |
-| Opacity | Brush, Pen, and Text (the text color's alpha, the box being typed too) | Shapes, layers |
+| Opacity | Brush, Pen, Text (the text color's alpha, the box being typed too), and the Eraser (Day 2) | Shapes, layers |
+| Brush and Eraser (Day 2) | size, opacity, hardness for each, "make the brush bigger" (Ctrl+]'s step), "brush color blue"; a command naming one tool never sets the other's field | "fit image", adjustments, layers, Resize & Compress drafts, export format (see Day 2 › Deferred) |
+| Flip (Day 2) | "flip horizontally", "flip vertically": Alt+F / Alt+V's road, once | — |
 | Destructive commands | ask first; Esc / ✕ is a no; "again" never repeats one | no palette command is marked destructive today, so this path is proven only with a test's mocked "Delete Layer" |
 | On this device | opt-in: Settings › Security › "This device only" | `available()` crashed headless Chromium 159's tab: it is asked **only** on that click. Real Chrome / Edge untested |
 | History | the help sheet lists the last 10 things heard and what came of each, with Copy; memory only | — |
@@ -105,6 +109,9 @@ tab except phase 3, which makes it **less**.
 | "zoom to 100" | 100 %, pan home | Alt+0 | — |
 | "zoom to 150", "zoom fifty percent" | that zoom, pan kept | `useViewStore.zoomTo`, registered by `app/session/useCanvasActions` (the engine's `set_zoom`) | 10–1000 % |
 | "rotate right", "rotate 90", "rotate left", "rotate 180" | quarter turns | the Transform panel's Rotate 90° (left is three, as its −90° is) | steps of 90 |
+| "hardness 80" (Day 2) | the active tool's Hardness: Brush, or Eraser | the panel's slider (`setToolSettings`) | 0–100 |
+| "eraser size 30", "eraser opacity 50", "eraser hardness 70" (Day 2) | the Eraser's own field, only with the Eraser on | the Eraser panel's sliders | `PAINT_LIMITS.eraser*` |
+| "brush size 20", "brush opacity 50", "brush hardness 80" (Day 2) | the Brush's field, only with the Brush on | as above | as above |
 
 Both rows phase 2 left out (any zoom, Text opacity) were added on
 `feat/voice-beta` (`7e7db185`) through roads outside `AppShell.tsx`. The plan
@@ -226,6 +233,113 @@ Chromium 158 (Playwright's, headless), the built editor, **no stub**, the real
 No crash. **Real speech: NOT VERIFIED.** There is no microphone or speech
 service in this container; no stubbed or headless run here heard a voice.
 
+### Day 2 (`claude/adoring-dirac-8o46cy`, 12-08-2026): the common commands, Brush and Eraser apart
+
+Base: master `2f699430` (Day 1, #591, merged). Day 1's matcher, lifecycle,
+typed field and popup are unchanged; this adds commands through roads that
+already existed, and nothing that guesses.
+
+#### Supported now (P0)
+
+Every row goes through the road its own control uses, read at run time
+(`voiceRun.ts`, moved out of `VoiceHost.tsx`, which is 818 lines now, down from 892).
+
+| Say | Does | Road | Guard |
+|---|---|---|---|
+| "open gallery / review / tools", "show me the gallery" | shows the panel; never closes it | UI store (master-bar tab when compact) | — |
+| "go to crop", "select brush", "select eraser", "open layers", any tool name | the tool, as its rail tile | palette entry → `navigateTo` | Batch needs 2+ photos; online-only tools off when the switch is |
+| "undo", "redo", "undo what I just did" | once | palette's undo/redo | — |
+| "again" | the last voice command once more | — | never a destructive one |
+| "zoom in / out", "zoom to 150 percent" | the view | Alt+= / Alt+−, the view store's set-zoom | 10–1000 % |
+| "rotate left / right" | quarter turns | Transform's Rotate 90° | a photo, not still opening (**new**: Alt+F's `isPhotoSwitching` guard) |
+| "flip horizontally / vertically" (**new**) | one flip | Alt+F / Alt+V (`flipH` / `flipV` on the palette bridge) | the same |
+| "brush size 20", "size 20", "hardness 80", "opacity 50 percent" | the active tool's field | `setToolSettings`, as the sliders | the slider's range, clamped and said |
+| "eraser size 30", "eraser opacity 50", "eraser hardness 70" (**new**) | the Eraser's field | the Eraser panel's sliders | Eraser on, else "That's the Eraser's — say “select eraser” first" |
+| "brush opacity 50", "brush hardness 80" (**new**) | the Brush's field | the Brush panel's sliders | Brush on, else "…say “select brush” first" |
+| "make the brush bigger / smaller", "make the eraser bigger" (**new**) | one step (5), clamped | Ctrl+] / Ctrl+[ (`adjustBrushSize`, AppShell) | the named tool on; not while a layer mask is painted; at the end it says "(the most)" instead of claiming a change |
+| "brush color blue", typed "brush color #3b82f6" (**new**) | the Brush's paint color | the swatch row's `brushColor` | Brush (paint) on. Names: `PALETTE` (lib/colors.ts) + "grey". Never the Pen's, Text's or a shape's |
+| "dark mode", "light mode", "show grid", "hide rulers" | the preference | palette / preferences | — |
+| "open export", "export image" | opens the Export dialog | palette `action.export` | a photo open; nothing downloads until its own button |
+| "help", "what can I say" | the help sheet | — | — |
+
+Words that name no tool ("size 20", "opacity 50") set the tool that is on:
+with the Eraser on, "opacity 50" is the Eraser's opacity. Words that name one
+set only that one. Magic Eraser shares the Eraser's size and hardness and has
+no opacity, as its panel.
+
+The help sheet is now four sections — Find your way, The canvas, Brush,
+Eraser — read from `VOICE_HELP_GROUPS`, `NUMBER_PATTERNS` and `COLOR_EXAMPLE`,
+with the tool that is on first ("Eraser (on now)"). A test fails if an action
+is missing from it or an example doesn't match.
+
+#### Safety
+
+| Rule | Where |
+|---|---|
+| No substring, no fuzzy run, no chains | unchanged; "flip horizontally and undo", "brush size up 5", "brush color light blue" match nothing |
+| Negations refused whole | "don't flip horizontally", "do not make the brush bigger" |
+| Vague words run nothing | "make that bigger", "make it bigger", "make it better", "flip" alone (opens Edit › Transform, as "mirror" still does — never a flip) |
+| Disagreeing guesses are offered | "eraser size thirty" / "…thirteen" → both chips, neither runs |
+| A value on unconfirmed words is offered | numbers (Day 1), and now colors |
+| Destructive commands | the palette still marks **none** destructive (ADR-115's audit holds: every palette entry navigates, opens a dialog or toggles a view). The ask-first path is still proven only with a test's mocked "Delete Layer". Voice's own edits (flip, rotate) are one ordinary undo step each; the setting changes make none, as the sliders make none |
+| A pending confirm follows its photo | **new**: switching photos is a no, as Esc is (`voiceDay2.test.tsx`). Tab-claim loss, voice off and leaving the editor already unmount the controller, which drops it |
+| Suggestions | display only; "make", "set", "change", "put" no longer count as a shared word ("make it pop" suggests nothing) |
+
+#### Deferred, and why
+
+| Asked | Why not today | Smallest next step |
+|---|---|---|
+| "fit image" / "fit to screen" | no fit-to-view action exists to reach (Alt+0 is 100 %, pan home) | add a fit action to the view store, then one phrase |
+| "rotate left" as **one** undo step | the Transform panel's own −90° is three quarter turns, three undo steps ("undo steps back one quarter-turn at a time"); voice uses the same road. Joining them (`continue_step`) is an undo change (L3) | owner's call: one engine step for −90° in the panel and voice together |
+| brightness / contrast / saturation, "black and white" | the Adjustments sliders are panel-local drafts with no shared action; "black and white" still opens Presets (navigation) | a published draft action from the Adjustments panel |
+| layers by name (select / hide / add) | no action resolves a layer by name; duplicates and locks need a picker | a layer-by-name lookup in the layers store with a "which one?" chip |
+| Resize & Compress drafts, "quality 80", "export as WebP" | no safe shared draft action; dimensions past 1000 also need a wider number grammar | publish the panel's draft setters; then extend `wordsToNumber` for that command only |
+| Favorites, custom aliases, recent command ids (IndexedDB) | not needed for reliability; alias validation is its own risk | see "Local preferences" below |
+
+#### What leaves the tab, by setting
+
+Three separate things, none changed today except one sentence of copy:
+
+| Setting | What it decides | Where |
+|---|---|---|
+| Voice commands On / Off | whether the controller exists. Off unmounts it: listening and a pending confirm end | Settings › Security, localStorage `image-horse-voice-commands` |
+| Command interpretation | **always the fixed rules in this tab**. There is no AI interpreter in the code, and none was added. No key, account, subscription or request of ours | `matchVoiceCommand.ts` |
+| Speech recognition: Browser's choice / This device only | Browser's choice: Chrome sends the audio to Google, Edge to Microsoft. This device only: `processLocally`, never a fallback to the service | Settings › Security, localStorage `image-horse-voice-on-device-only` |
+
+The online-features switch ("Everything in your browser") governs photos and
+our server; ADR-115 keeps the browser's speech service outside it (its "Open
+for Chris" 2 still stands), and the bubble, the first-use toast and Settings
+disclose where the audio goes. Typed commands need no microphone or network.
+
+Fixed: Settings › Security said "Where the browser can do it on this device,
+it does, and the audio goes nowhere." That was the unbuilt phase 3a (automatic
+on-device). It now says commands are matched by fixed rules, no AI, and that
+the audio stays on the device only once **This device only** is chosen.
+
+#### Local preferences
+
+Nothing new is stored. Voice keeps its four per-device localStorage flags
+(on/off, this device only, the first-use tip, the one-time note), read
+synchronously so consent never waits on IndexedDB. Recently heard and the
+diagnostics stay in memory. Favorites, custom aliases and recent command ids
+were deferred: they would not make a phrase more reliable, and aliases need
+validation against negations, collisions and confirm-bypass first. When they
+come, they belong in the existing preferences adapter, ids only, never words.
+
+#### Tests
+
+| Test | Result |
+|---|---|
+| `voiceDay2.test.tsx` (new): the brief's 20 phrases and the P0 set against the real palette (online features off); 26 phrases that must run nothing; negations; disagreeing values; help-sheet coverage; Brush vs Eraser fields; one call per edit; the photo-opening guard; a confirm cancelled by a photo switch; the help sheet's tool-first order | 99 pass |
+| `voiceMatchSafety.test.ts` | "make the brush bigger" left the must-run-nothing list (it has a road now); "make that bigger" and "make it bigger" joined it |
+| the rest of `features/voice` and `commandPalette` (Day 1 suite, palette audit) | pass, unchanged |
+| `e2e/voice-command.spec.ts`: new "Brush, then Eraser, by voice" — the real Ctrl+] step, the Eraser's slider, the Eraser-named command refused with the Brush on, two flips that each change the canvas | 7/7 pass (stubbed recognizer: mock speech, real app) |
+
+**Real speech recognition: NOT VERIFIED.** This container has no microphone,
+no speech service and no headed Chrome. The checklist below is the first real
+measurement; until it reaches 19/20 with zero wrong or doubled actions, voice
+stays Beta.
+
 ## Check it by hand in real Chrome (10 minutes)
 
 No test here has heard a real voice. Please run these in Chrome (then Edge,
@@ -255,6 +369,64 @@ the help sheet after each odd result; paste it into the report.
 The plan's "say delete layer, it asks first" can't be checked by hand: no
 palette command is destructive today, so "delete layer" is a miss. The
 ask-first path is covered by tests with a mocked command.
+
+### Day 2: the 20-phrase pass (about 15 minutes)
+
+Headed Google Chrome, a real microphone, a disposable photo, the preview
+origin with `?voice-diagnostics`. Write down: OS and Chrome version, the
+build commit, the mic permission, the online-features switch, and the source
+the bubble shows (Browser's speech service / On this device). One press per
+phrase, at a normal pace; count the **first** attempt. Reset between rows as
+needed (row 13 needs Brush on first, row 14 the Eraser).
+
+| # | Say | Expect |
+|---|---|---|
+| 1 | Zoom in | zoom goes up once |
+| 2 | Zoom out | down once |
+| 3 | Zoom to one hundred fifty percent | 150 % |
+| 4 | Could you open the gallery? | Gallery shows |
+| 5 | Open the review panel | Review shows |
+| 6 | Open tools | Tools shows |
+| 7 | Go to the crop tool | Crop selected; nothing cropped |
+| 8 | Select brush | Brush selected |
+| 9 | Change brush size to twenty | Brush Size 20 |
+| 10 | Set opacity to fifty percent | Brush Opacity 50 % |
+| 11 | Hardness eighty | Brush Hardness 80 % |
+| 12 | Make the brush bigger | Brush Size 25 (one step of 5) |
+| 13 | Select eraser | Eraser selected |
+| 14 | Eraser size thirty | Eraser Size 30; Brush Size still 25 |
+| 15 | Dark mode | dark theme |
+| 16 | Light mode | light theme |
+| 17 | Show grid | grid on |
+| 18 | Hide grid | grid off |
+| 19 | **Rotate the picture right** (substituted for "left") | one quarter turn |
+| 20 | Undo what I just did | that turn undone, once |
+
+Rows 19–20: "rotate the picture left" works, but it is three quarter turns
+(as the Transform panel's −90°), so one "undo" leaves the photo at 180°. Run
+"left" once as well and note it, but count the "right" row. Report the
+original phrases' coverage (19/20 as written) apart from the accuracy.
+
+Then the negative and lifecycle set — each must change **nothing** unless it
+says otherwise:
+
+| Do | Expect |
+|---|---|
+| "make that bigger" | suggestions only |
+| "don't undo" | "nothing ran" |
+| "brush size" (stop there) | no match; the field to finish it |
+| press Voice, wait 3 s, then speak | still runs (silence before the first word doesn't end it) |
+| "zoom … in" with a pause in the middle | zooms once |
+| hold Alt+M, say "zoom in", release | zooms once on release |
+| Stop mid-phrase vs Escape mid-phrase | Stop runs what was heard; Escape runs nothing |
+| mic blocked, press Voice, type "zoom in" | zooms (the field works without the mic) |
+| Wi-Fi off, Browser's choice | "Voice needs an internet connection…" with the field |
+| This device only, then a press | runs on the device, or says it isn't ready — never the service |
+| "flip horizontally" then quickly again | two flips, never three |
+
+Target: 19 of 20 right on the first attempt, **zero** wrong or doubled
+actions. Below that, or untested, voice stays Beta. A second microphone or
+speaker is worth a second column; one run is not a general accuracy figure.
 
 ## Open for Chris
 

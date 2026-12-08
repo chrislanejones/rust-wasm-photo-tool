@@ -12,8 +12,14 @@
 // that panel's own road.
 import { normalizeTranscript } from "./normalizeTranscript";
 
-/** The commands that take a number. */
-export type VoiceNumberCommand = "zoom" | "brush-size" | "opacity" | "rotate";
+/** The commands that take a number. "brush-size", "opacity" and "hardness"
+ *  set the active brush-like tool's field (Day 2): the Brush's, or the
+ *  Eraser's, never one for the other. */
+export type VoiceNumberCommand = "zoom" | "brush-size" | "opacity" | "hardness" | "rotate";
+
+/** The tool the words named ("eraser size 30", "brush opacity 50"). Absent:
+ *  the words named none ("size 20"), so the active tool's field is set. */
+export type VoiceToolTarget = "brush" | "eraser";
 
 export interface VoiceNumberMatch {
   kind: "number";
@@ -22,6 +28,8 @@ export interface VoiceNumberMatch {
   value: number;
   /** What the bubble calls it before it runs ("Brush size 20"). */
   label: string;
+  /** Day 2: the tool the words named, when they named one. */
+  tool?: VoiceToolTarget;
 }
 
 const ONES: Record<string, number> = {
@@ -91,19 +99,31 @@ function parseNumber(s: string): number | null {
 /** What "rotate" can name: "rotate the picture left". */
 const ROTATE_OBJECTS = ["photo", "image", "picture", "it"];
 
-/** The leads each command answers to. "size 20" counts only while a brush is
- *  lit; VoiceHost says "Pick a brush first" otherwise. */
-const LEADS: [VoiceNumberCommand, string[]][] = [
+/** The leads each command answers to, and the tool each names. A lead with
+ *  no tool ("size 20") sets the active brush-like tool's field; one naming a
+ *  tool ("eraser size 30") sets only that tool's, and VoiceHost refuses it,
+ *  with a hint, while another tool is on (Day 2). "to" after a lead is
+ *  TO_WORDS' job, so "brush size to 20" needs no lead of its own. */
+const LEADS: [VoiceNumberCommand, string[], VoiceToolTarget?][] = [
   ["zoom", ["zoom", "zoom to", "zoom at", "set zoom to", "zoom level"]],
-  ["brush-size", ["brush size", "brush size to", "size", "size to", "set brush size to", "set size to"]],
-  ["opacity", ["opacity", "opacity to", "set opacity to"]],
+  ["brush-size", ["size", "set size to"]],
+  ["brush-size", ["brush size", "set brush size to"], "brush"],
+  ["brush-size", ["eraser size"], "eraser"],
+  ["opacity", ["opacity", "set opacity to"]],
+  ["opacity", ["brush opacity"], "brush"],
+  ["opacity", ["eraser opacity"], "eraser"],
+  ["hardness", ["hardness"]],
+  ["hardness", ["brush hardness"], "brush"],
+  ["hardness", ["eraser hardness"], "eraser"],
   ["rotate", ["rotate", "rotate by", "turn", ...ROTATE_OBJECTS.map((o) => `rotate ${o}`)]],
 ];
 
 /** Verbs in front of a lead that change nothing (Day 1): "change brush size
  *  to 20", "turn opacity down to 50", "make the brush size 20". Taken off only
- *  in front of a size or opacity lead, so "turn left" stays a rotate. */
-const SET_VERBS = /^(?:set|change|make|put|turn) (?=(?:brush size|size|opacity|zoom)\b)/;
+ *  in front of a size, opacity or hardness lead, so "turn left" stays a
+ *  rotate. */
+const SET_VERBS =
+  /^(?:set|change|make|put|turn) (?=(?:(?:brush |eraser )?(?:size|opacity|hardness)|zoom)\b)/;
 
 /** Words between a lead and its number that change nothing: "opacity down
  *  to 50" sets 50, as the words say. "up" or "down" counts only with "to":
@@ -130,8 +150,16 @@ const NUMBER_COMMAND_LABEL: Record<VoiceNumberCommand, string> = {
   zoom: "Zoom",
   "brush-size": "Brush size",
   opacity: "Opacity",
+  hardness: "Hardness",
   rotate: "Rotate",
 };
+
+/** "Eraser size 30", "Brush opacity 50 %": the tool the words named, first. */
+function numberLabel(command: VoiceNumberCommand, tool: VoiceToolTarget | undefined): string {
+  if (tool === "eraser") return `Eraser ${NUMBER_COMMAND_LABEL[command].replace(/^Brush /, "").toLowerCase()}`;
+  if (tool === "brush" && command !== "brush-size") return `Brush ${NUMBER_COMMAND_LABEL[command].toLowerCase()}`;
+  return NUMBER_COMMAND_LABEL[command];
+}
 
 /**
  * A number command, or null. Only a known lead followed by nothing but a
@@ -152,10 +180,10 @@ export function matchVoiceNumber(raw: string): VoiceNumberMatch | null {
   }
 
   // Longest lead first, so "brush size to 20" isn't read as "brush size" + "to 20".
-  const leads = LEADS.flatMap(([command, ls]) => ls.map((lead) => ({ command, lead }))).sort(
+  const leads = LEADS.flatMap(([command, ls, tool]) => ls.map((lead) => ({ command, lead, tool }))).sort(
     (a, b) => b.lead.length - a.lead.length,
   );
-  for (const { command, lead } of leads) {
+  for (const { command, lead, tool } of leads) {
     if (!s.startsWith(`${lead} `)) continue;
     let rest = s.slice(lead.length + 1);
     if (command !== "rotate") rest = rest.replace(TO_WORDS, "");
@@ -167,8 +195,9 @@ export function matchVoiceNumber(raw: string): VoiceNumberMatch | null {
     const n = parseNumber(rest);
     if (n === null) continue;
     const value = sign * n;
-    const unit = command === "zoom" || command === "opacity" ? " %" : command === "rotate" ? "°" : "";
-    return { kind: "number", command, value, label: `${NUMBER_COMMAND_LABEL[command]} ${value}${unit}` };
+    const unit = command === "zoom" || command === "opacity" || command === "hardness" ? " %" : command === "rotate" ? "°" : "";
+    const label = `${numberLabel(command, tool)} ${value}${unit}`;
+    return tool ? { kind: "number", command, value, label, tool } : { kind: "number", command, value, label };
   }
   return null;
 }
@@ -176,11 +205,15 @@ export function matchVoiceNumber(raw: string): VoiceNumberMatch | null {
 /** For the help sheet (2e): one example of each pattern. voiceNumbers.test.ts
  *  says every example to the matcher, so the sheet can't promise a phrase the
  *  matcher refuses. */
-export const NUMBER_PATTERNS: { say: string; does: string }[] = [
+export const NUMBER_PATTERNS: { say: string; does: string; tool?: VoiceToolTarget }[] = [
   { say: "zoom to 150", does: "Any zoom, 10 to 1000 %" },
   { say: "zoom to 100", does: "Back to 100 %, like Alt + 0" },
-  { say: "brush size 20", does: "The brush's size, with Brush on" },
-  { say: "opacity 50 percent", does: "Brush, Pen or Text opacity" },
   { say: "rotate left", does: "Turn the photo a quarter turn" },
   { say: "rotate 90", does: "Turn it right, in quarter turns" },
+  { say: "brush size 20", does: "The brush's size, with Brush on", tool: "brush" },
+  { say: "opacity 50 percent", does: "Brush, Pen, Text or Eraser opacity", tool: "brush" },
+  { say: "hardness 80", does: "How crisp the brush's edge is", tool: "brush" },
+  { say: "eraser size 30", does: "The Eraser's size, with Eraser on", tool: "eraser" },
+  { say: "eraser opacity 50", does: "How strongly it erases", tool: "eraser" },
+  { say: "eraser hardness 70", does: "How crisp the Eraser's edge is", tool: "eraser" },
 ];

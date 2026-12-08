@@ -85,9 +85,13 @@ describe("phrases that must run nothing", () => {
     "turn opacity down 20",
     "zoom up 50",
     "size down 5",
-    // No safe action exists for these today (deferred, docs/19 Day 2).
-    "make the brush bigger",
+    // Day 2: "make the brush bigger" now has a bounded step (Ctrl+]), and
+    // voiceDay2.test.ts covers it. "make it black and white" still has no
+    // one-step action (deferred, docs/19 Day 2).
     "make it black and white",
+    // Names no brush: "make the brush bigger" does, "make that bigger" doesn't.
+    "make that bigger",
+    "make it bigger",
     // Two commands in one breath: no implicit chains.
     "undo and zoom in",
     // A command name buried in a sentence is not that command.

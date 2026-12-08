@@ -185,9 +185,12 @@ export function useKeyboardShortcuts({
       zoomOut: onZoomOut,
       zoomReset: onZoomReset,
       rotateCw: onRotateCw,
+      flipH: onFlipH,
+      flipV: onFlipV,
+      adjustBrushSize: onAdjustBrushSize,
     });
     return () => setPaletteActions(null);
-  }, [onUndo, onRedo, onZoomIn, onZoomOut, onZoomReset, onRotateCw]);
+  }, [onUndo, onRedo, onZoomIn, onZoomOut, onZoomReset, onRotateCw, onFlipH, onFlipV, onAdjustBrushSize]);
 
   useEffect(() => {
     const syncPan = () => {

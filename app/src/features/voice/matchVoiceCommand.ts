@@ -30,6 +30,7 @@
 //     (`resolveVoicePhrase`).
 import { normalizeTranscript } from "./normalizeTranscript";
 import { matchVoiceNumber, type VoiceNumberMatch } from "./voiceNumbers";
+import { matchVoiceColor, type VoiceColorMatch } from "./voiceColors";
 
 export { normalizeTranscript };
 
@@ -52,6 +53,14 @@ export type VoiceAction =
   | "grid-hide"
   | "rulers-show"
   | "rulers-hide"
+  /** Day 2: the Transform panel's flips (Alt+F, Alt+V). */
+  | "flip-h"
+  | "flip-v"
+  /** Day 2: one Ctrl+] / Ctrl+[ step of the named tool's size. */
+  | "brush-bigger"
+  | "brush-smaller"
+  | "eraser-bigger"
+  | "eraser-smaller"
   /** Re-run the last voice command, unless it was destructive (2a). */
   | "again"
   /** Open the sheet of what you can say (2e). */
@@ -75,6 +84,12 @@ export const VOICE_ACTION_LABEL: Record<VoiceAction, string> = {
   "grid-hide": "Hide grid",
   "rulers-show": "Show rulers",
   "rulers-hide": "Hide rulers",
+  "flip-h": "Flip horizontal",
+  "flip-v": "Flip vertical",
+  "brush-bigger": "Brush bigger",
+  "brush-smaller": "Brush smaller",
+  "eraser-bigger": "Eraser bigger",
+  "eraser-smaller": "Eraser smaller",
   again: "Again",
   help: "What you can say",
 };
@@ -118,7 +133,8 @@ export const VOICE_PHRASES: Record<VoiceAction, string[]> = {
   "panel-gallery": withLeads(["gallery", "photos", "pictures", "images"]),
   "panel-review": withLeads(["review", "history", "edit history"]),
   new: ["new", "new photo", "import", "import photos", "upload", "add photos", "add photo", "open photo"],
-  export: ["export", "download", "save", "export photo", "save photo", "download photo"],
+  // Each opens the Export dialog; nothing downloads until its own button.
+  export: ["export", "download", "save", "export photo", "save photo", "download photo", "export image", "export picture"],
   settings: withLeads(["settings", "preferences"]),
   "theme-dark": ["dark mode", "dark theme", "go dark", "theme dark", "change to dark mode", "switch to dark mode"],
   "theme-light": ["light mode", "light theme", "go light", "theme light", "change to light mode", "switch to light mode"],
@@ -126,9 +142,33 @@ export const VOICE_PHRASES: Record<VoiceAction, string[]> = {
   "grid-hide": ["hide grid", "grid off", "turn off grid", "turn grid off"],
   "rulers-show": ["show rulers", "rulers on", "turn on rulers", "turn rulers on", "show ruler"],
   "rulers-hide": ["hide rulers", "rulers off", "turn off rulers", "turn rulers off", "hide ruler"],
+  // Day 2. "flip" alone names no direction and matches nothing; "mirror"
+  // stays the palette's keyword for Edit › Transform (it opens the panel).
+  "flip-h": ["flip horizontally", "flip horizontal", "flip it horizontally", "flip picture horizontally", "flip photo horizontally", "flip image horizontally"],
+  "flip-v": ["flip vertically", "flip vertical", "flip it vertically", "flip picture vertically", "flip photo vertically", "flip image vertically", "flip upside down"],
+  // Day 2: "the" is filler, so "make the brush bigger" arrives as "make
+  // brush bigger". A tool is named, so the Brush's never moves the Eraser's.
+  "brush-bigger": ["brush bigger", "make brush bigger", "bigger brush", "make brush larger", "larger brush", "increase brush size", "brush size up"],
+  "brush-smaller": ["brush smaller", "make brush smaller", "smaller brush", "decrease brush size", "brush size down"],
+  "eraser-bigger": ["eraser bigger", "make eraser bigger", "bigger eraser", "make eraser larger", "larger eraser", "increase eraser size", "eraser size up"],
+  "eraser-smaller": ["eraser smaller", "make eraser smaller", "smaller eraser", "decrease eraser size", "eraser size down"],
   again: ["again", "one more", "one more time", "do that again", "repeat", "repeat that", "same again"],
   help: ["what can i say", "help", "voice help", "what can you do", "voice commands", "list commands", "what you can say"],
 };
+
+/** The sheet's sections (Day 2): what each groups, in this order. Every
+ *  action but "again" and "help" is in exactly one (voiceDay2.test.ts), so a
+ *  new action can't be missing from the help sheet (VoiceHelpSheet.tsx). */
+export const VOICE_HELP_GROUPS: { id: "navigate" | "canvas" | "brush" | "eraser"; title: string; actions: VoiceAction[] }[] = [
+  { id: "navigate", title: "Find your way", actions: ["panel-tools", "panel-gallery", "panel-review", "settings", "new", "export"] },
+  {
+    id: "canvas",
+    title: "The canvas",
+    actions: ["undo", "redo", "zoom-in", "zoom-out", "flip-h", "flip-v", "grid-show", "grid-hide", "rulers-show", "rulers-hide", "theme-dark", "theme-light"],
+  },
+  { id: "brush", title: "Brush", actions: ["brush-bigger", "brush-smaller"] },
+  { id: "eraser", title: "Eraser", actions: ["eraser-bigger", "eraser-smaller"] },
+];
 
 /** Exact phrases for palette entries their own label can't reach: a tool
  *  group's name ("Enhance") is also a keyword of every tool in the group, so
@@ -161,7 +201,8 @@ export interface VoicePaletteEntry {
 export type VoiceMatch =
   | { kind: "action"; action: VoiceAction; label: string }
   | { kind: "palette"; id: string; label: string; disabled: boolean }
-  | VoiceNumberMatch;
+  | VoiceNumberMatch
+  | VoiceColorMatch;
 
 const PHRASE_INDEX: Map<string, VoiceAction> = (() => {
   const m = new Map<string, VoiceAction>();
@@ -234,6 +275,8 @@ function matchOne(text: string, palette: readonly VoicePaletteEntry[]): VoiceMat
 
   const number = matchVoiceNumber(text);
   if (number) return number;
+  const color = matchVoiceColor(text);
+  if (color) return color;
 
   for (const cand of variants(s)) {
     const action = PHRASE_INDEX.get(cand);
@@ -261,7 +304,13 @@ function matchOne(text: string, palette: readonly VoicePaletteEntry[]): VoiceMat
 /** One key per distinct command (and value), to tell agreeing guesses from
  *  disagreeing ones. */
 const matchKey = (m: VoiceMatch) =>
-  m.kind === "action" ? `a:${m.action}` : m.kind === "palette" ? `p:${m.id}` : `n:${m.command}:${m.value}`;
+  m.kind === "action"
+    ? `a:${m.action}`
+    : m.kind === "palette"
+      ? `p:${m.id}`
+      : m.kind === "color"
+        ? `c:${m.tool}:${m.hex}`
+        : `n:${m.command}:${m.tool ?? ""}:${m.value}`;
 
 /** Every distinct command the alternatives name, best-ranked first. */
 function distinctMatches(list: readonly string[], palette: readonly VoicePaletteEntry[]): VoiceMatch[] {
@@ -318,6 +367,10 @@ function sameWord(a: string, b: string): boolean {
   return a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a));
 }
 
+/** Verbs too general to suggest from (Day 2): "make it pop" shares "make"
+ *  with "make brush bigger" and nothing else. */
+const VAGUE_VERBS = new Set(["make", "set", "change", "put"]);
+
 /**
  * Up to `limit` commands that share a word with what was heard, best first.
  * ONLY for the "Didn't match" bubble: a suggestion is shown, never run — the
@@ -329,7 +382,9 @@ export function suggestVoiceCommands(
   limit = 3,
 ): string[] {
   const list = typeof alternatives === "string" ? [alternatives] : alternatives;
-  const heard = new Set(list.flatMap((a) => normalizeTranscript(a).split(" ")).filter((w) => w.length >= 3));
+  const heard = new Set(
+    list.flatMap((a) => normalizeTranscript(a).split(" ")).filter((w) => w.length >= 3 && !VAGUE_VERBS.has(w)),
+  );
   if (!heard.size) return [];
   const score = (names: string[]) => {
     const words = new Set(names.flatMap((n) => normalizeTranscript(n.replace(/…/g, "")).split(" ")));

@@ -178,13 +178,14 @@ export function SecurityPane({
             <BetaBadge />
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-text-muted">
-            Press the mic, or Alt+M, and say a command. To turn speech into
-            text, Chrome sends the audio of what you say to Google and Edge
-            sends it to Microsoft; Safari can do it on your device or send it
-            to Apple. Where the browser can do it on this device, it does, and
-            the audio goes nowhere. Your photos never leave the tab, and
-            nothing goes to our server. Off hides the mic and turns Alt+M off,
-            on this device.
+            Press the mic, or Alt+M, and say a command. Commands are matched
+            in this tab by fixed rules — no AI, whatever the switch above
+            says. To turn speech into text, Chrome sends the audio of what you
+            say to Google and Edge sends it to Microsoft; Safari can do it on
+            your device or send it to Apple. Choose This device only below
+            and, where the browser can do it, the audio goes nowhere. Your
+            photos never leave the tab, and nothing goes to our server. Off
+            hides the mic and turns Alt+M off, on this device.
           </p>
         </div>
         <ToggleButtonGroup
