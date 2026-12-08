@@ -111,27 +111,24 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v9.95 — 2026-12-07
+### v9.96 — 2026-12-07
 
-**Voice is now Beta: Esc closes it whatever it's doing, it shows the words as you say them, and it can zoom to any size.**
+**Voice is harder to fool and does more: it sets the Brush and the Eraser apart, flips the photo, and picks a brush color.**
 
-Voice wears a **Beta** pill wherever it appears: the button in both bars,
-the bubble, the help sheet and Settings. It still runs only the editor's
-own commands, and your photos never leave the tab.
+Voice now refuses what it shouldn't guess. "Don't undo" runs nothing. If
+it can't tell "undo" from "redo", it offers both and runs neither. If the
+microphone never starts, it says so after 4 seconds and gives you a field
+to type the command instead.
 
-Esc or the ✕ now close it whatever it's doing, whether it's listening,
-asking, or waiting for you to fix what it heard, and nothing runs. While
-it listens you see the words as they arrive, a bar counting down to the
-end of the phrase, and a Stop button. If it misheard, fix the words in
-the field and press Enter, or type a command instead (that's how Firefox
-uses it). Say "again" to repeat the last command, hold the button to talk
-for longer, say "zoom to 150" for any zoom, and "opacity 40" now works on
-Text too. "What can I say" lists every phrase, plus the last ten things it
-heard, kept for this tab only. Settings › Security › This device only
-keeps speech on the device where the browser can.
+It understands more everyday ways of saying things, like "show me the
+gallery", "undo what I just did" and "change brush size to twenty". It
+can set the Brush's or the Eraser's size, opacity and hardness, and
+"eraser size 30" never touches the Brush. "Make the brush bigger" steps
+it like Ctrl+], "flip horizontally" flips the photo, and "brush color
+blue" picks a color by name. "What can I say" now lists the phrases in
+sections: View, Edit, Brush and Eraser.
 
-Settings › Layers and Canvas › Backing canvas is a plain color pick now,
-with a "+" for any other color.
+The marketing site lists Voice (Beta) on every page that lists features.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

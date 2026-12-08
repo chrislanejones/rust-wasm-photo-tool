@@ -24,6 +24,19 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v9.96",
+    date: "2026-12-07",
+    headline: "Voice is harder to fool and does more: it sets the Brush and the Eraser apart, flips the photo, and picks a brush color.",
+    entries: [
+      { tag: "fix", text: "Voice refuses what it shouldn't guess: “don't undo” runs nothing, and if it can't tell two commands apart it offers both and runs neither." },
+      { tag: "fix", text: "If the microphone never starts, voice says so after 4 seconds and gives you a field to type the command." },
+      { tag: "feature", text: "Voice understands everyday phrasing, like “show me the gallery”, “undo what I just did” and “change brush size to twenty”." },
+      { tag: "feature", text: "Voice sets the Brush's or the Eraser's size, opacity and hardness, and “eraser size 30” never touches the Brush." },
+      { tag: "feature", text: "Say “make the brush bigger”, “flip horizontally” or “brush color blue”. “What can I say” lists phrases by View, Edit, Brush and Eraser." },
+      { tag: "ui", text: "The marketing site lists Voice (Beta) on every page that lists features." },
+    ],
+  },
+  {
     version: "v9.95",
     date: "2026-12-07",
     headline: "Voice is now Beta: Esc closes it whatever it's doing, it shows the words as you say them, and it can zoom to any size.",
