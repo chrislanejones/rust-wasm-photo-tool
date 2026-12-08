@@ -104,6 +104,45 @@ test("desktop: Alt+M, say 'zoom in', and it zooms — no confirm", async ({ page
   await expect.poll(async () => parseInt((await zoom.textContent())!, 10)).toBeGreaterThan(parseInt(after!, 10));
 });
 
+// Day 2 (docs/19): the real AppShell roads behind the newer commands — Ctrl+]'s
+// brush step, the Eraser's own fields, Alt+F's flip — which the unit tests
+// reach only through spies.
+test("Brush, then Eraser, by voice: each size lands on its own tool, and a flip flips", async ({ page }) => {
+  await open(page, 1440);
+  const speak = async (words: string, shown: string | RegExp) => {
+    await say(page, words);
+    await page.locator("body").press("Alt+m");
+    await expect(bubble(page)).toContainText(shown);
+  };
+
+  await speak("select brush", "Brush");
+  const brushSize = page.getByRole("textbox", { name: "Brush Size value" }).or(page.getByRole("spinbutton", { name: "Brush Size value" }));
+  await expect(brushSize).toBeVisible();
+  const before = Number((await brushSize.inputValue()).replace(/\D/g, ""));
+  await speak("make the brush bigger", `Brush size ${before + 5}`);
+  await expect.poll(async () => Number((await brushSize.inputValue()).replace(/\D/g, ""))).toBe(before + 5);
+
+  // Named for the Eraser while the Brush is on: nothing changes.
+  await speak("eraser size 30", "select eraser");
+  await speak("select eraser", "Eraser");
+  const eraserSize = page.getByRole("slider", { name: "Eraser Size" });
+  await expect(eraserSize).not.toHaveAttribute("aria-valuetext", "30");
+  await speak("eraser size thirty", "Eraser size 30");
+  await expect(eraserSize).toHaveAttribute("aria-valuetext", "30");
+
+  // Each flip changes the picture (once per command: "again" is the same
+  // road). Byte-equal PNGs of a re-drawn canvas are too strict to prove the
+  // second one restores it, so each is checked against the one before.
+  const canvas = page.locator("canvas.main-canvas");
+  const original = await canvas.screenshot();
+  await speak("flip horizontally", "Flip horizontal");
+  await expect.poll(async () => (await canvas.screenshot()).equals(original)).toBe(false);
+  await expect(bubble(page)).toBeHidden({ timeout: 5000 });
+  const flipped = await canvas.screenshot();
+  await speak("flip horizontally", "Flip horizontal");
+  await expect.poll(async () => (await canvas.screenshot()).equals(flipped)).toBe(false);
+});
+
 test("Esc and ✕ close the voice tool, run nothing, and give focus back to Voice", async ({ page }) => {
   await open(page, 1440);
   const voice = page.getByRole("toolbar", { name: "Editor controls" }).getByRole("button", { name: "Voice (Beta)", exact: true });

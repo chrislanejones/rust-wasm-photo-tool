@@ -10,17 +10,34 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, Dia
 import { BetaBadge } from "@/components/ui/beta-badge";
 import { Kbd } from "@/components/ui/kbd";
 import { shortcutLabel } from "@/lib/platform";
-import { VOICE_ACTION_LABEL, VOICE_PHRASES, type VoiceAction } from "./matchVoiceCommand";
+import { VOICE_ACTION_LABEL, VOICE_HELP_GROUPS, VOICE_PHRASES, type VoiceAction } from "./matchVoiceCommand";
 import { NUMBER_PATTERNS } from "./voiceNumbers";
+import { COLOR_EXAMPLE } from "./voiceColors";
+import { useToolStore } from "@/stores/useToolStore";
 import { setVoiceHelpOpen, useVoiceStore, type VoiceHeard } from "./voiceStore";
 import { focusVoiceButton } from "./MicButton";
 import { formatVoiceDiagnostics, useVoiceDiagnostics } from "./voiceDiagnostics";
 
-/** The starter rows: each action's name and its first two phrases. "again"
- *  and "help" get their own lines below. */
-const STARTERS = (Object.keys(VOICE_PHRASES) as VoiceAction[])
-  .filter((a) => a !== "again" && a !== "help")
-  .map((a) => ({ does: VOICE_ACTION_LABEL[a], say: VOICE_PHRASES[a].slice(0, 2) }));
+/** Each action's name and its first two phrases. */
+const actionRows = (actions: VoiceAction[]) =>
+  actions.map((a) => ({ does: VOICE_ACTION_LABEL[a], say: VOICE_PHRASES[a].slice(0, 2) }));
+
+/** A section's rows: its actions, then its number (and color) examples. */
+function groupRows(id: (typeof VOICE_HELP_GROUPS)[number]["id"], actions: VoiceAction[]) {
+  const numbers = NUMBER_PATTERNS.filter((p) => (id === "canvas" ? !p.tool : p.tool === id)).map((p) => ({
+    say: [p.say],
+    does: p.does,
+  }));
+  const color = id === "brush" ? [{ say: [COLOR_EXAMPLE.say], does: COLOR_EXAMPLE.does }] : [];
+  return [...actionRows(actions), ...numbers, ...color];
+}
+
+/** The tool on now, for putting its section first. */
+function useToolSection(): "brush" | "eraser" | null {
+  return useToolStore((s) =>
+    s.activeTool === "brush" ? "brush" : s.activeTool === "ai" && (s.eraserMode === "brush" || s.eraserMode === "magic") ? "eraser" : null,
+  );
+}
 
 function Said({ children }: { children: string }) {
   return <span className="font-mono text-text-primary">“{children}”</span>;
@@ -121,6 +138,9 @@ function Diagnostics() {
 
 export function VoiceHelpSheet() {
   const open = useVoiceStore((s) => s.helpOpen);
+  const onNow = useToolSection();
+  // The tool that's on comes first, and says so; the others keep their order.
+  const groups = onNow ? [...VOICE_HELP_GROUPS.filter((g) => g.id === onNow), ...VOICE_HELP_GROUPS.filter((g) => g.id !== onNow)] : VOICE_HELP_GROUPS;
   return (
     <Dialog open={open} onOpenChange={setVoiceHelpOpen}>
       <DialogContent
@@ -145,12 +165,11 @@ export function VoiceHelpSheet() {
         <DialogBody className="flex min-h-0 flex-col gap-4 overflow-y-auto">
           <Recent />
           <Diagnostics />
-          <Section title="To start">
-            <Rows rows={STARTERS} />
-          </Section>
-          <Section title="With a number">
-            <Rows rows={NUMBER_PATTERNS.map((p) => ({ say: [p.say], does: p.does }))} />
-          </Section>
+          {groups.map((g) => (
+            <Section key={g.id} title={g.id === onNow ? `${g.title} (on now)` : g.title}>
+              <Rows rows={groupRows(g.id, g.actions)} />
+            </Section>
+          ))}
           <Section title="Once more">
             <Rows rows={[{ say: VOICE_PHRASES.again.slice(0, 2), does: "The last command again (never a delete)" }]} />
           </Section>

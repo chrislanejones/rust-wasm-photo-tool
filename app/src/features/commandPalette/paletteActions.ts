@@ -22,6 +22,12 @@ interface PaletteActions {
   /** A quarter turn clockwise, the Transform panel's Rotate 90° road. Voice's
    *  "rotate right"; "rotate left" is three, as the panel's −90° is. */
   rotateCw?: () => void;
+  /** Alt+F / Alt+V's roads: voice's "flip horizontally" (docs/19 Day 2). */
+  flipH?: () => void;
+  flipV?: () => void;
+  /** Ctrl+] / Ctrl+['s road: one step of the active brush's size, clamped
+   *  to its slider. Voice's "make the brush bigger" (docs/19 Day 2). */
+  adjustBrushSize?: (direction: -1 | 1) => void;
 }
 
 interface PaletteActionsState {

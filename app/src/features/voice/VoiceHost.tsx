@@ -29,11 +29,6 @@ import { useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
 import { buildPaletteCommands, usePaletteActionsStore } from "@/features/commandPalette";
 import { useUIStore } from "@/stores/useUIStore";
-import { useToolStore } from "@/stores/useToolStore";
-import { useViewStore, ZOOM_MAX_PERCENT, ZOOM_MIN_PERCENT } from "@/stores/useViewStore";
-import { useTextBoxStore } from "@/stores/useTextBoxStore";
-import { withAlpha } from "@/lib/colors";
-import { PAINT_LIMITS } from "@/features/tools/settings/paintLimits";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { usePreferences } from "@/lib/preferences";
 import { useBreakpoint } from "@/lib/useBreakpoint";
@@ -47,7 +42,7 @@ import {
   type VoiceMatch,
 } from "./matchVoiceCommand";
 import { recordVoiceEvent } from "./voiceDiagnostics";
-import type { VoiceNumberMatch } from "./voiceNumbers";
+import { isVoiceEditAction, runColor, runEditAction, runNumber, type RunResult, type VoiceEditAction } from "./voiceRun";
 import { VoiceHelpSheet } from "./VoiceHelpSheet";
 import { focusVoiceButton } from "./MicButton";
 import { BAR_SHAPE, VoiceBubbleView, voiceErrorMessage } from "./VoiceBubble";
@@ -77,17 +72,6 @@ const FIELD_IDLE_MS = 6_000;
 /** A press held longer than this is hold to talk (docs/19 2b): listening
  *  lasts until the release. Shorter is a tap: patient listening, as before. */
 export const HOLD_MS = 300;
-
-/** What running a match came to: the label the bubble shows, or why not. */
-type RunResult = { label: string } | { error: string };
-
-/** "Brush size 50 (the most)": a number said out of range is clamped, and the
- *  bubble says so. */
-function clampSaid(name: string, said: number, lo: number, hi: number, unit = ""): { value: number; label: string } {
-  const value = Math.max(lo, Math.min(hi, Math.round(said)));
-  const note = said > hi ? " (the most)" : said < lo ? " (the least)" : "";
-  return { value, label: `${name} ${value}${unit}${note}` };
-}
 
 /** The answers that run a destructive command. Anything else — "no", another
  *  command, silence — cancels: a wrong delete is worse than saying it twice. */
@@ -258,84 +242,12 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     hideTimer.current = window.setTimeout(() => setBubble({ kind: "hidden" }), ms);
   }, []);
 
-  /** A number command (2c), through the road the owning control uses: the
-   *  Brush panel's settings (no undo step, as its slider makes none), Alt+0's
-   *  zoom reset, the Transform panel's quarter turn. */
-  const runNumber = useCallback((m: VoiceNumberMatch): RunResult => {
-    const l = live.current;
-    const tools = useToolStore.getState();
-    const unavailable = { error: `${m.label} isn't available right now` };
-    switch (m.command) {
-      case "zoom": {
-        // 100 is Alt+0's road: zoom AND pan back home, as the help sheet says.
-        if (m.value === 100) {
-          if (!l.actions?.zoomReset) return unavailable;
-          l.actions.zoomReset();
-          return { label: "Zoom 100 %" };
-        }
-        // Any other N: the view store's set-zoom road (useCanvasActions), to
-        // the engine's own limits.
-        const zoomTo = useViewStore.getState().zoomTo;
-        const c = clampSaid("Zoom", m.value, ZOOM_MIN_PERCENT, ZOOM_MAX_PERCENT, " %");
-        if (!zoomTo || !zoomTo(c.value)) return unavailable;
-        return { label: c.label };
-      }
-      case "brush-size": {
-        const lim =
-          tools.activeTool !== "brush"
-            ? null
-            : tools.brushMode === "paint"
-              ? { key: "brushSize" as const, ...PAINT_LIMITS.brushSize }
-              : tools.brushMode === "blur"
-                ? { key: "blurSize" as const, ...PAINT_LIMITS.blurSize }
-                : null;
-        if (!lim) return { error: "Pick a brush first" };
-        const c = clampSaid("Brush size", m.value, lim.min, lim.max);
-        tools.setToolSettings((p) => ({ ...p, [lim.key]: c.value }));
-        return { label: c.label };
-      }
-      case "opacity": {
-        if (tools.activeTool === "brush" && tools.brushMode === "paint") {
-          const { min, max } = PAINT_LIMITS.brushOpacity;
-          const c = clampSaid("Opacity", m.value, min, max, " %");
-          tools.setToolSettings((p) => ({ ...p, brushOpacity: c.value }));
-          return { label: c.label };
-        }
-        if (tools.activeTool === "brush" && tools.brushMode === "pen") {
-          // The Pen's opacity is in its color (op log v18), as its row sets it.
-          const c = clampSaid("Opacity", m.value, 0, 100, " %");
-          tools.setToolSettings((p) => ({ ...p, strokeColor: withAlpha(p.strokeColor, c.value) }));
-          return { label: c.label };
-        }
-        if (tools.activeTool === "text") {
-          // Text's opacity is in its color too (op log v18, ADR-114), as the
-          // Text Color row sets it; a box being typed takes it as well, as
-          // the panel's change does.
-          const c = clampSaid("Opacity", m.value, 0, 100, " %");
-          const color = withAlpha(tools.toolSettings.textColor, c.value);
-          tools.setToolSettings((p) => ({ ...p, textColor: color }));
-          useTextBoxStore.getState().setLiveTextColor?.(color);
-          return { label: c.label };
-        }
-        return { error: "Opacity works with Brush, Pen or Text — pick one first" };
-      }
-      case "rotate": {
-        const turns = (((m.value / 90) % 4) + 4) % 4;
-        if (!Number.isInteger(turns) || turns === 0) {
-          return { error: "Rotate turns a quarter at a time — say rotate left or rotate right" };
-        }
-        if (!l.actions?.rotateCw || l.photoCount === 0) return unavailable;
-        // Left is three quarter turns, exactly as the Transform panel's −90°.
-        for (let i = 0; i < turns; i++) l.actions.rotateCw();
-        return { label: turns === 1 ? "Rotate right" : turns === 3 ? "Rotate left" : "Rotate 180°" };
-      }
-    }
-  }, []);
-
   /** Run a match: the label shown, or why it can't run now. */
   const run = useCallback((m: VoiceMatch): RunResult => {
-    if (m.kind === "number") return runNumber(m);
     const l = live.current;
+    // Values and edits (voiceRun.ts): each through its owner's road.
+    if (m.kind === "number") return runNumber(m, l);
+    if (m.kind === "color") return runColor(m);
     const ui = useUIStore.getState();
     const palette = buildPaletteCommands({
       photoCount: l.photoCount,
@@ -359,6 +271,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
 
     const unavailable = { error: `${m.label} isn't available right now` };
     if (m.kind === "palette") return runPalette(m.id) ? { label: m.label } : unavailable;
+    const action = m.action;
+    if (isVoiceEditAction(action)) return runEditAction(action, l);
 
     const panel = (tab: "tools" | "gallery" | "review") => {
       if (l.compact) ui.setMasterTab(tab);
@@ -367,7 +281,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       else ui.setShowHistory(true);
       return true;
     };
-    const byAction: Record<VoiceAction, () => boolean> = {
+    const byAction: Record<Exclude<VoiceAction, VoiceEditAction>, () => boolean> = {
       undo: () => runPalette("action.undo"),
       redo: () => runPalette("action.redo"),
       "zoom-in": () => (l.actions?.zoomIn ? (l.actions.zoomIn(), true) : false),
@@ -388,8 +302,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       // Handled by the caller (`repeatLast`), which knows what ran last.
       again: () => false,
     };
-    return byAction[m.action]() ? { label: m.label } : unavailable;
-  }, [runNumber]);
+    return byAction[action]() ? { label: m.label } : unavailable;
+  }, []);
 
   /** The last voice command that ran, for "again" (2a). A destructive one is
    *  kept only so "again" can say it won't. */
@@ -483,6 +397,18 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     [finishConfirm],
   );
 
+  // A confirm was asked about the photo on screen (Day 2): opening another
+  // photo before the answer is a no, as Esc is. Leaving the editor, losing
+  // the tab's claim or switching voice off unmount this controller, whose
+  // cleanup drops a confirm the same way.
+  useEffect(
+    () =>
+      useGalleryStore.subscribe((s, prev) => {
+        if (s.activePhotoId !== prev.activePhotoId && confirm.current) finishConfirm(false);
+      }),
+    [finishConfirm],
+  );
+
   /** One more phrase, for the answer. Started from the first session's onEnd. */
   const listenForAnswer = useCallback(() => {
     const c = confirm.current;
@@ -518,7 +444,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       recordVoiceEvent(liveSession, `resolve-${r.kind}`, r.kind === "match" ? r.match.label : undefined);
       // A number on words the recognizer never confirmed ("opacity fifty"
       // with "…five" still coming) is offered, not run: Enter or the chip.
-      const unsure = r.kind === "match" && unconfirmed && !typed && r.match.kind === "number";
+      const unsure = r.kind === "match" && unconfirmed && !typed && (r.match.kind === "number" || r.match.kind === "color");
       if (r.kind !== "match" || unsure) {
         // Shown, never run (docs/19 1e) — in the field, to fix and send.
         const [result, note, suggestions] =
