@@ -20,9 +20,33 @@ const VOICE_TIP = "Try “zoom in”, “brush”, “undo”. Say “what can I
 /** The meter's five bars, tallest in the middle. */
 export const BAR_SHAPE = [0.55, 0.8, 1, 0.8, 0.55];
 
+/** The line for a recognizer that stopped with an error. Every one of these
+ *  comes with the text field, so typing the command still works. */
+export function voiceErrorMessage(kind: string, offline: boolean): string {
+  switch (kind) {
+    case "no-speech":
+      return "Didn't hear anything — try again, or type it";
+    case "no-mic":
+      return "No microphone found — check it's connected and not in use";
+    case "blocked":
+      return "Microphone blocked — allow it from the lock icon in the address bar, or type it";
+    case "no-start":
+      return "The microphone didn't start — check the mic permission in the address bar, or type it";
+    case "network":
+      return offline
+        ? "You're offline — the browser's speech service needs a connection. Type it instead"
+        : "Couldn't reach the speech service — try again, or type it";
+    default:
+      return "Voice stopped — try again, or type it";
+  }
+}
+
 export interface FieldActions {
   edit: (text: string, note?: string, suggestions?: string[]) => void;
   submit: (text: string) => void;
+  /** Finish listening and run what was heard (the Stop button). */
+  stop: () => void;
+  /** Drop everything, run nothing (Esc, the ✕). */
   close: () => void;
   hold: () => void;
   release: () => void;
@@ -59,7 +83,7 @@ export function VoiceBubbleView({
     bubble.kind === "edit"
       ? bubble.note
       : bubble.kind === "nomatch"
-        ? "Didn't match a command"
+        ? (bubble.note ?? "Didn't match a command")
         : bubble.kind === "error"
           ? bubble.message
           : undefined;
@@ -95,6 +119,12 @@ export function VoiceBubbleView({
         <span className="font-mono font-semibold text-text-primary">Voice</span>
         <span aria-hidden>·</span>
         <BetaBadge />
+        {/* Day 1: what listens, apart from the AI switch. Voice never uses
+            AI, but "no AI" is not "on this device": the browser's own
+            service may still hear the audio. */}
+        <span data-testid="voice-where" className="min-w-0 truncate">
+          Commands, no AI · {onDevice ? "On this device" : "Browser's speech service"}
+        </span>
         {/* Esc and ✕ in every state (Chris, 12-07-2026). The keycap is the
             hint; the button's name already says what it does, so the keycap
             is hidden from screen readers. */}
@@ -136,13 +166,10 @@ export function VoiceBubbleView({
             (bubble.interim ? (
               <span className="text-text-primary">{bubble.interim}</span>
             ) : (
-              <span className="text-text-secondary">{bubble.note ?? "Listening… say a command"}</span>
+              <span className="text-text-secondary">
+                {bubble.note ?? (bubble.starting ? "Starting the microphone…" : "Listening… say a command")}
+              </span>
             ))}
-          {bubble.kind === "listening" && (
-            <span className="text-text-secondary" data-testid="voice-where">
-              {" "}· {onDevice ? "On this device" : "Browser's speech service"}
-            </span>
-          )}
           {bubble.kind === "done" && (
             <>
               <span className="font-semibold text-text-primary">{bubble.label}</span>
@@ -184,9 +211,15 @@ export function VoiceBubbleView({
           </Button>
         )}
         {listening && (
-          // Ends listening, runs nothing (the ✕ does the same; this is the
-          // word for it while the mic is on).
-          <Button type="button" variant="secondary" onClick={act.close} className="shrink-0 py-1.5">
+          // Day 1: Stop FINISHES the phrase — what was heard so far runs,
+          // through the same matcher — where the ✕ and Esc drop it.
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={act.stop}
+            title="Stop listening and run what was heard"
+            className="shrink-0 py-1.5"
+          >
             <Square aria-hidden />
             Stop
           </Button>

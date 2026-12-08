@@ -18,6 +18,16 @@
 // NEVER GUESSES. A palette word that names two different commands ("theme")
 // is not a match; nothing at all is not a match. The caller says "didn't match
 // a command" and does nothing — a wrong edit is worse than a repeat.
+//
+// DAY 1 (docs/19, 12-07-2026), still exact:
+//   • a negation ("don't undo", "not zoom in") is never a command: the words
+//     are refused, not trimmed (NEGATIONS),
+//   • a few everyday wrappers come off only when what is left is a whole
+//     command: a lead ("show me", "change to"), a trailing "for me" or
+//     "tool" (TRAILERS). Nothing else is deleted, and no edit distance,
+//   • the recognizer's guesses must agree: two alternatives that name two
+//     different commands (or two numbers) are offered, never picked
+//     (`resolveVoicePhrase`).
 import { normalizeTranscript } from "./normalizeTranscript";
 import { matchVoiceNumber, type VoiceNumberMatch } from "./voiceNumbers";
 
@@ -71,7 +81,28 @@ export const VOICE_ACTION_LABEL: Record<VoiceAction, string> = {
 
 /** Verbs people put in front of a panel or tool name. "open gallery", "go to
  *  tools", "use brush" all mean the bare name. */
-const LEAD_VERBS = ["open", "show", "go to", "switch to", "use", "select", "pick"];
+const LEAD_VERBS = [
+  "open", "show", "go to", "switch to", "use", "select", "pick",
+  // Day 1: everyday wrappers. After the plain ones, so the help sheet's
+  // first examples stay "open tools", not "take me to tools".
+  "open up", "show me", "bring up", "take me to", "change to",
+];
+/** Longest first, so "open up gallery" loses "open up", not just "open". */
+const LEADS_LONGEST_FIRST = [...LEAD_VERBS].sort((a, b) => b.length - a.length);
+
+/** Words after a command that change nothing: "zoom in for me", "the crop
+ *  tool". Taken off only when what is left is a whole command. */
+const TRAILERS = ["for me", "tool", "panel"];
+
+/** A phrase with one of these is never a command: "don't undo" must not
+ *  undo. Refused whole, never trimmed. "do not" reaches here as "do not". */
+const NEGATIONS = new Set(["don't", "dont", "do not", "not", "never", "never mind", "nevermind"]);
+
+/** True when the words say NOT to do something. */
+function isNegated(text: string): boolean {
+  const words = normalizeTranscript(text).split(" ");
+  return words.some((w, i) => NEGATIONS.has(w) || NEGATIONS.has(`${w} ${words[i + 1] ?? ""}`));
+}
 
 const withLeads = (names: string[]) =>
   names.flatMap((n) => [n, ...LEAD_VERBS.map((v) => `${v} ${n}`)]);
@@ -79,7 +110,7 @@ const withLeads = (names: string[]) =>
 export const VOICE_PHRASES: Record<VoiceAction, string[]> = {
   // Known mis-hearings last on each line (docs/19 1d): what a general
   // recognizer writes for these words.
-  undo: ["undo", "undo that", "go back", "undo last", "undue", "undo it"],
+  undo: ["undo", "undo that", "go back", "undo last", "undo last thing", "undo what i did", "undue", "undo it"],
   redo: ["redo", "redo that", "do again", "read oh", "redo it", "re do"],
   "zoom-in": ["zoom in", "zoom closer", "closer", "bigger", "enlarge", "zoom inn", "room in"],
   "zoom-out": ["zoom out", "zoom away", "further", "smaller", "room out"],
@@ -89,14 +120,14 @@ export const VOICE_PHRASES: Record<VoiceAction, string[]> = {
   new: ["new", "new photo", "import", "import photos", "upload", "add photos", "add photo", "open photo"],
   export: ["export", "download", "save", "export photo", "save photo", "download photo"],
   settings: withLeads(["settings", "preferences"]),
-  "theme-dark": ["dark mode", "dark theme", "go dark", "theme dark"],
-  "theme-light": ["light mode", "light theme", "go light", "theme light"],
+  "theme-dark": ["dark mode", "dark theme", "go dark", "theme dark", "change to dark mode", "switch to dark mode"],
+  "theme-light": ["light mode", "light theme", "go light", "theme light", "change to light mode", "switch to light mode"],
   "grid-show": ["show grid", "grid on", "turn on grid", "turn grid on"],
   "grid-hide": ["hide grid", "grid off", "turn off grid", "turn grid off"],
   "rulers-show": ["show rulers", "rulers on", "turn on rulers", "turn rulers on", "show ruler"],
   "rulers-hide": ["hide rulers", "rulers off", "turn off rulers", "turn rulers off", "hide ruler"],
   again: ["again", "one more", "one more time", "do that again", "repeat", "repeat that", "same again"],
-  help: ["what can i say", "help", "voice help", "what can you do", "voice commands", "list commands"],
+  help: ["what can i say", "help", "voice help", "what can you do", "voice commands", "list commands", "what you can say"],
 };
 
 /** Exact phrases for palette entries their own label can't reach: a tool
@@ -111,6 +142,12 @@ const VOICE_PALETTE_PHRASES: Record<string, string[]> = {
   "group.create": withLeads(["create", "create tools"]),
   "group.edit": withLeads(["edit", "edit tools"]),
   "group.batch": withLeads(["batch", "batch tools"]),
+  // Day 1: a bare tool name two groups share. Said alone it means the
+  // one-photo tool, as its rail tile does; the batch one says "batch" (its
+  // own label, "Batch › Crop", still reaches it).
+  "sub.edit.crop": ["crop", "crop tool"],
+  "sub.create.text": ["text", "text tool"],
+  "sub.enhance.compress": ["resize and compress", "resize compress"],
 };
 
 /** The slice of a palette entry the matcher reads. */
@@ -156,8 +193,26 @@ const PALETTE_PHRASE_INDEX: Map<string, string> = (() => {
 
 /** Strip one leading verb ("use brush" → "brush"), or return null. */
 function stripLead(s: string): string | null {
-  for (const v of LEAD_VERBS) if (s.startsWith(`${v} `)) return s.slice(v.length + 1);
+  for (const v of LEADS_LONGEST_FIRST) if (s.startsWith(`${v} `)) return s.slice(v.length + 1);
   return null;
+}
+
+/** Strip one trailing filler ("zoom in for me" → "zoom in"), or return null. */
+function stripTrailer(s: string): string | null {
+  for (const t of TRAILERS) if (s.endsWith(` ${t}`) && s.length > t.length + 1) return s.slice(0, -t.length - 1);
+  return null;
+}
+
+/** What to look up, most literal first: the words, without a trailer,
+ *  without a lead, without both. Each is looked up WHOLE. */
+function variants(s: string): string[] {
+  const out = [s];
+  const add = (v: string | null) => v && !out.includes(v) && out.push(v);
+  add(stripTrailer(s));
+  const bare = stripLead(s);
+  add(bare);
+  if (bare) add(stripTrailer(bare));
+  return out;
 }
 
 const normalizeNames = (names: readonly string[]): string[] =>
@@ -175,27 +230,25 @@ function paletteNames(c: VoicePaletteEntry): string[] {
 
 function matchOne(text: string, palette: readonly VoicePaletteEntry[]): VoiceMatch | null {
   const s = normalizeTranscript(text);
-  if (!s) return null;
+  if (!s || isNegated(text)) return null;
 
   const number = matchVoiceNumber(text);
   if (number) return number;
 
-  const action = PHRASE_INDEX.get(s);
-  if (action) return { kind: "action", action, label: VOICE_ACTION_LABEL[action] };
+  for (const cand of variants(s)) {
+    const action = PHRASE_INDEX.get(cand);
+    if (action) return { kind: "action", action, label: VOICE_ACTION_LABEL[action] };
 
-  const phraseId = PALETTE_PHRASE_INDEX.get(s);
-  const named = phraseId ? palette.find((c) => c.id === phraseId) : undefined;
-  if (named) return { kind: "palette", id: named.id, label: named.label, disabled: !!named.disabled };
+    const phraseId = PALETTE_PHRASE_INDEX.get(cand);
+    const named = phraseId ? palette.find((c) => c.id === phraseId) : undefined;
+    if (named) return { kind: "palette", id: named.id, label: named.label, disabled: !!named.disabled };
 
-  const candidates = [s];
-  const bare = stripLead(s);
-  if (bare) candidates.push(bare);
-  for (const cand of candidates) {
+
     // A command's own name beats another command's keyword: "brush" is the
     // Brush, even though Blur Brush lists "brush" as a search word. Two
     // commands CALLED the same thing are still ambiguous.
-    const named = palette.filter((c) => paletteLabels(c).includes(cand));
-    const hits = named.length > 0 ? named : palette.filter((c) => paletteNames(c).includes(cand));
+    const called = palette.filter((c) => paletteLabels(c).includes(cand));
+    const hits = called.length > 0 ? called : palette.filter((c) => paletteNames(c).includes(cand));
     // Ambiguous or nothing: no match. Never pick one of two.
     if (hits.length === 1) {
       const c = hits[0]!;
@@ -205,21 +258,55 @@ function matchOne(text: string, palette: readonly VoicePaletteEntry[]): VoiceMat
   return null;
 }
 
+/** One key per distinct command (and value), to tell agreeing guesses from
+ *  disagreeing ones. */
+const matchKey = (m: VoiceMatch) =>
+  m.kind === "action" ? `a:${m.action}` : m.kind === "palette" ? `p:${m.id}` : `n:${m.command}:${m.value}`;
+
+/** Every distinct command the alternatives name, best-ranked first. */
+function distinctMatches(list: readonly string[], palette: readonly VoicePaletteEntry[]): VoiceMatch[] {
+  const out = new Map<string, VoiceMatch>();
+  for (const alt of list) {
+    const m = matchOne(alt, palette);
+    if (m && !out.has(matchKey(m))) out.set(matchKey(m), m);
+  }
+  return [...out.values()];
+}
+
 /**
- * The first alternative (the recognizer's ranked guesses at what was said)
- * that names exactly one command. Passing several alternatives is what lets
- * "zoom in" still work when the top guess was "zoomin" or "room in".
+ * The one command the recognizer's ranked guesses name, or null. Passing
+ * several alternatives is what lets "zoom in" still work when the top guess
+ * was "zoomin" or "room in". Guesses that name two DIFFERENT commands are not
+ * a match (Day 1): `resolveVoicePhrase` offers them instead.
  */
 export function matchVoiceCommand(
   alternatives: string | readonly string[],
   palette: readonly VoicePaletteEntry[] = [],
 ): VoiceMatch | null {
   const list = typeof alternatives === "string" ? [alternatives] : alternatives;
-  for (const alt of list) {
-    const m = matchOne(alt, palette);
-    if (m) return m;
-  }
-  return null;
+  const all = distinctMatches(list, palette);
+  return all.length === 1 ? all[0]! : null;
+}
+
+/** What a finished phrase comes to, for the bubble. */
+export type VoiceResolution =
+  | { kind: "match"; match: VoiceMatch }
+  /** The guesses disagree: offer each, run none. Each option is a label the
+   *  matcher reads back as exactly that command. */
+  | { kind: "choose"; options: string[] }
+  /** "don't …", "not …": nothing runs and nothing is offered. */
+  | { kind: "negated" }
+  | { kind: "none"; suggestions: string[] };
+
+export function resolveVoicePhrase(
+  alternatives: readonly string[],
+  palette: readonly VoicePaletteEntry[] = [],
+): VoiceResolution {
+  if (alternatives.some((a) => isNegated(a))) return { kind: "negated" };
+  const all = distinctMatches(alternatives, palette);
+  if (all.length === 1) return { kind: "match", match: all[0]! };
+  if (all.length > 1) return { kind: "choose", options: all.slice(0, 3).map((m) => m.label) };
+  return { kind: "none", suggestions: suggestVoiceCommands(alternatives, palette) };
 }
 
 // ── Help on a miss, and the words to boost (docs/19 1c, 1e) ─────────────────

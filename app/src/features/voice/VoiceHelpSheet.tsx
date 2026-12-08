@@ -14,6 +14,7 @@ import { VOICE_ACTION_LABEL, VOICE_PHRASES, type VoiceAction } from "./matchVoic
 import { NUMBER_PATTERNS } from "./voiceNumbers";
 import { setVoiceHelpOpen, useVoiceStore, type VoiceHeard } from "./voiceStore";
 import { focusVoiceButton } from "./MicButton";
+import { formatVoiceDiagnostics, useVoiceDiagnostics } from "./voiceDiagnostics";
 
 /** The starter rows: each action's name and its first two phrases. "again"
  *  and "help" get their own lines below. */
@@ -93,6 +94,31 @@ function Recent() {
   );
 }
 
+/** Day 1: with `?voice-diagnostics` in the address, a copy of what the
+ *  recognizer did, for a real-microphone report. Words are counted, not
+ *  copied. Nothing here unless that was asked for. */
+function Diagnostics() {
+  const { enabled, events } = useVoiceDiagnostics();
+  if (!enabled) return null;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(formatVoiceDiagnostics(events));
+      toast.success("Copied — the words are counted, not included");
+    } catch {
+      toast.info("Couldn't copy");
+    }
+  };
+  return (
+    <section className="flex items-center gap-2">
+      <p className="text-2xs text-text-muted">Diagnostics on · {events.length} events, this tab only</p>
+      <Button type="button" variant="secondary" onClick={() => void copy()} className="ml-auto py-1.5">
+        <Copy aria-hidden />
+        Copy diagnostics
+      </Button>
+    </section>
+  );
+}
+
 export function VoiceHelpSheet() {
   const open = useVoiceStore((s) => s.helpOpen);
   return (
@@ -118,6 +144,7 @@ export function VoiceHelpSheet() {
         </DialogHeader>
         <DialogBody className="flex min-h-0 flex-col gap-4 overflow-y-auto">
           <Recent />
+          <Diagnostics />
           <Section title="To start">
             <Rows rows={STARTERS} />
           </Section>

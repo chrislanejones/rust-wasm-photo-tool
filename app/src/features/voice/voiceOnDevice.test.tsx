@@ -226,7 +226,7 @@ describe("offline", () => {
     expect(zoomIn).toHaveBeenCalledOnce();
   });
 
-  it("the browser's service only: today's 'needs an internet connection'", async () => {
+  it("the browser's service only: offline says so, and the field takes a typed command", async () => {
     Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
     await mount(FakeRecognition);
     act(() => toggleVoice());
@@ -236,6 +236,7 @@ describe("offline", () => {
     last().fail("network");
     expect(bubble()).toContain("Didn't catch that, still listening");
     last().fail("network");
-    expect(bubble()).toContain("You're offline — voice needs an internet connection");
+    expect(bubble()).toContain("You're offline — the browser's speech service needs a connection. Type it instead");
+    expect(screen.getByTestId("voice-field")).toBeTruthy();
   });
 });

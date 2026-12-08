@@ -36,7 +36,7 @@ class FakeRecognition implements RecognitionLike {
   started = false;
   stopped = false;
   results: Result[] = [];
-  onstart = null;
+  onstart: ((e: Event) => void) | null = null;
   onaudiostart: ((e: Event) => void) | null = null;
   onsoundstart: ((e: Event) => void) | null = null;
   onspeechstart: ((e: Event) => void) | null = null;
@@ -49,6 +49,9 @@ class FakeRecognition implements RecognitionLike {
   }
   start() {
     this.started = true;
+    // A real recognizer answers `start` at once (voiceLifecycle.test.tsx
+    // covers one that never does).
+    this.onstart?.(new Event("start"));
     if (refusePhrases && this.phrases.length) {
       // What a recognizer that can't bias does: an error, then end.
       queueMicrotask(() => {
