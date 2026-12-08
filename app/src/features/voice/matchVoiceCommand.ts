@@ -127,7 +127,7 @@ export const VOICE_PHRASES: Record<VoiceAction, string[]> = {
   "rulers-show": ["show rulers", "rulers on", "turn on rulers", "turn rulers on", "show ruler"],
   "rulers-hide": ["hide rulers", "rulers off", "turn off rulers", "turn rulers off", "hide ruler"],
   again: ["again", "one more", "one more time", "do that again", "repeat", "repeat that", "same again"],
-  help: ["what can i say", "help", "voice help", "what can you do", "voice commands", "list commands"],
+  help: ["what can i say", "help", "voice help", "what can you do", "voice commands", "list commands", "what you can say"],
 };
 
 /** Exact phrases for palette entries their own label can't reach: a tool

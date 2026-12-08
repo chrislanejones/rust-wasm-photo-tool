@@ -189,6 +189,17 @@ describe("cancelling", () => {
     expect(zoomIn).not.toHaveBeenCalled();
   });
 
+  it("the pencil before the recognizer answers: the edit field stays, no 'didn't start' error", async () => {
+    await mount();
+    act(() => toggleVoice());
+    advance(START_TIMEOUT_MS - 500);
+    act(() => screen.getByRole("button", { name: "Edit the words" }).click());
+    fireEvent.change(screen.getByTestId("voice-field"), { target: { value: "und" } });
+    advance(START_TIMEOUT_MS);
+    expect(bubble()).not.toContain("The microphone didn't start");
+    expect((screen.getByTestId("voice-field") as HTMLInputElement).value).toBe("und");
+  });
+
   it("✕ drops the phrase: a final that arrives afterwards runs nothing", async () => {
     await mount();
     const rec = listen();

@@ -536,7 +536,9 @@ export function listenForCommand(
     if (opts.startTimeout && !alive && !startTimer) {
       startTimer = setTimeout(() => {
         startTimer = null;
-        if (alive || ended) return;
+        // Already stopping (✕, the pencil, Stop): not a failed start. A Stop
+        // with no answer still reports it, through the grace timer's end().
+        if (alive || ended || stopping) return;
         ev("start-timeout");
         // Like an error: nothing half-heard runs, and no restart follows.
         delivered = true;

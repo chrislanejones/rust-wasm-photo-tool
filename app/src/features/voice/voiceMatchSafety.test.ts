@@ -9,6 +9,7 @@ import { buildPaletteCommands } from "@/features/commandPalette";
 import {
   matchVoiceCommand,
   resolveVoicePhrase,
+  VOICE_ACTION_LABEL,
   type VoiceMatch,
 } from "./matchVoiceCommand";
 
@@ -54,6 +55,9 @@ describe("everyday phrasings reach the command that already exists", () => {
     ["make the brush size twenty", "brush-size=20"],
     ["turn opacity down to fifty", "opacity=50"],
     ["turn the opacity up to 80 percent", "opacity=80"],
+    ["opacity down to 50", "opacity=50"],
+    ["opacity to 50", "opacity=50"],
+    ["opacity 50", "opacity=50"],
     ["rotate the picture left", "rotate=-90"],
     ["rotate it right", "rotate=90"],
     ["show me my layers", "palette:sub.edit.resize-layer"],
@@ -76,6 +80,11 @@ describe("phrases that must run nothing", () => {
     "brush size",
     "opacity",
     "turn opacity down",
+    // "up"/"down" without "to" is a step by an amount, which nothing does.
+    "opacity down 20",
+    "turn opacity down 20",
+    "zoom up 50",
+    "size down 5",
     // No safe action exists for these today (deferred, docs/19 Day 2).
     "make the brush bigger",
     "make it black and white",
@@ -137,5 +146,14 @@ describe("resolveVoicePhrase: what the bubble is told", () => {
 
   it("a match is a match", () => {
     expect(resolveVoicePhrase(["zoom in please"], palette)).toMatchObject({ kind: "match", match: { action: "zoom-in" } });
+  });
+});
+
+describe("every bubble label reads back as its own command", () => {
+  // A "Try:" chip or a "pick one" option sends its label back through the
+  // matcher; a label that doesn't match itself is a dead button.
+  it.each(Object.entries(VOICE_ACTION_LABEL))("%s: %j", (action, label) => {
+    const m = matchVoiceCommand(label);
+    expect(m && m.kind === "action" ? m.action : null).toBe(action);
   });
 });

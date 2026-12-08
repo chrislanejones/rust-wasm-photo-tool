@@ -284,12 +284,28 @@ export function VoiceLab({ fixture, log }: { fixture: string; log: Log }) {
  *  every recognizer event, the match and what ran, per press. */
 function SessionLog() {
   const events = useVoiceDiagnostics((s) => s.events);
-  const copy = () => void navigator.clipboard?.writeText(formatVoiceDiagnostics(events)).catch(() => {});
+  const [copied, setCopied] = useState<string | null>(null);
+  // Say whether it worked, as the help sheet's Copy does: a rejected write or
+  // no clipboard API at all must not look like a copy.
+  const copy = async () => {
+    try {
+      if (!navigator.clipboard) throw new Error("no clipboard");
+      await navigator.clipboard.writeText(formatVoiceDiagnostics(events));
+      setCopied("Copied");
+    } catch {
+      setCopied("Couldn't copy");
+    }
+  };
   return (
     <div className="space-y-2 rounded-lg bg-bg-secondary p-3" data-testid="voice-lab-diagnostics">
       <div className="flex items-center gap-2">
         <h3 className="text-sm font-semibold">Session log · simulated recognizer</h3>
-        <Button variant="secondary" className="ml-auto" onClick={copy}>
+        {copied && (
+          <span className="ml-auto text-xs text-text-secondary" role="status">
+            {copied}
+          </span>
+        )}
+        <Button variant="secondary" className={copied ? undefined : "ml-auto"} onClick={() => void copy()}>
           Copy (words redacted)
         </Button>
         <Button variant="ghost" onClick={clearVoiceDiagnostics}>

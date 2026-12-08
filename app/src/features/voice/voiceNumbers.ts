@@ -106,8 +106,10 @@ const LEADS: [VoiceNumberCommand, string[]][] = [
 const SET_VERBS = /^(?:set|change|make|put|turn) (?=(?:brush size|size|opacity|zoom)\b)/;
 
 /** Words between a lead and its number that change nothing: "opacity down
- *  to 50" sets 50, as the words say; nothing here steps by an amount. */
-const TO_WORDS = /^(?:(?:up|down) )?(?:to )?/;
+ *  to 50" sets 50, as the words say. "up" or "down" counts only with "to":
+ *  "opacity down 20" means a step by 20, which nothing here does, so it
+ *  stays unmatched instead of setting 20. */
+const TO_WORDS = /^(?:(?:up|down) to |to )?/;
 
 /** Units after the number that change nothing. */
 const UNITS = ["percent", "per cent", "degrees", "degree", "pixels", "pixel", "px"];
