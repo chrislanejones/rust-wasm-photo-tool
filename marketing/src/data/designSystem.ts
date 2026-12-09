@@ -252,7 +252,7 @@ export const ENHANCE_PANELS: readonly EnhancePanelDoc[] = [
   },
   {
     id: "adjustments", name: "Adjustments", source: "app/src/features/tools/settings/EffectsSettings.tsx",
-    status: "Brightness, contrast, saturation, shadows and sharpen",
+    status: "Brightness, contrast, saturation, shadows, highlights, blur and sharpen",
     commits: "The photo updates as you drag; each release is one undo step. No Apply button. Reset puts all seven back as one step; Auto sets four from the histogram as one step.",
     controls: ["Tone: Brightness (−100–100), Contrast (10–300), Saturation (0–300), Shadows, Highlights", "Detail, after a gap: Blur and Sharpen (0–100%)", "Reset | Auto", "The shared histogram footer"],
     menu: ["Reset adjustments"],
@@ -437,7 +437,6 @@ export const LINKED_PATHS: readonly string[] = [
  *  measuring the compact Enhance panels. Each is open; none is hidden. */
 export const KNOWN_GAPS: readonly { what: string; detail: string }[] = [
   { what: "Resize & Compress at 1280×650", detail: "Needs 419px, gets 418px: Apply sits 1px under the fold. Reported, not tuned away." },
-  { what: "Adjustments tile description", detail: "Its registry line (also its right-click status line) reads “Brightness, contrast, saturation, shadows and sharpen”; the panel also has Highlights and Blur." },
   { what: "Marketing screenshots", detail: "The home page's “Today” frames were taken before the compact panels and still show the earlier Enhance layout." },
   { what: "Create menu examples", detail: "The Enhance menus above are read from panelActions; the Create examples have not been re-checked field by field since #553." },
   { what: "Figma", detail: "The Figma file predates the compact panels and has not been updated for them." },
