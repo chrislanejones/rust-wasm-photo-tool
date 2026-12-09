@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { ArrowUpRight, BadgeCheck, Brush, Check, ChevronRight, CircleX, Clipboard, Cloud, Command, Dot, Download, Droplets, Eraser, LoaderCircle, MousePointer2, PenTool, Pin, Redo2, RefreshCw, ScanText, Shapes, Smile, Sparkles, Stamp, TriangleAlert, Type, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import { Aperture, ArrowUpRight, BadgeCheck, Bot, Brush, Check, ChevronRight, CircleX, Clipboard, Cloud, Command, Dot, Download, Droplets, Eraser, KeyRound, LoaderCircle, MousePointer2, PenTool, Pin, Redo2, RefreshCw, ScanText, Shapes, Shrink, Smile, Sparkles, Stamp, TriangleAlert, SunDim, Type, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import Footer from "../components/Footer";
 import NextCards from "../components/NextCards";
 import { external } from "../config";
@@ -7,11 +7,14 @@ import { pickNextCards } from "../data/nextCards";
 import { EDITOR_TOKENS } from "../data/editorTokens";
 import { SITE_TOKENS } from "../data/siteTokens";
 import { oklchContrast } from "../lib/oklch";
+import { SectionHead, Specimen, source, type Preview, type Theme } from "../components/designSystem/specimen";
+import { Disclosure, EnhanceChapter, Histo, InlineRow, PanelAnatomy, PanelDensity, ShortWindows } from "../components/designSystem/PanelPatterns";
+import { SectionIndex } from "../components/designSystem/SectionIndex";
 import {
-  A11Y_RULES, ASYNC_STATES, NUMBER_FIELD_STATES, PANEL_DENSITY, PANEL_PARTS, COLOR_GROUPS, COMPONENTS, DOCS, FIGMA_FILES, PRINCIPLES, RADII, REPO_BLOB,
-  SECTIONS, SITE_A11Y_RULES, SITE_COLOR_GROUPS, SITE_COMPONENTS, SITE_DOCS, SITE_LAYOUT, SITE_MOTION,
+  A11Y_RULES, ASYNC_STATES, NUMBER_FIELD_STATES, COLOR_GROUPS, COMPONENTS, DOCS, FIGMA_FILES, PRINCIPLES, RADII,
+  EDITOR_SUB_ANCHORS, ENHANCE_PANELS, ENHANCE_STATUS, SECTION_GROUPS, SECTIONS, SITE_A11Y_RULES, SITE_SECTION_GROUPS, SITE_COLOR_GROUPS, SITE_COMPONENTS, SITE_DOCS, SITE_LAYOUT, SITE_MOTION,
   SITE_PRINCIPLES, SITE_RADII, SITE_SECTIONS, SITE_SPACING, SITE_TYPE_SCALE, SPACING, SURFACES, TYPE_SCALE,
-  type ComponentCategory,
+  KNOWN_GAPS, type ComponentCategory,
 } from "../data/designSystem";
 
 /* /design-system — two design systems, one per tab.
@@ -30,11 +33,9 @@ import {
  * are the Trail Log's (.trail-head, .trail-tile), and the closing row of each
  * tab is the Architecture page's (.arch-coda, .arch-btn). */
 
-type Theme = "light" | "dark";
-type Preview = Theme | "both";
 type TabId = "editor" | "marketing";
 
-const EDITOR_SECTIONS = [...SECTIONS, { id: "context-menus", title: "Contextual right-click menus (proposed)" }];
+const EDITOR_SECTIONS = SECTIONS;
 
 const TABS: readonly { id: TabId; label: string; sub: string }[] = [
   { id: "editor", label: "Image Horse Editor", sub: `the app · ${EDITOR_SECTIONS.length} sections` },
@@ -46,48 +47,8 @@ function tabForHash(hash: string): TabId | null {
   const h = hash.replace(/^#/, "");
   if (!h) return null;
   if (h === "marketing" || h.startsWith("m-")) return "marketing";
-  if (h === "editor" || EDITOR_SECTIONS.some((s) => s.id === h)) return "editor";
+  if (h === "editor" || EDITOR_SECTIONS.some((s) => s.id === h) || EDITOR_SUB_ANCHORS.includes(h)) return "editor";
   return null;
-}
-
-/** The editor tokens as `--e-*` custom properties for one theme. */
-function themeVars(theme: Theme): CSSProperties {
-  const t = EDITOR_TOKENS[theme] as Record<string, string>;
-  const vars: Record<string, string> = {};
-  for (const [k, v] of Object.entries(t)) vars[`--e-${k}`] = v;
-  vars["--e-radius-sm"] = EDITOR_TOKENS.radius.sm;
-  vars["--e-radius-md"] = EDITOR_TOKENS.radius.md;
-  vars["--e-radius-lg"] = EDITOR_TOKENS.radius.lg;
-  return vars as CSSProperties;
-}
-
-function source(path: string) {
-  return `${REPO_BLOB}${path}`;
-}
-
-/** One editor-themed specimen, once per theme the preview shows. */
-function Specimen({ preview, children, label }: { preview: Preview; children: ReactNode; label: string }) {
-  const themes: Theme[] = preview === "both" ? ["light", "dark"] : [preview];
-  return (
-    <div className={`ds-spec${themes.length > 1 ? " ds-spec--pair" : ""}`}>
-      {themes.map((t) => (
-        <figure key={t} className="ds-ed" data-theme={t} style={themeVars(t)}>
-          <div className="ds-ed__body" aria-hidden="true">{children}</div>
-          <figcaption className="ds-ed__cap">{label} · {t}</figcaption>
-        </figure>
-      ))}
-    </div>
-  );
-}
-
-function SectionHead({ id, eyebrow, title, children }: { id: string; eyebrow: string; title: string; children?: ReactNode }) {
-  return (
-    <header className="ds-sec__head">
-      <p className="ds-sec__eyebrow">{eyebrow}</p>
-      <h2 className="ds-sec__title" id={`${id}-h`}>{title}</h2>
-      {children && <p className="ds-sec__deck">{children}</p>}
-    </header>
-  );
 }
 
 function ThemePreview({ value, onChange }: { value: Preview; onChange: (v: Preview) => void }) {
@@ -353,6 +314,14 @@ function ComponentSpecimen({ name }: { name: string }) {
       return (<div className="ds-dialog"><p className="ds-t-heading">Delete 3 photos?</p><p className="ds-t-sm">They leave this device. This can't be undone.</p><div className="ds-actions"><span className="ds-btn is-ghost">Cancel</span><span className="ds-btn is-danger">Delete</span></div></div>);
     case "Tooltip":
       return (<div className="ds-tipwrap"><span className="ds-ibtn">↶</span><span className="ds-tip">Undo <kbd className="ds-kbd">Ctrl Z</kbd></span></div>);
+    case "ScrubNumberField":
+      return (<span className="ds-input ds-numfield is-hover"><span className="ds-numfield__glyph">↔</span><span className="ds-numfield__v">24 px</span></span>);
+    case "ControlCluster":
+      return (<div className="ds-cluster" style={{ width: "100%" }}><InlineRow label="Black point" pct={5} value="12" edited /><InlineRow label="Midtones" pct={23} value="1.15" /></div>);
+    case "CollapsibleSection":
+      return (<div style={{ width: "100%" }}><Disclosure label="Method & presets" summary="Lanczos3" /></div>);
+    case "HistogramFooter":
+      return (<div style={{ width: "100%" }}><Histo h={88} /></div>);
     case "PanelActionBar":
       return (<div className="ds-actions is-wide"><span className="ds-btn is-secondary">Reset</span><span className="ds-btn">Apply</span></div>);
     default:
@@ -461,7 +430,7 @@ function States({ preview }: { preview: Preview }) {
         skeletons, inert, until the new photo is really in. They never show the old photo's numbers under the new
         photo's name. A request the switch made pointless is dropped quietly, not shown as an error.
       </p>
-      <h3 className="ds-h3">Number fields</h3>
+      <h3 className="ds-h3 ds-anchor" id="number-fields">Number fields</h3>
       <p className="ds-note">
         Every editable number in the tool panels and the right-click menu is one field. Hovering it only changes how it
         looks. Drag it sideways to change the value, or click it to type one. Measurements and readouts are never
@@ -502,86 +471,6 @@ function States({ preview }: { preview: Preview }) {
   );
 }
 
-
-/* Panel anatomy and density (docs/06.1-UI-Consistency.md §8, §12). Static
- * specimens like the rest of this tab: the compact rows are drawn with the same
- * three columns the editor's ControlCluster uses, not imported from it. */
-function InlineRow({ label, pct, value, edited }: { label: string; pct: number; value: string; edited?: boolean }) {
-  return (
-    <div className="ds-crow">
-      <span className="ds-crow__label">{label}{edited && <span className="ds-dot" />}</span>
-      <span className="ds-track"><span className="ds-track__fill" style={{ width: `${pct}%` }} /><span className="ds-track__thumb" style={{ left: `${pct}%` }} /></span>
-      <span className="ds-crow__end">
-        <span className="ds-crow__reset">{edited ? "↺" : ""}</span>
-        <span className="ds-input ds-crow__value">{value}</span>
-      </span>
-    </div>
-  );
-}
-
-function PanelAnatomy({ preview }: { preview: Preview }) {
-  return (
-    <section className="ds-sec" id="panel-anatomy" aria-labelledby="panel-anatomy-h">
-      <SectionHead id="panel-anatomy" eyebrow="07" title="Panel anatomy and density">
-        Every tool panel is built from the same parts, top to bottom. A panel of many numbers can opt into the compact
-        density: the same parts, closer together, with one line per value.
-      </SectionHead>
-      <table className="ds-table">
-        <caption className="visually-hidden">The parts of a tool panel</caption>
-        <thead><tr><th scope="col">Part</th><th scope="col">Primitive</th><th scope="col">Its job</th></tr></thead>
-        <tbody>{PANEL_PARTS.map((p) => <tr key={p.part}><th scope="row">{p.part}</th><td><code>{p.primitive}</code></td><td>{p.role}</td></tr>)}</tbody>
-      </table>
-      <table className="ds-table">
-        <caption className="visually-hidden">Regular and compact density compared</caption>
-        <thead><tr><th scope="col">Aspect</th><th scope="col">Regular</th><th scope="col">Compact</th></tr></thead>
-        <tbody>{PANEL_DENSITY.map((d) => <tr key={d.aspect}><th scope="row">{d.aspect}</th><td>{d.regular}</td><td>{d.compact}</td></tr>)}</tbody>
-      </table>
-      <h3 className="ds-h3">One value, two densities</h3>
-      <p className="ds-note">
-        Regular stacks the label and value over the track. Compact puts all three on one line and makes the value a box
-        you can drag or type into. Both are the same slider underneath, with the same name and keys.
-      </p>
-      <Specimen preview={preview} label="Contrast: regular, then compact">
-        <div className="ds-panel is-mini">
-          <div className="ds-ctl">
-            <div className="ds-ctl__top"><span className="ds-t-label">Contrast</span><span className="ds-t-mono">125</span></div>
-            <span className="ds-track"><span className="ds-track__fill" style={{ width: "40%" }} /><span className="ds-track__thumb" style={{ left: "40%" }} /></span>
-          </div>
-          <div className="ds-cluster"><InlineRow label="Contrast" pct={40} value="125" edited /></div>
-        </div>
-      </Specimen>
-      <h3 className="ds-h3">A compact panel</h3>
-      <p className="ds-note">
-        Rows that belong together share their columns, so every track starts and ends in the same place and every value
-        lines up on the right. Whitespace, not a rule, separates tone from detail.
-      </p>
-      <Specimen preview={preview} label="Adjustments, compact">
-        <div className="ds-panel is-compact">
-          <p className="ds-t-heading">Adjustments</p>
-          <div className="ds-cluster">
-            <InlineRow label="Brightness" pct={50} value="0" />
-            <InlineRow label="Contrast" pct={40} value="125" edited />
-            <InlineRow label="Saturation" pct={33} value="100" />
-            <InlineRow label="Shadows" pct={50} value="0" />
-            <InlineRow label="Highlights" pct={50} value="0" />
-            <span className="ds-cluster__gap" />
-            <InlineRow label="Blur" pct={0} value="0%" />
-            <InlineRow label="Sharpen" pct={0} value="0%" />
-          </div>
-          <div className="ds-actions is-wide"><span className="ds-btn is-secondary">Reset</span><span className="ds-btn is-secondary">Auto</span></div>
-        </div>
-      </Specimen>
-      <h3 className="ds-h3">What compact never trades away</h3>
-      <p className="ds-note">
-        Targets keep their size: inputs, value boxes and tiles are as tall as before, and a tile is never under 44px.
-        Nothing appears only on hover. Every control keeps its visible label or an accessible name (W and H read as
-        "width" and "height"). Settings most people never change go into one disclosure that is named for what is
-        inside and shows its value while closed, such as "Method &amp; presets · Lanczos3". In a box under 200px wide the
-        track moves to its own line rather than shrinking.
-      </p>
-    </section>
-  );
-}
 
 /* Proposed contextual canvas menus. These are static design specimens, not
  * shipped editor controls. Keep all example values and actions illustrative. */
@@ -640,7 +529,26 @@ function ContextMenuFooter() {
   );
 }
 
-function ContextMenuSpecimen({ item }: { item: typeof CONTEXT_MENUS[number] }) {
+type MenuDoc = {
+  name: string; icon: typeof Brush; fields: readonly (readonly [string, string])[]; mode: string;
+  options: readonly string[]; actions: readonly string[]; group?: string; status?: string; pro?: readonly string[];
+};
+
+/** The five Enhance tiles' menus, from what each panel publishes (ENHANCE_PANELS). */
+const ENHANCE_MENU_ICONS: Record<string, typeof Brush> = { resize: Shrink, adjustments: SunDim, levels: Aperture, presets: Sparkles, ai: Bot };
+const ENHANCE_MENUS: readonly MenuDoc[] = ENHANCE_PANELS.map((p) => ({
+  name: p.name,
+  icon: ENHANCE_MENU_ICONS[p.id],
+  fields: [],
+  mode: "",
+  options: [],
+  group: "ENHANCE",
+  status: p.status,
+  actions: p.id === "presets" ? ["Enhance", "Vivid", "Fade", "Dark", "Warm", "Cool", "Mono", "Noir", "Airy", "Moody", "Recover", "Lift"] : p.menu.map((m) => m.replace(" (Pro)", "")),
+  pro: p.id === "ai" ? ["Remove Background", "Remove Object"] : [],
+}));
+
+function ContextMenuSpecimen({ item }: { item: MenuDoc }) {
   const Icon = item.icon;
   return (
     <div style={{
@@ -649,8 +557,9 @@ function ContextMenuSpecimen({ item }: { item: typeof CONTEXT_MENUS[number] }) {
       border: "1px solid var(--e-input)", borderRadius: "var(--e-radius-lg)",
       padding: 12, fontSize: 12, boxShadow: "0 8px 24px rgb(0 0 0 / 0.15)",
     }}>
-      <div style={{ fontSize: 10, color: "var(--e-text-muted)", letterSpacing: "0.06em" }}>CREATE / CONTEXT</div>
+      <div style={{ fontSize: 10, color: "var(--e-text-muted)", letterSpacing: "0.06em" }}>{item.group ?? "CREATE"} / CONTEXT</div>
       <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: 14, marginTop: 4 }}><Icon size={16} />{item.name}</div>
+      {item.status && <div style={{ fontSize: 11, color: "var(--e-text-muted)", marginTop: 2 }}>{item.status}</div>}
       {item.fields.length > 0 && <div style={contextRuleStyle}>
         {item.fields.map(([label, value]) => (
           <div key={label} style={{ ...contextRowStyle, marginBottom: 4 }}>
@@ -669,7 +578,7 @@ function ContextMenuSpecimen({ item }: { item: typeof CONTEXT_MENUS[number] }) {
         </div>
       </div>}
       {item.actions.length > 0 && <div style={contextRuleStyle}>
-        {item.actions.map((action) => <div key={action} style={contextRowStyle}><span>{action}</span><ChevronRight size={14} /></div>)}
+        {item.actions.map((action) => <div key={action} style={contextRowStyle}><span>{action}</span>{item.pro?.includes(action) ? <KeyRound size={12} style={{ color: "var(--e-primary)" }} /> : <ChevronRight size={14} />}</div>)}
       </div>}
       <ContextMenuFooter />
     </div>
@@ -677,22 +586,30 @@ function ContextMenuSpecimen({ item }: { item: typeof CONTEXT_MENUS[number] }) {
 }
 
 function ContextualMenus({ preview }: { preview: Preview }) {
-  const [selected, setSelected] = useState("Brush");
-  const examples = selected === "all" ? CONTEXT_MENUS : CONTEXT_MENUS.filter((item) => item.name === selected);
+  const [selected, setSelected] = useState("Resize & Compress");
+  const all: readonly MenuDoc[] = [...ENHANCE_MENUS, ...CONTEXT_MENUS];
+  const examples: readonly MenuDoc[] = selected === "enhance" ? ENHANCE_MENUS : selected === "create" ? CONTEXT_MENUS : all.filter((item) => item.name === selected);
+  const enhance = examples.every((e) => e.group === "ENHANCE");
   return (
     <section className="ds-sec" id="context-menus" aria-labelledby="context-menus-h">
-      <SectionHead id="context-menus" eyebrow="09 · Proposed" title="Contextual right-click menus">
-        A compact tool inspector at the pointer. The active chapter, tile and canvas target determine the upper
-        section; the same app-wide actions stay at the bottom. These are proposed design specimens, not shipped editor features.
+      <SectionHead id="context-menus" eyebrow="11" title="Contextual right-click menus">
+        A compact panel at the pointer, shipped for every visible tile in #551 and #553. The tile decides the top: its
+        name, a status line, its settings or its panel's own buttons. The app-wide footer is the same everywhere.
       </SectionHead>
       <div className="ds-demo__ctl" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-        <label htmlFor="ds-context-tile">Preview a Create tile or scenario</label>
+        <label htmlFor="ds-context-tile">Show the menu for</label>
         <select id="ds-context-tile" className="ds-btn-m" value={selected} onChange={(e) => setSelected(e.target.value)}>
-          <option value="all">All 16 examples</option>
-          {CONTEXT_MENUS.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+          <optgroup label="Enhance (the panel's own actions)">
+            <option value="enhance">All five Enhance tiles</option>
+            {ENHANCE_MENUS.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+          </optgroup>
+          <optgroup label="Create (example values)">
+            <option value="create">All {CONTEXT_MENUS.length} Create examples</option>
+            {CONTEXT_MENUS.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+          </optgroup>
         </select>
       </div>
-      <Specimen preview={preview} label="Compact context menu · proposed">
+      <Specimen preview={preview} label={enhance ? "Compact canvas menu · the actions each panel publishes" : "Compact canvas menu · example values"}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 248px), 1fr))", gap: 12, alignItems: "start" }}>
           {examples.map((item) => <ContextMenuSpecimen key={item.name} item={item} />)}
         </div>
@@ -700,12 +617,27 @@ function ContextualMenus({ preview }: { preview: Preview }) {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 248px), 1fr))", gap: 8 }}>
         {examples.map((item) => <div className="ds-card" key={item.name}>
           <h3 className="ds-card__title">{item.name}</h3>
-          <p className="ds-card__body">{item.fields.map(([label, value]) => `${label} ${value}`).join(", ")}{item.mode && (item.fields.length ? " · " : "") + item.mode + (item.options.length ? `: ${item.options.map((o, i) => (i === 0 ? `${o} (selected)` : o)).join(", ")}` : "")}{item.actions.length > 0 && (item.fields.length || item.mode ? " · " : "") + item.actions.join(", ")}{item.name === "Shared footer" && "Identical app-wide actions across tools."}</p>
+          <p className="ds-card__body">{item.status ? `“${item.status}” · ` : ""}{item.fields.map(([label, value]) => `${label} ${value}`).join(", ")}{item.mode && (item.fields.length ? " · " : "") + item.mode + (item.options.length ? `: ${item.options.map((o, i) => (i === 0 ? `${o} (selected)` : o)).join(", ")}` : "")}{item.actions.length > 0 && (item.fields.length || item.mode ? " · " : "") + item.actions.map((a) => (item.pro?.includes(a) ? `${a} (Pro)` : a)).join(", ")}{item.name === "Shared footer" && "Identical app-wide actions across tools."}</p>
         </div>)}
       </div>
-      <p className="ds-note">Shared footer: Undo, Redo, Zoom In, Zoom Out, Copy to Clipboard (Ctrl+Shift+C), Select Objects (V), export in the selected format, and Command Palette (Alt+,). PNG is an example. Preserve the remaining existing canvas commands in a deliberate secondary surface; destructive image deletion requires confirmation.</p>
-      <p className="ds-note">Interaction contract: reuse existing numeric and segmented controls, support keyboard entry alongside scrubbing, keep the surface open while adjusting settings, return focus on dismissal, and avoid drawing underneath it. Alt can reveal precision sliders if it does not conflict with existing shortcuts. Finish Path appears only during an active Pen path; object actions depend on a valid hit target. Offline, locked and loading states must never expose runnable unavailable commands. Example values and proposed actions must be validated against the live settings and engine before implementation.</p>
-      <p className="ds-note">Source: <a href={source("app/src/features/tools/toolGroups.ts")} {...external}>tool registry</a> · <a href={source("app/src/app/AppShell.tsx")} {...external}>existing canvas menu</a>.</p>
+      <p className="ds-note">
+        Enhance, Select, Edit and Batch tiles share one adapter: the tile's name and icon from the registry, its
+        description as the status line, the buttons its Tools panel publishes (each running the panel's own handler,
+        with the panel's own reason when it is off), and “Open … settings” while the Tools panel is shut. A Pro action
+        keeps its gold key and stays pressable; pressing explains, and nothing uploads when the menu opens. Batch never
+        runs from the menu. The Create examples above are the original design specimens: their layout matches the
+        shipped menu, their values are examples.
+      </p>
+      <p className="ds-note">
+        The footer: the top bar's own Undo, Redo and Zoom buttons with the zoom percent between the zooms, then Copy to
+        Clipboard, Select Objects, Export in the current format and Command Palette. More actions holds the rest of the
+        long-standing menu (Delete image asks first). The menu is a non-modal dialog, not an ARIA menu, because it holds
+        number boxes. It opens clamped inside the visible viewport with a 12px gutter, flips at the right and bottom
+        edges, is never taller than the window less 24px, and scrolls its middle while the header and footer stay. Its
+        numbers are the same field as the panels': drag to scrub, click to type, Escape restores; Alt shows precision
+        sliders. Closing returns focus to the canvas.
+      </p>
+      <p className="ds-note">Source: <a href={source("app/src/features/canvas/canvasMenu/resolveCanvasMenu.ts")} {...external}>the menu resolver</a> · <a href={source("app/src/features/tools/panelActions.ts")} {...external}>what panels publish</a> · <a href={source("app/src/features/tools/toolGroups.ts")} {...external}>tool registry</a>.</p>
     </section>
   );
 }
@@ -713,7 +645,7 @@ function ContextualMenus({ preview }: { preview: Preview }) {
 function Accessibility() {
   return (
     <section className="ds-sec" id="a11y" aria-labelledby="a11y-h">
-      <SectionHead id="a11y" eyebrow="08" title="Accessibility and consistency">
+      <SectionHead id="a11y" eyebrow="12" title="Accessibility and consistency">
         The editor's UI constitution, in short. The full rules, the counts behind them and the reasons live in the repo.
       </SectionHead>
       <ul className="ds-principles">
@@ -742,6 +674,13 @@ function Accessibility() {
           </li>
         ))}
       </ul>
+      <h3 className="ds-h3 ds-anchor" id="known-gaps">Known gaps</h3>
+      <p className="ds-note">Found while measuring the compact panels. Each is open; listing it is not fixing it.</p>
+      <dl className="ds-gaps">
+        {KNOWN_GAPS.map((g) => (
+          <div key={g.what}><dt>{g.what}</dt><dd>{g.detail}</dd></div>
+        ))}
+      </dl>
     </section>
   );
 }
@@ -1123,27 +1062,30 @@ export default function DesignSystem() {
 
         <div role="tabpanel" id="ds-panel-editor" aria-labelledby="ds-tab-editor" className="ds-panel-tab" hidden={tab !== "editor"}>
           <div className="ds-topbar" id="editor">
-            <nav aria-label="On this page" className="ds-index">
-              <ul>
-                {EDITOR_SECTIONS.map((s) => <li key={s.id}><a href={`#${s.id}`}>{s.title}</a></li>)}
-              </ul>
-            </nav>
             <ThemePreview value={preview} onChange={setPreview} />
           </div>
-          <Principles />
-          <Colors preview={preview} />
-          <Typography preview={preview} />
-          <Spacing preview={preview} />
-          <Components preview={preview} />
-          <States preview={preview} />
-          <PanelAnatomy preview={preview} />
-          <Accessibility />
-          <ContextualMenus preview={preview} />
+          <div className="ds-layout">
+            <SectionIndex sections={EDITOR_SECTIONS} groups={SECTION_GROUPS} active={tab === "editor"} />
+            <div className="ds-layout__main">
+              <Principles />
+              <Colors preview={preview} />
+              <Typography preview={preview} />
+              <Spacing preview={preview} />
+              <Components preview={preview} />
+              <States preview={preview} />
+              <PanelAnatomy preview={preview} />
+              <PanelDensity preview={preview} />
+              <ShortWindows preview={preview} />
+              <EnhanceChapter preview={preview} />
+              <ContextualMenus preview={preview} />
+              <Accessibility />
+            </div>
+          </div>
           <Coda
             id="editor-coda"
             title="Why write it down"
             lede="Because consistency is the feature. An editor where every slider, tile and dialog works the same way is one you stop thinking about, and that only lasts if the rules live somewhere a person can read them."
-            origin={<>The shipped patterns above are drawn from <span className="arch-mono arch-coda__file">docs/06.1-UI-Consistency.md</span> and the editor's own stylesheet. The contextual menus are a proposed addition; the Figma file documents the existing system.</>}
+            origin={<>The patterns above are drawn from <span className="arch-mono arch-coda__file">docs/06.1-UI-Consistency.md</span> and the editor's own stylesheet. The compact Enhance panels are {ENHANCE_STATUS.toLowerCase()}; the right-click menus shipped in #551 and #553. The Figma file documents the system before the compact panels and has not been updated for them.</>}
             figma={FIGMA_FILES.editor}
             doc={{ label: "Read the UI consistency doc", path: "docs/06.1-UI-Consistency.md" }}
             foot={<>{num(Object.keys(EDITOR_TOKENS.light).length)} color tokens · {num(COMPONENTS.length)} components · {num(2)} themes</>}
@@ -1152,19 +1094,23 @@ export default function DesignSystem() {
 
         <div role="tabpanel" id="ds-panel-marketing" aria-labelledby="ds-tab-marketing" className="ds-panel-tab" hidden={tab !== "marketing"}>
           <div className="ds-topbar" id="marketing">
-            <nav aria-label="On this page" className="ds-index">
-              <ul>
-                {SITE_SECTIONS.map((s) => <li key={s.id}><a href={`#${s.id}`}>{s.title}</a></li>)}
-              </ul>
-            </nav>
+            <p className="ds-note ds-topbar__note">
+              This site's own system. It is read, not operated, so it keeps its big type and wide columns and does not
+              take the editor's panel density.
+            </p>
           </div>
-          <SitePrinciples />
-          <SiteColors />
-          <SiteTypography />
-          <SiteSpacing />
-          <SiteComponents />
-          <SiteMotion />
-          <SiteAccessibility />
+          <div className="ds-layout">
+            <SectionIndex sections={SITE_SECTIONS} groups={SITE_SECTION_GROUPS} active={tab === "marketing"} />
+            <div className="ds-layout__main">
+              <SitePrinciples />
+              <SiteColors />
+              <SiteTypography />
+              <SiteSpacing />
+              <SiteComponents />
+              <SiteMotion />
+              <SiteAccessibility />
+            </div>
+          </div>
           <Coda
             id="marketing-coda"
             title="Why the site has its own"

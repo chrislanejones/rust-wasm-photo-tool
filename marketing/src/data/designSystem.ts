@@ -23,9 +23,28 @@ export const SECTIONS: readonly Section[] = [
   { id: "space", title: "Spacing, layout and radii" },
   { id: "components", title: "Components" },
   { id: "states", title: "Loading and interaction states" },
-  { id: "panel-anatomy", title: "Panel anatomy and density" },
+  { id: "panel-anatomy", title: "Panel anatomy" },
+  { id: "panel-density", title: "Density and sizing" },
+  { id: "short-window-layouts", title: "Short-window layouts" },
+  { id: "enhance-panels", title: "Enhance chapter" },
+  { id: "context-menus", title: "Contextual right-click menus" },
   { id: "a11y", title: "Accessibility and consistency" },
 ];
+
+/** The section index, grouped. Every id is a SECTIONS / SITE_SECTIONS id. */
+export interface SectionGroup { label: string; ids: readonly string[] }
+export const SECTION_GROUPS: readonly SectionGroup[] = [
+  { label: "Foundations", ids: ["principles", "color", "type", "space"] },
+  { label: "Components", ids: ["components", "states"] },
+  { label: "Panel patterns", ids: ["panel-anatomy", "panel-density", "short-window-layouts", "enhance-panels", "context-menus"] },
+  { label: "Guidelines", ids: ["a11y"] },
+];
+
+/** Anchors inside a section that a link may name (they live on the Editor tab). */
+export const EDITOR_SUB_ANCHORS: readonly string[] = ["number-fields", "known-gaps"];
+
+/** Where the compact Enhance panels stand. One string, flipped at release. */
+export const ENHANCE_STATUS = "In development · not in a release yet";
 
 export const PRINCIPLES: readonly { title: string; body: string }[] = [
   { title: "Consistency over novelty", body: "A control looks and behaves the same everywhere it appears. A new look has to earn its place against the one people already know." },
@@ -88,18 +107,22 @@ export const COMPONENTS: readonly ComponentDoc[] = [
   { name: "ToggleButtonGroup", category: "Controls", source: "app/src/components/ui/toggle-button-group.tsx", what: "A row of buttons in a pill. Independent toggles announce aria-pressed; as a choice (mode=\"select\") it is a radio group. A count rides in a badge after the word (Batch's Main | Exceptions), and is still read as \"Main · 4\"." },
   { name: "ToolButtonGroup", category: "Controls", source: "app/src/components/ui/tool-button-group.tsx", what: "A grid of options. Passing a value makes it a radio group: one Tab stop, arrow keys. Perspective's Target row (Layer | Object) is one." },
   { name: "NumberField", category: "Controls", source: "app/src/components/ui/number-field.tsx", what: "A labeled number box, its word attached with a real label so a screen reader says what the number is." },
-  { name: "SizeSlider", category: "Controls", source: "app/src/components/ui/size-slider.tsx", what: "A slider with a readout; arrow keys step by one even when the track uses presets." },
-  { name: "ControlRow", category: "Controls", source: "app/src/components/ui/control-row.tsx", what: "Label on the left, live value on the right, the control underneath, and the reason under that when it is off." },
+  { name: "SizeSlider", category: "Controls", source: "app/src/components/ui/size-slider.tsx", what: "A slider with a readout; arrow keys step by one even when the track uses presets. layout=\"inline\" puts label · track · value box on one line (compact panels); valueScale shows a decimal, as Levels' Midtones 1.00 does." },
+  { name: "ScrubNumberField", category: "Controls", source: "app/src/components/ui/scrub-number-field.tsx", what: "The one editable number: drag sideways to change it, click to type, Escape puts it back. Hover only changes how it looks. See Number fields under Loading and interaction states." },
+  { name: "ControlRow", category: "Controls", source: "app/src/components/ui/control-row.tsx", what: "Label on the left, live value on the right, the control underneath, and the reason under that when it is off. layout=\"inline\" is one line: label, control, then a fixed reset slot and the value." },
   { name: "Skeleton", category: "Feedback", source: "app/src/components/ui/skeleton.tsx", what: "Content that exists but hasn't arrived. Still under Reduce Motion." },
   { name: "Spinner", category: "Feedback", source: "app/src/components/ui/spinner.tsx", what: "Work in progress inside a button or line. Keeps turning under Reduce Motion: a frozen spinner reads as a hang." },
   { name: "StatusMark", category: "Feedback", source: "app/src/components/ui/status-mark.tsx", what: "One mark per meaning: complete, working, attention, failed, backed up, on this device." },
   { name: "AsyncStatus", category: "Feedback", source: "app/src/components/ui/async-status.tsx", what: "The five states of anything that waits, in one view." },
   { name: "ModeRing", category: "Feedback", source: "app/src/components/ui/mode-ring.tsx", what: "The still gold ring that says a mode is on: Compare round the gallery, Alt over Fill Color or Corner Radius. It doesn't animate; words beside it say what the mode is." },
   { name: "ReasonNote", category: "Feedback", source: "app/src/components/ui/status-note.tsx", what: "Why a control is off right now. Muted, not a warning: a step is missing." },
-  { name: "ToolPanel", category: "Surfaces", source: "app/src/components/ui/tool-panel.tsx", what: "The vertical rhythm of a tool panel's body: header, controls, sections and actions, 16px apart." },
+  { name: "ToolPanel", category: "Surfaces", source: "app/src/components/ui/tool-panel.tsx", what: "The vertical rhythm of a tool panel's body: header, controls, sections and actions, 16px apart, or 12px with density=\"compact\". It owns no padding, scroll or border." },
+  { name: "ControlCluster", category: "Surfaces", source: "app/src/components/ui/tool-panel.tsx", what: "Inline rows that share columns, so every track starts and ends on the same x and every value lines up. Under 200px wide a row's track drops to its own line." },
+  { name: "CollapsibleSection", category: "Surfaces", source: "app/src/components/ui/collapsible-section.tsx", what: "Settings most people never change, closed by default. Named for what is inside, and its summary shows the value while closed." },
+  { name: "HistogramFooter", category: "Surfaces", source: "app/src/features/tools/HistogramFooter.tsx", what: "The one histogram under Adjustments, Levels and Presets, outside the scrolling body so it stays put: a third of the card less 13px, never under 144px. The same chart as Review's." },
   { name: "Dialog", category: "Surfaces", source: "app/src/components/ui/dialog.tsx", what: "The modal primitive, with the shared scrim and focus trap." },
   { name: "Tooltip", category: "Surfaces", source: "app/src/components/ui/tooltip.tsx", what: "Hover and focus hints. The native title attribute is not used as a tooltip." },
-  { name: "PanelActionBar", category: "Surfaces", source: "app/src/components/ui/panel-action-bar.tsx", what: "The actions at the foot of a settings panel: Apply Crop, Reset and Apply, Resize." },
+  { name: "PanelActionBar", category: "Surfaces", source: "app/src/components/ui/panel-action-bar.tsx", what: "The actions at the foot of a settings panel: Apply Crop, Reset and Apply, Reset and Auto, Resize Image and Compress Image. An action that acts at once is never dressed as an Apply." },
 ];
 
 /** The shared number field's states (app/src/components/ui/scrub-number-field.tsx):
@@ -114,13 +137,17 @@ export const NUMBER_FIELD_STATES: readonly { state: string; looks: string; does:
 ];
 
 /** docs/06.1-UI-Consistency.md §8 (regular) and §12 (compact). */
-export const PANEL_PARTS: readonly { part: string; primitive: string; role: string }[] = [
-  { part: "Frame", primitive: "ToolPanel", role: "owns the rhythm between parts; nothing else" },
-  { part: "Header", primitive: "SectionHeader", role: "the panel's name and its one info hint, at the top of the body" },
-  { part: "Primary control", primitive: "the tool's main choice", role: "W / H / lock on Resize; the tile grid on Presets" },
-  { part: "Control rows", primitive: "ControlRow · SizeSlider", role: "label, value, control and a reason when it is off" },
-  { part: "Settings most people skip", primitive: "CollapsibleSection", role: "closed by default, named for what is inside, its value shown while closed" },
-  { part: "Actions", primitive: "PanelActionBar", role: "Reset left, the commit right; a reason when it is off" },
+export const PANEL_PARTS: readonly { part: string; owner: string; rule: string }[] = [
+  { part: "Shell, width, insets", owner: "ToolsSidebar · the docked box", rule: "260px floating card, 252px docked. No second padding and no decorative outline; it keeps its clip, close button and shadow" },
+  { part: "Chapter and tool rail", owner: "ToolsSidebar", rule: "The same in every panel" },
+  { part: "Title and hint", owner: "SectionHeader", rule: "The tool's own name and one lightbulb. No repeated title, no wall of instructions" },
+  { part: "Per-photo lock", owner: "PerPhotoRegion", rule: "Inert while a photo switch is in flight; past 300 ms the controls become same-size skeletons in place" },
+  { part: "Settings body", owner: "ToolPanel", rule: "Regular (16px) or compact (12px) rhythm. The card's one scroll region" },
+  { part: "Controls", owner: "ControlRow · SizeSlider · ScrubNumberField", rule: "Label, flexible track, value in a stable column; a narrow fallback" },
+  { part: "Settings most people skip", owner: "CollapsibleSection", rule: "Secondary controls only. Closed, its summary says the value inside" },
+  { part: "Actions", owner: "PanelActionBar · PanelAction", rule: "Immediate actions act now; a draft has one real commit. Never a fake Apply, never one action twice" },
+  { part: "Shared footer", owner: "HistogramFooter", rule: "Adjustments, Levels and Presets share one histogram with stable loading geometry" },
+  { part: "Card footer", owner: "PhotoFooter", rule: "Names the photo on every tool and cues each switch" },
 ];
 
 export const PANEL_DENSITY: readonly { aspect: string; regular: string; compact: string }[] = [
@@ -133,6 +160,128 @@ export const PANEL_DENSITY: readonly { aspect: string; regular: string; compact:
   { aspect: "Preset values", regular: "a preset row under the track", compact: "the track keeps the preset positions; the preset row moves into the settings disclosure" },
   { aspect: "Under 200px wide", regular: "—", compact: "the track drops to its own line under label and value" },
   { aspect: "Never", regular: "—", compact: "a smaller target, a hover-only control, a missing label" },
+];
+
+/** Sizes measured in the editor (development branch), CSS px. */
+export const PANEL_SIZES: readonly { what: string; value: string }[] = [
+  { what: "Floating Tools card", value: "260px wide; 228px of settings inside the body's padding" },
+  { what: "Docked box (1000px wide or less)", value: "252px wide; 218px of settings" },
+  { what: "Rhythm between parts", value: "16px regular, 12px compact" },
+  { what: "Between rows in a cluster", value: "8px" },
+  { what: "Inline row columns", value: "label (its own width) · track (the rest) · reset slot 16px + value box 48px, 6px apart" },
+  { what: "Narrow fallback", value: "under 200px of cluster width the track takes its own line" },
+  { what: "Tiles and AI action rows", value: "never under 44px tall" },
+  { what: "Histogram footer", value: "a third of the card less 13px, at least 144px" },
+];
+
+/** Settings content height at 1280×800, 2000×1198 photo, Light = Dark. */
+export const PANEL_HEIGHTS: readonly { panel: string; before: number; after: number; note: string }[] = [
+  { panel: "Resize & Compress (section closed)", before: 718, after: 419, note: "−41.6%" },
+  { panel: "Resize & Compress (section open)", before: 718, after: 608, note: "−15.3%" },
+  { panel: "Adjustments", before: 532, after: 298, note: "−44.0%" },
+  { panel: "Levels", before: 268, after: 166, note: "−38.1%" },
+  { panel: "Presets", before: 372, after: 308, note: "−17.2%" },
+  { panel: "AI (idle, no keys)", before: 118, after: 124, note: "+5.1%: two 44px rows replace a row of two tiles; the target size wins" },
+];
+
+/** The height budget, measured per viewport (scripted Chromium, Dark). */
+export interface HeightBudgetRow {
+  viewport: string; docked: boolean; panel: string;
+  card: number; body: number; histogram: number; before: number; after: number; reach: string;
+}
+/** Measured, not estimated: scratchpad probe (budget.cjs) against production
+ *  builds of master (before) and this branch (after), 2000×1198 photo, Chromium,
+ *  deviceScaleFactor 1, disclosures closed. Dark shown; Light measured the same
+ *  at every row. card/body/histogram are the after build (before differs by
+ *  ≤ 2px). before/after = the height the settings need with nothing cut off. */
+export const HEIGHT_BUDGET: readonly HeightBudgetRow[] = [
+  { viewport: "1440×900", docked: false, panel: "Resize & Compress", card: 840, body: 668, histogram: 0, before: 718, after: 419, reach: "Apply: no → yes" },
+  { viewport: "1440×900", docked: false, panel: "Adjustments", card: 840, body: 413, histogram: 255, before: 532, after: 298, reach: "Auto: no → yes" },
+  { viewport: "1440×900", docked: false, panel: "Levels", card: 840, body: 413, histogram: 255, before: 268, after: 166, reach: "Apply: yes → yes" },
+  { viewport: "1440×900", docked: false, panel: "Presets", card: 840, body: 413, histogram: 255, before: 372, after: 308, reach: "last tile, Lift: yes → yes" },
+  { viewport: "1440×900", docked: false, panel: "AI", card: 840, body: 668, histogram: 0, before: 118, after: 124, reach: "Remove Object: yes → yes" },
+  { viewport: "1280×800", docked: false, panel: "Resize & Compress", card: 740, body: 568, histogram: 0, before: 718, after: 419, reach: "Apply: no → yes" },
+  { viewport: "1280×800", docked: false, panel: "Adjustments", card: 740, body: 346, histogram: 222, before: 532, after: 298, reach: "Auto: no → yes" },
+  { viewport: "1280×800", docked: false, panel: "Levels", card: 740, body: 346, histogram: 222, before: 268, after: 166, reach: "Apply: yes → yes" },
+  { viewport: "1280×800", docked: false, panel: "Presets", card: 740, body: 346, histogram: 222, before: 372, after: 308, reach: "last tile, Lift: no → yes" },
+  { viewport: "1280×800", docked: false, panel: "AI", card: 740, body: 568, histogram: 0, before: 118, after: 124, reach: "Remove Object: yes → yes" },
+  { viewport: "1366×768", docked: false, panel: "Resize & Compress", card: 708, body: 536, histogram: 0, before: 718, after: 419, reach: "Apply: no → yes" },
+  { viewport: "1366×768", docked: false, panel: "Adjustments", card: 708, body: 325, histogram: 211, before: 532, after: 298, reach: "Auto: no → yes" },
+  { viewport: "1366×768", docked: false, panel: "Levels", card: 708, body: 325, histogram: 211, before: 268, after: 166, reach: "Apply: yes → yes" },
+  { viewport: "1366×768", docked: false, panel: "Presets", card: 708, body: 325, histogram: 211, before: 372, after: 308, reach: "last tile, Lift: no → yes" },
+  { viewport: "1366×768", docked: false, panel: "AI", card: 708, body: 536, histogram: 0, before: 118, after: 124, reach: "Remove Object: yes → yes" },
+  { viewport: "1280×650", docked: false, panel: "Resize & Compress", card: 590, body: 418, histogram: 0, before: 718, after: 419, reach: "Apply: no → no" },
+  { viewport: "1280×650", docked: false, panel: "Adjustments", card: 590, body: 246, histogram: 172, before: 532, after: 298, reach: "Auto: no → no" },
+  { viewport: "1280×650", docked: false, panel: "Levels", card: 590, body: 246, histogram: 172, before: 268, after: 166, reach: "Apply: no → yes" },
+  { viewport: "1280×650", docked: false, panel: "Presets", card: 590, body: 246, histogram: 172, before: 372, after: 308, reach: "last tile, Lift: no → no" },
+  { viewport: "1280×650", docked: false, panel: "AI", card: 590, body: 418, histogram: 0, before: 118, after: 124, reach: "Remove Object: yes → yes" },
+  { viewport: "1024×600", docked: false, panel: "Resize & Compress", card: 540, body: 368, histogram: 0, before: 718, after: 419, reach: "Apply: no → no" },
+  { viewport: "1024×600", docked: false, panel: "Adjustments", card: 540, body: 213, histogram: 155, before: 532, after: 298, reach: "Auto: no → no" },
+  { viewport: "1024×600", docked: false, panel: "Levels", card: 540, body: 213, histogram: 155, before: 268, after: 166, reach: "Apply: no → yes" },
+  { viewport: "1024×600", docked: false, panel: "Presets", card: 540, body: 213, histogram: 155, before: 372, after: 308, reach: "last tile, Lift: no → no" },
+  { viewport: "1024×600", docked: false, panel: "AI", card: 540, body: 368, histogram: 0, before: 118, after: 124, reach: "Remove Object: yes → yes" },
+  { viewport: "960×700", docked: true, panel: "Resize & Compress", card: 564, body: 395, histogram: 0, before: 718, after: 419, reach: "Apply: no → no" },
+  { viewport: "960×700", docked: true, panel: "Adjustments", card: 564, body: 232, histogram: 163, before: 532, after: 298, reach: "Auto: no → no" },
+  { viewport: "960×700", docked: true, panel: "Levels", card: 564, body: 232, histogram: 163, before: 268, after: 166, reach: "Apply: no → yes" },
+  { viewport: "960×700", docked: true, panel: "Presets", card: 564, body: 232, histogram: 163, before: 372, after: 308, reach: "last tile, Lift: no → no" },
+  { viewport: "960×700", docked: true, panel: "AI", card: 564, body: 395, histogram: 0, before: 118, after: 124, reach: "Remove Object: yes → yes" },
+];
+
+/** The five Enhance panels, as the development branch builds them. Labels,
+ *  ranges and actions are read from app/src/features/tools/settings/*. */
+export interface EnhancePanelDoc {
+  id: string;
+  name: string;
+  source: string;
+  /** The tile's registry description, which is also its right-click status line. */
+  status: string;
+  commits: string;
+  controls: readonly string[];
+  /** What the panel publishes to the right-click menu (panelActions.ts). */
+  menu: readonly string[];
+  states: readonly string[];
+}
+export const ENHANCE_PANELS: readonly EnhancePanelDoc[] = [
+  {
+    id: "resize", name: "Resize & Compress", source: "app/src/features/tools/settings/ResizeSettings.tsx",
+    status: "Set new dimensions and shrink the file — one panel, both scores",
+    commits: "Apply (the footer) writes the size and quality you set, one undo step. Resize Image and Compress Image act at once, without Apply.",
+    controls: ["W and H (named width and height) with the aspect lock, on one row", "Scale, 10–100%, the track keeping the 10 / 25 / 50 / 75 / 100 positions", "Quality, 10–100, the track keeping 50 / 70 / 80 / 90", "Method & presets, closed by default, showing its method (Lanczos3) while closed: Method, Scale presets, Quality presets", "Format preview: WebP, JPEG, PNG, AVIF. A preview of the weight, not a conversion", "Image weight: one meter, ≈ size / Google's limit, Pass or Over in words, and how much smaller than the upload"],
+    menu: ["Resize Image", "Compress Image"],
+    states: ["AVIF off where the browser can't encode it, with the reason: “This browser can't encode AVIF — it would save as PNG.”", "While the weight is measured it shows ≈ and the formula estimate (a PNG below Quality 100 waits as a skeleton)", "Resize Image off at or under 2500 px: “Already within 2500 px”"],
+  },
+  {
+    id: "adjustments", name: "Adjustments", source: "app/src/features/tools/settings/EffectsSettings.tsx",
+    status: "Brightness, contrast, saturation, shadows and sharpen",
+    commits: "The photo updates as you drag; each release is one undo step. No Apply button. Reset puts all seven back as one step; Auto sets four from the histogram as one step.",
+    controls: ["Tone: Brightness (−100–100), Contrast (10–300), Saturation (0–300), Shadows, Highlights", "Detail, after a gap: Blur and Sharpen (0–100%)", "Reset | Auto", "The shared histogram footer"],
+    menu: ["Reset adjustments"],
+    states: ["Each moved row shows the edited dot and its own ↺", "Escape in a value box restores it without a step"],
+  },
+  {
+    id: "levels", name: "Levels", source: "app/src/features/tools/settings/LevelsSettings.tsx",
+    status: "Set the black point, white point and midtones, with a live preview",
+    commits: "A preview session over a copy: Apply makes it one undo step. Leave the panel without Apply and the photo goes back.",
+    controls: ["Black point (0–254)", "Midtones, shown as a decimal: 1.00, typed 1.5, steps of 0.01 (the engine gets ×100)", "White point (1–255)", "Reset | Apply", "The shared histogram footer"],
+    menu: ["Apply levels", "Reset levels"],
+    states: ["At the identity Reset and Apply are off: “Levels are unchanged”", "Black stays below white: a black typed past white stops one short"],
+  },
+  {
+    id: "presets", name: "Presets", source: "app/src/features/tools/settings/PresetsSettings.tsx",
+    status: "One-click color looks, previewed on your photo before you commit",
+    commits: "Hover or focus previews a look; a click applies it as one undo step.",
+    controls: ["Twelve tiles, three columns: Enhance, Vivid, Fade, Dark, Warm, Cool, Mono, Noir, Airy, Moody, Recover, Lift", "Each tile an icon and a word, at least 44px tall", "“Hover a preset to try it on your photo.”", "The shared histogram footer"],
+    menu: ["Every look, each one undo step"],
+    states: ["The look under the pointer or focus is previewed; leaving puts the photo back"],
+  },
+  {
+    id: "ai", name: "AI", source: "app/src/features/tools/settings/AISettings.tsx",
+    status: "Background removal and object removal, run on a model",
+    commits: "Remove Background runs at once. Remove Object asks for a mask first, then Remove Object runs it. Both upload the photo to a model, so both need Pro and the online features switched on.",
+    controls: ["Remove Background and Remove Object: two full-width rows, icon first, the gold key at the end, 44px tall", "Masking: Brush Size, Undo Stroke | Clear Mask, Cancel | Remove Object"],
+    menu: ["Remove Background (Pro)", "Remove Object (Pro)"],
+    states: ["Without Pro or online features the rows stay pressable and explain why", "Uploading..., then Removing..., with a spinner in the row", "An error says what failed and offers Try again"],
+  },
 ];
 
 export const ASYNC_STATES: readonly { state: string; means: string; shows: string }[] = [
@@ -178,6 +327,12 @@ export const SITE_SECTIONS: readonly Section[] = [
   { id: "m-components", title: "Components" },
   { id: "m-motion", title: "Motion" },
   { id: "m-a11y", title: "Accessibility" },
+];
+
+export const SITE_SECTION_GROUPS: readonly SectionGroup[] = [
+  { label: "Foundations", ids: ["m-principles", "m-color", "m-type", "m-space"] },
+  { label: "Components", ids: ["m-components", "m-motion"] },
+  { label: "Guidelines", ids: ["m-a11y"] },
 ];
 
 export const SITE_PRINCIPLES: readonly { title: string; body: string }[] = [
@@ -276,4 +431,16 @@ export const LINKED_PATHS: readonly string[] = [
   ...DOCS.map((d) => d.path),
   ...SITE_COMPONENTS.map((c) => c.source),
   ...SITE_DOCS.map((d) => d.path),
+];
+
+/** What this page, the docs or the editor still get wrong, found while
+ *  measuring the compact Enhance panels. Each is open; none is hidden. */
+export const KNOWN_GAPS: readonly { what: string; detail: string }[] = [
+  { what: "200% zoom, histogram panels", detail: "At 640×400 CSS px the docked card is 264px tall; the histogram's 144px floor leaves Adjustments, Levels and Presets a 22px settings body, and the photo footer draws over the chart. The same on v9.96: pre-existing, not caused by compact density. The fix belongs to HistogramFooter." },
+  { what: "200% zoom, status bar", detail: "Its labels run into each other." },
+  { what: "Resize & Compress at 1280×650", detail: "Needs 419px, gets 418px: Apply sits 1px under the fold. Reported, not tuned away." },
+  { what: "Adjustments tile description", detail: "Its registry line (also its right-click status line) reads “Brightness, contrast, saturation, shadows and sharpen”; the panel also has Highlights and Blur." },
+  { what: "Marketing screenshots", detail: "The home page's “Today” frames were taken before the compact panels and still show the earlier Enhance layout." },
+  { what: "Create menu examples", detail: "The Enhance menus above are read from panelActions; the Create examples have not been re-checked field by field since #553." },
+  { what: "Figma", detail: "The Figma file predates the compact panels and has not been updated for them." },
 ];
