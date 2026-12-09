@@ -278,7 +278,7 @@ test("small text on a raised surface has enough contrast", async ({ page }) => {
 
 // ── Day 1 companion: grouped index, panel patterns, short windows ────────
 
-const NEW_ANCHORS = ["panel-anatomy", "panel-density", "short-window-layouts", "enhance-panels", "number-fields", "known-gaps"];
+const NEW_ANCHORS = ["panel-anatomy", "panel-density", "short-window-layouts", "enhance-panels", "select-panels", "top-bar", "number-fields", "known-gaps"];
 const OLD_ANCHORS = ["principles", "color", "components", "states", "context-menus", "a11y"];
 
 test("every new and old Editor anchor opens the Editor tab and clears the floating nav", async ({ page }) => {
@@ -301,7 +301,7 @@ test("the index is grouped, and on a wide window it is an open sidebar", async (
   for (const g of ["Foundations", "Components", "Panel patterns", "Guidelines"]) await expect(nav.getByRole("list", { name: g })).toBeVisible();
   await expect(nav.locator("details")).toHaveAttribute("open", "");
   await expect(nav.locator("summary")).toBeHidden();
-  for (const name of ["Panel anatomy", "Density and sizing", "Short-window layouts", "Enhance chapter"]) {
+  for (const name of ["Panel anatomy", "Density and sizing", "Short-window layouts", "Enhance chapter", "Select chapter", "Top bar"]) {
     await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
   }
   // It stays in view while the page scrolls (sticky on a tall, wide window).
@@ -398,6 +398,60 @@ test("the Enhance chapter draws all five tools, each with its states, in both th
   await page.getByRole("radiogroup", { name: "Editor theme in the examples" }).getByRole("radio", { name: "Dark" }).click();
   await expect(sec.locator('.ds-ed[data-theme="light"]')).toHaveCount(0);
   await expect(sec.locator('.ds-ed[data-theme="dark"]')).toHaveCount(1);
+});
+
+test("the Select chapter draws all six tiles and their states, in both themes, and says what is measured", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/design-system#select-panels");
+  const sec = page.locator("#select-panels");
+  await expect(sec.getByText("In development · not in a release yet")).toBeVisible();
+  await expect(sec.getByText(/simulated examples/)).toBeVisible();
+  const tiles = sec.getByRole("radiogroup", { name: "Select tile" });
+  const names = ["Magic Wand", "Edge-aware", "Magnetic Lasso", "Color Range", "Rectangle", "Ellipse"];
+  await expect(tiles.getByRole("radio")).toHaveText(names);
+  const states = sec.getByRole("radiogroup", { name: "Select state" });
+  await expect(states.getByRole("radio")).toHaveText(["Nothing selected", "Selected", "Refine open", "Preview, Refine closed", "Refining", "PatchMatch off", "No image"]);
+  const cards = sec.locator(".ds-ed .ds-pp-card");
+  for (const name of names) {
+    await tiles.getByRole("radio", { name, exact: true }).click();
+    await expect(sec.getByRole("heading", { level: 3, name, exact: true })).toBeVisible();
+    await expect(cards).toHaveCount(2);
+    for (const w of await cards.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)))) expect(w, name).toBe(260);
+    // Only the tiles that use Tolerance draw it; the others draw their gesture line.
+    const rows = await cards.first().locator(".ds-crow__label").allTextContents();
+    expect(rows.includes("Tolerance"), name).toBe(["Magic Wand", "Edge-aware", "Color Range"].includes(name));
+    expect(rows.includes("Edge threshold"), name).toBe(name === "Edge-aware");
+  }
+  // Six actions, three destructive; PatchMatch off drops Remove.
+  await states.getByRole("radio", { name: "Selected", exact: true }).click();
+  await expect(cards.first().locator(".ds-pp-acts .ds-pp-tile")).toHaveText(["All", "Deselect", "Copy", "Cut", "Delete", "Remove"]);
+  await expect(cards.first().locator(".ds-pp-acts .is-danger")).toHaveText(["Cut", "Delete", "Remove"]);
+  await states.getByRole("radio", { name: "PatchMatch off" }).click();
+  await expect(cards.first().locator(".ds-pp-acts .ds-pp-tile")).toHaveCount(5);
+  // Closed Refine says why; open Refine shows Clean Up, the five operations and Apply.
+  await states.getByRole("radio", { name: "Preview, Refine closed" }).click();
+  await expect(cards.first().locator(".ds-pp-disc__sum")).toHaveText("Preview not applied");
+  await states.getByRole("radio", { name: "Refine open" }).click();
+  await expect(cards.first().locator(".ds-pp-segs > span")).toHaveCount(5);
+  await expect(cards.first().getByText("Clean Up")).toBeVisible();
+  // The measured table: a row per window, apart from the drawings.
+  await expect(sec.locator("table tbody tr")).toHaveCount(5);
+  await expect(sec.getByText(/Combine/).first()).toBeVisible();
+});
+
+test("the Top bar section draws the order, labeled and compact, in both themes", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/design-system#top-bar");
+  const sec = page.locator("#top-bar");
+  await expect(sec.locator(".ds-pp-key-list li b")).toHaveText(["History.", "Zoom.", "Panels.", "File.", "You."]);
+  await expect(sec.locator(".ds-ed .ds-tb")).toHaveCount(2);
+  await expect(sec.locator(".ds-ed .ds-tb__pct")).toHaveCount(2);
+  // Zoom sits right after History: the first cluster holds both pills.
+  await expect(sec.locator(".ds-ed").first().locator(".ds-tb__side").first().locator(".ds-tb__pill")).toHaveCount(2);
+  await sec.getByRole("radiogroup", { name: "Bar width" }).getByRole("radio", { name: /Compact/ }).click();
+  await expect(sec.locator(".ds-ed .ds-tb.is-compact")).toHaveCount(2);
+  await expect(sec.locator(".ds-ed .ds-tb__pct")).toHaveCount(0);
+  await expect(sec.locator("table tbody tr")).toHaveCount(6);
 });
 
 test("the short-window drawing follows its height picker and says it is an illustration", async ({ page }) => {

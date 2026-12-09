@@ -56,11 +56,11 @@ function StackedRow({ label, pct, value }: { label: string; pct: number; value: 
   );
 }
 
-function Header({ title }: { title: string }) {
+export function Header({ title }: { title: string }) {
   return <div className="ds-pp-head"><span>{title}</span><Lightbulb size={14} /></div>;
 }
 
-function Btn({ children, off, primary }: { children: ReactNode; off?: boolean; primary?: boolean }) {
+export function Btn({ children, off, primary }: { children: ReactNode; off?: boolean; primary?: boolean }) {
   return <span className={`ds-btn ${primary ? "" : "is-secondary"}${off ? " is-off" : ""}`}>{children}</span>;
 }
 
@@ -81,7 +81,7 @@ export function Histo({ h = 120 }: { h?: number }) {
   );
 }
 
-function Card({ children, histogram, footer = "1 of 1 · photo", className = "" }: {
+export function Card({ children, histogram, footer = "1 of 1 · photo", className = "" }: {
   children: ReactNode; histogram?: boolean; footer?: string | null; className?: string;
 }) {
   return (
@@ -267,7 +267,7 @@ export function EnhancePanelSpecimen({ id, state }: { id: string; state: string 
 
 // ── a small accessible picker (radio group, roving focus) ─────────────────
 
-function Picker<T extends string>({ label, value, options, onChange }: {
+export function Picker<T extends string>({ label, value, options, onChange }: {
   label: string; value: T; options: readonly { id: T; label: string }[]; onChange: (v: T) => void;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);

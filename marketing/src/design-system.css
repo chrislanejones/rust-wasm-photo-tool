@@ -733,6 +733,31 @@
 /* facts sit under the pair: a card at its true 260px needs the room */
 @media (min-width: 1700px) { .ds-pp-gallery { grid-template-columns: minmax(0, 1.4fr) minmax(18rem, 1fr); } }
 .ds-pp-facts { max-width: 62ch; }
+/* the Select chapter (Day 2): coverage line, compact action tiles, refine segments */
+.ds-pp-cov { font-family: var(--font-outlier); font-size: 11px; color: var(--e-text-secondary); font-variant-numeric: tabular-nums; }
+.ds-pp-acts .ds-pp-tile { min-height: 44px; padding: 6px 4px; gap: 2px; }
+.ds-pp-tile.is-danger svg { color: var(--e-destructive-strong); }
+.ds-pp-tile.is-off { opacity: 0.45; }
+.ds-pp-cleanup { min-height: 44px; justify-content: center; }
+.ds-pp-cleanup svg { color: var(--e-primary); }
+.ds-pp-airow.is-off, .ds-pp-segs.is-off { opacity: 0.45; }
+.ds-pp-segs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 2px; border-radius: var(--e-radius-md); background: var(--e-bg-tertiary); }
+.ds-pp-segs > span { display: grid; place-items: center; height: 30px; border-radius: calc(var(--e-radius-md) - 2px); color: var(--e-text-secondary); }
+.ds-pp-segs > span.is-on { background: var(--e-bg-elevated); color: var(--e-text-primary); box-shadow: inset 0 0 0 2px var(--e-primary); }
+.ds-pp-busy { display: inline-flex; align-items: center; gap: 6px; }
+/* the top bar (Day 2): one row, three clusters, pills of icon buttons */
+.ds-ed__body:has(> .ds-tb) { background: var(--e-bg-primary); }
+.ds-tb { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; padding: 8px; box-sizing: border-box; border-radius: 10px; background: var(--e-bg-secondary); box-shadow: 0 0 0 1px color-mix(in oklab, var(--e-border) 60%, transparent); font-size: 11px; overflow: hidden; }
+.ds-tb__side, .ds-tb__mid { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ds-tb__pill { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; background: var(--e-bg-tertiary); }
+.ds-tb__btn { display: inline-flex; align-items: center; gap: 4px; height: 26px; min-width: 26px; padding: 0 6px; box-sizing: border-box; justify-content: center; border-radius: 999px; color: var(--e-text-secondary); font-weight: 600; white-space: nowrap; }
+.ds-tb__pct { padding: 0 4px; font-family: var(--font-outlier); color: var(--e-text-primary); font-variant-numeric: tabular-nums; }
+.ds-tb__rule { width: 1px; height: 18px; background: var(--e-border); }
+.ds-tb.is-compact { justify-content: space-around; }
+/* a bar is wide: the light and dark drawings stack instead of sharing a row */
+.ds-tb-spec .ds-spec--pair { grid-template-columns: minmax(0, 1fr); }
+.ds-tb-spec .ds-ed__body { overflow-x: auto; }
+@media (max-width: 640px) { .ds-tb .has-label { font-size: 0; gap: 0; } }
 .ds-pp-facts dl { margin: 0; display: grid; gap: 4px; font-size: var(--text-sm); color: var(--color-ink-2); }
 .ds-pp-facts dt { margin-top: var(--space-sm); color: var(--color-ink); font-weight: 600; }
 .ds-pp-facts dd { margin: 0; }

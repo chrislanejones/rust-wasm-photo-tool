@@ -27,7 +27,9 @@ export const SECTIONS: readonly Section[] = [
   { id: "panel-density", title: "Density and sizing" },
   { id: "short-window-layouts", title: "Short-window layouts" },
   { id: "enhance-panels", title: "Enhance chapter" },
+  { id: "select-panels", title: "Select chapter" },
   { id: "context-menus", title: "Contextual right-click menus" },
+  { id: "top-bar", title: "Top bar" },
   { id: "a11y", title: "Accessibility and consistency" },
 ];
 
@@ -36,7 +38,7 @@ export interface SectionGroup { label: string; ids: readonly string[] }
 export const SECTION_GROUPS: readonly SectionGroup[] = [
   { label: "Foundations", ids: ["principles", "color", "type", "space"] },
   { label: "Components", ids: ["components", "states"] },
-  { label: "Panel patterns", ids: ["panel-anatomy", "panel-density", "short-window-layouts", "enhance-panels", "context-menus"] },
+  { label: "Panel patterns", ids: ["panel-anatomy", "panel-density", "short-window-layouts", "enhance-panels", "select-panels", "context-menus", "top-bar"] },
   { label: "Guidelines", ids: ["a11y"] },
 ];
 
@@ -282,6 +284,65 @@ export const ENHANCE_PANELS: readonly EnhancePanelDoc[] = [
     menu: ["Remove Background (Pro)", "Remove Object (Pro)"],
     states: ["Without Pro or online features the rows stay pressable and explain why", "Uploading..., then Removing..., with a spinner in the row", "An error says what failed and offers Try again"],
   },
+];
+
+/** Where the compact Select panel and the reordered top bar stand. One string, flipped at release. */
+export const SELECT_STATUS = "In development · not in a release yet";
+
+/** The six Select tiles, as the development branch builds them
+ *  (app/src/features/tools/settings/SelectSettings.tsx, selectReasons.ts). */
+export interface SelectModeDoc {
+  id: string;
+  name: string;
+  gesture: string;
+  controls: string;
+  /** Whether the panel shows Tolerance / Edge threshold for this tile. */
+  tolerance: boolean;
+  edge: boolean;
+  /** The gesture line shown in place of settings, for tiles with none. */
+  hint: string | null;
+}
+export const SELECT_MODE_DOCS: readonly SelectModeDoc[] = [
+  { id: "wand", name: "Magic Wand", gesture: "Click a color: the connected pixels within Tolerance are selected.", controls: "Tolerance, 0–120", tolerance: true, edge: false, hint: null },
+  { id: "edge", name: "Edge-aware", gesture: "Click: a wand fill that stops at strong edges.", controls: "Tolerance, 0–120, and Edge threshold, 10–255 (lower stops at fainter edges)", tolerance: true, edge: true, hint: null },
+  { id: "lasso", name: "Magnetic Lasso", gesture: "Click to drop anchors; the wire follows the edge between them. Double-click closes, Esc cancels.", controls: "None: a gesture line instead", tolerance: false, edge: false, hint: "Click to drop anchors; the wire follows the edge between them. Double-click closes, Esc cancels." },
+  { id: "colorRange", name: "Color Range", gesture: "Click a color: every pixel within Tolerance is selected, connected or not.", controls: "Tolerance, 0–120", tolerance: true, edge: false, hint: null },
+  { id: "rect", name: "Rectangle", gesture: "Press, drag and release. A click alone selects nothing.", controls: "None: a gesture line instead", tolerance: false, edge: false, hint: "Press, drag and release to draw the rectangle. A click alone selects nothing." },
+  { id: "ellipse", name: "Ellipse", gesture: "Press, drag and release: the ellipse fills the box you drag.", controls: "None: a gesture line instead", tolerance: false, edge: false, hint: "Press, drag and release: the ellipse fills the box you drag. A click alone selects nothing." },
+];
+
+/** Measured 12-09-2026 on the development branch against the Day 1 tip, Magic
+ *  Wand with a selection, the same 1200×800 photo; Dark and Light identical.
+ *  Content and scroll in CSS px. Before, Refine had no disclosure. */
+export interface SelectHeightRow {
+  viewport: string; body: number; before: number; closed: number; open: number | null;
+  scrollBefore: number; scrollClosed: number; scrollOpen: number | null; reach: string;
+}
+export const SELECT_HEIGHTS: readonly SelectHeightRow[] = [
+  { viewport: "1440×900", body: 620, before: 709, closed: 246, open: 434, scrollBefore: 111, scrollClosed: 0, scrollOpen: 0, reach: "0 → 6" },
+  { viewport: "1366×768", body: 488, before: 709, closed: 246, open: 434, scrollBefore: 243, scrollClosed: 0, scrollOpen: 0, reach: "0 → 6" },
+  { viewport: "1280×650", body: 370, before: 709, closed: 246, open: 434, scrollBefore: 361, scrollClosed: 0, scrollOpen: 86, reach: "0 → 6" },
+  { viewport: "1280×600", body: 320, before: 709, closed: 246, open: 434, scrollBefore: 411, scrollClosed: 0, scrollOpen: 136, reach: "0 → 6" },
+  { viewport: "200% zoom (640×400 CSS, docked; nothing selected)", body: 49, before: 762, closed: 246, open: null, scrollBefore: 735, scrollClosed: 219, scrollOpen: null, reach: "0 → 0" },
+];
+
+/** The desktop top bar, left to right (app/src/components/TopBar/TopBar.tsx). */
+export const TOP_BAR_ORDER: readonly { group: string; what: string }[] = [
+  { group: "History", what: "Undo, Redo." },
+  { group: "Zoom", what: "Zoom out, the percent (labeled bar only), Zoom in. Right after History, with no rule between: both act on the whole document, not on a panel." },
+  { group: "Panels", what: "Voice (Beta), Tools, Gallery, Review: the toggles for the side panels, centred between two rules." },
+  { group: "File", what: "New, Compare, Compare two photos, Export." },
+  { group: "You", what: "Settings and the account." },
+];
+
+/** Measured top bar layout (Dark and Light identical; no overlap or spill at any row). */
+export const TOP_BAR_FITS: readonly { window: string; panels: string; bar: string; layout: string }[] = [
+  { window: "1440×900", panels: "Tools", bar: "1144px", layout: "Labeled, percent shown" },
+  { window: "1366×768", panels: "Tools", bar: "1070px", layout: "Labeled, percent shown" },
+  { window: "1280×650 and 1280×600", panels: "Tools", bar: "984px", layout: "Labeled, percent shown" },
+  { window: "1280×800", panels: "Tools and Gallery", bar: "712px", layout: "Compact, percent hidden" },
+  { window: "1100×800", panels: "Tools", bar: "804px", layout: "Compact, percent hidden" },
+  { window: "1001×800", panels: "Tools and Gallery", bar: "433px", layout: "Compact, percent hidden" },
 ];
 
 export const ASYNC_STATES: readonly { state: string; means: string; shows: string }[] = [
