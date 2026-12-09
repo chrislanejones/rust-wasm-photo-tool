@@ -119,7 +119,7 @@ export const COMPONENTS: readonly ComponentDoc[] = [
   { name: "ToolPanel", category: "Surfaces", source: "app/src/components/ui/tool-panel.tsx", what: "The vertical rhythm of a tool panel's body: header, controls, sections and actions, 16px apart, or 12px with density=\"compact\". It owns no padding, scroll or border." },
   { name: "ControlCluster", category: "Surfaces", source: "app/src/components/ui/tool-panel.tsx", what: "Inline rows that share columns, so every track starts and ends on the same x and every value lines up. Under 200px wide a row's track drops to its own line." },
   { name: "CollapsibleSection", category: "Surfaces", source: "app/src/components/ui/collapsible-section.tsx", what: "Settings most people never change, closed by default. Named for what is inside, and its summary shows the value while closed." },
-  { name: "HistogramFooter", category: "Surfaces", source: "app/src/features/tools/HistogramFooter.tsx", what: "The one histogram under Adjustments, Levels and Presets, outside the scrolling body so it stays put: a third of the card less 13px, never under 144px. The same chart as Review's." },
+  { name: "HistogramFooter", category: "Surfaces", source: "app/src/features/tools/HistogramFooter.tsx", what: "The one histogram under Adjustments, Levels and Presets, outside the scrolling body so it stays put: a third of the card less 13px, never under 144px. When pinning it would leave the settings under that same 144px (a short window, 200% zoom) it joins the end of the scroll instead. The same chart as Review's." },
   { name: "Dialog", category: "Surfaces", source: "app/src/components/ui/dialog.tsx", what: "The modal primitive, with the shared scrim and focus trap." },
   { name: "Tooltip", category: "Surfaces", source: "app/src/components/ui/tooltip.tsx", what: "Hover and focus hints. The native title attribute is not used as a tooltip." },
   { name: "PanelActionBar", category: "Surfaces", source: "app/src/components/ui/panel-action-bar.tsx", what: "The actions at the foot of a settings panel: Apply Crop, Reset and Apply, Reset and Auto, Resize Image and Compress Image. An action that acts at once is never dressed as an Apply." },
@@ -171,7 +171,7 @@ export const PANEL_SIZES: readonly { what: string; value: string }[] = [
   { what: "Inline row columns", value: "label (its own width) · track (the rest) · reset slot 16px + value box 48px, 6px apart" },
   { what: "Narrow fallback", value: "under 200px of cluster width the track takes its own line" },
   { what: "Tiles and AI action rows", value: "never under 44px tall" },
-  { what: "Histogram footer", value: "a third of the card less 13px, at least 144px" },
+  { what: "Histogram footer", value: "a third of the card less 13px, at least 144px; pinned only while the settings keep 144px too" },
 ];
 
 /** Settings content height at 1280×800, 2000×1198 photo, Light = Dark. */
@@ -436,7 +436,6 @@ export const LINKED_PATHS: readonly string[] = [
 /** What this page, the docs or the editor still get wrong, found while
  *  measuring the compact Enhance panels. Each is open; none is hidden. */
 export const KNOWN_GAPS: readonly { what: string; detail: string }[] = [
-  { what: "200% zoom, histogram panels", detail: "At 640×400 CSS px the docked card is 264px tall; the histogram's 144px floor leaves Adjustments, Levels and Presets a 22px settings body, and the photo footer draws over the chart. The same on v9.96: pre-existing, not caused by compact density. The fix belongs to HistogramFooter." },
   { what: "200% zoom, status bar", detail: "Its labels run into each other." },
   { what: "Resize & Compress at 1280×650", detail: "Needs 419px, gets 418px: Apply sits 1px under the fold. Reported, not tuned away." },
   { what: "Adjustments tile description", detail: "Its registry line (also its right-click status line) reads “Brightness, contrast, saturation, shadows and sharpen”; the panel also has Highlights and Blur." },

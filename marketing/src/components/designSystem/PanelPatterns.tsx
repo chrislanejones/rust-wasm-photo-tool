@@ -313,7 +313,7 @@ const ANATOMY_KEY = [
   "The settings body: the card's only scroll region (dashed here)",
   "ControlCluster: label · flexible track · value, one grid for every row",
   "PanelActionBar: Reset on the left, the commit on the right",
-  "HistogramFooter: outside the scroll, a third of the card, at least 144px",
+  "HistogramFooter: outside the scroll, a third of the card, at least 144px; it joins the scroll when the settings would get less",
   "PhotoFooter: which photo the values belong to",
 ];
 

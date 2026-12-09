@@ -51,7 +51,7 @@ import type { Preferences } from "@/lib/preferences";
 import { MASTER_BAR_CONTENT_BOX } from "@/components/master-bar/constants";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { PerPhotoRegion } from "./PerPhotoRegion";
-import { HistogramFooter, type HistogramFooterProps } from "./HistogramFooter";
+import { HistogramFooter, useHistogramPinned, type HistogramFooterProps } from "./HistogramFooter";
 import { HISTOGRAM_FOOTER_SUB_TOOLS } from "./histogramFooterTools";
 import { PhotoFooter } from "./PhotoFooter";
 
@@ -300,6 +300,11 @@ export function ToolsSidebar({
   // that it does: fade the edge with hidden content and offer a nudge down.
   const bodyRef = useRef<HTMLDivElement>(null);
   const more = useScrollMore(bodyRef);
+  // The histogram footer (Adjustments, Levels, Presets) is pinned under the
+  // body unless that would leave the settings under its 9rem floor; then it
+  // rides at the end of the body's scroll (HistogramFooter).
+  const columnRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
   // `effects` is two tiles — Adjustments and Levels — told apart by this mode.
   const effectsMode = useToolStore((s) => s.effectsMode);
   const documentRevision = useGalleryStore((s) => s.documentRevision);
@@ -310,6 +315,8 @@ export function ToolsSidebar({
   // would be indistinguishable.
   const activeSubTool = useActiveSubTool();
   const subToolId = activeSubTool?.subTool.id;
+  const showHistogram = !!histogram && !!subToolId && HISTOGRAM_FOOTER_SUB_TOOLS.has(subToolId);
+  const histogramPinned = useHistogramPinned(columnRef, railRef, showHistogram);
 
   /** Which section of TransformCropSettings the lit Edit sub-tool wants. */
   const cropSection =
@@ -386,11 +393,11 @@ export function ToolsSidebar({
           10-02-2026 that inset is the gap to the FOOTER rather than to the
           card edge, which is what a floor becomes once a card has a footer —
           the number is unchanged. */}
-      <div className="flex min-h-0 flex-1 flex-col pb-panel">
+      <div ref={columnRef} className="flex min-h-0 flex-1 flex-col pb-panel">
       {/* Tool rail + the active tool's sub-tool rail. `layout` is what makes
           the body below slide rather than jump when the sub-row row-count
           changes (0 -> 1 -> 2 rows). */}
-      <motion.div layout className="p-panel border-b border-border">
+      <motion.div ref={railRef} layout className="p-panel border-b border-border">
         <ToolGrid
           disabledGroups={{
             batch:
@@ -612,6 +619,7 @@ export function ToolsSidebar({
           />
         )}
         </PerPhotoRegion>
+        {showHistogram && !histogramPinned && <HistogramFooter {...histogram!} pinned={false} />}
       </motion.div>
       {/* "More below" — only while something is actually hidden. Outside the
           masked body so the fade doesn't swallow it; tabIndex -1 because the
@@ -631,9 +639,7 @@ export function ToolsSidebar({
       </div>
       {/* Not gated on imageReady: hiding it mid-switch grew the scroll body,
           dropped its scrollbar and widened every control (photo-switch C3). */}
-      {histogram && !!subToolId && HISTOGRAM_FOOTER_SUB_TOOLS.has(subToolId) && (
-        <HistogramFooter {...histogram} />
-      )}
+      {showHistogram && histogramPinned && <HistogramFooter {...histogram!} />}
 
       </div>
 

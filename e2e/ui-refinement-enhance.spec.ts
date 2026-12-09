@@ -351,3 +351,48 @@ test("the floating Tools card draws no outer border; the docked box keeps its ou
   await expect(options(page)).toBeVisible();
   await expect.poll(border).toEqual(["1px", "1px", "1px"]);
 });
+
+// The histogram footer keeps a 9rem floor, and so does the settings body: when
+// pinning the footer would leave the settings under 9rem (a short window, or
+// 200% zoom, where the pinned floor left a 22px window), the footer rides at
+// the end of the body's scroll instead, still 144px and whole
+// (docs/06.1-UI-Consistency.md §12.3).
+test("the histogram footer unpins into the scroll when the settings would drop under 9rem, and pins again", async ({ page }) => {
+  const read = () =>
+    page.evaluate(() => {
+      const region = document.querySelector<HTMLElement>('[role="region"][aria-label="Tool options"]')!;
+      const body = region.querySelector<HTMLElement>(".overflow-y-auto")!;
+      const hist = region.querySelector<HTMLElement>('[data-testid="histogram-footer"]')!;
+      return {
+        placement: hist.dataset.placement,
+        inBody: body.contains(hist),
+        body: body.clientHeight,
+        hist: Math.round(hist.getBoundingClientRect().height),
+      };
+    });
+  for (const tool of ["Adjustments", "Levels", "Presets"]) {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openTool(page, tool);
+    await expect.poll(read, { message: `${tool} at 800` }).toMatchObject({ placement: "pinned", inBody: false });
+    expect((await read()).body, tool).toBeGreaterThanOrEqual(144);
+
+    // Floating card at 500: pinned, the body would get 134px.
+    await page.setViewportSize({ width: 1280, height: 500 });
+    await expect.poll(read, { message: `${tool} at 500` }).toMatchObject({ placement: "inline", inBody: true, hist: 144 });
+    const short = await read();
+    expect(short.body, `${tool}: the settings get the height the chart gave up`).toBeGreaterThanOrEqual(144 + 100);
+    // Scrolled to the end, the whole chart is in view inside the body.
+    const whole = await page.evaluate(() => {
+      const region = document.querySelector<HTMLElement>('[role="region"][aria-label="Tool options"]')!;
+      const body = region.querySelector<HTMLElement>(".overflow-y-auto")!;
+      body.scrollTop = body.scrollHeight;
+      const h = region.querySelector<HTMLElement>('[data-testid="histogram-footer"]')!.getBoundingClientRect();
+      const b = body.getBoundingClientRect();
+      return h.top >= b.top - 0.5 && h.bottom <= b.bottom + 0.5;
+    });
+    expect(whole, `${tool}: chart whole at the end of the scroll`).toBe(true);
+  }
+  // Back to a tall window: pinned again.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect.poll(read).toMatchObject({ placement: "pinned", inBody: false });
+});
