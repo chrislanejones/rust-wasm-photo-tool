@@ -6,6 +6,8 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import type { GridKind, Preferences, RulerUnit } from "@/lib/preferences";
 import { ControlRow } from "@/components/ui/control-row";
+import { ControlCluster, ToolPanel } from "@/components/ui/tool-panel";
+import { PANEL_DIVIDER } from "@/lib/styles";
 import { usePublishPanelActions } from "@/features/tools/panelActions";
 
 /**
@@ -15,11 +17,18 @@ import { usePublishPanelActions } from "@/features/tools/panelActions";
  * - Grid — a composition overlay: uniform squares, golden-ratio guides, or an
  *   N×M division. Color + opacity apply to every layout.
  *
- * ⚠️ RENDERED IN TWO PLACES AT TWO WIDTHS: the Settings modal (wide) and the
- * tool sidebar (narrow, Edit → Rulers and Grid). It is built for the NARROW
- * one, because that is the one that breaks — the previous version used
- * full-width `ToggleButtonGroup` rows and the third Layout button was clipped
- * off the right edge in the sidebar.
+ * ONE CALLER NOW: the tool sidebar (Edit → Rulers and Grid), at the Tools
+ * card's 226px column. It used to render in the Settings modal as well, as a
+ * draft its footer's Apply committed; that tab moved out, and the sidebar
+ * writes the preferences live (`onChange` patches them at once). It was
+ * built for the NARROW column, because that is the one that breaks — the
+ * previous version used full-width `ToggleButtonGroup` rows and the third
+ * Layout button was clipped off the right edge in the sidebar.
+ *
+ * COMPACT (UI Refinement Day 4): `ToolPanel density="compact"`, the Layout
+ * tiles on the compact tile, and the numbers (Spacing, or Columns and Rows,
+ * then Opacity) as inline rows in one `ControlCluster`. Same bounds and
+ * steps: Spacing 8–200 step 2, Columns and Rows 1–16, Opacity 5–100 step 5.
  *
  * So it uses the same primitives every other tool panel uses rather than its
  * own: `SectionHeader` for the title + lightbulb, `ToolButtonGroup` for the
@@ -32,9 +41,9 @@ import { usePublishPanelActions } from "@/features/tools/panelActions";
  * of the visible area).
  */
 interface RulersGridsPaneProps {
-  /** The draft being edited (owned by the Settings modal). */
+  /** The preferences shown. */
   value: Preferences;
-  /** Patch the draft; the Settings footer's Apply commits it. */
+  /** Patch them (the sidebar applies a patch at once). */
   onChange: (patch: Partial<Preferences>) => void;
 }
 
@@ -67,66 +76,64 @@ export function RulersGridsPane({ value, onChange }: RulersGridsPaneProps) {
     { id: "grid", label: value.grid ? "Hide grid" : "Show grid", run: () => onChange({ grid: !value.grid }) },
   ]);
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <SectionHeader
-          title="Rulers and Grid"
-          info={
-            <>
-              <strong className="font-semibold text-theme-foreground">
-                Rulers
-              </strong>{" "}
-              draws top and left rulers along the canvas; the tick labels track
-              the zoom level. Inches and centimetres are derived at 96&nbsp;DPI
-              — a web image has no physical size of its own, so that is a fixed
-              convention rather than a print measurement.{" "}
-              <strong className="font-semibold text-theme-foreground">
-                Grid
-              </strong>{" "}
-              is a non-destructive overlay to guide composition and alignment.
-              It is drawn over the canvas and never touches the image, so it is
-              absent from every export.
-            </>
-          }
-        />
-        {/* ONE button per feature, lit when it is on — not two Off/On pairs.
-            Four buttons to say two booleans meant the segmented control had to
-            spell out the state it was already showing, and "Off" lit up is a
-            confusing thing to look at. Both toggles live in one group now
-            because they are peers, which is also what puts them side by side.
-            Per-option `active` is what makes an independent pair expressible
-            in this primitive at all. */}
-        <ToolButtonGroup<"rulers" | "grid">
-          options={[
-            { id: "rulers", label: "Rulers", icon: Ruler, active: value.rulers },
-            { id: "grid", label: "Grid", icon: Grid3x3, active: value.grid },
-          ]}
-          onChange={(id) =>
-            id === "rulers"
-              ? onChange({ rulers: !value.rulers })
-              : onChange({ grid: !value.grid })
-          }
-        />
-        {/* Units stay hidden while the rulers are off — a unit picker for an
-            invisible ruler is a control with no visible effect, which is how a
-            panel starts feeling broken. */}
-        {value.rulers && (
-          <ControlRow label="Units">
-            {({ labelId }) => (
-              <ToolButtonGroup
-                aria-labelledby={labelId}
-                options={RULER_UNITS}
-                columns={3}
-                value={value.rulerUnit}
-                onChange={(id) => onChange({ rulerUnit: id })}
-              />
-            )}
-          </ControlRow>
-        )}
-      </div>
+    <ToolPanel density="compact" data-panel="rulers">
+      <SectionHeader
+        title="Rulers and Grid"
+        info={
+          <>
+            <strong className="font-semibold text-theme-foreground">
+              Rulers
+            </strong>{" "}
+            draws top and left rulers along the canvas; the tick labels track
+            the zoom level. Inches and centimetres are derived at 96&nbsp;DPI
+            — a web image has no physical size of its own, so that is a fixed
+            convention rather than a print measurement.{" "}
+            <strong className="font-semibold text-theme-foreground">
+              Grid
+            </strong>{" "}
+            is a non-destructive overlay to guide composition and alignment.
+            It is drawn over the canvas and never touches the image, so it is
+            absent from every export.
+          </>
+        }
+      />
+      {/* ONE button per feature, lit when it is on — not two Off/On pairs.
+          Four buttons to say two booleans meant the segmented control had to
+          spell out the state it was already showing, and "Off" lit up is a
+          confusing thing to look at. Both toggles live in one group now
+          because they are peers, which is also what puts them side by side.
+          Per-option `active` is what makes an independent pair expressible
+          in this primitive at all. */}
+      <ToolButtonGroup<"rulers" | "grid">
+        options={[
+          { id: "rulers", label: "Rulers", icon: Ruler, active: value.rulers },
+          { id: "grid", label: "Grid", icon: Grid3x3, active: value.grid },
+        ]}
+        onChange={(id) =>
+          id === "rulers"
+            ? onChange({ rulers: !value.rulers })
+            : onChange({ grid: !value.grid })
+        }
+      />
+      {/* Units stay hidden while the rulers are off — a unit picker for an
+          invisible ruler is a control with no visible effect, which is how a
+          panel starts feeling broken. */}
+      {value.rulers && (
+        <ControlRow label="Units">
+          {({ labelId }) => (
+            <ToolButtonGroup
+              aria-labelledby={labelId}
+              options={RULER_UNITS}
+              columns={3}
+              value={value.rulerUnit}
+              onChange={(id) => onChange({ rulerUnit: id })}
+            />
+          )}
+        </ControlRow>
+      )}
 
       {value.grid && (
-        <div className="space-y-2">
+        <div className={`space-y-3 ${PANEL_DIVIDER}`} data-testid="grid-settings">
           <SectionHeader
             title="Layout"
             info={
@@ -152,67 +159,73 @@ export function RulersGridsPane({ value, onChange }: RulersGridsPaneProps) {
             options={GRID_LAYOUTS}
             columns={3}
             stacked
+            compact
             value={value.gridKind}
             onChange={(id) => onChange({ gridKind: id })}
           />
 
-          {value.gridKind === "square" && (
+          <ControlCluster label="Grid">
+            {value.gridKind === "square" && (
+              <SizeSlider
+                layout="inline"
+                label="Spacing"
+                value={value.gridSpacing}
+                onChange={(v) => onChange({ gridSpacing: v })}
+                min={8}
+                max={200}
+                step={2}
+                unit="px"
+              />
+            )}
+            {value.gridKind === "grid" && (
+              <>
+                <SizeSlider
+                  layout="inline"
+                  label="Columns"
+                  value={value.gridCols}
+                  onChange={(v) => onChange({ gridCols: v })}
+                  min={1}
+                  max={16}
+                  step={1}
+                  unit=""
+                />
+                <SizeSlider
+                  layout="inline"
+                  label="Rows"
+                  value={value.gridRows}
+                  onChange={(v) => onChange({ gridRows: v })}
+                  min={1}
+                  max={16}
+                  step={1}
+                  unit=""
+                />
+              </>
+            )}
             <SizeSlider
-              label="Spacing"
-              value={value.gridSpacing}
-              onChange={(v) => onChange({ gridSpacing: v })}
-              min={8}
-              max={200}
-              step={2}
-              unit=" px"
+              layout="inline"
+              label="Opacity"
+              value={value.gridOpacity}
+              onChange={(v) => onChange({ gridOpacity: Math.max(5, v) })}
+              min={5}
+              max={100}
+              step={5}
+              unit="%"
             />
-          )}
-
-          {value.gridKind === "grid" && (
-            <>
-              <SizeSlider
-                label="Columns"
-                value={value.gridCols}
-                onChange={(v) => onChange({ gridCols: v })}
-                min={1}
-                max={16}
-                step={1}
-                unit=""
-              />
-              <SizeSlider
-                label="Rows"
-                value={value.gridRows}
-                onChange={(v) => onChange({ gridRows: v })}
-                min={1}
-                max={16}
-                step={1}
-                unit=""
-              />
-            </>
-          )}
+          </ControlCluster>
 
           <ColorSwatchGrid
             label="Color"
             colors={GRID_COLORS}
             transparent={false}
             value={value.gridColor}
-            // The grid's own Opacity (5–100): a 0 step keeps the floor.
+            // The grid's own Opacity (5–100): a 0 step keeps the floor. The
+            // same value as the Opacity row above, not a second one.
             opacity={{ value: value.gridOpacity, onChange: (v) => onChange({ gridOpacity: Math.max(5, v) }) }}
             onChange={(hex) => onChange({ gridColor: hex })}
             allowCustom={false}
           />
-
-          <SizeSlider
-            label="Opacity"
-            value={value.gridOpacity}
-            onChange={(v) => onChange({ gridOpacity: v })}
-            min={5}
-            max={100}
-            step={5}
-            unit="%"
-          />
         </div>
       )}
-    </div>
+    </ToolPanel>
   );
 }

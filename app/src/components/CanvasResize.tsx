@@ -88,7 +88,12 @@ export function CanvasResize({
 
   return (
     <div className="space-y-3">
+      {/* Compact, the Resize panel's line: "W [ ] H [ ] [lock]", then Scale
+          with its preset circles (10–100% of the current canvas). Canvas Size
+          never resamples, so it has no Quality, Method or format. */}
       <DimensionFields
+        compact
+        scaleLast
         width={w}
         height={h}
         widthPercent={widthPercent}
