@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { POSTS } from "../data/posts";
 import EngineInAWorker, { Topper as EngineInAWorkerTopper } from "./engine-in-a-worker";
 import EntropyIsTheDefault, { Topper as EntropyTopper } from "./entropy-is-the-default";
+import NarrowWindows from "./narrow-windows";
 import OfflineByConstruction, { Topper as OfflineByConstructionTopper } from "./offline-by-construction";
 import WarpTheLayerKeepTheWords from "./warp-the-layer-keep-the-words";
 
@@ -12,6 +13,7 @@ import WarpTheLayerKeepTheWords from "./warp-the-layer-keep-the-words";
  * fallback into the HTML a crawler reads. A post is text. It ships as text.
  */
 export const POST_BODIES: Record<string, ComponentType> = {
+  "narrow-windows": NarrowWindows,
   "warp-the-layer-keep-the-words": WarpTheLayerKeepTheWords,
   "entropy-is-the-default": EntropyIsTheDefault,
   "offline-by-construction": OfflineByConstruction,
