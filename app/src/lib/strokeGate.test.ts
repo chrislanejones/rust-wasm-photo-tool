@@ -16,6 +16,8 @@ import {
   draftClosed,
   draftState,
   onDraftClosed,
+  previewBusy,
+  previewIdle,
 } from "./strokeGate";
 
 beforeEach(() => resetStrokeGate());
@@ -252,6 +254,21 @@ describe("a typed draft holds the gate", () => {
     draftOpen();
     draftClosed();
     expect(closed, "unsubscribed").toHaveBeenCalledOnce();
+  });
+
+  it("a busy preview loop keeps the canvas undecided until it drains", () => {
+    const settled = vi.fn();
+    onDraftClosed(settled);
+    draftOpen();
+    previewBusy(); // the draft's preview is in flight, Escape's restore queued
+    draftClosed();
+    expect(draftState().open, "the restore has not landed").toBe(true);
+    expect(settled).not.toHaveBeenCalled();
+    previewIdle();
+    expect(draftState().open).toBe(false);
+    expect(settled).toHaveBeenCalledOnce();
+    previewIdle(); // unpaired: ignored
+    expect(settled).toHaveBeenCalledOnce();
   });
 
   it("each new draft bumps the epoch, so a draft that opened and closed mid-save shows", () => {

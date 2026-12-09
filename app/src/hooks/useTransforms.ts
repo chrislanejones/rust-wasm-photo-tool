@@ -13,6 +13,7 @@ import { webgpuEnabled, gpuUsable } from "@/lib/webgpu/detect";
 import { gaussianBlurGpu } from "@/lib/webgpu/gpuBlur";
 import type { EngineCore } from "./useEngineCore";
 import { cropTracked } from "@/stores/useSvgSourceStore";
+import { previewBusy, previewIdle } from "@/lib/strokeGate";
 
 /** Enhance › Levels, as its panel drives it (see the `levels` block below). */
 export interface LevelsControls {
@@ -586,6 +587,10 @@ export function useTransforms(engine: EngineCore) {
         adjPendingRef.current = v;
         if (adjBusyRef.current) return;
         adjBusyRef.current = true;
+        // Busy until drained: a number box's Escape restore can be queued
+        // here behind its draft's preview, so autosave must not capture
+        // until it lands (lib/strokeGate `previewBusy`).
+        previewBusy();
         void (async () => {
           try {
             while (adjPendingRef.current && adjOpenRef.current) {
@@ -602,6 +607,7 @@ export function useTransforms(engine: EngineCore) {
             }
           } finally {
             adjBusyRef.current = false;
+            previewIdle();
           }
         })();
       },

@@ -53,7 +53,14 @@ let draftHeld = false;
 /** Bumped by each new draft, so a save can tell one began (and perhaps
  *  ended) while it was writing. */
 let draftEpoch = 0;
+/** Preview loops that have previews sent or queued and not yet answered
+ *  (see `previewBusy`). */
+let previewDepth = 0;
 const draftClosedListeners = new Set<() => void>();
+
+function notifySettled(): void {
+  for (const fn of [...draftClosedListeners]) fn();
+}
 
 function release(): void {
   const w = waiters;
@@ -112,17 +119,43 @@ export function draftClosed(): void {
   draftOpenedAt = 0;
   lastStrokeEndAt = Date.now();
   if (!strokeActive()) release();
-  for (const fn of [...draftClosedListeners]) fn();
+  if (previewDepth === 0) notifySettled();
 }
 
-/** Whether a typed draft is open now (failsafe or not), and how many drafts
- *  have begun. A save reads it before and after writing: the same epoch with
- *  no draft open both times means no preview could have reached the write. */
+/**
+ * A preview loop has a preview sent to the engine or queued behind one.
+ * Escape's restore is such a preview: Adjustments sends at most one at a time
+ * (latest wins), so the restore can wait behind the draft's preview after the
+ * field has already closed its draft (CodeRabbit on #594). Until the loop is
+ * drained, the engine's pixels may still become the draft, so a capture must
+ * wait: `draftState().open` stays true, and `onDraftClosed` fires only when
+ * both the draft and every loop have settled. Each call must be paired with
+ * one `previewIdle`.
+ */
+export function previewBusy(): void {
+  previewDepth += 1;
+  draftEpoch += 1;
+}
+
+/** The loop drained: everything it sent has been answered. */
+export function previewIdle(): void {
+  if (previewDepth === 0) return;
+  previewDepth -= 1;
+  if (previewDepth === 0 && !draftHeld) notifySettled();
+}
+
+/** Whether undecided pixels may be on the canvas now: a typed draft is open
+ *  (failsafe or not), or a preview loop has not drained (`previewBusy`). And
+ *  how many drafts and loops have begun. A save reads it before and after
+ *  writing: the same epoch with nothing open both times means no preview
+ *  could have reached the write. */
 export function draftState(): { open: boolean; epoch: number } {
-  return { open: draftHeld, epoch: draftEpoch };
+  return { open: draftHeld || previewDepth > 0, epoch: draftEpoch };
 }
 
-/** Called after each draft is committed or cancelled. Returns an unsubscribe. */
+/** Called once the canvas is decided again: after each draft is committed or
+ *  cancelled, and after the last busy preview loop drains. Returns an
+ *  unsubscribe. */
 export function onDraftClosed(fn: () => void): () => void {
   draftClosedListeners.add(fn);
   return () => { draftClosedListeners.delete(fn); };
@@ -208,6 +241,7 @@ export function resetStrokeGate(): void {
   draftOpenedAt = 0;
   draftHeld = false;
   draftEpoch = 0;
+  previewDepth = 0;
   draftClosedListeners.clear();
   waiters = [];
 }
