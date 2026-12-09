@@ -509,6 +509,31 @@
   box-shadow: 0 0 0 1px var(--e-border);
 }
 .ds-panel.is-mini { gap: 10px; }
+.ds-panel.is-compact { gap: 12px; }
+/* compact rows (ControlCluster + SizeSlider layout="inline"): label · track ·
+   value on one line, the cluster's columns shared so tracks and values align */
+.ds-cluster {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 8px;
+}
+.ds-cluster__gap { grid-column: 1 / -1; height: 4px; }
+.ds-crow { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
+.ds-crow__label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--e-text-secondary); }
+.ds-crow__label .ds-dot { margin: 0; }
+.ds-crow__end { display: inline-flex; align-items: center; gap: 4px; }
+.ds-crow__reset { width: 16px; text-align: center; font-size: 12px; color: var(--e-text-muted); }
+.ds-crow__value {
+  justify-content: flex-end;
+  width: 48px;
+  padding: 4px 6px;
+  font-family: var(--font-outlier);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--e-text-primary);
+}
 .ds-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .ds-actions.is-wide > * { flex: 1; justify-content: center; }
 .ds-dialog {

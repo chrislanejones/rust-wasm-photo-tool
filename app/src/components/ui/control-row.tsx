@@ -33,6 +33,18 @@
 // THE RIGHT SIDE, in this order (11-18, Chris): the reset arrow (only while
 // edited), then the row's one-click `action` icon (e.g. Resize › Quality's
 // Auto), then the value. The value stays the header's last child.
+//
+// TWO LAYOUTS (UI Refinement Day 1, 12-09-2026). `stacked` (default) is the
+// row above: label and value on one line, the control under them. `inline`
+// is the compact density — label | control | value on ONE line, the shape a
+// precision inspector uses for a column of sliders. Same slots, same ids,
+// same reason line (spanning the row underneath). Two differences, both for
+// a 226px column: the reset arrow's slot is RESERVED on a row that can be
+// edited, so the track never jumps when the dot appears; and the columns are
+// the parent `ControlCluster`'s (CSS subgrid), so every track in a cluster
+// starts and ends at the same x whatever its label. In a container too narrow
+// for three columns the row falls back to label | value over a full-width
+// control (styles.css, "Compact control rows").
 import * as React from "react";
 import { RotateCcw, type LucideIcon } from "lucide-react";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
@@ -82,15 +94,84 @@ export interface ControlRowProps {
    *  label (text-xs, semibold), for a pane whose rows are its sections
    *  (Image Format · File Name · Camera Info, Chris 11-23-2026). */
   variant?: "row" | "section";
+  /** `stacked` (default): label and value over the control. `inline`: label |
+   *  control | value on one line — compact density; put inline rows in a
+   *  `ControlCluster` (components/ui/tool-panel) so their columns align. */
+  layout?: "stacked" | "inline";
 }
 
 const ROW_ICON_BUTTON =
   "flex size-4 items-center justify-center rounded-sm text-theme-muted-foreground hover:text-theme-foreground disabled:opacity-40";
 
-export function ControlRow({ label, info, value, reason, edited, action, children, className, variant = "row" }: ControlRowProps) {
+export function ControlRow({ label, info, value, reason, edited, action, children, className, variant = "row", layout = "stacked" }: ControlRowProps) {
   const baseId = React.useId();
   const labelId = `${baseId}-label`;
   const reasonId = reason ? `${baseId}-reason` : undefined;
+  const dot = edited?.isEdited && edited.dot !== false && (
+    <span
+      data-slot="edited"
+      role="img"
+      aria-label={`${label} changed on this photo`}
+      title="Changed on this photo"
+      className="size-1.5 shrink-0 rounded-full bg-theme-primary"
+    />
+  );
+  const reset = edited?.isEdited && (
+    <button
+      type="button"
+      data-slot="reset"
+      onClick={edited.onReset}
+      disabled={edited.disabled}
+      aria-label={`Reset ${label}`}
+      title={`Reset ${label}`}
+      className={ROW_ICON_BUTTON}
+    >
+      <RotateCcw aria-hidden className="size-3" />
+    </button>
+  );
+  const actionButton = action && (
+    <button
+      type="button"
+      data-slot="action"
+      onClick={action.onClick}
+      disabled={action.disabled}
+      aria-label={action.label}
+      title={action.label}
+      className={ROW_ICON_BUTTON}
+    >
+      <action.icon aria-hidden className="size-3" />
+    </button>
+  );
+  const control = typeof children === "function" ? children({ labelId, reasonId }) : children;
+
+  if (layout === "inline") {
+    return (
+      <div data-slot="control-row" data-layout="inline" className={className}>
+        <span data-slot="row-label" className="flex min-w-0 items-center gap-1 text-2xs text-theme-muted-foreground">
+          <span id={labelId} data-slot="label">
+            {label}
+          </span>
+          {info && <InfoTooltip info={info} label={label} />}
+          {dot}
+        </span>
+        <div data-slot="control" className="flex min-w-0 items-center">
+          {control}
+        </div>
+        <span data-slot="row-end" className="flex items-center justify-end gap-1 text-2xs">
+          {/* Reserved while not edited, so the track keeps its width. */}
+          {edited && (reset || <span aria-hidden className="size-4" />)}
+          {actionButton}
+          {value != null && (
+            <span data-slot="value" className="tabular-nums text-theme-foreground">
+              {value}
+            </span>
+          )}
+        </span>
+        {reason && <ReasonNote id={reasonId}>{reason}</ReasonNote>}
+      </div>
+    );
+  }
+
   return (
     <div data-slot="control-row" className={cn("space-y-2", className)}>
       <div className={cn("flex items-center gap-1", variant === "section" ? "text-xs" : "text-2xs")}>
@@ -104,51 +185,17 @@ export function ControlRow({ label, info, value, reason, edited, action, childre
             {label}
           </span>
           {info && <InfoTooltip info={info} label={label} />}
-          {edited?.isEdited && edited.dot !== false && (
-            <span
-              data-slot="edited"
-              role="img"
-              aria-label={`${label} changed on this photo`}
-              title="Changed on this photo"
-              className="size-1.5 rounded-full bg-theme-primary"
-            />
-          )}
+          {dot}
         </span>
-        {edited?.isEdited && (
-          <button
-            type="button"
-            data-slot="reset"
-            onClick={edited.onReset}
-            disabled={edited.disabled}
-            aria-label={`Reset ${label}`}
-            title={`Reset ${label}`}
-            className={ROW_ICON_BUTTON}
-          >
-            <RotateCcw aria-hidden className="size-3" />
-          </button>
-        )}
-        {action && (
-          <button
-            type="button"
-            data-slot="action"
-            onClick={action.onClick}
-            disabled={action.disabled}
-            aria-label={action.label}
-            title={action.label}
-            className={ROW_ICON_BUTTON}
-          >
-            <action.icon aria-hidden className="size-3" />
-          </button>
-        )}
+        {reset}
+        {actionButton}
         {value != null && (
           <span data-slot="value" className="ml-1 tabular-nums text-theme-foreground">
             {value}
           </span>
         )}
       </div>
-      <div data-slot="control">
-        {typeof children === "function" ? children({ labelId, reasonId }) : children}
-      </div>
+      <div data-slot="control">{control}</div>
       {reason && (
         <ReasonNote id={reasonId}>{reason}</ReasonNote>
       )}

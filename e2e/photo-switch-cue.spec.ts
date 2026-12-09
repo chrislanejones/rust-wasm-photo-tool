@@ -213,7 +213,9 @@ test("C8 a per-photo value this photo changed shows a dot and a reset; reset cle
   await expect(row.locator('[data-slot="edited"]')).toHaveCount(1);
   await row.getByRole("button", { name: "Reset Brightness" }).click();
   await expect(row.locator('[data-slot="edited"]')).toHaveCount(0);
-  await expect(row.locator('[data-slot="value"]')).toHaveText("0");
+  // Adjustments rows are compact since 12-09-2026: the value slot holds the
+  // editable value box, so the number is the box's value, not slot text.
+  await expect(row.getByRole("spinbutton", { name: "Brightness value" })).toHaveValue("0");
   // Switching photos: the dot belongs to the photo on screen, so B has none.
   await page.mouse.click(b.x + b.width * 0.8, b.y + b.height / 2);
   await expect(row.locator('[data-slot="edited"]')).toHaveCount(1);

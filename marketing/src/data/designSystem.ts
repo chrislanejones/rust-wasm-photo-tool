@@ -23,6 +23,7 @@ export const SECTIONS: readonly Section[] = [
   { id: "space", title: "Spacing, layout and radii" },
   { id: "components", title: "Components" },
   { id: "states", title: "Loading and interaction states" },
+  { id: "panel-anatomy", title: "Panel anatomy and density" },
   { id: "a11y", title: "Accessibility and consistency" },
 ];
 
@@ -110,6 +111,28 @@ export const NUMBER_FIELD_STATES: readonly { state: string; looks: string; does:
   { state: "Typing", looks: "the neutral dashed focus ring round the box", does: "a click without dragging selects the number; Enter applies, Escape cancels, half-typed values never apply" },
   { state: "Precision", looks: "a slider under the number", does: "the same value, shown by a toggle (or Alt inside the menu)" },
   { state: "Disabled", looks: "dimmed", does: "no pointer or key edits" },
+];
+
+/** docs/06.1-UI-Consistency.md §8 (regular) and §12 (compact). */
+export const PANEL_PARTS: readonly { part: string; primitive: string; role: string }[] = [
+  { part: "Frame", primitive: "ToolPanel", role: "owns the rhythm between parts; nothing else" },
+  { part: "Header", primitive: "SectionHeader", role: "the panel's name and its one info hint, at the top of the body" },
+  { part: "Primary control", primitive: "the tool's main choice", role: "W / H / lock on Resize; the tile grid on Presets" },
+  { part: "Control rows", primitive: "ControlRow · SizeSlider", role: "label, value, control and a reason when it is off" },
+  { part: "Settings most people skip", primitive: "CollapsibleSection", role: "closed by default, named for what is inside, its value shown while closed" },
+  { part: "Actions", primitive: "PanelActionBar", role: "Reset left, the commit right; a reason when it is off" },
+];
+
+export const PANEL_DENSITY: readonly { aspect: string; regular: string; compact: string }[] = [
+  { aspect: "Used by", regular: "every panel, by default", compact: "the five Enhance panels, opted in" },
+  { aspect: "Between parts", regular: "16px", compact: "12px" },
+  { aspect: "A numeric row", regular: "label and value over a full-width track", compact: "label · track · value box on one line" },
+  { aspect: "Rows that belong together", regular: "stacked", compact: "a ControlCluster: tracks start and end on the same x, values share one right edge, 8px apart" },
+  { aspect: "Value", regular: "a readout, or an editable box when opted in", compact: "always the editable box, 48px, no ↔ slot" },
+  { aspect: "Edited ↺", regular: "after the value", compact: "a fixed slot before the value, so values never shift" },
+  { aspect: "Preset values", regular: "a preset row under the track", compact: "the track keeps the preset positions; the preset row moves into the settings disclosure" },
+  { aspect: "Under 200px wide", regular: "—", compact: "the track drops to its own line under label and value" },
+  { aspect: "Never", regular: "—", compact: "a smaller target, a hover-only control, a missing label" },
 ];
 
 export const ASYNC_STATES: readonly { state: string; means: string; shows: string }[] = [

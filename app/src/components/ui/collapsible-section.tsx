@@ -27,6 +27,9 @@ interface CollapsibleSectionProps {
   defaultOpen?: boolean;
   children: React.ReactNode;
   className?: string;
+  /** `compact`: 12px from the header to the content and between its parts,
+   *  inside a `ToolPanel density="compact"`. */
+  density?: "regular" | "compact";
 }
 
 export function CollapsibleSection({
@@ -36,6 +39,7 @@ export function CollapsibleSection({
   defaultOpen = false,
   children,
   className,
+  density = "regular",
 }: CollapsibleSectionProps) {
   const [open, setOpen] = React.useState(defaultOpen);
   const regionId = React.useId();
@@ -64,7 +68,7 @@ export function CollapsibleSection({
       </div>
       {/* Always in the DOM, `hidden` while shut, so `aria-controls` never
           points at an id that is not there. */}
-      <div id={regionId} hidden={!open} className="mt-4 space-y-4">
+      <div id={regionId} hidden={!open} className={density === "compact" ? "mt-3 space-y-3" : "mt-4 space-y-4"}>
         {children}
       </div>
     </div>

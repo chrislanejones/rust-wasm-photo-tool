@@ -54,7 +54,7 @@ interface Props<T extends string> {
   /** Column count for the grid. Defaults to 2. `"row"`: every tile in one
    *  row, as many columns as tiles (a row whose length changes with what
    *  applies, like Export's Format row). */
-  columns?: 2 | 3 | 4 | 5 | "row";
+  columns?: 1 | 2 | 3 | 4 | 5 | "row";
   /** One icon-only row in a recessed trough, the active segment raised — the
    *  Combine control (design: "Select Panel", 09-27-2026; the control moved to
    *  the REVIEW panel in ADR-075, the variant did not change).
@@ -77,6 +77,10 @@ interface Props<T extends string> {
      A lightbulb goes in ControlRow's `info`. */
   /** Icon-on-top, text-below tiles (vs the default icon-left row). */
   stacked?: boolean;
+  /** Icon-left rows only: `start` lines the icon and label up on the left
+   *  edge instead of centering them — a column of full-width action rows
+   *  (Enhance › AI) reads down one edge. */
+  align?: "center" | "start";
   /** Disable every tile (e.g. no image loaded). Default false. */
   disabled?: boolean;
   className?: string;
@@ -90,7 +94,8 @@ interface Props<T extends string> {
   "aria-describedby"?: string;
 }
 
-const COL_CLASS: Record<2 | 3 | 4 | 5, string> = {
+const COL_CLASS: Record<1 | 2 | 3 | 4 | 5, string> = {
+  1: "grid-cols-1",
   2: "grid-cols-2",
   3: "grid-cols-3",
   4: "grid-cols-4",
@@ -117,6 +122,7 @@ export function ToolButtonGroup<T extends string>(props: Props<T>) {
     columns = 2,
     segmented = false,
     stacked = false,
+    align = "center",
     disabled = false,
     className,
   } = props;
@@ -162,6 +168,7 @@ export function ToolButtonGroup<T extends string>(props: Props<T>) {
               // aria-pressed and ACTION tiles get nothing at all.
               {...(isSelect ? radio.itemProps(i) : { "aria-pressed": opt.active })}
               stacked={stacked}
+              {...(!stacked && !segmented && !opt.groupStart && align === "start" ? { className: "justify-start" } : {})}
               disabled={disabled || opt.disabled}
               pro={opt.pro}
               title={opt.title}

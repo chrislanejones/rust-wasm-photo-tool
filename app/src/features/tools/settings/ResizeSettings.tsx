@@ -1,11 +1,11 @@
 import { usePublishPanelActions } from "@/features/tools/panelActions";
 // ===== FILE: app/src/features/tools/settings/ResizeSettings.tsx =====
 import { useCallback, useEffect, useState } from "react";
-import { Scaling, FileArchive, Shrink } from "lucide-react";
+import { Scaling, FileArchive } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { canEncode } from "@/lib/encodeSupport";
-import { DimensionFields } from "@/components/DimensionFields";
+import { DimensionFields, SCALE_PRESETS } from "@/components/DimensionFields";
 import { SizeSlider } from "@/components/ui/size-slider";
 import { SectionHeader } from "@/components/ui/section-header";
 import {
@@ -18,11 +18,11 @@ import { formatFromMime, type ExportFormat } from "@/lib/exportImage";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { ControlRow } from "@/components/ui/control-row";
 import { SelectField } from "@/components/ui/select-field";
-
-/** The seam between this panel's sections — the same rule its footer draws,
- *  and the same `border-t border-theme-sidebar-border` four other settings
- *  panels use for theirs. */
-const SECTION_SEP = "border-t border-theme-sidebar-border pt-4";
+import { ControlCluster, ToolPanel } from "@/components/ui/tool-panel";
+import { CollapsibleSection } from "@/components/ui/collapsible-section";
+import { PresetRow } from "@/components/ui/preset-row";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { PanelAction, PanelActionBar } from "@/components/ui/panel-action-bar";
 
 /** Resampling method → Rust filter code (see `resize_with_filter`). */
 const FILTER_CODE = {
@@ -411,18 +411,12 @@ export function ResizeSettings({
     onQualityChange(pick);
     setCompressAt(pick);
   };
-  const resizeAction = {
-    label: "Resize Image: fit within 2500 px a side, applied now",
-    icon: Shrink,
-    onClick: () => void runResizeImage(),
-    disabled: disabled || autoBusy || !autoResizes,
-  };
-  const compressAction = {
-    label: "Compress Image: size and quality that pass Google's limit, applied now",
-    icon: Shrink,
-    onClick: () => void runCompressImage(),
-    disabled: disabled || autoBusy || imageWidth <= 0,
-  };
+  // The two one-click buttons. Their names say what they do and that they
+  // do it NOW — the sliders above wait for Apply; these do not.
+  const resizeNowLabel = "Resize Image: fit within 2500 px a side, applied now";
+  const compressNowLabel = "Compress Image: size and quality that pass Google's limit, applied now";
+  const resizeNowOff = disabled || autoBusy || !autoResizes;
+  const compressNowOff = disabled || autoBusy || imageWidth <= 0;
 
   // The canvas menu's one-click Resize Image / Compress Image
   // (panelActions.ts): these very handlers, gated where the buttons are.
@@ -443,19 +437,85 @@ export function ResizeSettings({
 
   return (
     <div className="flex flex-col h-full">
-      {/* Resize → Compress → the Google PageSpeed box, bars at the very
-          bottom: the controls first, then the readout they move. */}
-      <div className="flex-1 space-y-8">
-        <div className="space-y-4">
-          <SectionHeader
-            title="Resize & Compress"
-            info="New pixel size for the photo. The lock keeps its shape; Scale sizes both sides by percent. Method is how pixels are resampled when the size changes: Lanczos3 is sharpest, Catmull-Rom is slightly softer and faster, Nearest keeps hard pixel edges for pixel art."
+      {/* Compact density (UI Refinement Day 1, 12-09-2026): size, then the two
+          sliders on one aligned grid, the kernel and the quick values in ONE
+          collapsed section, then the PageSpeed readout the controls move, the
+          one-click pair, and Apply in the footer. Every control is reachable
+          with at most that one section opened. */}
+      <ToolPanel density="compact" className="flex-1">
+        <SectionHeader
+          title="Resize & Compress"
+          info="Width and height are the new pixel size; the lock keeps the photo's shape, and Scale sizes both sides by percent. Quality is relative to the quality the photo is stored at now — lower is smaller. Nothing is saved, and nothing lands in History, until you press Apply. Resize Image and Compress Image are different: each applies at once, as the gallery's Compress Image does. Method & presets holds the resampling method and the quick values."
+        />
+        <DimensionFields
+          compact
+          withScale={false}
+          width={width}
+          height={height}
+          widthPercent={widthPercent}
+          lockAspect={lockAspect}
+          disabled={disabled}
+          onWidthChange={handleWidthChange}
+          onHeightChange={handleHeightChange}
+          onPercentChange={handlePercentChange}
+          onToggleLock={() => setLockAspect((v) => !v)}
+        />
+        <ControlCluster>
+          {/* The edited dot + reset are W/H's (per-photo, §9): Scale is the
+              row that reads them as one number. */}
+          <SizeSlider
+            layout="inline"
+            label="Scale"
+            value={widthPercent}
+            onChange={handlePercentChange}
+            presets={SCALE_PRESETS}
+            min={10}
+            max={100}
+            unit="%"
+            disabled={disabled}
+            edited={{
+              isEdited: dimensionsChanged,
+              onReset: () => {
+                setWidth(String(imageWidth));
+                setHeight(String(imageHeight));
+              },
+              disabled,
+            }}
           />
-          {/* The same dropdown as Text › Font Family and Batch's text font
-              (`SelectField`) — every dropdown in the app is that one. Never
-              disabled: it is the kernel the NEXT resize uses. */}
-          {/* The word sits right on its dropdown, like width / height on their
-              boxes (NumberField's 2px), not the 8px slider-row rhythm. */}
+          {/* Presets map to TRACK POSITIONS; `SizeSlider` maps both ways. No
+              onCommit: releasing the slider records nothing; Apply does. The
+              value box takes any whole 10–100, 100 included (the track's
+              last preset is 90). */}
+          <SizeSlider
+            layout="inline"
+            label="Quality"
+            labelInfo="Lower is smaller. Relative to the quality the photo is stored at now. Type any value from 10 to 100 in the box."
+            value={quality}
+            onChange={onQualityChange}
+            presets={QUALITY_PRESETS}
+            min={10}
+            max={100}
+            unit="%"
+            disabled={disabled}
+            edited={{
+              isEdited: qualityChanged,
+              onReset: () => onQualityChange(appliedQuality),
+              disabled,
+            }}
+          />
+        </ControlCluster>
+
+        {/* Named for what is inside, never "Advanced" (CollapsibleSection).
+            Shut, it still says which kernel the next resize uses. Its state
+            is this panel's: closing it resets nothing. */}
+        <CollapsibleSection
+          density="compact"
+          label="Method & presets"
+          summary={METHOD_LABELS[method]}
+          info="Method is how pixels are resampled when the size changes: Lanczos3 is sharpest, Catmull-Rom is slightly softer and faster, Nearest keeps hard pixel edges for pixel art. It is never a change on its own — it is the kernel the next resize uses."
+        >
+          {/* The same dropdown as Text › Font Family (`SelectField`). Never
+              disabled. The word sits right on its dropdown (2px). */}
           <ControlRow label="Method" className="space-y-0.5">
             {({ labelId }) => (
               <SelectField
@@ -471,85 +531,36 @@ export function ResizeSettings({
               </SelectField>
             )}
           </ControlRow>
-          <DimensionFields
-            width={width}
-            height={height}
-            widthPercent={widthPercent}
-            lockAspect={lockAspect}
-            disabled={disabled}
-            onWidthChange={handleWidthChange}
-            onHeightChange={handleHeightChange}
-            onPercentChange={handlePercentChange}
-            onToggleLock={() => setLockAspect((v) => !v)}
-            scaleLast
-            scaleAction={resizeAction}
-            edited={{
-              isEdited: dimensionsChanged,
-              onReset: () => {
-                setWidth(String(imageWidth));
-                setHeight(String(imageHeight));
-              },
-              disabled,
-            }}
-          />
-        </div>
+          {/* The radio group names itself "Scale presets", the words on screen. */}
+          <ControlRow label="Scale presets">
+            <PresetRow
+              label="Scale"
+              presets={SCALE_PRESETS}
+              value={widthPercent}
+              onChange={handlePercentChange}
+              unit="%"
+              variant="numbers"
+              disabled={disabled}
+            />
+          </ControlRow>
+          {/* The radio group names itself "Quality presets", the words on screen. */}
+          <ControlRow label="Quality presets">
+            <PresetRow
+              label="Quality"
+              presets={QUALITY_PRESETS}
+              value={quality}
+              onChange={onQualityChange}
+              unit="%"
+              variant="numbers"
+              disabled={disabled}
+            />
+          </ControlRow>
+        </CollapsibleSection>
 
-        <div className={`space-y-4 ${SECTION_SEP}`}>
-          <SectionHeader
-            title="Compress"
-            info="Drag Quality, then Apply. Nothing is saved — and nothing lands in History — until you press Apply."
-          />
-          {/* Presets map to TRACK POSITIONS; `SizeSlider` maps both ways. No
-              onCommit: releasing the slider records nothing; Apply does. */}
-          <SizeSlider
-            label="Quality"
-            labelInfo="Lower is smaller. Relative to the quality the photo is stored at now."
-            value={quality}
-            onChange={onQualityChange}
-            presets={QUALITY_PRESETS}
-            variant="numbers"
-            min={10}
-            max={100}
-            unit="%"
-            disabled={disabled}
-            action={compressAction}
-            edited={{
-              isEdited: qualityChanged,
-              onReset: () => onQualityChange(appliedQuality),
-              disabled,
-            }}
-          />
-        </div>
-
-        <div className={`space-y-4 ${SECTION_SEP}`} data-testid="pagespeed-box">
-          <SectionHeader
-            title="Google PageSpeed"
-            info={`What this photo would weigh as each format at the size and quality above — measured by encoding it ("≈" while it measures; a PNG below Quality 100 waits for the measurement, because how much fewer colors save depends on the picture). Google's image check allows ${known ? kb(limitBytes) : "one byte per six pixels plus 4 KB"} for ${newW}×${newH}; over that, PageSpeed lists it under "Improve image delivery". Format is a preview only: WebP and AVIF are smallest for photos, JPEG works everywhere, PNG is lossless and largest. The Export dialog opens on the one you pick here.`}
-          />
-          <div className="space-y-2 text-2xs" data-testid="image-weight">
-            <div className="flex items-center justify-between">
-              <span className="text-theme-muted-foreground">Image weight</span>
-              {awaitingMeasure ? (
-                <Skeleton variant="line" className="w-28" aria-label="Measuring image weight" />
-              ) : (
-                <span className={`tabular-nums ${shown ? (pass ? "text-success" : "text-destructive") : ""}`} aria-live="polite">
-                  {shown ? `${approx}${kb(bytes)} / ${kb(limitBytes)} · ${pass ? "Pass" : "Over"}` : "—"}
-                </span>
-              )}
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-theme-muted-foreground">Than upload</span>
-              {awaitingMeasure ? (
-                <Skeleton variant="line" decorative className="w-20" />
-              ) : (
-                <span className="tabular-nums text-theme-foreground">
-                  {shown ? `${approx}${gain >= 0 ? `${gain}% smaller` : `${-gain}% bigger`}` : "—"}
-                </span>
-              )}
-            </div>
-          </div>
+        <div className="space-y-3" data-testid="pagespeed-box">
           <ControlRow
-            label="Format"
+            label="Format preview"
+            info="A preview, not a conversion: it shows what the photo would weigh as each format. Apply keeps this photo's own format. WebP and AVIF are smallest for photos, JPEG works everywhere, PNG is lossless and largest. The Export dialog opens on the format you pick here."
             reason={avifUnsupported ? "This browser can't encode AVIF — it would save as PNG." : undefined}
           >
             {({ labelId, reasonId }) => (
@@ -567,32 +578,72 @@ export function ResizeSettings({
               />
             )}
           </ControlRow>
-          <div className="space-y-2 pt-1">
+          {/* ONE meter (12-09-2026; there were two): weight against Google's
+              limit. The saving against the upload is the line under it, in
+              words. Pass / Over are words too, not only a color. */}
+          <div className="space-y-1.5 text-2xs" data-testid="image-weight">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1 text-theme-muted-foreground">
+                Image weight
+                <InfoTooltip
+                  label="Google PageSpeed"
+                  info={`What this photo would weigh as the previewed format at the size and quality above — measured by encoding it ("≈" while it measures; a PNG below Quality 100 waits for the measurement, because how much fewer colors save depends on the picture). Google's image check allows ${known ? kb(limitBytes) : "one byte per six pixels plus 4 KB"} for ${newW}×${newH}; over that, PageSpeed lists it under "Improve image delivery".`}
+                />
+              </span>
+              {awaitingMeasure ? (
+                <Skeleton variant="line" className="w-28" aria-label="Measuring image weight" />
+              ) : (
+                <span className={`tabular-nums ${shown ? (pass ? "text-success" : "text-destructive") : ""}`} aria-live="polite">
+                  {shown ? `${approx}${kb(bytes)} / ${kb(limitBytes)} · ${pass ? "Pass" : "Over"}` : "—"}
+                </span>
+              )}
+            </div>
             <div
-              className="h-2 w-full bg-theme-muted rounded-full overflow-hidden"
+              className="h-1.5 w-full overflow-hidden rounded-full bg-theme-muted"
               role="img"
               aria-label={`Image weight: ${Math.round(usedPct)}% of Google's limit`}
-              title="Image weight against Google's limit"
             >
               <div
-                className={`h-full transition-all duration-700 ease-out ${pass ? "bg-success" : "bg-destructive"}`}
+                className={`h-full transition-all duration-700 ease-out motion-reduce:transition-none ${pass ? "bg-success" : "bg-destructive"}`}
                 style={{ width: `${Math.min(100, usedPct)}%` }}
               />
             </div>
-            <div
-              className="h-2 w-full bg-theme-muted rounded-full overflow-hidden"
-              role="img"
-              aria-label={`${Math.max(0, gain)}% smaller than the upload`}
-              title="Smaller than the upload"
-            >
-              <div
-                className={`h-full transition-all duration-700 ease-out ${gain >= 50 ? "bg-success" : gain > 0 ? "bg-warning" : "bg-destructive"}`}
-                style={{ width: `${Math.max(0, Math.min(100, gain))}%` }}
-              />
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-theme-muted-foreground">Than upload</span>
+              {awaitingMeasure ? (
+                <Skeleton variant="line" decorative className="w-20" />
+              ) : (
+                <span className="tabular-nums text-theme-foreground">
+                  {shown ? `${approx}${gain >= 0 ? `${gain}% smaller` : `${-gain}% bigger`}` : "—"}
+                </span>
+              )}
             </div>
           </div>
         </div>
-      </div>
+
+        {/* The one-click pair (were two icons on the slider rows): the
+            gallery's Compress Image rules, each applied at once. */}
+        <PanelActionBar layout="halves">
+          <PanelAction
+            aria-label={resizeNowLabel}
+            onClick={() => void runResizeImage()}
+            disabled={resizeNowOff}
+            aria-busy={autoBusy || undefined}
+            className="px-2"
+          >
+            Resize Image
+          </PanelAction>
+          <PanelAction
+            aria-label={compressNowLabel}
+            onClick={() => void runCompressImage()}
+            disabled={compressNowOff}
+            aria-busy={autoBusy || undefined}
+            className="px-2"
+          >
+            Compress Image
+          </PanelAction>
+        </PanelActionBar>
+      </ToolPanel>
 
       <div className="border-t border-theme-sidebar-border pt-panel mt-panel space-y-2">
         <Tooltip>

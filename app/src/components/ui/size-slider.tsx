@@ -10,6 +10,21 @@
 // Size of 20 sits at position 67. A screen reader read "67". `aria-valuetext`
 // now carries the same text the value slot shows, so what is heard is what
 // is seen.
+//
+// INLINE (UI Refinement Day 1, 12-09-2026). `layout="inline"` is the compact
+// row: label | track | value on one line (ControlRow's inline layout), the
+// value ALWAYS the shared ScrubNumberField (drag it, or click and type) in a
+// fixed-width box, so 7 and -100 and 100% take the same room and the track
+// never shifts. The preset row is not drawn there — a caller that keeps its
+// presets shows them itself (Resize puts Scale's and Quality's in its
+// collapsed section) — but the track keeps the presets' position mapping, so
+// a track position means the same setting in both layouts.
+//
+// `valueScale` is the adapter for a setting held as a scaled integer: Levels'
+// Midtones is gamma ×100 (an integer slider, 10–500) shown as 0.10–5.00. The
+// field works in the shown units (step 0.01, two decimals) and hands back
+// `Math.round(n × valueScale)`, so a typed 1.15 is exactly 115 and a 115 is
+// exactly "1.15" — no drift either way.
 import { strokeDown } from "@/lib/strokeGate";
 import { useId, useRef, type ReactNode } from "react";
 import { ControlRow, type ControlRowProps } from "@/components/ui/control-row";
@@ -71,6 +86,14 @@ interface CommonProps {
    *  menu uses, bounded by `min`/`max` (or the presets' ends). Opt-in, and
    *  ignored while `valueDisplay` replaces the number ("Mixed"). */
   editableValue?: boolean;
+  /** `stacked` (default): label and value over the presets and track.
+   *  `inline`: label | track | value box on one line; put it in a
+   *  `ControlCluster`. The value is the editable field; presets are not drawn. */
+  layout?: "stacked" | "inline";
+  /** The value is held ×valueScale (an integer) and shown divided by it with
+   *  log10(valueScale) decimals: gamma 115 shows, types and announces 1.15. */
+  valueScale?: number;
+  className?: string;
 }
 
 interface PlainSliderProps extends CommonProps {
@@ -98,23 +121,34 @@ interface DotsSliderProps extends CommonProps {
 type SizeSliderProps = PlainSliderProps | DotsSliderProps;
 
 export function SizeSlider(props: SizeSliderProps) {
-  const { label, labelInfo, value, onChange, unit = "", valueDisplay, disabled, reason, onCommit, edited, action, valueHint, editableValue } = props;
-  const display = valueDisplay ?? `${value}${unit}`;
+  const { label, labelInfo, value, onChange, unit = "", valueDisplay, disabled, reason, onCommit, edited, action, valueHint, layout = "stacked", valueScale, className } = props;
+  const inline = layout === "inline";
+  const editableValue = props.editableValue || inline;
+  const scale = valueScale && valueScale > 1 ? valueScale : 1;
+  const decimals = scale > 1 ? Math.round(Math.log10(scale)) : undefined;
+  const toField = (v: number) => v / scale;
+  const fromField = (n: number) => Math.round(n * scale);
+  const display = valueDisplay ?? `${decimals != null ? toField(value).toFixed(decimals) : value}${unit}`;
   const fieldMin = props.min ?? (props.presets ? props.presets[0] : 0);
   const fieldMax = props.max ?? (props.presets ? props.presets[props.presets.length - 1] : 100);
   const shownValue = editableValue && valueDisplay === undefined ? (
     <ScrubNumberField
       size="sm"
-      value={value}
-      min={fieldMin}
-      max={fieldMax}
-      step={props.presets ? 1 : (props.step ?? 1)}
+      value={toField(value)}
+      min={toField(fieldMin)}
+      max={toField(fieldMax)}
+      step={(props.presets ? 1 : (props.step ?? 1)) / scale}
+      decimals={decimals}
       unit={unit}
-      onChange={onChange}
-      onCommit={onCommit}
+      onChange={scale > 1 ? (n) => onChange(fromField(n)) : onChange}
+      onCommit={onCommit && scale > 1 ? (n) => onCommit(fromField(n)) : onCommit}
       disabled={disabled}
       aria-label={`${label} value`}
-      className="w-20"
+      // Inline: a fixed box with no ↔ slot — 48px holds "-100", "100%" and
+      // "5.00" at text-2xs mono, and the same width on every row is what
+      // lines the tracks up (ControlCluster).
+      glyph={!inline}
+      className={inline ? "w-12" : "w-20"}
     />
   ) : valueHint ? (
     <Tooltip>
@@ -141,14 +175,64 @@ export function SizeSlider(props: SizeSliderProps) {
   // autosave then waits for 2.5 s of quiet, the same as after a brush stroke.
   const markAdjusting = onCommit ? () => strokeDown() : undefined;
 
+  // Arrow keys on a PRESET track: native arrows step the track position,
+  // which can round back to the same setting, so step the actual value.
+  const stepByKey = (e: React.KeyboardEvent<HTMLInputElement>, lo: number, hi: number) => {
+    const delta = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1
+      : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+    if (!delta) return;
+    e.preventDefault();
+    if (disabled) return;
+    const next = Math.max(lo, Math.min(hi, value + delta));
+    if (next === value) return;
+    keyboardValue.current = next;
+    onChange(next);
+  };
+  const commitKeyStep = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!["ArrowRight", "ArrowUp", "ArrowLeft", "ArrowDown"].includes(e.key)) return;
+    const next = keyboardValue.current;
+    keyboardValue.current = null;
+    if (!disabled && next !== null) onCommit?.(next);
+  };
+
   const onPointerUp = onCommit
     ? (e: React.PointerEvent<HTMLInputElement>) =>
         onCommit(Number((e.target as HTMLInputElement).value))
     : undefined;
 
   return (
-    <ControlRow label={label} info={labelInfo} value={shownValue} reason={reason} edited={edited} action={action}>
+    <ControlRow label={label} info={labelInfo} value={shownValue} reason={reason} edited={edited} action={action} layout={layout} className={className}>
       {({ reasonId }) => {
+        if (props.presets && inline) {
+          // The track alone, on the presets' scale (see the header).
+          const { presets } = props;
+          return (
+            <>
+              {hint}
+              <input
+                type="range"
+                aria-label={label}
+                aria-valuetext={display}
+                aria-describedby={describe(reasonId)}
+                min={0}
+                max={100}
+                step={1}
+                value={Math.round(valueToPos(value, presets))}
+                disabled={disabled}
+                onChange={(e) => onChange(posToValue(Number(e.target.value), presets))}
+                onKeyDown={(e) => stepByKey(e, fieldMin, fieldMax)}
+                onKeyUp={commitKeyStep}
+                onPointerDown={markAdjusting}
+                onPointerUp={
+                  onCommit
+                    ? (e) => onCommit(posToValue(Number((e.target as HTMLInputElement).value), presets))
+                    : undefined
+                }
+                className="w-full"
+              />
+            </>
+          );
+        }
         if (props.presets) {
           const { presets, corner, renderPreset, variant = "dots", presetsSlot } = props;
           return (
@@ -177,29 +261,12 @@ export function SizeSlider(props: SizeSliderProps) {
                 value={Math.round(valueToPos(value, presets))}
                 disabled={disabled}
                 onChange={(e) => onChange(posToValue(Number(e.target.value), presets))}
-                onKeyDown={(e) => {
-                  const delta = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1
-                    : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
-                  if (!delta) return;
-                  // Native arrows step the track, which can round back to the
-                  // same setting. Step the actual value instead.
-                  e.preventDefault();
-                  if (disabled) return;
-                  // An editable value (the field) can sit outside the presets'
-                  // ends, so the arrows use the field's bounds there.
-                  const lo = editableValue ? fieldMin : presets[0];
-                  const hi = editableValue ? fieldMax : presets[presets.length - 1];
-                  const next = Math.max(lo, Math.min(hi, value + delta));
-                  if (next === value) return;
-                  keyboardValue.current = next;
-                  onChange(next);
-                }}
-                onKeyUp={(e) => {
-                  if (!["ArrowRight", "ArrowUp", "ArrowLeft", "ArrowDown"].includes(e.key)) return;
-                  const next = keyboardValue.current;
-                  keyboardValue.current = null;
-                  if (!disabled && next !== null) onCommit?.(next);
-                }}
+                // An editable value (the field) can sit outside the presets'
+                // ends, so the arrows use the field's bounds there.
+                onKeyDown={(e) =>
+                  stepByKey(e, editableValue ? fieldMin : presets[0], editableValue ? fieldMax : presets[presets.length - 1])
+                }
+                onKeyUp={commitKeyStep}
                 // The input's value is a TRACK POSITION here, not the setting:
                 // committing it raw stored 67 for a knob sitting on the 80
                 // preset (10-07). Commit the same mapped value onChange sends.

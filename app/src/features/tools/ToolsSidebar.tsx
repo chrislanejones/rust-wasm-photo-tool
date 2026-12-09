@@ -357,7 +357,13 @@ export function ToolsSidebar({
           ? // Compact master-bar content box: flush below the chrome (top 56 =
             // top-2 + 48px chrome), filling to the status bar.
             MASTER_BAR_CONTENT_BOX
-          : "group fixed left-3 top-3 bottom-[var(--panel-bottom)] z-[var(--z-panel)] w-[260px] rounded-xl bg-bg-secondary border border-border flex flex-col shadow-panel"
+          : // No outer stroke (UI Refinement Day 1, 12-09-2026): the card is
+            // told from the canvas by its surface (bg-secondary) and the
+            // elevation's own 1px hairline (--shadow-panel), not by a border
+            // drawn round it. The docked box (MASTER_BAR_CONTENT_BOX) keeps
+            // its border: there it is one outline with the tab strip above,
+            // shared with Gallery and Review.
+            "group fixed left-3 top-3 bottom-[var(--panel-bottom)] z-[var(--z-panel)] w-[260px] rounded-xl bg-bg-secondary flex flex-col shadow-panel"
       }
     >
       {/* Hover the panel and a close appears in its top-left; the top bar's

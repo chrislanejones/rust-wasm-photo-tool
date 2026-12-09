@@ -8,7 +8,7 @@ import { EDITOR_TOKENS } from "../data/editorTokens";
 import { SITE_TOKENS } from "../data/siteTokens";
 import { oklchContrast } from "../lib/oklch";
 import {
-  A11Y_RULES, ASYNC_STATES, NUMBER_FIELD_STATES, COLOR_GROUPS, COMPONENTS, DOCS, FIGMA_FILES, PRINCIPLES, RADII, REPO_BLOB,
+  A11Y_RULES, ASYNC_STATES, NUMBER_FIELD_STATES, PANEL_DENSITY, PANEL_PARTS, COLOR_GROUPS, COMPONENTS, DOCS, FIGMA_FILES, PRINCIPLES, RADII, REPO_BLOB,
   SECTIONS, SITE_A11Y_RULES, SITE_COLOR_GROUPS, SITE_COMPONENTS, SITE_DOCS, SITE_LAYOUT, SITE_MOTION,
   SITE_PRINCIPLES, SITE_RADII, SITE_SECTIONS, SITE_SPACING, SITE_TYPE_SCALE, SPACING, SURFACES, TYPE_SCALE,
   type ComponentCategory,
@@ -503,6 +503,86 @@ function States({ preview }: { preview: Preview }) {
 }
 
 
+/* Panel anatomy and density (docs/06.1-UI-Consistency.md §8, §12). Static
+ * specimens like the rest of this tab: the compact rows are drawn with the same
+ * three columns the editor's ControlCluster uses, not imported from it. */
+function InlineRow({ label, pct, value, edited }: { label: string; pct: number; value: string; edited?: boolean }) {
+  return (
+    <div className="ds-crow">
+      <span className="ds-crow__label">{label}{edited && <span className="ds-dot" />}</span>
+      <span className="ds-track"><span className="ds-track__fill" style={{ width: `${pct}%` }} /><span className="ds-track__thumb" style={{ left: `${pct}%` }} /></span>
+      <span className="ds-crow__end">
+        <span className="ds-crow__reset">{edited ? "↺" : ""}</span>
+        <span className="ds-input ds-crow__value">{value}</span>
+      </span>
+    </div>
+  );
+}
+
+function PanelAnatomy({ preview }: { preview: Preview }) {
+  return (
+    <section className="ds-sec" id="panel-anatomy" aria-labelledby="panel-anatomy-h">
+      <SectionHead id="panel-anatomy" eyebrow="07" title="Panel anatomy and density">
+        Every tool panel is built from the same parts, top to bottom. A panel of many numbers can opt into the compact
+        density: the same parts, closer together, with one line per value.
+      </SectionHead>
+      <table className="ds-table">
+        <caption className="visually-hidden">The parts of a tool panel</caption>
+        <thead><tr><th scope="col">Part</th><th scope="col">Primitive</th><th scope="col">Its job</th></tr></thead>
+        <tbody>{PANEL_PARTS.map((p) => <tr key={p.part}><th scope="row">{p.part}</th><td><code>{p.primitive}</code></td><td>{p.role}</td></tr>)}</tbody>
+      </table>
+      <table className="ds-table">
+        <caption className="visually-hidden">Regular and compact density compared</caption>
+        <thead><tr><th scope="col">Aspect</th><th scope="col">Regular</th><th scope="col">Compact</th></tr></thead>
+        <tbody>{PANEL_DENSITY.map((d) => <tr key={d.aspect}><th scope="row">{d.aspect}</th><td>{d.regular}</td><td>{d.compact}</td></tr>)}</tbody>
+      </table>
+      <h3 className="ds-h3">One value, two densities</h3>
+      <p className="ds-note">
+        Regular stacks the label and value over the track. Compact puts all three on one line and makes the value a box
+        you can drag or type into. Both are the same slider underneath, with the same name and keys.
+      </p>
+      <Specimen preview={preview} label="Contrast: regular, then compact">
+        <div className="ds-panel is-mini">
+          <div className="ds-ctl">
+            <div className="ds-ctl__top"><span className="ds-t-label">Contrast</span><span className="ds-t-mono">125</span></div>
+            <span className="ds-track"><span className="ds-track__fill" style={{ width: "40%" }} /><span className="ds-track__thumb" style={{ left: "40%" }} /></span>
+          </div>
+          <div className="ds-cluster"><InlineRow label="Contrast" pct={40} value="125" edited /></div>
+        </div>
+      </Specimen>
+      <h3 className="ds-h3">A compact panel</h3>
+      <p className="ds-note">
+        Rows that belong together share their columns, so every track starts and ends in the same place and every value
+        lines up on the right. Whitespace, not a rule, separates tone from detail.
+      </p>
+      <Specimen preview={preview} label="Adjustments, compact">
+        <div className="ds-panel is-compact">
+          <p className="ds-t-heading">Adjustments</p>
+          <div className="ds-cluster">
+            <InlineRow label="Brightness" pct={50} value="0" />
+            <InlineRow label="Contrast" pct={40} value="125" edited />
+            <InlineRow label="Saturation" pct={33} value="100" />
+            <InlineRow label="Shadows" pct={50} value="0" />
+            <InlineRow label="Highlights" pct={50} value="0" />
+            <span className="ds-cluster__gap" />
+            <InlineRow label="Blur" pct={0} value="0%" />
+            <InlineRow label="Sharpen" pct={0} value="0%" />
+          </div>
+          <div className="ds-actions is-wide"><span className="ds-btn is-secondary">Reset</span><span className="ds-btn is-secondary">Auto</span></div>
+        </div>
+      </Specimen>
+      <h3 className="ds-h3">What compact never trades away</h3>
+      <p className="ds-note">
+        Targets keep their size: inputs, value boxes and tiles are as tall as before, and a tile is never under 44px.
+        Nothing appears only on hover. Every control keeps its visible label or an accessible name (W and H read as
+        "width" and "height"). Settings most people never change go into one disclosure that is named for what is
+        inside and shows its value while closed, such as "Method &amp; presets · Lanczos3". In a box under 200px wide the
+        track moves to its own line rather than shrinking.
+      </p>
+    </section>
+  );
+}
+
 /* Proposed contextual canvas menus. These are static design specimens, not
  * shipped editor controls. Keep all example values and actions illustrative. */
 const CONTEXT_MENUS = [
@@ -601,7 +681,7 @@ function ContextualMenus({ preview }: { preview: Preview }) {
   const examples = selected === "all" ? CONTEXT_MENUS : CONTEXT_MENUS.filter((item) => item.name === selected);
   return (
     <section className="ds-sec" id="context-menus" aria-labelledby="context-menus-h">
-      <SectionHead id="context-menus" eyebrow="08 · Proposed" title="Contextual right-click menus">
+      <SectionHead id="context-menus" eyebrow="09 · Proposed" title="Contextual right-click menus">
         A compact tool inspector at the pointer. The active chapter, tile and canvas target determine the upper
         section; the same app-wide actions stay at the bottom. These are proposed design specimens, not shipped editor features.
       </SectionHead>
@@ -633,7 +713,7 @@ function ContextualMenus({ preview }: { preview: Preview }) {
 function Accessibility() {
   return (
     <section className="ds-sec" id="a11y" aria-labelledby="a11y-h">
-      <SectionHead id="a11y" eyebrow="07" title="Accessibility and consistency">
+      <SectionHead id="a11y" eyebrow="08" title="Accessibility and consistency">
         The editor's UI constitution, in short. The full rules, the counts behind them and the reasons live in the repo.
       </SectionHead>
       <ul className="ds-principles">
@@ -1056,6 +1136,7 @@ export default function DesignSystem() {
           <Spacing preview={preview} />
           <Components preview={preview} />
           <States preview={preview} />
+          <PanelAnatomy preview={preview} />
           <Accessibility />
           <ContextualMenus preview={preview} />
           <Coda
