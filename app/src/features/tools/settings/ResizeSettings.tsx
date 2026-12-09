@@ -645,7 +645,23 @@ export function ResizeSettings({
         </PanelActionBar>
       </ToolPanel>
 
-      <div className="border-t border-theme-sidebar-border pt-panel mt-panel space-y-2">
+      {/* The commit, on the compact rhythm (12px, as the parts above) and
+          STICKY to the bottom of the scrolling body: where the panel fits it
+          sits right under the content, exactly as a plain footer would; where
+          it doesn't (1280×650, 1024×600, the dock) Apply stays in view and
+          the controls scroll beneath it. It wears the card's surface so they
+          pass under it cleanly. The body's own 6px floor (its pb-1.5): pb and
+          -mb-1.5 keep the flow unchanged, and -bottom-1.5 sticks the bar to
+          the scrollport's edge, not inside that padding, so stuck or not
+          Apply is 6px off the edge. `data-sticky-bottom` tells useScrollMore
+          to end its fade and "more below" nudge above the bar and to keep a
+          tabbed control clear of it; where sticking would leave the settings
+          under their 9rem floor (200% zoom) it sets data-sticky-off and the
+          bar is a plain footer (docs/06.1-UI-Consistency.md §12.3). */}
+      <div
+        data-sticky-bottom=""
+        className="sticky -bottom-1.5 -mb-1.5 mt-3 space-y-2 border-t border-theme-sidebar-border bg-bg-secondary pb-1.5 pt-3 [[data-sticky-off]_&]:static"
+      >
         <Tooltip>
           <TooltipTrigger asChild>
             <div>

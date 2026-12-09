@@ -2623,22 +2623,29 @@ input[type="range"].slider-overlay::-moz-range-thumb {
    two data attributes; the mask fades only the edges that have more. The mask
    is on the scroll box itself, so the fade stays pinned to the visible edge
    while the content moves under it. */
+/* --scroll-more-inset-bottom: a bar stuck to the box's bottom (useScrollMore's
+   insetBottom, set inline only while one is stuck). The bottom fade ends at
+   that bar's top edge, and the bar itself stays fully opaque. At 0 the
+   gradient is the plain top/bottom fade it always was. */
 .scroll-more {
   --scroll-more-top: 0px;
   --scroll-more-bottom: 0px;
+  --scroll-more-inset-bottom: 0px;
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0,
     #000 var(--scroll-more-top),
-    #000 calc(100% - var(--scroll-more-bottom)),
-    transparent 100%
+    #000 calc(100% - var(--scroll-more-inset-bottom) - var(--scroll-more-bottom)),
+    transparent calc(100% - var(--scroll-more-inset-bottom)),
+    #000 calc(100% - var(--scroll-more-inset-bottom))
   );
   mask-image: linear-gradient(
     to bottom,
     transparent 0,
     #000 var(--scroll-more-top),
-    #000 calc(100% - var(--scroll-more-bottom)),
-    transparent 100%
+    #000 calc(100% - var(--scroll-more-inset-bottom) - var(--scroll-more-bottom)),
+    transparent calc(100% - var(--scroll-more-inset-bottom)),
+    #000 calc(100% - var(--scroll-more-inset-bottom))
   );
 }
 .scroll-more[data-more-above] {

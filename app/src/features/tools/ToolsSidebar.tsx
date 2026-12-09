@@ -2,7 +2,7 @@
 // Item 7: "effects" replaces "blur" — includes brightness, contrast, blur
 import type { MeasureApply } from "./settings/ResizeSettings";
 import { motion } from "framer-motion";
-import { useRef } from "react";
+import { useRef, type CSSProperties } from "react";
 import { ChevronDown } from "lucide-react";
 import { useScrollMore } from "@/hooks/useScrollMore";
 import { slideFromLeft } from "@/lib/animations";
@@ -414,6 +414,14 @@ export function ToolsSidebar({
         ref={bodyRef}
         data-more-above={more.above || undefined}
         data-more-below={more.below || undefined}
+        data-sticky-off={more.stickyOff || undefined}
+        // A bar stuck to the bottom (Resize's Apply): the fade ends above it,
+        // and focus scrolling keeps a tabbed control clear of it.
+        style={
+          more.insetBottom
+            ? ({ "--scroll-more-inset-bottom": `${more.insetBottom}px`, scrollPaddingBottom: more.insetBottom } as CSSProperties)
+            : undefined
+        }
         // "position", not `layout`: this body only needs to SLIDE when the
         // sub-tool rows above change count. Full `layout` also animated its
         // SIZE, by scaling the contents — with the histogram footer below it,
@@ -631,6 +639,7 @@ export function ToolsSidebar({
           aria-hidden
           title="Scroll for more"
           onClick={more.scrollDown}
+          style={more.insetBottom ? { bottom: more.insetBottom + 4 } : undefined}
           className="absolute bottom-1 left-1/2 z-[var(--z-canvas-overlay)] flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-bg-tertiary text-text-secondary shadow-sm transition-colors hover:bg-bg-elevated hover:text-text-primary"
         >
           <ChevronDown className="h-4 w-4" />

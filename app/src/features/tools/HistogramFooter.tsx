@@ -13,6 +13,7 @@
 // (docs/06.1-UI-Consistency.md §12.3).
 import { useEffect, useState, type RefObject } from "react";
 import { HistogramView } from "@/features/canvas/HistogramView";
+import { SETTINGS_FLOOR_REM } from "@/lib/layout";
 
 export interface HistogramFooterProps {
   getHistogram: () => Promise<Uint32Array | null>;
@@ -21,8 +22,6 @@ export interface HistogramFooterProps {
   photoKey: string;
 }
 
-/** The floor shared by the chart and the settings body, in rem (`min-h-36`). */
-const HISTOGRAM_FLOOR_REM = 9;
 /** What the pinned footer's basis takes off a third of the column
  *  (`basis-[calc(33.333%_-_13px)]`; see the note in the component). */
 export const HISTOGRAM_BASIS_TRIM_PX = 13;
@@ -62,7 +61,7 @@ export function useHistogramPinned(
       const cs = getComputedStyle(column);
       const content = column.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      setPinned(histogramFits(content, rail.offsetHeight, HISTOGRAM_FLOOR_REM * rem));
+      setPinned(histogramFits(content, rail.offsetHeight, SETTINGS_FLOOR_REM * rem));
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(measure);

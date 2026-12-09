@@ -396,3 +396,60 @@ test("the histogram footer unpins into the scroll when the settings would drop u
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect.poll(read).toMatchObject({ placement: "pinned", inBody: false });
 });
+
+// Resize & Compress's Apply bar is sticky to the bottom of the scrolling body
+// (docs/06.1-UI-Consistency.md §12.3): where the panel fits it sits in its own
+// place; where it doesn't (1280×650) Apply stays in view, flush with the edge,
+// and a tabbed control is never left under it; where sticking would leave the
+// settings under their 9rem floor (200% zoom) it is a plain footer again.
+test("Resize & Compress: Apply sticks in view on a short window, stays put where it fits, steps aside at 200%", async ({ page }) => {
+  const read = () =>
+    page.evaluate(() => {
+      const region = document.querySelector<HTMLElement>('[role="region"][aria-label="Tool options"]')!;
+      const body = region.querySelector<HTMLElement>(".overflow-y-auto")!;
+      const bar = body.querySelector<HTMLElement>("[data-sticky-bottom]")!;
+      const apply = bar.querySelector("button")!.getBoundingClientRect();
+      const b = body.getBoundingClientRect();
+      const r = bar.getBoundingClientRect();
+      return {
+        position: getComputedStyle(bar).position,
+        stickyOff: body.hasAttribute("data-sticky-off"),
+        overflows: body.scrollHeight > body.clientHeight + 2,
+        applyInView: apply.top >= b.top - 0.5 && apply.bottom <= b.bottom + 0.5,
+        barToEdge: Math.round(b.bottom - r.bottom),
+        applyToEdge: Math.round(b.bottom - apply.bottom),
+        barTop: r.top,
+        // The body keeps a tabbed control clear of the stuck bar.
+        insetIsBar: body.style.scrollPaddingBottom === `${bar.offsetHeight}px`,
+      };
+    });
+
+  // Fits: the bar is in its own place, 6px floor under Apply as before.
+  await openTool(page, "Resize & Compress");
+  const tall = await read();
+  expect(tall.overflows).toBe(false);
+  expect(tall.applyInView).toBe(true);
+
+  // Short: the panel overflows and Apply is still in view, stuck flush.
+  await page.setViewportSize({ width: 1280, height: 650 });
+  await expect.poll(async () => (await read()).insetIsBar).toBe(true);
+  const short = await read();
+  expect(short).toMatchObject({ overflows: true, position: "sticky", stickyOff: false, applyInView: true, barToEdge: 0, applyToEdge: 6 });
+  // Focusing the last control above the bar scrolls it clear of the bar.
+  const compress = options(page).getByRole("button", { name: /^Compress Image/ }).first();
+  await compress.focus();
+  await expect
+    .poll(async () => {
+      const top = (await read()).barTop;
+      const box = await compress.boundingBox();
+      return box ? box.y + box.height <= top + 0.5 : false;
+    })
+    .toBe(true);
+
+  // 200% zoom: a 95px body would be left 38px; the bar is a plain footer.
+  await page.setViewportSize({ width: 640, height: 400 });
+  const notice = page.getByRole("dialog", { name: "Compact version" });
+  if (await notice.isVisible().catch(() => false)) await notice.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect.poll(async () => (await read()).stickyOff).toBe(true);
+  expect(await read()).toMatchObject({ position: "static", insetIsBar: false });
+});

@@ -145,7 +145,7 @@ export const PANEL_PARTS: readonly { part: string; owner: string; rule: string }
   { part: "Settings body", owner: "ToolPanel", rule: "Regular (16px) or compact (12px) rhythm. The card's one scroll region" },
   { part: "Controls", owner: "ControlRow · SizeSlider · ScrubNumberField", rule: "Label, flexible track, value in a stable column; a narrow fallback" },
   { part: "Settings most people skip", owner: "CollapsibleSection", rule: "Secondary controls only. Closed, its summary says the value inside" },
-  { part: "Actions", owner: "PanelActionBar · PanelAction", rule: "Immediate actions act now; a draft has one real commit. Never a fake Apply, never one action twice" },
+  { part: "Actions", owner: "PanelActionBar · PanelAction", rule: "Immediate actions act now; a draft has one real commit. Never a fake Apply, never one action twice. A commit bar at the end of a long panel (Resize's Apply) sticks to the bottom of the body while the panel overflows" },
   { part: "Shared footer", owner: "HistogramFooter", rule: "Adjustments, Levels and Presets share one histogram with stable loading geometry" },
   { part: "Card footer", owner: "PhotoFooter", rule: "Names the photo on every tool and cues each switch" },
 ];
@@ -176,8 +176,8 @@ export const PANEL_SIZES: readonly { what: string; value: string }[] = [
 
 /** Settings content height at 1280×800, 2000×1198 photo, Light = Dark. */
 export const PANEL_HEIGHTS: readonly { panel: string; before: number; after: number; note: string }[] = [
-  { panel: "Resize & Compress (section closed)", before: 718, after: 419, note: "−41.6%" },
-  { panel: "Resize & Compress (section open)", before: 718, after: 608, note: "−15.3%" },
+  { panel: "Resize & Compress (section closed)", before: 718, after: 411, note: "−42.8%" },
+  { panel: "Resize & Compress (section open)", before: 718, after: 600, note: "−16.4%" },
   { panel: "Adjustments", before: 532, after: 298, note: "−44.0%" },
   { panel: "Levels", before: 268, after: 166, note: "−38.1%" },
   { panel: "Presets", before: 372, after: 308, note: "−17.2%" },
@@ -195,32 +195,32 @@ export interface HeightBudgetRow {
  *  at every row. card/body/histogram are the after build (before differs by
  *  ≤ 2px). before/after = the height the settings need with nothing cut off. */
 export const HEIGHT_BUDGET: readonly HeightBudgetRow[] = [
-  { viewport: "1440×900", docked: false, panel: "Resize & Compress", card: 840, body: 668, histogram: 0, before: 718, after: 419, reach: "Apply: no → yes" },
+  { viewport: "1440×900", docked: false, panel: "Resize & Compress", card: 840, body: 668, histogram: 0, before: 718, after: 411, reach: "Apply: no → yes" },
   { viewport: "1440×900", docked: false, panel: "Adjustments", card: 840, body: 413, histogram: 255, before: 532, after: 298, reach: "Auto: no → yes" },
   { viewport: "1440×900", docked: false, panel: "Levels", card: 840, body: 413, histogram: 255, before: 268, after: 166, reach: "Apply: yes → yes" },
   { viewport: "1440×900", docked: false, panel: "Presets", card: 840, body: 413, histogram: 255, before: 372, after: 308, reach: "last tile, Lift: yes → yes" },
   { viewport: "1440×900", docked: false, panel: "AI", card: 840, body: 668, histogram: 0, before: 118, after: 124, reach: "Remove Object: yes → yes" },
-  { viewport: "1280×800", docked: false, panel: "Resize & Compress", card: 740, body: 568, histogram: 0, before: 718, after: 419, reach: "Apply: no → yes" },
+  { viewport: "1280×800", docked: false, panel: "Resize & Compress", card: 740, body: 568, histogram: 0, before: 718, after: 411, reach: "Apply: no → yes" },
   { viewport: "1280×800", docked: false, panel: "Adjustments", card: 740, body: 346, histogram: 222, before: 532, after: 298, reach: "Auto: no → yes" },
   { viewport: "1280×800", docked: false, panel: "Levels", card: 740, body: 346, histogram: 222, before: 268, after: 166, reach: "Apply: yes → yes" },
   { viewport: "1280×800", docked: false, panel: "Presets", card: 740, body: 346, histogram: 222, before: 372, after: 308, reach: "last tile, Lift: no → yes" },
   { viewport: "1280×800", docked: false, panel: "AI", card: 740, body: 568, histogram: 0, before: 118, after: 124, reach: "Remove Object: yes → yes" },
-  { viewport: "1366×768", docked: false, panel: "Resize & Compress", card: 708, body: 536, histogram: 0, before: 718, after: 419, reach: "Apply: no → yes" },
+  { viewport: "1366×768", docked: false, panel: "Resize & Compress", card: 708, body: 536, histogram: 0, before: 718, after: 411, reach: "Apply: no → yes" },
   { viewport: "1366×768", docked: false, panel: "Adjustments", card: 708, body: 325, histogram: 211, before: 532, after: 298, reach: "Auto: no → yes" },
   { viewport: "1366×768", docked: false, panel: "Levels", card: 708, body: 325, histogram: 211, before: 268, after: 166, reach: "Apply: yes → yes" },
   { viewport: "1366×768", docked: false, panel: "Presets", card: 708, body: 325, histogram: 211, before: 372, after: 308, reach: "last tile, Lift: no → yes" },
   { viewport: "1366×768", docked: false, panel: "AI", card: 708, body: 536, histogram: 0, before: 118, after: 124, reach: "Remove Object: yes → yes" },
-  { viewport: "1280×650", docked: false, panel: "Resize & Compress", card: 590, body: 418, histogram: 0, before: 718, after: 419, reach: "Apply: no → no" },
+  { viewport: "1280×650", docked: false, panel: "Resize & Compress", card: 590, body: 418, histogram: 0, before: 718, after: 411, reach: "Apply: no → yes (sticky)" },
   { viewport: "1280×650", docked: false, panel: "Adjustments", card: 590, body: 246, histogram: 172, before: 532, after: 298, reach: "Auto: no → no" },
   { viewport: "1280×650", docked: false, panel: "Levels", card: 590, body: 246, histogram: 172, before: 268, after: 166, reach: "Apply: no → yes" },
   { viewport: "1280×650", docked: false, panel: "Presets", card: 590, body: 246, histogram: 172, before: 372, after: 308, reach: "last tile, Lift: no → no" },
   { viewport: "1280×650", docked: false, panel: "AI", card: 590, body: 418, histogram: 0, before: 118, after: 124, reach: "Remove Object: yes → yes" },
-  { viewport: "1024×600", docked: false, panel: "Resize & Compress", card: 540, body: 368, histogram: 0, before: 718, after: 419, reach: "Apply: no → no" },
+  { viewport: "1024×600", docked: false, panel: "Resize & Compress", card: 540, body: 368, histogram: 0, before: 718, after: 411, reach: "Apply: no → yes (sticky)" },
   { viewport: "1024×600", docked: false, panel: "Adjustments", card: 540, body: 213, histogram: 155, before: 532, after: 298, reach: "Auto: no → no" },
   { viewport: "1024×600", docked: false, panel: "Levels", card: 540, body: 213, histogram: 155, before: 268, after: 166, reach: "Apply: no → yes" },
   { viewport: "1024×600", docked: false, panel: "Presets", card: 540, body: 213, histogram: 155, before: 372, after: 308, reach: "last tile, Lift: no → no" },
   { viewport: "1024×600", docked: false, panel: "AI", card: 540, body: 368, histogram: 0, before: 118, after: 124, reach: "Remove Object: yes → yes" },
-  { viewport: "960×700", docked: true, panel: "Resize & Compress", card: 564, body: 395, histogram: 0, before: 718, after: 419, reach: "Apply: no → no" },
+  { viewport: "960×700", docked: true, panel: "Resize & Compress", card: 564, body: 395, histogram: 0, before: 718, after: 411, reach: "Apply: no → yes (sticky)" },
   { viewport: "960×700", docked: true, panel: "Adjustments", card: 564, body: 232, histogram: 163, before: 532, after: 298, reach: "Auto: no → no" },
   { viewport: "960×700", docked: true, panel: "Levels", card: 564, body: 232, histogram: 163, before: 268, after: 166, reach: "Apply: no → yes" },
   { viewport: "960×700", docked: true, panel: "Presets", card: 564, body: 232, histogram: 163, before: 372, after: 308, reach: "last tile, Lift: no → no" },
@@ -436,7 +436,6 @@ export const LINKED_PATHS: readonly string[] = [
 /** What this page, the docs or the editor still get wrong, found while
  *  measuring the compact Enhance panels. Each is open; none is hidden. */
 export const KNOWN_GAPS: readonly { what: string; detail: string }[] = [
-  { what: "Resize & Compress at 1280×650", detail: "Needs 419px, gets 418px: Apply sits 1px under the fold. Reported, not tuned away." },
   { what: "Marketing screenshots", detail: "The home page's “Today” frames were taken before the compact panels and still show the earlier Enhance layout." },
   { what: "Create menu examples", detail: "The Enhance menus above are read from panelActions; the Create examples have not been re-checked field by field since #553." },
   { what: "Figma", detail: "The Figma file predates the compact panels and has not been updated for them." },

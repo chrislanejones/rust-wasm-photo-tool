@@ -529,8 +529,12 @@ export function ShortWindows({ preview }: { preview: Preview }) {
         height the settings need; “body” is what the card gives them.
       </p>
       <p className="ds-note">
-        One near miss, reported as measured: at 1280×650 Resize &amp; Compress needs 419px and gets 418px, so Apply sits
-        1px under the fold. No height was tuned to hide it.
+        A correction: an earlier version of this page said Resize &amp; Compress missed by 1px at 1280×650. That compared
+        the settings without the body's padding against a body that includes it; measured like for like, Apply sat 17px
+        under the edge. The fix is a rule, not a height: Resize's Apply bar sticks to the bottom of the body while the
+        panel overflows, so it is in view at 1280×650, 1024×600 and docked, and sits in its own place where the panel
+        fits. Tab and the “more below” fade both stop above the bar. At 200% zoom, where sticking would leave the
+        settings under their 9rem floor, it is a plain footer again.
       </p>
       <div className="ds-table-scroll">
         <table className="ds-table ds-table--num">

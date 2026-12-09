@@ -12,6 +12,7 @@
 // changing — a tool switch swaps the whole panel body without the box itself
 // changing size, so observing the box alone would miss it.
 import { useCallback, useEffect, useState, type RefObject } from "react";
+import { SETTINGS_FLOOR_REM } from "@/lib/layout";
 
 /** Under this many px of hidden content, treat the edge as reached — sub-pixel
  *  layout leaves 0.5px "overflows" that would otherwise flicker the cue on. */
@@ -24,11 +25,22 @@ export interface ScrollMore {
   below: boolean;
   /** Scroll down most of a page (smooth unless the user asked for less motion). */
   scrollDown: () => void;
+  /** Height of a bar stuck to the box's bottom edge (a descendant marked
+   *  `data-sticky-bottom`, e.g. Resize & Compress's Apply) while content is
+   *  hidden below it; 0 otherwise. The fade, the nudge and focus scrolling
+   *  (scroll-padding) end above it instead of under it. */
+  insetBottom: number;
+  /** A sticky-bottom bar would leave the visible settings under their 9rem
+   *  floor (200% zoom), so it stays a plain footer at the end of the scroll:
+   *  set `data-sticky-off` on the box. */
+  stickyOff: boolean;
 }
 
 export function useScrollMore(ref: RefObject<HTMLElement | null>): ScrollMore {
   const [above, setAbove] = useState(false);
   const [below, setBelow] = useState(false);
+  const [insetBottom, setInsetBottom] = useState(0);
+  const [stickyOff, setStickyOff] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
@@ -37,7 +49,19 @@ export function useScrollMore(ref: RefObject<HTMLElement | null>): ScrollMore {
     const measure = () => {
       frame = 0;
       setAbove(el.scrollTop > SLACK);
-      setBelow(el.scrollHeight - el.clientHeight - el.scrollTop > SLACK);
+      const hidden = el.scrollHeight - el.clientHeight - el.scrollTop > SLACK;
+      setBelow(hidden);
+      // A bar sticks only while the settings above it keep their floor: it
+      // must not turn a short box into a slit (at 200% zoom the docked body
+      // is 95px and the bar 57). Read from the box and the bar's own sizes,
+      // which sticking does not change, so the answer cannot flip-flop.
+      const bar = el.querySelector<HTMLElement>("[data-sticky-bottom]");
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const off = !!bar && el.clientHeight - bar.offsetHeight < SETTINGS_FLOOR_REM * rem;
+      setStickyOff(off);
+      // Only while something is hidden below is the bar actually stuck over
+      // content; at the end of the scroll it sits in its own place.
+      setInsetBottom(bar && hidden && !off ? bar.offsetHeight : 0);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(measure);
@@ -79,5 +103,5 @@ export function useScrollMore(ref: RefObject<HTMLElement | null>): ScrollMore {
     el.scrollBy({ top: Math.round(el.clientHeight * 0.75), behavior: reduce ? "auto" : "smooth" });
   }, [ref]);
 
-  return { above, below, scrollDown };
+  return { above, below, scrollDown, insetBottom, stickyOff };
 }
