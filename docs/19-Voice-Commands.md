@@ -441,3 +441,5 @@ speaker is worth a second column; one run is not a general accuracy figure.
    click, and takes the audio cost in ADR-115 to zero where it works. The
    automatic default is out because `available()` crashed the tab in
    Chromium 159; it can come back once a real-browser pass says it's safe.
+
+[Next: Modern Chrome & Web Platform Features →](20-Modern-Chrome-Web-Platform.md)
