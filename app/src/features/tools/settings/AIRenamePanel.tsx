@@ -9,11 +9,11 @@
 // Names only — no pixels are touched, nothing is written to IndexedDB, and no
 // account or network is involved. It works in demo mode like the rest of the
 // local tools.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ScanEye } from "lucide-react";
 import { PanelAction, PanelActionBar } from "@/components/ui/panel-action-bar";
+import { BatchActionRow, NamePreview } from "./BatchParts";
 import { NumberField, TextField } from "@/components/ui/number-field";
-import { FieldLabel } from "@/components/ui/field-label";
 import { SectionHeader } from "@/components/ui/section-header";
 import { toast } from "@/components/ui/sonner";
 import { getOriginal } from "@/lib/dexie/originalsAdapter";
@@ -228,25 +228,29 @@ export function AIRenamePanel({ photos, setPhotos }: Props) {
     toast.success(`Renamed ${byId.size} image${byId.size === 1 ? "" : "s"}`);
   }, [targets, proposed, readingFacts, setPhotos]);
 
-  const preview = targets.slice(0, 5).map((p, i) => ({
-    from: p.name,
-    to: proposed[i] ?? "",
-    desc: described.get(p.id),
-  }));
+  // Every scanned row, so "Show all" can list them before anything is renamed.
+  const preview = targets.map((p, i) => {
+    const to = proposed[i] ?? "";
+    const desc = described.get(p.id);
+    return { from: p.name, to, title: desc ? `${p.name} → ${to} — seen as: ${describedAs(desc)}` : undefined };
+  });
 
+  // A fragment in ToolModeToggle's compact ToolPanel (12px between parts).
   return (
-    <div className="space-y-4">
+    <>
       <SectionHeader
         title="AI Rename"
         info={
           <>
-            Scans each photo in the Rust engine and names it from what it sees —
-            dominant color, tone, whether it&rsquo;s a photo, a graphic or a
-            screenshot, and a coarse subject guess (portrait / nature / sky).
-            Runs offline, no account needed. It describes an image; it
-            doesn&rsquo;t recognize objects in it, so expect{" "}
+            Scans each photo in the group that is showing in the Rust engine
+            and names it from what it sees — dominant color, tone, whether
+            it&rsquo;s a photo, a graphic or a screenshot, and a coarse
+            subject guess (portrait / nature / sky). Runs offline on this
+            device, no account needed, nothing is uploaded. It describes an
+            image; it doesn&rsquo;t recognize objects in it, so expect{" "}
             <span className="font-mono">dark-blue-portrait</span>, not{" "}
-            <span className="font-mono">golden-retriever</span>. Tokens:{" "}
+            <span className="font-mono">golden-retriever</span>. Nothing is
+            renamed until you press Rename. Tokens:{" "}
             {DESCRIBE_TOKENS.map(({ token, hint }, i) => (
               <span key={token}>
                 {i > 0 && ", "}
@@ -258,7 +262,10 @@ export function AIRenamePanel({ photos, setPhotos }: Props) {
         }
       />
 
-      <PanelActionBar>
+      {/* Step 1: a scan only reads the photos. It renames nothing. Until
+          there is a Rename to carry it, the scan carries the scope line: it
+          reads the same group the Rename will take. */}
+      <ScanRow scoped={described.size === 0}>
         <PanelAction
           icon={ScanEye}
           onClick={() => void scan()}
@@ -269,8 +276,12 @@ export function AIRenamePanel({ photos, setPhotos }: Props) {
             : described.size > 0
               ? `Rescan ${photos.length} image${photos.length === 1 ? "" : "s"}`
               : `Scan ${photos.length} image${photos.length === 1 ? "" : "s"}`}
+          {/* A mark, not part of the name: the lightbulb says it in full. */}
+          <span aria-hidden className="ml-auto pl-2 text-2xs font-normal text-theme-muted-foreground">
+            Local
+          </span>
         </PanelAction>
-      </PanelActionBar>
+      </ScanRow>
 
       {described.size > 0 && unscanned.length > 0 && (
         <div
@@ -291,17 +302,21 @@ export function AIRenamePanel({ photos, setPhotos }: Props) {
             inputClassName="font-mono"
           />
 
-          <div className="flex items-end gap-2">
+          <div className="space-y-2">
             <NumberField
               label="Start #"
-              className="min-w-0"
+              labelPlacement="start"
+              className="justify-between"
+              inputClassName="ml-auto w-16 flex-none text-right"
               min={0}
               value={start}
               onChange={(e) => setStart(parseInt(e.target.value, 10) || 0)}
             />
             <NumberField
               label="Pad digits"
-              className="min-w-0"
+              labelPlacement="start"
+              className="justify-between"
+              inputClassName="ml-auto w-16 flex-none text-right"
               min={1}
               max={6}
               value={pad}
@@ -311,33 +326,10 @@ export function AIRenamePanel({ photos, setPhotos }: Props) {
             />
           </div>
 
-          <div className="space-y-1">
-            <FieldLabel title="Preview" />
-            {preview.map((row, i) => (
-              <div
-                key={i}
-                className="full-width-badge"
-                title={
-                  row.desc
-                    ? `${row.from} → ${row.to} — seen as: ${describedAs(row.desc)}`
-                    : `${row.from} → ${row.to}`
-                }
-              >
-                <span className="large-badge text-theme-muted-foreground line-through">
-                  {row.from}
-                </span>
-                <span className="history-index">→</span>
-                <span className="large-badge font-mono text-text-primary">{row.to}</span>
-              </div>
-            ))}
-            {targets.length > preview.length && (
-              <p className="text-2xs text-theme-muted-foreground">
-                +{targets.length - preview.length} more
-              </p>
-            )}
-          </div>
+          <NamePreview rows={preview} />
 
-          <PanelActionBar>
+          {/* Step 2: the only step that renames. */}
+          <BatchActionRow scope="shown">
             <PanelAction
               onClick={apply}
               disabled={scanning || readingFacts || proposed.length === 0}
@@ -346,7 +338,7 @@ export function AIRenamePanel({ photos, setPhotos }: Props) {
                 ? "Reading dates and names…"
                 : `Rename ${targets.length} image${targets.length === 1 ? "" : "s"}`}
             </PanelAction>
-          </PanelActionBar>
+          </BatchActionRow>
         </>
       )}
 
@@ -359,6 +351,12 @@ export function AIRenamePanel({ photos, setPhotos }: Props) {
       {errorMsg && (
         <ErrorNote>{errorMsg}</ErrorNote>
       )}
-    </div>
+    </>
   );
+}
+
+/** The scan's row: the scope line above it before the first scan, a plain
+ *  action bar after (the Rename row says it then). */
+function ScanRow({ scoped, children }: { scoped: boolean; children: ReactNode }) {
+  return scoped ? <BatchActionRow scope="shown">{children}</BatchActionRow> : <PanelActionBar>{children}</PanelActionBar>;
 }

@@ -146,7 +146,7 @@ describe("masking: compact controls, no card", () => {
 });
 
 describe("Create's eraser shares the file and, since UI Refinement Day 3, the compact rhythm", () => {
-  // Day 1 kept Create's Eraser regular; Day 3 (docs/06.1 §12.9) compacts
+  // Day 1 kept Create's Eraser regular; Day 3 (docs/06.1 §12.10) compacts
   // every Create tile, so the same panel now goes compact in both tabs.
   it("goes compact in Brush mode: inline Eraser Size, presets in a disclosure", () => {
     useToolStore.setState({ eraserMode: "brush" });

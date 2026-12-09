@@ -9,7 +9,11 @@
 // files with no undo, which the panel says above the button. The rules for
 // each photo live in lib/batchRedactRun.ts.
 import { useCallback, useRef, useState } from "react";
-import { PanelAction, PanelActionBar } from "@/components/ui/panel-action-bar";
+import { PanelAction } from "@/components/ui/panel-action-bar";
+import { ControlCluster } from "@/components/ui/tool-panel";
+import { BatchActionRow, BatchResultList, BatchWarning } from "./BatchParts";
+import { CollapsibleSection } from "@/components/ui/collapsible-section";
+import { summarizeRows } from "@/lib/batchScope";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { SectionHeader } from "@/components/ui/section-header";
 import { ControlRow } from "@/components/ui/control-row";
@@ -43,6 +47,19 @@ const STYLE_OPTIONS: readonly { id: RedactStyle; label: string }[] = [
   { id: "blur", label: "Blur" },
   { id: "solid", label: "Solid" },
 ];
+
+/** The Position summary's words for a pinned corner. */
+const ANCHOR_WORDS: Record<string, string> = {
+  "top-left": "Top left",
+  "top-center": "Top",
+  "top-right": "Top right",
+  "middle-left": "Left",
+  center: "Center",
+  "middle-right": "Right",
+  "bottom-left": "Bottom left",
+  "bottom-center": "Bottom",
+  "bottom-right": "Bottom right",
+};
 
 const PLACEMENT_OPTIONS: readonly { id: RedactPlacement; label: string; title: string }[] = [
   { id: "relative", label: "Same spot", title: "The same part of every photo, scaled with it (a 2x screenshot gets a 2x box)" },
@@ -128,8 +145,20 @@ export function RedactBatchPanel({ photos, activePhotoId, stampToolRef, flushToC
         ? withBoxes.map((g) => `${lookLabel(looks[g])} on ${groups[g].length}`).join(" · ")
         : `${lookLabel(look)} on All Images`;
 
+  // A group with photos but no boxes is part of the pass and skipped by its
+  // own (empty) settings: said beside the action, never a surprise.
+  const boxless = hasExceptions
+    ? (["main", "exceptions"] as const).filter((g) => groups[g].length > 0 && looks[g].boxes.length === 0)
+    : [];
+  const detail =
+    withBoxes.length > 0 && boxless.length > 0
+      ? `${boxless.map((g) => (g === "main" ? "Main" : "Exceptions")).join(" and ")} ${boxless.length === 1 ? "has" : "have"} no boxes and ${boxless.length === 1 ? "is" : "are"} skipped.`
+      : null;
+  const ROW_SUMMARY: Record<RedactRow["status"], string> = { redacted: "redacted", skipped: "skipped", failed: "failed" };
+
+  // A fragment in ToolModeToggle's compact ToolPanel (12px between parts).
   return (
-    <div className="space-y-4">
+    <>
       <SectionHeader
         title="Redact"
         info={
@@ -138,7 +167,9 @@ export function RedactBatchPanel({ photos, activePhotoId, stampToolRef, flushToC
             email in a nav bar or an account number, and every photo gets them
             in the same place. Up to {MAX_BOXES}. Tick photos in the gallery to
             give them their own boxes as Exceptions; a group with no boxes is
-            left alone.
+            left alone. Main and Exceptions run in one pass. Blur and pixelate
+            hide detail but are not a guarantee: for anything private, use
+            Solid and check the exported file.
           </>
         }
       />
@@ -156,49 +187,63 @@ export function RedactBatchPanel({ photos, activePhotoId, stampToolRef, flushToC
       </ControlRow>
 
       {look.style === "pixelate" && (
-        <SizeSlider
-          label="Block Size"
-          min={BLOCK_MIN}
-          max={BLOCK_MAX}
-          unit="px"
-          value={look.block}
-          onChange={(block) => setLook(editing, { block })}
-        />
+        <ControlCluster>
+          <SizeSlider
+            layout="inline"
+            label="Block Size"
+            min={BLOCK_MIN}
+            max={BLOCK_MAX}
+            unit="px"
+            value={look.block}
+            onChange={(block) => setLook(editing, { block })}
+          />
+        </ControlCluster>
       )}
       {look.style === "blur" && (
-        <SizeSlider
-          label="Blur Strength"
-          min={BLUR_MIN}
-          max={BLUR_MAX}
-          value={look.blur}
-          onChange={(blur) => setLook(editing, { blur })}
-        />
+        <ControlCluster>
+          <SizeSlider
+            layout="inline"
+            label="Blur Strength"
+            min={BLUR_MIN}
+            max={BLUR_MAX}
+            value={look.blur}
+            onChange={(blur) => setLook(editing, { blur })}
+          />
+        </ControlCluster>
       )}
       {look.style === "solid" && (
         <ColorSwatchGrid colors={TEXT_COLORS} transparent={false} value={look.color} onChange={(color) => setLook(editing, { color })} />
       )}
 
-      <ControlRow label="Where on the other photos">
-        {({ labelId }) => (
-          <ToolButtonGroup
-            aria-labelledby={labelId}
-            options={PLACEMENT_OPTIONS}
-            value={look.placement}
-            onChange={(placement) => setLook(editing, { placement })}
-            columns={2}
+      {/* Closed, the summary is where the boxes land on the other photos. */}
+      <CollapsibleSection
+        density="compact"
+        label="Position"
+        summary={look.placement === "anchored" ? `Pinned · ${ANCHOR_WORDS[look.anchor] ?? look.anchor}` : "Same spot"}
+      >
+        <ControlRow label="Where on the other photos">
+          {({ labelId }) => (
+            <ToolButtonGroup
+              aria-labelledby={labelId}
+              options={PLACEMENT_OPTIONS}
+              value={look.placement}
+              onChange={(placement) => setLook(editing, { placement })}
+              columns={2}
+            />
+          )}
+        </ControlRow>
+        {look.placement === "anchored" && (
+          <PlacementGrid
+            layout="inline"
+            label="Corner"
+            value={look.anchor}
+            onChange={(anchor) => setLook(editing, { anchor })}
+            name="redact-anchor"
           />
         )}
-      </ControlRow>
-      {look.placement === "anchored" && (
-        <PlacementGrid
-          label="Corner"
-          value={look.anchor}
-          onChange={(anchor) => setLook(editing, { anchor })}
-          name="redact-anchor"
-        />
-      )}
+      </CollapsibleSection>
 
-      <div className="flex items-center justify-between gap-2 text-2xs text-theme-muted-foreground">
+      <div className="flex min-h-8 items-center justify-between gap-2 text-2xs text-theme-muted-foreground">
         <span data-testid="redact-box-count">
           {look.boxes.length === 0
             ? "No boxes yet — drag on the photo."
@@ -211,33 +256,33 @@ export function RedactBatchPanel({ photos, activePhotoId, stampToolRef, flushToC
         )}
       </div>
 
+      {/* The warning sits right above the action, never folded away: these
+          photos' stored files are replaced and there is no undo for them. */}
       {notOpen > 0 && (
-        <p className="text-2xs text-theme-muted-foreground" data-testid="redact-no-undo">
+        <BatchWarning testId="redact-no-undo">
           {`Redact can't be undone on photos that aren't open (${notOpen} here). Their stored files are replaced. The open photo is one undo step.`}
-        </p>
+        </BatchWarning>
       )}
 
-      <PanelActionBar>
+      <BatchActionRow scope="both" detail={detail}>
         <PanelAction onClick={() => void run()} disabled={running || withBoxes.length === 0}>
           {buttonLabel}
         </PanelAction>
-      </PanelActionBar>
+      </BatchActionRow>
 
-      {rows.length > 0 && (
-        <ul aria-label="Redact results" className="space-y-1 text-2xs">
-          {rows.map((r) => (
-            <li key={r.id} data-status={r.status} className="flex flex-col rounded-sm bg-bg-secondary px-2 py-1">
-              <span className="flex justify-between gap-2">
-                <span className="truncate text-theme-foreground">{r.name}</span>
-                <span className="shrink-0 text-theme-foreground">{r.status}</span>
-              </span>
-              {r.note && <span className="text-theme-muted-foreground">{r.note}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
+      <BatchResultList
+        label="Redact results"
+        summary={running ? null : summarizeRows(rows, ROW_SUMMARY)}
+        rows={rows.map((r) => ({
+          id: r.id,
+          name: r.name,
+          status: r.status,
+          value: r.status,
+          lines: r.note ? <span className="text-theme-muted-foreground">{r.note}</span> : undefined,
+        }))}
+      />
 
       {errorMsg && <ErrorNote>{errorMsg}</ErrorNote>}
-    </div>
+    </>
   );
 }

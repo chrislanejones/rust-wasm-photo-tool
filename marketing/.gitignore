@@ -11,3 +11,4 @@ vite.config.js
 # Vite SSR build — the compiled renderer that scripts/prerender.mjs imports.
 # Build output, same as dist/.
 dist-ssr
+test-results

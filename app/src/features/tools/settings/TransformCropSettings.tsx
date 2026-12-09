@@ -227,7 +227,7 @@ export function TransformCropSettings({
           header long ago. Paint and Eraser dropped it then; Crop kept it, and
           sat 8px higher at 12px spacing where they sit at 16px. */}
       {show("crop") && onApplyCrop && (
-        // Compact (docs/06.1 §12.6): the ratio's state sits beside its label
+        // Compact (docs/06.1 §12.7): the ratio's state sits beside its label
         // ("4:3 · locked"), where the old full-width badge said the same thing
         // in a box tall enough to clip it ("drags snap to thi…" at 226px).
         <ToolPanel density="compact">

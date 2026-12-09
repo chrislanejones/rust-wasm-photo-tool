@@ -73,7 +73,7 @@ test("Paint: preset rows and swatches are named radio groups, one Tab stop each"
   const panel = page.getByRole("region", { name: "Tool options" });
 
   // The preset rows sit in the shut "Brush presets" disclosure since UI
-  // Refinement Day 3 (docs/06.1 §12.9).
+  // Refinement Day 3 (docs/06.1 §12.10).
   await panel.getByRole("button", { name: /^Brush presets/ }).click();
   const opacity = panel.getByRole("radiogroup", { name: "Opacity presets" });
   await expect(opacity.getByRole("radio")).toHaveCount(4);

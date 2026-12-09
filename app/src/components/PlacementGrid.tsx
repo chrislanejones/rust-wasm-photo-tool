@@ -8,6 +8,13 @@
 //   • momentary action     — omit `value`; clicking just fires (place now).
 //
 // Numpad maps spatially: 7/8/9 = top row, 4/5/6 = middle, 1/2/3 = bottom.
+//
+// INLINE (UI Refinement Day 5, 12-09-2026). `layout="inline"` is the compact
+// form for a panel where placement is one setting among several (the Batch
+// panels): the label on the left, a 3×3 of 28px dot cells on the right, one
+// row of the panel instead of a full-width grid under its label. Same radio
+// group, same names, same arrows and numpad. 28px is above WCAG 2.5.8's 24px
+// minimum target; docs/06.3-UI-Exceptions.md records it. Default unchanged.
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 import {
@@ -75,6 +82,7 @@ export function PlacementGrid({
   numpadKeys = false,
   icons = "placement",
   name,
+  layout = "stacked",
 }: {
   value?: PlacementCell | null;
   onChange: (cell: PlacementCell) => void;
@@ -87,6 +95,9 @@ export function PlacementGrid({
   /** The group's accessible name when there is no visible `label` (the
    *  section header already shows it). Defaults to `label`, then "Placement". */
   name?: string;
+  /** `stacked` (default): label over a full-width grid of icon tiles.
+   *  `inline`: label left, a compact 3×3 of dot cells right. */
+  layout?: "stacked" | "inline";
 }) {
   // One of nine, so a named radio group: the lit cell was the only thing that
   // said where the item sits, and a screen reader heard nine plain buttons.
@@ -114,6 +125,34 @@ export function PlacementGrid({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [numpadKeys, disabled, onChange]);
+
+  if (layout === "inline") {
+    return (
+      <div data-slot="placement-inline" className="flex items-start justify-between gap-2">
+        {label && <FieldLabel title={label} info={info} className="mt-1.5" />}
+        <div
+          {...radio.groupProps}
+          aria-label={label ?? name ?? "Placement"}
+          className="ml-auto grid grid-cols-3 gap-1"
+        >
+          {CELLS.map(({ id, label: cellLabel }, i) => (
+            <ToolButton
+              key={id}
+              {...radio.itemProps(i)}
+              active={value === id}
+              disabled={disabled}
+              title={cellLabel}
+              aria-label={cellLabel}
+              onClick={() => onChange(id)}
+              className="size-7 p-0"
+            >
+              <span aria-hidden className="size-1.5 rounded-full bg-current" />
+            </ToolButton>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-2">

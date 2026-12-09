@@ -355,6 +355,14 @@ export function PanelAnatomy({ preview }: { preview: Preview }) {
         </Specimen>
         <ol className="ds-pp-key-list">{ANATOMY_KEY.map((k) => <li key={k}>{k}</li>)}</ol>
       </div>
+      <h3 className="ds-h3">The Batch pattern</h3>
+      <p className="ds-note">
+        A Batch panel is the same card with three additions, all in the settings body: Main | Exceptions above the
+        title, picking whose settings you are editing; one line right above the action, when there are Exceptions,
+        saying which photos the run takes; and, after a run, a counted summary and a row per photo. A tool that cannot
+        undo says so in a warning line beside the action, not only in its hint. See the <a href="#batch-panels">Batch
+        chapter</a>.
+      </p>
       <h3 className="ds-h3">States a panel can be in</h3>
       <p className="ds-note">
         Each state has its own channel, so no two look alike: the lit tile's ring, the neutral dashed focus ring, the

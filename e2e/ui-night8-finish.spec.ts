@@ -172,13 +172,14 @@ async function grammar(page: Page) {
 // panels here (Layers, Canvas Size, Guides, Perspective) followed with the
 // rest of Edit on 12-09-2026 (UI Refinement Day 4), measured on the compact
 // grammar in e2e/ui-refinement-edit.spec.ts. Create's Stamps, Text and
-// Shapes followed with the rest of Create on 12-09-2026 (UI Refinement Day 3),
-// measured on the compact grammar in e2e/ui-refinement-create.spec.ts. The
-// regular grammar below is unchanged for every other panel (Batch).
+// Shapes followed with the rest of Create (UI Refinement Day 3), measured in
+// e2e/ui-refinement-create.spec.ts. Batch › Logo, Text and Crop followed on
+// 12-09-2026 (UI Refinement Day 5): all eight Batch tiles are measured on the
+// compact grammar in e2e/ui-refinement-batch.spec.ts.
+//
+// That leaves no tool panel on the regular grammar, so the list is empty. The
+// test stays: a panel that goes back to the regular density belongs here.
 const GRAMMAR_PANELS: [string, string][] = [
-  ["Batch", "Logo"],
-  ["Batch", "Text"],
-  ["Batch", "Crop"],
 ];
 
 test("§4 every converted panel measures on the grammar: frame, first row at 0, 16px rows, 8px label → control", async ({ page }) => {

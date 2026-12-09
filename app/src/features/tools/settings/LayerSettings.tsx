@@ -309,7 +309,7 @@ export function LayerSettings({
   ]);
 
   return (
-    // Compact (docs/06.1 §12.7): 12px between the panel's parts, the tiles
+    // Compact (docs/06.1 §12.8): 12px between the panel's parts, the tiles
     // on the compact tile, the numeric rows inline. Nothing hides that is
     // on: the mask's controls stay open while it is painted, and the Color
     // Overlay disclosure says its color and strength while shut.

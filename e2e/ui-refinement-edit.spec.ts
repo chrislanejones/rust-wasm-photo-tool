@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // UI Refinement Day 4 (12-09-2026): the ten Edit tiles on the COMPACT density
-// (docs/06.1-UI-Consistency.md §12.6–12.8), against the real engine.
+// (docs/06.1-UI-Consistency.md §12.7–12.9), against the real engine.
 //
 //   • each of the ten tiles opens its own panel under its own title, on the
 //     compact grammar (12px between parts, first part at the top of the

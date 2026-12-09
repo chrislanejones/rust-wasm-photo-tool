@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // UI Refinement Day 3 (12-09-2026): the Create tiles on the COMPACT density
-// (docs/06.1-UI-Consistency.md §12.9–12.11), against the real build.
+// (docs/06.1-UI-Consistency.md §12.10–12.12), against the real build.
 //
 //   • each of the thirteen rail tiles, and Select objects (reached by its
 //     route), opens a compact panel: 12px between parts, the first part at
