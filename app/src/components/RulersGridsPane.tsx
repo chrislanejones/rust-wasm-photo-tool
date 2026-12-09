@@ -45,6 +45,9 @@ interface RulersGridsPaneProps {
   value: Preferences;
   /** Patch them (the sidebar applies a patch at once). */
   onChange: (patch: Partial<Preferences>) => void;
+  /** `compact` (default) anywhere; the Tools sidebar passes `adaptive` so the
+   *  pane follows its measured height there and only there. */
+  density?: "compact" | "adaptive";
 }
 
 const RULER_UNITS: { id: RulerUnit; label: string }[] = [
@@ -69,14 +72,14 @@ const GRID_COLORS: readonly string[] = [
   PALETTE.blue, PALETTE.violet, PALETTE.pink, PALETTE.teal, PALETTE.brown, PALETTE.gray, "#d4d4d4",
 ];
 
-export function RulersGridsPane({ value, onChange }: RulersGridsPaneProps) {
+export function RulersGridsPane({ value, onChange, density = "compact" }: RulersGridsPaneProps) {
   // The right-click menu's two switches (panelActions.ts): this pane's own.
   usePublishPanelActions("edit/rulers", [
     { id: "rulers", label: value.rulers ? "Hide rulers" : "Show rulers", run: () => onChange({ rulers: !value.rulers }) },
     { id: "grid", label: value.grid ? "Hide grid" : "Show grid", run: () => onChange({ grid: !value.grid }) },
   ]);
   return (
-    <ToolPanel density="compact" data-panel="rulers">
+    <ToolPanel density={density} data-panel="rulers">
       <SectionHeader
         title="Rulers and Grid"
         info={

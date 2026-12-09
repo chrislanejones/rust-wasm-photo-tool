@@ -2,6 +2,7 @@ import * as React from "react"
 import * as ContextMenuPrimitive from "@radix-ui/react-context-menu"
 
 import { cn } from "@/lib/utils"
+import { PanelDensityBoundary } from "@/components/ui/panel-density"
 
 const ContextMenu = ContextMenuPrimitive.Root
 
@@ -10,7 +11,7 @@ const ContextMenuTrigger = ContextMenuPrimitive.Trigger
 const ContextMenuContent = React.forwardRef<
   React.ElementRef<typeof ContextMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof ContextMenuPrimitive.Content>
->(({ className, ...props }, ref) => (
+>(({ className, children, ...props }, ref) => (
   <ContextMenuPrimitive.Portal>
     <ContextMenuPrimitive.Content
       ref={ref}
@@ -19,7 +20,10 @@ const ContextMenuContent = React.forwardRef<
         className
       )}
       {...props}
-    />
+    >
+      {/* Menus keep their compact layout whatever panel opened them. */}
+      <PanelDensityBoundary>{children}</PanelDensityBoundary>
+    </ContextMenuPrimitive.Content>
   </ContextMenuPrimitive.Portal>
 ))
 ContextMenuContent.displayName = ContextMenuPrimitive.Content.displayName

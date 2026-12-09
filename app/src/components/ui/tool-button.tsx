@@ -3,6 +3,7 @@ import { Slot } from "@radix-ui/react-slot";
 import { cn } from "@/lib/utils";
 import { HOVER_RING } from "@/lib/styles";
 import { KeyRound } from "lucide-react";
+import { usePartDensity, type PanelDensity } from "@/components/ui/panel-density";
 
 export interface ToolButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -23,7 +24,11 @@ export interface ToolButtonProps
   pro?: boolean;
   /** `stacked` only: the compact tile — 8px vertical padding and a 20px icon
    *  instead of 12px and 24px. Same label size, same target width. For a
-   *  grid of many tiles in a compact panel (Enhance › Presets' twelve). */
+   *  grid of many tiles in a compact panel (Enhance › Presets' twelve).
+   *  Inside an adaptive Tools panel (UI Refinement Day 6) a stacked tile
+   *  takes the panel's measured density instead: compact in a short window,
+   *  regular, then comfortable (16px padding) as the body grows; a tile that
+   *  is not `compact` never drops below regular. */
   compact?: boolean;
 }
 
@@ -44,6 +49,13 @@ const base =
 // Stacked tile: icon on top, label below, larger icon, a bit more vertical pad.
 const stackedCls = "flex-col gap-1.5 py-3 [&_svg]:h-6 [&_svg]:w-6";
 const stackedCompactCls = "flex-col gap-1 py-2 [&_svg]:h-5 [&_svg]:w-5";
+// Comfortable (a tall Tools panel): the regular icon with more air round it.
+const stackedComfortableCls = "flex-col gap-1.5 py-4 [&_svg]:h-6 [&_svg]:w-6";
+const STACKED: Record<PanelDensity, string> = {
+  compact: stackedCompactCls,
+  regular: stackedCls,
+  comfortable: stackedComfortableCls,
+};
 
 const inactive =
   "border-border bg-theme-muted/20 text-theme-muted-foreground hover:text-theme-foreground hover:bg-theme-muted/30";
@@ -74,13 +86,15 @@ export const ToolButton = React.forwardRef<HTMLButtonElement, ToolButtonProps>(
   ) => {
     const Comp = asChild ? Slot : "button";
     const showBadge = pro && !asChild;
+    const tile = usePartDensity(compact);
     return (
       <Comp
         ref={ref}
         type={asChild ? undefined : (type ?? "button")}
+        data-tile-density={stacked ? tile : undefined}
         className={cn(
           base,
-          stacked && (compact ? stackedCompactCls : stackedCls),
+          stacked && STACKED[tile],
           showBadge && "relative",
           showBadge && !stacked && "pr-8",
           active ? activeCls : inactive,

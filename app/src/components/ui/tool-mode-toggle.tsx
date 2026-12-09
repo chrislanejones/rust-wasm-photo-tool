@@ -27,6 +27,7 @@
 // (`ToolButtonGroup` / `ToolButton` carry the HOVER_RING SSOT in lib/styles.ts
 // and the focus-visible keyboard ring), and the AnimatePresence
 // key={activeMode} body swap is the same one Paint shipped with.
+import { PanelFrameProvider, useAdaptiveDensity } from "@/components/ui/panel-density";
 import { AnimatePresence, motion } from "framer-motion";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import type { ToolButtonOption } from "@/components/ui/tool-button-group";
@@ -67,8 +68,11 @@ export interface ToolModeToggleProps<T extends string> {
    *  a fragment of siblings reproduces the pre-extraction DOM exactly. */
   children: (mode: T) => React.ReactNode;
   className?: string;
-  /** The body's rhythm (`ToolPanel` density). Default `regular`. */
-  density?: "regular" | "compact";
+  /** The body's rhythm (`ToolPanel` density). Default `regular`.
+   *  `adaptive` (UI Refinement Day 6): this toggle is the panel's outer
+   *  frame and follows the Tools body's measured height, title and status
+   *  included (see ToolPanel). */
+  density?: "regular" | "compact" | "adaptive";
   /** A live line that belongs to the TOOL, not the mode — Select's coverage
    *  readout. Given, the title and this line sit ABOVE the animated body and
    *  stay put on a mode switch (only the mode's own controls swap, so a live
@@ -103,13 +107,19 @@ export function ToolModeToggle<T extends string>({
     <SectionHeader title={active.title ?? active.label} info={active.info} />
   );
   const fixedHeader = status !== undefined;
-  return (
+  const measured = useAdaptiveDensity();
+  const adaptive = density === "adaptive";
+  // Inside its own adaptive frame the body is a compact ToolPanel, which
+  // follows the frame (ToolPanel). Outside one, what the caller said.
+  const bodyDensity = adaptive ? "compact" : density;
+  const frame = (
     // The `-mt-2` existed to tuck the icon row under the panel's top padding.
     // With the row gone the title would ride too high, so it only applies in
     // the legacy branch.
     <div
+      data-panel-density={adaptive ? measured : undefined}
       className={cn(
-        fixedHeader && density === "compact" ? "space-y-3" : "space-y-2",
+        fixedHeader && density !== "regular" ? "space-y-3" : "space-y-2",
         showModeRow && "-mt-2",
         className,
       )}
@@ -138,7 +148,7 @@ export function ToolModeToggle<T extends string>({
           {/* The panel's rhythm comes from ToolPanel, the same frame the
               single-mode panels (Eraser, Crop) use — one number, not one
               per panel. */}
-          <ToolPanel density={density}>
+          <ToolPanel density={bodyDensity}>
             {!fixedHeader && header}
             {children(activeMode)}
           </ToolPanel>
@@ -146,4 +156,5 @@ export function ToolModeToggle<T extends string>({
       </AnimatePresence>
     </div>
   );
+  return adaptive ? <PanelFrameProvider density={measured}>{frame}</PanelFrameProvider> : frame;
 }
