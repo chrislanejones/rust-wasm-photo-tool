@@ -36,6 +36,7 @@ import {
   scrubValue,
 } from "@/lib/numberField";
 import { draftClosed, draftOpen } from "@/lib/strokeGate";
+import { registerPendingCommit } from "@/lib/pendingEdits";
 
 export interface ScrubNumberFieldProps {
   value: number;
@@ -111,15 +112,26 @@ export function ScrubNumberField({
   // A typed value is previewed live but not yet decided: hold autosave until
   // Enter, blur or Escape decides it (lib/strokeGate `draftOpen`), so a save
   // never captures a draft the user then cancels.
+  //
+  // While held, the draft is also a pending edit (lib/pendingEdits): a photo
+  // switch, Paste look or leaving the page decides it the way Enter does
+  // (commit, the committed value becomes the Escape baseline, the hold is
+  // released), so the field never keeps an Escape that would undo a value
+  // history already holds.
   const holdingDraft = useRef(false);
+  const unregisterDraft = useRef<(() => void) | null>(null);
+  const decideDraft = useRef<() => void>(() => {});
   const holdDraft = () => {
     if (holdingDraft.current) return;
     holdingDraft.current = true;
     draftOpen();
+    unregisterDraft.current = registerPendingCommit(async () => decideDraft.current());
   };
   const releaseDraft = () => {
     if (!holdingDraft.current) return;
     holdingDraft.current = false;
+    unregisterDraft.current?.();
+    unregisterDraft.current = null;
     draftClosed();
   };
   useEffect(() => releaseDraft, []); // unmounted mid-draft (menu closed, tool switched)
@@ -136,6 +148,8 @@ export function ScrubNumberField({
       // Released while the number had focus: the drag is accepted, so it is
       // the new Escape baseline — the next Escape closes, it does not undo it.
       setFocusStart((f) => (f === null ? null : p.last));
+      // It also decided any typed draft it started from.
+      releaseDraft();
     }
   };
 
@@ -172,6 +186,15 @@ export function ScrubNumberField({
     }
     setDraft(null);
     return next;
+  };
+
+  // A pending-edit decision (see holdDraft): what Enter does, from outside.
+  decideDraft.current = () => {
+    const el = inputRef.current;
+    const committed = draft !== null && el ? commitText(el.value) : value;
+    if (focusStart !== null && committed !== focusStart) onCommit?.(committed);
+    setFocusStart((f) => (f === null ? null : committed));
+    releaseDraft();
   };
 
   const typing = () => document.activeElement === inputRef.current;

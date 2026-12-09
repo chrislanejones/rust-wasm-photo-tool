@@ -7,7 +7,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ScrubNumberField } from "./scrub-number-field";
-import { resetStrokeGate, strokeActive } from "@/lib/strokeGate";
+import { draftState, resetStrokeGate, strokeActive } from "@/lib/strokeGate";
+import { commitPendingEdits } from "@/lib/pendingEdits";
 
 function Harness({
   initial = 20,
@@ -224,6 +225,54 @@ describe("ScrubNumberField", () => {
     expect(strokeActive()).toBe(true);
     unmount();
     expect(strokeActive(), "unmounting mid-draft releases it").toBe(false);
+  });
+
+  // CodeRabbit #594: a typed value, then a drag of the box without leaving
+  // it. The drag's release accepts a value, so it decides the draft too.
+  it("an accepted drag releases a typed draft's hold", () => {
+    resetStrokeGate();
+    render(<Harness spy={vi.fn()} commit={vi.fn()} />);
+    act(() => input().focus());
+    fireEvent.change(input(), { target: { value: "30" } });
+    expect(draftState().open).toBe(true);
+    down(100);
+    move(110);
+    up(110);
+    expect(draftState().open, "the drag accepted a value").toBe(false);
+  });
+
+  it("a cancelled drag keeps the typed draft's hold", () => {
+    resetStrokeGate();
+    render(<Harness spy={vi.fn()} commit={vi.fn()} />);
+    act(() => input().focus());
+    fireEvent.change(input(), { target: { value: "30" } });
+    down(100);
+    move(110);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(draftState().open, "the typed value is still undecided").toBe(true);
+  });
+
+  // CodeRabbit #594: leaving the page (or a photo switch) runs the pending
+  // commits. The field's own draft is one, decided the way Enter decides it,
+  // so a later Escape cannot undo a value history already holds.
+  it("a pending-edit commit decides the draft like Enter", async () => {
+    resetStrokeGate();
+    const spy = vi.fn();
+    const commit = vi.fn();
+    render(<Harness spy={spy} commit={commit} />);
+    act(() => input().focus());
+    fireEvent.change(input(), { target: { value: "30" } });
+    await act(async () => { await commitPendingEdits(); });
+    expect(commit).toHaveBeenLastCalledWith(30);
+    expect(draftState().open, "decided, so released").toBe(false);
+    spy.mockClear();
+    fireEvent.keyDown(input(), { key: "Escape" });
+    expect(input().value, "30 is the new Escape baseline").toBe("30");
+    expect(spy, "Escape puts nothing back").not.toHaveBeenCalled();
+    // And it is no longer registered: a second round commits nothing.
+    commit.mockClear();
+    await act(async () => { await commitPendingEdits(); });
+    expect(commit).not.toHaveBeenCalled();
   });
 
   it("an out-of-range draft is clamped on blur; garbage keeps the value", () => {

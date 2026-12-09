@@ -65,6 +65,7 @@ vi.mock("@/lib/uploadBudget", () => ({
 
 const { useEditPersistence } = await import("./useEditPersistence");
 const { useUIStore } = await import("@/stores/useUIStore");
+const { draftOpen, resetStrokeGate } = await import("@/lib/strokeGate");
 
 /** A fetch that answers after `h.uploadMs`, or rejects the moment its signal
  *  aborts — what a browser does to a cancelled request. */
@@ -112,6 +113,7 @@ beforeEach(() => {
   stubFetch();
 });
 afterEach(() => {
+  resetStrokeGate();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -167,5 +169,28 @@ describe("useEditPersistence — a timed-out upload is cancelled, not abandoned"
     });
     expect(h.signals[0]!.aborted).toBe(false);
     expect(h.saves).toBe(1);
+  });
+});
+
+// CodeRabbit #594: the cloud leg captures the engine again after the local
+// write. A typed number draft open by then is undecided: no capture, no
+// upload. The flush leaves the photo unsaved (it sees the draft), and the
+// save after the draft is decided uploads.
+describe("useEditPersistence — an open number draft is never uploaded", () => {
+  it("writes locally, then skips the cloud capture while a draft is open", async () => {
+    h.uploadMs = 100;
+    const capture = vi.fn(async () => "{}");
+    const ref = { current: { capture_state: capture } } as unknown as RefObject<ImageHorseTool | null>;
+    const { result } = renderHook(() => useEditPersistence());
+    draftOpen();
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.savePhotoEdit("photo-1", ref);
+      await vi.advanceTimersByTimeAsync(20_000);
+    });
+    expect(ok, "the local write still happened").toBe(true);
+    expect(capture, "no second capture of the draft").not.toHaveBeenCalled();
+    expect(h.signals, "no upload").toHaveLength(0);
+    expect(h.saves).toBe(0);
   });
 });
