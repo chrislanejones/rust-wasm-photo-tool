@@ -15,9 +15,11 @@ import { Btn, Card, Disclosure, Header, InlineRow, Picker } from "./PanelPattern
  * Same rules as the other panel-pattern drawings (PanelPatterns.tsx): static
  * editor markup in the editor's tokens, not the editor. Labels, ranges, order
  * and summaries are the development branch's own; the numbers in the boxes
- * are examples. One tile and one state at a time (two pickers), so the page
- * never opens ten panels at once. Perspective, Distort and Skew are ONE
- * drawing with the mode's title and gesture line, as they are one panel.
+ * are examples. One tile and one state at a time (two pickers) for the
+ * facts, then all ten side by side, each in use, in one theme at a
+ * time (its own Light | Dark switch), so the family reads as one. Perspective,
+ * Distort and Skew are ONE drawing with the mode's title and gesture line, as
+ * they are one panel.
  * Measured figures come from data/designSystem.ts and sit apart. */
 
 type Icon = typeof Check;
@@ -303,6 +305,41 @@ function EditPanel({ doc, state }: { doc: EditTileDoc; state: string }) {
 
 const YN = (c: string) => (c === "y" ? "✓" : c === "n" ? "✗" : "—");
 
+const THEMES = [{ id: "light", label: "Light" }, { id: "dark", label: "Dark" }] as const;
+
+/** The state each panel shows in the family grid: the one with the most of
+ *  the panel in use, so the ten read as working panels, not empty ones. */
+const SHOWCASE: Record<string, string> = {
+  crop: "locked", "color-picker": "history", "resize-layer": "painting", "canvas-size": "pending", guides: "locked", rulers: "square",
+};
+
+/** All ten Edit panels at once, each in use, in one theme. */
+function EditFamily({ preview }: { preview: Preview }) {
+  const [theme, setTheme] = useState<"light" | "dark">(preview === "light" ? "light" : "dark");
+  return (
+    <>
+      <h3 className="ds-h3" id="edit-family">All ten at a glance</h3>
+      <p className="ds-note">
+        The same drawings, side by side, so the family reads as one: one title, one hint, the thing each acts on, then
+        its actions. Each is shown in use (a ratio locked, a mask being painted, a grid on) with example values.
+      </p>
+      <div className="ds-demo__ctl ds-pp-pickers">
+        <Picker label="Theme" value={theme} options={THEMES} onChange={setTheme} />
+      </div>
+      <div className="ds-pp-family">
+        {EDIT_TILE_DOCS.map((doc, i) => {
+          const st = doc.states.find((x) => x.id === SHOWCASE[doc.tileId]) ?? doc.states[0];
+          return (
+            <Specimen key={doc.tileId} preview={theme} label={`${String(i + 1).padStart(2, "0")} — ${doc.name} · ${st.label}`}>
+              <Card><EditPanel doc={doc} state={st.id} /></Card>
+            </Specimen>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 export function EditChapter({ preview }: { preview: Preview }) {
   const [tile, setTile] = useState(EDIT_TILE_DOCS[0].tileId);
   const doc = EDIT_TILE_DOCS.find((d) => d.tileId === tile)!;
@@ -342,6 +379,7 @@ export function EditChapter({ preview }: { preview: Preview }) {
           </a>
         </div>
       </div>
+      <EditFamily preview={preview} />
 
       <h3 className="ds-h3">One layout for the three warps</h3>
       <p className="ds-note">

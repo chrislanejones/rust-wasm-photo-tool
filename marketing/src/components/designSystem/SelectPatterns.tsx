@@ -9,7 +9,7 @@ import {
 } from "../../data/designSystem";
 import { external } from "../../config";
 import { SectionHead, Specimen, source, type Preview } from "./specimen";
-import { Btn, Card, Disclosure, Header, InlineRow, Picker } from "./PanelPatterns";
+import { Btn, Card, Disclosure, Header, InlineRow, Picker, type Density } from "./PanelPatterns";
 
 /* The Select chapter and the top bar (UI Refinement Day 2, 12-09-2026).
  *
@@ -31,7 +31,7 @@ const SELECT_STATES = [
   { id: "nopm", label: "PatchMatch off" },
   { id: "noimage", label: "No image" },
 ] as const;
-type SelectState = (typeof SELECT_STATES)[number]["id"];
+export type SelectState = (typeof SELECT_STATES)[number]["id"];
 
 const ACTIONS = [
   { label: "All", icon: SquareDashed },
@@ -44,14 +44,18 @@ const ACTIONS = [
 
 const OPS = [Grip, CircleDot, Spline, Feather, Maximize2];
 
-function SelectPanel({ doc, state }: { doc: SelectModeDoc; state: SelectState }) {
+/** The Select panel's settings body. `refineOpen` overrides the state's own
+ *  Refine (the adaptive drawing opens it at regular and comfortable). */
+export function SelectBody({ doc, state, refineOpen, d = "compact" }: {
+  doc: SelectModeDoc; state: SelectState; refineOpen?: boolean; d?: Density;
+}) {
   const has = state !== "none" && state !== "noimage";
   const off = state === "noimage";
   const coverage = has ? "Selected 9.4% · 94,380 px" : "Nothing selected";
   const summary = state === "busy" ? "Refining…" : state === "preview" ? "Preview not applied" : has ? "" : "Needs a selection";
   const actions = state === "nopm" ? ACTIONS.slice(0, 5) : ACTIONS;
   return (
-    <Card>
+    <>
       <Header title={doc.name} />
       <span className="ds-pp-cov">{state === "preview" ? "Selected 10.4% · 0.1 MP" : coverage}</span>
       {doc.tolerance ? (
@@ -62,7 +66,7 @@ function SelectPanel({ doc, state }: { doc: SelectModeDoc; state: SelectState })
       ) : (
         <span className="ds-t-help">{doc.hint}</span>
       )}
-      <div className="ds-pp-tiles ds-pp-acts">
+      <div className="ds-pp-tiles ds-pp-acts" data-tile={d}>
         {actions.map(({ label, icon: Icon, ...a }) => (
           <span
             key={label}
@@ -73,7 +77,7 @@ function SelectPanel({ doc, state }: { doc: SelectModeDoc; state: SelectState })
           </span>
         ))}
       </div>
-      <Disclosure label="Refine" summary={summary} open={state === "refine" || state === "busy"}>
+      <Disclosure label="Refine" summary={summary} open={refineOpen ?? (state === "refine" || state === "busy")}>
         <span className={`ds-pp-airow ds-pp-cleanup${has ? "" : " is-off"}`}><Sparkles size={14} /> Clean Up</span>
         <span className={`ds-pp-segs${has ? "" : " is-off"}`}>
           {OPS.map((Icon, i) => <span key={i} className={i === 1 ? "is-on" : ""}><Icon size={14} /></span>)}
@@ -83,8 +87,12 @@ function SelectPanel({ doc, state }: { doc: SelectModeDoc; state: SelectState })
         <div className="ds-actions is-wide"><Btn off={!has || state === "busy"}>Apply</Btn></div>
       </Disclosure>
       {state === "busy" && <span className="ds-t-help ds-pp-busy"><LoaderCircle size={12} className="ds-spin" /> Refining selection…</span>}
-    </Card>
+    </>
   );
+}
+
+function SelectPanel({ doc, state }: { doc: SelectModeDoc; state: SelectState }) {
+  return <Card><SelectBody doc={doc} state={state} /></Card>;
 }
 
 export function SelectChapter({ preview }: { preview: Preview }) {

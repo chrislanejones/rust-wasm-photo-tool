@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   ChevronDown, Clapperboard, Cloud, CloudRain, Contrast, Eclipse, Eraser, Feather, Flame, KeyRound, Lightbulb,
-  LoaderCircle, Lock, Moon, Scissors, Snowflake, Sparkles, Sun, Sunrise, Undo2, Wand2, BroomSparkles,
+  FileArchive, LoaderCircle, Lock, Moon, Scaling, Scissors, Snowflake, Sun, Sunrise, Undo2, Wand2, BroomSparkles,
 } from "lucide-react";
 import {
   ENHANCE_PANELS, ENHANCE_STATUS, HEIGHT_BUDGET, PANEL_DENSITY, PANEL_HEIGHTS, PANEL_PARTS, PANEL_SIZES,
@@ -123,10 +123,32 @@ export const ENHANCE_STATES: Record<string, readonly { id: string; label: string
   ai: [{ id: "idle", label: "Idle" }, { id: "masking", label: "Masking" }, { id: "working", label: "Working" }, { id: "error", label: "Error" }],
 };
 
-function ResizePanel({ state }: { state: string }) {
+/** The three densities a panel frame can take (docs/06.1 §12.13). The
+ *  drawings below take one as `d`; compact is the Days 1–5 picture. */
+export type Density = "compact" | "regular" | "comfortable";
+
+/** WeightMeter: a label line, then a 6px track whose fill is clamped to it.
+ *  Tones are the editor's success, warning and destructive. */
+function Meter({ label, reading, pct, tone, toneText }: {
+  label: string; reading: string; pct: number; tone: "success" | "warning" | "destructive"; toneText?: boolean;
+}) {
+  return (
+    <div className="ds-pp-weight">
+      <div className="ds-ctl__top">
+        <span className="ds-t-help">{label}</span>
+        <span className={`ds-t-mono${toneText ? ` is-${tone}` : ""}`}>{reading}</span>
+      </div>
+      <span className="ds-pp-meter"><span className={`is-${tone}`} style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} /></span>
+    </div>
+  );
+}
+
+/** Resize & Compress, as its settings body: the two meters always, then the
+ *  two quick actions as icon-over-label tiles, then Apply on its own, last. */
+export function ResizeBody({ state, d = "compact" }: { state: string; d?: Density }) {
   const avif = state === "avif";
   return (
-    <Card>
+    <>
       <Header title="Resize & Compress" />
       <div className="ds-pp-wh">
         <span className="ds-pp-wh__l">W</span><span className="ds-input ds-pp-num">2000</span>
@@ -137,7 +159,7 @@ function ResizePanel({ state }: { state: string }) {
         <InlineRow label="Scale" pct={100} value="100%" />
         <InlineRow label="Quality" pct={78} value="80" />
       </div>
-      <Disclosure label="Method & presets" summary="Lanczos3" open={state === "open"}>
+      <Disclosure label="Method & presets" summary="Lanczos3" open={state === "open" || d === "comfortable"}>
         <div className="ds-pp-field"><span className="ds-t-label">Method</span><span className="ds-input ds-pp-select">Lanczos3<ChevronDown size={12} /></span></div>
         <div className="ds-pp-field"><span className="ds-t-label">Scale presets</span><Chips values={[10, 25, 50, 75, 100]} on={100} /></div>
         <div className="ds-pp-field"><span className="ds-t-label">Quality presets</span><Chips values={[50, 70, 80, 90]} on={80} /></div>
@@ -151,25 +173,42 @@ function ResizePanel({ state }: { state: string }) {
         </div>
         {avif && <span className="ds-t-help">This browser can't encode AVIF — it would save as PNG.</span>}
       </div>
-      <div className="ds-pp-weight">
-        <div className="ds-ctl__top"><span className="ds-t-label">Image weight</span><span className="ds-t-mono">{avif ? "≈ 412 KB" : "183 KB"} / 394 KB · {avif ? "Over" : "Pass"}</span></div>
-        <span className="ds-pp-meter"><span style={{ width: avif ? "100%" : "46%" }} className={avif ? "is-over" : ""} /></span>
-        <div className="ds-ctl__top"><span className="ds-t-help">Than upload</span><span className="ds-t-mono">{avif ? "≈ 12% bigger" : "74% smaller"}</span></div>
+      <div className="ds-pp-meters">
+        <Meter
+          label="Image weight"
+          reading={`${avif ? "≈ 412 KB" : "183 KB"} / 394 KB · ${avif ? "Over" : "Pass"}`}
+          pct={avif ? 105 : 46}
+          tone={avif ? "destructive" : "success"}
+          toneText
+        />
+        <Meter
+          label="Than upload"
+          reading={avif ? "≈ 12% bigger" : "74% smaller"}
+          pct={avif ? 12 : 74}
+          tone={avif ? "destructive" : "success"}
+        />
       </div>
-      <div className="ds-actions is-wide"><Btn off>Resize Image</Btn><Btn>Compress Image</Btn></div>
-      <div className="ds-actions is-wide"><Btn primary off>Apply</Btn></div>
-    </Card>
+      <div className="ds-pp-tiles is-two ds-pp-acts" data-tile={d}>
+        <span className="ds-pp-tile is-off"><Scaling size={20} />Resize Image</span>
+        <span className="ds-pp-tile"><FileArchive size={20} />Compress Image</span>
+      </div>
+      <div className="ds-pp-apply"><div className="ds-actions is-wide"><Btn primary off>Apply</Btn></div></div>
+    </>
   );
+}
+
+function ResizePanel({ state }: { state: string }) {
+  return <Card><ResizeBody state={state} /></Card>;
 }
 
 const ADJUST = [
   ["Brightness", 50, "0"], ["Contrast", 33, "100"], ["Saturation", 33, "100"], ["Shadows", 50, "0"], ["Highlights", 50, "0"],
 ] as const;
 
-function AdjustmentsPanel({ state }: { state: string }) {
+export function AdjustmentsBody({ state }: { state: string }) {
   const edited = state === "edited";
   return (
-    <Card histogram>
+    <>
       <Header title="Adjustments" />
       <div className="ds-cluster">
         {ADJUST.map(([l, p, v]) => (
@@ -180,14 +219,18 @@ function AdjustmentsPanel({ state }: { state: string }) {
         <InlineRow label="Sharpen" pct={edited ? 20 : 0} value={edited ? "20%" : "0%"} edited={edited} />
       </div>
       <div className="ds-actions is-wide"><Btn off={!edited}>Reset</Btn><Btn>Auto</Btn></div>
-    </Card>
+    </>
   );
 }
 
-function LevelsPanel({ state }: { state: string }) {
+function AdjustmentsPanel({ state }: { state: string }) {
+  return <Card histogram><AdjustmentsBody state={state} /></Card>;
+}
+
+export function LevelsBody({ state }: { state: string }) {
   const moved = state === "moved";
   return (
-    <Card histogram>
+    <>
       <Header title="Levels" />
       <div className="ds-cluster">
         <InlineRow label="Black point" pct={moved ? 5 : 0} value={moved ? "12" : "0"} edited={moved} />
@@ -195,8 +238,12 @@ function LevelsPanel({ state }: { state: string }) {
         <InlineRow label="White point" pct={moved ? 94 : 100} value={moved ? "240" : "255"} edited={moved} />
       </div>
       <div className="ds-actions is-split"><Btn off={!moved}>Reset</Btn><Btn off={!moved}>Apply</Btn></div>
-    </Card>
+    </>
   );
+}
+
+function LevelsPanel({ state }: { state: string }) {
+  return <Card histogram><LevelsBody state={state} /></Card>;
 }
 
 export const PRESET_TILES = [
@@ -204,16 +251,20 @@ export const PRESET_TILES = [
   ["Mono", Contrast], ["Noir", Clapperboard], ["Airy", Feather], ["Moody", CloudRain], ["Recover", Eclipse], ["Lift", Sunrise],
 ] as const;
 
-function PresetsPanel({ state }: { state: string }) {
+export function PresetsBody({ state, d = "compact" }: { state: string; d?: Density }) {
   return (
-    <Card histogram>
+    <>
       <Header title="Presets" />
-      <div className="ds-pp-tiles">
+      <div className="ds-pp-tiles" data-tile={d}>
         {PRESET_TILES.map(([l, Icon]) => <Tile key={l} icon={Icon} label={l} focus={state === "preview" && l === "Vivid"} />)}
       </div>
       <p className="ds-t-help">{state === "preview" ? "Previewing Vivid. Click to keep it." : "Hover a preset to try it on your photo."}</p>
-    </Card>
+    </>
   );
+}
+
+function PresetsPanel({ state }: { state: string }) {
+  return <Card histogram><PresetsBody state={state} /></Card>;
 }
 
 function AiRow({ icon: Icon, label, busy }: { icon: typeof Sun; label: string; busy?: boolean }) {
@@ -391,8 +442,9 @@ export function PanelDensity({ preview }: { preview: Preview }) {
   return (
     <section className="ds-sec" id="panel-density" aria-labelledby="panel-density-h">
       <SectionHead id="panel-density" eyebrow="08" title="Density and sizing">
-        Density is a layout decision, not a smaller font. Regular is every panel's default; compact is opt-in for
-        panels of many numbers, and keeps every target, label and hint.
+        Density is a layout decision, not a smaller font. A panel either fixes its density or, as every Tools panel
+        now does, adapts it to the height its settings get (see <a href="#adaptive-density">Adaptive panel
+        density</a>). Compact keeps every target, label and hint.
       </SectionHead>
       <p className="ds-status">Compact: {ENHANCE_STATUS}</p>
       <table className="ds-table">
@@ -443,67 +495,17 @@ export function PanelDensity({ preview }: { preview: Preview }) {
   );
 }
 
-// ── 09 Short-window layouts ──────────────────────────────────────────────
+// ── 09 Adaptive density & short windows ──────────────────────────────────
 
-const HEIGHTS = [
-  { id: "600", label: "600" }, { id: "650", label: "650" }, { id: "768", label: "768" }, { id: "900", label: "900" },
-] as const;
-const DENSITIES = [{ id: "regular", label: "Regular" }, { id: "compact", label: "Compact" }] as const;
-const ADJUST_ALL = [...ADJUST, ["Blur", 0, "0%"], ["Sharpen", 0, "0%"]] as const;
-
-/** The Tools card at true width, `height` tall, with Adjustments inside. */
-function WindowDemo({ height, density }: { height: number; density: "regular" | "compact" }) {
-  // The floating card is the window less 60px (12px above it, the 48px
-  // status bar and gap below), the editor's own geometry.
-  const card = height - 60;
-  return (
-    <div className="ds-pp-win" style={{ height }}>
-      <div className="ds-pp-card ds-pp-card--win" style={{ height: card }}>
-        <div className="ds-pp-rail is-two">
-          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => <span key={i} className={i === 1 || i === 6 ? "is-on" : ""} />)}
-        </div>
-        <div className="ds-pp-body is-scroll is-fill" data-demo-body="">
-          <Header title="Adjustments" />
-          {density === "compact" ? (
-            <div className="ds-cluster">
-              {ADJUST_ALL.slice(0, 5).map(([l, p, v]) => <InlineRow key={l} label={l} pct={p} value={v} />)}
-              <span className="ds-cluster__gap" />
-              {ADJUST_ALL.slice(5).map(([l, p, v]) => <InlineRow key={l} label={l} pct={p} value={v} />)}
-            </div>
-          ) : (
-            ADJUST_ALL.map(([l, p, v]) => <StackedRow key={l} label={l} pct={p} value={v} />)
-          )}
-          <div className="ds-actions is-wide"><Btn off>Reset</Btn><Btn>Auto</Btn></div>
-        </div>
-        <div className="ds-pp-histo-box"><Histo h={144} /></div>
-        <div className="ds-pp-foot">1 of 1 · photo</div>
-      </div>
-      <div className="ds-pp-win__canvas"><Sparkles size={18} /></div>
-    </div>
-  );
-}
-
-export function ShortWindows({ preview }: { preview: Preview }) {
-  const [h, setH] = useState<(typeof HEIGHTS)[number]["id"]>("650");
-  const [d, setD] = useState<(typeof DENSITIES)[number]["id"]>("compact");
-  const wrap = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState<{ body: number; content: number } | null>(null);
-  // Reads the DRAWING, after it lays out: how tall its body is and how much
-  // it would need. It describes the illustration, not the editor.
-  useEffect(() => {
-    const body = wrap.current?.querySelector<HTMLElement>("[data-demo-body]");
-    if (!body) return;
-    const read = () => setFit({ body: body.clientHeight, content: body.scrollHeight });
-    read();
-    const ro = new ResizeObserver(read);
-    ro.observe(body);
-    return () => ro.disconnect();
-  }, [h, d, preview]);
+/** `children` is the adaptive drawing (AdaptiveDensity.tsx), passed in by the
+ *  page so this file need not import the Select drawings that import it. */
+export function ShortWindows({ children }: { preview: Preview; children?: ReactNode }) {
   return (
     <section className="ds-sec" id="short-window-layouts" aria-labelledby="short-window-layouts-h">
-      <SectionHead id="short-window-layouts" eyebrow="09" title="Short-window layouts">
+      <SectionHead id="short-window-layouts" eyebrow="09" title="Adaptive density & short windows">
         A short window is not a narrow one. Browser tabs, the address bar and the OS take height before the editor gets
-        any, so a 1080p screen can still give the page 650px. Width rules alone don't help there.
+        any, so a 1080p screen can still give the page 650px. Density follows the height the settings actually get,
+        never the screen or the device.
       </SectionHead>
       <h3 className="ds-h3">The height budget</h3>
       <p className="ds-note">
@@ -511,24 +513,25 @@ export function ShortWindows({ preview }: { preview: Preview }) {
         (on Adjustments, Levels and Presets) and the photo footer. Only the settings body scrolls, and it is the only
         part that gives way: the card never scales, never clips a control, and never draws a chart at zero size.
       </p>
-      <div className="ds-demo" ref={wrap}>
-        <div className="ds-demo__ctl ds-pp-pickers">
-          <Picker label="Window height (CSS px)" value={h} options={HEIGHTS} onChange={setH} />
-          <Picker label="Density" value={d} options={DENSITIES} onChange={setD} />
-        </div>
-        <p className="ds-note" role="status">
-          {fit
-            ? `In this drawing: a ${fit.body}px settings body for ${fit.content}px of settings — ${fit.content > fit.body + 1 ? `the last ${fit.content - fit.body}px scroll` : "everything fits"}.`
-            : "Pick a height."}
-        </p>
-        <Specimen preview={preview} label={`Adjustments · ${d} · ${h}px window`}>
-          <WindowDemo height={Number(h)} density={d} />
-        </Specimen>
-        <p className="ds-t-caption">
-          An interactive layout illustration at the editor's real card width and its real rule for card height. It is
-          not the editor, and its readout measures the drawing, not the app. The measured figures are below.
-        </p>
-      </div>
+      <h3 className="ds-h3" id="adaptive-density">Adaptive panel density</h3>
+      <p className="ds-note">
+        A panel frame (<code>ToolPanel density="adaptive"</code>) measures the settings body it sits in, after the rail,
+        title and pinned histogram have taken theirs. Under 480px it is compact; from 480px regular; from 720px
+        comfortable, and it only drops back once the body is 32px under a threshold, so a window resized by a pixel
+        doesn't flicker. Regular and comfortable stack each row's label and value over a full-width track and add room
+        between parts. It is the same row either way: a focused box, a half-typed value and an open disclosure all
+        survive the change. While a panel settles (a tool opened, the window resized) a band that would overflow steps
+        down one, so a taller layout never costs a scroll the compact one didn't need. Panels a frame fixes as compact,
+        dialogs and right-click menus keep their own density.
+      </p>
+      <p className="ds-status">Adaptive density: {ENHANCE_STATUS}</p>
+      {children}
+      <p className="ds-note">
+        Resize &amp; Compress always shows both meters, Image weight against Google's PageSpeed limit and Than upload
+        against the photo as it was uploaded, at every band; a resize of the window never encodes again. Resize Image and
+        Compress Image are icon-over-label tiles from Select's action family, and Apply is its own full-width button,
+        last: at the foot of a tall body, reached by scrolling in a short one. There is no sticky footer.
+      </p>
       <h3 className="ds-h3">Measured in the editor</h3>
       <p className="ds-note">
         Every row is a real measurement of the development branch (and of the release before it, for “before”): the
@@ -537,8 +540,9 @@ export function ShortWindows({ preview }: { preview: Preview }) {
         height the settings need; “body” is what the card gives them.
       </p>
       <p className="ds-note">
-        One near miss, reported as measured: at 1280×650 Resize &amp; Compress needs 419px and gets 418px, so Apply sits
-        1px under the fold. No height was tuned to hide it.
+        These rows are the compact pass's own record (Day 1). Since the second meter and the quick tiles (Day 6), compact
+        Resize &amp; Compress needs 478px, not 419px: at 1440×600 it gets 368px and its meters and Apply are reached by
+        scrolling; at 1280×650 the last 60px scroll. Measured, not tuned away.
       </p>
       <div className="ds-table-scroll">
         <table className="ds-table ds-table--num">
