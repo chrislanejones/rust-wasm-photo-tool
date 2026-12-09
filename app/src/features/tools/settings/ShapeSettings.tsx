@@ -178,8 +178,9 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
         modes={SHAPES_TOOL_MODES}
         columns={3}
         // Compact (UI Refinement Day 3): compact tiles, inline rows, each
-        // tab's preset dots in one disclosure at its foot.
-        density="compact"
+        // tab's preset dots in one disclosure at its foot. Adaptive (Day 6):
+        // follows the Tools body's height.
+        density="adaptive"
         activeMode={mode}
         onModeChange={(m) => {
           setInternalMode(m);

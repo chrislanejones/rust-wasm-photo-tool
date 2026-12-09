@@ -16,7 +16,7 @@ export function SelectObjectsSettings() {
   const count = useAnnotationStore((s) => pickedCount(s.picked));
   return (
     // Compact, as every Create panel is (UI Refinement Day 3).
-    <ToolPanel density="compact">
+    <ToolPanel density="adaptive">
       <SectionHeader
         title="Select objects"
         value={count > 0 ? `${count} selected` : undefined}

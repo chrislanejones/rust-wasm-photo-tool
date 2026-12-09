@@ -114,6 +114,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("every Create tile, and Select objects, opens a compact panel that never scrolls sideways", async ({ page }) => {
+  // Compact is the SHORT-window contract since adaptive density (UI
+  // Refinement Day 6, 12-09-2026): at 1280×800 most panels now resolve
+  // regular. e2e/ui-refinement-adaptive.spec.ts pins the taller bands.
+  await page.setViewportSize({ width: 1280, height: 600 });
   const rows: string[] = [];
   const check = async (name: string) => {
     const g = await grammar(page);

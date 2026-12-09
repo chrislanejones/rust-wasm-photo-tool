@@ -102,6 +102,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("all eight tiles are on the compact grammar, one title each, nothing sideways, no scope line without Exceptions", async ({ page }) => {
+  // Compact is the SHORT-window contract since adaptive density (UI
+  // Refinement Day 6, 12-09-2026): at 1280×800 most panels now resolve
+  // regular. e2e/ui-refinement-adaptive.spec.ts pins the taller bands.
+  await page.setViewportSize({ width: 1280, height: 600 });
   await openBatch(page);
   const off: string[] = [];
   for (const name of TILES) {

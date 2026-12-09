@@ -185,7 +185,7 @@ export function PerspectiveSettings({ disabled }: { disabled: boolean }) {
   const crossed = !dismissed && !blocked && dirty && !valid;
   const ok = vector && !blocked && !crossed;
   return (
-    <ToolPanel density="compact" data-panel="perspective">
+    <ToolPanel density="adaptive" data-panel="perspective">
       <SectionHeader
         title={active.label}
         info={

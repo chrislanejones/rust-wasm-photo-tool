@@ -313,7 +313,7 @@ export function LayerSettings({
     // on the compact tile, the numeric rows inline. Nothing hides that is
     // on: the mask's controls stay open while it is painted, and the Color
     // Overlay disclosure says its color and strength while shut.
-    <ToolPanel density="compact">
+    <ToolPanel density="adaptive">
       {show("layer") && pendingPaste && <PastePlacementPanel {...pendingPaste} />}
       {/* ── Move or Resize the active layer ──────────────────────────────── */}
       {show("layer") && (

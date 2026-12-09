@@ -230,7 +230,7 @@ export function TransformCropSettings({
         // Compact (docs/06.1 §12.7): the ratio's state sits beside its label
         // ("4:3 · locked"), where the old full-width badge said the same thing
         // in a box tall enough to clip it ("drags snap to thi…" at 226px).
-        <ToolPanel density="compact">
+        <ToolPanel density="adaptive">
           <SectionHeader
             title="Crop"
             info={
@@ -287,7 +287,7 @@ export function TransformCropSettings({
 
       {/* ── Transform ───────────────────────────────────────────────────── */}
       {show("transform") && (
-      <ToolPanel density="compact" className={sep}>
+      <ToolPanel density="adaptive" className={sep}>
         <SectionHeader
           title="Transform"
           info={
@@ -321,7 +321,7 @@ export function TransformCropSettings({
 
       {/* ── Color Picker ────────────────────────────────────────────────── */}
       {show("colorPicker") && onSetColorPickerActive && (
-        <ToolPanel density="compact" className={sep}>
+        <ToolPanel density="adaptive" className={sep}>
           <SectionHeader
             title="Color Picker"
             info="Activate the eyedropper, then hover over the image: a magnifier follows the cursor. Click to pick — the color becomes your brush and text color. Esc stops picking. Recent Colors re-applies a pick; ✕ forgets one."
