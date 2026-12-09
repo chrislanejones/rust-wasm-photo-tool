@@ -215,6 +215,15 @@ async function peakHeapDuring(page: Page, run: () => Promise<void>) {
 
 const MB = (n: number) => `${(n / 1048576).toFixed(1)} MB`;
 
+/** Output width is a disclosure since UI Refinement Day 5 (closed, it names
+ *  the width): open it if it is closed, then pick. Its own button, not the
+ *  "Output width info" lightbulb beside it. */
+async function outputWidth(page: Page, name: "Keep" | "1080px" | "1440px"): Promise<void> {
+  const bar = page.locator("button[aria-expanded]").filter({ hasText: /^Output width/ });
+  if ((await bar.getAttribute("aria-expanded")) === "false") await bar.click();
+  await page.getByRole("radiogroup", { name: "Output width" }).getByRole("radio", { name, exact: true }).click();
+}
+
 test.setTimeout(240_000);
 
 test("1a: Keep crops the other photos from their full-resolution originals", async ({ page }) => {
@@ -224,7 +233,7 @@ test("1a: Keep crops the other photos from their full-resolution originals", asy
 
   await openBatchCrop(page);
   await page.getByRole("radio", { name: "1:1", exact: true }).click();
-  await page.getByRole("radio", { name: "Keep", exact: true }).click();
+  await outputWidth(page, "Keep");
   const since = await page.evaluate(() => Date.now());
   const { base, peak } = await peakHeapDuring(page, async () => {
     await page.getByRole("button", { name: /^Crop All Images to 1:1$/ }).click();
@@ -248,10 +257,11 @@ test("1a: a set width still lands every photo on that size", async ({ page }) =>
   await importFiles(page, [fromDisk(CHECKER), bigPhoto("big-a", 3), bigPhoto("big-b", 4)]);
   await openBatchCrop(page);
   await page.getByRole("radio", { name: "1:1", exact: true }).click();
-  // Output width is a disclosure since UI Refinement Day 5; closed it says "Keep".
-  await page.getByRole("button", { name: /^Output width/, expanded: false }).click();
-  await page.getByRole("radio", { name: "1080px", exact: true }).click();
-  await expect(page.getByRole("button", { name: /^Output width/ })).toContainText("1080×1080");
+  await outputWidth(page, "1080px");
+  // Closed again, the disclosure names what was picked.
+  const bar = page.locator("button[aria-expanded]").filter({ hasText: /^Output width/ });
+  await bar.click();
+  await expect(bar).toContainText("1080×1080");
   const since = await page.evaluate(() => Date.now());
   await page.getByRole("button", { name: /^Crop All Images to 1:1$/ }).click();
   await expect(page.getByText(/Cropped 3 images/).first()).toBeVisible({ timeout: 120_000 });
@@ -319,7 +329,7 @@ test("1b: crop → undo → paint → re-apply keeps the stroke and crops once",
 
   await openBatchCrop(page);
   await page.getByRole("radio", { name: "1:1", exact: true }).click();
-  await page.getByRole("radio", { name: "Keep", exact: true }).click();
+  await outputWidth(page, "Keep");
   const cropAll = page.getByRole("button", { name: /^Crop All Images to 1:1$/ });
   await cropAll.click();
   await expect(page.getByText(/Cropped 2 images/).first()).toBeVisible({ timeout: 30_000 });
@@ -366,7 +376,7 @@ test("1b: crop → re-apply with nothing in between still re-frames from the ori
   const start = await undoLabels(page);
   await openBatchCrop(page);
   await page.getByRole("radio", { name: "1:1", exact: true }).click();
-  await page.getByRole("radio", { name: "Keep", exact: true }).click();
+  await outputWidth(page, "Keep");
   await page.getByRole("button", { name: /^Crop All Images to 1:1$/ }).click();
   await expect(page.getByText("Photo: 800×800")).toBeVisible({ timeout: 30_000 });
 
@@ -387,7 +397,7 @@ test("1a memory: twelve 24 MP photos are cropped one at a time", async ({ page }
   await importFiles(page, files);
   await openBatchCrop(page);
   await page.getByRole("radio", { name: "1:1", exact: true }).click();
-  await page.getByRole("radio", { name: "Keep", exact: true }).click();
+  await outputWidth(page, "Keep");
   const t0 = Date.now();
   const { base, peak } = await peakHeapDuring(page, async () => {
     await page.getByRole("button", { name: /^Crop All Images to 1:1$/ }).click();
