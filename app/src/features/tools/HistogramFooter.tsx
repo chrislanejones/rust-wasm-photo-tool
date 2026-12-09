@@ -22,7 +22,7 @@ export interface HistogramFooterProps {
 }
 
 /** The floor shared by the chart and the settings body, in rem (`min-h-36`). */
-export const HISTOGRAM_FLOOR_REM = 9;
+const HISTOGRAM_FLOOR_REM = 9;
 /** What the pinned footer's basis takes off a third of the column
  *  (`basis-[calc(33.333%_-_13px)]`; see the note in the component). */
 export const HISTOGRAM_BASIS_TRIM_PX = 13;
