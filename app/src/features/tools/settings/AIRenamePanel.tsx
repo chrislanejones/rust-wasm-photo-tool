@@ -9,7 +9,7 @@
 // Names only — no pixels are touched, nothing is written to IndexedDB, and no
 // account or network is involved. It works in demo mode like the rest of the
 // local tools.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ScanEye } from "lucide-react";
 import { PanelAction, PanelActionBar } from "@/components/ui/panel-action-bar";
 import { BatchActionRow, NamePreview } from "./BatchParts";

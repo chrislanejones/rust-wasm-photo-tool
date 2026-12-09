@@ -416,7 +416,7 @@ export function BatchChapter({ preview }: { preview: Preview }) {
         </table>
       </div>
       <p className="ds-t-caption">
-        Text, Rename and Resize still scroll at 650px and under: every control they hold is used on most runs, so none was
+        Logo, Text, Rename and Resize still scroll at 650px and under: every control they hold is used on most runs, so none was
         hidden to make them fit.
       </p>
     </section>

@@ -143,11 +143,17 @@ export function NamePreview({
       ) : (
         <ul aria-label="Proposed names" className="space-y-1">
           {shown.map((row, i) => (
-            <li key={i} className="full-width-badge" title={row.title ?? `${row.from} → ${row.to}`}>
-              <span className="large-badge text-theme-muted-foreground line-through">{row.from}</span>
-              <span aria-hidden className="history-index">→</span>
+            // A row to read, not to press: the results list's quiet row, not
+            // the history list's hoverable .full-width-badge.
+            <li
+              key={i}
+              title={row.title ?? `${row.from} → ${row.to}`}
+              className="flex items-center gap-2 rounded-sm bg-bg-tertiary px-2 py-1 text-2xs"
+            >
+              <span className="min-w-0 flex-1 truncate text-theme-muted-foreground line-through">{row.from}</span>
+              <span aria-hidden className="shrink-0 text-theme-muted-foreground">→</span>
               <span className="sr-only">becomes</span>
-              <span className="large-badge font-mono text-text-primary">{row.to}</span>
+              <span className="min-w-0 flex-1 truncate font-mono text-text-primary">{row.to}</span>
             </li>
           ))}
         </ul>

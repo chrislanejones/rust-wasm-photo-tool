@@ -365,10 +365,10 @@ export const BATCH_PANELS: readonly BatchPanelDoc[] = [
  *  identical. Content does not depend on the window; the body does. */
 export const BATCH_HEIGHTS: readonly { panel: string; before: number; after: number; note: string }[] = [
   { panel: "Logo", before: 640, after: 400, note: "−38%. 591 → 382 with a logo loaded" },
-  { panel: "Text", before: 769, after: 497, note: "−35%. 1088 → 788 with a background" },
+  { panel: "Text", before: 769, after: 490, note: "−36%. 1088 → 781 with a background" },
   { panel: "Crop", before: 526, after: 326, note: "−38%. Output width behind a disclosure" },
-  { panel: "Rename", before: 466, after: 401, note: "−14%" },
-  { panel: "AI Rename", before: 122, after: 114, note: "411 → 411 once scanned" },
+  { panel: "Rename", before: 466, after: 387, note: "−17%" },
+  { panel: "AI Rename", before: 122, after: 114, note: "411 → 397 once scanned" },
   { panel: "Strip info", before: 209, after: 242, note: "+33: the no-undo warning is now always shown" },
   { panel: "Resize & Compress", before: 540, after: 438, note: "−19%. 636 → 566 with results" },
   { panel: "Redact", before: 378, after: 302, note: "−20%" },
@@ -377,7 +377,7 @@ export const BATCH_HEIGHTS: readonly { panel: string; before: number; after: num
 /** How many of the eight actions are in view without scrolling, idle. */
 export const BATCH_REACH: readonly { viewport: string; body: number; before: number; after: number }[] = [
   { viewport: "1440×900", body: 620, before: 6, after: 8 },
-  { viewport: "1366×768", body: 488, before: 4, after: 7 },
+  { viewport: "1366×768", body: 488, before: 4, after: 8 },
   { viewport: "1440×650", body: 370, before: 2, after: 4 },
   { viewport: "1440×600", body: 320, before: 2, after: 3 },
 ];
@@ -559,5 +559,6 @@ export const KNOWN_GAPS: readonly { what: string; detail: string }[] = [
   { what: "Adjustments tile description", detail: "Its registry line (also its right-click status line) reads “Brightness, contrast, saturation, shadows and sharpen”; the panel also has Highlights and Blur." },
   { what: "Marketing screenshots", detail: "The home page's “Today” frames were taken before the compact panels and still show the earlier Enhance layout." },
   { what: "Create menu examples", detail: "The Enhance menus above are read from panelActions; the Create examples have not been re-checked field by field since #553." },
+  { what: "Create › OCR info box", detail: "Found by the Day 5 audit of the 42 tiles: its info callout keeps a border-border outline, the one boxed row left in a tool panel." },
   { what: "Figma", detail: "The Figma file predates the compact panels and has not been updated for them." },
 ];
