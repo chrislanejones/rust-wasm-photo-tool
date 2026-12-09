@@ -178,9 +178,10 @@ test("compact: the master bar's mic, say 'gallery', and the Gallery tab opens", 
 });
 
 // ── The bars' order, with the mic in them ───────────────────────────────────
-// Wide (>1000): one top bar, Undo · Redo … Voice · Tools · Gallery ·
-// Review … Zoom … New · Export · Settings · user, Voice leading the panel
-// toggles in their one group. Narrow (≤1000): the master bar is two rows of
+// Wide (>1000): one top bar, Undo · Redo · Zoom … Voice · Tools · Gallery ·
+// Review … New · Export · Settings · user, Voice leading the panel toggles in
+// their one group (Zoom moved from the right end to after History on
+// 12-09-2026, UI Refinement Day 2). Narrow (≤1000): the master bar is two rows of
 // four rectangles, Voice · Tools · Gallery · Review over New · Export ·
 // Settings · user, column for column, and the docked panel flush below its
 // 80px strip.
@@ -197,14 +198,14 @@ async function orderByX(scope: Locator, names: string[]) {
 }
 
 for (const width of [1440, 1100]) {
-  test(`wide ${width}: the top bar reads Undo · Redo … Voice · Tools · Gallery · Review … Zoom … New · Export · Settings · user`, async ({ page }) => {
+  test(`wide ${width}: the top bar reads Undo · Redo · Zoom … Voice · Tools · Gallery · Review … New · Export · Settings · user`, async ({ page }) => {
     await open(page, width);
     const bar = page.getByRole("toolbar", { name: "Editor controls" });
     // Voice is Beta: the pill after its label, and the name says it once.
     await expect(bar.getByRole("button", { name: "Voice (Beta)", exact: true }).locator("[data-beta-badge]")).toHaveText("Beta");
     const boxes = await orderByX(bar, [
-      "Undo", "Redo", "Voice (Beta)", "Tools", "Gallery", "Review",
-      "Zoom out", "Zoom in", "New", "Export", "Settings", "user",
+      "Undo", "Redo", "Zoom out", "Zoom in", "Voice (Beta)", "Tools", "Gallery", "Review",
+      "New", "Export", "Settings", "user",
     ]);
     const xs = boxes.map((b) => b.box.x);
     expect(boxes.map((b) => b.name), `x: ${xs.join(", ")}`).toEqual(

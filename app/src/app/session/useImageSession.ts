@@ -36,7 +36,7 @@ import { flushPendingOplogSave, setActiveOplogPhoto, setOplogSaveQueue } from "@
 import { commitPendingEdits } from "@/lib/pendingEdits";
 import { getEngineDocument, setEngineDocument } from "@/lib/engineDocument";
 import type { LoadOpts } from "@/hooks/useEngineCore";
-import { whenStrokeQuiet } from "@/lib/strokeGate";
+import { draftState, onDraftClosed, whenDraftDecided, whenStrokeQuiet } from "@/lib/strokeGate";
 import type { OplogStats } from "@/lib/oplogStats";
 import { engineWanted, loadEngineIfWanted } from "@/lib/engineGate";
 import { useEngineWanted } from "./useEngineGate";
@@ -111,6 +111,10 @@ export function isDirty(
  * a save lands between bursts, not between strokes.
  */
 const AUTOSAVE_QUIET_MS = 2500;
+
+/** How long an import waits for an undecided canvas (Escape's restore still
+ *  in flight) before it stops rather than lose the outgoing photo's edits. */
+const DRAFT_DECIDE_WAIT_MS = 3000;
 
 export function autosaveDelayMs(stats: OplogStats | null, undoCount: number): number {
   // ⚠️ "The log is ACTIVE" is NOT the safety condition, and the first cut of
@@ -273,6 +277,10 @@ export function useImageSession({
    *  Absent ≡ never written this session. Keyed per photo because gallery
    *  cycling switches documents under one hook instance. */
   const savedUndoRef = useRef(new Map<string, number>());
+  /** The photo whose autosave is waiting on a typed number draft: deferred
+   *  while the draft was open, or written while one began, so not marked
+   *  saved. Saved once the draft is decided. See `draftState` in lib/strokeGate. */
+  const resaveAfterDraftRef = useRef<string | null>(null);
   dirtyRef.current = isDirty(
     stamp.state.undoCount,
     activePhotoId ? savedUndoRef.current.get(activePhotoId) : undefined,
@@ -292,6 +300,11 @@ export function useImageSession({
          *  before it. Passed only by the switch; the debounce and unload
          *  paths fire long after the mirror has caught up. */
         liveUndoCount?: number;
+        /** An autosave (the debounce, the history build, the re-save): while
+         *  a typed number draft is open, write nothing and save once it is
+         *  decided. The switch and page teardown commit pending edits first
+         *  and always write. */
+        deferForDraft?: boolean;
       },
     ) => {
       // A caller with a specific photo in mind MUST pass it. `activeIdRef` has
@@ -318,16 +331,49 @@ export function useImageSession({
           ? dirtyRef.current
           : isDirty(live, savedUndoRef.current.get(id), hasBeenModifiedRef.current, layerRevisionRef.current);
       if (!dirty) return true;
+      // A typed number draft is on the canvas (previewed, not yet decided by
+      // Enter, blur or Escape). Capturing now would put pixels the user may
+      // still Escape into the archive, and Escape records no step, so nothing
+      // would replace them (CodeRabbit on #594). The gate's 15s failsafe and
+      // the 20s save bound both let an autosave this far, so it stops here.
+      if (opts?.deferForDraft && draftState().open) {
+        resaveAfterDraftRef.current = id;
+        return true;
+      }
       // Read BEFORE the await: `savePhotoEdit` captures the engine's state at
       // its own moment, and an edit landing mid-write must leave the document
       // dirty rather than be marked saved by a write that predates it.
       const writtenAtUndoCount = live ?? stamp.state.undoCount;
+      // A draft that began while this write was in flight. The local capture
+      // refuses an open draft (lib/editPersistence, checked at the capture
+      // call), and the cloud leg skips its second capture while one is open,
+      // so a refused or partial save may have happened. Either way the photo
+      // is not marked saved, and it is saved again once that draft is
+      // decided (12-09-2026).
+      const draftBefore = draftState();
+      /** Did a draft overlap this write? Then schedule the save after it:
+       *  on its close if it is still open, now if it already closed (its
+       *  close event has passed). */
+      const resaveIfDraftOverlapped = () => {
+        const after = draftState();
+        if (!draftBefore.open && !after.open && after.epoch === draftBefore.epoch) return false;
+        if (after.open) resaveAfterDraftRef.current = id;
+        else void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current(id, { deferForDraft: true }));
+        return true;
+      };
       const write = writeEditArchive(id,
         () => stamp.serialize(() => savePhotoEdit(id, stamp.toolRef, opts)),
-        () => savedUndoRef.current.set(id, writtenAtUndoCount),
+        () => {
+          if (resaveIfDraftOverlapped()) return;
+          savedUndoRef.current.set(id, writtenAtUndoCount);
+        },
       );
       savingRef.current = write;
-      try { return await write; }
+      try {
+        const ok = await write;
+        if (!ok) resaveIfDraftOverlapped(); // refused at the capture, or failed
+        return ok;
+      }
       finally { if (savingRef.current === write) savingRef.current = null; }
     },
     [stamp, savePhotoEdit],
@@ -380,7 +426,7 @@ export function useImageSession({
     // ever produced one), so this is the fast lane: what every session got.
     const delay = autosaveDelayMs(null, stamp.state.undoCount);
     const t = window.setTimeout(
-      () => void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current()),
+      () => void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current(undefined, { deferForDraft: true })),
       delay,
     );
     return () => window.clearTimeout(t);
@@ -404,28 +450,60 @@ export function useImageSession({
     savedUndoRef.current.delete(activePhotoId);
     dirtyRef.current = true;
     const t = window.setTimeout(
-      () => void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current()),
+      () => void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current(undefined, { deferForDraft: true })),
       0,
     );
     return () => window.clearTimeout(t);
   }, [historyBuilt, activePhotoId]);
 
+  // An autosave that waited on an open typed draft: once the draft is
+  // committed or cancelled, write the decided pixels. A commit also re-arms
+  // the debounce above through the undo count, and the second flush then
+  // finds nothing to write; a cancel moves nothing else, so this is the only
+  // save it gets. Another photo by then keeps its own dirty mark and is
+  // written by the switch or its next debounce.
+  useEffect(() => onDraftClosed(() => {
+    const id = resaveAfterDraftRef.current;
+    if (!id) return;
+    resaveAfterDraftRef.current = null;
+    if (id !== activeIdRef.current) return;
+    void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current(id, { deferForDraft: true }));
+  }), []);
+
   // Leaving the page: last chance to write. Same treatment, for a smaller
   // reason: this used to remove and re-add both listeners on every render that
   // changed `stamp`, which is pointless work on a path that must not be flaky.
   // Registered once now, for the life of the hook.
+  //
+  // With a typed number draft open, leaving decides it the way leaving the
+  // box does (blur commits) and the way a photo switch does: pending panel
+  // edits are committed first, then the write reads the engine's own undo
+  // count (the mirror has not caught up with that commit). The archive then
+  // holds a committed value, never a draft (12-09-2026).
   useEffect(() => {
-    const onLeave = () => {
-      if (document.visibilityState === "hidden") void flushRef.current();
+    const flushLeaving = () => {
+      if (!draftState().open) {
+        void flushRef.current();
+        return;
+      }
+      void (async () => {
+        await commitPendingEdits();
+        const tool = stamp.toolRef.current;
+        const liveUndoCount = tool ? await tool.undo_count() : undefined;
+        await flushRef.current(undefined, { liveUndoCount });
+      })();
     };
-    const onPageHide = () => void flushRef.current();
+    const onLeave = () => {
+      if (document.visibilityState === "hidden") flushLeaving();
+    };
+    const onPageHide = () => flushLeaving();
     document.addEventListener("visibilitychange", onLeave);
     window.addEventListener("pagehide", onPageHide);
     return () => {
       document.removeEventListener("visibilitychange", onLeave);
       window.removeEventListener("pagehide", onPageHide);
     };
-  }, []);
+  }, [stamp.toolRef]);
 
   // Op-log persistence follows the active photo through EVERY path that sets
   // it (select, add, remove, boot auto-select) — the write path keys its
@@ -516,7 +594,46 @@ export function useImageSession({
         });
       }
       if (activePhotoId && stamp.toolRef.current) {
-        await savePhotoEdit(activePhotoId, stamp.toolRef);
+        // The import loads the first new file into the engine, after which
+        // the outgoing photo can no longer be captured. So a typed number
+        // draft is decided first, as a photo switch decides it, and an
+        // outgoing save refused for an undecided canvas (a draft reopened
+        // during the commit, or Escape's restore still in flight) stops the
+        // import: the edits stay on the canvas (CodeRabbit on #594). Any
+        // other refusal keeps the old behavior and the import goes ahead.
+        // Whether a refusal was the draft's is read from the draft epoch, not
+        // only from `draftState().open` afterwards: the preview can settle
+        // between the refusal and this check, which would read as "some
+        // other refusal" and let the import replace unsaved edits.
+        const saveOutgoing = async () => {
+          const before = draftState();
+          const ok = await savePhotoEdit(activePhotoId, stamp.toolRef);
+          const after = draftState();
+          return { ok, draft: before.open || after.open || after.epoch !== before.epoch };
+        };
+        await commitPendingEdits();
+        const first = await saveOutgoing();
+        let stop = false;
+        // A draft that opened while a save was WRITTEN is still undecided on
+        // the canvas: the import would replace it unsaved. So any draft
+        // activity during the save, refused or not, is decided and saved
+        // again before the import goes on.
+        if (first.draft) {
+          await whenDraftDecided(DRAFT_DECIDE_WAIT_MS);
+          await commitPendingEdits();
+          // Once a draft has been in the way, only a clean, written save lets
+          // the import replace the engine's document: a retry refused for any
+          // reason, or overlapped by yet another draft, stops it.
+          const retry = await saveOutgoing();
+          stop = !retry.ok || retry.draft;
+        }
+        if (stop) {
+          const message =
+            "Your edits to the current photo aren't saved yet, so nothing was added. Finish the number you're typing, then add the photos again.";
+          toast.error(message);
+          accepted.forEach((_, i) => { outcomes[i] = { status: "failed", message }; });
+          return { outcomes };
+        }
       }
 
       // A skeleton tile per accepted file until it lands (Plan A §5).

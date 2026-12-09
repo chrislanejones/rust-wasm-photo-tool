@@ -3,7 +3,15 @@ import { SizeSlider } from "@/components/ui/size-slider";
 import type { ControlRowProps } from "@/components/ui/control-row";
 import { NumberField } from "@/components/ui/number-field";
 
-const SCALE_PRESETS = [10, 25, 50, 75, 100] as const;
+/** The compact boxes' input: no native spinner (Chromium reserves ~15px for
+ *  it, which clipped "2000" to "200" in the 218px dock column) and the 6px
+ *  padding step. The arrow keys still step the value; typing is the point. */
+const COMPACT_INPUT =
+  "px-1.5 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
+
+/** Scale's quick values. Exported for a caller that draws Scale itself
+ *  (Resize's compact panel, `withScale={false}`). */
+export const SCALE_PRESETS = [10, 25, 50, 75, 100] as const;
 
 interface Props {
   /** Width / height as strings (controlled — lets the field hold transient input). */
@@ -24,6 +32,12 @@ interface Props {
   scaleAction?: ControlRowProps["action"];
   /** Put the Scale slider under width/height instead of above them. */
   scaleLast?: boolean;
+  /** False: width / height / lock only — the caller draws Scale (Resize's
+   *  compact panel puts it in a ControlCluster with Quality). */
+  withScale?: boolean;
+  /** One line: "W [ ]  H [ ]  [lock]", the words beside their boxes. The
+   *  boxes keep "width" / "height" as their names. */
+  compact?: boolean;
 }
 
 /**
@@ -45,6 +59,8 @@ export function DimensionFields({
   edited,
   scaleAction,
   scaleLast = false,
+  withScale = true,
+  compact = false,
 }: Props) {
 
   // Scale — proportional percent of the original dimensions.
@@ -68,24 +84,30 @@ export function DimensionFields({
   );
 
   return (
-    <div className="space-y-2.5">
+    <div className={compact ? undefined : "space-y-2.5"}>
       {/* space-y-2.5, not 4: the slider box carries ~7px of thumb room below
           the visible track, so 10px here lands the visual gap to width/height
           at ~17 — the same distance the Method dropdown sits from Quality. */}
-      {!scaleLast && scaleSlider}
+      {withScale && !scaleLast && scaleSlider}
       {/* Dimensions: width / height / lock-aspect on one row.
           The boxes are the shared NumberField, which owns the real
           <label htmlFor> this component used to spell out itself. */}
-      <div className="flex items-end gap-2">
+      <div className={compact ? "flex items-center gap-2" : "flex items-end gap-2"}>
         <NumberField
-          label="width"
+          label={compact ? "W" : "width"}
+          aria-label={compact ? "width" : undefined}
+          labelPlacement={compact ? "start" : "above"}
+          inputClassName={compact ? COMPACT_INPUT : undefined}
           value={width}
           onChange={(e) => onWidthChange(e.target.value)}
           min={1}
           disabled={disabled}
         />
         <NumberField
-          label="height"
+          label={compact ? "H" : "height"}
+          aria-label={compact ? "height" : undefined}
+          labelPlacement={compact ? "start" : "above"}
+          inputClassName={compact ? COMPACT_INPUT : undefined}
           value={height}
           onChange={(e) => onHeightChange(e.target.value)}
           min={1}
@@ -114,7 +136,7 @@ export function DimensionFields({
           )}
         </button>
       </div>
-      {scaleLast && scaleSlider}
+      {withScale && scaleLast && scaleSlider}
     </div>
   );
 }

@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 //
-// The Select panel's settings are shown in every mode and DISABLED WITH A
-// REASON where the mode does not use them — never hidden. Per mode: which
-// sliders are live, and that each disabled one says why. Plus the readout line.
+// The Select panel shows each mode ONLY what it uses (UI Refinement Day 2,
+// 12-09-2026 — it used to draw both sliders in every mode, disabled with a
+// reason where unused). Per mode: which rows exist, their ranges, and the
+// gesture hint for the modes with no setting. Plus the readout line, which
+// sits above the mode's controls so a mode switch does not move it, the
+// action tiles, and Refine behind its disclosure.
 //
 // COMBINE IS NOT TESTED HERE ANY MORE. The four-mode strip moved to the Review
 // panel; its cases moved with it, unchanged in substance, to
@@ -16,7 +19,7 @@ import * as React from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { SelectSettings, type SelectionControls } from "./SelectSettings";
-import { edgeSensitivityReason, toleranceReason } from "./selectReasons";
+import { selectApplicability } from "./selectReasons";
 import { useToolStore, type SelectionKind } from "@/stores/useToolStore";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CLEAN_UP } from "@/lib/selectionRefine";
@@ -77,7 +80,7 @@ const text = () => container.textContent ?? "";
 
 /** Refine shows ONE slider — whichever operation's tile is open. The five
  *  per-operation sliders it replaced are gone, so there is nothing to name.
- *  It is the LAST range input on the panel: Tolerance and Edge sensitivity
+ *  It is the LAST range input on the panel: Tolerance and Edge threshold
  *  belong to the mode section above, and nothing below Refine has a slider. */
 function openSlider(): HTMLInputElement {
   const inputs = [...container.querySelectorAll('input[type="range"]')] as HTMLInputElement[];
@@ -107,6 +110,7 @@ beforeEach(() => {
     selectionCoverage: null,
     selectionRefine: CLEAN_UP,
     refinePreviewing: false,
+    refineBusy: false,
     refineRequest: null,
   });
   container = document.createElement("div");
@@ -118,32 +122,83 @@ afterEach(() => {
   container.remove();
 });
 
-const EXPECT: Record<SelectionKind, { tolerance: boolean; edge: boolean }> = {
-  wand: { tolerance: true, edge: false },
-  edge: { tolerance: true, edge: true },
-  colorRange: { tolerance: true, edge: false },
-  lasso: { tolerance: false, edge: false },
-  rect: { tolerance: false, edge: false },
-  ellipse: { tolerance: false, edge: false },
+const EXPECT: Record<SelectionKind, { tolerance: boolean; edge: boolean; hint: RegExp | null }> = {
+  wand: { tolerance: true, edge: false, hint: null },
+  edge: { tolerance: true, edge: true, hint: null },
+  colorRange: { tolerance: true, edge: false, hint: null },
+  lasso: { tolerance: false, edge: false, hint: /anchors.*Double-click closes, Esc cancels/ },
+  rect: { tolerance: false, edge: false, hint: /Press, drag and release.*A click alone selects nothing/ },
+  ellipse: { tolerance: false, edge: false, hint: /ellipse fills the box.*A click alone selects nothing/ },
 };
 
-describe("every mode shows both sliders; unused ones are disabled with a reason", () => {
-  for (const [kind, want] of Object.entries(EXPECT) as [SelectionKind, typeof EXPECT.wand][]) {
+/** The mode's own controls: what sits ABOVE the action tiles. */
+const modeRanges = () =>
+  [...container.querySelectorAll<HTMLInputElement>('input[type="range"]')].filter(
+    (el) => !el.closest('[data-slot="collapsible"]'),
+  );
+
+describe("every mode shows only what it uses", () => {
+  for (const [kind, want] of Object.entries(EXPECT) as [SelectionKind, (typeof EXPECT)["wand"]][]) {
     it(kind, () => {
       render(kind);
-      const tol = slider("Tolerance");
-      const edge = slider("Edge sensitivity");
-      expect(tol.disabled, "Tolerance disabled").toBe(!want.tolerance);
-      expect(edge.disabled, "Edge sensitivity disabled").toBe(!want.edge);
-
-      const tr = toleranceReason(kind);
-      const er = edgeSensitivityReason(kind);
-      expect(tr === null, "tolerance reason exists iff disabled").toBe(want.tolerance);
-      expect(er === null, "edge reason exists iff disabled").toBe(want.edge);
-      if (tr) expect(text()).toContain(tr);
-      if (er) expect(text()).toContain(er);
+      const uses = selectApplicability(kind);
+      expect(uses.tolerance).toBe(want.tolerance);
+      expect(uses.edge).toBe(want.edge);
+      const names = modeRanges().map((el) => el.getAttribute("aria-label"));
+      expect(names).toEqual([...(want.tolerance ? ["Tolerance"] : []), ...(want.edge ? ["Edge threshold"] : [])]);
+      // Every row that is there is live: nothing is drawn disabled to say it
+      // does not apply any more.
+      for (const el of modeRanges()) expect(el.disabled, el.getAttribute("aria-label")!).toBe(false);
+      const hint = container.querySelector('[data-testid="select-gesture-hint"]');
+      if (want.hint) {
+        expect(hint?.textContent).toMatch(want.hint);
+        expect(uses.hint).toBe(hint?.textContent);
+      } else {
+        expect(hint, "no hint where there is a setting").toBeNull();
+        expect(uses.hint).toBeNull();
+      }
     });
   }
+
+  it("the ranges are the engine's: Tolerance 0–120, Edge threshold 10–255", () => {
+    render("edge");
+    const tol = slider("Tolerance");
+    const edge = slider("Edge threshold");
+    expect([tol.min, tol.max, tol.value]).toEqual(["0", "120", "24"]);
+    expect([edge.min, edge.max, edge.value]).toEqual(["10", "255", "90"]);
+    // Both are inline rows with an editable value box (type a number).
+    for (const name of ["Tolerance", "Edge threshold"]) {
+      expect(container.querySelector(`[aria-label="${name} value"]`), name).not.toBeNull();
+    }
+  });
+
+  it("no image: the mode's rows are there and disabled", () => {
+    act(() => {
+      root.render(
+        React.createElement(
+          TooltipProvider,
+          null,
+          React.createElement(SelectSettings, { disabled: true, selection: controls("edge") }),
+        ),
+      );
+    });
+    for (const el of modeRanges()) expect(el.disabled).toBe(true);
+  });
+
+  it("title and readout come BEFORE the mode's controls, outside the part a mode switch swaps", () => {
+    render("wand");
+    const header = container.querySelector('[data-slot="mode-header"]')!;
+    expect(header.textContent).toContain("Magic Wand");
+    expect(header.querySelector('[data-testid="selection-coverage"]')).not.toBeNull();
+    const firstRange = modeRanges()[0]!;
+    expect(header.compareDocumentPosition(firstRange) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(header.contains(firstRange)).toBe(false);
+  });
+
+  it("the panel is the compact density", () => {
+    render("wand");
+    expect(container.querySelector('[data-slot="tool-panel"]')?.getAttribute("data-density")).toBe("compact");
+  });
 });
 
 describe("the readout", () => {
@@ -162,19 +217,95 @@ describe("the readout", () => {
   });
 });
 
+/** A button by its visible text, or by its name when it has none (the
+ *  Refine operations are icon-only segments named by aria-label). */
+const button = (name: string) => {
+  const b = [...container.querySelectorAll("button")].find(
+    (x) => x.textContent?.trim() === name || x.getAttribute("aria-label") === name,
+  );
+  if (!b) throw new Error(`no ${name} button`);
+  return b as HTMLButtonElement;
+};
+/** The disclosure: the one button that says whether it is open. */
+const disclosure = () => {
+  const b = container.querySelector<HTMLButtonElement>('[data-slot="collapsible"] button[aria-expanded]');
+  if (!b || !b.textContent?.startsWith("Refine")) throw new Error("no Refine disclosure");
+  return b;
+};
+
+describe("Refine's disclosure", () => {
+  it("is closed by default and says it needs a selection", () => {
+    render("wand", false);
+    expect(disclosure().getAttribute("aria-expanded")).toBe("false");
+    expect(disclosure().textContent).toContain("Needs a selection");
+    const region = document.getElementById(disclosure().getAttribute("aria-controls")!)!;
+    expect(region.hidden).toBe(true);
+  });
+
+  it("closed with a selection, it names nothing it is not doing", () => {
+    render("wand", true);
+    expect(disclosure().textContent?.trim()).toBe("Refine");
+  });
+
+  it("a pending preview opens it, and closed it still says so; closing does not end the preview", () => {
+    useToolStore.setState({ refinePreviewing: true });
+    render("wand", true);
+    expect(disclosure().getAttribute("aria-expanded")).toBe("true");
+    act(() => disclosure().click());
+    expect(disclosure().getAttribute("aria-expanded")).toBe("false");
+    expect(disclosure().textContent).toContain("Preview not applied");
+    expect(useToolStore.getState().refinePreviewing, "the chevron is not a cancel").toBe(true);
+    expect(useToolStore.getState().refineRequest).toBeNull();
+    // The controls are still mounted, only hidden.
+    expect(() => button("Apply refine")).not.toThrow();
+  });
+
+  it("while it refines, the status is outside the disclosure, seen and heard when shut", () => {
+    useToolStore.setState({ refineBusy: true });
+    render("wand", true);
+    act(() => disclosure().click());
+    expect(disclosure().getAttribute("aria-expanded")).toBe("false");
+    const status = container.querySelector('[role="status"]');
+    expect(status?.textContent).toContain("Refining selection…");
+    expect(status?.closest('[hidden]')).toBeNull();
+  });
+});
+
+describe("Selection actions", () => {
+  it("keep-the-pixels first (All, Deselect, Copy), then the destructive ones (Cut, Delete, Remove)", () => {
+    render("wand", true);
+    const group = container.querySelector('[role="group"][aria-label="Selection actions"]')!;
+    const names = [...group.querySelectorAll("button")].map((b) => b.textContent?.trim());
+    expect(names).toEqual(["All", "Deselect", "Copy", "Cut", "Delete", "Remove"]);
+    const marked = [...group.querySelectorAll("button[data-destructive]")].map((b) => b.textContent?.trim());
+    expect(marked).toEqual(["Cut", "Delete", "Remove"]);
+    // The readout explains a disabled tile.
+    const desc = group.getAttribute("aria-describedby")!;
+    expect(document.getElementById(desc)?.getAttribute("data-testid")).toBe("selection-coverage");
+  });
+
+  it("All works with nothing selected; the others wait for a selection", () => {
+    render("wand", false);
+    expect(button("All").disabled).toBe(false);
+    for (const name of ["Deselect", "Copy", "Cut", "Delete", "Remove"]) expect(button(name).disabled, name).toBe(true);
+  });
+
+  it("each tile's tooltip names it in full, with its shortcut", () => {
+    render("wand", true);
+    expect(button("All").title).toMatch(/Select all \(Alt\+A\)/);
+    expect(button("Copy").title).toMatch(/Copy selection to a new layer \(Ctrl\+J\)/);
+    expect(button("Cut").title).toMatch(/Cut selection to a new layer/);
+  });
+});
+
 describe("Refine", () => {
-  const button = (name: string) => {
-    const b = [...container.querySelectorAll("button")].find((x) => x.textContent?.trim() === name);
-    if (!b) throw new Error(`no ${name} button`);
-    return b as HTMLButtonElement;
-  };
 
   it("with nothing selected: every control disabled, and it says why", () => {
     render("wand", false);
     expect(button("Clean Up").disabled).toBe(true);
     expect(button("Apply").disabled).toBe(true);
-    // All six tiles, not five sliders — the five operations are tiles now and
-    // only the open one has a slider.
+    // Clean Up and the five operation segments — only the picked one has a
+    // row.
     for (const name of ["Clean Up", "Islands", "Holes", "Smooth", "Feather", "Expand"]) {
       expect(button(name).disabled, name).toBe(true);
     }
@@ -189,7 +320,7 @@ describe("Refine", () => {
     expect(button("Holes").getAttribute("aria-checked")).toBe("true");
     expect(Number(openSlider().value)).toBe(6);
 
-    // Each tile swaps the slider to ITS operation: label, value and range.
+    // Each segment swaps the row to ITS operation: label, value and range.
     // A tile that changed the label but not the value would be the real bug
     // here, so both are asserted every time.
     const expected = [

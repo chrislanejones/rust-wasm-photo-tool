@@ -36,6 +36,13 @@ export interface ToolButtonOption<T extends string> {
    *  before it, and marked `data-group-start`. Still ONE radio group: one Tab
    *  stop, arrows run straight through the groups. */
   groupStart?: boolean;
+  /** An action that removes or moves pixels (Selection's Delete, Cut,
+   *  Remove). Its icon takes the destructive ink (`--destructive-strong`,
+   *  the token "Remove canvas" uses) so it reads apart from the actions
+   *  beside it that keep the pixels (Deselect, Copy). The label keeps the
+   *  tile's own color and the tile its own shape: a mark, not an alarm. It
+   *  adds no confirmation and removes none: the handler decides that. */
+  destructive?: boolean;
 }
 
 interface Props<T extends string> {
@@ -54,7 +61,7 @@ interface Props<T extends string> {
   /** Column count for the grid. Defaults to 2. `"row"`: every tile in one
    *  row, as many columns as tiles (a row whose length changes with what
    *  applies, like Export's Format row). */
-  columns?: 2 | 3 | 4 | 5 | "row";
+  columns?: 1 | 2 | 3 | 4 | 5 | "row";
   /** One icon-only row in a recessed trough, the active segment raised — the
    *  Combine control (design: "Select Panel", 09-27-2026; the control moved to
    *  the REVIEW panel in ADR-075, the variant did not change).
@@ -77,6 +84,13 @@ interface Props<T extends string> {
      A lightbulb goes in ControlRow's `info`. */
   /** Icon-on-top, text-below tiles (vs the default icon-left row). */
   stacked?: boolean;
+  /** `stacked` only: ToolButton's compact tile (20px icon, 8px padding) for
+   *  a grid in a compact panel. Same label size and target width. */
+  compact?: boolean;
+  /** Icon-left rows only: `start` lines the icon and label up on the left
+   *  edge instead of centering them — a column of full-width action rows
+   *  (Enhance › AI) reads down one edge. */
+  align?: "center" | "start";
   /** Disable every tile (e.g. no image loaded). Default false. */
   disabled?: boolean;
   className?: string;
@@ -90,7 +104,8 @@ interface Props<T extends string> {
   "aria-describedby"?: string;
 }
 
-const COL_CLASS: Record<2 | 3 | 4 | 5, string> = {
+const COL_CLASS: Record<1 | 2 | 3 | 4 | 5, string> = {
+  1: "grid-cols-1",
   2: "grid-cols-2",
   3: "grid-cols-3",
   4: "grid-cols-4",
@@ -117,6 +132,8 @@ export function ToolButtonGroup<T extends string>(props: Props<T>) {
     columns = 2,
     segmented = false,
     stacked = false,
+    compact = false,
+    align = "center",
     disabled = false,
     className,
   } = props;
@@ -154,38 +171,42 @@ export function ToolButtonGroup<T extends string>(props: Props<T>) {
       >
         {options.map((opt, i) => {
           const Icon = opt.icon;
+          const lit = opt.active ?? value === opt.id;
+          // One class for the tile, so the flags below compose instead of the
+          // last spread winning.
+          const tileClass = segmented
+            ? cn(
+                "flex-1 border-0 px-0 py-1.5",
+                lit
+                  ? "bg-bg-elevated text-theme-foreground shadow-md"
+                  : "bg-transparent text-theme-muted-foreground hover:bg-theme-muted/30",
+              )
+            : cn(
+                // The rule sits in the gap before the tile: the tile keeps
+                // its own box, so its border and lit state are untouched.
+                opt.groupStart
+                  ? "relative ml-2 before:pointer-events-none before:absolute before:-left-[9px] before:top-2 before:bottom-2 before:w-px before:bg-border"
+                  : !stacked && align === "start" && "justify-start",
+                opt.destructive && "[&_svg]:text-destructive-strong",
+              ) || undefined;
           return (
             <ToolButton
               key={opt.id}
-              active={opt.active ?? value === opt.id}
+              active={lit}
               // SELECT: a radio. Otherwise TOGGLE tiles (own `active`) get
               // aria-pressed and ACTION tiles get nothing at all.
               {...(isSelect ? radio.itemProps(i) : { "aria-pressed": opt.active })}
               stacked={stacked}
+              compact={stacked && compact}
               disabled={disabled || opt.disabled}
               pro={opt.pro}
               title={opt.title}
               onClick={() => onChange(opt.id)}
-              {...(opt.groupStart && !segmented
-                ? {
-                    "data-group-start": "",
-                    // The rule sits in the gap before the tile: the tile keeps
-                    // its own box, so its border and lit state are untouched.
-                    className: "relative ml-2 before:pointer-events-none before:absolute before:-left-[9px] before:top-2 before:bottom-2 before:w-px before:bg-border",
-                  }
-                : {})}
-              {...(segmented
-                ? {
-                    // The visible text is gone, so the label becomes the name.
-                    "aria-label": opt.label,
-                    className: cn(
-                      "flex-1 border-0 px-0 py-1.5",
-                      opt.active ?? value === opt.id
-                        ? "bg-bg-elevated text-theme-foreground shadow-md"
-                        : "bg-transparent text-theme-muted-foreground hover:bg-theme-muted/30",
-                    ),
-                  }
-                : {})}
+              className={tileClass}
+              {...(opt.groupStart && !segmented ? { "data-group-start": "" } : {})}
+              {...(opt.destructive && !segmented ? { "data-destructive": "" } : {})}
+              // The visible text is gone, so the label becomes the name.
+              {...(segmented ? { "aria-label": opt.label } : {})}
             >
               {Icon && <Icon />}
               {!segmented && opt.label}

@@ -164,14 +164,16 @@ async function grammar(page: Page) {
   });
 }
 
+// Adjustments, Levels and Presets left this list on 12-09-2026: they are the
+// COMPACT density now (12px parts, inline rows 8px apart), measured on that
+// grammar in e2e/ui-refinement-enhance.spec.ts. Select › Magic Wand followed
+// on 12-09-2026 (UI Refinement Day 2): all six Select modes are measured on
+// the compact grammar in e2e/ui-refinement-select.spec.ts. The regular
+// grammar below is unchanged for every other panel.
 const GRAMMAR_PANELS: [string, string][] = [
-  ["Enhance", "Adjustments"],
-  ["Enhance", "Levels"],
-  ["Enhance", "Presets"],
   ["Edit", "Layers"],
   ["Edit", "Canvas Size"],
   ["Edit", "Guides"],
-  ["Select", "Magic Wand"],
   ["Edit", "Perspective"],
   ["Create", "Stamps"],
   ["Create", "Text"],

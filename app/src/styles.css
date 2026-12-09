@@ -977,6 +977,52 @@ textarea:focus-visible {
   outline: none;
 }
 
+/* ── Compact control rows (UI Refinement Day 1, 12-09-2026) ────────────────
+   `ControlRow layout="inline"` is label | control | value on one line, and a
+   `ControlCluster` (components/ui/tool-panel.tsx) gives a column of them ONE
+   set of columns: each row is a subgrid of the cluster's grid, so the label
+   column is the longest label's width, the value column the widest value's,
+   and every track starts and ends at the same x. Gaps are spacing steps 1.5
+   (6px, across) and 2 (8px, between rows). A row outside a cluster lays out
+   the same on its own grid.
+
+   The fallback is a container query on the cluster, not a breakpoint: the
+   Tools card is 260px at every desktop width, so what decides it is the
+   column the row actually got (a narrower dock, a future panel). Under
+   12.5rem the row is label | value, the track full width underneath. */
+[data-slot="control-cluster"] {
+  container-type: inline-size;
+}
+[data-slot="cluster-grid"],
+[data-slot="control-row"][data-layout="inline"] {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  column-gap: 0.375rem;
+}
+[data-slot="cluster-grid"] {
+  row-gap: 0.5rem;
+}
+[data-slot="control-row"][data-layout="inline"] {
+  row-gap: 0.25rem;
+}
+[data-slot="cluster-grid"] > [data-slot="control-row"][data-layout="inline"] {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+[data-slot="control-row"][data-layout="inline"] > [data-slot="reason"] {
+  grid-column: 1 / -1;
+}
+@container (max-width: 12.5rem) {
+  [data-slot="cluster-grid"] {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  [data-slot="cluster-grid"] > [data-slot="control-row"][data-layout="inline"] > [data-slot="control"] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
 .source-marker::before,
 .source-marker::after {
   content: "";

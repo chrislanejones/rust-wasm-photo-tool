@@ -254,8 +254,12 @@ export function PresetsSettings({ presets, imageReady }: PresetsSettingsProps) {
     })),
   );
 
+  // Compact (UI Refinement Day 1, 12-09-2026): the same twelve tiles, three
+  // across, as compact stacked tiles (8px padding, 20px icon — the label size
+  // and the tile width are unchanged). Hover, focus, click and the one status
+  // line behave exactly as before.
   return (
-    <ToolPanel>
+    <ToolPanel density="compact">
       <SectionHeader
         title="Presets"
         info="Hover a preset to see it on your photo; click to keep it. Each one is a single undo-able step, and they stack if you apply more than one."
@@ -269,6 +273,7 @@ export function PresetsSettings({ presets, imageReady }: PresetsSettingsProps) {
           <ToolButton
             key={p.label}
             stacked
+            compact
             disabled={!imageReady}
             title={p.blurb}
             aria-label={`Apply ${p.label} — ${p.blurb}`}

@@ -33,9 +33,24 @@
 //   Rectangle      — drag-swept marquee rect. Ignores clicks.
 //   Ellipse        — the ellipse inscribed in that drag rect. Ignores clicks.
 //
-// The mode selector is the shared ToolModeToggle (the Paint panel's template):
-// stacked icon tiles on top, the active mode's title + lightbulb info below,
-// then that mode's settings — do not fork the layout.
+// The mode selector is SubtoolRow in the sidebar header (one tile per mode);
+// this panel renders the shared ToolModeToggle's title + lightbulb and the
+// active mode's settings under it — do not fork the layout.
+//
+// COMPACT (UI Refinement Day 2, 12-09-2026; docs/06.1-UI-Consistency.md
+// §12.4). The Day 1 density, applied to Select. Top to bottom:
+//
+//   title + lightbulb       ┐ fixed: a mode switch does not move them
+//   coverage (live)         ┘ (ToolModeToggle `status`)
+//   the mode's own controls   Tolerance / + Edge threshold inline rows, or a
+//                             one-line gesture hint (selectReasons.ts)
+//   six actions               compact tiles, 3 across: the ones that keep the
+//                             pixels on top, the destructive ones under them
+//   Refine ▸                  one disclosure, closed by default, naming its
+//                             state while closed (Preview not applied, …)
+//
+// Before this the panel needed 690–751px at every window height and scrolled
+// even at 1440×900; a mode drew both sliders whether it used them or not.
 //
 // COMBINE IS NO LONGER HERE. The New / Add / Subtract / Intersect strip moved
 // to the Review panel (Review → Combine, Alt+R). It decides how the next
@@ -50,6 +65,7 @@ import { usePublishPanelActions } from "@/features/tools/panelActions";
 import {
   BoxSelect,
   SquareDashed,
+  SquareDashedX,
   CircleDashed,
   Trash2,
   Wand2,
@@ -66,25 +82,24 @@ import {
   Eraser,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   PanelAction,
   PanelActionBar,
 } from "@/components/ui/panel-action-bar";
 import { ToolButton } from "@/components/ui/tool-button";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
-import { useRadioGroup } from "@/components/ui/use-radio-group";
 import { ToolModeToggle } from "@/components/ui/tool-mode-toggle";
 import type { ToolMode } from "@/components/ui/tool-mode-toggle";
-import { SectionHeader } from "@/components/ui/section-header";
+import { ControlCluster, ToolPanel } from "@/components/ui/tool-panel";
+import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { SizeSlider } from "@/components/ui/size-slider";
 import { isPatchmatchEnabled } from "@/lib/patchmatch";
 import type { SelectionKind } from "@/stores/useToolStore";
 import { isMarqueeKind, useToolStore } from "@/stores/useToolStore";
 import { describeCoverage } from "@/lib/selectionCoverage";
-import { edgeSensitivityReason, toleranceReason } from "./selectReasons";
+import { selectApplicability } from "./selectReasons";
 import { isNoopRefine, type RefineSettings } from "@/lib/selectionRefine";
-import { PANEL_SECTION } from "@/lib/styles";
 import { Kbd } from "@/components/ui/kbd";
 import { StatusMark } from "@/components/ui/status-mark";
 import { shortcutLabel } from "@/lib/platform";
@@ -119,7 +134,8 @@ export interface SelectionControls {
  *  command palette offers each one as a jump-to entry — one list, so the panel
  *  and the palette can't end up describing them differently. `info` stays a
  *  plain string (narrowed below) because the palette indexes it as a search
- *  keyword. */
+ *  keyword. The labels are the registry's tile names: the panel's title is
+ *  the tile you pressed. */
 export const SELECT_MODES: readonly (ToolMode<SelectionKind> & {
   info: string;
 })[] = [
@@ -161,9 +177,10 @@ export const SELECT_MODES: readonly (ToolMode<SelectionKind> & {
   },
 ];
 
-/** SELECT_MODES with the panel-level how-to appended to every lightbulb (the
- *  instructions that used to live in the old "Selection Tool" header). Built
- *  once at module scope; the palette keeps consuming the pure strings above. */
+/** SELECT_MODES with the panel-level how-to appended to every lightbulb.
+ *  The panel's ONE lightbulb: the mode, the gesture, the selection
+ *  shortcuts, and where Combine lives. Built once at module scope; the
+ *  palette keeps consuming the pure strings above. */
 const PANEL_MODES: readonly ToolMode<SelectionKind>[] = SELECT_MODES.map(
   (m) => ({
     ...m,
@@ -173,20 +190,20 @@ const PANEL_MODES: readonly ToolMode<SelectionKind>[] = SELECT_MODES.map(
         {isMarqueeKind(m.id)
           ? "Press, drag and release on the canvas."
           : "Click the canvas to select."}{" "}
-        <Kbd>{shortcutLabel("Alt+A")}</Kbd> selects all, <Kbd>{shortcutLabel("Alt+D")}</Kbd> deselects. Whether this
-        replaces the selection or adds to it is Combine, in the Review panel
-        (<Kbd>{shortcutLabel("Alt+R")}</Kbd>); <Kbd>{shortcutLabel("Shift")}</Kbd> adds and <Kbd>{shortcutLabel("Alt")}</Kbd> subtracts
-        for one gesture whatever it says.
+        <Kbd>{shortcutLabel("Alt+A")}</Kbd> selects all, <Kbd>{shortcutLabel("Alt+D")}</Kbd> deselects,{" "}
+        <Kbd>{shortcutLabel("Ctrl+J")}</Kbd> copies and <Kbd>{shortcutLabel("Ctrl+Shift+J")}</Kbd> cuts the
+        selection to a new layer. Whether this replaces the selection or adds to it is Combine — New, Add,
+        Subtract or Intersect — in the Review panel (<Kbd>{shortcutLabel("Alt+R")}</Kbd>) and the right-click
+        menu; <Kbd>{shortcutLabel("Shift")}</Kbd> adds and <Kbd>{shortcutLabel("Alt")}</Kbd> subtracts for one
+        gesture whatever it says.
       </>
     ),
   }),
 );
 
-
-/** The five refine operations, in the order the tiles show them. One tile is
- *  "open" at a time and the single slider under the grid edits that one —
- *  five sliders stacked two across was the version this replaced, and it
- *  was the ugliest part of the panel. Ranges are the engine's, unchanged. */
+/** The five refine operations, in the order the segments show them. One is
+ *  "open" at a time and the single row under them edits that one. Ranges are
+ *  the engine's, unchanged. */
 type RefineParam = keyof RefineSettings;
 const REFINE_PARAMS: readonly {
   id: RefineParam;
@@ -196,13 +213,14 @@ const REFINE_PARAMS: readonly {
   max: number;
   title: string;
 }[] = [
-  { id: "islands", label: "Islands", icon: Grip, min: 0, max: 200, title: "Drop specks smaller than this" },
-  { id: "holes", label: "Holes", icon: CircleDot, min: 0, max: 200, title: "Fill pinholes smaller than this" },
-  { id: "smooth", label: "Smooth", icon: Spline, min: 0, max: 8, title: "Round off jagged edges" },
-  { id: "feather", label: "Feather", icon: Feather, min: 0, max: 8, title: "Soften the edge of a mask made from it" },
-  { id: "expand", label: "Expand", icon: Maximize2, min: -10, max: 10, title: "Grow or shrink the edge" },
+  { id: "islands", label: "Islands", icon: Grip, min: 0, max: 200, title: "Islands — drop specks smaller than this" },
+  { id: "holes", label: "Holes", icon: CircleDot, min: 0, max: 200, title: "Holes — fill pinholes smaller than this" },
+  { id: "smooth", label: "Smooth", icon: Spline, min: 0, max: 8, title: "Smooth — round off jagged edges" },
+  { id: "feather", label: "Feather", icon: Feather, min: 0, max: 8, title: "Feather — soften the edge of a mask made from the selection" },
+  { id: "expand", label: "Expand", icon: Maximize2, min: -10, max: 10, title: "Expand — grow or shrink the edge" },
 ];
-const REFINE_IDS = REFINE_PARAMS.map((r) => r.id);
+
+type SelectAction = "all" | "deselect" | "copy" | "cut" | "delete" | "remove";
 
 export function SelectSettings({
   disabled,
@@ -224,18 +242,12 @@ export function SelectSettings({
   const setOne = (key: keyof RefineSettings) => (v: number) =>
     setRefine((r) => ({ ...r, [key]: v }));
   const canRefine = !disabled && selection.active;
-  // Holes first, as in the design: it's the one people reach for after a wand
-  // click leaves pinholes. Panel-local on purpose — it is only which slider is
-  // showing, not a setting, and it has no business in a persisted store.
+  // Holes first: it's the one people reach for after a wand click leaves
+  // pinholes. Panel-local on purpose — it is only which row is showing, not a
+  // setting, and it has no business in a persisted store.
   const [param, setParam] = useState<RefineParam>("holes");
-  const paramRadio = useRadioGroup({
-    ids: REFINE_IDS,
-    selected: param,
-    isDisabled: () => !canRefine,
-    onSelect: setParam,
-  });
   const open = REFINE_PARAMS.find((r) => r.id === param) ?? REFINE_PARAMS[0];
-
+  const coverageId = useId();
 
   // The Selection row's buttons, in the right-click menu (panelActions.ts):
   // the same handlers, so their undo steps and toasts are this panel's.
@@ -251,207 +263,102 @@ export function SelectSettings({
       : []),
   ]);
 
+  // Refine's line while it is shut, so a pending preview or a running
+  // refinement is never hidden behind the chevron.
+  const refineSummary = refining
+    ? "Refining…"
+    : previewing
+      ? "Preview not applied"
+      : !selection.active
+        ? "Needs a selection"
+        : undefined;
+
   return (
-    <div className="space-y-4">
-      {/* ── The mode: one exclusive 3×2 grid of all six ──────────────────
-          Three columns to match the Selection grid below, so the panel reads
-          as two grids of the same shape rather than four unrelated clusters.
-          Each mode's description lives in its lightbulb (ToolModeToggle's
-          SectionHeader), never a permanent paragraph. */}
+    <ToolPanel density="compact" data-panel="select">
       <ToolModeToggle
         modes={PANEL_MODES}
-        columns={3}
         activeMode={selection.kind}
         onModeChange={selection.onKindChange}
         disabled={disabled}
+        density="compact"
+        // ── How much is selected ──────────────────────────────────────────
+        // Under the title, outside the animated body: a mode switch neither
+        // moves it nor re-mounts the live region. Always present — "Nothing
+        // selected" rather than an absent line — so a click that misses
+        // reads as a miss. The status bar shows the same number while it is
+        // non-zero; both read the engine's count (selectionCoverage), never
+        // the overlay's geometry.
+        status={
+          <p
+            id={coverageId}
+            className="text-xs tabular-nums text-theme-muted-foreground"
+            aria-live="polite"
+            data-testid="selection-coverage"
+          >
+            {coverage ? describeCoverage(coverage) : "Nothing selected"}
+          </p>
+        }
       >
         {(kind) => {
-          // Both sliders are ALWAYS here; a mode that doesn't use one shows it
-          // disabled with the reason underneath. They used to be hidden, which
-          // made the panel change height on every mode switch.
-          const tolReason = toleranceReason(kind);
-          const edgeReason = edgeSensitivityReason(kind);
+          // Only what this mode uses (selectReasons.ts). The lasso and the
+          // marquees use no setting, so they get how-to-do-it instead of two
+          // disabled sliders explaining that they do not apply.
+          const uses = selectApplicability(kind);
+          if (uses.hint) {
+            return (
+              <p className="text-2xs leading-relaxed text-theme-muted-foreground" data-testid="select-gesture-hint">
+                {uses.hint}
+              </p>
+            );
+          }
           return (
-            <>
+            <ControlCluster label={`${SELECT_MODES.find((m) => m.id === kind)?.label} settings`}>
               {/* Live: moving it re-runs the last click from the same seed
                   (useSelectionActions → selection_retune), so you watch the
                   sky come in before the building does. */}
-              <div>
+              <SizeSlider
+                layout="inline"
+                label="Tolerance"
+                value={selection.tolerance}
+                min={0}
+                max={120}
+                onChange={selection.onToleranceChange}
+                disabled={disabled}
+              />
+              {uses.edge && (
+                // The engine walls the fill at pixels whose Sobel strength
+                // EXCEEDS this value (src/selection.rs), so a lower number
+                // stops at fainter edges. It was labeled "Edge sensitivity",
+                // which reads the other way round; the value, its range and
+                // its direction are unchanged, only the name says what it is.
                 <SizeSlider
-                  label="Tolerance"
-                  value={selection.tolerance}
-                  min={0}
-                  max={120}
-                  onChange={selection.onToleranceChange}
-                  disabled={disabled || tolReason !== null}
-                />
-                {tolReason && (
-                  <p className="mt-1 text-2xs text-theme-muted-foreground">{tolReason}</p>
-                )}
-              </div>
-              <div>
-                <SizeSlider
-                  label="Edge sensitivity"
+                  layout="inline"
+                  label="Edge threshold"
+                  labelInfo="How strong an outline must be to stop the fill. Lower stops at fainter edges and selects less; higher stops only at strong outlines."
                   value={selection.edgeThreshold}
                   min={10}
                   max={255}
                   onChange={selection.onEdgeThresholdChange}
-                  disabled={disabled || edgeReason !== null}
+                  disabled={disabled}
                 />
-                {edgeReason && (
-                  <p className="mt-1 text-2xs text-theme-muted-foreground">{edgeReason}</p>
-                )}
-              </div>
-            </>
+              )}
+            </ControlCluster>
           );
         }}
       </ToolModeToggle>
 
-      {/* ── How much is selected ──────────────────────────────────────────
-          Outside the mode body so it does not re-animate on a mode switch.
-          Always present — "Nothing selected" rather than an absent line — so
-          a click that misses reads as a miss, not as nothing happening. The
-          status bar shows the same number, and only while it is non-zero. */}
-      <p
-        className="text-xs tabular-nums text-theme-muted-foreground"
-        aria-live="polite"
-        data-testid="selection-coverage"
-      >
-        {coverage ? describeCoverage(coverage) : "Nothing selected"}
-      </p>
-
-      {/* ── Refine ───────────────────────────────────────────────────────
-          Non-modal, on this panel: Clean Up is the preset, the sliders are the
-          same four operations (plus the feather a mask gets) exposed one by
-          one. Sliders PREVIEW on a copy — the ants and the readout above show
-          the refined result — and Apply commits it as one undo step. The
-          engine work is src/selection_refine.rs; the wiring is store-driven
-          (useSelectionActions answers), so AppShell gains nothing. */}
-      <div className={PANEL_SECTION}>
-        <SectionHeader
-          title="Refine"
-          info={
-            <>
-              Clean Up removes specks under 4 px, fills pinholes under 6 px,
-              smooths the edge and pulls it in 1 px, in one step. The other
-              tiles are those operations one at a time: pick one, move the
-              slider to preview it, then Apply. Feather only softens a mask made from the selection
-              (Layer Settings → Add mask). Apply is one undo step, and like any
-              selection change it keeps a full copy of the image, so on a very
-              large photo it spends one of your few undo steps — the Undo
-              readout in the status bar shows when.
-            </>
-          }
-        />
-        {/* One 3×2 grid, two kinds of tile. Clean Up is an ACTION (it runs
-            the preset) and the other five are a CHOICE (which operation the
-            slider edits), so they cannot be one ToolButtonGroup — that would
-            make a screen reader announce Clean Up as "radio, not checked, 1 of
-            6". The five get a radiogroup of their own, laid out with
-            `display: contents` so they still share the grid's cells. Same
-            ToolButton and same useRadioGroup the group primitive is built on,
-            so the look and the keyboard (one Tab stop, arrows) are its. */}
-        <div className="grid grid-cols-3 gap-2 [grid-auto-rows:1fr]">
-          <ToolButton
-            stacked
-            disabled={!canRefine || refining}
-            onClick={() => requestRefine("cleanUp")}
-            title="Remove specks, fill pinholes, smooth the edge — one undo step"
-          >
-            <Sparkles />
-            Clean Up
-          </ToolButton>
-          <div
-            className="contents"
-            {...paramRadio.groupProps}
-            aria-label="Refine operation"
-          >
-            {REFINE_PARAMS.map((r, i) => {
-              const Icon = r.icon;
-              return (
-                <ToolButton
-                  key={r.id}
-                  stacked
-                  active={param === r.id}
-                  {...paramRadio.itemProps(i)}
-                  disabled={!canRefine}
-                  title={r.title}
-                  onClick={() => setParam(r.id)}
-                >
-                  <Icon />
-                  {r.label}
-                </ToolButton>
-              );
-            })}
-          </div>
-        </div>
-        <SizeSlider
-          label={open.label}
-          unit=" px"
-          value={refine[open.id]}
-          min={open.min}
-          max={open.max}
-          onChange={setOne(open.id)}
-          disabled={!canRefine}
-        />
-        {!selection.active && (
-          <p className="text-2xs text-theme-muted-foreground">Select something to refine it.</p>
-        )}
-        <PanelActionBar>
-          <PanelAction
-            disabled={!canRefine || refining || isNoopRefine(refine)}
-            onClick={() => requestRefine("apply")}
-          >
-            {previewing ? "Apply refine" : "Apply"}
-          </PanelAction>
-        </PanelActionBar>
-        {refining && <p role="status" className="flex items-center gap-1 text-2xs text-theme-muted-foreground"><StatusMark kind="working" />Refining selection…</p>}
-      </div>
-
-      {/* ── Act on the selection: one title + bulb over all five actions ──
-          Two 3-column rows out of a single 5-item grid (All/Deselect/Delete,
-          then Copy/Cut/—). The old "New Layer" sub-header is gone — its copy
-          lives in this bulb now, per the no-permanent-paragraphs rule.
-          Outside the ToolModeToggle body: these actions are kind-independent
-          and shouldn't re-animate on every kind switch. */}
-      <div className={PANEL_SECTION}>
-        <SectionHeader
-          title="Selection"
-          info={
-            <>
-              All selects the whole canvas (<Kbd>{shortcutLabel("Alt+A")}</Kbd>); Deselect drops
-              the selection (<Kbd>{shortcutLabel("Alt+D")}</Kbd>); Delete clears the selected
-              pixels. Copy (<Kbd>{shortcutLabel("Ctrl+J")}</Kbd>) and Cut (
-              <Kbd>{shortcutLabel("Ctrl+Shift+J")}</Kbd>) place the selection on a new layer
-              above — Cut also removes it from this one.
-              {patchmatch && (
-                <>
-                  {" "}
-                  Remove erases the selection and rebuilds it from the rest of
-                  the image, on your device. Cover the whole object — a partial
-                  selection lets it rebuild the object from its own leftovers —
-                  and expect big areas to come out soft.
-                </>
-              )}
-            </>
-          }
-        />
-        {/* One ToolButtonGroup in ACTION mode (no `value`, so no tile ever
-            lights) instead of five hand-rolled ToolButtons in a 3-column grid
-            with a dead sixth cell. Same primitive the rest of the app's
-            "row of tiles" controls use, so Selection stops being the one
-            bespoke grid in this panel.
-
-            Per-option `disabled` is what made this possible: All works with
-            nothing selected, the other four do not, and before this the group
-            only had a single group-wide flag. */}
-        <ToolButtonGroup<"all" | "deselect" | "delete" | "copy" | "cut" | "remove">
-          // THREE ACROSS, not five. Five squeezed "Deselect" and "Delete" into
-          // a sidebar column that has no room for them. The sixth cell, empty
-          // since 2026-09-11, is now Remove (Object) — it had its own section
-          // and button below; the Select Panel design (09-27) folds it in.
+      {/* ── Act on the selection ─────────────────────────────────────────
+          One ACTION ToolButtonGroup (no `value`, so no tile ever lights), 3
+          across in compact tiles: All · Deselect · Copy keep the pixels, Cut
+          · Delete · Remove change them and carry the destructive ink on their
+          icon. Each tile's full name and shortcut is its tooltip. All works
+          with an image and nothing selected; the rest need a selection, and
+          the readout above (their description) says why they are off. */}
+      <div role="group" aria-label="Selection actions" aria-describedby={coverageId}>
+        <ToolButtonGroup<SelectAction>
           columns={3}
           stacked
+          compact
           disabled={disabled}
           onChange={(id) => {
             if (id === "all") selection.onSelectAll();
@@ -462,25 +369,15 @@ export function SelectSettings({
             else if (id === "remove") selection.onRemoveObject();
           }}
           options={[
-            {
-              id: "all",
-              label: "All",
-              icon: BoxSelect,
-              title: shortcutLabel("Select all (Alt+A)"),
-            },
+            // Two different glyphs: lucide made BoxSelect an alias of
+            // SquareDashed, so All and Deselect had drawn the same square.
+            { id: "all", label: "All", icon: SquareDashed, title: shortcutLabel("Select all (Alt+A)") },
             {
               id: "deselect",
               label: "Deselect",
-              icon: SquareDashed,
+              icon: SquareDashedX,
               disabled: !selection.active,
               title: shortcutLabel("Deselect (Alt+D)"),
-            },
-            {
-              id: "delete",
-              label: "Delete",
-              icon: Trash2,
-              disabled: !selection.active,
-              title: "Delete selection",
             },
             {
               id: "copy",
@@ -494,10 +391,18 @@ export function SelectSettings({
               label: "Cut",
               icon: Scissors,
               disabled: !selection.active,
-              title: shortcutLabel("Cut selection to a new layer (Ctrl+Shift+J)"),
+              destructive: true,
+              title: shortcutLabel("Cut selection to a new layer — removes it from this one (Ctrl+Shift+J)"),
             },
-            // Only while the PatchMatch switch is on (lib/patchmatch.ts) —
-            // the same gate its old section had.
+            {
+              id: "delete",
+              label: "Delete",
+              icon: Trash2,
+              disabled: !selection.active,
+              destructive: true,
+              title: "Delete selection — clears the selected pixels",
+            },
+            // Only while the PatchMatch switch is on (lib/patchmatch.ts).
             ...(patchmatch
               ? [
                   {
@@ -505,7 +410,9 @@ export function SelectSettings({
                     label: "Remove",
                     icon: Eraser,
                     disabled: !selection.active,
-                    title: "Remove Object — erase the selection and rebuild it from the rest of the image",
+                    destructive: true,
+                    title:
+                      "Remove Object — erase the selection and rebuild it from the rest of the image, on your device. Cover the whole object; big areas come out soft.",
                   },
                 ]
               : []),
@@ -513,6 +420,93 @@ export function SelectSettings({
         />
       </div>
 
-    </div>
+      {/* ── Refine ───────────────────────────────────────────────────────
+          Non-modal, on this panel, behind one disclosure named for what it
+          holds. Closed by default — most selections never need it — and
+          closed it still says what matters (a preview not yet applied, a
+          refinement running, that it needs a selection). Collapsing only
+          hides it: the controls stay mounted, so a preview is never
+          cancelled by the chevron; leaving the tool or switching photos ends
+          it, as before (useSelectionActions). The engine work is
+          src/selection_refine.rs. */}
+      <CollapsibleSection
+        label="Refine"
+        density="compact"
+        summary={refineSummary}
+        defaultOpen={previewing || refining}
+        info={
+          <>
+            Clean Up removes specks under 4 px, fills pinholes under 6 px,
+            smooths the edge and pulls it in 1 px, in one step. The five
+            operations do the same one at a time: pick one, move its value to
+            preview it on the ants and the readout, then Apply. Feather only
+            softens a mask made from the selection (Layers → Add mask), so it
+            changes nothing to apply here. Apply is one undo step, and like any
+            selection change it keeps a full copy of the image, so on a very
+            large photo it spends one of your few undo steps — the Undo
+            readout in the status bar shows when.
+          </>
+        }
+      >
+        {/* An ACTION, apart from the operation CHOICE below: a screen reader
+            hears a button here and a radio group there. */}
+        <ToolButton
+          className="min-h-11 w-full"
+          disabled={!canRefine || refining}
+          onClick={() => requestRefine("cleanUp")}
+          title="Remove specks, fill pinholes, smooth the edge — one undo step"
+        >
+          <Sparkles />
+          Clean Up
+        </ToolButton>
+        {/* The five operations: the segmented radio group (Combine's
+            variant — one Tab stop, arrows). Icon-only, so each segment's
+            name is its aria-label and its tooltip; the row under it shows
+            the picked one's name. */}
+        <ToolButtonGroup<RefineParam>
+          segmented
+          aria-label="Refine operation"
+          value={param}
+          onChange={setParam}
+          disabled={!canRefine}
+          options={REFINE_PARAMS.map((r) => ({ id: r.id, label: r.label, icon: r.icon, title: r.title }))}
+        />
+        <ControlCluster>
+          <SizeSlider
+            layout="inline"
+            label={open.label}
+            unit=" px"
+            value={refine[open.id]}
+            min={open.min}
+            max={open.max}
+            onChange={setOne(open.id)}
+            disabled={!canRefine}
+          />
+        </ControlCluster>
+        {param === "feather" && (
+          <p className="text-2xs leading-relaxed text-theme-muted-foreground">
+            Feather softens a mask made from this selection (Layers → Add mask). The selection itself stays as it is.
+          </p>
+        )}
+        {!selection.active && (
+          <p className="text-2xs text-theme-muted-foreground">Select something to refine it.</p>
+        )}
+        <PanelActionBar>
+          <PanelAction
+            disabled={!canRefine || refining || isNoopRefine(refine)}
+            onClick={() => requestRefine("apply")}
+          >
+            {previewing ? "Apply refine" : "Apply"}
+          </PanelAction>
+        </PanelActionBar>
+      </CollapsibleSection>
+      {/* Outside the disclosure so it is seen and heard even when shut. */}
+      {refining && (
+        <p role="status" className="flex items-center gap-1 text-2xs text-theme-muted-foreground">
+          <StatusMark kind="working" />
+          Refining selection…
+        </p>
+      )}
+    </ToolPanel>
   );
 }

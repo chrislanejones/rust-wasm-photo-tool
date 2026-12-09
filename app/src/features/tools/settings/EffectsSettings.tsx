@@ -22,7 +22,7 @@ import { usePublishPanelActions } from "@/features/tools/panelActions";
 import { useEffect, useRef, useState } from "react";
 import { SizeSlider } from "@/components/ui/size-slider";
 import { SectionHeader } from "@/components/ui/section-header";
-import { ToolPanel } from "@/components/ui/tool-panel";
+import { ControlCluster, ToolPanel } from "@/components/ui/tool-panel";
 import { PanelAction, PanelActionBar } from "@/components/ui/panel-action-bar";
 import { ADJUST_DEFAULTS, type AdjustControls, type AdjustValues } from "@/hooks/useTransforms";
 import { registerPendingCommit } from "@/lib/pendingEdits";
@@ -163,15 +163,24 @@ export function EffectsSettings({ adjust, imageReady, activePhotoId, undoCount }
     },
   ]);
 
+  // Compact (UI Refinement Day 1, 12-09-2026): seven inline rows on one
+  // grid, so every track and value box lines up. The five tonal sliders and
+  // the two detail ones are told apart by whitespace (Blur starts 4px lower),
+  // not by a card or a heading. The value box is the shared ScrubNumberField:
+  // a drag or a typed value commits through the same `onCommit` a slider
+  // release does — one undo step — and Escape puts the value back.
   return (
-    <ToolPanel>
+    <ToolPanel density="compact">
       <SectionHeader
         title="Adjustments"
-        info="The photo updates as you drag, and each release is one undo step. Each slider's ↺ puts just that one back, exactly; Reset puts them all back. Auto sets Brightness, Contrast, Shadows and Highlights from the photo's histogram, as one undo step."
+        info="The photo updates as you drag, and each release is one undo step. Drag a value box sideways or click it to type; Enter or leaving the box is the release, Escape puts it back. Each slider's ↺ puts just that one back, exactly; Reset puts them all back. Auto sets Brightness, Contrast, Shadows and Highlights from the photo's histogram, as one undo step."
       />
+      <ControlCluster>
       {SLIDERS.map((s) => (
         <SizeSlider
           key={s.key}
+          layout="inline"
+          className={s.key === "blur" ? "mt-1" : undefined}
           label={s.label}
           labelInfo={s.info}
           value={values[s.key]}
@@ -188,6 +197,7 @@ export function EffectsSettings({ adjust, imageReady, activePhotoId, undoCount }
           }}
         />
       ))}
+      </ControlCluster>
       <PanelActionBar layout="split">
         <PanelAction onClick={resetAll} disabled={!imageReady || identity}>
           Reset

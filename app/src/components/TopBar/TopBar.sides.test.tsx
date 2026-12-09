@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 //
 // Chris, 12-03-2026: "App-wide: undo, redo, zoom in, zoom out. Make two button
-// groups, one on the left and one on the right."
+// groups." UI Refinement Day 2 (12-09-2026) moved Zoom from the right end to
+// right after History, so the bar reads
+//   Undo · Redo | Zoom out · % · Zoom in | Voice · Tools · Gallery · Review |
+//   New · Compare · Export · Settings · user
 //
 //   • Undo · Redo is the toolbar's FIRST group, at every width
-//   • Zoom out · % · Zoom in is in the RIGHT cluster, at every width
+//   • Zoom out · % · Zoom in is the left cluster's SECOND group, at every width
 //   • below BP_COMPACT Undo and Redo no longer drop out
-//   • keyboard order follows the screen: Undo, Redo, the toggles, Zoom, New…
-//   • (2b) both groups keep their pill at compact widths
+//   • keyboard order follows the screen: Undo, Redo, Zoom, the toggles, New…
+//   • (2b) both groups keep their pill at compact widths, side by side
 import { describe, it, expect, afterEach, vi } from "vitest";
 import * as React from "react";
 import { act } from "react";
@@ -84,26 +87,32 @@ const WIDTHS = [
   [800, "narrow (compact)"],
 ] as const;
 
-describe("TopBar: Undo/Redo on the left, Zoom on the right", () => {
+describe("TopBar: Undo/Redo, then Zoom, on the left", () => {
   for (const [w, name] of WIDTHS) {
-    it(`${name} ${w}px: Undo and Redo are the first group, Zoom is in the right cluster`, () => {
+    it(`${name} ${w}px: Undo and Redo are the first group, Zoom the second, both on the left`, () => {
       const bar = render(w);
       const first = bar.firstElementChild as HTMLElement;
       const last = bar.lastElementChild as HTMLElement;
       expect(button(bar, "Undo"), "Undo is rendered").not.toBeNull();
       expect(button(bar, "Redo"), "Redo is rendered").not.toBeNull();
       expect(first.contains(button(bar, "Undo")), "Undo in the left cluster").toBe(true);
-      expect(first.contains(button(bar, "Zoom in")), "Zoom NOT in the left cluster").toBe(false);
-      expect(last.contains(button(bar, "Zoom in")), "Zoom in the right cluster").toBe(true);
-      expect(last.contains(button(bar, "Zoom out")), "Zoom out in the right cluster").toBe(true);
+      // Labeled it is a flex box; compact it is `display: contents`, still the
+      // bar's first child, so the same DOM check holds for both.
+      expect(first.contains(button(bar, "Zoom in")), "Zoom in the left cluster").toBe(true);
+      expect(first.contains(button(bar, "Zoom out")), "Zoom out in the left cluster").toBe(true);
+      expect(last.contains(button(bar, "Zoom in")), "Zoom NOT in the right cluster").toBe(false);
+      // Whatever the layout, the Zoom pill is the History pill's next sibling.
+      const history = button(bar, "Undo")!.parentElement!;
+      const zoomPill = button(bar, "Zoom in")!.parentElement!;
+      expect(history.nextElementSibling, "Zoom right after Undo/Redo").toBe(zoomPill);
     });
 
-    it(`${name} ${w}px: keyboard order is Undo, Redo, the toggles, Zoom, New`, () => {
+    it(`${name} ${w}px: keyboard order is Undo, Redo, Zoom, the toggles, New`, () => {
       const bar = render(w);
       const order = Array.from(bar.querySelectorAll("button"))
         .map((b) => b.getAttribute("aria-label") ?? b.textContent?.trim() ?? "")
         .filter((n) => ["Undo", "Redo", "Tools", "Zoom out", "Zoom in", "New"].includes(n));
-      expect(order).toEqual(["Undo", "Redo", "Tools", "Zoom out", "Zoom in", "New"]);
+      expect(order).toEqual(["Undo", "Redo", "Zoom out", "Zoom in", "Tools", "New"]);
     });
   }
 

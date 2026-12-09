@@ -12,6 +12,13 @@ import {
   whenStrokeIdle,
   whenStrokeQuiet,
   resetStrokeGate,
+  draftOpen,
+  draftClosed,
+  draftState,
+  onDraftClosed,
+  previewBusy,
+  previewIdle,
+  whenDraftDecided,
 } from "./strokeGate";
 
 beforeEach(() => resetStrokeGate());
@@ -107,7 +114,8 @@ describe("the gate is actually wired", () => {
     expect(canvasArea).toMatch(/strokeDown\(\)/);
     expect(canvasArea).toMatch(/addEventListener\("pointerup", strokeUp\)/);
     const session = readFileSync(join(APP, "src/app/session/useImageSession.ts"), "utf8");
-    expect(session).toMatch(/whenStrokeQuiet\(AUTOSAVE_QUIET_MS\)\.then\(\(\) => flushRef\.current\(\)\)/);
+    // The autosave waits for quiet, then defers to an open typed draft (12-09).
+    expect(session).toMatch(/whenStrokeQuiet\(AUTOSAVE_QUIET_MS\)\.then\(\(\) => flushRef\.current\(undefined, \{ deferForDraft: true \}\)\)/);
   });
 });
 
@@ -177,5 +185,127 @@ describe("whenStrokeQuiet", () => {
       await vi.advanceTimersByTimeAsync(1000);
     }
     expect(done, "the deadline must release it").toBe(true);
+  });
+});
+
+// A typed draft (ScrubNumberField) previews pixels that are not decided yet.
+// Autosave must wait for Enter / blur / Escape, or a save would keep a value
+// the user then cancels (Escape records no step, so nothing would re-save).
+describe("a typed draft holds the gate", () => {
+  it("holds while open, releases when closed, and a click elsewhere does not end it", async () => {
+    vi.useFakeTimers();
+    let done = false;
+    draftOpen();
+    expect(strokeActive()).toBe(true);
+    void whenStrokeIdle().then(() => (done = true));
+    strokeUp(); // a click inside the box: a window pointerup, not the draft's end
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(strokeActive(), "a pointerup must not end a typed draft").toBe(true);
+    expect(done).toBe(false);
+    draftClosed();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).toBe(true);
+  });
+
+  it("closing counts as a stroke end, so the quiet window follows it", async () => {
+    vi.useFakeTimers();
+    draftOpen();
+    draftClosed();
+    let done = false;
+    void whenStrokeQuiet(2500).then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(600);
+    expect(done).toBe(true);
+  });
+
+  it("a stroke and a draft together: the gate opens only when both are done", () => {
+    strokeDown();
+    draftOpen();
+    strokeUp();
+    expect(strokeActive()).toBe(true);
+    draftClosed();
+    expect(strokeActive()).toBe(false);
+  });
+
+  it("failsafe: a draft left open past 15s does not starve autosave", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-09T12:00:00Z"));
+    draftOpen();
+    vi.setSystemTime(new Date("2026-12-09T12:00:16Z"));
+    expect(strokeActive()).toBe(false);
+  });
+
+  it("past the failsafe the draft is still reported open, and its close is still heard", () => {
+    // The gate lets go at 15s, but a save that then runs must still know a
+    // preview may be on the canvas, and must hear the decision to re-save.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-09T12:00:00Z"));
+    const closed = vi.fn();
+    const off = onDraftClosed(closed);
+    draftOpen();
+    const opened = draftState();
+    vi.setSystemTime(new Date("2026-12-09T12:00:30Z"));
+    expect(strokeActive()).toBe(false);
+    expect(draftState()).toEqual({ open: true, epoch: opened.epoch });
+    draftClosed();
+    expect(closed).toHaveBeenCalledOnce();
+    expect(draftState().open).toBe(false);
+    off();
+    draftOpen();
+    draftClosed();
+    expect(closed, "unsubscribed").toHaveBeenCalledOnce();
+  });
+
+  it("whenDraftDecided resolves when the canvas is decided, or at its bound", async () => {
+    vi.useFakeTimers();
+    try {
+      let done = false;
+      await whenDraftDecided(1_000); // nothing open: at once
+      draftOpen();
+      previewBusy();
+      void whenDraftDecided(1_000).then(() => { done = true; });
+      draftClosed(); // the draft is decided, the loop is not
+      await vi.advanceTimersByTimeAsync(0);
+      expect(done).toBe(false);
+      previewIdle();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(done).toBe(true);
+
+      done = false;
+      draftOpen();
+      void whenDraftDecided(1_000).then(() => { done = true; });
+      await vi.advanceTimersByTimeAsync(999);
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(done, "bounded: resolves with the draft still open").toBe(true);
+      expect(draftState().open).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a busy preview loop keeps the canvas undecided until it drains", () => {
+    const settled = vi.fn();
+    onDraftClosed(settled);
+    draftOpen();
+    previewBusy(); // the draft's preview is in flight, Escape's restore queued
+    draftClosed();
+    expect(draftState().open, "the restore has not landed").toBe(true);
+    expect(settled).not.toHaveBeenCalled();
+    previewIdle();
+    expect(draftState().open).toBe(false);
+    expect(settled).toHaveBeenCalledOnce();
+    previewIdle(); // unpaired: ignored
+    expect(settled).toHaveBeenCalledOnce();
+  });
+
+  it("each new draft bumps the epoch, so a draft that opened and closed mid-save shows", () => {
+    const before = draftState();
+    draftOpen();
+    draftOpen(); // more keystrokes in the same draft
+    draftClosed();
+    draftClosed(); // a stray second close (blur after Enter) is a no-op
+    expect(draftState()).toEqual({ open: false, epoch: before.epoch + 1 });
   });
 });

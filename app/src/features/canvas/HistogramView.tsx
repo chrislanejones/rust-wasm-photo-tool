@@ -6,13 +6,17 @@ import { useRadioGroup } from "@/components/ui/use-radio-group";
 const BIN = 256;
 const LEN = BIN * 4;
 
-type HistMode = "rgb" | "luma";
+export type HistMode = "rgb" | "luma";
 
 interface Props {
   getHistogram: () => Promise<Uint32Array | null>;
   signature: string;
   photoKey: string;
   active: boolean;
+  /** Controlled channel, for an owner that remounts the chart (the Tools
+   *  footer moves between pinned and inline); omitted, the view keeps its own. */
+  mode?: HistMode;
+  onModeChange?: (mode: HistMode) => void;
 }
 
 const HISTOGRAM_MODES = ["rgb", "luma"] as const;
@@ -29,6 +33,8 @@ export function HistogramView({
   signature,
   photoKey,
   active,
+  mode: modeProp,
+  onModeChange,
 }: Props) {
   const switching = usePhotoSwitching();
   const plotRef = useRef<HTMLCanvasElement | null>(null);
@@ -36,7 +42,9 @@ export function HistogramView({
   const dispRef = useRef<Float32Array>(new Float32Array(LEN));
   const rafRef = useRef<number | null>(null);
   const photoKeyRef = useRef<string | null>(null);
-  const [mode, setMode] = useState<HistMode>("rgb");
+  const [ownMode, setOwnMode] = useState<HistMode>("rgb");
+  const mode = modeProp ?? ownMode;
+  const setMode = onModeChange ?? setOwnMode;
   const modeRadio = useRadioGroup({
     ids: HISTOGRAM_MODES,
     selected: mode,

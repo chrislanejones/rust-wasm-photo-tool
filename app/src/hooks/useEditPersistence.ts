@@ -21,6 +21,7 @@ import { logDiagnostic } from "@/lib/diagnosticsLog";
 import { useUIStore } from "@/stores/useUIStore";
 import { mayUpload, recordUpload, isUploadRetryEnabled } from "@/lib/uploadBudget";
 import { withTimeout as withTimeoutMs } from "@/lib/withTimeout";
+import { draftState } from "@/lib/strokeGate";
 
 import { encodeArchive, readArchive, looksLikePng } from "@/lib/editArchive";
 
@@ -166,6 +167,11 @@ export function useEditPersistence() {
           // the gate above already returned. Kept as a type narrower, and it
           // reports the local write that did happen.
           if (!tool) return true;
+          // A typed number draft opened while the local copy was written:
+          // this second capture would upload pixels the user may still
+          // Escape. The flush sees the draft and leaves the photo unsaved,
+          // and the save after the draft is decided uploads (12-09-2026).
+          if (draftState().open) return true;
 
           // ── THE CAPTURE — ONE CALL ──────────────────────────────────────
           // This was eighteen separate engine reads, and the comment below

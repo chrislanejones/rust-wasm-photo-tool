@@ -34,7 +34,8 @@ export const BP_COMPACT = 1000;
  *  buttons (12-07-2026). Counted whether or not voice is on: a
  *  bar that goes compact a little early with voice off never spills with it
  *  on. Narrower, the bar goes compact (icon-only, no zoom %). Re-measure if a
- *  control is added to the bar. */
+ *  control is added to the bar. Re-measured 12-09-2026 after Zoom moved beside
+ *  Undo/Redo: same buttons, no overlap or spill at a 984 px bar. */
 const TOPBAR_MIN_WIDE = 980;
 
 /** Whether the top bar is compact. It decides by the bar's OWN width (the

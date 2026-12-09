@@ -8,11 +8,12 @@
 // The flips remap the clone-source mirror (sourcePosRef) instead of dropping
 // it; every other transform invalidates it — a stale source after a rotate
 // would point at the wrong pixels.
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { webgpuEnabled, gpuUsable } from "@/lib/webgpu/detect";
 import { gaussianBlurGpu } from "@/lib/webgpu/gpuBlur";
 import type { EngineCore } from "./useEngineCore";
 import { cropTracked } from "@/stores/useSvgSourceStore";
+import { previewBusy, previewIdle } from "@/lib/strokeGate";
 
 /** Enhance › Levels, as its panel drives it (see the `levels` block below). */
 export interface LevelsControls {
@@ -46,6 +47,11 @@ export const ADJUST_DEFAULTS: AdjustValues = {
   sharpen: 0,
   blur: 0,
 };
+
+/** A failed Adjustments cancel is retried in the background from this delay,
+ *  doubling up to the cap, until one runs or a newer decision takes over. */
+export const ADJ_CANCEL_RETRY_MS = 2000;
+const ADJ_CANCEL_RETRY_MAX_MS = 30_000;
 
 /** Adjustments as a preview session over an untouched copy (10-08) — the
  *  Levels shape. Moves recompute from the copy; Apply is one undo step. */
@@ -570,6 +576,37 @@ export function useTransforms(engine: EngineCore) {
   const adjOpenRef = useRef(false);
   const adjPendingRef = useRef<AdjustValues | null>(null);
   const adjBusyRef = useRef(false);
+  // A preview send failed and nothing has landed since: what the canvas shows
+  // is unknown (the draft's preview, or Escape's restore that never ran), so
+  // the loop keeps one `previewBusy` hold until a later preview lands or the
+  // panel commits, applies or cancels (CodeRabbit on #594).
+  const adjStaleRef = useRef(false);
+  const releaseAdjStale = () => {
+    if (!adjStaleRef.current) return;
+    adjStaleRef.current = false;
+    previewIdle();
+  };
+  // A decision (commit, apply, cancel) holds the canvas until it has run: a
+  // preview in flight may land or fail (and still paint) meanwhile, and only
+  // the decision settles the canvas. One that fails keeps the hold.
+  const holdAdjDecision = () => {
+    if (adjStaleRef.current) return;
+    adjStaleRef.current = true;
+    previewBusy();
+  };
+  // Bumped when the panel decides (commit, apply, cancel) or opens again
+  // (begin). A send that fails after a decision began is superseded: neither
+  // retried (it would paint old values over the committed ones) nor counted
+  // as a failure; one that lands after it does not release the hold either.
+  const adjDecisionRef = useRef(0);
+  // A cancel that failed twice is tried again in the background, with
+  // backoff, until one runs or a newer decision takes over: the panel calls
+  // cancel as it unmounts, so no later slider move may come to settle the
+  // canvas (CodeRabbit on #594).
+  const adjCancelTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (adjCancelTimerRef.current) clearTimeout(adjCancelTimerRef.current);
+  }, []);
   const adjArgs = (v: AdjustValues) =>
     [v.brightness, v.contrast, v.saturation, v.shadows, v.highlights, v.sharpen, v.blur] as const;
 
@@ -578,6 +615,10 @@ export function useTransforms(engine: EngineCore) {
       begin: async () => {
         const t = toolRef.current;
         if (!t) return false;
+        // A reopened session owns the canvas: a background cancel retry must
+        // not revert it. (After a failed cancel the engine keeps the old
+        // session; the hold stays until a preview lands or a cancel runs.)
+        adjDecisionRef.current += 1;
         adjOpenRef.current = true;
         await t.tonal_preview_begin();
         return true;
@@ -586,39 +627,113 @@ export function useTransforms(engine: EngineCore) {
         adjPendingRef.current = v;
         if (adjBusyRef.current) return;
         adjBusyRef.current = true;
+        // Busy until drained: a number box's Escape restore can be queued
+        // here behind its draft's preview, so autosave must not capture
+        // until it lands (lib/strokeGate `previewBusy`).
+        previewBusy();
         void (async () => {
+          let lastFailed = false;
+          let landed = false;
+          let landedGen = -1;
+          let retriedFor: AdjustValues | null = null;
           try {
             while (adjPendingRef.current && adjOpenRef.current) {
               const next = adjPendingRef.current;
               adjPendingRef.current = null;
               const t = toolRef.current;
               if (!t) break;
-              let ok = await t.adjust_preview_set(...adjArgs(next));
-              if (!ok && adjOpenRef.current) {
-                await t.tonal_preview_begin();
-                ok = await t.adjust_preview_set(...adjArgs(next));
+              // A rejected send (a worker timeout, say) must not end the
+              // loop: Escape's restore may be queued behind it, and the
+              // draft pixels stay on the canvas until it is sent. Reporting
+              // idle then would let autosave capture them (CodeRabbit on
+              // #594). Move on to whatever is queued; with nothing newer
+              // and no decision since, send the failed values once more (a
+              // call that timed out before the worker ran it left the canvas
+              // unchanged). Each request gets its own one retry.
+              const gen = adjDecisionRef.current;
+              try {
+                let ok = await t.adjust_preview_set(...adjArgs(next));
+                if (!ok && adjOpenRef.current) {
+                  await t.tonal_preview_begin();
+                  ok = await t.adjust_preview_set(...adjArgs(next));
+                }
+                if (ok) adjFlushRef.current();
+                lastFailed = false;
+                landed = true;
+                landedGen = gen;
+              } catch (err) {
+                console.warn("Adjustments preview failed", err);
+                landed = false;
+                if (gen !== adjDecisionRef.current) {
+                  lastFailed = false; // superseded by the decision
+                  continue;
+                }
+                lastFailed = true;
+                if (!adjPendingRef.current && retriedFor !== next) {
+                  retriedFor = next;
+                  adjPendingRef.current = next;
+                }
               }
-              if (ok) adjFlushRef.current();
             }
           } finally {
             adjBusyRef.current = false;
+            if (lastFailed && adjOpenRef.current && !adjStaleRef.current) {
+              adjStaleRef.current = true; // this loop's hold stays (see adjStaleRef)
+            } else {
+              previewIdle();
+              // Only a preview of the current session settles the canvas; one
+              // that lands after a decision is the decision's to settle.
+              if (landed && landedGen === adjDecisionRef.current) releaseAdjStale();
+            }
           }
         })();
       },
       cancel: async () => {
+        adjDecisionRef.current += 1;
+        const gen = adjDecisionRef.current;
         adjOpenRef.current = false;
         adjPendingRef.current = null;
         const t = toolRef.current;
-        if (!t) return;
-        if (await t.tonal_preview_cancel()) adjFlushRef.current();
+        if (!t) { releaseAdjStale(); return; }
+        // Only a cancel that ran puts the committed pixels back.
+        holdAdjDecision();
+        const runCancel = async () => {
+          if (await t.tonal_preview_cancel()) adjFlushRef.current();
+          releaseAdjStale();
+        };
+        // One that rejects is tried once more, then in the background with
+        // backoff (a failing engine pauses autosave, it does not archive a
+        // value the user rejected).
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            await runCancel();
+            return;
+          } catch (err) {
+            console.warn("Adjustments cancel failed", err);
+          }
+        }
+        const retry = (delay: number) => {
+          if (adjCancelTimerRef.current) clearTimeout(adjCancelTimerRef.current);
+          adjCancelTimerRef.current = setTimeout(() => {
+            adjCancelTimerRef.current = null;
+            if (gen !== adjDecisionRef.current || !adjStaleRef.current) return;
+            runCancel().catch((err: unknown) => {
+              console.warn("Adjustments cancel failed", err);
+              retry(Math.min(delay * 2, ADJ_CANCEL_RETRY_MAX_MS));
+            });
+          }, delay);
+        };
+        retry(ADJ_CANCEL_RETRY_MS);
       },
       commit: async (v) => {
         // A preview move still queued would land AFTER the commit and paint
         // stale values over it, so it is dropped: the commit carries the
         // newest values anyway.
+        adjDecisionRef.current += 1;
         adjPendingRef.current = null;
         const t = toolRef.current;
         if (!t) return false;
+        holdAdjDecision();
         let changed = await t.adjust_commit(...adjArgs(v));
         if (!changed && adjOpenRef.current && !(await t.tonal_preview_active())) {
           // The session went stale (an undo, a load): start one and retry.
@@ -628,16 +743,20 @@ export function useTransforms(engine: EngineCore) {
         }
         adjFlushRef.current();
         if (changed) adjSyncRef.current();
+        releaseAdjStale(); // the canvas holds the committed values
         return changed;
       },
       apply: async (v) => {
+        adjDecisionRef.current += 1;
         adjOpenRef.current = false;
         adjPendingRef.current = null;
         const t = toolRef.current;
         if (!t) return false;
+        holdAdjDecision();
         const changed = await t.adjust_apply(...adjArgs(v));
         adjFlushRef.current();
         adjSyncRef.current();
+        releaseAdjStale();
         return changed;
       },
       auto: async () => {

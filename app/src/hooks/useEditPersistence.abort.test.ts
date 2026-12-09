@@ -41,9 +41,12 @@ vi.mock("@/lib/cloud", () => ({
   },
 }));
 
+/** The local archive write; a test can hold it open. */
+const localSave = vi.hoisted(() => ({ current: async () => true }));
+
 vi.mock("@/lib/editPersistence", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/editPersistence")>()),
-  savePhotoEdit: async () => true,
+  savePhotoEdit: () => localSave.current(),
   decodeCapture: () => ({
     canvasW: 4,
     canvasH: 4,
@@ -65,6 +68,7 @@ vi.mock("@/lib/uploadBudget", () => ({
 
 const { useEditPersistence } = await import("./useEditPersistence");
 const { useUIStore } = await import("@/stores/useUIStore");
+const { draftOpen, resetStrokeGate } = await import("@/lib/strokeGate");
 
 /** A fetch that answers after `h.uploadMs`, or rejects the moment its signal
  *  aborts — what a browser does to a cancelled request. */
@@ -112,6 +116,7 @@ beforeEach(() => {
   stubFetch();
 });
 afterEach(() => {
+  resetStrokeGate();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -167,5 +172,40 @@ describe("useEditPersistence — a timed-out upload is cancelled, not abandoned"
     });
     expect(h.signals[0]!.aborted).toBe(false);
     expect(h.saves).toBe(1);
+  });
+});
+
+// CodeRabbit #594: the cloud leg captures the engine again after the local
+// write. A typed number draft open by then is undecided: no capture, no
+// upload. The flush leaves the photo unsaved (it sees the draft), and the
+// save after the draft is decided uploads.
+describe("useEditPersistence — an open number draft is never uploaded", () => {
+  it("writes locally, then skips the cloud capture when a draft opens during the local write", async () => {
+    h.uploadMs = 100;
+    const capture = vi.fn(async () => "{}");
+    const ref = { current: { capture_state: capture } } as unknown as RefObject<ImageHorseTool | null>;
+    // The real local write refuses a draft already open, so the draft opens
+    // while that write is in flight, with none open when it began.
+    let finishLocal!: (ok: boolean) => void;
+    const local = vi.fn(() => new Promise<boolean>((r) => { finishLocal = r; }));
+    localSave.current = local;
+    const { result } = renderHook(() => useEditPersistence());
+    let ok = false;
+    try {
+      await act(async () => {
+        const p = result.current.savePhotoEdit("photo-1", ref);
+        await vi.waitFor(() => expect(local, "the local write began").toHaveBeenCalledOnce());
+        draftOpen(); // a typed value previews while it writes
+        finishLocal(true);
+        ok = await p;
+        await vi.advanceTimersByTimeAsync(20_000);
+      });
+    } finally {
+      localSave.current = async () => true;
+    }
+    expect(ok, "the local write still happened").toBe(true);
+    expect(capture, "no second capture of the draft").not.toHaveBeenCalled();
+    expect(h.signals, "no upload").toHaveLength(0);
+    expect(h.saves).toBe(0);
   });
 });

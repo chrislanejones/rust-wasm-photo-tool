@@ -35,6 +35,8 @@ import {
   quantize,
   scrubValue,
 } from "@/lib/numberField";
+import { draftClosed, draftOpen } from "@/lib/strokeGate";
+import { registerPendingCommit } from "@/lib/pendingEdits";
 
 export interface ScrubNumberFieldProps {
   value: number;
@@ -54,6 +56,14 @@ export interface ScrubNumberFieldProps {
   disabled?: boolean;
   /** `md` (28px, the menu's rows) or `sm` (24px, a sidebar row's header). */
   size?: "md" | "sm";
+  /** False: no reserved ↔ slot. For a compact row's fixed-width value box
+   *  (SizeSlider `layout="inline"`), where those 18px are the track's. Hover
+   *  still shows the accent border, fill and ew-resize cursor. */
+  glyph?: boolean;
+  /** Show the value with exactly this many decimals ("1.00", not "1") —
+   *  for a decimal readout such as Levels' Midtones. Display only: what is
+   *  typed and sent is still the number. */
+  decimals?: number;
   className?: string;
 }
 
@@ -70,6 +80,8 @@ export function ScrubNumberField({
   "aria-describedby": describedBy,
   disabled = false,
   size = "md",
+  glyph = true,
+  decimals,
   className,
 }: ScrubNumberFieldProps) {
   const autoId = useId();
@@ -83,7 +95,8 @@ export function ScrubNumberField({
   // Ctrl+]) retires it without an effect.
   const [draft, setDraft] = useState<{ text: string; base: number } | null>(null);
   const [focusStart, setFocusStart] = useState<number | null>(null);
-  const shown = draft && draft.base === value ? draft.text : String(value);
+  const shown =
+    draft && draft.base === value ? draft.text : decimals != null ? value.toFixed(decimals) : String(value);
 
   // Pointer. `press` exists from pointerdown; it becomes a drag at 4px.
   // `last` is the value the drag last sent, the one a release accepts.
@@ -95,6 +108,33 @@ export function ScrubNumberField({
   });
 
   const dirty = scrubbing || (focusStart !== null && (draft !== null || value !== focusStart));
+
+  // A typed value is previewed live but not yet decided: hold autosave until
+  // Enter, blur or Escape decides it (lib/strokeGate `draftOpen`), so a save
+  // never captures a draft the user then cancels.
+  //
+  // While held, the draft is also a pending edit (lib/pendingEdits): a photo
+  // switch, Paste look or leaving the page decides it the way Enter does
+  // (commit, the committed value becomes the Escape baseline, the hold is
+  // released), so the field never keeps an Escape that would undo a value
+  // history already holds.
+  const holdingDraft = useRef(false);
+  const unregisterDraft = useRef<(() => void) | null>(null);
+  const decideDraft = useRef<() => void>(() => {});
+  const holdDraft = () => {
+    if (holdingDraft.current) return;
+    holdingDraft.current = true;
+    draftOpen();
+    unregisterDraft.current = registerPendingCommit(async () => decideDraft.current());
+  };
+  const releaseDraft = () => {
+    if (!holdingDraft.current) return;
+    holdingDraft.current = false;
+    unregisterDraft.current?.();
+    unregisterDraft.current = null;
+    draftClosed();
+  };
+  useEffect(() => releaseDraft, []); // unmounted mid-draft (menu closed, tool switched)
 
   const endDrag = (restore: boolean) => {
     const p = press.current;
@@ -108,6 +148,8 @@ export function ScrubNumberField({
       // Released while the number had focus: the drag is accepted, so it is
       // the new Escape baseline — the next Escape closes, it does not undo it.
       setFocusStart((f) => (f === null ? null : p.last));
+      // It also decided any typed draft it started from.
+      releaseDraft();
     }
   };
 
@@ -144,6 +186,15 @@ export function ScrubNumberField({
     }
     setDraft(null);
     return next;
+  };
+
+  // A pending-edit decision (see holdDraft): what Enter does, from outside.
+  decideDraft.current = () => {
+    const el = inputRef.current;
+    const committed = draft !== null && el ? commitText(el.value) : value;
+    if (focusStart !== null && committed !== focusStart) onCommit?.(committed);
+    setFocusStart((f) => (f === null ? null : committed));
+    releaseDraft();
   };
 
   const typing = () => document.activeElement === inputRef.current;
@@ -229,7 +280,7 @@ export function ScrubNumberField({
       }}
     >
       {/* The glyph's slot is always there; only the glyph appears. */}
-      <span aria-hidden className="flex w-3.5 shrink-0 justify-center text-theme-primary">
+      {glyph && <span aria-hidden className="flex w-3.5 shrink-0 justify-center text-theme-primary">
         <MoveHorizontal
           className={cn(
             "h-3 w-3 opacity-0 transition-opacity motion-reduce:transition-none",
@@ -237,7 +288,7 @@ export function ScrubNumberField({
             scrubbing && "opacity-100",
           )}
         />
-      </span>
+      </span>}
       <input
         ref={inputRef}
         id={id}
@@ -258,6 +309,7 @@ export function ScrubNumberField({
           const committed = draft !== null ? commitText(e.target.value) : value;
           if (focusStart !== null && committed !== focusStart) onCommit?.(committed);
           setFocusStart(null);
+          releaseDraft();
         }}
         onChange={(e) => {
           const raw = e.target.value;
@@ -268,13 +320,17 @@ export function ScrubNumberField({
           const live = n !== null && n >= min && n <= max;
           const next = live ? quantize(n, min, max, step) : value;
           setDraft({ text: raw, base: next });
-          if (live && next !== value) onChange(next);
+          if (live && next !== value) {
+            holdDraft();
+            onChange(next);
+          }
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             const committed = commitText(e.currentTarget.value);
             onCommit?.(committed);
             setFocusStart(committed); // accepted: Escape no longer undoes it
+            releaseDraft();
           } else if (e.key === "Escape" && dirty) {
             // The surrounding surface stood aside (NUMBER_DRAFT_ATTR): this
             // Escape cancels the edit. The next one is the surface's.
@@ -282,6 +338,7 @@ export function ScrubNumberField({
             e.stopPropagation();
             setDraft(null);
             if (focusStart !== null && focusStart !== value) onChange(focusStart);
+            releaseDraft();
           }
         }}
         className={cn(

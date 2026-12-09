@@ -20,7 +20,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { StabilizerRow } from "./StabilizerRow";
 import { Kbd } from "@/components/ui/kbd";
-import { ToolPanel } from "@/components/ui/tool-panel";
+import { ControlCluster, ToolPanel } from "@/components/ui/tool-panel";
 import { SizeSlider } from "@/components/ui/size-slider";
 import { SectionHeader } from "@/components/ui/section-header";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
@@ -289,7 +289,9 @@ export function AISettings({
     // The four mode tiles moved to the ToolsSidebar header (SubtoolRow), which
     // reads/writes this same `eraserMode` via toolModes.ts. `-mt-2` went with
     // them — it only existed to tuck that row under the panel's top padding.
-    <ToolPanel>
+    // Enhance › AI is compact (UI Refinement Day 1, 12-09-2026); the Create
+    // erasers that share this file keep the regular rhythm.
+    <ToolPanel density={isReplicate ? "compact" : "regular"}>
       {/* The AI sub-tool owns BOTH Replicate actions, so its header names the
           sub-tool rather than whichever mode happens to be set. Brush and
           Magic Eraser are their own Create sub-tools and keep their own. */}
@@ -405,21 +407,28 @@ export function AISettings({
                Removal is not a thing the user can coherently want, and the
                popup that used to own these controls made the same choice by
                covering the panel. */
-            <div className="space-y-3 rounded-lg border border-border bg-bg-elevated/60 p-3">
+            /* No card round it (12-09-2026): the bordered box was the only
+               nested card in the sidebar. The mode is said in words — the
+               lead-in names it — and the canvas shows the mask itself. */
+            <div className="space-y-3" role="group" aria-label="Remove Object mask" data-slot="mask-controls">
               <p className="text-2xs leading-relaxed text-text-secondary">
+                <span className="font-semibold text-text-primary">Remove Object · </span>
                 Paint over the object on the canvas, then choose Remove Object.
                 Press <Kbd>Esc</Kbd> to cancel.
               </p>
-              <SizeSlider
-                label="Brush Size"
-                value={maskBrush}
-                min={8}
-                max={120}
-                onChange={setMaskBrush}
-                presets={MASK_BRUSH_PRESETS}
-                disabled={inpaintBusy}
-                reason={inpaintBusy ? "Locked while the object is being removed." : undefined}
-              />
+              <ControlCluster>
+                <SizeSlider
+                  layout="inline"
+                  label="Brush Size"
+                  value={maskBrush}
+                  min={8}
+                  max={120}
+                  onChange={setMaskBrush}
+                  presets={MASK_BRUSH_PRESETS}
+                  disabled={inpaintBusy}
+                  reason={inpaintBusy ? "Locked while the object is being removed." : undefined}
+                />
+              </ControlCluster>
               <div className="flex items-center gap-2">
                 <Button
                   className="flex-1"
@@ -468,9 +477,15 @@ export function AISettings({
               </div>
             </div>
           ) : (
+          // Two full-width rows, icon first, the gold key at the row's end
+          // (12-09-2026; were two stacked tiles whose labels wrapped). Still
+          // ACTION mode: two buttons, not a choice. Each row keeps the 44px
+          // touch target (min-h-11, 06.1 §3) the stacked tiles met: the rows
+          // are shorter than the tiles were, never smaller than a target.
           <ToolButtonGroup<"rembg" | "inpaint">
-            columns={2}
-            stacked
+            columns={1}
+            align="start"
+            className="[&_button]:min-h-11"
             // Visible and pressable whatever the account (10-07): the key
             // badge in the corner says it's a Paid feature, and pressing it
             // without one explains why instead of a greyed-out tile and a
@@ -488,7 +503,7 @@ export function AISettings({
                       : "Remove Background",
                 icon:
                   busy && lastType === "rembg"
-                    ? () => <Spinner size={24} />
+                    ? () => <Spinner size={14} />
                     : Scissors,
                 pro: true,
                 title: "Remove the background (Pro)",
@@ -503,7 +518,7 @@ export function AISettings({
                       : "Remove Object",
                 icon:
                   busy && lastType === "inpaint"
-                    ? () => <Spinner size={24} />
+                    ? () => <Spinner size={14} />
                     : BroomSparkles,
                 pro: true,
                 title: "Remove an object (Pro)",
