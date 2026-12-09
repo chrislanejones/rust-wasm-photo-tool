@@ -113,6 +113,12 @@ test("Batch › Rename: every plain text input shows the focus ring on keyboard 
   await importImages(page, 3);
   await page.getByRole("button", { name: "Batch", exact: true }).first().click();
   await page.getByRole("button", { name: "Rename", exact: true }).first().click();
+  // Find and Replace sit in the "Find & Replace" disclosure since UI
+  // Refinement Day 5: open it from the keyboard first.
+  const disclosure = page.locator("button[aria-expanded]").filter({ hasText: /^Find & Replace/ });
+  await disclosure.focus();
+  await page.keyboard.press("Enter");
+  await expect(disclosure).toHaveAttribute("aria-expanded", "true");
 
   const fields = [
     page.getByPlaceholder("{name}").first(),

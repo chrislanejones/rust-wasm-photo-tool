@@ -72,8 +72,10 @@ describe("only useEngineCore owns the live engine handle", () => {
 const THROWAWAY_ENGINES: Record<string, string> = {
   "lib/exportImage.ts":
     "compositeSavedEdit — rebuilds a saved edit's layer stack to render one photo during a batch export",
-  "features/tools/settings/BatchSettings.tsx":
-    "batch operations render each photo in turn without opening it",
+  // Moved from BatchSettings.tsx with Batch › Text (UI Refinement Day 5):
+  // the text bake is the only Batch path that builds its own engine.
+  "features/tools/settings/TextBatchPanel.tsx":
+    "Batch › Text renders its text into each photo in turn without opening it",
   "lib/webgpu/selfTest.ts":
     "gpuBlurEngineParity builds two disposable engines — one blurred by " +
     "blur_whole_image, one by the GPU hand-off — and diffs their layer buffers. " +

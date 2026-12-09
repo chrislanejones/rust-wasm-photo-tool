@@ -168,8 +168,10 @@ async function grammar(page: Page) {
 // COMPACT density now (12px parts, inline rows 8px apart), measured on that
 // grammar in e2e/ui-refinement-enhance.spec.ts. Select › Magic Wand followed
 // on 12-09-2026 (UI Refinement Day 2): all six Select modes are measured on
-// the compact grammar in e2e/ui-refinement-select.spec.ts. The regular
-// grammar below is unchanged for every other panel.
+// the compact grammar in e2e/ui-refinement-select.spec.ts. Batch › Logo, Text
+// and Crop followed on 12-09-2026 (UI Refinement Day 5): all eight Batch tiles
+// are measured on the compact grammar in e2e/ui-refinement-batch.spec.ts. The
+// regular grammar below is unchanged for every other panel.
 const GRAMMAR_PANELS: [string, string][] = [
   ["Edit", "Layers"],
   ["Edit", "Canvas Size"],
@@ -178,9 +180,6 @@ const GRAMMAR_PANELS: [string, string][] = [
   ["Create", "Stamps"],
   ["Create", "Text"],
   ["Create", "Shapes"],
-  ["Batch", "Logo"],
-  ["Batch", "Text"],
-  ["Batch", "Crop"],
 ];
 
 test("§4 every converted panel measures on the grammar: frame, first row at 0, 16px rows, 8px label → control", async ({ page }) => {

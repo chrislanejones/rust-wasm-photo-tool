@@ -16,7 +16,10 @@
 // written. The photo is kept as it is and its row says so. An SVG is kept
 // too: re-encoding it would throw away the vector.
 import { useCallback, useRef, useState } from "react";
-import { PanelAction, PanelActionBar } from "@/components/ui/panel-action-bar";
+import { PanelAction } from "@/components/ui/panel-action-bar";
+import { ControlCluster } from "@/components/ui/tool-panel";
+import { BatchActionRow, BatchResultList } from "./BatchParts";
+import { summarizeRows } from "@/lib/batchScope";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { SectionHeader } from "@/components/ui/section-header";
 import { ControlRow } from "@/components/ui/control-row";
@@ -123,6 +126,14 @@ function writtenPatch(blob: Blob, format: ExportFormat, quality: number, key: st
     thumbBlob: thumb,
   } satisfies Partial<PhotoEntry>;
 }
+
+/** The summary over the rows, once a run has ended. */
+const ROW_SUMMARY: Record<ResizeRow["status"], string> = {
+  resized: "resized",
+  kept: "kept (would have grown)",
+  skipped: "skipped",
+  failed: "failed",
+};
 
 function lookLabel(l: BatchResizeLook): string {
   const size = l.size === null ? "same size" : `${l.size}${l.fit === "long" ? " long edge" : ""}`;
@@ -330,8 +341,24 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
           .join(" · ")}`
       : `Resize All Images to ${lookLabel(look)}`;
 
+  // What was written, totalled over the photos actually rewritten: a kept,
+  // skipped or failed photo saved nothing, so it adds nothing.
+  const savedBytes = rows.reduce(
+    (sum, r) => (r.status === "resized" && r.after !== null ? sum + Math.max(0, r.before - r.after) : sum),
+    0,
+  );
+  const summary =
+    running || rows.length === 0
+      ? null
+      : [summarizeRows(rows, ROW_SUMMARY), savedBytes > 0 ? `${kb(savedBytes)} smaller in all` : null]
+          .filter(Boolean)
+          .join(" · ");
+
+  // A fragment in ToolModeToggle's compact ToolPanel (12px between parts):
+  // the tile rows as before, Quality an inline row, the two optional numbers
+  // as one-line fields (UI Refinement Day 5, docs/06.1 §12.6).
   return (
-    <div className="space-y-4">
+    <>
       <SectionHeader
         title="Resize & Compress"
         info={
@@ -339,9 +366,10 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
             Every photo at once, from its stored original at full size. A photo
             already narrower than the size keeps its size and is only re-encoded.
             &ldquo;Under&rdquo; tries quality steps per photo and keeps the best
-            one that fits. A result bigger than the stored file is never written.
-            Tick photos in the gallery to give them their own settings as
-            Exceptions.
+            one that fits, and says so when it can&rsquo;t. A result bigger than
+            the stored file is never written. Format here is what is written,
+            not a preview. Tick photos in the gallery to give them their own
+            settings as Exceptions; Main and Exceptions run in one pass.
           </>
         }
       />
@@ -358,28 +386,35 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
         )}
       </ControlRow>
 
+      {/* The tiles and the box are one setting: a preset, or any width. Blank
+          is Keep (no resize); nothing is clamped while you type. */}
       <ControlRow label="Size">
         {({ labelId }) => (
-          <ToolButtonGroup
-            aria-labelledby={labelId}
-            options={SIZE_OPTIONS}
-            value={sizeId === "custom" ? undefined : sizeId}
-            onChange={(id) => setLook(editing, { size: id === "keep" ? null : Number(id) })}
-            columns={4}
-          />
+          <div className="space-y-2">
+            <ToolButtonGroup
+              aria-labelledby={labelId}
+              options={SIZE_OPTIONS}
+              value={sizeId === "custom" ? undefined : sizeId}
+              onChange={(id) => setLook(editing, { size: id === "keep" ? null : Number(id) })}
+              columns={4}
+            />
+            <NumberField
+              label="Custom size (px)"
+              labelPlacement="start"
+              className="justify-between"
+              inputClassName="ml-auto w-20 flex-none text-right"
+              min={16}
+              max={16384}
+              value={look.size ?? ""}
+              placeholder="Keep"
+              onChange={(e) => {
+                const n = Math.round(Number(e.target.value));
+                setLook(editing, { size: e.target.value === "" || !Number.isFinite(n) || n < 1 ? null : n });
+              }}
+            />
+          </div>
         )}
       </ControlRow>
-      <NumberField
-        label="Custom size (px)"
-        min={16}
-        max={16384}
-        value={look.size ?? ""}
-        placeholder="Keep"
-        onChange={(e) => {
-          const n = Math.round(Number(e.target.value));
-          setLook(editing, { size: e.target.value === "" || !Number.isFinite(n) || n < 1 ? null : n });
-        }}
-      />
 
       <ControlRow label="Format">
         {({ labelId }) => (
@@ -393,46 +428,54 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
         )}
       </ControlRow>
 
-      <SizeSlider
-        label="Quality"
-        min={10}
-        max={100}
-        value={look.quality}
-        unit="%"
-        onChange={(quality) => setLook(editing, { quality })}
-      />
+      <div className="space-y-2">
+        <ControlCluster>
+          <SizeSlider
+            layout="inline"
+            label="Quality"
+            min={10}
+            max={100}
+            value={look.quality}
+            unit="%"
+            onChange={(quality) => setLook(editing, { quality })}
+          />
+        </ControlCluster>
+        <NumberField
+          label="Under (KB, optional)"
+          labelPlacement="start"
+          className="justify-between"
+          inputClassName="ml-auto w-20 flex-none text-right"
+          min={1}
+          value={look.underKB ?? ""}
+          placeholder="No target"
+          onChange={(e) => {
+            const n = Math.round(Number(e.target.value));
+            setLook(editing, { underKB: e.target.value === "" || !Number.isFinite(n) || n < 1 ? null : n });
+          }}
+        />
+      </div>
 
-      <NumberField
-        label="Under (KB, optional)"
-        min={1}
-        value={look.underKB ?? ""}
-        placeholder="No target"
-        onChange={(e) => {
-          const n = Math.round(Number(e.target.value));
-          setLook(editing, { underKB: e.target.value === "" || !Number.isFinite(n) || n < 1 ? null : n });
-        }}
-      />
-
-      <PanelActionBar>
+      <BatchActionRow scope="both">
         <PanelAction onClick={() => void run()} disabled={running || photos.length === 0}>
           {buttonLabel}
         </PanelAction>
-      </PanelActionBar>
+      </BatchActionRow>
 
-      {rows.length > 0 && (
-        <ul aria-label="Resize results" className="space-y-1 text-2xs">
-          {rows.map((r) => (
-            <li key={r.id} data-status={r.status} className="flex flex-col rounded-sm bg-bg-secondary px-2 py-1">
-              <span className="flex justify-between gap-2">
-                <span className="truncate text-theme-foreground">{r.name}</span>
-                <span className="shrink-0 font-mono text-theme-foreground">
-                  {r.status === "resized" && r.after !== null
-                    ? `${kb(r.before)} → ${kb(r.after)}`
-                    : r.status === "kept"
-                      ? `${kb(r.before)} kept`
-                      : r.status}
-                </span>
-              </span>
+      <BatchResultList
+        label="Resize results"
+        summary={summary}
+        rows={rows.map((r) => ({
+          id: r.id,
+          name: r.name,
+          status: r.status,
+          value:
+            r.status === "resized" && r.after !== null
+              ? `${kb(r.before)} → ${kb(r.after)}`
+              : r.status === "kept"
+                ? `${kb(r.before)} kept`
+                : r.status,
+          lines: (
+            <>
               {r.out && (
                 <span
                   className="text-theme-muted-foreground"
@@ -444,12 +487,12 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
                 </span>
               )}
               {r.note && <span className="text-theme-muted-foreground">{r.note}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
+            </>
+          ),
+        }))}
+      />
 
       {errorMsg && <ErrorNote>{errorMsg}</ErrorNote>}
-    </div>
+    </>
   );
 }

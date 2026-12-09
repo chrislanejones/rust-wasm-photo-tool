@@ -2,11 +2,12 @@
 // gained the shared name tokens (ticket 237), which pushed that file past its
 // line cap.
 import { useCallback, useState } from "react";
-import { PanelAction, PanelActionBar } from "@/components/ui/panel-action-bar";
+import { PanelAction } from "@/components/ui/panel-action-bar";
+import { BatchActionRow, NamePreview } from "./BatchParts";
 import { NumberField, TextField } from "@/components/ui/number-field";
-import { FieldLabel } from "@/components/ui/field-label";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { SectionHeader } from "@/components/ui/section-header";
+import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { toast } from "@/components/ui/sonner";
 import { expandNameTokens, extOf, NAME_TOKENS, patternNeedsNameFacts } from "@/lib/nameTokens";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
@@ -69,9 +70,8 @@ export function RenameBatchPanel({
     [pattern, find, replace, useRegex, start, pad, facts],
   );
 
-  const preview = photos
-    .slice(0, 4)
-    .map((p, i) => ({ from: p.name, to: computeName(p, i) }));
+  // Every row, so "Show all" can list them; computeName is string work only.
+  const preview = photos.map((p, i) => ({ from: p.name, to: computeName(p, i) }));
 
   const apply = () => {
     if (photos.length === 0 || readingFacts) return;
@@ -83,13 +83,14 @@ export function RenameBatchPanel({
     );
   };
 
+  // A fragment in ToolModeToggle's compact ToolPanel (12px between parts).
   return (
-    <div className="space-y-4">
+    <>
       <SectionHeader
         title="Rename"
         info={
           <>
-            Tokens:{" "}
+            Renames the photos in the group that is showing. Tokens:{" "}
             {NAME_TOKENS.map(({ token, hint }, i) => (
               <span key={token}>
                 {i > 0 && ", "}
@@ -110,7 +111,37 @@ export function RenameBatchPanel({
         inputClassName="font-mono"
       />
 
+      {/* One line each, the box on the right. */}
       <div className="space-y-2">
+        <NumberField
+          label="Start #"
+          labelPlacement="start"
+          className="justify-between"
+          inputClassName="ml-auto w-16 flex-none text-right"
+          min={0}
+          value={start}
+          onChange={(e) => setStart(parseInt(e.target.value, 10) || 0)}
+        />
+        <NumberField
+          label="Pad digits"
+          labelPlacement="start"
+          className="justify-between"
+          inputClassName="ml-auto w-16 flex-none text-right"
+          min={1}
+          max={6}
+          value={pad}
+          onChange={(e) =>
+            setPad(Math.max(1, Math.min(6, parseInt(e.target.value, 10) || 1)))
+          }
+        />
+      </div>
+
+      {/* Closed, the summary says whether a find is in play. */}
+      <CollapsibleSection
+        density="compact"
+        label="Find & Replace"
+        summary={find ? `${find} → ${replace || "nothing"}${useRegex ? " · Regex" : ""}` : "Off"}
+      >
         <div className="flex items-end gap-2">
           <TextField
             label="Find"
@@ -132,59 +163,17 @@ export function RenameBatchPanel({
           onChange={() => setUseRegex((v) => !v)}
           columns={2}
         />
-      </div>
+      </CollapsibleSection>
 
-      <div className="flex items-end gap-2">
-        <NumberField
-          label="Start #"
-          className="min-w-0"
-          min={0}
-          value={start}
-          onChange={(e) => setStart(parseInt(e.target.value, 10) || 0)}
-        />
-        <NumberField
-          label="Pad digits"
-          className="min-w-0"
-          min={1}
-          max={6}
-          value={pad}
-          onChange={(e) =>
-            setPad(Math.max(1, Math.min(6, parseInt(e.target.value, 10) || 1)))
-          }
-        />
-      </div>
+      <NamePreview rows={preview} />
 
-      <div className="space-y-1">
-        <FieldLabel title="Preview" />
-        {preview.length === 0 ? (
-          <p className="text-2xs text-theme-muted-foreground">No images.</p>
-        ) : (
-          preview.map((row, i) => (
-            <div key={i} className="full-width-badge" title={`${row.from} → ${row.to}`}>
-              <span className="large-badge text-theme-muted-foreground line-through">
-                {row.from}
-              </span>
-              <span className="history-index">→</span>
-              <span className="large-badge font-mono text-text-primary">
-                {row.to}
-              </span>
-            </div>
-          ))
-        )}
-        {photos.length > preview.length && (
-          <p className="text-2xs text-theme-muted-foreground">
-            +{photos.length - preview.length} more
-          </p>
-        )}
-      </div>
-
-      <PanelActionBar>
+      <BatchActionRow scope="shown">
         <PanelAction onClick={apply} disabled={photos.length === 0 || readingFacts}>
           {readingFacts
             ? "Reading dates and names…"
             : `Rename ${photos.length} image${photos.length !== 1 ? "s" : ""}`}
         </PanelAction>
-      </PanelActionBar>
-    </div>
+      </BatchActionRow>
+    </>
   );
 }

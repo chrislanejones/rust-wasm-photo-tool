@@ -11,9 +11,9 @@
 // photo to give it its own. Shift-drag breaks the ratio. Enter runs the pass.
 import { batchOutcome } from "@/lib/batchOutcome";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Square, RectangleHorizontal, RectangleVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PanelAction, PanelActionBar } from "@/components/ui/panel-action-bar";
+import { PanelAction } from "@/components/ui/panel-action-bar";
+import { BatchActionRow } from "./BatchParts";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { SectionHeader } from "@/components/ui/section-header";
 import { PlacementGrid } from "@/components/PlacementGrid";
@@ -54,17 +54,11 @@ import { useBatchGroups } from "./useBatchGroups";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import type { ImageHorseTool } from "stamp_tool";
 import { ControlRow } from "@/components/ui/control-row";
+import { CollapsibleSection } from "@/components/ui/collapsible-section";
 
-const RATIO_OPTIONS = BATCH_CROP_RATIOS.map((r) => ({
-  id: r.id,
-  label: r.label,
-  icon:
-    r.dims[0] === r.dims[1]
-      ? Square
-      : r.dims[0] > r.dims[1]
-        ? RectangleHorizontal
-        : RectangleVertical,
-}));
+// Text tiles in one row (UI Refinement Day 5): the ratio IS the label, and
+// seven compact tiles take one row instead of two rows of icon tiles.
+const RATIO_OPTIONS = BATCH_CROP_RATIOS.map((r) => ({ id: r.id, label: r.label }));
 
 /** Output width. 1080 is the carousel standard (1080×1080, 1080×1350); "Keep"
  *  leaves each crop at its own resolution — same shape, sizes may differ. */
@@ -162,6 +156,28 @@ export function CropBatchPanel({
     const s = batchCropOutputSize({ width: 1, height: 1 }, cropRatioOf(look), targetWidth);
     return `${who} come${verb} out ${s.width}×${s.height}.`;
   })();
+
+  const widthSummary = (() => {
+    const w = widthOf(look.widthId);
+    if (w === null) return "Keep";
+    const o = batchCropOutputSize({ width: 1, height: 1 }, cropRatioOf(look), w);
+    return `${o.width}×${o.height}`;
+  })();
+
+  /** Both groups' output, beside the action: one pass crops both, so the
+   *  panel never shows only the group being edited. */
+  const bothTargets = hasExceptions
+    ? (["main", "exceptions"] as const)
+        .filter((g) => groups[g].length > 0)
+        .map((g) => {
+          const w = widthOf(looks[g].widthId);
+          const r = cropRatioOf(looks[g]);
+          if (w === null) return `${g === "main" ? "Main" : "Exceptions"} ${ratioLabel(r)} at their own size`;
+          const o = batchCropOutputSize({ width: 1, height: 1 }, r, w);
+          return `${g === "main" ? "Main" : "Exceptions"} ${ratioLabel(r)} ${o.width}×${o.height}`;
+        })
+        .join(", ") + "."
+    : null;
 
   const applyToAll = useCallback(async () => {
     // Enter can arrive while a pass is still running; the button can't.
@@ -408,42 +424,62 @@ export function CropBatchPanel({
     return () => setApplyAll(null);
   }, [applyToAll, setApplyAll]);
 
+  // A fragment in ToolModeToggle's compact ToolPanel (12px between parts).
   return (
-    <div className="space-y-4">
-      <div>
-        <SectionHeader
-          title="Crop"
-          info={
-            <>
-              Every photo is cropped to the same shape, so a carousel&apos;s
-              slides all line up. Need a few to be different? Tick them in the
-              gallery (or &ldquo;Exception&rdquo; on the canvas) and give
-              Exceptions its own crop. Drag on the preview to frame; let go
-              and the rest of that group follows. Hold Shift to break the
-              ratio. Enter crops them all.
-            </>
-          }
-          className="mb-2"
-        />
-        {/* Stacked tiles, the same grid as Select → Refine / Selection and
-            Edit → Crop's ratios. */}
-        <ToolButtonGroup
-          stacked
-          aria-label="Ratio"
-          options={RATIO_OPTIONS}
-          // A Shift-drag's custom shape lights no tile; picking one ends it.
-          value={custom ? undefined : look.ratioId}
-          onChange={(id) => setRatioId(editing, id)}
-          columns={4}
-        />
-        {custom && (
-          <p className="mt-2 text-2xs text-theme-muted-foreground">
-            {`Custom ${label}, from a Shift-drag. Pick a ratio to go back.`}
-          </p>
+    <>
+      <SectionHeader
+        title="Crop"
+        info={
+          <>
+            Every photo is cropped to the same shape, so a carousel&apos;s
+            slides all line up. Need a few to be different? Tick them in the
+            gallery (or &ldquo;Exception&rdquo; on the canvas) and give
+            Exceptions its own crop. Drag on the preview to frame; let go
+            and the rest of that group follows. Hold Shift to break the
+            ratio. Enter crops them all, Main and Exceptions in one pass.
+          </>
+        }
+      />
+      <ControlRow label="Ratio">
+        {({ labelId }) => (
+          <>
+            <ToolButtonGroup
+              compact
+              aria-labelledby={labelId}
+              options={RATIO_OPTIONS}
+              // A Shift-drag's custom shape lights no tile; picking one ends it.
+              value={custom ? undefined : look.ratioId}
+              onChange={(id) => setRatioId(editing, id)}
+              columns="row"
+            />
+            {custom && (
+              <p className="mt-2 text-2xs text-theme-muted-foreground">
+                {`Custom ${label}, from a Shift-drag. Pick a ratio to go back.`}
+              </p>
+            )}
+          </>
         )}
-      </div>
+      </ControlRow>
+
+      {/* Closed, the summary is the size each photo comes out at. */}
+      <CollapsibleSection
+        density="compact"
+        label="Output width"
+        summary={widthSummary}
+        info="1080 is the carousel standard (1080×1080, 1080×1350). Keep leaves each crop at its own resolution: the same shape, sizes may differ."
+      >
+        <ToolButtonGroup
+          aria-label="Output width"
+          options={WIDTH_OPTIONS}
+          value={look.widthId}
+          onChange={(id) => setWidthId(editing, id)}
+          columns={3}
+        />
+        <p className="text-2xs text-theme-muted-foreground" data-testid="crop-size-note">{sizeNote}</p>
+      </CollapsibleSection>
 
       <PlacementGrid
+        layout="inline"
         label="Keep"
         info="Which part of each photo survives the crop — center trims evenly, top keeps the top of a tall photo. Picking one resets any frames you dragged."
         value={look.anchor}
@@ -462,22 +498,7 @@ export function CropBatchPanel({
         </div>
       )}
 
-      <div>
-        <ControlRow label="Output width">
-          {({ labelId }) => (
-            <ToolButtonGroup
-              aria-labelledby={labelId}
-              options={WIDTH_OPTIONS}
-              value={look.widthId}
-              onChange={(id) => setWidthId(editing, id)}
-              columns={3}
-            />
-          )}
-        </ControlRow>
-        <p className="mt-2 text-2xs text-theme-muted-foreground">{sizeNote}</p>
-      </div>
-
-      <PanelActionBar>
+      <BatchActionRow scope="both" detail={bothTargets}>
         {/* One pass, both groups — the label says what each one gets. */}
         <PanelAction onClick={applyToAll} disabled={running || photos.length === 0}>
           {running
@@ -489,7 +510,7 @@ export function CropBatchPanel({
                   .join(" · ")}`
               : `Crop All Images to ${label}`}
         </PanelAction>
-      </PanelActionBar>
+      </BatchActionRow>
 
       {appliedCount !== null && !running && (
         <SuccessCallout>
@@ -498,6 +519,6 @@ export function CropBatchPanel({
       )}
 
       {errorMsg && <ErrorNote>{errorMsg}</ErrorNote>}
-    </div>
+    </>
   );
 }
