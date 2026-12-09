@@ -12,6 +12,8 @@ import {
   whenStrokeIdle,
   whenStrokeQuiet,
   resetStrokeGate,
+  draftOpen,
+  draftClosed,
 } from "./strokeGate";
 
 beforeEach(() => resetStrokeGate());
@@ -177,5 +179,54 @@ describe("whenStrokeQuiet", () => {
       await vi.advanceTimersByTimeAsync(1000);
     }
     expect(done, "the deadline must release it").toBe(true);
+  });
+});
+
+// A typed draft (ScrubNumberField) previews pixels that are not decided yet.
+// Autosave must wait for Enter / blur / Escape, or a save would keep a value
+// the user then cancels (Escape records no step, so nothing would re-save).
+describe("a typed draft holds the gate", () => {
+  it("holds while open, releases when closed, and a click elsewhere does not end it", async () => {
+    vi.useFakeTimers();
+    let done = false;
+    draftOpen();
+    expect(strokeActive()).toBe(true);
+    void whenStrokeIdle().then(() => (done = true));
+    strokeUp(); // a click inside the box: a window pointerup, not the draft's end
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(strokeActive(), "a pointerup must not end a typed draft").toBe(true);
+    expect(done).toBe(false);
+    draftClosed();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).toBe(true);
+  });
+
+  it("closing counts as a stroke end, so the quiet window follows it", async () => {
+    vi.useFakeTimers();
+    draftOpen();
+    draftClosed();
+    let done = false;
+    void whenStrokeQuiet(2500).then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(600);
+    expect(done).toBe(true);
+  });
+
+  it("a stroke and a draft together: the gate opens only when both are done", () => {
+    strokeDown();
+    draftOpen();
+    strokeUp();
+    expect(strokeActive()).toBe(true);
+    draftClosed();
+    expect(strokeActive()).toBe(false);
+  });
+
+  it("failsafe: a draft left open past 15s does not starve autosave", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-09T12:00:00Z"));
+    draftOpen();
+    vi.setSystemTime(new Date("2026-12-09T12:00:16Z"));
+    expect(strokeActive()).toBe(false);
   });
 });

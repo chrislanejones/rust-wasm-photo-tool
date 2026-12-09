@@ -35,6 +35,7 @@ import {
   quantize,
   scrubValue,
 } from "@/lib/numberField";
+import { draftClosed, draftOpen } from "@/lib/strokeGate";
 
 export interface ScrubNumberFieldProps {
   value: number;
@@ -106,6 +107,22 @@ export function ScrubNumberField({
   });
 
   const dirty = scrubbing || (focusStart !== null && (draft !== null || value !== focusStart));
+
+  // A typed value is previewed live but not yet decided: hold autosave until
+  // Enter, blur or Escape decides it (lib/strokeGate `draftOpen`), so a save
+  // never captures a draft the user then cancels.
+  const holdingDraft = useRef(false);
+  const holdDraft = () => {
+    if (holdingDraft.current) return;
+    holdingDraft.current = true;
+    draftOpen();
+  };
+  const releaseDraft = () => {
+    if (!holdingDraft.current) return;
+    holdingDraft.current = false;
+    draftClosed();
+  };
+  useEffect(() => releaseDraft, []); // unmounted mid-draft (menu closed, tool switched)
 
   const endDrag = (restore: boolean) => {
     const p = press.current;
@@ -269,6 +286,7 @@ export function ScrubNumberField({
           const committed = draft !== null ? commitText(e.target.value) : value;
           if (focusStart !== null && committed !== focusStart) onCommit?.(committed);
           setFocusStart(null);
+          releaseDraft();
         }}
         onChange={(e) => {
           const raw = e.target.value;
@@ -279,13 +297,17 @@ export function ScrubNumberField({
           const live = n !== null && n >= min && n <= max;
           const next = live ? quantize(n, min, max, step) : value;
           setDraft({ text: raw, base: next });
-          if (live && next !== value) onChange(next);
+          if (live && next !== value) {
+            holdDraft();
+            onChange(next);
+          }
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             const committed = commitText(e.currentTarget.value);
             onCommit?.(committed);
             setFocusStart(committed); // accepted: Escape no longer undoes it
+            releaseDraft();
           } else if (e.key === "Escape" && dirty) {
             // The surrounding surface stood aside (NUMBER_DRAFT_ATTR): this
             // Escape cancels the edit. The next one is the surface's.
@@ -293,6 +315,7 @@ export function ScrubNumberField({
             e.stopPropagation();
             setDraft(null);
             if (focusStart !== null && focusStart !== value) onChange(focusStart);
+            releaseDraft();
           }
         }}
         className={cn(

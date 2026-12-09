@@ -7,6 +7,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ScrubNumberField } from "./scrub-number-field";
+import { resetStrokeGate, strokeActive } from "@/lib/strokeGate";
 
 function Harness({
   initial = 20,
@@ -195,6 +196,34 @@ describe("ScrubNumberField", () => {
     // Accepted: a following Escape no longer undoes it.
     fireEvent.keyDown(input(), { key: "Escape" });
     expect(input().value).toBe("12");
+  });
+
+  // A typed value is previewed but not decided until Enter, blur or Escape:
+  // autosave waits for it (lib/strokeGate), so a save never keeps a draft the
+  // user then cancels.
+  it("a typed draft holds autosave until Enter, Escape, blur or unmount decides it", () => {
+    resetStrokeGate();
+    const { unmount } = render(<Harness spy={vi.fn()} commit={vi.fn()} min={-20} max={20} />);
+    act(() => input().focus());
+    fireEvent.change(input(), { target: { value: "-" } });
+    expect(strokeActive(), "a half-typed draft previews nothing, so holds nothing").toBe(false);
+    fireEvent.change(input(), { target: { value: "-7" } });
+    expect(strokeActive(), "a previewed draft holds the gate").toBe(true);
+    fireEvent.keyDown(input(), { key: "Escape" });
+    expect(strokeActive(), "Escape cancels it").toBe(false);
+    fireEvent.change(input(), { target: { value: "12" } });
+    expect(strokeActive()).toBe(true);
+    fireEvent.keyDown(input(), { key: "Enter" });
+    expect(strokeActive(), "Enter commits it").toBe(false);
+    fireEvent.change(input(), { target: { value: "5" } });
+    expect(strokeActive()).toBe(true);
+    act(() => input().blur());
+    expect(strokeActive(), "blur commits it").toBe(false);
+    act(() => input().focus());
+    fireEvent.change(input(), { target: { value: "3" } });
+    expect(strokeActive()).toBe(true);
+    unmount();
+    expect(strokeActive(), "unmounting mid-draft releases it").toBe(false);
   });
 
   it("an out-of-range draft is clamped on blur; garbage keeps the value", () => {

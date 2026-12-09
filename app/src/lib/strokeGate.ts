@@ -44,6 +44,8 @@ let openedAt = 0;
  *  an open stroke moves it — window pointerup fires for button clicks too. */
 let lastStrokeEndAt = 0;
 let waiters: (() => void)[] = [];
+/** When the open typed draft began (0 = none). See `draftOpen`. */
+let draftOpenedAt = 0;
 
 function release(): void {
   const w = waiters;
@@ -65,17 +67,48 @@ export function strokeUp(): void {
     strokeDepth -= 1;
     lastStrokeEndAt = Date.now();
   }
-  if (strokeDepth === 0) release();
+  if (!strokeActive()) release();
 }
 
-/** Is ink flowing right now? Exposed for tests and diagnostics. */
+/**
+ * A number box holds a typed value that is previewed but not yet committed
+ * (ScrubNumberField: each keystroke previews; Enter or blur commits, Escape
+ * puts the old value back). Until it is committed or cancelled the engine's
+ * pixels are a draft, and an autosave that captured them would keep a value
+ * the user may still reject (Escape restores the preview but records no step,
+ * so nothing would re-save). The draft therefore holds the gate like a
+ * stroke. Typed drafts are not pointer strokes: a window pointerup (a click
+ * inside the box) must not end one, so it is a flag of its own, not depth.
+ * The same MAX_STROKE_MS failsafe bounds it: a box left focused with a draft
+ * must not starve autosave.
+ */
+export function draftOpen(): void {
+  if (draftOpenedAt === 0) draftOpenedAt = Date.now();
+}
+
+/** The draft was committed or cancelled. Counts as a stroke end, so
+ *  `whenStrokeQuiet` waits its quiet window after it too. */
+export function draftClosed(): void {
+  if (draftOpenedAt === 0) return;
+  draftOpenedAt = 0;
+  lastStrokeEndAt = Date.now();
+  if (!strokeActive()) release();
+}
+
+/** Is ink flowing (or a typed draft open) right now? Exposed for tests and diagnostics. */
 export function strokeActive(): boolean {
-  if (strokeDepth > 0 && Date.now() - openedAt > MAX_STROKE_MS) {
+  const now = Date.now();
+  if (strokeDepth > 0 && now - openedAt > MAX_STROKE_MS) {
     // Failsafe: a missed pointerup must not starve autosave forever.
     strokeDepth = 0;
-    release();
   }
-  return strokeDepth > 0;
+  if (draftOpenedAt !== 0 && now - draftOpenedAt > MAX_STROKE_MS) {
+    // The same failsafe for a draft left open in a focused box.
+    draftOpenedAt = 0;
+  }
+  const active = strokeDepth > 0 || draftOpenedAt !== 0;
+  if (!active) release();
+  return active;
 }
 
 /**
@@ -139,5 +172,6 @@ export function resetStrokeGate(): void {
   strokeDepth = 0;
   openedAt = 0;
   lastStrokeEndAt = 0;
+  draftOpenedAt = 0;
   waiters = [];
 }
