@@ -7,7 +7,8 @@
 // in bounds. The presets themselves stay one Tab away here, each a named radio
 // group, exactly as Day 1 moved Resize's Scale and Quality presets into
 // "Method & presets" (docs/06.1 §12). Composition only: CollapsibleSection,
-// ControlRow and PresetRow, no new primitive.
+// ControlRow and PresetRow, no new primitive. Height-aware since Day 6: open
+// by default in a comfortable panel, shut otherwise.
 import type { ReactNode } from "react";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { ControlRow } from "@/components/ui/control-row";
@@ -38,6 +39,11 @@ export function PresetsDisclosure({
     <CollapsibleSection
       label={label}
       density="compact"
+      // Open by default only when the panel is comfortable (UI Refinement
+      // Day 6): a tall body has room for the circles, and the fit check
+      // (usePanelBudget) drops a panel that would then overflow back to
+      // regular, where this is shut. A click is remembered for the session.
+      autoOpen="comfortable"
       // No closed summary, as Placement has none: presets keep no state of
       // their own, and listing the rows wrapped the header onto two lines.
     >

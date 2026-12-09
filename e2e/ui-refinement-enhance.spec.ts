@@ -161,6 +161,10 @@ const INLINE_ROWS: Record<string, number> = {
 test("every Enhance panel measures on the compact grammar: frame, first part at 0, 12px parts, aligned inline rows", async ({
   page,
 }) => {
+  // Compact is the SHORT-window contract since adaptive density (UI
+  // Refinement Day 6, 12-09-2026): at 1280×800 most panels now resolve
+  // regular. e2e/ui-refinement-adaptive.spec.ts pins the taller bands.
+  await page.setViewportSize({ width: 1280, height: 600 });
   const off: string[] = [];
   for (const [sub, rows] of Object.entries(INLINE_ROWS)) {
     await openTool(page, sub);
@@ -181,9 +185,13 @@ test("every Enhance panel measures on the compact grammar: frame, first part at 
 
 // ── Resize & Compress ───────────────────────────────────────────────────────
 
-test("Resize & Compress: W / H / lock on one row, one meter, Pass/Over in words, the method says its value while closed", async ({
+test("Resize & Compress: W / H / lock on one row, two meters, Pass/Over in words, the method says its value while closed", async ({
   page,
 }) => {
+  // Compact is the SHORT-window contract since adaptive density (UI
+  // Refinement Day 6, 12-09-2026): at 1280×800 most panels now resolve
+  // regular. e2e/ui-refinement-adaptive.spec.ts pins the taller bands.
+  await page.setViewportSize({ width: 1280, height: 600 });
   await openTool(page, "Resize & Compress");
   const panel = options(page);
   const w = panel.getByRole("spinbutton", { name: "width" });
@@ -194,7 +202,9 @@ test("Resize & Compress: W / H / lock on one row, one meter, Pass/Over in words,
   expect(Math.max(...mids) - Math.min(...mids)).toBeLessThanOrEqual(1);
 
   const weight = panel.getByTestId("image-weight");
-  await expect(weight.getByRole("img")).toHaveCount(1);
+  // Two meters again since Day 6: weight against Google's limit, and the
+  // saving against the upload.
+  await expect(weight.getByRole("img")).toHaveCount(2);
   await expect(weight).toContainText(/Pass|Over/);
 
   // Closed, the disclosure names the method it holds.

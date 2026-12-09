@@ -99,7 +99,7 @@ export function LevelsSettings({ levels, imageReady }: LevelsSettingsProps) {
   // exactly 115). Typed values go through onBlack / onWhite, so black still
   // stays under white.
   return (
-    <ToolPanel density="compact">
+    <ToolPanel density="adaptive">
       <SectionHeader
         title="Levels"
         info="Drag Black point and White point in to set the darkest and brightest tones, and Midtones to lift or deepen everything between. The photo updates as you drag. Apply makes it one undo step; leave the panel without applying and the photo goes back."

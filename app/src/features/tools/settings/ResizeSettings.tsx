@@ -3,7 +3,6 @@ import { usePublishPanelActions } from "@/features/tools/panelActions";
 import { useCallback, useEffect, useState } from "react";
 import { Scaling, FileArchive } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { canEncode } from "@/lib/encodeSupport";
 import { DimensionFields, SCALE_PRESETS } from "@/components/DimensionFields";
 import { SizeSlider } from "@/components/ui/size-slider";
@@ -21,8 +20,8 @@ import { SelectField } from "@/components/ui/select-field";
 import { ControlCluster, ToolPanel } from "@/components/ui/tool-panel";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { PresetRow } from "@/components/ui/preset-row";
-import { InfoTooltip } from "@/components/ui/info-tooltip";
-import { PanelAction, PanelActionBar } from "@/components/ui/panel-action-bar";
+import { ActionTile } from "@/components/ui/action-tile";
+import { WeightMeter } from "@/components/ui/weight-meter";
 
 /** Resampling method → Rust filter code (see `resize_with_filter`). */
 const FILTER_CODE = {
@@ -341,6 +340,7 @@ export function ResizeSettings({
   const shown = known && !awaitingMeasure;
   const pass = shown && bytes <= limitBytes;
   const usedPct = shown && limitBytes > 0 ? (bytes / limitBytes) * 100 : 0;
+  const meterStatus = awaitingMeasure ? "loading" : shown ? "ready" : "unknown";
   const gain = shown && originalByteSize > 0 ? Math.round((1 - bytes / originalByteSize) * 100) : 0;
   const approx = isMeasured ? "" : "≈ ";
 
@@ -436,13 +436,19 @@ export function ResizeSettings({
   ]);
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Compact density (UI Refinement Day 1, 12-09-2026): size, then the two
-          sliders on one aligned grid, the kernel and the quick values in ONE
-          collapsed section, then the PageSpeed readout the controls move, the
-          one-click pair, and Apply in the footer. Every control is reachable
-          with at most that one section opened. */}
-      <ToolPanel density="compact" className="flex-1">
+    // A column at least as tall as the settings body, never a rigid h-full
+    // that would clip a long panel: the content's own height wins. Inside
+    // PerPhotoRegion `fill` (a flex column as tall as the body) it grows
+    // (flex-1); on its own in the body, min-h-full does the same.
+    <div className="flex min-h-full flex-1 flex-col">
+      {/* Size, then the two sliders on one aligned grid, the kernel and the
+          quick values in ONE section, then the format preview and its two
+          meters, the one-click pair, and Apply. Adaptive (UI Refinement Day 6,
+          12-09-2026): a short body keeps Day 1's compact rows; a taller one
+          stacks each slider under its label and value and opens Method &
+          presets when it is comfortable. The same controls at every height,
+          and every one reachable with at most that one section opened. */}
+      <ToolPanel density="adaptive">
         <SectionHeader
           title="Resize & Compress"
           info="Width and height are the new pixel size; the lock keeps the photo's shape, and Scale sizes both sides by percent. Quality is relative to the quality the photo is stored at now — lower is smaller. Nothing is saved, and nothing lands in History, until you press Apply. Resize Image and Compress Image are different: each applies at once, as the gallery's Compress Image does. Method & presets holds the resampling method and the quick values."
@@ -510,6 +516,11 @@ export function ResizeSettings({
             is this panel's: closing it resets nothing. */}
         <CollapsibleSection
           density="compact"
+          // Open by default only when the body is tall (comfortable): there
+          // the open section still leaves the meters, the tiles and Apply in
+          // view. Shut in a short or middling window; the summary names the
+          // method either way, and a click is remembered.
+          autoOpen="comfortable"
           label="Method & presets"
           summary={METHOD_LABELS[method]}
           info="Method is how pixels are resampled when the size changes: Lanczos3 is sharpest, Catmull-Rom is slightly softer and faster, Nearest keeps hard pixel edges for pixel art. It is never a change on its own — it is the kernel the next resize uses."
@@ -578,74 +589,86 @@ export function ResizeSettings({
               />
             )}
           </ControlRow>
-          {/* ONE meter (12-09-2026; there were two): weight against Google's
-              limit. The saving against the upload is the line under it, in
-              words. Pass / Over are words too, not only a color. */}
-          <div className="space-y-1.5 text-2xs" data-testid="image-weight">
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1 text-theme-muted-foreground">
-                Image weight
-                <InfoTooltip
-                  label="Google PageSpeed"
-                  info={`What this photo would weigh as the previewed format at the size and quality above — measured by encoding it ("≈" while it measures; a PNG below Quality 100 waits for the measurement, because how much fewer colors save depends on the picture). Google's image check allows ${known ? kb(limitBytes) : "one byte per six pixels plus 4 KB"} for ${newW}×${newH}; over that, PageSpeed lists it under "Improve image delivery".`}
-                />
-              </span>
-              {awaitingMeasure ? (
-                <Skeleton variant="line" className="w-28" aria-label="Measuring image weight" />
-              ) : (
-                <span className={`tabular-nums ${shown ? (pass ? "text-success" : "text-destructive") : ""}`} aria-live="polite">
-                  {shown ? `${approx}${kb(bytes)} / ${kb(limitBytes)} · ${pass ? "Pass" : "Over"}` : "—"}
-                </span>
-              )}
-            </div>
-            <div
-              className="h-1.5 w-full overflow-hidden rounded-full bg-theme-muted"
-              role="img"
-              aria-label={`Image weight: ${Math.round(usedPct)}% of Google's limit`}
-            >
-              <div
-                className={`h-full transition-all duration-700 ease-out motion-reduce:transition-none ${pass ? "bg-success" : "bg-destructive"}`}
-                style={{ width: `${Math.min(100, usedPct)}%` }}
-              />
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-theme-muted-foreground">Than upload</span>
-              {awaitingMeasure ? (
-                <Skeleton variant="line" decorative className="w-20" />
-              ) : (
-                <span className="tabular-nums text-theme-foreground">
-                  {shown ? `${approx}${gain >= 0 ? `${gain}% smaller` : `${-gain}% bigger`}` : "—"}
-                </span>
-              )}
-            </div>
+          {/* TWO meters, always drawn, at every density (UI Refinement Day 6,
+              12-09-2026, restoring the pre-12-09 pair; Day 1 had folded the
+              second into words). They measure different things, so each has
+              its own fraction, color rule and name:
+                1. Image weight — the previewed bytes over Google's limit for
+                   this size. Pass / Over in words and color.
+                2. Than upload — the SAVING against the immutable upload size
+                   (originalByteSize), the meaning the old second bar had.
+                   Green from a 50% saving, amber for any smaller saving, red
+                   when nothing is saved; a file that grows fills the track
+                   red by how much it grew and says "bigger" (the old bar drew
+                   it empty, which read as "no data"). The 50% line is this
+                   app's own rule of thumb, not a Google threshold.
+              Loading and unknown draw two empty neutral tracks, never 0% or
+              Pass before the number is in. */}
+          <div className="space-y-3" data-testid="image-weight">
+            <WeightMeter
+              data-testid="weight-meter-limit"
+              label="Image weight"
+              infoLabel="Google PageSpeed"
+              info={`What this photo would weigh as the previewed format at the size and quality above — measured by encoding it ("≈" while it measures; a PNG below Quality 100 waits for the measurement, because how much fewer colors save depends on the picture). Google's image check allows ${known ? kb(limitBytes) : "one byte per six pixels plus 4 KB"} for ${newW}×${newH}; over that, PageSpeed lists it under "Improve image delivery". The bar is that weight against the limit.`}
+              status={meterStatus}
+              reading={`${approx}${kb(bytes)} / ${kb(limitBytes)} · ${pass ? "Pass" : "Over"}`}
+              fraction={limitBytes > 0 ? bytes / limitBytes : 0}
+              tone={pass ? "success" : "destructive"}
+              toneText
+              meterLabel={`Image weight: ${Math.round(usedPct)}% of Google's limit, ${pass ? "pass" : "over"}`}
+              title="Image weight against Google's limit"
+            />
+            <WeightMeter
+              data-testid="weight-meter-upload"
+              label="Than upload"
+              info="How much smaller (or bigger) the previewed file is than the photo as you uploaded it. The bar is the saving: full would be nothing left. Green from a 50% saving, amber for less, red when the file would not get smaller."
+              status={meterStatus}
+              reading={`${approx}${gain >= 0 ? `${gain}% smaller` : `${-gain}% bigger`}`}
+              fraction={Math.abs(gain) / 100}
+              tone={gain >= 50 ? "success" : gain > 0 ? "warning" : "destructive"}
+              meterLabel={gain >= 0 ? `${gain}% smaller than the upload` : `${-gain}% bigger than the upload`}
+              title={gain >= 0 ? "Saving against the upload" : "Growth against the upload"}
+              trackProps={{ "data-direction": shown ? (gain >= 0 ? "smaller" : "bigger") : undefined }}
+            />
           </div>
         </div>
 
-        {/* The one-click pair (were two icons on the slider rows): the
-            gallery's Compress Image rules, each applied at once. */}
-        <PanelActionBar layout="halves">
-          <PanelAction
+        {/* The one-click pair, in the SAME stacked action tile Select's All /
+            Deselect / Copy use (ToolButton stacked, compact, following the
+            panel's density): icon above the words, side by side, equal. They
+            apply at once — their names say so — unlike the draft above, which
+            waits for Apply. Actions, so never lit. */}
+        <div className="grid grid-cols-2 gap-2 [grid-auto-rows:1fr]" role="group" aria-label="Quick actions, applied at once">
+          <ActionTile
+            compact
+            icon={Scaling}
+            label="Resize Image"
             aria-label={resizeNowLabel}
+            title={resizeNowOff && !disabled && !autoBusy ? "Already within 2500 px" : resizeNowLabel}
             onClick={() => void runResizeImage()}
             disabled={resizeNowOff}
             aria-busy={autoBusy || undefined}
-            className="px-2"
-          >
-            Resize Image
-          </PanelAction>
-          <PanelAction
+          />
+          <ActionTile
+            compact
+            icon={FileArchive}
+            label="Compress Image"
             aria-label={compressNowLabel}
+            title={compressNowLabel}
             onClick={() => void runCompressImage()}
             disabled={compressNowOff}
             aria-busy={autoBusy || undefined}
-            className="px-2"
-          >
-            Compress Image
-          </PanelAction>
-        </PanelActionBar>
+          />
+        </div>
       </ToolPanel>
 
-      <div className="border-t border-theme-sidebar-border pt-panel mt-panel space-y-2">
+      {/* Apply: the draft's one commit, separate and full width, LAST in the
+          DOM. `mt-auto` takes whatever the body has spare, so in a tall panel
+          it sits at the foot, apart from the one-click tiles; in a short one
+          there is nothing spare and it follows the meters and the tiles,
+          reached by scrolling. No sticky footer, no second scroll region. */}
+      <div className="mt-auto pt-panel">
+      <div className="border-t border-theme-sidebar-border pt-panel space-y-2" data-testid="resize-apply-region">
         <Tooltip>
           <TooltipTrigger asChild>
             <div>
@@ -677,6 +700,7 @@ export function ResizeSettings({
             </p>
           </TooltipContent>
         </Tooltip>
+      </div>
       </div>
     </div>
   );

@@ -292,7 +292,7 @@ export function AISettings({
     // them — it only existed to tuck that row under the panel's top padding.
     // Enhance › AI is compact (UI Refinement Day 1, 12-09-2026), and the
     // Create erasers that share this file since Day 3.
-    <ToolPanel density="compact">
+    <ToolPanel density="adaptive">
       {/* The AI sub-tool owns BOTH Replicate actions, so its header names the
           sub-tool rather than whichever mode happens to be set. Brush and
           Magic Eraser are their own Create sub-tools and keep their own. */}
