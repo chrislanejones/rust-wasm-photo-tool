@@ -105,8 +105,10 @@ test("a new rectangle is its Fill Color and nothing else: no stroke, one undo, a
   await open(page);
   await shapesTab(page);
 
-  // Palette first; Stroke shut at None.
-  expect(await visibleRows(page)).toEqual(["Fill Color", "Corner Radius", "Sloppiness"]);
+  // Palette first; Stroke shut at None. This 1600×1100 window gives the
+  // Shapes panel a comfortable body (UI Refinement Day 6, docs/06.1 §12.13),
+  // where its presets row opens by itself because it fits; Stroke does not.
+  expect(await visibleRows(page)).toEqual(["Fill Color", "Corner Radius", "Sloppiness", "Sloppiness presets"]);
   await expect(strokeHeader(page)).toHaveAttribute("aria-expanded", "false");
   await expect(strokeHeader(page)).toContainText("None");
   // The palette's second color, red, is the one checked — not white, which a
