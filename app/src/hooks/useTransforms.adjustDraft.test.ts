@@ -56,17 +56,21 @@ const DRAFT = 160; // the typed 160, previewed
  *  only when the test releases them, to hold one in flight. */
 function fifoEngine() {
   let pixels = COMMITTED;
-  const answers: (() => void)[] = [];
+  const answers: { ok: () => void; fail: (e: Error) => void }[] = [];
   const tool = {
     tonal_preview_begin: async () => true,
     adjust_preview_set: (_brightness: number, contrast: number) => {
       pixels = contrast === 100 ? COMMITTED : contrast; // takes effect in send order
-      return new Promise<boolean>((r) => answers.push(() => r(true)));
+      return new Promise<boolean>((ok, fail) => answers.push({ ok: () => ok(true), fail }));
     },
     capture_state: () => frame(pixels),
   };
-  const answerNext = async () => { answers.shift()?.(); await Promise.resolve(); await Promise.resolve(); };
-  return { tool: tool as unknown as ImageHorseTool, answerNext, pending: () => answers.length };
+  const settle = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); };
+  const answerNext = async () => { answers.shift()?.ok(); await settle(); };
+  /** The call times out on the client while the worker still ran it: the
+   *  pixels changed, the promise rejects. */
+  const rejectNext = async () => { answers.shift()?.fail(new Error("worker timeout")); await settle(); };
+  return { tool: tool as unknown as ImageHorseTool, answerNext, rejectNext, pending: () => answers.length };
 }
 
 /** Adjustment values with only Contrast set; 100 stands for "back to the committed photo". */
@@ -119,5 +123,42 @@ describe("Escape's restore queued behind the draft preview", () => {
     expect(await savePhotoEdit(PHOTO, toolRef)).toBe(true);
     expect(await stored()).toBe(COMMITTED);
     off();
+  });
+
+  it("a rejected draft preview still sends the queued restore before reporting settled", async () => {
+    const eng = fifoEngine();
+    const toolRef = { current: eng.tool };
+    const core = { toolRef, sourcePosRef: { current: null }, syncState: vi.fn(), flushToCanvas: vi.fn(), broadcastAnnotationsChanged: vi.fn() } as unknown as EngineCore;
+    const { result } = renderHook(() => useTransforms(core));
+    const { adjust } = result.current;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await savePhotoEdit(PHOTO, toolRef)).toBe(true);
+    const stored = async () => (await loadPhotoEdit(PHOTO))?.canvasW;
+    await act(async () => { await adjust.begin(); });
+
+    draftOpen();
+    adjust.preview(values(DRAFT));
+    await act(async () => { await Promise.resolve(); });
+    const settled = vi.fn();
+    const off = onDraftClosed(settled);
+    adjust.preview(values(100)); // Escape's restore, queued
+    draftClosed();
+
+    // The draft preview rejects; the draft pixels are on the canvas.
+    await act(async () => { await eng.rejectNext(); });
+    expect(eng.pending(), "the restore was sent, not dropped").toBe(1);
+    expect(draftState().open, "not settled while the restore is in flight").toBe(true);
+    expect(settled).not.toHaveBeenCalled();
+    await savePhotoEdit(PHOTO, toolRef);
+    expect(await stored(), "no capture of the draft").toBe(COMMITTED);
+
+    await act(async () => { await eng.answerNext(); });
+    expect(draftState().open).toBe(false);
+    expect(settled).toHaveBeenCalledOnce();
+    expect(await savePhotoEdit(PHOTO, toolRef)).toBe(true);
+    expect(await stored()).toBe(COMMITTED);
+    expect(warn).toHaveBeenCalled();
+    off();
+    warn.mockRestore();
   });
 });

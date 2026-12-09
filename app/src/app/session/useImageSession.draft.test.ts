@@ -16,13 +16,17 @@ import { useUIStore } from "@/stores/useUIStore";
 import { setEngineDocument } from "@/lib/engineDocument";
 import { makeLoadQueue } from "@/hooks/engineLoadQueue";
 import { setSaveFailed } from "@/lib/saveStatus";
-import { draftClosed, draftOpen, draftState, resetStrokeGate } from "@/lib/strokeGate";
+import { draftClosed, draftOpen, draftState, previewBusy, previewIdle, resetStrokeGate } from "@/lib/strokeGate";
 import { registerPendingCommit } from "@/lib/pendingEdits";
 
 vi.mock("@/lib/engineGate", () => ({ engineWanted: () => true, loadEngineIfWanted: async () => {} }));
 vi.mock("./useEngineGate", () => ({ useEngineWanted: () => true }));
 vi.mock("@/lib/dexie/originalsAdapter", () => ({ getOriginal: async () => null, putOriginal: vi.fn() }));
 vi.mock("@/components/ui/sonner", () => ({ toast: { error: vi.fn(), dismiss: vi.fn(), info: vi.fn() } }));
+// The import's first real step. Failing it here keeps the import tests at the
+// point that matters: whether the new file was let into the engine at all.
+const makeWorkingCopy = vi.hoisted(() => vi.fn(async () => { throw new Error("decode stub"); }));
+vi.mock("@/lib/workingCopy", async (orig) => ({ ...(await orig<typeof import("@/lib/workingCopy")>()), makeWorkingCopy }));
 
 const photo = (id: string) => ({ id, name: id, originalKey: id, thumbnail: "" });
 
@@ -40,7 +44,7 @@ function setup() {
       return true;
     }),
   };
-  const props = { stamp, prefs: { canvasArtboard: false }, effectiveUserMode: "demo", savePhotoEdit: save, loadPhotoEdit: vi.fn(async () => ({})), deletePhotoEdit: vi.fn() } as unknown as Parameters<typeof useImageSession>[0];
+  const props = { stamp, prefs: { canvasArtboard: false }, effectiveUserMode: "demo", tierRef: { current: { pending: false } }, savePhotoEdit: save, loadPhotoEdit: vi.fn(async () => ({})), deletePhotoEdit: vi.fn() } as unknown as Parameters<typeof useImageSession>[0];
   const hook = renderHook(() => useImageSession(props));
   /** An edit was recorded: the engine's undo count moved. */
   const edit = (undoCount: number) => { stamp.state.undoCount = undoCount; hook.rerender(); };
@@ -60,7 +64,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   resetStrokeGate();
   setSaveFailed(false);
-  useGalleryStore.setState({ activePhotoId: "A", documentPhotoId: "A", documentRevision: 0, photos: [photo("A"), photo("B")] as never, hasBeenModified: false, layerRevision: 0 });
+  useGalleryStore.setState({ activePhotoId: "A", documentPhotoId: "A", documentRevision: 0, photos: [photo("A"), photo("B")] as never, hasBeenModified: false, layerRevision: 0, maxPhotos: 10 });
+  makeWorkingCopy.mockClear();
   useUIStore.setState({ isImageLoading: false, photoSwitchError: null });
   setEngineDocument("A");
 });
@@ -161,5 +166,74 @@ describe("autosave over an open typed draft", () => {
     draftClosed();
     await advance(30_000);
     expect(h.save).toHaveBeenCalledOnce();
+  });
+});
+
+describe("adding photos over an open typed draft", () => {
+  const files = () => [new File(["a"], "one.png", { type: "image/png" }), new File(["b"], "two.png", { type: "image/png" })];
+  /** The archive's own rule (lib/editPersistence): refuse while the canvas is undecided. */
+  const archiveRule = (h: ReturnType<typeof setup>) => h.save.mockImplementation(async () => !draftState().open);
+
+  it("a draft that stays open stops the import before the engine is replaced", async () => {
+    const h = await openB();
+    archiveRule(h);
+    h.edit(1);
+    draftOpen();
+    // A pending commit that does not decide it: the field reopened its draft
+    // during the await, say.
+    const commit = vi.fn(async () => {});
+    const unregister = registerPendingCommit(commit);
+    try {
+      let result!: Awaited<ReturnType<typeof h.result.current.handleAddPhotos>>;
+      await act(async () => {
+        const p = h.result.current.handleAddPhotos(files());
+        await vi.advanceTimersByTimeAsync(5_000); // past the import's bounded wait
+        result = await p;
+      });
+      expect(commit, "decided first, and again after the wait").toHaveBeenCalledTimes(2);
+      expect(h.save).toHaveBeenCalledTimes(2);
+      expect(makeWorkingCopy, "no new file reached the engine").not.toHaveBeenCalled();
+      expect(result.outcomes.map((o) => o.status)).toEqual(["failed", "failed"]);
+      expect(useGalleryStore.getState().documentPhotoId, "the engine still holds B").toBe("B");
+    } finally {
+      unregister();
+    }
+  });
+
+  it("a draft the commit decides is saved, then the import goes ahead", async () => {
+    const h = await openB();
+    archiveRule(h);
+    h.edit(1);
+    draftOpen();
+    const commit = vi.fn(async () => { h.stamp.state.undoCount = 2; draftClosed(); });
+    const unregister = registerPendingCommit(commit);
+    try {
+      await act(async () => { await h.result.current.handleAddPhotos(files()); });
+      expect(commit).toHaveBeenCalledOnce();
+      expect(h.save).toHaveBeenCalledOnce();
+      expect(await h.save.mock.results[0].value, "the outgoing save was written").toBe(true);
+      expect(commit.mock.invocationCallOrder[0]).toBeLessThan(h.save.mock.invocationCallOrder[0]);
+      expect(makeWorkingCopy, "the import ran").toHaveBeenCalled();
+    } finally {
+      unregister();
+    }
+  });
+
+  it("Escape's restore still in flight: the import waits for it, then saves and goes ahead", async () => {
+    const h = await openB();
+    archiveRule(h);
+    h.edit(1);
+    previewBusy(); // Escape closed the draft; its restore is queued behind a preview
+    await act(async () => {
+      const p = h.result.current.handleAddPhotos(files());
+      await vi.advanceTimersByTimeAsync(0);
+      expect(makeWorkingCopy).not.toHaveBeenCalled();
+      previewIdle(); // the restore landed
+      await vi.advanceTimersByTimeAsync(0);
+      await p;
+    });
+    expect(h.save).toHaveBeenCalledTimes(2); // refused while busy, then written
+    expect(await h.save.mock.results[1].value).toBe(true);
+    expect(makeWorkingCopy).toHaveBeenCalled();
   });
 });

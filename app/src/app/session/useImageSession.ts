@@ -36,7 +36,7 @@ import { flushPendingOplogSave, setActiveOplogPhoto, setOplogSaveQueue } from "@
 import { commitPendingEdits } from "@/lib/pendingEdits";
 import { getEngineDocument, setEngineDocument } from "@/lib/engineDocument";
 import type { LoadOpts } from "@/hooks/useEngineCore";
-import { draftState, onDraftClosed, whenStrokeQuiet } from "@/lib/strokeGate";
+import { draftState, onDraftClosed, whenDraftDecided, whenStrokeQuiet } from "@/lib/strokeGate";
 import type { OplogStats } from "@/lib/oplogStats";
 import { engineWanted, loadEngineIfWanted } from "@/lib/engineGate";
 import { useEngineWanted } from "./useEngineGate";
@@ -111,6 +111,10 @@ export function isDirty(
  * a save lands between bursts, not between strokes.
  */
 const AUTOSAVE_QUIET_MS = 2500;
+
+/** How long an import waits for an undecided canvas (Escape's restore still
+ *  in flight) before it stops rather than lose the outgoing photo's edits. */
+const DRAFT_DECIDE_WAIT_MS = 3000;
 
 export function autosaveDelayMs(stats: OplogStats | null, undoCount: number): number {
   // ⚠️ "The log is ACTIVE" is NOT the safety condition, and the first cut of
@@ -590,7 +594,27 @@ export function useImageSession({
         });
       }
       if (activePhotoId && stamp.toolRef.current) {
-        await savePhotoEdit(activePhotoId, stamp.toolRef);
+        // The import loads the first new file into the engine, after which
+        // the outgoing photo can no longer be captured. So a typed number
+        // draft is decided first, as a photo switch decides it, and an
+        // outgoing save refused for an undecided canvas (a draft reopened
+        // during the commit, or Escape's restore still in flight) stops the
+        // import: the edits stay on the canvas (CodeRabbit on #594). Any
+        // other refusal keeps the old behavior and the import goes ahead.
+        await commitPendingEdits();
+        let saved = await savePhotoEdit(activePhotoId, stamp.toolRef);
+        if (!saved && draftState().open) {
+          await whenDraftDecided(DRAFT_DECIDE_WAIT_MS);
+          await commitPendingEdits();
+          saved = await savePhotoEdit(activePhotoId, stamp.toolRef);
+        }
+        if (!saved && draftState().open) {
+          const message =
+            "Your edits to the current photo aren't saved yet, so nothing was added. Finish the number you're typing, then add the photos again.";
+          toast.error(message);
+          accepted.forEach((_, i) => { outcomes[i] = { status: "failed", message }; });
+          return { outcomes };
+        }
       }
 
       // A skeleton tile per accepted file until it lands (Plan A §5).

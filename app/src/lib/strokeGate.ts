@@ -161,6 +161,23 @@ export function onDraftClosed(fn: () => void): () => void {
   return () => { draftClosedListeners.delete(fn); };
 }
 
+/** Resolves once the canvas is decided (`draftState().open` is false), right
+ *  away if it already is, or after `maxWaitMs` either way. The caller reads
+ *  `draftState()` again afterwards: a timeout resolves with it still open. */
+export function whenDraftDecided(maxWaitMs: number): Promise<void> {
+  if (!draftState().open) return Promise.resolve();
+  return new Promise((resolve) => {
+    let off = () => {};
+    const timer = setTimeout(() => { off(); resolve(); }, maxWaitMs);
+    off = onDraftClosed(() => {
+      if (draftState().open) return;
+      clearTimeout(timer);
+      off();
+      resolve();
+    });
+  });
+}
+
 /** Is ink flowing (or a typed draft open) right now? Exposed for tests and diagnostics. */
 export function strokeActive(): boolean {
   const now = Date.now();

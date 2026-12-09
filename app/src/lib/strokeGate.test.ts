@@ -18,6 +18,7 @@ import {
   onDraftClosed,
   previewBusy,
   previewIdle,
+  whenDraftDecided,
 } from "./strokeGate";
 
 beforeEach(() => resetStrokeGate());
@@ -254,6 +255,34 @@ describe("a typed draft holds the gate", () => {
     draftOpen();
     draftClosed();
     expect(closed, "unsubscribed").toHaveBeenCalledOnce();
+  });
+
+  it("whenDraftDecided resolves when the canvas is decided, or at its bound", async () => {
+    vi.useFakeTimers();
+    try {
+      let done = false;
+      await whenDraftDecided(1_000); // nothing open: at once
+      draftOpen();
+      previewBusy();
+      void whenDraftDecided(1_000).then(() => { done = true; });
+      draftClosed(); // the draft is decided, the loop is not
+      await vi.advanceTimersByTimeAsync(0);
+      expect(done).toBe(false);
+      previewIdle();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(done).toBe(true);
+
+      done = false;
+      draftOpen();
+      void whenDraftDecided(1_000).then(() => { done = true; });
+      await vi.advanceTimersByTimeAsync(999);
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(done, "bounded: resolves with the draft still open").toBe(true);
+      expect(draftState().open).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("a busy preview loop keeps the canvas undecided until it drains", () => {

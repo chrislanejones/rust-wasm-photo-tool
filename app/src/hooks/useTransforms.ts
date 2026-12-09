@@ -598,12 +598,21 @@ export function useTransforms(engine: EngineCore) {
               adjPendingRef.current = null;
               const t = toolRef.current;
               if (!t) break;
-              let ok = await t.adjust_preview_set(...adjArgs(next));
-              if (!ok && adjOpenRef.current) {
-                await t.tonal_preview_begin();
-                ok = await t.adjust_preview_set(...adjArgs(next));
+              // A rejected send (a worker timeout, say) must not end the
+              // loop: Escape's restore may be queued behind it, and the
+              // draft pixels stay on the canvas until it is sent. Reporting
+              // idle then would let autosave capture them (CodeRabbit on
+              // #594). Move on to whatever is queued instead.
+              try {
+                let ok = await t.adjust_preview_set(...adjArgs(next));
+                if (!ok && adjOpenRef.current) {
+                  await t.tonal_preview_begin();
+                  ok = await t.adjust_preview_set(...adjArgs(next));
+                }
+                if (ok) adjFlushRef.current();
+              } catch (err) {
+                console.warn("Adjustments preview failed", err);
               }
-              if (ok) adjFlushRef.current();
             }
           } finally {
             adjBusyRef.current = false;
