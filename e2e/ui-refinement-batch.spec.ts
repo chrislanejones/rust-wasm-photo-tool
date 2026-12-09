@@ -42,9 +42,13 @@ async function openBatch(page: Page): Promise<void> {
   await input.waitFor({ state: "attached" });
   await input.setInputFiles(FIXTURES);
   await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 30_000 });
+  // 300×150 is a canvas element's own default size, before the engine sizes it
+  // for the photo (checker.png draws at 276×276). A width above 0 is already
+  // true then, so wait for the default to go: a reading taken earlier made the
+  // "nothing runs by itself" test compare 300×150 with 276×276 on a slow CI run.
   await expect
-    .poll(() => page.locator("canvas.main-canvas").evaluate((c: HTMLCanvasElement) => c.width), { timeout: 30_000 })
-    .toBeGreaterThan(0);
+    .poll(() => page.locator("canvas.main-canvas").evaluate((c: HTMLCanvasElement) => `${c.width}×${c.height}`), { timeout: 30_000 })
+    .not.toBe("300×150");
   await page.getByRole("button", { name: "Batch", exact: true }).first().click();
   await expect(page.getByRole("radiogroup", { name: "Which photos" })).toBeVisible();
 }
