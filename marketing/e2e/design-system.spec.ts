@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 // /design-system (UI Night 21). Run against the production build:
 //   pnpm -C marketing run build && pnpm -C marketing exec playwright test
@@ -460,4 +461,46 @@ test("screenshots at desktop, dock and phone", async ({ page }) => {
   await page.getByRole("navigation", { name: "Primary" }).getByRole("menuitem", { name: "Learn" }).hover();
   await page.locator(".nav-mega__learn-grid").getByRole("link", { name: /Design System/ }).hover();
   await page.screenshot({ path: `${dir}/learn-menu-1440.png` });
+});
+
+// The Create menus are read off the editor (DesignSystem.tsx, CONTEXT_MENUS).
+// This keeps them honest: every status line, row label and command a Create
+// specimen draws must still be a string the editor's menu code says, quoted
+// or as a template (`Click the image to drop pin ${next}`). A renamed command
+// or row in the editor fails here until the page is re-read.
+test("every Create menu specimen says only what the editor's menu code says", async ({ page }) => {
+  const root = join(import.meta.dirname, "..", "..", "app", "src");
+  const src = [
+    "features/canvas/canvasMenu/resolveCanvasMenu.ts",
+    "features/canvas/canvasMenu/CompactCanvasMenu.tsx",
+    "features/canvas/canvasMenu/tileSettings.tsx",
+    "features/canvas/canvasMenu/menuControls.tsx",
+    "features/canvas/ShapeZOrderMenuItems.tsx",
+    "features/tools/settings/stabilizer.feature.ts",
+  ].map((f) => readFileSync(join(root, f), "utf8")).join("\n");
+  // Only templates that start with words of their own ("Export ${…}"), so a
+  // bare `${a} ${b}` can't vouch for any string at all.
+  const templates = [...src.matchAll(/`([^`]*\$\{[^`]*)`/g)]
+    .map((m) => m[1].split(/\$\{[^}]*\}/))
+    .filter((parts) => /^[A-Za-z][^`]{3,}/.test(parts[0]))
+    .map((parts) => new RegExp(`^${parts.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".+")}$`));
+  const said = (text: string) => src.includes(`"${text}"`) || src.includes(`>${text}<`) || new RegExp(`>\\s*${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*<`).test(src) || templates.some((t) => t.test(text));
+
+  await go(page, "/design-system#context-menus");
+  await page.locator("#ds-context-tile").selectOption("create");
+  const menus = page.locator('#context-menus [data-menu-group="CREATE"]');
+  // Both theme columns draw every menu.
+  await expect(menus).toHaveCount(32);
+  const strings = await menus.evaluateAll((els) => {
+    const out = new Set<string>();
+    for (const el of els) {
+      for (const s of el.querySelectorAll("[data-menu-status]")) out.add(s.textContent!.trim());
+      for (const r of el.querySelectorAll("[data-menu-row]")) out.add(r.getAttribute("data-menu-row")!);
+      for (const c of el.querySelectorAll("[data-menu-cmd]")) out.add(c.getAttribute("data-menu-cmd")!);
+    }
+    return [...out];
+  });
+  expect(strings.length).toBeGreaterThan(60);
+  expect(strings.filter((s) => !said(s))).toEqual([]);
+  await expect(page.locator("#known-gaps")).not.toContainText("Create menu examples");
 });

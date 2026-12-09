@@ -437,6 +437,5 @@ export const LINKED_PATHS: readonly string[] = [
  *  measuring the compact Enhance panels. Each is open; none is hidden. */
 export const KNOWN_GAPS: readonly { what: string; detail: string }[] = [
   { what: "Marketing screenshots", detail: "The home page's “Today” frames were taken before the compact panels and still show the earlier Enhance layout." },
-  { what: "Create menu examples", detail: "The Enhance menus above are read from panelActions; the Create examples have not been re-checked field by field since #553." },
   { what: "Figma", detail: "The Figma file predates the compact panels and has not been updated for them." },
 ];
