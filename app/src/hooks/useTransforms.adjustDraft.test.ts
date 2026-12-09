@@ -58,16 +58,26 @@ function fifoEngine() {
   let pixels = COMMITTED;
   const answers: { ok: () => void; fail: (e: Error) => void }[] = [];
   let dropped = 0;
+  let cancelFails = 0;
+  let committed = COMMITTED;
+  const sends: number[] = [];
   const tool = {
     tonal_preview_begin: async () => true,
-    tonal_preview_cancel: async () => { pixels = COMMITTED; return true; },
+    tonal_preview_active: async () => true,
+    tonal_preview_cancel: async () => {
+      if (cancelFails > 0) { cancelFails -= 1; throw new Error("cancel failed"); }
+      pixels = committed;
+      return true;
+    },
+    adjust_commit: async (_brightness: number, contrast: number) => { pixels = contrast; committed = contrast; return true; },
     adjust_preview_set: (_brightness: number, contrast: number) => {
+      sends.push(contrast);
       if (dropped > 0) {
         // Expired before the worker ran it: rejected, pixels untouched.
         dropped -= 1;
         return Promise.reject(new Error("expired in the queue"));
       }
-      pixels = contrast === 100 ? COMMITTED : contrast; // takes effect in send order
+      pixels = contrast === 100 ? committed : contrast; // takes effect in send order
       return new Promise<boolean>((ok, fail) => answers.push({ ok: () => ok(true), fail }));
     },
     capture_state: () => frame(pixels),
@@ -79,7 +89,11 @@ function fifoEngine() {
   const rejectNext = async () => { answers.shift()?.fail(new Error("worker timeout")); await settle(); };
   /** The next `n` sends expire before the worker runs them. */
   const dropNext = (n: number) => { dropped = n; };
-  return { tool: tool as unknown as ImageHorseTool, answerNext, rejectNext, dropNext, pending: () => answers.length };
+  const failCancel = (n: number) => { cancelFails = n; };
+  return {
+    tool: tool as unknown as ImageHorseTool, answerNext, rejectNext, dropNext, failCancel,
+    pending: () => answers.length, sends, pixels: () => pixels,
+  };
 }
 
 /** Adjustment values with only Contrast set; 100 stands for "back to the committed photo". */
@@ -231,6 +245,82 @@ describe("Escape's restore queued behind the draft preview", () => {
     expect(draftState().open, "landed: settled").toBe(false);
     expect(await savePhotoEdit(PHOTO, toolRef)).toBe(true);
     expect((await loadPhotoEdit(PHOTO))?.canvasW).toBe(COMMITTED);
+    warn.mockRestore();
+  });
+
+  function setup() {
+    const eng = fifoEngine();
+    const toolRef = { current: eng.tool };
+    const core = { toolRef, sourcePosRef: { current: null }, syncState: vi.fn(), flushToCanvas: vi.fn(), broadcastAnnotationsChanged: vi.fn() } as unknown as EngineCore;
+    const { result } = renderHook(() => useTransforms(core));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const flush = () => act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); });
+    return { eng, toolRef, adjust: result.current.adjust, warn, flush };
+  }
+
+  it("a preview that fails after a newer commit is not sent again over the committed pixels", async () => {
+    const { eng, toolRef, adjust, warn, flush } = setup();
+    await act(async () => { await adjust.begin(); });
+    adjust.preview(values(120)); // in flight
+    await flush();
+    adjust.preview(values(DRAFT)); // waits behind it
+    await act(async () => { await adjust.commit(values(DRAFT)); }); // slider released: drops the queued 160
+    expect(eng.pixels()).toBe(DRAFT);
+    await act(async () => { await eng.rejectNext(); }); // the old 120 now rejects
+    await flush();
+    expect(eng.sends, "120 is not retried after the commit").toEqual([120]);
+    expect(eng.pixels(), "the committed pixels stay").toBe(DRAFT);
+    expect(draftState().open).toBe(false);
+    expect(await savePhotoEdit(PHOTO, toolRef)).toBe(true);
+    expect((await loadPhotoEdit(PHOTO))?.canvasW).toBe(DRAFT);
+    warn.mockRestore();
+  });
+
+  it("a failed cancel keeps the hold; a cancel that runs releases it", async () => {
+    const { eng, toolRef, adjust, warn, flush } = setup();
+    expect(await savePhotoEdit(PHOTO, toolRef)).toBe(true);
+    await act(async () => { await adjust.begin(); });
+    draftOpen();
+    adjust.preview(values(DRAFT));
+    await flush();
+    eng.dropNext(2);
+    adjust.preview(values(100)); // Escape's restore, which never runs
+    draftClosed();
+    await act(async () => { await eng.answerNext(); });
+    await flush();
+    expect(draftState().open, "held: the draft pixels are on the canvas").toBe(true);
+
+    eng.failCancel(2); // the cancel and its one retry reject
+    await act(async () => { await adjust.cancel(); });
+    expect(draftState().open, "still unknown: still held").toBe(true);
+    await savePhotoEdit(PHOTO, toolRef);
+    expect((await loadPhotoEdit(PHOTO))?.canvasW, "no capture of the draft").toBe(COMMITTED);
+
+    await act(async () => { await adjust.cancel(); }); // this one runs
+    expect(draftState().open).toBe(false);
+    expect(eng.pixels()).toBe(COMMITTED);
+    warn.mockRestore();
+  });
+
+  it("each request gets its own retry: a restore after a retried preview is still retried", async () => {
+    const { eng, adjust, warn, flush } = setup();
+    await act(async () => { await adjust.begin(); });
+    draftOpen();
+    adjust.preview(values(DRAFT));
+    await flush();
+    await act(async () => { await eng.rejectNext(); }); // the draft preview fails...
+    await flush();
+    expect(eng.sends, "...and is sent again").toEqual([DRAFT, DRAFT]);
+    adjust.preview(values(100)); // Escape's restore, queued behind the retry
+    draftClosed();
+    eng.dropNext(1); // the restore's first send expires unrun
+    await act(async () => { await eng.answerNext(); }); // the retried draft lands
+    await flush();
+    expect(eng.sends, "the restore failed once and was sent again").toEqual([DRAFT, DRAFT, 100, 100]);
+    expect(draftState().open).toBe(true);
+    await act(async () => { await eng.answerNext(); });
+    expect(draftState().open, "the restore landed").toBe(false);
+    expect(eng.pixels()).toBe(COMMITTED);
     warn.mockRestore();
   });
 });
