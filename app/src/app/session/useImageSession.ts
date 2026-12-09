@@ -340,27 +340,36 @@ export function useImageSession({
       // its own moment, and an edit landing mid-write must leave the document
       // dirty rather than be marked saved by a write that predates it.
       const writtenAtUndoCount = live ?? stamp.state.undoCount;
-      // A draft that began while this write was in flight may have reached
-      // the capture. Keep the write (the committed work under it still needs
-      // a backup) but leave the photo dirty, and save again once that draft
-      // is decided (12-09-2026).
+      // A draft that began while this write was in flight. The local capture
+      // refuses an open draft (lib/editPersistence, checked at the capture
+      // call), and the cloud leg skips its second capture while one is open,
+      // so a refused or partial save may have happened. Either way the photo
+      // is not marked saved, and it is saved again once that draft is
+      // decided (12-09-2026).
       const draftBefore = draftState();
+      /** Did a draft overlap this write? Then schedule the save after it:
+       *  on its close if it is still open, now if it already closed (its
+       *  close event has passed). */
+      const resaveIfDraftOverlapped = () => {
+        const after = draftState();
+        if (!draftBefore.open && !after.open && after.epoch === draftBefore.epoch) return false;
+        if (after.open) resaveAfterDraftRef.current = id;
+        else void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current(id, { deferForDraft: true }));
+        return true;
+      };
       const write = writeEditArchive(id,
         () => stamp.serialize(() => savePhotoEdit(id, stamp.toolRef, opts)),
         () => {
-          const draftAfter = draftState();
-          if (draftBefore.open || draftAfter.open || draftAfter.epoch !== draftBefore.epoch) {
-            // Still open: wait for its decision. Already decided during the
-            // write: its close event has passed, so save again now.
-            if (draftAfter.open) resaveAfterDraftRef.current = id;
-            else void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current(id, { deferForDraft: true }));
-            return;
-          }
+          if (resaveIfDraftOverlapped()) return;
           savedUndoRef.current.set(id, writtenAtUndoCount);
         },
       );
       savingRef.current = write;
-      try { return await write; }
+      try {
+        const ok = await write;
+        if (!ok) resaveIfDraftOverlapped(); // refused at the capture, or failed
+        return ok;
+      }
       finally { if (savingRef.current === write) savingRef.current = null; }
     },
     [stamp, savePhotoEdit],

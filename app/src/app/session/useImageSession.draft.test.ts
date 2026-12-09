@@ -16,7 +16,7 @@ import { useUIStore } from "@/stores/useUIStore";
 import { setEngineDocument } from "@/lib/engineDocument";
 import { makeLoadQueue } from "@/hooks/engineLoadQueue";
 import { setSaveFailed } from "@/lib/saveStatus";
-import { draftClosed, draftOpen, resetStrokeGate } from "@/lib/strokeGate";
+import { draftClosed, draftOpen, draftState, resetStrokeGate } from "@/lib/strokeGate";
 import { registerPendingCommit } from "@/lib/pendingEdits";
 
 vi.mock("@/lib/engineGate", () => ({ engineWanted: () => true, loadEngineIfWanted: async () => {} }));
@@ -93,6 +93,28 @@ describe("autosave over an open typed draft", () => {
     draftClosed(); // and Escape, before the write returns
     await act(async () => { finish(true); await Promise.resolve(); });
     await advance(3_000);
+    expect(h.save).toHaveBeenCalledTimes(2);
+  });
+
+  it("a save refused at the capture by a draft that opened while it waited is saved after Escape", async () => {
+    const h = await openB();
+    let release!: () => void;
+    // The archive's own rule (lib/editPersistence): refuse while a draft is open.
+    h.save.mockImplementationOnce(async () => {
+      await new Promise<void>((r) => { release = r; });
+      return !draftState().open;
+    });
+    h.edit(1);
+    await advance(10_000);
+    expect(h.save).toHaveBeenCalledOnce(); // queued with no draft open
+    draftOpen(); // a typed value previews while it waits
+    await act(async () => { release(); await vi.advanceTimersByTimeAsync(0); });
+    await advance(30_000);
+    expect(h.save, "nothing more while the draft is open").toHaveBeenCalledOnce();
+    draftClosed(); // Escape
+    await advance(3_000);
+    expect(h.save, "the decided pixels are written").toHaveBeenCalledTimes(2);
+    await advance(30_000);
     expect(h.save).toHaveBeenCalledTimes(2);
   });
 

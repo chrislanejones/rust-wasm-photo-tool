@@ -10,6 +10,7 @@ import type { ImageHorseTool } from "stamp_tool";
 
 import { logDiagnostic } from "./diagnosticsLog";
 import { engineHolds, getEngineDocument } from "./engineDocument";
+import { draftState } from "./strokeGate";
 
 // ── Minimal IndexedDB wrapper ──────────────────────────────────────────────
 
@@ -624,6 +625,19 @@ export async function savePhotoEdit(
       "CONSOLE",
       `Save refused: engine holds ${getEngineDocument() ?? "nothing"}, not ${photoId}`,
     );
+    return false;
+  }
+
+  // A typed number draft is on the canvas (previewed, not yet decided by
+  // Enter, blur or Escape): this capture would store pixels the user may still
+  // Escape (CodeRabbit on #594). Checked HERE, with nothing awaited between it
+  // and the capture call, because the engine port is FIFO and the field sets
+  // the flag before it sends its preview: a draft that opens after this line
+  // queues behind the capture. A check any earlier (the flush, before its turn
+  // in the engine queue) leaves a window. Quiet, like the ownership refusal;
+  // the session keeps the photo unsaved and saves once the draft is decided.
+  if (draftState().open) {
+    logDiagnostic("CONSOLE", `Save deferred: a typed number draft is open (${photoId})`);
     return false;
   }
 
