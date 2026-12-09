@@ -113,6 +113,8 @@ export function StampSettingsPanel({
                   <SizeSlider
                     layout="inline"
                     label="Hardness"
+                    min={0}
+                    max={100}
                     value={Math.round(settings.hardness * 100)}
                     onChange={(v) => onChange({ ...settings, hardness: v / 100 })}
                     presets={HARDNESS_PRESETS}
@@ -121,6 +123,8 @@ export function StampSettingsPanel({
                   <SizeSlider
                     layout="inline"
                     label="Opacity"
+                    min={1}
+                    max={100}
                     value={Math.round(settings.opacity * 100)}
                     onChange={(v) => onChange({ ...settings, opacity: v / 100 })}
                     presets={OPACITY_PRESETS}
@@ -178,7 +182,7 @@ export function StampSettingsPanel({
                 <p role="status" data-testid="emoji-picked" className="flex items-center gap-2 text-2xs text-text-secondary">
                   {emoji ? (
                     <>
-                      <span aria-hidden className="text-xl leading-none">{emoji}</span>
+                      <span role="img" aria-label={`Emoji ${emoji}`} className="text-xl leading-none">{emoji}</span>
                       <span>Selected · click the canvas to place it</span>
                     </>
                   ) : (

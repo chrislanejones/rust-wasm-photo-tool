@@ -323,6 +323,8 @@ export function AISettings({
             <SizeSlider
               layout="inline"
               label="Opacity"
+              min={1}
+              max={100}
               value={settings.eraserOpacity}
               onChange={(v) => onChange({ ...settings, eraserOpacity: v })}
               presets={OPACITY_PRESETS}
@@ -331,6 +333,8 @@ export function AISettings({
             <SizeSlider
               layout="inline"
               label="Hardness"
+              min={0}
+              max={100}
               value={settings.eraserHardness}
               onChange={(v) => onChange({ ...settings, eraserHardness: v })}
               presets={HARDNESS_PRESETS}
@@ -384,6 +388,8 @@ export function AISettings({
               <SizeSlider
                 layout="inline"
                 label="Hardness"
+                min={0}
+                max={100}
                 value={settings.eraserHardness}
                 onChange={(v) => onChange({ ...settings, eraserHardness: v })}
                 presets={HARDNESS_PRESETS}

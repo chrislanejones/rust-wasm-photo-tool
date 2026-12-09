@@ -151,6 +151,13 @@ test("the brushes: one inline cluster, compact Stabilizer, presets shut in a nam
       await expect(cluster.getByRole("slider", { name: label, exact: true }), `${name}: ${label} in the cluster`).toHaveCount(1);
     }
     expect(await cluster.locator('[data-layout="inline"]').count(), `${name}: inline rows`).toBe(1 + others.length);
+    // A typed value takes the canvas menu's range, not the presets' ends
+    // (25–100): Opacity 1–100, Hardness 0–100.
+    for (const label of others) {
+      const field = cluster.getByRole("spinbutton", { name: `${label} value`, exact: true });
+      await expect(field, `${name}: ${label} min`).toHaveAttribute("min", label === "Opacity" ? "1" : "0");
+      await expect(field, `${name}: ${label} max`).toHaveAttribute("max", "100");
+    }
     // The Stabilizer keeps its four levels, as compact tiles.
     await expect(panel.getByText("Stroke Stabilizer", { exact: true }), `${name}: Stabilizer`).toBeVisible();
     // The presets: shut, named, and their radios gone from the page until opened.
@@ -175,6 +182,10 @@ test("Emoji says its pick in one status line, not a tinted card", async ({ page 
   const status = options(page).getByTestId("emoji-picked");
   await expect(status).toHaveAttribute("role", "status");
   await expect(status).toContainText(/Selected · click the canvas to place it|Pick an emoji, then click the canvas/);
+  // With a pick, the line names it: the emoji is an image, not hidden.
+  if ((await status.textContent())?.includes("Selected")) {
+    await expect(status.getByRole("img", { name: /^Emoji / })).toHaveCount(1);
+  }
   // A line of text, not a bordered card.
   expect(await status.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px");
   await expect(options(page).getByRole("button", { name: /^Size presets/ })).toHaveAttribute("aria-expanded", "false");

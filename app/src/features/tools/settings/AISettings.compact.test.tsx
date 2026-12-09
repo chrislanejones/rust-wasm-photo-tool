@@ -155,4 +155,19 @@ describe("Create's eraser shares the file and, since UI Refinement Day 3, the co
     expect(container.querySelector('[data-layout="inline"]')).not.toBeNull();
     expect(screen.getByRole("button", { name: /^Eraser presets/ }).getAttribute("aria-expanded")).toBe("false");
   });
+
+  it("types the canvas menu's bounds, not the presets' ends (Opacity 1–100, Hardness 0–100)", () => {
+    // An inline row's value box is editable. Without its own bounds it would
+    // clamp to the first preset (25): typing 10% would store 25%.
+    useToolStore.setState({ eraserMode: "brush" });
+    renderAI(false);
+    const field = (name: string) => screen.getByRole("spinbutton", { name });
+    expect([field("Opacity value").getAttribute("min"), field("Opacity value").getAttribute("max")]).toEqual(["1", "100"]);
+    expect([field("Hardness value").getAttribute("min"), field("Hardness value").getAttribute("max")]).toEqual(["0", "100"]);
+    cleanup();
+    useToolStore.setState({ eraserMode: "magic" });
+    renderAI(false);
+    expect(screen.queryByRole("spinbutton", { name: "Opacity value" }), "Magic Eraser has no Opacity").toBeNull();
+    expect([field("Hardness value").getAttribute("min"), field("Hardness value").getAttribute("max")]).toEqual(["0", "100"]);
+  });
 });
