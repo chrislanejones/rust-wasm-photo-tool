@@ -412,7 +412,7 @@ export const CREATE_TILE_DOCS: readonly CreateTileDoc[] = [
   {
     tileId: "shapes", name: "Shapes", source: "app/src/features/tools/settings/ShapeSettings.tsx",
     parts: "Title; Shape (compact tiles); Fill Color; Points (star only) and Corner Radius; Sloppiness, inline; Stroke, a disclosure that says “None” or the width while shut; Shape presets, shut; Placement.",
-    menu: "Shape, Fill, Stroke and Stroke width (1–10 px).",
+    menu: "Shape, Fill, Stroke and Stroke width (0–8 px, 1–8 with no fill; a line 1–10 px).",
     panelOnly: "Corner Radius, Points, Sloppiness, the presets and Placement.",
     states: [{ id: "rect", label: "Rectangle" }, { id: "star", label: "Star, presets open" }],
   },
