@@ -278,7 +278,7 @@ test("small text on a raised surface has enough contrast", async ({ page }) => {
 
 // ── Day 1 companion: grouped index, panel patterns, short windows ────────
 
-const NEW_ANCHORS = ["panel-anatomy", "panel-density", "short-window-layouts", "enhance-panels", "select-panels", "top-bar", "number-fields", "known-gaps"];
+const NEW_ANCHORS = ["panel-anatomy", "panel-density", "short-window-layouts", "enhance-panels", "select-panels", "batch-panels", "top-bar", "number-fields", "known-gaps"];
 const OLD_ANCHORS = ["principles", "color", "components", "states", "context-menus", "a11y"];
 
 test("every new and old Editor anchor opens the Editor tab and clears the floating nav", async ({ page }) => {
@@ -437,6 +437,47 @@ test("the Select chapter draws all six tiles and their states, in both themes, a
   // The measured table: a row per window, apart from the drawings.
   await expect(sec.locator("table tbody tr")).toHaveCount(5);
   await expect(sec.getByText(/Combine/).first()).toBeVisible();
+});
+
+test("the Batch chapter draws all eight tiles, says which photos each run takes, and keeps measured apart", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/design-system#batch-panels");
+  const sec = page.locator("#batch-panels");
+  await expect(sec.getByText("In development · not in a release yet")).toBeVisible();
+  await expect(sec.getByText(/simulated examples/)).toBeVisible();
+  const tiles = sec.getByRole("radiogroup", { name: "Batch tile" });
+  const names = ["Logo", "Text", "Crop", "Rename", "AI Rename", "Strip info", "Resize & Compress", "Redact"];
+  await expect(tiles.getByRole("radio")).toHaveText(names);
+  const states = sec.getByRole("radiogroup", { name: "Batch state" });
+  const cards = sec.locator(".ds-ed .ds-pp-card");
+  for (const name of names) {
+    await tiles.getByRole("radio", { name, exact: true }).click();
+    await expect(sec.getByRole("heading", { level: 3, name, exact: true })).toBeVisible();
+    // Both themes, at the card's true width, with Main | Exceptions on top.
+    await expect(cards).toHaveCount(2);
+    for (const w of await cards.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)))) expect(w, name).toBe(260);
+    await expect(cards.first().locator(".ds-bt-groups > span")).toHaveCount(2);
+    // No Exceptions: no scope line. With them: the editor's own sentence.
+    await expect(cards.first().locator(".ds-bt-scope"), name).toHaveCount(0);
+    await states.getByRole("radio", { name: "With Exceptions" }).click();
+    const both = ["Crop", "Strip info", "Resize & Compress", "Redact"].includes(name);
+    await expect(cards.first().locator(".ds-bt-scope"), name).toHaveText(both ? /^One pass: Main 3 and Exceptions 2/ : /^Main only: 3 of 5 photos/);
+  }
+  // Strip info: the warning is always there, and it asks first.
+  await tiles.getByRole("radio", { name: "Strip info" }).click();
+  await states.getByRole("radio", { name: "Idle" }).click();
+  await expect(cards.first().locator(".ds-bt-warn")).toContainText("no undo");
+  await states.getByRole("radio", { name: "Asking first" }).click();
+  await expect(cards.first().locator(".ds-bt-dialog")).toContainText("orientation tag");
+  // Resize: the results are counted and say what was kept.
+  await tiles.getByRole("radio", { name: "Resize & Compress" }).click();
+  await states.getByRole("radio", { name: "Results" }).click();
+  await expect(cards.first().locator(".ds-bt-summary")).toContainText("kept (would have grown)");
+  // The scope table, then the two measured tables.
+  await expect(sec.locator("table")).toHaveCount(3);
+  await expect(sec.locator("table").nth(1).locator("tbody tr")).toHaveCount(8);
+  await expect(sec.locator("table").nth(2).locator("tbody tr")).toHaveCount(4);
+  await expect(sec.getByText(/runs from the Batch panel/)).toBeVisible();
 });
 
 test("the Top bar section draws the order, labeled and compact, in both themes", async ({ page }) => {

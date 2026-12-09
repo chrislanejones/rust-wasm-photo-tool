@@ -248,7 +248,10 @@ test("1a: a set width still lands every photo on that size", async ({ page }) =>
   await importFiles(page, [fromDisk(CHECKER), bigPhoto("big-a", 3), bigPhoto("big-b", 4)]);
   await openBatchCrop(page);
   await page.getByRole("radio", { name: "1:1", exact: true }).click();
+  // Output width is a disclosure since UI Refinement Day 5; closed it says "Keep".
+  await page.getByRole("button", { name: /^Output width/, expanded: false }).click();
   await page.getByRole("radio", { name: "1080px", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^Output width/ })).toContainText("1080×1080");
   const since = await page.evaluate(() => Date.now());
   await page.getByRole("button", { name: /^Crop All Images to 1:1$/ }).click();
   await expect(page.getByText(/Cropped 3 images/).first()).toBeVisible({ timeout: 120_000 });

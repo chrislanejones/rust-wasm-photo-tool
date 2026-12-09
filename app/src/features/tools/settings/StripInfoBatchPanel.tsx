@@ -9,7 +9,9 @@
 // photo needs no engine step and no reload — only its stored keys move.
 import { useCallback, useRef, useState } from "react";
 import { MapPinOff } from "lucide-react";
-import { PanelAction, PanelActionBar } from "@/components/ui/panel-action-bar";
+import { PanelAction } from "@/components/ui/panel-action-bar";
+import { BatchActionRow, BatchResultList, BatchWarning } from "./BatchParts";
+import { summarizeRows } from "@/lib/batchScope";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { SectionHeader } from "@/components/ui/section-header";
 import { ControlRow } from "@/components/ui/control-row";
@@ -32,6 +34,14 @@ interface Props {
 }
 
 type Row = { id: string; name: string; status: "stripped" | "clean" | "skipped" | "failed"; note?: string };
+
+/** The summary over the rows, once a run has ended. */
+const ROW_SUMMARY: Record<Row["status"], string> = {
+  stripped: "removed",
+  clean: "had nothing to remove",
+  skipped: "skipped",
+  failed: "failed",
+};
 
 const ROW_TEXT: Record<Row["status"], string> = {
   stripped: "removed",
@@ -110,9 +120,18 @@ export function StripInfoBatchPanel({ photos, activePhotoId, setPhotos }: Props)
           .map((g) => `${label(choices[g])}: ${groups[g].length}`)
           .join(" · ")
       : `${label(choice)} from All Images`;
+  // A group on "Leave as is" is part of the pass and skipped by its own
+  // choice: said beside the action, so the run never surprises.
+  const leftAlone = hasExceptions
+    ? (["main", "exceptions"] as const).filter((g) => groups[g].length > 0 && choices[g] === "keep")
+    : [];
+  const detail = leftAlone.length
+    ? `${leftAlone.map((g) => (g === "main" ? "Main" : "Exceptions")).join(" and ")} ${leftAlone.length === 1 ? "is" : "are"} on Leave as is.`
+    : null;
 
+  // A fragment in ToolModeToggle's compact ToolPanel (12px between parts).
   return (
-    <div className="space-y-4">
+    <>
       <SectionHeader
         title="Strip info"
         info={
@@ -120,8 +139,10 @@ export function StripInfoBatchPanel({ photos, activePhotoId, setPhotos }: Props)
             Removes camera info from every photo&rsquo;s stored file, so every
             later download, phone save and pairing send carries the stripped
             copy. The picture itself is not changed. A turned photo keeps the
-            one tag that shows it the right way up. Tick photos in the gallery
-            to give them their own choice as Exceptions.
+            one tag that shows it the right way up. Copies you already
+            downloaded or sent are not touched. Tick photos in the gallery to
+            give them their own choice as Exceptions; Main and Exceptions run
+            in one pass.
           </>
         }
       />
@@ -138,11 +159,19 @@ export function StripInfoBatchPanel({ photos, activePhotoId, setPhotos }: Props)
         )}
       </ControlRow>
 
-      <PanelActionBar>
+      <BatchWarning>
+        Replaces the stored files, with no undo. Asks before it removes anything.
+      </BatchWarning>
+
+      <BatchActionRow
+        scope="both"
+        detail={detail}
+        reason={touched === 0 && !running ? "Nothing to remove: every photo is on Leave as is." : undefined}
+      >
         <PanelAction onClick={() => setAsking(true)} disabled={running || touched === 0}>
           {buttonLabel}
         </PanelAction>
-      </PanelActionBar>
+      </BatchActionRow>
 
       <ConfirmDialog
         open={asking}
@@ -158,19 +187,23 @@ export function StripInfoBatchPanel({ photos, activePhotoId, setPhotos }: Props)
           void run();
         }}
       >
-        {confirmText(counts)}
+        {confirmText(counts)}{" "}
+        The stored files are replaced; the pictures do not change, and a
+        turned photo keeps its orientation tag.
       </ConfirmDialog>
 
-      {rows.length > 0 && (
-        <ul aria-label="Strip info results" className="space-y-1 text-2xs">
-          {rows.map((r) => (
-            <li key={r.id} data-status={r.status} className="flex justify-between gap-2 rounded-sm bg-bg-secondary px-2 py-1">
-              <span className="truncate text-theme-foreground">{r.name}</span>
-              <span className="shrink-0 text-theme-muted-foreground">{r.note && r.status !== "clean" ? r.note : ROW_TEXT[r.status]}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+      <BatchResultList
+        label="Strip info results"
+        summary={running ? null : summarizeRows(rows, ROW_SUMMARY)}
+        rows={rows.map((r) => ({
+          id: r.id,
+          name: r.name,
+          status: r.status,
+          value: (
+            <span className="text-theme-muted-foreground">{r.note && r.status !== "clean" ? r.note : ROW_TEXT[r.status]}</span>
+          ),
+        }))}
+      />
+    </>
   );
 }

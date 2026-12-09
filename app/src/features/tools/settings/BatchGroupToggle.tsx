@@ -1,7 +1,8 @@
 // Batch › Main | Exceptions — the one switch every Batch tool shares. Same
 // control as the top bar's Tools | Gallery | Review. Logo, Text, Rename and AI
-// Rename run on the group that is showing; Crop keeps a crop for each group and
-// runs both at once.
+// Rename run on the group that is showing; Crop, Strip info, Resize & Compress
+// and Redact keep settings for each group and run both at once. Each panel
+// says which beside its action (BatchParts › BatchActionRow).
 import { Images, SquareDashed } from "lucide-react";
 import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";

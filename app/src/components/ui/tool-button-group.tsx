@@ -84,8 +84,11 @@ interface Props<T extends string> {
      A lightbulb goes in ControlRow's `info`. */
   /** Icon-on-top, text-below tiles (vs the default icon-left row). */
   stacked?: boolean;
-  /** `stacked` only: ToolButton's compact tile (20px icon, 8px padding) for
-   *  a grid in a compact panel. Same label size and target width. */
+  /** Stacked: ToolButton's compact tile (20px icon, 8px padding) for a grid
+   *  in a compact panel. Same label size and target width. Not stacked (UI
+   *  Refinement Day 5): 4px side padding instead of 12px, so a one-row strip
+   *  of short labels fits a 226px column (Batch › Crop's seven ratios). Same
+   *  height and label size. */
   compact?: boolean;
   /** Icon-left rows only: `start` lines the icon and label up on the left
    *  edge instead of centering them — a column of full-width action rows
@@ -188,6 +191,7 @@ export function ToolButtonGroup<T extends string>(props: Props<T>) {
                   ? "relative ml-2 before:pointer-events-none before:absolute before:-left-[9px] before:top-2 before:bottom-2 before:w-px before:bg-border"
                   : !stacked && align === "start" && "justify-start",
                 opt.destructive && "[&_svg]:text-destructive-strong",
+                !stacked && compact && "px-1",
               ) || undefined;
           return (
             <ToolButton

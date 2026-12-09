@@ -28,6 +28,7 @@ export const SECTIONS: readonly Section[] = [
   { id: "short-window-layouts", title: "Short-window layouts" },
   { id: "enhance-panels", title: "Enhance chapter" },
   { id: "select-panels", title: "Select chapter" },
+  { id: "batch-panels", title: "Batch chapter" },
   { id: "context-menus", title: "Contextual right-click menus" },
   { id: "top-bar", title: "Top bar" },
   { id: "a11y", title: "Accessibility and consistency" },
@@ -38,7 +39,7 @@ export interface SectionGroup { label: string; ids: readonly string[] }
 export const SECTION_GROUPS: readonly SectionGroup[] = [
   { label: "Foundations", ids: ["principles", "color", "type", "space"] },
   { label: "Components", ids: ["components", "states"] },
-  { label: "Panel patterns", ids: ["panel-anatomy", "panel-density", "short-window-layouts", "enhance-panels", "select-panels", "context-menus", "top-bar"] },
+  { label: "Panel patterns", ids: ["panel-anatomy", "panel-density", "short-window-layouts", "enhance-panels", "select-panels", "batch-panels", "context-menus", "top-bar"] },
   { label: "Guidelines", ids: ["a11y"] },
 ];
 
@@ -147,6 +148,7 @@ export const PANEL_PARTS: readonly { part: string; owner: string; rule: string }
   { part: "Settings body", owner: "ToolPanel", rule: "Regular (16px) or compact (12px) rhythm. The card's one scroll region" },
   { part: "Controls", owner: "ControlRow · SizeSlider · ScrubNumberField", rule: "Label, flexible track, value in a stable column; a narrow fallback" },
   { part: "Settings most people skip", owner: "CollapsibleSection", rule: "Secondary controls only. Closed, its summary says the value inside" },
+  { part: "Batch scope and run", owner: "BatchActionRow · BatchResultList", rule: "Batch only. Which photos the run takes, in words, right above its one action; afterwards a counted summary and a row per photo" },
   { part: "Actions", owner: "PanelActionBar · PanelAction", rule: "Immediate actions act now; a draft has one real commit. Never a fake Apply, never one action twice" },
   { part: "Shared footer", owner: "HistogramFooter", rule: "Adjustments, Levels and Presets share one histogram with stable loading geometry" },
   { part: "Card footer", owner: "PhotoFooter", rule: "Names the photo on every tool and cues each switch" },
@@ -329,6 +331,57 @@ export const SELECT_HEIGHTS: readonly SelectHeightRow[] = [
   { viewport: "200% zoom (640×400 CSS, docked; nothing selected)", body: 49, before: 762, closed: 246, open: null, scrollBefore: 735, scrollClosed: 219, scrollOpen: null, reach: "0 → 0" },
 ];
 
+/** Where the compact Batch panels stand. One string, flipped at release. */
+export const BATCH_STATUS = "In development · not in a release yet";
+
+/** The eight Batch tiles, as the development branch builds them
+ *  (app/src/features/tools/settings/*Batch*.tsx, lib/batchScope.ts). */
+export interface BatchPanelDoc {
+  /** The registry tile id: batch/<id> in the URL, the palette and the menu. */
+  id: string;
+  name: string;
+  /** "shown": the group on screen. "both": Main and Exceptions in one pass. */
+  scope: "shown" | "both";
+  controls: readonly string[];
+  /** What the action does, and the guard in front of it. */
+  run: string;
+  /** What it leaves behind: undo, the stored file, the results list. */
+  after: string;
+  source: string;
+}
+export const BATCH_PANELS: readonly BatchPanelDoc[] = [
+  { id: "logo", name: "Logo", scope: "shown", controls: ["Logo: a drop target, then one row with its name, size, Replace and ×", "Logo size (a share of each photo's width), Opacity, Margin", "Placement: a 3×3 grid of dots"], run: "Apply Logo to the shown group. Waits for a logo.", after: "One undo step per photo.", source: "app/src/features/tools/settings/BatchSettings.tsx" },
+  { id: "text", name: "Text", scope: "shown", controls: ["The text", "Font size", "Font Family, Color and Background, each a disclosure that says its value while closed", "Placement and Margin"], run: "Apply Text to the shown group. Waits for some text.", after: "One undo step per photo.", source: "app/src/features/tools/settings/TextBatchPanel.tsx" },
+  { id: "crop", name: "Crop", scope: "both", controls: ["Ratio: seven text tiles in one row", "Output width, a disclosure: Keep, 1080px or 1440px", "Keep: which part survives, a 3×3 grid of dots"], run: "Crop every photo, each group to its own ratio, in one pass. Frames dragged by hand are kept.", after: "Full resolution, from the stored original.", source: "app/src/features/tools/settings/CropBatchPanel.tsx" },
+  { id: "rename", name: "Rename", scope: "shown", controls: ["Name pattern with tokens", "Start # and Pad digits", "Find & Replace, a disclosure", "Preview: the first four names, then Show all"], run: "Rename the shown group.", after: "Names only; the pictures are not touched.", source: "app/src/features/tools/settings/RenameBatchPanel.tsx" },
+  { id: "ai-rename", name: "AI Rename", scope: "shown", controls: ["Scan, marked Local: the photos are described on this device", "Name pattern, Start # and Pad digits", "Preview of the proposed names"], run: "Two steps: Scan proposes, Rename applies. Nothing is renamed by the scan.", after: "Names only.", source: "app/src/features/tools/settings/AIRenamePanel.tsx" },
+  { id: "stripinfo", name: "Strip info", scope: "both", controls: ["Camera info: Remove location, Remove all, Leave as is (per group)", "A warning line: no undo"], run: "Asks first, naming how many photos lose what. Off when every group is on Leave as is.", after: "Replaces the stored files, with no undo. The pictures do not change; a turned photo keeps its orientation tag.", source: "app/src/features/tools/settings/StripInfoBatchPanel.tsx" },
+  { id: "resize", name: "Resize & Compress", scope: "both", controls: ["Fit: Width or Long edge", "Size: Keep, 1080, 1600, 2048, or a custom size", "Format: Keep, JPEG, WebP, AVIF, PNG", "Quality, and Under (KB, optional)"], run: "Resize every photo, each group with its own settings, in one pass.", after: "Never writes a larger file: a photo that would grow is kept as it was, and the results say so.", source: "app/src/features/tools/settings/ResizeBatchPanel.tsx" },
+  { id: "redact", name: "Redact", scope: "both", controls: ["Style: Pixelate, Blur, Solid, then its one setting", "Position, a disclosure: Same spot or Pinned to a corner", "The box count and Clear boxes"], run: "Draw the boxes on one photo; the run redacts the same place on every photo. Off until there is a box.", after: "Replaces the stored files, with no undo; the warning stays on screen.", source: "app/src/features/tools/settings/RedactBatchPanel.tsx" },
+];
+
+/** Measured 12-09-2026 on the development branch against the Day 4 tip: the
+ *  settings' content height in CSS px, two photos, nothing open; Dark and Light
+ *  identical. Content does not depend on the window; the body does. */
+export const BATCH_HEIGHTS: readonly { panel: string; before: number; after: number; note: string }[] = [
+  { panel: "Logo", before: 640, after: 400, note: "−38%. 591 → 382 with a logo loaded" },
+  { panel: "Text", before: 769, after: 497, note: "−35%. 1088 → 788 with a background" },
+  { panel: "Crop", before: 526, after: 326, note: "−38%. Output width behind a disclosure" },
+  { panel: "Rename", before: 466, after: 401, note: "−14%" },
+  { panel: "AI Rename", before: 122, after: 114, note: "411 → 411 once scanned" },
+  { panel: "Strip info", before: 209, after: 242, note: "+33: the no-undo warning is now always shown" },
+  { panel: "Resize & Compress", before: 540, after: 438, note: "−19%. 636 → 566 with results" },
+  { panel: "Redact", before: 378, after: 302, note: "−20%" },
+];
+
+/** How many of the eight actions are in view without scrolling, idle. */
+export const BATCH_REACH: readonly { viewport: string; body: number; before: number; after: number }[] = [
+  { viewport: "1440×900", body: 620, before: 6, after: 8 },
+  { viewport: "1366×768", body: 488, before: 4, after: 7 },
+  { viewport: "1440×650", body: 370, before: 2, after: 4 },
+  { viewport: "1440×600", body: 320, before: 2, after: 3 },
+];
+
 /** The desktop top bar, left to right (app/src/components/TopBar/TopBar.tsx). */
 export const TOP_BAR_ORDER: readonly { group: string; what: string }[] = [
   { group: "History", what: "Undo, Redo." },
@@ -495,6 +548,7 @@ export const LINKED_PATHS: readonly string[] = [
   ...DOCS.map((d) => d.path),
   ...SITE_COMPONENTS.map((c) => c.source),
   ...SITE_DOCS.map((d) => d.path),
+  ...BATCH_PANELS.map((p) => p.source),
 ];
 
 /** What this page, the docs or the editor still get wrong, found while

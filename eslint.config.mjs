@@ -260,8 +260,10 @@ export default tseslint.config(
   {
     // 1428 -> 1276 (ticket 237, 11-15-2026): Batch › Rename moved out to
     // RenameBatchPanel.tsx when it gained the shared name tokens.
+    // 1276 -> 714 (UI Refinement Day 5, 12-09-2026): Batch › Text moved out to
+    // TextBatchPanel.tsx and the stamp placement math to batchStampMath.ts.
     files: ["app/src/features/tools/settings/BatchSettings.tsx"],
-    rules: { "max-lines": ["error", { max: 1276 }] },
+    rules: { "max-lines": ["error", { max: 714 }] },
   },
   {
     // 1173 -> 991 (2026-09-26): the file had crept to 1360. The shared types
