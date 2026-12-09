@@ -2,9 +2,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useDelayedFlag } from "@/hooks/usePhotoSwitching";
 import { MASTER_BAR_CHROME_H, MASTER_BAR_SHELL } from "./constants";
 
-/** Mic and the three tabs over New, Export, settings, user: two rows of four
- *  30px-tall slots, each stretched to its grid cell like the real buttons. */
-const SLOTS = 8;
+/** Mic and the three tabs, then New, Export, settings, user, then Undo, Redo
+ *  and the two zooms: three rows of four 30px-tall slots, each stretched to its
+ *  grid cell like the real buttons. */
+const SLOTS = 12;
 
 /**
  * Shown while the lazy MasterBar chunk loads (the first time a window goes

@@ -233,8 +233,10 @@ export default tseslint.config(
     // features/canvas/shapeDrawSettings.ts, which now picks them by kind.
     // 3093 -> 3008 (canvas menus, Night 1): the canvas context menu moved to
     // features/canvas/canvasMenu, behind one CanvasContextMenu wrapper.
+    // 3008 -> 3005 (dock Undo/Zoom, 12-09-2026): the top bar's seven Undo /
+    // Redo / Zoom props became one `appWide` object, shared with the dock.
     files: ["app/src/app/AppShell.tsx"],
-    rules: { "max-lines": ["error", { max: 3008 }] },
+    rules: { "max-lines": ["error", { max: 3005 }] },
   },
   {
     // 2950 -> 2909: the Perspective tool's canvas wiring moved out to

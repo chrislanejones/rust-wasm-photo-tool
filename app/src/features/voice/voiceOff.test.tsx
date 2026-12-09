@@ -72,7 +72,7 @@ describe("the voice switch", () => {
     expect(result.current).toBeNull();
   });
 
-  it("off: no mic button in the master bar, and its grid cell stays (two rows of four)", () => {
+  it("off: no mic button in the master bar, and its grid cell stays (the grid keeps its rows of four)", () => {
     act(() => setVoiceEnabled(false));
     const { container } = render(
       <TooltipProvider>

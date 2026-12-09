@@ -2177,6 +2177,8 @@ export function AppShell() {
   const canCompare = hasImage && !!activeOriginalKey && activeTool !== "emoji";
   const canUndo = hasImage && stamp.state.undoCount > 0;
   const canRedo = hasImage && stamp.state.redoCount > 0;
+  // Undo · Redo · Zoom: the top bar's left cluster and the dock's third row.
+  const appWide = { onUndo: stamp.undo, onRedo: stamp.redo, canUndo, canRedo, zoom: shownZoom, onZoomIn: handleZoomIn, onZoomOut: handleZoomOut };
   // The canvas menu's app-wide actions: the same callbacks and predicates the
   // menu used inline before it moved to features/canvas/canvasMenu.
   const canvasMenuCommands: CanvasMenuCommands = {
@@ -2499,6 +2501,7 @@ export function AppShell() {
                 />
               }
               userSlot={<UserMenu grouped={false} />}
+              {...appWide}
             />
           )}
         </AnimatePresence>
@@ -2507,13 +2510,7 @@ export function AppShell() {
       <AnimatePresence>
         {!bp.dock && showTopBar && (
           <TopBar
-            zoom={shownZoom}
-            onZoomIn={handleZoomIn}
-            onZoomOut={handleZoomOut}
-            onUndo={stamp.undo}
-            onRedo={stamp.redo}
-            canUndo={canUndo}
-            canRedo={canRedo}
+            {...appWide}
             showUpload={showUpload}
             showTools={showTools}
             showGallery={showGallery}

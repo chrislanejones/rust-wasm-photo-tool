@@ -18,8 +18,10 @@
  *   - the drawer scrim needs `bp.narrow && !bp.dock`, and narrow is a subset of
  *     dock, so it never renders; the dock pushes the canvas by
  *     MASTER_BAR_WIDTH + 16 — app/src/app/AppShell.tsx.
- *   - the master bar has no Undo, Redo or zoom buttons —
- *     app/src/components/master-bar/MasterBar.tsx.
+ *   - the master bar had no Undo, Redo or zoom buttons (measured before the
+ *     fix that shipped with this post; the third row is now in
+ *     app/src/components/master-bar/MasterBar.tsx, checked by
+ *     e2e/master-bar-appwide-row.spec.ts).
  *   - test viewports — the e2e/*.spec.ts files; specs that set none run at the
  *     Desktop Chrome device size, 1280×720 (playwright.config.ts).
  *
@@ -100,7 +102,7 @@ export default function NarrowWindows() {
       <table className="spec">
         <caption className="spec__caption">
           A 1200×800 photo, fitted to the window. "Layout" is which version of the editor that width
-          gets.
+          gets. The last column is as measured, before the fix described below.
         </caption>
         <thead>
           <tr>
@@ -277,8 +279,8 @@ export default function NarrowWindows() {
         <figcaption className="post__caption post__caption--numbered">
           <span className="post__fignum">FIG 2</span>
           <span>
-            960×1080, half of a 1080p screen. The compact layout. Look for Undo: it's in the status
-            bar as a keyboard hint, and nowhere else.
+            960×1080, half of a 1080p screen, before the fix. The compact layout. Look for Undo:
+            it's in the status bar as a keyboard hint, and nowhere else.
           </span>
         </figcaption>
       </figure>
@@ -297,6 +299,16 @@ export default function NarrowWindows() {
         screen. Ctrl+Z still works, and the status bar shows the hint, but if you use a mouse or a
         pen you've lost the two buttons you press most.
       </p>
+
+      <aside className="post__callout">
+        <p className="post__callout-title">Fixed</p>
+        <p>
+          This one went out with the post. The compact column has a third row now: Undo, Redo, Zoom
+          out and Zoom in, the same buttons with the same shortcuts as the top bar. A browser test
+          checks them at 960×1080, 1000×900, 800×1000 and a short 1000×640, and runs a real brush
+          stroke through Undo and Redo.
+        </p>
+      </aside>
 
       <p>
         <strong>The narrow layout we planned never turns on.</strong> The layout code says that
@@ -338,12 +350,12 @@ export default function NarrowWindows() {
 
       <h2 id="next">What's next</h2>
 
-      <p>None of this is fixed yet. Here's the list, in the order I'd do it:</p>
+      <p>One item is done. Here's the list, in the order I'd do it:</p>
 
       <ol>
         <li>
           <strong>Put Undo, Redo and zoom back on screen</strong> in the compact layout. That one
-          is a plain bug.
+          was a plain bug, and it's fixed: they're the compact column's third row.
         </li>
         <li>
           <strong>Make the narrow drawer real, or remove it.</strong> Either the panel floats over
