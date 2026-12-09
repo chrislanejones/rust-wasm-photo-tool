@@ -43,8 +43,8 @@ async function openBatch(page: Page): Promise<void> {
   await input.setInputFiles(FIXTURES);
   await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 30_000 });
   await expect
-    .poll(() => page.locator("canvas.main-canvas").evaluate((c: HTMLCanvasElement) => c.width), { timeout: 30_000 })
-    .toBeGreaterThan(0);
+    .poll(() => page.locator("canvas.main-canvas").evaluate((c: HTMLCanvasElement) => c.width > 0 && c.height > 0 && (c.width !== 300 || c.height !== 150)), { timeout: 30_000 })
+    .toBe(true);
   await page.getByRole("button", { name: "Batch", exact: true }).first().click();
   await expect(page.getByRole("radiogroup", { name: "Which photos" })).toBeVisible();
 }
