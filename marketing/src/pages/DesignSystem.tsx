@@ -11,6 +11,7 @@ import { SectionHead, Specimen, source, type Preview, type Theme } from "../comp
 import { Disclosure, EnhanceChapter, Histo, InlineRow, PanelAnatomy, PanelDensity, ShortWindows } from "../components/designSystem/PanelPatterns";
 import { SectionIndex } from "../components/designSystem/SectionIndex";
 import { SelectChapter, TopBarSection } from "../components/designSystem/SelectPatterns";
+import { EditChapter } from "../components/designSystem/EditPatterns";
 import {
   A11Y_RULES, ASYNC_STATES, NUMBER_FIELD_STATES, COLOR_GROUPS, COMPONENTS, DOCS, FIGMA_FILES, PRINCIPLES, RADII,
   EDITOR_SUB_ANCHORS, ENHANCE_PANELS, ENHANCE_STATUS, SECTION_GROUPS, SECTIONS, SITE_A11Y_RULES, SITE_SECTION_GROUPS, SITE_COLOR_GROUPS, SITE_COMPONENTS, SITE_DOCS, SITE_LAYOUT, SITE_MOTION,
@@ -593,7 +594,7 @@ function ContextualMenus({ preview }: { preview: Preview }) {
   const enhance = examples.every((e) => e.group === "ENHANCE");
   return (
     <section className="ds-sec" id="context-menus" aria-labelledby="context-menus-h">
-      <SectionHead id="context-menus" eyebrow="12" title="Contextual right-click menus">
+      <SectionHead id="context-menus" eyebrow="13" title="Contextual right-click menus">
         A compact panel at the pointer, shipped for every visible tile in #551 and #553. The tile decides the top: its
         name, a status line, its settings or its panel's own buttons. The app-wide footer is the same everywhere.
       </SectionHead>
@@ -646,7 +647,7 @@ function ContextualMenus({ preview }: { preview: Preview }) {
 function Accessibility() {
   return (
     <section className="ds-sec" id="a11y" aria-labelledby="a11y-h">
-      <SectionHead id="a11y" eyebrow="14" title="Accessibility and consistency">
+      <SectionHead id="a11y" eyebrow="15" title="Accessibility and consistency">
         The editor's UI constitution, in short. The full rules, the counts behind them and the reasons live in the repo.
       </SectionHead>
       <ul className="ds-principles">
@@ -1079,6 +1080,7 @@ export default function DesignSystem() {
               <ShortWindows preview={preview} />
               <EnhanceChapter preview={preview} />
               <SelectChapter preview={preview} />
+              <EditChapter preview={preview} />
               <ContextualMenus preview={preview} />
               <TopBarSection preview={preview} />
               <Accessibility />
