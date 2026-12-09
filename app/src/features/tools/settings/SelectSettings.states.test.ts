@@ -296,6 +296,20 @@ describe("Selection actions", () => {
     expect(button("Copy").title).toMatch(/Copy selection to a new layer \(Ctrl\+J\)/);
     expect(button("Cut").title).toMatch(/Cut selection to a new layer/);
   });
+
+  it("each tile's accessible name is the full one the right-click menu uses, and contains what it shows", () => {
+    render("wand", true);
+    const group = container.querySelector('[role="group"][aria-label="Selection actions"]')!;
+    const tiles = [...group.querySelectorAll("button")].map((b) => ({
+      shown: b.textContent?.trim() ?? "",
+      name: b.getAttribute("aria-label") ?? b.textContent?.trim() ?? "",
+    }));
+    expect(tiles.map((t) => t.name)).toEqual([
+      "Select all", "Deselect", "Copy to new layer", "Cut to new layer", "Delete selection", "Remove object",
+    ]);
+    // Label in name (WCAG 2.5.3): saying the visible word still finds the tile.
+    for (const t of tiles) expect(t.name.toLowerCase(), t.shown).toContain(t.shown.toLowerCase());
+  });
 });
 
 describe("Refine", () => {

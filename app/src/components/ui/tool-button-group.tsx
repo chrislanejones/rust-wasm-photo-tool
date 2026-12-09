@@ -43,6 +43,12 @@ export interface ToolButtonOption<T extends string> {
    *  tile's own color and the tile its own shape: a mark, not an alarm. It
    *  adds no confirmation and removes none: the handler decides that. */
   destructive?: boolean;
+  /** The tile's accessible name when its visible label is a short form of it
+   *  (Selection's "Copy" is "Copy to new layer"). It must CONTAIN the visible
+   *  label, so a voice-control user who says what they see still reaches it
+   *  (WCAG 2.5.3). Omitted, the visible label is the name, as before. Ignored
+   *  by `segmented`, whose `label` already becomes the name. */
+  ariaLabel?: string;
 }
 
 interface Props<T extends string> {
@@ -206,7 +212,11 @@ export function ToolButtonGroup<T extends string>(props: Props<T>) {
               {...(opt.groupStart && !segmented ? { "data-group-start": "" } : {})}
               {...(opt.destructive && !segmented ? { "data-destructive": "" } : {})}
               // The visible text is gone, so the label becomes the name.
-              {...(segmented ? { "aria-label": opt.label } : {})}
+              {...(segmented
+                ? { "aria-label": opt.label }
+                : opt.ariaLabel
+                  ? { "aria-label": opt.ariaLabel }
+                  : {})}
             >
               {Icon && <Icon />}
               {!segmented && opt.label}

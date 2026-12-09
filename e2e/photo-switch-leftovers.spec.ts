@@ -74,7 +74,7 @@ test("L1 a crop rectangle drawn on A is gone on B — Apply Crop is not armed", 
 test("L2 a selection made on A is gone on B — Deselect/Delete are not armed", async ({ page }) => {
   await setup(page);
   await open(page, "Select", "Rectangle");
-  await tile(page, "All").click();
+  await tile(page, "Select all").click(); // the "All" tile: its full name
   const deselect = tile(page, "Deselect");
   await expect(deselect, "Select All armed a selection on A").toBeEnabled();
   await switchPhoto(page);

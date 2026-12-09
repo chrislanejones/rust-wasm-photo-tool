@@ -353,7 +353,9 @@ export function SelectSettings({
           · Delete · Remove change them and carry the destructive ink on their
           icon. Each tile's full name and shortcut is its tooltip. All works
           with an image and nothing selected; the rest need a selection, and
-          the readout above (their description) says why they are off. */}
+          the readout above (their description) says why they are off. The
+          visible label is the short form; the accessible name is the full one
+          the right-click menu uses (Copy → "Copy to new layer"). */}
       <div role="group" aria-label="Selection actions" aria-describedby={coverageId}>
         <ToolButtonGroup<SelectAction>
           columns={3}
@@ -371,7 +373,7 @@ export function SelectSettings({
           options={[
             // Two different glyphs: lucide made BoxSelect an alias of
             // SquareDashed, so All and Deselect had drawn the same square.
-            { id: "all", label: "All", icon: SquareDashed, title: shortcutLabel("Select all (Alt+A)") },
+            { id: "all", label: "All", ariaLabel: "Select all", icon: SquareDashed, title: shortcutLabel("Select all (Alt+A)") },
             {
               id: "deselect",
               label: "Deselect",
@@ -382,6 +384,7 @@ export function SelectSettings({
             {
               id: "copy",
               label: "Copy",
+              ariaLabel: "Copy to new layer",
               icon: CopyPlus,
               disabled: !selection.active,
               title: shortcutLabel("Copy selection to a new layer (Ctrl+J)"),
@@ -389,6 +392,7 @@ export function SelectSettings({
             {
               id: "cut",
               label: "Cut",
+              ariaLabel: "Cut to new layer",
               icon: Scissors,
               disabled: !selection.active,
               destructive: true,
@@ -397,6 +401,7 @@ export function SelectSettings({
             {
               id: "delete",
               label: "Delete",
+              ariaLabel: "Delete selection",
               icon: Trash2,
               disabled: !selection.active,
               destructive: true,
@@ -408,6 +413,7 @@ export function SelectSettings({
                   {
                     id: "remove" as const,
                     label: "Remove",
+                    ariaLabel: "Remove object",
                     icon: Eraser,
                     disabled: !selection.active,
                     destructive: true,

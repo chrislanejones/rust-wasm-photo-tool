@@ -130,7 +130,7 @@ export function SelectChapter({ preview }: { preview: Preview }) {
         <li><b>Title and lightbulb.</b> The tile's own name. The one lightbulb holds the mode, the gesture, the selection shortcuts and where Combine lives.</li>
         <li><b>How much is selected.</b> Always there, “Nothing selected” included, announced politely as it changes. It reads the engine's count, not the drawing. It sits above the mode's controls, so switching tiles moves neither it nor the title.</li>
         <li><b>The mode's own setting.</b> Tolerance (0–120) for Magic Wand and Color Range; Tolerance and Edge threshold (10–255) for Edge-aware, as inline rows with a box you can type into. The lasso and the marquees have no setting, so they show one line on how to make the gesture instead of two switched-off sliders.</li>
-        <li><b>Six actions, three across.</b> All, Deselect, Copy keep the pixels; Cut, Delete, Remove change them and carry the destructive ink on their icon. All works with nothing selected; the rest wait for a selection. Remove is only there while PatchMatch is on.</li>
+        <li><b>Six actions, three across.</b> All, Deselect, Copy keep the pixels; Cut, Delete, Remove change them and carry the destructive ink on their icon. All works with nothing selected; the rest wait for a selection. Remove is only there while PatchMatch is on. The tile shows the short word; a screen reader hears the full name the right-click menu uses (Copy to new layer, Delete selection), and the tooltip adds the shortcut.</li>
         <li><b>Refine.</b> Closed by default, and while closed it says what matters: a preview not yet applied, a refinement running, or that it needs a selection.</li>
       </ol>
 

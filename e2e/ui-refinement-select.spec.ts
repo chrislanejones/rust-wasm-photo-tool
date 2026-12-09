@@ -296,7 +296,12 @@ test("Color Range takes at least what the wand takes; Edge threshold lower stops
 test("actions: All without a selection, the rest gated; Copy adds a layer", async ({ page }) => {
   await mode(page, "Magic Wand");
   const group = options(page).getByRole("group", { name: "Selection actions" });
-  const tile = (name: string) => group.getByRole("button", { name, exact: true });
+  // Each tile shows a short label; its accessible name is the full one the
+  // right-click menu uses (All → "Select all", Copy → "Copy to new layer").
+  const full: Record<string, string> = {
+    All: "Select all", Deselect: "Deselect", Copy: "Copy to new layer", Cut: "Cut to new layer", Delete: "Delete selection",
+  };
+  const tile = (name: string) => group.getByRole("button", { name: full[name], exact: true });
   await expect(tile("All")).toBeEnabled();
   for (const n of ["Deselect", "Copy", "Cut", "Delete"]) await expect(tile(n), n).toBeDisabled();
 
