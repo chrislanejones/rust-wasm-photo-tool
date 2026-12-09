@@ -12,7 +12,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImageHorseTool } from "stamp_tool";
-import { useTransforms } from "./useTransforms";
+import { ADJ_CANCEL_RETRY_MS, useTransforms } from "./useTransforms";
 import type { EngineCore } from "./useEngineCore";
 import { deletePhotoEdit, loadPhotoEdit, savePhotoEdit } from "@/lib/editPersistence";
 import { __resetEngineDocument, setEngineDocument } from "@/lib/engineDocument";
@@ -59,6 +59,9 @@ function fifoEngine() {
   const answers: { ok: () => void; fail: (e: Error) => void }[] = [];
   let dropped = 0;
   let cancelFails = 0;
+  let applyFails = 0;
+  let commitHeld = false;
+  const commitWaiters: ((ok: boolean) => void)[] = [];
   let committed = COMMITTED;
   const sends: number[] = [];
   const tool = {
@@ -69,7 +72,17 @@ function fifoEngine() {
       pixels = committed;
       return true;
     },
-    adjust_commit: async (_brightness: number, contrast: number) => { pixels = contrast; committed = contrast; return true; },
+    adjust_commit: async (_brightness: number, contrast: number) => {
+      if (commitHeld) {
+        const ok = await new Promise<boolean>((r) => commitWaiters.push(r));
+        if (!ok) throw new Error("commit failed");
+      }
+      pixels = contrast; committed = contrast; return true;
+    },
+    adjust_apply: async (_brightness: number, contrast: number) => {
+      if (applyFails > 0) { applyFails -= 1; throw new Error("apply failed"); }
+      pixels = contrast; committed = contrast; return true;
+    },
     adjust_preview_set: (_brightness: number, contrast: number) => {
       sends.push(contrast);
       if (dropped > 0) {
@@ -90,8 +103,12 @@ function fifoEngine() {
   /** The next `n` sends expire before the worker runs them. */
   const dropNext = (n: number) => { dropped = n; };
   const failCancel = (n: number) => { cancelFails = n; };
+  const failApply = (n: number) => { applyFails = n; };
+  /** Commits wait until `finishCommit` answers them. */
+  const holdCommit = () => { commitHeld = true; };
+  const finishCommit = async (ok: boolean) => { commitHeld = false; commitWaiters.shift()?.(ok); await settle(); };
   return {
-    tool: tool as unknown as ImageHorseTool, answerNext, rejectNext, dropNext, failCancel,
+    tool: tool as unknown as ImageHorseTool, answerNext, rejectNext, dropNext, failCancel, failApply, holdCommit, finishCommit,
     pending: () => answers.length, sends, pixels: () => pixels,
   };
 }
@@ -252,10 +269,10 @@ describe("Escape's restore queued behind the draft preview", () => {
     const eng = fifoEngine();
     const toolRef = { current: eng.tool };
     const core = { toolRef, sourcePosRef: { current: null }, syncState: vi.fn(), flushToCanvas: vi.fn(), broadcastAnnotationsChanged: vi.fn() } as unknown as EngineCore;
-    const { result } = renderHook(() => useTransforms(core));
+    const { result, unmount } = renderHook(() => useTransforms(core));
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const flush = () => act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); });
-    return { eng, toolRef, adjust: result.current.adjust, warn, flush };
+    return { eng, toolRef, adjust: result.current.adjust, warn, flush, unmount };
   }
 
   it("a preview that fails after a newer commit is not sent again over the committed pixels", async () => {
@@ -321,6 +338,102 @@ describe("Escape's restore queued behind the draft preview", () => {
     await act(async () => { await eng.answerNext(); });
     expect(draftState().open, "the restore landed").toBe(false);
     expect(eng.pixels()).toBe(COMMITTED);
+    warn.mockRestore();
+  });
+
+  it("a cancel that fails under an in-flight preview keeps the hold after it lands, and is retried after the panel is gone", async () => {
+    const { eng, toolRef, adjust, warn, flush, unmount } = setup();
+    expect(await savePhotoEdit(PHOTO, toolRef)).toBe(true);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await act(async () => { await adjust.begin(); });
+      adjust.preview(values(DRAFT)); // in flight: the draft is on the canvas
+      await flush();
+      eng.failCancel(3); // the panel unmounts: its cancel, the retry and the first background try reject
+      await act(async () => { await adjust.cancel(); });
+      await act(async () => { await eng.answerNext(); }); // the preview lands after the cancel began
+      await flush();
+      expect(eng.pixels()).toBe(DRAFT);
+      expect(draftState().open, "held: the rejected preview is on the canvas").toBe(true);
+      await savePhotoEdit(PHOTO, toolRef);
+      expect((await loadPhotoEdit(PHOTO))?.canvasW, "no capture of the draft").toBe(COMMITTED);
+
+      await act(async () => { await vi.advanceTimersByTimeAsync(ADJ_CANCEL_RETRY_MS); });
+      expect(draftState().open, "the first background try failed").toBe(true);
+      await act(async () => { await vi.advanceTimersByTimeAsync(ADJ_CANCEL_RETRY_MS * 2); });
+      expect(draftState().open, "the second ran").toBe(false);
+      expect(eng.pixels()).toBe(COMMITTED);
+    } finally {
+      vi.useRealTimers();
+      unmount();
+      warn.mockRestore();
+    }
+  });
+
+  it("the background cancel retry stops when the panel opens again", async () => {
+    const { eng, adjust, warn, flush, unmount } = setup();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await act(async () => { await adjust.begin(); });
+      adjust.preview(values(DRAFT));
+      await flush();
+      await act(async () => { await eng.answerNext(); });
+      eng.failCancel(2);
+      await act(async () => { await adjust.cancel(); });
+      expect(draftState().open).toBe(true);
+      await act(async () => { await adjust.begin(); }); // reopened: the engine kept the session
+      await act(async () => { await vi.advanceTimersByTimeAsync(ADJ_CANCEL_RETRY_MS * 4); });
+      expect(eng.pixels(), "the reopened panel was not reverted").toBe(DRAFT);
+      expect(draftState().open, "the rejected pixels are still there").toBe(true);
+      adjust.preview(values(130)); // a move in the reopened panel
+      await flush();
+      await act(async () => { await eng.answerNext(); });
+      await flush();
+      expect(draftState().open, "a preview of the open session settles it").toBe(false);
+    } finally {
+      vi.useRealTimers();
+      unmount();
+      warn.mockRestore();
+    }
+  });
+
+  it("a preview that fails while a commit is pending keeps the hold until a commit succeeds", async () => {
+    const { eng, toolRef, adjust, warn, flush } = setup();
+    expect(await savePhotoEdit(PHOTO, toolRef)).toBe(true);
+    await act(async () => { await adjust.begin(); });
+    adjust.preview(values(120)); // in flight: 120 is on the canvas
+    await flush();
+    eng.holdCommit();
+    const committing = adjust.commit(values(DRAFT)).catch(() => false);
+    await flush();
+    await act(async () => { await eng.rejectNext(); }); // the preview times out on the client after it ran
+    await flush();
+    expect(draftState().open, "held while the commit is pending").toBe(true);
+    await act(async () => { await eng.finishCommit(false); await committing; });
+    expect(eng.pixels()).toBe(120);
+    expect(draftState().open, "the commit failed: still held").toBe(true);
+    await savePhotoEdit(PHOTO, toolRef);
+    expect((await loadPhotoEdit(PHOTO))?.canvasW, "no capture of the uncommitted preview").toBe(COMMITTED);
+
+    await act(async () => { await adjust.commit(values(DRAFT)); }); // committed again, and it runs
+    expect(draftState().open).toBe(false);
+    expect(eng.pixels()).toBe(DRAFT);
+    warn.mockRestore();
+  });
+
+  it("a preview that lands while a failing apply runs does not release the hold", async () => {
+    const { eng, adjust, warn, flush } = setup();
+    await act(async () => { await adjust.begin(); });
+    adjust.preview(values(120)); // in flight
+    await flush();
+    eng.failApply(1);
+    await act(async () => { await adjust.apply(values(DRAFT)).catch(() => false); });
+    await act(async () => { await eng.answerNext(); }); // the older preview lands
+    await flush();
+    expect(eng.pixels()).toBe(120);
+    expect(draftState().open, "the apply failed: what the canvas shows is not decided").toBe(true);
+    await act(async () => { await adjust.cancel(); });
+    expect(draftState().open).toBe(false);
     warn.mockRestore();
   });
 });
