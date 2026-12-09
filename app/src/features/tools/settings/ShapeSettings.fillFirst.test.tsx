@@ -58,9 +58,11 @@ const checkedIn = (group: HTMLElement) =>
 
 it("a rectangle: Fill Color first, then Corner Radius, Sloppiness, and Stroke shut at None", () => {
   const { container } = renderPanel();
-  // Stroke's two rows are in the DOM, inside its hidden region, hence last.
+  // Stroke's rows are in the DOM, inside its hidden region, hence after the
+  // open rows; the shut "Shape presets" disclosure (Day 3) comes last.
   expect(rowLabels(container)).toEqual([
     "Fill Color", "Corner Radius", "Sloppiness", "Stroke Color", "Stroke Width",
+    "Stroke Width presets", "Sloppiness presets",
   ]);
   const stroke = section(/^Stroke/)!;
   expect(stroke.getAttribute("aria-expanded")).toBe("false");
@@ -139,10 +141,15 @@ it("an outline-only shape cannot lose its stroke too", () => {
 
 it("the line has no interior: Stroke Color, then Stroke Width, and no dropdown", () => {
   const { container, onChange } = renderPanel({ shape: "line" });
-  expect(rowLabels(container)).toEqual(["Stroke Color", "Stroke Width", "Sloppiness"]);
+  expect(rowLabels(container)).toEqual([
+    "Stroke Color", "Stroke Width", "Sloppiness",
+    "Stroke Width presets", "Sloppiness presets",
+  ]);
   expect(section(/^Stroke/)).toBeUndefined();
   expect(section(/^Fill/)).toBeUndefined();
-  // Its stroke is the shared one, which is never None.
+  // Its stroke is the shared one, which is never None. The width presets sit
+  // in the tab's shut "Shape presets" disclosure since Day 3.
+  fireEvent.click(section(/^Shape presets/)!);
   fireEvent.click(screen.getByRole("radio", { name: "Stroke Width 8" }));
   expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ strokeWidth: 8 }));
 });

@@ -12,6 +12,8 @@ import { ToolButton } from "@/components/ui/tool-button";
 import { ControlRow } from "@/components/ui/control-row";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { StabilizerRow } from "./StabilizerRow";
+import { PresetsDisclosure } from "./PresetsDisclosure";
+import { ControlCluster } from "@/components/ui/tool-panel";
 import { PAINT_LIMITS } from "./paintLimits";
 import { Kbd } from "@/components/ui/kbd";
 import { ToolModeToggle } from "@/components/ui/tool-mode-toggle";
@@ -128,6 +130,9 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
       columns={3}
       activeMode={mode}
       onModeChange={handleModeChange}
+      // Compact (UI Refinement Day 3, 12-09-2026): inline rows in one
+      // cluster, the preset dots one disclosure away (docs/06.1 §12.10).
+      density="compact"
     >
       {(m) => {
         switch (m) {
@@ -145,47 +150,42 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   onChange={(color) => onChange({ ...settings, brushColor: color })}
                 />
 
-                {/* Brush Size */}
-                <SizeSlider
-                  label="Brush Size"
-                  value={settings.brushSize}
-                  min={PAINT_LIMITS.brushSize.min}
-                  max={PAINT_LIMITS.brushSize.max}
-                  onChange={(v) => onChange({ ...settings, brushSize: v })}
-                  presets={BRUSH_SIZE_PRESETS}
-                  // Night 5 pilot: the value is the shared scrub field —
-                  // the canvas menu's, with the menu's bounds.
-                  editableValue
-                />
-
-                {/* Opacity — the same dot, its fill faint → solid (preset-row icon set). */}
-                <SizeSlider
-                  label="Opacity"
-                  value={settings.brushOpacity}
-                  // The field's bounds (the slider keeps its presets' range):
-                  // the same 1–100 the canvas menu and Alt shortcuts allow.
-                  min={PAINT_LIMITS.brushOpacity.min}
-                  max={PAINT_LIMITS.brushOpacity.max}
-                  onChange={(v) => onChange({ ...settings, brushOpacity: v })}
-                  presets={OPACITY_PRESETS}
-                  variant="opacity"
-                  unit="%"
-                  editableValue
-                />
-
-                {/* Hardness — edge softness of the brush dab (100% = crisp); its
-                    presets draw that, the same dot feathered → crisp. */}
-                <SizeSlider
-                  label="Hardness"
-                  value={settings.brushHardness}
-                  min={0}
-                  max={100}
-                  onChange={(v) => onChange({ ...settings, brushHardness: v })}
-                  presets={HARDNESS_PRESETS}
-                  variant="hardness"
-                  unit="%"
-                  editableValue
-                />
+                {/* Size, Opacity, Hardness: inline rows, one cluster. The
+                    value box is the shared scrub field with the canvas
+                    menu's bounds; the track keeps the presets' scale. */}
+                <ControlCluster>
+                  <SizeSlider
+                    layout="inline"
+                    label="Brush Size"
+                    value={settings.brushSize}
+                    min={PAINT_LIMITS.brushSize.min}
+                    max={PAINT_LIMITS.brushSize.max}
+                    onChange={(v) => onChange({ ...settings, brushSize: v })}
+                    presets={BRUSH_SIZE_PRESETS}
+                  />
+                  {/* The same 1–100 the canvas menu and Alt shortcuts allow. */}
+                  <SizeSlider
+                    layout="inline"
+                    label="Opacity"
+                    value={settings.brushOpacity}
+                    min={PAINT_LIMITS.brushOpacity.min}
+                    max={PAINT_LIMITS.brushOpacity.max}
+                    onChange={(v) => onChange({ ...settings, brushOpacity: v })}
+                    presets={OPACITY_PRESETS}
+                    unit="%"
+                  />
+                  {/* Edge softness of the dab (100% = crisp). */}
+                  <SizeSlider
+                    layout="inline"
+                    label="Hardness"
+                    value={settings.brushHardness}
+                    min={0}
+                    max={100}
+                    onChange={(v) => onChange({ ...settings, brushHardness: v })}
+                    presets={HARDNESS_PRESETS}
+                    unit="%"
+                  />
+                </ControlCluster>
 
                 {/* ── Smart Brush (behind ih_smart_edge; see lib/smartEdge.ts) ──
                     The second consumer of the edge core that already powers the
@@ -237,8 +237,18 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                     is never hidden. The level table lives in StabilizerRow,
                     the single copy. */}
                 <StabilizerRow
+                  compact
                   value={settings.paintStabilizer}
                   onChange={(paintStabilizer) => onChange({ ...settings, paintStabilizer })}
+                />
+
+                <PresetsDisclosure
+                  label="Brush presets"
+                  rows={[
+                    { label: "Brush Size", presets: BRUSH_SIZE_PRESETS, value: settings.brushSize, onChange: (v) => onChange({ ...settings, brushSize: v }) },
+                    { label: "Opacity", presets: OPACITY_PRESETS, value: settings.brushOpacity, onChange: (v) => onChange({ ...settings, brushOpacity: v }), unit: "%", variant: "opacity" },
+                    { label: "Hardness", presets: HARDNESS_PRESETS, value: settings.brushHardness, onChange: (v) => onChange({ ...settings, brushHardness: v }), unit: "%", variant: "hardness" },
+                  ]}
                 />
               </>
             );
@@ -250,6 +260,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                 <ToolButtonGroup
                   aria-label="Blur mode"
                   stacked
+                  compact
                   columns={3}
                   options={BLUR_MODES}
                   value={settings.blurMode ?? "gaussian"}
@@ -258,39 +269,40 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   }
                 />
 
-                {/* Brush footprint — shared by every mode */}
-                <SizeSlider
-                  label="Brush Size"
-                  value={settings.blurSize}
-                  min={PAINT_LIMITS.blurSize.min}
-                  max={PAINT_LIMITS.blurSize.max}
-                  onChange={(v) => onChange({ ...settings, blurSize: v })}
-                  presets={BLUR_SIZE_PRESETS}
-                  variant="soft-dots"
-                />
-
-                {(settings.blurMode ?? "gaussian") === "gaussian" && (
+                {/* Brush footprint (every mode), then the mode's own amount. */}
+                <ControlCluster>
                   <SizeSlider
-                    label="Blur Intensity"
-                    value={settings.blurIntensity}
-                    onChange={(v) => onChange({ ...settings, blurIntensity: v })}
-                    presets={BLUR_INTENSITY_PRESETS}
-                    variant="blur"
-                    unit="px"
+                    layout="inline"
+                    label="Brush Size"
+                    value={settings.blurSize}
+                    min={PAINT_LIMITS.blurSize.min}
+                    max={PAINT_LIMITS.blurSize.max}
+                    onChange={(v) => onChange({ ...settings, blurSize: v })}
+                    presets={BLUR_SIZE_PRESETS}
                   />
-                )}
-
-                {settings.blurMode === "pixelate" && (
-                  <SizeSlider
-                    label="Block Size"
-                    value={settings.pixelSize ?? 16}
-                    onChange={(v) => onChange({ ...settings, pixelSize: v })}
-                    min={4}
-                    max={64}
-                    unit="px"
-                    presets={PIXEL_SIZE_PRESETS}
-                  />
-                )}
+                  {(settings.blurMode ?? "gaussian") === "gaussian" && (
+                    <SizeSlider
+                      layout="inline"
+                      label="Blur Intensity"
+                      value={settings.blurIntensity}
+                      onChange={(v) => onChange({ ...settings, blurIntensity: v })}
+                      presets={BLUR_INTENSITY_PRESETS}
+                      unit="px"
+                    />
+                  )}
+                  {settings.blurMode === "pixelate" && (
+                    <SizeSlider
+                      layout="inline"
+                      label="Block Size"
+                      value={settings.pixelSize ?? 16}
+                      onChange={(v) => onChange({ ...settings, pixelSize: v })}
+                      min={4}
+                      max={64}
+                      unit="px"
+                      presets={PIXEL_SIZE_PRESETS}
+                    />
+                  )}
+                </ControlCluster>
 
                 {settings.blurMode === "solid" && (
                   <ColorSwatchGrid
@@ -306,8 +318,22 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                     the same way. Same field the Paint brush and Eraser read:
                     one dial, on everywhere. Last, and visible, as in Paint. */}
                 <StabilizerRow
+                  compact
                   value={settings.paintStabilizer}
                   onChange={(paintStabilizer) => onChange({ ...settings, paintStabilizer })}
+                />
+
+                <PresetsDisclosure
+                  label="Brush presets"
+                  rows={[
+                    { label: "Brush Size", presets: BLUR_SIZE_PRESETS, value: settings.blurSize, onChange: (v) => onChange({ ...settings, blurSize: v }), variant: "soft-dots" },
+                    ...((settings.blurMode ?? "gaussian") === "gaussian"
+                      ? [{ label: "Blur Intensity", presets: BLUR_INTENSITY_PRESETS, value: settings.blurIntensity, onChange: (v: number) => onChange({ ...settings, blurIntensity: v }), unit: "px", variant: "blur" as const }]
+                      : []),
+                    ...(settings.blurMode === "pixelate"
+                      ? [{ label: "Block Size", presets: PIXEL_SIZE_PRESETS, value: settings.pixelSize ?? 16, onChange: (v: number) => onChange({ ...settings, pixelSize: v }), unit: "px" }]
+                      : []),
+                  ]}
                 />
               </>
             );
@@ -324,15 +350,17 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   onChange={(color) => onChange({ ...settings, strokeColor: color })}
                 />
 
-                <SizeSlider
-                  label="Stroke Width"
-                  value={settings.strokeWidth}
-                  min={1}
-                  max={40}
-                  onChange={(v) => onChange({ ...settings, strokeWidth: v })}
-                  presets={PEN_WIDTH_PRESETS}
-                  variant="stroke"
-                />
+                <ControlCluster>
+                  <SizeSlider
+                    layout="inline"
+                    label="Stroke Width"
+                    value={settings.strokeWidth}
+                    min={1}
+                    max={40}
+                    onChange={(v) => onChange({ ...settings, strokeWidth: v })}
+                    presets={PEN_WIDTH_PRESETS}
+                  />
+                </ControlCluster>
 
                 {/* Background — fills the closed path's interior (under the
                     stroke). Two choices sit open, no dropdown (Chris,
@@ -367,8 +395,16 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                     control here, so the only way to set it was from another
                     tool. Last and visible, as in Paint and Blur. */}
                 <StabilizerRow
+                  compact
                   value={settings.paintStabilizer}
                   onChange={(paintStabilizer) => onChange({ ...settings, paintStabilizer })}
+                />
+
+                <PresetsDisclosure
+                  label="Stroke presets"
+                  rows={[
+                    { label: "Stroke Width", presets: PEN_WIDTH_PRESETS, value: settings.strokeWidth, onChange: (v) => onChange({ ...settings, strokeWidth: v }), variant: "stroke" },
+                  ]}
                 />
               </>
             );

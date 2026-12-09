@@ -93,6 +93,11 @@ interface CommonProps {
   /** The value is held ×valueScale (an integer) and shown divided by it with
    *  log10(valueScale) decimals: gamma 115 shows, types and announces 1.15. */
   valueScale?: number;
+  /** The range's accessible name when the visible label leans on its
+   *  section for context: Layers › Color Overlay shows "Strength" and names
+   *  the range "Color overlay strength" (and its box "… value"). Default:
+   *  the label. */
+  name?: string;
   className?: string;
 }
 
@@ -121,7 +126,8 @@ interface DotsSliderProps extends CommonProps {
 type SizeSliderProps = PlainSliderProps | DotsSliderProps;
 
 export function SizeSlider(props: SizeSliderProps) {
-  const { label, labelInfo, value, onChange, unit = "", valueDisplay, disabled, reason, onCommit, edited, action, valueHint, layout = "stacked", valueScale, className } = props;
+  const { label, labelInfo, value, onChange, unit = "", valueDisplay, disabled, reason, onCommit, edited, action, valueHint, layout = "stacked", valueScale, name, className } = props;
+  const rangeName = name ?? label;
   const inline = layout === "inline";
   const editableValue = props.editableValue || inline;
   const scale = valueScale && valueScale > 1 ? valueScale : 1;
@@ -143,7 +149,7 @@ export function SizeSlider(props: SizeSliderProps) {
       onChange={scale > 1 ? (n) => onChange(fromField(n)) : onChange}
       onCommit={onCommit && scale > 1 ? (n) => onCommit(fromField(n)) : onCommit}
       disabled={disabled}
-      aria-label={`${label} value`}
+      aria-label={`${rangeName} value`}
       // Inline: a fixed box with no ↔ slot — 48px holds "-100", "100%" and
       // "5.00" at text-2xs mono, and the same width on every row is what
       // lines the tracks up (ControlCluster).
@@ -211,7 +217,7 @@ export function SizeSlider(props: SizeSliderProps) {
               {hint}
               <input
                 type="range"
-                aria-label={label}
+                aria-label={rangeName}
                 aria-valuetext={display}
                 aria-describedby={describe(reasonId)}
                 min={0}
@@ -252,7 +258,7 @@ export function SizeSlider(props: SizeSliderProps) {
               />}
               <input
                 type="range"
-                aria-label={label}
+                aria-label={rangeName}
                 aria-valuetext={display}
                 aria-describedby={describe(reasonId)}
                 min={0}
@@ -289,7 +295,7 @@ export function SizeSlider(props: SizeSliderProps) {
           {hint}
           <input
             type="range"
-            aria-label={label}
+            aria-label={rangeName}
             aria-valuetext={display}
             aria-describedby={describe(reasonId)}
             min={min}

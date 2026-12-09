@@ -160,7 +160,7 @@ const PUBLISHED: [group: string, tile: string, action: RegExp][] = [
   ["Edit", "Skew", /^(Apply|Place box)/],
   ["Edit", "Color Picker", /^(Activate Eyedropper|Stop picking)/],
   ["Edit", "Layers", /^Resize layer/],
-  ["Edit", "Canvas Size", /^Fit canvas to image/],
+  ["Edit", "Canvas Size", /^Remove canvas/],
   ["Edit", "Guides", /^Add horizontal guide/],
   ["Edit", "Rulers and Grid", /^(Show|Hide) rulers/],
 ];

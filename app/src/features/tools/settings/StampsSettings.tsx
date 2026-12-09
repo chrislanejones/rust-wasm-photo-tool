@@ -13,6 +13,8 @@ import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
 import { TextField } from "@/components/ui/number-field";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { ControlRow } from "@/components/ui/control-row";
+import { ControlCluster } from "@/components/ui/tool-panel";
+import { PresetsDisclosure } from "./PresetsDisclosure";
 
 const STAMP_SIZE_PRESETS = [32, 48, 72, 96] as const;
 const PRESET_OPTIONS = STAMP_PRESETS.map((p) => ({ id: p.id, label: p.name }));
@@ -37,7 +39,8 @@ export function StampsSettings({ settings, onChange }: StampsSettingsProps) {
     if (p) onChange({ ...settings, stampLabel: p.label, stampColor: keepAlpha(p.color, settings.stampColor) });
   };
   return (
-    <div className="space-y-4" data-stamps-panel>
+    // The compact rhythm of the Text panel it sits in (UI Refinement Day 3).
+    <div className="space-y-3" data-stamps-panel>
       {/* The palette first, as every panel leads (ADR-107): the stamp's word
           and its border. A preset sets it; picking another color makes the
           stamp a custom one. */}
@@ -77,15 +80,24 @@ export function StampsSettings({ settings, onChange }: StampsSettingsProps) {
         onChange={(e) => onChange({ ...settings, stampLabel: e.target.value })}
       />
 
-      <SizeSlider
-        label="Size"
-        value={settings.stampSize}
-        min={16}
-        max={160}
-        unit="px"
-        onChange={(v) => onChange({ ...settings, stampSize: v })}
-        presets={STAMP_SIZE_PRESETS}
-        variant="type-size"
+      <ControlCluster>
+        <SizeSlider
+          layout="inline"
+          label="Size"
+          name="Stamp size"
+          value={settings.stampSize}
+          min={16}
+          max={160}
+          unit="px"
+          onChange={(v) => onChange({ ...settings, stampSize: v })}
+          presets={STAMP_SIZE_PRESETS}
+        />
+      </ControlCluster>
+      <PresetsDisclosure
+        label="Size presets"
+        rows={[
+          { label: "Size", presets: STAMP_SIZE_PRESETS, value: settings.stampSize, onChange: (v) => onChange({ ...settings, stampSize: v }), unit: "px", variant: "type-size" },
+        ]}
       />
     </div>
   );

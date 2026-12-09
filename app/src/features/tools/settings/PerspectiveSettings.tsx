@@ -44,11 +44,17 @@
 // not somewhere to put the only way back: after a Cancel the row below becomes
 // the single button that puts the box on the canvas again.
 //
-// Layout follows the house template exactly — the sub-mode tiles are drawn by
-// SubtoolRow in the ToolsSidebar header (via toolModes.ts `modesFor()`), and
-// what remains here is ToolModeToggle's title + lightbulb + body. Do not fork
-// it, and do not add a permanent explanatory paragraph: descriptions go in the
-// lightbulb.
+// ONE LAYOUT FOR THE THREE MODES (UI Refinement Day 4, 12-09-2026). The
+// sub-mode tiles are drawn by SubtoolRow in the ToolsSidebar header (via
+// toolModes.ts `modesFor()`), never here. What remains is a compact
+// `ToolPanel`, top to bottom: the mode's title and lightbulb; Target (Layer /
+// Object); one status line saying what the box will move; one line of
+// gesture help for the mode; the actions. Only the title, the lightbulb and
+// the gesture line change with the mode, so a mode switch moves nothing:
+// there is no per-mode body to animate, which is why this no longer wraps
+// itself in ToolModeToggle. Target sits ABOVE the status line so a long layer
+// name never pushes it down. No permanent paragraph: the detail is in the
+// lightbulbs.
 import {
   Check,
   Layers,
@@ -61,13 +67,12 @@ import {
 } from "lucide-react";
 import { ToolButton } from "@/components/ui/tool-button";
 import { usePublishPanelActions } from "@/features/tools/panelActions";
-import { ToolModeToggle } from "@/components/ui/tool-mode-toggle";
 import type { ToolMode } from "@/components/ui/tool-mode-toggle";
 import { SectionHeader } from "@/components/ui/section-header";
+import { ToolPanel } from "@/components/ui/tool-panel";
 import { useToolStore } from "@/stores/useToolStore";
 import { usePerspectiveStore } from "@/stores/usePerspectiveStore";
 import type { PerspectiveMode } from "@/stores/useToolStore";
-import { PANEL_SECTION } from "@/lib/styles";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { Kbd } from "@/components/ui/kbd";
 import { ControlRow } from "@/components/ui/control-row";
@@ -107,6 +112,14 @@ export const PERSPECTIVE_MODES: readonly (ToolMode<PerspectiveMode> & {
   },
 ];
 
+/** One line of gesture help per mode, under the status line. The mode's
+ *  `info` above says the same at length, in the lightbulb. */
+const GESTURE: Record<PerspectiveMode, string> = {
+  perspective: "Drag a corner: its neighbour mirrors it.",
+  distort: "Drag any corner anywhere.",
+  skew: "Drag an edge: opposite edges stay parallel.",
+};
+
 /**
  * Reads its state straight from `usePerspectiveStore` rather than taking a
  * controls prop, which is why wiring this tool needed no AppShell change at
@@ -115,7 +128,6 @@ export const PERSPECTIVE_MODES: readonly (ToolMode<PerspectiveMode> & {
  */
 export function PerspectiveSettings({ disabled }: { disabled: boolean }) {
   const mode = useToolStore((s) => s.perspectiveMode);
-  const setMode = useToolStore((s) => s.setPerspectiveMode);
   const dirty = usePerspectiveStore((s) => s.dirty);
   const valid = usePerspectiveStore((s) => s.valid);
   const targetLabel = usePerspectiveStore((s) => s.targetLabel);
@@ -167,129 +179,138 @@ export function PerspectiveSettings({ disabled }: { disabled: boolean }) {
           ...scopeActions,
         ],
   );
+  const active = PERSPECTIVE_MODES.find((m) => m.id === mode) ?? PERSPECTIVE_MODES[0];
+  // What the dot and the line say, in one place. Crossed corners are said
+  // here too: before, only Apply's hover title knew why it was off.
+  const crossed = !dismissed && !blocked && dirty && !valid;
+  const ok = vector && !blocked && !crossed;
   return (
-    <div className="space-y-4">
-      <ToolModeToggle
-        modes={PERSPECTIVE_MODES}
-        columns={3}
-        activeMode={mode}
-        onModeChange={setMode}
-        disabled={disabled}
-      >
-        {() => (
+    <ToolPanel density="compact" data-panel="perspective">
+      <SectionHeader
+        title={active.label}
+        info={
           <>
-            {/* WHAT IS ABOUT TO BE TRANSFORMED. One line, not a paragraph —
-                but it earns its place: the same drag is non-destructive on an
-                annotation and destructive on pixels, and nothing else on
-                screen distinguishes the two. */}
-            <div className="flex items-center gap-2 text-xs text-theme-sidebar-muted">
-              <span
-                aria-hidden
-                className={
-                  vector && !blocked
-                    ? "inline-block h-2 w-2 rounded-full bg-emerald-500"
-                    : "inline-block h-2 w-2 rounded-full bg-rose-500"
-                }
-              />
-              {dismissed ? (
-                <span>No box on the canvas — place one to start</span>
-              ) : blocked ? (
-                <span>{blocked}</span>
-              ) : scope === "layer" ? (
-                <span>
-                  Warping layer <strong>{targetLabel}</strong>
-                  {vector ? " — stays editable" : " — text & shapes stay editable"}
-                </span>
-              ) : (
-                <span>
-                  Warping <strong>{targetLabel}</strong> — stays editable
-                </span>
-              )}
-            </div>
+            {active.info} <em>Layer</em> moves everything on the active
+            layer as one: the pixels are resampled, and text and shapes keep
+            their words and styles. <em>Object</em> moves one square, circle
+            or piece of text — click it on the canvas. Drag the corner handles
+            to shape it, or an edge handle to move a whole side.{" "}
+            <Kbd>Esc</Kbd> cancels and takes the box off the canvas. Apply adds
+            one <em>Perspective</em> step to Review → History, where you can
+            re-select it to pick the quad back up.
           </>
-        )}
-      </ToolModeToggle>
+        }
+      />
 
-      {/* Actions sit OUTSIDE the ToolModeToggle body so they don't re-animate
-          on every mode switch — same placement rule as SelectSettings. */}
-      <div className={PANEL_SECTION}>
-        <ControlRow
-          label="Target"
-          info="Layer warps everything on the active layer — pick the layer in Review → Layers. Object warps one text or shape: click it on the canvas. Text and shapes stay editable either way."
-        >
-          {({ labelId }) => (
-            <ToolButtonGroup
-              aria-labelledby={labelId}
-              options={SCOPE_OPTIONS}
-              value={scope}
-              onChange={setScope}
-              disabled={disabled}
-            />
-          )}
-        </ControlRow>
-        <SectionHeader
-          title="Transform"
-          info={
-            <>
-              <em>Layer</em> moves everything on the active layer as one: the
-              pixels are resampled, and text and shapes keep their words and
-              styles. <em>Object</em> moves one square, circle or piece of text
-              — click it on the canvas. Drag the corner
-              handles to shape it, or an edge handle to move a whole side.
-              <Kbd>Esc</Kbd> cancels and takes the box off the canvas. Apply
-              adds one <em>Perspective</em> step to Review → History, where you
-              can re-select it to pick the quad back up.
-            </>
-          }
-        />
-        {dismissed ? (
-          <ToolButton
-            stacked
-            disabled={disabled || !ready}
-            onClick={arm}
-            title="Put the perspective box back on the canvas"
-          >
-            <Scan /> Place box
-          </ToolButton>
-        ) : (
+      <ControlRow
+        label="Target"
+        info="Layer warps everything on the active layer — pick the layer in Edit → Layers or Review → Layers. Object warps one text or shape: click it on the canvas. Text and shapes stay editable either way."
+      >
+        {({ labelId }) => (
           <ToolButtonGroup
-            stacked
-            columns={3}
-            options={[
-              {
-                id: "apply",
-                label: "Apply",
-                icon: Check,
-                disabled: disabled || !ready || !dirty || !valid || blocked !== null,
-                title:
-                  blocked ??
-                  (!valid
-                    ? "The corners cross — untangle the quad first"
-                    : "Apply the perspective transform"),
-              },
-              {
-                id: "reset",
-                label: "Reset",
-                icon: RotateCcw,
-                disabled: disabled || !ready || !dirty,
-                title: "Reset the quad to a rectangle",
-              },
-              {
-                id: "cancel",
-                label: "Cancel",
-                icon: X,
-                disabled: disabled || !ready,
-                title: "Cancel — take the box off the canvas (Esc)",
-              },
-            ]}
-            onChange={(id) => {
-              if (id === "apply") void api?.apply();
-              else if (id === "reset") api?.reset();
-              else api?.cancel();
-            }}
+            aria-labelledby={labelId}
+            options={SCOPE_OPTIONS}
+            value={scope}
+            onChange={setScope}
+            disabled={disabled}
           />
         )}
+      </ControlRow>
+
+      {/* WHAT IS ABOUT TO BE TRANSFORMED, and the mode's gesture. One line
+          each, not a paragraph — but the first earns its place: the same drag
+          is non-destructive on an annotation and resamples pixels on a layer,
+          and nothing else on screen distinguishes the two. A long name is
+          cut with an ellipsis on screen; the whole sentence stays in the text
+          (read by a screen reader) and in the hover title. */}
+      <div className="space-y-1">
+        <div
+          data-testid="perspective-status"
+          className="flex min-w-0 items-center gap-2 text-xs text-theme-sidebar-muted"
+        >
+          <span
+            aria-hidden
+            className={
+              ok
+                ? "inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-500"
+                : "inline-block h-2 w-2 shrink-0 rounded-full bg-rose-500"
+            }
+          />
+          {dismissed ? (
+            <span>No box on the canvas — place one to start</span>
+          ) : blocked ? (
+            <span>{blocked}</span>
+          ) : crossed ? (
+            <span>The corners cross — untangle them or Reset</span>
+          ) : scope === "layer" ? (
+            <span className="min-w-0 truncate" title={`Warping layer ${targetLabel}`}>
+              Warping layer <strong>{targetLabel}</strong>
+              {vector ? " — stays editable" : " — text & shapes stay editable"}
+            </span>
+          ) : (
+            <span className="min-w-0 truncate" title={`Warping ${targetLabel}`}>
+              Warping <strong>{targetLabel}</strong> — stays editable
+            </span>
+          )}
+        </div>
+        <p data-testid="perspective-gesture" className="text-2xs text-theme-muted-foreground">
+          {GESTURE[mode]}
+        </p>
       </div>
-    </div>
+
+      {/* Apply / Reset / Cancel, or Place box once the box is dismissed. The
+          same three sit under the box on the canvas; this copy stays because
+          after a Cancel it is the only way to put the box back. */}
+      {dismissed ? (
+        <ToolButton
+          stacked
+          compact
+          className="w-full"
+          disabled={disabled || !ready}
+          onClick={arm}
+          title="Put the perspective box back on the canvas"
+        >
+          <Scan /> Place box
+        </ToolButton>
+      ) : (
+        <ToolButtonGroup
+          stacked
+          compact
+          columns={3}
+          options={[
+            {
+              id: "apply",
+              label: "Apply",
+              icon: Check,
+              disabled: disabled || !ready || !dirty || !valid || blocked !== null,
+              title:
+                blocked ??
+                (!valid
+                  ? "The corners cross — untangle the quad first"
+                  : "Apply the perspective transform"),
+            },
+            {
+              id: "reset",
+              label: "Reset",
+              icon: RotateCcw,
+              disabled: disabled || !ready || !dirty,
+              title: "Reset the quad to a rectangle",
+            },
+            {
+              id: "cancel",
+              label: "Cancel",
+              icon: X,
+              disabled: disabled || !ready,
+              title: "Cancel — take the box off the canvas (Esc)",
+            },
+          ]}
+          onChange={(id) => {
+            if (id === "apply") void api?.apply();
+            else if (id === "reset") api?.reset();
+            else api?.cancel();
+          }}
+        />
+      )}
+    </ToolPanel>
   );
 }

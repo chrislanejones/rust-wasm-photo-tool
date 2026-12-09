@@ -4,6 +4,8 @@ import { Copy, Smile } from "lucide-react";
 import type { StampSettings } from "@/lib/types";
 import { SizeSlider } from "@/components/ui/size-slider";
 import { StabilizerRow } from "./StabilizerRow";
+import { PresetsDisclosure } from "./PresetsDisclosure";
+import { ControlCluster } from "@/components/ui/tool-panel";
 import { useToolStore } from "@/stores/useToolStore";
 import { ToolModeToggle } from "@/components/ui/tool-mode-toggle";
 import type { ToolMode } from "@/components/ui/tool-mode-toggle";
@@ -86,6 +88,8 @@ export function StampSettingsPanel({
       columns={2}
       activeMode={mode}
       onModeChange={handleModeChange}
+      // Compact (UI Refinement Day 3): inline rows, presets one disclosure away.
+      density="compact"
     >
       {(m) => {
         switch (m) {
@@ -93,37 +97,40 @@ export function StampSettingsPanel({
           case "clone":
             return (
               <>
-                {/* Brush Size */}
-                <SizeSlider
-                  label="Brush Size"
-                  value={settings.brushSize}
-                  min={4}
-                  max={64}
-                  onChange={(v) => onChange({ ...settings, brushSize: v })}
-                  presets={SIZE_PRESETS}
-                />
-
-                {/* Hardness — the same dot, its edge feathered → crisp. It
-                    used to draw GROWING dots, which is Brush Size's picture
-                    one row up: the two rows looked like the same control. */}
-                <SizeSlider
-                  variant="hardness"
-                  label="Hardness"
-                  value={Math.round(settings.hardness * 100)}
-                  onChange={(v) => onChange({ ...settings, hardness: v / 100 })}
-                  presets={HARDNESS_PRESETS}
-                  unit="%"
-                />
-
-                {/* Opacity — the same dot, its fill faint → solid. */}
-                <SizeSlider
-                  label="Opacity"
-                  value={Math.round(settings.opacity * 100)}
-                  onChange={(v) => onChange({ ...settings, opacity: v / 100 })}
-                  presets={OPACITY_PRESETS}
-                  variant="opacity"
-                  unit="%"
-                />
+                {/* Size, Hardness, Opacity: inline rows, one cluster. Hardness
+                    and Opacity are held 0–1 and shown as whole percents, as
+                    before; the track keeps each row's presets' scale. */}
+                <ControlCluster>
+                  <SizeSlider
+                    layout="inline"
+                    label="Brush Size"
+                    value={settings.brushSize}
+                    min={4}
+                    max={64}
+                    onChange={(v) => onChange({ ...settings, brushSize: v })}
+                    presets={SIZE_PRESETS}
+                  />
+                  <SizeSlider
+                    layout="inline"
+                    label="Hardness"
+                    min={0}
+                    max={100}
+                    value={Math.round(settings.hardness * 100)}
+                    onChange={(v) => onChange({ ...settings, hardness: v / 100 })}
+                    presets={HARDNESS_PRESETS}
+                    unit="%"
+                  />
+                  <SizeSlider
+                    layout="inline"
+                    label="Opacity"
+                    min={1}
+                    max={100}
+                    value={Math.round(settings.opacity * 100)}
+                    onChange={(v) => onChange({ ...settings, opacity: v / 100 })}
+                    presets={OPACITY_PRESETS}
+                    unit="%"
+                  />
+                </ControlCluster>
 
                 {/* Reads the STORE, not `settings`: the stabilizer lives on
                     ToolSettings (shared with paint, eraser and blur) while
@@ -131,10 +138,22 @@ export function StampSettingsPanel({
                     the whole point, so it must not be copied onto a second
                     settings object to make a prop line up. */}
                 <StabilizerRow
+                  compact
                   value={stabilizer}
                   onChange={(paintStabilizer) =>
                     setToolSettings((p) => ({ ...p, paintStabilizer }))
                   }
+                />
+
+                {/* Hardness draws the same dot feathered → crisp, Opacity faint
+                    → solid, so the two rows never read as Brush Size's. */}
+                <PresetsDisclosure
+                  label="Brush presets"
+                  rows={[
+                    { label: "Brush Size", presets: SIZE_PRESETS, value: settings.brushSize, onChange: (v) => onChange({ ...settings, brushSize: v }) },
+                    { label: "Hardness", presets: HARDNESS_PRESETS, value: Math.round(settings.hardness * 100), onChange: (v) => onChange({ ...settings, hardness: v / 100 }), unit: "%", variant: "hardness" },
+                    { label: "Opacity", presets: OPACITY_PRESETS, value: Math.round(settings.opacity * 100), onChange: (v) => onChange({ ...settings, opacity: v / 100 }), unit: "%", variant: "opacity" },
+                  ]}
                 />
               </>
             );
@@ -158,30 +177,50 @@ export function StampSettingsPanel({
                     dynamicWidth={true}
                   />
                 </div>
-                <SizeSlider
-                  label="Size"
-                  value={emojiSize}
-                  min={16}
-                  max={128}
-                  onChange={(v) => onEmojiSizeChange?.(v)}
-                  presets={EMOJI_SIZE_PRESETS}
-                  // Each glyph fits INSIDE its 28px circle (the biggest was
-                  // 38px and pushed the ring off center — Chris, 12-01-2026).
-                  // Growing, not to scale: 32 → 96 reads as 10 → 20px.
-                  renderPreset={(_size, i) => (
-                    <span aria-hidden className="block leading-none" style={{ fontSize: EMOJI_GLYPH_PX[i] }}>
-                      😀
-                    </span>
+                {/* The pick, said in one line, not a tinted card (the only
+                    bordered box left in Create). Polite, so a new pick is heard. */}
+                <p role="status" data-testid="emoji-picked" className="flex items-center gap-2 text-2xs text-text-secondary">
+                  {emoji ? (
+                    <>
+                      <span role="img" aria-label={`Emoji ${emoji}`} className="text-xl leading-none">{emoji}</span>
+                      <span>Selected · click the canvas to place it</span>
+                    </>
+                  ) : (
+                    <span>Pick an emoji, then click the canvas</span>
                   )}
+                </p>
+                <ControlCluster>
+                  <SizeSlider
+                    layout="inline"
+                    label="Size"
+                    // "Size" alone reads as nothing out of context.
+                    name="Emoji size"
+                    value={emojiSize}
+                    min={16}
+                    max={128}
+                    onChange={(v) => onEmojiSizeChange?.(v)}
+                    presets={EMOJI_SIZE_PRESETS}
+                  />
+                </ControlCluster>
+                <PresetsDisclosure
+                  label="Size presets"
+                  rows={[
+                    {
+                      label: "Size",
+                      presets: EMOJI_SIZE_PRESETS,
+                      value: emojiSize,
+                      onChange: (v) => onEmojiSizeChange?.(v),
+                      // Each glyph fits INSIDE its 28px circle (the biggest was
+                      // 38px and pushed the ring off center — Chris, 12-01-2026).
+                      // Growing, not to scale: 32 → 96 reads as 10 → 20px.
+                      renderPreset: (_size, i) => (
+                        <span aria-hidden className="block leading-none" style={{ fontSize: EMOJI_GLYPH_PX[i] }}>
+                          😀
+                        </span>
+                      ),
+                    },
+                  ]}
                 />
-                {emoji && (
-                  <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-theme-primary/10 border border-theme-primary/30">
-                    <span className="text-2xl">{emoji}</span>
-                    <span className="text-xs text-theme-muted-foreground">
-                      Selected
-                    </span>
-                  </div>
-                )}
               </>
             );
         }

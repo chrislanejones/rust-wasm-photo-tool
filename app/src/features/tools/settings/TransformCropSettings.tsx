@@ -20,7 +20,6 @@ import { ReselectBar } from "@/components/ui/reselect-bar";
 import { ControlRow } from "@/components/ui/control-row";
 import { ToolPanel } from "@/components/ui/tool-panel";
 import { useToolStore } from "@/stores/useToolStore";
-import { cn } from "@/lib/utils";
 import type { CropSelection } from "@/hooks/useDrawingTools";
 import { PANEL_DIVIDER } from "@/lib/styles";
 import { Button } from "@/components/ui/button";
@@ -69,11 +68,13 @@ function ratioIdFromLock(lock: [number, number] | null): RatioId {
 
 type TransformId = "flipH" | "flipV" | "rotCw" | "rotCcw";
 
-const TRANSFORM_OPTIONS: { id: TransformId; label: string; icon: typeof Square }[] = [
-  { id: "flipH", label: "Flip H", icon: FlipHorizontal },
-  { id: "flipV", label: "Flip V", icon: FlipVertical },
-  { id: "rotCw", label: "Rotate 90°", icon: RotateCw },
-  { id: "rotCcw", label: "Rotate −90°", icon: RotateCcw },
+// The tiles say "Flip H" / "Flip V" (two words fit a 2×2 tile at every
+// width); the title spells the action out for hover and assistive tech.
+const TRANSFORM_OPTIONS: { id: TransformId; label: string; icon: typeof Square; title: string }[] = [
+  { id: "flipH", label: "Flip H", icon: FlipHorizontal, title: "Flip horizontal" },
+  { id: "flipV", label: "Flip V", icon: FlipVertical, title: "Flip vertical" },
+  { id: "rotCw", label: "Rotate 90°", icon: RotateCw, title: "Rotate 90° clockwise" },
+  { id: "rotCcw", label: "Rotate −90°", icon: RotateCcw, title: "Rotate 90° counter-clockwise (three clockwise turns, three undo steps)" },
 ];
 
 /* ── Main component ──────────────────────────────────────────────────── */
@@ -226,22 +227,34 @@ export function TransformCropSettings({
           header long ago. Paint and Eraser dropped it then; Crop kept it, and
           sat 8px higher at 12px spacing where they sit at 16px. */}
       {show("crop") && onApplyCrop && (
-        <ToolPanel>
+        // Compact (docs/06.1 §12.7): the ratio's state sits beside its label
+        // ("4:3 · locked"), where the old full-width badge said the same thing
+        // in a box tall enough to clip it ("drags snap to thi…" at 226px).
+        <ToolPanel density="compact">
           <SectionHeader
             title="Crop"
             info={
               <>
                 Pick a ratio (or Free), drag the crop box on the canvas, then
-                Apply Crop to bake it in. Drags snap to the locked ratio when
-                one is set.
+                Apply Crop to bake it in. With a ratio picked, the box starts
+                centered at that ratio and every drag snaps to it; Free drags
+                without a constraint. Picking a ratio changes no pixels.
               </>
             }
           />
 
-          <ControlRow label="Ratio">
+          <ControlRow
+            label="Ratio"
+            value={
+              <span data-testid="crop-ratio-state">
+                {ratio === "free" ? "Free" : `${ratio} · locked`}
+              </span>
+            }
+          >
             {({ labelId }) => (
               <ToolButtonGroup
                 stacked
+                compact
                 aria-labelledby={labelId}
                 options={RATIO_OPTIONS}
                 value={ratio}
@@ -250,14 +263,6 @@ export function TransformCropSettings({
               />
             )}
           </ControlRow>
-
-          {ratio !== "free" && (
-            <div className="flex justify-center gap-2 px-3 py-4 rounded-lg text-xs full-width-badge type-current">
-              <span className="large-badge">
-                Locked to {ratio} — drags snap to this ratio
-              </span>
-            </div>
-          )}
 
           {/* The reference footer action. It used to carry a <Crop/> glyph,
               which was the only icon in any of the six panel action bars —
@@ -282,7 +287,7 @@ export function TransformCropSettings({
 
       {/* ── Transform ───────────────────────────────────────────────────── */}
       {show("transform") && (
-      <div className={cn("space-y-2", sep)}>
+      <ToolPanel density="compact" className={sep}>
         <SectionHeader
           title="Transform"
           info={
@@ -296,6 +301,7 @@ export function TransformCropSettings({
             2×2 layout and ACTION mode (no `value`, so no tile ever lights). */}
         <ToolButtonGroup<TransformId>
           stacked
+          compact
           columns={2}
           disabled={disabled}
           options={TRANSFORM_OPTIONS}
@@ -310,15 +316,15 @@ export function TransformCropSettings({
             }
           }}
         />
-      </div>
+      </ToolPanel>
       )}
 
       {/* ── Color Picker ────────────────────────────────────────────────── */}
       {show("colorPicker") && onSetColorPickerActive && (
-        <div className={cn("space-y-3", sep)}>
+        <ToolPanel density="compact" className={sep}>
           <SectionHeader
             title="Color Picker"
-            info="Click the eyedropper to activate, then hover over the image to magnify pixels. Click to pick a color — it will be set as your brush and text color."
+            info="Activate the eyedropper, then hover over the image: a magnifier follows the cursor. Click to pick — the color becomes your brush and text color. Esc stops picking. Recent Colors re-applies a pick; ✕ forgets one."
           />
 
           {/* One button whose LABEL carries the state, not two buttons. The lit
@@ -336,27 +342,23 @@ export function TransformCropSettings({
             </PanelAction>
           </PanelActionBar>
 
-          <div className="flex items-center gap-3">
+          {/* The picked color and where it went, in one row. While the
+              eyedropper is on, the row's second line is the one instruction
+              that matters (it replaced a two-line box under the swatch). */}
+          <div className="flex items-center gap-3" data-testid="picked-color">
             <div
-              className="h-10 w-10 rounded-lg border-2 border-theme-muted shrink-0"
+              className="h-9 w-9 rounded-lg border-2 border-theme-muted shrink-0"
               style={{ backgroundColor: displayColor }}
             />
-            <div className="space-y-0.5">
+            <div className="min-w-0 space-y-0.5">
               <span className="block text-sm font-mono text-theme-foreground uppercase">
                 {displayColor}
               </span>
-              <span className="block text-2xs text-theme-muted-foreground">
-                brush &amp; text color
+              <span className="block text-2xs text-theme-muted-foreground" role="status">
+                {colorPickerActive ? "Hover to magnify · click to pick" : "brush & text color"}
               </span>
             </div>
           </div>
-
-          {colorPickerActive && (
-            <div className="rounded-lg bg-theme-muted/50 px-3 py-2 text-2xs text-theme-muted-foreground leading-relaxed">
-              A pixel magnifier follows your cursor over the canvas. Hover to
-              preview, click to pick.
-            </div>
-          )}
 
           {/* ── Picked-color history ──────────────────────────────────────
               Same UI vocabulary as the Guides list in LayerSettings: a
@@ -371,7 +373,7 @@ export function TransformCropSettings({
               Surviving a reload needs the dexie-migration procedure, not a
               one-line change. */}
           {pickedColorHistory.length > 0 && (
-            <>
+            <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-2xs font-semibold font-mono text-theme-muted-foreground">
                   Recent Colors
@@ -406,9 +408,9 @@ export function TransformCropSettings({
                   />
                 ))}
               </div>
-            </>
+            </div>
           )}
-        </div>
+        </ToolPanel>
       )}
     </div>
   );

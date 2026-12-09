@@ -5,6 +5,9 @@ import type { ImageHorseTool } from "stamp_tool";
 import type { ToolSettings } from "@/lib/types";
 import { TEXT_COLORS } from "@/lib/colors";
 import { SizeSlider } from "@/components/ui/size-slider";
+import { ControlCluster } from "@/components/ui/tool-panel";
+import { PresetRow } from "@/components/ui/preset-row";
+import { PresetsDisclosure } from "./PresetsDisclosure";
 import { CornerRadiusControl } from "./CornerRadiusControl";
 import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
@@ -247,7 +250,7 @@ export function TextSettings({
     // The mode tiles moved to the ToolsSidebar header (SubtoolRow); `-mt-2`
     // went with them — it only existed to tuck that row under the panel's top
     // padding, and without it the title would ride too high.
-    <ToolPanel data-text-panel>
+    <ToolPanel data-text-panel density="compact">
     {activeModeInfo && (
       <SectionHeader title={activeModeInfo.label} info={activeModeInfo.info} />
     )}
@@ -258,7 +261,7 @@ export function TextSettings({
         {m === "stamps" && <StampsSettings settings={settings} onChange={onChange} />}
 
         {m === "text" && (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {/* Text Color first (ADR-107; named, Chris 11-23-2026): the
                 palette, then Font Size. */}
             <ColorSwatchGrid
@@ -272,16 +275,19 @@ export function TextSettings({
               onChange={(color) => onChange({ ...settings, textColor: color })}
             />
 
-            {/* Font Size */}
-            <SizeSlider
-              label="Font Size"
-              value={settings.fontSize}
-              min={8}
-              max={120}
-              onChange={(v) => onChange({ ...settings, fontSize: v })}
-              presets={FONT_SIZE_PRESETS}
-              variant="type-size"
-            />
+            {/* Font Size — an inline row; its four sizes are in "Font Size
+                presets" below (UI Refinement Day 3). */}
+            <ControlCluster>
+              <SizeSlider
+                layout="inline"
+                label="Font Size"
+                value={settings.fontSize}
+                min={8}
+                max={120}
+                onChange={(v) => onChange({ ...settings, fontSize: v })}
+                presets={FONT_SIZE_PRESETS}
+              />
+            </ControlCluster>
 
             {/* Font Family — real, and only as long as the list is. See above. */}
             <ControlRow
@@ -340,6 +346,12 @@ export function TextSettings({
               )}
             </ControlRow>
 
+            <PresetsDisclosure
+              label="Font Size presets"
+              rows={[
+                { label: "Font Size", presets: FONT_SIZE_PRESETS, value: settings.fontSize, onChange: (v) => onChange({ ...settings, fontSize: v }), variant: "type-size" },
+              ]}
+            />
           </div>
         )}
 
@@ -359,6 +371,7 @@ export function TextSettings({
           <>
             <CollapsibleSection
               key={`bg-${m}`}
+              density="compact"
               label="Background"
               defaultOpen={m === "background"}
               summary={BG_KIND_OPTIONS.find((o) => o.id === settings.bgKind)?.label}
@@ -388,15 +401,17 @@ export function TextSettings({
                     onChange={(color) => onChange({ ...settings, bgColor: color })}
                   />
 
-                  {/* Padding */}
-                  <SizeSlider
-                    label="Padding"
-                    value={settings.bgPadding}
-                    min={0}
-                    max={40}
-                    unit="px"
-                    onChange={(v) => onChange({ ...settings, bgPadding: v })}
-                  />
+                  <ControlCluster>
+                    <SizeSlider
+                      layout="inline"
+                      label="Padding"
+                      value={settings.bgPadding}
+                      min={0}
+                      max={40}
+                      unit="px"
+                      onChange={(v) => onChange({ ...settings, bgPadding: v })}
+                    />
+                  </ControlCluster>
 
                   {/* Corner Radius — the shared control's `box` variant
                       (Square · Rounded · Pill), for both Text BG and Bubble. */}
@@ -408,39 +423,43 @@ export function TextSettings({
 
                   {/* Tail direction — bubble only. Angle in degrees (0-359):
                       the slider sweeps the tail all the way around the bubble. */}
-                  {settings.bgKind === "bubble" && (
+                  <ControlCluster>
+                    {settings.bgKind === "bubble" && (
+                      <SizeSlider
+                        layout="inline"
+                        label="Tail Direction"
+                        value={settings.bgTail}
+                        min={0}
+                        max={359}
+                        unit="°"
+                        onChange={(v) => onChange({ ...settings, bgTail: v })}
+                      />
+                    )}
                     <SizeSlider
-                      label="Tail Direction"
-                      value={settings.bgTail}
+                      layout="inline"
+                      label="Opacity"
+                      // "Opacity" alone is ambiguous beside Border Opacity.
+                      name="Background opacity"
+                      value={settings.bgOpacity}
                       min={0}
-                      max={359}
-                      unit="°"
-                      onChange={(v) => onChange({ ...settings, bgTail: v })}
+                      max={100}
+                      unit="%"
+                      onChange={(v) => onChange({ ...settings, bgOpacity: v })}
                     />
-                  )}
-
-                  {/* Opacity */}
-                  <SizeSlider
-                    label="Opacity"
-                    value={settings.bgOpacity}
-                    min={0}
-                    max={100}
-                    unit="%"
-                    onChange={(v) => onChange({ ...settings, bgOpacity: v })}
-                  />
-
-                  {/* Border — around the box (rect or bubble, tail included),
-                      drawn INSIDE its edge by `box_border_ring` in
-                      src/layer.rs, so the text never moves. A stamp is a
-                      text with one (ADR-109). Width 0 is off. */}
-                  <SizeSlider
-                    label="Border"
-                    value={settings.textBorderWidth}
-                    min={0}
-                    max={TEXT_STROKE_MAX}
-                    unit="px"
-                    onChange={(v) => onChange({ ...settings, textBorderWidth: v })}
-                  />
+                    {/* Border — around the box (rect or bubble, tail included),
+                        drawn INSIDE its edge by `box_border_ring` in
+                        src/layer.rs, so the text never moves. A stamp is a
+                        text with one (ADR-109). Width 0 is off. */}
+                    <SizeSlider
+                      layout="inline"
+                      label="Border"
+                      value={settings.textBorderWidth}
+                      min={0}
+                      max={TEXT_STROKE_MAX}
+                      unit="px"
+                      onChange={(v) => onChange({ ...settings, textBorderWidth: v })}
+                    />
+                  </ControlCluster>
                   {settings.textBorderWidth > 0 && (
                     <>
                       <ColorSwatchGrid
@@ -451,14 +470,17 @@ export function TextSettings({
                         opacity={{ value: settings.textBorderOpacity, onChange: (v) => onChange({ ...settings, textBorderOpacity: v }) }}
                         onChange={(color) => onChange({ ...settings, textBorderColor: color })}
                       />
-                      <SizeSlider
-                        label="Border Opacity"
-                        value={settings.textBorderOpacity}
-                        min={0}
-                        max={100}
-                        unit="%"
-                        onChange={(v) => onChange({ ...settings, textBorderOpacity: v })}
-                      />
+                      <ControlCluster>
+                        <SizeSlider
+                          layout="inline"
+                          label="Border Opacity"
+                          value={settings.textBorderOpacity}
+                          min={0}
+                          max={100}
+                          unit="%"
+                          onChange={(v) => onChange({ ...settings, textBorderOpacity: v })}
+                        />
+                      </ControlCluster>
                     </>
                   )}
                 </>
@@ -471,19 +493,34 @@ export function TextSettings({
                 is off; that is the default and what every older text means. */}
             <CollapsibleSection
               key={`stroke-${m}`}
+              density="compact"
               label="Stroke"
               defaultOpen={m === "background"}
               summary={settings.textStrokeWidth > 0 ? `${settings.textStrokeWidth} px` : "Off"}
               info="An outline around the letters themselves. Drawn outside the glyphs, so a thick stroke never makes the type thinner."
             >
-              <SizeSlider
-                label="Stroke Width"
-                value={settings.textStrokeWidth}
-                unit="px"
-                onChange={(v) => onChange({ ...settings, textStrokeWidth: v })}
-                presets={TEXT_STROKE_PRESETS}
-                variant="stroke"
-              />
+              <ControlCluster>
+                <SizeSlider
+                  layout="inline"
+                  label="Stroke Width"
+                  value={settings.textStrokeWidth}
+                  unit="px"
+                  onChange={(v) => onChange({ ...settings, textStrokeWidth: v })}
+                  presets={TEXT_STROKE_PRESETS}
+                />
+              </ControlCluster>
+              {/* Its presets right under it: this row is already inside a
+                  disclosure, so they get no second one. */}
+              <ControlRow label="Stroke Width presets">
+                <PresetRow
+                  label="Stroke Width"
+                  presets={TEXT_STROKE_PRESETS}
+                  value={settings.textStrokeWidth}
+                  onChange={(v) => onChange({ ...settings, textStrokeWidth: v })}
+                  unit="px"
+                  variant="stroke"
+                />
+              </ControlRow>
               {settings.textStrokeWidth > 0 && (
                 <>
                   <ColorSwatchGrid
@@ -494,14 +531,17 @@ export function TextSettings({
                     opacity={{ value: settings.textStrokeOpacity, onChange: (v) => onChange({ ...settings, textStrokeOpacity: v }) }}
                     onChange={(color) => onChange({ ...settings, textStrokeColor: color })}
                   />
-                  <SizeSlider
-                    label="Stroke Opacity"
-                    value={settings.textStrokeOpacity}
-                    min={0}
-                    max={100}
-                    unit="%"
-                    onChange={(v) => onChange({ ...settings, textStrokeOpacity: v })}
-                  />
+                  <ControlCluster>
+                    <SizeSlider
+                      layout="inline"
+                      label="Stroke Opacity"
+                      value={settings.textStrokeOpacity}
+                      min={0}
+                      max={100}
+                      unit="%"
+                      onChange={(v) => onChange({ ...settings, textStrokeOpacity: v })}
+                    />
+                  </ControlCluster>
                 </>
               )}
             </CollapsibleSection>
@@ -512,6 +552,7 @@ export function TextSettings({
                 text silhouette — "Box" still produces a visible shadow. */}
             <CollapsibleSection
               key={`shadow-${m}`}
+              density="compact"
               label="Drop Shadow"
               defaultOpen={m === "background"}
               summary={SHADOW_MODE_OPTIONS.find((o) => o.id === shadowMode)?.label}
@@ -547,7 +588,9 @@ export function TextSettings({
                       onChange({ ...settings, shadowColor: color })
                     }
                   />
+                  <ControlCluster>
                   <SizeSlider
+                    layout="inline"
                     label="Shadow Opacity"
                     value={settings.shadowOpacity}
                     min={0}
@@ -556,6 +599,7 @@ export function TextSettings({
                     onChange={(v) => onChange({ ...settings, shadowOpacity: v })}
                   />
                   <SizeSlider
+                    layout="inline"
                     label="Offset X"
                     value={settings.shadowOffsetX}
                     min={-20}
@@ -564,6 +608,7 @@ export function TextSettings({
                     onChange={(v) => onChange({ ...settings, shadowOffsetX: v })}
                   />
                   <SizeSlider
+                    layout="inline"
                     label="Offset Y"
                     value={settings.shadowOffsetY}
                     min={-20}
@@ -572,6 +617,7 @@ export function TextSettings({
                     onChange={(v) => onChange({ ...settings, shadowOffsetY: v })}
                   />
                   <SizeSlider
+                    layout="inline"
                     label="Blur"
                     value={settings.shadowBlur}
                     min={0}
@@ -579,6 +625,7 @@ export function TextSettings({
                     unit="px"
                     onChange={(v) => onChange({ ...settings, shadowBlur: v })}
                   />
+                  </ControlCluster>
                 </>
               )}
             </CollapsibleSection>
@@ -586,7 +633,7 @@ export function TextSettings({
         )}
 
         {m === "ocr" && (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {!onlineFeaturesEnabled && (
               <OnlineFeaturesOffNotice what="OCR sends the image to a server to read the text." />
             )}
@@ -659,6 +706,7 @@ export function TextSettings({
     {mode === "text" && (
       <CollapsibleSection
         label="Text in Box"
+        density="compact"
         summary={TEXT_IN_BOX_LABEL[settings.textAlign ?? "top-left"]}
         info="Where the text sits inside its box. Left, center or right lines up the lines; top, middle or bottom shows in a box dragged taller than the text."
       >
@@ -683,6 +731,7 @@ export function TextSettings({
     {(mode === "text" || mode === "stamps") && onPlace && (
       <CollapsibleSection
         label="Placement"
+        density="compact"
         info={
             canPlace
               ? "Numpad 1-9 also work, spatially matched to the grid."

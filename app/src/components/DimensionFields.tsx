@@ -84,7 +84,10 @@ export function DimensionFields({
   );
 
   return (
-    <div className={compact ? undefined : "space-y-2.5"}>
+    // Compact with its own Scale (Edit › Canvas Size): the compact panel's
+    // 12px between the W/H line and the slider. Compact without Scale
+    // (Resize, which draws Scale itself) is the one line, as before.
+    <div className={compact ? (withScale ? "space-y-3" : undefined) : "space-y-2.5"}>
       {/* space-y-2.5, not 4: the slider box carries ~7px of thumb room below
           the visible track, so 10px here lands the visual gap to width/height
           at ~17 — the same distance the Method dropdown sits from Quality. */}

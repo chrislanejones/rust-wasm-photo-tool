@@ -203,6 +203,8 @@ test("a turned 8-point star and a triangle are pixel-identical after a reload", 
   // ── the star: pick it, set Points to 8, draw, then turn it by its handle ──
   await page.getByRole("radiogroup", { name: "Shape" }).getByRole("radio", { name: /Star/ }).click();
   // PresetRow renders a radio group; each preset is named "<label> <value>".
+  // Points' presets sit in the shut "Shape presets" disclosure (Day 3).
+  await page.getByRole("button", { name: /^Shape presets/ }).click();
   await page.getByRole("radio", { name: "Points 8", exact: true }).click();
   await dragCanvas(page, [24, 24], [128, 128]);
 

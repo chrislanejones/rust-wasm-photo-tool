@@ -334,7 +334,7 @@ export function BatchChapter({ preview }: { preview: Preview }) {
   const state = stateBy[tool] ?? states[0].id;
   return (
     <section className="ds-sec" id="batch-panels" aria-labelledby="batch-panels-h">
-      <SectionHead id="batch-panels" eyebrow="12" title="Batch chapter">
+      <SectionHead id="batch-panels" eyebrow="14" title="Batch chapter">
         Eight tools that change many photos at once, on the same compact panel as the rest of the editor. What sets them
         apart is said in words beside the action: which photos the run takes, and what it cannot undo.
       </SectionHead>

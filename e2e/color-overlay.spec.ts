@@ -101,8 +101,16 @@ test("Color Overlay: swatch tints, strength blends, undo reverses, apply bakes",
 
   await pickTool(page, "Edit", "Layers");
 
-  // 1. The section exists, under Layer Mask.
+  // 1. The section exists, under Layer Mask: a named disclosure (UI
+  // Refinement Day 4) that is shut while the layer has no overlay and says
+  // so. Opening it shows the swatches.
   await expect(page.getByText("Color Overlay", { exact: true })).toBeVisible();
+  // The disclosure, not the lightbulb beside it (which shares the name).
+  const disclosure = page.locator('[data-slot="collapsible"] button[aria-expanded]').filter({ hasText: "Color Overlay" });
+  await expect(disclosure).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByTestId("overlay-summary")).toHaveText("Off");
+  await disclosure.click();
+  await expect(disclosure).toHaveAttribute("aria-expanded", "true");
 
   const before = await centrePixel(page);
   console.log("[smoke] before overlay:", before);
@@ -119,7 +127,7 @@ test("Color Overlay: swatch tints, strength blends, undo reverses, apply bakes",
   expect(tinted[3]).toBe(255); // alpha untouched — a style, not a fill
 
   // 3. Strength appears only once an overlay exists, and blends it back.
-  const strength = page.getByLabel("Color overlay strength");
+  const strength = page.getByLabel("Color overlay strength", { exact: true });
   await expect(strength).toBeVisible();
   await strength.fill("50");
   await strength.dispatchEvent("change");
@@ -128,8 +136,14 @@ test("Color Overlay: swatch tints, strength blends, undo reverses, apply bakes",
   expect(half).not.toEqual(tinted);
   expect(half).not.toEqual(before);
 
-  // 4. The layer dropdown flags it.
+  // 4. The layer dropdown flags it, and shut, the disclosure says its
+  // strength (the tint is never hidden). Opened again for the steps below.
   await expect(page.locator("select option:checked")).toContainText("tinted");
+  await disclosure.click();
+  await expect(page.getByTestId("overlay-summary")).toHaveText("50%");
+  await disclosure.click();
+  // Back on the range (the row's value box is "… value", a different name).
+  await strength.focus();
 
   // 5. Undo reverses the WHOLE overlay in one step (the snap-once contract).
   // Pressed while the Strength slider STILL HAS FOCUS from the fill above —
@@ -141,7 +155,7 @@ test("Color Overlay: swatch tints, strength blends, undo reverses, apply bakes",
   const undone = await centrePixel(page);
   console.log("[smoke] after undo:", undone);
   expect(undone).toEqual(before);
-  await expect(page.getByLabel("Color overlay strength")).toHaveCount(0);
+  await expect(page.getByLabel("Color overlay strength", { exact: true })).toHaveCount(0);
 
   // 6. Re-apply, then bake it in. Pixels stay; the live controls go.
   await page.getByRole("radio", { name: `Color ${RED}`, exact: true }).first().click();
@@ -153,7 +167,7 @@ test("Color Overlay: swatch tints, strength blends, undo reverses, apply bakes",
   const baked = await centrePixel(page);
   console.log("[smoke] after apply:", baked);
   expect(baked).toEqual(retinted);
-  await expect(page.getByLabel("Color overlay strength")).toHaveCount(0);
+  await expect(page.getByLabel("Color overlay strength", { exact: true })).toHaveCount(0);
 
   // 7. Remove after a bake must NOT resurrect the original — it was baked.
   expect(errors, `console errors: ${errors.join(" | ")}`).toEqual([]);
