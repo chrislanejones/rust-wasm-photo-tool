@@ -292,7 +292,10 @@ export const SELECT_STATUS = "In development · not in a release yet";
 /** The six Select tiles, as the development branch builds them
  *  (app/src/features/tools/settings/SelectSettings.tsx, selectReasons.ts). */
 export interface SelectModeDoc {
+  /** The engine mode, which the example picker keys on. */
   id: string;
+  /** The registry tile id: the URL, the command palette and the right-click menu. */
+  tileId: string;
   name: string;
   gesture: string;
   controls: string;
@@ -303,12 +306,12 @@ export interface SelectModeDoc {
   hint: string | null;
 }
 export const SELECT_MODE_DOCS: readonly SelectModeDoc[] = [
-  { id: "wand", name: "Magic Wand", gesture: "Click a color: the connected pixels within Tolerance are selected.", controls: "Tolerance, 0–120", tolerance: true, edge: false, hint: null },
-  { id: "edge", name: "Edge-aware", gesture: "Click: a wand fill that stops at strong edges.", controls: "Tolerance, 0–120, and Edge threshold, 10–255 (lower stops at fainter edges)", tolerance: true, edge: true, hint: null },
-  { id: "lasso", name: "Magnetic Lasso", gesture: "Click to drop anchors; the wire follows the edge between them. Double-click closes, Esc cancels.", controls: "None: a gesture line instead", tolerance: false, edge: false, hint: "Click to drop anchors; the wire follows the edge between them. Double-click closes, Esc cancels." },
-  { id: "colorRange", name: "Color Range", gesture: "Click a color: every pixel within Tolerance is selected, connected or not.", controls: "Tolerance, 0–120", tolerance: true, edge: false, hint: null },
-  { id: "rect", name: "Rectangle", gesture: "Press, drag and release. A click alone selects nothing.", controls: "None: a gesture line instead", tolerance: false, edge: false, hint: "Press, drag and release to draw the rectangle. A click alone selects nothing." },
-  { id: "ellipse", name: "Ellipse", gesture: "Press, drag and release: the ellipse fills the box you drag.", controls: "None: a gesture line instead", tolerance: false, edge: false, hint: "Press, drag and release: the ellipse fills the box you drag. A click alone selects nothing." },
+  { id: "wand", tileId: "magic-wand", name: "Magic Wand", gesture: "Click a color: the connected pixels within Tolerance are selected.", controls: "Tolerance, 0–120", tolerance: true, edge: false, hint: null },
+  { id: "edge", tileId: "edge-aware", name: "Edge-aware", gesture: "Click: a wand fill that stops at strong edges.", controls: "Tolerance, 0–120, and Edge threshold, 10–255 (lower stops at fainter edges)", tolerance: true, edge: true, hint: null },
+  { id: "lasso", tileId: "magnetic-lasso", name: "Magnetic Lasso", gesture: "Click to drop anchors; the wire follows the edge between them. Double-click closes, Esc cancels.", controls: "None: a gesture line instead", tolerance: false, edge: false, hint: "Click to drop anchors; the wire follows the edge between them. Double-click closes, Esc cancels." },
+  { id: "colorRange", tileId: "color-range", name: "Color Range", gesture: "Click a color: every pixel within Tolerance is selected, connected or not.", controls: "Tolerance, 0–120", tolerance: true, edge: false, hint: null },
+  { id: "rect", tileId: "rectangle", name: "Rectangle", gesture: "Press, drag and release. A click alone selects nothing.", controls: "None: a gesture line instead", tolerance: false, edge: false, hint: "Press, drag and release to draw the rectangle. A click alone selects nothing." },
+  { id: "ellipse", tileId: "ellipse", name: "Ellipse", gesture: "Press, drag and release: the ellipse fills the box you drag.", controls: "None: a gesture line instead", tolerance: false, edge: false, hint: "Press, drag and release: the ellipse fills the box you drag. A click alone selects nothing." },
 ];
 
 /** Measured 12-09-2026 on the development branch against the Day 1 tip, Magic

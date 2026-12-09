@@ -152,7 +152,9 @@ export function ControlRow({ label, info, value, reason, edited, action, childre
             {label}
           </span>
           {info && <InfoTooltip info={info} label={label} />}
-          {dot}
+          {/* Reserved while the row can be edited, so a dot appearing never
+              widens the shared label column and moves every track. */}
+          {dot || (edited && edited.dot !== false && <span aria-hidden className="size-1.5 shrink-0" />)}
         </span>
         <div data-slot="control" className="flex min-w-0 items-center">
           {control}

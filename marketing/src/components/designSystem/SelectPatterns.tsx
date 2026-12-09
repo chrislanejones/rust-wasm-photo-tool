@@ -114,7 +114,7 @@ export function SelectChapter({ preview }: { preview: Preview }) {
         <div className="ds-pp-facts">
           <h3 className="ds-h3">{doc.name}</h3>
           <dl>
-            <dt>Tile id</dt><dd><code>select/{doc.id}</code>, the same in the URL, the command palette and the right-click menu</dd>
+            <dt>Tile id</dt><dd><code>select/{doc.tileId}</code>, the same in the URL, the command palette and the right-click menu</dd>
             <dt>Gesture</dt><dd>{doc.gesture}</dd>
             <dt>Its setting</dt><dd>{doc.controls}</dd>
             <dt>Shared by all six</dt><dd>The selection readout, the six actions and Refine</dd>

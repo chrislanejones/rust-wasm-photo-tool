@@ -12,13 +12,17 @@
 // settings get the whole height and the chart is one scroll away
 // (docs/06.1-UI-Consistency.md §12.3).
 import { useEffect, useState, type RefObject } from "react";
-import { HistogramView } from "@/features/canvas/HistogramView";
+import { HistogramView, type HistMode } from "@/features/canvas/HistogramView";
 
 export interface HistogramFooterProps {
   getHistogram: () => Promise<Uint32Array | null>;
   /** Changes whenever the pixels may have — the chart re-reads on a change. */
   signature: string;
   photoKey: string;
+  /** The chart's channel, owned above the footer so moving between pinned
+   *  and inline (a remount) keeps Luma as Luma. */
+  mode?: HistMode;
+  onModeChange?: (mode: HistMode) => void;
 }
 
 /** The floor shared by the chart and the settings body, in rem (`min-h-36`). */
@@ -83,6 +87,8 @@ export function HistogramFooter({
   getHistogram,
   signature,
   photoKey,
+  mode,
+  onModeChange,
   pinned = true,
 }: HistogramFooterProps & {
   /** false: rendered as the last thing INSIDE the scrolling body, at its
@@ -108,7 +114,7 @@ export function HistogramFooter({
       }
     >
       <span className="text-2xs text-theme-muted-foreground">Histogram</span>
-      <HistogramView getHistogram={getHistogram} signature={signature} photoKey={photoKey} active />
+      <HistogramView getHistogram={getHistogram} signature={signature} photoKey={photoKey} active mode={mode} onModeChange={onModeChange} />
     </div>
   );
 }

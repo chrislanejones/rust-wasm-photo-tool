@@ -2,7 +2,7 @@
 // Item 7: "effects" replaces "blur" — includes brightness, contrast, blur
 import type { MeasureApply } from "./settings/ResizeSettings";
 import { motion } from "framer-motion";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useScrollMore } from "@/hooks/useScrollMore";
 import { slideFromLeft } from "@/lib/animations";
@@ -52,6 +52,7 @@ import { MASTER_BAR_CONTENT_BOX } from "@/components/master-bar/constants";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { PerPhotoRegion } from "./PerPhotoRegion";
 import { HistogramFooter, useHistogramPinned, type HistogramFooterProps } from "./HistogramFooter";
+import type { HistMode } from "@/features/canvas/HistogramView";
 import { HISTOGRAM_FOOTER_SUB_TOOLS } from "./histogramFooterTools";
 import { PhotoFooter } from "./PhotoFooter";
 
@@ -316,6 +317,8 @@ export function ToolsSidebar({
   const activeSubTool = useActiveSubTool();
   const subToolId = activeSubTool?.subTool.id;
   const showHistogram = !!histogram && !!subToolId && HISTOGRAM_FOOTER_SUB_TOOLS.has(subToolId);
+  // Owned here, not in the chart: a placement change remounts the footer.
+  const [histMode, setHistMode] = useState<HistMode>("rgb");
   const histogramPinned = useHistogramPinned(columnRef, railRef, showHistogram);
 
   /** Which section of TransformCropSettings the lit Edit sub-tool wants. */
@@ -619,7 +622,7 @@ export function ToolsSidebar({
           />
         )}
         </PerPhotoRegion>
-        {showHistogram && !histogramPinned && <HistogramFooter {...histogram!} pinned={false} />}
+        {showHistogram && !histogramPinned && <HistogramFooter {...histogram!} mode={histMode} onModeChange={setHistMode} pinned={false} />}
       </motion.div>
       {/* "More below" — only while something is actually hidden. Outside the
           masked body so the fade doesn't swallow it; tabIndex -1 because the
@@ -639,7 +642,7 @@ export function ToolsSidebar({
       </div>
       {/* Not gated on imageReady: hiding it mid-switch grew the scroll body,
           dropped its scrollbar and widened every control (photo-switch C3). */}
-      {showHistogram && histogramPinned && <HistogramFooter {...histogram!} />}
+      {showHistogram && histogramPinned && <HistogramFooter {...histogram!} mode={histMode} onModeChange={setHistMode} />}
 
       </div>
 

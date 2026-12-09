@@ -395,4 +395,16 @@ test("the histogram footer unpins into the scroll when the settings would drop u
   // Back to a tall window: pinned again.
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect.poll(read).toMatchObject({ placement: "pinned", inBody: false });
+
+  // The chart's channel survives the move: the footer remounts, the choice is kept.
+  const luma = () =>
+    page.getByRole("region", { name: "Tool options" }).getByRole("radiogroup", { name: "Histogram channels" }).getByRole("radio", { name: "Luma" });
+  await luma().click();
+  await expect(luma()).toHaveAttribute("aria-checked", "true");
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await expect.poll(read).toMatchObject({ placement: "inline", inBody: true });
+  await expect(luma()).toHaveAttribute("aria-checked", "true");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect.poll(read).toMatchObject({ placement: "pinned", inBody: false });
+  await expect(luma()).toHaveAttribute("aria-checked", "true");
 });

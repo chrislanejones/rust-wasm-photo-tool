@@ -747,7 +747,7 @@
 .ds-pp-busy { display: inline-flex; align-items: center; gap: 6px; }
 /* the top bar (Day 2): one row, three clusters, pills of icon buttons */
 .ds-ed__body:has(> .ds-tb) { background: var(--e-bg-primary); }
-.ds-tb { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; padding: 8px; box-sizing: border-box; border-radius: 10px; background: var(--e-bg-secondary); box-shadow: 0 0 0 1px color-mix(in oklab, var(--e-border) 60%, transparent); font-size: 11px; overflow: hidden; }
+.ds-tb { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: max-content; padding: 8px; box-sizing: border-box; border-radius: 10px; background: var(--e-bg-secondary); box-shadow: 0 0 0 1px color-mix(in oklab, var(--e-border) 60%, transparent); font-size: 11px; overflow: hidden; }
 .ds-tb__side, .ds-tb__mid { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .ds-tb__pill { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; background: var(--e-bg-tertiary); }
 .ds-tb__btn { display: inline-flex; align-items: center; gap: 4px; height: 26px; min-width: 26px; padding: 0 6px; box-sizing: border-box; justify-content: center; border-radius: 999px; color: var(--e-text-secondary); font-weight: 600; white-space: nowrap; }

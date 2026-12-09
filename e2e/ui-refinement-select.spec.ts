@@ -110,8 +110,22 @@ async function deselect(page: Page): Promise<void> {
 async function mode(page: Page, name: (typeof MODES)[number]): Promise<void> {
   await page.getByRole("toolbar", { name: "Select sub-tools" }).getByRole("button", { name, exact: true }).click();
   await expect(options(page).locator("span.font-mono").first()).toHaveText(name);
-  // The body swap animates; measure once it has settled.
-  await page.waitForTimeout(400);
+  // The body swap animates (exit, then enter): measure once only the new body
+  // is left after the fixed header, fully faded in, and its box has stopped.
+  const header = options(page).locator('[data-panel="select"] [data-slot="mode-header"]');
+  let last = "";
+  await expect.poll(async () => {
+    const now = await header.evaluate((h) => {
+      const bodies: Element[] = [];
+      for (let n = h.nextElementSibling; n; n = n.nextElementSibling) bodies.push(n);
+      if (bodies.length !== 1) return "swapping";
+      const r = bodies[0].getBoundingClientRect();
+      return `${getComputedStyle(bodies[0]).opacity}|${Math.round(r.y)}|${Math.round(r.height)}`;
+    });
+    const settled = now.startsWith("1|") && now === last;
+    last = now;
+    return settled;
+  }, { intervals: [50] }).toBe(true);
 }
 
 /** Image pixel → page point on the canvas. */
