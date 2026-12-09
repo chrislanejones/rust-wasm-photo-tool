@@ -32,6 +32,7 @@ links to the one before and after it, and back here.
 | 17 | [Plugins](08-Plugins.md) | adding a plugin from Settings → Plugins, and writing one |
 | 18 | [Testing and the gate](18-Testing.md) | `pnpm gate`, the four validation lanes, the browser harness, and what each costs |
 | 19 | [Voice Commands](19-Voice-Commands.md) | how the mic works, where it falls short, and the plan to make it better |
+| 20 | [Modern Chrome & Web Platform Features](20-Modern-Chrome-Web-Platform.md) | browser APIs in use, experiments, future candidates, and their fallbacks |
 
 ## Back matter
 
