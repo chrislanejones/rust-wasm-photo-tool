@@ -44,8 +44,16 @@ let openedAt = 0;
  *  an open stroke moves it — window pointerup fires for button clicks too. */
 let lastStrokeEndAt = 0;
 let waiters: (() => void)[] = [];
-/** When the open typed draft began (0 = none). See `draftOpen`. */
+/** When the open typed draft began (0 = none, or the failsafe let it go).
+ *  This is the GATE's view of the draft; see `draftOpen`. */
 let draftOpenedAt = 0;
+/** A typed draft is open, failsafe or not: true from the first previewed
+ *  keystroke until Enter, blur, Escape or unmount decides it. */
+let draftHeld = false;
+/** Bumped by each new draft, so a save can tell one began (and perhaps
+ *  ended) while it was writing. */
+let draftEpoch = 0;
+const draftClosedListeners = new Set<() => void>();
 
 function release(): void {
   const w = waiters;
@@ -81,18 +89,43 @@ export function strokeUp(): void {
  * inside the box) must not end one, so it is a flag of its own, not depth.
  * The same MAX_STROKE_MS failsafe bounds it: a box left focused with a draft
  * must not starve autosave.
+ *
+ * So the gate alone cannot keep a draft out of the archive: past the
+ * failsafe, or past a waiter's own `maxWaitMs`, a save runs with the draft
+ * still open. The save checks `draftState()` around its write instead; when
+ * a draft was open it writes but does not mark the photo saved, and
+ * `onDraftClosed` tells it to save again once the draft is decided (12-09).
  */
 export function draftOpen(): void {
-  if (draftOpenedAt === 0) draftOpenedAt = Date.now();
+  if (draftHeld) return;
+  draftHeld = true;
+  draftEpoch += 1;
+  draftOpenedAt = Date.now();
 }
 
 /** The draft was committed or cancelled. Counts as a stroke end, so
- *  `whenStrokeQuiet` waits its quiet window after it too. */
+ *  `whenStrokeQuiet` waits its quiet window after it too. Runs even when the
+ *  failsafe already let the gate go: listeners still need to hear it. */
 export function draftClosed(): void {
-  if (draftOpenedAt === 0) return;
+  if (!draftHeld) return;
+  draftHeld = false;
   draftOpenedAt = 0;
   lastStrokeEndAt = Date.now();
   if (!strokeActive()) release();
+  for (const fn of [...draftClosedListeners]) fn();
+}
+
+/** Whether a typed draft is open now (failsafe or not), and how many drafts
+ *  have begun. A save reads it before and after writing: the same epoch with
+ *  no draft open both times means no preview could have reached the write. */
+export function draftState(): { open: boolean; epoch: number } {
+  return { open: draftHeld, epoch: draftEpoch };
+}
+
+/** Called after each draft is committed or cancelled. Returns an unsubscribe. */
+export function onDraftClosed(fn: () => void): () => void {
+  draftClosedListeners.add(fn);
+  return () => { draftClosedListeners.delete(fn); };
 }
 
 /** Is ink flowing (or a typed draft open) right now? Exposed for tests and diagnostics. */
@@ -173,5 +206,8 @@ export function resetStrokeGate(): void {
   openedAt = 0;
   lastStrokeEndAt = 0;
   draftOpenedAt = 0;
+  draftHeld = false;
+  draftEpoch = 0;
+  draftClosedListeners.clear();
   waiters = [];
 }

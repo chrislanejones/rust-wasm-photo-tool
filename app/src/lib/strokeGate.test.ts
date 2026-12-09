@@ -14,6 +14,8 @@ import {
   resetStrokeGate,
   draftOpen,
   draftClosed,
+  draftState,
+  onDraftClosed,
 } from "./strokeGate";
 
 beforeEach(() => resetStrokeGate());
@@ -228,5 +230,35 @@ describe("a typed draft holds the gate", () => {
     draftOpen();
     vi.setSystemTime(new Date("2026-12-09T12:00:16Z"));
     expect(strokeActive()).toBe(false);
+  });
+
+  it("past the failsafe the draft is still reported open, and its close is still heard", () => {
+    // The gate lets go at 15s, but a save that then runs must still know a
+    // preview may be on the canvas, and must hear the decision to re-save.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-09T12:00:00Z"));
+    const closed = vi.fn();
+    const off = onDraftClosed(closed);
+    draftOpen();
+    const opened = draftState();
+    vi.setSystemTime(new Date("2026-12-09T12:00:30Z"));
+    expect(strokeActive()).toBe(false);
+    expect(draftState()).toEqual({ open: true, epoch: opened.epoch });
+    draftClosed();
+    expect(closed).toHaveBeenCalledOnce();
+    expect(draftState().open).toBe(false);
+    off();
+    draftOpen();
+    draftClosed();
+    expect(closed, "unsubscribed").toHaveBeenCalledOnce();
+  });
+
+  it("each new draft bumps the epoch, so a draft that opened and closed mid-save shows", () => {
+    const before = draftState();
+    draftOpen();
+    draftOpen(); // more keystrokes in the same draft
+    draftClosed();
+    draftClosed(); // a stray second close (blur after Enter) is a no-op
+    expect(draftState()).toEqual({ open: false, epoch: before.epoch + 1 });
   });
 });
