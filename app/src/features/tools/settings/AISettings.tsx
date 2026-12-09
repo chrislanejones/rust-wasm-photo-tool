@@ -19,6 +19,7 @@ import { Scissors, Eraser, BroomSparkles, Trash2, Undo2 } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { StabilizerRow } from "./StabilizerRow";
+import { PresetsDisclosure } from "./PresetsDisclosure";
 import { Kbd } from "@/components/ui/kbd";
 import { ControlCluster, ToolPanel } from "@/components/ui/tool-panel";
 import { SizeSlider } from "@/components/ui/size-slider";
@@ -289,9 +290,9 @@ export function AISettings({
     // The four mode tiles moved to the ToolsSidebar header (SubtoolRow), which
     // reads/writes this same `eraserMode` via toolModes.ts. `-mt-2` went with
     // them — it only existed to tuck that row under the panel's top padding.
-    // Enhance › AI is compact (UI Refinement Day 1, 12-09-2026); the Create
-    // erasers that share this file keep the regular rhythm.
-    <ToolPanel density={isReplicate ? "compact" : "regular"}>
+    // Enhance › AI is compact (UI Refinement Day 1, 12-09-2026), and the
+    // Create erasers that share this file since Day 3.
+    <ToolPanel density="compact">
       {/* The AI sub-tool owns BOTH Replicate actions, so its header names the
           sub-tool rather than whichever mode happens to be set. Brush and
           Magic Eraser are their own Create sub-tools and keep their own. */}
@@ -309,32 +310,33 @@ export function AISettings({
           {/* Local, free, no sign-in — useEffectiveTool routes activeTool
               "ai" to eraserTool while this panel is in Brush mode (magic
               mode below routes to magicEraserTool instead). */}
-          <SizeSlider
-            label="Eraser Size"
-            value={settings.eraserSize}
-            min={1}
-            max={100}
-            onChange={(v) => onChange({ ...settings, eraserSize: v })}
-            presets={ERASER_SIZE_PRESETS}
-            // Holes onto the checkerboard: erasing reveals transparency.
-            variant="erase"
-          />
-          <SizeSlider
-            label="Opacity"
-            value={settings.eraserOpacity}
-            onChange={(v) => onChange({ ...settings, eraserOpacity: v })}
-            presets={OPACITY_PRESETS}
-            variant="opacity"
-            unit="%"
-          />
-          <SizeSlider
-            label="Hardness"
-            value={settings.eraserHardness}
-            onChange={(v) => onChange({ ...settings, eraserHardness: v })}
-            presets={HARDNESS_PRESETS}
-            variant="hardness"
-            unit="%"
-          />
+          <ControlCluster>
+            <SizeSlider
+              layout="inline"
+              label="Eraser Size"
+              value={settings.eraserSize}
+              min={1}
+              max={100}
+              onChange={(v) => onChange({ ...settings, eraserSize: v })}
+              presets={ERASER_SIZE_PRESETS}
+            />
+            <SizeSlider
+              layout="inline"
+              label="Opacity"
+              value={settings.eraserOpacity}
+              onChange={(v) => onChange({ ...settings, eraserOpacity: v })}
+              presets={OPACITY_PRESETS}
+              unit="%"
+            />
+            <SizeSlider
+              layout="inline"
+              label="Hardness"
+              value={settings.eraserHardness}
+              onChange={(v) => onChange({ ...settings, eraserHardness: v })}
+              presets={HARDNESS_PRESETS}
+              unit="%"
+            />
+          </ControlCluster>
           {/* The engine has ALWAYS honoured this on the eraser — `erase_down`
               takes `settings.paintStabilizer` (usePaintTool.ts:91-98) and
               `types.ts:39` already documents the setting as "shared by the
@@ -342,8 +344,19 @@ export function AISettings({
               working feature was unreachable from this panel. Visible in the
               panel, exactly as in Paint (#283). */}
           <StabilizerRow
+            compact
             value={settings.paintStabilizer}
             onChange={(paintStabilizer) => onChange({ ...settings, paintStabilizer })}
+          />
+          {/* Eraser Size's dots are holes onto the checkerboard: erasing
+              reveals transparency. */}
+          <PresetsDisclosure
+            label="Eraser presets"
+            rows={[
+              { label: "Eraser Size", presets: ERASER_SIZE_PRESETS, value: settings.eraserSize, onChange: (v) => onChange({ ...settings, eraserSize: v }), variant: "erase" },
+              { label: "Opacity", presets: OPACITY_PRESETS, value: settings.eraserOpacity, onChange: (v) => onChange({ ...settings, eraserOpacity: v }), unit: "%", variant: "opacity" },
+              { label: "Hardness", presets: HARDNESS_PRESETS, value: settings.eraserHardness, onChange: (v) => onChange({ ...settings, eraserHardness: v }), unit: "%", variant: "hardness" },
+            ]}
           />
         </>
       )}
@@ -358,27 +371,38 @@ export function AISettings({
                 opacity slider would promise a gradient this mode doesn't
                 have. Same size/hardness fields Brush Eraser uses above —
                 one physical brush, two different jobs. */}
-            <SizeSlider
-              label="Brush Size"
-              value={settings.eraserSize}
-              min={1}
-              max={100}
-              onChange={(v) => onChange({ ...settings, eraserSize: v })}
-              presets={ERASER_SIZE_PRESETS}
-            />
-            <SizeSlider
-              label="Hardness"
-              value={settings.eraserHardness}
-              onChange={(v) => onChange({ ...settings, eraserHardness: v })}
-              presets={HARDNESS_PRESETS}
-              variant="hardness"
-              unit="%"
-            />
-            {/* Last in the row, matching Brush Eraser above. The mask drag is
-                the same paint stroke engine, so the same leash applies. */}
+            <ControlCluster>
+              <SizeSlider
+                layout="inline"
+                label="Brush Size"
+                value={settings.eraserSize}
+                min={1}
+                max={100}
+                onChange={(v) => onChange({ ...settings, eraserSize: v })}
+                presets={ERASER_SIZE_PRESETS}
+              />
+              <SizeSlider
+                layout="inline"
+                label="Hardness"
+                value={settings.eraserHardness}
+                onChange={(v) => onChange({ ...settings, eraserHardness: v })}
+                presets={HARDNESS_PRESETS}
+                unit="%"
+              />
+            </ControlCluster>
+            {/* Last, matching Brush Eraser above. The mask drag is the same
+                paint stroke engine, so the same leash applies. */}
             <StabilizerRow
+              compact
               value={settings.paintStabilizer}
               onChange={(paintStabilizer) => onChange({ ...settings, paintStabilizer })}
+            />
+            <PresetsDisclosure
+              label="Brush presets"
+              rows={[
+                { label: "Brush Size", presets: ERASER_SIZE_PRESETS, value: settings.eraserSize, onChange: (v) => onChange({ ...settings, eraserSize: v }) },
+                { label: "Hardness", presets: HARDNESS_PRESETS, value: settings.eraserHardness, onChange: (v) => onChange({ ...settings, eraserHardness: v }), unit: "%", variant: "hardness" },
+              ]}
             />
           </>
         ) : (

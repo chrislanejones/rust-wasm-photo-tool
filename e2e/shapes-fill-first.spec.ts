@@ -158,6 +158,7 @@ test("Stroke opens to Stroke Color then Stroke Width; a color turns it on; the a
   await strokeHeader(page).click();
   expect(await visibleRows(page)).toEqual([
     "Fill Color", "Corner Radius", "Sloppiness", "Stroke Color", "Stroke Width",
+    "Stroke Width presets",
   ]);
   await expect(page.getByRole("slider", { name: "Stroke Width" })).toHaveAttribute("aria-valuetext", "None");
 

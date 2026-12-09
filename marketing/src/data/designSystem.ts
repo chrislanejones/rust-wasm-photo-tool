@@ -28,6 +28,7 @@ export const SECTIONS: readonly Section[] = [
   { id: "short-window-layouts", title: "Short-window layouts" },
   { id: "enhance-panels", title: "Enhance chapter" },
   { id: "select-panels", title: "Select chapter" },
+  { id: "create-panels", title: "Create chapter" },
   { id: "edit-panels", title: "Edit chapter" },
   { id: "context-menus", title: "Contextual right-click menus" },
   { id: "top-bar", title: "Top bar" },
@@ -39,12 +40,12 @@ export interface SectionGroup { label: string; ids: readonly string[] }
 export const SECTION_GROUPS: readonly SectionGroup[] = [
   { label: "Foundations", ids: ["principles", "color", "type", "space"] },
   { label: "Components", ids: ["components", "states"] },
-  { label: "Panel patterns", ids: ["panel-anatomy", "panel-density", "short-window-layouts", "enhance-panels", "select-panels", "edit-panels", "context-menus", "top-bar"] },
+  { label: "Panel patterns", ids: ["panel-anatomy", "panel-density", "short-window-layouts", "enhance-panels", "select-panels", "create-panels", "edit-panels", "context-menus", "top-bar"] },
   { label: "Guidelines", ids: ["a11y"] },
 ];
 
 /** Anchors inside a section that a link may name (they live on the Editor tab). */
-export const EDITOR_SUB_ANCHORS: readonly string[] = ["number-fields", "known-gaps", "edit-short-windows"];
+export const EDITOR_SUB_ANCHORS: readonly string[] = ["number-fields", "known-gaps", "create-short-windows", "edit-short-windows"];
 
 /** Where the compact Enhance panels stand. One string, flipped at release. */
 export const ENHANCE_STATUS = "In development · not in a release yet";
@@ -328,6 +329,163 @@ export const SELECT_HEIGHTS: readonly SelectHeightRow[] = [
   { viewport: "1280×650", body: 370, before: 709, closed: 246, open: 434, scrollBefore: 361, scrollClosed: 0, scrollOpen: 86, reach: "0 → 6" },
   { viewport: "1280×600", body: 320, before: 709, closed: 246, open: 434, scrollBefore: 411, scrollClosed: 0, scrollOpen: 136, reach: "0 → 6" },
   { viewport: "200% zoom (640×400 CSS, docked; nothing selected)", body: 49, before: 762, closed: 246, open: null, scrollBefore: 735, scrollClosed: 219, scrollOpen: null, reach: "0 → 0" },
+];
+
+/** Where the compact Create panels stand. One string, flipped at release. */
+export const CREATE_STATUS = "In development · not in a release yet";
+
+/** The Create tiles, as the development branch builds them (UI Refinement
+ *  Day 3, 12-09-2026). `tileId` is the registry key under `create/`. Select
+ *  objects is off the rail (reached from a selection or its route). */
+export interface CreateTileDoc {
+  tileId: string;
+  name: string;
+  source: string;
+  /** Top to bottom, what the panel shows. */
+  parts: string;
+  /** What the right-click menu offers for this tile. */
+  menu: string;
+  /** What only the panel has, and why. */
+  panelOnly: string;
+  states: readonly { id: string; label: string }[];
+}
+const SHUT_OPEN = [{ id: "shut", label: "Presets shut" }, { id: "open", label: "Presets open" }] as const;
+export const CREATE_TILE_DOCS: readonly CreateTileDoc[] = [
+  {
+    tileId: "brush", name: "Brush", source: "app/src/features/tools/settings/PaintSettings.tsx",
+    parts: "Title; Color (13 swatches and +, with the Opacity and Tints & Shades line); one cluster of inline rows: Brush Size, Opacity, Hardness; Stroke Stabilizer as four compact tiles; Brush presets, shut.",
+    menu: "Color, Size (1–50 px), Opacity, Hardness, Stabilizer.",
+    panelOnly: "The preset circles: one click to a size the menu reaches by typing.",
+    states: SHUT_OPEN,
+  },
+  {
+    tileId: "pen", name: "Pen", source: "app/src/features/tools/settings/PaintSettings.tsx",
+    parts: "Title; Stroke Color; Stroke Width (1–40 px), inline; Background (None or a color) and its color; Stroke Stabilizer, compact; Stroke presets, shut.",
+    menu: "Stroke color, Stroke width, Fill and Fill color; while a path is drawn, its own Close and Cancel.",
+    panelOnly: "The Stabilizer and the presets.",
+    states: SHUT_OPEN,
+  },
+  {
+    tileId: "clone-stamp", name: "Clone Stamp", source: "app/src/features/tools/settings/StampSettings.tsx",
+    parts: "Title (its lightbulb: Alt-click the source, then paint); one cluster: Brush Size (4–64 px), Hardness, Opacity; Stroke Stabilizer, compact; Brush presets, shut.",
+    menu: "Size, Opacity, Hardness.",
+    panelOnly: "The Stabilizer and the presets.",
+    states: SHUT_OPEN,
+  },
+  {
+    tileId: "blur-brush", name: "Blur Brush", source: "app/src/features/tools/settings/PaintSettings.tsx",
+    parts: "Title; Blur, Pixelate or Solid as three compact tiles; one cluster: Brush Size with Blur Intensity (Blur) or Block Size (Pixelate); Solid's color grid; Stroke Stabilizer, compact; Brush presets, shut.",
+    menu: "Effect, Size, Intensity or Block size, and Solid's color.",
+    panelOnly: "The Stabilizer and the presets.",
+    states: [{ id: "gaussian", label: "Blur" }, { id: "pixelate", label: "Pixelate" }, { id: "solid", label: "Solid" }],
+  },
+  {
+    tileId: "eraser", name: "Eraser", source: "app/src/features/tools/settings/AISettings.tsx",
+    parts: "Title; one cluster: Eraser Size (1–100 px), Opacity, Hardness; Stroke Stabilizer, compact; Eraser presets, shut. The same panel as Enhance's AI eraser, now compact in both tabs.",
+    menu: "Size, Opacity, Hardness, Stabilizer.",
+    panelOnly: "The presets.",
+    states: SHUT_OPEN,
+  },
+  {
+    tileId: "magic-eraser", name: "Magic Eraser", source: "app/src/features/tools/settings/AISettings.tsx",
+    parts: "Title; one cluster: Brush Size (1–100 px), Hardness; Stroke Stabilizer, compact; Brush presets, shut.",
+    menu: "Brush size, Hardness.",
+    panelOnly: "The Stabilizer and the presets.",
+    states: SHUT_OPEN,
+  },
+  {
+    tileId: "text", name: "Text", source: "app/src/features/tools/settings/TextSettings.tsx",
+    parts: "Title; Text Color; Font Size (8–120 px), inline; Font Family; Font Weight; Font Size presets, shut; then five compact disclosures, each naming its value while shut: Background, Stroke, Drop Shadow, Text in Box, Placement. Inside, every number is an inline row in a cluster.",
+    menu: "Font size, Text color, Weight, Background.",
+    panelOnly: "Font Family, the background's padding, tail, opacity and border, Stroke, Drop Shadow, Text in Box and Placement: a panel's worth, not a menu's.",
+    states: [{ id: "shut", label: "Sections shut" }, { id: "open", label: "Background open" }],
+  },
+  {
+    tileId: "ocr", name: "OCR", source: "app/src/features/tools/settings/TextSettings.tsx",
+    parts: "Title; Extract Text (Pro) and the line saying whether it can run; the text it read, with Copy, or “No text detected.”",
+    menu: "Extract Text, the panel's own action. OCR has no style, so no settings rows.",
+    panelOnly: "The text it read.",
+    states: [{ id: "ready", label: "Ready" }, { id: "none", label: "No text" }],
+  },
+  {
+    tileId: "shapes", name: "Shapes", source: "app/src/features/tools/settings/ShapeSettings.tsx",
+    parts: "Title; Shape (compact tiles); Fill Color; Points (star only) and Corner Radius; Sloppiness, inline; Stroke, a disclosure that says “None” or the width while shut; Shape presets, shut; Placement.",
+    menu: "Shape, Fill, Stroke and Stroke width (1–10 px).",
+    panelOnly: "Corner Radius, Points, Sloppiness, the presets and Placement.",
+    states: [{ id: "rect", label: "Rectangle" }, { id: "star", label: "Star, presets open" }],
+  },
+  {
+    tileId: "pins", name: "Pins", source: "app/src/features/tools/settings/ShapeSettings.tsx",
+    parts: "Title; Pin label style (Numbers, Letters, Roman) as compact tiles; Drop, Leader and Next (the next label); Color; Size (1–10 px), inline; Size presets, shut; Placement.",
+    menu: "Color, Size, Next label, Labels.",
+    panelOnly: "The presets and Placement.",
+    states: [{ id: "numbers", label: "Numbers" }],
+  },
+  {
+    tileId: "arrow", name: "Arrows & Diagram Shapes", source: "app/src/features/tools/settings/ShapeSettings.tsx",
+    parts: "Title; Stroke Color; Stroke Width, inline; the Arrows tiles, then Flowchart, Basic and Block arrows, compact; with a diagram shape in hand, Sloppiness and its Fill; Stroke presets, shut; Placement.",
+    menu: "Shape, Stroke, Width.",
+    panelOnly: "The diagram shapes' fill, Sloppiness, the presets and Placement.",
+    states: [{ id: "arrow", label: "Arrow" }],
+  },
+  {
+    tileId: "select-objects", name: "Select objects", source: "app/src/features/tools/settings/SelectObjectsSettings.tsx",
+    parts: "The title alone; its lightbulb says how to pick (click, Shift-click, a box, Ctrl+A) and that the bar on the canvas aligns, distributes and deletes. Off the rail: reached by its route.",
+    menu: "No tile rows: picked objects are aligned, distributed and deleted from the bar on the canvas.",
+    panelOnly: "Nothing.",
+    states: [{ id: "none", label: "Nothing selected" }],
+  },
+  {
+    tileId: "emoji", name: "Emoji", source: "app/src/features/tools/settings/StampSettings.tsx",
+    parts: "Title; the emoji picker; one status line (“Selected · click the canvas to place it”, or “Pick an emoji, then click the canvas”), not a tinted card; Size (16–128 px), inline; Size presets, shut.",
+    menu: "The emoji picked (a readout) and Size.",
+    panelOnly: "The picker and the presets.",
+    states: [{ id: "none", label: "None picked" }, { id: "picked", label: "Picked" }],
+  },
+  {
+    tileId: "stamps", name: "Stamps", source: "app/src/features/tools/settings/StampsSettings.tsx",
+    parts: "Title; Color; Stamp (compact tiles); Word; Size (16–160 px), inline; Size presets, shut; Placement.",
+    menu: "Stamp, Word, Color, Size.",
+    panelOnly: "The presets and Placement.",
+    states: [{ id: "approved", label: "APPROVED" }],
+  },
+];
+
+/** Measured 12-09-2026: production builds of the Day 4 tip (before) and of
+ *  Day 3 (after), Chromium, deviceScaleFactor 1, the same 1200×800 photo, in
+ *  Light (Dark shares the layout; checked by screenshot). Content is the
+ *  height the settings need, in CSS px. Create panels have no single last
+ *  action, so `fits` says whether the WHOLE panel is in view without
+ *  scrolling, per window: 1440×900, 1366×768, 1440×650, 1280×600, 960×650
+ *  (docked), 800×600 (docked). Create's body is shorter than Edit's: its
+ *  tile rail holds thirteen tiles. */
+export interface CreateHeightRow { state: string; before: number; after: number; fitsBefore: string; fitsAfter: string }
+export const CREATE_WINDOWS: readonly { window: string; body: number }[] = [
+  { window: "1440×900", body: 551 },
+  { window: "1366×768", body: 419 },
+  { window: "1440×650", body: 301 },
+  { window: "1280×600", body: 251 },
+  { window: "960×650, docked", body: 232 },
+  { window: "800×600, docked", body: 182 },
+];
+export const CREATE_HEIGHTS: readonly CreateHeightRow[] = [
+  { state: "Brush", before: 572, after: 363, fitsBefore: "nnnnnn", fitsAfter: "yynnnn" },
+  { state: "Pen", before: 417, after: 367, fitsBefore: "yynnnn", fitsAfter: "yynnnn" },
+  { state: "Clone Stamp", before: 426, after: 248, fitsBefore: "ynnnnn", fitsAfter: "yyyynn" },
+  { state: "Blur Brush, Blur or Pixelate", before: 413, after: 285, fitsBefore: "yynnnn", fitsAfter: "yyynnn" },
+  { state: "Blur Brush, Solid", before: 432, after: 368, fitsBefore: "ynnnnn", fitsAfter: "yynnnn" },
+  { state: "Eraser", before: 426, after: 248, fitsBefore: "ynnnnn", fitsAfter: "yyyynn" },
+  { state: "Magic Eraser", before: 326, after: 216, fitsBefore: "yynnnn", fitsAfter: "yyyyyn" },
+  { state: "Text", before: 528, after: 476, fitsBefore: "ynnnnn", fitsAfter: "ynnnnn" },
+  { state: "Text, every section open", before: 1028, after: 1022, fitsBefore: "nnnnnn", fitsAfter: "nnnnnn" },
+  { state: "OCR", before: 224, after: 216, fitsBefore: "yyyyyn", fitsAfter: "yyyyyn" },
+  { state: "Shapes", before: 595, after: 527, fitsBefore: "nnnnnn", fitsAfter: "ynnnnn" },
+  { state: "Shapes, every section open", before: 942, after: 924, fitsBefore: "nnnnnn", fitsAfter: "nnnnnn" },
+  { state: "Pins", before: 479, after: 429, fitsBefore: "ynnnnn", fitsAfter: "ynnnnn" },
+  { state: "Arrows & Diagram Shapes", before: 1455, after: 1243, fitsBefore: "nnnnnn", fitsAfter: "nnnnnn" },
+  { state: "Emoji", before: 562, after: 496, fitsBefore: "nnnnnn", fitsAfter: "ynnnnn" },
+  { state: "Stamps", before: 501, after: 461, fitsBefore: "ynnnnn", fitsAfter: "ynnnnn" },
+  { state: "Select objects", before: 16, after: 16, fitsBefore: "yyyyyy", fitsAfter: "yyyyyy" },
 ];
 
 /** Where the compact Edit panels stand. One string, flipped at release. */

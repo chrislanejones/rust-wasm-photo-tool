@@ -20,6 +20,9 @@ import { ToolModeToggle } from "@/components/ui/tool-mode-toggle";
 import type { ToolMode } from "@/components/ui/tool-mode-toggle";
 import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
 import { SizeSlider } from "@/components/ui/size-slider";
+import { ControlCluster } from "@/components/ui/tool-panel";
+import { PresetRow } from "@/components/ui/preset-row";
+import { PresetsDisclosure, type PresetRowSpec } from "./PresetsDisclosure";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { PlacementGrid, type PlacementCell } from "@/components/PlacementGrid";
 import type { ToolSettings } from "@/lib/types";
@@ -174,6 +177,9 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
       <ToolModeToggle
         modes={SHAPES_TOOL_MODES}
         columns={3}
+        // Compact (UI Refinement Day 3): compact tiles, inline rows, each
+        // tab's preset dots in one disclosure at its foot.
+        density="compact"
         activeMode={mode}
         onModeChange={(m) => {
           setInternalMode(m);
@@ -190,6 +196,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                   <ToolButtonGroup
                     aria-label="Shape"
                     stacked
+                    compact
                     columns={3}
                     options={SHAPES}
                     value={currentShape}
@@ -240,20 +247,22 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                       }
                     />
                   ) : (
-                    <StrokeFirst settings={settings} onChange={onChange} shape={editingShape ?? currentShape} />
+                    <StrokeFirst settings={settings} onChange={onChange} />
                   )}
 
                   {/* Points — the star only. The count lives on the star rather
                       than the triangle because a star with 4 or 8 points is
                       still a star; a triangle with 5 is a pentagon. */}
                   {(currentShape === "star" || starSelected) && (
-                    <SizeSlider
-                      label="Points"
-                      value={settings.starPoints ?? 5}
-                      onChange={(v) => onChange({ ...settings, starPoints: v })}
-                      presets={STAR_POINT_PRESETS}
-                      variant="numbers"
-                    />
+                    <ControlCluster>
+                      <SizeSlider
+                        layout="inline"
+                        label="Points"
+                        value={settings.starPoints ?? 5}
+                        onChange={(v) => onChange({ ...settings, starPoints: v })}
+                        presets={STAR_POINT_PRESETS}
+                      />
+                    </ControlCluster>
                   )}
 
                   {/* Corner Radius — every shape with corners (not the circle
@@ -270,16 +279,29 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                       hand-drawn (100). The stroke roams, and the fill roams
                       with it (`sloppy_fill_outline`), so a strokeless
                       fill-first shape is hand-drawn too. */}
-                  <SizeSlider
-                    label="Sloppiness"
-                    value={settings.sloppiness ?? 0}
-                    onChange={(v) => onChange({ ...settings, sloppiness: v })}
-                    presets={SLOPPINESS_PRESETS}
-                    variant="sloppiness"
-                    unit="%"
-                  />
+                  <ControlCluster>
+                    <SizeSlider
+                      layout="inline"
+                      label="Sloppiness"
+                      value={settings.sloppiness ?? 0}
+                      onChange={(v) => onChange({ ...settings, sloppiness: v })}
+                      presets={SLOPPINESS_PRESETS}
+                      unit="%"
+                    />
+                  </ControlCluster>
 
                   {fillFirst && <ShapeStrokeSection settings={settings} onChange={onChange} shape={editingShape ?? currentShape} />}
+
+                  <PresetsDisclosure
+                    label="Shape presets"
+                    rows={[
+                      ...(fillFirst ? [] : [strokeWidthPresets(settings, onChange, editingShape ?? currentShape)]),
+                      ...((currentShape === "star" || starSelected)
+                        ? [{ label: "Points", presets: STAR_POINT_PRESETS, value: settings.starPoints ?? 5, onChange: (v: number) => onChange({ ...settings, starPoints: v }), variant: "numbers" as const }]
+                        : []),
+                      sloppinessPresets(settings, onChange),
+                    ]}
+                  />
                 </>
               );
 
@@ -294,6 +316,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                   <ToolButtonGroup
                     aria-label="Pin label style"
                     stacked
+                    compact
                     columns={3}
                     options={PIN_LABELS}
                     value={settings.pinLabel ?? "numbers"}
@@ -308,6 +331,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                   {/* Color (pin fill), then the pin's size — which reuses the
                       Stroke Width slider. Palette first, as on every tab. */}
                   <StrokeFirst settings={settings} onChange={onChange} colorLabel="Color" />
+                  <PresetsDisclosure label="Size presets" rows={[strokeWidthPresets(settings, onChange)]} />
                 </>
               );
 
@@ -322,13 +346,14 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                       diagram shape is read by its outline, so the color and
                       width come first, then Arrows · Flowchart · Basic ·
                       Block arrows. */}
-                  <StrokeFirst settings={settings} onChange={onChange} shape={editingShape} />
+                  <StrokeFirst settings={settings} onChange={onChange} />
 
                   <ControlRow label="Arrows">
                     {({ labelId }) => (
                       <ToolButtonGroup
                         aria-labelledby={labelId}
                         stacked
+                        compact
                         options={ARROW_STYLES}
                         value={arrowPicked ? (settings.arrowStyle ?? "single") : undefined}
                         onChange={(id) =>
@@ -349,6 +374,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                           key={group}
                           aria-labelledby={labelId}
                           stacked
+                          compact
                           columns={3}
                           options={options}
                           value={arrowPicked ? undefined : (settings.arrowShape as DiagramShapeName)}
@@ -360,18 +386,28 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
 
                   {/* Sloppiness — a diagram shape only; the arrow has none. */}
                   {diagramInHand && (
-                    <SizeSlider
-                      label="Sloppiness"
-                      value={settings.sloppiness ?? 0}
-                      onChange={(v) => onChange({ ...settings, sloppiness: v })}
-                      presets={SLOPPINESS_PRESETS}
-                      variant="sloppiness"
-                      unit="%"
-                    />
+                    <ControlCluster>
+                      <SizeSlider
+                        layout="inline"
+                        label="Sloppiness"
+                        value={settings.sloppiness ?? 0}
+                        onChange={(v) => onChange({ ...settings, sloppiness: v })}
+                        presets={SLOPPINESS_PRESETS}
+                        unit="%"
+                      />
+                    </ControlCluster>
                   )}
 
                   {/* Every diagram shape is closed, so every one fills. */}
                   {diagramInHand && <FillSection settings={settings} onChange={onChange} />}
+
+                  <PresetsDisclosure
+                    label="Stroke presets"
+                    rows={[
+                      strokeWidthPresets(settings, onChange, editingShape),
+                      ...(diagramInHand ? [sloppinessPresets(settings, onChange)] : []),
+                    ]}
+                  />
                 </>
               );
           }
@@ -388,6 +424,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
       {onPlace && (
         <CollapsibleSection
           label="Placement"
+          density="compact"
           info={
             canPlace
               ? "Numpad 1-9 also work, spatially matched to the grid."
@@ -415,8 +452,7 @@ function StrokeFirst({
   settings,
   onChange,
   colorLabel = "Stroke Color",
-  shape,
-}: PanelProps & { colorLabel?: string; shape?: string }) {
+}: PanelProps & { colorLabel?: string }) {
   return (
     <>
       <ColorSwatchGrid
@@ -429,18 +465,47 @@ function StrokeFirst({
         value={settings.strokeColor}
         onChange={(color) => onChange({ ...settings, strokeColor: color })}
       />
-      <SizeSlider
-        label="Stroke Width"
-        value={settings.strokeWidth}
-        min={1}
-        max={10}
-        onChange={(v) => onChange({ ...settings, strokeWidth: v })}
-        presets={STROKE_WIDTH_PRESETS}
-        variant="stroke"
-        corner={strokeCornerOf(shape, settings.cornerRadii)}
-      />
+      <ControlCluster>
+        <SizeSlider
+          layout="inline"
+          label="Stroke Width"
+          value={settings.strokeWidth}
+          min={1}
+          max={10}
+          onChange={(v) => onChange({ ...settings, strokeWidth: v })}
+          presets={STROKE_WIDTH_PRESETS}
+        />
+      </ControlCluster>
     </>
   );
+}
+
+/** StrokeFirst's width presets, for the tab's presets disclosure. The glyph
+ *  bends with the shape's corner, as it did over the track. */
+function strokeWidthPresets(
+  settings: ToolSettings,
+  onChange: (s: ToolSettings) => void,
+  shape?: string,
+): PresetRowSpec {
+  return {
+    label: "Stroke Width",
+    presets: STROKE_WIDTH_PRESETS,
+    value: settings.strokeWidth,
+    onChange: (v) => onChange({ ...settings, strokeWidth: v }),
+    variant: "stroke",
+    corner: strokeCornerOf(shape, settings.cornerRadii),
+  };
+}
+
+function sloppinessPresets(settings: ToolSettings, onChange: (s: ToolSettings) => void): PresetRowSpec {
+  return {
+    label: "Sloppiness",
+    presets: SLOPPINESS_PRESETS,
+    value: settings.sloppiness ?? 0,
+    onChange: (v) => onChange({ ...settings, sloppiness: v }),
+    unit: "%",
+    variant: "sloppiness",
+  };
 }
 
 /** Stroke — a fill-first shape's optional outline, closed like Placement.
@@ -456,7 +521,7 @@ function ShapeStrokeSection({ settings, onChange, shape }: PanelProps & { shape:
   const width = settings.shapeStrokeWidth;
   const least = settings.shapeFillMode === "none" ? 1 : 0;
   return (
-    <CollapsibleSection label="Stroke" summary={width > 0 ? `${width} px` : "None"}>
+    <CollapsibleSection label="Stroke" density="compact" summary={width > 0 ? `${width} px` : "None"}>
       <ColorSwatchGrid
         label="Stroke Color"
         colors={TEXT_COLORS}
@@ -472,17 +537,29 @@ function ShapeStrokeSection({ settings, onChange, shape }: PanelProps & { shape:
           })
         }
       />
-      <SizeSlider
-        label="Stroke Width"
-        value={width}
-        valueDisplay={width > 0 ? undefined : "None"}
-        onChange={(v) => onChange({ ...settings, shapeStrokeWidth: Math.max(least, v) })}
-        presets={SHAPE_STROKE_PRESETS}
-        // Each width as the shape's own corner, bent by its Corner Radius:
-        // change the radius and the row follows. 0 draws "no stroke".
-        variant="stroke"
-        corner={strokeCornerOf(shape, settings.cornerRadii)}
-      />
+      <ControlCluster>
+        <SizeSlider
+          layout="inline"
+          label="Stroke Width"
+          value={width}
+          valueDisplay={width > 0 ? undefined : "None"}
+          onChange={(v) => onChange({ ...settings, shapeStrokeWidth: Math.max(least, v) })}
+          presets={SHAPE_STROKE_PRESETS}
+        />
+      </ControlCluster>
+      {/* Its presets right under it: this row is already inside a
+          disclosure, so they get no second one. Each width is drawn as the
+          shape's own corner, bent by its Corner Radius; 0 draws "no stroke". */}
+      <ControlRow label="Stroke Width presets">
+        <PresetRow
+          label="Stroke Width"
+          presets={SHAPE_STROKE_PRESETS}
+          value={width}
+          onChange={(v) => onChange({ ...settings, shapeStrokeWidth: Math.max(least, v) })}
+          variant="stroke"
+          corner={strokeCornerOf(shape, settings.cornerRadii)}
+        />
+      </ControlRow>
     </CollapsibleSection>
   );
 }
@@ -501,6 +578,7 @@ function FillSection({ settings, onChange }: PanelProps) {
   return (
     <CollapsibleSection
       label="Fill"
+      density="compact"
       summary={FILL_MODES.find((m) => m.id === mode)?.label}
     >
       <ToolButtonGroup
@@ -524,7 +602,7 @@ function FillSection({ settings, onChange }: PanelProps) {
       )}
 
       {settings.fillMode === "gradient" && (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {/* The grid's own label slot, not a span above a grid that also
               said "Color": two words for one row, and two radio groups both
               named "Color". */}
@@ -562,14 +640,17 @@ function FillSection({ settings, onChange }: PanelProps) {
 
       {settings.fillMode === "pixelate" && (
         <div className="space-y-2">
-          <SizeSlider
-            label="Block Size"
-            value={settings.fillBlock ?? 16}
-            min={4}
-            max={64}
-            unit="px"
-            onChange={(v) => onChange({ ...settings, fillBlock: v })}
-          />
+          <ControlCluster>
+            <SizeSlider
+              layout="inline"
+              label="Block Size"
+              value={settings.fillBlock ?? 16}
+              min={4}
+              max={64}
+              unit="px"
+              onChange={(v) => onChange({ ...settings, fillBlock: v })}
+            />
+          </ControlCluster>
           <p className="text-2xs leading-relaxed text-theme-muted-foreground">
             Mosaics whatever is beneath the shape — a re-selectable redaction
             you can move, resize, and undo from the Review panel.

@@ -278,7 +278,7 @@ test("small text on a raised surface has enough contrast", async ({ page }) => {
 
 // ── Day 1 companion: grouped index, panel patterns, short windows ────────
 
-const NEW_ANCHORS = ["panel-anatomy", "panel-density", "short-window-layouts", "enhance-panels", "select-panels", "edit-panels", "edit-short-windows", "top-bar", "number-fields", "known-gaps"];
+const NEW_ANCHORS = ["panel-anatomy", "panel-density", "short-window-layouts", "enhance-panels", "select-panels", "create-panels", "create-short-windows", "edit-panels", "edit-short-windows", "top-bar", "number-fields", "known-gaps"];
 const OLD_ANCHORS = ["principles", "color", "components", "states", "context-menus", "a11y"];
 
 test("every new and old Editor anchor opens the Editor tab and clears the floating nav", async ({ page }) => {
@@ -437,6 +437,45 @@ test("the Select chapter draws all six tiles and their states, in both themes, a
   // The measured table: a row per window, apart from the drawings.
   await expect(sec.locator("table tbody tr")).toHaveCount(5);
   await expect(sec.getByText(/Combine/).first()).toBeVisible();
+});
+
+test("the Create chapter draws every Create tile and its states, in both themes, and says what is measured", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/design-system#create-panels");
+  const sec = page.locator("#create-panels");
+  await expect(sec.getByText("In development · not in a release yet")).toBeVisible();
+  await expect(sec.getByText(/simulated examples/)).toBeVisible();
+  const tiles = sec.getByRole("radiogroup", { name: "Create tile" });
+  const names = [
+    "Brush", "Pen", "Clone Stamp", "Blur Brush", "Eraser", "Magic Eraser", "Text", "OCR", "Shapes", "Pins",
+    "Arrows & Diagram Shapes", "Select objects", "Emoji", "Stamps",
+  ];
+  await expect(tiles.getByRole("radio")).toHaveText(names);
+  const states = sec.getByRole("radiogroup", { name: "Create state" });
+  const cards = sec.locator(".ds-ed .ds-pp-card");
+  for (const name of names) {
+    await tiles.getByRole("radio", { name, exact: true }).click();
+    await expect(sec.getByRole("heading", { level: 3, name, exact: true })).toBeVisible();
+    for (const s of await states.getByRole("radio").allTextContents()) {
+      await states.getByRole("radio", { name: s, exact: true }).click();
+      await expect(cards).toHaveCount(2);
+      for (const w of await cards.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)))) expect(w, `${name} · ${s}`).toBe(260);
+      expect(await cards.first().locator(".ds-pp-head span").first().textContent(), `${name} · ${s}`).toBe(name);
+      // Nothing in a drawing spills sideways out of its card.
+      expect(await cards.first().evaluate((el) => el.scrollWidth <= el.clientWidth + 1), `${name} · ${s}`).toBe(true);
+    }
+  }
+  // The brushes: one cluster, the Stabilizer, and presets shut until opened.
+  await tiles.getByRole("radio", { name: "Brush", exact: true }).click();
+  await states.getByRole("radio", { name: "Presets shut", exact: true }).click();
+  await expect(cards.first().locator(".ds-cluster .ds-crow__label")).toHaveText(["Brush Size", "Opacity", "Hardness"]);
+  await expect(cards.first().getByText("Stroke Stabilizer")).toBeVisible();
+  await expect(cards.first().locator(".ds-pp-presets")).toHaveCount(0);
+  await states.getByRole("radio", { name: "Presets open", exact: true }).click();
+  await expect(cards.first().locator(".ds-pp-presets > .ds-t-caption")).toHaveText(["Brush Size presets", "Opacity presets", "Hardness presets"]);
+  // The measured tables: one row per state, and the short-window table.
+  await expect(sec.locator("table").first().locator("tbody tr")).toHaveCount(17);
+  await expect(sec.locator("#create-short-windows")).toBeVisible();
 });
 
 test("the Edit chapter draws all ten tiles and their states, in both themes, and says what is measured", async ({ page }) => {

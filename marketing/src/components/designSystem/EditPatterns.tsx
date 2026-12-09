@@ -27,7 +27,7 @@ function MinusV({ size }: { size?: number }) {
   return <Minus size={size} style={{ transform: "rotate(90deg)" }} />;
 }
 
-function T({ icon: I, label, on, off, danger }: { icon: Icon | typeof MinusV; label: string; on?: boolean; off?: boolean; danger?: boolean }) {
+export function T({ icon: I, label, on, off, danger }: { icon: Icon | typeof MinusV; label: string; on?: boolean; off?: boolean; danger?: boolean }) {
   return (
     <span className={`ds-pp-tile${on ? " is-on" : ""}${off ? " is-off" : ""}${danger ? " is-danger" : ""}`}>
       <I size={18} />
@@ -37,7 +37,7 @@ function T({ icon: I, label, on, off, danger }: { icon: Icon | typeof MinusV; la
 }
 
 /** An icon-left tile row (Target, Rulers / Grid, Hide / Reveal). */
-function Row2({ items }: { items: readonly { icon: Icon; label: string; on?: boolean; off?: boolean }[] }) {
+export function Row2({ items }: { items: readonly { icon: Icon; label: string; on?: boolean; off?: boolean }[] }) {
   return (
     <span className="ds-pp-row2">
       {items.map(({ icon: I, label, on, off }) => (
@@ -47,13 +47,13 @@ function Row2({ items }: { items: readonly { icon: Icon; label: string; on?: boo
   );
 }
 
-function Label({ children, value }: { children: string; value?: string }) {
+export function Label({ children, value }: { children: string; value?: string }) {
   return <span className="ds-pp-lbl"><span className="ds-t-label">{children}</span>{value && <span className="ds-pp-lbl__v">{value}</span>}</span>;
 }
 
-const SWATCHES = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#06b6d4", "#3b82f6", "#8b5cf6", "#ec4899", "#8b5a2b", "#6b7280", "#ffffff", "#000000"];
+export const SWATCHES = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#06b6d4", "#3b82f6", "#8b5cf6", "#ec4899", "#8b5a2b", "#6b7280", "#ffffff", "#000000"];
 
-function Swatches({ on, plus = true, colors = SWATCHES, off }: { on?: number; plus?: boolean; colors?: readonly string[]; off?: boolean }) {
+export function Swatches({ on, plus = true, colors = SWATCHES, off }: { on?: number; plus?: boolean; colors?: readonly string[]; off?: boolean }) {
   return (
     <span className={`ds-pp-dots${off ? " is-off" : ""}`}>
       {colors.map((c, i) => <span key={c} className={i === on ? "is-on" : ""} style={{ background: c }} />)}
@@ -311,7 +311,7 @@ export function EditChapter({ preview }: { preview: Preview }) {
   const stateLabel = doc.states.find((s) => s.id === state)!.label;
   return (
     <section className="ds-sec" id="edit-panels" aria-labelledby="edit-panels-h">
-      <SectionHead id="edit-panels" eyebrow="12" title="Edit chapter">
+      <SectionHead id="edit-panels" eyebrow="13" title="Edit chapter">
         The ten Edit tiles on the compact density: the tile's name, the one thing it acts on, the controls it needs and its
         actions, 12px apart. Perspective, Distort and Skew are one panel. Pick a tile, then a state.
       </SectionHead>

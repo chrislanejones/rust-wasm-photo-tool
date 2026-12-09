@@ -171,12 +171,11 @@ async function grammar(page: Page) {
 // the compact grammar in e2e/ui-refinement-select.spec.ts. The four Edit
 // panels here (Layers, Canvas Size, Guides, Perspective) followed with the
 // rest of Edit on 12-09-2026 (UI Refinement Day 4), measured on the compact
-// grammar in e2e/ui-refinement-edit.spec.ts. The regular grammar below is
-// unchanged for every other panel.
+// grammar in e2e/ui-refinement-edit.spec.ts. Create's Stamps, Text and
+// Shapes followed with the rest of Create on 12-09-2026 (UI Refinement Day 3),
+// measured on the compact grammar in e2e/ui-refinement-create.spec.ts. The
+// regular grammar below is unchanged for every other panel (Batch).
 const GRAMMAR_PANELS: [string, string][] = [
-  ["Create", "Stamps"],
-  ["Create", "Text"],
-  ["Create", "Shapes"],
   ["Batch", "Logo"],
   ["Batch", "Text"],
   ["Batch", "Crop"],

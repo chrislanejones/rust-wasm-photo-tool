@@ -121,9 +121,13 @@ async function setup(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Shapes", exact: true }).first().click();
 }
 
-/** A preset button or radio on the Shapes panel, e.g. "Corner Radius 24px". */
+/** A preset button or radio on the Shapes panel, e.g. "Corner Radius 24px".
+ *  Points and Sloppiness presets sit in the shut "Shape presets" disclosure
+ *  (UI Refinement Day 3), so it is opened first when the preset is inside. */
 async function preset(page: Page, name: string): Promise<void> {
-  await page.getByRole("radio", { name }).or(page.getByRole("button", { name })).first().click();
+  const target = page.getByRole("radio", { name }).or(page.getByRole("button", { name })).first();
+  if (!(await target.isVisible())) await page.getByRole("button", { name: /^Shape presets/ }).click();
+  await target.click();
 }
 
 async function pickShape(page: Page, name: string): Promise<void> {

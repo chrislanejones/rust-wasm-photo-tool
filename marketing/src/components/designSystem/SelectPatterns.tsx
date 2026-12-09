@@ -231,7 +231,7 @@ export function TopBarSection({ preview }: { preview: Preview }) {
   const [w, setW] = useState<(typeof WIDTHS)[number]["id"]>("labeled");
   return (
     <section className="ds-sec" id="top-bar" aria-labelledby="top-bar-h">
-      <SectionHead id="top-bar" eyebrow="14" title="Top bar">
+      <SectionHead id="top-bar" eyebrow="15" title="Top bar">
         One row over the canvas. The controls that act on the whole document come first, then the panels, then the file.
       </SectionHead>
       <p className="ds-status">History and Zoom side by side: {SELECT_STATUS}</p>
