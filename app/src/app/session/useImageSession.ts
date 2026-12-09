@@ -601,14 +601,24 @@ export function useImageSession({
         // during the commit, or Escape's restore still in flight) stops the
         // import: the edits stay on the canvas (CodeRabbit on #594). Any
         // other refusal keeps the old behavior and the import goes ahead.
+        // Whether a refusal was the draft's is read from the draft epoch, not
+        // only from `draftState().open` afterwards: the preview can settle
+        // between the refusal and this check, which would read as "some
+        // other refusal" and let the import replace unsaved edits.
+        const saveOutgoing = async () => {
+          const before = draftState();
+          const ok = await savePhotoEdit(activePhotoId, stamp.toolRef);
+          const after = draftState();
+          return { ok, draft: before.open || after.open || after.epoch !== before.epoch };
+        };
         await commitPendingEdits();
-        let saved = await savePhotoEdit(activePhotoId, stamp.toolRef);
-        if (!saved && draftState().open) {
+        let saved = await saveOutgoing();
+        if (!saved.ok && saved.draft) {
           await whenDraftDecided(DRAFT_DECIDE_WAIT_MS);
           await commitPendingEdits();
-          saved = await savePhotoEdit(activePhotoId, stamp.toolRef);
+          saved = await saveOutgoing();
         }
-        if (!saved && draftState().open) {
+        if (!saved.ok && saved.draft) {
           const message =
             "Your edits to the current photo aren't saved yet, so nothing was added. Finish the number you're typing, then add the photos again.";
           toast.error(message);

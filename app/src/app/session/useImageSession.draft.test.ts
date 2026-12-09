@@ -236,4 +236,31 @@ describe("adding photos over an open typed draft", () => {
     expect(await h.save.mock.results[1].value).toBe(true);
     expect(makeWorkingCopy).toHaveBeenCalled();
   });
+
+  it("a refusal whose preview settles before the import checks is still retried", async () => {
+    const h = await openB();
+    h.edit(1);
+    // Escape's restore is in flight when the save captures, and it lands
+    // before the save's refusal reaches the import.
+    h.save.mockImplementationOnce(async () => {
+      previewBusy();
+      const refused = !draftState().open;
+      previewIdle();
+      return refused;
+    });
+    h.save.mockImplementation(async () => !draftState().open);
+    await act(async () => { await h.result.current.handleAddPhotos(files()); });
+    expect(h.save, "refused, then retried").toHaveBeenCalledTimes(2);
+    expect(await h.save.mock.results[1].value, "the retry was written").toBe(true);
+    expect(h.save.mock.invocationCallOrder[1]).toBeLessThan(makeWorkingCopy.mock.invocationCallOrder[0]);
+  });
+
+  it("a refusal unrelated to any draft keeps the old behavior: the import goes ahead", async () => {
+    const h = await openB();
+    h.edit(1);
+    h.save.mockImplementation(async () => false); // e.g. the ownership guard
+    await act(async () => { await h.result.current.handleAddPhotos(files()); });
+    expect(h.save).toHaveBeenCalledOnce();
+    expect(makeWorkingCopy).toHaveBeenCalled();
+  });
 });
