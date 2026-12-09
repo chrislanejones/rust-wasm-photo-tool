@@ -77,7 +77,14 @@ test("the Resize & Compress Apply says what it will commit", async ({ page }) =>
   await expect(applyRest.first(), "nothing to commit yet, so it is disabled").toBeDisabled();
 
   // ── Method alone is not a change: it is the kernel the next resize uses.
+  // Since 12-09-2026 (UI Refinement Day 1) it lives in the collapsed
+  // "Method & presets" section, which names the method while shut.
+  const section = page.locator('[data-slot="collapsible"] button[aria-expanded]').filter({ hasText: "Method & presets" });
+  await expect(section).toContainText("Lanczos3");
+  await section.click();
   await page.getByLabel("Method", { exact: true }).selectOption("nearest");
+  await section.click();
+  await expect(section, "closing the section keeps the choice").toContainText("Nearest");
   await page.waitForTimeout(300);
   await expect(applyRest.first(), "Method alone leaves Apply disabled").toBeDisabled();
 

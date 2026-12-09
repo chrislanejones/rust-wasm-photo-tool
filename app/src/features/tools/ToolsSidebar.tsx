@@ -2,7 +2,7 @@
 // Item 7: "effects" replaces "blur" — includes brightness, contrast, blur
 import type { MeasureApply } from "./settings/ResizeSettings";
 import { motion } from "framer-motion";
-import { useRef } from "react";
+import { useRef, type CSSProperties } from "react";
 import { ChevronDown } from "lucide-react";
 import { useScrollMore } from "@/hooks/useScrollMore";
 import { slideFromLeft } from "@/lib/animations";
@@ -51,7 +51,7 @@ import type { Preferences } from "@/lib/preferences";
 import { MASTER_BAR_CONTENT_BOX } from "@/components/master-bar/constants";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { PerPhotoRegion } from "./PerPhotoRegion";
-import { HistogramFooter, type HistogramFooterProps } from "./HistogramFooter";
+import { HistogramFooter, useHistogramPinned, type HistogramFooterProps } from "./HistogramFooter";
 import { HISTOGRAM_FOOTER_SUB_TOOLS } from "./histogramFooterTools";
 import { PhotoFooter } from "./PhotoFooter";
 
@@ -300,6 +300,11 @@ export function ToolsSidebar({
   // that it does: fade the edge with hidden content and offer a nudge down.
   const bodyRef = useRef<HTMLDivElement>(null);
   const more = useScrollMore(bodyRef);
+  // The histogram footer (Adjustments, Levels, Presets) is pinned under the
+  // body unless that would leave the settings under its 9rem floor; then it
+  // rides at the end of the body's scroll (HistogramFooter).
+  const columnRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
   // `effects` is two tiles — Adjustments and Levels — told apart by this mode.
   const effectsMode = useToolStore((s) => s.effectsMode);
   const documentRevision = useGalleryStore((s) => s.documentRevision);
@@ -310,6 +315,8 @@ export function ToolsSidebar({
   // would be indistinguishable.
   const activeSubTool = useActiveSubTool();
   const subToolId = activeSubTool?.subTool.id;
+  const showHistogram = !!histogram && !!subToolId && HISTOGRAM_FOOTER_SUB_TOOLS.has(subToolId);
+  const histogramPinned = useHistogramPinned(columnRef, railRef, showHistogram);
 
   /** Which section of TransformCropSettings the lit Edit sub-tool wants. */
   const cropSection =
@@ -357,7 +364,13 @@ export function ToolsSidebar({
           ? // Compact master-bar content box: flush below the chrome (top 56 =
             // top-2 + 48px chrome), filling to the status bar.
             MASTER_BAR_CONTENT_BOX
-          : "group fixed left-3 top-3 bottom-[var(--panel-bottom)] z-[var(--z-panel)] w-[260px] rounded-xl bg-bg-secondary border border-border flex flex-col shadow-panel"
+          : // No outer stroke (UI Refinement Day 1, 12-09-2026): the card is
+            // told from the canvas by its surface (bg-secondary) and the
+            // elevation's own 1px hairline (--shadow-panel), not by a border
+            // drawn round it. The docked box (MASTER_BAR_CONTENT_BOX) keeps
+            // its border: there it is one outline with the tab strip above,
+            // shared with Gallery and Review.
+            "group fixed left-3 top-3 bottom-[var(--panel-bottom)] z-[var(--z-panel)] w-[260px] rounded-xl bg-bg-secondary flex flex-col shadow-panel"
       }
     >
       {/* Hover the panel and a close appears in its top-left; the top bar's
@@ -380,11 +393,11 @@ export function ToolsSidebar({
           10-02-2026 that inset is the gap to the FOOTER rather than to the
           card edge, which is what a floor becomes once a card has a footer —
           the number is unchanged. */}
-      <div className="flex min-h-0 flex-1 flex-col pb-panel">
+      <div ref={columnRef} className="flex min-h-0 flex-1 flex-col pb-panel">
       {/* Tool rail + the active tool's sub-tool rail. `layout` is what makes
           the body below slide rather than jump when the sub-row row-count
           changes (0 -> 1 -> 2 rows). */}
-      <motion.div layout className="p-panel border-b border-border">
+      <motion.div ref={railRef} layout className="p-panel border-b border-border">
         <ToolGrid
           disabledGroups={{
             batch:
@@ -401,6 +414,14 @@ export function ToolsSidebar({
         ref={bodyRef}
         data-more-above={more.above || undefined}
         data-more-below={more.below || undefined}
+        data-sticky-off={more.stickyOff || undefined}
+        // A bar stuck to the bottom (Resize's Apply): the fade ends above it,
+        // and focus scrolling keeps a tabbed control clear of it.
+        style={
+          more.insetBottom
+            ? ({ "--scroll-more-inset-bottom": `${more.insetBottom}px`, scrollPaddingBottom: more.insetBottom } as CSSProperties)
+            : undefined
+        }
         // "position", not `layout`: this body only needs to SLIDE when the
         // sub-tool rows above change count. Full `layout` also animated its
         // SIZE, by scaling the contents — with the histogram footer below it,
@@ -606,6 +627,7 @@ export function ToolsSidebar({
           />
         )}
         </PerPhotoRegion>
+        {showHistogram && !histogramPinned && <HistogramFooter {...histogram!} pinned={false} />}
       </motion.div>
       {/* "More below" — only while something is actually hidden. Outside the
           masked body so the fade doesn't swallow it; tabIndex -1 because the
@@ -617,6 +639,7 @@ export function ToolsSidebar({
           aria-hidden
           title="Scroll for more"
           onClick={more.scrollDown}
+          style={more.insetBottom ? { bottom: more.insetBottom + 4 } : undefined}
           className="absolute bottom-1 left-1/2 z-[var(--z-canvas-overlay)] flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-bg-tertiary text-text-secondary shadow-sm transition-colors hover:bg-bg-elevated hover:text-text-primary"
         >
           <ChevronDown className="h-4 w-4" />
@@ -625,9 +648,7 @@ export function ToolsSidebar({
       </div>
       {/* Not gated on imageReady: hiding it mid-switch grew the scroll body,
           dropped its scrollbar and widened every control (photo-switch C3). */}
-      {histogram && !!subToolId && HISTOGRAM_FOOTER_SUB_TOOLS.has(subToolId) && (
-        <HistogramFooter {...histogram} />
-      )}
+      {showHistogram && histogramPinned && <HistogramFooter {...histogram!} />}
 
       </div>
 

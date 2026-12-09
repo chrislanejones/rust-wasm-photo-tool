@@ -54,6 +54,14 @@ export interface ScrubNumberFieldProps {
   disabled?: boolean;
   /** `md` (28px, the menu's rows) or `sm` (24px, a sidebar row's header). */
   size?: "md" | "sm";
+  /** False: no reserved ↔ slot. For a compact row's fixed-width value box
+   *  (SizeSlider `layout="inline"`), where those 18px are the track's. Hover
+   *  still shows the accent border, fill and ew-resize cursor. */
+  glyph?: boolean;
+  /** Show the value with exactly this many decimals ("1.00", not "1") —
+   *  for a decimal readout such as Levels' Midtones. Display only: what is
+   *  typed and sent is still the number. */
+  decimals?: number;
   className?: string;
 }
 
@@ -70,6 +78,8 @@ export function ScrubNumberField({
   "aria-describedby": describedBy,
   disabled = false,
   size = "md",
+  glyph = true,
+  decimals,
   className,
 }: ScrubNumberFieldProps) {
   const autoId = useId();
@@ -83,7 +93,8 @@ export function ScrubNumberField({
   // Ctrl+]) retires it without an effect.
   const [draft, setDraft] = useState<{ text: string; base: number } | null>(null);
   const [focusStart, setFocusStart] = useState<number | null>(null);
-  const shown = draft && draft.base === value ? draft.text : String(value);
+  const shown =
+    draft && draft.base === value ? draft.text : decimals != null ? value.toFixed(decimals) : String(value);
 
   // Pointer. `press` exists from pointerdown; it becomes a drag at 4px.
   // `last` is the value the drag last sent, the one a release accepts.
@@ -229,7 +240,7 @@ export function ScrubNumberField({
       }}
     >
       {/* The glyph's slot is always there; only the glyph appears. */}
-      <span aria-hidden className="flex w-3.5 shrink-0 justify-center text-theme-primary">
+      {glyph && <span aria-hidden className="flex w-3.5 shrink-0 justify-center text-theme-primary">
         <MoveHorizontal
           className={cn(
             "h-3 w-3 opacity-0 transition-opacity motion-reduce:transition-none",
@@ -237,7 +248,7 @@ export function ScrubNumberField({
             scrubbing && "opacity-100",
           )}
         />
-      </span>
+      </span>}
       <input
         ref={inputRef}
         id={id}

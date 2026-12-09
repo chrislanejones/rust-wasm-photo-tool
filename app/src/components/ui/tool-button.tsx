@@ -11,7 +11,9 @@ export interface ToolButtonProps
   /** Icon-on-top, text-below tile layout with a larger icon (vs the default
    *  icon-left row). Used by the Shapes picker + the Download action tiles. */
   stacked?: boolean;
-  /** Key in the top-left corner — "this one is Pro". The badge was hand-rolled
+  /** Key in the top-left corner — "this one is Pro". On an icon-left ROW
+   *  (not `stacked`) the corner is the icon's, so the key sits at the row's
+   *  END instead, vertically centered (Enhance › AI, 12-09-2026). The badge was hand-rolled
    *  in NewActions first (an absolutely-positioned span beside `ActionTile`
    *  inside a `relative` wrapper); it lives here now so `ActionTile` AND
    *  `ToolButtonGroup` both get it from one definition.
@@ -19,6 +21,10 @@ export interface ToolButtonProps
    *  Ignored when `asChild` is set: Slot accepts exactly one child, and the
    *  badge would be a second. Nothing passes both today. */
   pro?: boolean;
+  /** `stacked` only: the compact tile — 8px vertical padding and a 20px icon
+   *  instead of 12px and 24px. Same label size, same target width. For a
+   *  grid of many tiles in a compact panel (Enhance › Presets' twelve). */
+  compact?: boolean;
 }
 
 const base =
@@ -37,6 +43,7 @@ const base =
 
 // Stacked tile: icon on top, label below, larger icon, a bit more vertical pad.
 const stackedCls = "flex-col gap-1.5 py-3 [&_svg]:h-6 [&_svg]:w-6";
+const stackedCompactCls = "flex-col gap-1 py-2 [&_svg]:h-5 [&_svg]:w-5";
 
 const inactive =
   "border-border bg-theme-muted/20 text-theme-muted-foreground hover:text-theme-foreground hover:bg-theme-muted/30";
@@ -57,6 +64,7 @@ export const ToolButton = React.forwardRef<HTMLButtonElement, ToolButtonProps>(
       active = false,
       asChild = false,
       stacked = false,
+      compact = false,
       pro = false,
       type,
       children,
@@ -72,8 +80,9 @@ export const ToolButton = React.forwardRef<HTMLButtonElement, ToolButtonProps>(
         type={asChild ? undefined : (type ?? "button")}
         className={cn(
           base,
-          stacked && stackedCls,
+          stacked && (compact ? stackedCompactCls : stackedCls),
           showBadge && "relative",
+          showBadge && !stacked && "pr-8",
           active ? activeCls : inactive,
           className,
         )}
@@ -83,7 +92,10 @@ export const ToolButton = React.forwardRef<HTMLButtonElement, ToolButtonProps>(
           <>
             <span
               aria-hidden
-              className="pointer-events-none absolute left-1.5 top-1.5 text-theme-primary"
+              className={cn(
+                "pointer-events-none absolute text-theme-primary",
+                stacked ? "left-1.5 top-1.5" : "right-3 top-1/2 -translate-y-1/2",
+              )}
             >
               {/* Size is INLINE, not a class, and that is load-bearing. `base`
                   carries `[&_svg]:h-3.5` and `stackedCls` raises it to

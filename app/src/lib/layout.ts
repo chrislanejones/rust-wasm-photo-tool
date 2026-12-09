@@ -17,6 +17,12 @@ export const PANEL_OPEN_GUTTER = SIDE_PANEL_WIDTH + 24; // 260 + 12 + 12 = 284
  *  Wide layout only: in the dock the gallery is a column on the left. */
 export const GALLERY_OPEN_GUTTER = 112; // 168 - 56
 
+/** The least height, in rem, a Tools panel's settings body keeps (`min-h-36`,
+ *  144px at the default root size). Whatever else wants the card's height —
+ *  the pinned histogram footer, a sticky commit bar — gives way before the
+ *  settings drop under this (docs/06.1-UI-Consistency.md §12.3). */
+export const SETTINGS_FLOOR_REM = 9;
+
 // ── Responsive breakpoints (window width, px) ────────────────────────────────
 // One source of truth for the top bar's collapse logic: `topBarCompact` below.
 // At ≤ BP_COMPACT there is no top bar at all (the dock's MasterBar takes over).

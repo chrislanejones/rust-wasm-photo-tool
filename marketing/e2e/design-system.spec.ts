@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 // /design-system (UI Night 21). Run against the production build:
 //   pnpm -C marketing run build && pnpm -C marketing exec playwright test
@@ -160,13 +161,18 @@ test("the Marketing tab shows the site's real token values", async ({ page }) =>
 test("component cards line up across a row", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await go(page);
-  // The first row of Actions: Button, IconButton, ToolButton. Button's picture
-  // wraps to two lines; the names under all three still share one line.
+  // The first row of Actions (Button, IconButton, and ToolButton when the
+  // column is wide enough for three; beside the section index it holds two).
+  // Button's picture wraps to two lines; the names under every card in the
+  // row still share one line.
   const row = page.locator("#components .ds-comps").first().locator("> .ds-comp");
-  const read = (sel: string) => row.locator(sel).evaluateAll((els) => els.slice(0, 3).map((e) => Math.round(e.getBoundingClientRect().top)));
+  const cardTops = await row.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+  const perRow = cardTops.filter((t) => t === cardTops[0]).length;
+  expect(perRow, "cards in the first row").toBeGreaterThanOrEqual(2);
+  const read = (sel: string) => row.locator(sel).evaluateAll((els, n) => els.slice(0, n).map((e) => Math.round(e.getBoundingClientRect().top)), perRow);
   for (const sel of [".ds-comp__name", ".ds-comp__what", ".ds-comp__src", '.ds-ed[data-theme="dark"]']) {
     const tops = await read(sel);
-    expect(tops, sel).toHaveLength(3);
+    expect(tops, sel).toHaveLength(perRow);
     expect(new Set(tops).size, `${sel} tops ${tops.join(", ")}`).toBe(1);
   }
 });
@@ -271,6 +277,145 @@ test("small text on a raised surface has enough contrast", async ({ page }) => {
   }
 });
 
+// ── Day 1 companion: grouped index, panel patterns, short windows ────────
+
+const NEW_ANCHORS = ["panel-anatomy", "panel-density", "short-window-layouts", "enhance-panels", "number-fields", "known-gaps"];
+const OLD_ANCHORS = ["principles", "color", "components", "states", "context-menus", "a11y"];
+
+test("every new and old Editor anchor opens the Editor tab and clears the floating nav", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const id of [...NEW_ANCHORS, ...OLD_ANCHORS]) {
+    await page.goto(`/design-system#${id}`);
+    await expect(page.getByRole("tab", { name: /Image Horse Editor/ }), id).toHaveAttribute("aria-selected", "true");
+    const target = page.locator(`#${id}`);
+    await expect(target, id).toBeInViewport();
+    // The nav floats ~94–134px down; scroll-margin must land the target below it.
+    await expect.poll(() => target.evaluate((el) => Math.round(el.getBoundingClientRect().top)), { message: id }).toBeGreaterThan(100);
+  }
+});
+
+test("the index is grouped, and on a wide window it is an open sidebar", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await go(page);
+  const nav = page.locator("#ds-panel-editor").getByRole("navigation", { name: "On this page" });
+  await expect(nav.locator(".ds-index__label")).toHaveText(["Foundations", "Components", "Panel patterns", "Guidelines"]);
+  for (const g of ["Foundations", "Components", "Panel patterns", "Guidelines"]) await expect(nav.getByRole("list", { name: g })).toBeVisible();
+  await expect(nav.locator("details")).toHaveAttribute("open", "");
+  await expect(nav.locator("summary")).toBeHidden();
+  for (const name of ["Panel anatomy", "Density and sizing", "Short-window layouts", "Enhance chapter"]) {
+    await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
+  }
+  // It stays in view while the page scrolls (sticky on a tall, wide window).
+  await page.locator("#enhance-panels").scrollIntoViewIfNeeded();
+  await expect(nav.getByRole("link", { name: "Enhance chapter", exact: true })).toBeInViewport();
+});
+
+test("the index highlights where you are without writing the hash", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await go(page);
+  await page.locator("#short-window-layouts").evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 140));
+  const link = page.locator("#ds-panel-editor").getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "Short-window layouts" });
+  await expect(link).toHaveAttribute("aria-current", "location");
+  expect(new URL(page.url()).hash).toBe("");
+});
+
+test("on a phone the index is a closed disclosure that closes again after a jump", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await go(page);
+  const nav = page.locator("#ds-panel-editor").getByRole("navigation", { name: "On this page" });
+  const summary = nav.locator("summary");
+  await expect(summary).toBeVisible();
+  await expect(nav.locator("details")).not.toHaveAttribute("open", "");
+  await summary.click();
+  await expect(nav.locator("details")).toHaveAttribute("open", "");
+  await nav.getByRole("link", { name: "Enhance chapter" }).click();
+  await expect(page).toHaveURL(/#enhance-panels$/);
+  await expect(nav.locator("details")).not.toHaveAttribute("open", "");
+  await expect(page.getByRole("heading", { level: 2, name: "Enhance chapter" })).toBeInViewport();
+});
+
+test("back and forward walk the section jumps; a tab switch adds no entry", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await go(page);
+  const nav = page.locator("#ds-panel-editor").getByRole("navigation", { name: "On this page" });
+  await nav.getByRole("link", { name: "Panel anatomy" }).click();
+  await expect(page).toHaveURL(/#panel-anatomy$/);
+  await nav.getByRole("link", { name: "Contextual right-click menus" }).click();
+  await expect(page).toHaveURL(/#context-menus$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/#panel-anatomy$/);
+  await expect(page.locator("#panel-anatomy")).toBeInViewport();
+  await page.goForward();
+  await expect(page).toHaveURL(/#context-menus$/);
+  await expect(page.locator("#context-menus")).toBeInViewport();
+  // Picking a tab replaces the entry (it is shareable, not a step): Back from
+  // the Marketing tab returns to the jump before it, on the Editor tab.
+  await page.getByRole("tab", { name: /Image Horse Marketing/ }).click();
+  await expect(page).toHaveURL(/#marketing$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/#panel-anatomy$/);
+  await expect(page.getByRole("tab", { name: /Image Horse Editor/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#panel-anatomy")).toBeInViewport();
+});
+
+test("no sideways scroll at wide, short and phone sizes, on both tabs", async ({ page }) => {
+  for (const [w, h] of [[1440, 900], [1280, 650], [390, 844]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const path of ["/design-system", "/design-system#marketing"]) {
+      await page.goto(path);
+      await page.waitForLoadState("networkidle").catch(() => {});
+      const [sw, cw] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+      expect(sw, `${w}×${h} ${path}`).toBeLessThanOrEqual(cw);
+    }
+  }
+});
+
+test("the Enhance chapter draws all five tools, each with its states, in both themes", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/design-system#enhance-panels");
+  const sec = page.locator("#enhance-panels");
+  await expect(sec.getByText("In development · not in a release yet")).toBeVisible();
+  const tools = sec.getByRole("radiogroup", { name: "Tool" }).getByRole("radio");
+  await expect(tools).toHaveText(["Resize & Compress", "Adjustments", "Levels", "Presets", "AI"]);
+  for (const name of ["Resize & Compress", "Adjustments", "Levels", "Presets", "AI"]) {
+    await sec.getByRole("radiogroup", { name: "Tool" }).getByRole("radio", { name, exact: true }).click();
+    await expect(sec.getByRole("heading", { level: 3, name, exact: true })).toBeVisible();
+    // "Both" preview: one light and one dark drawing, each at the card's true 260px.
+    const cards = sec.locator(".ds-ed .ds-pp-card");
+    await expect(cards).toHaveCount(2);
+    for (const w of await cards.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)))) expect(w, name).toBe(260);
+    const states = sec.getByRole("radiogroup", { name: "State" }).getByRole("radio");
+    const n = await states.count();
+    expect(n, name).toBeGreaterThanOrEqual(2);
+    await states.nth(n - 1).click();
+    await expect(states.nth(n - 1)).toHaveAttribute("aria-checked", "true");
+  }
+  // Arrow keys move the tool picker like a radio group.
+  const first = sec.getByRole("radiogroup", { name: "Tool" }).getByRole("radio", { name: "Resize & Compress" });
+  await first.click();
+  await page.keyboard.press("ArrowRight");
+  await expect(sec.getByRole("radiogroup", { name: "Tool" }).getByRole("radio", { name: "Adjustments" })).toBeFocused();
+  // The theme preview applies here too.
+  await page.getByRole("radiogroup", { name: "Editor theme in the examples" }).getByRole("radio", { name: "Dark" }).click();
+  await expect(sec.locator('.ds-ed[data-theme="light"]')).toHaveCount(0);
+  await expect(sec.locator('.ds-ed[data-theme="dark"]')).toHaveCount(1);
+});
+
+test("the short-window drawing follows its height picker and says it is an illustration", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/design-system#short-window-layouts");
+  const sec = page.locator("#short-window-layouts");
+  await expect(sec.getByText(/An interactive layout illustration/)).toBeVisible();
+  const status = sec.getByRole("status");
+  const heights = sec.getByRole("radiogroup", { name: "Window height (CSS px)" });
+  await heights.getByRole("radio", { name: "900" }).click();
+  await expect(status).toContainText("everything fits");
+  await heights.getByRole("radio", { name: "600" }).click();
+  await expect(status).toContainText("scroll");
+  // The measured table is apart from the drawing, and has a row per viewport and tool.
+  await expect(sec.locator("table tbody tr")).toHaveCount(30);
+});
+
 test("screenshots at desktop, dock and phone", async ({ page }) => {
   const dir = process.env.SHOTS;
   test.skip(!dir, "set SHOTS=<dir> to write screenshots");
@@ -316,4 +461,46 @@ test("screenshots at desktop, dock and phone", async ({ page }) => {
   await page.getByRole("navigation", { name: "Primary" }).getByRole("menuitem", { name: "Learn" }).hover();
   await page.locator(".nav-mega__learn-grid").getByRole("link", { name: /Design System/ }).hover();
   await page.screenshot({ path: `${dir}/learn-menu-1440.png` });
+});
+
+// The Create menus are read off the editor (DesignSystem.tsx, CONTEXT_MENUS).
+// This keeps them honest: every status line, row label and command a Create
+// specimen draws must still be a string the editor's menu code says, quoted
+// or as a template (`Click the image to drop pin ${next}`). A renamed command
+// or row in the editor fails here until the page is re-read.
+test("every Create menu specimen says only what the editor's menu code says", async ({ page }) => {
+  const root = join(import.meta.dirname, "..", "..", "app", "src");
+  const src = [
+    "features/canvas/canvasMenu/resolveCanvasMenu.ts",
+    "features/canvas/canvasMenu/CompactCanvasMenu.tsx",
+    "features/canvas/canvasMenu/tileSettings.tsx",
+    "features/canvas/canvasMenu/menuControls.tsx",
+    "features/canvas/ShapeZOrderMenuItems.tsx",
+    "features/tools/settings/stabilizer.feature.ts",
+  ].map((f) => readFileSync(join(root, f), "utf8")).join("\n");
+  // Only templates that start with words of their own ("Export ${…}"), so a
+  // bare `${a} ${b}` can't vouch for any string at all.
+  const templates = [...src.matchAll(/`([^`]*\$\{[^`]*)`/g)]
+    .map((m) => m[1].split(/\$\{[^}]*\}/))
+    .filter((parts) => /^[A-Za-z][^`]{3,}/.test(parts[0]))
+    .map((parts) => new RegExp(`^${parts.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".+")}$`));
+  const said = (text: string) => src.includes(`"${text}"`) || src.includes(`>${text}<`) || new RegExp(`>\\s*${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*<`).test(src) || templates.some((t) => t.test(text));
+
+  await go(page, "/design-system#context-menus");
+  await page.locator("#ds-context-tile").selectOption("create");
+  const menus = page.locator('#context-menus [data-menu-group="CREATE"]');
+  // Both theme columns draw every menu.
+  await expect(menus).toHaveCount(32);
+  const strings = await menus.evaluateAll((els) => {
+    const out = new Set<string>();
+    for (const el of els) {
+      for (const s of el.querySelectorAll("[data-menu-status]")) out.add(s.textContent!.trim());
+      for (const r of el.querySelectorAll("[data-menu-row]")) out.add(r.getAttribute("data-menu-row")!);
+      for (const c of el.querySelectorAll("[data-menu-cmd]")) out.add(c.getAttribute("data-menu-cmd")!);
+    }
+    return [...out];
+  });
+  expect(strings.length).toBeGreaterThan(60);
+  expect(strings.filter((s) => !said(s))).toEqual([]);
+  await expect(page.locator("#known-gaps")).not.toContainText("Create menu examples");
 });

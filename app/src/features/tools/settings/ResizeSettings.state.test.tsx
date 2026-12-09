@@ -30,9 +30,11 @@ it('does not measure the outgoing document while controls are disabled', async (
   expect(measureApply).not.toHaveBeenCalled();
 });
 
-// The two one-click buttons (12-01-2026, were the ⚡ Auto pair). Scale row:
-// Resize Image. Quality row: Compress Image, the gallery's Compress Image
-// rules. Both apply at once; neither waits for Apply.
+// The two one-click buttons (12-01-2026, were the ⚡ Auto pair). Since
+// 12-09-2026 (UI Refinement Day 1) they are one side-by-side pair under the
+// PageSpeed readout instead of two icons on the Scale and Quality rows: the
+// words "Resize Image" / "Compress Image" on screen, the full "…, applied
+// now" as the name. Both apply at once; neither waits for Apply.
 const width = () => (screen.getByRole('spinbutton', { name: /width/i }) as HTMLInputElement).value;
 const height = () => (screen.getByRole('spinbutton', { name: /height/i }) as HTMLInputElement).value;
 /** The parent's part: the quality draft lives above the panel, so a pick
@@ -55,13 +57,21 @@ function Harness(p: ReturnType<typeof props> & Partial<Parameters<typeof ResizeS
     />
   );
 }
-it('Resize Image sits on the Scale row and Compress Image on the Quality row, no ⚡', async () => {
+it('Resize Image and Compress Image are one labelled pair, each once, and say they apply now', async () => {
   render(<ResizeSettings {...props()} imageWidth={5000} imageHeight={2500} />, { wrapper: TooltipProvider });
-  expect(screen.getAllByRole('button', { name: /^Resize Image/ })).toHaveLength(1);
-  expect(screen.getAllByRole('button', { name: /^Compress Image/ })).toHaveLength(1);
+  const resize = screen.getAllByRole('button', { name: /^Resize Image/ });
+  const compress = screen.getAllByRole('button', { name: /^Compress Image/ });
+  expect(resize).toHaveLength(1);
+  expect(compress).toHaveLength(1);
+  expect(resize[0].textContent).toBe('Resize Image');
+  expect(compress[0].textContent).toBe('Compress Image');
+  expect(resize[0].getAttribute('aria-label')).toMatch(/applied now$/);
+  expect(compress[0].getAttribute('aria-label')).toMatch(/applied now$/);
+  // Side by side, and no longer duplicated as row icons.
+  expect(resize[0].parentElement).toBe(compress[0].parentElement);
+  expect(document.querySelectorAll('[data-slot="action"]')).toHaveLength(0);
   expect(screen.queryAllByRole('button', { name: /^Auto compress/ })).toHaveLength(0);
   expect(document.querySelector('.lucide-zap')).toBeNull();
-  expect(document.querySelectorAll('[data-slot="action"] .lucide-shrink')).toHaveLength(2);
   await act(async () => {});
 });
 it('Resize Image fits a big photo within 2500 px and applies it at once, size only', async () => {
@@ -153,5 +163,73 @@ describe('PNG below Quality 100: no lossless estimate before the measurement', (
     render(<ResizeSettings {...props()} exportFormat="webp" quality={60} measureApply={vi.fn(() => new Promise<never>(() => {}))} />, { wrapper: TooltipProvider });
     await act(async () => {});
     expect(readout().textContent).toMatch(/≈ /);
+  });
+});
+
+// UI Refinement Day 1 (12-09-2026): the compact panel.
+/** The section's own toggle (its lightbulb is also "Method & presets …"). */
+const sectionToggle = () =>
+  screen.getAllByRole('button', { name: /^Method & presets/ }).find((b) => b.hasAttribute('aria-expanded'))!;
+describe('compact Resize & Compress', () => {
+  it('keeps Method in ONE collapsed section that names the method while shut, and closing it resets nothing', async () => {
+    render(<ResizeSettings {...props()} imageWidth={5000} imageHeight={2500} />, { wrapper: TooltipProvider });
+    const toggle = sectionToggle();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.textContent).toMatch(/Lanczos3$/);
+    fireEvent.click(toggle);
+    fireEvent.change(screen.getByLabelText('Method'), { target: { value: 'nearest' } });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.textContent).toMatch(/Nearest$/);
+    await act(async () => {});
+  });
+  it('the one-click resize uses the method picked in the closed section', async () => {
+    const p = props();
+    render(<ResizeSettings {...p} imageWidth={5000} imageHeight={2500} />, { wrapper: TooltipProvider });
+    fireEvent.click(sectionToggle());
+    fireEvent.change(screen.getByLabelText('Method'), { target: { value: 'catmull-rom' } });
+    fireEvent.click(sectionToggle());
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^Resize Image/ }));
+    });
+    expect(p.onResizeOnly).toHaveBeenCalledWith(2500, 1250, 2);
+  });
+  it('the presets live in the section and still set the values', async () => {
+    const p = props();
+    render(<ResizeSettings {...p} />, { wrapper: TooltipProvider });
+    fireEvent.click(sectionToggle());
+    fireEvent.click(screen.getByRole('radio', { name: 'Quality 90%' }));
+    expect(p.onQualityChange).toHaveBeenLastCalledWith(90);
+    fireEvent.click(screen.getByRole('radio', { name: 'Scale 50%' }));
+    expect(width()).toBe('128');
+    await act(async () => {});
+  });
+  it('Quality takes a typed 100, past the track\'s last preset, and nothing applies until Apply', async () => {
+    const p = props();
+    render(<ResizeSettings {...p} />, { wrapper: TooltipProvider });
+    const box = screen.getByRole('spinbutton', { name: 'Quality value' });
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: '100' } });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(p.onQualityChange).toHaveBeenLastCalledWith(100);
+    expect(p.onResize).not.toHaveBeenCalled();
+    expect(p.onResizeOnly).not.toHaveBeenCalled();
+    await act(async () => {});
+  });
+  it('width and height keep their names in the one-line W / H row', async () => {
+    render(<ResizeSettings {...props()} />, { wrapper: TooltipProvider });
+    expect(screen.getByLabelText('width')).toBeTruthy();
+    expect(screen.getByLabelText('height')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Lock aspect ratio' }).getAttribute('aria-pressed')).toBe('true');
+    await act(async () => {});
+  });
+  it('shows ONE meter and says Pass / Over and the saving in words', async () => {
+    weightMock.value = { projectedBytes: 12_000, limitBytes: 20_000, pass: true, gainPercent: 0 };
+    render(<ResizeSettings {...props()} />, { wrapper: TooltipProvider });
+    await act(async () => {});
+    const readout = screen.getByTestId('image-weight');
+    expect(readout.querySelectorAll('[role="img"]')).toHaveLength(1);
+    expect(readout.textContent).toMatch(/Pass/);
+    expect(readout.textContent).toMatch(/Than upload.*% (smaller|bigger)/);
   });
 });

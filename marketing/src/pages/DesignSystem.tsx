@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { ArrowUpRight, BadgeCheck, Brush, Check, ChevronRight, CircleX, Clipboard, Cloud, Command, Dot, Download, Droplets, Eraser, LoaderCircle, MousePointer2, PenTool, Pin, Redo2, RefreshCw, ScanText, Shapes, Smile, Sparkles, Stamp, TriangleAlert, Type, Undo2, ZoomIn, ZoomOut } from "lucide-react";
+import { Aperture, ArrowUpRight, BadgeCheck, Bot, BringToFront, BroomSparkles, Brush, Check, ChevronDown, ChevronUp, CircleX, Clipboard, Cloud, Command, Dot, Download, Droplets, Eraser, KeyRound, ListOrdered, LoaderCircle, MoreHorizontal, MousePointer2, PanelLeftOpen, PenTool, Pin, Pipette, Redo2, RefreshCw, RotateCcw, Scan, ScanText, Scissors, SendToBack, Shapes, Shrink, SlidersHorizontal, Smile, Sparkles, Stamp, SunDim, TriangleAlert, Type, Undo2, X, ZoomIn, ZoomOut } from "lucide-react";
 import Footer from "../components/Footer";
 import NextCards from "../components/NextCards";
 import { external } from "../config";
@@ -7,11 +7,14 @@ import { pickNextCards } from "../data/nextCards";
 import { EDITOR_TOKENS } from "../data/editorTokens";
 import { SITE_TOKENS } from "../data/siteTokens";
 import { oklchContrast } from "../lib/oklch";
+import { SectionHead, Specimen, source, type Preview, type Theme } from "../components/designSystem/specimen";
+import { Disclosure, EnhanceChapter, Histo, InlineRow, PanelAnatomy, PanelDensity, ShortWindows } from "../components/designSystem/PanelPatterns";
+import { SectionIndex } from "../components/designSystem/SectionIndex";
 import {
-  A11Y_RULES, ASYNC_STATES, NUMBER_FIELD_STATES, COLOR_GROUPS, COMPONENTS, DOCS, FIGMA_FILES, PRINCIPLES, RADII, REPO_BLOB,
-  SECTIONS, SITE_A11Y_RULES, SITE_COLOR_GROUPS, SITE_COMPONENTS, SITE_DOCS, SITE_LAYOUT, SITE_MOTION,
+  A11Y_RULES, ASYNC_STATES, NUMBER_FIELD_STATES, COLOR_GROUPS, COMPONENTS, DOCS, FIGMA_FILES, PRINCIPLES, RADII,
+  EDITOR_SUB_ANCHORS, ENHANCE_PANELS, ENHANCE_STATUS, SECTION_GROUPS, SECTIONS, SITE_A11Y_RULES, SITE_SECTION_GROUPS, SITE_COLOR_GROUPS, SITE_COMPONENTS, SITE_DOCS, SITE_LAYOUT, SITE_MOTION,
   SITE_PRINCIPLES, SITE_RADII, SITE_SECTIONS, SITE_SPACING, SITE_TYPE_SCALE, SPACING, SURFACES, TYPE_SCALE,
-  type ComponentCategory,
+  KNOWN_GAPS, type ComponentCategory,
 } from "../data/designSystem";
 
 /* /design-system — two design systems, one per tab.
@@ -30,11 +33,9 @@ import {
  * are the Trail Log's (.trail-head, .trail-tile), and the closing row of each
  * tab is the Architecture page's (.arch-coda, .arch-btn). */
 
-type Theme = "light" | "dark";
-type Preview = Theme | "both";
 type TabId = "editor" | "marketing";
 
-const EDITOR_SECTIONS = [...SECTIONS, { id: "context-menus", title: "Contextual right-click menus (proposed)" }];
+const EDITOR_SECTIONS = SECTIONS;
 
 const TABS: readonly { id: TabId; label: string; sub: string }[] = [
   { id: "editor", label: "Image Horse Editor", sub: `the app · ${EDITOR_SECTIONS.length} sections` },
@@ -46,48 +47,8 @@ function tabForHash(hash: string): TabId | null {
   const h = hash.replace(/^#/, "");
   if (!h) return null;
   if (h === "marketing" || h.startsWith("m-")) return "marketing";
-  if (h === "editor" || EDITOR_SECTIONS.some((s) => s.id === h)) return "editor";
+  if (h === "editor" || EDITOR_SECTIONS.some((s) => s.id === h) || EDITOR_SUB_ANCHORS.includes(h)) return "editor";
   return null;
-}
-
-/** The editor tokens as `--e-*` custom properties for one theme. */
-function themeVars(theme: Theme): CSSProperties {
-  const t = EDITOR_TOKENS[theme] as Record<string, string>;
-  const vars: Record<string, string> = {};
-  for (const [k, v] of Object.entries(t)) vars[`--e-${k}`] = v;
-  vars["--e-radius-sm"] = EDITOR_TOKENS.radius.sm;
-  vars["--e-radius-md"] = EDITOR_TOKENS.radius.md;
-  vars["--e-radius-lg"] = EDITOR_TOKENS.radius.lg;
-  return vars as CSSProperties;
-}
-
-function source(path: string) {
-  return `${REPO_BLOB}${path}`;
-}
-
-/** One editor-themed specimen, once per theme the preview shows. */
-function Specimen({ preview, children, label }: { preview: Preview; children: ReactNode; label: string }) {
-  const themes: Theme[] = preview === "both" ? ["light", "dark"] : [preview];
-  return (
-    <div className={`ds-spec${themes.length > 1 ? " ds-spec--pair" : ""}`}>
-      {themes.map((t) => (
-        <figure key={t} className="ds-ed" data-theme={t} style={themeVars(t)}>
-          <div className="ds-ed__body" aria-hidden="true">{children}</div>
-          <figcaption className="ds-ed__cap">{label} · {t}</figcaption>
-        </figure>
-      ))}
-    </div>
-  );
-}
-
-function SectionHead({ id, eyebrow, title, children }: { id: string; eyebrow: string; title: string; children?: ReactNode }) {
-  return (
-    <header className="ds-sec__head">
-      <p className="ds-sec__eyebrow">{eyebrow}</p>
-      <h2 className="ds-sec__title" id={`${id}-h`}>{title}</h2>
-      {children && <p className="ds-sec__deck">{children}</p>}
-    </header>
-  );
 }
 
 function ThemePreview({ value, onChange }: { value: Preview; onChange: (v: Preview) => void }) {
@@ -353,6 +314,14 @@ function ComponentSpecimen({ name }: { name: string }) {
       return (<div className="ds-dialog"><p className="ds-t-heading">Delete 3 photos?</p><p className="ds-t-sm">They leave this device. This can't be undone.</p><div className="ds-actions"><span className="ds-btn is-ghost">Cancel</span><span className="ds-btn is-danger">Delete</span></div></div>);
     case "Tooltip":
       return (<div className="ds-tipwrap"><span className="ds-ibtn">↶</span><span className="ds-tip">Undo <kbd className="ds-kbd">Ctrl Z</kbd></span></div>);
+    case "ScrubNumberField":
+      return (<span className="ds-input ds-numfield is-hover"><span className="ds-numfield__glyph">↔</span><span className="ds-numfield__v">24 px</span></span>);
+    case "ControlCluster":
+      return (<div className="ds-cluster" style={{ width: "100%" }}><InlineRow label="Black point" pct={5} value="12" edited /><InlineRow label="Midtones" pct={23} value="1.15" /></div>);
+    case "CollapsibleSection":
+      return (<div style={{ width: "100%" }}><Disclosure label="Method & presets" summary="Lanczos3" /></div>);
+    case "HistogramFooter":
+      return (<div style={{ width: "100%" }}><Histo h={88} /></div>);
     case "PanelActionBar":
       return (<div className="ds-actions is-wide"><span className="ds-btn is-secondary">Reset</span><span className="ds-btn">Apply</span></div>);
     default:
@@ -461,7 +430,7 @@ function States({ preview }: { preview: Preview }) {
         skeletons, inert, until the new photo is really in. They never show the old photo's numbers under the new
         photo's name. A request the switch made pointless is dropped quietly, not shown as an error.
       </p>
-      <h3 className="ds-h3">Number fields</h3>
+      <h3 className="ds-h3 ds-anchor" id="number-fields">Number fields</h3>
       <p className="ds-note">
         Every editable number in the tool panels and the right-click menu is one field. Hovering it only changes how it
         looks. Drag it sideways to change the value, or click it to type one. Measurements and readouts are never
@@ -503,116 +472,318 @@ function States({ preview }: { preview: Preview }) {
 }
 
 
-/* Proposed contextual canvas menus. These are static design specimens, not
- * shipped editor controls. Keep all example values and actions illustrative. */
-const CONTEXT_MENUS = [
-  { name: "Brush", icon: Brush, fields: [["Color", "#EF4444"], ["Size", "20 px"], ["Opacity", "100%"], ["Hardness", "80%"]], mode: "Stroke stabilizer", options: ["Off", "Low", "Med", "High"], actions: ["Sample color here", "Reset brush settings"] },
-  { name: "Pen", icon: PenTool, fields: [["Stroke color", "#EF4444"], ["Stroke width", "3 px"], ["Fill", "None"]], mode: "Path", options: ["Open", "Closed"], actions: ["Finish path", "Close path", "Cancel path"] },
-  { name: "Clone Stamp", icon: Stamp, fields: [["Size", "32 px"], ["Opacity", "100%"], ["Hardness", "80%"]], mode: "Source", options: ["Set", "Clear"], actions: ["Set source here", "Clear source"] },
-  { name: "Blur Brush", icon: Droplets, fields: [["Size", "32 px"], ["Intensity", "50%"]], mode: "Effect", options: ["Blur", "Pixelate", "Solid"], actions: ["Reset blur settings"] },
-  { name: "Eraser", icon: Eraser, fields: [["Size", "24 px"], ["Opacity", "100%"], ["Hardness", "70%"]], mode: "Stroke stabilizer", options: ["Off", "Low", "Med", "High"], actions: ["Reset eraser settings", "Switch to Brush"] },
-  { name: "Magic Eraser", icon: Sparkles, fields: [["Size", "24 px"], ["Hardness", "70%"]], mode: "", options: [], actions: ["Undo removal", "Reset settings"] },
-  { name: "Text", icon: Type, fields: [["Font", "Sans"], ["Size", "24 px"], ["Color", "#000000"], ["Weight", "Regular"]], mode: "Background", options: ["None", "Plate", "Bubble"], actions: ["Edit text here", "Reset text style"] },
-  { name: "OCR", icon: ScanText, fields: [["Availability", "Online · Pro"]], mode: "", options: [], actions: ["Scan image", "Copy extracted text (if available)"] },
-  { name: "Shapes", icon: Shapes, fields: [["Shape", "Rectangle"], ["Fill", "#EF4444"], ["Stroke", "#000000"], ["Width", "2 px"]], mode: "", options: [], actions: ["Choose shape", "Reset shape style"] },
-  { name: "Pins", icon: Pin, fields: [["Color", "#EF4444"], ["Size", "24 px"], ["Next label", "3"]], mode: "Labels", options: ["Numbers", "Letters"], actions: ["Reset sequence"] },
-  { name: "Arrows & Diagram Shapes", icon: ArrowUpRight, fields: [["Shape", "Arrow"], ["Stroke", "#EF4444"], ["Width", "3 px"]], mode: "", options: [], actions: ["Open shape library", "Reset style"] },
-  { name: "Emoji", icon: Smile, fields: [["Emoji", "🙂"], ["Size", "64 px"]], mode: "", options: [], actions: ["Choose emoji", "Clear selection"] },
-  { name: "Stamps", icon: BadgeCheck, fields: [["Label", "Approved"], ["Color", "#22C55E"], ["Size", "48 px"]], mode: "", options: [], actions: ["Choose stamp", "Edit label"] },
-  { name: "Pen · idle", icon: PenTool, fields: [["Stroke color", "#EF4444"], ["Stroke width", "3 px"], ["Fill", "None"]], mode: "", options: [], actions: ["Start a path with a canvas click"] },
-  { name: "Existing annotation", icon: MousePointer2, fields: [["Target", "Annotation"]], mode: "", options: [], actions: ["Select object", "Duplicate object", "Bring forward", "Send backward", "Delete object"] },
-  { name: "Shared footer", icon: Command, fields: [], mode: "", options: [], actions: [] },
-] as const;
+/* The Create tiles' compact canvas menus, as the shipped editor draws them.
+ *
+ * Each specimen is ONE real state, read off the running editor
+ * (app/src/features/canvas/canvasMenu: resolveCanvasMenu.ts for the status
+ * line and commands, tileSettings.tsx for the rows, CompactCanvasMenu.tsx for
+ * the layout): a 1200×900 photo, the tile's own defaults, online features off,
+ * the Tools panel open unless the state says otherwise. Change the menu and
+ * re-read it; nothing here is a proposal. */
 
-const contextFieldStyle: CSSProperties = {
-  display: "inline-flex", alignItems: "center", gap: 6, justifyContent: "flex-end",
-  background: "var(--e-bg-tertiary)", border: "1px solid var(--e-input)",
-  borderRadius: "var(--e-radius-sm)", padding: "4px 8px",
-  fontFamily: "var(--font-mono, monospace)", fontSize: 12,
-};
-const contextRowStyle: CSSProperties = {
-  display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 28,
-};
-const contextRuleStyle: CSSProperties = { borderTop: "1px solid var(--e-input)", margin: "8px 0", paddingTop: 8 };
+type Icon = typeof Brush;
 
-function ContextMenuFooter() {
+/** One command row: an icon, its label, and on the right a shortcut, the
+ *  reason it is off, or the gold key of a Pro action. */
+type MenuCmd = { label: string; icon: Icon; keys?: string; off?: string; pro?: boolean };
+
+/** One setting row, as tileSettings.tsx renders it. */
+type MenuRow =
+  /** A swatch grid: the ink palette (13 colors and "+") or the fill palette
+   *  (12, the checkerboard and "+"). No `value`: no swatch is lit (Shapes'
+   *  stroke while its width is 0). */
+  | { kind: "colors"; label: string; value?: string; palette?: "ink" | "fill" }
+  | { kind: "number"; label: string; value: string; unit: string }
+  | { kind: "select"; label: string; value: string }
+  | { kind: "field"; label: string; value: string }
+  | { kind: "segments"; label: string; options: readonly string[]; value: string };
+
+type MenuDoc = {
+  name: string;
+  icon: Icon;
+  /** The chapter, right of the name. */
+  group: "CREATE" | "ENHANCE";
+  status: string;
+  /** The state this specimen shows, when it is not the tile's resting one. */
+  state?: string;
+  /** A shape under the pointer: its moves lead the menu, under "Shape". */
+  lead?: readonly MenuCmd[];
+  rows: readonly MenuRow[];
+  commands: readonly MenuCmd[];
+};
+
+/** TEXT_COLORS and FILL_COLORS (app/src/lib/colors.ts). */
+const INK = ["#ffffff", "#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#22d3ee", "#3b82f6", "#8b5cf6", "#ec4899", "#8b5a2b", "#737373", "#000000"];
+const FILL = INK.filter((c) => c !== "#14b8a6");
+
+const STABILIZER: MenuRow = { kind: "segments", label: "Stabilizer", options: ["Off", "Low", "Med", "High"], value: "Off" };
+
+const CONTEXT_MENUS: readonly MenuDoc[] = [
+  {
+    name: "Brush", icon: Brush, group: "CREATE", status: "Canvas · paint ready",
+    rows: [{ kind: "colors", label: "Color", value: "#ef4444" }, { kind: "number", label: "Size", value: "20", unit: "px" }, { kind: "number", label: "Opacity", value: "100", unit: "%" }, { kind: "number", label: "Hardness", value: "80", unit: "%" }, STABILIZER],
+    commands: [{ label: "Sample color here", icon: Pipette }, { label: "Reset brush settings", icon: RotateCcw }],
+  },
+  {
+    name: "Pen", icon: PenTool, group: "CREATE", status: "Click to place the first point",
+    rows: [{ kind: "colors", label: "Stroke color", value: "#ef4444" }, { kind: "number", label: "Stroke width", value: "3", unit: "px" }, { kind: "segments", label: "Fill", options: ["None", "Solid"], value: "None" }],
+    commands: [],
+  },
+  {
+    name: "Pen · path in progress", icon: PenTool, group: "CREATE", status: "Path in progress", state: "two points placed",
+    rows: [{ kind: "colors", label: "Stroke color", value: "#ef4444" }, { kind: "number", label: "Stroke width", value: "3", unit: "px" }, { kind: "segments", label: "Fill", options: ["None", "Solid"], value: "None" }],
+    commands: [{ label: "Finish path", icon: Check }, { label: "Close path", icon: Check }, { label: "Cancel path", icon: X }],
+  },
+  {
+    name: "Clone Stamp", icon: Stamp, group: "CREATE", status: "Source not set",
+    rows: [{ kind: "number", label: "Size", value: "20", unit: "px" }, { kind: "number", label: "Opacity", value: "100", unit: "%" }, { kind: "number", label: "Hardness", value: "80", unit: "%" }],
+    commands: [{ label: "Set clone source here", icon: Check }, { label: "Clear clone source", icon: X, off: "No source is set" }],
+  },
+  {
+    name: "Blur Brush", icon: Droplets, group: "CREATE", status: "Canvas · blur ready",
+    rows: [{ kind: "number", label: "Size", value: "32", unit: "px" }, { kind: "number", label: "Intensity", value: "8", unit: "px" }, { kind: "segments", label: "Effect", options: ["Blur", "Pixelate", "Solid"], value: "Blur" }],
+    commands: [{ label: "Reset blur settings", icon: RotateCcw }],
+  },
+  {
+    name: "Eraser", icon: Eraser, group: "CREATE", status: "Canvas · erase ready",
+    rows: [{ kind: "number", label: "Size", value: "24", unit: "px" }, { kind: "number", label: "Opacity", value: "100", unit: "%" }, { kind: "number", label: "Hardness", value: "70", unit: "%" }, STABILIZER],
+    commands: [{ label: "Reset eraser settings", icon: RotateCcw }, { label: "Switch to Brush", icon: Check }],
+  },
+  {
+    name: "Magic Eraser", icon: BroomSparkles, group: "CREATE", status: "Canvas · removal ready",
+    rows: [{ kind: "number", label: "Brush size", value: "24", unit: "px" }, { kind: "number", label: "Hardness", value: "70", unit: "%" }],
+    commands: [{ label: "Reset brush settings", icon: RotateCcw }],
+  },
+  {
+    name: "Text", icon: Type, group: "CREATE", status: "Click the image to place text",
+    rows: [{ kind: "select", label: "Font", value: "Liberation Sans" }, { kind: "number", label: "Font size", value: "24", unit: "px" }, { kind: "colors", label: "Text color", value: "#000000" }, { kind: "select", label: "Weight", value: "Regular" }, { kind: "segments", label: "Background", options: ["None", "Plate", "Bubble"], value: "None" }],
+    commands: [{ label: "Reset text style", icon: RotateCcw }],
+  },
+  {
+    name: "OCR", icon: ScanText, group: "CREATE", status: "Online features off",
+    rows: [],
+    commands: [{ label: "Extract Text", icon: ScanText, pro: true }],
+  },
+  {
+    name: "OCR · Tools panel shut", icon: ScanText, group: "CREATE", status: "Online features off", state: "Tools panel shut",
+    rows: [],
+    commands: [{ label: "Extract Text", icon: ScanText, pro: true, off: "Open OCR settings first" }, { label: "Open OCR settings", icon: PanelLeftOpen }],
+  },
+  {
+    name: "Shapes", icon: Shapes, group: "CREATE", status: "Drag on the image to draw a shape",
+    rows: [{ kind: "select", label: "Shape", value: "Rectangle" }, { kind: "colors", label: "Fill", value: "#ef4444", palette: "fill" }, { kind: "colors", label: "Stroke" }, { kind: "number", label: "Stroke width", value: "0", unit: "px" }],
+    commands: [{ label: "Reset fill and stroke", icon: RotateCcw }],
+  },
+  {
+    name: "Shapes · shape under pointer", icon: Shapes, group: "CREATE", status: "Shape under pointer", state: "right-click on a drawn rectangle",
+    lead: [
+      { label: "Bring to Front", icon: BringToFront, off: "Already at the front" },
+      { label: "Bring Forward", icon: ChevronUp, off: "Already at the front" },
+      { label: "Send Backward", icon: ChevronDown, keys: "Ctrl+Shift+↓" },
+      { label: "Send to Back", icon: SendToBack, keys: "Ctrl+Shift+Alt+↓" },
+      { label: "Transform object", icon: Scan },
+    ],
+    rows: [{ kind: "select", label: "Shape", value: "Rectangle" }, { kind: "colors", label: "Fill", value: "#ef4444", palette: "fill" }, { kind: "colors", label: "Stroke" }, { kind: "number", label: "Stroke width", value: "0", unit: "px" }],
+    commands: [{ label: "Reset fill and stroke", icon: RotateCcw }],
+  },
+  {
+    name: "Pins", icon: Pin, group: "CREATE", status: "Click the image to drop pin 1",
+    rows: [{ kind: "colors", label: "Color", value: "#ef4444" }, { kind: "number", label: "Size", value: "3", unit: "px" }, { kind: "field", label: "Next label", value: "1" }, { kind: "segments", label: "Labels", options: ["Numbers", "Letters", "Roman"], value: "Numbers" }],
+    commands: [{ label: "Renumber pins", icon: ListOrdered, off: "No gaps to close" }],
+  },
+  {
+    name: "Arrows & Diagram Shapes", icon: ArrowUpRight, group: "CREATE", status: "Drag on the image to draw", state: "Tools panel shut",
+    rows: [{ kind: "select", label: "Shape", value: "Arrow" }, { kind: "colors", label: "Stroke", value: "#ef4444" }, { kind: "number", label: "Width", value: "3", unit: "px" }],
+    commands: [{ label: "Open shape library", icon: PanelLeftOpen }],
+  },
+  {
+    name: "Emoji", icon: Smile, group: "CREATE", status: "No emoji chosen yet", state: "Tools panel shut",
+    rows: [{ kind: "field", label: "Emoji", value: "None" }, { kind: "number", label: "Size", value: "64", unit: "px" }],
+    commands: [{ label: "Choose emoji", icon: PanelLeftOpen }],
+  },
+  {
+    name: "Stamps", icon: BadgeCheck, group: "CREATE", status: "Click the image to place a stamp",
+    rows: [{ kind: "select", label: "Stamp", value: "Approved" }, { kind: "field", label: "Word", value: "APPROVED" }, { kind: "colors", label: "Color", value: "#22c55e" }, { kind: "number", label: "Size", value: "48", unit: "px" }],
+    commands: [{ label: "Reset stamp", icon: RotateCcw }],
+  },
+];
+
+/** The Enhance tiles' menus: the panel's own published actions
+ *  (ENHANCE_PANELS, from panelActions.ts), icons as CompactCanvasMenu's
+ *  PANEL_ICON gives them. No setting rows: those stay in the panel. */
+const ENHANCE_MENU_ICONS: Record<string, Icon> = { resize: Shrink, adjustments: SunDim, levels: Aperture, presets: Sparkles, ai: Bot };
+const PRESET_LOOKS = ["Enhance", "Vivid", "Fade", "Dark", "Warm", "Cool", "Mono", "Noir", "Airy", "Moody", "Recover", "Lift"];
+const enhanceIcon = (label: string): Icon =>
+  /^(Resize|Compress)/.test(label) ? Shrink : /^Reset/.test(label) ? RotateCcw : /^Remove Background/.test(label) ? Scissors : /^Remove Object/.test(label) ? Sparkles : Check;
+const ENHANCE_MENUS: readonly MenuDoc[] = ENHANCE_PANELS.map((p) => ({
+  name: p.name,
+  icon: ENHANCE_MENU_ICONS[p.id],
+  group: "ENHANCE",
+  status: p.status,
+  rows: [],
+  commands: (p.id === "presets" ? PRESET_LOOKS : p.menu).map((m) => {
+    const label = m.replace(" (Pro)", "");
+    return { label, icon: enhanceIcon(label), ...(m.endsWith(" (Pro)") ? { pro: true } : {}) };
+  }),
+}));
+
+const menuLabelStyle: CSSProperties = { fontSize: 11, color: "var(--e-text-muted)" };
+const menuSectionStyle: CSSProperties = { borderTop: "1px solid var(--e-border)", paddingTop: 8, display: "grid", gap: 4 };
+const menuCapsStyle: CSSProperties = { fontFamily: "var(--font-mono, monospace)", fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--e-text-muted)" };
+const menuBoxStyle: CSSProperties = { background: "var(--e-bg-tertiary)", borderRadius: "var(--e-radius-md)", padding: "4px 8px", fontFamily: "var(--font-mono, monospace)", fontSize: 12 };
+
+function MenuCommandRow({ cmd }: { cmd: MenuCmd }) {
+  const Glyph = cmd.icon;
+  const dim = cmd.off !== undefined;
   return (
-    <div style={contextRuleStyle}>
-      <div style={{ fontSize: 10, color: "var(--e-text-muted)", letterSpacing: "0.06em", marginBottom: 8 }}>APP-WIDE</div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 4 }}>
-        {[[Undo2, "Undo"], [Redo2, "Redo"], [ZoomIn, "Zoom +"], [ZoomOut, "Zoom −"]].map(([Glyph, label]) => {
-          const Icon = Glyph as typeof Undo2;
-          return <span key={String(label)} style={{ display: "grid", justifyItems: "center", gap: 4, background: "var(--e-bg-tertiary)", borderRadius: "var(--e-radius-sm)", padding: "8px 2px", fontSize: 10 }}><Icon size={16} />{String(label)}</span>;
-        })}
-      </div>
-      {[
-        { icon: Clipboard, label: "Copy to Clipboard", key: "Ctrl+Shift+C" },
-        { icon: MousePointer2, label: "Select Objects", key: "V" },
-        { icon: Download, label: "Export PNG", key: "" },
-        { icon: Command, label: "Command Palette", key: "Alt+," },
-      ].map(({ icon: Icon, label, key }) => (
-        <div key={label} style={contextRowStyle}>
-          <span style={{ display: "flex", alignItems: "center", gap: 8 }}><Icon size={14} />{label}</span>
-          {key && <kbd className="ds-kbd">{key}</kbd>}
-        </div>
-      ))}
+    <div style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 28, padding: "0 8px", fontSize: 13, color: dim ? "var(--e-text-muted)" : undefined }}>
+      <Glyph size={14} style={{ flex: "none" }} />
+      <span data-menu-cmd={cmd.label} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{cmd.label}{cmd.pro && <KeyRound size={12} aria-label="Pro" style={{ color: "var(--e-primary)" }} />}</span>
+      {(cmd.off ?? cmd.keys) && <span style={{ marginLeft: "auto", fontSize: cmd.keys && !cmd.off ? 11 : 10, color: "var(--e-text-muted)", fontFamily: cmd.keys && !cmd.off ? "var(--font-mono, monospace)" : undefined, textAlign: "right" }}>{cmd.off ?? cmd.keys}</span>}
     </div>
   );
 }
 
-function ContextMenuSpecimen({ item }: { item: typeof CONTEXT_MENUS[number] }) {
-  const Icon = item.icon;
+function MenuSettingRow({ row }: { row: MenuRow }) {
+  switch (row.kind) {
+    case "colors": {
+      const list = row.palette === "fill" ? FILL : INK;
+      const cells: (string | "checker" | "plus")[] = [...list, ...(row.palette === "fill" ? (["checker"] as const) : []), "plus"];
+      return (
+        <div data-menu-row={row.label} style={{ display: "grid", gap: 6 }}>
+          <span style={menuLabelStyle}>{row.label}</span>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6, justifyItems: "center" }}>
+            {cells.map((c) => (
+              <span key={c} style={{
+                width: 22, height: 22, borderRadius: "50%", boxSizing: "border-box",
+                background: c === "checker" ? "repeating-conic-gradient(var(--e-bg-tertiary) 0 25%, var(--e-bg-elevated) 0 50%) 0 0 / 8px 8px" : c === "plus" ? "transparent" : c,
+                border: c === "plus" ? "1.5px dashed var(--e-text-muted)" : "1px solid var(--e-input)",
+                boxShadow: c === row.value ? "0 0 0 2px var(--e-bg-secondary), 0 0 0 3.5px var(--e-primary)" : undefined,
+                display: "grid", placeItems: "center", fontSize: 13, color: "var(--e-text-muted)",
+              }}>{c === "plus" ? "+" : null}</span>
+            ))}
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--e-text-muted)" }}>
+            <span>Opacity 100% <kbd className="ds-kbd">Alt</kbd></span>
+            <span>Tints &amp; Shades <kbd className="ds-kbd">Ctrl</kbd></span>
+          </div>
+        </div>
+      );
+    }
+    case "segments":
+      return (
+        <div data-menu-row={row.label} style={{ display: "grid", gap: 4 }}>
+          <span style={menuLabelStyle}>{row.label}</span>
+          <div style={{ display: "flex", gap: 4 }}>
+            {row.options.map((o) => <span key={o} style={{ flex: "1 1 0", textAlign: "center", padding: "4px 2px", fontSize: 11, borderRadius: "var(--e-radius-sm)", background: o === row.value ? "var(--e-secondary)" : "var(--e-bg-tertiary)", color: o === row.value ? "var(--e-primary-strong)" : "var(--e-text-secondary)", border: o === row.value ? "1px solid var(--e-primary)" : "1px solid transparent" }}>{o}</span>)}
+          </div>
+        </div>
+      );
+    default:
+      return (
+        <div data-menu-row={row.label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 28, fontSize: 13 }}>
+          <span>{row.label}</span>
+          <span style={{ ...menuBoxStyle, minWidth: row.kind === "number" ? 96 : undefined, textAlign: "right" }}>
+            {row.kind === "select" && <ChevronDown size={12} style={{ verticalAlign: "-2px", marginRight: 8, color: "var(--e-text-muted)" }} />}
+            {row.value}{row.kind === "number" && <span style={{ color: "var(--e-text-muted)", marginLeft: 4, fontSize: 10 }}>{row.unit}</span>}
+          </span>
+        </div>
+      );
+  }
+}
+
+function ContextMenuSpecimen({ item }: { item: MenuDoc }) {
+  const Glyph = item.icon;
+  const name = item.name.split(" · ")[0];
   return (
-    <div style={{
+    <div data-menu-group={item.group} style={{
       width: "100%", maxWidth: 288, justifySelf: "center", boxSizing: "border-box",
-      background: "var(--e-popover)", color: "var(--e-popover-foreground)",
-      border: "1px solid var(--e-input)", borderRadius: "var(--e-radius-lg)",
+      display: "grid", gap: 8, alignContent: "start",
+      background: "var(--e-bg-secondary)", color: "var(--e-text-primary)",
+      border: "1px solid var(--e-border)", borderRadius: "var(--e-radius-lg)",
       padding: 12, fontSize: 12, boxShadow: "0 8px 24px rgb(0 0 0 / 0.15)",
     }}>
-      <div style={{ fontSize: 10, color: "var(--e-text-muted)", letterSpacing: "0.06em" }}>CREATE / CONTEXT</div>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: 14, marginTop: 4 }}><Icon size={16} />{item.name}</div>
-      {item.fields.length > 0 && <div style={contextRuleStyle}>
-        {item.fields.map(([label, value]) => (
-          <div key={label} style={{ ...contextRowStyle, marginBottom: 4 }}>
-            <span>{label}</span>
-            <span style={contextFieldStyle}>
-              {value.startsWith("#") && <span style={{ width: 12, height: 12, background: value, borderRadius: 2, border: "1px solid var(--e-input)" }} />}
-              {value}
-            </span>
-          </div>
-        ))}
-      </div>}
-      {item.options.length > 0 && <div style={{ marginTop: 8 }}>
-        <div style={{ fontSize: 10, color: "var(--e-text-muted)", marginBottom: 4 }}>{item.mode}</div>
-        <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-          {item.options.map((option, i) => <span key={option} style={{ flex: "1 0 auto", textAlign: "center", padding: "4px 6px", borderRadius: "var(--e-radius-sm)", background: i === 0 ? "var(--e-secondary)" : "var(--e-bg-tertiary)", color: i === 0 ? "var(--e-primary-strong)" : "var(--e-text-secondary)", border: "1px solid var(--e-input)" }}>{option}</span>)}
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+        <Glyph size={16} style={{ flex: "none", marginTop: 2, color: "var(--e-primary)" }} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontWeight: 600, fontSize: 14, lineHeight: 1.25 }}>{name}</div>
+          <div data-menu-status="" style={{ fontSize: 10, color: "var(--e-text-muted)" }}>{item.status}</div>
         </div>
-      </div>}
-      {item.actions.length > 0 && <div style={contextRuleStyle}>
-        {item.actions.map((action) => <div key={action} style={contextRowStyle}><span>{action}</span><ChevronRight size={14} /></div>)}
-      </div>}
+        <span style={menuCapsStyle}>{item.group}</span>
+      </div>
+      {item.lead && <div style={menuSectionStyle}><span style={{ ...menuCapsStyle, padding: "0 8px" }}>Shape</span>{item.lead.map((c) => <MenuCommandRow key={c.label} cmd={c} />)}</div>}
+      {item.rows.length > 0 && <div style={{ ...menuSectionStyle, gap: 8 }}>{item.rows.map((r) => <MenuSettingRow key={r.label} row={r} />)}</div>}
+      {item.commands.length > 0 && <div style={menuSectionStyle}>{item.commands.map((c) => <MenuCommandRow key={c.label} cmd={c} />)}</div>}
+      {item.rows.length > 0 && <div style={menuSectionStyle}><MenuCommandRow cmd={{ label: "Precision sliders", icon: SlidersHorizontal, keys: "Off · Alt" }} /></div>}
       <ContextMenuFooter />
     </div>
   );
 }
 
+/** The app-wide footer (CompactCanvasMenu's AppWideFooter), then More actions. */
+function ContextMenuFooter() {
+  const pill: CSSProperties = { display: "flex", alignItems: "center", gap: 12, background: "var(--e-bg-tertiary)", borderRadius: "var(--e-radius-md)", padding: "6px 10px" };
+  return (
+    <>
+      <div style={menuSectionStyle} role="group" aria-label="App-wide">
+        <span style={{ ...menuCapsStyle, padding: "0 4px" }}>App-wide</span>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "2px 0 4px" }}>
+          <span style={pill}><Undo2 size={16} aria-label="Undo" /><Redo2 size={16} aria-label="Redo" /></span>
+          <span style={pill}><ZoomOut size={16} aria-label="Zoom out" /><span style={{ fontFamily: "var(--font-mono, monospace)", fontWeight: 600 }}>100%</span><ZoomIn size={16} aria-label="Zoom in" /></span>
+        </div>
+        {[
+          { label: "Copy to Clipboard", icon: Clipboard, keys: "Ctrl+Shift+C" },
+          { label: "Select Objects", icon: MousePointer2, keys: "V" },
+          { label: "Export WebP", icon: Download },
+          { label: "Command Palette", icon: Command, keys: "Alt+," },
+        ].map((c) => <MenuCommandRow key={c.label} cmd={c} />)}
+      </div>
+      <div style={menuSectionStyle}><MenuCommandRow cmd={{ label: "More actions", icon: MoreHorizontal }} /></div>
+    </>
+  );
+}
+
+/** One line per specimen for the cards: status, state, rows, commands. */
+function menuSummary(item: MenuDoc): string {
+  const row = (r: MenuRow) =>
+    r.kind === "colors" ? `${r.label} ${r.value ?? "none lit"}`
+      : r.kind === "number" ? `${r.label} ${r.value} ${r.unit}`
+      : r.kind === "segments" ? `${r.label}: ${r.options.map((o) => (o === r.value ? `${o} (selected)` : o)).join(", ")}`
+      : `${r.label} ${r.value}`;
+  const cmd = (c: MenuCmd) => `${c.label}${c.pro ? " (Pro)" : ""}${c.off ? ` (off: ${c.off})` : ""}`;
+  return [
+    `“${item.status}”${item.state ? `, ${item.state}` : ""}`,
+    item.lead && `Shape: ${item.lead.map(cmd).join(", ")}`,
+    item.rows.length > 0 && item.rows.map(row).join(", "),
+    item.commands.length > 0 ? item.commands.map(cmd).join(", ") : item.rows.length > 0 && "no commands in this state",
+  ].filter(Boolean).join(" · ");
+}
+
 function ContextualMenus({ preview }: { preview: Preview }) {
-  const [selected, setSelected] = useState("Brush");
-  const examples = selected === "all" ? CONTEXT_MENUS : CONTEXT_MENUS.filter((item) => item.name === selected);
+  const [selected, setSelected] = useState("Resize & Compress");
+  const all: readonly MenuDoc[] = [...ENHANCE_MENUS, ...CONTEXT_MENUS];
+  const examples: readonly MenuDoc[] = selected === "enhance" ? ENHANCE_MENUS : selected === "create" ? CONTEXT_MENUS : all.filter((item) => item.name === selected);
+  const enhance = examples.every((e) => e.group === "ENHANCE");
   return (
     <section className="ds-sec" id="context-menus" aria-labelledby="context-menus-h">
-      <SectionHead id="context-menus" eyebrow="08 · Proposed" title="Contextual right-click menus">
-        A compact tool inspector at the pointer. The active chapter, tile and canvas target determine the upper
-        section; the same app-wide actions stay at the bottom. These are proposed design specimens, not shipped editor features.
+      <SectionHead id="context-menus" eyebrow="11" title="Contextual right-click menus">
+        A compact panel at the pointer, shipped for every visible tile in #551 and #553. The tile decides the top: its
+        name, a status line, its settings or its panel's own buttons. The app-wide footer is the same everywhere.
       </SectionHead>
       <div className="ds-demo__ctl" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-        <label htmlFor="ds-context-tile">Preview a Create tile or scenario</label>
+        <label htmlFor="ds-context-tile">Show the menu for</label>
         <select id="ds-context-tile" className="ds-btn-m" value={selected} onChange={(e) => setSelected(e.target.value)}>
-          <option value="all">All 16 examples</option>
-          {CONTEXT_MENUS.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+          <optgroup label="Enhance (the panel's own actions)">
+            <option value="enhance">All five Enhance tiles</option>
+            {ENHANCE_MENUS.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+          </optgroup>
+          <optgroup label="Create (read from the editor)">
+            <option value="create">All {CONTEXT_MENUS.length} Create menus</option>
+            {CONTEXT_MENUS.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+          </optgroup>
         </select>
       </div>
-      <Specimen preview={preview} label="Compact context menu · proposed">
+      <Specimen preview={preview} label={enhance ? "Compact canvas menu · the actions each panel publishes" : "Compact canvas menu · as the editor draws it"}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 248px), 1fr))", gap: 12, alignItems: "start" }}>
           {examples.map((item) => <ContextMenuSpecimen key={item.name} item={item} />)}
         </div>
@@ -620,12 +791,30 @@ function ContextualMenus({ preview }: { preview: Preview }) {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 248px), 1fr))", gap: 8 }}>
         {examples.map((item) => <div className="ds-card" key={item.name}>
           <h3 className="ds-card__title">{item.name}</h3>
-          <p className="ds-card__body">{item.fields.map(([label, value]) => `${label} ${value}`).join(", ")}{item.mode && (item.fields.length ? " · " : "") + item.mode + (item.options.length ? `: ${item.options.map((o, i) => (i === 0 ? `${o} (selected)` : o)).join(", ")}` : "")}{item.actions.length > 0 && (item.fields.length || item.mode ? " · " : "") + item.actions.join(", ")}{item.name === "Shared footer" && "Identical app-wide actions across tools."}</p>
+          <p className="ds-card__body">{menuSummary(item)}</p>
         </div>)}
       </div>
-      <p className="ds-note">Shared footer: Undo, Redo, Zoom In, Zoom Out, Copy to Clipboard (Ctrl+Shift+C), Select Objects (V), export in the selected format, and Command Palette (Alt+,). PNG is an example. Preserve the remaining existing canvas commands in a deliberate secondary surface; destructive image deletion requires confirmation.</p>
-      <p className="ds-note">Interaction contract: reuse existing numeric and segmented controls, support keyboard entry alongside scrubbing, keep the surface open while adjusting settings, return focus on dismissal, and avoid drawing underneath it. Alt can reveal precision sliders if it does not conflict with existing shortcuts. Finish Path appears only during an active Pen path; object actions depend on a valid hit target. Offline, locked and loading states must never expose runnable unavailable commands. Example values and proposed actions must be validated against the live settings and engine before implementation.</p>
-      <p className="ds-note">Source: <a href={source("app/src/features/tools/toolGroups.ts")} {...external}>tool registry</a> · <a href={source("app/src/app/AppShell.tsx")} {...external}>existing canvas menu</a>.</p>
+      <p className="ds-note">
+        Enhance, Select, Edit and Batch tiles share one adapter: the tile's name and icon from the registry, its
+        description as the status line, the buttons its Tools panel publishes (each running the panel's own handler,
+        with the panel's own reason when it is off), and “Open … settings” while the Tools panel is shut. A Pro action
+        keeps its gold key and stays pressable; pressing explains, and nothing uploads when the menu opens. Batch never
+        runs from the menu. The Create menus above are read off the running editor, one real state each: a 1200×900
+        photo, each tile's own defaults, online features off, and the Tools panel open unless the card says it is shut
+        (that is when Open shape library, Choose emoji and Open OCR settings appear). A command that cannot run in that
+        state stays in place, dimmed, with its reason on the right; one that does not apply (Pen's path actions while
+        idle) is left out.
+      </p>
+      <p className="ds-note">
+        The footer: the top bar's own Undo and Redo, and Zoom out and Zoom in with the zoom percent between them, then
+        Copy to Clipboard, Select Objects, Export in the current format (WebP above) and Command Palette. More actions holds the rest of the
+        long-standing menu (Delete image asks first). The menu is a non-modal dialog, not an ARIA menu, because it holds
+        number boxes. It opens clamped inside the visible viewport with a 12px gutter, flips at the right and bottom
+        edges, is never taller than the window less 24px, and scrolls its middle while the header and footer stay. Its
+        numbers are the same field as the panels': drag to scrub, click to type, Escape restores; Alt shows precision
+        sliders. Closing returns focus to the canvas.
+      </p>
+      <p className="ds-note">Source: <a href={source("app/src/features/canvas/canvasMenu/resolveCanvasMenu.ts")} {...external}>the menu resolver</a> · <a href={source("app/src/features/tools/panelActions.ts")} {...external}>what panels publish</a> · <a href={source("app/src/features/tools/toolGroups.ts")} {...external}>tool registry</a>.</p>
     </section>
   );
 }
@@ -633,7 +822,7 @@ function ContextualMenus({ preview }: { preview: Preview }) {
 function Accessibility() {
   return (
     <section className="ds-sec" id="a11y" aria-labelledby="a11y-h">
-      <SectionHead id="a11y" eyebrow="07" title="Accessibility and consistency">
+      <SectionHead id="a11y" eyebrow="12" title="Accessibility and consistency">
         The editor's UI constitution, in short. The full rules, the counts behind them and the reasons live in the repo.
       </SectionHead>
       <ul className="ds-principles">
@@ -662,6 +851,13 @@ function Accessibility() {
           </li>
         ))}
       </ul>
+      <h3 className="ds-h3 ds-anchor" id="known-gaps">Known gaps</h3>
+      <p className="ds-note">Found while measuring the compact panels. Each is open; listing it is not fixing it.</p>
+      <dl className="ds-gaps">
+        {KNOWN_GAPS.map((g) => (
+          <div key={g.what}><dt>{g.what}</dt><dd>{g.detail}</dd></div>
+        ))}
+      </dl>
     </section>
   );
 }
@@ -1043,26 +1239,30 @@ export default function DesignSystem() {
 
         <div role="tabpanel" id="ds-panel-editor" aria-labelledby="ds-tab-editor" className="ds-panel-tab" hidden={tab !== "editor"}>
           <div className="ds-topbar" id="editor">
-            <nav aria-label="On this page" className="ds-index">
-              <ul>
-                {EDITOR_SECTIONS.map((s) => <li key={s.id}><a href={`#${s.id}`}>{s.title}</a></li>)}
-              </ul>
-            </nav>
             <ThemePreview value={preview} onChange={setPreview} />
           </div>
-          <Principles />
-          <Colors preview={preview} />
-          <Typography preview={preview} />
-          <Spacing preview={preview} />
-          <Components preview={preview} />
-          <States preview={preview} />
-          <Accessibility />
-          <ContextualMenus preview={preview} />
+          <div className="ds-layout">
+            <SectionIndex sections={EDITOR_SECTIONS} groups={SECTION_GROUPS} active={tab === "editor"} />
+            <div className="ds-layout__main">
+              <Principles />
+              <Colors preview={preview} />
+              <Typography preview={preview} />
+              <Spacing preview={preview} />
+              <Components preview={preview} />
+              <States preview={preview} />
+              <PanelAnatomy preview={preview} />
+              <PanelDensity preview={preview} />
+              <ShortWindows preview={preview} />
+              <EnhanceChapter preview={preview} />
+              <ContextualMenus preview={preview} />
+              <Accessibility />
+            </div>
+          </div>
           <Coda
             id="editor-coda"
             title="Why write it down"
             lede="Because consistency is the feature. An editor where every slider, tile and dialog works the same way is one you stop thinking about, and that only lasts if the rules live somewhere a person can read them."
-            origin={<>The shipped patterns above are drawn from <span className="arch-mono arch-coda__file">docs/06.1-UI-Consistency.md</span> and the editor's own stylesheet. The contextual menus are a proposed addition; the Figma file documents the existing system.</>}
+            origin={<>The patterns above are drawn from <span className="arch-mono arch-coda__file">docs/06.1-UI-Consistency.md</span> and the editor's own stylesheet. The compact Enhance panels are {ENHANCE_STATUS.toLowerCase()}; the right-click menus shipped in #551 and #553. The Figma file documents the system before the compact panels and has not been updated for them.</>}
             figma={FIGMA_FILES.editor}
             doc={{ label: "Read the UI consistency doc", path: "docs/06.1-UI-Consistency.md" }}
             foot={<>{num(Object.keys(EDITOR_TOKENS.light).length)} color tokens · {num(COMPONENTS.length)} components · {num(2)} themes</>}
@@ -1071,19 +1271,23 @@ export default function DesignSystem() {
 
         <div role="tabpanel" id="ds-panel-marketing" aria-labelledby="ds-tab-marketing" className="ds-panel-tab" hidden={tab !== "marketing"}>
           <div className="ds-topbar" id="marketing">
-            <nav aria-label="On this page" className="ds-index">
-              <ul>
-                {SITE_SECTIONS.map((s) => <li key={s.id}><a href={`#${s.id}`}>{s.title}</a></li>)}
-              </ul>
-            </nav>
+            <p className="ds-note ds-topbar__note">
+              This site's own system. It is read, not operated, so it keeps its big type and wide columns and does not
+              take the editor's panel density.
+            </p>
           </div>
-          <SitePrinciples />
-          <SiteColors />
-          <SiteTypography />
-          <SiteSpacing />
-          <SiteComponents />
-          <SiteMotion />
-          <SiteAccessibility />
+          <div className="ds-layout">
+            <SectionIndex sections={SITE_SECTIONS} groups={SITE_SECTION_GROUPS} active={tab === "marketing"} />
+            <div className="ds-layout__main">
+              <SitePrinciples />
+              <SiteColors />
+              <SiteTypography />
+              <SiteSpacing />
+              <SiteComponents />
+              <SiteMotion />
+              <SiteAccessibility />
+            </div>
+          </div>
           <Coda
             id="marketing-coda"
             title="Why the site has its own"

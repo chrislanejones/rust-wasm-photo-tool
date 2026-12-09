@@ -15,7 +15,7 @@ import {
   PanelActionBar,
 } from "@/components/ui/panel-action-bar";
 import type { LevelsControls } from "@/hooks/useTransforms";
-import { ToolPanel } from "@/components/ui/tool-panel";
+import { ControlCluster, ToolPanel } from "@/components/ui/tool-panel";
 
 /** The identity. Gamma is held ×100 so the slider stays integer. */
 const BLACK = 0;
@@ -93,8 +93,13 @@ export function LevelsSettings({ levels, imageReady }: LevelsSettingsProps) {
     { id: "reset", label: "Reset levels", disabledReason: levelsOff, run: reset },
   ]);
 
+  // Compact (UI Refinement Day 1, 12-09-2026): three inline rows on one grid.
+  // Each value box is the shared field — type an exact 0–254 / 1–255, or a
+  // Midtones of 0.10–5.00 (held ×100: `valueScale` turns a typed 1.15 into
+  // exactly 115). Typed values go through onBlack / onWhite, so black still
+  // stays under white.
   return (
-    <ToolPanel>
+    <ToolPanel density="compact">
       <SectionHeader
         title="Levels"
         info="Drag Black point and White point in to set the darkest and brightest tones, and Midtones to lift or deepen everything between. The photo updates as you drag. Apply makes it one undo step; leave the panel without applying and the photo goes back."
@@ -105,7 +110,9 @@ export function LevelsSettings({ levels, imageReady }: LevelsSettingsProps) {
           reads one of its own. The edited dot moved to Black point — one
           dot per point now (10-08): each ↺ puts just that point back; the footer's
           Reset puts all three back. */}
+      <ControlCluster>
       <SizeSlider
+        layout="inline"
         edited={{ isEdited: black !== BLACK, onReset: () => onBlack(BLACK), disabled: !imageReady }}
         label="Black point"
         labelInfo="Everything this dark or darker becomes black."
@@ -114,9 +121,9 @@ export function LevelsSettings({ levels, imageReady }: LevelsSettingsProps) {
         min={0}
         max={254}
         disabled={!imageReady}
-        valueDisplay={String(black)}
       />
       <SizeSlider
+        layout="inline"
         edited={{ isEdited: gamma !== GAMMA, onReset: () => onGamma(GAMMA), disabled: !imageReady }}
         label="Midtones"
         labelInfo="Above 1.00 lifts the tones between black and white; below 1.00 deepens them."
@@ -125,9 +132,10 @@ export function LevelsSettings({ levels, imageReady }: LevelsSettingsProps) {
         min={10}
         max={500}
         disabled={!imageReady}
-        valueDisplay={(gamma / 100).toFixed(2)}
+        valueScale={100}
       />
       <SizeSlider
+        layout="inline"
         edited={{ isEdited: white !== WHITE, onReset: () => onWhite(WHITE), disabled: !imageReady }}
         label="White point"
         labelInfo="Everything this bright or brighter becomes white."
@@ -136,8 +144,8 @@ export function LevelsSettings({ levels, imageReady }: LevelsSettingsProps) {
         min={1}
         max={255}
         disabled={!imageReady}
-        valueDisplay={String(white)}
       />
+      </ControlCluster>
 
       {/* Restore on the left, commit on the right, each only as wide as its own
           label — the shared two-up panel footer. */}

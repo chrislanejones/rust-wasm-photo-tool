@@ -25,6 +25,9 @@ export interface NumberFieldProps extends InputProps {
   className?: string;
   /** Added to the field classes, e.g. `px-1 text-center` for a narrow channel. */
   inputClassName?: string;
+  /** `above` (default): the word over the box. `start`: the word on the box's
+   *  left, one line — Resize's compact "W [2000]  H [1198]" row. */
+  labelPlacement?: "above" | "start";
 }
 
 export type TextFieldProps = NumberFieldProps;
@@ -35,19 +38,32 @@ function LabeledField({
   label,
   className,
   inputClassName,
+  labelPlacement = "above",
   ...props
 }: NumberFieldProps & { type: "number" | "text"; base: string }) {
   const id = useId();
   return (
-    <div className={cn("flex flex-1 flex-col gap-0.5", className)}>
-      <label htmlFor={id} className="text-xs text-text-secondary">
+    <div
+      className={cn(
+        "flex flex-1",
+        labelPlacement === "start" ? "min-w-0 flex-row items-center gap-1.5" : "flex-col gap-0.5",
+        className,
+      )}
+    >
+      <label htmlFor={id} className={cn("text-xs text-text-secondary", labelPlacement === "start" && "shrink-0")}>
         {label}
       </label>
       <input
         id={id}
         type={type}
         {...props}
-        className={inputClassName ? cn(base, inputClassName) : base}
+        className={
+          labelPlacement === "start"
+            ? cn(base, "min-w-0 flex-1", inputClassName)
+            : inputClassName
+              ? cn(base, inputClassName)
+              : base
+        }
       />
     </div>
   );

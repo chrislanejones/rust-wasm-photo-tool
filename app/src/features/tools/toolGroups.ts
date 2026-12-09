@@ -222,7 +222,7 @@ const enhanceGroup: ToolGroupDefinition = {
     {
       id: "adjustments",
       label: "Adjustments",
-      description: "Brightness, contrast, saturation, shadows and sharpen",
+      description: "Brightness, contrast, saturation, shadows, highlights, blur and sharpen",
       icon: SunDim,
       tool: "effects",
       // Adjustments and Levels share the `effects` tool id, so each carries a

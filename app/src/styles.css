@@ -977,6 +977,52 @@ textarea:focus-visible {
   outline: none;
 }
 
+/* ── Compact control rows (UI Refinement Day 1, 12-09-2026) ────────────────
+   `ControlRow layout="inline"` is label | control | value on one line, and a
+   `ControlCluster` (components/ui/tool-panel.tsx) gives a column of them ONE
+   set of columns: each row is a subgrid of the cluster's grid, so the label
+   column is the longest label's width, the value column the widest value's,
+   and every track starts and ends at the same x. Gaps are spacing steps 1.5
+   (6px, across) and 2 (8px, between rows). A row outside a cluster lays out
+   the same on its own grid.
+
+   The fallback is a container query on the cluster, not a breakpoint: the
+   Tools card is 260px at every desktop width, so what decides it is the
+   column the row actually got (a narrower dock, a future panel). Under
+   12.5rem the row is label | value, the track full width underneath. */
+[data-slot="control-cluster"] {
+  container-type: inline-size;
+}
+[data-slot="cluster-grid"],
+[data-slot="control-row"][data-layout="inline"] {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  column-gap: 0.375rem;
+}
+[data-slot="cluster-grid"] {
+  row-gap: 0.5rem;
+}
+[data-slot="control-row"][data-layout="inline"] {
+  row-gap: 0.25rem;
+}
+[data-slot="cluster-grid"] > [data-slot="control-row"][data-layout="inline"] {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+[data-slot="control-row"][data-layout="inline"] > [data-slot="reason"] {
+  grid-column: 1 / -1;
+}
+@container (max-width: 12.5rem) {
+  [data-slot="cluster-grid"] {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+  [data-slot="cluster-grid"] > [data-slot="control-row"][data-layout="inline"] > [data-slot="control"] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
 .source-marker::before,
 .source-marker::after {
   content: "";
@@ -1877,13 +1923,32 @@ html.reduce-motion .status-loading-bar::after {
 
 .status-center {
   flex: 1;
+  /* Backstop for the widths between the trim steps in StatusBar.tsx (and for
+     200% zoom): never push the readouts off the right edge, and never clip a
+     hint mid-word either. The slots are emitted last-first into a reversed,
+     wrapping row one bar tall: the locked tail fills the line from the right,
+     and the first slots, which don't fit, wrap onto a second line that
+     overflow hides. So whole hints give way, first slots first. */
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  align-self: stretch;
+  align-content: flex-start;
   justify-content: center;
-  gap: 6px;
-  /* Backstop for the widths between the trim steps in StatusBar.tsx: clip
-     rather than push the readouts off the right edge. */
+  column-gap: 6px;
+  row-gap: 0;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
+}
+
+/* One hint and the divider after it, as tall as the row (the bar inside its
+   top border), so a wrapped slot sits wholly on the hidden second line and a
+   shown one is centred exactly where the hints always were. */
+.status-hint-slot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
 }
 
 .status-right {
@@ -2558,22 +2623,29 @@ input[type="range"].slider-overlay::-moz-range-thumb {
    two data attributes; the mask fades only the edges that have more. The mask
    is on the scroll box itself, so the fade stays pinned to the visible edge
    while the content moves under it. */
+/* --scroll-more-inset-bottom: a bar stuck to the box's bottom (useScrollMore's
+   insetBottom, set inline only while one is stuck). The bottom fade ends at
+   that bar's top edge, and the bar itself stays fully opaque. At 0 the
+   gradient is the plain top/bottom fade it always was. */
 .scroll-more {
   --scroll-more-top: 0px;
   --scroll-more-bottom: 0px;
+  --scroll-more-inset-bottom: 0px;
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0,
     #000 var(--scroll-more-top),
-    #000 calc(100% - var(--scroll-more-bottom)),
-    transparent 100%
+    #000 calc(100% - var(--scroll-more-inset-bottom) - var(--scroll-more-bottom)),
+    transparent calc(100% - var(--scroll-more-inset-bottom)),
+    #000 calc(100% - var(--scroll-more-inset-bottom))
   );
   mask-image: linear-gradient(
     to bottom,
     transparent 0,
     #000 var(--scroll-more-top),
-    #000 calc(100% - var(--scroll-more-bottom)),
-    transparent 100%
+    #000 calc(100% - var(--scroll-more-inset-bottom) - var(--scroll-more-bottom)),
+    transparent calc(100% - var(--scroll-more-inset-bottom)),
+    #000 calc(100% - var(--scroll-more-inset-bottom))
   );
 }
 .scroll-more[data-more-above] {
