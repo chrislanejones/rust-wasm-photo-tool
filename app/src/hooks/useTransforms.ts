@@ -571,6 +571,16 @@ export function useTransforms(engine: EngineCore) {
   const adjOpenRef = useRef(false);
   const adjPendingRef = useRef<AdjustValues | null>(null);
   const adjBusyRef = useRef(false);
+  // A preview send failed and nothing has landed since: what the canvas shows
+  // is unknown (the draft's preview, or Escape's restore that never ran), so
+  // the loop keeps one `previewBusy` hold until a later preview lands or the
+  // panel commits, applies or cancels (CodeRabbit on #594).
+  const adjStaleRef = useRef(false);
+  const releaseAdjStale = () => {
+    if (!adjStaleRef.current) return;
+    adjStaleRef.current = false;
+    previewIdle();
+  };
   const adjArgs = (v: AdjustValues) =>
     [v.brightness, v.contrast, v.saturation, v.shadows, v.highlights, v.sharpen, v.blur] as const;
 
@@ -592,6 +602,8 @@ export function useTransforms(engine: EngineCore) {
         // until it lands (lib/strokeGate `previewBusy`).
         previewBusy();
         void (async () => {
+          let lastFailed = false;
+          let retried = false;
           try {
             while (adjPendingRef.current && adjOpenRef.current) {
               const next = adjPendingRef.current;
@@ -602,7 +614,9 @@ export function useTransforms(engine: EngineCore) {
               // loop: Escape's restore may be queued behind it, and the
               // draft pixels stay on the canvas until it is sent. Reporting
               // idle then would let autosave capture them (CodeRabbit on
-              // #594). Move on to whatever is queued instead.
+              // #594). Move on to whatever is queued; with nothing newer,
+              // send the failed values once more (a call that timed out
+              // before the worker ran it left the canvas unchanged).
               try {
                 let ok = await t.adjust_preview_set(...adjArgs(next));
                 if (!ok && adjOpenRef.current) {
@@ -610,13 +624,24 @@ export function useTransforms(engine: EngineCore) {
                   ok = await t.adjust_preview_set(...adjArgs(next));
                 }
                 if (ok) adjFlushRef.current();
+                lastFailed = false;
               } catch (err) {
                 console.warn("Adjustments preview failed", err);
+                lastFailed = true;
+                if (!adjPendingRef.current && !retried) {
+                  retried = true;
+                  adjPendingRef.current = next;
+                }
               }
             }
           } finally {
             adjBusyRef.current = false;
-            previewIdle();
+            if (lastFailed && adjOpenRef.current && !adjStaleRef.current) {
+              adjStaleRef.current = true; // this loop's hold stays (see adjStaleRef)
+            } else {
+              previewIdle();
+              if (!lastFailed) releaseAdjStale();
+            }
           }
         })();
       },
@@ -624,8 +649,12 @@ export function useTransforms(engine: EngineCore) {
         adjOpenRef.current = false;
         adjPendingRef.current = null;
         const t = toolRef.current;
-        if (!t) return;
-        if (await t.tonal_preview_cancel()) adjFlushRef.current();
+        if (!t) { releaseAdjStale(); return; }
+        try {
+          if (await t.tonal_preview_cancel()) adjFlushRef.current();
+        } finally {
+          releaseAdjStale(); // the committed pixels are back
+        }
       },
       commit: async (v) => {
         // A preview move still queued would land AFTER the commit and paint
@@ -643,6 +672,7 @@ export function useTransforms(engine: EngineCore) {
         }
         adjFlushRef.current();
         if (changed) adjSyncRef.current();
+        releaseAdjStale(); // the canvas holds the committed values
         return changed;
       },
       apply: async (v) => {
@@ -653,6 +683,7 @@ export function useTransforms(engine: EngineCore) {
         const changed = await t.adjust_apply(...adjArgs(v));
         adjFlushRef.current();
         adjSyncRef.current();
+        releaseAdjStale();
         return changed;
       },
       auto: async () => {

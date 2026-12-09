@@ -263,4 +263,38 @@ describe("adding photos over an open typed draft", () => {
     expect(h.save).toHaveBeenCalledOnce();
     expect(makeWorkingCopy).toHaveBeenCalled();
   });
+
+  it("a draft refusal whose retry is refused for another reason still stops the import", async () => {
+    const h = await openB();
+    h.edit(1);
+    h.save.mockImplementationOnce(async () => { previewBusy(); previewIdle(); return false; }); // the draft's
+    h.save.mockImplementationOnce(async () => false); // the retry: refused, no draft involved
+    let result!: Awaited<ReturnType<typeof h.result.current.handleAddPhotos>>;
+    await act(async () => { result = await h.result.current.handleAddPhotos(files()); });
+    expect(h.save).toHaveBeenCalledTimes(2);
+    expect(makeWorkingCopy, "no new file reached the engine").not.toHaveBeenCalled();
+    expect(result.outcomes.map((o) => o.status)).toEqual(["failed", "failed"]);
+  });
+
+  it("a draft that opens while the save is written is decided and saved before the import", async () => {
+    const h = await openB();
+    h.edit(1);
+    h.save.mockImplementationOnce(async () => { draftOpen(); return true; }); // written; a keystroke lands meanwhile
+    h.save.mockImplementation(async () => !draftState().open);
+    const commit = vi.fn(async () => { draftClosed(); }); // the field decides it, as blur does
+    const unregister = registerPendingCommit(commit);
+    try {
+      await act(async () => {
+        const p = h.result.current.handleAddPhotos(files());
+        await vi.advanceTimersByTimeAsync(5_000);
+        await p;
+      });
+      expect(h.save, "saved again once decided").toHaveBeenCalledTimes(2);
+      expect(await h.save.mock.results[1].value).toBe(true);
+      expect(commit.mock.invocationCallOrder.at(-1)).toBeLessThan(h.save.mock.invocationCallOrder[1]);
+      expect(h.save.mock.invocationCallOrder[1]).toBeLessThan(makeWorkingCopy.mock.invocationCallOrder[0]);
+    } finally {
+      unregister();
+    }
+  });
 });

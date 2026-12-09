@@ -612,13 +612,22 @@ export function useImageSession({
           return { ok, draft: before.open || after.open || after.epoch !== before.epoch };
         };
         await commitPendingEdits();
-        let saved = await saveOutgoing();
-        if (!saved.ok && saved.draft) {
+        const first = await saveOutgoing();
+        let stop = false;
+        // A draft that opened while a save was WRITTEN is still undecided on
+        // the canvas: the import would replace it unsaved. So any draft
+        // activity during the save, refused or not, is decided and saved
+        // again before the import goes on.
+        if (first.draft) {
           await whenDraftDecided(DRAFT_DECIDE_WAIT_MS);
           await commitPendingEdits();
-          saved = await saveOutgoing();
+          // Once a draft has been in the way, only a clean, written save lets
+          // the import replace the engine's document: a retry refused for any
+          // reason, or overlapped by yet another draft, stops it.
+          const retry = await saveOutgoing();
+          stop = !retry.ok || retry.draft;
         }
-        if (!saved.ok && saved.draft) {
+        if (stop) {
           const message =
             "Your edits to the current photo aren't saved yet, so nothing was added. Finish the number you're typing, then add the photos again.";
           toast.error(message);
