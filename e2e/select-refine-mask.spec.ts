@@ -90,6 +90,13 @@ async function setSlider(page: Page, label: string, v: number): Promise<void> {
   // one's label. The old lookup ("the range nearest the text Expand") found the
   // Holes slider once Expand became a mode radio, so it set Holes to 8 and the
   // assertion that Expand grows the selection read a fill-holes result.
+  // Refine sits behind its disclosure, closed by default (UI Refinement Day
+  // 2): open it the way a person does.
+  // (Its name carries its closed-state summary, e.g. "Refine Preview not
+  // applied"; the lightbulb beside it is "Refine info" and has no
+  // aria-expanded.)
+  const refine = page.locator('[data-slot="collapsible"] button[aria-expanded="false"]', { hasText: /^Refine/ });
+  if (await refine.count()) await refine.click();
   await page.getByRole("radiogroup", { name: "Refine operation" }).getByRole("radio", { name: label, exact: true }).click();
   const input = page.locator(`input[type="range"][aria-label="${label}"]`);
   await expect(input).toHaveCount(1);

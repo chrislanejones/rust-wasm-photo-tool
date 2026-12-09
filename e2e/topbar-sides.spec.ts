@@ -4,12 +4,13 @@ import { join } from "node:path";
 import { mkdirSync } from "node:fs";
 
 // Chris, 12-03-2026: "App-wide: undo, redo, zoom in, zoom out. Make two button
-// groups, one on the left and one on the right."
+// groups." Since UI Refinement Day 2 (12-09-2026) both sit on the left, Zoom
+// right after Undo/Redo.
 //
 // At 1440 and 1100 px, with the side panels open and closed (1100 with both
 // open is the compact bar). At ≤ 1000 px there is no top bar: the dock layout's
 // MasterBar takes over (bp.dock), so 800 px is not a TopBar case.
-//   • Undo sits at the bar's left edge; Zoom in sits right of the panel toggles
+//   • Undo sits at the bar's left edge; Zoom follows Redo, before the panel toggles
 //   • no two controls in the bar overlap, and none spills out of it
 //   • Ctrl+Z, Alt+= and Alt+− still work
 // TOPBAR_SHOTS=<dir> also saves a screenshot of every case, light and dark.
@@ -86,7 +87,7 @@ const THEMES = SHOTS ? (["light", "dark"] as const) : (["dark"] as const);
 for (const width of [1440, 1100]) {
   for (const panelsOpen of [true, false]) {
     for (const theme of THEMES) {
-    test(`${width}px, panels ${panelsOpen ? "open" : "closed"}, ${theme}: Undo/Redo left, Zoom right, nothing overlaps`, async ({
+    test(`${width}px, panels ${panelsOpen ? "open" : "closed"}, ${theme}: Undo/Redo then Zoom on the left, nothing overlaps`, async ({
       page,
     }) => {
       await open(page, width, theme);
@@ -105,11 +106,21 @@ for (const width of [1440, 1100]) {
       const redo = await box(page, "Redo");
       const zoomIn = await box(page, "Zoom in");
       const zoomOut = await box(page, "Zoom out");
-      const review = await box(page, "Review");
+      const tools = await box(page, "Tools");
       expect(undo.x - b.x, "Undo within the bar's left padding").toBeLessThanOrEqual(24);
       expect(redo.x, "Redo right after Undo").toBeGreaterThan(undo.x);
-      expect(zoomOut.x, "Zoom right of the panel toggles").toBeGreaterThan(review.x + review.width);
+      expect(zoomOut.x, "Zoom out right after Redo").toBeGreaterThan(redo.x + redo.width);
       expect(zoomIn.x).toBeGreaterThan(zoomOut.x);
+      expect(zoomIn.x + zoomIn.width, "Zoom before the panel toggles").toBeLessThan(tools.x);
+      // Adjacent: nothing but the gap between the two pills (no control, no
+      // divider), whatever the width.
+      const between = await bar(page).evaluate((el, [l, r]) => {
+        return [...el.querySelectorAll("button")].filter((b) => {
+          const x = b.getBoundingClientRect();
+          return x.width > 0 && x.left >= l && x.right <= r;
+        }).length;
+      }, [redo.x + redo.width - 0.5, zoomOut.x + 0.5]);
+      expect(between, "no control between Redo and Zoom out").toBe(0);
 
       await nothingOverlaps(page);
     });

@@ -67,6 +67,14 @@ export interface ToolModeToggleProps<T extends string> {
    *  a fragment of siblings reproduces the pre-extraction DOM exactly. */
   children: (mode: T) => React.ReactNode;
   className?: string;
+  /** The body's rhythm (`ToolPanel` density). Default `regular`. */
+  density?: "regular" | "compact";
+  /** A live line that belongs to the TOOL, not the mode — Select's coverage
+   *  readout. Given, the title and this line sit ABOVE the animated body and
+   *  stay put on a mode switch (only the mode's own controls swap, so a live
+   *  region is not re-mounted and nothing above the controls moves). Omitted,
+   *  the title animates with the body as before. */
+  status?: React.ReactNode;
 }
 
 /**
@@ -87,13 +95,25 @@ export function ToolModeToggle<T extends string>({
   disabled = false,
   children,
   className,
+  density = "regular",
+  status,
 }: ToolModeToggleProps<T>) {
   const active = modes.find((m) => m.id === activeMode);
+  const header = active?.info != null && (
+    <SectionHeader title={active.title ?? active.label} info={active.info} />
+  );
+  const fixedHeader = status !== undefined;
   return (
     // The `-mt-2` existed to tuck the icon row under the panel's top padding.
     // With the row gone the title would ride too high, so it only applies in
     // the legacy branch.
-    <div className={cn("space-y-2", showModeRow && "-mt-2", className)}>
+    <div
+      className={cn(
+        fixedHeader && density === "compact" ? "space-y-3" : "space-y-2",
+        showModeRow && "-mt-2",
+        className,
+      )}
+    >
       {showModeRow && (
         <ToolButtonGroup
           aria-label="Mode"
@@ -106,18 +126,20 @@ export function ToolModeToggle<T extends string>({
         />
       )}
 
+      {fixedHeader && (
+        <div data-slot="mode-header" className="space-y-1">
+          {header}
+          {status}
+        </div>
+      )}
+
       <AnimatePresence mode="wait">
         <motion.div key={activeMode} {...settingsPanelMotion}>
           {/* The panel's rhythm comes from ToolPanel, the same frame the
               single-mode panels (Eraser, Crop) use — one number, not one
               per panel. */}
-          <ToolPanel>
-            {active?.info != null && (
-              <SectionHeader
-                title={active.title ?? active.label}
-                info={active.info}
-              />
-            )}
+          <ToolPanel density={density}>
+            {!fixedHeader && header}
             {children(activeMode)}
           </ToolPanel>
         </motion.div>

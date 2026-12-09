@@ -240,10 +240,19 @@ export function TopBar({
                   "grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 px-4 py-2.5 bg-bg-secondary/90 backdrop-blur-sm rounded-xl border border-border"
             }
           >
-            {/* Left cluster: Undo / Redo, alone, at every width (Chris,
-                12-03-2026: "two button groups, one on the left and one on the
-                right"). Zoom is the right cluster's first group. See the shape
-                note on the Zoom group. */}
+            {/* Left cluster: Undo / Redo, then Zoom, at every width. The two
+                app-wide groups (Chris, 12-03-2026: "App-wide: undo, redo, zoom
+                in, zoom out") used to sit one at each end of the bar; UI
+                Refinement Day 2 (12-09-2026) puts Zoom right after History so
+                the controls that act on the whole document read as one run:
+                Undo · Redo | Zoom out · % · Zoom in | Voice · Tools · Gallery ·
+                Review | New · Compare · Export · Settings · user. Two separate
+                pills, side by side, no divider between them: the gap separates
+                them and a rule would add an outline the bar does not need.
+                The same JSX moved, not a copy: same handlers, the same
+                min/max gating, the same tooltip. The canvas right-click menu's
+                App-wide row keeps History left and Zoom right — a different
+                surface with its own pattern. See the shape note on Zoom. */}
             <div className={compact ? "contents" : "flex items-center gap-3 min-w-0"}>
               {/* A pill at EVERY width, compact included (2b): this and
                   Zoom are the two groups Chris asked for, so they reverse the
@@ -264,32 +273,7 @@ export function TopBar({
                   tooltip={{ shortcut: redoFeature.shortcut }}
                 />
               </div>
-            </div>
 
-            {/* Center cluster: Voice + the three panel toggles, one group, flanked by dividers and
-                kept dead-centered on the bar by the grid's 1fr/auto/1fr cols. */}
-            <div className={compact ? "contents" : "flex items-center gap-3"}>
-              {!compact && <div className="w-px h-6 bg-border shrink-0" />}
-              <ToggleButtonGroup
-                mode="toggle"
-                items={toggleButtons}
-                compact={compact}
-                bare={compact}
-                equalWidth={!compact}
-              />
-              {!compact && <div className="w-px h-6 bg-border shrink-0" />}
-            </div>
-
-            {/* Right cluster: Zoom, then New/Compare/Export, then Settings +
-                the Clerk user menu, anchored right.
-
-                Settings + user used to float loose against the bar background
-                while every other control sat in a group — the same near-miss
-                the toggle group had, one channel over. They are a group now:
-                same `p-1 rounded-lg bg-bg-tertiary` container as Undo/Redo and
-                Zoom, and `grouped` turns off their standalone fill so the
-                container's own shows through. */}
-            <div className={compact ? "contents" : "flex items-center justify-end gap-3 min-w-0"}>
               {/* Zoom */}
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -335,9 +319,33 @@ export function TopBar({
                   </p>
                 </TooltipContent>
               </Tooltip>
+            </div>
 
+            {/* Center cluster: Voice + the three panel toggles, one group, flanked by dividers and
+                kept dead-centered on the bar by the grid's 1fr/auto/1fr cols. */}
+            <div className={compact ? "contents" : "flex items-center gap-3"}>
               {!compact && <div className="w-px h-6 bg-border shrink-0" />}
+              <ToggleButtonGroup
+                mode="toggle"
+                items={toggleButtons}
+                compact={compact}
+                bare={compact}
+                equalWidth={!compact}
+              />
+              {!compact && <div className="w-px h-6 bg-border shrink-0" />}
+            </div>
 
+            {/* Right cluster: New/Compare/Export, then Settings + the Clerk
+                user menu, anchored right. (Zoom led it until 12-09-2026; it
+                is in the left cluster now, after Undo/Redo.)
+
+                Settings + user used to float loose against the bar background
+                while every other control sat in a group — the same near-miss
+                the toggle group had, one channel over. They are a group now:
+                same `p-1 rounded-lg bg-bg-tertiary` container as Undo/Redo and
+                Zoom, and `grouped` turns off their standalone fill so the
+                container's own shows through. */}
+            <div className={compact ? "contents" : "flex items-center justify-end gap-3 min-w-0"}>
               {/* New / Compare / Export, no labels, in the Undo/Redo box.
                   New mirrors a panel so it can report `active`; Compare is a
                   real toggle (the A/B overlay); Export fires a download and
