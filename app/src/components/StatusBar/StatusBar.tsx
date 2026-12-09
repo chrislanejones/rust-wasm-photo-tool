@@ -3,7 +3,7 @@
 // Item 2: Added spacebar hint
 // Item 4: Added PgUp/PgDn hint
 import { useLoadedDocument } from "@/hooks/useLoadedDocument";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ExternalLink, Hourglass } from "lucide-react";
 import type { CloneStampState } from "@/hooks/useCloneStamp";
 import { formatBytes } from "@/lib/format";
@@ -243,18 +243,29 @@ export function StatusBar({
             The swap is `PaneSwap` — the Export dialog's own blur-and-slide
             (lib/animations `panelSwap`), not a second effect for the same
             job. A pinned slot never changes key, so it never animates. */}
-        {hints.map((h, i) => (
-          <Fragment key={i}>
-            {i > 0 && <span className="status-divider" />}
-            <PaneSwap
-              paneKey={`${h.keys}-${h.label}`}
-              direction={1}
-              className="status-shortcut-hint"
-            >
-              <Kbd>{shortcutLabel(h.keys)}</Kbd> {h.label}
-            </PaneSwap>
-          </Fragment>
-        ))}
+        {/* When the row is too narrow for every hint (200% zoom, a large root
+            font, the widths between the trim steps above), WHOLE hints give
+            way instead of the row being clipped mid-word ("Alt+/ shor"). The
+            row is `row-reverse` + `wrap`, one bar-tall line, overflow hidden,
+            and the slots are emitted last-first: the first line fills from
+            the right with the locked tail, and what doesn't fit — the FIRST
+            slots, the same order the trim steps use — wraps onto the hidden
+            second line. Each slot carries the divider on its right, so the
+            leftmost one shown never has a stray divider. */}
+        {hints
+          .map((h, i) => (
+            <span key={i} className="status-hint-slot">
+              <PaneSwap
+                paneKey={`${h.keys}-${h.label}`}
+                direction={1}
+                className="status-shortcut-hint"
+              >
+                <Kbd>{shortcutLabel(h.keys)}</Kbd> {h.label}
+              </PaneSwap>
+              {i < hints.length - 1 && <span className="status-divider" />}
+            </span>
+          ))
+          .reverse()}
       </div>
 
       <div className="status-section status-right">

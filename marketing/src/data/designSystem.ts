@@ -436,7 +436,6 @@ export const LINKED_PATHS: readonly string[] = [
 /** What this page, the docs or the editor still get wrong, found while
  *  measuring the compact Enhance panels. Each is open; none is hidden. */
 export const KNOWN_GAPS: readonly { what: string; detail: string }[] = [
-  { what: "200% zoom, status bar", detail: "Its labels run into each other." },
   { what: "Resize & Compress at 1280×650", detail: "Needs 419px, gets 418px: Apply sits 1px under the fold. Reported, not tuned away." },
   { what: "Adjustments tile description", detail: "Its registry line (also its right-click status line) reads “Brightness, contrast, saturation, shadows and sharpen”; the panel also has Highlights and Blur." },
   { what: "Marketing screenshots", detail: "The home page's “Today” frames were taken before the compact panels and still show the earlier Enhance layout." },

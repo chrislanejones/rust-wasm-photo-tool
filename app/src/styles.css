@@ -1923,13 +1923,32 @@ html.reduce-motion .status-loading-bar::after {
 
 .status-center {
   flex: 1;
+  /* Backstop for the widths between the trim steps in StatusBar.tsx (and for
+     200% zoom): never push the readouts off the right edge, and never clip a
+     hint mid-word either. The slots are emitted last-first into a reversed,
+     wrapping row one bar tall: the locked tail fills the line from the right,
+     and the first slots, which don't fit, wrap onto a second line that
+     overflow hides. So whole hints give way, first slots first. */
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  align-self: stretch;
+  align-content: flex-start;
   justify-content: center;
-  gap: 6px;
-  /* Backstop for the widths between the trim steps in StatusBar.tsx: clip
-     rather than push the readouts off the right edge. */
+  column-gap: 6px;
+  row-gap: 0;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
+}
+
+/* One hint and the divider after it, as tall as the row (the bar inside its
+   top border), so a wrapped slot sits wholly on the hidden second line and a
+   shown one is centred exactly where the hints always were. */
+.status-hint-slot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
 }
 
 .status-right {
