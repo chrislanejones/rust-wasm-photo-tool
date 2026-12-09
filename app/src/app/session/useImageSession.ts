@@ -273,9 +273,9 @@ export function useImageSession({
    *  Absent ≡ never written this session. Keyed per photo because gallery
    *  cycling switches documents under one hook instance. */
   const savedUndoRef = useRef(new Map<string, number>());
-  /** The photo whose last write ran while a typed number draft was open, so
-   *  it may hold that draft's preview: written, not marked saved, and saved
-   *  again once the draft is decided. See `draftState` in lib/strokeGate. */
+  /** The photo whose autosave is waiting on a typed number draft: deferred
+   *  while the draft was open, or written while one began, so not marked
+   *  saved. Saved once the draft is decided. See `draftState` in lib/strokeGate. */
   const resaveAfterDraftRef = useRef<string | null>(null);
   dirtyRef.current = isDirty(
     stamp.state.undoCount,
@@ -296,6 +296,11 @@ export function useImageSession({
          *  before it. Passed only by the switch; the debounce and unload
          *  paths fire long after the mirror has caught up. */
         liveUndoCount?: number;
+        /** An autosave (the debounce, the history build, the re-save): while
+         *  a typed number draft is open, write nothing and save once it is
+         *  decided. The switch and page teardown commit pending edits first
+         *  and always write. */
+        deferForDraft?: boolean;
       },
     ) => {
       // A caller with a specific photo in mind MUST pass it. `activeIdRef` has
@@ -322,16 +327,23 @@ export function useImageSession({
           ? dirtyRef.current
           : isDirty(live, savedUndoRef.current.get(id), hasBeenModifiedRef.current, layerRevisionRef.current);
       if (!dirty) return true;
+      // A typed number draft is on the canvas (previewed, not yet decided by
+      // Enter, blur or Escape). Capturing now would put pixels the user may
+      // still Escape into the archive, and Escape records no step, so nothing
+      // would replace them (CodeRabbit on #594). The gate's 15s failsafe and
+      // the 20s save bound both let an autosave this far, so it stops here.
+      if (opts?.deferForDraft && draftState().open) {
+        resaveAfterDraftRef.current = id;
+        return true;
+      }
       // Read BEFORE the await: `savePhotoEdit` captures the engine's state at
       // its own moment, and an edit landing mid-write must leave the document
       // dirty rather than be marked saved by a write that predates it.
       const writtenAtUndoCount = live ?? stamp.state.undoCount;
-      // A typed number draft open at any point of the write (the gate's 15s
-      // failsafe and the 20s save bound both let a save past one) means the
-      // capture may hold a preview the user can still Escape, and Escape
-      // records no step, so nothing would ever re-save. Keep the write (the
-      // committed work under it still needs a backup) but leave the photo
-      // dirty, and save again when the draft is decided (12-09-2026).
+      // A draft that began while this write was in flight may have reached
+      // the capture. Keep the write (the committed work under it still needs
+      // a backup) but leave the photo dirty, and save again once that draft
+      // is decided (12-09-2026).
       const draftBefore = draftState();
       const write = writeEditArchive(id,
         () => stamp.serialize(() => savePhotoEdit(id, stamp.toolRef, opts)),
@@ -341,7 +353,7 @@ export function useImageSession({
             // Still open: wait for its decision. Already decided during the
             // write: its close event has passed, so save again now.
             if (draftAfter.open) resaveAfterDraftRef.current = id;
-            else void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current(id));
+            else void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current(id, { deferForDraft: true }));
             return;
           }
           savedUndoRef.current.set(id, writtenAtUndoCount);
@@ -401,7 +413,7 @@ export function useImageSession({
     // ever produced one), so this is the fast lane: what every session got.
     const delay = autosaveDelayMs(null, stamp.state.undoCount);
     const t = window.setTimeout(
-      () => void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current()),
+      () => void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current(undefined, { deferForDraft: true })),
       delay,
     );
     return () => window.clearTimeout(t);
@@ -425,42 +437,60 @@ export function useImageSession({
     savedUndoRef.current.delete(activePhotoId);
     dirtyRef.current = true;
     const t = window.setTimeout(
-      () => void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current()),
+      () => void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current(undefined, { deferForDraft: true })),
       0,
     );
     return () => window.clearTimeout(t);
   }, [historyBuilt, activePhotoId]);
 
-  // A save that ran over an open typed draft left its photo dirty; once that
-  // draft is committed or cancelled, write the decided pixels. A commit also
-  // re-arms the debounce above through the undo count, and the second flush
-  // then finds nothing to write; a cancel moves nothing else, so this is the
-  // only save it gets. Another photo by then keeps its own dirty mark and is
+  // An autosave that waited on an open typed draft: once the draft is
+  // committed or cancelled, write the decided pixels. A commit also re-arms
+  // the debounce above through the undo count, and the second flush then
+  // finds nothing to write; a cancel moves nothing else, so this is the only
+  // save it gets. Another photo by then keeps its own dirty mark and is
   // written by the switch or its next debounce.
   useEffect(() => onDraftClosed(() => {
     const id = resaveAfterDraftRef.current;
     if (!id) return;
     resaveAfterDraftRef.current = null;
     if (id !== activeIdRef.current) return;
-    void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current(id));
+    void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current(id, { deferForDraft: true }));
   }), []);
 
   // Leaving the page: last chance to write. Same treatment, for a smaller
   // reason: this used to remove and re-add both listeners on every render that
   // changed `stamp`, which is pointless work on a path that must not be flaky.
   // Registered once now, for the life of the hook.
+  //
+  // With a typed number draft open, leaving decides it the way leaving the
+  // box does (blur commits) and the way a photo switch does: pending panel
+  // edits are committed first, then the write reads the engine's own undo
+  // count (the mirror has not caught up with that commit). The archive then
+  // holds a committed value, never a draft (12-09-2026).
   useEffect(() => {
-    const onLeave = () => {
-      if (document.visibilityState === "hidden") void flushRef.current();
+    const flushLeaving = () => {
+      if (!draftState().open) {
+        void flushRef.current();
+        return;
+      }
+      void (async () => {
+        await commitPendingEdits();
+        const tool = stamp.toolRef.current;
+        const liveUndoCount = tool ? await tool.undo_count() : undefined;
+        await flushRef.current(undefined, { liveUndoCount });
+      })();
     };
-    const onPageHide = () => void flushRef.current();
+    const onLeave = () => {
+      if (document.visibilityState === "hidden") flushLeaving();
+    };
+    const onPageHide = () => flushLeaving();
     document.addEventListener("visibilitychange", onLeave);
     window.addEventListener("pagehide", onPageHide);
     return () => {
       document.removeEventListener("visibilitychange", onLeave);
       window.removeEventListener("pagehide", onPageHide);
     };
-  }, []);
+  }, [stamp.toolRef]);
 
   // Op-log persistence follows the active photo through EVERY path that sets
   // it (select, add, remove, boot auto-select) — the write path keys its

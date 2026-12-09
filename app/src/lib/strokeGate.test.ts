@@ -111,7 +111,8 @@ describe("the gate is actually wired", () => {
     expect(canvasArea).toMatch(/strokeDown\(\)/);
     expect(canvasArea).toMatch(/addEventListener\("pointerup", strokeUp\)/);
     const session = readFileSync(join(APP, "src/app/session/useImageSession.ts"), "utf8");
-    expect(session).toMatch(/whenStrokeQuiet\(AUTOSAVE_QUIET_MS\)\.then\(\(\) => flushRef\.current\(\)\)/);
+    // The autosave waits for quiet, then defers to an open typed draft (12-09).
+    expect(session).toMatch(/whenStrokeQuiet\(AUTOSAVE_QUIET_MS\)\.then\(\(\) => flushRef\.current\(undefined, \{ deferForDraft: true \}\)\)/);
   });
 });
 

@@ -4,9 +4,10 @@
 // A number box previews each keystroke; only Enter or blur commits, and
 // Escape puts the old value back without recording a step. The stroke gate
 // holds autosave while the draft is open, but only for 15s (its failsafe), and
-// the save's own wait is bounded at 20s, so a draft held longer than that is
-// captured. The save must then leave the photo dirty and write again once the
-// draft is decided; otherwise the archive keeps a value the user rejected.
+// the save's own wait is bounded at 20s, so an autosave can reach a draft held
+// longer than that. It must write nothing then and save once the draft is
+// decided; otherwise the archive keeps a value the user rejected. Leaving the
+// page with a draft open commits it first, as a photo switch does.
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useImageSession } from "./useImageSession";
@@ -16,6 +17,7 @@ import { setEngineDocument } from "@/lib/engineDocument";
 import { makeLoadQueue } from "@/hooks/engineLoadQueue";
 import { setSaveFailed } from "@/lib/saveStatus";
 import { draftClosed, draftOpen, resetStrokeGate } from "@/lib/strokeGate";
+import { registerPendingCommit } from "@/lib/pendingEdits";
 
 vi.mock("@/lib/engineGate", () => ({ engineWanted: () => true, loadEngineIfWanted: async () => {} }));
 vi.mock("./useEngineGate", () => ({ useEngineWanted: () => true }));
@@ -28,7 +30,7 @@ function setup() {
   const save = vi.fn(async () => true);
   const stamp = {
     state: { ready: true, undoCount: 0, redoCount: 0, width: 40, height: 20 },
-    toolRef: { current: { undo_count: vi.fn(async () => 0) } },
+    toolRef: { current: { undo_count: vi.fn(async () => stamp.state.undoCount) } },
     serialize: makeLoadQueue(),
     restoreFromOplog: vi.fn(async () => false),
     loadFromSaved: vi.fn(async (_saved: unknown, opts: { isCurrent: () => boolean; photoId: string }) => {
@@ -42,7 +44,7 @@ function setup() {
   const hook = renderHook(() => useImageSession(props));
   /** An edit was recorded: the engine's undo count moved. */
   const edit = (undoCount: number) => { stamp.state.undoCount = undoCount; hook.rerender(); };
-  return { ...hook, save, edit };
+  return { ...hook, save, edit, stamp };
 }
 /** Open photo B the way the gallery does, so the session tracks it. */
 async function openB() {
@@ -65,19 +67,19 @@ beforeEach(() => {
 afterEach(() => { resetStrokeGate(); vi.useRealTimers(); });
 
 describe("autosave over an open typed draft", () => {
-  it("a draft held past the gate's limits is written, but saved again after Escape", async () => {
+  it("a draft held past the gate's limits is never written; Escape then saves", async () => {
     const h = await openB();
     h.edit(1); // an edit arms the debounce
     draftOpen(); // then a typed value previews, and the box stays open
     await advance(40_000); // past the 15s failsafe and the 20s save bound
-    expect(h.save, "the committed edit still gets a backup").toHaveBeenCalledOnce();
+    expect(h.save, "no capture while the draft is on the canvas").not.toHaveBeenCalled();
     await advance(30_000);
-    expect(h.save, "no re-save while the draft is still open").toHaveBeenCalledOnce();
+    expect(h.save).not.toHaveBeenCalled();
     draftClosed(); // Escape: the old value is back, and no step is recorded
     await advance(3_000); // the quiet window after the decision
-    expect(h.save, "the decided pixels replace the captured preview").toHaveBeenCalledTimes(2);
+    expect(h.save, "the decided pixels are written").toHaveBeenCalledOnce();
     await advance(30_000);
-    expect(h.save, "the second write marked the photo saved").toHaveBeenCalledTimes(2);
+    expect(h.save, "that write marked the photo saved").toHaveBeenCalledOnce();
   });
 
   it("a draft that opened and closed during the write still leaves the photo dirty", async () => {
@@ -92,6 +94,40 @@ describe("autosave over an open typed draft", () => {
     await act(async () => { finish(true); await Promise.resolve(); });
     await advance(3_000);
     expect(h.save).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaving the page with a draft open commits it, then writes the live undo count", async () => {
+    const h = await openB();
+    h.edit(1);
+    await advance(10_000);
+    expect(h.save).toHaveBeenCalledOnce(); // saved at 1
+    draftOpen(); // a typed value previews
+    // The panel's pending commit bakes the draft (EffectsSettings' commitNow):
+    // the engine's count moves, the React mirror has not caught up yet.
+    const commit = vi.fn(async () => { h.stamp.state.undoCount = 2; });
+    const unregister = registerPendingCommit(commit);
+    try {
+      await act(async () => { window.dispatchEvent(new Event("pagehide")); await vi.advanceTimersByTimeAsync(0); });
+      expect(commit, "the draft is decided before the capture").toHaveBeenCalledOnce();
+      expect(h.save, "the committed value is written at once").toHaveBeenCalledTimes(2);
+      expect(commit.mock.invocationCallOrder[0]).toBeLessThan(h.save.mock.invocationCallOrder[1]);
+    } finally {
+      unregister();
+    }
+  });
+
+  it("leaving without a draft writes as before and commits nothing", async () => {
+    const h = await openB();
+    const commit = vi.fn(async () => {});
+    const unregister = registerPendingCommit(commit);
+    try {
+      h.edit(1);
+      await act(async () => { window.dispatchEvent(new Event("pagehide")); await vi.advanceTimersByTimeAsync(0); });
+      expect(h.save).toHaveBeenCalledOnce();
+      expect(commit).not.toHaveBeenCalled();
+    } finally {
+      unregister();
+    }
   });
 
   it("without a draft, one write marks the photo saved and a later close does nothing", async () => {
