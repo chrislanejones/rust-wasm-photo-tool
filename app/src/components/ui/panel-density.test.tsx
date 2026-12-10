@@ -363,6 +363,20 @@ describe("usePanelBudget", () => {
     expect(screen.getByTestId("body").dataset.seen).toBe("comfortable");
   });
 
+  it("FIT: says when its window is open, so a test can wait for it to close", () => {
+    const h = harness();
+    stubSizes();
+    size.client = 800;
+    size.scroll = 700; // comfortable, and it fits
+    const now = vi.spyOn(performance, "now").mockReturnValue(0);
+    render(<Probe />);
+    const body = screen.getByTestId("body");
+    expect(body.dataset.fitSettling).toBe("true");
+    now.mockReturnValue(10_000);
+    h.flush();
+    expect(body.dataset.fitSettling).toBe("false");
+  });
+
   it("FIT: a same-band shrink after the settle window restarts the fit check", () => {
     const h = harness();
     stubSizes();

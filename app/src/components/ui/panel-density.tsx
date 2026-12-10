@@ -204,12 +204,22 @@ export function usePanelBudget(ref: React.RefObject<HTMLElement | null>, content
     // adaptive frame's CSS hook, and the body holds fixed panels too.
     el.dataset.measuredDensity = density;
     el.dataset.fitCapped = cap && cap !== band ? "true" : "false";
-    if (density === "compact") return;
+    // "true" while the fit check may still step the panel down; "false" once
+    // its window has closed, when only the window's height moves the density.
+    // For tests that open a section and expect the density to hold.
+    if (density === "compact") {
+      el.dataset.fitSettling = "false";
+      return;
+    }
     let frame = 0;
     const check = () => {
       frame = 0;
       const now = performance.now();
-      if (now > settleUntil.current) return;
+      if (now > settleUntil.current) {
+        el.dataset.fitSettling = "false";
+        return;
+      }
+      el.dataset.fitSettling = "true";
       if (now - movedAt.current < FIT_STABLE_MS) {
         frame = requestAnimationFrame(check);
         return;

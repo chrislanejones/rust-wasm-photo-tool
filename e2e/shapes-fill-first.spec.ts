@@ -157,10 +157,20 @@ test("a new rectangle is its Fill Color and nothing else: no stroke, one undo, a
 test("Stroke opens to Stroke Color then Stroke Width; a color turns it on; the arrow's stroke is its own", async ({ page }) => {
   await open(page);
   await shapesTab(page);
+  // Open Stroke only once the panel's fit check has finished. Inside its
+  // 700 ms window, the taller panel overflows and steps down to regular,
+  // which shuts Sloppiness presets; after it, opening a section never changes
+  // the density (docs/06.1 §12.13). Clicking straight away made this row list
+  // depend on the runner's speed: CI landed after the window, a fast machine
+  // inside it.
+  await expect(page.locator("[data-fit-settling]")).toHaveAttribute("data-fit-settling", "false");
+  await expect(strokeHeader(page)).toHaveAttribute("aria-expanded", "false");
   await strokeHeader(page).click();
+  // Stroke Color then Stroke Width, and the presets row it found open stays
+  // open: a section a person opens keeps the panel comfortable.
   expect(await visibleRows(page)).toEqual([
     "Fill Color", "Corner Radius", "Sloppiness", "Stroke Color", "Stroke Width",
-    "Stroke Width presets",
+    "Stroke Width presets", "Sloppiness presets",
   ]);
   await expect(page.getByRole("slider", { name: "Stroke Width" })).toHaveAttribute("aria-valuetext", "None");
 
