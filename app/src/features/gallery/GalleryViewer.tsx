@@ -162,7 +162,7 @@ function ViewerContent({
           disabled={atStart}
           aria-label="Previous photo"
           title="Previous (←)"
-          className={single ? "invisible" : undefined}
+          className={cn("h-12 w-12 px-0 [&_svg]:size-6", single && "invisible")}
         >
           <ChevronLeft />
         </Button>
@@ -212,7 +212,7 @@ function ViewerContent({
           disabled={atEnd}
           aria-label="Next photo"
           title="Next (→)"
-          className={single ? "invisible" : undefined}
+          className={cn("h-12 w-12 px-0 [&_svg]:size-6", single && "invisible")}
         >
           <ChevronRight />
         </Button>
