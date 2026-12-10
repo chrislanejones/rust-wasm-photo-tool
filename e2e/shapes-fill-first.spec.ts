@@ -154,15 +154,29 @@ test("a new rectangle is its Fill Color and nothing else: no stroke, one undo, a
   expect(await pixels(page, OUTSIDE)).toEqual(paper);
 });
 
+test("opening Stroke straight away keeps the panel's density: Sloppiness presets stays open", async ({ page }) => {
+  await open(page);
+  await shapesTab(page);
+  // No wait for the fit check: a person's click ends its window, so whether
+  // this lands inside it or after, the comfortable panel stays comfortable
+  // and scrolls rather than shutting what is open under the pointer.
+  await strokeHeader(page).click();
+  await expect(page.locator("[data-fit-settling]")).toHaveAttribute("data-fit-settling", "false");
+  await expect(page.locator("[data-measured-density]")).toHaveAttribute("data-measured-density", "comfortable");
+  expect(await visibleRows(page)).toEqual([
+    "Fill Color", "Corner Radius", "Sloppiness", "Stroke Color", "Stroke Width",
+    "Stroke Width presets", "Sloppiness presets",
+  ]);
+});
+
 test("Stroke opens to Stroke Color then Stroke Width; a color turns it on; the arrow's stroke is its own", async ({ page }) => {
   await open(page);
   await shapesTab(page);
-  // Open Stroke only once the panel's fit check has finished. Inside its
-  // 700 ms window, the taller panel overflows and steps down to regular,
-  // which shuts Sloppiness presets; after it, opening a section never changes
-  // the density (docs/06.1 §12.13). Clicking straight away made this row list
-  // depend on the runner's speed: CI landed after the window, a fast machine
-  // inside it.
+  // Open Stroke once the panel's fit check has finished: the panel as it
+  // stands. Clicking straight away once made this row list depend on the
+  // runner's speed (inside the 700 ms window the opened panel overflowed and
+  // stepped down, shutting Sloppiness presets); a click now ends that window,
+  // which the next test checks (docs/06.1 §12.13).
   await expect(page.locator("[data-fit-settling]")).toHaveAttribute("data-fit-settling", "false");
   await expect(strokeHeader(page)).toHaveAttribute("aria-expanded", "false");
   await strokeHeader(page).click();
