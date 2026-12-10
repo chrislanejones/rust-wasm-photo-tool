@@ -208,7 +208,7 @@ test("Resize & Compress: W / H / lock on one row, two meters, Pass/Over in words
   await expect(weight).toContainText(/Pass|Over/);
 
   // Closed, the disclosure names the method it holds.
-  const toggle = panel.locator('[data-slot="collapsible"] button[aria-expanded]').filter({ hasText: "Method & presets" });
+  const toggle = panel.locator('[data-slot="collapsible"] button[aria-expanded]').filter({ hasText: "Method" });
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(toggle).toContainText("Lanczos3");
 

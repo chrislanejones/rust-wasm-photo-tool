@@ -79,7 +79,7 @@ test("the Resize & Compress Apply says what it will commit", async ({ page }) =>
   // ── Method alone is not a change: it is the kernel the next resize uses.
   // Since 12-09-2026 (UI Refinement Day 1) it lives in the collapsed
   // "Method & presets" section, which names the method while shut.
-  const section = page.locator('[data-slot="collapsible"] button[aria-expanded]').filter({ hasText: "Method & presets" });
+  const section = page.locator('[data-slot="collapsible"] button[aria-expanded]').filter({ hasText: "Method" });
   await expect(section).toContainText("Lanczos3");
   await section.click();
   await page.getByLabel("Method", { exact: true }).selectOption("nearest");

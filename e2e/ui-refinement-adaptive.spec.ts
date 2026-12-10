@@ -139,14 +139,30 @@ test("Resize & Compress: compact short, stacked taller, two meters and Apply at 
   const rows: string[] = [];
   await tile(page, "Enhance", "Resize & Compress");
   const panel = options(page);
-  const method = panel.locator('[data-slot="collapsible"] button[aria-expanded]').filter({ hasText: "Method & presets" });
-  for (const [h, want] of [[600, "compact"], [900, "regular"], [1200, "comfortable"]] as const) {
+  const method = panel.locator('[data-slot="collapsible"] button[aria-expanded]').filter({ hasText: "Method" });
+  // 900 is the regular band (646px body), but regular with the Scale and
+  // Quality presets under their sliders (12-10-2026) overflows it, so the fit
+  // check steps it down to compact: no presets, no scroll. Regular fits by a
+  // 686px body (1440×940), so 960 is the regular case.
+  for (const [h, want] of [[600, "compact"], [900, "compact"], [960, "regular"], [1200, "comfortable"]] as const) {
     await resize(page, 1440, h);
     const p = await probe(page);
     rows.push(`1440×${h}: ${JSON.stringify(p)}`);
     expect(p.frame, `1440×${h}`).toBe(want);
     expect(p.measured).toBe(want);
     expect(p.sideways).toBe(false);
+    await expect(body(page), `1440×${h} capped`).toHaveAttribute("data-fit-capped", h === 900 ? "true" : "false");
+    // Presets: none when compact; each row right under its slider otherwise.
+    for (const label of ["Scale", "Quality"]) {
+      const group = panel.getByRole("radiogroup", { name: `${label} presets` });
+      if (want === "compact") {
+        await expect(group, `1440×${h} ${label} presets`).toHaveCount(0);
+      } else {
+        const [slider, row] = await Promise.all([panel.getByRole("slider", { name: label, exact: true }).boundingBox(), group.boundingBox()]);
+        expect(row!.y, `1440×${h} ${label} presets under the slider`).toBeGreaterThan(slider!.y + slider!.height - 1);
+        expect(row!.y - (slider!.y + slider!.height), `1440×${h} right under it`).toBeLessThan(40);
+      }
+    }
     const quality = await rowShape(page, "Quality");
     expect(quality.stacked, `1440×${h} stacked`).toBe(want !== "compact");
     if (want !== "compact") expect(quality.trackWidthShare).toBeGreaterThan(0.9);
@@ -193,7 +209,7 @@ test("a live resize keeps the focused field, its draft and the slider; a clicked
   await box.press("Escape");
 
   // Untouched: follows the window. Clicked: the person's choice wins.
-  const method = panel.locator('[data-slot="collapsible"] button[aria-expanded]').filter({ hasText: "Method & presets" });
+  const method = panel.locator('[data-slot="collapsible"] button[aria-expanded]').filter({ hasText: "Method" });
   await resize(page, 1440, 1200);
   await expect(method).toHaveAttribute("aria-expanded", "true");
   await resize(page, 1440, 600);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import {
   Activity, ArrowLeftRight, ArrowRight, BadgeCheck, Ban, Bold, CaseUpper, ChevronDown, ChevronRight, Circle, Copy,
   Diamond, Droplets, Grid2x2, Hash, Minus, ScanText, Square, Star, Triangle, Type, Waves,
@@ -15,10 +15,13 @@ import { Label, Swatches, T } from "./EditPatterns";
  * editor's tokens, not the editor. Labels, ranges, order and summaries are
  * the development branch's own; the numbers in the boxes are examples. One
  * tile and one state at a time. The four brushes share one drawing (one
- * cluster, the Stabilizer, a shut "… presets" disclosure), as they share one
- * grammar in the editor. Measured figures come from data/designSystem.ts. */
+ * cluster, the Stabilizer), as they share one grammar in the editor.
+ * Measured figures come from data/designSystem.ts.
+ *
+ * Presets (12-10-2026): a short window draws none; a tall one draws each
+ * four-step row right under its own slider. There is no presets dropdown. */
 
-/** The preset circles, as they sit inside a presets disclosure. */
+/** The preset circles, right under their slider in a tall window. */
 function Presets({ label, values, unit = "", on }: { label: string; values: readonly number[]; unit?: string; on?: number }) {
   return (
     <span className="ds-pp-presets">
@@ -44,31 +47,39 @@ function Stabilizer() {
   );
 }
 
-interface BrushSpec { size: string; pct: number; value: string; rows: readonly [string, number, string][]; presets: string; first: readonly [string, readonly number[], string?] }
+interface BrushSpec { size: string; pct: number; value: string; rows: readonly [string, number, string][]; first: readonly [string, readonly number[], string?] }
 
 const BRUSH: Record<string, BrushSpec> = {
-  brush: { size: "Brush Size", pct: 30, value: "16", rows: [["Opacity", 100, "100%"], ["Hardness", 75, "75%"]], presets: "Brush presets", first: ["Brush Size", [4, 8, 16, 32]] },
-  "clone-stamp": { size: "Brush Size", pct: 20, value: "16", rows: [["Hardness", 50, "50%"], ["Opacity", 100, "100%"]], presets: "Brush presets", first: ["Brush Size", [8, 16, 24, 32]] },
-  eraser: { size: "Eraser Size", pct: 30, value: "32", rows: [["Opacity", 100, "100%"], ["Hardness", 75, "75%"]], presets: "Eraser presets", first: ["Eraser Size", [8, 16, 32, 64]] },
-  "magic-eraser": { size: "Brush Size", pct: 30, value: "32", rows: [["Hardness", 75, "75%"]], presets: "Brush presets", first: ["Brush Size", [8, 16, 32, 64]] },
+  brush: { size: "Brush Size", pct: 30, value: "16", rows: [["Opacity", 100, "100%"], ["Hardness", 75, "75%"]], first: ["Brush Size", [4, 8, 16, 32]] },
+  "clone-stamp": { size: "Brush Size", pct: 20, value: "16", rows: [["Hardness", 50, "50%"], ["Opacity", 100, "100%"]], first: ["Brush Size", [8, 16, 24, 32]] },
+  eraser: { size: "Eraser Size", pct: 30, value: "32", rows: [["Opacity", 100, "100%"], ["Hardness", 75, "75%"]], first: ["Eraser Size", [8, 16, 32, 64]] },
+  "magic-eraser": { size: "Brush Size", pct: 30, value: "32", rows: [["Hardness", 75, "75%"]], first: ["Brush Size", [8, 16, 32, 64]] },
 };
 
 function BrushPanel({ doc, state }: { doc: CreateTileDoc; state: string }) {
   const b = BRUSH[doc.tileId];
-  const open = state === "open";
+  const tall = state === "tall";
+  const rows: [string, number, string, readonly number[], string, number][] = [
+    [b.size, b.pct, b.value, b.first[1], "", Number(b.value)],
+    ...b.rows.map(([l, p, v]): [string, number, string, readonly number[], string, number] => [l, p, v, [25, 50, 75, 100], "%", l === "Opacity" ? 100 : 75]),
+  ];
   return (
     <>
       <Header title={doc.name} />
       {doc.tileId === "brush" && (<><Label>Color</Label><Swatches on={12} /></>)}
-      <div className="ds-cluster" style={{ width: "100%" }}>
-        <InlineRow label={b.size} pct={b.pct} value={b.value} />
-        {b.rows.map(([l, p, v]) => <InlineRow key={l} label={l} pct={p} value={v} />)}
-      </div>
+      {tall
+        ? rows.map(([l, p, v, values, unit, on]) => (
+            <Fragment key={l}>
+              <div className="ds-cluster" style={{ width: "100%" }}><InlineRow label={l} pct={p} value={v} /></div>
+              <Presets label={l} values={values} unit={unit} on={on} />
+            </Fragment>
+          ))
+        : (
+          <div className="ds-cluster" style={{ width: "100%" }}>
+            {rows.map(([l, p, v]) => <InlineRow key={l} label={l} pct={p} value={v} />)}
+          </div>
+        )}
       <Stabilizer />
-      <Disclosure label={b.presets} summary="" open={open}>
-        <Presets label={b.first[0]} values={b.first[1]} on={Number(b.value)} />
-        {b.rows.map(([l]) => <Presets key={l} label={l} values={[25, 50, 75, 100]} unit="%" on={l === "Opacity" ? 100 : 75} />)}
-      </Disclosure>
     </>
   );
 }
@@ -80,11 +91,9 @@ function PenPanel({ state }: { state: string }) {
       <Label>Stroke Color</Label>
       <Swatches on={12} />
       <div className="ds-cluster" style={{ width: "100%" }}><InlineRow label="Stroke Width" pct={8} value="4" /></div>
+      {state === "tall" && <Presets label="Stroke Width" values={[2, 4, 8, 16]} on={4} />}
       <Label value="None">Background</Label>
       <Stabilizer />
-      <Disclosure label="Stroke presets" summary="" open={state === "open"}>
-        <Presets label="Stroke Width" values={[2, 4, 8, 16]} on={4} />
-      </Disclosure>
     </>
   );
 }
@@ -105,7 +114,6 @@ function BlurPanel({ state }: { state: string }) {
       </div>
       {state === "solid" && (<><Label>Color</Label><Swatches on={12} plus={false} /></>)}
       <Stabilizer />
-      <Disclosure label="Brush presets" summary="" />
     </>
   );
 }
@@ -120,7 +128,6 @@ function TextPanel({ state }: { state: string }) {
       <div className="ds-cluster" style={{ width: "100%" }}><InlineRow label="Font Size" pct={25} value="32" /></div>
       <span className="ds-pp-inline"><span className="ds-t-label">Font Family</span><span className="ds-input ds-pp-select">Sans<ChevronDown size={12} /></span></span>
       <span className="ds-pp-tiles is-two"><T icon={Type} label="Normal" on /><T icon={Bold} label="Bold" /></span>
-      <Disclosure label="Font Size presets" summary="" />
       <Disclosure label="Background" summary="Text BG" open={open}>
         <div className="ds-cluster" style={{ width: "100%" }}>
           <InlineRow label="Padding" pct={20} value="8px" />
@@ -166,10 +173,6 @@ function ShapesPanel({ state }: { state: string }) {
       <Label value="0px">Corner Radius</Label>
       <div className="ds-cluster" style={{ width: "100%" }}><InlineRow label="Sloppiness" pct={0} value="0%" /></div>
       <Disclosure label="Stroke" summary="None" />
-      <Disclosure label="Shape presets" summary="" open={star}>
-        {star && <Presets label="Points" values={[3, 5, 8, 12]} on={5} />}
-        <Presets label="Sloppiness" values={[0, 25, 50, 100]} unit="%" on={0} />
-      </Disclosure>
       <Disclosure label="Placement" summary="" />
     </>
   );
@@ -184,7 +187,6 @@ function PinsPanel() {
       <Label>Color</Label>
       <Swatches on={0} />
       <div className="ds-cluster" style={{ width: "100%" }}><InlineRow label="Size" pct={30} value="4" /></div>
-      <Disclosure label="Size presets" summary="" />
       <Disclosure label="Placement" summary="" />
     </>
   );
@@ -205,7 +207,6 @@ function ArrowsPanel() {
       <span className="ds-pp-tiles"><T icon={Square} label="Pentagon" /><T icon={Square} label="Octagon" /><T icon={Square} label="Cloud" /></span>
       <Label>Block arrows</Label>
       <span className="ds-pp-tiles"><T icon={ArrowRight} label="Block Arrow" /><T icon={ArrowLeftRight} label="Double" /><T icon={ChevronRight} label="Chevron" /></span>
-      <Disclosure label="Stroke presets" summary="" />
       <Disclosure label="Placement" summary="" />
     </>
   );
@@ -219,7 +220,6 @@ function EmojiPanel({ state }: { state: string }) {
       <span className="ds-pp-emoji">{["😀", "😂", "😍", "👍", "🔥", "🎉", "⭐", "❤️"].map((e, i) => <span key={e} className={picked && i === 4 ? "is-on" : ""}>{e}</span>)}</span>
       <span className="ds-t-help" role="presentation">{picked ? "🔥 Selected · click the canvas to place it" : "Pick an emoji, then click the canvas"}</span>
       <div className="ds-cluster" style={{ width: "100%" }}><InlineRow label="Size" pct={45} value="64" /></div>
-      <Disclosure label="Size presets" summary="" />
     </>
   );
 }
@@ -234,7 +234,6 @@ function StampsPanel() {
       <span className="ds-pp-tiles"><T icon={BadgeCheck} label="APPROVED" on /><T icon={BadgeCheck} label="REJECTED" /><T icon={BadgeCheck} label="DRAFT" /></span>
       <span className="ds-pp-inline"><span className="ds-t-label">Word</span><span className="ds-input ds-pp-select">APPROVED</span></span>
       <div className="ds-cluster" style={{ width: "100%" }}><InlineRow label="Size" pct={25} value="48" /></div>
-      <Disclosure label="Size presets" summary="" />
       <Disclosure label="Placement" summary="" />
     </>
   );
@@ -304,10 +303,10 @@ export function CreateChapter({ preview }: { preview: Preview }) {
       <p className="ds-note">
         Brush, Clone Stamp, Eraser and Magic Eraser are one layout: every number of the brush in one cluster of inline rows
         (label, track, value box), so the tracks line up and a value can be typed; the Stroke Stabilizer as four compact
-        tiles; and the preset circles in a disclosure named for what they set (“Brush presets”, “Eraser presets”), shut
-        by default. The circles keep their names (“Brush Size 16”) and set the same value they set over the track. Text
-        and Shapes keep their sections as compact disclosures that name their value while shut. A row already inside a
-        disclosure (Text's and Shapes' Stroke Width) keeps its circles right under it: no second disclosure.
+        tiles. The preset circles follow the window: a short one leaves them out, a tall one puts each row of four right
+        under its own slider, and there is no presets dropdown (12-10-2026). The circles keep their names (“Brush Size
+        16”) and set the same value they set over the track. Text and Shapes keep their sections as compact disclosures
+        that name their value while shut.
       </p>
 
       <h3 className="ds-h3">Measured</h3>
@@ -316,6 +315,8 @@ export function CreateChapter({ preview }: { preview: Preview }) {
         same layout, checked by screenshot. Before is the Day 4 tip; after is this change. The brushes lose a third or
         more (Clone Stamp and Eraser 42%, Brush 37%); Text and Shapes about a tenth, because their sections were already
         disclosures. With every section open, Text and Shapes barely change: the presets they gained are counted there.
+        These are the Day 3 figures, with the presets in a shut dropdown; since 12-10-2026 a short window draws no
+        presets at all.
       </p>
       <div className="ds-table-scroll">
         <table className="ds-table ds-table--num">

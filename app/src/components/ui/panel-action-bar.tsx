@@ -27,6 +27,16 @@ import { cn } from "@/lib/utils";
  * cost more vertical room than it buys, and it would need a second scroll
  * container to sit outside of.
  *
+ * AT THE FOOT WHEN THERE IS ROOM (`foot`, closeout 12-10-2026, ADR-056
+ * amendment). A panel's one commit — Apply Crop, Levels' Reset/Apply, Canvas
+ * Size, a Batch run — can ask to sit at the bottom edge of the Tools card.
+ * Still inline and still last: in a regular or comfortable body with spare
+ * room, `margin-top: auto` takes the spare, so the action lands on the
+ * card's floor (styles.css, "Foot-anchored actions"); in a compact body, or
+ * one whose content overflows, there is no spare and it follows its controls
+ * as before, reached by scrolling. Same DOM in both, so focus and the
+ * handlers never move. No overlay, no fixed position, no second scroll area.
+ *
  * ICONS ARE OPT-IN (`icon`). Crop carried a `<Crop/>`, Color Picker a `<Pipette/>` and Remove
  * Object an `<Eraser/>`; the other three carried none. The label is doing the
  * work in every one of them ("Apply Crop" does not need a picture of a crop),
@@ -65,13 +75,31 @@ interface PanelActionBarProps {
    *  touch, and a disabled button gets no hover anyway). Pass it only while
    *  the action is disabled; a reason under a live button is noise. */
   reason?: React.ReactNode;
+  /** The panel's one commit: sits at the foot of a roomy Tools body,
+   *  inline otherwise (`PanelFoot`). Leave it off for actions that belong
+   *  with the controls above them (the eyedropper, Select's Apply refine). */
+  foot?: boolean;
   children: React.ReactNode;
   className?: string;
+}
+
+/**
+ * Marks the part of a panel that sits at the foot of a roomy Tools body: a
+ * commit and what must stay beside it (a reason, a scope line, a no-undo
+ * warning). One per panel. Inline wherever the body has no spare room.
+ */
+export function PanelFoot({ className, children }: { className?: string; children: React.ReactNode }) {
+  return (
+    <div data-panel-foot="" className={className}>
+      {children}
+    </div>
+  );
 }
 
 export function PanelActionBar({
   layout = "full",
   reason,
+  foot = false,
   children,
   className,
 }: PanelActionBarProps) {
@@ -112,8 +140,9 @@ export function PanelActionBar({
       {children}
     </div>
   );
-  if (!reason) return bar;
-  return (
+  const out = !reason ? (
+    bar
+  ) : (
     <ReasonIdContext.Provider value={reasonId}>
       <div className="space-y-2">
         {bar}
@@ -121,6 +150,7 @@ export function PanelActionBar({
       </div>
     </ReasonIdContext.Provider>
   );
+  return foot ? <PanelFoot>{out}</PanelFoot> : out;
 }
 
 /* Destructive is a real variant now, not six classes copy-pasted at the call

@@ -244,7 +244,7 @@ export const ADAPTIVE_BANDS: readonly { aspect: string; compact: string; regular
   { aspect: "A numeric row", compact: "label · track · value box on one line", regular: "label and value box over a full-width track", comfortable: "the same, with more room between rows" },
   { aspect: "Rows in a cluster", compact: "8px apart", regular: "12px apart", comfortable: "16px apart" },
   { aspect: "Icon-over-label tiles", compact: "44px", regular: "52px", comfortable: "64px, a 24px icon" },
-  { aspect: "Disclosures that open when they fit", compact: "shut", regular: "Select's Refine", comfortable: "Refine, Resize's Method & presets, the preset rows" },
+  { aspect: "Disclosures that open when they fit", compact: "shut", regular: "Select's Refine", comfortable: "Refine, Resize's Method" },
   { aspect: "Resize's Apply", compact: "last, reached by scrolling", regular: "last, at the foot of the body", comfortable: "last, at the foot of the body" },
   { aspect: "Never", compact: "a smaller target or a dropped control", regular: "a sticky footer", comfortable: "a band that overflows while it settles: it steps down" },
 ];
@@ -284,7 +284,7 @@ export const ENHANCE_PANELS: readonly EnhancePanelDoc[] = [
     id: "resize", name: "Resize & Compress", source: "app/src/features/tools/settings/ResizeSettings.tsx",
     status: "Set new dimensions and shrink the file — one panel, both scores",
     commits: "Apply (the footer) writes the size and quality you set, one undo step. Resize Image and Compress Image act at once, without Apply.",
-    controls: ["W and H (named width and height) with the aspect lock, on one row", "Scale, 10–100%, the track keeping the 10 / 25 / 50 / 75 / 100 positions", "Quality, 10–100, the track keeping 50 / 70 / 80 / 90", "Method & presets, closed by default, showing its method (Lanczos3) while closed: Method, Scale presets, Quality presets", "Format preview: WebP, JPEG, PNG, AVIF. A preview of the weight, not a conversion", "Image weight: one meter, ≈ size / Google's limit, Pass or Over in words, and how much smaller than the upload"],
+    controls: ["W and H (named width and height) with the aspect lock, on one row", "Scale, 10–100%, the track keeping the 10 / 25 / 50 / 75 / 100 positions", "Quality, 10–100, the track keeping 50 / 70 / 80 / 90", "Method, closed by default, showing its method (Lanczos3) while closed. In a tall window, Scale presets and Quality presets sit under their sliders", "Format preview: WebP, JPEG, PNG, AVIF. A preview of the weight, not a conversion", "Image weight: one meter, ≈ size / Google's limit, Pass or Over in words, and how much smaller than the upload"],
     menu: ["Resize Image", "Compress Image"],
     states: ["AVIF off where the browser can't encode it, with the reason: “This browser can't encode AVIF — it would save as PNG.”", "While the weight is measured it shows ≈ and the formula estimate (a PNG below Quality 100 waits as a skeleton)", "Resize Image off at or under 2500 px: “Already within 2500 px”"],
   },
@@ -383,53 +383,53 @@ export interface CreateTileDoc {
   panelOnly: string;
   states: readonly { id: string; label: string }[];
 }
-const SHUT_OPEN = [{ id: "shut", label: "Presets shut" }, { id: "open", label: "Presets open" }] as const;
+const SHUT_OPEN = [{ id: "short", label: "Short window, no presets" }, { id: "tall", label: "Tall window, presets under each slider" }] as const;
 export const CREATE_TILE_DOCS: readonly CreateTileDoc[] = [
   {
     tileId: "brush", name: "Brush", source: "app/src/features/tools/settings/PaintSettings.tsx",
-    parts: "Title; Color (13 swatches and +, with the Opacity and Tints & Shades line); one cluster of inline rows: Brush Size, Opacity, Hardness; Stroke Stabilizer as four compact tiles; Brush presets, shut.",
+    parts: "Title; Color (13 swatches and +, with the Opacity and Tints & Shades line); one cluster of inline rows: Brush Size, Opacity, Hardness; Stroke Stabilizer as four compact tiles; Brush presets under each slider in a tall window.",
     menu: "Color, Size (1–50 px), Opacity, Hardness, Stabilizer.",
     panelOnly: "The preset circles: one click to a size the menu reaches by typing.",
     states: SHUT_OPEN,
   },
   {
     tileId: "pen", name: "Pen", source: "app/src/features/tools/settings/PaintSettings.tsx",
-    parts: "Title; Stroke Color; Stroke Width (1–40 px), inline; Background (None or a color) and its color; Stroke Stabilizer, compact; Stroke presets, shut.",
+    parts: "Title; Stroke Color; Stroke Width (1–40 px), inline; Background (None or a color) and its color; Stroke Stabilizer, compact; Stroke presets under each slider in a tall window.",
     menu: "Stroke color, Stroke width, Fill and Fill color; while a path is drawn, its own Close and Cancel.",
     panelOnly: "The Stabilizer and the presets.",
     states: SHUT_OPEN,
   },
   {
     tileId: "clone-stamp", name: "Clone Stamp", source: "app/src/features/tools/settings/StampSettings.tsx",
-    parts: "Title (its lightbulb: Alt-click the source, then paint); one cluster: Brush Size (4–64 px), Hardness, Opacity; Stroke Stabilizer, compact; Brush presets, shut.",
+    parts: "Title (its lightbulb: Alt-click the source, then paint); one cluster: Brush Size (4–64 px), Hardness, Opacity; Stroke Stabilizer, compact; Brush presets under each slider in a tall window.",
     menu: "Size, Opacity, Hardness.",
     panelOnly: "The Stabilizer and the presets.",
     states: SHUT_OPEN,
   },
   {
     tileId: "blur-brush", name: "Blur Brush", source: "app/src/features/tools/settings/PaintSettings.tsx",
-    parts: "Title; Blur, Pixelate or Solid as three compact tiles; one cluster: Brush Size with Blur Intensity (Blur) or Block Size (Pixelate); Solid's color grid; Stroke Stabilizer, compact; Brush presets, shut.",
+    parts: "Title; Blur, Pixelate or Solid as three compact tiles; one cluster: Brush Size with Blur Intensity (Blur) or Block Size (Pixelate); Solid's color grid; Stroke Stabilizer, compact; Brush presets under each slider in a tall window.",
     menu: "Effect, Size, Intensity or Block size, and Solid's color.",
     panelOnly: "The Stabilizer and the presets.",
     states: [{ id: "gaussian", label: "Blur" }, { id: "pixelate", label: "Pixelate" }, { id: "solid", label: "Solid" }],
   },
   {
     tileId: "eraser", name: "Eraser", source: "app/src/features/tools/settings/AISettings.tsx",
-    parts: "Title; one cluster: Eraser Size (1–100 px), Opacity, Hardness; Stroke Stabilizer, compact; Eraser presets, shut. The same panel as Enhance's AI eraser, now compact in both tabs.",
+    parts: "Title; one cluster: Eraser Size (1–100 px), Opacity, Hardness; Stroke Stabilizer, compact; Eraser presets under each slider in a tall window. The same panel as Enhance's AI eraser, now compact in both tabs.",
     menu: "Size, Opacity, Hardness, Stabilizer.",
     panelOnly: "The presets.",
     states: SHUT_OPEN,
   },
   {
     tileId: "magic-eraser", name: "Magic Eraser", source: "app/src/features/tools/settings/AISettings.tsx",
-    parts: "Title; one cluster: Brush Size (1–100 px), Hardness; Stroke Stabilizer, compact; Brush presets, shut.",
+    parts: "Title; one cluster: Brush Size (1–100 px), Hardness; Stroke Stabilizer, compact; Brush presets under each slider in a tall window.",
     menu: "Brush size, Hardness.",
     panelOnly: "The Stabilizer and the presets.",
     states: SHUT_OPEN,
   },
   {
     tileId: "text", name: "Text", source: "app/src/features/tools/settings/TextSettings.tsx",
-    parts: "Title; Text Color; Font Size (8–120 px), inline; Font Family; Font Weight; Font Size presets, shut; then five compact disclosures, each naming its value while shut: Background, Stroke, Drop Shadow, Text in Box, Placement. Inside, every number is an inline row in a cluster.",
+    parts: "Title; Text Color; Font Size (8–120 px), inline; Font Family; Font Weight; Font Size presets under Font Size in a tall window; then five compact disclosures, each naming its value while shut: Background, Stroke, Drop Shadow, Text in Box, Placement. Inside, every number is an inline row in a cluster.",
     menu: "Font size, Text color, Weight, Background.",
     panelOnly: "Font Family, the background's padding, tail, opacity and border, Stroke, Drop Shadow, Text in Box and Placement: a panel's worth, not a menu's.",
     states: [{ id: "shut", label: "Sections shut" }, { id: "open", label: "Background open" }],
@@ -443,21 +443,21 @@ export const CREATE_TILE_DOCS: readonly CreateTileDoc[] = [
   },
   {
     tileId: "shapes", name: "Shapes", source: "app/src/features/tools/settings/ShapeSettings.tsx",
-    parts: "Title; Shape (compact tiles); Fill Color; Points (star only) and Corner Radius; Sloppiness, inline; Stroke, a disclosure that says “None” or the width while shut; Shape presets, shut; Placement.",
+    parts: "Title; Shape (compact tiles); Fill Color; Points (star only) and Corner Radius; Sloppiness, inline; Stroke, a disclosure that says “None” or the width while shut; in a tall window, Points and Sloppiness presets under their sliders; Placement.",
     menu: "Shape, Fill, Stroke and Stroke width (0–8 px, 1–8 with no fill; a line 1–10 px).",
     panelOnly: "Corner Radius, Points, Sloppiness, the presets and Placement.",
-    states: [{ id: "rect", label: "Rectangle" }, { id: "star", label: "Star, presets open" }],
+    states: [{ id: "rect", label: "Rectangle" }, { id: "star", label: "Star" }],
   },
   {
     tileId: "pins", name: "Pins", source: "app/src/features/tools/settings/ShapeSettings.tsx",
-    parts: "Title; Pin label style (Numbers, Letters, Roman) as compact tiles; Drop, Leader and Next (the next label); Color; Size (1–10 px), inline; Size presets, shut; Placement.",
+    parts: "Title; Pin label style (Numbers, Letters, Roman) as compact tiles; Drop, Leader and Next (the next label); Color; Size (1–10 px), inline; Size presets under each slider in a tall window; Placement.",
     menu: "Color, Size, Next label, Labels.",
     panelOnly: "The presets and Placement.",
     states: [{ id: "numbers", label: "Numbers" }],
   },
   {
     tileId: "arrow", name: "Arrows & Diagram Shapes", source: "app/src/features/tools/settings/ShapeSettings.tsx",
-    parts: "Title; Stroke Color; Stroke Width, inline; the Arrows tiles, then Flowchart, Basic and Block arrows, compact; with a diagram shape in hand, Sloppiness and its Fill; Stroke presets, shut; Placement.",
+    parts: "Title; Stroke Color; Stroke Width, inline; the Arrows tiles, then Flowchart, Basic and Block arrows, compact; with a diagram shape in hand, Sloppiness and its Fill; Stroke presets under each slider in a tall window; Placement.",
     menu: "Shape, Stroke, Width.",
     panelOnly: "The diagram shapes' fill, Sloppiness, the presets and Placement.",
     states: [{ id: "arrow", label: "Arrow" }],
@@ -471,14 +471,14 @@ export const CREATE_TILE_DOCS: readonly CreateTileDoc[] = [
   },
   {
     tileId: "emoji", name: "Emoji", source: "app/src/features/tools/settings/StampSettings.tsx",
-    parts: "Title; the emoji picker; one status line (“Selected · click the canvas to place it”, or “Pick an emoji, then click the canvas”), not a tinted card; Size (16–128 px), inline; Size presets, shut.",
+    parts: "Title; the emoji picker; one status line (“Selected · click the canvas to place it”, or “Pick an emoji, then click the canvas”), not a tinted card; Size (16–128 px), inline; Size presets under each slider in a tall window.",
     menu: "The emoji picked (a readout) and Size.",
     panelOnly: "The picker and the presets.",
     states: [{ id: "none", label: "None picked" }, { id: "picked", label: "Picked" }],
   },
   {
     tileId: "stamps", name: "Stamps", source: "app/src/features/tools/settings/StampsSettings.tsx",
-    parts: "Title; Color; Stamp (compact tiles); Word; Size (16–160 px), inline; Size presets, shut; Placement.",
+    parts: "Title; Color; Stamp (compact tiles); Word; Size (16–160 px), inline; Size presets under each slider in a tall window; Placement.",
     menu: "Stamp, Word, Color, Size.",
     panelOnly: "The presets and Placement.",
     states: [{ id: "approved", label: "APPROVED" }],

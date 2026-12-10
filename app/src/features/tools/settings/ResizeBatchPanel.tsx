@@ -455,7 +455,7 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
         />
       </div>
 
-      <BatchActionRow scope="both">
+      <BatchActionRow scope="both" foot>
         <PanelAction onClick={() => void run()} disabled={running || photos.length === 0}>
           {buttonLabel}
         </PanelAction>

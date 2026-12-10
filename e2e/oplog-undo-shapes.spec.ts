@@ -1,4 +1,5 @@
 import { test, expect } from "./guard/test";
+import { settleBand } from "./panel-band";
 import type { Page } from "@playwright/test";
 import { join } from "node:path";
 
@@ -119,15 +120,14 @@ async function setup(page: Page): Promise<void> {
   await exposeEngine(page);
   await page.getByRole("button", { name: "Create", exact: true }).first().click();
   await page.getByRole("button", { name: "Shapes", exact: true }).first().click();
+  await settleBand(page, "roomy");
 }
 
 /** A preset button or radio on the Shapes panel, e.g. "Corner Radius 24px".
- *  Points and Sloppiness presets sit in the shut "Shape presets" disclosure
- *  (UI Refinement Day 3), so it is opened first when the preset is inside. */
+ *  Points and Sloppiness presets sit under their sliders only in a roomy
+ *  body (12-10-2026), which `open` sizes the window for. */
 async function preset(page: Page, name: string): Promise<void> {
-  const target = page.getByRole("radio", { name }).or(page.getByRole("button", { name })).first();
-  if (!(await target.isVisible())) await page.getByRole("button", { name: /^Shape presets/ }).click();
-  await target.click();
+  await page.getByRole("radio", { name }).or(page.getByRole("button", { name })).first().click();
 }
 
 async function pickShape(page: Page, name: string): Promise<void> {

@@ -17,7 +17,7 @@
 // run would leave alone while Exceptions were ticked. docs/06.1 §12.6.
 import { useMemo, useState, type ReactNode } from "react";
 import { TriangleAlert } from "lucide-react";
-import { PanelActionBar } from "@/components/ui/panel-action-bar";
+import { PanelActionBar, PanelFoot } from "@/components/ui/panel-action-bar";
 import { FieldLabel } from "@/components/ui/field-label";
 import { Button } from "@/components/ui/button";
 import { useGalleryStore } from "@/stores/useGalleryStore";
@@ -40,6 +40,8 @@ export function BatchActionRow({
   scope,
   detail,
   reason,
+  foot = false,
+  lead,
   children,
 }: {
   /** "shown": runs on the group that is showing. "both": one pass, each
@@ -49,13 +51,20 @@ export function BatchActionRow({
   detail?: string | null;
   /** Why the action is off. Pass it only while it is. */
   reason?: ReactNode;
+  /** The panel's run: at the foot of a roomy Tools body, inline otherwise
+   *  (`PanelFoot`), the scope line and `lead` going with it. */
+  foot?: boolean;
+  /** What must stay right above the action wherever it sits: a no-undo
+   *  `BatchWarning`. */
+  lead?: ReactNode;
   /** The `PanelAction`. */
   children: ReactNode;
 }) {
   const line = useScopeLine(scope);
   const text = [line, detail].filter(Boolean).join(" ");
-  return (
+  const row = (
     <div data-slot="batch-action" className="space-y-2">
+      {lead}
       {text && (
         <p data-testid="batch-scope" data-scope={scope} className="text-2xs leading-relaxed text-theme-muted-foreground">
           {text}
@@ -64,6 +73,7 @@ export function BatchActionRow({
       <PanelActionBar reason={reason}>{children}</PanelActionBar>
     </div>
   );
+  return foot ? <PanelFoot>{row}</PanelFoot> : row;
 }
 
 export interface BatchResultRow {

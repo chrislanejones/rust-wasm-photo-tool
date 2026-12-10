@@ -1023,6 +1023,40 @@ textarea:focus-visible {
   }
 }
 
+/* ── Foot-anchored actions (closeout 12-10-2026, ADR-056 amendment) ─────────
+   A panel's one commit (PanelFoot: Apply Crop, Levels' Reset/Apply, Canvas
+   Size, Perspective's Apply/Reset/Cancel, Resize's Apply, a Batch run) sits
+   on the Tools card's floor when the body is regular or comfortable. Normal
+   flow, nothing pinned: the body's child is at least the body's height, every
+   box between it and the foot is a growing flex column, and the foot's
+   `margin-top: auto` takes the spare room. With no spare room (the content
+   fills the body, or overflows and scrolls) the auto margin is 0 and the foot
+   follows its controls, reached by scrolling, exactly as before. A compact
+   body never does this: it is the short window, where the inline order wins.
+   An unpinned histogram (it rides in the body when the window is short) turns
+   it off too, so the chart is never pushed under the fold. The DOM is the same
+   either way, so focus and handlers never move. Measured on all 42 tiles: every
+   box between a foot and the body is a plain block.
+   Only the path to the foot grows. Any other child of those columns is reset
+   to `flex: 0 0 auto`, the block it was: a `flex-1` meant for a row (TextField's
+   wrapper, in Batch › Rename) would otherwise take the spare height itself,
+   leave the foot where it was, and a 1px rounding overflow stepped the panel
+   down to compact at 1440×1080. */
+[data-tools-body]:is([data-measured-density="regular"], [data-measured-density="comfortable"]):not(:has([data-testid="histogram-footer"])) > :has([data-panel-foot]) {
+  min-height: 100%;
+}
+[data-tools-body]:is([data-measured-density="regular"], [data-measured-density="comfortable"]):not(:has([data-testid="histogram-footer"])) :has([data-panel-foot]):not(.hidden, [hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+[data-tools-body]:is([data-measured-density="regular"], [data-measured-density="comfortable"]):not(:has([data-testid="histogram-footer"])) [data-panel-foot] {
+  margin-top: auto;
+}
+[data-tools-body]:is([data-measured-density="regular"], [data-measured-density="comfortable"]):not(:has([data-testid="histogram-footer"])) :has([data-panel-foot]):not(.hidden, [hidden]) > :not(:has([data-panel-foot]), [data-panel-foot]) {
+  flex: 0 0 auto;
+}
+
 /* ── Adaptive density (UI Refinement Day 6, 12-09-2026) ─────────────────────
    A Tools panel whose frame is `ToolPanel density="adaptive"` carries
    `data-panel-density` = compact | regular | comfortable, resolved from the

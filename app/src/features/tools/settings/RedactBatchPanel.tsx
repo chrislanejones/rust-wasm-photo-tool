@@ -257,14 +257,20 @@ export function RedactBatchPanel({ photos, activePhotoId, stampToolRef, flushToC
       </div>
 
       {/* The warning sits right above the action, never folded away: these
-          photos' stored files are replaced and there is no undo for them. */}
-      {notOpen > 0 && (
-        <BatchWarning testId="redact-no-undo">
-          {`Redact can't be undone on photos that aren't open (${notOpen} here). Their stored files are replaced. The open photo is one undo step.`}
-        </BatchWarning>
-      )}
-
-      <BatchActionRow scope="both" detail={detail}>
+          photos' stored files are replaced and there is no undo for them.
+          It is the row's `lead`, so it moves with the action to the foot. */}
+      <BatchActionRow
+        scope="both"
+        detail={detail}
+        foot
+        lead={
+          notOpen > 0 && (
+            <BatchWarning testId="redact-no-undo">
+              {`Redact can't be undone on photos that aren't open (${notOpen} here). Their stored files are replaced. The open photo is one undo step.`}
+            </BatchWarning>
+          )
+        }
+      >
         <PanelAction onClick={() => void run()} disabled={running || withBoxes.length === 0}>
           {buttonLabel}
         </PanelAction>

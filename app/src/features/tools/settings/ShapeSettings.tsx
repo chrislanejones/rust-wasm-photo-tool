@@ -21,8 +21,6 @@ import type { ToolMode } from "@/components/ui/tool-mode-toggle";
 import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
 import { SizeSlider } from "@/components/ui/size-slider";
 import { ControlCluster } from "@/components/ui/tool-panel";
-import { PresetRow } from "@/components/ui/preset-row";
-import { PresetsDisclosure, type PresetRowSpec } from "./PresetsDisclosure";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { PlacementGrid, type PlacementCell } from "@/components/PlacementGrid";
 import type { ToolSettings } from "@/lib/types";
@@ -248,7 +246,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                       }
                     />
                   ) : (
-                    <StrokeFirst settings={settings} onChange={onChange} />
+                    <StrokeFirst settings={settings} onChange={onChange} shape={editingShape ?? currentShape} />
                   )}
 
                   {/* Points — the star only. The count lives on the star rather
@@ -262,6 +260,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                         value={settings.starPoints ?? 5}
                         onChange={(v) => onChange({ ...settings, starPoints: v })}
                         presets={STAR_POINT_PRESETS}
+                        variant="numbers"
                       />
                     </ControlCluster>
                   )}
@@ -287,22 +286,13 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                       value={settings.sloppiness ?? 0}
                       onChange={(v) => onChange({ ...settings, sloppiness: v })}
                       presets={SLOPPINESS_PRESETS}
+                      variant="sloppiness"
                       unit="%"
                     />
                   </ControlCluster>
 
                   {fillFirst && <ShapeStrokeSection settings={settings} onChange={onChange} shape={editingShape ?? currentShape} />}
 
-                  <PresetsDisclosure
-                    label="Shape presets"
-                    rows={[
-                      ...(fillFirst ? [] : [strokeWidthPresets(settings, onChange, editingShape ?? currentShape)]),
-                      ...((currentShape === "star" || starSelected)
-                        ? [{ label: "Points", presets: STAR_POINT_PRESETS, value: settings.starPoints ?? 5, onChange: (v: number) => onChange({ ...settings, starPoints: v }), variant: "numbers" as const }]
-                        : []),
-                      sloppinessPresets(settings, onChange),
-                    ]}
-                  />
                 </>
               );
 
@@ -332,7 +322,6 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                   {/* Color (pin fill), then the pin's size — which reuses the
                       Stroke Width slider. Palette first, as on every tab. */}
                   <StrokeFirst settings={settings} onChange={onChange} colorLabel="Color" />
-                  <PresetsDisclosure label="Size presets" rows={[strokeWidthPresets(settings, onChange)]} />
                 </>
               );
 
@@ -347,7 +336,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                       diagram shape is read by its outline, so the color and
                       width come first, then Arrows · Flowchart · Basic ·
                       Block arrows. */}
-                  <StrokeFirst settings={settings} onChange={onChange} />
+                  <StrokeFirst settings={settings} onChange={onChange} shape={editingShape} />
 
                   <ControlRow label="Arrows">
                     {({ labelId }) => (
@@ -394,6 +383,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                         value={settings.sloppiness ?? 0}
                         onChange={(v) => onChange({ ...settings, sloppiness: v })}
                         presets={SLOPPINESS_PRESETS}
+                        variant="sloppiness"
                         unit="%"
                       />
                     </ControlCluster>
@@ -402,13 +392,6 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                   {/* Every diagram shape is closed, so every one fills. */}
                   {diagramInHand && <FillSection settings={settings} onChange={onChange} />}
 
-                  <PresetsDisclosure
-                    label="Stroke presets"
-                    rows={[
-                      strokeWidthPresets(settings, onChange, editingShape),
-                      ...(diagramInHand ? [sloppinessPresets(settings, onChange)] : []),
-                    ]}
-                  />
                 </>
               );
           }
@@ -453,7 +436,8 @@ function StrokeFirst({
   settings,
   onChange,
   colorLabel = "Stroke Color",
-}: PanelProps & { colorLabel?: string }) {
+  shape,
+}: PanelProps & { colorLabel?: string; shape?: string }) {
   return (
     <>
       <ColorSwatchGrid
@@ -475,38 +459,13 @@ function StrokeFirst({
           max={10}
           onChange={(v) => onChange({ ...settings, strokeWidth: v })}
           presets={STROKE_WIDTH_PRESETS}
+          // Each width drawn as the shape's own corner, bent by its radius.
+          variant="stroke"
+          corner={strokeCornerOf(shape, settings.cornerRadii)}
         />
       </ControlCluster>
     </>
   );
-}
-
-/** StrokeFirst's width presets, for the tab's presets disclosure. The glyph
- *  bends with the shape's corner, as it did over the track. */
-function strokeWidthPresets(
-  settings: ToolSettings,
-  onChange: (s: ToolSettings) => void,
-  shape?: string,
-): PresetRowSpec {
-  return {
-    label: "Stroke Width",
-    presets: STROKE_WIDTH_PRESETS,
-    value: settings.strokeWidth,
-    onChange: (v) => onChange({ ...settings, strokeWidth: v }),
-    variant: "stroke",
-    corner: strokeCornerOf(shape, settings.cornerRadii),
-  };
-}
-
-function sloppinessPresets(settings: ToolSettings, onChange: (s: ToolSettings) => void): PresetRowSpec {
-  return {
-    label: "Sloppiness",
-    presets: SLOPPINESS_PRESETS,
-    value: settings.sloppiness ?? 0,
-    onChange: (v) => onChange({ ...settings, sloppiness: v }),
-    unit: "%",
-    variant: "sloppiness",
-  };
 }
 
 /** Stroke — a fill-first shape's optional outline, closed like Placement.
@@ -546,21 +505,12 @@ function ShapeStrokeSection({ settings, onChange, shape }: PanelProps & { shape:
           valueDisplay={width > 0 ? undefined : "None"}
           onChange={(v) => onChange({ ...settings, shapeStrokeWidth: Math.max(least, v) })}
           presets={SHAPE_STROKE_PRESETS}
-        />
-      </ControlCluster>
-      {/* Its presets right under it: this row is already inside a
-          disclosure, so they get no second one. Each width is drawn as the
-          shape's own corner, bent by its Corner Radius; 0 draws "no stroke". */}
-      <ControlRow label="Stroke Width presets">
-        <PresetRow
-          label="Stroke Width"
-          presets={SHAPE_STROKE_PRESETS}
-          value={width}
-          onChange={(v) => onChange({ ...settings, shapeStrokeWidth: Math.max(least, v) })}
+          // Its presets are the next row in a roomy panel (SizeSlider), each
+          // width drawn as the shape's own corner; 0 draws "no stroke".
           variant="stroke"
           corner={strokeCornerOf(shape, settings.cornerRadii)}
         />
-      </ControlRow>
+      </ControlCluster>
     </CollapsibleSection>
   );
 }

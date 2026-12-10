@@ -11,6 +11,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import * as React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ControlRow } from "./control-row";
+import { PanelBudgetProvider } from "./panel-density";
 import { SizeSlider } from "./size-slider";
 import { ControlCluster, ToolPanel } from "./tool-panel";
 
@@ -241,5 +242,52 @@ describe("valueScale: a setting held as a scaled integer (Levels' Midtones, gamm
     fireEvent.change(box, { target: { value: "9" } });
     fireEvent.keyDown(box, { key: "Enter" });
     expect(changes.at(-1)).toBe(500);
+  });
+});
+
+// Chris, 12-10-2026: "in short screen just take the presets out … but on
+// bigger screens I need them … no more dropdown arrow." An inline slider with
+// presets draws its four-step row RIGHT UNDER itself when the adaptive frame
+// is regular or comfortable, and nothing at all when it is compact.
+describe("inline SizeSlider presets follow the panel's band", () => {
+  const Brush = () => {
+    const [v, setV] = React.useState(16);
+    return (
+      <ControlCluster>
+        <SizeSlider layout="inline" label="Brush Size" value={v} onChange={setV} presets={[8, 16, 32, 64]} min={1} max={100} />
+        <SizeSlider layout="inline" label="Opacity" value={50} onChange={() => {}} min={1} max={100} />
+      </ControlCluster>
+    );
+  };
+  const labels = (root: HTMLElement) =>
+    [...root.querySelectorAll('[data-slot="control-row"] [data-slot="label"]')].map((el) => el.textContent?.trim());
+  const inBand = (density: "compact" | "regular" | "comfortable") =>
+    render(
+      <PanelBudgetProvider value={{ density }}>
+        <ToolPanel density="adaptive">
+          <Brush />
+        </ToolPanel>
+      </PanelBudgetProvider>,
+    );
+
+  it("compact: no preset row and no presets dropdown", () => {
+    const { container } = inBand("compact");
+    expect(labels(container)).toEqual(["Brush Size", "Opacity"]);
+    expect(screen.queryByRole("radiogroup", { name: "Brush Size presets" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /presets/ })).toBeNull();
+  });
+
+  it.each(["regular", "comfortable"] as const)("%s: the row sits under its own slider and sets the value", (band) => {
+    const { container } = inBand(band);
+    // A slider with no presets (Opacity here) gets no row.
+    expect(labels(container)).toEqual(["Brush Size", "Brush Size presets", "Opacity"]);
+    expect(screen.queryByRole("button", { name: /presets/ })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Brush Size 32" }));
+    expect(screen.getByRole("slider", { name: "Brush Size" }).getAttribute("aria-valuetext")).toMatch(/^32/);
+  });
+
+  it("outside any adaptive frame (a fixed panel): no preset row", () => {
+    const { container } = render(<Brush />);
+    expect(labels(container)).toEqual(["Brush Size", "Opacity"]);
   });
 });

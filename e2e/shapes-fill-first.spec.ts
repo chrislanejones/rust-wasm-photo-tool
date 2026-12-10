@@ -107,7 +107,7 @@ test("a new rectangle is its Fill Color and nothing else: no stroke, one undo, a
 
   // Palette first; Stroke shut at None. This 1600×1100 window gives the
   // Shapes panel a comfortable body (UI Refinement Day 6, docs/06.1 §12.13),
-  // where its presets row opens by itself because it fits; Stroke does not.
+  // where each four-step presets row sits under its slider (12-10-2026).
   expect(await visibleRows(page)).toEqual(["Fill Color", "Corner Radius", "Sloppiness", "Sloppiness presets"]);
   await expect(strokeHeader(page)).toHaveAttribute("aria-expanded", "false");
   await expect(strokeHeader(page)).toContainText("None");
@@ -158,19 +158,18 @@ test("Stroke opens to Stroke Color then Stroke Width; a color turns it on; the a
   await open(page);
   await shapesTab(page);
   // Open Stroke only once the panel's fit check has finished. Inside its
-  // 700 ms window, the taller panel overflows and steps down to regular,
-  // which shuts Sloppiness presets; after it, opening a section never changes
+  // 700 ms window, the taller panel can overflow and step down a band; after it, opening a section never changes
   // the density (docs/06.1 §12.13). Clicking straight away made this row list
   // depend on the runner's speed: CI landed after the window, a fast machine
   // inside it.
   await expect(page.locator("[data-fit-settling]")).toHaveAttribute("data-fit-settling", "false");
   await expect(strokeHeader(page)).toHaveAttribute("aria-expanded", "false");
   await strokeHeader(page).click();
-  // Stroke Color then Stroke Width, and the presets row it found open stays
-  // open: a section a person opens keeps the panel comfortable.
+  // Stroke Color then Stroke Width, each presets row under its own slider: a
+  // section a person opens keeps the panel comfortable.
   expect(await visibleRows(page)).toEqual([
-    "Fill Color", "Corner Radius", "Sloppiness", "Stroke Color", "Stroke Width",
-    "Stroke Width presets", "Sloppiness presets",
+    "Fill Color", "Corner Radius", "Sloppiness", "Sloppiness presets",
+    "Stroke Color", "Stroke Width", "Stroke Width presets",
   ]);
   await expect(page.getByRole("slider", { name: "Stroke Width" })).toHaveAttribute("aria-valuetext", "None");
 

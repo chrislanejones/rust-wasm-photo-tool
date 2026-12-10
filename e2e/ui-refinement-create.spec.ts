@@ -1,4 +1,5 @@
 import { test, expect } from "./guard/test";
+import { settleBand } from "./panel-band";
 import type { Page } from "@playwright/test";
 import { join } from "node:path";
 
@@ -138,15 +139,16 @@ test("every Create tile, and Select objects, opens a compact panel that never sc
   console.log(rows.join("\n"));
 });
 
-test("the brushes: one inline cluster, compact Stabilizer, presets shut in a named disclosure", async ({ page }) => {
-  const brushes: [tile: string, size: string, disclosure: string, others: string[]][] = [
-    ["Brush", "Brush Size", "Brush presets", ["Opacity", "Hardness"]],
-    ["Clone Stamp", "Brush Size", "Brush presets", ["Hardness", "Opacity"]],
-    ["Eraser", "Eraser Size", "Eraser presets", ["Opacity", "Hardness"]],
-    ["Magic Eraser", "Brush Size", "Brush presets", ["Hardness"]],
+test("the brushes: one inline cluster, compact Stabilizer; presets only when the body has room", async ({ page }) => {
+  const brushes: [tile: string, size: string, others: string[]][] = [
+    ["Brush", "Brush Size", ["Opacity", "Hardness"]],
+    ["Clone Stamp", "Brush Size", ["Hardness", "Opacity"]],
+    ["Eraser", "Eraser Size", ["Opacity", "Hardness"]],
+    ["Magic Eraser", "Brush Size", ["Hardness"]],
   ];
-  for (const [name, size, disclosure, others] of brushes) {
+  for (const [name, size, others] of brushes) {
     await tile(page, name);
+    await settleBand(page, "short");
     const panel = options(page);
     // Every number of the brush in ONE cluster, each an inline row.
     const cluster = panel.locator('[data-slot="control-cluster"]').filter({ has: page.getByRole("slider", { name: size, exact: true }) });
@@ -164,17 +166,24 @@ test("the brushes: one inline cluster, compact Stabilizer, presets shut in a nam
     }
     // The Stabilizer keeps its four levels, as compact tiles.
     await expect(panel.getByText("Stroke Stabilizer", { exact: true }), `${name}: Stabilizer`).toBeVisible();
-    // The presets: shut, named, and their radios gone from the page until opened.
-    const header = panel.getByRole("button", { name: new RegExp(`^${disclosure}`) });
-    await expect(header, `${name}: ${disclosure}`).toHaveAttribute("aria-expanded", "false");
-    await expect(panel.getByRole("radiogroup", { name: `${size} presets` })).toHaveCount(0);
+    // A short body draws no presets at all, and there is no presets dropdown
+    // (Chris, 12-10-2026).
+    await expect(panel.getByRole("radiogroup", { name: `${size} presets` }), `${name}: no presets`).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: /presets/ }), `${name}: no dropdown`).toHaveCount(0);
   }
 
-  // Opening Brush presets: the radios keep their names and still set the value,
-  // and the value text is unchanged ("16", not "16px").
+  // A roomy body: each four-step row sits right under its slider, the radios
+  // keep their names and still set the value, and the value text is
+  // unchanged ("16", not "16px").
   await tile(page, "Brush");
+  await settleBand(page, "roomy");
   const panel = options(page);
-  await panel.getByRole("button", { name: /^Brush presets/ }).click();
+  for (const label of ["Brush Size", "Opacity", "Hardness"]) {
+    const slider = await panel.getByRole("slider", { name: label, exact: true }).boundingBox();
+    const row = await panel.getByRole("radiogroup", { name: `${label} presets` }).boundingBox();
+    expect(row!.y, `${label}: presets under the slider`).toBeGreaterThan(slider!.y);
+    expect(row!.y - (slider!.y + slider!.height), `${label}: right under it`).toBeLessThan(40);
+  }
   await panel.getByRole("radio", { name: "Brush Size 16", exact: true }).click();
   await expect(panel.getByRole("slider", { name: "Brush Size", exact: true })).toHaveAttribute("aria-valuetext", "16");
   await panel.getByRole("radio", { name: "Opacity 50%", exact: true }).click();
@@ -192,15 +201,14 @@ test("Emoji says its pick in one status line, not a tinted card", async ({ page 
   }
   // A line of text, not a bordered card.
   expect(await status.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px");
-  await expect(options(page).getByRole("button", { name: /^Size presets/ })).toHaveAttribute("aria-expanded", "false");
+  await expect(options(page).getByRole("button", { name: /presets/ }), "no presets dropdown").toHaveCount(0);
 });
 
-test("Shapes: Points and Sloppiness presets sit in Shape presets; Points only for the star", async ({ page }) => {
+test("Shapes: Points and Sloppiness presets sit under their sliders when there is room; Points only for the star", async ({ page }) => {
   await tile(page, "Shapes");
+  await settleBand(page, "roomy");
   const panel = options(page);
-  const header = panel.getByRole("button", { name: /^Shape presets/ });
-  await expect(header).toHaveAttribute("aria-expanded", "false");
-  await header.click();
+  await expect(panel.getByRole("button", { name: /presets/ }), "no presets dropdown").toHaveCount(0);
   await expect(panel.getByRole("radiogroup", { name: "Sloppiness presets" })).toBeVisible();
   await expect(panel.getByRole("radiogroup", { name: "Points presets" })).toHaveCount(0);
 

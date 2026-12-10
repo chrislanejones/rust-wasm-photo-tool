@@ -159,13 +159,15 @@ export function StripInfoBatchPanel({ photos, activePhotoId, setPhotos }: Props)
         )}
       </ControlRow>
 
-      <BatchWarning>
-        Replaces the stored files, with no undo. Asks before it removes anything.
-      </BatchWarning>
-
       <BatchActionRow
         scope="both"
         detail={detail}
+        foot
+        lead={
+          <BatchWarning>
+            Replaces the stored files, with no undo. Asks before it removes anything.
+          </BatchWarning>
+        }
         reason={touched === 0 && !running ? "Nothing to remove: every photo is on Leave as is." : undefined}
       >
         <PanelAction onClick={() => setAsking(true)} disabled={running || touched === 0}>
