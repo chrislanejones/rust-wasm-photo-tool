@@ -111,24 +111,33 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v9.96 — 2026-12-07
+### v9.97 — 2026-12-10
 
-**Voice is harder to fool and does more: it sets the Brush and the Eraser apart, flips the photo, and picks a brush color.**
+**The Tools panels are tidier and fit the window: every chapter shares one compact layout that opens up when the window is tall, and a narrow window gets Undo, Redo and zoom buttons.**
 
-Voice now refuses what it shouldn't guess. "Don't undo" runs nothing. If
-it can't tell "undo" from "redo", it offers both and runs neither. If the
-microphone never starts, it says so after 4 seconds and gives you a field
-to type the command instead.
+Every Tools panel, in all five chapters (Enhance, Select, Create, Edit
+and Batch), now uses the same compact parts: one row per number with its
+value box beside it, presets behind a named section you can open, and
+sections that say their value while they're shut. A short window gets the
+compact layout. A taller one spaces the same controls out, and from about
+720 px of panel height the presets open by themselves. The panel goes by
+how tall it really is, not by the screen, so a snapped half window and a
+zoomed browser both get it right. If you open a section yourself, it stays
+open.
 
-It understands more everyday ways of saying things, like "show me the
-gallery", "undo what I just did" and "change brush size to twenty". It
-can set the Brush's or the Eraser's size, opacity and hardness, and
-"eraser size 30" never touches the Brush. "Make the brush bigger" steps
-it like Ctrl+], "flip horizontally" flips the photo, and "brush color
-blue" picks a color by name. "What can I say" now lists the phrases in
-sections: View, Edit, Brush and Eraser.
+Resize & Compress shows two bars: the photo's weight against Google's
+PageSpeed limit, and how it compares to the file you uploaded. Resize
+Image and Compress Image are tiles with the icon over the label, and
+Apply is its own button. Select's Refine opens by itself when there's
+room. Batch says which photos a run takes right above the button, Main
+only or both groups, whenever there are Exceptions.
 
-The marketing site lists Voice (Beta) on every page that lists features.
+Below 1000 px wide, the dock's bar has a third row: Undo, Redo, Zoom out
+and Zoom in. Before, they were keyboard-only at that width. The top bar
+moves Zoom right after Undo and Redo.
+
+A new blog post, "We counted every pixel of height. The window was too
+narrow.", walks through the editor in narrow, tall windows.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

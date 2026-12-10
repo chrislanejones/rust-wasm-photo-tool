@@ -24,6 +24,19 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v9.97",
+    date: "2026-12-10",
+    headline: "The Tools panels are tidier and fit the window: every chapter shares one compact layout that opens up when the window is tall, and a narrow window gets Undo, Redo and zoom buttons.",
+    entries: [
+      { tag: "ui", text: "Every Tools panel, in all five chapters, uses the same compact parts: one row per number with its value box beside it, presets behind a named section, and sections that say their value while shut." },
+      { tag: "ui", text: "Panels follow how tall they really are: compact in a short window, spaced out in a taller one, and from about 720 px the presets open by themselves. A section you open stays open." },
+      { tag: "feature", text: "Resize & Compress shows two bars: weight against Google's PageSpeed limit, and against the file you uploaded. Resize Image and Compress Image are icon tiles; Apply is its own button." },
+      { tag: "ui", text: "Select's Refine opens by itself when there's room. Batch says which photos a run takes, right above the button, whenever there are Exceptions." },
+      { tag: "feature", text: "Below 1000 px wide, the dock's bar gets a third row: Undo, Redo, Zoom out and Zoom in. On the top bar, Zoom sits right after Undo and Redo." },
+      { tag: "ui", text: "New blog post: “We counted every pixel of height. The window was too narrow.”" },
+    ],
+  },
+  {
     version: "v9.96",
     date: "2026-12-07",
     headline: "Voice is harder to fool and does more: it sets the Brush and the Eraser apart, flips the photo, and picks a brush color.",
