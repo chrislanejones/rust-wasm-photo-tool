@@ -167,7 +167,7 @@ export function RenameBatchPanel({
 
       <NamePreview rows={preview} />
 
-      <BatchActionRow scope="shown">
+      <BatchActionRow scope="shown" foot>
         <PanelAction onClick={apply} disabled={photos.length === 0 || readingFacts}>
           {readingFacts
             ? "Reading dates and names…"

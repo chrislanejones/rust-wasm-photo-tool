@@ -20,6 +20,7 @@ afterAll(() => vi.unstubAllEnvs());
 vi.mock("@/hooks/useAIJob", () => ({
   useAIJob: () => ({ run: vi.fn(), phase: "idle", busy: false, error: null, textResult: null }),
 }));
+import { PanelBudgetProvider } from "@/components/ui/panel-density";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { defaultToolSettings } from "@/lib/defaultToolSettings";
 import { useToolStore } from "@/stores/useToolStore";
@@ -35,11 +36,24 @@ const rowLabels = (container: HTMLElement) =>
   );
 
 it("Paint › Brush: Color first, then Brush Size, Opacity, Hardness", () => {
-  const { container } = render(
+  const short = render(
     <PaintSettings settings={defaultToolSettings} onChange={vi.fn()} activeMode="paint" />,
     { wrapper: TooltipProvider },
   );
-  expect(rowLabels(container).slice(0, 4)).toEqual(["Color", "Brush Size", "Opacity", "Hardness"]);
+  expect(rowLabels(short.container).slice(0, 4)).toEqual(["Color", "Brush Size", "Opacity", "Hardness"]);
+  // A short panel draws no preset rows (Chris, 12-10-2026).
+  expect(rowLabels(short.container).filter((l) => l?.endsWith(" presets"))).toEqual([]);
+  short.unmount();
+  // A roomy one draws each four-step row right under its slider.
+  const { container } = render(
+    <PanelBudgetProvider value={{ density: "regular" }}>
+      <PaintSettings settings={defaultToolSettings} onChange={vi.fn()} activeMode="paint" />
+    </PanelBudgetProvider>,
+    { wrapper: TooltipProvider },
+  );
+  expect(rowLabels(container).slice(0, 7)).toEqual([
+    "Color", "Brush Size", "Brush Size presets", "Opacity", "Opacity presets", "Hardness", "Hardness presets",
+  ]);
   // Hardness and Opacity draw their glyphs (preset-row's icon set), not numbers.
   for (const name of ["Hardness presets", "Opacity presets"]) {
     const radios = [...container.querySelectorAll(`[role="radiogroup"][aria-label="${name}"] [role="radio"]`)];

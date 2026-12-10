@@ -1,4 +1,5 @@
 import { test, expect } from "./guard/test";
+import { settleBand } from "./panel-band";
 import type { Page } from "@playwright/test";
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
@@ -72,26 +73,27 @@ test("Paint: preset rows and swatches are named radio groups, one Tab stop each"
   await openTool(page, "Create", "Brush");
   const panel = page.getByRole("region", { name: "Tool options" });
 
-  // The preset rows sit in the shut "Brush presets" disclosure since UI
-  // Refinement Day 3 (docs/06.1 §12.10).
-  await panel.getByRole("button", { name: /^Brush presets/ }).click();
+  // The preset rows sit under their sliders in a roomy body (12-10-2026);
+  // a short one draws none.
+  await settleBand(page, "roomy");
   const opacity = panel.getByRole("radiogroup", { name: "Opacity presets" });
   await expect(opacity.getByRole("radio")).toHaveCount(4);
   const color = panel.getByRole("radiogroup", { name: "Color" });
   await expect(color.getByRole("radio", { checked: true })).toHaveCount(1);
 
   // Keyboard into the Opacity group: it lands on the checked preset, and ONE
-  // Tab leaves the group for the next one, Hardness. Hardness defaults to 80,
-  // between its presets, so no radio is checked there: focus only has to be
-  // inside that group, on its single tab stop.
+  // Tab leaves the group for the next control, the Hardness slider under it.
+  // Hardness defaults to 80, between its presets, so no radio is checked
+  // there: its group still keeps a single tab stop.
   const checked = opacity.getByRole("radio", { checked: true });
   await checked.focus();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
   await expect(checked).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(opacity.locator(":focus")).toHaveCount(0);
+  await expect(panel.getByRole("slider", { name: "Hardness", exact: true })).toBeFocused();
   const hardness = panel.getByRole("radiogroup", { name: "Hardness presets" });
-  await expect(hardness.locator(":focus")).toHaveCount(1);
   await expect(hardness.locator('[role="radio"][tabindex="0"]')).toHaveCount(1);
 
   // Same for the swatches: one stop, then the "+" action.

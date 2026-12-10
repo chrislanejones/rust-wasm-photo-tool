@@ -155,14 +155,23 @@ export function ResizeBody({ state, d = "compact" }: { state: string; d?: Densit
         <span className="ds-pp-wh__l">H</span><span className="ds-input ds-pp-num">1198</span>
         <span className="ds-pp-lock"><Lock size={14} /></span>
       </div>
-      <div className="ds-cluster">
-        <InlineRow label="Scale" pct={100} value="100%" />
-        <InlineRow label="Quality" pct={78} value="80" />
-      </div>
-      <Disclosure label="Method & presets" summary="Lanczos3" open={state === "open" || d === "comfortable"}>
+      {/* Presets (12-10-2026): none in a compact body; each row of chips right
+          under its slider in a regular or comfortable one. */}
+      {d === "compact" ? (
+        <div className="ds-cluster">
+          <InlineRow label="Scale" pct={100} value="100%" />
+          <InlineRow label="Quality" pct={78} value="80" />
+        </div>
+      ) : (
+        <>
+          <div className="ds-cluster"><InlineRow label="Scale" pct={100} value="100%" /></div>
+          <div className="ds-pp-field"><span className="ds-t-label">Scale presets</span><Chips values={[10, 25, 50, 75, 100]} on={100} /></div>
+          <div className="ds-cluster"><InlineRow label="Quality" pct={78} value="80" /></div>
+          <div className="ds-pp-field"><span className="ds-t-label">Quality presets</span><Chips values={[50, 70, 80, 90]} on={80} /></div>
+        </>
+      )}
+      <Disclosure label="Method" summary="Lanczos3" open={state === "open" || d === "comfortable"}>
         <div className="ds-pp-field"><span className="ds-t-label">Method</span><span className="ds-input ds-pp-select">Lanczos3<ChevronDown size={12} /></span></div>
-        <div className="ds-pp-field"><span className="ds-t-label">Scale presets</span><Chips values={[10, 25, 50, 75, 100]} on={100} /></div>
-        <div className="ds-pp-field"><span className="ds-t-label">Quality presets</span><Chips values={[50, 70, 80, 90]} on={80} /></div>
       </Disclosure>
       <div className="ds-pp-field">
         <span className="ds-t-label">Format preview</span>
@@ -429,7 +438,7 @@ export function PanelAnatomy({ preview }: { preview: Preview }) {
           <div><span className="ds-t-2xs">Edited, with its reset</span><div className="ds-cluster"><InlineRow label="Contrast" pct={41} value="125" edited /></div></div>
           <div><span className="ds-t-2xs">Loading a photo</span><div className="ds-cluster"><div className="ds-crow"><span className="ds-skel" style={{ width: 52, height: 10 }} /><span className="ds-skel" style={{ height: 4 }} /><span className="ds-crow__end"><span className="ds-crow__reset" /><span className="ds-skel" style={{ width: 48, height: 26 }} /></span></div></div></div>
           <div><span className="ds-t-2xs">Disabled, with a reason</span><div className="ds-cluster"><InlineRow label="Feather" pct={0} value="0" off /></div><span className="ds-t-help">Make a selection first.</span></div>
-          <div><span className="ds-t-2xs">Disclosure closed, then open</span><Disclosure label="Method & presets" summary="Lanczos3" /><Disclosure label="Method & presets" summary="Lanczos3" open><div className="ds-pp-field"><span className="ds-t-label">Method</span><span className="ds-input ds-pp-select">Lanczos3<ChevronDown size={12} /></span></div></Disclosure></div>
+          <div><span className="ds-t-2xs">Disclosure closed, then open</span><Disclosure label="Method" summary="Lanczos3" /><Disclosure label="Method" summary="Lanczos3" open><div className="ds-pp-field"><span className="ds-t-label">Method</span><span className="ds-input ds-pp-select">Lanczos3<ChevronDown size={12} /></span></div></Disclosure></div>
         </div>
       </Specimen>
     </section>

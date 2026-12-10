@@ -498,7 +498,7 @@ export function CropBatchPanel({
         </div>
       )}
 
-      <BatchActionRow scope="both" detail={bothTargets}>
+      <BatchActionRow scope="both" detail={bothTargets} foot>
         {/* One pass, both groups — the label says what each one gets. */}
         <PanelAction onClick={applyToAll} disabled={running || photos.length === 0}>
           {running

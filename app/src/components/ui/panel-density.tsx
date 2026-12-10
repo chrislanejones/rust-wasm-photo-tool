@@ -225,8 +225,15 @@ export function usePanelBudget(ref: React.RefObject<HTMLElement | null>, content
         return;
       }
       // Only a panel that adapts is stepped down: a fixed panel's overflow
-      // is not this policy's to fix.
-      if (el.querySelector("[data-panel-density]") && el.scrollHeight > el.clientHeight + 1) {
+      // is not this policy's to fix. A foot-anchored commit (PanelFoot,
+      // styles.css "Foot-anchored actions") stretches the panel to the body's
+      // floor, and its auto margin is exactly the room it took: the panel's
+      // own height is the scroll height less that. Without this, the few px
+      // a sliding-in panel's transform pokes past a stretched floor read as
+      // overflow and stepped every Batch panel down to compact for good.
+      const foot = el.querySelector<HTMLElement>("[data-panel-foot]");
+      const slack = foot ? parseFloat(getComputedStyle(foot).marginTop) || 0 : 0;
+      if (el.querySelector("[data-panel-density]") && el.scrollHeight - slack > el.clientHeight + 1) {
         cappedAt.current = Math.round(contentHeight(el));
         setCap(LOWER[density]);
         return;

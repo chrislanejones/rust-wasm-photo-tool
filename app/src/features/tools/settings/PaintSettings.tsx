@@ -12,7 +12,6 @@ import { ToolButton } from "@/components/ui/tool-button";
 import { ControlRow } from "@/components/ui/control-row";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { StabilizerRow } from "./StabilizerRow";
-import { PresetsDisclosure } from "./PresetsDisclosure";
 import { ControlCluster } from "@/components/ui/tool-panel";
 import { PAINT_LIMITS } from "./paintLimits";
 import { Kbd } from "@/components/ui/kbd";
@@ -173,6 +172,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                     max={PAINT_LIMITS.brushOpacity.max}
                     onChange={(v) => onChange({ ...settings, brushOpacity: v })}
                     presets={OPACITY_PRESETS}
+                    variant="opacity"
                     unit="%"
                   />
                   {/* Edge softness of the dab (100% = crisp). */}
@@ -184,6 +184,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                     max={100}
                     onChange={(v) => onChange({ ...settings, brushHardness: v })}
                     presets={HARDNESS_PRESETS}
+                    variant="hardness"
                     unit="%"
                   />
                 </ControlCluster>
@@ -243,14 +244,6 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   onChange={(paintStabilizer) => onChange({ ...settings, paintStabilizer })}
                 />
 
-                <PresetsDisclosure
-                  label="Brush presets"
-                  rows={[
-                    { label: "Brush Size", presets: BRUSH_SIZE_PRESETS, value: settings.brushSize, onChange: (v) => onChange({ ...settings, brushSize: v }) },
-                    { label: "Opacity", presets: OPACITY_PRESETS, value: settings.brushOpacity, onChange: (v) => onChange({ ...settings, brushOpacity: v }), unit: "%", variant: "opacity" },
-                    { label: "Hardness", presets: HARDNESS_PRESETS, value: settings.brushHardness, onChange: (v) => onChange({ ...settings, brushHardness: v }), unit: "%", variant: "hardness" },
-                  ]}
-                />
               </>
             );
 
@@ -280,6 +273,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                     max={PAINT_LIMITS.blurSize.max}
                     onChange={(v) => onChange({ ...settings, blurSize: v })}
                     presets={BLUR_SIZE_PRESETS}
+                    variant="soft-dots"
                   />
                   {(settings.blurMode ?? "gaussian") === "gaussian" && (
                     <SizeSlider
@@ -288,6 +282,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                       value={settings.blurIntensity}
                       onChange={(v) => onChange({ ...settings, blurIntensity: v })}
                       presets={BLUR_INTENSITY_PRESETS}
+                      variant="blur"
                       unit="px"
                     />
                   )}
@@ -324,18 +319,6 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   onChange={(paintStabilizer) => onChange({ ...settings, paintStabilizer })}
                 />
 
-                <PresetsDisclosure
-                  label="Brush presets"
-                  rows={[
-                    { label: "Brush Size", presets: BLUR_SIZE_PRESETS, value: settings.blurSize, onChange: (v) => onChange({ ...settings, blurSize: v }), variant: "soft-dots" },
-                    ...((settings.blurMode ?? "gaussian") === "gaussian"
-                      ? [{ label: "Blur Intensity", presets: BLUR_INTENSITY_PRESETS, value: settings.blurIntensity, onChange: (v: number) => onChange({ ...settings, blurIntensity: v }), unit: "px", variant: "blur" as const }]
-                      : []),
-                    ...(settings.blurMode === "pixelate"
-                      ? [{ label: "Block Size", presets: PIXEL_SIZE_PRESETS, value: settings.pixelSize ?? 16, onChange: (v: number) => onChange({ ...settings, pixelSize: v }), unit: "px" }]
-                      : []),
-                  ]}
-                />
               </>
             );
 
@@ -360,6 +343,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                     max={40}
                     onChange={(v) => onChange({ ...settings, strokeWidth: v })}
                     presets={PEN_WIDTH_PRESETS}
+                    variant="stroke"
                   />
                 </ControlCluster>
 
@@ -401,12 +385,6 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   onChange={(paintStabilizer) => onChange({ ...settings, paintStabilizer })}
                 />
 
-                <PresetsDisclosure
-                  label="Stroke presets"
-                  rows={[
-                    { label: "Stroke Width", presets: PEN_WIDTH_PRESETS, value: settings.strokeWidth, onChange: (v) => onChange({ ...settings, strokeWidth: v }), variant: "stroke" },
-                  ]}
-                />
               </>
             );
 

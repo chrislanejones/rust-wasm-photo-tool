@@ -21,6 +21,7 @@ vi.hoisted(() => {
   vi.stubEnv("VITE_CLERK_PUBLISHABLE_KEY", "");
 });
 afterAll(() => vi.unstubAllEnvs());
+import { PanelBudgetProvider, type PanelDensity } from "@/components/ui/panel-density";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { defaultToolSettings } from "@/lib/defaultToolSettings";
 import { FILL_COLORS, TEXT_COLORS } from "@/lib/colors";
@@ -28,14 +29,22 @@ import type { ToolSettings } from "@/lib/types";
 import type { ShapesMode } from "@/stores/useToolStore";
 import { ShapesSettings } from "./ShapeSettings";
 
-function renderPanel(overrides: Partial<ToolSettings> = {}, mode: ShapesMode = "shapes") {
+// The sidebar's band. Compact (a short window) draws no preset rows; regular
+// and comfortable draw each four-step row under its slider (Chris, 12-10-2026).
+function renderPanel(
+  overrides: Partial<ToolSettings> = {},
+  mode: ShapesMode = "shapes",
+  density: PanelDensity = "compact",
+) {
   const onChange = vi.fn();
   const { container } = render(
-    <ShapesSettings
-      settings={{ ...defaultToolSettings, shape: "rect", ...overrides }}
-      onChange={onChange}
-      activeMode={mode}
-    />,
+    <PanelBudgetProvider value={{ density }}>
+      <ShapesSettings
+        settings={{ ...defaultToolSettings, shape: "rect", ...overrides }}
+        onChange={onChange}
+        activeMode={mode}
+      />
+    </PanelBudgetProvider>,
     { wrapper: TooltipProvider },
   );
   return { onChange, container };
@@ -59,10 +68,9 @@ const checkedIn = (group: HTMLElement) =>
 it("a rectangle: Fill Color first, then Corner Radius, Sloppiness, and Stroke shut at None", () => {
   const { container } = renderPanel();
   // Stroke's rows are in the DOM, inside its hidden region, hence after the
-  // open rows; the shut "Shape presets" disclosure (Day 3) comes last.
+  // open rows. Compact: no preset rows at all.
   expect(rowLabels(container)).toEqual([
     "Fill Color", "Corner Radius", "Sloppiness", "Stroke Color", "Stroke Width",
-    "Stroke Width presets", "Sloppiness presets",
   ]);
   const stroke = section(/^Stroke/)!;
   expect(stroke.getAttribute("aria-expanded")).toBe("false");
@@ -122,7 +130,7 @@ it("Stroke opens to Stroke Color then Stroke Width, and a color pick turns a Non
 });
 
 it("a stroke that is ON shows in the shut header, and a width preset sets it", () => {
-  const { onChange } = renderPanel({ shapeStrokeWidth: 4 });
+  const { onChange } = renderPanel({ shapeStrokeWidth: 4 }, "shapes", "regular");
   expect(section(/^Stroke/)!.textContent).toContain("4 px");
   fireEvent.click(section(/^Stroke/)!);
   fireEvent.click(screen.getByRole("radio", { name: "Stroke Width 8" }));
@@ -133,23 +141,22 @@ it("a stroke that is ON shows in the shut header, and a width preset sets it", (
 
 it("an outline-only shape cannot lose its stroke too", () => {
   // No fill and no stroke would be an object nobody can see.
-  const { onChange } = renderPanel({ shapeFillMode: "none", shapeStrokeWidth: 3 });
+  const { onChange } = renderPanel({ shapeFillMode: "none", shapeStrokeWidth: 3 }, "shapes", "regular");
   fireEvent.click(section(/^Stroke/)!);
   fireEvent.click(screen.getByRole("radio", { name: "Stroke Width 0" }));
   expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ shapeStrokeWidth: 1 }));
 });
 
 it("the line has no interior: Stroke Color, then Stroke Width, and no dropdown", () => {
-  const { container, onChange } = renderPanel({ shape: "line" });
+  const { container, onChange } = renderPanel({ shape: "line" }, "shapes", "regular");
+  // Each four-step row sits right under its slider; no presets dropdown.
   expect(rowLabels(container)).toEqual([
-    "Stroke Color", "Stroke Width", "Sloppiness",
-    "Stroke Width presets", "Sloppiness presets",
+    "Stroke Color", "Stroke Width", "Stroke Width presets", "Sloppiness", "Sloppiness presets",
   ]);
   expect(section(/^Stroke/)).toBeUndefined();
   expect(section(/^Fill/)).toBeUndefined();
-  // Its stroke is the shared one, which is never None. The width presets sit
-  // in the tab's shut "Shape presets" disclosure since Day 3.
-  fireEvent.click(section(/^Shape presets/)!);
+  expect(section(/presets/)).toBeUndefined();
+  // Its stroke is the shared one, which is never None.
   fireEvent.click(screen.getByRole("radio", { name: "Stroke Width 8" }));
   expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ strokeWidth: 8 }));
 });

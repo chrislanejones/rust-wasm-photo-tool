@@ -20,6 +20,16 @@
 // collapsed section) — but the track keeps the presets' position mapping, so
 // a track position means the same setting in both layouts.
 //
+// PRESETS UNDER THE ROW WHEN THERE IS ROOM (closeout 12-10-2026, Chris: "in
+// short screen just take the presets out - they are not needed - but on
+// bigger screens - I need them … no more dropdown arrow"). Inside an adaptive
+// Tools panel, an inline row with presets draws its four-step circles as the
+// very next row, "Brush Size" then "Brush Size presets", when the panel is
+// regular or comfortable; compact draws none (the track and the value box
+// still reach every value). This replaced the "… presets" disclosures that
+// gathered every row's circles at the panel's foot. Outside an adaptive frame
+// (the canvas menu, a fixed compact panel) nothing changes.
+//
 // `valueScale` is the adapter for a setting held as a scaled integer: Levels'
 // Midtones is gamma ×100 (an integer slider, 10–500) shown as 0.10–5.00. The
 // field works in the shown units (step 0.01, two decimals) and hands back
@@ -29,6 +39,7 @@ import { strokeDown } from "@/lib/strokeGate";
 import { useId, useRef, type ReactNode } from "react";
 import { ControlRow, type ControlRowProps } from "@/components/ui/control-row";
 import { PresetRow } from "@/components/ui/preset-row";
+import { usePanelFrame } from "@/components/ui/panel-density";
 import type { PresetGlyphVariant } from "@/components/ui/preset-glyph";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ScrubNumberField } from "@/components/ui/scrub-number-field";
@@ -88,7 +99,8 @@ interface CommonProps {
   editableValue?: boolean;
   /** `stacked` (default): label and value over the presets and track.
    *  `inline`: label | track | value box on one line; put it in a
-   *  `ControlCluster`. The value is the editable field; presets are not drawn. */
+   *  `ControlCluster`. The value is the editable field; the presets are drawn
+   *  as the next row only in a regular or comfortable Tools panel. */
   layout?: "stacked" | "inline";
   /** The value is held ×valueScale (an integer) and shown divided by it with
    *  log10(valueScale) decimals: gamma 115 shows, types and announces 1.15. */
@@ -129,6 +141,8 @@ export function SizeSlider(props: SizeSliderProps) {
   const { label, labelInfo, value, onChange, unit = "", valueDisplay, disabled, reason, onCommit, edited, action, valueHint, layout = "stacked", valueScale, name, className } = props;
   const rangeName = name ?? label;
   const inline = layout === "inline";
+  // The adaptive Tools panel this row sits in, if any (null elsewhere).
+  const frame = usePanelFrame();
   const editableValue = props.editableValue || inline;
   const scale = valueScale && valueScale > 1 ? valueScale : 1;
   const decimals = scale > 1 ? Math.round(Math.log10(scale)) : undefined;
@@ -206,7 +220,7 @@ export function SizeSlider(props: SizeSliderProps) {
         onCommit(Number((e.target as HTMLInputElement).value))
     : undefined;
 
-  return (
+  const row = (
     <ControlRow label={label} info={labelInfo} value={shownValue} reason={reason} edited={edited} action={action} layout={layout} className={className}>
       {({ reasonId }) => {
         if (props.presets && inline) {
@@ -312,5 +326,25 @@ export function SizeSlider(props: SizeSliderProps) {
         );
       }}
     </ControlRow>
+  );
+  if (!(inline && props.presets && !props.presetsSlot && (frame === "regular" || frame === "comfortable"))) return row;
+  const { presets, corner, renderPreset, variant = "dots" } = props;
+  return (
+    <>
+      {row}
+      <ControlRow label={`${label} presets`} layout="inline">
+        <PresetRow
+          label={label}
+          presets={presets}
+          value={value}
+          onChange={onChange}
+          unit={unit}
+          variant={variant}
+          corner={corner}
+          renderPreset={renderPreset}
+          disabled={disabled}
+        />
+      </ControlRow>
+    </>
   );
 }

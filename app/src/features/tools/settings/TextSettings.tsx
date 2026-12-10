@@ -6,8 +6,6 @@ import type { ToolSettings } from "@/lib/types";
 import { TEXT_COLORS } from "@/lib/colors";
 import { SizeSlider } from "@/components/ui/size-slider";
 import { ControlCluster } from "@/components/ui/tool-panel";
-import { PresetRow } from "@/components/ui/preset-row";
-import { PresetsDisclosure } from "./PresetsDisclosure";
 import { CornerRadiusControl } from "./CornerRadiusControl";
 import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
@@ -286,6 +284,7 @@ export function TextSettings({
                 max={120}
                 onChange={(v) => onChange({ ...settings, fontSize: v })}
                 presets={FONT_SIZE_PRESETS}
+                variant="type-size"
               />
             </ControlCluster>
 
@@ -346,12 +345,6 @@ export function TextSettings({
               )}
             </ControlRow>
 
-            <PresetsDisclosure
-              label="Font Size presets"
-              rows={[
-                { label: "Font Size", presets: FONT_SIZE_PRESETS, value: settings.fontSize, onChange: (v) => onChange({ ...settings, fontSize: v }), variant: "type-size" },
-              ]}
-            />
           </div>
         )}
 
@@ -507,20 +500,11 @@ export function TextSettings({
                   unit="px"
                   onChange={(v) => onChange({ ...settings, textStrokeWidth: v })}
                   presets={TEXT_STROKE_PRESETS}
-                />
-              </ControlCluster>
-              {/* Its presets right under it: this row is already inside a
-                  disclosure, so they get no second one. */}
-              <ControlRow label="Stroke Width presets">
-                <PresetRow
-                  label="Stroke Width"
-                  presets={TEXT_STROKE_PRESETS}
-                  value={settings.textStrokeWidth}
-                  onChange={(v) => onChange({ ...settings, textStrokeWidth: v })}
-                  unit="px"
+                  // Its presets row draws itself under the slider when the
+                  // panel has room, and not at all when it is short.
                   variant="stroke"
                 />
-              </ControlRow>
+              </ControlCluster>
               {settings.textStrokeWidth > 0 && (
                 <>
                   <ColorSwatchGrid

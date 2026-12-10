@@ -66,6 +66,10 @@ export function DimensionFields({
   // Scale — proportional percent of the original dimensions.
   const scaleSlider = (
     <SizeSlider
+        // Compact callers (Edit › Canvas Size) get the inline row: its presets
+        // sit under it when the panel has room and are left out when it is
+        // short, like every other preset row (12-10-2026).
+        layout={compact ? "inline" : undefined}
         label="Scale"
         value={widthPercent}
         onChange={onPercentChange}

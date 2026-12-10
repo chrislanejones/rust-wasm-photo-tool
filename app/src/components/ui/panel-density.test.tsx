@@ -377,6 +377,25 @@ describe("usePanelBudget", () => {
     expect(body.dataset.fitSettling).toBe("false");
   });
 
+  it("FIT: a foot-anchored commit's auto margin is room it took, not overflow", () => {
+    harness();
+    stubSizes();
+    size.client = 800;
+    size.scroll = 806; // stretched to the floor, and a transform pokes 6 px past it
+    function Footed() {
+      const ref = React.useRef<HTMLDivElement>(null);
+      const { density } = usePanelBudget(ref, "a");
+      return (
+        <div ref={ref} data-testid="body" data-seen={density}>
+          <div data-panel-density={density} />
+          <div data-panel-foot="" style={{ marginTop: "300px" }} />
+        </div>
+      );
+    }
+    render(<Footed />);
+    expect(screen.getByTestId("body").dataset.seen).toBe("comfortable");
+  });
+
   it("FIT: a same-band shrink after the settle window restarts the fit check", () => {
     const h = harness();
     stubSizes();

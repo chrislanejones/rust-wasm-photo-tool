@@ -575,7 +575,7 @@ export function TextBatchPanel({
         />
       </ControlCluster>
 
-      <BatchActionRow scope="shown" reason={!text.trim() ? "Type the text first." : undefined}>
+      <BatchActionRow scope="shown" foot reason={!text.trim() ? "Type the text first." : undefined}>
         <PanelAction
           onClick={applyToAll}
           disabled={!text.trim() || running || photos.length === 0}

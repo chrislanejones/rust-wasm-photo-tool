@@ -113,6 +113,44 @@ commit in a bar of its own, and its at-once actions are tiles above it.
 Measured and pinned in `e2e/ui-refinement-adaptive.spec.ts`; see
 docs/06.1-UI-Consistency.md §12.13.
 
+## Amendment, closeout (12-10-2026): commits sit at the foot when there is room
+
+A tall panel's one commit (Apply, Run) now sits at the bottom of the Tools
+settings body when the body is regular or comfortable (480px and up,
+docs/06.1-UI-Consistency.md §12.13) and the content fits. In a compact body,
+or when the content overflows, it stays inline after the last control and is
+reached by scrolling, as before. The marker is `PanelFoot`
+(`[data-panel-foot]`) in `panel-action-bar.tsx`; `PanelActionBar foot` wraps
+it. The CSS ("Foot-anchored actions" in `styles.css`) applies only inside
+`[data-tools-body]` at regular or comfortable density and not when the pinned
+histogram is present: the body's child gets `min-height: 100%`, each ancestor
+of the foot becomes a `flex: 1 0 auto` column, and the foot takes
+`margin-top: auto`. Normal flow only, so this ADR's rules hold: no overlay, no
+`fixed` or `sticky`, no second scroll region, no per-tool height numbers, and
+the commit is still last in DOM and Tab order.
+
+Users: Resize & Compress's Apply, Levels (`split`), Crop's Apply Crop,
+Perspective / Distort / Skew's Apply–Reset–Cancel group, Canvas Size
+(`halves`), and the Batch Run rows of Logo, Text, Crop, Resize, Rename, Redact
+and Strip Info through `BatchActionRow foot`
+(`app/src/features/tools/settings/BatchParts.tsx`). `BatchActionRow lead`
+puts Redact's and Strip Info's warning inside the row so it moves with Run.
+Inline on purpose: Select's Apply refine (it belongs to Refine), AI Rename
+(its Run sits with its results), Adjustments (no commit, edits apply live),
+and Levels with the pinned histogram, which already takes the floor.
+
+One coupling fixed: `usePanelBudget` in `panel-density.tsx` now subtracts the
+foot's auto margin before calling a panel overflowing. Without it a stretched
+panel touched the floor exactly, a sliding-in panel's transform poked a few
+px past, and Batch panels stepped down to compact even at 1080×1920. Pinned
+by the unit test "FIT: a foot-anchored commit's auto margin is room it took,
+not overflow" and by e2e geometry at the closeout matrix (§12.14).
+`PerPhotoRegion`'s `fill` prop is gone; Resize's old `mt-auto` + `min-h-full`
+stretch was its only user.
+
+Pre-mortem: the warning sign is a panel adding a fixed height, `sticky`, or
+its own `mt-auto` / `min-h-full` stretch instead of `foot`.
+
 ## Alternatives rejected
 
 1. **Change the `Button` primitive** — add a `panelFooter` size or fix width

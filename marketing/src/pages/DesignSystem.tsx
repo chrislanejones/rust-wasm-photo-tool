@@ -324,7 +324,7 @@ function ComponentSpecimen({ name }: { name: string }) {
     case "ControlCluster":
       return (<div className="ds-cluster" style={{ width: "100%" }}><InlineRow label="Black point" pct={5} value="12" edited /><InlineRow label="Midtones" pct={23} value="1.15" /></div>);
     case "CollapsibleSection":
-      return (<div style={{ width: "100%" }}><Disclosure label="Method & presets" summary="Lanczos3" /></div>);
+      return (<div style={{ width: "100%" }}><Disclosure label="Method" summary="Lanczos3" /></div>);
     case "HistogramFooter":
       return (<div style={{ width: "100%" }}><Histo h={88} /></div>);
     case "PanelActionBar":

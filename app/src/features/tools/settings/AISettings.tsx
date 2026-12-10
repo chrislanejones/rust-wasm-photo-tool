@@ -19,7 +19,6 @@ import { Scissors, Eraser, BroomSparkles, Trash2, Undo2 } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { StabilizerRow } from "./StabilizerRow";
-import { PresetsDisclosure } from "./PresetsDisclosure";
 import { Kbd } from "@/components/ui/kbd";
 import { ControlCluster, ToolPanel } from "@/components/ui/tool-panel";
 import { SizeSlider } from "@/components/ui/size-slider";
@@ -319,6 +318,7 @@ export function AISettings({
               max={100}
               onChange={(v) => onChange({ ...settings, eraserSize: v })}
               presets={ERASER_SIZE_PRESETS}
+              variant="erase"
             />
             <SizeSlider
               layout="inline"
@@ -328,6 +328,7 @@ export function AISettings({
               value={settings.eraserOpacity}
               onChange={(v) => onChange({ ...settings, eraserOpacity: v })}
               presets={OPACITY_PRESETS}
+              variant="opacity"
               unit="%"
             />
             <SizeSlider
@@ -338,6 +339,7 @@ export function AISettings({
               value={settings.eraserHardness}
               onChange={(v) => onChange({ ...settings, eraserHardness: v })}
               presets={HARDNESS_PRESETS}
+              variant="hardness"
               unit="%"
             />
           </ControlCluster>
@@ -351,16 +353,6 @@ export function AISettings({
             compact
             value={settings.paintStabilizer}
             onChange={(paintStabilizer) => onChange({ ...settings, paintStabilizer })}
-          />
-          {/* Eraser Size's dots are holes onto the checkerboard: erasing
-              reveals transparency. */}
-          <PresetsDisclosure
-            label="Eraser presets"
-            rows={[
-              { label: "Eraser Size", presets: ERASER_SIZE_PRESETS, value: settings.eraserSize, onChange: (v) => onChange({ ...settings, eraserSize: v }), variant: "erase" },
-              { label: "Opacity", presets: OPACITY_PRESETS, value: settings.eraserOpacity, onChange: (v) => onChange({ ...settings, eraserOpacity: v }), unit: "%", variant: "opacity" },
-              { label: "Hardness", presets: HARDNESS_PRESETS, value: settings.eraserHardness, onChange: (v) => onChange({ ...settings, eraserHardness: v }), unit: "%", variant: "hardness" },
-            ]}
           />
         </>
       )}
@@ -393,6 +385,7 @@ export function AISettings({
                 value={settings.eraserHardness}
                 onChange={(v) => onChange({ ...settings, eraserHardness: v })}
                 presets={HARDNESS_PRESETS}
+                variant="hardness"
                 unit="%"
               />
             </ControlCluster>
@@ -402,13 +395,6 @@ export function AISettings({
               compact
               value={settings.paintStabilizer}
               onChange={(paintStabilizer) => onChange({ ...settings, paintStabilizer })}
-            />
-            <PresetsDisclosure
-              label="Brush presets"
-              rows={[
-                { label: "Brush Size", presets: ERASER_SIZE_PRESETS, value: settings.eraserSize, onChange: (v) => onChange({ ...settings, eraserSize: v }) },
-                { label: "Hardness", presets: HARDNESS_PRESETS, value: settings.eraserHardness, onChange: (v) => onChange({ ...settings, eraserHardness: v }), unit: "%", variant: "hardness" },
-              ]}
             />
           </>
         ) : (

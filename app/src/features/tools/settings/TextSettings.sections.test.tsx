@@ -15,6 +15,7 @@ vi.hoisted(() => {
   vi.stubEnv("VITE_CLERK_PUBLISHABLE_KEY", "");
 });
 afterAll(() => vi.unstubAllEnvs());
+import { PanelBudgetProvider, type PanelDensity } from "@/components/ui/panel-density";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { defaultToolSettings } from "@/lib/defaultToolSettings";
 import { useToolStore } from "@/stores/useToolStore";
@@ -27,16 +28,20 @@ vi.mock("@/hooks/useAIJob", () => ({
 
 const SECTIONS = ["Background", "Stroke", "Drop Shadow"] as const;
 
-function renderPanel(overrides: Partial<ToolSettings> = {}) {
+// `density` is the sidebar's band: compact (a short window) draws no preset
+// rows; regular and comfortable draw each under its slider (12-10-2026).
+function renderPanel(overrides: Partial<ToolSettings> = {}, density: PanelDensity = "compact") {
   const onChange = vi.fn();
   const settings = { ...defaultToolSettings, ...overrides };
   render(
-    <TextSettings
-      settings={settings}
-      onChange={onChange}
-      activePhotoId={null}
-      stampToolRef={{ current: null }}
-    />,
+    <PanelBudgetProvider value={{ density }}>
+      <TextSettings
+        settings={settings}
+        onChange={onChange}
+        activePhotoId={null}
+        stampToolRef={{ current: null }}
+      />
+    </PanelBudgetProvider>,
     { wrapper: TooltipProvider },
   );
   return { onChange, settings };
@@ -78,12 +83,19 @@ it("a shut header still says what is on", () => {
   expect(header("Drop Shadow").textContent).toContain("Text");
 });
 
+it("a short panel draws no Stroke Width presets, even with Stroke open", () => {
+  renderPanel();
+  fireEvent.click(header("Stroke"));
+  expect(screen.queryByRole("radiogroup", { name: "Stroke Width presets" })).toBeNull();
+  expect(screen.getByRole("slider", { name: "Stroke Width" })).toBeTruthy();
+});
+
 it("opening Stroke and picking a width turns the stroke on", () => {
-  const { onChange } = renderPanel();
+  const { onChange } = renderPanel({}, "regular");
   expect(header("Stroke").textContent).toContain("Off");
   fireEvent.click(header("Stroke"));
-  // The row has presets now (Off · 2 · 6 · 20, drawn as stroke corners), so
-  // the slider's own value is a track position: pick a width by its preset.
+  // The row has presets (Off · 2 · 6 · 20, drawn as stroke corners) under
+  // the slider when the panel has room: pick a width by its preset.
   fireEvent.click(screen.getByRole("radio", { name: "Stroke Width 6px" }));
   expect(onChange).toHaveBeenLastCalledWith(
     expect.objectContaining({ textStrokeWidth: 6 }),

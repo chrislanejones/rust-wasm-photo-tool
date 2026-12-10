@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
+import { PanelBudgetProvider } from "@/components/ui/panel-density";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ResizeSettings } from "./ResizeSettings";
 vi.mock('@/lib/encodeSupport', () => ({ canEncode: async () => false }));
@@ -167,9 +168,9 @@ describe('PNG below Quality 100: no lossless estimate before the measurement', (
 });
 
 // UI Refinement Day 1 (12-09-2026): the compact panel.
-/** The section's own toggle (its lightbulb is also "Method & presets …"). */
+/** The section's own toggle (its lightbulb is also "Method …"). */
 const sectionToggle = () =>
-  screen.getAllByRole('button', { name: /^Method & presets/ }).find((b) => b.hasAttribute('aria-expanded'))!;
+  screen.getAllByRole('button', { name: /^Method/ }).find((b) => b.hasAttribute('aria-expanded'))!;
 describe('compact Resize & Compress', () => {
   it('keeps Method in ONE collapsed section that names the method while shut, and closing it resets nothing', async () => {
     render(<ResizeSettings {...props()} imageWidth={5000} imageHeight={2500} />, { wrapper: TooltipProvider });
@@ -194,10 +195,23 @@ describe('compact Resize & Compress', () => {
     });
     expect(p.onResizeOnly).toHaveBeenCalledWith(2500, 1250, 2);
   });
-  it('the presets live in the section and still set the values', async () => {
+  it('a short panel draws no preset rows; a roomy one puts them under Scale and Quality', async () => {
+    const short = render(<ResizeSettings {...props()} />, { wrapper: TooltipProvider });
+    expect(screen.queryByRole('radiogroup', { name: 'Quality presets' })).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'Scale presets' })).toBeNull();
+    short.unmount();
     const p = props();
-    render(<ResizeSettings {...p} />, { wrapper: TooltipProvider });
-    fireEvent.click(sectionToggle());
+    const { container } = render(
+      <PanelBudgetProvider value={{ density: 'regular' }}>
+        <ResizeSettings {...p} />
+      </PanelBudgetProvider>,
+      { wrapper: TooltipProvider },
+    );
+    const labels = [...container.querySelectorAll('[data-slot="control-row"] [data-slot="label"]')].map((el) => el.textContent?.trim());
+    expect(labels.indexOf('Scale presets')).toBe(labels.indexOf('Scale') + 1);
+    expect(labels.indexOf('Quality presets')).toBe(labels.indexOf('Quality') + 1);
+    // Nothing presets-shaped hides in the Method section any more.
+    expect(sectionToggle().textContent).not.toMatch(/presets/);
     fireEvent.click(screen.getByRole('radio', { name: 'Quality 90%' }));
     expect(p.onQualityChange).toHaveBeenLastCalledWith(90);
     fireEvent.click(screen.getByRole('radio', { name: 'Scale 50%' }));

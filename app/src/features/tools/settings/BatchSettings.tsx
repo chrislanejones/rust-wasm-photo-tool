@@ -683,10 +683,7 @@ function BatchToolPanel({
         onChange={setPosition}
       />
 
-      <BatchActionRow
-        scope="shown"
-        reason={!logo ? "Pick a logo first." : undefined}
-      >
+      <BatchActionRow scope="shown" foot reason={!logo ? "Pick a logo first." : undefined}>
         <PanelAction
           onClick={applyToAll}
           disabled={!logo || running || photos.length === 0}
