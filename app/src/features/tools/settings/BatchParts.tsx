@@ -17,7 +17,7 @@
 // run would leave alone while Exceptions were ticked. docs/06.1 §12.6.
 import { useMemo, useState, type ReactNode } from "react";
 import { TriangleAlert } from "lucide-react";
-import { PanelActionBar } from "@/components/ui/panel-action-bar";
+import { PANEL_FOOT_ATTR, PanelActionBar } from "@/components/ui/panel-action-bar";
 import { FieldLabel } from "@/components/ui/field-label";
 import { Button } from "@/components/ui/button";
 import { useGalleryStore } from "@/stores/useGalleryStore";
@@ -41,6 +41,7 @@ export function BatchActionRow({
   detail,
   reason,
   children,
+  foot = true,
 }: {
   /** "shown": runs on the group that is showing. "both": one pass, each
    *  group with its own settings (lib/batchScope.ts). */
@@ -51,11 +52,17 @@ export function BatchActionRow({
   reason?: ReactNode;
   /** The `PanelAction`. */
   children: ReactNode;
+  /** The panel's run: at the Tools card's foot when there is room, inline
+   *  when not (PanelActionBar `foot`). Default on, since a Batch tool's run
+   *  is its commit; off for a step before it (AI Rename's Scan). The scope
+   *  line moves with it, so the words that say which photos stay beside the
+   *  button that runs on them. */
+  foot?: boolean;
 }) {
   const line = useScopeLine(scope);
   const text = [line, detail].filter(Boolean).join(" ");
   return (
-    <div data-slot="batch-action" className="space-y-2">
+    <div data-slot="batch-action" {...(foot ? { [PANEL_FOOT_ATTR]: "" } : undefined)} className="space-y-2">
       {text && (
         <p data-testid="batch-scope" data-scope={scope} className="text-2xs leading-relaxed text-theme-muted-foreground">
           {text}

@@ -66,6 +66,7 @@ import {
   X,
 } from "lucide-react";
 import { ToolButton } from "@/components/ui/tool-button";
+import { PanelFoot } from "@/components/ui/panel-action-bar";
 import { usePublishPanelActions } from "@/features/tools/panelActions";
 import type { ToolMode } from "@/components/ui/tool-mode-toggle";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -260,7 +261,9 @@ export function PerspectiveSettings({ disabled }: { disabled: boolean }) {
 
       {/* Apply / Reset / Cancel, or Place box once the box is dismissed. The
           same three sit under the box on the canvas; this copy stays because
-          after a Cancel it is the only way to put the box back. */}
+          after a Cancel it is the only way to put the box back. At the card's
+          foot when there is room (PanelFoot), inline when not. */}
+      <PanelFoot>
       {dismissed ? (
         <ToolButton
           stacked
@@ -311,6 +314,7 @@ export function PerspectiveSettings({ disabled }: { disabled: boolean }) {
           }}
         />
       )}
+      </PanelFoot>
     </ToolPanel>
   );
 }

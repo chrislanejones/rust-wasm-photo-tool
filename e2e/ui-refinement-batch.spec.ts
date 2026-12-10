@@ -82,11 +82,16 @@ async function measure(page: Page) {
     const panels = [...region.querySelectorAll<HTMLElement>('[data-slot="tool-panel"]')];
     const inner = panels[panels.length - 1];
     const parts = [...inner.children].filter(vis);
+    // The panel's commit (data-panel-foot, ADR-056 12-10 amendment) takes
+    // the body's spare height above itself, so ITS gap is 12px or more; every
+    // other gap is the rhythm and stays exactly 12.
+    const gapAbove = (k: Element, i: number) => Math.round(r(k).top - r(parts[i]).bottom);
     const scope = region.querySelector<HTMLElement>('[data-testid="batch-scope"]');
     const action = region.querySelector('[data-slot="batch-action"]');
     return {
       densities: panels.map((p) => p.dataset.density ?? null),
-      gaps: [...new Set(parts.slice(1).map((k, i) => Math.round(r(k).top - r(parts[i]).bottom)))],
+      gaps: [...new Set(parts.slice(1).flatMap((k, i) => (k.matches("[data-panel-foot]") ? [] : [gapAbove(k, i)])))],
+      footGaps: parts.slice(1).flatMap((k, i) => (k.matches("[data-panel-foot]") ? [gapAbove(k, i)] : [])),
       scope: scope && vis(scope) ? { text: scope.textContent ?? "", kind: scope.dataset.scope ?? null, inAction: !!action?.contains(scope) } : null,
       sideways: body.scrollWidth - body.clientWidth,
     };
@@ -115,7 +120,7 @@ test("all eight tiles are on the compact grammar, one title each, nothing sidewa
   for (const name of TILES) {
     await tile(page, name);
     const m = await measure(page);
-    if (!m.densities.every((d) => d === "compact") || m.gaps.some((g) => g !== 12) || m.sideways > 0 || m.scope) {
+    if (!m.densities.every((d) => d === "compact") || m.gaps.some((g) => g !== 12) || m.footGaps.some((g) => g < 12) || m.sideways > 0 || m.scope) {
       off.push(`${name}: ${JSON.stringify(m)}`);
     }
     // The tile's name is the panel's one title: the mode toggle adds no second heading.

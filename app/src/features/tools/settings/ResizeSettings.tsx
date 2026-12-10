@@ -3,6 +3,7 @@ import { usePublishPanelActions } from "@/features/tools/panelActions";
 import { useCallback, useEffect, useState } from "react";
 import { Scaling, FileArchive } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PanelFoot } from "@/components/ui/panel-action-bar";
 import { canEncode } from "@/lib/encodeSupport";
 import { DimensionFields, SCALE_PRESETS } from "@/components/DimensionFields";
 import { SizeSlider } from "@/components/ui/size-slider";
@@ -436,11 +437,11 @@ export function ResizeSettings({
   ]);
 
   return (
-    // A column at least as tall as the settings body, never a rigid h-full
-    // that would clip a long panel: the content's own height wins. Inside
-    // PerPhotoRegion `fill` (a flex column as tall as the body) it grows
-    // (flex-1); on its own in the body, min-h-full does the same.
-    <div className="flex min-h-full flex-1 flex-col">
+    // In the Tools body this column grows to the body's height while Apply
+    // (the PanelFoot below) has room to sit at the foot: styles.css "Commit
+    // at the foot" does that for every panel's commit, so nothing here says
+    // how tall it is.
+    <div>
       {/* Size, then the two sliders on one aligned grid, the kernel and the
           quick values in ONE section, then the format preview and its two
           meters, the one-click pair, and Apply. Adaptive (UI Refinement Day 6,
@@ -663,11 +664,13 @@ export function ResizeSettings({
       </ToolPanel>
 
       {/* Apply: the draft's one commit, separate and full width, LAST in the
-          DOM. `mt-auto` takes whatever the body has spare, so in a tall panel
-          it sits at the foot, apart from the one-click tiles; in a short one
-          there is nothing spare and it follows the meters and the tiles,
-          reached by scrolling. No sticky footer, no second scroll region. */}
-      <div className="mt-auto pt-panel">
+          DOM. As the panel's foot (PanelFoot, styles.css "Commit at the
+          foot") it takes whatever the body has spare, so in a tall panel it
+          sits at the card's lower edge, apart from the one-click tiles; in a
+          short one there is nothing spare and it follows the meters and the
+          tiles, reached by scrolling. No sticky footer, no second scroll
+          region. The same rule every panel's commit uses now. */}
+      <PanelFoot className="pt-panel">
       <div className="border-t border-theme-sidebar-border pt-panel space-y-2" data-testid="resize-apply-region">
         <Tooltip>
           <TooltipTrigger asChild>
@@ -701,7 +704,7 @@ export function ResizeSettings({
           </TooltipContent>
         </Tooltip>
       </div>
-      </div>
+      </PanelFoot>
     </div>
   );
 }

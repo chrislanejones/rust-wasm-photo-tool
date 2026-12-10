@@ -704,6 +704,10 @@
 /* Resize & Compress: both meters, the two quick tiles, then Apply on its own */
 .ds-pp-meters { display: grid; gap: 10px; }
 .ds-pp-apply { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--e-border); }
+/* Any panel's one commit (the editor's PanelActionBar `foot`): takes the spare
+   height of a body that has some, so it lands on the card's lower edge; in a
+   body its settings fill, there is none and it stays inline. */
+.ds-pp-foot-commit { margin-top: auto; }
 .ds-pp-airows { display: grid; gap: 8px; }
 .ds-pp-airow {
   display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px;

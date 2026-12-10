@@ -94,7 +94,19 @@ function contentHeight(el: HTMLElement): number {
   return el.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
 }
 
-const useIsoLayoutEffect = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
+/** The height a panel's commit row is holding open above itself while it
+ *  sits at the body's foot (styles.css "Commit at the foot": its top margin
+ *  is `auto`, so it resolves to exactly the body's free height, and to 0 when
+ *  the panel fills the body). That is room, not content, so the fit check
+ *  takes it off: a panel stretched to the body's height still "fits", even
+ *  while an entering mode panel (ToolModeToggle's 12px slide-up) pushes its
+ *  box past the edge for a few frames. */
+function footSpare(body: HTMLElement): number {
+  const foot = body.querySelector<HTMLElement>("[data-panel-foot]");
+  return foot ? parseFloat(getComputedStyle(foot).marginTop) || 0 : 0;
+}
+
+const useIsoLayoutEffect =typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 
 /** How long after a tool switch or a height change the fit is checked. Long
  *  enough for a mode switch's exit/enter animation to finish and the new
@@ -226,7 +238,7 @@ export function usePanelBudget(ref: React.RefObject<HTMLElement | null>, content
       }
       // Only a panel that adapts is stepped down: a fixed panel's overflow
       // is not this policy's to fix.
-      if (el.querySelector("[data-panel-density]") && el.scrollHeight > el.clientHeight + 1) {
+      if (el.querySelector("[data-panel-density]") && el.scrollHeight - footSpare(el) > el.clientHeight + 1) {
         cappedAt.current = Math.round(contentHeight(el));
         setCap(LOWER[density]);
         return;

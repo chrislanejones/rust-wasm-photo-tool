@@ -113,12 +113,18 @@ async function grammar(page: Page) {
     // parts are that section's children.
     let parts = [...frame.children].filter(vis);
     if (parts.length === 1 && parts[0].children.length > 1) parts = [...parts[0].children].filter(vis);
-    const gaps = parts.slice(1).map((k, i) => Math.round(r(k).top - r(parts[i]).bottom));
+    // The panel's commit (data-panel-foot, ADR-056 12-10 amendment) takes
+    // the body's spare height above itself, so ITS gap is 12px or more; every
+    // other gap is the rhythm and stays exactly 12.
+    const gapAbove = (k: Element, i: number) => Math.round(r(k).top - r(parts[i]).bottom);
+    const gaps = parts.slice(1).flatMap((k, i) => (k.matches("[data-panel-foot]") ? [] : [gapAbove(k, i)]));
+    const footGaps = parts.slice(1).flatMap((k, i) => (k.matches("[data-panel-foot]") ? [gapAbove(k, i)] : []));
     return {
       density: frame.dataset.density ?? null,
       title: body.querySelector("span.font-mono")?.textContent ?? null,
       firstRow: Math.round(r(parts[0]).top - top),
       gaps: [...new Set(gaps)],
+      footGaps,
       sideways: body.scrollWidth > body.clientWidth,
     };
   });
@@ -164,6 +170,7 @@ test("every Edit tile opens its own panel, on the compact grammar, and nothing s
     // Transform is a title and one grid; Rulers with both off is a title and
     // one row: one gap each, still 12.
     expect.soft(g.gaps, name).toEqual([12]);
+    for (const f of g.footGaps) expect.soft(f, `${name}: the commit's gap`).toBeGreaterThanOrEqual(12);
     expect.soft(g.sideways, name).toBe(false);
   }
   console.log(rows.join("\n"));

@@ -46,10 +46,10 @@ export const SECTION_GROUPS: readonly SectionGroup[] = [
 ];
 
 /** Anchors inside a section that a link may name (they live on the Editor tab). */
-export const EDITOR_SUB_ANCHORS: readonly string[] = ["number-fields", "known-gaps", "create-short-windows", "edit-short-windows", "adaptive-density", "edit-family"];
+export const EDITOR_SUB_ANCHORS: readonly string[] = ["number-fields", "known-gaps", "create-short-windows", "edit-short-windows", "adaptive-density", "commit-at-the-foot", "edit-family"];
 
 /** Where the compact Enhance panels stand. One string, flipped at release. */
-export const ENHANCE_STATUS = "In development · not in a release yet";
+export const ENHANCE_STATUS = "Shipped in v9.97";
 
 export const PRINCIPLES: readonly { title: string; body: string }[] = [
   { title: "Consistency over novelty", body: "A control looks and behaves the same everywhere it appears. A new look has to earn its place against the one people already know." },
@@ -128,7 +128,7 @@ export const COMPONENTS: readonly ComponentDoc[] = [
   { name: "HistogramFooter", category: "Surfaces", source: "app/src/features/tools/HistogramFooter.tsx", what: "The one histogram under Adjustments, Levels and Presets, outside the scrolling body so it stays put: a third of the card less 13px, never under 144px. When pinning it would leave the settings under that same 144px (a short window, 200% zoom) it joins the end of the scroll instead. The same chart as Review's." },
   { name: "Dialog", category: "Surfaces", source: "app/src/components/ui/dialog.tsx", what: "The modal primitive, with the shared scrim and focus trap." },
   { name: "Tooltip", category: "Surfaces", source: "app/src/components/ui/tooltip.tsx", what: "Hover and focus hints. The native title attribute is not used as a tooltip." },
-  { name: "PanelActionBar", category: "Surfaces", source: "app/src/components/ui/panel-action-bar.tsx", what: "The actions at the foot of a settings panel: Apply Crop, Reset and Apply, Reset and Auto. An action that acts at once is never dressed as an Apply: Resize's Resize Image and Compress Image are icon-over-label action tiles, and its Apply is a separate full-width button, last." },
+  { name: "PanelActionBar", category: "Surfaces", source: "app/src/components/ui/panel-action-bar.tsx", what: "The actions at the foot of a settings panel: Apply Crop, Reset and Apply, Reset and Auto. An action that acts at once is never dressed as an Apply: Resize's Resize Image and Compress Image are icon-over-label action tiles, and its Apply is a separate full-width button, last. A panel's one commit says `foot`: on the card's lower edge when the settings leave room, inline after them when they don't, the same element either way." },
 ];
 
 /** The shared number field's states (app/src/components/ui/scrub-number-field.tsx):
@@ -245,7 +245,7 @@ export const ADAPTIVE_BANDS: readonly { aspect: string; compact: string; regular
   { aspect: "Rows in a cluster", compact: "8px apart", regular: "12px apart", comfortable: "16px apart" },
   { aspect: "Icon-over-label tiles", compact: "44px", regular: "52px", comfortable: "64px, a 24px icon" },
   { aspect: "Disclosures that open when they fit", compact: "shut", regular: "Select's Refine", comfortable: "Refine, Resize's Method & presets, the preset rows" },
-  { aspect: "Resize's Apply", compact: "last, reached by scrolling", regular: "last, at the foot of the body", comfortable: "last, at the foot of the body" },
+  { aspect: "A panel's commit", compact: "on the card's lower edge if the settings leave room; else inline, reached by scrolling", regular: "the same: it follows the room, not the band", comfortable: "the same: it follows the room, not the band" },
   { aspect: "Never", compact: "a smaller target or a dropped control", regular: "a sticky footer", comfortable: "a band that overflows while it settles: it steps down" },
 ];
 

@@ -237,7 +237,8 @@ export function LevelsBody({ state }: { state: string }) {
         <InlineRow label="Midtones" pct={moved ? 23 : 18} value={moved ? "1.15" : "1.00"} edited={moved} />
         <InlineRow label="White point" pct={moved ? 94 : 100} value={moved ? "240" : "255"} edited={moved} />
       </div>
-      <div className="ds-actions is-split"><Btn off={!moved}>Reset</Btn><Btn off={!moved}>Apply</Btn></div>
+      {/* The panel's commit: at the card's foot when the body has room, inline when not (ds-pp-foot-commit). */}
+      <div className="ds-actions is-split ds-pp-foot-commit"><Btn off={!moved}>Reset</Btn><Btn off={!moved}>Apply</Btn></div>
     </>
   );
 }
@@ -530,7 +531,18 @@ export function ShortWindows({ children }: { preview: Preview; children?: ReactN
         Resize &amp; Compress always shows both meters, Image weight against Google's PageSpeed limit and Than upload
         against the photo as it was uploaded, at every band; a resize of the window never encodes again. Resize Image and
         Compress Image are icon-over-label tiles from Select's action family, and Apply is its own full-width button,
-        last: at the foot of a tall body, reached by scrolling in a short one. There is no sticky footer.
+        last.
+      </p>
+      <h3 className="ds-h3" id="commit-at-the-foot">A panel's commit: at the foot when there is room</h3>
+      <p className="ds-note">
+        Every panel's one commit (Resize's Apply, Levels' Reset and Apply, Apply Crop, Perspective, Distort and Skew's
+        Apply, Reset and Cancel, Canvas Size's Remove and Resize, each Batch run with its scope line) takes whatever
+        height the settings body has spare above it. In a tall window it sits on the card's lower edge, apart from the
+        settings and just above a pinned histogram; in a short one there is nothing spare and it is the same button,
+        inline after its controls, reached by scrolling. It is one element in the body's one scroll region: no overlay,
+        no sticky footer, nothing remounted when the window changes, and resizing the window never applies, cancels or
+        runs anything. Steps before a commit (AI Rename's Scan, Select's Refine inside its section, the eyedropper) stay
+        where they are. Pick Levels or Resize above and change the height to see it.
       </p>
       <h3 className="ds-h3">Measured in the editor</h3>
       <p className="ds-note">

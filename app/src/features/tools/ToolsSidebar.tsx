@@ -443,15 +443,18 @@ export function ToolsSidebar({
         // class, and the 32px token it pointed at was never applied to
         // anything.
         className="scroll-more flex-1 overflow-y-auto px-panel pt-panel pb-1.5 space-y-4 scrollbar-thin"
+        // A panel's commit (PanelActionBar `foot`, PanelFoot) sits on this
+        // body's lower edge when the settings leave room, and inline when
+        // they do not: styles.css "Commit at the foot". Off while the
+        // histogram rides INSIDE the body (too short to pin it under), so the
+        // chart is never pushed below a stretched panel.
+        data-settings-body={showHistogram && !histogramPinned ? "inline" : "foot"}
       >
         <PanelBudgetProvider value={panelBudget}>
         {/* Per-photo panels name their photo, cue every switch and lock while
             one is in flight (PerPhotoRegion). Per-tool panels don't. */}
         <PerPhotoRegion
           enabled={!!subToolId && PER_PHOTO_SUB_TOOLS.has(subToolId)}
-          // Resize & Compress puts Apply at the foot of a tall body
-          // (margin-top: auto), which needs the body's height passed down.
-          fill={activeTool === "compress"}
         >
         {activeTool === "compress" && (
           <ResizeSettings

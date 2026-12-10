@@ -113,6 +113,52 @@ commit in a bar of its own, and its at-once actions are tiles above it.
 Measured and pinned in `e2e/ui-refinement-adaptive.spec.ts`; see
 docs/06.1-UI-Consistency.md §12.13.
 
+## Amendment, UI Refinement closeout (12-10-2026): the commit at the foot when there is room
+
+The inline placement above stays, as the **fallback**: when a panel's settings
+fill its body, its commit is the last thing in the body's one scroll region,
+reached by scrolling. What changes is the roomy case. A panel's ONE commit row
+says `foot` (`PanelActionBar foot`, `PanelFoot`, `BatchActionRow`, on by
+default there) and, in the Tools settings body, takes whatever height the body
+has spare above itself, so in a tall window it sits on the card's lower edge.
+It is the same element in normal flow: one CSS rule (styles.css "Commit at the
+foot": the foot's ancestors in the body become growing flex columns via `:has`,
+the body's child is at least the body's height, and the foot's top margin is
+`auto`). No overlay, no sticky, no second scroll region, no second copy,
+nothing remounted on resize. So the reasons this ADR gave against a sticky
+footer (permanent height taken from short panels, a second scroll container)
+do not apply: in a short body the spare height is zero and the layout is
+exactly the old one.
+
+Why: in a tall window the old inline commit sat right under the last setting,
+mid-card, with hundreds of empty pixels below it (Crop at 1440×1200: 607px).
+The owner asked for the commit at the bottom of the Tools card when it fits.
+
+Who: Resize & Compress (it already did this alone, with its own `mt-auto`;
+now it uses the shared rule), Levels' Reset/Apply, Apply Crop, Perspective /
+Distort / Skew's Apply·Reset·Cancel, Canvas Size's Remove/Resize, and every
+Batch run with its scope line. Not: AI Rename's Scan (a step before the
+commit), Select's Apply refine (inside its disclosure), the eyedropper (a
+toggle), Adjustments' Reset/Auto (no draft; Auto acts at once). One foot per
+panel. With a histogram pinned under the body the commit sits on the body's
+edge, directly above the chart; while the histogram rides inside the body
+(too short to pin), the rule is off (`data-settings-body="inline"`).
+
+Two interactions found by measuring, both fixed in the same change: the
+adaptive-density fit check now subtracts the foot's spare margin (room, not
+content), and the stretched wrapper clips vertically (`overflow-y: clip`, 4px
+clip margin for focus rings), because Batch's mode panel slides in 12px and,
+against a box as tall as the body, read as an overflow — it capped Batch at
+compact in an 898px body and latched the "more below" nudge over the button.
+
+Measured on a production build (docs/day-logs/2026-12-10-ui-closeout.md):
+the foot's lower edge is 0px from the body's lower content edge at 1440×1200,
+800×1200, 960×1080, 1001×900, 1366×768 and 1080×1920 for every eligible
+panel; at 1440×600, 800×650 and 960×600 the panels whose settings fill the
+body keep the commit inline. Pinned in `e2e/panel-commit-foot.spec.ts` (same
+element tall and short, no commit on resize, the draft and undo state kept)
+and `panel-action-bar.test.tsx`.
+
 ## Alternatives rejected
 
 1. **Change the `Button` primitive** — add a `panelFooter` size or fix width
