@@ -907,7 +907,6 @@
 .ds-pp-tiles[data-tile="regular"] .ds-pp-tile { min-height: 52px; padding: 8px 4px; gap: 4px; }
 .ds-pp-tiles[data-tile="comfortable"] .ds-pp-tile { min-height: 64px; padding: 14px 4px; gap: 6px; }
 .ds-pp-tiles[data-tile="comfortable"] .ds-pp-tile svg { width: 24px; height: 24px; }
-.ds-pp-weight .ds-ctl__top > :first-child { white-space: nowrap; }
 /* the Edit family: all ten panels at once, each in its own figure */
 .ds-pp-family { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--space-md); align-items: start; }
 .ds-pp-family .ds-spec { margin: 0; }

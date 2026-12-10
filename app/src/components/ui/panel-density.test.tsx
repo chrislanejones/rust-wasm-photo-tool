@@ -363,6 +363,28 @@ describe("usePanelBudget", () => {
     expect(screen.getByTestId("body").dataset.seen).toBe("comfortable");
   });
 
+  it("FIT: a same-band shrink after the settle window restarts the fit check", () => {
+    const h = harness();
+    stubSizes();
+    size.client = 650;
+    size.scroll = 600; // regular, and it fits
+    const now = vi.spyOn(performance, "now").mockReturnValue(0);
+    render(<Probe />);
+    const body = screen.getByTestId("body");
+    expect(body.dataset.seen).toBe("regular");
+    // Long after the window closed, the window gets shorter: still regular,
+    // but the panel no longer fits.
+    now.mockReturnValue(10_000);
+    size.client = 500;
+    h.resize();
+    h.flush();
+    expect(body.dataset.heightBand).toBe("regular");
+    // Judged once the body has held its size.
+    now.mockReturnValue(10_200);
+    h.flush();
+    expect(body.dataset.seen).toBe("compact");
+  });
+
   it("FIT: after the settle window, content growth (a section opened) never changes the density", () => {
     const h = harness();
     stubSizes();

@@ -134,6 +134,10 @@ export function usePanelBudget(ref: React.RefObject<HTMLElement | null>, content
   const cappedAt = React.useRef<number | null>(null);
   /** When the body last changed height (0: not since it was first read). */
   const movedAt = React.useRef(0);
+  /** Counts body height changes, so a same-band shrink after the fit window
+   *  closed restarts the fit check. The body's height is set by its parent,
+   *  never by its content, so opening a section does not count. */
+  const [bodyMoves, setBodyMoves] = React.useState(0);
   const density: PanelDensity = cap && DENSITY_ORDER.indexOf(cap) < DENSITY_ORDER.indexOf(band) ? cap : band;
 
   // A new tool: its own fit, from the band.
@@ -158,6 +162,7 @@ export function usePanelBudget(ref: React.RefObject<HTMLElement | null>, content
         // Moving: judge the fit once it has stopped, within a fresh window.
         movedAt.current = performance.now();
         settleUntil.current = Math.max(settleUntil.current, movedAt.current + FIT_SETTLE_MS);
+        setBodyMoves((n) => n + 1);
       }
       last = budget;
       const next = resolvePanelDensity(budget, current);
@@ -222,7 +227,7 @@ export function usePanelBudget(ref: React.RefObject<HTMLElement | null>, content
     return () => {
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [ref, density, band, cap, contentKey]);
+  }, [ref, density, band, cap, contentKey, bodyMoves]);
 
   return React.useMemo(() => ({ density }), [density]);
 }
