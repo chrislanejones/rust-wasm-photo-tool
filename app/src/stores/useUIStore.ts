@@ -54,6 +54,13 @@ interface UIState {
    *  subtree cannot see that local flag, so the lock is published here.
    *  Guard the door from BOTH sides. */
   aiComposerOpen: boolean;
+  /** Is the dock's Tools / Gallery / Review box open? Always true between
+   *  900 and 1000 px, where the box is always there; below BP_NARROW it is a
+   *  drawer over the canvas and this is its open state (app/dockDrawer.ts
+   *  keeps both). So "is the dock's tools panel on screen" is
+   *  `masterTab === "tools" && dockDrawerOpen`. Ephemeral like
+   *  aiComposerOpen: NOT in `partialize`. */
+  dockDrawerOpen: boolean;
   showGallery: boolean;
   showHistory: boolean;
   /** Mobile-version heads-up (view/upload only, no editing) dismissed for this
@@ -131,6 +138,7 @@ interface UIState {
   setShowTools: (v: SetArg<boolean>) => void;
   setOnlineFeaturesEnabled: (v: SetArg<boolean>) => void;
   setAiComposerOpen: (v: SetArg<boolean>) => void;
+  setDockDrawerOpen: (v: SetArg<boolean>) => void;
   setShowGallery: (v: SetArg<boolean>) => void;
   setShowHistory: (v: SetArg<boolean>) => void;
   setMobileNoticeDismissed: (v: SetArg<boolean>) => void;
@@ -200,6 +208,7 @@ export const useUIStore = create<UIState>()(
       showTools: false,
       onlineFeaturesEnabled: false,
       aiComposerOpen: false,
+      dockDrawerOpen: false,
       showGallery: false,
       showHistory: false,
       mobileNoticeDismissed: false,
@@ -232,12 +241,19 @@ export const useUIStore = create<UIState>()(
 
       setShowUpload: (v) => set((s) => ({ showUpload: resolveSet(v, s.showUpload) })),
       setShowTopBar: (v) => set((s) => ({ showTopBar: resolveSet(v, s.showTopBar) })),
-      setMasterTab: (v) => set((s) => ({ masterTab: resolveSet(v, s.masterTab) })),
+      // Choosing a tab is asking to see it, so it also opens the narrow
+      // drawer: voice, the canvas menu, paste and compare pick all switch tabs
+      // through here. The drawer's own close (its tab, the scrim, Escape) sets
+      // dockDrawerOpen after this.
+      setMasterTab: (v) =>
+        set((s) => ({ masterTab: resolveSet(v, s.masterTab), dockDrawerOpen: true })),
       setShowTools: (v) => set((s) => ({ showTools: resolveSet(v, s.showTools) })),
       setOnlineFeaturesEnabled: (v) =>
         set((s) => ({ onlineFeaturesEnabled: resolveSet(v, s.onlineFeaturesEnabled) })),
       setAiComposerOpen: (v) =>
         set((s) => ({ aiComposerOpen: resolveSet(v, s.aiComposerOpen) })),
+      setDockDrawerOpen: (v) =>
+        set((s) => ({ dockDrawerOpen: resolveSet(v, s.dockDrawerOpen) })),
       setShowGallery: (v) => set((s) => ({ showGallery: resolveSet(v, s.showGallery) })),
       setShowHistory: (v) => set((s) => ({ showHistory: resolveSet(v, s.showHistory) })),
       setMobileNoticeDismissed: (v) =>

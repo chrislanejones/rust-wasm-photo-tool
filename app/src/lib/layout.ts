@@ -61,9 +61,12 @@ export function topBarCompactAt(winWidth: number, padLeft: number, padRight: num
   if (winWidth < BP_COMPACT) return true;
   return winWidth - padLeft - padRight < TOPBAR_MIN_WIDE;
 }
-// Below BP_NARROW the side panels stop pushing the canvas and float as overlay
-// drawers (one open at a time, behind a scrim) so a snapped half-screen window
-// keeps a usable canvas. Below BP_MOBILE the editor is too small to use at all,
+// Below BP_NARROW (inside the dock layout, which starts at BP_COMPACT) the
+// dock's Tools / Gallery / Review box stops pushing the canvas and becomes a
+// drawer over it, behind a scrim and closed by default, and the canvas takes
+// the full width under the master bar strip (app/dockDrawer.ts). Until
+// 2026-12-10 this tier needed `narrow && !dock`, which no width satisfies, so
+// it never rendered. Below BP_MOBILE the editor is too small to use at all,
 // so the app switches to the mobile version — a view/upload-only surface
 // (<MobileShell/>), not a smaller editor. This replaced the old BP_MIN
 // "too small, widen the window" notice.

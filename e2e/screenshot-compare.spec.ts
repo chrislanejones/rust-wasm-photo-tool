@@ -540,7 +540,12 @@ test("Compact layout: Compare two photos in the Gallery tab picks two, and Esc e
   await expect(compactCompare(page, true)).toBeVisible();
   // ONE way out on this layout: the tile. The status line has no X here.
   await expect(page.locator('button[aria-label="Stop comparing"]:visible')).toHaveCount(1);
-  // The tab that brought the gallery up is not "elsewhere".
+  // The tab that brought the gallery up is not "elsewhere". At 768 the
+  // gallery is the narrow drawer (app/dockDrawer.ts), so pressing its open
+  // tab closes the drawer; picking goes on, and the tab brings it back.
+  await galleryTab(page).click();
+  await expect(hint(page)).toContainText("0 of 2");
+  await expect(page.locator('[aria-label^="Select photo"]:visible')).toHaveCount(0);
   await galleryTab(page).click();
   await expect(hint(page)).toContainText("0 of 2");
 
@@ -568,7 +573,14 @@ test("Compact layout: Compare two photos in the Gallery tab picks two, and Esc e
   await page.mouse.move(TABLET_WINDOW.width - 1, 1);
   await page.screenshot({ path: test.info().outputPath("compact-compare-768-comparing.png") });
 
-  // 4. Esc ends it.
+  // Closing the drawer over the comparison (a click on the dimmed canvas)
+  // is not "elsewhere" either: the comparison stays.
+  await page.getByTestId("dock-drawer-scrim").click({ position: { x: TABLET_WINDOW.width - 40, y: TABLET_WINDOW.height - 120 } });
+  await expect(page.getByTestId("dock-drawer-scrim")).toHaveCount(0);
+  await expect(bar(page)).toContainText("3 changes");
+  await galleryTab(page).click();
+
+  // 4. Esc ends it, and only it: the drawer stays open on the gallery.
   await key(page, "Escape");
   await expect(bar(page)).toHaveCount(0);
   await expect(hint(page)).toHaveCount(0);

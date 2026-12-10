@@ -74,7 +74,9 @@ for (const size of SIZES) {
       expect(b.y + b.height).toBeLessThanOrEqual(size.height);
     }
 
-    // The docked content box moved down with the taller bar.
+    // The docked content box moved down with the taller bar. Below 900 px it
+    // is a drawer that starts closed (dock-drawer.spec.ts): open it first.
+    if (size.width < 900) await inBar(page, "Tools").click();
     const bar = (await masterBar(page).boundingBox())!;
     const panel = (await page.getByRole("region", { name: "Tool options" }).boundingBox())!;
     expect(panel.y, "the docked panel starts below the bar").toBeGreaterThanOrEqual(bar.y + bar.height - 1);

@@ -30,7 +30,7 @@ import { ImageLoadingBar } from "@/components/ImageLoadingBar";
 import { MobileVersionNotice } from "@/components/MobileVersionNotice";
 import { CompactVersionNotice } from "@/components/CompactVersionNotice";
 import { MobileShell } from "@/features/mobile/MobileShellLazy";
-import { MASTER_BAR_WIDTH } from "@/components/master-bar/constants";
+import { useDockDrawer } from "./dockDrawer";
 import { MasterBarFallback } from "@/components/master-bar/MasterBarFallback";
 // Code-split: the compact-mode master bar only loads the first time the window
 // goes ≤1000px, so desktop sessions never download its chunk.
@@ -653,9 +653,6 @@ export function AppShell() {
   const setShowUpload = useUIStore((s) => s.setShowUpload);
   const showTopBar = useUIStore((s) => s.showTopBar);
   const setShowTopBar = useUIStore((s) => s.setShowTopBar);
-  // Compact master-bar active tab (≤1000px). Tools is the default view.
-  const masterTab = useUIStore((s) => s.masterTab);
-  const setMasterTab = useUIStore((s) => s.setMasterTab);
   const showTools = useUIStore((s) => s.showTools);
   const setShowTools = useUIStore((s) => s.setShowTools);
   const showGallery = useUIStore((s) => s.showGallery);
@@ -679,28 +676,11 @@ export function AppShell() {
   // stretch of being snapped narrow; re-armed once the window grows back wide.
   const compactNoticeDismissed = useUIStore((s) => s.compactNoticeDismissed);
   const setCompactNoticeDismissed = useUIStore((s) => s.setCompactNoticeDismissed);
-  // Most-recently-opened side panel — narrow mode closes the *other* one.
-  const lastPanelRef = useRef<"tools" | "history" | null>(null);
   const showShortcutModal = useUIStore((s) => s.showShortcutModal);
   const setShowShortcutModal = useUIStore((s) => s.setShowShortcutModal);
   const showCelebration = useUIStore((s) => s.showCelebration);
   const setShowCelebration = useUIStore((s) => s.setShowCelebration);
 
-  // ── Narrow-window (overlay-drawer) bookkeeping ──────────────────────────
-  useEffect(() => {
-    if (showTools) lastPanelRef.current = "tools";
-  }, [showTools]);
-  useEffect(() => {
-    if (showHistory) lastPanelRef.current = "history";
-  }, [showHistory]);
-  // Below BP_NARROW the side panels are overlay drawers that can't coexist —
-  // when both end up open, close whichever opened first.
-  useEffect(() => {
-    if (bp.narrow && showTools && showHistory) {
-      if (lastPanelRef.current === "history") setShowTools(false);
-      else setShowHistory(false);
-    }
-  }, [bp.narrow, showTools, showHistory]);
   // Re-arm the mobile-version notice once the window is wide enough again.
   useEffect(() => {
     if (!bp.mobile) setMobileNoticeDismissed(false);
@@ -1635,6 +1615,8 @@ export function AppShell() {
   // the start screen sits OVER the floating panels, which reads deliberately.
   const startSurfaceOpen =
     booting || (firstRun && (showUpload || !!resumeManifest));
+  // The dock's tab, and below 900 px its drawer (app/dockDrawer.ts).
+  const dockDrawer = useDockDrawer(bp, startSurfaceOpen);
 
   // Native Ctrl/Cmd+V paste of an image → open the import choice dialog.
   // Skipped while a New/start surface is up, or focus is in a text field.
@@ -2237,21 +2219,20 @@ export function AppShell() {
       </a>
       <ImageLoadingBar />
 
-      {/* Narrow-window drawer scrim — dims the canvas behind an open side panel
-          and click-to-closes it. Sits above the canvas (z 10) but below the top
-          bar (30) / panels (40) so all chrome stays bright + interactive. */}
+      {/* Narrow-window drawer scrim (< 900 px, app/dockDrawer.ts): dims the canvas
+          behind the open drawer and click-to-closes it, without ending compare
+          mode (data-compare-keep). Above the canvas, below the bar (z-panel). */}
       <AnimatePresence>
-        {bp.narrow && !bp.dock && (showTools || showHistory) && (
+        {dockDrawer.open && (
           <motion.div
             key="drawer-scrim"
+            data-testid="dock-drawer-scrim"
+            data-compare-keep=""
             variants={fadeIn}
             initial="hidden"
             animate="visible"
             exit="exit"
-            onClick={() => {
-              setShowTools(false);
-              setShowHistory(false);
-            }}
+            onClick={dockDrawer.close}
             className="fixed inset-0 z-[var(--z-scrim)] bg-black/40"
           />
         )}
@@ -2483,8 +2464,9 @@ export function AppShell() {
         <AnimatePresence>
           {bp.dock && showTopBar && !startSurfaceOpen && (
             <MasterBar
-              activeTab={masterTab}
-              onTab={setMasterTab}
+              activeTab={dockDrawer.tab}
+              onTab={dockDrawer.onTab}
+              drawerOpen={dockDrawer.drawer ? dockDrawer.open : undefined}
               onNew={() => setShowUpload(true)}
               newActive={showUpload}
               onExport={handleExportClick}
@@ -2536,7 +2518,7 @@ export function AppShell() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {(bp.dock ? masterTab === "tools" && !startSurfaceOpen : showTools) && (
+        {(bp.dock ? dockDrawer.shows("tools") : showTools) && (
           <ToolsSidebar
             rulersPrefs={prefs}
             onRulersChange={(p) => applyPreferences({ ...prefs, ...p })}
@@ -2668,20 +2650,17 @@ export function AppShell() {
             aria-label="Image canvas"
             tabIndex={-1}
             animate={{
-              // Compact mode: clear the master bar (left). Wide: two-sided push.
-              marginLeft: bp.dock
-                ? MASTER_BAR_WIDTH + 16
-                : !bp.narrow && showTools
-                  ? PANEL_OPEN_GUTTER
-                  : 0,
-              marginRight:
-                !bp.dock && !bp.narrow && showHistory ? PANEL_OPEN_GUTTER : 0,
+              // Dock: clear the master bar (left; below 900 px, its strip
+              // above, at full width — app/dockDrawer.ts). Wide: two-sided push.
+              marginLeft: bp.dock ? dockDrawer.insets.left : showTools ? PANEL_OPEN_GUTTER : 0,
+              marginTop: bp.dock ? dockDrawer.insets.top : 0,
+              marginRight: !bp.dock && showHistory ? PANEL_OPEN_GUTTER : 0,
               // Third side: the Gallery strip pushes the workspace UP the same way
               // Tools and Review push it in. Wide only — in the dock the gallery
               // is a column on the left, so a bottom gutter would be a gap
               // under nothing. (Chris, 2026-09-08.)
               marginBottom:
-                !bp.dock && !bp.narrow && showGallery ? GALLERY_OPEN_GUTTER : 0,
+                !bp.dock && showGallery ? GALLERY_OPEN_GUTTER : 0,
             }}
             transition={prefs.reduceMotion ? instantTransition : springStandard}
             className="main-content focus:outline-none"
@@ -2895,7 +2874,7 @@ export function AppShell() {
       {/* Gallery: horizontal bottom strip in wide mode; the SAME bar inverted
           to vertical (up/down arrows, all controls) in the compact Gallery tab. */}
       <AnimatePresence>
-        {(bp.dock ? masterTab === "gallery" && !startSurfaceOpen : showGallery) && (
+        {(bp.dock ? dockDrawer.shows("gallery") : showGallery) && (
           <GalleryBar
             vertical={bp.dock}
             photos={photos}
@@ -2926,7 +2905,7 @@ export function AppShell() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {(bp.dock ? masterTab === "review" && !startSurfaceOpen : showHistory) && (
+        {(bp.dock ? dockDrawer.shows("review") : showHistory) && (
           <ReviewPanel
             embedded={bp.dock}
             history={stamp.state.history}

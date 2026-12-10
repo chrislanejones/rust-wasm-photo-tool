@@ -105,7 +105,7 @@ export function CanvasContextMenu({
   // The same test AppShell mounts the Tools panel by: in the dock layout it
   // is the Tools TAB, and `showTools` alone does not put it on screen.
   const dock = useBreakpoint().dock;
-  const toolsPanelOpen = useUIStore((s) => (dock ? s.masterTab === "tools" : s.showTools));
+  const toolsPanelOpen = useUIStore((s) => (dock ? s.masterTab === "tools" && s.dockDrawerOpen : s.showTools));
   const shape = useToolStore((s) => s.toolSettings.shape);
   // Night 4: the lit panel's own published actions, and Select's coverage.
   const panelActions = usePanelActionsStore((s) => (subToolKey ? s.byKey[subToolKey] : undefined));

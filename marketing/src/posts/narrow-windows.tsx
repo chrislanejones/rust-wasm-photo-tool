@@ -15,9 +15,11 @@
  *   - 260px panel, 284px gutter, BP_COMPACT 1000, BP_NARROW 900, BP_MOBILE 600,
  *     the icon-only top bar rule — app/src/lib/layout.ts.
  *   - dock = width ≤ 1000, narrow = width < 900 — app/src/lib/useBreakpoint.ts.
- *   - the drawer scrim needs `bp.narrow && !bp.dock`, and narrow is a subset of
- *     dock, so it never renders; the dock pushes the canvas by
- *     MASTER_BAR_WIDTH + 16 — app/src/app/AppShell.tsx.
+ *   - the drawer scrim needed `bp.narrow && !bp.dock`, and narrow is a subset
+ *     of dock, so it never rendered; the dock pushed the canvas by
+ *     MASTER_BAR_WIDTH + 16 — app/src/app/AppShell.tsx before 2026-12-10. The
+ *     drawer that replaced it is app/src/app/dockDrawer.ts, checked by
+ *     e2e/dock-drawer.spec.ts.
  *   - the master bar had no Undo, Redo or zoom buttons (measured before the
  *     fix that shipped with this post; the third row is now in
  *     app/src/components/master-bar/MasterBar.tsx, checked by
@@ -102,7 +104,8 @@ export default function NarrowWindows() {
       <table className="spec">
         <caption className="spec__caption">
           A 1200×800 photo, fitted to the window. "Layout" is which version of the editor that width
-          gets. The last column is as measured, before the fix described below.
+          gets. Measured before the two fixes described below, which change the last column and
+          the photo sizes under 900 wide.
         </caption>
         <thead>
           <tr>
@@ -321,6 +324,17 @@ export default function NarrowWindows() {
       </p>
 
       <aside className="post__callout">
+        <p className="post__callout-title">Fixed too</p>
+        <p>
+          Below 900 pixels the panel is a drawer now. It starts closed, so the photo gets the full
+          width under the button strip: in an 800×1000 window it grows from 468×315 to 736×495
+          pixels. Press Tools, Gallery or Review and the panel slides over a dimmed canvas; press
+          the same button, click the canvas or press Escape and it goes away. Between 900 and 1000
+          pixels nothing changed. That range still has room for the column.
+        </p>
+      </aside>
+
+      <aside className="post__callout">
         <p className="post__callout-title">Wide windows have their own version of this</p>
         <p>
           While measuring I found the opposite problem at the common sizes. At 1440×900 the photo
@@ -350,7 +364,7 @@ export default function NarrowWindows() {
 
       <h2 id="next">What's next</h2>
 
-      <p>One item is done. Here's the list, in the order I'd do it:</p>
+      <p>Two items are done. Here's the list, in the order I'd do it:</p>
 
       <ol>
         <li>
@@ -358,9 +372,8 @@ export default function NarrowWindows() {
           was a plain bug, and it's fixed: they're the compact column's third row.
         </li>
         <li>
-          <strong>Make the narrow drawer real, or remove it.</strong> Either the panel floats over
-          the photo below 900 pixels as the code says it does, or the comment and the dead branch
-          go. Right now the code describes a layout nobody can see.
+          <strong>Make the narrow drawer real, or remove it.</strong> Done: below 900 pixels the
+          panel is a drawer over the photo, as the code always said it was.
         </li>
         <li>
           <strong>Give a tall window's spare height to something.</strong> On a portrait monitor

@@ -95,6 +95,7 @@ export const POSTS: readonly Post[] = [
       "app/src/lib/useBreakpoint.ts",
       "app/src/components/master-bar/MasterBar.tsx",
       "e2e/master-bar-appwide-row.spec.ts",
+      "app/src/app/dockDrawer.ts",
     ],
   },
   {

@@ -44,5 +44,11 @@ export const MASTER_BAR_SHELL =
  * copy had lost the panel shadow the other two carried inline. `top-[124px]`
  * (8 + MASTER_BAR_CHROME_H) stays a literal because Tailwind only emits classes it can read in source.
  */
-export const MASTER_BAR_CONTENT_BOX =
-  "fixed left-2 top-[124px] bottom-[var(--panel-bottom)] z-[var(--z-panel)] flex w-[252px] flex-col overflow-hidden rounded-b-xl border border-t-0 border-border bg-bg-secondary shadow-panel";
+/** The family's bottom corners, defined once: the content box's, and the
+ *  strip's own when the narrow drawer (app/dockDrawer.ts) is closed and the
+ *  strip stands alone. The chrome family's radius is the owner's call
+ *  (scripts/guardrails.sh, ui-radius), so the closed strip borrows this one
+ *  rather than bringing its own. */
+export const MASTER_BAR_BOTTOM_CORNERS = "rounded-b-xl";
+
+export const MASTER_BAR_CONTENT_BOX = `fixed left-2 top-[124px] bottom-[var(--panel-bottom)] z-[var(--z-panel)] flex w-[252px] flex-col overflow-hidden ${MASTER_BAR_BOTTOM_CORNERS} border border-t-0 border-border bg-bg-secondary shadow-panel`;

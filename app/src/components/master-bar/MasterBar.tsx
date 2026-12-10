@@ -7,16 +7,23 @@ import {
   Download,
 } from "lucide-react";
 import { slideFromLeft } from "@/lib/animations";
+import { cn } from "@/lib/utils";
+import { CLOUD_CONFIGURED } from "@/lib/cloud";
 import { IconButton } from "@/components/ui/icon-button";
 import { MicButton } from "@/features/voice";
 import { redoFeature, undoFeature } from "@/features/history/undoRedo.feature";
 import { ZOOM_LIMITS, zoomInFeature, zoomOutFeature } from "@/features/canvas/zoom.feature";
-import { MASTER_BAR_CHROME_H, MASTER_BAR_SHELL } from "./constants";
+import { MASTER_BAR_BOTTOM_CORNERS, MASTER_BAR_CHROME_H, MASTER_BAR_SHELL } from "./constants";
 import type { MasterTab } from "@/stores/useUIStore";
 
 interface Props {
   activeTab: MasterTab;
   onTab: (t: MasterTab) => void;
+  /** Below 900 px the tab's box is a drawer (app/dockDrawer.ts): this says
+   *  whether it is open. Undefined at other widths, where it always is. A tab
+   *  reads as pressed only while its content is on screen, and a closed
+   *  drawer leaves the strip standing alone, rounded on all four corners. */
+  drawerOpen?: boolean;
   /** New is an action, not a tab — opens the upload dialog. `newActive` mirrors
    *  whether that dialog is open. */
   onNew: () => void;
@@ -58,6 +65,7 @@ const TABS: { id: MasterTab; icon: typeof Wrench; label: string }[] = [
 export function MasterBar({
   activeTab,
   onTab,
+  drawerOpen,
   onNew,
   newActive,
   onExport,
@@ -94,7 +102,7 @@ export function MasterBar({
       exit="exit"
       role="region"
       aria-label="Master bar"
-      className={MASTER_BAR_SHELL}
+      className={cn(MASTER_BAR_SHELL, drawerOpen === false && [MASTER_BAR_BOTTOM_CORNERS, "border-b"])}
       style={{ height: MASTER_BAR_CHROME_H }}
     >
       {/* Row 1: Mic · Tools · Gallery · Review. Row 2: New · Export ·
@@ -114,10 +122,10 @@ export function MasterBar({
           icon={t.icon}
           label={t.label}
           onClick={() => onTab(t.id)}
-          active={activeTab === t.id}
+          active={activeTab === t.id && drawerOpen !== false}
           // Unlike the actions these three are one-of-three, so the two
           // that are off must say so too; IconButton omits the attribute.
-          aria-pressed={activeTab === t.id}
+          aria-pressed={activeTab === t.id && drawerOpen !== false}
           // Compare mode is picked in the docked gallery, so the tab that
           // brings it back isn't a "click elsewhere" that ends compare mode
           // (features/canvas/comparePick).
@@ -138,7 +146,11 @@ export function MasterBar({
       {/* Settings + user arrive standalone from AppShell, so they carry their
           own fill like everything else in the grid. */}
       {settingsSlot}
-      {userSlot}
+      {/* A build with no cloud sign-in draws no account control (UserMenu
+          returns null), and the grid would close the gap: Undo slid up into
+          this cell and the third row came out three wide. An empty cell keeps
+          every button in its column, as MicButton does when voice is off. */}
+      {CLOUD_CONFIGURED && userSlot ? userSlot : <span aria-hidden="true" data-testid="user-slot-off" />}
       {/* Row 3, the app-wide row. The top bar is not rendered at this width,
           and it was the only home Undo, Redo and the zooms had, so the dock
           had none (measured 2026-12-09: present at 1001 px, gone at 1000).

@@ -235,8 +235,11 @@ export default tseslint.config(
     // features/canvas/canvasMenu, behind one CanvasContextMenu wrapper.
     // 3008 -> 3005 (dock Undo/Zoom, 12-09-2026): the top bar's seven Undo /
     // Redo / Zoom props became one `appWide` object, shared with the dock.
+    // 3005 -> 2984 (narrow drawer, 12-10-2026): the dock's tab, drawer and
+    // canvas insets moved to app/dockDrawer.ts, and the dead pre-dock drawer
+    // bookkeeping (lastPanelRef and its three effects) went.
     files: ["app/src/app/AppShell.tsx"],
-    rules: { "max-lines": ["error", { max: 3005 }] },
+    rules: { "max-lines": ["error", { max: 2984 }] },
   },
   {
     // 2950 -> 2909: the Perspective tool's canvas wiring moved out to

@@ -9,7 +9,7 @@ export interface Breakpoint {
   /** ≤ BP_COMPACT (~1000px, snapped half-screen) — the dock layout takes over
    *  (left icon rail + sliding panel); we nudge toward the compact version. */
   dock: boolean;
-  /** < BP_NARROW — side panels float as overlay drawers (don't push the canvas). */
+  /** < BP_NARROW — the dock's box is a drawer over the canvas (app/dockDrawer.ts). */
   narrow: boolean;
   /** < BP_MOBILE — phone width. The editor is unusable here, so the mobile
    *  version (view/upload-only <MobileShell/>) takes over. */

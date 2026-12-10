@@ -81,4 +81,27 @@ describe("MasterBar app-wide row", () => {
     expect(button("Zoom in").disabled).toBe(true);
     expect(button("Zoom out").disabled).toBe(false);
   });
+
+  it("keeps twelve cells with no account control, so the row stays under New · Export · settings · user", () => {
+    bar({ settingsSlot: <button type="button" aria-label="Settings" />, userSlot: null });
+    const grid = screen.getByRole("region", { name: "Master bar" });
+    expect(grid.children).toHaveLength(12);
+    expect(grid.children[7]!.getAttribute("data-testid")).toBe("user-slot-off");
+    expect(grid.children[8]!.getAttribute("aria-label")).toBe("Undo");
+  });
+});
+
+describe("MasterBar in drawer mode (< 900 px)", () => {
+  it("a closed drawer: no tab reads as pressed, and the strip is rounded all round", () => {
+    bar({ drawerOpen: false });
+    for (const name of ["Tools", "Gallery", "Review"])
+      expect(button(name).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("region", { name: "Master bar" }).className).toMatch(/\brounded-b-xl\b/);
+  });
+
+  it("an open drawer: the active tab reads as pressed", () => {
+    bar({ drawerOpen: true, activeTab: "gallery" });
+    expect(button("Gallery").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Tools").getAttribute("aria-pressed")).toBe("false");
+  });
 });

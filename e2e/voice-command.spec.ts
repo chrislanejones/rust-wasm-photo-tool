@@ -169,7 +169,9 @@ test("compact: the master bar's mic, say 'gallery', and the Gallery tab opens", 
   await open(page, 768);
   const bar = page.getByRole("region", { name: "Master bar" });
   const gallery = bar.getByRole("button", { name: "Gallery", exact: true });
-  await expect(bar.getByRole("button", { name: "Tools", exact: true })).toHaveAttribute("aria-pressed", "true");
+  // Below 900 px the tab's box is a drawer that starts closed, so no tab is
+  // pressed yet; asking for the gallery opens the drawer on it.
+  await expect(bar.getByRole("button", { name: "Tools", exact: true })).toHaveAttribute("aria-pressed", "false");
 
   await say(page, "open the gallery");
   await bar.getByRole("button", { name: "Voice (Beta)", exact: true }).click();
@@ -181,10 +183,10 @@ test("compact: the master bar's mic, say 'gallery', and the Gallery tab opens", 
 // Wide (>1000): one top bar, Undo · Redo · Zoom … Voice · Tools · Gallery ·
 // Review … New · Export · Settings · user, Voice leading the panel toggles in
 // their one group (Zoom moved from the right end to after History on
-// 12-09-2026, UI Refinement Day 2). Narrow (≤1000): the master bar is two rows of
-// four rectangles, Voice · Tools · Gallery · Review over New · Export ·
-// Settings · user, column for column, and the docked panel flush below its
-// 80px strip.
+// 12-09-2026, UI Refinement Day 2). Narrow (≤1000): the master bar is three rows
+// of four rectangles, Voice · Tools · Gallery · Review over New · Export ·
+// Settings · user over Undo · Redo · Zoom out · Zoom in, column for column, and
+// the docked panel flush below its 116px strip.
 
 /** The left-to-right order of these controls inside `scope`, by their boxes.
  *  "user" is the account slot: Sign in, or its skeleton while Clerk loads
@@ -250,7 +252,9 @@ test("narrow 800: the master bar is three rows of four, Voice · Tools · Galler
     expect(b.box.y + b.box.height, b.name).toBeLessThanOrEqual(strip.y + strip.height);
   }
   // … and the docked panel (MASTER_BAR_CONTENT_BOX, `top-[124px]`) starts
-  // where the strip ends, so the two still read as one panel.
+  // where the strip ends, so the two still read as one panel. Below 900 px it
+  // is a drawer that starts closed: open it on Tools first.
+  await bar.getByRole("button", { name: "Tools", exact: true }).click();
   const dock = (await page.locator('[class*="top-[124px]"]').first().boundingBox())!;
   expect(Math.abs(dock.y - (strip.y + strip.height)), "docked panel flush below the strip").toBeLessThanOrEqual(0.5);
 

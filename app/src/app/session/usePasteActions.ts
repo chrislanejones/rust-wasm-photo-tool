@@ -41,7 +41,9 @@ export function usePasteActions({
 }: Opts) {
   const activeTool = useToolStore((s) => s.activeTool);
   // Whether Tools is on screen — the same test AppShell mounts it by.
-  const toolsVisible = useUIStore((s) => (dock ? s.masterTab === "tools" && !startSurfaceOpen : s.showTools));
+  const toolsVisible = useUIStore((s) =>
+    dock ? s.masterTab === "tools" && s.dockDrawerOpen && !startSurfaceOpen : s.showTools,
+  );
 
   /** Tools › Layers, opened for a pending paste. The tool switch this takes
    *  carries the placement over instead of committing it. */
