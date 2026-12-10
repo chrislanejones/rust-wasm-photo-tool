@@ -63,7 +63,10 @@ function ViewerContent({
   // Tracked by ID, not index: a photo deleted or added elsewhere must not
   // silently swap the one on screen. If the current one goes away, the photo
   // that took its place (same index, clamped) is shown.
-  const [current, setCurrent] = useState<{ id: string | null; index: number }>({ id: startId, index: 0 });
+  const [current, setCurrent] = useState<{ id: string | null; index: number }>(() => ({
+    id: startId,
+    index: Math.max(0, photos.findIndex((p) => p.id === startId)),
+  }));
   const found = photos.findIndex((p) => p.id === current.id);
   const index = found >= 0 ? found : Math.min(current.index, photos.length - 1);
   const photo = photos[index]!;
