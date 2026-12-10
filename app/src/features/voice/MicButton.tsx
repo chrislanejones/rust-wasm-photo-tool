@@ -147,7 +147,7 @@ interface Props {
   standalone?: boolean;
 }
 
-/** The master bar's mic: the first cell of its two rows of four. */
+/** The master bar's mic: the first cell of its top row. */
 export function MicButton({ standalone = false }: Props) {
   const v = useVoiceControl();
   // Off: the master bar is a 4-column grid whose source order is its layout,

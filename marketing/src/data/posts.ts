@@ -81,6 +81,23 @@ export interface Post {
 
 export const POSTS: readonly Post[] = [
   {
+    slug: "narrow-windows",
+    headline: "We counted every pixel of height. The window was too narrow.",
+    title: "The editor in a narrow, tall window",
+    deck: "Weeks of layout work asked how short a window could get and never how narrow. On a portrait monitor, or with the editor snapped to half a screen, the photo is what gets squeezed.",
+    description:
+      "We measured Image Horse in narrow and portrait windows. Snapped to half a 1080p screen the photo fills a quarter of it, and the side panel never gets narrower.",
+    published: "2026-12-09",
+    tag: "design",
+    sources: [
+      "marketing/src/posts/narrow-windows.tsx",
+      "app/src/lib/layout.ts",
+      "app/src/lib/useBreakpoint.ts",
+      "app/src/components/master-bar/MasterBar.tsx",
+      "e2e/master-bar-appwide-row.spec.ts",
+    ],
+  },
+  {
     slug: "warp-the-layer-keep-the-words",
     headline: "Bend the whole layer. The words stay words.",
     title: "Warp a whole layer, keep the text editable",

@@ -19,10 +19,10 @@ it("is the bar's own box from the first frame, with no grey yet", () => {
   expect(el.querySelectorAll(".skeleton")).toHaveLength(0);
 });
 
-it("paints the eight slots after the grace", () => {
+it("paints the twelve slots (three rows of four) after the grace", () => {
   render(<MasterBarFallback />);
   act(() => vi.advanceTimersByTime(300));
-  expect(screen.getByTestId("master-bar-fallback").querySelectorAll(".skeleton")).toHaveLength(8);
+  expect(screen.getByTestId("master-bar-fallback").querySelectorAll(".skeleton")).toHaveLength(12);
 });
 
 it("is decorative: nothing announced", () => {

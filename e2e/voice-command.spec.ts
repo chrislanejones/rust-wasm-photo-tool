@@ -214,7 +214,7 @@ for (const width of [1440, 1100]) {
   });
 }
 
-test("narrow 800: the master bar is two rows of four, Voice · Tools · Gallery · Review over New · Export · Settings · user", async ({ page }) => {
+test("narrow 800: the master bar is three rows of four, Voice · Tools · Gallery · Review over New · Export · Settings · user over Undo · Redo · Zoom out · Zoom in", async ({ page }) => {
   await open(page, 800);
   const bar = page.getByRole("region", { name: "Master bar" });
   // The bar slides in on load: measure it at rest (`fixed left-2`, 8 px), not
@@ -222,32 +222,36 @@ test("narrow 800: the master bar is two rows of four, Voice · Tools · Gallery 
   await expect.poll(() => bar.evaluate((el) => el.getBoundingClientRect().left)).toBe(8);
   const top = await orderByX(bar, ["Voice (Beta)", "Tools", "Gallery", "Review"]);
   const bottom = await orderByX(bar, ["New", "Export", "Settings", "user"]);
+  const appWide = await orderByX(bar, ["Undo", "Redo", "Zoom out", "Zoom in"]);
   const midY = (b: { box: { y: number; height: number } }) => b.box.y + b.box.height / 2;
   const midX = (b: { box: { x: number; width: number } }) => b.box.x + b.box.width / 2;
-  for (const row of [top, bottom]) {
+  for (const row of [top, bottom, appWide]) {
     // Left to right in this order, on one row …
     expect(row.map((b) => b.name), `x: ${row.map((b) => Math.round(b.box.x)).join(", ")}`).toEqual(
       [...row].sort((a, b) => a.box.x - b.box.x).map((b) => b.name),
     );
     for (const b of row) expect(Math.abs(midY(b) - midY(row[0]!)), b.name).toBeLessThanOrEqual(1);
   }
-  // … the second row below the first, column for column …
+  // … each row below the one before, column for column …
   expect(midY(bottom[0]!)).toBeGreaterThan(midY(top[0]!) + 20);
-  for (let i = 0; i < 4; i++)
+  expect(midY(appWide[0]!)).toBeGreaterThan(midY(bottom[0]!) + 20);
+  for (let i = 0; i < 4; i++) {
     expect(Math.abs(midX(bottom[i]!) - midX(top[i]!)), `${top[i]!.name} over ${bottom[i]!.name}`).toBeLessThanOrEqual(1);
+    expect(Math.abs(midX(appWide[i]!) - midX(bottom[i]!)), `${bottom[i]!.name} over ${appWide[i]!.name}`).toBeLessThanOrEqual(1);
+  }
   // … the top row stretched into rectangles, not 30px squares …
   for (const b of top) expect(b.box.width, b.name).toBeGreaterThan(50);
-  // … inside the 80px strip, every button whole (none clipped by the 252px box).
+  // … inside the 116px strip, every button whole (none clipped by the 252px box).
   const strip = (await bar.boundingBox())!;
-  expect(strip.height).toBe(80);
-  for (const b of [...top, ...bottom]) {
+  expect(strip.height).toBe(116);
+  for (const b of [...top, ...bottom, ...appWide]) {
     expect(b.box.x, b.name).toBeGreaterThanOrEqual(strip.x);
     expect(b.box.x + b.box.width, b.name).toBeLessThanOrEqual(strip.x + strip.width);
     expect(b.box.y + b.box.height, b.name).toBeLessThanOrEqual(strip.y + strip.height);
   }
-  // … and the docked panel (MASTER_BAR_CONTENT_BOX, `top-[88px]`) starts
+  // … and the docked panel (MASTER_BAR_CONTENT_BOX, `top-[124px]`) starts
   // where the strip ends, so the two still read as one panel.
-  const dock = (await page.locator('[class*="top-[88px]"]').first().boundingBox())!;
+  const dock = (await page.locator('[class*="top-[124px]"]').first().boundingBox())!;
   expect(Math.abs(dock.y - (strip.y + strip.height)), "docked panel flush below the strip").toBeLessThanOrEqual(0.5);
 
   // Alt+M still toggles listening from here.

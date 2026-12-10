@@ -74,6 +74,16 @@ describe("Stamp presets", () => {
   });
 });
 
+const APP_WIDE = {
+  onUndo: () => {},
+  onRedo: () => {},
+  canUndo: false,
+  canRedo: false,
+  zoom: 1,
+  onZoomIn: () => {},
+  onZoomOut: () => {},
+};
+
 describe("Master bar tabs", () => {
   it("the two tabs that are off say so", () => {
     withTips(
@@ -85,6 +95,7 @@ describe("Master bar tabs", () => {
         canExport
         settingsSlot={null}
         userSlot={null}
+        {...APP_WIDE}
       />,
     );
     expect(screen.getByRole("button", { name: "Gallery" }).getAttribute("aria-pressed")).toBe("true");
