@@ -250,7 +250,7 @@ export function TextSettings({
     // The mode tiles moved to the ToolsSidebar header (SubtoolRow); `-mt-2`
     // went with them — it only existed to tuck that row under the panel's top
     // padding, and without it the title would ride too high.
-    <ToolPanel data-text-panel density="compact">
+    <ToolPanel data-text-panel density="adaptive">
     {activeModeInfo && (
       <SectionHeader title={activeModeInfo.label} info={activeModeInfo.info} />
     )}

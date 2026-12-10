@@ -696,7 +696,14 @@
 .ds-pp-weight { display: grid; gap: 6px; }
 .ds-pp-meter { display: block; height: 6px; border-radius: 3px; background: var(--e-bg-tertiary); overflow: hidden; }
 .ds-pp-meter span { display: block; height: 100%; background: var(--e-primary); }
-.ds-pp-meter span.is-over { background: var(--e-destructive, #c0392b); }
+.ds-pp-meter span.is-success { background: var(--e-success); }
+.ds-pp-meter span.is-warning { background: var(--e-warning); }
+.ds-pp-meter span.is-destructive { background: var(--e-destructive); }
+.ds-pp-weight .ds-t-mono.is-success { color: var(--e-success); }
+.ds-pp-weight .ds-t-mono.is-destructive { color: var(--e-destructive); }
+/* Resize & Compress: both meters, the two quick tiles, then Apply on its own */
+.ds-pp-meters { display: grid; gap: 10px; }
+.ds-pp-apply { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--e-border); }
 .ds-pp-airows { display: grid; gap: 8px; }
 .ds-pp-airow {
   display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px;
@@ -884,3 +891,23 @@
 .ds-pp-emoji { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; font-size: 18px; text-align: center; }
 .ds-pp-emoji > span { border-radius: var(--e-radius-md); padding: 2px 0; }
 .ds-pp-emoji > span.is-on { box-shadow: inset 0 0 0 2px var(--e-primary); }
+/* adaptive density (Day 6): one frame band, the same rows. Regular and
+   comfortable stack label and value over a full-width track by CSS alone,
+   as the editor does, so nothing in a row is re-made when the band moves. */
+.ds-pp-body[data-d] { display: flex; flex-direction: column; }
+.ds-pp-body[data-d] > * { flex: none; }
+.ds-pp-body[data-d="compact"] { gap: 12px; }
+.ds-pp-body[data-d="regular"] { gap: 16px; }
+.ds-pp-body[data-d="comfortable"] { gap: 24px; }
+:is([data-d="regular"], [data-d="comfortable"]) .ds-cluster { grid-template-columns: minmax(0, 1fr) max-content; row-gap: 12px; }
+[data-d="comfortable"] .ds-cluster { row-gap: 16px; }
+:is([data-d="regular"], [data-d="comfortable"]) .ds-crow { row-gap: 8px; }
+:is([data-d="regular"], [data-d="comfortable"]) .ds-crow > .ds-track { grid-column: 1 / -1; grid-row: 2; }
+:is([data-d="regular"], [data-d="comfortable"]) .ds-pp-disc__in { gap: 16px; }
+.ds-pp-tiles[data-tile="regular"] .ds-pp-tile { min-height: 52px; padding: 8px 4px; gap: 4px; }
+.ds-pp-tiles[data-tile="comfortable"] .ds-pp-tile { min-height: 64px; padding: 14px 4px; gap: 6px; }
+.ds-pp-tiles[data-tile="comfortable"] .ds-pp-tile svg { width: 24px; height: 24px; }
+/* the Edit family: all ten panels at once, each in its own figure */
+.ds-pp-family { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--space-md); align-items: start; }
+.ds-pp-family .ds-spec { margin: 0; }
+.ds-crow__value { white-space: nowrap; }

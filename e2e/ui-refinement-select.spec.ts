@@ -166,6 +166,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("every mode measures on the compact grammar; title and readout never move", async ({ page }) => {
+  // Compact is the SHORT-window contract since adaptive density (UI
+  // Refinement Day 6, 12-09-2026): at 1280×800 most panels now resolve
+  // regular. e2e/ui-refinement-adaptive.spec.ts pins the taller bands.
+  await page.setViewportSize({ width: 1280, height: 600 });
   const rows: string[] = [];
   let anchor: { title: number; coverage: number } | null = null;
   for (const m of MODES) {
@@ -317,6 +321,9 @@ test("actions: All without a selection, the rest gated; Copy adds a layer", asyn
 });
 
 test("Refine: closed by default, opened by its name; Feather alone has nothing to apply", async ({ page }) => {
+  // Closed by default in a SHORT window; a tall one opens it (Day 6,
+  // e2e/ui-refinement-adaptive.spec.ts).
+  await page.setViewportSize({ width: 1280, height: 600 });
   await mode(page, "Magic Wand");
   const disclosure = options(page).locator('[data-slot="collapsible"] button[aria-expanded]');
   await expect(disclosure).toHaveAttribute("aria-expanded", "false");

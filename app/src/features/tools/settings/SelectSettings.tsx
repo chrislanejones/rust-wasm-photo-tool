@@ -274,7 +274,7 @@ export function SelectSettings({
         : undefined;
 
   return (
-    <ToolPanel density="compact" data-panel="select">
+    <ToolPanel density="adaptive" data-panel="select">
       <ToolModeToggle
         modes={PANEL_MODES}
         activeMode={selection.kind}
@@ -422,8 +422,11 @@ export function SelectSettings({
 
       {/* ── Refine ───────────────────────────────────────────────────────
           Non-modal, on this panel, behind one disclosure named for what it
-          holds. Closed by default — most selections never need it — and
-          closed it still says what matters (a preview not yet applied, a
+          holds. Height-aware (UI Refinement Day 6): open by default once the
+          settings body is tall enough for the regular layout, shut in a short
+          window, where most selections never need it; a click is remembered
+          for the tool session, and a live preview or a running refine holds
+          it open whatever the height. Closed it still says what matters (a preview not yet applied, a
           refinement running, that it needs a selection). Collapsing only
           hides it: the controls stay mounted, so a preview is never
           cancelled by the chevron; leaving the tool or switching photos ends
@@ -433,7 +436,8 @@ export function SelectSettings({
         label="Refine"
         density="compact"
         summary={refineSummary}
-        defaultOpen={previewing || refining}
+        autoOpen="regular"
+        holdOpen={previewing || refining}
         info={
           <>
             Clean Up removes specks under 4 px, fills pinholes under 6 px,

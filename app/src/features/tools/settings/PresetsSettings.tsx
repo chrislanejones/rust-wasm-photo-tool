@@ -259,7 +259,7 @@ export function PresetsSettings({ presets, imageReady }: PresetsSettingsProps) {
   // and the tile width are unchanged). Hover, focus, click and the one status
   // line behave exactly as before.
   return (
-    <ToolPanel density="compact">
+    <ToolPanel density="adaptive">
       <SectionHeader
         title="Presets"
         info="Hover a preset to see it on your photo; click to keep it. Each one is a single undo-able step, and they stack if you apply more than one."

@@ -145,7 +145,7 @@ async function scaleLogoToWidth(
 export function BatchSettings(props: BatchSettingsProps) {
   const { groups, group } = useBatchGroups(props.photos, props.activePhotoId);
   return (
-    <ToolPanel density="compact" data-panel="batch">
+    <ToolPanel density="adaptive" data-panel="batch">
       <BatchGroupToggle photos={props.photos} activePhotoId={props.activePhotoId} />
       <BatchToolPanel {...props} scoped={groups[group]} />
     </ToolPanel>

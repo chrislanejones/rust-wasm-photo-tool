@@ -97,6 +97,22 @@ and both clear 4.5.
   `--destructive-strong` differing only in lightness is the kind of pair that
   gets picked by coin-flip six months out if nothing says which is for ink.
 
+## Amendment, UI Refinement Day 6 (12-09-2026): Resize's immediate pair
+
+Resize & Compress's **Resize Image** and **Compress Image** leave the
+`PanelActionBar`. They act at once, so they were never a draft's commit, and
+sharing one row with the look of Apply made the one real commit easy to miss.
+They are now two `ActionTile compact` tiles, icon above label, from the same
+family as Select's actions, in a two-column group named "Quick actions,
+applied at once". Apply is its own full-width `Button size="large"`, the last
+part of the panel: at the foot of a tall settings body, and reached by
+scrolling in a short one. This keeps this ADR's rules ("an immediate action is
+never dressed as an Apply"; inline, not sticky; no second scroll region). It
+narrows only where the immediate actions live: a panel with a draft keeps its
+commit in a bar of its own, and its at-once actions are tiles above it.
+Measured and pinned in `e2e/ui-refinement-adaptive.spec.ts`; see
+docs/06.1-UI-Consistency.md §12.13.
+
 ## Alternatives rejected
 
 1. **Change the `Button` primitive** — add a `panelFooter` size or fix width

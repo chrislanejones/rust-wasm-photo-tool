@@ -18,7 +18,18 @@ import { type ReactNode } from "react";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useDelayedFlag, usePhotoSwitching } from "@/hooks/usePhotoSwitching";
 
-export function PerPhotoRegion({ enabled = true, children }: { enabled?: boolean; children: ReactNode }) {
+export function PerPhotoRegion({
+  enabled = true,
+  fill = false,
+  children,
+}: {
+  enabled?: boolean;
+  /** Pass the scrolling body's height through (min-height: 100%), for a
+   *  panel that sits its commit at the body's foot when there is room
+   *  (Resize & Compress, UI Refinement Day 6). Layout only. */
+  fill?: boolean;
+  children: ReactNode;
+}) {
   const photos = useGalleryStore((s) => s.photos);
   const activePhotoId = useGalleryStore((s) => s.activePhotoId);
   const name = photos.find((p) => p.id === activePhotoId)?.name ?? null;
@@ -38,7 +49,7 @@ export function PerPhotoRegion({ enabled = true, children }: { enabled?: boolean
       inert={locked || undefined}
       data-skeleton-region={(locked && slow) || undefined}
       data-switch-skeleton={(locked && slow) || undefined}
-      className="per-photo-region"
+      className={fill ? "per-photo-region flex min-h-full flex-col" : "per-photo-region"}
     >
       {children}
     </div>

@@ -25,7 +25,7 @@ export const SECTIONS: readonly Section[] = [
   { id: "states", title: "Loading and interaction states" },
   { id: "panel-anatomy", title: "Panel anatomy" },
   { id: "panel-density", title: "Density and sizing" },
-  { id: "short-window-layouts", title: "Short-window layouts" },
+  { id: "short-window-layouts", title: "Adaptive density & short windows" },
   { id: "enhance-panels", title: "Enhance chapter" },
   { id: "select-panels", title: "Select chapter" },
   { id: "create-panels", title: "Create chapter" },
@@ -46,7 +46,7 @@ export const SECTION_GROUPS: readonly SectionGroup[] = [
 ];
 
 /** Anchors inside a section that a link may name (they live on the Editor tab). */
-export const EDITOR_SUB_ANCHORS: readonly string[] = ["number-fields", "known-gaps", "create-short-windows", "edit-short-windows"];
+export const EDITOR_SUB_ANCHORS: readonly string[] = ["number-fields", "known-gaps", "create-short-windows", "edit-short-windows", "adaptive-density", "edit-family"];
 
 /** Where the compact Enhance panels stand. One string, flipped at release. */
 export const ENHANCE_STATUS = "In development · not in a release yet";
@@ -121,13 +121,14 @@ export const COMPONENTS: readonly ComponentDoc[] = [
   { name: "AsyncStatus", category: "Feedback", source: "app/src/components/ui/async-status.tsx", what: "The five states of anything that waits, in one view." },
   { name: "ModeRing", category: "Feedback", source: "app/src/components/ui/mode-ring.tsx", what: "The still gold ring that says a mode is on: Compare round the gallery, Alt over Fill Color or Corner Radius. It doesn't animate; words beside it say what the mode is." },
   { name: "ReasonNote", category: "Feedback", source: "app/src/components/ui/status-note.tsx", what: "Why a control is off right now. Muted, not a warning: a step is missing." },
-  { name: "ToolPanel", category: "Surfaces", source: "app/src/components/ui/tool-panel.tsx", what: "The vertical rhythm of a tool panel's body: header, controls, sections and actions, 16px apart, or 12px with density=\"compact\". It owns no padding, scroll or border." },
+  { name: "ToolPanel", category: "Surfaces", source: "app/src/components/ui/tool-panel.tsx", what: "The vertical rhythm of a tool panel's body: header, controls, sections and actions, 16px apart, or 12px with density=\"compact\". density=\"adaptive\" makes it a panel frame that follows the height of the Tools settings body: 12px compact, 16px regular, 24px comfortable. It owns no padding, scroll or border." },
   { name: "ControlCluster", category: "Surfaces", source: "app/src/components/ui/tool-panel.tsx", what: "Inline rows that share columns, so every track starts and ends on the same x and every value lines up. Under 200px wide a row's track drops to its own line." },
-  { name: "CollapsibleSection", category: "Surfaces", source: "app/src/components/ui/collapsible-section.tsx", what: "Settings most people never change, closed by default. Named for what is inside, and its summary shows the value while closed." },
+  { name: "CollapsibleSection", category: "Surfaces", source: "app/src/components/ui/collapsible-section.tsx", what: "Settings most people never change, closed by default. Named for what is inside, and its summary shows the value while closed. autoOpen opens it from a density up (Resize's Method at comfortable, Select's Refine from regular); a click wins until the tool changes, and it never shuts under focus or during work (holdOpen)." },
+  { name: "WeightMeter", category: "Feedback", source: "app/src/components/ui/weight-meter.tsx", what: "One labelled reading over a 6px track whose fill is clamped to it, in the success, warning or destructive tone. Measuring shows a same-size skeleton; an unknown size shows a dash and says so, never an invented number. Resize & Compress shows two: Image weight against Google's PageSpeed limit, and Than upload." },
   { name: "HistogramFooter", category: "Surfaces", source: "app/src/features/tools/HistogramFooter.tsx", what: "The one histogram under Adjustments, Levels and Presets, outside the scrolling body so it stays put: a third of the card less 13px, never under 144px. When pinning it would leave the settings under that same 144px (a short window, 200% zoom) it joins the end of the scroll instead. The same chart as Review's." },
   { name: "Dialog", category: "Surfaces", source: "app/src/components/ui/dialog.tsx", what: "The modal primitive, with the shared scrim and focus trap." },
   { name: "Tooltip", category: "Surfaces", source: "app/src/components/ui/tooltip.tsx", what: "Hover and focus hints. The native title attribute is not used as a tooltip." },
-  { name: "PanelActionBar", category: "Surfaces", source: "app/src/components/ui/panel-action-bar.tsx", what: "The actions at the foot of a settings panel: Apply Crop, Reset and Apply, Reset and Auto, Resize Image and Compress Image. An action that acts at once is never dressed as an Apply." },
+  { name: "PanelActionBar", category: "Surfaces", source: "app/src/components/ui/panel-action-bar.tsx", what: "The actions at the foot of a settings panel: Apply Crop, Reset and Apply, Reset and Auto. An action that acts at once is never dressed as an Apply: Resize's Resize Image and Compress Image are icon-over-label action tiles, and its Apply is a separate full-width button, last." },
 ];
 
 /** The shared number field's states (app/src/components/ui/scrub-number-field.tsx):
@@ -147,7 +148,7 @@ export const PANEL_PARTS: readonly { part: string; owner: string; rule: string }
   { part: "Chapter and tool rail", owner: "ToolsSidebar", rule: "The same in every panel" },
   { part: "Title and hint", owner: "SectionHeader", rule: "The tool's own name and one lightbulb. No repeated title, no wall of instructions" },
   { part: "Per-photo lock", owner: "PerPhotoRegion", rule: "Inert while a photo switch is in flight; past 300 ms the controls become same-size skeletons in place" },
-  { part: "Settings body", owner: "ToolPanel", rule: "Regular (16px) or compact (12px) rhythm. The card's one scroll region" },
+  { part: "Settings body", owner: "ToolPanel", rule: "Compact (12px), regular (16px) or, for an adaptive frame, comfortable (24px) rhythm, picked from the body's own height. The card's one scroll region" },
   { part: "Controls", owner: "ControlRow · SizeSlider · ScrubNumberField", rule: "Label, flexible track, value in a stable column; a narrow fallback" },
   { part: "Settings most people skip", owner: "CollapsibleSection", rule: "Secondary controls only. Closed, its summary says the value inside" },
   { part: "Batch scope and run", owner: "BatchActionRow · BatchResultList", rule: "Batch only. Which photos the run takes, in words, right above its one action; afterwards a counted summary and a row per photo" },
@@ -157,7 +158,7 @@ export const PANEL_PARTS: readonly { part: string; owner: string; rule: string }
 ];
 
 export const PANEL_DENSITY: readonly { aspect: string; regular: string; compact: string }[] = [
-  { aspect: "Used by", regular: "every panel, by default", compact: "the five Enhance panels, opted in" },
+  { aspect: "Used by", regular: "a fixed panel by default; an adaptive frame whose body is 480–719px", compact: "a frame fixed as compact; an adaptive frame whose body is under 480px" },
   { aspect: "Between parts", regular: "16px", compact: "12px" },
   { aspect: "A numeric row", regular: "label and value over a full-width track", compact: "label · track · value box on one line" },
   { aspect: "Rows that belong together", regular: "stacked", compact: "a ControlCluster: tracks start and end on the same x, values share one right edge, 8px apart" },
@@ -172,8 +173,9 @@ export const PANEL_DENSITY: readonly { aspect: string; regular: string; compact:
 export const PANEL_SIZES: readonly { what: string; value: string }[] = [
   { what: "Floating Tools card", value: "260px wide; 228px of settings inside the body's padding" },
   { what: "Docked box (1000px wide or less)", value: "252px wide; 218px of settings" },
-  { what: "Rhythm between parts", value: "16px regular, 12px compact" },
-  { what: "Between rows in a cluster", value: "8px" },
+  { what: "Rhythm between parts", value: "12px compact, 16px regular, 24px comfortable" },
+  { what: "Adaptive bands (settings body height)", value: "compact under 480px, regular 480–719px, comfortable 720px and up; 32px of hysteresis on the way down" },
+  { what: "Between rows in a cluster", value: "8px compact, 12px regular, 16px comfortable" },
   { what: "Inline row columns", value: "label (its own width) · track (the rest) · reset slot 16px + value box 48px, 6px apart" },
   { what: "Narrow fallback", value: "under 200px of cluster width the track takes its own line" },
   { what: "Tiles and AI action rows", value: "never under 44px tall" },
@@ -231,6 +233,36 @@ export const HEIGHT_BUDGET: readonly HeightBudgetRow[] = [
   { viewport: "960×700", docked: true, panel: "Levels", card: 564, body: 232, histogram: 163, before: 268, after: 166, reach: "Apply: no → yes" },
   { viewport: "960×700", docked: true, panel: "Presets", card: 564, body: 232, histogram: 163, before: 372, after: 308, reach: "last tile, Lift: no → no" },
   { viewport: "960×700", docked: true, panel: "AI", card: 564, body: 395, histogram: 0, before: 118, after: 124, reach: "Remove Object: yes → yes" },
+];
+
+/** Adaptive panel density (UI Refinement Day 6, docs/06.1 §12.13). */
+export const ADAPTIVE_HEIGHTS: readonly number[] = [600, 650, 768, 900, 1080, 1200];
+
+export const ADAPTIVE_BANDS: readonly { aspect: string; compact: string; regular: string; comfortable: string }[] = [
+  { aspect: "Settings body height", compact: "under 480px", regular: "480–719px", comfortable: "720px and up" },
+  { aspect: "Between parts", compact: "12px", regular: "16px", comfortable: "24px" },
+  { aspect: "A numeric row", compact: "label · track · value box on one line", regular: "label and value box over a full-width track", comfortable: "the same, with more room between rows" },
+  { aspect: "Rows in a cluster", compact: "8px apart", regular: "12px apart", comfortable: "16px apart" },
+  { aspect: "Icon-over-label tiles", compact: "44px", regular: "52px", comfortable: "64px, a 24px icon" },
+  { aspect: "Disclosures that open when they fit", compact: "shut", regular: "Select's Refine", comfortable: "Refine, Resize's Method & presets, the preset rows" },
+  { aspect: "Resize's Apply", compact: "last, reached by scrolling", regular: "last, at the foot of the body", comfortable: "last, at the foot of the body" },
+  { aspect: "Never", compact: "a smaller target or a dropped control", regular: "a sticky footer", comfortable: "a band that overflows while it settles: it steps down" },
+];
+
+/** Measured: scratchpad sweep (e2e/ui-refinement-adaptive.spec.ts, the 42-tile
+ *  test), 1440 wide, Chromium, development branch. Body = the settings body's
+ *  height as the panel measures it; the band is what each tile settled on. */
+export const ADAPTIVE_CHAPTERS: readonly { chapter: string; short: string; shortBand: string; tall: string; tallBand: string }[] = [
+  { chapter: "Enhance · Resize & Compress", short: "346", shortBand: "compact", tall: "826", tallBand: "comfortable" },
+  { chapter: "Enhance · Adjustments", short: "191", shortBand: "compact", tall: "511", tallBand: "compact (regular overflows)" },
+  { chapter: "Enhance · Levels, Presets", short: "191", shortBand: "compact", tall: "511", tallBand: "regular" },
+  { chapter: "Enhance · AI", short: "346", shortBand: "compact", tall: "826", tallBand: "comfortable" },
+  { chapter: "Select · all six tiles", short: "298", shortBand: "compact", tall: "778", tallBand: "comfortable" },
+  { chapter: "Create · Brush, Pen, Shapes, Pins", short: "251", shortBand: "compact", tall: "731", tallBand: "regular (comfortable overflows)" },
+  { chapter: "Create · Arrows & Diagram Shapes", short: "251", shortBand: "compact", tall: "731", tallBand: "compact (scrolls at every band)" },
+  { chapter: "Create · the other eight", short: "251", shortBand: "compact", tall: "731", tallBand: "comfortable" },
+  { chapter: "Edit · all ten tiles", short: "298", shortBand: "compact", tall: "778", tallBand: "comfortable" },
+  { chapter: "Batch · all eight tiles", short: "298", shortBand: "compact", tall: "778", tallBand: "comfortable" },
 ];
 
 /** The five Enhance panels, as the development branch builds them. Labels,

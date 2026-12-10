@@ -223,13 +223,104 @@ describe('compact Resize & Compress', () => {
     expect(screen.getByRole('button', { name: 'Lock aspect ratio' }).getAttribute('aria-pressed')).toBe('true');
     await act(async () => {});
   });
-  it('shows ONE meter and says Pass / Over and the saving in words', async () => {
+  it('Pass / Over and the saving are still said in words', async () => {
     weightMock.value = { projectedBytes: 12_000, limitBytes: 20_000, pass: true, gainPercent: 0 };
     render(<ResizeSettings {...props()} />, { wrapper: TooltipProvider });
     await act(async () => {});
     const readout = screen.getByTestId('image-weight');
-    expect(readout.querySelectorAll('[role="img"]')).toHaveLength(1);
     expect(readout.textContent).toMatch(/Pass/);
     expect(readout.textContent).toMatch(/Than upload.*% (smaller|bigger)/);
+  });
+});
+
+// UI Refinement Day 6 (12-09-2026): TWO meters again, at every density, each
+// its own measurement — weight over Google's limit, and the saving against
+// the immutable upload size (originalByteSize).
+describe('Resize & Compress: the two image-weight meters', () => {
+  const track = (id: string) =>
+    screen.getByTestId(id).querySelector<HTMLElement>('[data-slot="meter-track"]')!;
+  const fill = (id: string) => track(id).querySelector<HTMLElement>('[data-slot="meter-fill"]')!;
+  const render2 = async (bytes: number, over: Partial<ReturnType<typeof props>> = {}) => {
+    weightMock.value = { projectedBytes: bytes, limitBytes: 20_000, pass: bytes <= 20_000, gainPercent: 0 };
+    render(<ResizeSettings {...props()} originalByteSize={40_000} currentByteSize={8_000} {...over} />, { wrapper: TooltipProvider });
+    await act(async () => {});
+  };
+
+  it('draws two tracks, outside any disclosure, with different fractions', async () => {
+    await render2(10_000);
+    const readout = screen.getByTestId('image-weight');
+    expect(readout.querySelectorAll('[data-slot="meter-track"]')).toHaveLength(2);
+    expect(readout.closest('[hidden]')).toBeNull();
+    // 10 KB of a 20 KB limit = 50%; 10 KB of a 40 KB upload = a 75% saving.
+    expect(fill('weight-meter-limit').style.width).toBe('50%');
+    expect(fill('weight-meter-upload').style.width).toBe('75%');
+    expect(track('weight-meter-limit').getAttribute('aria-label')).toBe("Image weight: 50% of Google's limit, pass");
+    expect(track('weight-meter-upload').getAttribute('aria-label')).toBe('75% smaller than the upload');
+    expect(track('weight-meter-limit').dataset.tone).toBe('success');
+    expect(track('weight-meter-upload').dataset.tone).toBe('success');
+  });
+
+  it('the saving is measured against the upload, not the current working copy', async () => {
+    // Current file 8 KB, upload 40 KB: 10 KB is bigger than the current file
+    // but 75% smaller than the upload — the meter says the latter.
+    await render2(10_000);
+    expect(screen.getByTestId('weight-meter-upload').textContent).toMatch(/75% smaller/);
+  });
+
+  it('over the limit: the weight track clamps at full, the words keep the real number', async () => {
+    await render2(30_000);
+    expect(fill('weight-meter-limit').style.width).toBe('100%');
+    expect(track('weight-meter-limit').dataset.tone).toBe('destructive');
+    expect(screen.getByTestId('weight-meter-limit').textContent).toMatch(/29 KB \/ 20 KB · Over/);
+    expect(track('weight-meter-limit').getAttribute('aria-label')).toMatch(/150% of Google's limit, over/);
+    // 30 KB of 40 KB: a 25% saving, under the 50% line → amber.
+    expect(track('weight-meter-upload').dataset.tone).toBe('warning');
+  });
+
+  it('a file that grows says so: red, filled by the growth, "bigger"', async () => {
+    await render2(50_000);
+    const up = screen.getByTestId('weight-meter-upload');
+    expect(up.textContent).toMatch(/25% bigger/);
+    expect(track('weight-meter-upload').dataset.tone).toBe('destructive');
+    expect(track('weight-meter-upload').dataset.direction).toBe('bigger');
+    expect(fill('weight-meter-upload').style.width).toBe('25%');
+    expect(track('weight-meter-upload').getAttribute('aria-label')).toBe('25% bigger than the upload');
+  });
+
+  it('unknown: two empty neutral tracks and "—", never 0% or Pass', async () => {
+    render(<ResizeSettings {...props()} currentByteSize={0} />, { wrapper: TooltipProvider });
+    await act(async () => {});
+    for (const id of ['weight-meter-limit', 'weight-meter-upload']) {
+      expect(track(id).dataset.tone).toBe('neutral');
+      expect(fill(id).style.width).toBe('0%');
+      expect(track(id).getAttribute('aria-label')).toMatch(/not known yet/);
+    }
+    expect(screen.getByTestId('image-weight').textContent).not.toMatch(/Pass|Over|0%/);
+  });
+
+  it('loading (PNG waiting for its measurement): both meters wait, neither claims a number', async () => {
+    weightMock.value = { projectedBytes: 90_000, limitBytes: 20_000, pass: false, gainPercent: 0 };
+    render(<ResizeSettings {...props()} exportFormat="png" quality={60} measureApply={vi.fn(() => new Promise<never>(() => {}))} />, { wrapper: TooltipProvider });
+    await act(async () => {});
+    for (const id of ['weight-meter-limit', 'weight-meter-upload']) {
+      expect(screen.getByTestId(id).dataset.status).toBe('loading');
+      expect(track(id).getAttribute('aria-label')).toMatch(/measuring/);
+    }
+  });
+
+  it('the quick actions are stacked tiles, icon above the words, and Apply stays a separate last button', async () => {
+    render(<ResizeSettings {...props()} imageWidth={5000} imageHeight={2500} />, { wrapper: TooltipProvider });
+    const resize = screen.getByRole('button', { name: /^Resize Image/ });
+    const compress = screen.getByRole('button', { name: /^Compress Image/ });
+    for (const b of [resize, compress]) {
+      expect(b.dataset.tileDensity).toBe('compact');
+      expect(b.firstElementChild?.tagName.toLowerCase()).toBe('svg');
+      expect(b.className).toContain('flex-col');
+    }
+    const apply = screen.getByRole('button', { name: /^Apply/ });
+    const all = screen.getAllByRole('button');
+    expect(all.at(-1)).toBe(apply);
+    expect(screen.getByTestId('resize-apply-region').contains(resize)).toBe(false);
+    await act(async () => {});
   });
 });

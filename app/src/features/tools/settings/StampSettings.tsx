@@ -89,7 +89,8 @@ export function StampSettingsPanel({
       activeMode={mode}
       onModeChange={handleModeChange}
       // Compact (UI Refinement Day 3): inline rows, presets one disclosure away.
-      density="compact"
+      // Adaptive (Day 6): follows the Tools body's height.
+      density="adaptive"
     >
       {(m) => {
         switch (m) {

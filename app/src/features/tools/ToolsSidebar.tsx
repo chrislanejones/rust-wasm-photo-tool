@@ -55,6 +55,7 @@ import { HistogramFooter, useHistogramPinned, type HistogramFooterProps } from "
 import type { HistMode } from "@/features/canvas/HistogramView";
 import { HISTOGRAM_FOOTER_SUB_TOOLS } from "./histogramFooterTools";
 import { PhotoFooter } from "./PhotoFooter";
+import { PanelBudgetProvider, usePanelBudget } from "@/components/ui/panel-density";
 
 /** Panels whose values belong to the open photo (skeleton plan §1): the rest —
  *  brush, stamp, shapes, text, select, AI, batch — are per-tool settings and
@@ -320,6 +321,15 @@ export function ToolsSidebar({
   // Owned here, not in the chart: a placement change remounts the footer.
   const [histMode, setHistMode] = useState<HistMode>("rgb");
   const histogramPinned = useHistogramPinned(columnRef, railRef, showHistogram);
+  // Adaptive panel density (UI Refinement Day 6): the settings body's own
+  // height — the column less the rail, a pinned histogram and the floor —
+  // picks compact, regular or comfortable for every panel that opts in with
+  // `ToolPanel density="adaptive"`. The body is `flex-1 min-h-0`, sized by
+  // the column and never by its content, so the density a panel takes cannot
+  // change the height that chose it. One observer, here, for every panel.
+  // Keyed on the open tile, so each panel's taller layout is tried — and
+  // stepped down if it does not fit — when it opens.
+  const panelBudget = usePanelBudget(bodyRef, `${activeTool}:${subToolId ?? ""}:${effectsMode}`);
 
   /** Which section of TransformCropSettings the lit Edit sub-tool wants. */
   const cropSection =
@@ -434,9 +444,15 @@ export function ToolsSidebar({
         // anything.
         className="scroll-more flex-1 overflow-y-auto px-panel pt-panel pb-1.5 space-y-4 scrollbar-thin"
       >
+        <PanelBudgetProvider value={panelBudget}>
         {/* Per-photo panels name their photo, cue every switch and lock while
             one is in flight (PerPhotoRegion). Per-tool panels don't. */}
-        <PerPhotoRegion enabled={!!subToolId && PER_PHOTO_SUB_TOOLS.has(subToolId)}>
+        <PerPhotoRegion
+          enabled={!!subToolId && PER_PHOTO_SUB_TOOLS.has(subToolId)}
+          // Resize & Compress puts Apply at the foot of a tall body
+          // (margin-top: auto), which needs the body's height passed down.
+          fill={activeTool === "compress"}
+        >
         {activeTool === "compress" && (
           <ResizeSettings
             key={`resize-${documentRevision}`}
@@ -539,7 +555,7 @@ export function ToolsSidebar({
         )}
 
         {activeTool === "arrow" && showRulersPanel && rulersPrefs && onRulersChange && (
-          <RulersGridsPane value={rulersPrefs} onChange={onRulersChange} />
+          <RulersGridsPane value={rulersPrefs} onChange={onRulersChange} density="adaptive" />
         )}
 
         {activeTool === "arrow" && !showRulersPanel && (
@@ -622,6 +638,7 @@ export function ToolsSidebar({
           />
         )}
         </PerPhotoRegion>
+        </PanelBudgetProvider>
         {showHistogram && !histogramPinned && <HistogramFooter {...histogram!} mode={histMode} onModeChange={setHistMode} pinned={false} />}
       </motion.div>
       {/* "More below" — only while something is actually hidden. Outside the

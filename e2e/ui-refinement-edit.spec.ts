@@ -149,6 +149,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("every Edit tile opens its own panel, on the compact grammar, and nothing scrolls sideways", async ({ page }) => {
+  // Compact is the SHORT-window contract since adaptive density (UI
+  // Refinement Day 6, 12-09-2026): at 1280×800 most panels now resolve
+  // regular. e2e/ui-refinement-adaptive.spec.ts pins the taller bands.
+  await page.setViewportSize({ width: 1280, height: 600 });
   const rows: string[] = [];
   for (const [name, title] of TILES) {
     await tile(page, name);

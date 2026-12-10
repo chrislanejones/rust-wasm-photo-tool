@@ -9,6 +9,7 @@ import { SITE_TOKENS } from "../data/siteTokens";
 import { oklchContrast } from "../lib/oklch";
 import { SectionHead, Specimen, source, type Preview, type Theme } from "../components/designSystem/specimen";
 import { Disclosure, EnhanceChapter, Histo, InlineRow, PanelAnatomy, PanelDensity, ShortWindows } from "../components/designSystem/PanelPatterns";
+import { AdaptiveDensityDemo, AdaptiveDensityFacts } from "../components/designSystem/AdaptiveDensity";
 import { SectionIndex } from "../components/designSystem/SectionIndex";
 import { SelectChapter, TopBarSection } from "../components/designSystem/SelectPatterns";
 import { EditChapter } from "../components/designSystem/EditPatterns";
@@ -1079,7 +1080,10 @@ export default function DesignSystem() {
               <States preview={preview} />
               <PanelAnatomy preview={preview} />
               <PanelDensity preview={preview} />
-              <ShortWindows preview={preview} />
+              <ShortWindows preview={preview}>
+                <AdaptiveDensityDemo preview={preview} />
+                <AdaptiveDensityFacts />
+              </ShortWindows>
               <EnhanceChapter preview={preview} />
               <SelectChapter preview={preview} />
               <CreateChapter preview={preview} />

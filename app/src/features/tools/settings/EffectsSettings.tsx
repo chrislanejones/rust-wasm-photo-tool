@@ -170,7 +170,7 @@ export function EffectsSettings({ adjust, imageReady, activePhotoId, undoCount }
   // a drag or a typed value commits through the same `onCommit` a slider
   // release does — one undo step — and Escape puts the value back.
   return (
-    <ToolPanel density="compact">
+    <ToolPanel density="adaptive">
       <SectionHeader
         title="Adjustments"
         info="The photo updates as you drag, and each release is one undo step. Drag a value box sideways or click it to type; Enter or leaving the box is the release, Escape puts it back. Each slider's ↺ puts just that one back, exactly; Reset puts them all back. Auto sets Brightness, Contrast, Shadows and Highlights from the photo's histogram, as one undo step."

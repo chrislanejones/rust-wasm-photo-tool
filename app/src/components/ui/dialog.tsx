@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { PanelDensityBoundary } from "@/components/ui/panel-density"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
 
@@ -138,7 +139,10 @@ const DialogContent = React.forwardRef<
       )}
       {...props}
     >
-      {children}
+      {/* A dialog opened from a Tools panel keeps its own layout: React
+          context crosses the portal, the panel's adaptive density must not
+          (components/ui/panel-density.tsx). */}
+      <PanelDensityBoundary>{children}</PanelDensityBoundary>
     </DialogPrimitive.Content>
   </DialogPortal>
   )

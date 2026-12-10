@@ -132,7 +132,8 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
       onModeChange={handleModeChange}
       // Compact (UI Refinement Day 3, 12-09-2026): inline rows in one
       // cluster, the preset dots one disclosure away (docs/06.1 §12.10).
-      density="compact"
+      // Adaptive (Day 6): compact in a short window, stacked rows taller.
+      density="adaptive"
     >
       {(m) => {
         switch (m) {
