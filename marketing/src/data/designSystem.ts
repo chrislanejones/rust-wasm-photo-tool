@@ -252,7 +252,7 @@ export const ADAPTIVE_BANDS: readonly { aspect: string; compact: string; regular
   { aspect: "A slider's presets (the presets rule)", compact: "not drawn: label · track · number box only", regular: "directly over its own track", comfortable: "directly over its own track" },
   { aspect: "Disclosures that open when they fit", compact: "shut", regular: "Select's Refine", comfortable: "Refine, Resize's Resampling" },
   { aspect: "A panel's commit", compact: "on the card's lower edge if the settings leave room; else inline, reached by scrolling", regular: "the same: it follows the room, not the band", comfortable: "the same: it follows the room, not the band" },
-  { aspect: "Never", compact: "a smaller target or a dropped control", regular: "a sticky footer", comfortable: "a band that overflows while it settles: it steps down" },
+  { aspect: "Never", compact: "a smaller target or a dropped control", regular: "a sticky footer, or a density change after a click", comfortable: "a band that overflows while it settles: it steps down" },
 ];
 
 /** Measured: scratchpad sweep (e2e/ui-refinement-adaptive.spec.ts, the 42-tile

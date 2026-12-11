@@ -157,8 +157,9 @@ const LOWER: Record<PanelDensity, PanelDensity> = { compact: "compact", regular:
  * comfortable steps down one band (comfortable → regular → compact) until it
  * fits or is compact. Only a body that has held its size for FIT_STABLE_MS
  * is judged, so the rail animating above it cannot cap a panel for good. Only down, only in that window, reset by the next tool
- * or a taller band: so there is no oscillation, and a section a person opens
- * later never changes the density under them. A panel that overflows even
+ * or a taller band: so there is no oscillation. A click or key inside the
+ * body closes the window at once, so a section a person opens — however soon
+ * — never changes the density under them. A panel that overflows even
  * when compact (Arrows, Text with sections open) simply scrolls, compact.
  */
 export function usePanelBudget(ref: React.RefObject<HTMLElement | null>, contentKey?: string): PanelBudget {
@@ -226,6 +227,25 @@ export function usePanelBudget(ref: React.RefObject<HTMLElement | null>, content
     return () => {
       ro.disconnect();
       if (frame) cancelAnimationFrame(frame);
+    };
+  }, [ref]);
+
+  // A person's hand ends the window: a click or a key inside the body (opening
+  // a section, typing a value) means the layout is now theirs, so the fit
+  // check never steps the density down under them, however soon they act. A
+  // new tool, a new band or the body resizing opens a fresh window.
+  useIsoLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const handOn = () => {
+      settleUntil.current = 0;
+      el.dataset.fitSettling = "false";
+    };
+    el.addEventListener("pointerdown", handOn, true);
+    el.addEventListener("keydown", handOn, true);
+    return () => {
+      el.removeEventListener("pointerdown", handOn, true);
+      el.removeEventListener("keydown", handOn, true);
     };
   }, [ref]);
 

@@ -399,6 +399,26 @@ describe("usePanelBudget", () => {
     expect(body.dataset.seen).toBe("compact");
   });
 
+  it("FIT: a click inside the body ends the window at once, so a section opened right away never changes the density", () => {
+    const h = harness();
+    stubSizes();
+    size.client = 800;
+    size.scroll = 700;
+    const now = vi.spyOn(performance, "now").mockReturnValue(0);
+    render(<Probe />);
+    const body = screen.getByTestId("body");
+    expect(body.dataset.seen).toBe("comfortable");
+    // Well inside the window: the person opens a section and it overflows.
+    now.mockReturnValue(200);
+    fireEvent.pointerDown(body);
+    size.scroll = 1200;
+    h.flush();
+    now.mockReturnValue(400);
+    h.flush();
+    expect(body.dataset.seen).toBe("comfortable");
+    expect(body.dataset.fitCapped).toBe("false");
+  });
+
   it("FIT: after the settle window, content growth (a section opened) never changes the density", () => {
     const h = harness();
     stubSizes();
