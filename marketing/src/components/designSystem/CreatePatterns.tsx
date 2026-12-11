@@ -380,8 +380,9 @@ export function CreateChapter({ preview }: { preview: Preview }) {
         Alt” to pin them) open over the same track, short or tall; a pick edits that corner by track, arrows or
         typing, and Escape closes pinned corners with focus back on the track. Fill Color&apos;s Opacity ·{" "}
         <kbd className="ds-kbd">Alt</kbd> and Tints &amp; Shades · <kbd className="ds-kbd">Ctrl</kbd> are swatch-row modes
-        and are untouched. Every preset slider maps one track over the legal minimum, its presets and the legal maximum,
-        each circle drawn where its value sits, so the whole legal range is reachable and a band change moves nothing.
+        and are untouched. With the circles drawn, a preset slider&apos;s track runs from the first preset to the last, each circle over its
+        stop; with them hidden, the track runs from the legal minimum to the legal maximum. Typing, scrubbing and the arrow
+        keys reach the whole legal range either way, and a band change moves the thumb, never the value.
       </p>
       <Specimen preview={preview} label="Corner Radius · compact, Alt held · pinned, one corner · example values">
         <Card>
