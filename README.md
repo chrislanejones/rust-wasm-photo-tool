@@ -113,19 +113,21 @@ Latest release below. Full dated history → **[docs/Change-summary.md](docs/Cha
 
 ### v9.98 — 2026-12-11
 
-**Presets sit right over their sliders when the Tools card has room and step aside when it doesn't, and the Apply button waits at the bottom of the card.**
+**Presets sit right over their sliders when the window is tall and step aside on a laptop or anything shorter, and the Apply button waits at the bottom of the card.**
 
-Every slider's quick values follow one rule. When the panel has room,
-they sit directly over their own slider. In a short window they step
-aside, leaving the slider and its drag-or-type number. The separate
-"… presets" sections are gone. Controls that were only a row of choices
+Every slider's quick values follow one rule. In a tall window they sit
+directly over their own slider, the first at the start of the line and
+the last at its end, with the handle right under the one you pick. On a
+laptop or anything shorter they step aside, leaving the slider and its
+drag-or-type number, as in Adjustments. The separate "… presets"
+sections are gone. Controls that were only a row of choices
 are sliders now: Text's background Corner Radius (0 · 16 · 64 · Pill, or
 any radius), Batch Resize & Compress's Size and Batch Crop's Output width
 (Keep at the left end, then any width up to 16,384 and 3,072 px). Corner
 Radius's one-corner mode works at every panel size: hold Alt, or click
 One corner under the slider, and All plus each corner appear over it.
-Every slider with quick values reaches its whole range by dragging, the
-arrow keys or typing.
+Every slider with quick values reaches its whole range by the arrow keys
+or typing.
 
 Apply, Apply Crop and every Batch run button sit at the bottom of the
 Tools card when the window is tall, and right under the last control

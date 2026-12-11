@@ -8,10 +8,12 @@ import { join } from "node:path";
 //
 // One rule, decided once (`usePresetsShown`, components/ui/panel-density.tsx)
 // and drawn once (`SizeSlider`):
-//   • a roomy panel (regular or comfortable) draws each slider's presets
-//     DIRECTLY over its track: presets, track, presets, track;
-//   • a compact panel draws no preset row at all: label, track and the
-//     drag-or-type number box, as Adjustments always was;
+//   • a tall panel (comfortable) draws each slider's presets DIRECTLY over
+//     its track: presets, track, presets, track, the first circle over the
+//     line's start and the last over its end (12-11-2026);
+//   • a regular or compact panel (a laptop's Tools body is regular) draws no
+//     preset row at all: label, track and the drag-or-type number box, as
+//     Adjustments always was;
 //   • no preset row is drawn anywhere else (no "… presets" disclosure, no
 //     row beside a slider), and a control that was only presets is a slider.
 // Every visible tile (read off the rail) at a short and a tall window.
@@ -88,12 +90,12 @@ test.beforeEach(async ({ page }) => {
     .toBeGreaterThan(0);
 });
 
-test("every tile, short and tall: presets over their tracks when roomy, none when compact, nowhere else", async ({ page }) => {
-  test.setTimeout(300_000);
+test("every tile, short, laptop and tall: presets over their tracks only when tall, nowhere else", async ({ page }) => {
+  test.setTimeout(420_000);
   const rows: string[] = [];
   const off: string[] = [];
   const shownTall = new Set<string>();
-  for (const h of [600, 1200]) {
+  for (const h of [600, 900, 1200]) {
     await page.setViewportSize({ width: 1440, height: h });
     for (const chap of CHAPTERS) {
       await chapter(page, chap);
@@ -107,8 +109,10 @@ test("every tile, short and tall: presets over their tracks when roomy, none whe
         const p = await presetRows(page);
         rows.push(`${h}\t${chap}\t${name}\t${p.frame}\t${p.tracks}\t${p.groups.join(", ")}`);
         if (p.misplaced.length) off.push(`${h} ${name}: not over a track: ${p.misplaced.join(", ")}`);
-        if (p.frame === "compact" && p.groups.length) off.push(`${h} ${name}: compact but drew ${p.groups.join(", ")}`);
-        if (p.frame !== "compact" && p.frame !== null && p.groups.length !== p.tracks) {
+        if ((p.frame === "compact" || p.frame === "regular") && p.groups.length) {
+          off.push(`${h} ${name}: ${p.frame} but drew ${p.groups.join(", ")}`);
+        }
+        if (p.frame === "comfortable" && p.groups.length !== p.tracks) {
           off.push(`${h} ${name}: ${p.tracks} preset tracks but ${p.groups.length} preset rows`);
         }
         if (h === 1200 && p.groups.length) shownTall.add(name);
@@ -120,6 +124,38 @@ test("every tile, short and tall: presets over their tracks when roomy, none whe
   // A tall window really does draw them where there is room for them.
   for (const name of ["Brush", "Eraser", "Text", "Resize & Compress"]) {
     expect([...shownTall], `${name} draws its presets in a tall window`).toContain(name);
+  }
+});
+
+test("a tall panel's circles run the whole line, and the thumb sits under the one picked", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await chapter(page, "Create");
+  await page.getByRole("toolbar", { name: "Create sub-tools" }).getByRole("button", { name: "Brush", exact: true }).click();
+  await settle(page);
+  const panel = options(page);
+  await expect(panel.locator("[data-panel-density]").first()).toHaveAttribute("data-panel-density", "comfortable");
+  for (const label of ["Brush Size", "Opacity", "Hardness"]) {
+    const group = panel.getByRole("radiogroup", { name: `${label} presets`, exact: true });
+    const track = panel.getByRole("slider", { name: label, exact: true });
+    const radios = group.getByRole("radio");
+    const n = await radios.count();
+    const t = (await track.boundingBox())!;
+    const first = (await radios.nth(0).boundingBox())!;
+    const last = (await radios.nth(n - 1).boundingBox())!;
+    // The first circle sits over the line's start and the last over its end:
+    // each centered on where the 16px thumb's center is at that stop (8px in).
+    const thumbAt = (f: number) => t.x + 8 + (t.width - 16) * f;
+    expect(Math.abs(first.x + first.width / 2 - thumbAt(0)), `${label}: first circle at the start`).toBeLessThanOrEqual(1);
+    expect(Math.abs(last.x + last.width / 2 - thumbAt(1)), `${label}: last circle at the end`).toBeLessThanOrEqual(1);
+    for (let i = 1; i < n - 1; i++) {
+      const b = (await radios.nth(i).boundingBox())!;
+      expect(Math.abs(b.x + b.width / 2 - thumbAt(i / (n - 1))), `${label}: circle ${i + 1} over its stop`).toBeLessThanOrEqual(1);
+    }
+    // Pick each circle: the thumb goes under it (its position matches the circle's share of the line).
+    for (let i = 0; i < n; i++) {
+      await radios.nth(i).click();
+      await expect(track).toHaveValue(String(Math.round((i / (n - 1)) * 1000)));
+    }
   }
 });
 

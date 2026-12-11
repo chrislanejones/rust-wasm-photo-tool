@@ -151,9 +151,10 @@ test("Resize & Compress: compact short, stacked taller, two meters and Apply at 
     const quality = await rowShape(page, "Quality");
     expect(quality.stacked, `1440×${h} stacked`).toBe(want !== "compact");
     if (want !== "compact") expect(quality.trackWidthShare).toBeGreaterThan(0.9);
-    // The presets rule: over the tracks above compact, not drawn at compact.
+    // The presets rule (tall-only since 12-11-2026): over the tracks at
+    // comfortable, not drawn at regular (a laptop) or compact.
     for (const name of ["Scale presets", "Quality presets"]) {
-      await expect(panel.getByRole("radiogroup", { name }), `${name} at ${h}`).toHaveCount(want === "compact" ? 0 : 1);
+      await expect(panel.getByRole("radiogroup", { name }), `${name} at ${h}`).toHaveCount(want === "comfortable" ? 1 : 0);
     }
     await expect(method).toHaveAttribute("aria-expanded", want === "comfortable" ? "true" : "false");
     // Both meters, outside any disclosure, reachable by scrolling.

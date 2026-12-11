@@ -89,10 +89,10 @@ it("a shut header still says what is on", () => {
 });
 
 it("opening Stroke and picking a width turns the stroke on", () => {
-  // A roomy panel: the presets (Off · 2 · 6 · 20, drawn as stroke corners)
+  // A tall panel: the presets (Off · 2 · 6 · 20, drawn as stroke corners)
   // sit over the track. The slider's own value is a track position, so pick
   // a width by its preset.
-  const { onChange } = renderPanel({}, "regular");
+  const { onChange } = renderPanel({}, "comfortable");
   expect(header("Stroke").textContent).toContain("Off");
   fireEvent.click(header("Stroke"));
   fireEvent.click(screen.getByRole("radio", { name: "Stroke Width 6px" }));

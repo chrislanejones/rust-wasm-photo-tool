@@ -88,11 +88,14 @@ describe("KeepOrWidthSlider", () => {
     expect(onChange).toHaveBeenLastCalledWith(3072);
   });
 
-  it("roomy: Keep and the shortcuts sit over the track; compact: none, same track", () => {
-    const { rerender } = render(<Harness density="regular" start={1600} />);
+  it("tall: Keep and the shortcuts sit over the track; regular and compact: none, same track", () => {
+    const { rerender } = render(<Harness density="comfortable" start={1600} />);
     const t = track();
     const names = Array.from(screen.getByRole("radiogroup").querySelectorAll('[role="radio"]')).map((r) => r.textContent);
     expect(names).toEqual(["Keep", "1080", "1600", "2048"]);
+    rerender(<Harness density="regular" start={1600} />);
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(track()).toBe(t);
     rerender(<Harness density="compact" start={1600} />);
     expect(screen.queryByRole("radiogroup")).toBeNull();
     expect(track()).toBe(t);

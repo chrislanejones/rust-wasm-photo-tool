@@ -10,7 +10,7 @@
 // twice. 459 squash merges: 452 credited to their commits' days,
 // 7 already in history, 0 on their merge day (no cache entry).
 //
-// 1809 commits across 179 active days, 2026-02-25 → 2026-12-11.
+// 1811 commits across 179 active days, 2026-02-25 → 2026-12-11.
 
 export const COMMITS: Record<string, number> = {
   "2026-02-25": 2,
@@ -191,5 +191,5 @@ export const COMMITS: Record<string, number> = {
   "2026-12-08": 1,
   "2026-12-09": 44,
   "2026-12-10": 4,
-  "2026-12-11": 3,
+  "2026-12-11": 5,
 };

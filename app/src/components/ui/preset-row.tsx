@@ -23,10 +23,6 @@ export interface PresetRowProps {
    *  "<label> <preset><unit>". */
   label: string;
   presets: readonly number[];
-  /** Each preset's place on the track under it, 0–100 (SizeSlider passes
-   *  its stops' positions), so a circle sits over the value it sets. Without
-   *  it the circles spread evenly (justify-between). */
-  positions?: readonly number[];
   value: number;
   onChange: (v: number) => void;
   unit?: string;
@@ -43,7 +39,6 @@ export interface PresetRowProps {
 export function PresetRow({
   label,
   presets,
-  positions,
   value,
   onChange,
   unit = "",
@@ -62,12 +57,16 @@ export function PresetRow({
   });
   return (
     // Compact "dots above the track" row — tight 28px targets so it sits
-    // close to a plain slider's height.
+    // close to a plain slider's height. The circles spread end to end
+    // (justify-between) over the line (owner, 12-11-2026), and the row hangs
+    // 6px past the track on each side (-mx-1.5) so every circle's center is
+    // the thumb's center at its stop: the 16px thumb's center runs from 8px
+    // to 100% − 8px, a 28px circle's center sits 14px in from the row's edge.
     <div
       {...radio.groupProps}
       aria-label={`${label} presets`}
       aria-describedby={describedBy}
-      className={positions ? "relative h-7" : "flex items-center justify-between px-1"}
+      className="-mx-1.5 flex items-center justify-between"
     >
       {presets.map((preset, i) => {
         const isActive = value === preset;
@@ -79,11 +78,7 @@ export function PresetRow({
             onClick={() => onChange(preset)}
             disabled={disabled}
             aria-label={`${label} ${preset}${unit}`}
-            // Over its stop: the thumb's center runs from 8px to 100% − 8px
-            // (a 16px thumb), and the 28px circle stays inside the row.
-            style={positions ? { left: `clamp(0px, calc(8px + (100% - 16px) * ${positions[i] / 100} - 14px), calc(100% - 28px))` } : undefined}
             className={cn(
-              positions && "absolute top-0",
               "flex size-7 items-center justify-center rounded-full transition-all",
               "disabled:pointer-events-none disabled:opacity-40",
               isActive
