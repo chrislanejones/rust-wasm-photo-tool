@@ -50,7 +50,7 @@ const rowLabels = (container: HTMLElement) =>
 it("Paint › Brush: Color first, then Brush Size, Opacity, Hardness", () => {
   const { container } = render(
     <PaintSettings settings={defaultToolSettings} onChange={vi.fn()} activeMode="paint" />,
-    { wrapper: inFrame("regular") },
+    { wrapper: inFrame("comfortable") },
   );
   expect(rowLabels(container).slice(0, 4)).toEqual(["Color", "Brush Size", "Opacity", "Hardness"]);
   // Hardness and Opacity draw their glyphs (preset-row's icon set), not numbers.

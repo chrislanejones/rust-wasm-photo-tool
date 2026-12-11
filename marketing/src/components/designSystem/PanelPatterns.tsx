@@ -155,16 +155,18 @@ export function ResizeBody({ state, d = "compact" }: { state: string; d?: Densit
         <span className="ds-pp-wh__l">H</span><span className="ds-input ds-pp-num">1198</span>
         <span className="ds-pp-lock"><Lock size={14} /></span>
       </div>
-      {/* The presets rule (12-10-2026): compact draws the inline rows alone;
-          roomy draws each slider's presets directly over its track. */}
-      {d === "compact" ? (
+      {/* The presets rule (12-10-2026; tall-only since 12-11-2026): regular
+          and compact draw the inline rows alone; comfortable draws each
+          slider's presets directly over its track, end to end, the thumb
+          under the lit one (Quality 80: the third of four). */}
+      {d !== "comfortable" ? (
         <div className="ds-cluster">
           <InlineRow label="Scale" pct={100} value="100%" />
           <InlineRow label="Quality" pct={78} value="80" />
         </div>
       ) : (
         <div className="ds-pp-roomy">
-          {([["Scale", 100, "100%", [10, 25, 50, 75, 100], 100], ["Quality", 78, "80", [50, 70, 80, 90], 80]] as const).map(([l, p, v, vals, on]) => (
+          {([["Scale", 100, "100%", [10, 25, 50, 75, 100], 100], ["Quality", 66.7, "80", [50, 70, 80, 90], 80]] as const).map(([l, p, v, vals, on]) => (
             <div key={l} className="ds-ctl">
               <div className="ds-ctl__top"><span className="ds-t-label">{l}</span><span className="ds-input ds-crow__value">{v}</span></div>
               <Chips values={vals} on={on} />

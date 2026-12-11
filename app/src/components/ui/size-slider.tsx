@@ -19,10 +19,10 @@
 //
 // PRESETS (12-10-2026). Whether the preset row is drawn is ONE rule for the
 // whole app, `usePresetsShown` (components/ui/panel-density.tsx): above the
-// track in a roomy Tools panel, gone in a compact one, and by layout outside
-// the Tools card (stacked keeps them, inline does not). The track keeps the
-// presets' position mapping either way, so a track position means the same
-// setting with or without the circles, and the input is never remounted.
+// track in a tall Tools panel (comfortable), gone in a regular or compact
+// one, and by layout outside the Tools card (stacked keeps them, inline does
+// not). While drawn, the circles span the line end to end and the thumb sits
+// under the one it matches (trackStops below). The input is never remounted.
 //
 // `valueScale` is the adapter for a setting held as a scaled integer: Levels'
 // Midtones is gamma ×100 (an integer slider, 10–500) shown as 0.10–5.00. The
@@ -44,13 +44,19 @@ import { usePresetsShown } from "@/components/ui/panel-density";
 // presets PLUS the legal ends (`min`, `max`) when they lie past the first or
 // last preset (12-10-2026): Quality's presets are 50 · 70 · 80 · 90, its
 // range 10–100, and a track that stopped at 50 and 90 could not be dragged to
-// a value the box takes. The stops are the same at every density, so a track
-// position means one value whether the circles are drawn or not, and each
-// circle is drawn AT its stop's position on the track (PresetRow `positions`).
-function trackStops(presets: readonly number[], min: number, max: number): number[] {
-  return Array.from(new Set([min, ...presets, max]))
-    .filter((v) => v >= min && v <= max)
-    .sort((a, b) => a - b);
+// a value the box takes.
+//
+// WHILE THE CIRCLES ARE DRAWN (12-11-2026, owner) the stops are the presets
+// alone: the first circle sits at the very start of the line and the last at
+// its very end, evenly spaced, and the thumb lands exactly under the circle
+// it matches. A value past the first or last preset is typed or scrubbed in
+// the number box, and the thumb rests at that end. Without the circles (a
+// regular or compact panel) the legal ends are back on the track, so the
+// whole range drags.
+function trackStops(presets: readonly number[], min: number, max: number, drawn: boolean): number[] {
+  const inRange = Array.from(new Set(presets)).filter((v) => v >= min && v <= max);
+  if (drawn && inRange.length >= 2) return inRange.sort((a, b) => a - b);
+  return Array.from(new Set([min, ...inRange, max])).sort((a, b) => a - b);
 }
 
 /** Track resolution: positions 0–TRACK_STEPS. Finer than 0–100 so a long
@@ -245,7 +251,8 @@ export function SizeSlider(props: SizeSliderProps) {
           // presets' scale. The row is a sibling slot BEFORE the input, so
           // the input stays the same element when the circles come and go.
           const { presets, corner, renderPreset, variant = "dots", presetsSlot } = props;
-          const stops = trackStops(presets, fieldMin, fieldMax);
+          const rowDrawn = presetsSlot == null && (presetsShown || presetFocus);
+          const stops = trackStops(presets, fieldMin, fieldMax, rowDrawn);
           return (
             <>
             {hint}
@@ -272,10 +279,9 @@ export function SizeSlider(props: SizeSliderProps) {
                   corners while Alt is held or pinned) is an editing mode, not
                   a shortcut: it shows at every density. Only the ordinary
                   preset row follows the presets rule. */}
-              {presetsSlot ?? ((presetsShown || presetFocus) && <PresetRow
+              {presetsSlot ?? (rowDrawn && <PresetRow
                 label={label}
                 presets={presets}
-                positions={presets.map((p) => valueToPos(p, stops))}
                 value={value}
                 onChange={onChange}
                 unit={unit}
@@ -296,8 +302,9 @@ export function SizeSlider(props: SizeSliderProps) {
                 value={Math.round((valueToPos(value, stops) / 100) * TRACK_STEPS)}
                 disabled={disabled}
                 onChange={(e) => onChange(posToValue((Number(e.target.value) / TRACK_STEPS) * 100, stops))}
-                // The arrows step the SETTING by one, across the legal range.
-                onKeyDown={(e) => stepByKey(e, stops[0], stops[stops.length - 1])}
+                // The arrows step the SETTING by one, across the legal range
+                // (past the circles' ends too, when they are drawn).
+                onKeyDown={(e) => stepByKey(e, fieldMin, fieldMax)}
                 onKeyUp={commitKeyStep}
                 // The input's value is a TRACK POSITION here, not the setting:
                 // committing it raw stored 67 for a knob sitting on the 80
