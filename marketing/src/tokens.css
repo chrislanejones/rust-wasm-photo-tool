@@ -38,7 +38,9 @@
   --color-paper-4:      oklch(28% 0.020 35);
   --color-ink:          oklch(95% 0.010 70);
   --color-ink-2:        oklch(78% 0.015 60);
-  --color-ink-3:        oklch(58% 0.015 50);
+  /* 60%, not 58%: 58% was 4.46:1 on --color-paper, just under AA 4.5:1, on
+   * 178 labels site-wide (axe, 12-11-2026). 60% is 4.6–4.9:1 on the papers. */
+  --color-ink-3:        oklch(60% 0.015 50);
   --color-rule:         oklch(28% 0.018 40);
   --color-rule-strong:  oklch(40% 0.025 40);
   --color-accent:       oklch(74% 0.180 55);

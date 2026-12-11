@@ -123,3 +123,48 @@ Corner Radius Alt and pin at 1440×600 (compact), 1440×1080 and 1440×1200
 the track node unchanged through each; Batch Size announces Keep and steps
 Keep ↔ 16. Browser zoom was not exercised separately (the five windows cover
 the heights zoom produces). No release claim.
+
+## Marketing pass (12-11-2026)
+
+**Asked.** Put today's and yesterday's work on the Trail Log, and do what more
+helps the marketing site.
+
+**Trail Log.** A **v9.98** entry drafted at the top of
+`marketing/src/data/releases.ts` (presets rule, preset-only controls as
+sliders, Corner Radius's one-corner mode at every size, the full slider
+range, Keep-or-width, commit at the foot, the Batch fixes, "Resampling").
+Marked as drafted on the branch: it goes live only when v9.98 is cut and
+deployed, and the release routine still sets the real date and regenerates
+`commits.ts` and `celebrationStats.ts` from master (`gen-trail-data.mjs`).
+
+**Features page** (`features.ts`): Tools panel density, Shapes' Corner Radius,
+Batch Crop's output width and Batch Resize's size now describe the presets
+rule and the sliders, not the old disclosures and tiles.
+
+**Site health, measured on the production build** (all 26 pages + 5 posts):
+titles, descriptions, one h1 each, no broken images, all 33 internal links
+resolve. Fixed:
+
+- **/openraster widened a phone's page by 208px:** the compatibility table's
+  screen-reader-only "Yes" labels (position: absolute) escaped its scroll box.
+  `.ora-table-wrap` is now their containing block.
+- **/design-system at 320px:** long source paths (`…TransformCropSettings.tsx`)
+  did not wrap; `.ds-comp__src` breaks anywhere. Now no page scrolls sideways
+  at 320, 390, 768 or 1024px.
+- **axe (WCAG 2.1 AA), every page clean** except /design-system's drawings of
+  disabled editor controls (aria-hidden, exempt):
+  - the nav was `role="menubar"` without menubar keys; now a list of links
+    with Tools and Learn as disclosure buttons;
+  - `--color-ink-3` 58% → 60% (was 4.46:1 on the paper, 178 labels) and the
+    cream sections' `--b-accent` 55% → 52% (4.1–4.4:1);
+  - Architecture's "planned" labels on the raised card; the ORA demo's hidden
+    layer keeps a faded thumbnail and its eye, not faded (unreadable) words;
+  - the Naji bar sits in a labelled `<aside>` landmark.
+- **Design system:** the five chapters said "In development" or v9.97 apart;
+  one `CHAPTER_STATUS` now ("Shipped in v9.97 · drawn with v9.98's presets
+  rule"). "All ten at a glance" ignored the page's Light/Dark picker; it
+  follows it now.
+- **`marketing/e2e/design-system.spec.ts`** (not part of `pnpm gate`): 5 of 35
+  were already red on master, stale against the Day 6 redesign; with this
+  branch's specimens, 7. All updated to the page as it is: 34 pass, 1
+  opt-in screenshot test skipped.

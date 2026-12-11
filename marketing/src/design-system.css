@@ -229,7 +229,9 @@
 .ds-comp :is(.ds-ed, .ds-live) { display: grid; grid-template-rows: 1fr auto; }
 .ds-comp__name { margin: 12px 0 4px; font-size: var(--text-md); }
 .ds-comp__what { margin: 0 0 6px; font-size: var(--text-sm); line-height: 1.5; color: var(--color-ink-2); }
-.ds-comp__src { font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-accent); }
+/* A source path has no spaces; let it break anywhere so a long one
+   (TransformCropSettings.tsx) wraps on a 320px phone instead of widening the page. */
+.ds-comp__src { font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-accent); overflow-wrap: anywhere; }
 .ds-docs { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .ds-docs li { display: grid; gap: 2px; }
 .ds-docs a { color: var(--color-accent); font-weight: 600; }

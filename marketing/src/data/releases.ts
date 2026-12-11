@@ -23,6 +23,23 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  // DRAFTED ON THE BRANCH (12-11-2026), not yet released: the release routine
+  // sets the real date when v9.98 is cut, then regenerates commits.ts and
+  // celebrationStats.ts (marketing/scripts/gen-trail-data.mjs) from master.
+  {
+    version: "v9.98",
+    date: "2026-12-11",
+    headline: "Presets sit right over their sliders when the Tools card has room and step aside when it doesn't, and the Apply button waits at the bottom of the card.",
+    entries: [
+      { tag: "ui", text: "One rule for every slider's quick values: when the panel has room they sit directly over their own slider, and in a short window they step aside, leaving the slider and its drag-or-type number. The separate “… presets” sections are gone." },
+      { tag: "feature", text: "Controls that were only a row of choices are sliders now: Text's background Corner Radius (0 · 16 · 64 · Pill, or any radius), Batch Resize & Compress's Size and Batch Crop's Output width (Keep at the left end, then straight to 16 px, and any width up to 16,384 and 3,072 px)." },
+      { tag: "ui", text: "Corner Radius's one-corner mode works at every panel size: hold Alt, or click One corner under the slider, and All plus each corner appear over the same slider." },
+      { tag: "fix", text: "Every slider with quick values reaches its whole range by dragging, the arrow keys or typing, and each circle sits where its value is on the track. Only the real Pill is called a pill." },
+      { tag: "ui", text: "Apply, Apply Crop and every Batch run button sit at the bottom of the Tools card when the window is tall, and right under the last control when it's short. It's the same button either way, so nothing you were doing is lost when the window changes." },
+      { tag: "fix", text: "Batch panels no longer get stuck at their most compact, and a leftover “more below” arrow no longer sits over the run button." },
+      { tag: "ui", text: "Resize & Compress's “Method & presets” section is now Resampling, since Scale's and Quality's quick values moved onto their sliders." },
+    ],
+  },
   {
     version: "v9.97",
     date: "2026-12-10",

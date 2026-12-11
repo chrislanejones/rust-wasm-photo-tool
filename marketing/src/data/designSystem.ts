@@ -49,7 +49,12 @@ export const SECTION_GROUPS: readonly SectionGroup[] = [
 export const EDITOR_SUB_ANCHORS: readonly string[] = ["number-fields", "known-gaps", "create-short-windows", "edit-short-windows", "adaptive-density", "commit-at-the-foot", "presets-rule", "presets-optional", "edit-family"];
 
 /** Where the compact Enhance panels stand. One string, flipped at release. */
-export const ENHANCE_STATUS = "Shipped in v9.97";
+/** Every editor chapter shipped compact in v9.97 (#594, #596, #597, #601);
+ *  the drawings show the presets rule and the commit-at-the-foot row, which
+ *  come with v9.98. One string, so the five chapters cannot drift apart again
+ *  (four still said "In development" after v9.97 shipped them). */
+export const CHAPTER_STATUS = "Shipped in v9.97 · drawn with v9.98's presets rule";
+export const ENHANCE_STATUS = CHAPTER_STATUS;
 
 export const PRINCIPLES: readonly { title: string; body: string }[] = [
   { title: "Consistency over novelty", body: "A control looks and behaves the same everywhere it appears. A new look has to earn its place against the one people already know." },
@@ -324,7 +329,7 @@ export const ENHANCE_PANELS: readonly EnhancePanelDoc[] = [
 ];
 
 /** Where the compact Select panel and the reordered top bar stand. One string, flipped at release. */
-export const SELECT_STATUS = "In development · not in a release yet";
+export const SELECT_STATUS = CHAPTER_STATUS;
 
 /** The six Select tiles, as the development branch builds them
  *  (app/src/features/tools/settings/SelectSettings.tsx, selectReasons.ts). */
@@ -367,7 +372,7 @@ export const SELECT_HEIGHTS: readonly SelectHeightRow[] = [
 ];
 
 /** Where the compact Create panels stand. One string, flipped at release. */
-export const CREATE_STATUS = "In development · not in a release yet";
+export const CREATE_STATUS = CHAPTER_STATUS;
 
 /** The Create tiles, as the development branch builds them (UI Refinement
  *  Day 3, 12-09-2026). `tileId` is the registry key under `create/`. Select
@@ -526,7 +531,7 @@ export const CREATE_HEIGHTS: readonly CreateHeightRow[] = [
 ];
 
 /** Where the compact Edit panels stand. One string, flipped at release. */
-export const EDIT_STATUS = "In development · not in a release yet";
+export const EDIT_STATUS = CHAPTER_STATUS;
 
 /** The ten Edit tiles, as the development branch builds them (UI Refinement
  *  Day 4, 12-09-2026). `tileId` is the registry key under `edit/`. */
@@ -658,7 +663,7 @@ export const EDIT_HEIGHTS: readonly EditHeightRow[] = [
 ];
 
 /** Where the compact Batch panels stand. One string, flipped at release. */
-export const BATCH_STATUS = "In development · not in a release yet";
+export const BATCH_STATUS = CHAPTER_STATUS;
 
 /** The eight Batch tiles, as the development branch builds them
  *  (app/src/features/tools/settings/*Batch*.tsx, lib/batchScope.ts). */
