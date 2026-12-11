@@ -321,7 +321,11 @@ test("Guides says Locked; Canvas Size keeps W / H and Scale", async ({ page }) =
   const w = panel.getByLabel("width", { exact: true });
   await expect(w).toHaveValue("1200");
   await expect(panel.getByLabel("height", { exact: true })).toHaveValue("800");
-  await expect(panel.getByRole("radio", { name: /^Scale 50/ })).toBeVisible();
+  // Scale is kept as its slider. At 1280×720 (a laptop's Tools body, regular)
+  // its quick values are not drawn: the presets rule shows them only in a
+  // tall window (usePresetsShown, §12.14, 12-11-2026).
+  await expect(panel.getByRole("slider", { name: "Scale", exact: true })).toBeVisible();
+  await expect(panel.getByRole("radio", { name: /^Scale 50/ })).toHaveCount(0);
   await expect(panel.getByRole("button", { name: "Resize canvas", exact: true })).toBeDisabled();
   await w.fill("1500");
   await expect(panel.getByRole("button", { name: /^Resize canvas to 1500×1000/ })).toBeEnabled();
