@@ -35,7 +35,7 @@ export const RELEASES: Release[] = [
       { tag: "ui", text: "Apply, Apply Crop and every Batch run button sit at the bottom of the Tools card when the window is tall, and right under the last control when it's short. It's the same button either way, so nothing you were doing is lost when the window changes." },
       { tag: "fix", text: "A click or a key press in the Tools panel settles its layout at once, so the panel never changes size under your hand right after you open a tool." },
       { tag: "fix", text: "Batch panels no longer get stuck at their most compact, and a leftover “more below” arrow no longer sits over the run button." },
-      { tag: "feature", text: "Signed in, the gallery opens full screen: one photo at a time, edge to edge, with arrows, the arrow keys, Home and End, swipes on a phone, and a strip of thumbnails to jump to any photo. Open in Editor sends the one on screen to the canvas." },
+      { tag: "feature", text: "Signed in, the gallery opens full screen on a grid of every photo, the one on the canvas marked. Click one to see it edge to edge, then step through with the arrows, the arrow keys, Home and End, swipes on a phone or the strip of thumbnails; All Photos goes back to the grid, and Open in Editor sends the one on screen to the canvas." },
       { tag: "ui", text: "Resize & Compress's “Method & presets” section is now Resampling, since Scale's and Quality's quick values moved onto their sliders." },
     ],
   },

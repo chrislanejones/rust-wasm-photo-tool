@@ -137,10 +137,11 @@ panel settles its layout at once, so the panel never changes size under
 your hand. Batch panels no longer get stuck at their most compact, and a
 leftover "more below" arrow no longer sits over the run button.
 
-Signed in, the gallery opens full screen: one photo at a time, edge to
-edge, with arrows, the arrow keys, Home and End, swipes on a phone, and a
-strip of thumbnails to jump to any photo. Open in Editor sends the one on
-screen to the canvas.
+Signed in, the gallery opens full screen on a grid of every photo, the
+one on the canvas marked. Click one to see it edge to edge, then step
+through with the arrows, the arrow keys, Home and End, swipes on a phone
+or the strip of thumbnails; All Photos goes back to the grid, and Open in
+Editor sends the one on screen to the canvas.
 
 The marketing site got a pass too: the design-system page is drawn with
 the new presets rule, the menus read correctly to screen readers, and
