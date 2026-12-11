@@ -66,6 +66,11 @@ export function DimensionFields({
   // Scale — proportional percent of the original dimensions.
   const scaleSlider = (
     <SizeSlider
+        // Compact callers (Edit › Canvas Size) get the inline row every other
+        // Tools slider uses: label · track · number box, stacking by CSS in a
+        // taller band, with its presets over the track only in a tall window
+        // (the presets rule, usePresetsShown). From #603, 12-11-2026.
+        layout={compact ? "inline" : undefined}
         label="Scale"
         value={widthPercent}
         onChange={onPercentChange}
