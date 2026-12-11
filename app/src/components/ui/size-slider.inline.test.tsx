@@ -343,9 +343,11 @@ describe("the track's stops and the alternate form", () => {
     expect(onChange).toHaveBeenLastCalledWith(50);
     fireEvent.change(track(), { target: { value: "1000" } });
     expect(onChange).toHaveBeenLastCalledWith(90);
-    // The row lays the circles out edge to edge, evenly, with no inset.
+    // The row lays the circles out end to end, evenly, hanging 6px past the
+    // track each side so a 28px circle centers on the 16px thumb at its stop.
     const row = screen.getByRole("radiogroup", { name: "Quality presets" });
     expect(row.className).toContain("justify-between");
+    expect(row.className).toContain("-mx-1.5");
     expect(row.className).not.toMatch(/\bpx-/);
     // A value past the last circle rests the thumb at the end; the arrows still
     // step the setting across the whole legal range.

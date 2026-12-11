@@ -142,9 +142,15 @@ test("a tall panel's circles run the whole line, and the thumb sits under the on
     const t = (await track.boundingBox())!;
     const first = (await radios.nth(0).boundingBox())!;
     const last = (await radios.nth(n - 1).boundingBox())!;
-    // The first circle starts at the line's start, the last ends at its end.
-    expect(Math.abs(first.x - t.x), `${label}: first circle at the start`).toBeLessThanOrEqual(1);
-    expect(Math.abs(last.x + last.width - (t.x + t.width)), `${label}: last circle at the end`).toBeLessThanOrEqual(1);
+    // The first circle sits over the line's start and the last over its end:
+    // each centered on where the 16px thumb's center is at that stop (8px in).
+    const thumbAt = (f: number) => t.x + 8 + (t.width - 16) * f;
+    expect(Math.abs(first.x + first.width / 2 - thumbAt(0)), `${label}: first circle at the start`).toBeLessThanOrEqual(1);
+    expect(Math.abs(last.x + last.width / 2 - thumbAt(1)), `${label}: last circle at the end`).toBeLessThanOrEqual(1);
+    for (let i = 1; i < n - 1; i++) {
+      const b = (await radios.nth(i).boundingBox())!;
+      expect(Math.abs(b.x + b.width / 2 - thumbAt(i / (n - 1))), `${label}: circle ${i + 1} over its stop`).toBeLessThanOrEqual(1);
+    }
     // Pick each circle: the thumb goes under it (its position matches the circle's share of the line).
     for (let i = 0; i < n; i++) {
       await radios.nth(i).click();

@@ -886,7 +886,9 @@
    since the presets rule, 12-10-2026), a four-across tile row (the Stroke Stabilizer), and the emoji
    picker strip. Editor tokens only. */
 .ds-pp-tiles--four { grid-template-columns: repeat(4, 1fr); }
-.ds-pp-presets__row { display: flex; justify-content: space-between; }
+/* End to end over the line, hanging 7px past it each side so a 28px circle
+   centers on the 14px thumb at its stop (the app's PresetRow does the same). */
+.ds-pp-presets__row { display: flex; justify-content: space-between; margin: 0 -7px; }
 .ds-pp-presets__row > span {
   display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
   background: var(--e-bg-tertiary); color: var(--e-text-secondary);

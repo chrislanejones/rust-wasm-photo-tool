@@ -129,7 +129,8 @@ function BrushPanel({ doc, state }: { doc: CreateTileDoc; state: string }) {
         roomy={roomy}
         rows={[
           { label: b.size, pct: b.pct, value: b.value, presets: b.first[1], on: Number(b.value) },
-          ...b.rows.map(([l, p, v]) => ({ label: l, pct: p, value: v, presets: [25, 50, 75, 100], unit: "%", on: l === "Opacity" ? 100 : 75 })),
+          // The lit circle is the value shown, so the thumb lands under it.
+          ...b.rows.map(([l, p, v]) => ({ label: l, pct: p, value: v, presets: [25, 50, 75, 100], unit: "%", on: Number.parseInt(v, 10) })),
         ]}
       />
       <Stabilizer />

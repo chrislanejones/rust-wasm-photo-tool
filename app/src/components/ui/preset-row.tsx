@@ -57,14 +57,16 @@ export function PresetRow({
   });
   return (
     // Compact "dots above the track" row — tight 28px targets so it sits
-    // close to a plain slider's height. The circles spread edge to edge
-    // (justify-between): the first at the track's far left, the last at its
-    // far right (owner, 12-11-2026).
+    // close to a plain slider's height. The circles spread end to end
+    // (justify-between) over the line (owner, 12-11-2026), and the row hangs
+    // 6px past the track on each side (-mx-1.5) so every circle's center is
+    // the thumb's center at its stop: the 16px thumb's center runs from 8px
+    // to 100% − 8px, a 28px circle's center sits 14px in from the row's edge.
     <div
       {...radio.groupProps}
       aria-label={`${label} presets`}
       aria-describedby={describedBy}
-      className="flex items-center justify-between"
+      className="-mx-1.5 flex items-center justify-between"
     >
       {presets.map((preset, i) => {
         const isActive = value === preset;
