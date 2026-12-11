@@ -111,33 +111,34 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v9.97 — 2026-12-10
+### v9.98 — 2026-12-11
 
-**The Tools panels are tidier and fit the window: every chapter shares one compact layout that opens up when the window is tall, and a narrow window gets Undo, Redo and zoom buttons.**
+**Presets sit right over their sliders when the Tools card has room and step aside when it doesn't, and the Apply button waits at the bottom of the card.**
 
-Every Tools panel, in all five chapters (Enhance, Select, Create, Edit
-and Batch), now uses the same compact parts: one row per number with its
-value box beside it, presets behind a named section you can open, and
-sections that say their value while they're shut. A short window gets the
-compact layout. A taller one spaces the same controls out, and from about
-720 px of panel height the presets open by themselves. The panel goes by
-how tall it really is, not by the screen, so a snapped half window and a
-zoomed browser both get it right. If you open a section yourself, it stays
-open.
+Every slider's quick values follow one rule. When the panel has room,
+they sit directly over their own slider. In a short window they step
+aside, leaving the slider and its drag-or-type number. The separate
+"… presets" sections are gone. Controls that were only a row of choices
+are sliders now: Text's background Corner Radius (0 · 16 · 64 · Pill, or
+any radius), Batch Resize & Compress's Size and Batch Crop's Output width
+(Keep at the left end, then any width up to 16,384 and 3,072 px). Corner
+Radius's one-corner mode works at every panel size: hold Alt, or click
+One corner under the slider, and All plus each corner appear over it.
+Every slider with quick values reaches its whole range by dragging, the
+arrow keys or typing.
 
-Resize & Compress shows two bars: the photo's weight against Google's
-PageSpeed limit, and how it compares to the file you uploaded. Resize
-Image and Compress Image are tiles with the icon over the label, and
-Apply is its own button. Select's Refine opens by itself when there's
-room. Batch says which photos a run takes right above the button, Main
-only or both groups, whenever there are Exceptions.
+Apply, Apply Crop and every Batch run button sit at the bottom of the
+Tools card when the window is tall, and right under the last control
+when it's short. It's the same button either way, so nothing you were
+doing is lost when the window changes. A click or a key press in the
+panel settles its layout at once, so the panel never changes size under
+your hand. Batch panels no longer get stuck at their most compact, and a
+leftover "more below" arrow no longer sits over the run button.
 
-Below 1000 px wide, the dock's bar has a third row: Undo, Redo, Zoom out
-and Zoom in. Before, they were keyboard-only at that width. The top bar
-moves Zoom right after Undo and Redo.
-
-A new blog post, "We counted every pixel of height. The window was too
-narrow.", walks through the editor in narrow, tall windows.
+The marketing site got a pass too: the design-system page is drawn with
+the new presets rule, the menus read correctly to screen readers, and
+the OpenRaster and design-system pages no longer spill sideways on
+phones.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).
