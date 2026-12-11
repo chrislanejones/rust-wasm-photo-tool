@@ -44,13 +44,18 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
  *    the sheet's height can hand the leftover room to one scrolling child
  *    (`min-h-0 flex-1`); grid's auto rows size to content and simply overflow a
  *    max-height instead of shrinking. Consumers set that cap — the content
- *    decides how tall a sheet should be. */
+ *    decides how tall a sheet should be.
+ *  - `fullscreen` — the whole window, no card: the full-screen gallery. Same
+ *    dialog again (overlay, trap, Escape, focus restore), so a viewer that
+ *    covers the app is not a hand-built one. Column flex, like `sheet`. */
 const dialogContentSizes = {
   sm: "block max-w-xs rounded-2xl bg-card p-6 text-center shadow-panel",
   default: "",
   xl: "max-w-[760px]",
   sheet:
     "bottom-0 left-0 top-auto flex max-w-none translate-x-0 translate-y-0 flex-col rounded-b-none rounded-t-2xl",
+  fullscreen:
+    "inset-0 left-0 top-0 flex h-dvh max-w-none translate-x-0 translate-y-0 flex-col rounded-none border-0 bg-bg-primary shadow-none",
 } as const
 
 interface DialogContentProps
