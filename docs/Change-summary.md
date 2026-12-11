@@ -12734,6 +12734,25 @@ Verification: #590 merged with 16 CI checks green; CodeRabbit's own review error
 
 Verification: #594, #596 and #597 merged on 12-09 with CI green; master's run after #596 went red on one Batch test (a canvas read before the photo drew), fixed by #599, and master's full push CI on `0e8c2a98` passed all four E2E shards. #600 merged with 24 checks green (3 skipped), full E2E 4/4 and the timing specs included; CodeRabbit didn't review it, so the diff was read by hand (the dock row uses the top bar's own features and zoom limits, and the docked panel offset moved with the bar). #601 merged with 17 checks green (7 skipped) on `aaed3dd2`; its focused E2E ran 325 tests, all passing. Its two CodeRabbit findings were both confirmed and fixed; the fit-check fix has a test that fails without it. The first CI run on the fix failed two E2E tests. The Shapes one was a race in the test: pinned to one CPU core it failed 4 of 12 runs before the fix too, and 30 of 30 after the test waited for the fit check. The callout §4 Align test, a known flake, passed 8 of 8 locally on #600 and #601 merged together, and passed in that rerun. On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 44.0 s. Trail data: 12-08 = 1, 12-09 = 44, 12-10 = 1.
 
+## v9.97 Change Summary — 2026-12-10
+
+**The Tools panels are tidier and fit the window: every chapter shares one compact layout that opens up when the window is tall, and a narrow window gets Undo, Redo and zoom buttons.**
+
+| Area | Change |
+| --- | --- |
+| Compact panels (#594, #596, #597) | All five chapters on one opt-in compact density: numbers in one aligned cluster (label, track, value box), preset rows in a shut section, sections that say their value while shut. Days 1–2 Enhance and Select, Days 3–4 Create and Edit (Perspective, Distort and Skew share one layout), Day 5 Batch. |
+| Adaptive density (#601) | Panels pick compact, regular or comfortable from the measured height of the Tools body: under 480 px, from 480 px, from 720 px, with 32 px of hysteresis on the way down. A panel that overflows its band steps down while it settles, and a body that shrinks inside a band checks again. Same elements in every band, so focus and drafts survive. Dialogs and menus keep their own layout (`PanelDensityBoundary`). |
+| Resize & Compress (#601) | Two weight bars: against Google's PageSpeed limit, and against the file you uploaded. Resize Image and Compress Image are icon tiles; Apply is its own button, last. |
+| Batch scope (#597) | The line above the run button says which photos a run takes whenever there are Exceptions. |
+| Narrow windows (#600) | At 1000 px wide or less, the dock's master bar gets a third row: Undo, Redo, Zoom out and Zoom in, with the top bar's labels, shortcuts and limits. |
+| Top bar (#594) | Zoom sits right after Undo and Redo. |
+| Marketing (#600, #601) | Blog post "We counted every pixel of height. The window was too narrow."; /design-system gains an adaptive-density demo. |
+| Tests (#599, #601) | The Batch spec waits for the photo's canvas before reading its size; the Shapes stroke spec waits for the fit check (`data-fit-settling`), 30 of 30 on one CPU core where the old one failed 4 of 12. |
+
+Engine: no Rust change; wasm stays 1,037,939 B. Op log v18, no Dexie change.
+
+Verification: #596 gate L3 **PASS** (full suite); #600 gate L3 **PASS** in 33 m 37 s; #601 gate L1 **PASS** in 22 m 20 s (71 browser specs). Release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 44.0 s.
+
 ## v9.98 Change Summary — 2026-12-11
 
 **Presets sit right over their sliders when the window is tall and step aside on a laptop or anything shorter, and the Apply button waits at the bottom of the card.**
@@ -12752,4 +12771,4 @@ Verification: #594, #596 and #597 merged on 12-09 with CI green; master's run af
 
 Engine: no Rust change; wasm stays 1,037,939 B. Op log v18, no Dexie change.
 
-Verification: #602 merged with CI green; its gate L1 **PASS** in 4 m 56 s. #605 merged on `e7a55877` with 15 checks and both Vercel previews green, 5 skipped by the change classifier, CodeQL neutral (the nightly config isn't on a PR) and CodeRabbit neutral (rate-limited, no review; the diff was read by hand). On the branch: app vitest 3739 passed (4 skipped); gate L1 **PASS** in 28 m 15 s after the merge with #602 (67 browser specs); marketing e2e 34 passed, 1 skipped; a 31-URL crawl of the marketing site with no broken links or images and no sideways overflow at 320, 390, 768 or 1024 px. Release commit, after the trail data regen: pnpm gate L1 **PASS** in 59.5 s. #604 and #608 merged by the owner; #604 with 14 checks green, 7 skipped by the change classifier and CodeRabbit neutral. #606 (tall-only presets, after the owner's laptop check) merged on `c4be2dbd` with every check green but CodeQL and CodeRabbit (neutral) and 5 skipped by the change classifier; the `ink-3` token was regenerated in `301283ee`, after a full unit run caught the drift. #607 merged with CI green.
+Verification: #602 merged with CI green; its gate L1 **PASS** in 4 m 56 s. #605 merged on `e7a55877` with 15 checks and both Vercel previews green, 5 skipped by the change classifier, CodeQL neutral (the nightly config isn't on a PR) and CodeRabbit neutral (rate-limited, no review; the diff was read by hand). On the branch: app vitest 3739 passed (4 skipped); gate L1 **PASS** in 28 m 15 s after the merge with #602 (67 browser specs); marketing e2e 34 passed, 1 skipped; a 31-URL crawl of the marketing site with no broken links or images and no sideways overflow at 320, 390, 768 or 1024 px. Release commit, after the trail data regen: pnpm gate L1 **PASS** in 59.5 s. #604 and #608 merged by the owner; #604 with 14 checks green, 7 skipped by the change classifier and CodeRabbit neutral. #606 (tall-only presets, after the owner's laptop check) merged on `c4be2dbd` with every check green but CodeQL and CodeRabbit (neutral) and 5 skipped by the change classifier; the `ink-3` token was regenerated in `301283ee`, after a full unit run caught the drift. #607 merged with CI green. Release commit `4f1ae868`: `pnpm release:check` L3 **PASS** in 34 m 20 s from a clean build (full browser suite, timing specs, service worker, keyless boot), and full CI green on the same commit.
