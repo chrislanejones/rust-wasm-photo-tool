@@ -274,7 +274,7 @@ export function TextSettings({
             />
 
             {/* Font Size — an inline row; its four sizes sit over the track
-                when the panel has room (usePresetsShown). */}
+                when the window is tall (usePresetsShown). */}
             <ControlCluster>
               <SizeSlider
                 layout="inline"
