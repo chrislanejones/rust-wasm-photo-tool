@@ -6,7 +6,7 @@ import {
 import { CREATE_HEIGHTS, CREATE_STATUS, CREATE_TILE_DOCS, CREATE_WINDOWS, type CreateTileDoc } from "../../data/designSystem";
 import { external } from "../../config";
 import { SectionHead, Specimen, source, type Preview } from "./specimen";
-import { Btn, Card, Disclosure, Header, InlineRow, Picker } from "./PanelPatterns";
+import { Btn, Card, Disclosure, Header, InlineRow, Picker, Track } from "./PanelPatterns";
 import { Label, Swatches, T } from "./EditPatterns";
 
 /* The Create chapter (UI Refinement Day 3, 12-09-2026).
@@ -15,18 +15,81 @@ import { Label, Swatches, T } from "./EditPatterns";
  * editor's tokens, not the editor. Labels, ranges, order and summaries are
  * the development branch's own; the numbers in the boxes are examples. One
  * tile and one state at a time. The four brushes share one drawing (one
- * cluster, the Stabilizer, a shut "… presets" disclosure), as they share one
- * grammar in the editor. Measured figures come from data/designSystem.ts. */
+ * cluster, the Stabilizer), as they share one grammar in the editor.
+ * Measured figures come from data/designSystem.ts.
+ *
+ * THE PRESETS RULE (12-10-2026). A slider's preset circles are drawn only
+ * when the panel is roomy, directly over its own track; a compact panel
+ * draws the inline row alone (label · track · number box). There is no
+ * "… presets" disclosure any more. */
 
-/** The preset circles, as they sit inside a presets disclosure. */
-function Presets({ label, values, unit = "", on }: { label: string; values: readonly number[]; unit?: string; on?: number }) {
+interface SliderSpec { label: string; pct: number; value: string; presets?: readonly number[]; unit?: string; on?: number }
+
+/** A column of sliders under the presets rule: compact, one cluster of
+ *  inline rows; roomy, each row's presets over its full-width track. */
+function Sliders({ rows, roomy }: { rows: readonly SliderSpec[]; roomy: boolean }) {
+  if (!roomy) {
+    return (
+      <div className="ds-cluster" style={{ width: "100%" }}>
+        {rows.map((r) => <InlineRow key={r.label} label={r.label} pct={r.pct} value={r.value} />)}
+      </div>
+    );
+  }
   return (
-    <span className="ds-pp-presets">
-      <span className="ds-t-caption">{label} presets</span>
-      <span className="ds-pp-presets__row">
-        {values.map((v) => <span key={v} className={v === on ? "is-on" : ""}>{v}{unit}</span>)}
+    <div className="ds-pp-roomy">
+      {rows.map((r) => (
+        <div key={r.label} className="ds-ctl">
+          <div className="ds-ctl__top"><span className="ds-t-label">{r.label}</span><span className="ds-input ds-crow__value">{r.value}</span></div>
+          {r.presets && (
+            <span className="ds-pp-presets__row">
+              {r.presets.map((v) => <span key={v} className={v === r.on ? "is-on" : ""}>{v}{r.unit ?? ""}</span>)}
+            </span>
+          )}
+          <Track pct={r.pct} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Corner Radius's alternate form (Alt held, or pinned by "One corner ·
+ *  Alt"): the corner tiles over the SAME track, at every density. Roomy adds
+ *  nothing here: the tiles take the presets' place while they show. */
+function CornerAlt({ pinned }: { pinned?: boolean }) {
+  return (
+    <div className="ds-ctl ds-pp-mode">
+      <div className="ds-ctl__top">
+        <span className="ds-t-label">{pinned ? "Corner Radius · Top Right" : "Corner Radius"}</span>
+        <span className="ds-input ds-crow__value">{pinned ? "40 px" : "24 px"}</span>
+      </div>
+      <span className="ds-pp-corners">
+        {["All", "24", "40", "24", "24"].map((v, i) => (
+          <span key={i} className={(pinned ? i === 2 : i === 0) ? "is-on" : ""}>{v}</span>
+        ))}
       </span>
-    </span>
+      <Track pct={pinned ? 40 : 24} />
+      <span className="ds-t-help">{pinned ? "Top Right" : "One corner"} <kbd className="ds-kbd">Alt</kbd></span>
+    </div>
+  );
+}
+
+/** A width that may be Keep: one slider, Keep at the left end, then 16. */
+function KeepOrWidth({ roomy, keep }: { roomy: boolean; keep: boolean }) {
+  return (
+    <div className="ds-ctl">
+      <div className="ds-ctl__top">
+        <span className="ds-t-label">{keep ? "Size · Keep" : "Size"}</span>
+        <span className="ds-input ds-crow__value">{keep ? "0" : "1600"} px</span>
+      </div>
+      {roomy && (
+        <span className="ds-pp-presets__row">
+          {["Keep", "1080", "1600", "2048"].map((v) => (
+            <span key={v} className={(keep ? v === "Keep" : v === "1600") ? "is-on" : ""}>{v}</span>
+          ))}
+        </span>
+      )}
+      <Track pct={keep ? 0 : 50} />
+    </div>
   );
 }
 
@@ -44,31 +107,30 @@ function Stabilizer() {
   );
 }
 
-interface BrushSpec { size: string; pct: number; value: string; rows: readonly [string, number, string][]; presets: string; first: readonly [string, readonly number[], string?] }
+interface BrushSpec { size: string; pct: number; value: string; rows: readonly [string, number, string][]; first: readonly [string, readonly number[], string?] }
 
 const BRUSH: Record<string, BrushSpec> = {
-  brush: { size: "Brush Size", pct: 30, value: "16", rows: [["Opacity", 100, "100%"], ["Hardness", 75, "75%"]], presets: "Brush presets", first: ["Brush Size", [4, 8, 16, 32]] },
-  "clone-stamp": { size: "Brush Size", pct: 20, value: "16", rows: [["Hardness", 50, "50%"], ["Opacity", 100, "100%"]], presets: "Brush presets", first: ["Brush Size", [8, 16, 24, 32]] },
-  eraser: { size: "Eraser Size", pct: 30, value: "32", rows: [["Opacity", 100, "100%"], ["Hardness", 75, "75%"]], presets: "Eraser presets", first: ["Eraser Size", [8, 16, 32, 64]] },
-  "magic-eraser": { size: "Brush Size", pct: 30, value: "32", rows: [["Hardness", 75, "75%"]], presets: "Brush presets", first: ["Brush Size", [8, 16, 32, 64]] },
+  brush: { size: "Brush Size", pct: 30, value: "16", rows: [["Opacity", 100, "100%"], ["Hardness", 75, "75%"]], first: ["Brush Size", [4, 8, 16, 32]] },
+  "clone-stamp": { size: "Brush Size", pct: 20, value: "16", rows: [["Hardness", 50, "50%"], ["Opacity", 100, "100%"]], first: ["Brush Size", [8, 16, 24, 32]] },
+  eraser: { size: "Eraser Size", pct: 30, value: "32", rows: [["Opacity", 100, "100%"], ["Hardness", 75, "75%"]], first: ["Eraser Size", [8, 16, 32, 64]] },
+  "magic-eraser": { size: "Brush Size", pct: 30, value: "32", rows: [["Hardness", 75, "75%"]], first: ["Brush Size", [8, 16, 32, 64]] },
 };
 
 function BrushPanel({ doc, state }: { doc: CreateTileDoc; state: string }) {
   const b = BRUSH[doc.tileId];
-  const open = state === "open";
+  const roomy = state === "open";
   return (
     <>
       <Header title={doc.name} />
       {doc.tileId === "brush" && (<><Label>Color</Label><Swatches on={12} /></>)}
-      <div className="ds-cluster" style={{ width: "100%" }}>
-        <InlineRow label={b.size} pct={b.pct} value={b.value} />
-        {b.rows.map(([l, p, v]) => <InlineRow key={l} label={l} pct={p} value={v} />)}
-      </div>
+      <Sliders
+        roomy={roomy}
+        rows={[
+          { label: b.size, pct: b.pct, value: b.value, presets: b.first[1], on: Number(b.value) },
+          ...b.rows.map(([l, p, v]) => ({ label: l, pct: p, value: v, presets: [25, 50, 75, 100], unit: "%", on: l === "Opacity" ? 100 : 75 })),
+        ]}
+      />
       <Stabilizer />
-      <Disclosure label={b.presets} summary="" open={open}>
-        <Presets label={b.first[0]} values={b.first[1]} on={Number(b.value)} />
-        {b.rows.map(([l]) => <Presets key={l} label={l} values={[25, 50, 75, 100]} unit="%" on={l === "Opacity" ? 100 : 75} />)}
-      </Disclosure>
     </>
   );
 }
@@ -79,12 +141,9 @@ function PenPanel({ state }: { state: string }) {
       <Header title="Pen" />
       <Label>Stroke Color</Label>
       <Swatches on={12} />
-      <div className="ds-cluster" style={{ width: "100%" }}><InlineRow label="Stroke Width" pct={8} value="4" /></div>
+      <Sliders roomy={state === "open"} rows={[{ label: "Stroke Width", pct: 8, value: "4", presets: [2, 4, 8, 16], on: 4 }]} />
       <Label value="None">Background</Label>
       <Stabilizer />
-      <Disclosure label="Stroke presets" summary="" open={state === "open"}>
-        <Presets label="Stroke Width" values={[2, 4, 8, 16]} on={4} />
-      </Disclosure>
     </>
   );
 }
@@ -105,7 +164,6 @@ function BlurPanel({ state }: { state: string }) {
       </div>
       {state === "solid" && (<><Label>Color</Label><Swatches on={12} plus={false} /></>)}
       <Stabilizer />
-      <Disclosure label="Brush presets" summary="" />
     </>
   );
 }
@@ -120,7 +178,6 @@ function TextPanel({ state }: { state: string }) {
       <div className="ds-cluster" style={{ width: "100%" }}><InlineRow label="Font Size" pct={25} value="32" /></div>
       <span className="ds-pp-inline"><span className="ds-t-label">Font Family</span><span className="ds-input ds-pp-select">Sans<ChevronDown size={12} /></span></span>
       <span className="ds-pp-tiles is-two"><T icon={Type} label="Normal" on /><T icon={Bold} label="Bold" /></span>
-      <Disclosure label="Font Size presets" summary="" />
       <Disclosure label="Background" summary="Text BG" open={open}>
         <div className="ds-cluster" style={{ width: "100%" }}>
           <InlineRow label="Padding" pct={20} value="8px" />
@@ -162,14 +219,11 @@ function ShapesPanel({ state }: { state: string }) {
       </span>
       <Label>Fill Color</Label>
       <Swatches on={1} />
-      {star && <div className="ds-cluster" style={{ width: "100%" }}><InlineRow label="Points" pct={30} value="5" /></div>}
+      {/* The star is drawn roomy: each slider's presets over its track. */}
+      {star && <Sliders roomy rows={[{ label: "Points", pct: 30, value: "5", presets: [3, 5, 8, 12], on: 5 }]} />}
       <Label value="0px">Corner Radius</Label>
-      <div className="ds-cluster" style={{ width: "100%" }}><InlineRow label="Sloppiness" pct={0} value="0%" /></div>
+      <Sliders roomy={star} rows={[{ label: "Sloppiness", pct: 0, value: "0%", presets: [0, 25, 50, 100], unit: "%", on: 0 }]} />
       <Disclosure label="Stroke" summary="None" />
-      <Disclosure label="Shape presets" summary="" open={star}>
-        {star && <Presets label="Points" values={[3, 5, 8, 12]} on={5} />}
-        <Presets label="Sloppiness" values={[0, 25, 50, 100]} unit="%" on={0} />
-      </Disclosure>
       <Disclosure label="Placement" summary="" />
     </>
   );
@@ -184,7 +238,6 @@ function PinsPanel() {
       <Label>Color</Label>
       <Swatches on={0} />
       <div className="ds-cluster" style={{ width: "100%" }}><InlineRow label="Size" pct={30} value="4" /></div>
-      <Disclosure label="Size presets" summary="" />
       <Disclosure label="Placement" summary="" />
     </>
   );
@@ -205,7 +258,6 @@ function ArrowsPanel() {
       <span className="ds-pp-tiles"><T icon={Square} label="Pentagon" /><T icon={Square} label="Octagon" /><T icon={Square} label="Cloud" /></span>
       <Label>Block arrows</Label>
       <span className="ds-pp-tiles"><T icon={ArrowRight} label="Block Arrow" /><T icon={ArrowLeftRight} label="Double" /><T icon={ChevronRight} label="Chevron" /></span>
-      <Disclosure label="Stroke presets" summary="" />
       <Disclosure label="Placement" summary="" />
     </>
   );
@@ -219,7 +271,6 @@ function EmojiPanel({ state }: { state: string }) {
       <span className="ds-pp-emoji">{["😀", "😂", "😍", "👍", "🔥", "🎉", "⭐", "❤️"].map((e, i) => <span key={e} className={picked && i === 4 ? "is-on" : ""}>{e}</span>)}</span>
       <span className="ds-t-help" role="presentation">{picked ? "🔥 Selected · click the canvas to place it" : "Pick an emoji, then click the canvas"}</span>
       <div className="ds-cluster" style={{ width: "100%" }}><InlineRow label="Size" pct={45} value="64" /></div>
-      <Disclosure label="Size presets" summary="" />
     </>
   );
 }
@@ -234,7 +285,6 @@ function StampsPanel() {
       <span className="ds-pp-tiles"><T icon={BadgeCheck} label="APPROVED" on /><T icon={BadgeCheck} label="REJECTED" /><T icon={BadgeCheck} label="DRAFT" /></span>
       <span className="ds-pp-inline"><span className="ds-t-label">Word</span><span className="ds-input ds-pp-select">APPROVED</span></span>
       <div className="ds-cluster" style={{ width: "100%" }}><InlineRow label="Size" pct={25} value="48" /></div>
-      <Disclosure label="Size presets" summary="" />
       <Disclosure label="Placement" summary="" />
     </>
   );
@@ -304,11 +354,48 @@ export function CreateChapter({ preview }: { preview: Preview }) {
       <p className="ds-note">
         Brush, Clone Stamp, Eraser and Magic Eraser are one layout: every number of the brush in one cluster of inline rows
         (label, track, value box), so the tracks line up and a value can be typed; the Stroke Stabilizer as four compact
-        tiles; and the preset circles in a disclosure named for what they set (“Brush presets”, “Eraser presets”), shut
-        by default. The circles keep their names (“Brush Size 16”) and set the same value they set over the track. Text
-        and Shapes keep their sections as compact disclosures that name their value while shut. A row already inside a
-        disclosure (Text's and Shapes' Stroke Width) keeps its circles right under it: no second disclosure.
+        tiles. Text and Shapes keep their sections as compact disclosures that name their value while shut.
       </p>
+
+      <h3 className="ds-h3" id="presets-rule">The presets rule</h3>
+      <p className="ds-note">
+        One rule for every slider in the Tools card (12-10-2026), decided in one hook (<code>usePresetsShown</code>) and
+        drawn in one component (<code>SizeSlider</code>). When the panel is roomy (regular or comfortable), each
+        slider&apos;s preset circles sit directly over its own track: presets, track, presets, track. When it is compact
+        there are none: label, track and the drag-or-type number box, as in Adjustments. No preset row is drawn anywhere
+        else, and a control that was only presets is a slider (Text&apos;s box Corner Radius; Batch&apos;s Size and
+        Output width, Keep at the track&apos;s left end). The circles keep their names (“Brush Size 16”), and the track
+        is the same element with or without them. Switch a brush below between Compact and Roomy to see both.
+      </p>
+
+      <h3 className="ds-h3" id="presets-optional">Density controls presentation, not capability</h3>
+      <p className="ds-note">
+        Presets are a shortcut, so a compact panel drops them. An editing mode is not a shortcut, so it shows at every
+        density. Corner Radius&apos;s corners (hold <kbd className="ds-kbd">Alt</kbd> over the row, or click “One corner ·
+        Alt” to pin them) open over the same track, compact or roomy; a pick edits that corner by track, arrows or
+        typing, and Escape closes pinned corners with focus back on the track. Fill Color&apos;s Opacity ·{" "}
+        <kbd className="ds-kbd">Alt</kbd> and Tints &amp; Shades · <kbd className="ds-kbd">Ctrl</kbd> are swatch-row modes
+        and are untouched. Every preset slider maps one track over the legal minimum, its presets and the legal maximum,
+        each circle drawn where its value sits, so the whole legal range is reachable and a band change moves nothing.
+      </p>
+      <Specimen preview={preview} label="Corner Radius · compact, Alt held · pinned, one corner · example values">
+        <Card>
+          <CornerAlt />
+          <CornerAlt pinned />
+        </Card>
+      </Specimen>
+      <p className="ds-note">
+        A width that may be Keep is one slider (Batch Size and Crop Output width): Keep at the track&apos;s left end,
+        announced “Keep” and stored as no width, then straight to the least legal width, 16 px, with no dead gap; one
+        step down from 16 is Keep again. Widths past the last shortcut are reachable (Size to 16384, Output width to
+        3072). Box Corner Radius says “· Pill” only at the Pill preset (999), not at any large radius.
+      </p>
+      <Specimen preview={preview} label="Keep-or-width · compact at Keep · roomy at 1600 · example values">
+        <Card>
+          <KeepOrWidth roomy={false} keep />
+          <KeepOrWidth roomy keep={false} />
+        </Card>
+      </Specimen>
 
       <h3 className="ds-h3">Measured</h3>
       <p className="ds-note">

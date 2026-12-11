@@ -10,14 +10,16 @@ import { join } from "node:path";
 //     route), opens a compact panel: 12px between parts, the first part at
 //     the top of the body, nothing scrolling sideways
 //   • the brushes (Brush, Clone Stamp, Eraser, Magic Eraser) put their numbers
-//     in ONE inline cluster, keep the Stroke Stabilizer as compact tiles, and
-//     move the preset circles into a shut, named "… presets" disclosure whose
-//     radios keep their names ("Brush Size 16") and still set the value
+//     in ONE inline cluster and keep the Stroke Stabilizer as compact tiles.
+//     The presets rule (12-10-2026): a short window draws no preset circles
+//     at all; a tall one draws each slider's directly over its track, the
+//     radios keeping their names ("Brush Size 16") and still setting the
+//     value. There is no "… presets" disclosure any more.
 //   • the slider's value text is unchanged ("16", not "16px"): the canvas
 //     menu, voice and older specs read it
 //   • Emoji says its pick in one status line, not a tinted card
-//   • Shapes: Points and Sloppiness presets sit in "Shape presets"; Points
-//     only for the star
+//   • Shapes: Points and Sloppiness presets sit over their own tracks when
+//     there is room; Points only for the star
 //   • short windows: the brushes, Pen, Blur Brush and OCR fit whole at
 //     1366×768, and the docked card
 //     never scrolls sideways at 960×650
@@ -138,16 +140,19 @@ test("every Create tile, and Select objects, opens a compact panel that never sc
   console.log(rows.join("\n"));
 });
 
-test("the brushes: one inline cluster, compact Stabilizer, presets shut in a named disclosure", async ({ page }) => {
-  const brushes: [tile: string, size: string, disclosure: string, others: string[]][] = [
-    ["Brush", "Brush Size", "Brush presets", ["Opacity", "Hardness"]],
-    ["Clone Stamp", "Brush Size", "Brush presets", ["Hardness", "Opacity"]],
-    ["Eraser", "Eraser Size", "Eraser presets", ["Opacity", "Hardness"]],
-    ["Magic Eraser", "Brush Size", "Brush presets", ["Hardness"]],
+test("the brushes: one inline cluster, compact Stabilizer; short, no presets; tall, presets over each track", async ({ page }) => {
+  const brushes: [tile: string, size: string, others: string[]][] = [
+    ["Brush", "Brush Size", ["Opacity", "Hardness"]],
+    ["Clone Stamp", "Brush Size", ["Hardness", "Opacity"]],
+    ["Eraser", "Eraser Size", ["Opacity", "Hardness"]],
+    ["Magic Eraser", "Brush Size", ["Hardness"]],
   ];
-  for (const [name, size, disclosure, others] of brushes) {
+  // Short: compact, so the presets rule draws no circles.
+  await page.setViewportSize({ width: 1280, height: 600 });
+  for (const [name, size, others] of brushes) {
     await tile(page, name);
     const panel = options(page);
+    await expect(panel.locator('[data-slot="tool-panel"][data-panel-density]').first(), `${name}: compact`).toHaveAttribute("data-panel-density", "compact");
     // Every number of the brush in ONE cluster, each an inline row.
     const cluster = panel.locator('[data-slot="control-cluster"]').filter({ has: page.getByRole("slider", { name: size, exact: true }) });
     await expect(cluster, `${name}: one cluster`).toHaveCount(1);
@@ -164,17 +169,32 @@ test("the brushes: one inline cluster, compact Stabilizer, presets shut in a nam
     }
     // The Stabilizer keeps its four levels, as compact tiles.
     await expect(panel.getByText("Stroke Stabilizer", { exact: true }), `${name}: Stabilizer`).toBeVisible();
-    // The presets: shut, named, and their radios gone from the page until opened.
-    const header = panel.getByRole("button", { name: new RegExp(`^${disclosure}`) });
-    await expect(header, `${name}: ${disclosure}`).toHaveAttribute("aria-expanded", "false");
-    await expect(panel.getByRole("radiogroup", { name: `${size} presets` })).toHaveCount(0);
+    // No circles anywhere in the panel, and no presets disclosure.
+    await expect(panel.locator('[role="radiogroup"][aria-label$=" presets"]'), `${name}: no presets`).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: / presets/ }), `${name}: no presets disclosure`).toHaveCount(0);
   }
 
-  // Opening Brush presets: the radios keep their names and still set the value,
-  // and the value text is unchanged ("16", not "16px").
+  // Tall: each slider's presets sit directly over its own track.
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  for (const [name, size, others] of brushes) {
+    await tile(page, name);
+    const panel = options(page);
+    for (const label of [size, ...others]) {
+      const group = panel.getByRole("radiogroup", { name: `${label} presets`, exact: true });
+      await expect(group, `${name}: ${label} presets`).toBeVisible();
+      const [g, t] = await Promise.all([
+        group.boundingBox(),
+        panel.getByRole("slider", { name: label, exact: true }).boundingBox(),
+      ]);
+      expect(t!.y - (g!.y + g!.height), `${name}: ${label} presets right over the track`).toBeGreaterThanOrEqual(0);
+      expect(t!.y - (g!.y + g!.height), `${name}: ${label} presets right over the track`).toBeLessThanOrEqual(12);
+    }
+  }
+
+  // The radios keep their names and still set the value, and the value text
+  // is unchanged ("16", not "16px").
   await tile(page, "Brush");
   const panel = options(page);
-  await panel.getByRole("button", { name: /^Brush presets/ }).click();
   await panel.getByRole("radio", { name: "Brush Size 16", exact: true }).click();
   await expect(panel.getByRole("slider", { name: "Brush Size", exact: true })).toHaveAttribute("aria-valuetext", "16");
   await panel.getByRole("radio", { name: "Opacity 50%", exact: true }).click();
@@ -192,15 +212,15 @@ test("Emoji says its pick in one status line, not a tinted card", async ({ page 
   }
   // A line of text, not a bordered card.
   expect(await status.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px");
-  await expect(options(page).getByRole("button", { name: /^Size presets/ })).toHaveAttribute("aria-expanded", "false");
+  // No "Size presets" disclosure: Size's presets ride on its own slider.
+  await expect(options(page).getByRole("button", { name: /^Size presets/ })).toHaveCount(0);
 });
 
-test("Shapes: Points and Sloppiness presets sit in Shape presets; Points only for the star", async ({ page }) => {
+test("Shapes: Points and Sloppiness presets sit over their own tracks when tall; Points only for the star", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1200 });
   await tile(page, "Shapes");
   const panel = options(page);
-  const header = panel.getByRole("button", { name: /^Shape presets/ });
-  await expect(header).toHaveAttribute("aria-expanded", "false");
-  await header.click();
+  await expect(panel.getByRole("button", { name: /^Shape presets/ })).toHaveCount(0);
   await expect(panel.getByRole("radiogroup", { name: "Sloppiness presets" })).toBeVisible();
   await expect(panel.getByRole("radiogroup", { name: "Points presets" })).toHaveCount(0);
 
@@ -208,6 +228,17 @@ test("Shapes: Points and Sloppiness presets sit in Shape presets; Points only fo
   await expect(panel.getByRole("radiogroup", { name: "Points presets" })).toBeVisible();
   await panel.getByRole("radio", { name: "Points 8", exact: true }).click();
   await expect(panel.getByRole("radio", { name: "Points 8", exact: true })).toHaveAttribute("aria-checked", "true");
+
+  // Short: the same sliders, no circles. The circle just clicked still has
+  // focus, so its row is not pulled from under the keyboard (12-10-2026
+  // addendum): it stays until focus leaves it, then the compact rule applies.
+  await page.setViewportSize({ width: 1280, height: 600 });
+  const points = panel.getByRole("slider", { name: "Points", exact: true });
+  await expect(points).toBeVisible();
+  await expect(panel.getByRole("radio", { name: "Points 8", exact: true })).toBeFocused();
+  await expect(panel.locator('[role="radiogroup"][aria-label$=" presets"]')).toHaveCount(1);
+  await points.focus();
+  await expect(panel.locator('[role="radiogroup"][aria-label$=" presets"]')).toHaveCount(0);
 });
 
 test("short windows: the brushes fit whole at 1366×768; the docked card never scrolls sideways", async ({ page }) => {

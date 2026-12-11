@@ -548,8 +548,8 @@ export function TextBatchPanel({
                 max={100}
                 unit="%"
               />
+              <CornerRadiusControl variant="box" value={bgCornerRadius} onChange={setBgCornerRadius} />
             </ControlCluster>
-            <CornerRadiusControl variant="box" value={bgCornerRadius} onChange={setBgCornerRadius} />
           </>
         )}
       </CollapsibleSection>

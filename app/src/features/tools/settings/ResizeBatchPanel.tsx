@@ -18,7 +18,7 @@
 import { useCallback, useRef, useState } from "react";
 import { PanelAction } from "@/components/ui/panel-action-bar";
 import { ControlCluster } from "@/components/ui/tool-panel";
-import { BatchActionRow, BatchResultList } from "./BatchParts";
+import { BatchActionRow, BatchResultList, KeepOrWidthSlider } from "./BatchParts";
 import { summarizeRows } from "@/lib/batchScope";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { SectionHeader } from "@/components/ui/section-header";
@@ -53,13 +53,8 @@ const LANCZOS3 = 3;
 /** Larger than any photo the pixel budget lets through: decode at full size. */
 const FULL_RESOLUTION = Number.MAX_SAFE_INTEGER;
 
-const SIZE_OPTIONS = [
-  { id: "keep", label: "Keep" },
-  { id: "1080", label: "1080" },
-  { id: "1600", label: "1600" },
-  { id: "2048", label: "2048" },
-] as const;
-type SizeId = (typeof SIZE_OPTIONS)[number]["id"] | "custom";
+/** Size's quick widths, px; the track's left end before them is Keep. */
+const SIZE_WIDTHS = [1080, 1600, 2048] as const;
 
 const FIT_OPTIONS = [
   { id: "width", label: "Width" },
@@ -146,8 +141,6 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
   const looks = useBatchResizeStore((s) => s.looks);
   const setLook = useBatchResizeStore((s) => s.setLook);
   const look = looks[editing];
-  const sizeId: SizeId =
-    look.size === null ? "keep" : (SIZE_OPTIONS.find((o) => o.id === String(look.size))?.id ?? "custom");
 
   const runningRef = useRef(false);
   const [running, setRunning] = useState(false);
@@ -386,35 +379,18 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
         )}
       </ControlRow>
 
-      {/* The tiles and the box are one setting: a preset, or any width. Blank
-          is Keep (no resize); nothing is clamped while you type. */}
-      <ControlRow label="Size">
-        {({ labelId }) => (
-          <div className="space-y-2">
-            <ToolButtonGroup
-              aria-labelledby={labelId}
-              options={SIZE_OPTIONS}
-              value={sizeId === "custom" ? undefined : sizeId}
-              onChange={(id) => setLook(editing, { size: id === "keep" ? null : Number(id) })}
-              columns={4}
-            />
-            <NumberField
-              label="Custom size (px)"
-              labelPlacement="start"
-              className="justify-between"
-              inputClassName="ml-auto w-20 flex-none text-right"
-              min={16}
-              max={16384}
-              value={look.size ?? ""}
-              placeholder="Keep"
-              onChange={(e) => {
-                const n = Math.round(Number(e.target.value));
-                setLook(editing, { size: e.target.value === "" || !Number.isFinite(n) || n < 1 ? null : n });
-              }}
-            />
-          </div>
-        )}
-      </ControlRow>
+      {/* One slider (the presets rule, 12-10-2026): its left end is Keep (no
+          resize), then 1080 · 1600 · 2048 over the track when the panel has
+          room; the box takes any width, and 0 there is Keep. */}
+      <ControlCluster>
+        <KeepOrWidthSlider
+          label="Size"
+          name="Output size"
+          value={look.size}
+          widths={SIZE_WIDTHS}
+          onChange={(size) => setLook(editing, { size })}
+        />
+      </ControlCluster>
 
       <ControlRow label="Format">
         {({ labelId }) => (

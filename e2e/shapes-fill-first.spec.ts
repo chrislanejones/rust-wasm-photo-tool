@@ -106,9 +106,11 @@ test("a new rectangle is its Fill Color and nothing else: no stroke, one undo, a
   await shapesTab(page);
 
   // Palette first; Stroke shut at None. This 1600×1100 window gives the
-  // Shapes panel a comfortable body (UI Refinement Day 6, docs/06.1 §12.13),
-  // where its presets row opens by itself because it fits; Stroke does not.
-  expect(await visibleRows(page)).toEqual(["Fill Color", "Corner Radius", "Sloppiness", "Sloppiness presets"]);
+  // Shapes panel a roomy body (UI Refinement Day 6, docs/06.1 §12.13), so
+  // each slider's presets sit over its own track (the presets rule,
+  // 12-10-2026); there is no presets row of its own any more.
+  expect(await visibleRows(page)).toEqual(["Fill Color", "Corner Radius", "Sloppiness"]);
+  await expect(page.getByRole("radiogroup", { name: "Sloppiness presets" })).toBeVisible();
   await expect(strokeHeader(page)).toHaveAttribute("aria-expanded", "false");
   await expect(strokeHeader(page)).toContainText("None");
   // The palette's second color, red, is the one checked — not white, which a
@@ -157,20 +159,17 @@ test("a new rectangle is its Fill Color and nothing else: no stroke, one undo, a
 test("Stroke opens to Stroke Color then Stroke Width; a color turns it on; the arrow's stroke is its own", async ({ page }) => {
   await open(page);
   await shapesTab(page);
-  // Open Stroke only once the panel's fit check has finished. Inside its
-  // 700 ms window, the taller panel overflows and steps down to regular,
-  // which shuts Sloppiness presets; after it, opening a section never changes
-  // the density (docs/06.1 §12.13). Clicking straight away made this row list
-  // depend on the runner's speed: CI landed after the window, a fast machine
-  // inside it.
+  // Open Stroke only once the panel's fit check has finished: inside its
+  // 700 ms window the taller panel could step down a band, and after it
+  // opening a section never changes the density (docs/06.1 §12.13).
+  // Clicking straight away made the outcome depend on the runner's speed.
   await expect(page.locator("[data-fit-settling]")).toHaveAttribute("data-fit-settling", "false");
   await expect(strokeHeader(page)).toHaveAttribute("aria-expanded", "false");
   await strokeHeader(page).click();
-  // Stroke Color then Stroke Width, and the presets row it found open stays
-  // open: a section a person opens keeps the panel comfortable.
+  // Stroke Color then Stroke Width; Stroke Width's presets ride on its own
+  // track, as every slider's do.
   expect(await visibleRows(page)).toEqual([
     "Fill Color", "Corner Radius", "Sloppiness", "Stroke Color", "Stroke Width",
-    "Stroke Width presets", "Sloppiness presets",
   ]);
   await expect(page.getByRole("slider", { name: "Stroke Width" })).toHaveAttribute("aria-valuetext", "None");
 

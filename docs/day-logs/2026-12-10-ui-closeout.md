@@ -39,3 +39,87 @@ horizontal overflow anywhere; Undo visible at every size.
 - Nightly regression on `0e8c2a9`: `cargo audit` found 0 vulnerabilities
   (unmaintained/unsound warnings only) but failed creating its issue
   (`Resource not accessible by integration`, a token-permission problem).
+
+## The presets rule (owner request, same day)
+
+**Asked.** One site-wide rule, one source of truth: in a tall panel every
+numeric control shows its presets directly above its slider (presets,
+slider, presets, slider); in a short one no presets at all, only the slider
+and the drag-or-type number, as Adjustments; a control that only had presets
+becomes a slider.
+
+**Done.** `usePresetsShown(layout)` (components/ui/panel-density.tsx) decides
+it: inside an adaptive Tools frame, shown at regular and comfortable, gone at
+compact; outside one, the row's layout decides as before. `SizeSlider` is the
+only place a preset row is drawn: one branch for both layouts, the row a slot
+before the range, so the range is never remounted when the circles come and
+go. No new fit logic: the fit check measures the circles, and a panel they
+would overflow steps down to compact, which drops them.
+
+- The twelve "… presets" disclosures (Paint ×3, Erase ×2, Stamp ×2, Stamps,
+  Shapes ×3, Text) and the two standalone "Stroke Width presets" rows (Text,
+  Shapes' Stroke) are gone; each glyph variant (`opacity`, `hardness`,
+  `erase`, `blur`, `soft-dots`, `stroke` with its corner, `type-size`,
+  `numbers`, Emoji's growing glyphs) moved onto its slider.
+  `PresetsDisclosure.tsx` deleted.
+- Resize: Scale's and Quality's presets ride on their sliders; "Method &
+  presets" is now **Resampling** and holds Method only.
+- Preset-only controls are sliders: Text's and Batch › Text's box Corner
+  Radius (0 · 16 · 64 · Pill; any radius is safe, the engine keeps the
+  bubble's tail clear of the corners, `src/layer.rs` `rad_eff`, no engine
+  change); Batch › Resize & Compress › Size and Batch › Crop › Output width
+  (one `KeepOrWidthSlider`: Keep at the track's left end, any width in the
+  box, 0 is Keep). Batch Crop's width id widened to `"keep" | ${number}`
+  (session store, not persisted).
+- Shapes › Corner Radius keeps its stacked layout (the Alt corner tiles need
+  the width) and gains the number box.
+- Named choices stay tiles (Stabilizer, Font Weight, Fit, Format, Blur mode).
+
+**Measured** (`e2e/presets-rule.spec.ts`, every tile at 1440×600 and
+1440×1200): at 600 every panel is compact and draws no preset row; at 1200
+every roomy panel draws each slider's presets directly over its track, and
+none anywhere else. Arrows & Diagram Shapes stays compact at 1200 (its 30
+shape tiles overflow), so it shows none there: the fit check doing its job.
+
+docs/06.1 §12.14 (new), §12.10 and §12.13 notes, DESIGN.md, docs/04-Features
+and the design system synced.
+
+## Addendum: presets are optional, editing modes are not
+
+**Asked.** Separate the optional preset row from the essential alternate
+form; keep Alt per-corner editing at every density; one track mapping that
+reaches the whole legal range with the circles at their real positions;
+Keep-or-width sliders with no dead gap; Pill only when it is a pill.
+
+**Done.**
+
+- `SizeSlider`: the alternate form (`presetsSlot`, Corner Radius's corner
+  tiles) now shows at every density, in the same slot over the same range;
+  only the ordinary preset row follows the presets rule. The fit check stays
+  as it was: a compact panel that grows with the tiles scrolls.
+- One track path for every preset slider: 0–1000 over the legal min, the
+  presets and the legal max (`trackStops`). The legal ends are reachable by
+  drag, arrows and typing; `PresetRow positions` draws each circle at its
+  stop; the mapping is the same with or without circles.
+- A focused circle is not pulled away when the panel turns compact: it stays
+  until focus leaves it. Found and fixed while testing: focus in the Alt
+  tiles counted as "a circle has focus", so closing pinned tiles at compact
+  brought the ordinary circles back. Only the ordinary row counts now.
+- `KeepOrWidthSlider`: announces "Keep" (`valueText`), labels "· Keep",
+  stores null; steps Keep ↔ 16 directly (`keepOrWidth`); widths past the last
+  shortcut reachable. Crop bounded 16–3072 (9:16 at 3072 wide is ~16.8 MP,
+  inside the tested 24 MP); Resize keeps 16–16384.
+- Box Corner Radius: "· Pill" and the lit Pill preset only at 999; the old
+  `PILL_FROM = 200` bucketing is gone. No engine change.
+- Audited, unchanged: `useAltOverRow` (no stuck Alt: keyup anywhere, window
+  blur or leaving the row lets go; no global hijack), Fill Color's "Opacity ·
+  Alt" and "Tints & Shades · Ctrl" (swatch-row modes, present at compact).
+
+**Checked.** Unit: size-slider (track stops, alternate form at compact, focus
+deferral and its clearing), CornerRadiusControl (500 is not a pill; Alt and
+pin at compact), BatchParts.keepOrWidth (new). E2e `presets-rule.spec.ts`:
+Corner Radius Alt and pin at 1440×600 (compact), 1440×1080 and 1440×1200
+(comfortable), 960×1080 (regular) and 1000×640 (compact), light and dark,
+the track node unchanged through each; Batch Size announces Keep and steps
+Keep ↔ 16. Browser zoom was not exercised separately (the five windows cover
+the heights zoom produces). No release claim.

@@ -69,29 +69,29 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("Paint: preset rows and swatches are named radio groups, one Tab stop each", async ({ page }) => {
+  // A tall window: the presets rule (12-10-2026) draws each slider's presets
+  // directly over its track when the panel has room, and none when compact.
+  await page.setViewportSize({ width: 1440, height: 1200 });
   await openTool(page, "Create", "Brush");
   const panel = page.getByRole("region", { name: "Tool options" });
 
-  // The preset rows sit in the shut "Brush presets" disclosure since UI
-  // Refinement Day 3 (docs/06.1 §12.10).
-  await panel.getByRole("button", { name: /^Brush presets/ }).click();
   const opacity = panel.getByRole("radiogroup", { name: "Opacity presets" });
   await expect(opacity.getByRole("radio")).toHaveCount(4);
   const color = panel.getByRole("radiogroup", { name: "Color" });
   await expect(color.getByRole("radio", { checked: true })).toHaveCount(1);
 
   // Keyboard into the Opacity group: it lands on the checked preset, and ONE
-  // Tab leaves the group for the next one, Hardness. Hardness defaults to 80,
-  // between its presets, so no radio is checked there: focus only has to be
-  // inside that group, on its single tab stop.
+  // Tab leaves the group for the track right under it. Hardness defaults to
+  // 80, between its presets, so no radio is checked there: its group still
+  // has exactly one tab stop.
   const checked = opacity.getByRole("radio", { checked: true });
   await checked.focus();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
   await expect(checked).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(panel.getByRole("slider", { name: "Opacity" })).toBeFocused();
   const hardness = panel.getByRole("radiogroup", { name: "Hardness presets" });
-  await expect(hardness.locator(":focus")).toHaveCount(1);
   await expect(hardness.locator('[role="radio"][tabindex="0"]')).toHaveCount(1);
 
   // Same for the swatches: one stop, then the "+" action.

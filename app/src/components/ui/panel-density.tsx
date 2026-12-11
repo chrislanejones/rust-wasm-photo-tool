@@ -78,6 +78,29 @@ export function usePartDensity(compact: boolean): PanelDensity {
   return frame === "comfortable" ? "comfortable" : "regular";
 }
 
+/**
+ * THE PRESETS RULE (UI Refinement closeout, 12-10-2026), the one place it is
+ * decided. A slider's preset row (the numbered or dotted circles) is drawn
+ * directly above its track when there is room, and not at all when there is
+ * not:
+ *   • inside an adaptive Tools panel: shown at regular and comfortable, gone
+ *     at compact, where the row is label | track | number and nothing else.
+ *     The fit check (usePanelBudget) sees the rows, so a panel whose presets
+ *     would overflow its band steps down to compact and drops them.
+ *   • outside one (the Settings dialog, a canvas menu, a unit test): the
+ *     row's own layout decides, a stacked row keeps them and an inline row,
+ *     the compact form, does not.
+ * The track keeps the presets' scale either way, so a position means the
+ * same value whether or not the circles are on screen. Every preset row in
+ * the Tools card is drawn by `SizeSlider` through this hook; none is drawn
+ * beside a slider on its own.
+ */
+export function usePresetsShown(layout: "stacked" | "inline"): boolean {
+  const frame = usePanelFrame();
+  if (frame != null) return frame !== "compact";
+  return layout === "stacked";
+}
+
 /** Clears the panel's density for a subtree rendered somewhere else (a dialog,
  *  a menu): it keeps the layout it was designed with. */
 export function PanelDensityBoundary({ children }: { children: React.ReactNode }) {

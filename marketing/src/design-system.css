@@ -880,11 +880,10 @@
 .ds-pp-hist i { width: 12px; height: 12px; border-radius: 3px; }
 .ds-pp-halves { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-/* Create chapter (UI Refinement Day 3): preset circles inside their named
-   disclosure, a four-across tile row (the Stroke Stabilizer), and the emoji
+/* Create chapter (UI Refinement Day 3): preset circles (over their tracks
+   since the presets rule, 12-10-2026), a four-across tile row (the Stroke Stabilizer), and the emoji
    picker strip. Editor tokens only. */
 .ds-pp-tiles--four { grid-template-columns: repeat(4, 1fr); }
-.ds-pp-presets { display: grid; gap: 4px; }
 .ds-pp-presets__row { display: flex; justify-content: space-between; padding: 0 4px; }
 .ds-pp-presets__row > span {
   display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
@@ -892,6 +891,16 @@
   font-family: var(--font-outlier); font-size: 10px;
 }
 .ds-pp-presets__row > span.is-on { box-shadow: 0 0 0 2px var(--e-bg-secondary), 0 0 0 4px var(--e-primary); color: var(--e-text-primary); }
+/* the alternate form (12-10-2026 addendum): Corner Radius's corner tiles
+   over the same track, at every density. */
+.ds-pp-mode { display: flex; flex-direction: column; gap: 6px; }
+.ds-pp-corners { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.ds-pp-corners > span {
+  display: grid; place-items: center; height: 36px; border-radius: var(--e-radius-md);
+  background: var(--e-bg-tertiary); color: var(--e-text-secondary);
+  font-family: var(--font-outlier); font-size: 10px;
+}
+.ds-pp-corners > span.is-on { box-shadow: inset 0 0 0 2px var(--e-primary); color: var(--e-text-primary); }
 .ds-pp-emoji { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; font-size: 18px; text-align: center; }
 .ds-pp-emoji > span { border-radius: var(--e-radius-md); padding: 2px 0; }
 .ds-pp-emoji > span.is-on { box-shadow: inset 0 0 0 2px var(--e-primary); }
@@ -915,3 +924,8 @@
 .ds-pp-family { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--space-md); align-items: start; }
 .ds-pp-family .ds-spec { margin: 0; }
 .ds-crow__value { white-space: nowrap; }
+
+/* The presets rule (12-10-2026): a roomy panel's sliders, each with its
+   preset circles directly over its own full-width track. */
+.ds-pp-roomy { display: grid; gap: 12px; width: 100%; }
+.ds-pp-roomy .ds-pp-presets__row { margin-bottom: -2px; }

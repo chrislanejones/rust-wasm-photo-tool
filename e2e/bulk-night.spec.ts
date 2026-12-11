@@ -153,12 +153,23 @@ test("Select ▾ Portrait ticks exactly the portrait photos; Shift adds; Invert 
 
 // ── 227 · Batch › Resize & Compress ─────────────────────────────────────────
 
+/** Size is one slider since the presets rule (12-10-2026): Keep at the
+ *  track's left end, 1080 · 1600 · 2048 over it when the panel has room, any
+ *  width in its number box. The box works at every height, so type it. */
+async function outputSize(page: Page, width: number): Promise<void> {
+  const box = page.getByRole("spinbutton", { name: "Output size value", exact: true });
+  await box.click();
+  await box.fill(String(width));
+  await box.press("Enter");
+  await expect(page.getByRole("slider", { name: "Output size", exact: true })).toHaveAttribute("aria-valuetext", `${width}px`);
+}
+
 test("Batch Resize 1600 / WebP / under 300 KB on 6 large photos", async ({ page }) => {
   test.setTimeout(300_000);
   await open(page, LARGE);
   await openBatchResize(page);
 
-  await page.getByRole("radio", { name: "1600", exact: true }).click();
+  await outputSize(page, 1600);
   await page.getByRole("radio", { name: "WebP", exact: true }).click();
   await page.getByLabel("Under (KB, optional)").fill("300");
 
@@ -189,7 +200,7 @@ test("a photo that would grow is kept and reported", async ({ page }) => {
     { name: "wide-1", w: 1200, h: 900, q: 0.9 },
   ]);
   await openBatchResize(page);
-  await page.getByRole("radio", { name: "1600", exact: true }).click();
+  await outputSize(page, 1600);
   // Re-encoding a q10 JPEG at q100 can only grow it.
   await page.getByRole("slider", { name: "Quality" }).fill("100");
   await page.getByRole("button", { name: /^Resize All Images/ }).click();
@@ -207,9 +218,9 @@ test("Exceptions (portraits) at 1080 while Main is 1600", async ({ page }) => {
   await openBatchResize(page);
 
   await page.getByRole("radio", { name: /^Main/ }).click();
-  await page.getByRole("radio", { name: "1600", exact: true }).click();
+  await outputSize(page, 1600);
   await page.getByRole("radio", { name: /^Exceptions/ }).click();
-  await page.getByRole("radio", { name: "1080", exact: true }).click();
+  await outputSize(page, 1080);
 
   await page.getByRole("button", { name: "Resize 3 to 1600 · 2 to 1080" }).click();
   await expect(page.getByRole("list", { name: "Resize results" }).locator("li")).toHaveCount(5, { timeout: 240_000 });

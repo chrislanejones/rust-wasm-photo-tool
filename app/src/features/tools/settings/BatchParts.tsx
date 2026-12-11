@@ -8,6 +8,8 @@
 //   BatchWarning     what a run cannot take back (stored files replaced), on
 //                    one line with the warning mark, never inside a closed
 //                    section: Strip info and Redact show it above the action.
+//   KeepOrWidthSlider  a batch output width that may be Keep, as one slider
+//                    (Batch Resize › Size, Batch Crop › Output width).
 //   NamePreview      Rename's and AI Rename's before → after rows: the first
 //                    few, and "Show all" for the rest (it was "+N more", with
 //                    no way to see them before renaming).
@@ -20,6 +22,7 @@ import { TriangleAlert } from "lucide-react";
 import { PANEL_FOOT_ATTR, PanelActionBar } from "@/components/ui/panel-action-bar";
 import { FieldLabel } from "@/components/ui/field-label";
 import { Button } from "@/components/ui/button";
+import { SizeSlider } from "@/components/ui/size-slider";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { splitGroups, useBatchGroupStore } from "@/stores/useBatchGroupStore";
 import { batchScopeText, type BatchScope } from "@/lib/batchScope";
@@ -187,4 +190,70 @@ export function BatchWarning({ children, testId }: { children: ReactNode; testId
       <span>{children}</span>
     </p>
   );
+}
+
+/**
+ * A batch output width that may be Keep (no resize): ONE slider, the presets
+ * rule's form for what used to be preset tiles only (12-10-2026). Keep is the
+ * track's left end (0 in the box, null in the store: translated here, at the
+ * component's edge), then the given widths, then `max`, each an equal
+ * segment, so the quick widths get useful travel and every legal width is
+ * reachable by drag, arrows or typing. Presets (Keep and the widths) sit over
+ * the track when the panel has room (usePresetsShown), like every slider's.
+ *
+ * NO DEAD GAP. Widths between 0 and `min` are not legal, so the slider steps
+ * across them by direction: any number in that gap reached FROM Keep (the
+ * next arrow step up, a drag off the left end, a typed 1–(min − 1)) lands on
+ * `min`; one reached from a width (the next step down from `min`) is Keep.
+ * Blank, 0 or a non-number in the box is Keep; above `max` clamps to `max`. The label says "· Keep" while it is, the
+ * range announces "Keep", and the reset arrow goes back to Keep.
+ */
+export function KeepOrWidthSlider({
+  label,
+  name,
+  value,
+  widths,
+  onChange,
+  min = 16,
+  max = 16384,
+}: {
+  label: string;
+  /** The range's accessible name; default `label`. */
+  name?: string;
+  /** px, or null for Keep. */
+  value: number | null;
+  /** The quick widths, ascending, px. */
+  widths: readonly number[];
+  onChange: (width: number | null) => void;
+  min?: number;
+  max?: number;
+}) {
+  const keep = value == null || !(value > 0);
+  return (
+    <SizeSlider
+      layout="inline"
+      label={keep ? `${label} · Keep` : label}
+      name={name ?? label}
+      value={keep ? 0 : value}
+      valueText={keep ? "Keep" : undefined}
+      min={0}
+      max={max}
+      unit="px"
+      presets={[0, ...widths]}
+      variant="numbers"
+      renderPreset={(w) => (
+        <span className="font-mono text-2xs text-theme-foreground">{w === 0 ? "Keep" : w}</span>
+      )}
+      onChange={(w) => onChange(keepOrWidth(w, keep, min, max))}
+      edited={{ isEdited: !keep, onReset: () => onChange(null), dot: false }}
+    />
+  );
+}
+
+/** The slider's number → the stored width (null = Keep), across the gap
+ *  between Keep and the least legal width (see KeepOrWidthSlider). */
+export function keepOrWidth(w: number, wasKeep: boolean, min: number, max: number): number | null {
+  if (!Number.isFinite(w) || w <= 0) return null;
+  if (w < min) return wasKeep ? min : null;
+  return Math.min(max, Math.round(w));
 }

@@ -219,8 +219,16 @@ test("shapes: corner radius from the slider, a corner dot, and Shift on one dot"
   await expect(page.locator("[data-shape-radius-handle]")).toHaveCount(4);
   await shot(page, "1-square-with-dots");
 
-  // Panel slider preset: every corner.
-  await page.getByRole("radio", { name: "Corner Radius 24px" }).or(page.getByRole("button", { name: "Corner Radius 24px" })).first().click();
+  // The panel's value, every corner: its preset when the presets rule
+  // (12-10-2026) draws them (a roomy panel), else the slider's number box.
+  const preset24 = page.getByRole("radio", { name: "Corner Radius 24px" });
+  if (await preset24.isVisible()) await preset24.click();
+  else {
+    const box = page.getByRole("spinbutton", { name: "Corner Radius value", exact: true });
+    await box.click();
+    await box.fill("24");
+    await box.press("Enter");
+  }
   await page.waitForTimeout(250);
   await shot(page, "2-slider-24");
 

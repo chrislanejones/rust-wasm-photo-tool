@@ -78,8 +78,10 @@ test("the Resize & Compress Apply says what it will commit", async ({ page }) =>
 
   // ── Method alone is not a change: it is the kernel the next resize uses.
   // Since 12-09-2026 (UI Refinement Day 1) it lives in the collapsed
-  // "Method & presets" section, which names the method while shut.
-  const section = page.locator('[data-slot="collapsible"] button[aria-expanded]').filter({ hasText: "Method & presets" });
+  // "Resampling" section (it was "Method & presets" until the presets rule,
+  // 12-10-2026, moved the quick values onto the sliders), which names the
+  // method while shut.
+  const section = page.locator('[data-slot="collapsible"] button[aria-expanded]').filter({ hasText: "Resampling" });
   await expect(section).toContainText("Lanczos3");
   await section.click();
   await page.getByLabel("Method", { exact: true }).selectOption("nearest");
@@ -130,7 +132,9 @@ test("compression drafts, applied quality and undo follow each photo", async ({ 
       setter.call(el, v);
       el.dispatchEvent(new Event('input', { bubbles: true }));
       el.dispatchEvent(new Event('change', { bubbles: true }));
-    }, value === 70 ? 33 : 0);
+      // Track positions (0–1000) over the stops 10 · 50 · 70 · 80 · 90 · 100
+      // (the legal ends and the presets, 12-10-2026): 70 is at 400, 50 at 200.
+    }, value === 70 ? 400 : 200);
   };
   await choose(70);
   await page.getByRole('button', { name: 'Apply Compression', exact: true }).click();

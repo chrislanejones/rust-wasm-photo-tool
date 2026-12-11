@@ -14,7 +14,6 @@ import { TextField } from "@/components/ui/number-field";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { ControlRow } from "@/components/ui/control-row";
 import { ControlCluster } from "@/components/ui/tool-panel";
-import { PresetsDisclosure } from "./PresetsDisclosure";
 
 const STAMP_SIZE_PRESETS = [32, 48, 72, 96] as const;
 const PRESET_OPTIONS = STAMP_PRESETS.map((p) => ({ id: p.id, label: p.name }));
@@ -91,14 +90,9 @@ export function StampsSettings({ settings, onChange }: StampsSettingsProps) {
           unit="px"
           onChange={(v) => onChange({ ...settings, stampSize: v })}
           presets={STAMP_SIZE_PRESETS}
+          variant="type-size"
         />
       </ControlCluster>
-      <PresetsDisclosure
-        label="Size presets"
-        rows={[
-          { label: "Size", presets: STAMP_SIZE_PRESETS, value: settings.stampSize, onChange: (v) => onChange({ ...settings, stampSize: v }), unit: "px", variant: "type-size" },
-        ]}
-      />
     </div>
   );
 }

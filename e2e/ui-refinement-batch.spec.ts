@@ -201,7 +201,11 @@ test("disclosures name their value while closed and open from the keyboard; plac
   await width.focus();
   await page.keyboard.press("Enter");
   await expect(width).toHaveAttribute("aria-expanded", "true");
-  await options(page).getByRole("radiogroup", { name: "Output width" }).getByRole("radio", { name: "Keep" }).click();
+  // One slider since the presets rule (12-10-2026); 0 in its box is Keep.
+  const box = options(page).getByRole("spinbutton", { name: "Output width value", exact: true });
+  await box.click();
+  await box.fill("0");
+  await box.press("Enter");
   await width.click();
   await expect(width).toHaveAttribute("aria-expanded", "false");
   await expect(width).toContainText("Keep");

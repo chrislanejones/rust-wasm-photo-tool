@@ -9,8 +9,9 @@ import { join } from "node:path";
 // settings body really has (lib/panelDensity.ts), measured once by the
 // sidebar. Pinned here, in a real browser:
 //   • Resize & Compress at three heights: compact inline rows in a short
-//     window; label and value over a full-width track taller; Method &
-//     presets open only when comfortable; BOTH weight meters drawn and
+//     window; label and value over a full-width track taller, Scale's and
+//     Quality's presets over their tracks (the presets rule, 12-10-2026);
+//     Resampling open only when comfortable; BOTH weight meters drawn and
 //     reachable at every height; Apply at the body's foot when there is room
 //     and reached by scrolling when there is not;
 //   • a live resize both ways keeps the focused value box, its typed draft
@@ -139,7 +140,7 @@ test("Resize & Compress: compact short, stacked taller, two meters and Apply at 
   const rows: string[] = [];
   await tile(page, "Enhance", "Resize & Compress");
   const panel = options(page);
-  const method = panel.locator('[data-slot="collapsible"] button[aria-expanded]').filter({ hasText: "Method & presets" });
+  const method = panel.locator('[data-slot="collapsible"] button[aria-expanded]').filter({ hasText: "Resampling" });
   for (const [h, want] of [[600, "compact"], [900, "regular"], [1200, "comfortable"]] as const) {
     await resize(page, 1440, h);
     const p = await probe(page);
@@ -150,6 +151,10 @@ test("Resize & Compress: compact short, stacked taller, two meters and Apply at 
     const quality = await rowShape(page, "Quality");
     expect(quality.stacked, `1440×${h} stacked`).toBe(want !== "compact");
     if (want !== "compact") expect(quality.trackWidthShare).toBeGreaterThan(0.9);
+    // The presets rule: over the tracks above compact, not drawn at compact.
+    for (const name of ["Scale presets", "Quality presets"]) {
+      await expect(panel.getByRole("radiogroup", { name }), `${name} at ${h}`).toHaveCount(want === "compact" ? 0 : 1);
+    }
     await expect(method).toHaveAttribute("aria-expanded", want === "comfortable" ? "true" : "false");
     // Both meters, outside any disclosure, reachable by scrolling.
     for (const id of ["weight-meter-limit", "weight-meter-upload"]) {
@@ -193,7 +198,7 @@ test("a live resize keeps the focused field, its draft and the slider; a clicked
   await box.press("Escape");
 
   // Untouched: follows the window. Clicked: the person's choice wins.
-  const method = panel.locator('[data-slot="collapsible"] button[aria-expanded]').filter({ hasText: "Method & presets" });
+  const method = panel.locator('[data-slot="collapsible"] button[aria-expanded]').filter({ hasText: "Resampling" });
   await resize(page, 1440, 1200);
   await expect(method).toHaveAttribute("aria-expanded", "true");
   await resize(page, 1440, 600);
