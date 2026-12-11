@@ -8,7 +8,7 @@ export const SITE_TOKENS: Record<string, string> = {
   "color-paper-4": "oklch(28% 0.020 35)",
   "color-ink": "oklch(95% 0.010 70)",
   "color-ink-2": "oklch(78% 0.015 60)",
-  "color-ink-3": "oklch(58% 0.015 50)",
+  "color-ink-3": "oklch(60% 0.015 50)",
   "color-rule": "oklch(28% 0.018 40)",
   "color-rule-strong": "oklch(40% 0.025 40)",
   "color-accent": "oklch(74% 0.180 55)",
