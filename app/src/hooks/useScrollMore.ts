@@ -11,6 +11,16 @@
 // Re-measures on scroll, on the box resizing, and on its content resizing or
 // changing — a tool switch swaps the whole panel body without the box itself
 // changing size, so observing the box alone would miss it.
+//
+// And when a MOVE inside it ends. A transform changes the scrollable overflow
+// without resizing anything: a panel sliding in pokes a few px past the floor
+// for its first frames. Since 12-10-2026 a commit can sit flush on that floor
+// (`PanelActionBar foot`, `[data-panel-foot]`), so the poke read as "more
+// below" and, with nothing left to re-measure, the cue could stay up over the
+// Batch Run button. The stretched wrapper's vertical clip (v9.98) stops that
+// poke; this is the hook's own guard for any other move: a style or class
+// change inside (a JS-driven animation's frames) re-measures, and so does the
+// end of any Web Animation inside the box. From #603, 12-11-2026.
 import { useCallback, useEffect, useState, type RefObject } from "react";
 
 /** Under this many px of hidden content, treat the edge as reached — sub-pixel
@@ -39,10 +49,25 @@ export function useScrollMore(ref: RefObject<HTMLElement | null>): ScrollMore {
       setAbove(el.scrollTop > SLACK);
       setBelow(el.scrollHeight - el.clientHeight - el.scrollTop > SLACK);
     };
+    // Web Animations (CSS and WAAPI-driven motion) fire no DOM event when
+    // they end: wait on each one's `finished`, once per animation.
+    const watched = new WeakSet<Animation>();
+    let alive = true;
+    const watchAnimations = () => {
+      for (const anim of el.getAnimations?.({ subtree: true }) ?? []) {
+        if (watched.has(anim)) continue;
+        watched.add(anim);
+        anim.finished.then(
+          () => alive && schedule(),
+          () => alive && schedule(),
+        );
+      }
+    };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(measure);
     };
     measure();
+    watchAnimations();
     el.addEventListener("scroll", schedule, { passive: true });
 
     const resize = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
@@ -55,14 +80,16 @@ export function useScrollMore(ref: RefObject<HTMLElement | null>): ScrollMore {
     observeChildren();
     const mutation =
       typeof MutationObserver !== "undefined"
-        ? new MutationObserver(() => {
-            observeChildren();
+        ? new MutationObserver((records) => {
+            if (records.some((r) => r.type === "childList")) observeChildren();
+            watchAnimations();
             schedule();
           })
         : null;
-    mutation?.observe(el, { childList: true, subtree: true });
+    mutation?.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
 
     return () => {
+      alive = false;
       if (frame) cancelAnimationFrame(frame);
       el.removeEventListener("scroll", schedule);
       resize?.disconnect();
