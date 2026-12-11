@@ -1,4 +1,5 @@
-// Full-screen gallery: every photo in the gallery, one at a time, edge to edge.
+// Full-screen gallery: every photo in the gallery as a grid, edge to edge;
+// click one to see it on its own.
 //
 // One surface: the gallery's action row, beside Export or Share. Signed in
 // only (free or paid); signed out, the same button opens sign-in. The viewer
