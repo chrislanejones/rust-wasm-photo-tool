@@ -168,3 +168,28 @@ resolve. Fixed:
   were already red on master, stale against the Day 6 redesign; with this
   branch's specimens, 7. All updated to the page as it is: 34 pass, 1
   opt-in screenshot test skipped.
+
+## The owner's laptop check (12-11-2026)
+
+Looking at v9.98 on a laptop, the owner sent Adjustments ("correct - my
+laptop is not the tallest") and then Eraser and Pen ("not correct"): both
+drew their preset circles, bunched toward the middle of the line, while
+Adjustments, which has none, showed the slider and number alone. Two
+changes, both in the one place each is decided:
+
+- `usePresetsShown` shows presets at **comfortable only** (a Tools body of
+  720 px or more). A laptop's Tools body is about 600 px, regular, so it
+  draws none. Measured at 1440×900: Eraser, Pen and Brush regular, no preset
+  rows; at 1440×1200 comfortable, presets over every track.
+- The circles span the line: `PresetRow` is `justify-between` with no inset,
+  and while it is drawn `SizeSlider`'s track stops are the presets
+  themselves, so the first preset is the line's start, the last its end, and
+  the thumb sits under the circle it matches. A value past the first or last
+  preset is typed or scrubbed (the arrows still step the whole legal range);
+  without the circles the legal ends rejoin the stops and the whole range
+  drags.
+
+Pinned by `size-slider.inline.test.tsx` (comfortable draws, regular and
+compact don't; 80 of 50 · 70 · 80 · 90 sits at 667/1000 with the circles,
+600/1000 without) and `e2e/presets-rule.spec.ts` (every tile at 600, 900 and
+1200 px tall; Brush's three rows end to end with the thumb under each pick).

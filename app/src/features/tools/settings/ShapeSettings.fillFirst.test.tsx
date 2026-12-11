@@ -30,9 +30,10 @@ import type { ToolSettings } from "@/lib/types";
 import type { ShapesMode } from "@/stores/useToolStore";
 import { ShapesSettings } from "./ShapeSettings";
 
-/** In an adaptive Tools frame, roomy (regular) unless said: the presets rule
- *  draws each slider's presets over its track there, and none at compact. */
-function renderPanel(overrides: Partial<ToolSettings> = {}, mode: ShapesMode = "shapes", density: PanelDensity = "regular") {
+/** In an adaptive Tools frame, tall (comfortable) unless said: the presets
+ *  rule draws each slider's presets over its track there, and none at
+ *  regular or compact. */
+function renderPanel(overrides: Partial<ToolSettings> = {}, mode: ShapesMode = "shapes", density: PanelDensity = "comfortable") {
   const onChange = vi.fn();
   const { container } = render(
     <ShapesSettings

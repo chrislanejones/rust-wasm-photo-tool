@@ -199,7 +199,7 @@ export function BatchWarning({ children, testId }: { children: ReactNode; testId
  * component's edge), then the given widths, then `max`, each an equal
  * segment, so the quick widths get useful travel and every legal width is
  * reachable by drag, arrows or typing. Presets (Keep and the widths) sit over
- * the track when the panel has room (usePresetsShown), like every slider's.
+ * the track when the window is tall (usePresetsShown), like every slider's.
  *
  * NO DEAD GAP. Widths between 0 and `min` are not legal, so the slider steps
  * across them by direction: any number in that gap reached FROM Keep (the

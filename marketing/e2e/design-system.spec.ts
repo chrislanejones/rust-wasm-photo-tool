@@ -467,13 +467,13 @@ test("the Create chapter draws every Create tile and its states, in both themes,
     }
   }
   // The brushes under the presets rule (12-10-2026): compact is one cluster
-  // and the Stabilizer, no presets; roomy puts each slider's presets over it.
+  // and the Stabilizer, no presets; tall puts each slider's presets over it.
   await tiles.getByRole("radio", { name: "Brush", exact: true }).click();
-  await states.getByRole("radio", { name: "Compact: no presets", exact: true }).click();
+  await states.getByRole("radio", { name: "Laptop or shorter: no presets", exact: true }).click();
   await expect(cards.first().locator(".ds-cluster .ds-crow__label")).toHaveText(["Brush Size", "Opacity", "Hardness"]);
   await expect(cards.first().getByText("Stroke Stabilizer")).toBeVisible();
   await expect(cards.first().locator(".ds-pp-presets__row")).toHaveCount(0);
-  await states.getByRole("radio", { name: "Roomy: presets over each track", exact: true }).click();
+  await states.getByRole("radio", { name: "Tall: presets over each track", exact: true }).click();
   await expect(cards.first().locator(".ds-pp-roomy .ds-ctl .ds-t-label")).toHaveText(["Brush Size", "Opacity", "Hardness"]);
   await expect(cards.first().locator(".ds-pp-roomy .ds-pp-presets__row")).toHaveCount(3);
   // The measured tables: one row per state, and the short-window table.

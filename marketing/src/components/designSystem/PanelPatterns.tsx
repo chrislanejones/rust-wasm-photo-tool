@@ -24,8 +24,11 @@ import { SectionHead, Specimen, source, type Preview } from "./specimen";
 export function Track({ pct, off }: { pct: number; off?: boolean }) {
   return (
     <span className={`ds-track${off ? " is-off" : ""}`}>
-      <span className="ds-track__fill" style={{ width: `${pct}%` }} />
-      <span className="ds-track__thumb" style={{ left: `${pct}%` }} />
+      {/* The thumb's center runs from 7px to 100% − 7px (a 14px thumb inside
+          the line, as a range input's does), so a preset circle over it can
+          center on it at every stop. */}
+      <span className="ds-track__fill" style={{ width: `calc(7px + (100% - 14px) * ${pct / 100})` }} />
+      <span className="ds-track__thumb" style={{ left: `calc(7px + (100% - 14px) * ${pct / 100})` }} />
     </span>
   );
 }
@@ -109,10 +112,6 @@ export function Disclosure({ label, summary, open, children }: { label: string; 
   );
 }
 
-function Chips({ values, on }: { values: readonly (string | number)[]; on?: string | number }) {
-  return <div className="ds-pp-chips">{values.map((v) => <span key={v} className={v === on ? "is-on" : ""}>{v}</span>)}</div>;
-}
-
 // ── the five panels ──────────────────────────────────────────────────────
 
 export const ENHANCE_STATES: Record<string, readonly { id: string; label: string }[]> = {
@@ -155,19 +154,23 @@ export function ResizeBody({ state, d = "compact" }: { state: string; d?: Densit
         <span className="ds-pp-wh__l">H</span><span className="ds-input ds-pp-num">1198</span>
         <span className="ds-pp-lock"><Lock size={14} /></span>
       </div>
-      {/* The presets rule (12-10-2026): compact draws the inline rows alone;
-          roomy draws each slider's presets directly over its track. */}
-      {d === "compact" ? (
+      {/* The presets rule (12-10-2026; tall-only since 12-11-2026): regular
+          and compact draw the inline rows alone; comfortable draws each
+          slider's presets directly over its track, end to end, the thumb
+          under the lit one (Quality 80: the third of four). */}
+      {d !== "comfortable" ? (
         <div className="ds-cluster">
           <InlineRow label="Scale" pct={100} value="100%" />
           <InlineRow label="Quality" pct={78} value="80" />
         </div>
       ) : (
         <div className="ds-pp-roomy">
-          {([["Scale", 100, "100%", [10, 25, 50, 75, 100], 100], ["Quality", 78, "80", [50, 70, 80, 90], 80]] as const).map(([l, p, v, vals, on]) => (
+          {([["Scale", 100, "100%", [10, 25, 50, 75, 100], 100], ["Quality", 66.7, "80", [50, 70, 80, 90], 80]] as const).map(([l, p, v, vals, on]) => (
             <div key={l} className="ds-ctl">
               <div className="ds-ctl__top"><span className="ds-t-label">{l}</span><span className="ds-input ds-crow__value">{v}</span></div>
-              <Chips values={vals} on={on} />
+              <span className="ds-pp-presets__row">
+                {vals.map((x) => <span key={x} className={x === on ? "is-on" : ""}>{x}</span>)}
+              </span>
               <Track pct={p} />
             </div>
           ))}
