@@ -420,8 +420,8 @@ export function GalleryBar({
   // shift-clicks extend from where you left off.
   const rangeAnchorRef = useRef<number | null>(null);
 
-  // The full-screen gallery. Opens on the canvas photo; "Open in Editor" in
-  // it is the same `onSelect` a thumbnail click calls.
+  // The full-screen gallery. Opens as a grid with the canvas photo marked;
+  // "Open in Editor" in it is the same `onSelect` a thumbnail click calls.
   const [viewerOpen, setViewerOpen] = useState(false);
   const openViewer = () => setViewerOpen(true);
 
