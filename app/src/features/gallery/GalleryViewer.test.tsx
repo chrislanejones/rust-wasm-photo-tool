@@ -125,7 +125,7 @@ describe("GalleryViewer — the photo view", () => {
     expect(title()).toBe("a");
   });
 
-  it("leaves modified arrows to the app (Alt+← is not a flip)", () => {
+  it("a modified arrow is not a flip (Alt+←)", () => {
     open("a");
     openPhoto("a", 1);
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "ArrowRight", altKey: true });
@@ -205,5 +205,41 @@ describe("GalleryViewer — the photo view", () => {
     rerender([photos[0]!, photos[2]!]);
     expect(title()).toBe("c");
     expect(position()).toMatch(/^2 of 2/);
+  });
+});
+
+describe("GalleryViewer — its keys stay in it", () => {
+  // The editor's shortcuts listen on the window. Focus is on the dialog itself
+  // once a grid tile has opened a photo, so Enter would apply a crop you can't
+  // see, and Ctrl+Z would undo on the canvas behind.
+  it.each([
+    ["Enter", {}],
+    ["z", { ctrlKey: true }],
+    ["Delete", {}],
+    [" ", {}],
+    ["f", { altKey: true }],
+  ])("%s never reaches the editor behind it", (key, mods) => {
+    const editor = vi.fn();
+    window.addEventListener("keydown", editor);
+    try {
+      open("b");
+      fireEvent.keyDown(screen.getByRole("dialog"), { key, ...mods });
+      openPhoto("b", 2);
+      fireEvent.keyDown(screen.getByRole("dialog"), { key, ...mods });
+      expect(editor).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener("keydown", editor);
+    }
+  });
+
+  it("still flips, goes back and closes by key", () => {
+    const { onOpenChange } = open("a");
+    openPhoto("a", 1);
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "ArrowRight" });
+    expect(title()).toBe("b");
+    escape();
+    expect(grid()).not.toBeNull();
+    escape();
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

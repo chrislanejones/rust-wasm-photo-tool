@@ -11,6 +11,7 @@ import { canonicalCornerRadii, type Point } from "@/lib/shapeSloppiness";
 import { normalizeDeg } from "@/lib/shapeRotation";
 import { drawArrowPreview, drawCropPreview, drawShapePreview } from "@/lib/drawPreview";
 import { constrainCropFallback, freeCropRect } from "@/lib/cropRatioFallback";
+import { inModal } from "@/lib/inModal";
 import { PressQueue } from "@/lib/pressQueue";
 import { removeCalloutOf, usePinSteps } from "@/hooks/usePinSteps";
 import { liveDragActive, takeLiveEdit, takeLiveRadii } from "@/lib/liveEditGeometry";
@@ -589,12 +590,8 @@ export function useDrawingTools({
   useLayoutEffect(() => {
     if (!editState) return;
     const onKey = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
-      ) {
-        return;
-      }
+      const t = e.target;
+      if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || inModal(t)) return;
       const es = editStateRef.current;
       if (!es) return;
       if (e.key === "Enter") {

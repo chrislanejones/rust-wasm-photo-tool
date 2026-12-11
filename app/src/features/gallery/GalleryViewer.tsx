@@ -93,6 +93,10 @@ function ViewerContent({
   // The photo view's keys, on the dialog itself: a click on the stage leaves
   // focus on the dialog, so a handler inside the view would stop hearing them.
   const onKeyDown = (e: KeyboardEvent) => {
+    // Every key stays in here. The editor's shortcuts listen on the window, so
+    // Enter would apply a crop and Ctrl+Z undo on a canvas you can't see. Esc
+    // still closes (Radix hears it in the capture phase).
+    e.stopPropagation();
     if (view !== "photo" || e.altKey || e.ctrlKey || e.metaKey) return;
     const to =
       e.key === "ArrowRight" ? index + 1

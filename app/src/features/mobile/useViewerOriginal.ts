@@ -74,7 +74,11 @@ export function useViewerOriginal(key: string | null): ViewerOriginal {
     return () => {
       live = false;
       window.clearTimeout(timeout);
-      if (created) URL.revokeObjectURL(created);
+      if (!created) return;
+      URL.revokeObjectURL(created);
+      // Forget the result with its URL: coming back to this photo before the
+      // next one has loaded would otherwise paint a revoked URL.
+      setSettled((s) => (s?.src === created ? null : s));
     };
   }, [key]);
 

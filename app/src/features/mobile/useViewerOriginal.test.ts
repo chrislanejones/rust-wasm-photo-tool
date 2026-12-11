@@ -119,6 +119,18 @@ describe("useViewerOriginal", () => {
     expect(revoked).toContain("blob:a");
   });
 
+  it("coming back to a photo never hands out its revoked URL", async () => {
+    render("a");
+    read("a").resolve("blob:a");
+    await flush();
+    decodes[0]!.resolve();
+    await flush();
+    render("b"); // revokes blob:a, and b never loads
+    render("a");
+    expect(revoked).toContain("blob:a");
+    expect(last).toMatchObject({ src: null, pending: true, failed: false });
+  });
+
   it("a superseded read cannot land on the next photo", async () => {
     render("a");
     render("b");

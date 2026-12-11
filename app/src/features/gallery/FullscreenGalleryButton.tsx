@@ -18,6 +18,12 @@ function useClerkOpenSignIn(): () => void {
 }
 const useOpenSignIn: () => (() => void) | null = CLOUD_CONFIGURED ? useClerkOpenSignIn : () => null;
 
+/** Whether the button draws at all, for a layout that counts its tiles. */
+export function useFullscreenGalleryShown(): boolean {
+  const signedIn = useUIStore((s) => s.userMode !== "demo");
+  return signedIn || CLOUD_CONFIGURED;
+}
+
 export function FullscreenGalleryButton({
   onOpen,
   className,

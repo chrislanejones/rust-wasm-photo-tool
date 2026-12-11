@@ -143,6 +143,9 @@ through with the arrows, the arrow keys, Home and End, swipes on a phone
 or the strip of thumbnails; All Photos goes back to the grid, and Open in
 Editor sends the one on screen to the canvas.
 
+Edit › Canvas Size's Scale is one row, a slider with its number beside
+it, like the rest of the Tools panels.
+
 The marketing site got a pass too: the design-system page is drawn with
 the new presets rule, the menus read correctly to screen readers, and
 the OpenRaster and design-system pages no longer spill sideways on

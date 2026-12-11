@@ -17,7 +17,7 @@ import { PairButton } from "@/features/pair/PairButton";
 import { SendToPhoneButton } from "@/features/pair/SendToPhoneButton";
 import { PendingImportTile } from "./PendingImportTile";
 import { GalleryLoadingRegion } from "./GalleryLoadingRegion";
-import { FullscreenGalleryButton } from "./FullscreenGalleryButton";
+import { FullscreenGalleryButton, useFullscreenGalleryShown } from "./FullscreenGalleryButton";
 import { GalleryViewer } from "./GalleryViewer";
 import { useGalleryLoading } from "./useGalleryLoading";
 import { useActivityWhile } from "@/lib/activity";
@@ -189,12 +189,13 @@ function GalleryActions({
   // three and an orphan; three sit in a row; two side by side. Five (a
   // selection adds Unselect) stay two wide, the last one across both columns,
   // because a three-wide tile is too narrow for "Delete Selected".
+  const fullscreenShown = useFullscreenGalleryShown();
   const tiles =
     (totalCount > 1 ? (vertical ? 2 : 1) : 0) +
     (some && onClearSelection ? 1 : 0) +
     ((some ? onDeleteSelected : onDeleteAll) ? 1 : 0) +
     (onExportSelected ? 1 : 0) +
-    (onOpenFullscreen ? 1 : 0);
+    (onOpenFullscreen && fullscreenShown ? 1 : 0);
   const actionRow = vertical
     ? `grid ${tiles === 3 ? "grid-cols-3" : tiles === 1 ? "grid-cols-1" : "grid-cols-2 [&>:last-child:nth-child(odd)]:col-span-2"} gap-2 [grid-auto-rows:1fr] [&>button]:h-full [&>button]:w-full [&>button]:flex-col [&>button]:gap-1`
     : "flex flex-wrap items-center justify-end gap-1";

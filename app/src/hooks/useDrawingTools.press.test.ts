@@ -330,3 +330,31 @@ describe("Apply while the engine is busy", () => {
     expect(result.current.editState?.start).toEqual({ x: 60, y: 60 }); // B is the live edit
   });
 });
+
+describe("the pending shape's keys, with a dialog open over the canvas", () => {
+  it("a Delete pressed inside the dialog does not touch the shape behind it", async () => {
+    const { result, answer } = setup();
+    let down!: Promise<void>;
+    act(() => {
+      down = result.current.onMouseDown(ev(10, 10));
+    });
+    act(() => {
+      result.current.onMouseMove(ev(60, 60));
+      result.current.onMouseUp();
+    });
+    await act(async () => {
+      await answer(0, -1); // empty canvas
+      await down;
+    });
+    expect(result.current.editState).not.toBeNull();
+
+    document.body.innerHTML = `<div role="dialog" aria-modal="true" tabindex="-1"></div>`;
+    const press = (el: Element, key: string) =>
+      act(() => void el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })));
+    press(document.querySelector("[role=dialog]")!, "Delete");
+    expect(result.current.editState).not.toBeNull();
+
+    press(document.body, "Delete");
+    expect(result.current.editState).toBeNull();
+  });
+});

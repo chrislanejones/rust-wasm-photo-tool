@@ -4,7 +4,7 @@
 // capture phase. A key pressed inside an open modal — the full-screen
 // gallery's ← → above all — must not reach the shapes picked behind it.
 import { describe, expect, it } from "vitest";
-import { inModal } from "./useAnnotationSelection";
+import { inModal } from "./inModal";
 
 describe("inModal", () => {
   it("is true for a key from inside an open modal, at any depth", () => {

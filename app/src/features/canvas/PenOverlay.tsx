@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { StrokeLeash, getStrokeLeash, NO_LEASH } from "@/lib/strokeLeash";
 import { useToolStore } from "@/stores/useToolStore";
 import { alphaOf } from "@/lib/colors";
+import { inModal } from "@/lib/inModal";
 import { usePenSession } from "./penSession";
 import type { Anchor, Pt } from "./penPath";
 import { serialize, deserialize, runExclusive, resolveHit } from "./penPath";
@@ -450,9 +451,10 @@ export function PenOverlay({
   useEffect(() => {
     const onUndoKey = (e: KeyboardEvent) => {
       if (e.shiftKey || !(e.ctrlKey || e.metaKey)) return;
-      // A text field keeps its own Ctrl+Z (the canvas menu's number boxes).
+      // A text field keeps its own Ctrl+Z (the canvas menu's number boxes), and
+      // an open dialog's keys are the dialog's.
       const t = e.target;
-      if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) return;
+      if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || inModal(t)) return;
       if (e.key !== "z" && e.key !== "Z") return;
       // Only swallow it when there is something to swallow it for. With no
       // anchors down, this must reach the global handler so Ctrl+Z still
