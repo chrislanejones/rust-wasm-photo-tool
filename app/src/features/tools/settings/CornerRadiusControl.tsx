@@ -19,15 +19,19 @@
 //     also a button: "One corner · Alt" (RowModes, the swatch rows' spelling).
 //     A click pins the corners open without the key; a corner picked, or
 //     Escape, closes them.
-//   • `box` — one radius for a whole box (Text › Background, Batch › Text):
-//     the same numbers preset row, Square · Rounded · Pill. Three discrete
-//     radii, not a track — they keep the speech bubble's tail flush (Rust
-//     `build_annotation_tile`); Pill is the 999 sentinel, clamped to half the
-//     shorter side when drawn.
+//   • `box` — one radius for a whole box (Text › Background, Batch › Text).
+//     A slider since the presets rule (12-10-2026: a control that was only
+//     presets becomes a slider, its presets over the track when there is
+//     room). It was three discrete radii; any radius is safe, since the
+//     engine keeps the speech bubble's tail clear of the rounded corners
+//     whatever their size (Rust `build_annotation_tile`, `rad_eff`). Pill is
+//     the 999 sentinel, clamped to half the shorter side when drawn, so it IS
+//     a pill on any box under 1998px; only it is labelled "· Pill". A typed
+//     200–998 is drawn as that radius, clamped the same way: a pill on a
+//     small box, a rounded rectangle on a big one, so it is not called a
+//     pill and does not light the Pill preset.
 import { useEffect, useRef, useState } from "react";
 import { SizeSlider } from "@/components/ui/size-slider";
-import { ControlRow } from "@/components/ui/control-row";
-import { PresetRow } from "@/components/ui/preset-row";
 import { RowModeButton, RowModes } from "@/components/ui/row-mode";
 import { ToolButton } from "@/components/ui/tool-button";
 import { useRadioGroup } from "@/components/ui/use-radio-group";
@@ -100,38 +104,36 @@ export function CornerRadiusControl(props: CornerRadiusControlProps) {
   return props.variant === "box" ? <BoxCornerRadius {...props} /> : <ShapeCornerRadius {...props} />;
 }
 
-/** A box's corner presets: Square, Rounded, Pill. */
-const BOX_CORNER_RADII = [0, 16, 999] as const;
-/** Pill: at or past this the box is drawn as a pill. */
-const PILL_FROM = 200;
-const boxPreset = (r: number) => (r <= 0 ? 0 : r >= PILL_FROM ? 999 : 16);
-const boxName = (r: number) => (r <= 0 ? "Square" : r >= PILL_FROM ? "Pill" : "Rounded");
+/** A box's corner presets: Square, Rounded, Round, Pill. The track is on
+ *  their scale (an equal segment each), so most of it is the useful 0–64px
+ *  and the last stretch runs out to Pill. */
+const BOX_CORNER_RADII = [0, 16, 64, 999] as const;
+/** The Pill sentinel (the engine clamps it to half the shorter side). */
+const PILL = 999;
+const boxName = (r: number) => (r <= 0 ? "Square" : r >= PILL ? "Pill" : r <= 16 ? "Rounded" : "Round");
 
 function BoxCornerRadius({ value, onChange, label = "Corner Radius" }: BoxProps) {
-  const pill = boxPreset(value) === 999;
-  // The readout is the stored radius (the Text default is 8, not a preset),
-  // and a preset lights only when it IS the value; any pill radius lights Pill.
-  const lit = pill ? 999 : (BOX_CORNER_RADII as readonly number[]).includes(value) ? value : -1;
+  const pill = value >= PILL;
   return (
-    <ControlRow
-      label={label}
-      value={pill ? "Pill" : `${Math.max(0, value)}px`}
+    <SizeSlider
+      layout="inline"
+      // The label names the pill; the range keeps one name throughout.
+      label={pill ? `${label} · Pill` : label}
+      name={label}
+      value={Math.max(0, value)}
+      min={0}
+      max={999}
+      onChange={onChange}
+      presets={BOX_CORNER_RADII}
+      variant="numbers"
+      unit="px"
+      renderPreset={(r) => (
+        <span className="font-mono text-xs text-theme-foreground" title={boxName(r)}>
+          {r === 999 ? "Pill" : r}
+        </span>
+      )}
       edited={{ isEdited: value > 0, onReset: () => onChange(0), dot: false }}
-    >
-      <PresetRow
-        label={label}
-        presets={BOX_CORNER_RADII}
-        value={lit}
-        onChange={onChange}
-        unit="px"
-        variant="numbers"
-        renderPreset={(r) => (
-          <span className="font-mono text-xs text-theme-foreground" title={boxName(r)}>
-            {r === 999 ? "Pill" : r}
-          </span>
-        )}
-      />
-    </ControlRow>
+    />
   );
 }
 
@@ -242,6 +244,11 @@ function ShapeCornerRadius({ shape, settings, onChange }: ShapeProps) {
         presetsSlot={tiles}
         variant="numbers"
         unit="px"
+        // The drag-or-type number box, as on every slider in the Tools card
+        // (the presets rule, 12-10-2026); "Mixed" shows as text.
+        editableValue
+        min={0}
+        max={999}
         // The reset arrow (as on Scale and Quality) squares every corner in
         // one click — the way back from a one-corner Shift-drag. No "changed
         // on this photo" dot: a shape's corners aren't per-photo.

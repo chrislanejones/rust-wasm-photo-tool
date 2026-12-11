@@ -15,7 +15,9 @@ vi.hoisted(() => {
   vi.stubEnv("VITE_CLERK_PUBLISHABLE_KEY", "");
 });
 afterAll(() => vi.unstubAllEnvs());
+import type { ReactNode } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { PanelBudgetProvider, PanelFrameProvider, type PanelDensity } from "@/components/ui/panel-density";
 import { defaultToolSettings } from "@/lib/defaultToolSettings";
 import { useToolStore } from "@/stores/useToolStore";
 import type { ToolSettings } from "@/lib/types";
@@ -27,7 +29,9 @@ vi.mock("@/hooks/useAIJob", () => ({
 
 const SECTIONS = ["Background", "Stroke", "Drop Shadow"] as const;
 
-function renderPanel(overrides: Partial<ToolSettings> = {}) {
+/** Outside a frame (`undefined`) or inside an adaptive Tools frame at a
+ *  density: the presets rule draws preset rows only above compact. */
+function renderPanel(overrides: Partial<ToolSettings> = {}, density?: PanelDensity) {
   const onChange = vi.fn();
   const settings = { ...defaultToolSettings, ...overrides };
   render(
@@ -37,7 +41,13 @@ function renderPanel(overrides: Partial<ToolSettings> = {}) {
       activePhotoId={null}
       stampToolRef={{ current: null }}
     />,
-    { wrapper: TooltipProvider },
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <TooltipProvider>
+          {density ? <PanelBudgetProvider value={{ density }}><PanelFrameProvider density={density}>{children}</PanelFrameProvider></PanelBudgetProvider> : children}
+        </TooltipProvider>
+      ),
+    },
   );
   return { onChange, settings };
 }
@@ -79,11 +89,12 @@ it("a shut header still says what is on", () => {
 });
 
 it("opening Stroke and picking a width turns the stroke on", () => {
-  const { onChange } = renderPanel();
+  // A roomy panel: the presets (Off · 2 · 6 · 20, drawn as stroke corners)
+  // sit over the track. The slider's own value is a track position, so pick
+  // a width by its preset.
+  const { onChange } = renderPanel({}, "regular");
   expect(header("Stroke").textContent).toContain("Off");
   fireEvent.click(header("Stroke"));
-  // The row has presets now (Off · 2 · 6 · 20, drawn as stroke corners), so
-  // the slider's own value is a track position: pick a width by its preset.
   fireEvent.click(screen.getByRole("radio", { name: "Stroke Width 6px" }));
   expect(onChange).toHaveBeenLastCalledWith(
     expect.objectContaining({ textStrokeWidth: 6 }),

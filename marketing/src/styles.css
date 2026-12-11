@@ -4326,7 +4326,8 @@ a { color: inherit; }
   --b-ink-3: oklch(48% 0.02 50);
   --b-rule: oklch(84% 0.015 70);
   --b-rule-soft: oklch(80% 0.015 70);
-  --b-accent: oklch(55% 0.16 55);
+  /* 52%, not 55%: AA 4.5:1 on the cream surfaces (55% was 4.1–4.4:1). */
+  --b-accent: oklch(52% 0.16 55);
   --b-card: oklch(98% 0.006 75);
 
   background: oklch(95% 0.012 75);

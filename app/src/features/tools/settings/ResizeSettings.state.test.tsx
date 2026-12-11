@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { PanelBudgetProvider, PanelFrameProvider, type PanelDensity } from "@/components/ui/panel-density";
 import { ResizeSettings } from "./ResizeSettings";
 vi.mock('@/lib/encodeSupport', () => ({ canEncode: async () => false }));
 const weightMock = vi.hoisted(() => ({ value: null as null | { projectedBytes: number; limitBytes: number; pass: boolean; gainPercent: number } }));
@@ -167,9 +168,21 @@ describe('PNG below Quality 100: no lossless estimate before the measurement', (
 });
 
 // UI Refinement Day 1 (12-09-2026): the compact panel.
-/** The section's own toggle (its lightbulb is also "Method & presets …"). */
+/** The section's own toggle (its lightbulb is also "Resampling …"). */
 const sectionToggle = () =>
-  screen.getAllByRole('button', { name: /^Method & presets/ }).find((b) => b.hasAttribute('aria-expanded'))!;
+  screen.getAllByRole('button', { name: /^Resampling/ }).find((b) => b.hasAttribute('aria-expanded'))!;
+/** The Tools sidebar's measured budget at `density` (ToolsSidebar provides
+ *  it): the panel is an adaptive frame, so the presets rule follows it. */
+const inSidebar = (density: PanelDensity) =>
+  function Sidebar({ children }: { children: ReactNode }) {
+    return (
+      <TooltipProvider>
+        <PanelBudgetProvider value={{ density }}>
+          <PanelFrameProvider density={density}>{children}</PanelFrameProvider>
+        </PanelBudgetProvider>
+      </TooltipProvider>
+    );
+  };
 describe('compact Resize & Compress', () => {
   it('keeps Method in ONE collapsed section that names the method while shut, and closing it resets nothing', async () => {
     render(<ResizeSettings {...props()} imageWidth={5000} imageHeight={2500} />, { wrapper: TooltipProvider });
@@ -194,14 +207,22 @@ describe('compact Resize & Compress', () => {
     });
     expect(p.onResizeOnly).toHaveBeenCalledWith(2500, 1250, 2);
   });
-  it('the presets live in the section and still set the values', async () => {
+  it('a roomy panel draws Scale\'s and Quality\'s presets over their tracks, and they set the values', async () => {
     const p = props();
-    render(<ResizeSettings {...p} />, { wrapper: TooltipProvider });
-    fireEvent.click(sectionToggle());
+    render(<ResizeSettings {...p} />, { wrapper: inSidebar('regular') });
     fireEvent.click(screen.getByRole('radio', { name: 'Quality 90%' }));
     expect(p.onQualityChange).toHaveBeenLastCalledWith(90);
     fireEvent.click(screen.getByRole('radio', { name: 'Scale 50%' }));
     expect(width()).toBe('128');
+    await act(async () => {});
+  });
+  it('a compact panel draws no preset row: the tracks and the number boxes only', async () => {
+    render(<ResizeSettings {...props()} />, { wrapper: inSidebar('compact') });
+    expect(screen.getByRole('slider', { name: 'Scale' })).toBeTruthy();
+    expect(screen.getByRole('slider', { name: 'Quality' })).toBeTruthy();
+    expect(screen.getByRole('spinbutton', { name: 'Quality value' })).toBeTruthy();
+    expect(screen.queryByRole('radiogroup', { name: 'Scale presets' })).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: 'Quality presets' })).toBeNull();
     await act(async () => {});
   });
   it('Quality takes a typed 100, past the track\'s last preset, and nothing applies until Apply', async () => {

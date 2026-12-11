@@ -46,10 +46,15 @@ export const SECTION_GROUPS: readonly SectionGroup[] = [
 ];
 
 /** Anchors inside a section that a link may name (they live on the Editor tab). */
-export const EDITOR_SUB_ANCHORS: readonly string[] = ["number-fields", "known-gaps", "create-short-windows", "edit-short-windows", "adaptive-density", "edit-family"];
+export const EDITOR_SUB_ANCHORS: readonly string[] = ["number-fields", "known-gaps", "create-short-windows", "edit-short-windows", "adaptive-density", "commit-at-the-foot", "presets-rule", "presets-optional", "edit-family"];
 
 /** Where the compact Enhance panels stand. One string, flipped at release. */
-export const ENHANCE_STATUS = "In development · not in a release yet";
+/** Every editor chapter shipped compact in v9.97 (#594, #596, #597, #601);
+ *  the drawings show the presets rule and the commit-at-the-foot row, which
+ *  come with v9.98. One string, so the five chapters cannot drift apart again
+ *  (four still said "In development" after v9.97 shipped them). */
+export const CHAPTER_STATUS = "Shipped in v9.97 · drawn with v9.98's presets rule";
+export const ENHANCE_STATUS = CHAPTER_STATUS;
 
 export const PRINCIPLES: readonly { title: string; body: string }[] = [
   { title: "Consistency over novelty", body: "A control looks and behaves the same everywhere it appears. A new look has to earn its place against the one people already know." },
@@ -128,7 +133,7 @@ export const COMPONENTS: readonly ComponentDoc[] = [
   { name: "HistogramFooter", category: "Surfaces", source: "app/src/features/tools/HistogramFooter.tsx", what: "The one histogram under Adjustments, Levels and Presets, outside the scrolling body so it stays put: a third of the card less 13px, never under 144px. When pinning it would leave the settings under that same 144px (a short window, 200% zoom) it joins the end of the scroll instead. The same chart as Review's." },
   { name: "Dialog", category: "Surfaces", source: "app/src/components/ui/dialog.tsx", what: "The modal primitive, with the shared scrim and focus trap." },
   { name: "Tooltip", category: "Surfaces", source: "app/src/components/ui/tooltip.tsx", what: "Hover and focus hints. The native title attribute is not used as a tooltip." },
-  { name: "PanelActionBar", category: "Surfaces", source: "app/src/components/ui/panel-action-bar.tsx", what: "The actions at the foot of a settings panel: Apply Crop, Reset and Apply, Reset and Auto. An action that acts at once is never dressed as an Apply: Resize's Resize Image and Compress Image are icon-over-label action tiles, and its Apply is a separate full-width button, last." },
+  { name: "PanelActionBar", category: "Surfaces", source: "app/src/components/ui/panel-action-bar.tsx", what: "The actions at the foot of a settings panel: Apply Crop, Reset and Apply, Reset and Auto. An action that acts at once is never dressed as an Apply: Resize's Resize Image and Compress Image are icon-over-label action tiles, and its Apply is a separate full-width button, last. A panel's one commit says `foot`: on the card's lower edge when the settings leave room, inline after them when they don't, the same element either way." },
 ];
 
 /** The shared number field's states (app/src/components/ui/scrub-number-field.tsx):
@@ -244,8 +249,9 @@ export const ADAPTIVE_BANDS: readonly { aspect: string; compact: string; regular
   { aspect: "A numeric row", compact: "label · track · value box on one line", regular: "label and value box over a full-width track", comfortable: "the same, with more room between rows" },
   { aspect: "Rows in a cluster", compact: "8px apart", regular: "12px apart", comfortable: "16px apart" },
   { aspect: "Icon-over-label tiles", compact: "44px", regular: "52px", comfortable: "64px, a 24px icon" },
-  { aspect: "Disclosures that open when they fit", compact: "shut", regular: "Select's Refine", comfortable: "Refine, Resize's Method & presets, the preset rows" },
-  { aspect: "Resize's Apply", compact: "last, reached by scrolling", regular: "last, at the foot of the body", comfortable: "last, at the foot of the body" },
+  { aspect: "A slider's presets (the presets rule)", compact: "not drawn: label · track · number box only", regular: "directly over its own track", comfortable: "directly over its own track" },
+  { aspect: "Disclosures that open when they fit", compact: "shut", regular: "Select's Refine", comfortable: "Refine, Resize's Resampling" },
+  { aspect: "A panel's commit", compact: "on the card's lower edge if the settings leave room; else inline, reached by scrolling", regular: "the same: it follows the room, not the band", comfortable: "the same: it follows the room, not the band" },
   { aspect: "Never", compact: "a smaller target or a dropped control", regular: "a sticky footer, or a density change after a click", comfortable: "a band that overflows while it settles: it steps down" },
 ];
 
@@ -284,7 +290,7 @@ export const ENHANCE_PANELS: readonly EnhancePanelDoc[] = [
     id: "resize", name: "Resize & Compress", source: "app/src/features/tools/settings/ResizeSettings.tsx",
     status: "Set new dimensions and shrink the file — one panel, both scores",
     commits: "Apply (the footer) writes the size and quality you set, one undo step. Resize Image and Compress Image act at once, without Apply.",
-    controls: ["W and H (named width and height) with the aspect lock, on one row", "Scale, 10–100%, the track keeping the 10 / 25 / 50 / 75 / 100 positions", "Quality, 10–100, the track keeping 50 / 70 / 80 / 90", "Method & presets, closed by default, showing its method (Lanczos3) while closed: Method, Scale presets, Quality presets", "Format preview: WebP, JPEG, PNG, AVIF. A preview of the weight, not a conversion", "Image weight: one meter, ≈ size / Google's limit, Pass or Over in words, and how much smaller than the upload"],
+    controls: ["W and H (named width and height) with the aspect lock, on one row", "Scale, 10–100%, the track keeping the 10 / 25 / 50 / 75 / 100 positions", "Quality, 10–100, the track keeping 50 / 70 / 80 / 90", "Scale's and Quality's presets over their tracks when the panel is roomy, none when compact (the presets rule)", "Resampling, closed by default, showing its method (Lanczos3) while closed: Method", "Format preview: WebP, JPEG, PNG, AVIF. A preview of the weight, not a conversion", "Image weight: one meter, ≈ size / Google's limit, Pass or Over in words, and how much smaller than the upload"],
     menu: ["Resize Image", "Compress Image"],
     states: ["AVIF off where the browser can't encode it, with the reason: “This browser can't encode AVIF — it would save as PNG.”", "While the weight is measured it shows ≈ and the formula estimate (a PNG below Quality 100 waits as a skeleton)", "Resize Image off at or under 2500 px: “Already within 2500 px”"],
   },
@@ -323,7 +329,7 @@ export const ENHANCE_PANELS: readonly EnhancePanelDoc[] = [
 ];
 
 /** Where the compact Select panel and the reordered top bar stand. One string, flipped at release. */
-export const SELECT_STATUS = "In development · not in a release yet";
+export const SELECT_STATUS = CHAPTER_STATUS;
 
 /** The six Select tiles, as the development branch builds them
  *  (app/src/features/tools/settings/SelectSettings.tsx, selectReasons.ts). */
@@ -366,7 +372,7 @@ export const SELECT_HEIGHTS: readonly SelectHeightRow[] = [
 ];
 
 /** Where the compact Create panels stand. One string, flipped at release. */
-export const CREATE_STATUS = "In development · not in a release yet";
+export const CREATE_STATUS = CHAPTER_STATUS;
 
 /** The Create tiles, as the development branch builds them (UI Refinement
  *  Day 3, 12-09-2026). `tileId` is the registry key under `create/`. Select
@@ -383,53 +389,55 @@ export interface CreateTileDoc {
   panelOnly: string;
   states: readonly { id: string; label: string }[];
 }
-const SHUT_OPEN = [{ id: "shut", label: "Presets shut" }, { id: "open", label: "Presets open" }] as const;
+/** The presets rule (12-10-2026): a compact panel draws no preset circles;
+ *  a roomy one draws each slider's directly over its track. */
+const COMPACT_ROOMY = [{ id: "shut", label: "Compact: no presets" }, { id: "open", label: "Roomy: presets over each track" }] as const;
 export const CREATE_TILE_DOCS: readonly CreateTileDoc[] = [
   {
     tileId: "brush", name: "Brush", source: "app/src/features/tools/settings/PaintSettings.tsx",
-    parts: "Title; Color (13 swatches and +, with the Opacity and Tints & Shades line); one cluster of inline rows: Brush Size, Opacity, Hardness; Stroke Stabilizer as four compact tiles; Brush presets, shut.",
+    parts: "Title; Color (13 swatches and +, with the Opacity and Tints & Shades line); one cluster of inline rows: Brush Size, Opacity, Hardness; Stroke Stabilizer as four compact tiles; Each slider’s presets over its track when the panel is roomy, none when compact.",
     menu: "Color, Size (1–50 px), Opacity, Hardness, Stabilizer.",
     panelOnly: "The preset circles: one click to a size the menu reaches by typing.",
-    states: SHUT_OPEN,
+    states: COMPACT_ROOMY,
   },
   {
     tileId: "pen", name: "Pen", source: "app/src/features/tools/settings/PaintSettings.tsx",
-    parts: "Title; Stroke Color; Stroke Width (1–40 px), inline; Background (None or a color) and its color; Stroke Stabilizer, compact; Stroke presets, shut.",
+    parts: "Title; Stroke Color; Stroke Width (1–40 px), inline; Background (None or a color) and its color; Stroke Stabilizer, compact; Each slider’s presets over its track when the panel is roomy, none when compact.",
     menu: "Stroke color, Stroke width, Fill and Fill color; while a path is drawn, its own Close and Cancel.",
     panelOnly: "The Stabilizer and the presets.",
-    states: SHUT_OPEN,
+    states: COMPACT_ROOMY,
   },
   {
     tileId: "clone-stamp", name: "Clone Stamp", source: "app/src/features/tools/settings/StampSettings.tsx",
-    parts: "Title (its lightbulb: Alt-click the source, then paint); one cluster: Brush Size (4–64 px), Hardness, Opacity; Stroke Stabilizer, compact; Brush presets, shut.",
+    parts: "Title (its lightbulb: Alt-click the source, then paint); one cluster: Brush Size (4–64 px), Hardness, Opacity; Stroke Stabilizer, compact; Each slider’s presets over its track when the panel is roomy, none when compact.",
     menu: "Size, Opacity, Hardness.",
     panelOnly: "The Stabilizer and the presets.",
-    states: SHUT_OPEN,
+    states: COMPACT_ROOMY,
   },
   {
     tileId: "blur-brush", name: "Blur Brush", source: "app/src/features/tools/settings/PaintSettings.tsx",
-    parts: "Title; Blur, Pixelate or Solid as three compact tiles; one cluster: Brush Size with Blur Intensity (Blur) or Block Size (Pixelate); Solid's color grid; Stroke Stabilizer, compact; Brush presets, shut.",
+    parts: "Title; Blur, Pixelate or Solid as three compact tiles; one cluster: Brush Size with Blur Intensity (Blur) or Block Size (Pixelate); Solid's color grid; Stroke Stabilizer, compact; Each slider’s presets over its track when the panel is roomy, none when compact.",
     menu: "Effect, Size, Intensity or Block size, and Solid's color.",
     panelOnly: "The Stabilizer and the presets.",
     states: [{ id: "gaussian", label: "Blur" }, { id: "pixelate", label: "Pixelate" }, { id: "solid", label: "Solid" }],
   },
   {
     tileId: "eraser", name: "Eraser", source: "app/src/features/tools/settings/AISettings.tsx",
-    parts: "Title; one cluster: Eraser Size (1–100 px), Opacity, Hardness; Stroke Stabilizer, compact; Eraser presets, shut. The same panel as Enhance's AI eraser, now compact in both tabs.",
+    parts: "Title; one cluster: Eraser Size (1–100 px), Opacity, Hardness; Stroke Stabilizer, compact; Each slider’s presets over its track when the panel is roomy, none when compact. The same panel as Enhance's AI eraser, now compact in both tabs.",
     menu: "Size, Opacity, Hardness, Stabilizer.",
     panelOnly: "The presets.",
-    states: SHUT_OPEN,
+    states: COMPACT_ROOMY,
   },
   {
     tileId: "magic-eraser", name: "Magic Eraser", source: "app/src/features/tools/settings/AISettings.tsx",
-    parts: "Title; one cluster: Brush Size (1–100 px), Hardness; Stroke Stabilizer, compact; Brush presets, shut.",
+    parts: "Title; one cluster: Brush Size (1–100 px), Hardness; Stroke Stabilizer, compact; Each slider’s presets over its track when the panel is roomy, none when compact.",
     menu: "Brush size, Hardness.",
     panelOnly: "The Stabilizer and the presets.",
-    states: SHUT_OPEN,
+    states: COMPACT_ROOMY,
   },
   {
     tileId: "text", name: "Text", source: "app/src/features/tools/settings/TextSettings.tsx",
-    parts: "Title; Text Color; Font Size (8–120 px), inline; Font Family; Font Weight; Font Size presets, shut; then five compact disclosures, each naming its value while shut: Background, Stroke, Drop Shadow, Text in Box, Placement. Inside, every number is an inline row in a cluster.",
+    parts: "Title; Text Color; Font Size (8–120 px), inline; Font Family; Font Weight; each slider’s presets over its track when the panel is roomy, none when compact; then five compact disclosures, each naming its value while shut: Background, Stroke, Drop Shadow, Text in Box, Placement. Inside, every number is an inline row in a cluster.",
     menu: "Font size, Text color, Weight, Background.",
     panelOnly: "Font Family, the background's padding, tail, opacity and border, Stroke, Drop Shadow, Text in Box and Placement: a panel's worth, not a menu's.",
     states: [{ id: "shut", label: "Sections shut" }, { id: "open", label: "Background open" }],
@@ -443,21 +451,21 @@ export const CREATE_TILE_DOCS: readonly CreateTileDoc[] = [
   },
   {
     tileId: "shapes", name: "Shapes", source: "app/src/features/tools/settings/ShapeSettings.tsx",
-    parts: "Title; Shape (compact tiles); Fill Color; Points (star only) and Corner Radius; Sloppiness, inline; Stroke, a disclosure that says “None” or the width while shut; Shape presets, shut; Placement.",
+    parts: "Title; Shape (compact tiles); Fill Color; Points (star only) and Corner Radius; Sloppiness, inline; Stroke, a disclosure that says “None” or the width while shut; each slider’s presets over its track when the panel is roomy, none when compact; Placement.",
     menu: "Shape, Fill, Stroke and Stroke width (0–8 px, 1–8 with no fill; a line 1–10 px).",
     panelOnly: "Corner Radius, Points, Sloppiness, the presets and Placement.",
-    states: [{ id: "rect", label: "Rectangle" }, { id: "star", label: "Star, presets open" }],
+    states: [{ id: "rect", label: "Rectangle" }, { id: "star", label: "Star (roomy, presets over each track)" }],
   },
   {
     tileId: "pins", name: "Pins", source: "app/src/features/tools/settings/ShapeSettings.tsx",
-    parts: "Title; Pin label style (Numbers, Letters, Roman) as compact tiles; Drop, Leader and Next (the next label); Color; Size (1–10 px), inline; Size presets, shut; Placement.",
+    parts: "Title; Pin label style (Numbers, Letters, Roman) as compact tiles; Drop, Leader and Next (the next label); Color; Size (1–10 px), inline; each slider’s presets over its track when the panel is roomy, none when compact; Placement.",
     menu: "Color, Size, Next label, Labels.",
     panelOnly: "The presets and Placement.",
     states: [{ id: "numbers", label: "Numbers" }],
   },
   {
     tileId: "arrow", name: "Arrows & Diagram Shapes", source: "app/src/features/tools/settings/ShapeSettings.tsx",
-    parts: "Title; Stroke Color; Stroke Width, inline; the Arrows tiles, then Flowchart, Basic and Block arrows, compact; with a diagram shape in hand, Sloppiness and its Fill; Stroke presets, shut; Placement.",
+    parts: "Title; Stroke Color; Stroke Width, inline; the Arrows tiles, then Flowchart, Basic and Block arrows, compact; with a diagram shape in hand, Sloppiness and its Fill; each slider’s presets over its track when the panel is roomy, none when compact; Placement.",
     menu: "Shape, Stroke, Width.",
     panelOnly: "The diagram shapes' fill, Sloppiness, the presets and Placement.",
     states: [{ id: "arrow", label: "Arrow" }],
@@ -471,14 +479,14 @@ export const CREATE_TILE_DOCS: readonly CreateTileDoc[] = [
   },
   {
     tileId: "emoji", name: "Emoji", source: "app/src/features/tools/settings/StampSettings.tsx",
-    parts: "Title; the emoji picker; one status line (“Selected · click the canvas to place it”, or “Pick an emoji, then click the canvas”), not a tinted card; Size (16–128 px), inline; Size presets, shut.",
+    parts: "Title; the emoji picker; one status line (“Selected · click the canvas to place it”, or “Pick an emoji, then click the canvas”), not a tinted card; Size (16–128 px), inline; each slider’s presets over its track when the panel is roomy, none when compact.",
     menu: "The emoji picked (a readout) and Size.",
     panelOnly: "The picker and the presets.",
     states: [{ id: "none", label: "None picked" }, { id: "picked", label: "Picked" }],
   },
   {
     tileId: "stamps", name: "Stamps", source: "app/src/features/tools/settings/StampsSettings.tsx",
-    parts: "Title; Color; Stamp (compact tiles); Word; Size (16–160 px), inline; Size presets, shut; Placement.",
+    parts: "Title; Color; Stamp (compact tiles); Word; Size (16–160 px), inline; each slider’s presets over its track when the panel is roomy, none when compact; Placement.",
     menu: "Stamp, Word, Color, Size.",
     panelOnly: "The presets and Placement.",
     states: [{ id: "approved", label: "APPROVED" }],
@@ -523,7 +531,7 @@ export const CREATE_HEIGHTS: readonly CreateHeightRow[] = [
 ];
 
 /** Where the compact Edit panels stand. One string, flipped at release. */
-export const EDIT_STATUS = "In development · not in a release yet";
+export const EDIT_STATUS = CHAPTER_STATUS;
 
 /** The ten Edit tiles, as the development branch builds them (UI Refinement
  *  Day 4, 12-09-2026). `tileId` is the registry key under `edit/`. */
@@ -655,7 +663,7 @@ export const EDIT_HEIGHTS: readonly EditHeightRow[] = [
 ];
 
 /** Where the compact Batch panels stand. One string, flipped at release. */
-export const BATCH_STATUS = "In development · not in a release yet";
+export const BATCH_STATUS = CHAPTER_STATUS;
 
 /** The eight Batch tiles, as the development branch builds them
  *  (app/src/features/tools/settings/*Batch*.tsx, lib/batchScope.ts). */

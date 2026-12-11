@@ -22,7 +22,7 @@ test("Learn → Design System navigates, and the feature panel follows hover", a
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Primary" });
   // Learn opens on hover (a click on an open menu closes it again).
-  await nav.getByRole("menuitem", { name: "Learn" }).hover();
+  await nav.getByRole("button", { name: "Learn" }).hover();
   const card = page.locator(".nav-mega__learn-grid").getByRole("link", { name: /Design System/ });
   await card.hover();
   // The feature panel swaps to the hovered page's lines.
@@ -301,7 +301,7 @@ test("the index is grouped, and on a wide window it is an open sidebar", async (
   for (const g of ["Foundations", "Components", "Panel patterns", "Guidelines"]) await expect(nav.getByRole("list", { name: g })).toBeVisible();
   await expect(nav.locator("details")).toHaveAttribute("open", "");
   await expect(nav.locator("summary")).toBeHidden();
-  for (const name of ["Panel anatomy", "Density and sizing", "Short-window layouts", "Enhance chapter", "Select chapter", "Top bar"]) {
+  for (const name of ["Panel anatomy", "Density and sizing", "Adaptive density & short windows", "Enhance chapter", "Select chapter", "Top bar"]) {
     await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
   }
   // It stays in view while the page scrolls (sticky on a tall, wide window).
@@ -313,7 +313,7 @@ test("the index highlights where you are without writing the hash", async ({ pag
   await page.setViewportSize({ width: 1440, height: 900 });
   await go(page);
   await page.locator("#short-window-layouts").evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 140));
-  const link = page.locator("#ds-panel-editor").getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "Short-window layouts" });
+  const link = page.locator("#ds-panel-editor").getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "Adaptive density & short windows" });
   await expect(link).toHaveAttribute("aria-current", "location");
   expect(new URL(page.url()).hash).toBe("");
 });
@@ -373,7 +373,7 @@ test("the Enhance chapter draws all five tools, each with its states, in both th
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/design-system#enhance-panels");
   const sec = page.locator("#enhance-panels");
-  await expect(sec.getByText("In development · not in a release yet")).toBeVisible();
+  await expect(sec.getByText("Shipped in v9.97 · drawn with v9.98's presets rule").first()).toBeVisible();
   const tools = sec.getByRole("radiogroup", { name: "Tool" }).getByRole("radio");
   await expect(tools).toHaveText(["Resize & Compress", "Adjustments", "Levels", "Presets", "AI"]);
   for (const name of ["Resize & Compress", "Adjustments", "Levels", "Presets", "AI"]) {
@@ -404,7 +404,7 @@ test("the Select chapter draws all six tiles and their states, in both themes, a
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/design-system#select-panels");
   const sec = page.locator("#select-panels");
-  await expect(sec.getByText("In development · not in a release yet")).toBeVisible();
+  await expect(sec.getByText("Shipped in v9.97 · drawn with v9.98's presets rule").first()).toBeVisible();
   await expect(sec.getByText(/simulated examples/)).toBeVisible();
   const tiles = sec.getByRole("radiogroup", { name: "Select tile" });
   const names = ["Magic Wand", "Edge-aware", "Magnetic Lasso", "Color Range", "Rectangle", "Ellipse"];
@@ -443,7 +443,7 @@ test("the Create chapter draws every Create tile and its states, in both themes,
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/design-system#create-panels");
   const sec = page.locator("#create-panels");
-  await expect(sec.getByText("In development · not in a release yet")).toBeVisible();
+  await expect(sec.getByText("Shipped in v9.97 · drawn with v9.98's presets rule").first()).toBeVisible();
   await expect(sec.getByText(/simulated examples/)).toBeVisible();
   const tiles = sec.getByRole("radiogroup", { name: "Create tile" });
   const names = [
@@ -452,7 +452,8 @@ test("the Create chapter draws every Create tile and its states, in both themes,
   ];
   await expect(tiles.getByRole("radio")).toHaveText(names);
   const states = sec.getByRole("radiogroup", { name: "Create state" });
-  const cards = sec.locator(".ds-ed .ds-pp-card");
+  // The tile gallery's drawing; the section's other specimens sit below it.
+  const cards = sec.locator(".ds-pp-gallery .ds-ed .ds-pp-card");
   for (const name of names) {
     await tiles.getByRole("radio", { name, exact: true }).click();
     await expect(sec.getByRole("heading", { level: 3, name, exact: true })).toBeVisible();
@@ -465,14 +466,16 @@ test("the Create chapter draws every Create tile and its states, in both themes,
       expect(await cards.first().evaluate((el) => el.scrollWidth <= el.clientWidth + 1), `${name} · ${s}`).toBe(true);
     }
   }
-  // The brushes: one cluster, the Stabilizer, and presets shut until opened.
+  // The brushes under the presets rule (12-10-2026): compact is one cluster
+  // and the Stabilizer, no presets; roomy puts each slider's presets over it.
   await tiles.getByRole("radio", { name: "Brush", exact: true }).click();
-  await states.getByRole("radio", { name: "Presets shut", exact: true }).click();
+  await states.getByRole("radio", { name: "Compact: no presets", exact: true }).click();
   await expect(cards.first().locator(".ds-cluster .ds-crow__label")).toHaveText(["Brush Size", "Opacity", "Hardness"]);
   await expect(cards.first().getByText("Stroke Stabilizer")).toBeVisible();
-  await expect(cards.first().locator(".ds-pp-presets")).toHaveCount(0);
-  await states.getByRole("radio", { name: "Presets open", exact: true }).click();
-  await expect(cards.first().locator(".ds-pp-presets > .ds-t-caption")).toHaveText(["Brush Size presets", "Opacity presets", "Hardness presets"]);
+  await expect(cards.first().locator(".ds-pp-presets__row")).toHaveCount(0);
+  await states.getByRole("radio", { name: "Roomy: presets over each track", exact: true }).click();
+  await expect(cards.first().locator(".ds-pp-roomy .ds-ctl .ds-t-label")).toHaveText(["Brush Size", "Opacity", "Hardness"]);
+  await expect(cards.first().locator(".ds-pp-roomy .ds-pp-presets__row")).toHaveCount(3);
   // The measured tables: one row per state, and the short-window table.
   await expect(sec.locator("table").first().locator("tbody tr")).toHaveCount(17);
   await expect(sec.locator("#create-short-windows")).toBeVisible();
@@ -482,7 +485,7 @@ test("the Batch chapter draws all eight tiles, says which photos each run takes,
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/design-system#batch-panels");
   const sec = page.locator("#batch-panels");
-  await expect(sec.getByText("In development · not in a release yet")).toBeVisible();
+  await expect(sec.getByText("Shipped in v9.97 · drawn with v9.98's presets rule").first()).toBeVisible();
   await expect(sec.getByText(/simulated examples/)).toBeVisible();
   const tiles = sec.getByRole("radiogroup", { name: "Batch tile" });
   const names = ["Logo", "Text", "Crop", "Rename", "AI Rename", "Strip info", "Resize & Compress", "Redact"];
@@ -523,13 +526,14 @@ test("the Edit chapter draws all ten tiles and their states, in both themes, and
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/design-system#edit-panels");
   const sec = page.locator("#edit-panels");
-  await expect(sec.getByText("In development · not in a release yet")).toBeVisible();
+  await expect(sec.getByText("Shipped in v9.97 · drawn with v9.98's presets rule").first()).toBeVisible();
   await expect(sec.getByText(/simulated examples/)).toBeVisible();
   const tiles = sec.getByRole("radiogroup", { name: "Edit tile" });
   const names = ["Crop", "Transform", "Perspective", "Distort", "Skew", "Color Picker", "Layers", "Canvas Size", "Guides", "Rulers and Grid"];
   await expect(tiles.getByRole("radio")).toHaveText(names);
   const states = sec.getByRole("radiogroup", { name: "Edit state" });
-  const cards = sec.locator(".ds-ed .ds-pp-card");
+  // The tile gallery's drawing; "All ten at a glance" sits below it.
+  const cards = sec.locator(".ds-pp-gallery .ds-ed .ds-pp-card");
   for (const name of names) {
     await tiles.getByRole("radio", { name, exact: true }).click();
     await expect(sec.getByRole("heading", { level: 3, name, exact: true })).toBeVisible();
@@ -580,15 +584,15 @@ test("the short-window drawing follows its height picker and says it is an illus
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/design-system#short-window-layouts");
   const sec = page.locator("#short-window-layouts");
-  await expect(sec.getByText(/An interactive layout illustration/)).toBeVisible();
+  await expect(sec.getByText(/An interactive illustration/)).toBeVisible();
   const status = sec.getByRole("status");
   const heights = sec.getByRole("radiogroup", { name: "Window height (CSS px)" });
   await heights.getByRole("radio", { name: "900" }).click();
-  await expect(status).toContainText("everything fits");
+  await expect(status).toContainText("Everything fits");
   await heights.getByRole("radio", { name: "600" }).click();
   await expect(status).toContainText("scroll");
-  // The measured table is apart from the drawing, and has a row per viewport and tool.
-  await expect(sec.locator("table tbody tr")).toHaveCount(30);
+  // The measured height budget is apart from the drawing: a row per viewport and tool.
+  await expect(sec.locator("table").filter({ has: page.locator("caption", { hasText: "Height budget" }) }).locator("tbody tr")).toHaveCount(30);
 });
 
 test("screenshots at desktop, dock and phone", async ({ page }) => {
@@ -633,7 +637,7 @@ test("screenshots at desktop, dock and phone", async ({ page }) => {
   await page.goto("/trail-log");
   await page.screenshot({ path: `${dir}/trail-tiles-1440.png` });
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Primary" }).getByRole("menuitem", { name: "Learn" }).hover();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "Learn" }).hover();
   await page.locator(".nav-mega__learn-grid").getByRole("link", { name: /Design System/ }).hover();
   await page.screenshot({ path: `${dir}/learn-menu-1440.png` });
 });

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Aperture, Check, ChevronDown, Contrast, Expand, Eye, EyeOff, FlipHorizontal, FlipVertical, Frame, Grid3x3, ImagePlus,
   Layers, LayoutGrid, Lock, LockOpen, Maximize, Minimize2, Minus, MousePointerClick, Move, RectangleHorizontal,
@@ -316,6 +316,11 @@ const SHOWCASE: Record<string, string> = {
 /** All ten Edit panels at once, each in use, in one theme. */
 function EditFamily({ preview }: { preview: Preview }) {
   const [theme, setTheme] = useState<"light" | "dark">(preview === "light" ? "light" : "dark");
+  // Follow the page's preview picker when it names one theme; its own picker
+  // chooses while the page shows both (it used to ignore later page picks).
+  useEffect(() => {
+    if (preview !== "both") setTheme(preview);
+  }, [preview]);
   return (
     <>
       <h3 className="ds-h3" id="edit-family">All ten at a glance</h3>

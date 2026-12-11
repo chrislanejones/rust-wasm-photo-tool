@@ -270,6 +270,7 @@ export function TransformCropSettings({
           {/* Disabled says why, under the button and as its description —
               a greyed "Apply Crop" with nothing else was a dead end. */}
           <PanelActionBar
+            foot
             reason={
               disabled
                 ? "Open an image to crop it."

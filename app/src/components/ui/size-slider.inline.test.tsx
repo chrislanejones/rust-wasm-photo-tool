@@ -9,10 +9,11 @@
 // measured in e2e/ui-refinement-enhance.spec.ts.
 import { describe, it, expect, afterEach, vi } from "vitest";
 import * as React from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ControlRow } from "./control-row";
 import { SizeSlider } from "./size-slider";
 import { ControlCluster, ToolPanel } from "./tool-panel";
+import { PanelFrameProvider, type PanelDensity } from "./panel-density";
 
 afterEach(cleanup);
 
@@ -142,8 +143,9 @@ describe("SizeSlider layout=inline", () => {
     const { container } = render(<Quality onChange={(n) => changes.push(n)} />);
     expect(container.querySelector('[role="radiogroup"]')).toBeNull();
     const range = screen.getByRole("slider", { name: "Quality" }) as HTMLInputElement;
-    // Position 33 is the 70 preset in both layouts (resize-apply-placement.spec).
-    setTrack(range, 33);
+    // Stops 10 · 50 · 70 · 80 · 90 · 100 on a 0–1000 track: 70 is the third
+    // of six, position 400, in both layouts.
+    setTrack(range, 400);
     expect(changes.at(-1)).toBe(70);
     expect(range.getAttribute("aria-valuetext")).toBe("70%");
   });
@@ -241,5 +243,176 @@ describe("valueScale: a setting held as a scaled integer (Levels' Midtones, gamm
     fireEvent.change(box, { target: { value: "9" } });
     fireEvent.keyDown(box, { key: "Enter" });
     expect(changes.at(-1)).toBe(500);
+  });
+});
+
+// THE PRESETS RULE (UI Refinement closeout, 12-10-2026), decided once in
+// `usePresetsShown` (panel-density.tsx): inside an adaptive Tools frame a
+// slider's presets sit directly over its track at regular and comfortable,
+// and are not drawn at compact; outside a frame the layout decides (stacked
+// keeps them, inline does not). The same <input> survives every switch.
+describe("the presets rule", () => {
+  const presets = [5, 10, 20, 50] as const;
+  function Row({ density, layout = "inline" }: { density?: PanelDensity; layout?: "inline" | "stacked" }) {
+    const slider = <SizeSlider layout={layout} label="Brush Size" value={20} onChange={() => {}} presets={presets} />;
+    return density ? <PanelFrameProvider density={density}>{slider}</PanelFrameProvider> : slider;
+  }
+  const group = () => screen.queryByRole("radiogroup", { name: "Brush Size presets" });
+
+  it.each(["regular", "comfortable"] as const)("%s frame: the presets sit directly over the track", (density) => {
+    render(<Row density={density} />);
+    const g = group()!;
+    expect(g).not.toBeNull();
+    // Presets, then the track, as siblings in one column: nothing between.
+    const track = screen.getByRole("slider", { name: "Brush Size" });
+    expect(g.nextElementSibling).toBe(track);
+    expect(g.parentElement!.dataset.slot).toBe("preset-track");
+  });
+
+  it("compact frame: no preset row, the track and the number box only, in either layout", () => {
+    const { rerender } = render(<Row density="compact" />);
+    expect(group()).toBeNull();
+    expect(screen.getByRole("spinbutton", { name: "Brush Size value" })).toBeTruthy();
+    rerender(<Row density="compact" layout="stacked" />);
+    expect(group()).toBeNull();
+  });
+
+  it("outside a frame the layout decides: stacked keeps the presets, inline does not", () => {
+    const { rerender } = render(<Row layout="stacked" />);
+    expect(group()).not.toBeNull();
+    rerender(<Row layout="inline" />);
+    expect(group()).toBeNull();
+  });
+
+  it("the track is the SAME element through compact → regular → comfortable → compact", () => {
+    const { rerender } = render(<Row density="compact" />);
+    const track = screen.getByRole("slider", { name: "Brush Size" });
+    track.focus();
+    for (const d of ["regular", "comfortable", "compact"] as const) {
+      rerender(<Row density={d} />);
+      expect(screen.getByRole("slider", { name: "Brush Size" })).toBe(track);
+      expect(document.activeElement).toBe(track);
+    }
+  });
+
+  it("a preset over the track sets the value; the track keeps the presets' scale", () => {
+    const onChange = vi.fn();
+    render(
+      <PanelFrameProvider density="regular">
+        <SizeSlider layout="inline" label="Brush Size" value={20} onChange={onChange} presets={presets} />
+      </PanelFrameProvider>,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Brush Size 50" }));
+    expect(onChange).toHaveBeenLastCalledWith(50);
+    // 20 is the third of four presets: two thirds along the 0–1000 track.
+    expect((screen.getByRole("slider", { name: "Brush Size" }) as HTMLInputElement).value).toBe("667");
+  });
+});
+
+// THE ADDENDUM (12-10-2026): the full legal range on the track, circles at
+// their stops, the alternate form at every density, and a focused preset
+// never pulled out from under the keyboard.
+describe("the track's stops and the alternate form", () => {
+  // Resize's Quality: presets 50 · 70 · 80 · 90, legal 10–100.
+  function Quality({ density, onChange = () => {}, value = 80 }: { density: PanelDensity; onChange?: (v: number) => void; value?: number }) {
+    return (
+      <PanelFrameProvider density={density}>
+        <SizeSlider layout="inline" label="Quality" value={value} min={10} max={100} onChange={onChange} presets={[50, 70, 80, 90]} unit="%" />
+      </PanelFrameProvider>
+    );
+  }
+  const track = () => screen.getByRole("slider", { name: "Quality" }) as HTMLInputElement;
+
+  it("the legal ends are on the track, past the first and last preset", () => {
+    const onChange = vi.fn();
+    render(<Quality density="compact" onChange={onChange} />);
+    fireEvent.change(track(), { target: { value: "0" } });
+    expect(onChange).toHaveBeenLastCalledWith(10);
+    fireEvent.change(track(), { target: { value: "1000" } });
+    expect(onChange).toHaveBeenLastCalledWith(100);
+  });
+
+  it("the mapping is the same with and without the circles, and each circle sits at its stop", () => {
+    const { rerender } = render(<Quality density="compact" />);
+    const compact = track().value;
+    rerender(<Quality density="comfortable" />);
+    expect(track().value).toBe(compact);
+    // Stops 10 · 50 · 70 · 80 · 90 · 100: 80 is the fourth of six, 60% along.
+    expect(compact).toBe("600");
+    const circle = screen.getByRole("radio", { name: "Quality 80%" });
+    expect(circle.style.left).toContain("60%");
+  });
+
+  it("a custom value lights no circle", () => {
+    render(<Quality density="regular" value={75} />);
+    for (const r of screen.getAllByRole("radio")) expect(r.getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("the alternate form (presetsSlot) shows at compact too, over the same track", () => {
+    function Corner({ density, alt }: { density: PanelDensity; alt: boolean }) {
+      return (
+        <PanelFrameProvider density={density}>
+          <SizeSlider
+            label="Corner Radius"
+            value={24}
+            onChange={() => {}}
+            presets={[0, 8, 24, 64]}
+            presetsSlot={alt ? <div role="radiogroup" aria-label="Corner" /> : undefined}
+          />
+        </PanelFrameProvider>
+      );
+    }
+    const { rerender } = render(<Corner density="compact" alt={false} />);
+    const range = screen.getByRole("slider", { name: "Corner Radius" });
+    expect(screen.queryByRole("radiogroup", { name: "Corner Radius presets" })).toBeNull();
+    rerender(<Corner density="compact" alt />);
+    expect(screen.getByRole("radiogroup", { name: "Corner" })).toBeTruthy();
+    expect(screen.getByRole("slider", { name: "Corner Radius" })).toBe(range);
+    rerender(<Corner density="comfortable" alt />);
+    expect(screen.getByRole("radiogroup", { name: "Corner" })).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Corner Radius presets" })).toBeNull();
+    rerender(<Corner density="comfortable" alt={false} />);
+    expect(screen.getByRole("radiogroup", { name: "Corner Radius presets" })).toBeTruthy();
+    expect(screen.getByRole("slider", { name: "Corner Radius" })).toBe(range);
+  });
+
+  it("closing the alternate form at compact brings back no presets, focus on the track", () => {
+    function Corner({ alt }: { alt: boolean }) {
+      const ref = React.useRef<HTMLDivElement>(null);
+      React.useLayoutEffect(() => {
+        if (!alt) ref.current?.querySelector<HTMLElement>('input[type="range"]')?.focus();
+      }, [alt]);
+      return (
+        <div ref={ref}>
+          <PanelFrameProvider density="compact">
+            <SizeSlider
+              label="Corner Radius"
+              value={24}
+              onChange={() => {}}
+              presets={[0, 8, 24, 64]}
+              presetsSlot={alt ? <div role="radiogroup" aria-label="Corner"><button role="radio" aria-checked>All</button></div> : undefined}
+            />
+          </PanelFrameProvider>
+        </div>
+      );
+    }
+    const { rerender } = render(<Corner alt />);
+    act(() => screen.getByRole("radio", { name: "All" }).focus());
+    // The tile unmounts with focus on it: no blur; the owner hands focus to the track.
+    rerender(<Corner alt={false} />);
+    expect(document.activeElement).toBe(screen.getByRole("slider", { name: "Corner Radius" }));
+    expect(screen.queryByRole("radiogroup", { name: "Corner Radius presets" })).toBeNull();
+  });
+
+  it("a focused preset stays until focus leaves it, then the compact rule applies", () => {
+    const { rerender } = render(<Quality density="regular" />);
+    const circle = screen.getByRole("radio", { name: "Quality 80%" });
+    act(() => circle.focus());
+    rerender(<Quality density="compact" />);
+    expect(screen.getByRole("radio", { name: "Quality 80%" })).toBe(circle);
+    expect(document.activeElement).toBe(circle);
+    act(() => track().focus());
+    expect(screen.queryByRole("radiogroup", { name: "Quality presets" })).toBeNull();
+    expect(document.activeElement).toBe(track());
   });
 });

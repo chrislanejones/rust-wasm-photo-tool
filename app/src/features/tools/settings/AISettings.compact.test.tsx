@@ -148,12 +148,14 @@ describe("masking: compact controls, no card", () => {
 describe("Create's eraser shares the file and, since UI Refinement Day 3, the compact rhythm", () => {
   // Day 1 kept Create's Eraser regular; Day 3 (docs/06.1 §12.10) compacts
   // every Create tile, so the same panel now goes compact in both tabs.
-  it("goes compact in Brush mode: inline Eraser Size, presets in a disclosure", () => {
+  it("goes compact in Brush mode: inline Eraser Size, and no preset row (the presets rule)", () => {
     useToolStore.setState({ eraserMode: "brush" });
     const { container } = renderAI(false);
     expect(container.querySelector('[data-slot="tool-panel"]')!.getAttribute("data-density")).toBe("compact");
     expect(container.querySelector('[data-layout="inline"]')).not.toBeNull();
-    expect(screen.getByRole("button", { name: /^Eraser presets/ }).getAttribute("aria-expanded")).toBe("false");
+    // No "Eraser presets" disclosure any more, and compact draws no circles.
+    expect(screen.queryByRole("button", { name: /^Eraser presets/ })).toBeNull();
+    expect(container.querySelector('[role="radiogroup"][aria-label$=" presets"]')).toBeNull();
   });
 
   it("types the canvas menu's bounds, not the presets' ends (Opacity 1–100, Hardness 0–100)", () => {

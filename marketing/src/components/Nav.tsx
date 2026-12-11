@@ -217,9 +217,12 @@ export default function Nav({ onOpenSearch, searchOpen }: NavProps) {
             <span className="nav-pill__word"><span>Image&nbsp;Horse</span></span>
           </Link>
 
-          {/* Desktop nav items */}
-          <ul className="nav-pill__items" role="menubar">
-            <li role="none">
+          {/* Desktop nav items: a plain list of links, Tools and Learn as
+              disclosure buttons (aria-expanded). Not role="menubar": that
+              promises arrow-key menu behavior this nav doesn't have, and axe
+              flagged links inside it as invalid children (12-11-2026). */}
+          <ul className="nav-pill__items">
+            <li>
               <NavLink
                 to="/"
                 end
@@ -230,11 +233,9 @@ export default function Nav({ onOpenSearch, searchOpen }: NavProps) {
               </NavLink>
             </li>
             {(["tools", "learn"] as const).map((key) => (
-              <li key={key} role="none">
+              <li key={key}>
                 <button
                   type="button"
-                  role="menuitem"
-                  aria-haspopup="true"
                   aria-expanded={open === key}
                   className={`nav-item nav-item--btn${open === key ? " is-open" : ""}${activeTop === key ? " is-active" : ""}`}
                   onClick={() => setOpen((o) => (o === key ? null : key))}
@@ -248,7 +249,7 @@ export default function Nav({ onOpenSearch, searchOpen }: NavProps) {
                 </button>
               </li>
             ))}
-            <li role="none">
+            <li>
               <NavLink
                 to="/pricing"
                 className={({ isActive }) => `nav-item nav-item--link${isActive ? " is-active" : ""}`}
@@ -257,7 +258,7 @@ export default function Nav({ onOpenSearch, searchOpen }: NavProps) {
                 Pricing
               </NavLink>
             </li>
-            <li role="none">
+            <li>
               <NavLink
                 to="/contact"
                 className={({ isActive }) => `nav-item nav-item--link${isActive ? " is-active" : ""}`}

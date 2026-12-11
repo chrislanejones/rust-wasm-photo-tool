@@ -20,13 +20,26 @@ afterAll(() => vi.unstubAllEnvs());
 vi.mock("@/hooks/useAIJob", () => ({
   useAIJob: () => ({ run: vi.fn(), phase: "idle", busy: false, error: null, textResult: null }),
 }));
+import type { ReactNode } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { PanelBudgetProvider, PanelFrameProvider, type PanelDensity } from "@/components/ui/panel-density";
 import { defaultToolSettings } from "@/lib/defaultToolSettings";
 import { useToolStore } from "@/stores/useToolStore";
 import { PaintSettings } from "./PaintSettings";
 import { TextSettings } from "./TextSettings";
 
 beforeEach(() => useToolStore.setState({ textMode: "text" }));
+
+/** The panel inside an adaptive Tools frame at `density`: the presets rule
+ *  (usePresetsShown) draws preset rows only when it is not compact. */
+const inFrame = (density: PanelDensity) =>
+  function Frame({ children }: { children: ReactNode }) {
+    return (
+      <TooltipProvider>
+        <PanelBudgetProvider value={{ density }}><PanelFrameProvider density={density}>{children}</PanelFrameProvider></PanelBudgetProvider>
+      </TooltipProvider>
+    );
+  };
 
 /** Every control row's label, top to bottom — the panel's order as read. */
 const rowLabels = (container: HTMLElement) =>
@@ -37,7 +50,7 @@ const rowLabels = (container: HTMLElement) =>
 it("Paint › Brush: Color first, then Brush Size, Opacity, Hardness", () => {
   const { container } = render(
     <PaintSettings settings={defaultToolSettings} onChange={vi.fn()} activeMode="paint" />,
-    { wrapper: TooltipProvider },
+    { wrapper: inFrame("regular") },
   );
   expect(rowLabels(container).slice(0, 4)).toEqual(["Color", "Brush Size", "Opacity", "Hardness"]);
   // Hardness and Opacity draw their glyphs (preset-row's icon set), not numbers.
@@ -45,6 +58,17 @@ it("Paint › Brush: Color first, then Brush Size, Opacity, Hardness", () => {
     const radios = [...container.querySelectorAll(`[role="radiogroup"][aria-label="${name}"] [role="radio"]`)];
     expect(radios.length, name).toBe(4);
     expect(radios.map((r) => r.textContent), name).toEqual(["", "", "", ""]);
+  }
+});
+
+it("Paint › Brush, compact: the same rows, and no preset row at all (the presets rule)", () => {
+  const { container } = render(
+    <PaintSettings settings={defaultToolSettings} onChange={vi.fn()} activeMode="paint" />,
+    { wrapper: inFrame("compact") },
+  );
+  expect(rowLabels(container).slice(0, 4)).toEqual(["Color", "Brush Size", "Opacity", "Hardness"]);
+  for (const name of ["Brush Size presets", "Hardness presets", "Opacity presets"]) {
+    expect(container.querySelector(`[role="radiogroup"][aria-label="${name}"]`), name).toBeNull();
   }
 });
 
