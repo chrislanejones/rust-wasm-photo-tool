@@ -121,13 +121,22 @@ async function setup(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Shapes", exact: true }).first().click();
 }
 
-/** A preset button or radio on the Shapes panel, e.g. "Corner Radius 24px".
- *  Points and Sloppiness presets sit in the shut "Shape presets" disclosure
- *  (UI Refinement Day 3), so it is opened first when the preset is inside. */
+/** A preset on the Shapes panel, e.g. "Corner Radius 24px". The presets
+ *  rule (12-10-2026) draws a slider's presets over its track only when the
+ *  panel has room; when they are not drawn, the same value goes in through
+ *  that slider's number box (typed, then Enter: one commit, as a click). */
 async function preset(page: Page, name: string): Promise<void> {
   const target = page.getByRole("radio", { name }).or(page.getByRole("button", { name })).first();
-  if (!(await target.isVisible())) await page.getByRole("button", { name: /^Shape presets/ }).click();
-  await target.click();
+  if (await target.isVisible()) {
+    await target.click();
+    return;
+  }
+  const m = /^(.*) (-?\d+)(?:px|%)?$/.exec(name);
+  if (!m) throw new Error(`not a preset name: ${name}`);
+  const box = page.getByRole("spinbutton", { name: `${m[1]} value`, exact: true });
+  await box.click();
+  await box.fill(m[2]);
+  await box.press("Enter");
 }
 
 async function pickShape(page: Page, name: string): Promise<void> {

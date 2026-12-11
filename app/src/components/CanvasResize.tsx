@@ -126,7 +126,7 @@ export function CanvasResize({
           layout. Equal halves since 09-24-2026 (Chris: "50% and 50% width"):
           the verb-only labels are short and fixed, so the old reason against
           `flex-1` halves — a dynamic label wrapping to three lines — is gone. */}
-      <PanelActionBar layout="halves">
+      <PanelActionBar layout="halves" foot>
         <PanelAction
           tone="destructive"
           disabled={disabled || !canRemove}

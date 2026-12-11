@@ -149,7 +149,7 @@ export function LevelsSettings({ levels, imageReady }: LevelsSettingsProps) {
 
       {/* Restore on the left, commit on the right, each only as wide as its own
           label — the shared two-up panel footer. */}
-      <PanelActionBar layout="split">
+      <PanelActionBar layout="split" foot>
         <PanelAction onClick={reset} disabled={!imageReady || isIdentity}>
           Reset
         </PanelAction>

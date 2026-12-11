@@ -358,5 +358,7 @@ export function AIRenamePanel({ photos, setPhotos }: Props) {
 /** The scan's row: the scope line above it before the first scan, a plain
  *  action bar after (the Rename row says it then). */
 function ScanRow({ scoped, children }: { scoped: boolean; children: ReactNode }) {
-  return scoped ? <BatchActionRow scope="shown">{children}</BatchActionRow> : <PanelActionBar>{children}</PanelActionBar>;
+  // A step before the commit, not the commit: never at the foot (the Rename
+  // row below it is).
+  return scoped ? <BatchActionRow scope="shown" foot={false}>{children}</BatchActionRow> : <PanelActionBar>{children}</PanelActionBar>;
 }

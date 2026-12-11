@@ -15,20 +15,26 @@ import { Link } from "react-router";
  *
  * Static content with nothing read from storage, so the prerendered HTML and
  * the hydrated tree always match.
+ *
+ * Inside a labelled <aside>, so screen-reader landmark navigation can reach or
+ * skip it (axe "region", 12-11-2026). The bar is position: fixed, so the
+ * wrapper adds no box of its own.
  */
 export default function NajiBanner() {
   return (
-    <Link className="naji-bar" to="/about#naji">
-      <span className="naji-bar__long">
-        We&rsquo;re working on bringing Naji &mdash; the horse behind the name &mdash; home to Jacksonville.
-      </span>
-      <span className="naji-bar__short">Bringing Naji home to Jacksonville.</span>
-      <span className="naji-bar__cta">
-        {/* The words go below 380px — the whole bar is the link, so they are
-            the part that can. The arrow stays, so it still reads as tappable. */}
-        <span className="naji-bar__cta-word">Meet Naji </span>
-        <span aria-hidden="true">&rarr;</span>
-      </span>
-    </Link>
+    <aside aria-label="Announcement">
+      <Link className="naji-bar" to="/about#naji">
+        <span className="naji-bar__long">
+          We&rsquo;re working on bringing Naji &mdash; the horse behind the name &mdash; home to Jacksonville.
+        </span>
+        <span className="naji-bar__short">Bringing Naji home to Jacksonville.</span>
+        <span className="naji-bar__cta">
+          {/* The words go below 380px — the whole bar is the link, so they are
+              the part that can. The arrow stays, so it still reads as tappable. */}
+          <span className="naji-bar__cta-word">Meet Naji </span>
+          <span aria-hidden="true">&rarr;</span>
+        </span>
+      </Link>
+    </aside>
   );
 }

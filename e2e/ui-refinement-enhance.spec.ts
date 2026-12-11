@@ -111,7 +111,12 @@ async function compactGrammar(page: Page) {
     const bodyTop = r(body).top + parseFloat(getComputedStyle(body).paddingTop) - body.scrollTop;
     const frame = body.querySelector<HTMLElement>('[data-slot="tool-panel"]');
     const kids = frame ? [...frame.children].filter(vis) : [];
-    const gaps = kids.slice(1).map((k, i) => Math.round(r(k).top - r(kids[i]).bottom));
+    // The panel's commit (data-panel-foot, ADR-056 12-10 amendment) takes
+    // the body's spare height above itself, so ITS gap is 12px or more; every
+    // other gap is the rhythm and stays exactly 12.
+    const gapAbove = (k: Element, i: number) => Math.round(r(k).top - r(kids[i]).bottom);
+    const gaps = kids.slice(1).flatMap((k, i) => (k.matches("[data-panel-foot]") ? [] : [gapAbove(k, i)]));
+    const footGaps = kids.slice(1).flatMap((k, i) => (k.matches("[data-panel-foot]") ? [gapAbove(k, i)] : []));
     const rows = [...body.querySelectorAll('[data-slot="control-row"][data-layout="inline"]')].filter(vis);
     const tracks = rows.map((row) => row.querySelector('input[type="range"]')).filter(Boolean) as Element[];
     const values = rows.map((row) => row.querySelector("[data-scrub-field]")).filter(Boolean) as Element[];
@@ -130,6 +135,7 @@ async function compactGrammar(page: Page) {
       density: frame?.dataset.density ?? null,
       firstRow: kids[0] ? Math.round(r(kids[0]).top - bodyTop) : null,
       gaps: [...new Set(gaps)],
+      footGaps,
       inlineRows: rows.length,
       trackLefts: uniq(tracks.map((t) => r(t).left)),
       trackRights: uniq(tracks.map((t) => r(t).right)),
@@ -173,6 +179,7 @@ test("every Enhance panel measures on the compact grammar: frame, first part at 
       m.density === "compact" &&
       m.firstRow === 0 &&
       m.gaps.every((g) => g === 12) &&
+      m.footGaps.every((g) => g >= 12) &&
       m.inlineRows === rows &&
       m.trackLefts.length <= 1 &&
       m.trackRights.length <= 1 &&
@@ -208,7 +215,7 @@ test("Resize & Compress: W / H / lock on one row, two meters, Pass/Over in words
   await expect(weight).toContainText(/Pass|Over/);
 
   // Closed, the disclosure names the method it holds.
-  const toggle = panel.locator('[data-slot="collapsible"] button[aria-expanded]').filter({ hasText: "Method & presets" });
+  const toggle = panel.locator('[data-slot="collapsible"] button[aria-expanded]').filter({ hasText: "Resampling" });
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(toggle).toContainText("Lanczos3");
 

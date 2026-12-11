@@ -21,14 +21,18 @@ vi.hoisted(() => {
   vi.stubEnv("VITE_CLERK_PUBLISHABLE_KEY", "");
 });
 afterAll(() => vi.unstubAllEnvs());
+import type { ReactNode } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { PanelBudgetProvider, PanelFrameProvider, type PanelDensity } from "@/components/ui/panel-density";
 import { defaultToolSettings } from "@/lib/defaultToolSettings";
 import { FILL_COLORS, TEXT_COLORS } from "@/lib/colors";
 import type { ToolSettings } from "@/lib/types";
 import type { ShapesMode } from "@/stores/useToolStore";
 import { ShapesSettings } from "./ShapeSettings";
 
-function renderPanel(overrides: Partial<ToolSettings> = {}, mode: ShapesMode = "shapes") {
+/** In an adaptive Tools frame, roomy (regular) unless said: the presets rule
+ *  draws each slider's presets over its track there, and none at compact. */
+function renderPanel(overrides: Partial<ToolSettings> = {}, mode: ShapesMode = "shapes", density: PanelDensity = "regular") {
   const onChange = vi.fn();
   const { container } = render(
     <ShapesSettings
@@ -36,7 +40,13 @@ function renderPanel(overrides: Partial<ToolSettings> = {}, mode: ShapesMode = "
       onChange={onChange}
       activeMode={mode}
     />,
-    { wrapper: TooltipProvider },
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <TooltipProvider>
+          <PanelBudgetProvider value={{ density }}><PanelFrameProvider density={density}>{children}</PanelFrameProvider></PanelBudgetProvider>
+        </TooltipProvider>
+      ),
+    },
   );
   return { onChange, container };
 }
@@ -59,10 +69,9 @@ const checkedIn = (group: HTMLElement) =>
 it("a rectangle: Fill Color first, then Corner Radius, Sloppiness, and Stroke shut at None", () => {
   const { container } = renderPanel();
   // Stroke's rows are in the DOM, inside its hidden region, hence after the
-  // open rows; the shut "Shape presets" disclosure (Day 3) comes last.
+  // open rows. No presets disclosure: each slider carries its own presets.
   expect(rowLabels(container)).toEqual([
     "Fill Color", "Corner Radius", "Sloppiness", "Stroke Color", "Stroke Width",
-    "Stroke Width presets", "Sloppiness presets",
   ]);
   const stroke = section(/^Stroke/)!;
   expect(stroke.getAttribute("aria-expanded")).toBe("false");
@@ -141,15 +150,11 @@ it("an outline-only shape cannot lose its stroke too", () => {
 
 it("the line has no interior: Stroke Color, then Stroke Width, and no dropdown", () => {
   const { container, onChange } = renderPanel({ shape: "line" });
-  expect(rowLabels(container)).toEqual([
-    "Stroke Color", "Stroke Width", "Sloppiness",
-    "Stroke Width presets", "Sloppiness presets",
-  ]);
+  expect(rowLabels(container)).toEqual(["Stroke Color", "Stroke Width", "Sloppiness"]);
   expect(section(/^Stroke/)).toBeUndefined();
   expect(section(/^Fill/)).toBeUndefined();
   // Its stroke is the shared one, which is never None. The width presets sit
-  // in the tab's shut "Shape presets" disclosure since Day 3.
-  fireEvent.click(section(/^Shape presets/)!);
+  // over its track (a roomy panel).
   fireEvent.click(screen.getByRole("radio", { name: "Stroke Width 8" }));
   expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ strokeWidth: 8 }));
 });
@@ -248,4 +253,12 @@ it("Corner Radius gets the reset arrow once a corner is rounded — one Shift-dr
   expect(container.querySelector('[data-slot="edited"]')).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Reset Corner Radius" }));
   expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ cornerRadii: [0, 0, 0, 0] }));
+});
+
+it("a compact panel draws the same sliders and no preset row (the presets rule)", () => {
+  renderPanel({ shape: "line" }, "shapes", "compact");
+  expect(screen.getByRole("slider", { name: "Stroke Width" })).toBeTruthy();
+  expect(screen.getByRole("slider", { name: "Sloppiness" })).toBeTruthy();
+  expect(screen.queryByRole("radiogroup", { name: "Stroke Width presets" })).toBeNull();
+  expect(screen.queryByRole("radiogroup", { name: "Sloppiness presets" })).toBeNull();
 });

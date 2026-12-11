@@ -4,7 +4,6 @@ import { Copy, Smile } from "lucide-react";
 import type { StampSettings } from "@/lib/types";
 import { SizeSlider } from "@/components/ui/size-slider";
 import { StabilizerRow } from "./StabilizerRow";
-import { PresetsDisclosure } from "./PresetsDisclosure";
 import { ControlCluster } from "@/components/ui/tool-panel";
 import { useToolStore } from "@/stores/useToolStore";
 import { ToolModeToggle } from "@/components/ui/tool-mode-toggle";
@@ -119,6 +118,9 @@ export function StampSettingsPanel({
                     value={Math.round(settings.hardness * 100)}
                     onChange={(v) => onChange({ ...settings, hardness: v / 100 })}
                     presets={HARDNESS_PRESETS}
+                    // Hardness draws the dot feathered → crisp, Opacity faint
+                    // → solid, so neither reads as Brush Size's.
+                    variant="hardness"
                     unit="%"
                   />
                   <SizeSlider
@@ -129,6 +131,7 @@ export function StampSettingsPanel({
                     value={Math.round(settings.opacity * 100)}
                     onChange={(v) => onChange({ ...settings, opacity: v / 100 })}
                     presets={OPACITY_PRESETS}
+                    variant="opacity"
                     unit="%"
                   />
                 </ControlCluster>
@@ -144,17 +147,6 @@ export function StampSettingsPanel({
                   onChange={(paintStabilizer) =>
                     setToolSettings((p) => ({ ...p, paintStabilizer }))
                   }
-                />
-
-                {/* Hardness draws the same dot feathered → crisp, Opacity faint
-                    → solid, so the two rows never read as Brush Size's. */}
-                <PresetsDisclosure
-                  label="Brush presets"
-                  rows={[
-                    { label: "Brush Size", presets: SIZE_PRESETS, value: settings.brushSize, onChange: (v) => onChange({ ...settings, brushSize: v }) },
-                    { label: "Hardness", presets: HARDNESS_PRESETS, value: Math.round(settings.hardness * 100), onChange: (v) => onChange({ ...settings, hardness: v / 100 }), unit: "%", variant: "hardness" },
-                    { label: "Opacity", presets: OPACITY_PRESETS, value: Math.round(settings.opacity * 100), onChange: (v) => onChange({ ...settings, opacity: v / 100 }), unit: "%", variant: "opacity" },
-                  ]}
                 />
               </>
             );
@@ -201,27 +193,17 @@ export function StampSettingsPanel({
                     max={128}
                     onChange={(v) => onEmojiSizeChange?.(v)}
                     presets={EMOJI_SIZE_PRESETS}
+                    // Each glyph fits INSIDE its 28px circle (the biggest was
+                    // 38px and pushed the ring off center — Chris,
+                    // 12-01-2026). Growing, not to scale: 32 → 96 reads as
+                    // 10 → 20px.
+                    renderPreset={(_size, i) => (
+                      <span aria-hidden className="block leading-none" style={{ fontSize: EMOJI_GLYPH_PX[i] }}>
+                        😀
+                      </span>
+                    )}
                   />
                 </ControlCluster>
-                <PresetsDisclosure
-                  label="Size presets"
-                  rows={[
-                    {
-                      label: "Size",
-                      presets: EMOJI_SIZE_PRESETS,
-                      value: emojiSize,
-                      onChange: (v) => onEmojiSizeChange?.(v),
-                      // Each glyph fits INSIDE its 28px circle (the biggest was
-                      // 38px and pushed the ring off center — Chris, 12-01-2026).
-                      // Growing, not to scale: 32 → 96 reads as 10 → 20px.
-                      renderPreset: (_size, i) => (
-                        <span aria-hidden className="block leading-none" style={{ fontSize: EMOJI_GLYPH_PX[i] }}>
-                          😀
-                        </span>
-                      ),
-                    },
-                  ]}
-                />
               </>
             );
         }

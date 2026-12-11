@@ -15,10 +15,14 @@
 // row: label | track | value on one line (ControlRow's inline layout), the
 // value ALWAYS the shared ScrubNumberField (drag it, or click and type) in a
 // fixed-width box, so 7 and -100 and 100% take the same room and the track
-// never shifts. The preset row is not drawn there — a caller that keeps its
-// presets shows them itself (Resize puts Scale's and Quality's in its
-// collapsed section) — but the track keeps the presets' position mapping, so
-// a track position means the same setting in both layouts.
+// never shifts.
+//
+// PRESETS (12-10-2026). Whether the preset row is drawn is ONE rule for the
+// whole app, `usePresetsShown` (components/ui/panel-density.tsx): above the
+// track in a roomy Tools panel, gone in a compact one, and by layout outside
+// the Tools card (stacked keeps them, inline does not). The track keeps the
+// presets' position mapping either way, so a track position means the same
+// setting with or without the circles, and the input is never remounted.
 //
 // `valueScale` is the adapter for a setting held as a scaled integer: Levels'
 // Midtones is gamma ×100 (an integer slider, 10–500) shown as 0.10–5.00. The
@@ -26,15 +30,33 @@
 // `Math.round(n × valueScale)`, so a typed 1.15 is exactly 115 and a 115 is
 // exactly "1.15" — no drift either way.
 import { strokeDown } from "@/lib/strokeGate";
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { ControlRow, type ControlRowProps } from "@/components/ui/control-row";
 import { PresetRow } from "@/components/ui/preset-row";
 import type { PresetGlyphVariant } from "@/components/ui/preset-glyph";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ScrubNumberField } from "@/components/ui/scrub-number-field";
+import { usePresetsShown } from "@/components/ui/panel-density";
 
-// Presets divide the slider into equal segments so the thumb lines up under each dot.
-// e.g. 4 presets → segments at 0%, 33%, 67%, 100%.
+// THE TRACK'S STOPS. A preset track is piecewise: each stop gets an equal
+// segment, so the common values get useful travel (Brush Size 4 · 8 · 16 · 32
+// is not crushed into the first tenth of a 1–200 line). The stops are the
+// presets PLUS the legal ends (`min`, `max`) when they lie past the first or
+// last preset (12-10-2026): Quality's presets are 50 · 70 · 80 · 90, its
+// range 10–100, and a track that stopped at 50 and 90 could not be dragged to
+// a value the box takes. The stops are the same at every density, so a track
+// position means one value whether the circles are drawn or not, and each
+// circle is drawn AT its stop's position on the track (PresetRow `positions`).
+function trackStops(presets: readonly number[], min: number, max: number): number[] {
+  return Array.from(new Set([min, ...presets, max]))
+    .filter((v) => v >= min && v <= max)
+    .sort((a, b) => a - b);
+}
+
+/** Track resolution: positions 0–TRACK_STEPS. Finer than 0–100 so a long
+ *  last segment (Batch Size's 2048 → 16384) still moves in usable steps. */
+const TRACK_STEPS = 1000;
+
 function valueToPos(val: number, presets: readonly number[]): number {
   const n = presets.length;
   if (val <= presets[0]) return 0;
@@ -88,11 +110,15 @@ interface CommonProps {
   editableValue?: boolean;
   /** `stacked` (default): label and value over the presets and track.
    *  `inline`: label | track | value box on one line; put it in a
-   *  `ControlCluster`. The value is the editable field; presets are not drawn. */
+   *  `ControlCluster`. The value is the editable field. Presets follow the
+   *  one rule (`usePresetsShown`), in either layout. */
   layout?: "stacked" | "inline";
   /** The value is held ×valueScale (an integer) and shown divided by it with
    *  log10(valueScale) decimals: gamma 115 shows, types and announces 1.15. */
   valueScale?: number;
+  /** What the range announces instead of the number, e.g. "Keep" for a
+   *  batch width at 0. The number box still shows the number. */
+  valueText?: string;
   /** The range's accessible name when the visible label leans on its
    *  section for context: Layers › Color Overlay shows "Strength" and names
    *  the range "Color overlay strength" (and its box "… value"). Default:
@@ -129,6 +155,10 @@ export function SizeSlider(props: SizeSliderProps) {
   const { label, labelInfo, value, onChange, unit = "", valueDisplay, disabled, reason, onCommit, edited, action, valueHint, layout = "stacked", valueScale, name, className } = props;
   const rangeName = name ?? label;
   const inline = layout === "inline";
+  const presetsShown = usePresetsShown(layout);
+  // A preset that has focus when the rule hides the row (see preset-track).
+  const [presetFocus, setPresetFocus] = useState(false);
+  const valueText = props.valueText;
   const editableValue = props.editableValue || inline;
   const scale = valueScale && valueScale > 1 ? valueScale : 1;
   const decimals = scale > 1 ? Math.round(Math.log10(scale)) : undefined;
@@ -209,44 +239,43 @@ export function SizeSlider(props: SizeSliderProps) {
   return (
     <ControlRow label={label} info={labelInfo} value={shownValue} reason={reason} edited={edited} action={action} layout={layout} className={className}>
       {({ reasonId }) => {
-        if (props.presets && inline) {
-          // The track alone, on the presets' scale (see the header).
-          const { presets } = props;
-          return (
-            <>
-              {hint}
-              <input
-                type="range"
-                aria-label={rangeName}
-                aria-valuetext={display}
-                aria-describedby={describe(reasonId)}
-                min={0}
-                max={100}
-                step={1}
-                value={Math.round(valueToPos(value, presets))}
-                disabled={disabled}
-                onChange={(e) => onChange(posToValue(Number(e.target.value), presets))}
-                onKeyDown={(e) => stepByKey(e, fieldMin, fieldMax)}
-                onKeyUp={commitKeyStep}
-                onPointerDown={markAdjusting}
-                onPointerUp={
-                  onCommit
-                    ? (e) => onCommit(posToValue(Number((e.target as HTMLInputElement).value), presets))
-                    : undefined
-                }
-                className="w-full"
-              />
-            </>
-          );
-        }
         if (props.presets) {
+          // ONE branch for both layouts: the preset row (when the rule says
+          // so, or the Alt form in its place) over the track, which keeps the
+          // presets' scale. The row is a sibling slot BEFORE the input, so
+          // the input stays the same element when the circles come and go.
           const { presets, corner, renderPreset, variant = "dots", presetsSlot } = props;
+          const stops = trackStops(presets, fieldMin, fieldMax);
           return (
             <>
-            <div className="space-y-1.5">
-              {presetsSlot ?? <PresetRow
+            {hint}
+            <div
+              data-slot="preset-track"
+              className="w-full space-y-1.5"
+              // A focused preset is not pulled out from under the keyboard
+              // when the panel turns compact: it stays until focus leaves it
+              // (onBlur below), then the rule applies. Only the ORDINARY row
+              // counts: focus in the alternate form (presetsSlot) or on the
+              // track clears it, so closing the alternate form at compact
+              // (its tile unmounts without a blur; focus goes to the track)
+              // brings back no presets.
+              onFocus={(e) => {
+                setPresetFocus(presetsSlot == null && e.target !== e.currentTarget.lastElementChild);
+              }}
+              onBlur={(e) => {
+                const next = e.relatedTarget as Node | null;
+                const row = e.currentTarget.firstElementChild;
+                if (!next || !row || row === e.currentTarget.lastElementChild || !row.contains(next)) setPresetFocus(false);
+              }}
+            >
+              {/* The ALTERNATE FORM (presetsSlot, e.g. Corner Radius's
+                  corners while Alt is held or pinned) is an editing mode, not
+                  a shortcut: it shows at every density. Only the ordinary
+                  preset row follows the presets rule. */}
+              {presetsSlot ?? ((presetsShown || presetFocus) && <PresetRow
                 label={label}
                 presets={presets}
+                positions={presets.map((p) => valueToPos(p, stops))}
                 value={value}
                 onChange={onChange}
                 unit={unit}
@@ -255,23 +284,20 @@ export function SizeSlider(props: SizeSliderProps) {
                 renderPreset={renderPreset}
                 disabled={disabled}
                 aria-describedby={reasonId}
-              />}
+              />)}
               <input
                 type="range"
                 aria-label={rangeName}
-                aria-valuetext={display}
+                aria-valuetext={valueText ?? display}
                 aria-describedby={describe(reasonId)}
                 min={0}
-                max={100}
+                max={TRACK_STEPS}
                 step={1}
-                value={Math.round(valueToPos(value, presets))}
+                value={Math.round((valueToPos(value, stops) / 100) * TRACK_STEPS)}
                 disabled={disabled}
-                onChange={(e) => onChange(posToValue(Number(e.target.value), presets))}
-                // An editable value (the field) can sit outside the presets'
-                // ends, so the arrows use the field's bounds there.
-                onKeyDown={(e) =>
-                  stepByKey(e, editableValue ? fieldMin : presets[0], editableValue ? fieldMax : presets[presets.length - 1])
-                }
+                onChange={(e) => onChange(posToValue((Number(e.target.value) / TRACK_STEPS) * 100, stops))}
+                // The arrows step the SETTING by one, across the legal range.
+                onKeyDown={(e) => stepByKey(e, stops[0], stops[stops.length - 1])}
                 onKeyUp={commitKeyStep}
                 // The input's value is a TRACK POSITION here, not the setting:
                 // committing it raw stored 67 for a knob sitting on the 80
@@ -279,13 +305,12 @@ export function SizeSlider(props: SizeSliderProps) {
                 onPointerDown={markAdjusting}
                 onPointerUp={
                   onCommit
-                    ? (e) => onCommit(posToValue(Number((e.target as HTMLInputElement).value), presets))
+                    ? (e) => onCommit(posToValue((Number((e.target as HTMLInputElement).value) / TRACK_STEPS) * 100, stops))
                     : undefined
                 }
                 className="w-full"
               />
             </div>
-            {hint}
             </>
           );
         }

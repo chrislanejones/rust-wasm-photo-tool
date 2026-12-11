@@ -13,7 +13,10 @@ import { BATCH_CROP_RATIOS, type BatchCropRatioId, type CropFraming } from "@/li
 //
 // NOT PERSISTED. Lives for the session; no IndexedDB change.
 
-export type BatchCropWidthId = "keep" | "1080" | "1440";
+/** "keep", or the output width in px as text ("1080"). Any width since the
+ *  presets rule (12-10-2026) made Output width a slider; 1080 and 1440 are
+ *  its quick values. */
+export type BatchCropWidthId = "keep" | `${number}`;
 
 
 /** Where the engine's history stands: the live state's identity

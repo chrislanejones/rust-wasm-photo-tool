@@ -24,8 +24,9 @@ const DENSITY_RANK: Record<PanelDensity, number> = {
 /**
  * The settings body's usable height (CSS px) at which a band starts, going UP.
  * Calibrated against the measured bodies (docs/06.1 §12.13): 1280×650 leaves
- * Resize & Compress 418px (compact), 1366×768 536px (regular), 1920×1080
- * 848px (comfortable).
+ * Resize & Compress 396px (compact), 1366×768 514px (the regular band, where
+ * its regular layout does not fit and the fit check keeps it compact),
+ * 1440×1200 946px (comfortable).
  */
 export const DENSITY_THRESHOLDS = {
   regular: 480,

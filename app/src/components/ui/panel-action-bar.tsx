@@ -27,6 +27,19 @@ import { cn } from "@/lib/utils";
  * cost more vertical room than it buys, and it would need a second scroll
  * container to sit outside of.
  *
+ * AT THE FOOT WHEN THERE IS ROOM (`foot`, UI Refinement closeout, 12-10-2026;
+ * ADR-056 amendment). A panel's ONE commit — Apply Crop, Levels' Reset/Apply,
+ * Canvas Size, Perspective, a Batch run — may say `foot`. In the Tools
+ * settings body that row then takes the body's spare height above itself
+ * (margin-top: auto, styles.css "Commit at the foot"), so in a tall window it
+ * sits on the card's lower edge, apart from the settings; in a short one
+ * there is nothing spare and it is exactly the inline bar above, reached by
+ * scrolling. Normal flow, the same element, one scroll region: no overlay,
+ * no sticky, no second copy, nothing remounted when the window changes.
+ * Outside the Tools body (a dialog, the playground) `foot` does nothing.
+ * One per panel, and only a commit: a contextual action (Scan, the
+ * eyedropper, Select's Refine inside its section) stays where it is.
+ *
  * ICONS ARE OPT-IN (`icon`). Crop carried a `<Crop/>`, Color Picker a `<Pipette/>` and Remove
  * Object an `<Eraser/>`; the other three carried none. The label is doing the
  * work in every one of them ("Apply Crop" does not need a picture of a crop),
@@ -65,20 +78,40 @@ interface PanelActionBarProps {
    *  touch, and a disabled button gets no hover anyway). Pass it only while
    *  the action is disabled; a reason under a live button is noise. */
   reason?: React.ReactNode;
+  /** The panel's commit: sits at the Tools card's foot when the body has
+   *  spare height, inline when it has not. See the file header. */
+  foot?: boolean;
   children: React.ReactNode;
   className?: string;
+}
+
+/** The attribute `styles.css` ("Commit at the foot") anchors. One place, so
+ *  a caller never spells it. */
+export const PANEL_FOOT_ATTR = "data-panel-foot";
+
+/** Marks a commit row that is not a `PanelActionBar` (Perspective's
+ *  Apply / Reset / Cancel tiles, Resize's Apply region) as the panel's foot. */
+export function PanelFoot({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div {...{ [PANEL_FOOT_ATTR]: "" }} className={className} {...props}>
+      {children}
+    </div>
+  );
 }
 
 export function PanelActionBar({
   layout = "full",
   reason,
+  foot = false,
   children,
   className,
 }: PanelActionBarProps) {
   const baseId = React.useId();
   const reasonId = reason ? `${baseId}-reason` : undefined;
+  const footAttr = foot ? { [PANEL_FOOT_ATTR]: "" } : undefined;
   const bar = (
     <div
+      {...(reason ? undefined : footAttr)}
       className={cn(
         layout === "full"
           ? // A one-column grid, not a flex row: a grid item stretches to the
@@ -115,7 +148,7 @@ export function PanelActionBar({
   if (!reason) return bar;
   return (
     <ReasonIdContext.Provider value={reasonId}>
-      <div className="space-y-2">
+      <div {...footAttr} className="space-y-2">
         {bar}
         <ReasonNote id={reasonId}>{reason}</ReasonNote>
       </div>

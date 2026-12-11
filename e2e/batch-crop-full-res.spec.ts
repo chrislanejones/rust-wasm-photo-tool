@@ -216,12 +216,20 @@ async function peakHeapDuring(page: Page, run: () => Promise<void>) {
 const MB = (n: number) => `${(n / 1048576).toFixed(1)} MB`;
 
 /** Output width is a disclosure since UI Refinement Day 5 (closed, it names
- *  the width): open it if it is closed, then pick. Its own button, not the
- *  "Output width info" lightbulb beside it. */
+ *  the width): open it if it is closed. Its own button, not the "Output width
+ *  info" lightbulb beside it. Inside, one slider since the presets rule
+ *  (12-10-2026): Keep at the track's left end, any width in its number box,
+ *  and 0 there is Keep. The box works at every height, so type it. */
 async function outputWidth(page: Page, name: "Keep" | "1080px" | "1440px"): Promise<void> {
   const bar = page.locator("button[aria-expanded]").filter({ hasText: /^Output width/ });
   if ((await bar.getAttribute("aria-expanded")) === "false") await bar.click();
-  await page.getByRole("radiogroup", { name: "Output width" }).getByRole("radio", { name, exact: true }).click();
+  const width = name === "Keep" ? 0 : parseInt(name, 10);
+  const box = page.getByRole("spinbutton", { name: "Output width value", exact: true });
+  await box.click();
+  await box.fill(String(width));
+  await box.press("Enter");
+  // Keep is announced as "Keep", not "0px" (presets addendum, 12-10-2026).
+  await expect(page.getByRole("slider", { name: "Output width", exact: true })).toHaveAttribute("aria-valuetext", width === 0 ? "Keep" : `${width}px`);
 }
 
 test.setTimeout(240_000);

@@ -208,7 +208,11 @@
   background: var(--color-paper-2);
 }
 .ora__layer.is-selected { border-color: oklch(40% 0.025 40); }
-.ora__layer.is-hidden .ora__thumb, .ora__layer.is-hidden .ora__layer-text { opacity: 0.45; }
+/* A hidden layer reads as hidden by its faded thumbnail and its eye, not by
+   fading its words: the name is a rename button and must stay readable
+   (opacity 0.45 put it at 4.0:1 and the size line at 1.8:1, under AA). */
+.ora__layer.is-hidden .ora__thumb { opacity: 0.45; }
+.ora__layer.is-hidden .ora__layer-name { color: var(--color-ink-2); }
 .ora__eye {
   display: grid;
   place-items: center;
@@ -345,7 +349,10 @@ button.ora__layer-name:focus-visible { outline: 2px solid var(--color-focus); ou
 
 .ora-trip { display: grid; gap: 20px; padding-top: clamp(40px, 5vw, 56px); border-top: var(--rule-hair) solid var(--tp-rule); scroll-margin-top: 110px; }
 .ora-trip .tp-board__h2 { max-width: 20ch; text-wrap: balance; }
-.ora-table-wrap { overflow-x: auto; overflow-y: hidden; }
+/* position: relative makes the wrap the containing block of the table's
+   screen-reader-only "Yes" labels (.visually-hidden is position: absolute).
+   Without it they escaped the scroll box and widened a phone's page by 208px. */
+.ora-table-wrap { position: relative; overflow-x: auto; overflow-y: hidden; }
 .ora-table { width: 100%; min-width: 44rem; border-collapse: collapse; font-size: var(--text-ui); }
 .ora-table th, .ora-table td { text-align: left; padding: 12px 16px 12px 0; border-top: var(--rule-hair) solid var(--tp-rule); }
 .ora-table thead th.is-us { color: var(--tp-mark); }

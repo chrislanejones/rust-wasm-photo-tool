@@ -13,7 +13,8 @@ import { batchOutcome } from "@/lib/batchOutcome";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PanelAction } from "@/components/ui/panel-action-bar";
-import { BatchActionRow } from "./BatchParts";
+import { BatchActionRow, KeepOrWidthSlider } from "./BatchParts";
+import { ControlCluster } from "@/components/ui/tool-panel";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { SectionHeader } from "@/components/ui/section-header";
 import { PlacementGrid } from "@/components/PlacementGrid";
@@ -62,11 +63,14 @@ const RATIO_OPTIONS = BATCH_CROP_RATIOS.map((r) => ({ id: r.id, label: r.label }
 
 /** Output width. 1080 is the carousel standard (1080×1080, 1080×1350); "Keep"
  *  leaves each crop at its own resolution — same shape, sizes may differ. */
-const WIDTH_OPTIONS: readonly { id: BatchCropWidthId; label: string }[] = [
-  { id: "keep", label: "Keep" },
-  { id: "1080", label: "1080px" },
-  { id: "1440", label: "1440px" },
-];
+const WIDTH_PRESETS = [1080, 1440] as const;
+/** Output width's legal range since it became a slider (12-10-2026): any
+ *  width from 16px up to 3072px. The top keeps the tallest ratio (9:16,
+ *  3072 × 5461, ~16.8 MP) inside the 24 MP working set Batch Crop is already
+ *  measured at (e2e/batch-crop-full-res.spec.ts); 1080 and 1440 stay the
+ *  quick values. */
+const WIDTH_MIN = 16;
+const WIDTH_MAX = 3072;
 const widthOf = (id: BatchCropWidthId): BatchCropWidth => (id === "keep" ? null : Number(id));
 
 /** Rust `resize_with_filter` code for Lanczos3 — the Resize panel's best. */
@@ -468,13 +472,20 @@ export function CropBatchPanel({
         summary={widthSummary}
         info="1080 is the carousel standard (1080×1080, 1080×1350). Keep leaves each crop at its own resolution: the same shape, sizes may differ."
       >
-        <ToolButtonGroup
-          aria-label="Output width"
-          options={WIDTH_OPTIONS}
-          value={look.widthId}
-          onChange={(id) => setWidthId(editing, id)}
-          columns={3}
-        />
+        {/* One slider (the presets rule, 12-10-2026): Keep at its left
+            end, 1080 · 1440 over the track when the panel has room, any
+            width in the box. */}
+        <ControlCluster>
+          <KeepOrWidthSlider
+            label="Width"
+            name="Output width"
+            value={widthOf(look.widthId)}
+            widths={WIDTH_PRESETS}
+            min={WIDTH_MIN}
+            max={WIDTH_MAX}
+            onChange={(w) => setWidthId(editing, w === null ? "keep" : `${w}`)}
+          />
+        </ControlCluster>
         <p className="text-2xs text-theme-muted-foreground" data-testid="crop-size-note">{sizeNote}</p>
       </CollapsibleSection>
 

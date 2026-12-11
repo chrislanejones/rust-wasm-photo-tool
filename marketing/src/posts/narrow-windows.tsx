@@ -26,6 +26,12 @@
  *     Desktop Chrome device size, 1280×720 (playwright.config.ts).
  *
  * The screenshots in public/blog/narrow-windows/ are from the same run.
+ *
+ * THE DECEMBER 10 UPDATE (the 36px row, 640×400 settings of 2–37px) is from a
+ * later probe: a production build of master after v9.97 plus the
+ * commit-at-the-foot change, the same fixtures, 13 tools in each window. The
+ * table and its method are in docs/day-logs/2026-12-10-ui-closeout.md. The
+ * numbers above it are still the 12-09 ones, from before the fix.
  */
 
 import { external, repoFile } from "../config";
@@ -308,6 +314,13 @@ export default function NarrowWindows() {
           checks them at 960×1080, 1000×900, 800×1000 and a short 1000×640, and runs a real brush
           stroke through Undo and Redo.
         </p>
+        <p>
+          <em>Update, December 10.</em> The row isn't free. It's 36 pixels of height, so the docked
+          panel now starts 124 pixels down instead of 88. In most narrow windows that's fine. At
+          640×400, which is what a 1280×800 laptop gives the page at 200% zoom, it isn't: the
+          settings get between 2 and 37 pixels, depending on the tool, and you scroll for every
+          control. I measured that after the fix shipped. It's on the list below.
+        </p>
       </aside>
 
       <p>
@@ -350,7 +363,7 @@ export default function NarrowWindows() {
 
       <h2 id="next">What's next</h2>
 
-      <p>One item is done. Here's the list, in the order I'd do it:</p>
+      <p>One item is done and one is partly done. Here's the list, in the order I'd do it:</p>
 
       <ol>
         <li>
@@ -365,7 +378,15 @@ export default function NarrowWindows() {
         <li>
           <strong>Give a tall window's spare height to something.</strong> On a portrait monitor
           the panel has more than a thousand empty pixels, and the gallery could sit there instead
-          of taking a strip of the canvas.
+          of taking a strip of the canvas. Partly done since this post: in a tall window the
+          panel's settings now spread out to a roomier layout, and a panel's Apply button sits at
+          the bottom of the panel instead of right under the last setting. The gallery idea is still
+          open.
+        </li>
+        <li>
+          <strong>Give the docked panel room at 200% zoom.</strong> At 640×400 the rows of buttons
+          above the settings take nearly all of the panel's height. Something has to give way
+          there, and it shouldn't be the settings.
         </li>
         <li>
           <strong>Stop covering the photo in wide windows.</strong> Fit it to the space the top bar

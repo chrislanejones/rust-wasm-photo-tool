@@ -91,8 +91,9 @@ describe("SizeSlider — the value text is the control's value", () => {
   it("preset slider: the track position is NOT the value, so valuetext carries the value", () => {
     render(h(SizeSlider, { label: "Brush Size", value: 20, presets: [4, 8, 16, 32], onChange: () => {} }));
     const input = $<HTMLInputElement>('input[type="range"]');
-    // 16 sits at 67 and 32 at 100, so 20 is a quarter of the way: 75.
-    expect(input.value).toBe("75");
+    // On the 0–1000 track, 16 sits at 667 and 32 at 1000, so 20 is a
+    // quarter of the way: 750.
+    expect(input.value).toBe("750");
     expect(slot("value").textContent).toBe("20");
     expect(input.getAttribute("aria-valuetext")).toBe("20");
   });

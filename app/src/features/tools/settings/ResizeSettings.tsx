@@ -3,6 +3,7 @@ import { usePublishPanelActions } from "@/features/tools/panelActions";
 import { useCallback, useEffect, useState } from "react";
 import { Scaling, FileArchive } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PanelFoot } from "@/components/ui/panel-action-bar";
 import { canEncode } from "@/lib/encodeSupport";
 import { DimensionFields, SCALE_PRESETS } from "@/components/DimensionFields";
 import { SizeSlider } from "@/components/ui/size-slider";
@@ -19,7 +20,6 @@ import { ControlRow } from "@/components/ui/control-row";
 import { SelectField } from "@/components/ui/select-field";
 import { ControlCluster, ToolPanel } from "@/components/ui/tool-panel";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
-import { PresetRow } from "@/components/ui/preset-row";
 import { ActionTile } from "@/components/ui/action-tile";
 import { WeightMeter } from "@/components/ui/weight-meter";
 
@@ -436,22 +436,23 @@ export function ResizeSettings({
   ]);
 
   return (
-    // A column at least as tall as the settings body, never a rigid h-full
-    // that would clip a long panel: the content's own height wins. Inside
-    // PerPhotoRegion `fill` (a flex column as tall as the body) it grows
-    // (flex-1); on its own in the body, min-h-full does the same.
-    <div className="flex min-h-full flex-1 flex-col">
-      {/* Size, then the two sliders on one aligned grid, the kernel and the
-          quick values in ONE section, then the format preview and its two
-          meters, the one-click pair, and Apply. Adaptive (UI Refinement Day 6,
-          12-09-2026): a short body keeps Day 1's compact rows; a taller one
-          stacks each slider under its label and value and opens Method &
-          presets when it is comfortable. The same controls at every height,
-          and every one reachable with at most that one section opened. */}
+    // In the Tools body this column grows to the body's height while Apply
+    // (the PanelFoot below) has room to sit at the foot: styles.css "Commit
+    // at the foot" does that for every panel's commit, so nothing here says
+    // how tall it is.
+    <div>
+      {/* Size, then the two sliders on one aligned grid, the kernel in ONE
+          section, then the format preview and its two meters, the one-click
+          pair, and Apply. Adaptive (UI Refinement Day 6, 12-09-2026): a short
+          body keeps Day 1's compact rows; a taller one stacks each slider
+          under its label and value, its quick values over the track (the
+          presets rule, 12-10-2026), and opens Resampling when it is
+          comfortable. The same controls at every height, and every one
+          reachable with at most that one section opened. */}
       <ToolPanel density="adaptive">
         <SectionHeader
           title="Resize & Compress"
-          info="Width and height are the new pixel size; the lock keeps the photo's shape, and Scale sizes both sides by percent. Quality is relative to the quality the photo is stored at now — lower is smaller. Nothing is saved, and nothing lands in History, until you press Apply. Resize Image and Compress Image are different: each applies at once, as the gallery's Compress Image does. Method & presets holds the resampling method and the quick values."
+          info="Width and height are the new pixel size; the lock keeps the photo's shape, and Scale sizes both sides by percent. Quality is relative to the quality the photo is stored at now — lower is smaller. Nothing is saved, and nothing lands in History, until you press Apply. Resize Image and Compress Image are different: each applies at once, as the gallery's Compress Image does. Resampling holds the method; the quick values sit over Scale and Quality when the panel has room."
         />
         <DimensionFields
           compact
@@ -475,6 +476,7 @@ export function ResizeSettings({
             value={widthPercent}
             onChange={handlePercentChange}
             presets={SCALE_PRESETS}
+            variant="numbers"
             min={10}
             max={100}
             unit="%"
@@ -499,6 +501,7 @@ export function ResizeSettings({
             value={quality}
             onChange={onQualityChange}
             presets={QUALITY_PRESETS}
+            variant="numbers"
             min={10}
             max={100}
             unit="%"
@@ -521,7 +524,7 @@ export function ResizeSettings({
           // view. Shut in a short or middling window; the summary names the
           // method either way, and a click is remembered.
           autoOpen="comfortable"
-          label="Method & presets"
+          label="Resampling"
           summary={METHOD_LABELS[method]}
           info="Method is how pixels are resampled when the size changes: Lanczos3 is sharpest, Catmull-Rom is slightly softer and faster, Nearest keeps hard pixel edges for pixel art. It is never a change on its own — it is the kernel the next resize uses."
         >
@@ -541,30 +544,6 @@ export function ResizeSettings({
                 ))}
               </SelectField>
             )}
-          </ControlRow>
-          {/* The radio group names itself "Scale presets", the words on screen. */}
-          <ControlRow label="Scale presets">
-            <PresetRow
-              label="Scale"
-              presets={SCALE_PRESETS}
-              value={widthPercent}
-              onChange={handlePercentChange}
-              unit="%"
-              variant="numbers"
-              disabled={disabled}
-            />
-          </ControlRow>
-          {/* The radio group names itself "Quality presets", the words on screen. */}
-          <ControlRow label="Quality presets">
-            <PresetRow
-              label="Quality"
-              presets={QUALITY_PRESETS}
-              value={quality}
-              onChange={onQualityChange}
-              unit="%"
-              variant="numbers"
-              disabled={disabled}
-            />
           </ControlRow>
         </CollapsibleSection>
 
@@ -663,11 +642,13 @@ export function ResizeSettings({
       </ToolPanel>
 
       {/* Apply: the draft's one commit, separate and full width, LAST in the
-          DOM. `mt-auto` takes whatever the body has spare, so in a tall panel
-          it sits at the foot, apart from the one-click tiles; in a short one
-          there is nothing spare and it follows the meters and the tiles,
-          reached by scrolling. No sticky footer, no second scroll region. */}
-      <div className="mt-auto pt-panel">
+          DOM. As the panel's foot (PanelFoot, styles.css "Commit at the
+          foot") it takes whatever the body has spare, so in a tall panel it
+          sits at the card's lower edge, apart from the one-click tiles; in a
+          short one there is nothing spare and it follows the meters and the
+          tiles, reached by scrolling. No sticky footer, no second scroll
+          region. The same rule every panel's commit uses now. */}
+      <PanelFoot className="pt-panel">
       <div className="border-t border-theme-sidebar-border pt-panel space-y-2" data-testid="resize-apply-region">
         <Tooltip>
           <TooltipTrigger asChild>
@@ -701,7 +682,7 @@ export function ResizeSettings({
           </TooltipContent>
         </Tooltip>
       </div>
-      </div>
+      </PanelFoot>
     </div>
   );
 }

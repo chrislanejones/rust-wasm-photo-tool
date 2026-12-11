@@ -216,7 +216,8 @@
   color: var(--color-ink-2);
 }
 .arch-node__list strong { font-weight: 500; color: var(--color-ink); }
-.arch-node__planned { color: var(--color-ink-3); }
+/* On the raised node card ink-3 is 3.7:1; this clears AA there. */
+.arch-node__planned { color: oklch(68% 0.015 50); }
 .arch-node__soon {
   align-self: flex-start;
   margin-block-start: var(--space-sm);

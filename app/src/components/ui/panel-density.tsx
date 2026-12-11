@@ -78,6 +78,29 @@ export function usePartDensity(compact: boolean): PanelDensity {
   return frame === "comfortable" ? "comfortable" : "regular";
 }
 
+/**
+ * THE PRESETS RULE (UI Refinement closeout, 12-10-2026), the one place it is
+ * decided. A slider's preset row (the numbered or dotted circles) is drawn
+ * directly above its track when there is room, and not at all when there is
+ * not:
+ *   • inside an adaptive Tools panel: shown at regular and comfortable, gone
+ *     at compact, where the row is label | track | number and nothing else.
+ *     The fit check (usePanelBudget) sees the rows, so a panel whose presets
+ *     would overflow its band steps down to compact and drops them.
+ *   • outside one (the Settings dialog, a canvas menu, a unit test): the
+ *     row's own layout decides, a stacked row keeps them and an inline row,
+ *     the compact form, does not.
+ * The track keeps the presets' scale either way, so a position means the
+ * same value whether or not the circles are on screen. Every preset row in
+ * the Tools card is drawn by `SizeSlider` through this hook; none is drawn
+ * beside a slider on its own.
+ */
+export function usePresetsShown(layout: "stacked" | "inline"): boolean {
+  const frame = usePanelFrame();
+  if (frame != null) return frame !== "compact";
+  return layout === "stacked";
+}
+
 /** Clears the panel's density for a subtree rendered somewhere else (a dialog,
  *  a menu): it keeps the layout it was designed with. */
 export function PanelDensityBoundary({ children }: { children: React.ReactNode }) {
@@ -94,7 +117,19 @@ function contentHeight(el: HTMLElement): number {
   return el.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
 }
 
-const useIsoLayoutEffect = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
+/** The height a panel's commit row is holding open above itself while it
+ *  sits at the body's foot (styles.css "Commit at the foot": its top margin
+ *  is `auto`, so it resolves to exactly the body's free height, and to 0 when
+ *  the panel fills the body). That is room, not content, so the fit check
+ *  takes it off: a panel stretched to the body's height still "fits", even
+ *  while an entering mode panel (ToolModeToggle's 12px slide-up) pushes its
+ *  box past the edge for a few frames. */
+function footSpare(body: HTMLElement): number {
+  const foot = body.querySelector<HTMLElement>("[data-panel-foot]");
+  return foot ? parseFloat(getComputedStyle(foot).marginTop) || 0 : 0;
+}
+
+const useIsoLayoutEffect =typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 
 /** How long after a tool switch or a height change the fit is checked. Long
  *  enough for a mode switch's exit/enter animation to finish and the new
@@ -122,8 +157,9 @@ const LOWER: Record<PanelDensity, PanelDensity> = { compact: "compact", regular:
  * comfortable steps down one band (comfortable → regular → compact) until it
  * fits or is compact. Only a body that has held its size for FIT_STABLE_MS
  * is judged, so the rail animating above it cannot cap a panel for good. Only down, only in that window, reset by the next tool
- * or a taller band: so there is no oscillation, and a section a person opens
- * later never changes the density under them. A panel that overflows even
+ * or a taller band: so there is no oscillation. A click or key inside the
+ * body closes the window at once, so a section a person opens — however soon
+ * — never changes the density under them. A panel that overflows even
  * when compact (Arrows, Text with sections open) simply scrolls, compact.
  */
 export function usePanelBudget(ref: React.RefObject<HTMLElement | null>, contentKey?: string): PanelBudget {
@@ -194,6 +230,25 @@ export function usePanelBudget(ref: React.RefObject<HTMLElement | null>, content
     };
   }, [ref]);
 
+  // A person's hand ends the window: a click or a key inside the body (opening
+  // a section, typing a value) means the layout is now theirs, so the fit
+  // check never steps the density down under them, however soon they act. A
+  // new tool, a new band or the body resizing opens a fresh window.
+  useIsoLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const handOn = () => {
+      settleUntil.current = 0;
+      el.dataset.fitSettling = "false";
+    };
+    el.addEventListener("pointerdown", handOn, true);
+    el.addEventListener("keydown", handOn, true);
+    return () => {
+      el.removeEventListener("pointerdown", handOn, true);
+      el.removeEventListener("keydown", handOn, true);
+    };
+  }, [ref]);
+
   // The fit check: while settling, a body that overflows at a taller band
   // steps down one. Checked before paint, then each frame until the window
   // closes (a mode switch's body lands a few frames late).
@@ -226,7 +281,7 @@ export function usePanelBudget(ref: React.RefObject<HTMLElement | null>, content
       }
       // Only a panel that adapts is stepped down: a fixed panel's overflow
       // is not this policy's to fix.
-      if (el.querySelector("[data-panel-density]") && el.scrollHeight > el.clientHeight + 1) {
+      if (el.querySelector("[data-panel-density]") && el.scrollHeight - footSpare(el) > el.clientHeight + 1) {
         cappedAt.current = Math.round(contentHeight(el));
         setCap(LOWER[density]);
         return;
