@@ -246,11 +246,12 @@ describe("valueScale: a setting held as a scaled integer (Levels' Midtones, gamm
   });
 });
 
-// THE PRESETS RULE (UI Refinement closeout, 12-10-2026), decided once in
-// `usePresetsShown` (panel-density.tsx): inside an adaptive Tools frame a
-// slider's presets sit directly over its track at regular and comfortable,
-// and are not drawn at compact; outside a frame the layout decides (stacked
-// keeps them, inline does not). The same <input> survives every switch.
+// THE PRESETS RULE (UI Refinement closeout, 12-10-2026; tall-only since
+// 12-11-2026), decided once in `usePresetsShown` (panel-density.tsx): inside
+// an adaptive Tools frame a slider's presets sit directly over its track at
+// comfortable only, and are not drawn at regular or compact (a laptop's Tools
+// body is regular); outside a frame the layout decides (stacked keeps them,
+// inline does not). The same <input> survives every switch.
 describe("the presets rule", () => {
   const presets = [5, 10, 20, 50] as const;
   function Row({ density, layout = "inline" }: { density?: PanelDensity; layout?: "inline" | "stacked" }) {
@@ -259,8 +260,8 @@ describe("the presets rule", () => {
   }
   const group = () => screen.queryByRole("radiogroup", { name: "Brush Size presets" });
 
-  it.each(["regular", "comfortable"] as const)("%s frame: the presets sit directly over the track", (density) => {
-    render(<Row density={density} />);
+  it("comfortable frame: the presets sit directly over the track", () => {
+    render(<Row density="comfortable" />);
     const g = group()!;
     expect(g).not.toBeNull();
     // Presets, then the track, as siblings in one column: nothing between.
@@ -269,11 +270,11 @@ describe("the presets rule", () => {
     expect(g.parentElement!.dataset.slot).toBe("preset-track");
   });
 
-  it("compact frame: no preset row, the track and the number box only, in either layout", () => {
-    const { rerender } = render(<Row density="compact" />);
+  it.each(["regular", "compact"] as const)("%s frame: no preset row, the track and the number box only, in either layout", (density) => {
+    const { rerender } = render(<Row density={density} />);
     expect(group()).toBeNull();
     expect(screen.getByRole("spinbutton", { name: "Brush Size value" })).toBeTruthy();
-    rerender(<Row density="compact" layout="stacked" />);
+    rerender(<Row density={density} layout="stacked" />);
     expect(group()).toBeNull();
   });
 
@@ -298,7 +299,7 @@ describe("the presets rule", () => {
   it("a preset over the track sets the value; the track keeps the presets' scale", () => {
     const onChange = vi.fn();
     render(
-      <PanelFrameProvider density="regular">
+      <PanelFrameProvider density="comfortable">
         <SizeSlider layout="inline" label="Brush Size" value={20} onChange={onChange} presets={presets} />
       </PanelFrameProvider>,
     );
@@ -309,9 +310,10 @@ describe("the presets rule", () => {
   });
 });
 
-// THE ADDENDUM (12-10-2026): the full legal range on the track, circles at
-// their stops, the alternate form at every density, and a focused preset
-// never pulled out from under the keyboard.
+// THE ADDENDUM (12-10-2026): the full legal range on the track, the
+// alternate form at every density, and a focused preset never pulled out from
+// under the keyboard. The circles spread edge to edge over the track
+// (12-11-2026), first at the far left and last at the far right.
 describe("the track's stops and the alternate form", () => {
   // Resize's Quality: presets 50 · 70 · 80 · 90, legal 10–100.
   function Quality({ density, onChange = () => {}, value = 80 }: { density: PanelDensity; onChange?: (v: number) => void; value?: number }) {
@@ -332,19 +334,38 @@ describe("the track's stops and the alternate form", () => {
     expect(onChange).toHaveBeenLastCalledWith(100);
   });
 
-  it("the mapping is the same with and without the circles, and each circle sits at its stop", () => {
-    const { rerender } = render(<Quality density="compact" />);
-    const compact = track().value;
-    rerender(<Quality density="comfortable" />);
-    expect(track().value).toBe(compact);
+  it("with the circles drawn, the first sits at the line's start and the last at its end, the thumb under its circle", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<Quality density="comfortable" onChange={onChange} />);
+    // Stops are the presets 50 · 70 · 80 · 90: 80 is the third of four, 2/3 along.
+    expect(track().value).toBe("667");
+    fireEvent.change(track(), { target: { value: "0" } });
+    expect(onChange).toHaveBeenLastCalledWith(50);
+    fireEvent.change(track(), { target: { value: "1000" } });
+    expect(onChange).toHaveBeenLastCalledWith(90);
+    // The row lays the circles out end to end, evenly, hanging 6px past the
+    // track each side so a 28px circle centers on the 16px thumb at its stop.
+    const row = screen.getByRole("radiogroup", { name: "Quality presets" });
+    expect(row.className).toContain("justify-between");
+    expect(row.className).toContain("-mx-1.5");
+    expect(row.className).not.toMatch(/\bpx-/);
+    // A value past the last circle rests the thumb at the end; the arrows still
+    // step the setting across the whole legal range.
+    rerender(<Quality density="comfortable" onChange={onChange} value={95} />);
+    expect(track().value).toBe("1000");
+    fireEvent.keyDown(track(), { key: "ArrowRight" });
+    expect(onChange).toHaveBeenLastCalledWith(96);
+  });
+
+  it("without the circles, the legal ends are back on the track", () => {
+    render(<Quality density="regular" />);
+    expect(screen.queryByRole("radiogroup", { name: "Quality presets" })).toBeNull();
     // Stops 10 · 50 · 70 · 80 · 90 · 100: 80 is the fourth of six, 60% along.
-    expect(compact).toBe("600");
-    const circle = screen.getByRole("radio", { name: "Quality 80%" });
-    expect(circle.style.left).toContain("60%");
+    expect(track().value).toBe("600");
   });
 
   it("a custom value lights no circle", () => {
-    render(<Quality density="regular" value={75} />);
+    render(<Quality density="comfortable" value={75} />);
     for (const r of screen.getAllByRole("radio")) expect(r.getAttribute("aria-checked")).toBe("false");
   });
 
@@ -405,7 +426,7 @@ describe("the track's stops and the alternate form", () => {
   });
 
   it("a focused preset stays until focus leaves it, then the compact rule applies", () => {
-    const { rerender } = render(<Quality density="regular" />);
+    const { rerender } = render(<Quality density="comfortable" />);
     const circle = screen.getByRole("radio", { name: "Quality 80%" });
     act(() => circle.focus());
     rerender(<Quality density="compact" />);

@@ -57,6 +57,13 @@ export const annotationToolActive = () => {
 const typing = (el: EventTarget | null) =>
   el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
 
+/** A key pressed inside an open modal (the full-screen gallery's ← →, a
+ *  dialog's Delete) is that dialog's. These listeners are capture-phase on the
+ *  window, so without this they ran FIRST and moved or deleted the shapes
+ *  picked on the canvas behind it. */
+export const inModal = (el: EventTarget | null) =>
+  el instanceof Element && el.closest('[aria-modal="true"]') !== null;
+
 export function useAnnotationSelection({ toolRef, flushToCanvas, syncState, activeLayerId }: Options) {
   const picked = useAnnotationStore((s) => s.picked);
   const setPicked = useAnnotationStore((s) => s.setPicked);
@@ -218,7 +225,7 @@ export function useAnnotationSelection({ toolRef, flushToCanvas, syncState, acti
   keyActions.current = { moveBy, remove, selectAll, setPicked };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (typing(e.target) || e.defaultPrevented) return;
+      if (typing(e.target) || inModal(e.target) || e.defaultPrevented) return;
       const a = keyActions.current;
       const has = pickedCount(useAnnotationStore.getState().picked) > 0;
       const mod = e.ctrlKey || e.metaKey;

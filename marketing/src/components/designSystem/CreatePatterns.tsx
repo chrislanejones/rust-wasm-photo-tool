@@ -18,10 +18,11 @@ import { Label, Swatches, T } from "./EditPatterns";
  * cluster, the Stabilizer), as they share one grammar in the editor.
  * Measured figures come from data/designSystem.ts.
  *
- * THE PRESETS RULE (12-10-2026). A slider's preset circles are drawn only
- * when the panel is roomy, directly over its own track; a compact panel
- * draws the inline row alone (label · track · number box). There is no
- * "… presets" disclosure any more. */
+ * THE PRESETS RULE (12-10-2026; tall-only since 12-11-2026). A slider's
+ * preset circles are drawn only when the panel is tall, directly over its own
+ * track from the line's start to its end; a regular or compact panel (a
+ * laptop's) draws the inline row alone (label · track · number box). There is
+ * no "… presets" disclosure any more. */
 
 interface SliderSpec { label: string; pct: number; value: string; presets?: readonly number[]; unit?: string; on?: number }
 
@@ -45,7 +46,8 @@ function Sliders({ rows, roomy }: { rows: readonly SliderSpec[]; roomy: boolean 
               {r.presets.map((v) => <span key={v} className={v === r.on ? "is-on" : ""}>{v}{r.unit ?? ""}</span>)}
             </span>
           )}
-          <Track pct={r.pct} />
+          {/* The thumb sits under the lit circle: the circles run the line end to end. */}
+          <Track pct={r.presets && r.on != null && r.presets.includes(r.on) ? (r.presets.indexOf(r.on) / (r.presets.length - 1)) * 100 : r.pct} />
         </div>
       ))}
     </div>
@@ -88,7 +90,7 @@ function KeepOrWidth({ roomy, keep }: { roomy: boolean; keep: boolean }) {
           ))}
         </span>
       )}
-      <Track pct={keep ? 0 : 50} />
+      <Track pct={keep ? 0 : roomy ? 66.7 : 50} />
     </div>
   );
 }
@@ -127,7 +129,8 @@ function BrushPanel({ doc, state }: { doc: CreateTileDoc; state: string }) {
         roomy={roomy}
         rows={[
           { label: b.size, pct: b.pct, value: b.value, presets: b.first[1], on: Number(b.value) },
-          ...b.rows.map(([l, p, v]) => ({ label: l, pct: p, value: v, presets: [25, 50, 75, 100], unit: "%", on: l === "Opacity" ? 100 : 75 })),
+          // The lit circle is the value shown, so the thumb lands under it.
+          ...b.rows.map(([l, p, v]) => ({ label: l, pct: p, value: v, presets: [25, 50, 75, 100], unit: "%", on: Number.parseInt(v, 10) })),
         ]}
       />
       <Stabilizer />
@@ -360,23 +363,26 @@ export function CreateChapter({ preview }: { preview: Preview }) {
       <h3 className="ds-h3" id="presets-rule">The presets rule</h3>
       <p className="ds-note">
         One rule for every slider in the Tools card (12-10-2026), decided in one hook (<code>usePresetsShown</code>) and
-        drawn in one component (<code>SizeSlider</code>). When the panel is roomy (regular or comfortable), each
-        slider&apos;s preset circles sit directly over its own track: presets, track, presets, track. When it is compact
-        there are none: label, track and the drag-or-type number box, as in Adjustments. No preset row is drawn anywhere
+        drawn in one component (<code>SizeSlider</code>). When the window is tall (a comfortable panel, 720 px and up),
+        each slider&apos;s preset circles sit directly over its own track, the first at the line&apos;s start and the
+        last at its end, with the thumb under the one it matches: presets, track, presets, track. On a laptop or
+        anything shorter (regular or compact) there are none: label, track and the drag-or-type number box, as in
+        Adjustments (12-11-2026). No preset row is drawn anywhere
         else, and a control that was only presets is a slider (Text&apos;s box Corner Radius; Batch&apos;s Size and
         Output width, Keep at the track&apos;s left end). The circles keep their names (“Brush Size 16”), and the track
-        is the same element with or without them. Switch a brush below between Compact and Roomy to see both.
+        is the same element with or without them. Switch a brush below between Laptop and Tall to see both.
       </p>
 
       <h3 className="ds-h3" id="presets-optional">Density controls presentation, not capability</h3>
       <p className="ds-note">
         Presets are a shortcut, so a compact panel drops them. An editing mode is not a shortcut, so it shows at every
         density. Corner Radius&apos;s corners (hold <kbd className="ds-kbd">Alt</kbd> over the row, or click “One corner ·
-        Alt” to pin them) open over the same track, compact or roomy; a pick edits that corner by track, arrows or
+        Alt” to pin them) open over the same track, short or tall; a pick edits that corner by track, arrows or
         typing, and Escape closes pinned corners with focus back on the track. Fill Color&apos;s Opacity ·{" "}
         <kbd className="ds-kbd">Alt</kbd> and Tints &amp; Shades · <kbd className="ds-kbd">Ctrl</kbd> are swatch-row modes
-        and are untouched. Every preset slider maps one track over the legal minimum, its presets and the legal maximum,
-        each circle drawn where its value sits, so the whole legal range is reachable and a band change moves nothing.
+        and are untouched. With the circles drawn, a preset slider&apos;s track runs from the first preset to the last, each circle over its
+        stop; with them hidden, the track runs from the legal minimum to the legal maximum. Typing, scrubbing and the arrow
+        keys reach the whole legal range either way, and a band change moves the thumb, never the value.
       </p>
       <Specimen preview={preview} label="Corner Radius · compact, Alt held · pinned, one corner · example values">
         <Card>
@@ -390,7 +396,7 @@ export function CreateChapter({ preview }: { preview: Preview }) {
         step down from 16 is Keep again. Widths past the last shortcut are reachable (Size to 16384, Output width to
         3072). Box Corner Radius says “· Pill” only at the Pill preset (999), not at any large radius.
       </p>
-      <Specimen preview={preview} label="Keep-or-width · compact at Keep · roomy at 1600 · example values">
+      <Specimen preview={preview} label="Keep-or-width · laptop at Keep · tall at 1600 · example values">
         <Card>
           <KeepOrWidth roomy={false} keep />
           <KeepOrWidth roomy keep={false} />

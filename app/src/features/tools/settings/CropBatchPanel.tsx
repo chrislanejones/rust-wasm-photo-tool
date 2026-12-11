@@ -473,7 +473,7 @@ export function CropBatchPanel({
         info="1080 is the carousel standard (1080×1080, 1080×1350). Keep leaves each crop at its own resolution: the same shape, sizes may differ."
       >
         {/* One slider (the presets rule, 12-10-2026): Keep at its left
-            end, 1080 · 1440 over the track when the panel has room, any
+            end, 1080 · 1440 over the track in a tall window, any
             width in the box. */}
         <ControlCluster>
           <KeepOrWidthSlider

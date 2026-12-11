@@ -452,7 +452,7 @@ export function ResizeSettings({
       <ToolPanel density="adaptive">
         <SectionHeader
           title="Resize & Compress"
-          info="Width and height are the new pixel size; the lock keeps the photo's shape, and Scale sizes both sides by percent. Quality is relative to the quality the photo is stored at now — lower is smaller. Nothing is saved, and nothing lands in History, until you press Apply. Resize Image and Compress Image are different: each applies at once, as the gallery's Compress Image does. Resampling holds the method; the quick values sit over Scale and Quality when the panel has room."
+          info="Width and height are the new pixel size; the lock keeps the photo's shape, and Scale sizes both sides by percent. Quality is relative to the quality the photo is stored at now — lower is smaller. Nothing is saved, and nothing lands in History, until you press Apply. Resize Image and Compress Image are different: each applies at once, as the gallery's Compress Image does. Resampling holds the method; the quick values sit over Scale and Quality in a tall window."
         />
         <DimensionFields
           compact

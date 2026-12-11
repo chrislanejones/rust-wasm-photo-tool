@@ -17,6 +17,8 @@ import { PairButton } from "@/features/pair/PairButton";
 import { SendToPhoneButton } from "@/features/pair/SendToPhoneButton";
 import { PendingImportTile } from "./PendingImportTile";
 import { GalleryLoadingRegion } from "./GalleryLoadingRegion";
+import { FullscreenGalleryButton } from "./FullscreenGalleryButton";
+import { GalleryViewer } from "./GalleryViewer";
 import { useGalleryLoading } from "./useGalleryLoading";
 import { useActivityWhile } from "@/lib/activity";
 import { useUIStore } from "@/stores/useUIStore";
@@ -134,6 +136,10 @@ interface Props {
  *   many selected      (i) [Compress Selected]
  *                      │ [Unselect] [Delete Selected] [Export or Share Images]
  *
+ * Every arrangement ends with [⤢], the full-screen gallery (signed in only;
+ * signed out it opens sign-in). Icon-only on the wide row, so it does not
+ * push Export onto a second line; a labelled tile in compact.
+ *
  * Nothing here is new behavior — every handler already existed. `onAutoCompress`
  * is the same one the Resize panel calls, so the two surfaces cannot drift.
  */
@@ -146,6 +152,7 @@ function GalleryActions({
   onDeleteAll,
   onDeleteSelected,
   onExportSelected,
+  onOpenFullscreen,
   only,
 }: {
   selectedCount: number;
@@ -156,6 +163,8 @@ function GalleryActions({
   onDeleteAll?: () => void;
   onDeleteSelected?: () => void;
   onExportSelected?: () => void;
+  /** Open the full-screen gallery. */
+  onOpenFullscreen?: () => void;
   /** Render ONE half. The horizontal header places the compress block and the
    *  action block in separate grid columns, so it asks for them one at a time;
    *  compact renders both and stacks them. */
@@ -184,7 +193,8 @@ function GalleryActions({
     (totalCount > 1 ? (vertical ? 2 : 1) : 0) +
     (some && onClearSelection ? 1 : 0) +
     ((some ? onDeleteSelected : onDeleteAll) ? 1 : 0) +
-    (onExportSelected ? 1 : 0);
+    (onExportSelected ? 1 : 0) +
+    (onOpenFullscreen ? 1 : 0);
   const actionRow = vertical
     ? `grid ${tiles === 3 ? "grid-cols-3" : tiles === 1 ? "grid-cols-1" : "grid-cols-2 [&>:last-child:nth-child(odd)]:col-span-2"} gap-2 [grid-auto-rows:1fr] [&>button]:h-full [&>button]:w-full [&>button]:flex-col [&>button]:gap-1`
     : "flex flex-wrap items-center justify-end gap-1";
@@ -251,6 +261,15 @@ function GalleryActions({
               {vertical ? "Export" : many ? "Export or Share Images" : "Export or Share Image"}
             </span>
           </Button>
+        )}
+
+        {onOpenFullscreen && (
+          <FullscreenGalleryButton
+            onOpen={onOpenFullscreen}
+            tile={vertical}
+            className={actionBtn}
+            labelClassName={label}
+          />
         )}
       </div>
     </>
@@ -400,6 +419,11 @@ export function GalleryBar({
   // move the anchor; the anchor also moves to the end of a range so chained
   // shift-clicks extend from where you left off.
   const rangeAnchorRef = useRef<number | null>(null);
+
+  // The full-screen gallery. Opens on the canvas photo; "Open in Editor" in
+  // it is the same `onSelect` a thumbnail click calls.
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const openViewer = () => setViewerOpen(true);
 
   // Overflow-aware arrow state. Each arrow is enabled only when the strip can
   // actually scroll that way. When all thumbs fit (e.g. desktop, ≤12 photos)
@@ -572,6 +596,7 @@ export function GalleryBar({
                 onDeleteAll={onDeleteAll}
                 onDeleteSelected={selectionAction(onDeleteSelected)}
                 onExportSelected={selectionAction(onExportSelected)}
+                onOpenFullscreen={openViewer}
               />
             )}
             {/* Compact: under the actions, where its compress block was. */}
@@ -600,6 +625,7 @@ export function GalleryBar({
                     onDeleteAll={onDeleteAll}
                     onDeleteSelected={selectionAction(onDeleteSelected)}
                     onExportSelected={selectionAction(onExportSelected)}
+                    onOpenFullscreen={openViewer}
                   />
                 </div>
               </>
@@ -789,6 +815,13 @@ export function GalleryBar({
           )}
         </GalleryLoadingRegion>
       </motion.div>
+      <GalleryViewer
+        open={viewerOpen}
+        onOpenChange={setViewerOpen}
+        photos={photos}
+        startId={activeId}
+        onOpenInEditor={onSelect}
+      />
     </motion.div>
   );
 }

@@ -1,0 +1,15 @@
+// Full-screen gallery: every photo in the gallery, one at a time, edge to edge.
+//
+// One surface: the gallery's action row, beside Export or Share. Signed in
+// only (free or paid); signed out, the same button opens sign-in. The viewer
+// is GalleryViewer.tsx; the button and its sign-in gate are
+// FullscreenGalleryButton.tsx.
+import { Maximize2 } from "lucide-react";
+import { defineFeature } from "@/features/registry/defineFeature";
+
+export const fullscreenGalleryFeature = defineFeature({
+  id: "gallery.fullscreen",
+  label: "Full-screen gallery",
+  icon: Maximize2,
+  placement: {},
+});

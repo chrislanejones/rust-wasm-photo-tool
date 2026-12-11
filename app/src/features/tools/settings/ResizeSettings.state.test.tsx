@@ -207,17 +207,17 @@ describe('compact Resize & Compress', () => {
     });
     expect(p.onResizeOnly).toHaveBeenCalledWith(2500, 1250, 2);
   });
-  it('a roomy panel draws Scale\'s and Quality\'s presets over their tracks, and they set the values', async () => {
+  it('a tall panel draws Scale\'s and Quality\'s presets over their tracks, and they set the values', async () => {
     const p = props();
-    render(<ResizeSettings {...p} />, { wrapper: inSidebar('regular') });
+    render(<ResizeSettings {...p} />, { wrapper: inSidebar('comfortable') });
     fireEvent.click(screen.getByRole('radio', { name: 'Quality 90%' }));
     expect(p.onQualityChange).toHaveBeenLastCalledWith(90);
     fireEvent.click(screen.getByRole('radio', { name: 'Scale 50%' }));
     expect(width()).toBe('128');
     await act(async () => {});
   });
-  it('a compact panel draws no preset row: the tracks and the number boxes only', async () => {
-    render(<ResizeSettings {...props()} />, { wrapper: inSidebar('compact') });
+  it.each(['regular', 'compact'] as const)('a %s panel draws no preset row: the tracks and the number boxes only', async (density) => {
+    render(<ResizeSettings {...props()} />, { wrapper: inSidebar(density) });
     expect(screen.getByRole('slider', { name: 'Scale' })).toBeTruthy();
     expect(screen.getByRole('slider', { name: 'Quality' })).toBeTruthy();
     expect(screen.getByRole('spinbutton', { name: 'Quality value' })).toBeTruthy();

@@ -135,11 +135,12 @@ it("the star has no small print: no corners to pick", () => {
   expect(screen.queryByRole("button", { name: /one corner at a time/ })).toBeNull();
 });
 
-/** A roomy adaptive frame: the presets rule draws presets over the track. */
+/** A tall adaptive frame (comfortable): the presets rule draws presets over
+ *  the track. A regular frame, a laptop's, draws none. */
 function Roomy({ children }: { children: React.ReactNode }) {
   return (
     <TooltipProvider>
-      <PanelFrameProvider density="regular">{children}</PanelFrameProvider>
+      <PanelFrameProvider density="comfortable">{children}</PanelFrameProvider>
     </TooltipProvider>
   );
 }
