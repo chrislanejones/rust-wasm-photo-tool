@@ -246,7 +246,7 @@ export const ADAPTIVE_BANDS: readonly { aspect: string; compact: string; regular
   { aspect: "Icon-over-label tiles", compact: "44px", regular: "52px", comfortable: "64px, a 24px icon" },
   { aspect: "Disclosures that open when they fit", compact: "shut", regular: "Select's Refine", comfortable: "Refine, Resize's Method & presets, the preset rows" },
   { aspect: "Resize's Apply", compact: "last, reached by scrolling", regular: "last, at the foot of the body", comfortable: "last, at the foot of the body" },
-  { aspect: "Never", compact: "a smaller target or a dropped control", regular: "a sticky footer", comfortable: "a band that overflows while it settles: it steps down" },
+  { aspect: "Never", compact: "a smaller target or a dropped control", regular: "a sticky footer, or a density change after a click", comfortable: "a band that overflows while it settles: it steps down" },
 ];
 
 /** Measured: scratchpad sweep (e2e/ui-refinement-adaptive.spec.ts, the 42-tile
