@@ -111,45 +111,15 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v9.98 — 2026-12-11
+### v9.99 — 2026-12-12
 
-**Presets sit right over their sliders when the window is tall and step aside on a laptop or anything shorter, and the Apply button waits at the bottom of the card.**
+**Escape in a Scale box puts back the width and the height you had, even when they weren't in proportion.**
 
-Every slider's quick values follow one rule. In a tall window they sit
-directly over their own slider, the first at the start of the line and
-the last at its end, with the handle right under the one you pick. On a
-laptop or anything shorter they step aside, leaving the slider and its
-drag-or-type number, as in Adjustments. The separate "… presets"
-sections are gone. Controls that were only a row of choices
-are sliders now: Text's background Corner Radius (0 · 16 · 64 · Pill, or
-any radius), Batch Resize & Compress's Size and Batch Crop's Output width
-(Keep at the left end, then any width up to 16,384 and 3,072 px). Corner
-Radius's one-corner mode works at every panel size: hold Alt, or click
-One corner under the slider, and All plus each corner appear over it.
-Every slider with quick values reaches its whole range by the arrow keys
-or typing.
-
-Apply, Apply Crop and every Batch run button sit at the bottom of the
-Tools card when the window is tall, and right under the last control
-when it's short. It's the same button either way, so nothing you were
-doing is lost when the window changes. A click or a key press in the
-panel settles its layout at once, so the panel never changes size under
-your hand. Batch panels no longer get stuck at their most compact, and a
-leftover "more below" arrow no longer sits over the run button.
-
-Signed in, the gallery opens full screen on a grid of every photo, the
-one on the canvas marked. Click one to see it edge to edge, then step
-through with the arrows, the arrow keys, Home and End, swipes on a phone
-or the strip of thumbnails; All Photos goes back to the grid, and Open in
-Editor sends the one on screen to the canvas.
-
-Edit › Canvas Size's Scale is one row, a slider with its number beside
-it, like the rest of the Tools panels.
-
-The marketing site got a pass too: the design-system page is drawn with
-the new presets rule, the menus read correctly to screen readers, and
-the OpenRaster and design-system pages no longer spill sideways on
-phones.
+Escape in Scale, in Edit › Canvas Size and in Resize & Compress, puts
+back both sides as they were. With the lock off, a photo set to
+500 × 700 used to come back as 500 × 500, because the box put back its
+own percent and the percent sets both sides from the original. Escape
+in the middle of a drag on the box does the same now.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

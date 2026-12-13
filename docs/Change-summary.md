@@ -12772,3 +12772,16 @@ Verification: #596 gate L3 **PASS** (full suite); #600 gate L3 **PASS** in 33 m 
 Engine: no Rust change; wasm stays 1,037,939 B. Op log v18, no Dexie change.
 
 Verification: #602 merged with CI green; its gate L1 **PASS** in 4 m 56 s. #605 merged on `e7a55877` with 15 checks and both Vercel previews green, 5 skipped by the change classifier, CodeQL neutral (the nightly config isn't on a PR) and CodeRabbit neutral (rate-limited, no review; the diff was read by hand). On the branch: app vitest 3739 passed (4 skipped); gate L1 **PASS** in 28 m 15 s after the merge with #602 (67 browser specs); marketing e2e 34 passed, 1 skipped; a 31-URL crawl of the marketing site with no broken links or images and no sideways overflow at 320, 390, 768 or 1024 px. Release commit, after the trail data regen: pnpm gate L1 **PASS** in 59.5 s. #604 and #608 merged by the owner; #604 with 14 checks green, 7 skipped by the change classifier and CodeRabbit neutral. #606 (tall-only presets, after the owner's laptop check) merged on `c4be2dbd` with every check green but CodeQL and CodeRabbit (neutral) and 5 skipped by the change classifier; the `ink-3` token was regenerated in `301283ee`, after a full unit run caught the drift. #607 merged with CI green. Release commit `4f1ae868`: `pnpm release:check` L3 **PASS** in 34 m 20 s from a clean build (full browser suite, timing specs, service worker, keyless boot), and full CI green on the same commit.
+
+## v9.99 Change Summary — 2026-12-12
+
+**Escape in a Scale box puts back the width and the height you had, even when they weren't in proportion.**
+
+| Area | Change |
+| --- | --- |
+| Scale Escape (#611) | Escape in a Scale box put back the box's own percent, and the percent sets both sides from the original, so with the lock off 500×700 came back as 500×500 (filed 12-11 from CodeRabbit on #607). `ScrubNumberField` gains two optional props: `onBaseline(kind)` reports each baseline it takes (focus, Enter, blur, a drag press), and `onRestore(kind)` replaces `onChange(start)` on a cancel. Fields without them behave as before. A shared hook, `useScaleBaseline`, keeps width and height at each baseline and puts both back; `CanvasResize` and `ResizeSettings` use it, through `SizeSlider`'s `restoreBaseline` and `DimensionFields`' `scaleBaseline`. The Parking Lot item is closed. |
+| Docs (#609) | The missing v9.97 section of this file, and v9.98's verification line. |
+
+Engine: no Rust change; wasm stays 1,037,939 B. Op log v18, no Dexie change.
+
+Verification: #609 (docs) merged with every check green that ran. #611 merged on `d912d877` with 16 checks green, 7 skipped by the change classifier and CodeRabbit pending (rate-limited, no review; the diff was read by hand). On its branch: gate L1 **PASS** in 3 m 34 s (54 unit files, 960 tests; 10 browser specs incl. smoke); the new `DimensionFields.scaleEscape` test failed 4 of 10 on master, both components at 500×500, and passes 10 of 10. On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 43.6 s. Trail data: 12-12 = 1 before this commit, 12-13 = 1 (#611's first commit carries a UTC time zone).

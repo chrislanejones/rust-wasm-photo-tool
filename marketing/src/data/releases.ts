@@ -24,6 +24,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v9.99",
+    date: "2026-12-12",
+    headline: "Escape in a Scale box puts back the width and the height you had, even when they weren't in proportion.",
+    entries: [
+      { tag: "fix", text: "Escape in Scale, in Edit › Canvas Size and in Resize & Compress, puts back both sides as they were. With the lock off, a photo set to 500 × 700 used to come back as 500 × 500. Escape in the middle of a drag on the box does the same now." },
+    ],
+  },
+  {
     version: "v9.98",
     date: "2026-12-11",
     headline: "Presets sit right over their sliders when the window is tall and step aside on a laptop or anything shorter, and the Apply button waits at the bottom of the card.",
