@@ -1,4 +1,5 @@
 import { test, expect } from "../guard/test";
+import { guardContext } from "../guard/context";
 import type { Page } from "@playwright/test";
 import { deflateSync } from "node:zlib";
 import { decodeCapture } from "../../app/src/lib/editPersistence";
@@ -424,7 +425,13 @@ test("rollback drill v19: a photo edited by this build opens WITH its edit in v9
   expect(errors, "no page error").toEqual([]);
 
   // ── B: the cloud copy only, on a fresh store, in v9.98 ───────────────────
-  const old = await (await browser.newContext({ serviceWorkers: "block" })).newPage();
+  // A context of its own (a fresh store), so the test fixture's backend
+  // guard never sees it: guard it here, and check it at the end. The v9.98
+  // build is whatever ROLLBACK_OLD_DIST points at, and the served-bundle scan
+  // in global setup reads only this checkout's build.
+  const oldContext = await browser.newContext({ serviceWorkers: "block" });
+  const checkOldContext = await guardContext(oldContext);
+  const old = await oldContext.newPage();
   const oldErrors: string[] = [];
   old.on("pageerror", (e) => {
     if (!clerkLoader.test(e.message)) oldErrors.push(e.message.split("\n")[0]!);
@@ -484,4 +491,6 @@ test("rollback drill v19: a photo edited by this build opens WITH its edit in v9
   expect(changed(await layer(old), painted), "v9.98 opens the cloud copy WITH the edit").toBe(0);
   expect(await undoCount(old)).toBe(cloudCopy.undoStack.length);
   expect(oldErrors, "no page error").toEqual([]);
+  await oldContext.close();
+  checkOldContext();
 });

@@ -368,6 +368,10 @@ impl ImageHorseTool {
         if self.smart_brush {
             let (w, h) = (self.width as usize, self.height as usize);
             self.smart_cost = smart_edge_cost(&self.composite_cache, w, h);
+            #[cfg(feature = "tiles")]
+            {
+                self.smart_cost_canvas = self.canvas_params();
+            }
             self.smart_reach.clear();
             self.smart_reach.resize(n, false);
         }
@@ -877,14 +881,16 @@ impl ImageHorseTool {
                 // map is built in `paint_begin`, and nothing toggles the
                 // Smart Brush mid-drag; if something ever did, the sync check
                 // would catch the difference and retire the log, never
-                // replay a wrong stroke.
+                // replay a wrong stroke. The Canvas is the one the map was
+                // built over (captured with it), not today's: a recolor that
+                // lands mid-drag would otherwise move replay's edges.
                 let n = (self.width * self.height) as usize;
                 let op = if self.smart_brush && self.smart_cost.len() == n {
                     crate::ops::Op::SmartStroke {
                         points: pts,
                         brush,
                         strength: self.smart_strength,
-                        canvas: self.canvas_params(),
+                        canvas: self.smart_cost_canvas,
                     }
                 } else {
                     crate::ops::Op::Stroke { points: pts, brush }

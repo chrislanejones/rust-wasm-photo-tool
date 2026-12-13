@@ -8,9 +8,11 @@
 // so a reload after a switch loads the other build.
 //
 //   DRILL_NEW_DIST=<www-dist> DRILL_OLD_DIST=<www-dist> DRILL_PORT=4933 node switch-server.mjs
+//
+// Listens on 127.0.0.1 only.
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
-import { extname, join, normalize, resolve } from "node:path";
+import { extname, join, normalize, resolve, sep } from "node:path";
 
 const roots = { new: resolve(process.env.DRILL_NEW_DIST ?? ""), old: resolve(process.env.DRILL_OLD_DIST ?? "") };
 for (const [k, v] of Object.entries(roots)) {
@@ -36,6 +38,8 @@ const TYPES = {
   ".txt": "text/plain; charset=utf-8",
 };
 
+// Loopback only (see listen below): the drill is a local test, never a server
+// on the network.
 createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
   if (url.pathname === "/__drill/root") {
@@ -45,8 +49,19 @@ createServer(async (req, res) => {
     return res.end(current);
   }
   const root = roots[current];
-  let file = normalize(join(root, decodeURIComponent(url.pathname)));
-  if (!file.startsWith(root)) {
+  let path;
+  try {
+    path = decodeURIComponent(url.pathname);
+  } catch {
+    // A malformed escape ("/%") throws; uncaught, it would kill the server.
+    res.writeHead(400);
+    return res.end();
+  }
+  let file = normalize(join(root, path));
+  // The root itself or a path INSIDE it: a bare prefix test would let
+  // "/..%2fwww-dist-old/x" reach a sibling directory whose name starts with
+  // the root's.
+  if (file !== root && !file.startsWith(root + sep)) {
     res.writeHead(403);
     return res.end();
   }
@@ -61,4 +76,4 @@ createServer(async (req, res) => {
   const body = await readFile(file).catch(() => readFile(join(root, "index.html")));
   res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream", "cache-control": "no-store" });
   res.end(body);
-}).listen(Number(process.env.DRILL_PORT ?? 4933));
+}).listen(Number(process.env.DRILL_PORT ?? 4933), "127.0.0.1");

@@ -212,6 +212,37 @@ fn a_canvas_recolor_after_a_smart_stroke_does_not_move_its_edges() {
 }
 
 #[test]
+fn a_canvas_recolor_during_a_smart_stroke_records_the_canvas_it_began_over() {
+    // The stroke's edges are built once, at `paint_begin`, over the Canvas
+    // the document had then. A recolor that lands mid-drag (another tab
+    // changing the backing color) must not change the Canvas the op records,
+    // or replay reads its edges over a Canvas the live brush never saw.
+    let mut t = doc();
+    // An earlier stroke, away from the border, so the log is not empty: an
+    // empty log rebases at the recolor's snapshot instead, which is another
+    // path than the one this pins.
+    paint(&mut t, &[(20.0, 58.0), (40.0, 60.0)], 6.0, "#3b82f6");
+    t.set_smart_brush(true, 64);
+    t.paint_down(BORDER[0].0, BORDER[0].1, 14.0, "#ef4444", 1.0, 1.0, "off");
+    t.paint_move(BORDER[1].0, BORDER[1].1);
+    let size = (t.width(), t.height());
+    t.set_artboard_border(PAD, 170, 92, 95, 255);
+    assert_eq!((t.width(), t.height()), size, "a recolor, not a resize");
+    t.paint_move(BORDER[2].0, BORDER[2].1);
+    t.paint_up();
+    t.recomposite();
+    assert!(!t.oplog_is_broken(), "a recolor is metadata, not an edit");
+    let painted = t.get_image_data_excluding_background();
+    let r = reload(&t);
+    assert_eq!(
+        changed(&r.get_image_data_excluding_background(), &painted),
+        0,
+        "the op recorded the Canvas at stroke END, not the one its edges were built over"
+    );
+    assert_eq!(changed(&r.get_image_data(), &t.get_image_data()), 0);
+}
+
+#[test]
 fn undo_and_redo_across_a_restored_smart_stroke_stay_on_the_log() {
     let mut t = doc();
     let bare = t.get_image_data();

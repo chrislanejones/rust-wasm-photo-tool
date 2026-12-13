@@ -23,7 +23,7 @@ export default defineConfig({
   timeout: 240_000,
   expect: { timeout: 15_000 },
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: `http://127.0.0.1:${PORT}`,
     ...devices["Desktop Chrome"],
     // A service worker would keep serving the build it cached after the
     // switch; the drill is about the bytes each build writes, not the SW.
@@ -34,7 +34,7 @@ export default defineConfig({
     command: "node e2e/archive/switch-server.mjs",
     cwd: "../..",
     env: { DRILL_NEW_DIST: "www-dist", DRILL_OLD_DIST: OLD, DRILL_PORT: String(PORT) },
-    url: `http://localhost:${PORT}`,
+    url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: false,
     timeout: 30_000,
   },
