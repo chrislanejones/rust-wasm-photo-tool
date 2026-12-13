@@ -32,23 +32,6 @@ fn fnv(bytes: &[u8]) -> u64 {
     })
 }
 
-/// The same frames with each frame's version byte set to the current one.
-///
-/// Re-encoding a log writes the CURRENT version byte. v19 (ADR-116) moved it
-/// on and changed no v18 payload, so a v18 log re-encodes to these bytes:
-/// every frame identical after its version byte (the v17 test's helper).
-fn as_current_version(frames: &[u8]) -> Vec<u8> {
-    let mut out = frames.to_vec();
-    let mut at = 0;
-    while at + 4 < out.len() {
-        let len = u32::from_le_bytes([out[at], out[at + 1], out[at + 2], out[at + 3]]) as usize;
-        out[at + 4] = stamp_tool::ops::OP_FORMAT_VERSION;
-        at += 4 + len;
-    }
-    assert_eq!(at, out.len(), "the frames parse end to end");
-    out
-}
-
 fn resume(annotations: &[u8], frames: &[u8], cursor: u32) -> ImageHorseTool {
     let mut t = ImageHorseTool::new(320, 200);
     assert!(
@@ -97,8 +80,8 @@ fn a_v18_log_round_trips_the_alphas_and_their_pixels() {
     );
     assert_eq!(
         t.oplog_encoded_ops(0, OPS),
-        as_current_version(FRAMES),
-        "re-encodes to the same payloads"
+        FRAMES,
+        "re-encodes to the same bytes"
     );
 
     // Back one op: the rect's stroke is at 60% again; nothing else moves.

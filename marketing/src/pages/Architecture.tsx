@@ -85,8 +85,8 @@ const GROUPS: Group[] = [
       ["drawing · text · fonts", "Arrows / shapes / bézier · 3 typefaces, registered at runtime, rasterized in Rust", "demo free pro"],
       ["describe", "Local image description — names a photo from its content, no account", "demo free pro"],
       ["diff · dhash · look · auto tone", "Compare two photos pixel by pixel · look-alike fingerprints in all 8 orientations for Find duplicates · Copy look read from the op log · Auto tone from the histogram", "demo free pro"],
-      // OP_FORMAT_VERSION in src/ops.rs is 19 (12-12-2026, ADR-116).
-      ["codec · history", "PNG encode (Rust) · palette PNGs · undo snapshots · op log at format v19", "demo free pro"],
+      // OP_FORMAT_VERSION in src/ops.rs is 18 (12-02-2026, v9.87, ADR-114).
+      ["codec · history", "PNG encode (Rust) · palette PNGs · undo snapshots · op log at format v18", "demo free pro"],
       ["exif", "Camera info read, kept or stripped · checked byte for byte against the JavaScript way · Beta", "demo free pro"],
       ["ops · tiles · patchmatch", "Op log · tile buffer · Magic Eraser fill", "demo free pro"],
       ["simd", "v128/f32x4 kernels · scalar fallback", "demo free pro"],

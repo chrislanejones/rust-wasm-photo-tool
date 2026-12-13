@@ -26,8 +26,6 @@ Captured 2026-09-20, before the renumber.
 | `v15-text-wrap.frames.bin` (+ `.annotations.bin`) | **15** | a boxed text, then an unboxed label. Engine-written by master `a83c8b70` (generator: `capture-text-align.rs.txt`), not a browser. Its writer could not replay its own box (33a), see the sidecar |
 | `v16-text-align.frames.bin` (+ `.annotations.bin`) | **16** | the same session, then Center and Right (ADR-104). Engine-written, same generator |
 | `v18-color-alpha.frames.bin` (+ `.annotations.bin`) | **18** | a text at alpha 128 (add + joined `TextColorAlpha`), a 60% rect stroke, a 50% double arrow, then the rect down to 25% (one `ShapeStrokeAlpha`). Engine-written (ADR-114, generator `capture-color-alpha.rs.txt`); `tests/oplog_v18_color_alpha.rs` |
-| `v18-strokes.frames.bin` (+ `.annotations.bin`) | **18** | a Regular Brush stroke across a hard edge, a soft 50% stabilized stroke, an Eraser stroke: three `Op::Stroke`. Engine-written by master `4f1ae868` (v9.98) before `Op::SmartStroke` existed (ADR-116, generator `capture-strokes-v18.rs.txt`); `tests/oplog_v19_smart_stroke.rs` |
-| `base-keyframe-strokes-160x120.png` | — | the base keyframe the `v18-strokes` fixture starts from |
 | `base-keyframe-320x200.png` | — | the base keyframe those (and the v17/v18 fixtures) start from |
 | `v8-archive-edit-record.json` | — | the OTHER persisted copy of the same document (the `image-horse-edits` archive), pixels replaced by byte counts |
 | `v8-engine-text-annotations.json` | — | `get_text_annotations()` straight out of the engine, for comparison with the archive record above |

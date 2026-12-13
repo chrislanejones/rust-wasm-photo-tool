@@ -178,10 +178,6 @@ required-features = ["tiles"]
 name = "oplog_v18_color_alpha"
 required-features = ["tiles"]
 
-[[test]]
-name = "oplog_v19_smart_stroke"
-required-features = ["tiles"]
-
 # Release tuning for the WASM build. wasm-pack builds in release by default;
 # LTO + a single codegen unit let the optimizer inline across modules (pairs
 # with SIMD in .cargo/config.toml). Slower to compile, faster at runtime.

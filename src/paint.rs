@@ -252,76 +252,6 @@ pub(crate) fn constrain_dab_to_region(
     }
 }
 
-/// The Smart Brush's edge cost map for a composite: a Sobel pass, then the
-/// cost map the region-grow reads. Built once per stroke, never per dab.
-///
-/// Shared by the live brush (`paint_begin`, over the engine's composite) and
-/// op-log replay (`Op::SmartStroke`, over the log document's composite as it
-/// stood before the stroke), so the two read their edges through ONE function.
-/// Integer arithmetic only (`edges.rs`), so the same pixels give the same map
-/// in every build.
-pub(crate) fn smart_edge_cost(composite: &[u8], w: usize, h: usize) -> Vec<u16> {
-    let mag = crate::edges::sobel_magnitude(composite, w, h);
-    crate::edges::edge_cost_map(&mag)
-}
-
-/// Scratch planes for a Smart Brush stroke, reused across its dabs so the
-/// stroke allocates nothing per dab. `reach` must be `w*h` (see
-/// [`constrain_dab_to_region`]).
-pub(crate) struct SmartScratch<'a> {
-    pub(crate) prev: &'a mut Vec<u8>,
-    pub(crate) reach: &'a mut [bool],
-    pub(crate) stack: &'a mut Vec<usize>,
-}
-
-/// One Smart Brush dab: snapshot the coverage this dab is about to overwrite
-/// (bbox-local, so the snapshot is dab-sized, not image-sized), stamp it with
-/// [`dab_coverage`], then roll back whatever the paint couldn't reach from the
-/// dab center without crossing a wall of `cost` at `strength`.
-///
-/// THE one Smart dab: the live brush (`accumulate_dab`) and op-log replay
-/// (`Op::SmartStroke`) both call it, so replay is the painted stroke by
-/// construction (ADR-116). Unlike a plain dab this is ORDER-dependent (the
-/// roll-back restores the coverage of earlier dabs), so callers lay dabs in
-/// the stroke's own order.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn smart_dab_coverage(
-    cov: &mut [u8],
-    w: i32,
-    h: i32,
-    cx: f64,
-    cy: f64,
-    radius: f64,
-    hardness: f32,
-    cost: &[u16],
-    strength: u8,
-    scratch: SmartScratch<'_>,
-) -> Option<(i32, i32, i32, i32)> {
-    let (min_x, min_y, max_x, max_y) = dab_bbox(w, h, cx, cy, radius)?;
-    let (bw, wu) = ((max_x - min_x + 1) as usize, w as usize);
-    let bh = (max_y - min_y + 1) as usize;
-    // Reused across dabs: `reserve` only reallocates when the brush grows.
-    scratch.prev.clear();
-    scratch.prev.reserve(bw * bh);
-    for y in min_y as usize..=max_y as usize {
-        let row = y * wu + min_x as usize;
-        scratch.prev.extend_from_slice(&cov[row..row + bw]);
-    }
-    let bbox = dab_coverage(cov, w, h, cx, cy, radius, hardness)?;
-    constrain_dab_to_region(
-        cov,
-        scratch.prev,
-        cost,
-        wu,
-        bbox,
-        (cx.round() as i32, cy.round() as i32),
-        strength,
-        scratch.reach,
-        scratch.stack,
-    );
-    Some(bbox)
-}
-
 /// Interpolated dab centers for one stroke segment, exactly as
 /// `paint_stroke_to` lays them: step = max(radius/4, 1px), dabs at
 /// t = 0..=steps inclusive. Shared with op-log replay so the dab placement
@@ -367,11 +297,8 @@ impl ImageHorseTool {
         // — when the Smart Brush is off, which is the default.
         if self.smart_brush {
             let (w, h) = (self.width as usize, self.height as usize);
-            self.smart_cost = smart_edge_cost(&self.composite_cache, w, h);
-            #[cfg(feature = "tiles")]
-            {
-                self.smart_cost_canvas = self.canvas_params();
-            }
+            let mag = crate::edges::sobel_magnitude(&self.composite_cache, w, h);
+            self.smart_cost = crate::edges::edge_cost_map(&mag);
             self.smart_reach.clear();
             self.smart_reach.resize(n, false);
         }
@@ -409,10 +336,25 @@ impl ImageHorseTool {
             return None;
         }
 
-        // Smart path: the shared Smart dab (snapshot, stamp, roll back what the
-        // paint couldn't reach), the same function op-log replay calls.
+        // Smart path: snapshot the coverage this dab is about to overwrite
+        // (bbox-local, so the snapshot is dab-sized, not image-sized), stamp,
+        // then roll back whatever the paint couldn't reach.
         if self.smart_brush && self.smart_cost.len() == n && self.smart_reach.len() == n {
-            return smart_dab_coverage(
+            let bbox = dab_bbox(w, h, cx, cy, radius)?;
+            let (min_x, min_y, max_x, max_y) = bbox;
+            let (bw, bh) = ((max_x - min_x + 1) as usize, (max_y - min_y + 1) as usize);
+            let wu = w as usize;
+
+            // Reused across dabs: `resize` only reallocates when the brush grows.
+            self.smart_prev.clear();
+            self.smart_prev.reserve(bw * bh);
+            for y in min_y as usize..=max_y as usize {
+                let row = y * wu + min_x as usize;
+                self.smart_prev
+                    .extend_from_slice(&self.paint_cov[row..row + bw]);
+            }
+
+            let bbox = dab_coverage(
                 &mut self.paint_cov,
                 w,
                 h,
@@ -420,14 +362,19 @@ impl ImageHorseTool {
                 cy,
                 radius,
                 self.paint_hardness,
+            )?;
+            constrain_dab_to_region(
+                &mut self.paint_cov,
+                &self.smart_prev,
                 &self.smart_cost,
+                wu,
+                bbox,
+                (cx.round() as i32, cy.round() as i32),
                 self.smart_strength,
-                SmartScratch {
-                    prev: &mut self.smart_prev,
-                    reach: &mut self.smart_reach,
-                    stack: &mut self.smart_stack,
-                },
+                &mut self.smart_reach,
+                &mut self.smart_stack,
             );
+            return Some(bbox);
         }
 
         dab_coverage(
@@ -874,28 +821,7 @@ impl ImageHorseTool {
             #[cfg(not(feature = "patchmatch"))]
             let is_selection_stroke = false;
             if !self.paint_mask && !is_selection_stroke && !pts.is_empty() {
-                // A stroke that ran through the Smart dab (`accumulate_dab`'s
-                // own test: on, with this stroke's cost map built) records
-                // the containment with it, so replay reads the same edges
-                // (ADR-116, op log v19). Both are fixed for the stroke: the
-                // map is built in `paint_begin`, and nothing toggles the
-                // Smart Brush mid-drag; if something ever did, the sync check
-                // would catch the difference and retire the log, never
-                // replay a wrong stroke. The Canvas is the one the map was
-                // built over (captured with it), not today's: a recolor that
-                // lands mid-drag would otherwise move replay's edges.
-                let n = (self.width * self.height) as usize;
-                let op = if self.smart_brush && self.smart_cost.len() == n {
-                    crate::ops::Op::SmartStroke {
-                        points: pts,
-                        brush,
-                        strength: self.smart_strength,
-                        canvas: self.smart_cost_canvas,
-                    }
-                } else {
-                    crate::ops::Op::Stroke { points: pts, brush }
-                };
-                self.oplog_record(op);
+                self.oplog_record(crate::ops::Op::Stroke { points: pts, brush });
             }
         }
         self.paint_last = None;
