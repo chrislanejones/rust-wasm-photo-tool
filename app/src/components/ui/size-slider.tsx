@@ -35,7 +35,7 @@ import { ControlRow, type ControlRowProps } from "@/components/ui/control-row";
 import { PresetRow } from "@/components/ui/preset-row";
 import type { PresetGlyphVariant } from "@/components/ui/preset-glyph";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { ScrubNumberField } from "@/components/ui/scrub-number-field";
+import { ScrubNumberField, type ScrubNumberFieldProps } from "@/components/ui/scrub-number-field";
 import { usePresetsShown } from "@/components/ui/panel-density";
 
 // THE TRACK'S STOPS. A preset track is piecewise: each stop gets an equal
@@ -102,6 +102,9 @@ interface CommonProps {
    *  Pass it only while `disabled` is true. */
   reason?: ReactNode;
   onCommit?: (v: number) => void;
+  /** The value box's baseline hooks (ScrubNumberField `onBaseline` /
+   *  `onRestore`), for a value that stands for more than itself: Scale. */
+  restoreBaseline?: Pick<ScrubNumberFieldProps, "onBaseline" | "onRestore">;
   /** Per-photo values only: the edited dot + reset (see ControlRow). */
   edited?: ControlRowProps["edited"];
   /** A one-click icon between the reset arrow and the value (see ControlRow). */
@@ -158,7 +161,7 @@ interface DotsSliderProps extends CommonProps {
 type SizeSliderProps = PlainSliderProps | DotsSliderProps;
 
 export function SizeSlider(props: SizeSliderProps) {
-  const { label, labelInfo, value, onChange, unit = "", valueDisplay, disabled, reason, onCommit, edited, action, valueHint, layout = "stacked", valueScale, name, className } = props;
+  const { label, labelInfo, value, onChange, unit = "", valueDisplay, disabled, reason, onCommit, restoreBaseline, edited, action, valueHint, layout = "stacked", valueScale, name, className } = props;
   const rangeName = name ?? label;
   const inline = layout === "inline";
   const presetsShown = usePresetsShown(layout);
@@ -184,6 +187,8 @@ export function SizeSlider(props: SizeSliderProps) {
       unit={unit}
       onChange={scale > 1 ? (n) => onChange(fromField(n)) : onChange}
       onCommit={onCommit && scale > 1 ? (n) => onCommit(fromField(n)) : onCommit}
+      onBaseline={restoreBaseline?.onBaseline}
+      onRestore={restoreBaseline?.onRestore}
       disabled={disabled}
       aria-label={`${rangeName} value`}
       // Inline: a fixed box with no ↔ slot — 48px holds "-100", "100%" and

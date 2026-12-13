@@ -1,5 +1,6 @@
 import { Lock, Unlock } from "lucide-react";
 import { SizeSlider } from "@/components/ui/size-slider";
+import type { ScrubNumberFieldProps } from "@/components/ui/scrub-number-field";
 import type { ControlRowProps } from "@/components/ui/control-row";
 import { NumberField } from "@/components/ui/number-field";
 
@@ -38,6 +39,9 @@ interface Props {
   /** One line: "W [ ]  H [ ]  [lock]", the words beside their boxes. The
    *  boxes keep "width" / "height" as their names. */
   compact?: boolean;
+  /** The Scale box's baseline hooks (`useScaleBaseline`): a cancelled Scale
+   *  edit puts back the width AND height it started from. */
+  scaleBaseline?: Pick<ScrubNumberFieldProps, "onBaseline" | "onRestore">;
 }
 
 /**
@@ -61,6 +65,7 @@ export function DimensionFields({
   scaleLast = false,
   withScale = true,
   compact = false,
+  scaleBaseline,
 }: Props) {
 
   // Scale — proportional percent of the original dimensions.
@@ -74,6 +79,7 @@ export function DimensionFields({
         label="Scale"
         value={widthPercent}
         onChange={onPercentChange}
+        restoreBaseline={scaleBaseline}
         // The numbers variant, like Resize › Quality (11-18). The circles print
         // bare numbers; the value and each preset's name carry the "%". The
         // track runs 10–100%; a smaller size is still typed in width/height.

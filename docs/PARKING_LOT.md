@@ -4,7 +4,16 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
-## OPEN — Escape in a Scale box restores one side, not both (filed 12-11-2026)
+## FIXED 12-12-2026 (`fix/scale-escape-both-sides`, not merged) — Escape in a Scale box restores one side, not both (filed 12-11-2026)
+
+> **Fixed on `fix/scale-escape-both-sides`:** the Scale box reports the
+> baseline it takes (`ScrubNumberField` `onBaseline`, focus / Enter / drag
+> press) and on a cancel calls `onRestore` instead of `onChange(start)`; one
+> hook, `useScaleBaseline`, keeps width and height at each baseline and puts
+> both back. Used by `CanvasResize` and `ResizeSettings`.
+> `DimensionFields.scaleEscape.test.tsx` covers both components (typing
+> Escape, Escape mid-drag, lock on, Enter then Escape, blur then Escape); it
+> was red first (4 of 10: both components left 500×500).
 
 With the lock off (a 1000×1000 photo set to 500×700), typing 20 in Scale and
 pressing Escape leaves 500×500: the box restores its percent, but the percent

@@ -38,6 +38,9 @@ import {
 import { draftClosed, draftOpen } from "@/lib/strokeGate";
 import { registerPendingCommit } from "@/lib/pendingEdits";
 
+/** Which edit a baseline belongs to: typing in the box, or a drag on it. */
+export type ScrubEditKind = "type" | "drag";
+
 export interface ScrubNumberFieldProps {
   value: number;
   min: number;
@@ -49,6 +52,17 @@ export interface ScrubNumberFieldProps {
   /** Called once when a drag is released or a typed value is committed —
    *  for a caller that records a step at the END (SizeSlider's onCommit). */
   onCommit?: (v: number) => void;
+  /** For a number that stands for MORE than itself (Scale: one percent over a
+   *  width AND a height, which may not be in proportion). Called whenever the
+   *  field takes a value it may later put back: on focus, when Enter, a blur
+   *  or a drag is accepted ("type"), and when a press starts ("drag"). The
+   *  owner keeps what the number stands for then. */
+  onBaseline?: (kind: ScrubEditKind) => void;
+  /** With `onBaseline`: a cancelled edit (Escape after typing; Escape,
+   *  pointercancel or lost capture mid-drag) calls this INSTEAD of
+   *  `onChange(start)`, and the owner puts back what it kept. Without it the
+   *  field restores the number itself, as before. */
+  onRestore?: (kind: ScrubEditKind) => void;
   /** The input's id, for an outside `<label htmlFor>`. */
   id?: string;
   "aria-label"?: string;
@@ -75,6 +89,8 @@ export function ScrubNumberField({
   unit = "",
   onChange,
   onCommit,
+  onBaseline,
+  onRestore,
   id: idProp,
   "aria-label": ariaLabel,
   "aria-describedby": describedBy,
@@ -102,10 +118,17 @@ export function ScrubNumberField({
   // `last` is the value the drag last sent, the one a release accepts.
   const press = useRef<{ id: number; x: number; start: number; last: number; moved: boolean } | null>(null);
   const [scrubbing, setScrubbing] = useState(false);
-  const latest = useRef({ value, onChange });
+  const latest = useRef({ value, onChange, onRestore });
   useEffect(() => {
-    latest.current = { value, onChange };
+    latest.current = { value, onChange, onRestore };
   });
+  /** Put a cancelled edit back: the owner's baseline when it keeps one
+   *  (`onRestore`), else the number this field started from. */
+  const putBack = (kind: ScrubEditKind, start: number) => {
+    const { value: now, onChange: change, onRestore: restore } = latest.current;
+    if (restore) restore(kind);
+    else if (start !== now) change(start);
+  };
 
   const dirty = scrubbing || (focusStart !== null && (draft !== null || value !== focusStart));
 
@@ -142,11 +165,12 @@ export function ScrubNumberField({
     setScrubbing(false);
     if (!p?.moved) return;
     if (restore) {
-      if (p.start !== latest.current.value) latest.current.onChange(p.start);
+      putBack("drag", p.start);
     } else {
       onCommit?.(p.last);
       // Released while the number had focus: the drag is accepted, so it is
       // the new Escape baseline — the next Escape closes, it does not undo it.
+      if (focusStart !== null) onBaseline?.("type");
       setFocusStart((f) => (f === null ? null : p.last));
       // It also decided any typed draft it started from.
       releaseDraft();
@@ -171,7 +195,7 @@ export function ScrubNumberField({
   useEffect(
     () => () => {
       const p = press.current;
-      if (p?.moved && p.start !== latest.current.value) latest.current.onChange(p.start);
+      if (p?.moved) putBack("drag", p.start);
       press.current = null;
     },
     [],
@@ -193,6 +217,7 @@ export function ScrubNumberField({
     const el = inputRef.current;
     const committed = draft !== null && el ? commitText(el.value) : value;
     if (focusStart !== null && committed !== focusStart) onCommit?.(committed);
+    if (focusStart !== null) onBaseline?.("type");
     setFocusStart((f) => (f === null ? null : committed));
     releaseDraft();
   };
@@ -237,6 +262,7 @@ export function ScrubNumberField({
         if (typing() && e.target === inputRef.current) return;
         e.preventDefault(); // no focus, no selection — not yet
         press.current = { id: e.pointerId, x: e.clientX, start: value, last: value, moved: false };
+        onBaseline?.("drag");
         // Captured from the press, not from the 4px mark: a quick flick's
         // FIRST move can already be outside the box, and without capture the
         // box would never hear it. A click is unaffected — release focuses
@@ -301,7 +327,10 @@ export function ScrubNumberField({
         disabled={disabled}
         aria-label={ariaLabel}
         aria-describedby={[describedBy, hintId].filter(Boolean).join(" ")}
-        onFocus={() => setFocusStart(value)}
+        onFocus={() => {
+          setFocusStart(value);
+          onBaseline?.("type");
+        }}
         onBlur={(e) => {
           // Only a typed draft is committed (and clamped). An untouched number
           // is left alone: Pins' Size (max 10) shares Pen's stroke width, and
@@ -330,6 +359,7 @@ export function ScrubNumberField({
             const committed = commitText(e.currentTarget.value);
             onCommit?.(committed);
             setFocusStart(committed); // accepted: Escape no longer undoes it
+            onBaseline?.("type");
             releaseDraft();
           } else if (e.key === "Escape" && dirty) {
             // The surrounding surface stood aside (NUMBER_DRAFT_ATTR): this
@@ -337,7 +367,7 @@ export function ScrubNumberField({
             e.preventDefault();
             e.stopPropagation();
             setDraft(null);
-            if (focusStart !== null && focusStart !== value) onChange(focusStart);
+            if (focusStart !== null) putBack("type", focusStart);
             releaseDraft();
           }
         }}

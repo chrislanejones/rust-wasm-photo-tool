@@ -7,6 +7,7 @@ import { PanelFoot } from "@/components/ui/panel-action-bar";
 import { canEncode } from "@/lib/encodeSupport";
 import { DimensionFields, SCALE_PRESETS } from "@/components/DimensionFields";
 import { SizeSlider } from "@/components/ui/size-slider";
+import { useScaleBaseline } from "@/hooks/useScaleBaseline";
 import { SectionHeader } from "@/components/ui/section-header";
 import {
   Tooltip,
@@ -208,12 +209,16 @@ export function ResizeSettings({
       ? Math.round((parseInt(width, 10) / imageWidth) * 100)
       : 100;
 
+  // Scale writes both sides at once; Escape on Scale puts both back (12-12).
+  const { setBoth, restoreBaseline } = useScaleBaseline(width, height, setWidth, setHeight);
   const handlePercentChange = useCallback(
     (pct: number) => {
-      setWidth(String(Math.max(1, Math.round((imageWidth * pct) / 100))));
-      setHeight(String(Math.max(1, Math.round((imageHeight * pct) / 100))));
+      setBoth(
+        String(Math.max(1, Math.round((imageWidth * pct) / 100))),
+        String(Math.max(1, Math.round((imageHeight * pct) / 100))),
+      );
     },
-    [imageWidth, imageHeight],
+    [imageWidth, imageHeight, setBoth],
   );
 
   const w = parseInt(width, 10);
@@ -475,6 +480,7 @@ export function ResizeSettings({
             label="Scale"
             value={widthPercent}
             onChange={handlePercentChange}
+            restoreBaseline={restoreBaseline}
             presets={SCALE_PRESETS}
             variant="numbers"
             min={10}
