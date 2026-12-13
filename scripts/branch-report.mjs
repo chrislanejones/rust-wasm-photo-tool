@@ -218,7 +218,9 @@ if (AS_JSON) {
   process.exit(0);
 }
 
-const esc = (s) => String(s).replace(/\|/g, "\\|");
+// Markdown table cell text: escape the backslash FIRST, so the backslash
+// added before each pipe is the only one that escapes anything.
+const esc = (s) => String(s).replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
 const order = { delete: 0, "ask Chris": 1, keep: 2 };
 rows.sort((a, b) => order[a.suggest] - order[b.suggest] || a.branch.localeCompare(b.branch));
 const yes = (b) => (b ? "yes" : "no");
@@ -245,7 +247,7 @@ for (const r of rows) {
         : `no (${r.filesNotOnMaster} files)`;
   out.push(
     `| \`${r.branch}\` | **${r.suggest}** | ${esc(r.why)} | ${on} | ${yes(r.superseded)} | ${r.ahead} / ${r.behind} | ` +
-      `${r.lastCommit} \`${r.sha}\` ${esc(r.subject).slice(0, 70)} | ${r.session ? `\`${r.session}\`` : "—"} | ` +
+      `${r.lastCommit} \`${r.sha}\` ${esc(String(r.subject).slice(0, 70))} | ${r.session ? `\`${r.session}\`` : "—"} | ` +
       `${r.prs === null ? "?" : r.prs.length ? r.prs.join(", ") : "none"} |`,
   );
 }
