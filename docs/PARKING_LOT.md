@@ -41,7 +41,17 @@ right edge by up to ~31 px. Same on master before #565 (CodeRabbit measured it
 there); #565's compact pills take no extra room. Fitting it needs a layout call,
 not a padding tweak: drop or fold a button at that width, or float the panels as
 drawers a little above BP_NARROW. Chris's call.
-## OPEN — Smart Brush strokes replay without their containment (found 12-03-2026)
+## FIXED (pending Chris's ADR-116) — Smart Brush strokes replay without their containment (found 12-03-2026)
+
+**12-12-2026, `feat/smart-stroke-replay`:** a Smart Brush stroke records as an
+appended `Op::SmartStroke` (op log v19) and replay recomputes its edges through
+the live brush's own code; the `#[ignore]` is gone and the test is green, with
+`tests/oplog_v19_smart_stroke.rs` and `e2e/smart-stroke-survives-reload.spec.ts`
+beside it. Worse on master than written below: one Smart stroke retired the
+photo's op log at the next save. Merge it in its own release (ADR-070). The
+rollback drill is green; it found that v9.98 retires (does not rewrite) a v19
+log, written up in ADR-116.
+
 
 `Op::Stroke` records color, radius, hardness and opacity, but not that the Smart
 Brush was on, its strength, or the edges it read. Replay (`ops.rs`, `Op::Stroke`)
