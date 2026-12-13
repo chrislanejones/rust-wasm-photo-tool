@@ -39,7 +39,7 @@ interface Props {
   /** One line: "W [ ]  H [ ]  [lock]", the words beside their boxes. The
    *  boxes keep "width" / "height" as their names. */
   compact?: boolean;
-  /** The Scale box's baseline hooks (`useScaleBaseline`): a cancelled Scale
+  /** The Scale box's baseline hooks (`useScaleBaseline`): a canceled Scale
    *  edit puts back the width AND height it started from. */
   scaleBaseline?: Pick<ScrubNumberFieldProps, "onBaseline" | "onRestore">;
 }

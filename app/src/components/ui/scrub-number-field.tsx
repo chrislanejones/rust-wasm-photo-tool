@@ -58,7 +58,7 @@ export interface ScrubNumberFieldProps {
    *  or a drag is accepted ("type"), and when a press starts ("drag"). The
    *  owner keeps what the number stands for then. */
   onBaseline?: (kind: ScrubEditKind) => void;
-  /** With `onBaseline`: a cancelled edit (Escape after typing; Escape,
+  /** With `onBaseline`: a canceled edit (Escape after typing; Escape,
    *  pointercancel or lost capture mid-drag) calls this INSTEAD of
    *  `onChange(start)`, and the owner puts back what it kept. Without it the
    *  field restores the number itself, as before. */
@@ -122,7 +122,7 @@ export function ScrubNumberField({
   useEffect(() => {
     latest.current = { value, onChange, onRestore };
   });
-  /** Put a cancelled edit back: the owner's baseline when it keeps one
+  /** Put a canceled edit back: the owner's baseline when it keeps one
    *  (`onRestore`), else the number this field started from. */
   const putBack = (kind: ScrubEditKind, start: number) => {
     const { value: now, onChange: change, onRestore: restore } = latest.current;

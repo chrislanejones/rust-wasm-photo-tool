@@ -4,7 +4,7 @@ import type { ScrubEditKind, ScrubNumberFieldProps } from "@/components/ui/scrub
 type Dims = { width: string; height: string };
 
 /**
- * What a Scale box puts back on a cancelled edit: the WIDTH AND HEIGHT it
+ * What a Scale box puts back on a canceled edit: the WIDTH AND HEIGHT it
  * started from, not the percent (CodeRabbit on #607, 12-11-2026).
  *
  * Scale is one percent over two sides. With the aspect lock off the sides need
