@@ -20,6 +20,18 @@ pressing Escape leaves 500×500: the box restores its percent, but the percent
 drives both sides. CodeRabbit on #607; same in Edit › Canvas Size
 (`CanvasResize.tsx`) and Resize & Compress (`ResizeSettings.tsx`).
 
+## OPEN — Marketing: ink-3 is 4.39:1 on `--color-paper-3` (the menu sheet's counts) (filed 12-12-2026)
+
+Found by QC 12-12 (`e2e/archive/qc-1212.spec.ts` Q8, `docs/qc/qc-1212.md`).
+The 12-10 pass raised `--color-ink-3` to 60% so it is AA on `--color-paper`
+(13%); on `--color-paper-3` (22%) it is **4.39:1**, under 4.5:1. Where a
+person sees it: the open mobile menu sheet's section counts (Main 3, Tools 9,
+Learn 8; `.nav-sheet__section-head span`, 11 px) on every page. Also the
+`id` key chip in the engine-in-a-worker post's queue diagram, which is
+`aria-hidden` decoration. Not a regression (ink-3 was 58% before). Fix is
+one CSS line (ink-2 for the count, or a lighter ink-3 on raised surfaces):
+the owner's call, since ink-3 is a site token.
+
 ## FIXED 12-07-2026 (#581) — 6 browser specs red on master since #579 (Voice joins the panel group) (filed 12-07-2026)
 
 > **Fixed by #581 (`bb34ce4c`):** #579 raised `TOPBAR_MIN_WIDE` to 985. These specs run at Playwright's default 1280 px; with Tools open the bar is 1280 − 284 − 12 = 984, one short, so it went compact, and AppShell's `panelsClosable` drops the panels' close buttons and `data-paste-yields` whenever the bar is compact. 980 keeps the measured ~964 px signed-in row with 16 px of slack. A new `topbar-sides` test pins 1280 with Tools open (red at 985). #580's full suite was green on top of it.
