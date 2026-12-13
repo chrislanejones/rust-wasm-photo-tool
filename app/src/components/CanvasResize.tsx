@@ -4,6 +4,7 @@ import {
   PanelActionBar,
 } from "@/components/ui/panel-action-bar";
 import { DimensionFields } from "@/components/DimensionFields";
+import { useScaleBaseline } from "@/hooks/useScaleBaseline";
 
 interface Props {
   /** Current canvas (image) dimensions. */
@@ -71,12 +72,16 @@ export function CanvasResize({
     },
     [lockAspect, width, height],
   );
+  // Escape in the Scale box puts back both sides, not the percent.
+  const { setBoth, restoreBaseline } = useScaleBaseline(w, h, setW, setH);
   const onPercentChange = useCallback(
     (pct: number) => {
-      setW(String(Math.max(1, Math.round((width * pct) / 100))));
-      setH(String(Math.max(1, Math.round((height * pct) / 100))));
+      setBoth(
+        String(Math.max(1, Math.round((width * pct) / 100))),
+        String(Math.max(1, Math.round((height * pct) / 100))),
+      );
     },
-    [width, height],
+    [width, height, setBoth],
   );
 
   const targetW = parseInt(w, 10);
@@ -102,6 +107,7 @@ export function CanvasResize({
         onWidthChange={onWidthChange}
         onHeightChange={onHeightChange}
         onPercentChange={onPercentChange}
+        scaleBaseline={restoreBaseline}
         onToggleLock={() => setLockAspect((v) => !v)}
         // Per-photo (UI_CONSISTENCY §9). Default: the canvas as it is now.
         edited={{
