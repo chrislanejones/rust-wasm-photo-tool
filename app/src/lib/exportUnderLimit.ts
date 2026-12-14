@@ -6,8 +6,8 @@
 // UNITS. Export counts 1 KB = 1,000 bytes. A CMS that says "150 KB" may mean
 // 150,000 bytes or 153,600; a file at or under 150,000 bytes passes both, so
 // the decimal reading is the one that can never fail a strict limit. Batch ›
-// Resize & Compress's "Under (KB)" multiplies by 1,024 (KiB) — see
-// batchResize.ts — which is why the result here also shows exact bytes.
+// Resize & Compress's "Under (KiB)" counts 1,024-byte units and says so —
+// see batchResize.ts. The result here also shows exact bytes.
 //
 // The search is Batch's `encodeUnder`, unchanged: the dialog's Quality is the
 // ceiling, 10 is the floor, whole steps. What it measures is the FINAL file —

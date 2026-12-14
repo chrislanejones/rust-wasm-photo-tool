@@ -6,7 +6,9 @@
 //   its size and is only re-encoded.
 // - Never grow a file. A result bigger than the stored file is not written
 //   (the v9.40 rule); the photo is kept and the report says so.
-// - "Under N KB" searches quality per photo, highest quality that fits.
+// - "Under N KiB" searches quality per photo, highest quality that fits.
+//   1 KiB = 1,024 bytes, labelled KiB so it is never read as the decimal KB
+//   single-image Export uses (lib/exportUnderLimit.ts).
 import type { ExportFormat } from "@/lib/exportImage";
 
 type ResizeFit = "width" | "long";
@@ -19,7 +21,8 @@ export interface BatchResizeLook {
   format: ResizeFormat;
   /** 1..100. For PNG, below 100 reduces colors (v9.40). */
   quality: number;
-  /** Search quality per photo to land at or under this many KB. */
+  /** Search quality per photo to land at or under this many KiB (×1,024).
+   *  Named `underKB` from before the relabel; kept so saved looks still load. */
   underKB: number | null;
 }
 
@@ -83,7 +86,7 @@ export async function encodeUnder(
   return { ...fallback, fits: false, encodes };
 }
 
-/** "1,240 KB" — the per-photo report's unit. */
-export function kb(bytes: number): string {
-  return `${Math.max(0, Math.round(bytes / 1024)).toLocaleString("en-US")} KB`;
+/** "1,240 KiB" — the per-photo report's unit, 1,024 bytes. */
+export function kib(bytes: number): string {
+  return `${Math.max(0, Math.round(bytes / 1024)).toLocaleString("en-US")} KiB`;
 }

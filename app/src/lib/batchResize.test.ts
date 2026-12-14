@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { encodeUnder, kb, resizeTarget, resolveFormat } from "./batchResize";
+import { encodeUnder, kib, resizeTarget, resolveFormat } from "./batchResize";
 
 describe("resizeTarget", () => {
   it("scales a wide photo to the width", () => {
@@ -96,6 +96,7 @@ describe("encodeUnder", () => {
   });
 });
 
-it("kb formats with a thousands separator", () => {
-  expect(kb(1240 * 1024)).toBe("1,240 KB");
+it("kib formats 1,024-byte units with a thousands separator", () => {
+  expect(kib(1240 * 1024)).toBe("1,240 KiB");
+  expect(kib(150_000)).toBe("146 KiB");
 });

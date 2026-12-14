@@ -164,14 +164,14 @@ async function outputSize(page: Page, width: number): Promise<void> {
   await expect(page.getByRole("slider", { name: "Output size", exact: true })).toHaveAttribute("aria-valuetext", `${width}px`);
 }
 
-test("Batch Resize 1600 / WebP / under 300 KB on 6 large photos", async ({ page }) => {
+test("Batch Resize 1600 / WebP / under 300 KiB on 6 large photos", async ({ page }) => {
   test.setTimeout(300_000);
   await open(page, LARGE);
   await openBatchResize(page);
 
   await outputSize(page, 1600);
   await page.getByRole("radio", { name: "WebP", exact: true }).click();
-  await page.getByLabel("Under (KB, optional)").fill("300");
+  await page.getByLabel("Under (KiB, optional)").fill("300");
 
   const stop = await heapSampler(page);
   await page.getByRole("button", { name: /^Resize All Images/ }).click();
@@ -185,7 +185,7 @@ test("Batch Resize 1600 / WebP / under 300 KB on 6 large photos", async ({ page 
     expect(r.status, r.text).toBe("resized");
     expect(r.width, r.text).toBeLessThanOrEqual(1600);
     expect(r.mime, r.text).toBe("image/webp");
-    const after = Number(/→ ([\d,]+) KB/.exec(r.text)![1]!.replace(/,/g, ""));
+    const after = Number(/→ ([\d,]+) KiB/.exec(r.text)![1]!.replace(/,/g, ""));
     expect(after, r.text).toBeLessThanOrEqual(300);
   }
   // From the ORIGINALS: the photos not on the canvas came out 1600 wide even
