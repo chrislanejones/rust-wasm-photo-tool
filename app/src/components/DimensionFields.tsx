@@ -72,7 +72,7 @@ export function DimensionFields({
   const scaleSlider = (
     <SizeSlider
         // Compact callers (Edit › Canvas Size) get the inline row every other
-        // Tools slider uses: label · track · number box, stacking by CSS in a
+        // Tools slider uses: label · track · number box, stacking by CSS only in a
         // taller band, with its presets over the track only in a tall window
         // (the presets rule, usePresetsShown). From #603, 12-11-2026.
         layout={compact ? "inline" : undefined}

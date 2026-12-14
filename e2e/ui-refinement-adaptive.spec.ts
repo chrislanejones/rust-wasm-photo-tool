@@ -8,8 +8,9 @@ import { join } from "node:path";
 // The Tools panels pick compact, regular or comfortable from the height their
 // settings body really has (lib/panelDensity.ts), measured once by the
 // sidebar. Pinned here, in a real browser:
-//   • Resize & Compress at three heights: compact inline rows in a short
-//     window; label and value over a full-width track taller, Scale's and
+//   • Resize & Compress at three heights: inline rows in a short window and
+//     at regular (a laptop); label and value over a full-width track only
+//     when comfortable, Scale's and
 //     Quality's presets over their tracks (the presets rule, 12-10-2026);
 //     Resampling open only when comfortable; BOTH weight meters drawn and
 //     reachable at every height; Apply at the body's foot when there is room
@@ -136,7 +137,7 @@ test.beforeEach(async ({ page }) => {
     .toBeGreaterThan(0);
 });
 
-test("Resize & Compress: compact short, stacked taller, two meters and Apply at every height", async ({ page }) => {
+test("Resize & Compress: one line short and regular, stacked tall, two meters and Apply at every height", async ({ page }) => {
   const rows: string[] = [];
   await tile(page, "Enhance", "Resize & Compress");
   const panel = options(page);
@@ -149,8 +150,10 @@ test("Resize & Compress: compact short, stacked taller, two meters and Apply at 
     expect(p.measured).toBe(want);
     expect(p.sideways).toBe(false);
     const quality = await rowShape(page, "Quality");
-    expect(quality.stacked, `1440×${h} stacked`).toBe(want !== "compact");
-    if (want !== "compact") expect(quality.trackWidthShare).toBeGreaterThan(0.9);
+    // One line in a short window AND at regular (a laptop, owner 12-14-2026):
+    // only a tall window stacks the track under its label.
+    expect(quality.stacked, `1440×${h} stacked`).toBe(want === "comfortable");
+    if (want === "comfortable") expect(quality.trackWidthShare).toBeGreaterThan(0.9);
     // The presets rule (tall-only since 12-11-2026): over the tracks at
     // comfortable, not drawn at regular (a laptop) or compact.
     for (const name of ["Scale presets", "Quality presets"]) {

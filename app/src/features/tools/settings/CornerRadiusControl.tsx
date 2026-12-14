@@ -38,6 +38,7 @@ import { useRadioGroup } from "@/components/ui/use-radio-group";
 import { useAltOverRow } from "@/hooks/useAltOverRow";
 import { useKeepFocusOnSwap } from "@/hooks/useKeepFocusOnSwap";
 import { ModeRing } from "@/components/ui/mode-ring";
+import { usePanelFrame } from "@/components/ui/panel-density";
 import { useCornerFocusStore } from "@/stores/useCornerFocusStore";
 import { canonicalCornerRadii, cornerCount } from "@/lib/shapeSloppiness";
 import type { ToolSettings } from "@/lib/types";
@@ -169,6 +170,18 @@ function ShapeCornerRadius({ shape, settings, onChange }: ShapeProps) {
       : root.querySelector<HTMLElement>('input[type="range"]'),
   );
 
+  // IN A TOOLS PANEL (owner, 12-14-2026) the row is the inline one, like
+  // every other Tools slider: in a short window (compact, or a laptop's
+  // regular) it is label | track | ↺ · box on ONE line, and only a tall
+  // window stacks it with its presets over the track. On one line the label
+  // stays "Corner Radius" (a corner's name would crush the track; the small
+  // print under the row names it) while the range and its box keep the full
+  // name. Outside a Tools panel the row keeps its stacked form.
+  const frame = usePanelFrame();
+  const framed = frame != null;
+  const oneLine = framed && frame !== "comfortable";
+  const fullLabel = corner !== null ? `Corner Radius · ${names[corner]}` : "Corner Radius";
+
   const used = radii.slice(0, cornersUsed);
   const mixed = used.some((r) => r !== used[0]);
   const value = corner !== null ? radii[corner] : Math.max(...used);
@@ -235,13 +248,15 @@ function ShapeCornerRadius({ shape, settings, onChange }: ShapeProps) {
           corner is being edited on its own. */}
       {(alt || corner !== null) && <ModeRing inset={6} radius={10} thickness={2} />}
       <SizeSlider
-        label={corner !== null ? `Corner Radius · ${names[corner]}` : "Corner Radius"}
+        layout={framed ? "inline" : "stacked"}
+        label={oneLine ? "Corner Radius" : fullLabel}
+        name={fullLabel}
         value={value}
         valueDisplay={corner === null && mixed ? "Mixed" : undefined}
         valueHint={perCorner ? (corner !== null ? ALT_HINT_ONE : ALT_HINT_ALL) : undefined}
         onChange={set}
         presets={CORNER_RADIUS_PRESETS}
-        presetsSlot={tiles}
+        presetsSlot={oneLine ? undefined : tiles}
         variant="numbers"
         unit="px"
         // The drag-or-type number box, as on every slider in the Tools card
@@ -261,6 +276,9 @@ function ShapeCornerRadius({ shape, settings, onChange }: ShapeProps) {
           dot: false,
         }}
       />
+      {/* On one line the corners need the row's full width, so they open
+          under it instead of in the track's column. */}
+      {oneLine && tiles}
       {/* The small print: the Alt form, said where it can be clicked. */}
       {perCorner && (
         <RowModes>

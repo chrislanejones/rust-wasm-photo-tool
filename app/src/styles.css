@@ -1027,28 +1027,34 @@ textarea:focus-visible {
    A Tools panel whose frame is `ToolPanel density="adaptive"` carries
    `data-panel-density` = compact | regular | comfortable, resolved from the
    settings body's measured height (lib/panelDensity.ts). Compact is the rule
-   set above, untouched. Regular and comfortable STACK the same inline rows:
-   label and value on the first line, the track full width under them — the
-   §8 regular grammar (8px label → track), drawn from the SAME DOM, so no
-   input remounts and focus, a typed draft and a drag survive the switch.
-   Rows in a cluster sit 12px (regular) or 16px (comfortable) apart; a lone
-   inline row stacks the same way. The narrow fallback above still applies at
-   every density. Only a frame that adapts matches: a fixed compact panel
-   (the Settings dialog's Rulers & Grid, a canvas menu) never does. */
-:is([data-panel-density="regular"], [data-panel-density="comfortable"]) [data-slot="cluster-grid"] {
-  grid-template-columns: minmax(0, 1fr) max-content;
+   set above, untouched.
+
+   REGULAR KEEPS THE ONE LINE (owner, 12-14-2026). A laptop's Tools body is
+   regular, and there every slider row stays label · edited dot | track |
+   reset · number box on ONE line, like Adjustments and Levels: the track sits
+   between the words and the box, in the room the dot and the reset arrow
+   leave for themselves. Regular only gives the rows a little more air (12px).
+
+   Comfortable (a tall desktop window) STACKS the same inline rows: label and
+   value on the first line, the track full width under them with its preset
+   circles over it — the §8 regular grammar (8px label → track), drawn from the
+   SAME DOM, so no input remounts and focus, a typed draft and a drag survive
+   the switch. Rows in a cluster sit 16px apart; a lone inline row stacks the
+   same way. The narrow fallback above still applies at every density. Only a
+   frame that adapts matches: a fixed compact panel (the Settings dialog's
+   Rulers & Grid, a canvas menu) never does. */
+[data-panel-density="regular"] [data-slot="cluster-grid"] {
   row-gap: 0.75rem;
 }
 [data-panel-density="comfortable"] [data-slot="cluster-grid"] {
+  grid-template-columns: minmax(0, 1fr) max-content;
   row-gap: 1rem;
 }
-:is([data-panel-density="regular"], [data-panel-density="comfortable"]) [data-slot="control-row"][data-layout="inline"] {
+[data-panel-density="comfortable"] [data-slot="control-row"][data-layout="inline"] {
   grid-template-columns: minmax(0, 1fr) max-content;
   row-gap: 0.5rem;
 }
-:is([data-panel-density="regular"], [data-panel-density="comfortable"])
-  [data-slot="control-row"][data-layout="inline"]
-  > [data-slot="control"] {
+[data-panel-density="comfortable"] [data-slot="control-row"][data-layout="inline"] > [data-slot="control"] {
   grid-column: 1 / -1;
   grid-row: 2;
 }

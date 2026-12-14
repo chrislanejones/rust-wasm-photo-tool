@@ -227,7 +227,9 @@ it("compact: 'One corner · Alt' pins the corners; a pick edits that corner by s
   fireEvent.click(screen.getByRole("button", { name: /^Corner Radius: one corner at a time/ }));
   fireEvent.click(screen.getByRole("radio", { name: "Top Right, 24 px" }));
   expect(screen.queryByRole("radiogroup", { name: "Corner" })).toBeNull();
-  expect(label()).toBe("Corner Radius · Top Right");
+  // One line: the label stays short; the range and its box name the corner.
+  expect(label()).toBe("Corner Radius");
+  expect(screen.getByRole("slider", { name: "Corner Radius · Top Right" })).toBeTruthy();
   const box = screen.getByRole("spinbutton", { name: "Corner Radius · Top Right value" }) as HTMLInputElement;
   fireEvent.focus(box);
   fireEvent.change(box, { target: { value: "40" } });
