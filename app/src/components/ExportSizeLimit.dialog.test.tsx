@@ -162,6 +162,8 @@ it("an AVIF the browser wrote as PNG: named PNG, extension and button follow the
   expect(dialog.getByTestId("export-limit-status").textContent).toContain("can't write AVIF; it saves PNG");
   expect(screen.getByRole("dialog").querySelector("#export-file-ext")?.textContent).toBe(".png");
   expect(dialog.getByRole("button", { name: "Download PNG" })).toBeTruthy();
+  // The footer's summary names the bytes too, not the format asked for.
+  expect(screen.getByRole("dialog").querySelector("#export-summary")?.textContent).toBe("photo-revised.png · 1 image · PNG");
 });
 
 it("bad input blocks Download with a reason, and never searches", async () => {
@@ -224,4 +226,46 @@ it("is left out on All images, with a recipe, and for a layered format; closing 
   }
   const r = renderDialog({ sizeLimit: w, format: "ora" as never });
   expect(r.dialog.queryByTestId("export-size-limit")).toBeNull();
+});
+
+it("closing mid-encode: the old search never publishes, and the reopened one waits for it", async () => {
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  let running = 0;
+  let overlapped = false;
+  let calls = 0;
+  const prepare = vi.fn(async () => {
+    const first = ++calls === 1;
+    return {
+      width: 1,
+      height: 1,
+      encode: async (q: number) => {
+        running++;
+        if (running > 1) overlapped = true;
+        if (first) await held;
+        running--;
+        // The first search's file would be "80 KB"; the second's "60 KB".
+        return new Blob([new Uint8Array((first ? q : q - 20) * 1000)], { type: "image/webp" });
+      },
+      finalize: async (b: Blob) => b,
+    };
+  });
+  const { w } = wiring({ prepare });
+  useExportLimitStore.setState({ enabled: true });
+  const first = renderDialog({ sizeLimit: w });
+  await waitFor(() => expect(useExportLimitStore.getState().status).toBe("searching"));
+  await waitFor(() => expect(running).toBe(1));
+  first.unmount(); // close while the first encode is still running
+
+  const reopened = renderDialog({ sizeLimit: w });
+  await new Promise((r) => setTimeout(r, 400)); // past the debounce
+  // Queued behind the aborted search: nothing new has started encoding.
+  expect(prepare).toHaveBeenCalledTimes(1);
+  await act(async () => release());
+  await waitFor(() =>
+    expect(reopened.dialog.getByTestId("export-limit-result").textContent).toBe("60 KB · WebP · Quality 80 · Under limit"),
+  );
+  expect(prepare).toHaveBeenCalledTimes(2);
+  expect(overlapped).toBe(false);
+  expect(useExportLimitStore.getState().outcome?.bytes).toBe(60_000);
 });

@@ -203,6 +203,42 @@ test("a cropped photo with text downloads under 150 KB, as measured, with Histor
   expect(await documentState(page), "History and pixels are unchanged").toEqual(before);
 });
 
+test("an undo with the dialog open drops the measurement; the file is the undone image", async ({ page }) => {
+  await open(page);
+  await upload(page, "noise.png");
+  await cropSquare(page);
+  await boxedText(page);
+  const edited = await composite(page);
+
+  const dialog = await openExport(page, "WebP");
+  await dialog.getByRole("switch", { name: "Limit file size" }).click();
+  await expect(result(dialog)).toHaveText(/Under limit$/, { timeout: 30_000 });
+  const button = dialog.getByRole("button", { name: "Download WebP" });
+  await expect(button).toBeEnabled();
+
+  // Ctrl+Z on the focused Download reaches the app's undo.
+  const nodeBefore = await page.evaluate(async () => await window.__annotationTool.history_node());
+  await button.focus();
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => page.evaluate(async () => await window.__annotationTool.history_node())).not.toBe(nodeBefore);
+  const undone = await composite(page);
+  expect(undone.px, "the undo changed the pixels").not.toEqual(edited.px);
+
+  // Measured afresh before Download comes back.
+  await expect(result(dialog)).toHaveText(/Under limit$/, { timeout: 30_000 });
+  await expect(button).toBeEnabled();
+  const stated = await statedBytes(dialog);
+  const { bytes } = await download(page, () => button.click());
+  expect(bytes.length).toBe(stated);
+  const out = await decode(page, bytes, "image/webp");
+  expect({ w: out.w, h: out.h }).toEqual({ w: undone.w, h: undone.h });
+  const [e, u, o] = [blocks(edited), blocks(undone), blocks(out)];
+  const changed = e.map((v, i) => (Math.abs(v - u[i]) > 20 ? i : -1)).filter((i) => i >= 0);
+  expect(changed.length, "the undo changed whole blocks").toBeGreaterThan(5);
+  const closerToUndone = changed.filter((i) => Math.abs(o[i] - u[i]) < Math.abs(o[i] - e[i])).length;
+  expect(closerToUndone / changed.length, "the file is the undone image").toBeGreaterThan(0.9);
+});
+
 test("PNG keeps its transparency, is measured once, and a miss blocks Download", async ({ page }) => {
   await open(page);
   await upload(page, "half-clear.png", true);

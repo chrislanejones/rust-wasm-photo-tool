@@ -14,6 +14,7 @@
 import { useCallback, useRef } from "react";
 import type { useCloneStamp } from "@/hooks/useCloneStamp";
 import { useGalleryStore } from "@/stores/useGalleryStore";
+import { useUIStore } from "@/stores/useUIStore";
 import { getOriginal } from "@/lib/dexie/originalsAdapter";
 import { readExifTiff } from "@/lib/exif";
 import { cameraInfoForReencoded, carriesSourceTiff, type CameraInfo } from "@/lib/exif/cameraInfo";
@@ -33,6 +34,7 @@ export function useExportSizeLimit({
   exportDims,
   stem,
   close,
+  dock,
 }: {
   stamp: ReturnType<typeof useCloneStamp>;
   exportFormat: ExportFormat;
@@ -44,10 +46,18 @@ export function useExportSizeLimit({
   /** The dialog's file-name field, sanitized. */
   stem: () => string;
   close: () => void;
+  /** The compact layout: Tools is a dock tab there, not a sidebar. */
+  dock: boolean;
 }): ExportSizeLimitWiring {
   const photos = useGalleryStore((s) => s.photos);
   const activePhotoId = useGalleryStore((s) => s.activePhotoId);
   const revision = useGalleryStore((s) => s.documentRevision);
+  const layerRevision = useGalleryStore((s) => s.layerRevision);
+  // `documentRevision` moves on a LOAD, not on an edit. Undo and redo still
+  // reach the app with the dialog open (Ctrl+Z on a focused button), so the
+  // history position and layer changes are part of the key too — or the
+  // measured blob of the pre-undo pixels would stay downloadable.
+  const { historyNode, undoCount, redoCount } = stamp.state;
 
   // The camera info source is read once per photo, not once per encode.
   const sourceTiffCache = useRef<{ key: string; tiff: Uint8Array<ArrayBuffer> | null } | null>(null);
@@ -107,16 +117,33 @@ export function useExportSizeLimit({
     [stem, close, exportFormat],
   );
 
+  // Opens Resize & Compress where it can be seen: activating the sub-tool
+  // alone leaves a hidden Tools sidebar (or another dock tab) hidden —
+  // usePasteActions' openLayersForPaste reveals it the same way.
   const onResize = useCallback(() => {
     close();
     const compress = subToolByKey("enhance/compress");
-    if (compress) activateSubTool(compress);
-  }, [close]);
+    if (!compress) return;
+    activateSubTool(compress);
+    const ui = useUIStore.getState();
+    if (dock) ui.setMasterTab("tools");
+    else ui.setShowTools(true);
+  }, [close, dock]);
 
   return {
     format: exportFormat,
     maxQuality: quality,
-    docKey: `${activePhotoId}:${revision}:${exportDims.width}x${exportDims.height}:${exportCanvasBackground}:${canvasBgTransparent}`,
+    docKey: [
+      activePhotoId,
+      revision,
+      historyNode,
+      undoCount,
+      redoCount,
+      layerRevision,
+      `${exportDims.width}x${exportDims.height}`,
+      exportCanvasBackground,
+      canvasBgTransparent,
+    ].join(":"),
     prepare,
     onResize,
     download,

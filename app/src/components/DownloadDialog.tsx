@@ -380,7 +380,11 @@ function ExportBody({
         ? `Download ${RECIPE_LABEL[measured.format]}`
         : downloadLabel;
   // The footer's "what you'll get" line.
-  const formatName = recipe ? recipe.name : downloadLabel.replace(/^Download\s+/, "");
+  const formatName = recipe
+    ? recipe.name
+    : measured
+      ? RECIPE_LABEL[measured.format]
+      : downloadLabel.replace(/^Download\s+/, "");
   const fileTitle = `${fileName.value.trim() || fileName.defaultStem}${fileExt}`;
 
   // How compressed it is, on the footer's right: the open image's size against

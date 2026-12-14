@@ -984,7 +984,7 @@ export function AppShell() {
     photos.find((p) => p.id === activePhotoId)?.name,
   );
   // Export › "Under N KB" — measured before Download, written as measured.
-  const sizeLimit = useExportSizeLimit({ ...exportArgs, exportDims, stem: exportName.stem, close: () => setExportDialogOpen(false) });
+  const sizeLimit = useExportSizeLimit({ ...exportArgs, exportDims, stem: exportName.stem, close: () => setExportDialogOpen(false), dock: bp.dock });
   const downloadFromDialog = () => {
     setExportDialogOpen(false);
     if (svgSelectedDownload && activePhotoId) {
