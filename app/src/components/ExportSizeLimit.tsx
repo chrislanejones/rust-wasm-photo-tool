@@ -1,0 +1,254 @@
+// Export › "Under N KB" (Night 1, web optimization). An opt-in row in the
+// Export dialog, Selected image only, for a built-in raster format with no
+// recipe: the CMS upload limit case. Off by default.
+//
+//   [switch] Limit file size                        Quality 80 max
+//            Under [150] KB
+//            147 KB · WebP · Quality 63 · Under limit
+//            146,912 of 150,000 bytes
+//
+// Quality (Resize & Compress's, the one the plain download uses) is the
+// CEILING: the search (lib/exportUnderLimit) keeps the highest whole quality
+// down to 10 whose FINAL file — camera info included — is at or under the
+// limit. 1 KB = 1,000 bytes; see that module's header for why.
+//
+// What it never does: shrink the image, change the format, or download a file
+// over the limit as if it fitted. A miss says what was measured and offers
+// the two real ways out — a limit the file meets, or Resize & Compress.
+//
+// One search at a time, app-wide (`chain`). A change of document, size,
+// format, camera info, quality or limit aborts the running one between
+// encodes and starts again after a short pause; a result that arrives for
+// settings no longer on screen is dropped. Download writes the measured blob
+// itself (DownloadDialog → useExportSizeLimit.download): no second encode.
+import * as React from "react";
+import { Switch } from "@/components/ui/switch";
+import { NumberField } from "@/components/ui/number-field";
+import { PanelAction } from "@/components/ui/panel-action-bar";
+import { usePreferences } from "@/lib/preferences";
+import { cameraInfoOf, type CameraInfo } from "@/lib/exif/cameraInfo";
+import {
+  decimalKb,
+  exactBytes,
+  limitBytes,
+  limitThatFits,
+  parseLimitKb,
+  searchUnderLimit,
+  type LimitOutcome,
+} from "@/lib/exportUnderLimit";
+import type { ExportFormat } from "@/lib/exportImage";
+import { isSuperseded } from "@/lib/engine/superseded";
+import { useExportLimitStore } from "@/stores/useExportLimitStore";
+
+/** Pause after the last change before encoding — typing "150" is one search. */
+const LIMIT_DEBOUNCE_MS = 300;
+
+// ErrorNote's look without its own live region: the status wrapper below is
+// already one, and nested regions announce twice.
+const ERROR = "text-2xs text-destructive leading-relaxed";
+
+const NAME: Record<ExportFormat, string> = { jpeg: "JPEG", png: "PNG", webp: "WebP", avif: "AVIF" };
+
+type PrepareLimitedExport = (choice: CameraInfo) => Promise<{
+  width: number;
+  height: number;
+  encode: (quality: number) => Promise<Blob>;
+  finalize: (blob: Blob, actual: ExportFormat) => Promise<Blob>;
+} | null>;
+
+export interface ExportSizeLimitProps {
+  /** The format asked for (the store's), before any browser fallback. */
+  format: ExportFormat;
+  /** Resize & Compress's Quality — the ceiling. */
+  maxQuality: number;
+  /** Changes whenever the pixels the plain download would write change:
+   *  document, its output size, canvas-background choice. */
+  docKey: string;
+  prepare: PrepareLimitedExport;
+  /** Close the dialog and open Resize & Compress. */
+  onResize: () => void;
+}
+
+/** What the dialog is handed (app/session/useExportSizeLimit): the row's
+ *  props, plus how to write the measured file. */
+export type ExportSizeLimitWiring = ExportSizeLimitProps & {
+  /** Close the dialog and download exactly these bytes. */
+  download: (blob: Blob) => void;
+};
+
+// One active search across every dialog instance: a reopened dialog's search
+// queues behind the aborted tail of the last one instead of encoding beside it.
+let chain: Promise<unknown> = Promise.resolve();
+
+export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize }: ExportSizeLimitProps) {
+  const enabled = useExportLimitStore((s) => s.enabled);
+  const text = useExportLimitStore((s) => s.text);
+  const status = useExportLimitStore((s) => s.status);
+  const outcome = useExportLimitStore((s) => s.outcome);
+  const setEnabled = useExportLimitStore((s) => s.setEnabled);
+  const setText = useExportLimitStore((s) => s.setText);
+  const [prefs] = usePreferences();
+  const choice = cameraInfoOf(prefs);
+  const kb = parseLimitKb(text);
+  const switchId = React.useId();
+  const statusId = React.useId();
+
+  // Off screen ⇒ nothing measured is kept: closing the dialog, All images, a
+  // recipe or a non-raster format all unmount the row.
+  React.useEffect(() => () => useExportLimitStore.setState({ status: "idle", outcome: null }), []);
+
+  // The newest `prepare` without making it a search key: its identity moves
+  // with unrelated gallery state.
+  const prepareRef = React.useRef(prepare);
+  prepareRef.current = prepare;
+
+  const key = enabled && kb !== null ? `${docKey}|${format}|${maxQuality}|${kb}|${choice}` : null;
+  React.useEffect(() => {
+    if (key === null || kb === null) {
+      useExportLimitStore.setState({ status: "idle", outcome: null });
+      return;
+    }
+    useExportLimitStore.setState({ status: "waiting", outcome: null });
+    const ac = new AbortController();
+    const timer = window.setTimeout(() => {
+      chain = chain
+        .catch(() => {})
+        .then(async () => {
+          if (ac.signal.aborted) return;
+          useExportLimitStore.setState({ status: "searching" });
+          try {
+            const p = await prepareRef.current(choice);
+            if (ac.signal.aborted) return;
+            if (!p) {
+              useExportLimitStore.setState({ status: "error" });
+              return;
+            }
+            const r = await searchUnderLimit({
+              format,
+              maxQuality,
+              targetBytes: limitBytes(kb),
+              encode: p.encode,
+              finalize: p.finalize,
+              signal: ac.signal,
+            });
+            if (!ac.signal.aborted) useExportLimitStore.setState({ status: "done", outcome: r });
+          } catch (err) {
+            if (ac.signal.aborted || isSuperseded(err)) return;
+            console.error("Export size limit: measuring failed", err);
+            useExportLimitStore.setState({ status: "error" });
+          }
+        });
+    }, LIMIT_DEBOUNCE_MS);
+    return () => {
+      window.clearTimeout(timer);
+      ac.abort();
+    };
+    // `key` carries every input; `choice`, `format`, `maxQuality`, `kb` are in it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  return (
+    <div data-testid="export-size-limit" className="space-y-1.5">
+      <div className="flex items-center gap-2">
+        <Switch id={switchId} checked={enabled} onCheckedChange={setEnabled} aria-describedby={enabled ? statusId : undefined} />
+        <label htmlFor={switchId} className="text-xs text-text-primary">
+          Limit file size
+        </label>
+        <span data-testid="export-limit-max-quality" className="ml-auto text-2xs tabular-nums text-theme-muted-foreground">
+          {`Quality ${maxQuality} max`}
+        </span>
+      </div>
+      {enabled && (
+        <div className="space-y-1">
+          <div className="flex items-center gap-1.5">
+            <NumberField
+              label="Under"
+              labelPlacement="start"
+              className="flex-none"
+              inputClassName="w-20 flex-none text-right"
+              min={1}
+              step={1}
+              inputMode="numeric"
+              value={text}
+              aria-describedby={statusId}
+              onChange={(e) => setText(e.target.value)}
+            />
+            <span className="text-xs text-text-secondary">KB</span>
+            <span className="text-2xs text-theme-muted-foreground">(1 KB = 1,000 bytes)</span>
+          </div>
+          <div id={statusId} role="status" aria-live="polite" data-testid="export-limit-status">
+            {kb === null ? (
+              <p className={ERROR}>Type a whole number of KB, 1 or more.</p>
+            ) : (
+              <LimitStatusLine
+                status={status}
+                outcome={outcome}
+                kb={kb}
+                asked={format}
+                onRaise={(n) => setText(String(n))}
+                onResize={onResize}
+              />
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LimitStatusLine({
+  status,
+  outcome,
+  kb,
+  asked,
+  onRaise,
+  onResize,
+}: {
+  status: string;
+  outcome: LimitOutcome | null;
+  kb: number;
+  asked: ExportFormat;
+  onRaise: (kb: number) => void;
+  onResize: () => void;
+}) {
+  const muted = "text-2xs leading-relaxed text-theme-muted-foreground";
+  if (status === "error") return <p className={ERROR}>{"Couldn't measure the export. Change a setting to try again."}</p>;
+  if (status !== "done" || !outcome) return <p className={muted}>{`Finding the highest quality under ${kb} KB…`}</p>;
+
+  const limit = limitBytes(kb);
+  const head = `${decimalKb(outcome.bytes)} · ${NAME[outcome.format]}${outcome.lossless ? "" : ` · Quality ${outcome.quality}`}`;
+  const bytes = `${outcome.bytes.toLocaleString("en-US")} of ${exactBytes(limit)}`;
+  const fallback = outcome.fellBack ? (
+    <p className={muted}>{`This browser can't write ${NAME[asked]}; it saves ${NAME[outcome.format]}.`}</p>
+  ) : null;
+
+  if (outcome.fits) {
+    return (
+      <>
+        <p data-testid="export-limit-result" className="text-2xs leading-relaxed text-text-primary tabular-nums">
+          {`${head} · Under limit`}
+        </p>
+        <p className={`${muted} tabular-nums`}>{bytes}</p>
+        {fallback}
+      </>
+    );
+  }
+  return (
+    <>
+      <p data-testid="export-limit-result" className="text-2xs leading-relaxed text-destructive tabular-nums">
+        {`${head} · Over by ${decimalKb(outcome.bytes - limit)}`}
+      </p>
+      <p className={`${muted} tabular-nums`}>{bytes}</p>
+      {fallback}
+      <p className={muted}>
+        {outcome.lossless
+          ? "PNG is lossless, so Quality doesn't change its size. Pick WebP or JPEG, make the image smaller, or raise the limit."
+          : "Even the lowest quality is over. Make the image smaller, or raise the limit."}
+      </p>
+      <div className="flex flex-wrap gap-2 pt-0.5">
+        <PanelAction onClick={() => onRaise(limitThatFits(outcome.bytes))}>{`Use ${limitThatFits(outcome.bytes)} KB`}</PanelAction>
+        <PanelAction onClick={onResize}>Resize…</PanelAction>
+      </div>
+    </>
+  );
+}

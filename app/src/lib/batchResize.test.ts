@@ -54,6 +54,46 @@ describe("encodeUnder", () => {
     const r = await encodeUnder(fake, 70, null);
     expect(r).toMatchObject({ quality: 70, fits: true, encodes: 1 });
   });
+
+  it("a file exactly at the target fits", async () => {
+    const r = await encodeUnder(fake, 80, 450);
+    expect(r).toMatchObject({ quality: 45, fits: true });
+    expect(r.blob.size).toBe(450);
+  });
+
+  it("one byte over the target does not fit", async () => {
+    const r = await encodeUnder(fake, 80, 449);
+    expect(r.quality).toBe(44);
+    expect(r.blob.size).toBe(440);
+    // And at the asked quality: 800 bytes against a 799-byte target searches.
+    const at = await encodeUnder(fake, 80, 799);
+    expect(at.quality).toBe(79);
+  });
+
+  it("never encodes above the asked quality, even with room to spare", async () => {
+    const asked: number[] = [];
+    const r = await encodeUnder(async (q) => (asked.push(q), fake(q)), 60, 1_000_000);
+    expect(r).toMatchObject({ quality: 60, fits: true, encodes: 1 });
+    expect(Math.max(...asked)).toBe(60);
+  });
+
+  it("never goes below the floor; a miss at the floor says so", async () => {
+    const asked: number[] = [];
+    const r = await encodeUnder(async (q) => (asked.push(q), fake(q)), 80, 99);
+    expect(r).toMatchObject({ quality: 10, fits: false });
+    expect(r.blob.size).toBe(100);
+    expect(Math.min(...asked)).toBe(10);
+  });
+
+  it("measures the final file: metadata that pushes a candidate over loses", async () => {
+    // 64 bytes of camera info written after every encode.
+    const withMeta = async (q: number) => new Blob([await fake(q), new Uint8Array(64)]);
+    // Without the metadata Q45 (450 B) would fit 455; with it Q39 (390+64) does.
+    const r = await encodeUnder(withMeta, 80, 455);
+    expect(r.quality).toBe(39);
+    expect(r.blob.size).toBe(454);
+    expect(r.fits).toBe(true);
+  });
 });
 
 it("kb formats with a thousands separator", () => {
