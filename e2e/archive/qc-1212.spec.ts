@@ -31,11 +31,31 @@ import { join } from "node:path";
 //      the feature pages, the Beta lists, ink-3 text at AA on its real
 //      background.
 //
-// Run: a throwaway playwright.qc.config.ts at the repo root that spreads the
-// base config with testDir "./e2e/archive", testIgnore [], testMatch
-// /qc-1212\.spec\.ts$/, workers 1; then
+// Run: build the marketing site first (`pnpm build:marketing`), then use a
+// throwaway playwright.qc.config.ts at the repo root, the one this run used:
+//
+//   import { devices } from "@playwright/test";
+//   import base from "./playwright.config";
+//   const launchOptions = process.env.PW_CHROMIUM_PATH
+//     ? { executablePath: process.env.PW_CHROMIUM_PATH } : {};
+//   export default {
+//     ...base,
+//     testDir: "./e2e/archive", testIgnore: [], testMatch: /qc-1212\.spec\.ts$/,
+//     workers: 1,
+//     // REPLACE the base projects: `chromium` ignores **/archive/** and
+//     // `serial` matches only the timing specs, so with them no test is
+//     // selected (a project's own testIgnore/testMatch wins over the root's).
+//     projects: [{ name: "qc", use: { ...devices["Desktop Chrome"], launchOptions } }],
+//     webServer: [base.webServer, {
+//       command: "pnpm -C marketing exec vite preview --host 127.0.0.1 --port 4935 --strictPort",
+//       url: "http://127.0.0.1:4935/", reuseExistingServer: false, timeout: 60_000,
+//     }],
+//   };
+//
+// then
 //   PW_CHROMIUM_PATH=… QC_MARKETING_URL=http://127.0.0.1:4935 \
 //   PW_PORT=4934 pnpm exec playwright test --config playwright.qc.config.ts
+// (globalSetup comes with the base config.)
 // ─────────────────────────────────────────────────────────────────────────────
 test.setTimeout(600_000);
 
