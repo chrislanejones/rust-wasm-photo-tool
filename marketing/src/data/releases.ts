@@ -24,6 +24,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.0",
+    date: "2026-12-13",
+    headline: "On a laptop, every slider sits on one line with its name and its number, the way Adjustments and Levels always did.",
+    entries: [
+      { tag: "ui", text: "In a window that isn't tall, like a laptop's, every slider in the Tools card is one line: its name, the changed-on-this-photo dot, the slider, the reset arrow and the drag-or-type number. Resize & Compress, the Magic Wand, the brushes, Text, Shapes, Emoji, Stamps, Canvas Size and the rest used to drop the slider onto a line of its own. Room is kept for the dot and the reset arrow, so the slider never moves when they appear. A tall window still puts each slider under its name with its quick values over it." },
+      { tag: "ui", text: "Smart Brush's Edge strength and Shapes' Corner Radius follow the same rule. On one line Corner Radius keeps its short name, the corner you're editing is named under it, and the corner tiles open under the row." },
+      { tag: "infra", text: "pnpm branches lists every branch on GitHub with whether its work is already on master, and suggests delete, keep or ask. It only reads." },
+    ],
+  },
+  {
     version: "v9.99",
     date: "2026-12-12",
     headline: "Escape in a Scale box puts back the width and the height you had, even when they weren't in proportion.",

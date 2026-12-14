@@ -111,15 +111,19 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v9.99 — 2026-12-12
+### v10.0 — 2026-12-13
 
-**Escape in a Scale box puts back the width and the height you had, even when they weren't in proportion.**
+**On a laptop, every slider sits on one line with its name and its number, the way Adjustments and Levels always did.**
 
-Escape in Scale, in Edit › Canvas Size and in Resize & Compress, puts
-back both sides as they were. With the lock off, a photo set to
-500 × 700 used to come back as 500 × 500, because the box put back its
-own percent and the percent sets both sides from the original. Escape
-in the middle of a drag on the box does the same now.
+In a window that isn't tall, every slider in the Tools card is one
+line: its name, the changed-on-this-photo dot, the slider, the reset
+arrow and the drag-or-type number. Resize & Compress, the Magic Wand,
+the brushes, Text, Shapes, Emoji, Stamps, Canvas Size and the rest used
+to drop the slider onto a line of its own. Room is kept for the dot and
+the reset arrow, so the slider never moves when they appear. A tall
+window still puts each slider under its name with its quick values over
+it. Smart Brush's Edge strength and Shapes' Corner Radius follow the
+same rule.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

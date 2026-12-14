@@ -12785,3 +12785,17 @@ Verification: #602 merged with CI green; its gate L1 **PASS** in 4 m 56 s. #605 
 Engine: no Rust change; wasm stays 1,037,939 B. Op log v18, no Dexie change.
 
 Verification: #609 (docs) merged with every check green that ran. #611 merged on `d912d877` with 16 checks green, 7 skipped by the change classifier and CodeRabbit pending (rate-limited, no review; the diff was read by hand). On its branch: gate L1 **PASS** in 3 m 34 s (54 unit files, 960 tests; 10 browser specs incl. smoke); the new `DimensionFields.scaleEscape` test failed 4 of 10 on master, both components at 500×500, and passes 10 of 10. On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 43.6 s. Trail data: 12-12 = 1 before this commit, 12-13 = 1 (#611's first commit carries a UTC time zone).
+
+## v10.0 Change Summary — 2026-12-13
+
+**On a laptop, every slider sits on one line with its name and its number, the way Adjustments and Levels always did.**
+
+| Area | Change |
+| --- | --- |
+| Slider rows (#616) | A laptop's Tools body is in the regular density band, and `styles.css` stacked every inline slider row there (label and number over a full-width track). Adjustments and Levels only escaped because the pinned histogram puts their body in the compact band. Now only comfortable stacks the rows and draws the preset circles; compact and regular keep label · edited dot \| track \| reset · number box on one line, the dot and reset slots reserved. Paint › Smart Brush › Edge strength and Shapes › Corner Radius were hard-coded stacked and now follow the rule; on one line Corner Radius keeps the label "Corner Radius" (the range and its box keep the corner's name) and opens its corner tiles under the row. `ui-refinement-adaptive.spec` expects Quality stacked only at comfortable. |
+| Branch report (#612) | `pnpm branches` (`scripts/branch-report.mjs`): one row per origin branch with on-master status, ahead/behind, last commit, PRs and a delete / keep / ask suggestion. Read-only. The 12-12 run is `docs/day-logs/2026-12-12-branches.md` (91 branches; nothing deleted). |
+| Op log v19 (#610, reverted) | Merged before ADR-116 (Proposed) was accepted and reverted in `aeca5a91`, so master and this release stay on op log v18. A photo saved while v19 was live opens with its edit from the working copy and loses only that photo's undo history. The branch `feat/smart-stroke-replay` is kept for when ADR-116 is decided. |
+
+Engine: no Rust change since v9.99 (#610 and its revert cancel out). Op log v18, no Dexie change.
+
+Verification: #616 merged on `374ceffa` with every check green that ran (skipped jobs by the change classifier; CodeRabbit: no actionable comments). On its branch: gate L1 **PASS** (21 browser specs incl. smoke), and screenshots at 1440×900 (regular: one line) and 1440×1200 (comfortable: stacked with presets). On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 1 m 1 s. Trail data: the 3 squash merges since v9.99 (#610, #612, #616) were cached through the REST API, so each is credited to its commits' days.
