@@ -42,6 +42,7 @@ function wiring(over: Partial<ExportSizeLimitWiring> = {}, mime = "image/webp") 
     prepare: vi.fn(async () => ({
       width: 10,
       height: 10,
+      rgba: new Uint8Array(400),
       encode: async (q: number) => {
         encoded.push(q);
         return new Blob([new Uint8Array(q * 1000)], { type: mime });

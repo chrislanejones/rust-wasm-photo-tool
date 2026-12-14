@@ -46,3 +46,9 @@ export function comparePhotoRect(
     height: bounds.height * sy,
   };
 }
+
+/** A side chip is ~90px wide whatever the image is, so "is there room for
+ *  it" is asked in PIXELS: below this a half's chip fades rather than being
+ *  sliced by its half's overflow clip. Shared by the canvas compare and
+ *  Export's Edited | Export view. */
+export const COMPARE_LABEL_ROOM = 104;

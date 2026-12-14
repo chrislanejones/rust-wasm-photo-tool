@@ -89,6 +89,8 @@ export function useExportSizeLimit({
       return {
         width,
         height,
+        // The capture itself, for Compare's Edited half. Encodes get copies.
+        rgba,
         // A copy per encode: the worker path detaches what it is given.
         encode: (q: number) => encodeRgba(rgba.slice(), width, height, format, q / 100),
         // Camera info for the format the bytes ARE (an AVIF the browser wrote
