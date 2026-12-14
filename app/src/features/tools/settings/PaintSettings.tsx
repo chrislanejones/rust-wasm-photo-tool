@@ -216,6 +216,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                     </p>
                     {smartBrush && (
                       <SizeSlider
+                        layout="inline"
                         label="Edge strength"
                         value={smartBrushStrength}
                         min={10}

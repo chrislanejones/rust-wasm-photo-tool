@@ -18,8 +18,9 @@
 // ADAPTIVE (UI Refinement Day 6, 12-09-2026). `density="adaptive"` is the one
 // opt-in that lets a Tools panel follow the height its settings body really
 // has (components/ui/panel-density.tsx): compact in a short window, regular
-// (16px, sliders on their own line under label and value) and comfortable
-// (24px) as the body grows. The frame publishes its resolved density, so the
+// (16px; a laptop, sliders still on one line with label and value) and
+// comfortable (24px; a tall window, sliders on their own line under label
+// and value) as the body grows. The frame publishes its resolved density, so the
 // compact parts inside it follow without each being told. Outside the Tools
 // sidebar there is no budget and adaptive is exactly compact.
 import * as React from "react";
@@ -84,8 +85,8 @@ export function ToolPanel({
  * `label` names the cluster as a group for a screen reader ("Tone",
  * "Detail") without drawing a heading: on screen the grouping is whitespace.
  *
- * Inside an adaptive frame at regular or comfortable density the same rows
- * stack — label and value over a full-width track, 12 / 16px apart — by CSS
+ * Inside an adaptive frame at comfortable density the same rows stack —
+ * label and value over a full-width track, 16px apart — by CSS
  * alone (styles.css, "Adaptive density"): one set of inputs, never remounted,
  * so focus, a typed draft and a drag survive a window resize.
  */
