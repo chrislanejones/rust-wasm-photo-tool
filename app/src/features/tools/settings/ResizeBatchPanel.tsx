@@ -185,6 +185,9 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
     const all = useBatchResizeStore.getState().looks;
     const lookOf = (id: string) => all[groupOf(exceptionIds, id)];
     const out: ResizeRow[] = [];
+    // True only when Stop actually left a photo out. Stop pressed while the
+    // last photo is still encoding lets it finish: that run is complete.
+    let cut = false;
     const report = (row: ResizeRow) => {
       out.push(row);
       setRows([...out]);
@@ -197,7 +200,10 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
 
       // First pass: every photo NOT on the canvas, from its stored original.
       for (const photo of photos.filter((p) => p.id !== activePhotoId)) {
-        if (stopRef.current) break;
+        if (stopRef.current) {
+          cut = true;
+          break;
+        }
         const l = lookOf(photo.id);
         const base = { id: photo.id, name: photo.name, before: photo.byteSize, after: null, limit: limitOf(l) };
         if (photo.mimeType === "image/svg+xml") {
@@ -260,7 +266,8 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
       // Second pass: the photo on the canvas, through the engine (one undo).
       const active = photos.find((p) => p.id === activePhotoId);
       const tool = stampToolRef.current;
-      if (active && tool && !stopRef.current) {
+      if (active && tool && stopRef.current) cut = true;
+      else if (active && tool) {
         const l = lookOf(active.id);
         const base = { id: active.id, name: active.name, before: active.byteSize, after: null, limit: limitOf(l) };
         try {
@@ -339,7 +346,7 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
 
       const resized = out.filter((r) => r.status === "resized").length;
       const kept = out.filter((r) => r.status === "kept").length;
-      if (stopRef.current) {
+      if (cut) {
         setRan({ total: photos.length, stopped: true });
         toast.warning(`Stopped after ${out.length} of ${photos.length} — ${resized} resized.`);
       } else {
