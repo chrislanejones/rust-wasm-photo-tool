@@ -340,3 +340,63 @@ test("a saved recipe survives a reload", async ({ page }) => {
   dialog = await openDownloadAll(page);
   await expect(dialog.getByLabel("Recipe").locator("option", { hasText: "Blog 1200" })).toHaveCount(1);
 });
+
+test("an edited example recipe: what it changes, saved, after a reload it applies, and no image is stored", async ({ page }) => {
+  test.setTimeout(240_000);
+  const specs = LARGE.slice(0, 2).map((s, i) => ({ ...s, w: 2000 + i * 40, h: 1500 }));
+  await open(page, specs);
+  let dialog = await openDownloadAll(page);
+  const recipe = dialog.getByLabel("Recipe");
+  await recipe.selectOption({ label: "Article image" });
+  const batch = dialog.getByLabel("Batch settings");
+  // Before anything is written: what the recipe changes.
+  await expect(batch).toContainText(/Format\s*\S+ → WebP|Format\s*WebP/);
+  await expect(batch).toContainText(/Size\s*1200 px wide/);
+  await expect(batch).toContainText(/Quality\s*(\d+ → )?80/);
+  await expect(dialog.getByText(/Keeps each photo's shape/)).toBeVisible();
+
+  // Edit makes a copy under Saved; the example stays.
+  await dialog.getByRole("button", { name: "Edit recipe" }).click();
+  const form = dialog.getByRole("form", { name: "New recipe" });
+  await expect(form.getByLabel("Recipe name")).toHaveValue("Article image (copy)");
+  await form.getByLabel("Recipe name").fill("Article 1000");
+  await form.getByLabel("Size (px)").fill("1000");
+  await form.getByRole("button", { name: "Save recipe" }).click();
+  await expect(recipe).toHaveValue(/^r-/);
+  await expect(batch).toContainText(/Size\s*1000 px wide/);
+
+  await page.reload();
+  const resume = page.getByRole("button", { name: /Resume editing/i });
+  await resume.waitFor({ state: "visible", timeout: 30_000 });
+  await resume.click();
+  await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 60_000 });
+
+  // Settings only: the stored recipe holds no pixels, no thumbnail, no photo.
+  const stored = await page.evaluate(() => localStorage.getItem("image-horse-prefs") ?? "");
+  const saved = (JSON.parse(stored) as { exportRecipes: Record<string, unknown>[] }).exportRecipes;
+  expect(saved).toHaveLength(1);
+  expect(Object.keys(saved[0]).sort()).toEqual(["cameraInfo", "format", "id", "name", "pattern", "quality", "size"]);
+  expect(saved[0]).toMatchObject({ name: "Article 1000", format: "webp", quality: 80, size: { fit: "width", size: 1000 } });
+  expect(JSON.stringify(saved[0]).length).toBeLessThan(300);
+  expect(stored).not.toMatch(/data:|blob:|[A-Za-z0-9+/]{200,}/);
+
+  dialog = await openDownloadAll(page);
+  await dialog.getByLabel("Recipe").selectOption({ label: "Article 1000" });
+  await expect(dialog.locator("#export-summary")).toHaveText("2 images · Article 1000 · ZIP");
+  const button = dialog.getByRole("button", { name: "Download ZIP", exact: true });
+  const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 120_000 }), button.click()]);
+  const zip = readZip(readFileSync((await dl.path())!));
+  expect([...zip.keys()].sort()).toEqual(specs.map((s) => `${s.name}-article.webp`).sort());
+  for (const s of specs) {
+    const b64 = zip.get(`${s.name}-article.webp`)!.toString("base64");
+    const size = await page.evaluate(async (data) => {
+      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+      const bmp = await createImageBitmap(new Blob([bytes], { type: "image/webp" }));
+      const out = { w: bmp.width, h: bmp.height };
+      bmp.close();
+      return out;
+    }, b64);
+    // 1000 px wide, the photo's own shape: no crop.
+    expect(size, s.name).toEqual({ w: 1000, h: Math.round((s.h * 1000) / s.w) });
+  }
+});

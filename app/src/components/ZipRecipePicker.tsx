@@ -11,8 +11,16 @@
 //
 // Saved recipes are Preferences, so they stay on this device when signed out
 // and follow a signed-in person to their other devices (ADR-061).
+//
+// Night 3 (export recipes): the built-ins open with three examples — Article
+// image, Product photo, Social card — that keep each photo's shape. Edit
+// opens the form filled from the picked recipe: a saved one is updated in
+// place, a built-in is saved as a copy under Saved. With a recipe picked the
+// settings list says what it CHANGES, "JPEG → WebP", "4000×3000 → 1200×900",
+// worked out by the export's own geometry before anything is written. A
+// recipe holds settings only: no pixels, no thumbnail, no photo id.
 import { useId, useState } from "react";
-import { Save, Trash2 } from "lucide-react";
+import { Pencil, Save, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ControlRow } from "@/components/ui/control-row";
 import { SelectField } from "@/components/ui/select-field";
@@ -26,6 +34,7 @@ import {
   MAX_SAVED_RECIPES,
   describeRecipe,
   findRecipe,
+  recipeChangeRows,
   type ExportRecipe,
   type RecipeSize,
 } from "@/lib/exportRecipes";
@@ -33,6 +42,7 @@ import type { ExportFormat } from "@/lib/exportImage";
 import { NAME_TOKENS } from "@/lib/nameTokens";
 import { useZipRecipeStore } from "@/stores/useZipRecipeStore";
 import { useToolStore } from "@/stores/useToolStore";
+import { useGalleryStore } from "@/stores/useGalleryStore";
 
 const FIT_OPTIONS = [
   { id: "exact", label: "Exact" },
@@ -42,19 +52,14 @@ const FIT_OPTIONS = [
 ] as const;
 type Fit = (typeof FIT_OPTIONS)[number]["id"];
 
-/** A recipe's size, in words, for the Batch settings list. */
-function sizeWords(size: RecipeSize): string {
-  switch (size.fit) {
-    case "exact":
-      return `${size.width}×${size.height}`;
-    case "width":
-      return `${size.size} px wide`;
-    case "long":
-      return `${size.size} px long edge`;
-    case "keep":
-      return "Original size";
-  }
-}
+const FORMAT_OPTIONS = [
+  { id: "jpeg", label: "JPEG" },
+  { id: "png", label: "PNG" },
+  { id: "webp", label: "WebP" },
+  { id: "avif", label: "AVIF" },
+] as const satisfies readonly { id: ExportFormat; label: string }[];
+
+const isBuiltIn = (r: ExportRecipe) => r.id.startsWith("builtin:");
 
 export function ZipRecipePicker({
   zipFormat,
@@ -68,39 +73,98 @@ export function ZipRecipePicker({
   const recipeId = useZipRecipeStore((s) => s.recipeId);
   const setRecipeId = useZipRecipeStore((s) => s.setRecipeId);
   const quality = useToolStore((s) => s.quality);
+  const photos = useGalleryStore((s) => s.photos);
+  const activePhotoId = useGalleryStore((s) => s.activePhotoId);
   const recipe = findRecipe(recipeId, prefs.exportRecipes);
   const saved = prefs.exportRecipes;
   const selectId = useId();
 
   const [saving, setSaving] = useState(false);
+  // The recipe the form was opened from by Edit; null for a new one.
+  const [editing, setEditing] = useState<ExportRecipe | null>(null);
   const [name, setName] = useState("");
   const [fit, setFit] = useState<Fit>("long");
   const [w, setW] = useState(1600);
   const [h, setH] = useState(1600);
   const [q, setQ] = useState(quality);
+  const [fmt, setFmt] = useState<ExportFormat>(zipFormat);
   const [pattern, setPattern] = useState("{name}");
 
+  // Updating in place: a saved recipe opened by Edit. A built-in opened by
+  // Edit is saved as a new recipe, so it counts against the cap like one.
+  const inPlace = editing !== null && !isBuiltIn(editing);
   const sizeOf = (): RecipeSize =>
     fit === "keep" ? { fit } : fit === "exact" ? { fit, width: w, height: h } : { fit, size: w };
-  const canSave = name.trim().length > 0 && w >= 1 && (fit !== "exact" || h >= 1) && saved.length < MAX_SAVED_RECIPES;
+  const canSave =
+    name.trim().length > 0 &&
+    (fit === "keep" || w >= 1) &&
+    (fit !== "exact" || h >= 1) &&
+    (inPlace || saved.length < MAX_SAVED_RECIPES);
+  // Camera info: an edited recipe keeps its own; a new one (or a copy of a
+  // built-in, which has none) takes the dialog's choice right now.
+  const formCameraInfo = (inPlace ? editing?.cameraInfo : undefined) ?? cameraInfoOf(prefs);
+
+  const openNew = () => {
+    setEditing(null);
+    setName("");
+    setFit("long");
+    setW(1600);
+    setH(1600);
+    setQ(quality);
+    setFmt(zipFormat);
+    setPattern("{name}");
+    setSaving(true);
+  };
+
+  const openEdit = (r: ExportRecipe) => {
+    setEditing(r);
+    setName(isBuiltIn(r) ? `${r.name} (copy)` : r.name);
+    setFit(r.size.fit);
+    setW(r.size.fit === "exact" ? r.size.width : r.size.fit === "keep" ? 1600 : r.size.size);
+    setH(r.size.fit === "exact" ? r.size.height : 1600);
+    setQ(r.quality);
+    setFmt(r.format);
+    setPattern(r.pattern);
+    setSaving(true);
+  };
 
   const save = () => {
     if (!canSave) return;
     const r: ExportRecipe = {
-      id: `r-${Date.now().toString(36)}`,
+      id: inPlace && editing ? editing.id : `r-${Date.now().toString(36)}`,
       name: name.trim(),
       size: sizeOf(),
-      format: zipFormat,
+      format: fmt,
       quality: Math.min(100, Math.max(1, Math.round(q))),
       pattern: pattern.trim() || "{name}",
-      // The recipe carries the Camera info chosen in the dialog right now.
-      cameraInfo: cameraInfoOf(prefs),
+      cameraInfo: formCameraInfo,
     };
-    applyPrefs({ ...prefs, exportRecipes: [...saved, r] });
+    applyPrefs({
+      ...prefs,
+      exportRecipes: inPlace ? saved.map((x) => (x.id === r.id ? r : x)) : [...saved, r],
+    });
     setRecipeId(r.id);
     setSaving(false);
+    setEditing(null);
     setName("");
   };
+
+  // What the picked recipe changes. Selected writes the open photo from its
+  // working size (the size the editor holds, which the export captures); a
+  // ZIP's sizes are only known as shapes (see recipeChangeRows).
+  const dims = (p: (typeof photos)[number]) => ({
+    w: p.workingWidth || p.origWidth,
+    h: p.workingHeight || p.origHeight,
+  });
+  const active = photos.find((p) => p.id === activePhotoId);
+  const changes = recipe
+    ? recipeChangeRows(
+        recipe,
+        scope === "selected"
+          ? { format: zipFormat, quality, photo: active ? dims(active) : null }
+          : { format: zipFormat, quality, shapes: photos.map(dims) },
+      )
+    : null;
 
   const remove = (id: string) => {
     applyPrefs({ ...prefs, exportRecipes: saved.filter((r) => r.id !== id) });
@@ -144,7 +208,18 @@ export function ZipRecipePicker({
             )}
           </SelectField>
           </div>
-          {recipe && !recipe.id.startsWith("builtin:") && (
+          {recipe && (
+            <Button
+              size="default"
+              title={isBuiltIn(recipe) ? `Edit a copy of "${recipe.name}"` : `Edit the recipe "${recipe.name}"`}
+              onClick={() => openEdit(recipe)}
+              disabled={isBuiltIn(recipe) && saved.length >= MAX_SAVED_RECIPES}
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              <span className="sr-only">Edit recipe</span>
+            </Button>
+          )}
+          {recipe && !isBuiltIn(recipe) && (
             <Button
               size="default"
               title={`Delete the recipe "${recipe.name}"`}
@@ -161,7 +236,7 @@ export function ZipRecipePicker({
           <Button
             size="default"
             className="flex-1"
-            onClick={() => setSaving(true)}
+            onClick={openNew}
             disabled={saved.length >= MAX_SAVED_RECIPES}
             title="Save the current format, size and name as a recipe"
           >
@@ -179,24 +254,37 @@ export function ZipRecipePicker({
         className={`${PANEL_DIVIDER} grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-2xs`}
       >
         {[
-          ["Size", recipe ? sizeWords(recipe.size) : "Original size"],
-          ...(recipe ? [["Quality", String(recipe.quality)]] : []),
+          ...(changes ?? [{ term: "Size", value: "Original size", changed: false }]),
           ...(scope === "all"
-            ? [["Naming", recipe && recipe.pattern !== "{name}" ? recipe.pattern : "Original file names"]]
+            ? [
+                {
+                  term: "Naming",
+                  value: recipe && recipe.pattern !== "{name}" ? recipe.pattern : "Original file names",
+                  changed: false,
+                },
+              ]
             : []),
-          ["Camera info", CAMERA_INFO_LABEL[recipe?.cameraInfo ?? cameraInfoOf(prefs)]],
-        ].map(([term, value]) => (
+          { term: "Camera info", value: CAMERA_INFO_LABEL[recipe?.cameraInfo ?? cameraInfoOf(prefs)], changed: false },
+        ].map(({ term, value, changed }) => (
           <div key={term} className="contents">
             <dt className="text-theme-muted-foreground">{term}</dt>
-            <dd className="text-right text-text-primary">{value}</dd>
+            <dd className={`text-right text-text-primary${changed ? " font-semibold" : ""}`} data-changed={changed || undefined}>
+              {value}
+            </dd>
           </div>
         ))}
       </dl>
-      {recipe && <p className="text-2xs text-theme-muted-foreground">The gallery is not changed.</p>}
+      {recipe && (
+        <p className="text-2xs text-theme-muted-foreground">
+          {recipe.size.fit === "exact"
+            ? "The gallery is not changed."
+            : "Keeps each photo's shape — for a set shape, crop with Crop first. The gallery is not changed."}
+        </p>
+      )}
 
       {saving && (
         <form
-          aria-label="New recipe"
+          aria-label={inPlace ? "Edit recipe" : "New recipe"}
           className="space-y-2 rounded-md border border-border p-2"
           onSubmit={(e) => {
             e.preventDefault();
@@ -204,6 +292,17 @@ export function ZipRecipePicker({
           }}
         >
           <TextField label="Recipe name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Blog 1200" />
+          <ControlRow label="Recipe format">
+            {({ labelId }) => (
+              <ToolButtonGroup
+                aria-labelledby={labelId}
+                options={FORMAT_OPTIONS}
+                value={fmt}
+                onChange={setFmt}
+                columns={4}
+              />
+            )}
+          </ControlRow>
           <ControlRow label="Size">
             {({ labelId }) => (
               <ToolButtonGroup
@@ -238,14 +337,21 @@ export function ZipRecipePicker({
             <TextField label="Name pattern" value={pattern} onChange={(e) => setPattern(e.target.value)} />
           </div>
           <p className="text-2xs text-theme-muted-foreground">
-            {`Saves as ${zipFormat.toUpperCase()}, the format above, with Camera info ${CAMERA_INFO_LABEL[cameraInfoOf(prefs)]}. Name tokens: ${NAME_TOKENS.map((t) => t.token).join(" ")}. {width}, {height} and {ext} are the exported file's.`}
+            {`Saves with Camera info ${CAMERA_INFO_LABEL[formCameraInfo]}. Only these settings are saved — no image. Name tokens: ${NAME_TOKENS.map((t) => t.token).join(" ")}. {width}, {height} and {ext} are the exported file's.`}
           </p>
           <div className="flex justify-end gap-2">
-            <Button size="default" type="button" onClick={() => setSaving(false)}>
+            <Button
+              size="default"
+              type="button"
+              onClick={() => {
+                setSaving(false);
+                setEditing(null);
+              }}
+            >
               Cancel
             </Button>
             <Button size="default" type="submit" disabled={!canSave}>
-              Save recipe
+              {inPlace ? "Update recipe" : "Save recipe"}
             </Button>
           </div>
         </form>
