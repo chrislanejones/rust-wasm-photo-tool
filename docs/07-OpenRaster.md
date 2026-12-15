@@ -2,7 +2,9 @@
 
 [← 6.3 UI Exceptions](06.3-UI-Exceptions.md) · [Contents](README.md) · [8. Architecture Decisions →](adr/INDEX.md)
 
-> See also: [Architecture](02-Architecture.md) · [File Map](03-File-Map.md).
+> See also: [Architecture](02-Architecture.md) · [File Map](03-File-Map.md) ·
+> [21. The Image Horse Project File (.ihorse)](21-Ihorse-Project-Format.md), the
+> native format that keeps text, shapes and masks editable where .ora flattens them.
 >
 > **Status: SHIPPED.** Corrected 2026-07-30 — this said "planning only — not
 > implemented ... the serializer does not exist yet", which stopped being true

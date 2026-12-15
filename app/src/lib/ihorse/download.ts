@@ -1,0 +1,54 @@
+// Save the open photo as a .ihorse file: build it, hand it to the browser as
+// a download, and say what the file still holds that the picture does not.
+import type { MutableRefObject } from "react";
+import type { ImageHorseTool } from "stamp_tool";
+import { toast } from "sonner";
+import { baseFileName } from "@/lib/openraster/download";
+import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
+import { IHORSE_EXTENSION, IhorseError, projectPrivacyNotes } from "./format";
+import { writeIhorse } from "./write";
+
+export interface DownloadIhorseOptions {
+  stampToolRef: MutableRefObject<ImageHorseTool | null>;
+  /** The open photo's name; the file is named after it. */
+  imageName?: string | null;
+}
+
+/** Save and download. Resolves with the file name and what the file holds
+ *  that the picture hides. Throws `IhorseError` with a sentence for a person. */
+async function downloadIhorse({ stampToolRef, imageName }: DownloadIhorseOptions): Promise<{
+  fileName: string;
+  privacy: string[];
+}> {
+  const tool = stampToolRef.current;
+  if (!tool) throw new IhorseError("Open or create an image first.");
+  const name = baseFileName(imageName);
+  const { blob, manifest } = await writeIhorse(tool, { name });
+  const fileName = `${name}${IHORSE_EXTENSION}`;
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  revokeObjectUrlLater(url);
+  return { fileName, privacy: projectPrivacyNotes(manifest) };
+}
+
+/** `downloadIhorse` with its toast. The privacy note (ADR-117 §4) rides on
+ *  the success message whenever the file holds something the picture hides. */
+export async function downloadIhorseWithToast(opts: DownloadIhorseOptions): Promise<boolean> {
+  try {
+    const { fileName, privacy } = await downloadIhorse(opts);
+    toast.success(`Saved ${fileName}`, {
+      description: privacy.length
+        ? `This project also holds ${privacy.join(", ")}. Anyone you send it to can see them in Image Horse.`
+        : undefined,
+      duration: privacy.length ? 10000 : undefined,
+    });
+    return true;
+  } catch (err) {
+    console.error("Save .ihorse failed:", err);
+    toast.error(err instanceof IhorseError ? err.message : "Couldn't save the project.");
+    return false;
+  }
+}

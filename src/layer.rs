@@ -2202,6 +2202,33 @@ impl ImageHorseTool {
         }
     }
 
+    /// Layer `index`'s mask as raw grayscale bytes, one per pixel, row-major
+    /// (255 = revealed, 0 = hidden). Empty when the layer has no mask or the
+    /// index is out of range. For the `.ihorse` project file (ADR-117): the
+    /// session archive does not carry masks, so this is the only way out.
+    pub fn get_layer_mask(&self, index: usize) -> Vec<u8> {
+        let n = (self.width * self.height) as usize;
+        match self.layers.get(index).and_then(|l| l.mask.as_ref()) {
+            Some(m) if m.len() == n => m.clone(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Put a saved mask back on layer `index` (ADR-117). `mask` is what
+    /// `get_layer_mask` returned: one byte per pixel of the current canvas.
+    /// A restore, not an edit: NO history step, so opening a project does not
+    /// leave "Add Mask" on the undo stack. False, and nothing changes, when
+    /// the index is out of range or the length is not width × height.
+    pub fn restore_layer_mask(&mut self, index: usize, mask: &[u8]) -> bool {
+        let n = (self.width * self.height) as usize;
+        if mask.len() != n || index >= self.layers.len() {
+            return false;
+        }
+        self.layers[index].mask = Some(mask.to_vec());
+        self.recomposite();
+        true
+    }
+
     /// JSON of a specific layer's text annotations (mirrors `get_text_annotations`).
     pub fn get_layer_text_annotations(&self, index: usize) -> String {
         match self.layers.get(index) {
