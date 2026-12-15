@@ -3,8 +3,8 @@
 // Shipping stats for the in-app celebration popper (Ctrl/Cmd + \), derived
 // from marketing/src/data/releases.ts — the hand-written trail log.
 //
-// December 2026: 93 entries across 16 releases,
-// against 1476 all-time. Latest release v10.0 (2026-12-13).
+// December 2026: 101 entries across 17 releases,
+// against 1484 all-time. Latest release v10.1 (2026-12-15).
 //
 // The headline numbers are ENTRIES and RELEASES, never the feature count. A
 // month can ship more than the one before it and carry fewer `feature` tags —
@@ -33,11 +33,11 @@ export interface CelebrationStats {
 
 export const CELEBRATION_STATS: CelebrationStats = {
   month: "December",
-  monthShipped: 93,
-  releases: 16,
-  allTime: 1476,
-  monthPct: 6,
-  features: 25,
-  fixes: 16,
-  latestVersion: "v10.0",
+  monthShipped: 101,
+  releases: 17,
+  allTime: 1484,
+  monthPct: 7,
+  features: 30,
+  fixes: 17,
+  latestVersion: "v10.1",
 };

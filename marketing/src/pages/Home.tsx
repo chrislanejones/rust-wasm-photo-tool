@@ -33,7 +33,7 @@ interface Op {
  * line — visible and plain rather than missing. */
 const SERVER_ROW_DETAIL: Record<string, string> = {
   "Remove background, remove object, read text": "AI models that don't fit in a browser — sign in first",
-  "Sync and share links": "Optional — the free editor never uploads",
+  "Sync and share links": "Optional. Local editing needs no upload",
 };
 
 /** One server row per distinct `homeRow` in the registry, in registry order. */
@@ -75,33 +75,38 @@ const OPS: Op[] = [
 const FILTERS = [
   { key: "all", label: "Everything", Icon: ListIcon },
   { key: "local", label: "Your computer", Icon: CpuIcon },
-  { key: "server", label: "A server, signed in", Icon: ServerIcon },
+  { key: "server", label: "A server, if you opt in", Icon: ServerIcon },
 ] as const;
 
-/* The three people the five-minute picture job keeps landing on. Numbered
- * rather than iconed: these are audiences, and an icon for "you run a shop"
- * is a stock illustration pretending to be information. */
+/* The three jobs people most often bring, each with a real example and the
+ * tool page that shows it. Numbered rather than iconed: these are tasks, and
+ * an icon for "you run a shop" is a stock illustration pretending to be
+ * information. The privacy case is not a row of its own any more: it applies
+ * to all three, so it sits in the hero and in the table further down. */
 const AUDIENCES = [
   {
     n: "01",
-    who: "You've got a screenshot",
-    title: "Circle the bug, blur the email, paste it in Slack.",
-    body: "Arrows, boxes, numbered pins and text bubbles in the tool rail. Black-box or pixelate anything that shouldn't be in there. Thirty seconds, nothing to install.",
-    tags: ["Arrows", "Callout pins", "Redaction", "Crop"],
+    who: "Support walkthrough",
+    title: "Number the steps on a screenshot.",
+    body: "Drop an arrow on the button to press, a numbered pin on each step and a short label beside it. Blur the email address in the corner, then export it straight into the help article.",
+    tags: ["Arrows", "Numbered pins", "Text labels", "Blur"],
+    link: { to: "/annotate-image", label: "See annotation tools" },
   },
   {
     n: "02",
-    who: "You run a shop or a brand",
-    title: "Forty product photos, one pass.",
-    body: "Resize and compress a whole folder at once, crop them all to one shape, stamp your logo on every frame, rename the files by what the engine sees in them, and export to WebP or AVIF for a faster page.",
-    tags: ["Batch resize", "Logo stamp", "Twelve presets", "WebP · AVIF"],
+    who: "Photo cleanup",
+    title: "Crop it, brighten it, erase the stray sign.",
+    body: "Crop to the shape you need, press Auto for a starting point, then paint over the bin in the background and the Magic Eraser fills it in from the pixels around it.",
+    tags: ["Crop", "Auto tone", "Magic Eraser", "Presets"],
+    link: { to: "/photo-editor", label: "See the photo editor" },
   },
   {
     n: "03",
-    who: "You'd rather not upload it",
-    title: "Passport scans. Medical images. The kids.",
-    body: "The editing happens on your computer, inside the tab. Once the page has loaded, the network is optional — pull the plug mid-edit and nothing stops.",
-    tags: ["Strip GPS", "Works offline", "Saved in this browser"],
+    who: "Batch resize",
+    title: "Forty product photos, one pass.",
+    body: "Resize and compress a whole folder at once, crop them all to one shape, stamp your logo on every frame and export to WebP or AVIF for a faster page.",
+    tags: ["Batch resize", "Logo stamp", "WebP · AVIF"],
+    link: { to: "/batch-image-editor", label: "See the batch editor" },
   },
 ];
 
@@ -118,7 +123,7 @@ export default function Home() {
       ? CAPTION_BASE
       : where === "local"
         ? `${shown.length} of ${OPS.length} things happen on your own computer.`
-        : `${shown.length} of ${OPS.length} things reach a server — and only once you sign in.`;
+        : `${shown.length} of ${OPS.length} things reach a server, and only once you sign in or switch online features on.`;
 
   // Cursor spotlight — scoped to the hero, never page-wide, and only where
   // there's a real pointer to follow.
@@ -141,30 +146,33 @@ export default function Home() {
 
           <div className="hero__grid">
             <div className="hero__lead">
-              <p className="hero__eyebrow">Free image editor · runs in your browser</p>
+              <p className="hero__eyebrow">Browser-based image annotation and photo editing</p>
               <h1 className="hero__display">
                 Circle it. Crop it. <mark className="mark">Shrink it.</mark> Send it.
               </h1>
             </div>
             <div className="hero__aside">
               <p className="hero__deck">
-                The quick way to mark up a screenshot, blur out what shouldn&rsquo;t be there, and
-                get forty photos down to size &mdash; no account, and your pictures never leave this
-                tab.
+                Point out a problem with an arrow, number the steps in a screenshot or resize a whole
+                set of photos. Edit right in your browser without uploading your images or creating
+                an account.
               </p>
               <div className="hero__actions">
                 <a className="cta cta--fill" href={EDITOR_URL} {...external}>
-                  Open an image
+                  Open the editor
                 </a>
-                <a className="cta cta--outline" href="#made-for">
-                  What can it do?
-                </a>
+                <Link className="cta cta--outline" to="/annotate-image">
+                  See annotation tools
+                </Link>
               </div>
+              <p className="hero__privacy">
+                <Link to="/privacy-policy">How local editing works</Link>
+              </p>
               <p className="hero__trust">
                 <span>$0, forever</span>
                 <span>No signup</span>
-                <span>Works offline</span>
-                <span>Nothing uploads</span>
+                <span>Keeps working if the network drops</span>
+                <span>No upload to edit</span>
               </p>
             </div>
           </div>
@@ -181,7 +189,7 @@ export default function Home() {
             <h2 className="board__title">Made for the jobs in between.</h2>
             <p className="board__deck">
               Not a darkroom. Not a design suite. Image Horse is for the five-minute picture job
-              that keeps landing on your desk &mdash; and three people it keeps landing on.
+              that keeps landing on your desk. Here are three, start to finish.
             </p>
           </header>
 
@@ -193,6 +201,11 @@ export default function Home() {
                 </span>
                 <h3 className="made__title">{a.title}</h3>
                 <p className="made__body">{a.body}</p>
+                <p className="made__link">
+                  <Link to={a.link.to}>
+                    {a.link.label} <span aria-hidden="true">&rarr;</span>
+                  </Link>
+                </p>
                 <div className="made__tags">
                   {a.tags.map((t) => (
                     <span className="made__tag" key={t}>
@@ -203,6 +216,7 @@ export default function Home() {
               </li>
             ))}
           </ol>
+
         </section>
 
         {/* The tool run, beside tiles that can actually be pressed. A picture
@@ -224,7 +238,7 @@ export default function Home() {
               stamping · Export to PNG, JPEG, WebP or AVIF · Voice commands (Beta)
             </p>
             <p className="lede editor__lede">
-              All of it is free and works offline. Your edits are kept in this browser between
+              All of it is free, and with a photo open it keeps working if the network drops. Your edits are kept in this browser between
               visits; sign in only if you want them on another machine, a share link, or the AI
               tools &mdash; the AI buttons wear a small gold key, and pressing one tells you what it needs.
             </p>
@@ -281,7 +295,7 @@ export default function Home() {
                     <th scope="row">{o.op}</th>
                     <td>
                       <span className={`runs__tag runs__tag--${o.where}`}>
-                        {o.where === "local" ? "Your computer" : "A server, signed in"}
+                        {o.where === "local" ? "Your computer" : "A server, if you opt in"}
                       </span>
                     </td>
                     <td className="runs__detail">{o.detail}</td>

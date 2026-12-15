@@ -15,6 +15,9 @@ import { IHORSE_FAQ } from "../data/ihorse";
  *
  * The comparison is the one in the plan for the format, with "Limited" turned
  * into what actually happens, because "limited" tells a reader nothing.
+ * .ora masks and overlays: app/src/lib/openraster/export.ts writes each layer
+ * with get_layer_png (raw pixels, no mask, no overlay) and only the flattened
+ * mergedimage.png (export_png) shows them. Matches docs/21's table.
  */
 
 /** ✓ with a note, or just a note. */
@@ -25,8 +28,8 @@ const COMPARE: { row: string; cells: [Cell, Cell, Cell] }[] = [
   { row: "Hidden layers kept", cells: [{ ok: true }, { ok: true }, { note: "Dropped" }] },
   { row: "Text you can still retype", cells: [{ ok: true }, { note: "Painted into its layer" }, { note: "Painted in" }] },
   { row: "Arrows and pins you can still move", cells: [{ ok: true }, { note: "Painted into its layer" }, { note: "Painted in" }] },
-  { row: "Masks", cells: [{ ok: true, note: "kept as masks" }, { note: "Applied to the pixels" }, { note: "Applied" }] },
-  { row: "Color overlays", cells: [{ ok: true, note: "kept as overlays" }, { note: "Applied to the pixels" }, { note: "Applied" }] },
+  { row: "Masks", cells: [{ ok: true, note: "kept as masks" }, { note: "Left out, only in the preview" }, { note: "Applied" }] },
+  { row: "Color overlays", cells: [{ ok: true, note: "kept as overlays" }, { note: "Left out, only in the preview" }, { note: "Applied" }] },
   { row: "Opens in other editors", cells: [{ note: "Image Horse only" }, { ok: true, note: "Krita, GIMP, MyPaint" }, { ok: true, note: "everything" }] },
   { row: "Good for sharing a finished picture", cells: [{ note: "Holds a preview, but send a PNG" }, { note: "Holds a preview, but send a PNG" }, { ok: true }] },
   { row: "Undo history", cells: [{ note: "Not saved" }, { note: "Not saved" }, { note: "Not saved" }] },

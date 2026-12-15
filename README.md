@@ -4,7 +4,19 @@
 
 **Live:** [imagehorse.app](https://imagehorse.app/) &nbsp;·&nbsp; **Editor:** [edit.imagehorse.app](https://edit.imagehorse.app/) &nbsp;·&nbsp; [![CI](https://github.com/chrislanejones/rust-wasm-photo-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/chrislanejones/rust-wasm-photo-tool/actions/workflows/ci.yml)
 
-A browser-based image annotation and editing tool powered by **Rust/WASM** for pixel-level operations, **React + TypeScript** with **Zustand** state stores for the UI, and **Convex** for optional cloud persistence. Edits run locally in WebAssembly and your originals + edits live in the browser's **IndexedDB** — your pixels never leave the tab unless you sign in for persistence or AI features. Includes a **batch editor** that works across a whole gallery in one pass — stamp a logo, apply text, bulk-rename by pattern, or name every photo from what is actually in it with a local describer that needs no account and no per-image cost.
+Image Horse is an easy-to-use **image annotation and photo editor that runs in your browser**. Mark up a screenshot, clean up a photo or resize a whole folder of images without installing an app.
+
+## Who is this for?
+
+Image Horse is for people who want better annotation and photo editing tools in their browser, especially when privacy and ease of use matter.
+
+- **Support teams and technical writers** can turn a screenshot into a walkthrough with arrows, numbered pins and labels.
+- **Designers, developers and reviewers** can circle a layout issue and add a note exactly where something needs to change.
+- **Photographers, small businesses and everyday users** can crop photos, clean up distractions and resize a group of images for sharing.
+
+**Your files stay on your device during local editing.** You can annotate, crop and compress without an account or an upload. The editor stores work in this browser on this device. See [what can leave your device](https://imagehorse.app/privacy-policy) when you use features such as cloud sync, sharing or server-based AI.
+
+[Open Image Horse](https://edit.imagehorse.app/) · [Explore the tools](https://imagehorse.app/features)
 
 > Previously called **Clone Stamp App** — the app grew well beyond its origins as a single clone stamp tool.
 
@@ -70,6 +82,13 @@ Start at **[the Contents](docs/README.md)**, or jump in:
 
 ## Tech Stack
 
+Pixel operations run locally in **Rust compiled to WebAssembly**. The UI is
+**React + TypeScript** with **Zustand** stores. Originals and edits are kept in
+the browser's **IndexedDB**; **Convex** adds optional cloud persistence. The
+**batch editor** works across a whole gallery in one pass: stamp a logo, apply
+text, bulk-rename by pattern, or name every photo from what is in it with a
+local describer that needs no account and has no per-image cost.
+
 - **Rust** — WASM processing layer (`wasm-bindgen`, `png` crate, `ab_glyph` fonts, SIMD128 kernels)
 - **React 19** — UI framework (19.3.x, pinned through the pnpm catalog)
 - **TypeScript** — Type safety
@@ -105,7 +124,7 @@ node marketing/scripts/gen-trail-data.mjs   # refresh the derived data (see belo
 
 Its numbers are derived, never typed. `src/data/commits.ts` (the Trail Log's
 commit squares) and `src/data/features.ts` come from `git log` and
-`docs/Features.md` via `scripts/gen-trail-data.mjs` — **run it on every release**,
+`docs/04-Features.md` via `scripts/gen-trail-data.mjs` — **run it on every release**,
 or the graph quietly keeps drawing last month. `src/data/releases.ts` is the
 changelog itself, so that one is hand-written: add the new release at the top.
 
@@ -113,19 +132,27 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.0 — 2026-12-13
+### v10.1 — 2026-12-15
 
-**On a laptop, every slider sits on one line with its name and its number, the way Adjustments and Levels always did.**
+**Export can keep a photo under a file size you type, show you that file beside your edit, and save its settings as a recipe. A photo can be saved as a project with its text and shapes still editable.**
 
-In a window that isn't tall, every slider in the Tools card is one
-line: its name, the changed-on-this-photo dot, the slider, the reset
-arrow and the drag-or-type number. Resize & Compress, the Magic Wand,
-the brushes, Text, Shapes, Emoji, Stamps, Canvas Size and the rest used
-to drop the slider onto a line of its own. Room is kept for the dot and
-the reset arrow, so the slider never moves when they appear. A tall
-window still puts each slider under its name with its quick values over
-it. Smart Brush's Edge strength and Shapes' Corner Radius follow the
-same rule.
+In Export, Selected image, switch on Limit file size and type a size
+such as Under 150 KB. Export keeps the highest quality whose final file
+fits, says what it measured down to the byte, and Download writes that
+exact file. Compare… opens the file next to the edit it came from:
+Split, Edited, Export or Difference, at Fit or 100%. The Recipe list
+starts with Article image, Product photo and Social card, says which
+settings it changes before anything is written, and the pencil edits a
+recipe or saves a copy of an example. A recipe holds settings only,
+never a photo. Batch › Resize & Compress ends with File savings, the
+before and after of every photo it wrote, and Stop after this photo
+ends a run between photos.
+
+Settings › Import / Export has Save project and Open project: a
+.ihorse file keeps every layer, mask and color overlay, and its text,
+shapes, arrows and pins stay editable when it opens again. It keeps
+hidden layers and what is under a mask too, so share a PNG when only
+the visible picture should travel. The undo history isn't saved.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).
