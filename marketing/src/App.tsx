@@ -25,8 +25,16 @@ function ScrollBehaviour() {
   useEffect(() => {
     if (hash) {
       // The target may mount in the same frame as the navigation, so wait for it.
+      // getElementById, not querySelector(hash): a fragment is not a selector,
+      // and one like #v9.99 (typed by hand for a release) throws as one.
       const id = requestAnimationFrame(() => {
-        document.querySelector(hash)?.scrollIntoView();
+        let target = hash.slice(1);
+        try {
+          target = decodeURIComponent(target);
+        } catch {
+          // Malformed escape: look it up as written.
+        }
+        document.getElementById(target)?.scrollIntoView();
       });
       return () => cancelAnimationFrame(id);
     }

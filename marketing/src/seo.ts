@@ -91,9 +91,9 @@ export const ROUTES: readonly Route[] = [
   {
     to: "/",
     label: "Home",
-    title: "Image Horse — private photo editor that runs in your browser",
+    title: "Image Horse — annotate and edit images in your browser",
     description:
-      "Crop, compress, annotate and batch-edit photos without uploading them. A Rust and WebAssembly image editor that runs on your own machine — no account needed.",
+      "Mark up screenshots with arrows, numbered pins and labels, edit photos and resize whole sets in your browser. No upload to edit, and no account needed.",
     ogImage: "/og/default.png",
     sources: ["marketing/src/pages/Home.tsx"],
     ogType: "website",

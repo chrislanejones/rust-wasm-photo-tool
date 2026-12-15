@@ -186,12 +186,19 @@ export default function Pricing() {
           <div className="pr-hero__lead">
             <p className="pr-hero__eyebrow">Pricing · three tiers, one price</p>
             <p className="pr-hero__figure">$0</p>
-            <h1 className="pr-hero__title">Every editing tool. Every tier. Forever.</h1>
+            {/* Was "Every editing tool. Every tier. Forever." — true of the
+                local tools, not of the server AI tools, which are Pro only.
+                Not "Choose a plan for cloud features" either: Pro signups are
+                closed (PAID_SIGNUP_ENABLED, app/src/lib/billing.ts), and the
+                free account is what carries the cloud features today. */}
+            <h1 className="pr-hero__title">Edit locally for free. Sign in for cloud features.</h1>
           </div>
           <div className="pr-hero__aside">
             <p className="pr-hero__deck">
-              Not a trial and not a loss-leader. The editor runs on your own computer, so it costs us
-              nothing per person. There is no version of this where we charge you for a crop.
+              Not a trial and not a loss-leader. Every tool that runs on your own computer is free
+              on every tier, so there is no version of this where we charge you for a crop. The AI
+              tools run on a server we pay for and come with Pro, which isn&rsquo;t open for signups
+              yet.
             </p>
             <div className="pr-hero__actions">
               <a className="cta cta--fill pr-btn" href={EDITOR_URL} {...external}>

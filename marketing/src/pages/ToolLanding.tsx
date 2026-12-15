@@ -18,10 +18,16 @@ import { toolPageFor, type RunsOn } from "../data/toolPages";
  * surface, and the dark page around it carries only the pitch and the way out.
  */
 
+/* "Once a photo is open": the engine worker downloads with the first photo, so
+ * a tab that goes offline before then cannot open one (checked against the
+ * live editor, 12-15-2026). The `both` note covers two kinds of page — a tool
+ * with an optional AI pass, and /image-editor-no-upload, whose server parts
+ * are sync, sharing and phone pairing too — so it names neither and defers
+ * to the page, which lists them. */
 const RUNS_ON: Record<RunsOn, { label: string; note: string }> = {
   local: {
     label: "Runs on your machine",
-    note: "Nothing is uploaded. With the network switched off, this still works.",
+    note: "Nothing is uploaded to edit. Once a photo is open, it keeps working with the network off.",
   },
   server: {
     label: "Runs on a server · Pro",
@@ -29,7 +35,7 @@ const RUNS_ON: Record<RunsOn, { label: string; note: string }> = {
   },
   both: {
     label: "Mostly on your machine",
-    note: "The free path never uploads. The optional AI pass runs on a server and needs Pro.",
+    note: "Local editing needs no upload. The parts that use a server are named below, and each one waits until you sign in or switch on online features.",
   },
 };
 

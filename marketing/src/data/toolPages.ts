@@ -66,8 +66,12 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     ],
     sections: [
       {
+        h2: "Crop, clean up, export",
+        p: "A product shot for a listing: Edit › Crop to 1:1 and press Apply Crop. Enhance › Presets, try Warm on the photo itself, and keep it. Create › Magic Eraser, paint over the charger cable, and the gap fills from what is around it. Then Export, pick JPEG, and download. Four steps, each one its own undo. To point something out on the photo instead, use the annotation tools; to hit a file size, use Resize & Compress.",
+      },
+      {
         h2: "Why it works with the network off",
-        p: "The editing itself is Rust compiled to WebAssembly, running in a worker thread in your browser. That is the whole pipeline — decode, edit, re-encode — so there is no server in the loop to be slow or to be down. The first load fetches the engine; after that the tab is the editor.",
+        p: "The editing itself is Rust compiled to WebAssembly, running in a worker thread in your browser. That is the whole pipeline — decode, edit, re-encode — so there is no server in the loop to be slow or to be down. The engine downloads when you open your first photo; after that the tab is the editor, connection or not.",
       },
       {
         h2: "Your original is kept",
@@ -99,6 +103,10 @@ export const TOOL_PAGES: readonly ToolPage[] = [
       {
         h2: "A real size, not a made-up score",
         p: "Google doesn't give a single image a PageSpeed score. What its image check does is compare the file's bytes to its pixels: about one byte for every six pixels, plus 4 KB. So the panel encodes the file Apply would write, measures it, and puts that number next to the limit. No guessing, and no score out of 100. If a re-save would come out bigger than the file you already have, Apply says so instead of quietly doing nothing.",
+      },
+      {
+        h2: "Apply changes the photo. Export saves the file.",
+        p: "Apply resizes and recompresses the photo in the editor, in its own format: a JPEG stays a JPEG. Nothing is downloaded yet. Export is where the file is written: pick the format there, and that is the file you download. The weight bar measures the file Apply would make, so treat it as a close guide to the download, not a promise that a different format or quality will land the same.",
       },
       {
         h2: "Which format to pick",
@@ -173,8 +181,8 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     title: "Annotate an image — arrows, boxes, pins and text",
     description:
       "Add arrows, boxes, numbered pins, speech bubbles, real text and emoji. Everything stays editable until export, snaps to a grid, and never leaves your machine.",
-    h1: "Annotate a screenshot or a photo",
-    lede: "Arrows, boxes, circles, diamonds, triangles, stars, numbered pins, speech bubbles, text in real typefaces, emoji, and stamps with any word (APPROVED, PAID…) that you can retype later. Turn any shape by its handle. Everything stays an object you can move, recolor or delete until you export. Snap to a nine-cell grid to line things up.",
+    h1: "Show exactly what you mean on a screenshot",
+    lede: "Drop a numbered pin on the button to press, draw an arrow to it, add a short label, and export a PNG. Arrows, boxes, circles, diamonds, triangles, stars, numbered pins, speech bubbles, text in real typefaces, emoji, and stamps with any word (APPROVED, PAID…) that you can retype later. Turn any shape by its handle. Everything stays an object you can move, recolor or delete until you export. Snap to a nine-cell grid to line things up.",
     runsOn: "local",
     does: [
       "Arrows, boxes, circles, diamonds, triangles, lines and stars, in any color",
@@ -193,8 +201,12 @@ export const TOOL_PAGES: readonly ToolPage[] = [
         p: "An arrow you drew an hour ago is still an arrow. It can be dragged, recolored, resized or deleted, because annotations are kept as a list of shapes rather than burnt into the pixels. They are only flattened when you export, and the original stays untouched underneath.",
       },
       {
-        h2: "Good for a bug report",
-        p: "Paste a screenshot straight from the clipboard, drop three numbered pins on the things that are wrong, and export. Nothing was uploaded to a review service on the way, which matters when the screenshot has a customer's name in it.",
+        h2: "One example, start to finish",
+        p: "A support walkthrough. Paste a screenshot of a settings page from the clipboard. Create › Pins: click beside the Notifications switch for 1 and beside Save for 2; they number themselves. Create › Arrows & Diagram Shapes: drag an arrow to the switch and press Enter. Create › Text: type “Turn this on, then Save” at the arrow's tail. If an email address is showing, paint over it with the Blur Brush. Then Export, pick PNG and download it for the help article. Nothing was uploaded on the way, which matters when the screenshot has a customer's name in it.",
+      },
+      {
+        h2: "What stays editable",
+        p: "In the editor, every pin, arrow and label stays an object, and that survives a reload: come back tomorrow and you can still move or retype them. The PNG or JPEG you export is flat. Open that file again and the marks are part of the picture, so keep the photo in the gallery if you may need to change them.",
       },
     ],
     related: ["/pixelate-image", "/clone-stamp", "/photo-editor"],
@@ -236,21 +248,21 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     blurb: "Block out a face, a plate, a password.",
     title: "Pixelate an image — block out a face or a password",
     description:
-      "Paint a region into blocks, or use a hard black box. Runs on your machine and exports flattened, so the covered pixels are genuinely gone from the file.",
+      "Paint a region into blocks, or use a hard black box. Runs on your machine, and the export is flattened, so the covered pixels are replaced in the file you save.",
     h1: "Pixelate part of a photo",
-    lede: "Paint a region and it turns to blocks; choose the block size. Or use the black-box redaction for a hard cover. It happens on your computer — the original never goes anywhere, and the export is flattened so the pixels are really gone.",
+    lede: "Paint a region and it turns to blocks; choose the block size. Or use the black-box redaction for a hard cover. It happens on your computer, and the export is flattened, so the covered pixels are replaced in the file you save. Your untouched original stays in this browser.",
     runsOn: "local",
     does: [
       "Paint a region into blocks, at a block size you choose",
       "Or drop a hard black box over it",
       "Works on faces, plates, addresses, passwords, account numbers",
-      "Exports flattened, so the original pixels are not in the file",
+      "Exports flattened: the covered pixels are replaced in the saved file",
       "Batch › Redact covers the same spot on every photo in a set",
     ],
     sections: [
       {
-        h2: "Flattened means gone",
-        p: "A redaction that can be undone by whoever receives the file is not a redaction. The export bakes the blocks into the pixels and writes a new file — there is no layer underneath carrying the original, and no metadata describing what was covered. The untouched original stays on your machine only.",
+        h2: "Flattened means replaced",
+        p: "The export bakes the blocks into the pixels and writes a new file: there is no layer underneath carrying the original, and no metadata describing what was covered. The untouched original stays in this browser. Pixelation hides things visually; it is not a guarantee. Check the exported file before you send it, and for anything that must not be recovered, use the solid box.",
       },
       {
         h2: "Blocks or a box",
@@ -346,13 +358,13 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     does: [
       "Crop, compress, annotate, blur, pixelate and clone — all locally",
       "Batch-edit a folder without uploading it",
-      "Keep working with the network switched off",
+      "Keep working with the network switched off, once a photo is open",
       "Use it with no account at all",
     ],
     sections: [
       {
         h2: "What runs on your machine",
-        p: "Everything in Enhance, Select, Create, Edit and Batch, apart from the server tools named below. The engine is Rust compiled to WebAssembly running in a worker thread, and your originals and edits live in the browser's own database on your disk. Pull the network cable and all of it keeps working, including export.",
+        p: "Everything in Enhance, Select, Create, Edit and Batch, apart from the server tools named below. The engine is Rust compiled to WebAssembly running in a worker thread, and your originals and edits live in the browser's own database on your disk. Once a photo is open, pull the network cable and all of it keeps working. The engine downloads with your first photo, so open one before you go offline.",
       },
       {
         h2: "What does not, and why",

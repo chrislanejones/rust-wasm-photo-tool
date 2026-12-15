@@ -34,13 +34,29 @@ interface CardGroup {
   blurb: string;
 }
 
+// The first three are the jobs people arrive with — mark up a screenshot, edit
+// a photo, get files ready to send — so the page leads with them. The keys are
+// unchanged, so every card keeps its anchor and every count is still counted.
 const CARD_GROUPS: CardGroup[] = [
   {
     key: "annotate",
-    name: "Annotate",
-    short: "Annotate",
+    name: "Mark up screenshots",
+    short: "Mark up",
     blurb:
       "Draw, write and stamp on a photo. Every mark is its own object until you flatten it, so you can move it, recolor it or undo it later.",
+  },
+  {
+    key: "enhance",
+    name: "Edit photos",
+    short: "Edit photos",
+    blurb:
+      "Make the photo look better and weigh less. Sliders, presets and levels preview live on your own picture.",
+  },
+  {
+    key: "export",
+    name: "Prepare files for sharing",
+    short: "Prepare & share",
+    blurb: "Get photos in, get them out in the format you need, and share a link when you want to.",
   },
   {
     key: "select",
@@ -48,13 +64,6 @@ const CARD_GROUPS: CardGroup[] = [
     short: "Select & mask",
     blurb:
       "Pick exactly the pixels you mean — by color, by edge, or by hand — and everything you do next stays inside the marching ants.",
-  },
-  {
-    key: "enhance",
-    name: "Enhance",
-    short: "Enhance",
-    blurb:
-      "Make the photo look better and weigh less. Sliders, presets and levels preview live on your own picture.",
   },
   {
     key: "edit",
@@ -68,12 +77,6 @@ const CARD_GROUPS: CardGroup[] = [
     short: "Layers & history",
     blurb:
       "Nothing is lost. Every step is in the history, every photo keeps its own session, and layers survive a reload.",
-  },
-  {
-    key: "export",
-    name: "Import, export & share",
-    short: "Import & export",
-    blurb: "Get photos in, get them out in the format you need, and share a link when you want to.",
   },
   {
     key: "privacy",

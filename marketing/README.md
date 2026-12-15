@@ -34,5 +34,11 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v9.95 — 2026-12-07**, Voice is now Beta: Esc closes it whatever it's
-doing, it shows the words as you say them, and it can zoom to any size.
+Every release gets a stable link, `/trail-log#v10-0` (dots become dashes; see
+`releaseAnchor`), which opens its month and page. For a release people will
+use, add a `summary` above its entries: the task someone can now complete, the
+exact path in the editor, and any limit. Write it only from what the entries
+say, and only for work that has shipped.
+
+Latest: **v10.0 — 2026-12-13**, on a laptop every slider sits on one line with
+its name and its number. Not yet tagged or published as a GitHub release.

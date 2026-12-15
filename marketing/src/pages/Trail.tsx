@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation } from "react-router";
 import Footer from "../components/Footer";
 import { COMMITS } from "../data/commits";
-import { RELEASES, type Tag, type Release } from "../data/releases";
+import { RELEASES, releaseAnchor, releaseForAnchor, type Tag, type Release } from "../data/releases";
 import NextCards from "../components/NextCards";
 import Pager from "../components/Pager";
 import { pickNextCards } from "../data/nextCards";
@@ -14,9 +15,16 @@ import { pickNextCards } from "../data/nextCards";
 //
 // The v2 design carried a hand-typed copy of the newest releases and a written
 // list of month highlights, with a note saying the real page would generate
-// them. It does: every release in releases.ts renders here in full, every
-// release is in the prerendered HTML, and the highlights are real headlines
-// picked by the rule in monthStats below — not a written-up summary.
+// them. It does: every release in releases.ts renders here in full, and the
+// highlights are real headlines picked by the rule in monthStats below — not a
+// written-up summary.
+//
+// ⚠️ NOT every release is in the prerendered HTML. The log is paged (PER_PAGE),
+// and the server renders the default view: all time, page 1, so the newest
+// fifteen. The rest arrive on the client. What every release does have is a
+// stable link, /trail-log#v9-99 (releaseAnchor in releases.ts): opening one
+// picks the release's month and page, then scrolls to it. A fragment never
+// reaches the server, so that part can only happen after hydration.
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const FULL = [
@@ -246,16 +254,74 @@ export default function Trail() {
 
   const isMonth = active !== "all";
   const shown = isMonth ? RELEASES.filter((r) => r.date.startsWith(active)) : RELEASES;
-  const latest = RELEASES.length ? RELEASES[0].version : null;
+  const newest = RELEASES.length ? RELEASES[0] : null;
+  const latest = newest?.version ?? null;
   const perMonth = new Map(months);
 
   const [page, setPage] = useState(1);
   const pageCount = Math.max(1, Math.ceil(shown.length / PER_PAGE));
 
-  // Picking a month re-filters under the pager. Without this, choosing a month
-  // with two releases while sitting on page 9 leaves the reader on a page that
-  // no longer exists, looking at an empty log.
-  useEffect(() => setPage(1), [active]);
+  // The release a /trail-log#v9-99 link points at, once it is on screen; and a
+  // fragment that names no release, so the page can say so instead of
+  // silently showing page 1.
+  const [target, setTarget] = useState<string | null>(null);
+  const [missing, setMissing] = useState<string | null>(null);
+  const { hash, key: locationKey, pathname, search } = useLocation();
+
+  const logRef = useRef<HTMLElement>(null);
+  // Set by the pager, read once by the paging effect below.
+  const focusLog = useRef(false);
+
+  // A choice made on the page replaces the release link in the address bar, so
+  // a refresh shows what is on screen rather than jumping back to the release.
+  // replaceState, not navigate(): a router navigation to an empty hash runs
+  // App's scroll-to-top. The router's state object is passed through untouched.
+  const dropAnchor = () => {
+    setTarget(null);
+    setMissing(null);
+    if (typeof window !== "undefined" && window.location.hash) {
+      window.history.replaceState(window.history.state, "", pathname + search);
+    }
+  };
+
+  // Picking a month re-filters under the pager, so it starts the pager again.
+  // Without that, choosing a month with two releases while sitting on page 9
+  // leaves the reader on a page that no longer exists, looking at an empty log.
+  // Done here rather than in an effect on `active`, which would also undo the
+  // page a release link has just picked.
+  const pickMonth = (key: string) => {
+    setActive(key);
+    setPage(1);
+    dropAnchor();
+  };
+  const pickPage = (n: number) => {
+    setPage(n);
+    dropAnchor();
+    focusLog.current = true;
+  };
+
+  // Follow a release link: on load, on refresh, and on Back or Forward to one.
+  // The month is the release's own and the page is the one it falls on within
+  // that month, so the summary card above describes the month it shipped in.
+  useEffect(() => {
+    if (!hash) {
+      setTarget(null);
+      setMissing(null);
+      return;
+    }
+    const r = releaseForAnchor(hash);
+    if (!r) {
+      setTarget(null);
+      setMissing(hash.slice(1));
+      return;
+    }
+    const month = r.date.slice(0, 7);
+    const index = RELEASES.filter((x) => x.date.startsWith(month)).indexOf(r);
+    setActive(month);
+    setPage(Math.floor(index / PER_PAGE) + 1);
+    setTarget(releaseAnchor(r.version));
+    setMissing(null);
+  }, [hash, locationKey]);
 
   // Clamped rather than trusted: `shown` can shrink for reasons other than the
   // month changing, and a first index past the end renders nothing.
@@ -265,16 +331,34 @@ export default function Trail() {
 
   // Paging keeps the scroll position, which on page 2 means landing halfway
   // down a list that starts above you. Move to the head of the log — but not
-  // on first render, which would yank a reader arriving at the page.
-  const logRef = useRef<HTMLElement>(null);
-  const mounted = useRef(false);
+  // on first render, which would yank a reader arriving at the page, and not
+  // when a release link is about to scroll somewhere more specific.
+  //
+  // Focus moves with it when the pager was used. The button pressed can vanish
+  // (the page window shifts, and Next is disabled on the last page), and focus
+  // on a removed or disabled button drops back to <body>: the next Tab would
+  // start from the top of the document.
+  const lastPage = useRef(current);
   useEffect(() => {
-    if (!mounted.current) {
-      mounted.current = true;
-      return;
-    }
+    if (lastPage.current === current) return;
+    lastPage.current = current;
+    if (target) return;
     logRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [current]);
+    if (focusLog.current) {
+      focusLog.current = false;
+      logRef.current?.focus({ preventScroll: true });
+    }
+  }, [current, target]);
+
+  // Bring a linked release into view once its page has rendered, and hand it
+  // focus so a keyboard or screen-reader user starts reading there.
+  useEffect(() => {
+    if (!target) return;
+    const el = document.getElementById(target);
+    if (!el) return;
+    el.scrollIntoView({ block: "start" });
+    el.focus({ preventScroll: true });
+  }, [target, active, current]);
 
   let lastMonth: string | null = null;
 
@@ -288,10 +372,23 @@ export default function Trail() {
             </p>
             <h1 className="trail-head__title">Every release, in the open.</h1>
           </div>
-          <p className="trail-head__deck">
-            What shipped, when, and the commits behind it. Pick a month to narrow the log; the year
-            pill brings it all back.
-          </p>
+          <div className="trail-head__aside">
+            <p className="trail-head__deck">
+              See what changed in Image Horse and how to try it. Pick a month to narrow the log;
+              the year pill brings it all back.
+            </p>
+            {/* The newest entry's own headline, linked to it: a pointer, not a
+                second copy of the release that sits right below. */}
+            {newest && (
+              <p className="trail-head__latest">
+                <span className="trail-head__latest-label">Latest</span>{" "}
+                <Link to={`#${releaseAnchor(newest.version)}`}>
+                  <span className="trail-head__latest-version">{newest.version}</span>{" "}
+                  {newest.headline}
+                </Link>
+              </p>
+            )}
+          </div>
         </header>
 
         <section className="trail-tiles" aria-label="Filter releases by month">
@@ -301,7 +398,7 @@ export default function Trail() {
               className="trail-tile trail-tile--all"
               aria-pressed={!isMonth}
               title={`${plural(RELEASES.length, "release", "releases")}${oneYear ? ` in ${years[0]}` : ""}`}
-              onClick={() => setActive("all")}
+              onClick={() => pickMonth("all")}
             >
               <span className="trail-tile__label">{oneYear ? `${years[0]} · All` : "All"}</span>
               <span className="trail-tile__count">{RELEASES.length} rel</span>
@@ -317,7 +414,7 @@ export default function Trail() {
                   disabled={total === 0}
                   aria-label={total === 0 ? `${monthName(key)} — no releases yet` : `${monthName(key)} — ${plural(total, "release", "releases")}`}
                   title={total === 0 ? `No releases yet in ${monthName(key)}` : `${plural(total, "release", "releases")} in ${monthName(key)}`}
-                  onClick={() => setActive(active === key ? "all" : key)}
+                  onClick={() => pickMonth(active === key ? "all" : key)}
                 >
                   <span className="trail-tile__label">
                     {MONTHS[mi]}
@@ -332,7 +429,8 @@ export default function Trail() {
 
         <Summary monthKey={active} />
 
-        <section className="trail-log" aria-label="Releases" ref={logRef}>
+        {/* tabIndex -1: focusable from script (after paging), not a Tab stop. */}
+        <section className="trail-log" aria-label="Releases" ref={logRef} tabIndex={-1}>
           {/* role="status" so a screen reader hears the new range after a page
               or month change, which is otherwise a silent swap of the list. */}
           <p className="trail-log__count" role="status">
@@ -341,6 +439,13 @@ export default function Trail() {
               : plural(0, "release", "releases")}{" "}
             · {isMonth ? monthName(active) : "all time"}
           </p>
+
+          {missing && (
+            <p className="trail-log__missing">
+              No release matches &ldquo;#{missing}&rdquo;. Release links look like{" "}
+              <code>#{newest ? releaseAnchor(newest.version) : "v1-0"}</code>; here is the whole log.
+            </p>
+          )}
 
           <div className="trail-log__list">
             {!shown.length && <p className="trail-log__empty">No releases in this month.</p>}
@@ -360,16 +465,51 @@ export default function Trail() {
                       </span>
                     </h2>
                   )}
-                  <article className="trail-rel">
+                  <article
+                    className={`trail-rel${target === releaseAnchor(r.version) ? " is-target" : ""}`}
+                    id={releaseAnchor(r.version)}
+                    tabIndex={-1}
+                    aria-labelledby={`${releaseAnchor(r.version)}-h`}
+                  >
                     <div className="trail-rel__meta">
-                      <span className="trail-rel__version">{r.version}</span>
+                      {/* The version is the release's permalink. */}
+                      <Link
+                        className="trail-rel__version"
+                        to={`#${releaseAnchor(r.version)}`}
+                        aria-label={`Link to ${r.version}`}
+                      >
+                        {r.version}
+                      </Link>
                       <time className="trail-rel__date" dateTime={r.date}>
                         {fmtDate(r.date)}
                       </time>
                       {r.version === latest && <span className="trail-rel__latest">latest</span>}
                     </div>
                     <div className="trail-rel__body">
-                      <h3 className="trail-rel__headline">{r.headline}</h3>
+                      <h3 className="trail-rel__headline" id={`${releaseAnchor(r.version)}-h`}>
+                        {r.headline}
+                      </h3>
+                      {r.summary && (
+                        <dl className="trail-rel__guide">
+                          <div>
+                            <dt>You can now</dt>
+                            <dd>{r.summary.task}</dd>
+                          </div>
+                          <div>
+                            <dt>Where</dt>
+                            <dd>{r.summary.where}</dd>
+                          </div>
+                          {r.summary.limits && (
+                            <div>
+                              <dt>Good to know</dt>
+                              <dd>{r.summary.limits}</dd>
+                            </div>
+                          )}
+                        </dl>
+                      )}
+                      {r.summary && r.entries.length > 0 && (
+                        <p className="trail-rel__details">What changed</p>
+                      )}
                       {r.entries.length > 0 && (
                         <ul className="trail-entries">
                           {r.entries.map((e, i) => (
@@ -391,7 +531,7 @@ export default function Trail() {
             })}
           </div>
 
-          <Pager page={current} pageCount={pageCount} onPage={setPage} label="Release pages" />
+          <Pager page={current} pageCount={pageCount} onPage={pickPage} label="Release pages" />
         </section>
 
         <NextCards cards={pickNextCards("/trail-log")} />

@@ -26,7 +26,7 @@ export default function PrivacyPolicy() {
         <header className="legal-head">
           <div className="legal-head__lead">
             <p className="legal-head__eyebrow">
-              Privacy Policy &middot; updated <time dateTime="2026-12-07">12-07-2026</time>
+              Privacy Policy &middot; updated <time dateTime="2026-12-15">12-15-2026</time>
             </p>
             <h1 className="legal-head__title">Five things can leave your device. Here they are.</h1>
           </div>
@@ -176,8 +176,8 @@ export default function PrivacyPolicy() {
               the two connect straight to each other. To introduce them, our server holds their
               connection details: the network addresses each one can be reached at, and a scrambled
               form of the code&rsquo;s key, never the key itself. That record is deleted when the
-              two connect, or after 5 minutes if nobody scans the code, and after 30 minutes at
-              most. Each device also asks a public STUN server run by Cloudflare for its own
+              two connect, or after 5 minutes if nobody scans the code, and at most 30 minutes
+              after the scan, so 35 minutes from the start. Each device also asks a public STUN server run by Cloudflare for its own
               address, so Cloudflare sees that address and nothing else. Photos never go through
               our server or Cloudflare. Pairing is off while the &ldquo;Everything in your
               browser&rdquo; switch is on.

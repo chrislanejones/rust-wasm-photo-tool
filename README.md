@@ -4,7 +4,19 @@
 
 **Live:** [imagehorse.app](https://imagehorse.app/) &nbsp;·&nbsp; **Editor:** [edit.imagehorse.app](https://edit.imagehorse.app/) &nbsp;·&nbsp; [![CI](https://github.com/chrislanejones/rust-wasm-photo-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/chrislanejones/rust-wasm-photo-tool/actions/workflows/ci.yml)
 
-A browser-based image annotation and editing tool powered by **Rust/WASM** for pixel-level operations, **React + TypeScript** with **Zustand** state stores for the UI, and **Convex** for optional cloud persistence. Edits run locally in WebAssembly and your originals + edits live in the browser's **IndexedDB** — your pixels never leave the tab unless you sign in for persistence or AI features. Includes a **batch editor** that works across a whole gallery in one pass — stamp a logo, apply text, bulk-rename by pattern, or name every photo from what is actually in it with a local describer that needs no account and no per-image cost.
+Image Horse is an easy-to-use **image annotation and photo editor that runs in your browser**. Mark up a screenshot, clean up a photo or resize a whole folder of images without installing an app.
+
+## Who is this for?
+
+Image Horse is for people who want better annotation and photo editing tools in their browser, especially when privacy and ease of use matter.
+
+- **Support teams and technical writers** can turn a screenshot into a walkthrough with arrows, numbered pins and labels.
+- **Designers, developers and reviewers** can circle a layout issue and add a note exactly where something needs to change.
+- **Photographers, small businesses and everyday users** can crop photos, clean up distractions and resize a group of images for sharing.
+
+**Your files stay on your device during local editing.** You can annotate, crop and compress without an account or an upload. The editor stores work in this browser on this device. See [what can leave your device](https://imagehorse.app/privacy-policy) when you use features such as cloud sync, sharing or server-based AI.
+
+[Open Image Horse](https://edit.imagehorse.app/) · [Explore the tools](https://imagehorse.app/features)
 
 > Previously called **Clone Stamp App** — the app grew well beyond its origins as a single clone stamp tool.
 
@@ -67,6 +79,13 @@ Start at **[the Contents](docs/README.md)**, or jump in:
 19. **[Voice Commands](docs/19-Voice-Commands.md)** — the mic and Alt+M: which commands it runs, where the audio goes in each browser, and the off switch.
 
 ## Tech Stack
+
+Pixel work runs locally in **Rust compiled to WebAssembly**. The UI is **React +
+TypeScript** with **Zustand** stores, originals and edits live in the browser's
+**IndexedDB**, and **Convex** adds optional cloud features. The **batch editor**
+works across a whole gallery in one pass: stamp a logo, apply text, bulk-rename
+by pattern, or name every photo from what is in it with a local describer that
+needs no account and no per-image cost.
 
 - **Rust** — WASM processing layer (`wasm-bindgen`, `png` crate, `ab_glyph` fonts, SIMD128 kernels)
 - **React 19** — UI framework (19.3.x, pinned through the pnpm catalog)

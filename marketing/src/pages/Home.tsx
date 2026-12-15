@@ -33,7 +33,7 @@ interface Op {
  * line — visible and plain rather than missing. */
 const SERVER_ROW_DETAIL: Record<string, string> = {
   "Remove background, remove object, read text": "AI models that don't fit in a browser — sign in first",
-  "Sync and share links": "Optional — the free editor never uploads",
+  "Sync and share links": "Optional — local editing needs no upload",
 };
 
 /** One server row per distinct `homeRow` in the registry, in registry order. */
@@ -75,33 +75,45 @@ const OPS: Op[] = [
 const FILTERS = [
   { key: "all", label: "Everything", Icon: ListIcon },
   { key: "local", label: "Your computer", Icon: CpuIcon },
-  { key: "server", label: "A server, signed in", Icon: ServerIcon },
+  { key: "server", label: "A server, if you opt in", Icon: ServerIcon },
 ] as const;
 
-/* The three people the five-minute picture job keeps landing on. Numbered
- * rather than iconed: these are audiences, and an icon for "you run a shop"
- * is a stock illustration pretending to be information. */
+/* Three jobs the five-minute picture task keeps landing on, each with one
+ * worked example and the tool page that shows it. Numbered rather than iconed:
+ * these are tasks, and an icon for "you run a shop" is a stock illustration
+ * pretending to be information.
+ *
+ * ⚠️ Every example names real tools, by their names in the editor. Single
+ * Crop has 1:1, 4:3, 3:2, 16:9 and 9:16 — 4:5 is Batch Crop only — so the
+ * cleanup example says 1:1. Recheck these against toolGroups.ts when a tool
+ * is renamed. */
 const AUDIENCES = [
   {
     n: "01",
-    who: "You've got a screenshot",
-    title: "Circle the bug, blur the email, paste it in Slack.",
-    body: "Arrows, boxes, numbered pins and text bubbles in the tool rail. Black-box or pixelate anything that shouldn't be in there. Thirty seconds, nothing to install.",
-    tags: ["Arrows", "Callout pins", "Redaction", "Crop"],
+    who: "A support walkthrough",
+    title: "Number the steps on a screenshot.",
+    body: "Drop numbered pins on the buttons to press, draw an arrow to the one that matters and add a short label. Blur anything that shouldn’t be in there before you share it.",
+    example: "Pin 1 beside the Notifications switch, pin 2 beside Save, and an arrow to the switch from the label “Turn this on, then Save”. Export a PNG and paste it into the help article.",
+    tags: ["Pins", "Arrows", "Text", "Blur"],
+    link: { to: "/annotate-image", label: "See annotation tools" },
   },
   {
     n: "02",
-    who: "You run a shop or a brand",
-    title: "Forty product photos, one pass.",
-    body: "Resize and compress a whole folder at once, crop them all to one shape, stamp your logo on every frame, rename the files by what the engine sees in them, and export to WebP or AVIF for a faster page.",
-    tags: ["Batch resize", "Logo stamp", "Twelve presets", "WebP · AVIF"],
+    who: "A photo cleanup",
+    title: "Crop it, warm it, lose the stray cable.",
+    body: "Crop to the shape you need, pick a preset and preview it before you keep it, and paint over a distraction with the Magic Eraser. It all runs in the tab.",
+    example: "A product shot cropped 1:1, warmed with the Warm preset and the charger cable painted out, then exported as a JPEG.",
+    tags: ["Crop", "Presets", "Magic Eraser", "JPEG · WebP"],
+    link: { to: "/photo-editor", label: "See the photo editor" },
   },
   {
     n: "03",
-    who: "You'd rather not upload it",
-    title: "Passport scans. Medical images. The kids.",
-    body: "The editing happens on your computer, inside the tab. Once the page has loaded, the network is optional — pull the plug mid-edit and nothing stops.",
-    tags: ["Strip GPS", "Works offline", "Saved in this browser"],
+    who: "A batch resize",
+    title: "Forty product photos, one pass.",
+    body: "Resize and compress a whole set at once, crop them all to one shape, stamp your logo on every frame, rename the files by what the engine sees in them, and export to WebP or AVIF for a faster page.",
+    example: "Batch › Resize & Compress takes forty shop photos to 1600 px wide WebP, and Download All saves them as one ZIP.",
+    tags: ["Batch resize", "Logo stamp", "Rename", "WebP · AVIF"],
+    link: { to: "/batch-image-editor", label: "See the batch editor" },
   },
 ];
 
@@ -118,7 +130,7 @@ export default function Home() {
       ? CAPTION_BASE
       : where === "local"
         ? `${shown.length} of ${OPS.length} things happen on your own computer.`
-        : `${shown.length} of ${OPS.length} things reach a server — and only once you sign in.`;
+        : `${shown.length} of ${OPS.length} things reach a server — only after you sign in or switch on online features.`;
 
   // Cursor spotlight — scoped to the hero, never page-wide, and only where
   // there's a real pointer to follow.
@@ -141,30 +153,40 @@ export default function Home() {
 
           <div className="hero__grid">
             <div className="hero__lead">
-              <p className="hero__eyebrow">Free image editor · runs in your browser</p>
+              <p className="hero__eyebrow">Browser-based image annotation and photo editing</p>
               <h1 className="hero__display">
                 Circle it. Crop it. <mark className="mark">Shrink it.</mark> Send it.
               </h1>
             </div>
             <div className="hero__aside">
               <p className="hero__deck">
-                The quick way to mark up a screenshot, blur out what shouldn&rsquo;t be there, and
-                get forty photos down to size &mdash; no account, and your pictures never leave this
-                tab.
+                Point out a problem with an arrow, number the steps in a screenshot or resize a whole
+                set of photos. Edit right in your browser without uploading your images or creating
+                an account.
               </p>
               <div className="hero__actions">
                 <a className="cta cta--fill" href={EDITOR_URL} {...external}>
-                  Open an image
+                  Open the editor
                 </a>
-                <a className="cta cta--outline" href="#made-for">
-                  What can it do?
-                </a>
+                <Link className="cta cta--outline" to="/annotate-image">
+                  See annotation tools
+                </Link>
               </div>
+              {/* "Keeps editing offline", not "Works offline": the engine
+                  worker downloads when the first photo opens, so a tab that
+                  loses its connection before then cannot open one (checked
+                  against the live editor, 12-15-2026). Once a photo is open,
+                  editing carries on with the network gone. */}
               <p className="hero__trust">
                 <span>$0, forever</span>
                 <span>No signup</span>
-                <span>Works offline</span>
-                <span>Nothing uploads</span>
+                <span>No upload to edit</span>
+                <span>Keeps editing offline</span>
+              </p>
+              <p className="hero__privacy">
+                <Link to="/privacy-policy">
+                  How local editing works <span aria-hidden="true">&rarr;</span>
+                </Link>
               </p>
             </div>
           </div>
@@ -181,7 +203,7 @@ export default function Home() {
             <h2 className="board__title">Made for the jobs in between.</h2>
             <p className="board__deck">
               Not a darkroom. Not a design suite. Image Horse is for the five-minute picture job
-              that keeps landing on your desk &mdash; and three people it keeps landing on.
+              that keeps landing on your desk. Here are three of them, start to finish.
             </p>
           </header>
 
@@ -193,6 +215,9 @@ export default function Home() {
                 </span>
                 <h3 className="made__title">{a.title}</h3>
                 <p className="made__body">{a.body}</p>
+                <p className="made__example">
+                  <span className="made__example-label">Example</span> {a.example}
+                </p>
                 <div className="made__tags">
                   {a.tags.map((t) => (
                     <span className="made__tag" key={t}>
@@ -200,9 +225,43 @@ export default function Home() {
                     </span>
                   ))}
                 </div>
+                <Link className="made__link" to={a.link.to}>
+                  {a.link.label} <span aria-hidden="true">&rarr;</span>
+                </Link>
               </li>
             ))}
           </ol>
+
+          {/* The first row, done for real: a capture of the released editor
+              (12-15-2026) on a made-up settings page, and the PNG its Export
+              wrote. Side by side where there is room, stacked on a phone. The
+              page and its address are fictional; no customer data. */}
+          <div className="walkthrough">
+            <div className="walkthrough__pair">
+              <figure className="walkthrough__shot">
+                <img
+                  src="/shots/2026-12-annotate-editor.webp"
+                  width={1920}
+                  height={1200}
+                  loading="lazy"
+                  decoding="async"
+                  alt="The Image Horse editor with the Pins tool open. On the canvas, a made-up settings page for an app called Lantern: a red pin numbered 1 beside the Notifications switch, a pin numbered 2 beside the Save changes button, and a red arrow from the label “Turn this on, then Save” up to the switch."
+                />
+                <figcaption>In the editor: two pins, an arrow and a label, each still movable.</figcaption>
+              </figure>
+              <figure className="walkthrough__shot walkthrough__shot--export">
+                <img
+                  src="/shots/2026-12-annotate-export.webp"
+                  width={1000}
+                  height={640}
+                  loading="lazy"
+                  decoding="async"
+                  alt="The exported PNG: the same Lantern settings page with pins 1 and 2, the arrow and the label “Turn this on, then Save” flattened into the image, and no editor around it."
+                />
+                <figcaption>The PNG it exported, ready to paste into a help article.</figcaption>
+              </figure>
+            </div>
+          </div>
         </section>
 
         {/* The tool run, beside tiles that can actually be pressed. A picture
@@ -224,8 +283,9 @@ export default function Home() {
               stamping · Export to PNG, JPEG, WebP or AVIF · Voice commands (Beta)
             </p>
             <p className="lede editor__lede">
-              All of it is free and works offline. Your edits are kept in this browser between
-              visits; sign in only if you want them on another machine, a share link, or the AI
+              All of it is free, and once a photo is open it keeps working without a connection
+              (Voice aside: your browser needs its speech service). Your edits are kept in this
+              browser between visits; sign in only if you want them on another machine, a share link, or the AI
               tools &mdash; the AI buttons wear a small gold key, and pressing one tells you what it needs.
             </p>
           </div>
@@ -281,7 +341,7 @@ export default function Home() {
                     <th scope="row">{o.op}</th>
                     <td>
                       <span className={`runs__tag runs__tag--${o.where}`}>
-                        {o.where === "local" ? "Your computer" : "A server, signed in"}
+                        {o.where === "local" ? "Your computer" : "A server, if you opt in"}
                       </span>
                     </td>
                     <td className="runs__detail">{o.detail}</td>
@@ -423,7 +483,7 @@ export default function Home() {
           <div className="closing">
             <p className="closing__line">Open an image. That&rsquo;s the whole signup.</p>
             <p className="closing__sub">
-              No account to make, nothing to install, nothing uploaded. If you decide you want your
+              No account to make, nothing to install, no upload to edit. If you decide you want your
               edits on another machine later, that&rsquo;s the moment to sign in &mdash; not before.
             </p>
           </div>

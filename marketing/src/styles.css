@@ -4314,6 +4314,15 @@ a { color: inherit; }
   letter-spacing: 0.02em;
   color: var(--color-ink-3);
 }
+.hero__privacy {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.hero__privacy a {
+  color: var(--color-ink-2);
+  text-underline-offset: 0.2em;
+}
+.hero__privacy a:hover { color: var(--color-accent); }
 
 /* ── the cream bands ─────────────────────────────────────────────────── */
 
@@ -4443,6 +4452,29 @@ a { color: inherit; }
   max-width: 36ch;
   color: var(--b-ink-2);
 }
+/* The worked example: a quieter second paragraph rather than a card, so the
+   row stays a row. The label is in the facts typeface, like the tags. */
+.made__example {
+  margin: 0;
+  max-width: 36ch;
+  padding-left: var(--space-sm);
+  border-left: 2px solid var(--b-rule);
+  color: var(--b-ink-2);
+}
+.made__example-label {
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--b-accent);
+}
+.made__link {
+  justify-self: start;
+  font-weight: 600;
+  color: var(--b-accent);
+  text-underline-offset: 0.2em;
+}
+.made__link:hover { color: var(--b-ink); }
 .made__tags { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
 .made__tag {
   padding: 5px 10px;
@@ -5031,4 +5063,32 @@ a { color: inherit; }
    phone widths (390, 393, 414) keep them. The arrow and the link remain. */
 @media (max-width: 379.98px) {
   .naji-bar__cta-word { display: none; }
+}
+
+/* ── The walkthrough pair, under "Made for the jobs in between" ──────────
+   The editor capture and the PNG it exported. Two columns where the row has
+   room for both at a readable size, one under the other below that. The
+   export is narrower on purpose: it is the smaller, finished thing. */
+.walkthrough { margin: var(--space-3xl) 0 0; }
+.walkthrough__pair {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-xl);
+  align-items: start;
+}
+@media (min-width: 60rem) {
+  .walkthrough__pair { grid-template-columns: 3fr 2fr; }
+}
+.walkthrough__shot { margin: 0; display: grid; gap: var(--space-sm); min-width: 0; }
+.walkthrough__shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid var(--b-rule);
+  background: var(--b-rule-soft);
+}
+.walkthrough__shot figcaption {
+  font-size: var(--text-sm);
+  color: var(--b-ink-2);
 }

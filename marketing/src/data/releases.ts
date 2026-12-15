@@ -15,11 +15,44 @@ interface Entry {
   text: string;
 }
 
+/** The reader's version of a release, above the entries: what someone can now
+ *  do, where in the editor, and what it does not do. Optional, and written only
+ *  from what the entries below it already say — never a feature that has not
+ *  shipped. The entries stay as the detail underneath. */
+export interface ReleaseSummary {
+  /** The task someone can now complete, as one sentence. */
+  task: string;
+  /** The exact path in the editor, in its own names (Enhance › Resize & Compress). */
+  where: string;
+  /** What it does not do, or the condition it needs. */
+  limits?: string;
+}
+
 export interface Release {
   version: string;
   date: string;
   headline: string;
+  summary?: ReleaseSummary;
   entries: Entry[];
+}
+
+/** The release's id on /trail-log, and so its stable link: v9.99 → `v9-99`,
+ *  linked as `/trail-log#v9-99`. Dashes rather than the dots of the version,
+ *  because a dot in an id is a class selector to `querySelector`. Changing this
+ *  breaks every link anyone has shared, so don't. */
+export const releaseAnchor = (version: string) => version.replace(/\./g, "-");
+
+/** The release a URL fragment names, or undefined. Accepts the dotted form
+ *  too (`#v9.99`), since that is what someone typing a link by hand writes. */
+export function releaseForAnchor(hash: string): Release | undefined {
+  let id = hash.replace(/^#/, "");
+  try {
+    id = decodeURIComponent(id);
+  } catch {
+    return undefined;
+  }
+  const want = releaseAnchor(id.trim().toLowerCase());
+  return want ? RELEASES.find((r) => releaseAnchor(r.version) === want) : undefined;
 }
 
 export const RELEASES: Release[] = [
@@ -27,6 +60,11 @@ export const RELEASES: Release[] = [
     version: "v10.0",
     date: "2026-12-13",
     headline: "On a laptop, every slider sits on one line with its name and its number, the way Adjustments and Levels always did.",
+    summary: {
+      task: "Adjust a slider on a laptop and read its name, its value and its reset arrow on the same line.",
+      where: "Tools card › Resize & Compress, Magic Wand, the brushes, Text, Shapes, Emoji, Stamps, Canvas Size and the other tools with sliders.",
+      limits: "Only in a window that isn’t tall. A tall window still puts each slider under its name, with its quick values over it.",
+    },
     entries: [
       { tag: "ui", text: "In a window that isn't tall, like a laptop's, every slider in the Tools card is one line: its name, the changed-on-this-photo dot, the slider, the reset arrow and the drag-or-type number. Resize & Compress, the Magic Wand, the brushes, Text, Shapes, Emoji, Stamps, Canvas Size and the rest used to drop the slider onto a line of its own. Room is kept for the dot and the reset arrow, so the slider never moves when they appear. A tall window still puts each slider under its name with its quick values over it." },
       { tag: "ui", text: "Smart Brush's Edge strength and Shapes' Corner Radius follow the same rule. On one line Corner Radius keeps its short name, the corner you're editing is named under it, and the corner tiles open under the row." },
@@ -37,6 +75,10 @@ export const RELEASES: Release[] = [
     version: "v9.99",
     date: "2026-12-12",
     headline: "Escape in a Scale box puts back the width and the height you had, even when they weren't in proportion.",
+    summary: {
+      task: "Press Escape while changing a size and get back the width and height you had, even when they weren’t in proportion.",
+      where: "The Scale box in Edit › Canvas Size and in Enhance › Resize & Compress, mid-drag included.",
+    },
     entries: [
       { tag: "fix", text: "Escape in Scale, in Edit › Canvas Size and in Resize & Compress, puts back both sides as they were. With the lock off, a photo set to 500 × 700 used to come back as 500 × 500. Escape in the middle of a drag on the box does the same now." },
     ],
@@ -45,6 +87,11 @@ export const RELEASES: Release[] = [
     version: "v9.98",
     date: "2026-12-11",
     headline: "Presets sit right over their sliders when the window is tall and step aside on a laptop or anything shorter, and the Apply button waits at the bottom of the card.",
+    summary: {
+      task: "Set a slider from its quick values right over it, then press Apply at the bottom of the Tools card.",
+      where: "Tools card › any slider with quick values. Apply, Apply Crop and every Batch run button.",
+      limits: "On a laptop or a shorter window the quick values step aside and leave the slider and its number box. The full-screen gallery from this release is for signed-in accounts.",
+    },
     entries: [
       { tag: "ui", text: "One rule for every slider's quick values: in a tall window they sit directly over their own slider, the first at the start of the line and the last at its end, with the handle right under the one you pick. On a laptop or anything shorter they step aside, leaving the slider and its drag-or-type number, as in Adjustments. The separate “… presets” sections are gone." },
       { tag: "feature", text: "Controls that were only a row of choices are sliders now: Text's background Corner Radius (0 · 16 · 64 · Pill, or any radius), Batch Resize & Compress's Size and Batch Crop's Output width (Keep at the left end, then straight to 16 px, and any width up to 16,384 and 3,072 px)." },
@@ -62,6 +109,11 @@ export const RELEASES: Release[] = [
     version: "v9.97",
     date: "2026-12-10",
     headline: "The Tools panels are tidier and fit the window: every chapter shares one compact layout that opens up when the window is tall, and a narrow window gets Undo, Redo and zoom buttons.",
+    summary: {
+      task: "See how heavy a photo will be before you save it, against Google’s PageSpeed limit and against the file you uploaded.",
+      where: "Enhance › Resize & Compress.",
+      limits: "A guide to file weight, not a PageSpeed score.",
+    },
     entries: [
       { tag: "ui", text: "Every Tools panel, in all five chapters, uses the same compact parts: one row per number with its value box beside it, presets behind a named section, and sections that say their value while shut." },
       { tag: "ui", text: "Panels follow how tall they really are: compact in a short window, spaced out in a taller one, and from about 720 px the presets open by themselves. A section you open stays open." },
@@ -75,6 +127,11 @@ export const RELEASES: Release[] = [
     version: "v9.96",
     date: "2026-12-07",
     headline: "Voice is harder to fool and does more: it sets the Brush and the Eraser apart, flips the photo, and picks a brush color.",
+    summary: {
+      task: "Change the Brush or the Eraser by voice, or flip the photo: “eraser size 30”, “brush color blue”, “flip horizontally”.",
+      where: "Voice (Beta) in the top bar, or Alt+M. “What can I say” lists the phrases.",
+      limits: "Beta. Chrome and Edge send what you say to Google or Microsoft to turn into text. Firefox opens a field to type the command.",
+    },
     entries: [
       { tag: "fix", text: "Voice refuses what it shouldn't guess: “don't undo” runs nothing, and if it can't tell two commands apart it offers both and runs neither." },
       { tag: "fix", text: "If the microphone never starts, voice says so after 4 seconds and gives you a field to type the command." },
@@ -88,6 +145,11 @@ export const RELEASES: Release[] = [
     version: "v9.95",
     date: "2026-12-07",
     headline: "Voice is now Beta: Esc closes it whatever it's doing, it shows the words as you say them, and it can zoom to any size.",
+    summary: {
+      task: "Watch your words appear as you speak a command, and fix a mishearing by typing before you press Enter.",
+      where: "Voice (Beta) in the top bar, or Alt+M. Settings › Security › This device only keeps speech on the device where the browser can do that.",
+      limits: "Beta. In Firefox the Voice button opens a field to type a command instead.",
+    },
     entries: [
       { tag: "feature", text: "Voice is marked Beta everywhere it appears. Esc or the ✕ closes it whatever it's doing, and nothing runs." },
       { tag: "feature", text: "While voice listens it shows the words as you say them, a bar counting down to the end of the phrase, and a Stop button." },
