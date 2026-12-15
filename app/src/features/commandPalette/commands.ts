@@ -21,6 +21,7 @@
 import {
   Activity,
   Download,
+  FolderOpen,
   History,
   ImagePlus,
   Keyboard,
@@ -34,6 +35,7 @@ import {
   Settings,
   Shield,
   RefreshCw,
+  Save,
   Share2,
   Beaker,
   Puzzle,
@@ -52,6 +54,7 @@ import { navigateTo, currentRouteUrl, currentRouteLabel } from "@/features/routi
 import { isBlockedOffline } from "@/features/tools/activateSubTool";
 import type { FeatureDefinition } from "@/features/registry/defineFeature";
 import { redoFeature, undoFeature } from "@/features/history/undoRedo.feature";
+import type { ProjectActions } from "./paletteActions";
 
 export type PaletteGroup = "tools" | "settings" | "actions";
 
@@ -99,6 +102,8 @@ interface PaletteContext {
   };
   /** AppShell-scoped session handlers, bridged via useKeyboardShortcuts. */
   actions?: { undo: () => void; redo: () => void } | null;
+  /** Save / Open Project (.ihorse), bridged via useImageSession. */
+  project?: ProjectActions | null;
   /** Turn the palette's own search field into a route jump box (prefills it
    *  with `#/`). Provided by CommandPalette. */
   promptRoute?: () => void;
@@ -321,6 +326,24 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
       shortcut: "Alt+E",
       disabled: ctx.photoCount === 0,
       run: () => ui().setExportDialogOpen(true),
+    },
+    {
+      id: "action.save-project",
+      label: "Save Project (.ihorse)",
+      group: "actions",
+      keywords: ["ihorse", "project", "save", "layers", "keep editing", "native"],
+      icon: Save,
+      disabled: !ctx.project || ctx.photoCount === 0,
+      run: () => ctx.project?.save(),
+    },
+    {
+      id: "action.open-project",
+      label: "Open Project (.ihorse)…",
+      group: "actions",
+      keywords: ["ihorse", "project", "open", "load", "continue editing"],
+      icon: FolderOpen,
+      disabled: !ctx.project,
+      run: () => ctx.project?.open(),
     },
     {
       ...fromFeature(undoFeature),

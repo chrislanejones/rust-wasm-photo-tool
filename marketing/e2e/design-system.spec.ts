@@ -27,9 +27,10 @@ test("Learn → Design System navigates, and the feature panel follows hover", a
   await card.hover();
   // The feature panel swaps to the hovered page's lines.
   await expect(page.locator(".nav-mega__learn .nav-mega__feat")).toContainText("How the editor looks and behaves");
-  // Eight cards: five on the first row, three on the second.
+  // Nine cards: five on the first row, four on the second (the ninth is the
+  // .ihorse project file's page).
   const tops = await page.locator(".nav-mega__learn-grid > a").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-  expect(tops.length).toBe(8);
+  expect(tops.length).toBe(9);
   expect(tops.filter((t) => t === tops[0]).length, "five on the first row").toBe(5);
   await card.click();
   await expect(page).toHaveURL(/\/design-system$/);

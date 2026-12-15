@@ -32,7 +32,10 @@ fn no_mask_reads_as_empty() {
     let mut t = ImageHorseTool::new(W, H);
     t.load_image(&[90u8; PX * 4]);
     assert!(t.get_layer_mask(0).is_empty());
-    assert!(t.get_layer_mask(99).is_empty(), "out of range is empty, not a panic");
+    assert!(
+        t.get_layer_mask(99).is_empty(),
+        "out of range is empty, not a panic"
+    );
 }
 
 #[test]
@@ -55,7 +58,11 @@ fn a_mask_survives_a_full_restore_byte_for_byte() {
     assert!(t.restore_layer_mask(top_index, &mask));
 
     assert_eq!(t.get_layer_mask(top_index), mask);
-    assert_eq!(t.get_image_data(), before, "the composite is the one that was saved");
+    assert_eq!(
+        t.get_image_data(),
+        before,
+        "the composite is the one that was saved"
+    );
     assert_eq!(t.undo_count(), 0, "a restore is not an undo step");
 }
 
@@ -78,7 +85,11 @@ fn a_restored_black_mask_hides_the_layer() {
     t.finish_layer_restore(1);
     assert_eq!(&t.get_image_data()[..4], &[200, 30, 30, 255]);
     assert!(t.restore_layer_mask(1, &[0u8; PX]));
-    assert_eq!(t.get_image_data()[3], 0, "a black mask hides the whole layer");
+    assert_eq!(
+        t.get_image_data()[3],
+        0,
+        "a black mask hides the whole layer"
+    );
 }
 
 /// Raw RGBA of one layer, through the same PNG the writer stores.

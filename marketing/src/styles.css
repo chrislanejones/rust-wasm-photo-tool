@@ -4302,6 +4302,19 @@ a { color: inherit; }
   gap: var(--space-sm);
   align-items: center;
 }
+/* The privacy route, one click from the first screen: a reader deciding
+   whether to open a photo here should not have to find the footer first. */
+.hero__privacy { margin: 0; font-size: var(--text-sm); }
+.hero__privacy a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hero__privacy a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
 /* The four things a reader wants confirmed before they click, in the
    typeface the rest of the site uses for facts rather than claims. */
 .hero__trust {
@@ -4444,6 +4457,22 @@ a { color: inherit; }
   color: var(--b-ink-2);
 }
 .made__tags { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+/* Same ink as the "Being built now" link on this cream: --b-accent is tuned
+   for small caps, this for body-size link text (AA on both creams). */
+.made__link { margin: 0; }
+.made__link a {
+  color: oklch(44% 0.170 45);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+.made__link a:hover { text-decoration: underline; }
+/* --b-ink, not --color-focus: that orange is tuned for the dark page and is
+   1.75:1 on cream; a focus ring needs 3:1 (this ink is 16.8:1). */
+.made__link a:focus-visible {
+  outline: 2px solid var(--b-ink);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
 .made__tag {
   padding: 5px 10px;
   border: 1px solid var(--b-rule-soft);

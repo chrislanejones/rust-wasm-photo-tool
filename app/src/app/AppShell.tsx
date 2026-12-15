@@ -42,7 +42,7 @@ const MasterBar = lazy(() =>
 import { UserMenu } from "@/components/UserMenu";
 import { SubscriptionButton } from "@/components/SubscriptionButton";
 import type { OpenRasterControls } from "@/components/ExportPane";
-import { downloadOraWithToast } from "@/lib/openraster";
+import { downloadLayeredWithToast } from "@/app/session/layeredDownload";
 import { TopBar } from "@/components/TopBar";
 import { StatusBar, type ShortcutHint } from "@/components/StatusBar";
 import { ShortcutModal } from "@/components/ShortcutModal";
@@ -65,8 +65,7 @@ import type { PlacementCell } from "@/components/PlacementGrid";
 import { CanvasArea } from "@/features/canvas/CanvasArea";
 import { GridThumbnails } from "@/features/canvas/GridThumbnails";
 import { batchHeroStyle, batchHostStyle, batchScrollerStyle, useBatchZoom } from "@/features/canvas/batchLayout";
-import { ReviewPanel } from "@/features/canvas/ReviewPanel";
-import type { ReselectObject } from "@/features/canvas/ReviewPanel";
+import { ReviewPanel, type ReselectObject } from "@/features/canvas/ReviewPanel";
 import { GalleryBar, type PhotoEntry } from "@/features/gallery/GalleryBar";
 import { autoCompressedPatch } from "@/lib/sizeDelta";
 import { UploadDialog } from "@/features/upload/UploadDialog";
@@ -85,6 +84,7 @@ import {
 import { loadEngineIfWanted } from "@/lib/engineGate";
 import { usePhotoLimit } from "./session/useEngineGate";
 import { isSvgFile, rasterizeSvgToPng } from "@/lib/rasterizeSvg";
+import { isIhorseFile } from "@/lib/ihorse/format";
 import { hasReplicateAI, TIERS } from "@/lib/tiers";
 import { useUserMode } from "./session/useUserMode";
 import { capMessage, decideGalleryCap } from "./session/tierPending";
@@ -109,6 +109,7 @@ import { usePhotoSwitchReset } from "@/app/session/usePhotoSwitchReset";
 import { BatchCropOverlay } from "@/features/canvas/BatchCropOverlay";
 import type { OverlayFrame } from "@/features/canvas/overlayFrame";
 import { useCanvasActions } from "./session/useCanvasActions";
+import { useExportSizeLimit } from "./session/useExportSizeLimit";
 import { useCopyRegionAction } from "./session/useCopyRegionAction";
 import { useExportDimensions } from "./session/useExportDimensions";
 import { useCanvasIdentity } from "@/lib/engine/canvasIdentity";
@@ -762,7 +763,7 @@ export function AppShell() {
     effectiveExportFormat,
     downloadFormat,
     setDownloadFormat,
-    isOraDownload,
+    layered,
     isSvgDownload,
   } = useDownloadFormat();
   const plugin = usePluginDownload(downloadFormat, stamp);
@@ -948,6 +949,7 @@ export function AppShell() {
   }, [photos, activePhotoId]);
 
   // Canvas viewport + single-image export/clipboard/histogram actions.
+  const exportArgs = { stamp, exportFormat, quality, exportCanvasBackground, canvasBgTransparent };
   const {
     getHistogram,
     handleZoomIn: engineZoomIn,
@@ -956,13 +958,7 @@ export function AppShell() {
     handleCopyToClipboard,
     handleExport,
     handleExportAs,
-  } = useCanvasActions({
-    stamp,
-    exportFormat,
-    quality,
-    exportCanvasBackground,
-    canvasBgTransparent,
-  });
+  } = useCanvasActions(exportArgs);
 
   const inBatch = activeTool === "emoji";
   const { view: batchView, zoom: shownZoom, handleZoomIn, handleZoomOut, handleZoomReset } = useBatchZoom(
@@ -988,14 +984,16 @@ export function AppShell() {
     activePhotoId,
     photos.find((p) => p.id === activePhotoId)?.name,
   );
+  // Export › "Under N KB" — measured before Download, written as measured.
+  const sizeLimit = useExportSizeLimit({ ...exportArgs, exportDims, stem: exportName.stem, close: () => setExportDialogOpen(false), dock: bp.dock });
   const downloadFromDialog = () => {
     setExportDialogOpen(false);
     if (svgSelectedDownload && activePhotoId) {
       void downloadActiveSvgWithToast(activePhotoId, stamp.toolRef.current, exportName.stem());
       return;
     }
-    if (isOraDownload) {
-      void downloadOraWithToast({
+    if (layered) {
+      downloadLayeredWithToast(downloadFormat, {
         stampToolRef: stamp.toolRef,
         flushToCanvas: stamp.flushToCanvas,
         syncState: stamp.syncState,
@@ -1695,22 +1693,19 @@ export function AppShell() {
       setIsDraggingImage(false);
       if (e.defaultPrevented) return; // a drop zone took it
       e.preventDefault(); // stop the browser from navigating to the image
-      // isSvgFile catches .svg drops whose source hands over an empty mime.
+      // .svg and .ihorse (a project, ADR-117) drops can arrive with no mime.
       const files = Array.from(e.dataTransfer?.files ?? []).filter(
-        (f) => f.type.startsWith("image/") || isSvgFile(f),
+        (f) => f.type.startsWith("image/") || isSvgFile(f) || isIhorseFile(f),
       );
       if (files.length === 0) {
         toast.error("That doesn't look like an image");
         return;
       }
-      // A STACK OF IMAGES NEVER ASKS. "Add this image" offers a single-image
-      // choice (add to layer / add image to gallery) and can
-      // only carry one file, so a multi-file drop used to keep files[0] and
-      // silently discard the rest. Two or more now go straight to the gallery
-      // regardless of whether the gallery is empty or already has photos —
-      // handleAddPhotos accepts as many as fit under the tier cap and toasts
-      // when the batch had to be trimmed.
-      if (files.length >= 2) {
+      // A STACK OF IMAGES NEVER ASKS, and neither does a project. "Add this
+      // image" carries one image, so two or more files (or a .ihorse) go
+      // straight to handleAddPhotos, which takes what fits under the tier cap
+      // and toasts when it trims; it opens a project as a new photo.
+      if (files.length >= 2 || isIhorseFile(files[0])) {
         void handleAddPhotos(files);
         return;
       }
@@ -2429,18 +2424,19 @@ export function AppShell() {
         ext={
           svgSelectedDownload
             ? ".svg"
-            : isOraDownload
-              ? ".ora"
+            : layered
+              ? layered.ext
               : (plugin.ext ?? EXT[effectiveExportFormat])
         }
         downloadLabel={
           svgSelectedDownload
             ? "Download SVG"
-            : isOraDownload
-              ? "Download ORA"
+            : layered
+              ? layered.label
               : (plugin.label ?? `Download ${formatName(effectiveExportFormat)}`)
         }
         svg={{ selected: activeIsSvg, all: svgAll }}
+        sizeLimit={sizeLimit}
         onDownload={downloadFromDialog}
         zipFormat={exportFormat}
         zipLabel={formatName(effectiveExportFormat)}

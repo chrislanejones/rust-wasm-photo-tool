@@ -263,7 +263,7 @@ function ResizePanel({ state }: { state: string }) {
       <Field label="Custom size (px)" value="1600" wide />
       <Tiles label="Format" values={["Keep", "JPEG", "WebP", "AVIF", "PNG"]} on="WebP" />
       <div className="ds-cluster"><InlineRow label="Quality" pct={78} value="80%" /></div>
-      <Field label="Under (KB, optional)" value="" wide />
+      <Field label="Under (KiB, optional)" value="" wide />
       <Action
         scope={state === "exceptions" ? BOTH : null}
         label={state === "running" ? "Resizing 3 of 5…" : state === "exceptions" ? "Resize 3 to 1600 WEBP · 2 to 1080" : "Resize All Images to 1600 WEBP"}

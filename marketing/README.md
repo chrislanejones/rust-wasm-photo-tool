@@ -34,5 +34,6 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v9.95 — 2026-12-07**, Voice is now Beta: Esc closes it whatever it's
-doing, it shows the words as you say them, and it can zoom to any size.
+Latest: **v10.1 — 2026-12-15**, Export keeps a photo under a file size you type,
+compares that file with the edit and saves recipes; a .ihorse project keeps text
+and shapes editable.

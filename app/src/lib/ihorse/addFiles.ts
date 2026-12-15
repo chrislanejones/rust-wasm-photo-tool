@@ -1,0 +1,89 @@
+// .ihorse files in the gallery's add funnel (Night 2, ADR-117). A drop, Browse
+// Files and the New dialog all hand their files to `handleAddPhotos`; a project
+// in that list opens as a project instead of failing to decode as an image.
+import type { MutableRefObject } from "react";
+import type { ImageHorseTool } from "stamp_tool";
+import { toast } from "sonner";
+import type { AddPhotoOutcome, AddPhotosResult } from "@/lib/addPhotosResult";
+import { isSuperseded } from "@/lib/engine/superseded";
+import { IHORSE_EXTENSION, IhorseError, isIhorseFile } from "./format";
+import { openIhorseAsNewPhoto } from "./open";
+
+type AddImages = (files: File[], opts?: { skipArtboard?: boolean }) => Promise<AddPhotosResult>;
+
+export interface ProjectOpenDeps {
+  stampToolRef: MutableRefObject<ImageHorseTool | null>;
+  flushToCanvas: () => void;
+  syncState: () => void;
+  /** The add-images step, NOT the funnel that routes projects (no loop). */
+  addImages: AddImages;
+}
+
+/** Open one project as a new photo, with its toast. Never throws: the
+ *  outcome says what happened, as the add funnel's outcomes do. */
+async function openIhorseWithToast(file: File, deps: ProjectOpenDeps): Promise<AddPhotoOutcome> {
+  try {
+    const r = await openIhorseAsNewPhoto(file, deps.stampToolRef, deps.addImages);
+    deps.flushToCanvas();
+    deps.syncState();
+    const objects = r.texts + r.shapes;
+    toast.success(`Opened ${r.name}`, {
+      description: [
+        `${r.layers} layer${r.layers === 1 ? "" : "s"}`,
+        objects ? `${objects} editable object${objects === 1 ? "" : "s"}` : "",
+        r.masks ? `${r.masks} mask${r.masks === 1 ? "" : "s"}` : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    });
+    return r.photoId ? { status: "added", photoId: r.photoId } : { status: "failed", message: "No photo id" };
+  } catch (err) {
+    const message =
+      err instanceof IhorseError
+        ? err.message
+        : isSuperseded(err)
+          ? "Another photo was loading at the same time."
+          : `Couldn't open ${file.name}.`;
+    console.error("Open .ihorse failed:", err);
+    toast.error(`Couldn't open that project. ${message}`);
+    return { status: "failed", message };
+  }
+}
+
+/**
+ * The add funnel with projects in it. Images go through `addImages` as one
+ * batch (the tier cap and the outgoing save behave exactly as before); each
+ * project then opens on its own, in order. One outcome per file, in the
+ * order the files came, as `AddPhotosResult` promises.
+ */
+export async function addFilesWithProjects(
+  files: File[],
+  opts: { skipArtboard?: boolean } | undefined,
+  deps: ProjectOpenDeps,
+): Promise<AddPhotosResult> {
+  const outcomes: AddPhotoOutcome[] = files.map(() => ({ status: "over-limit" }));
+  const imageIdx = files.map((f, i) => (isIhorseFile(f) ? -1 : i)).filter((i) => i >= 0);
+  if (imageIdx.length) {
+    const r = await deps.addImages(imageIdx.map((i) => files[i]), opts);
+    imageIdx.forEach((fileIndex, k) => {
+      if (r.outcomes[k]) outcomes[fileIndex] = r.outcomes[k];
+    });
+  }
+  for (let i = 0; i < files.length; i++) {
+    if (isIhorseFile(files[i])) outcomes[i] = await openIhorseWithToast(files[i], deps);
+  }
+  return { outcomes };
+}
+
+/** Ask for a project file with the browser's picker. Call it from a click or
+ *  a key press: a file picker only opens inside a user gesture. */
+export function pickProjectFile(onFile: (f: File) => void): void {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = IHORSE_EXTENSION;
+  input.addEventListener("change", () => {
+    const f = input.files?.[0];
+    if (f) onFile(f);
+  });
+  input.click();
+}

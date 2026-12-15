@@ -65,6 +65,7 @@ const OpenRaster = lazyPage(() => import("./pages/OpenRaster"));
 const WhatIsOra = lazyPage(() => import("./pages/WhatIsOra"));
 const OraToPng = lazyPage(() => import("./pages/OraToPng"));
 const OraToPsd = lazyPage(() => import("./pages/OraToPsd"));
+const Ihorse = lazyPage(() => import("./pages/Ihorse"));
 const DesignSystem = lazyPage(() => import("./pages/DesignSystem"));
 // All ten tool landing pages are ONE component that reads its content out of
 // toolPages.ts by pathname. They still get a route, a sitemap entry and a
@@ -99,6 +100,7 @@ export const PAGE_ROUTES: { path: string; page: LazyPage; source: string }[] = [
   { path: "/what-is-ora", page: WhatIsOra, source: "src/pages/WhatIsOra.tsx" },
   { path: "/ora-to-png", page: OraToPng, source: "src/pages/OraToPng.tsx" },
   { path: "/ora-to-psd", page: OraToPsd, source: "src/pages/OraToPsd.tsx" },
+  { path: "/ihorse", page: Ihorse, source: "src/pages/Ihorse.tsx" },
   { path: "/photo-editor", page: ToolLanding, source: "src/pages/ToolLanding.tsx" },
   { path: "/image-compressor", page: ToolLanding, source: "src/pages/ToolLanding.tsx" },
   { path: "/background-remover", page: ToolLanding, source: "src/pages/ToolLanding.tsx" },

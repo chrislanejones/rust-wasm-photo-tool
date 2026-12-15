@@ -2587,7 +2587,7 @@ edits or the canvas stopped showing them.
 | 32  | Counted in the order the file's comment requires — the release being cut has to be IN `releases.ts` before the count runs, or the popper ships a release behind its own changelog. The trail entry for this refresh was added first, then the numbers re-derived to include it | Recorded |
 | 33  | The eight feature chips were left as they are: they are a curated list of July's headline **app-facing features**, and v7.58/v7.59 were mostly fixes and a data-loss repair. "Export format and quality are remembered" is the one plausible new chip — a curation call, not a derived number, so it is flagged rather than slipped in | Recorded |
 
-## v7.60 Change Summary — 2026-07-30
+## v7.60 Change Summary — 2026-07-29
 
 | #   | Change | Status |
 | --- | -------- | -------- |
@@ -2756,7 +2756,7 @@ edits or the canvas stopped showing them.
 | 8   | Verified in a browser, all three branches, in the backgrounded tab that made this untestable before: blocked → error toast; no image → info toast; image present → imports with no toast. The rejection branch fired rather than the timeout because Chrome rejects with "Document is not focused" when `hasFocus()` is false — the timeout covers the parked case NIGHT JOB IV measured with focus true | Verified |
 | 9   | Engine untouched — wasm still **761,213 bytes**. Gates: `tsc --noEmit` clean · lint 0 errors (59 warnings, none new) · 320 vitest · app + marketing builds succeed | Verified |
 
-## v7.66 Change Summary — 2026-08-05
+## v7.66 Change Summary — 2026-08-04
 
 | #   | Change | Status |
 | --- | ------ | ------ |
@@ -8989,7 +8989,7 @@ Three `max-lines` pins are over — AppShell by 5, the async contract test by 9,
 `useDrawingTools` by 32. Warning-level only, deliberately **not raised**, filed
 in PARKING_LOT.
 
-## v8.58 Change Summary — 2026-08-31
+## v8.58 Change Summary — 2026-08-30
 
 A placement fix and the end of a hand-maintained number, both found by the
 v8.57 user-testing pass rather than by a gate.
@@ -11050,7 +11050,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Gates** | tsc 0, eslint **0 errors** / 54 warnings, vitest **111 files / 1242 tests**, `cargo clippy --all-targets` (no features) **0**, `cargo test` no-features 0, `cargo test --features tiles,patchmatch` **578 passed**, guardrails OK, app build 0. |
 | **Verified in a browser** | Sample photo → Edit → Layers → Add mask → Show entire layer on the **merged** build: tile reads "Painting mask", the chip reads "Editing mask · black hides, white reveals", the ring is `#000` with a `#fff` halo and `mix-blend-mode: normal`. The hand-repaired cursor survives the refactor. |
 
-## v9.2 Change Summary — 2026-09-28
+## v9.2 Change Summary — 2026-09-27
 
 **The Select panel's Refine section is readable, and Pro signups are closed.** Six PRs: Night 5 part 1 (#248), Vercel build skipping (#252), billing (#254), Refine tiles (#253), the AppShell refactor (#251) and the marketing design-system sync (#250).
 
@@ -11923,7 +11923,7 @@ issues over 72 hours. The previously recorded intermittent callout and fast
 photo-switch issues remain in the parking lot; this release does not claim to
 fix them.
 
-## v9.52 Change Summary — 2026-11-02
+## v9.52 Change Summary — 2026-11-03
 
 **Copy a photo's look and paste it onto others.**
 
@@ -11947,7 +11947,7 @@ cause (an autosave between Align and the leader follow) was tested and ruled
 out: Align moves the pin, label and leader together. imagehorse-qc is owed for
 the engine and canvas changes in #434 and #435.
 
-## v9.53 Change Summary — 2026-11-03
+## v9.53 Change Summary — 2026-11-04
 
 **Storage that cleans up after itself, and a trash for share links.**
 
@@ -11967,7 +11967,7 @@ backend suite 60/60 (24 new, each mutation-checked); app 2,158 unit tests; edito
 marketing production builds pass. No engine change. Not yet looked at in a browser: the
 Trash in Settings › Shared.
 
-## v9.54 Change Summary — 2026-11-04
+## v9.54 Change Summary — 2026-11-05
 
 **Send photos from your phone to your computer.**
 
@@ -12799,3 +12799,24 @@ Verification: #609 (docs) merged with every check green that ran. #611 merged on
 Engine: no Rust change since v9.99 (#610 and its revert cancel out). Op log v18, no Dexie change.
 
 Verification: #616 merged on `374ceffa` with every check green that ran (skipped jobs by the change classifier; CodeRabbit: no actionable comments). On its branch: gate L1 **PASS** (21 browser specs incl. smoke), and screenshots at 1440×900 (regular: one line) and 1440×1200 (comfortable: stacked with presets). On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 1 m 1 s. Trail data: the 3 squash merges since v9.99 (#610, #612, #616) were cached through the REST API, so each is credited to its commits' days.
+
+## v10.1 Change Summary — 2026-12-15
+
+**Export can keep a photo under a file size you type, show you that file beside your edit, and save its settings as a recipe. A photo can be saved as a project with its text and shapes still editable.**
+
+| Area | Change |
+| --- | --- |
+| Under N KB (#623) | Export › Selected image, a built-in raster format and no recipe: **Limit file size** with **Under [N] KB** searches whole qualities from Resize & Compress's Quality (the ceiling) down to 10 and keeps the highest whose final file, camera info included, is ≤ N × 1,000 bytes. The line under the box gives the measured size, format and quality, then the exact bytes. Download writes the measured file and is off while measuring. A miss says so, keeps Download off and offers Resize…; PNG either fits or says "PNG is lossless" and offers "Use N KB". The footer's "N% compressed" is the measured file's, blank while measuring. The Under box's accessible description carries its unit. |
+| Compare Edited and Export (#623) | **Compare…** under the measured result opens the exact image it was encoded from (Edited, left) beside the decoded file Download writes (Export, right). Show: Split, Edited, Export, Difference; Zoom: Fit or 100%; the divider by mouse, touch or keys (with `aria-valuetext`). Difference is ×8 over the visible region, up to 512 × 512 px. Split clips Export to the right of the divider, so a partly transparent pixel isn't drawn twice. Nothing goes to History or the stored images (`components/ExportCompare.tsx`, `lib/exportCompare.ts`). |
+| Export recipes (#623) | Built-ins: **Article image** (WebP q80, 1200 wide), **Product photo** (JPEG q90, long edge 2000), **Social card** (JPEG q85, long edge 1200), **Web 1600**, **Email small**; none crops. The Instagram 1080×1350 built-in is gone; an exact size is a recipe you save with **Exact**. The settings list shows each change as before → after (Format, Size, a Crop row for Exact, Quality); on All images it gives the size rule and how many photos an exact size crops. The pencil edits a saved recipe in place (**Update recipe**) or saves a built-in as a copy; a side over 16,384 px can't be saved. A recipe holds settings only, in the synced prefs (`PREFS_FORMAT` 3, unchanged). |
+| File savings and Stop (#623) | Batch › Resize & Compress ends with **File savings**: images, before → after and percent, the sum of the rows it wrote. Kept and SVG photos count at their stored size; failed, skipped and unreached photos are left out with counts. **Stop after this photo** ends a run between photos, and a run counts as stopped only when Stop skipped a photo (`lib/fileSavings.ts`). |
+| Units (#623) | Export's limit is decimal **KB = 1,000 bytes**; Batch and File savings are **KiB/MiB = 1,024**. Each label says which, tested at the boundary (`sizeUnits.test.ts`). |
+| .ihorse project file (#627) | Version 1 of the native project format (ADR-117, **Proposed**): a ZIP of each layer's pixels, masks as grayscale PNGs, the merged picture, a thumbnail and `project.json` with the layers' live texts and shapes in the engine's own JSON. **Save project** and **Open project** sit above OpenRaster in Settings › Import / Export, with the privacy note (hidden layers and masked areas travel with the file) beside Save and in its message. Saving reads `capture_state` once and never changes the document; opening restores through `restoreLayerStack`, then masks and color overlays. The manifest is untrusted input: checked by shape, `minReaderVersion` refuses newer files, size and layer ceilings. No undo history in v1. Engine: `get_layer_mask` / `restore_layer_mask` (no history step), with Rust tests that a mask survives a full restore byte for byte. `lib/ihorse` is a saved format in the gate (L3). Docs: chapter 21. Drag-and-drop, the File menu and the command palette are Night 2; the /ihorse page is Night 3. |
+| Docs (#625) | Chapter 20, Modern Chrome & Web Platform Features, linked from both READMEs and Voice Commands. |
+| Marketing and README (#626) | The README opens with who Image Horse is for and what happens to their files. Home leads with a support walkthrough, a photo cleanup and a batch resize. Every Trail Log release has a stable link (`/trail-log#v9.50`), and the five newest have a "Try it" line. |
+| Privacy policy (#628) | A pairing record is deleted 5 minutes after it is made if no phone joins, and 30 minutes after the phone joins (`convex/pairSessions.ts` resets `expiresAt` at join), so it can last 35 minutes, not 30. The privacy policy, its updated date, the Architecture page and the Pair a phone entry say so. The homepage's editor capture and exported WebP are removed. |
+| Features list (#630) | `features.ts` regenerated from `docs/04-Features.md` (89 → 91 features): Export under a file size limit, Compare Edited and Export, Batch's KiB and the new recipe examples. |
+
+Engine: #627 adds `get_layer_mask` and `restore_layer_mask` (`src/layer.rs`, `tests/layer_mask_restore.rs`); nothing else in Rust changed since v10.0. Op log v18, no Dexie change, prefs format 3. New saved format: `.ihorse` version 1.
+
+Verification: #623 merged on `9badad1d` (master `b042dc31`) with `CI gate` green, 15 checks passing, 2 neutral and 5 skipped by the change classifier; its push CI on master passed. On its branch: gate L1 **PASS** in 6 m 48 s (24 browser specs). `pnpm release:check` on `416a031d` (#626): gate L3 **PASS** in 49 m 8 s and its own push CI passed; #628, #630 and #627 landed after it, so the release commit gets its own `release:check`. Trail data: the squash merges since v10.0 (#623, #625, #626, #627, #628, #630) were cached through the REST API.

@@ -37,7 +37,8 @@ export interface NextCard {
   blurb: string;
 }
 
-/** The four OpenRaster pages. /openraster pins the other three (see PINNED). */
+/** The four OpenRaster pages, and the project file beside them. /openraster
+ *  pins the other three .ora pages (see PINNED). */
 const ORA_CARDS: NextCard[] = [
   {
     to: "/openraster",
@@ -62,6 +63,12 @@ const ORA_CARDS: NextCard[] = [
     group: "Learn",
     label: "What is a .ora file?",
     blurb: "The two-minute version, with a file you can open.",
+  },
+  {
+    to: "/ihorse",
+    group: "Learn",
+    label: "Project file (.ihorse)",
+    blurb: "Save the work, not just the picture.",
   },
 ];
 
@@ -145,6 +152,8 @@ const NEXT_CARDS: readonly NextCard[] = [
  *  keeps its .ora set on every visit and only the fourth card moves. */
 const PINNED: Record<string, string[]> = {
   "/openraster": ["/ora-to-png", "/ora-to-psd", "/what-is-ora"],
+  // The project file's page leads with the open format it is compared to.
+  "/ihorse": ["/openraster"],
 };
 
 const NEXT_COUNT = 4;
