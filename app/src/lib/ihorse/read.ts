@@ -1,5 +1,6 @@
-// Read a .ihorse file into a manifest and its images. No engine: this half is
-// what a viewer (the /ihorse page, Night 3) and the editor's Open share.
+// Read a .ihorse file into a manifest and its images. No engine. The /ihorse
+// page on the site has its own small reader (marketing/src/lib/ihorse.ts): the
+// site carries no jszip and imports nothing from the app.
 import type JSZip from "jszip";
 import {
   IHORSE_MANIFEST_PATH,

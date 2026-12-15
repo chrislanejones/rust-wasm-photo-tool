@@ -2,10 +2,11 @@
 
 [← Modern Chrome & Web Platform Features](20-Modern-Chrome-Web-Platform.md) · [Contents](README.md)
 
-> **Status:** version 1, Night 2 of 3 (2026-12-15). Save and Open work from
+> **Status:** version 1, all three nights (2026-12-15). Save and Open work from
 > Settings › Import / Export, a drop, Browse Files, the Export dialog and the
-> command palette, and Settings opens a bundled sample. The /ihorse page is
-> Night 3. The decision is
+> command palette; Settings opens a bundled sample; and
+> [imagehorse.app/ihorse](https://imagehorse.app/ihorse) opens the same sample
+> in a viewer on the site. The decision is
 > [ADR-117](adr/117-ihorse-is-the-native-project-file-a-zip-of-pngs-and-the-engines-own-json-without-history.md).
 
 A `.ihorse` file is a photo you can keep editing: every layer, the text,
@@ -118,7 +119,7 @@ not precached for offline use.
 | --- | --- |
 | [lib/ihorse/format.ts](../app/src/lib/ihorse/format.ts) | the manifest type, its checks, the privacy notes |
 | [lib/ihorse/write.ts](../app/src/lib/ihorse/write.ts) | Save: one `capture_state()`, then masks, the merged image, the thumbnail |
-| [lib/ihorse/read.ts](../app/src/lib/ihorse/read.ts) | the ZIP and the manifest, with no engine (for the /ihorse viewer too) |
+| [lib/ihorse/read.ts](../app/src/lib/ihorse/read.ts) | the ZIP and the manifest, with no engine |
 | [lib/ihorse/open.ts](../app/src/lib/ihorse/open.ts) | Open as a new photo: `restoreLayerStack`, then masks and overlays |
 | [lib/ihorse/addFiles.ts](../app/src/lib/ihorse/addFiles.ts) | projects in the add funnel, the open toast, the file picker |
 | [lib/ihorse/download.ts](../app/src/lib/ihorse/download.ts) | Save with its privacy toast |
@@ -134,6 +135,32 @@ undo step), and [ihorse-roundtrip.spec.ts](../e2e/ihorse-roundtrip.spec.ts)
 after in a real browser), [addFiles.test.ts](../app/src/lib/ihorse/addFiles.test.ts)
 (the funnel's order and routing) and [ihorse-night2.spec.ts](../e2e/ihorse-night2.spec.ts)
 (the sample, a window drop, the Export tile, the palette).
+[sample.test.ts](../app/src/lib/ihorse/sample.test.ts) holds the committed sample
+to the current format, and the site's copy to the editor's.
+
+## The page on the site
+
+[/ihorse](../marketing/src/pages/Ihorse.tsx) is the /openraster page's shape for
+this format: a viewer at the top that opens the sample on its own, then what a
+project is, what is inside, how it compares to .ora and PNG, what it keeps that a
+picture does not, and a FAQ.
+
+The viewer ([lib/ihorse.ts](../marketing/src/lib/ihorse.ts),
+[IhorseViewer.tsx](../marketing/src/components/IhorseViewer.tsx)) has no wasm, as
+on /openraster: it reads the ZIP with the site's own reader and draws with canvas
+2D. Layer pixels, color overlays, masks and opacity are drawn with the engine's
+own order and math, so away from the objects the picture matches
+`mergedimage.png` to within rounding (checked by
+[marketing/e2e/ihorse.spec.ts](../marketing/e2e/ihorse.spec.ts)). Text, arrows and
+pins are drawn by the page, close to the editor but not exact, and the page says
+so; **As saved** shows the editor's own picture.
+
+From the viewer you can hide, fade and reorder layers, inspect a mask, pick out
+an object and read its details, and save the current view as a PNG. It does not
+write .ihorse files: the editor is the one writer of the format.
+
+The sample exists twice, at `app/public/samples/` and `marketing/public/samples/`,
+because the editor and the site deploy apart. `pnpm sample:ihorse` writes both.
 
 ## Not in version 1
 

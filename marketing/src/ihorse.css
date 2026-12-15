@@ -1,0 +1,92 @@
+/* /ihorse — the project viewer's additions to the OpenRaster panel
+ * (openraster.css): a row under each layer for its opacity, its mask and its
+ * editable objects, and the picked object's facts. Everything else is the
+ * .ora panel's, so the two viewers read as one family.
+ */
+
+.ih .ora__layers { gap: 8px; }
+.ih__layer { display: grid; gap: 6px; }
+.ih__layer .ora__layer { grid-template-columns: 36px 44px minmax(0, 1fr) auto; }
+.ih__layer.is-hidden .ih__more { opacity: 0.8; }
+
+.ih__more { display: grid; gap: 6px; padding: 0 6px 4px 48px; }
+
+.ih__opacity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 3.2rem;
+  gap: 10px;
+  align-items: center;
+  font-size: var(--text-xs);
+  color: var(--color-ink-3);
+}
+.ih__opacity-label { font-family: var(--font-outlier); letter-spacing: 0.06em; text-transform: uppercase; font-size: var(--text-2xs); }
+.ih__opacity input { width: 100%; min-height: 28px; accent-color: var(--color-accent); }
+.ih__opacity input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.ih__opacity-value { font-family: var(--font-outlier); font-size: var(--text-2xs); text-align: right; color: var(--color-ink-2); }
+
+.ih__objects { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+
+.ih__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 4px 12px 4px 6px;
+  border: var(--rule-hair) solid oklch(30% 0.02 40);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+}
+.ih__chip:hover { border-color: var(--color-accent); }
+.ih__chip.is-on { border-color: var(--color-accent); background: var(--color-paper-3); }
+.ih__chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.ih__chip-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--color-paper-3);
+  font-family: var(--font-outlier);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  color: var(--color-accent);
+}
+.ih__chip-thumb {
+  flex: none;
+  width: 30px;
+  height: 20px;
+  border-radius: 3px;
+  background: var(--thumb, none) center / contain no-repeat, #000;
+}
+
+.ih__facts {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.ih__facts dt { font-family: var(--font-outlier); font-size: var(--text-2xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-ink-3); padding-top: 3px; }
+.ih__facts dd { margin: 0; color: var(--color-ink); overflow-wrap: anywhere; display: flex; align-items: center; gap: 8px; }
+.ih__facts dd.ih__words { display: block; font-weight: 600; }
+.ih__swatch { flex: none; width: 14px; height: 14px; border-radius: 4px; border: var(--rule-hair) solid oklch(40% 0.025 40); }
+.ih__aside { margin: 0; font-size: var(--text-sm); color: var(--color-ink-3); text-wrap: pretty; }
+
+/* Wide enough for the panel beside the picture: the picture stays in view
+   while the layer list, usually the taller column, scrolls past it. */
+@media (min-width: 960px) {
+  /* clip, not the .ora panel's hidden: hidden makes the panel a scroll
+     container, and sticky would then stick to it instead of the page. */
+  .ih { overflow: clip; }
+  .ih .ora__body { align-items: flex-start; }
+  .ih .ora__stage { position: sticky; top: 96px; }
+}
