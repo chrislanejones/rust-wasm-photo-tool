@@ -34,5 +34,6 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v10.0 — 2026-12-13**, on a laptop every slider sits on one line with its
-name and its number.
+Latest: **v10.1 — 2026-12-15**, Export keeps a photo under a file size you type,
+compares that file with the edit and saves recipes; a .ihorse project keeps text
+and shapes editable.

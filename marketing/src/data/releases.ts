@@ -36,6 +36,25 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.1",
+    date: "2026-12-15",
+    headline: "Export can keep a photo under a file size you type, show you that file beside your edit, and save its settings as a recipe. A photo can be saved as a project with its text and shapes still editable.",
+    tryIt: {
+      path: "Export (Alt+E) › Selected image: switch on Limit file size, type a size under Under, then press Compare…. Pick a Recipe, or its pencil to edit one.",
+      limit: "Limit file size is for one photo in JPEG, WebP, AVIF or PNG with no recipe picked. A recipe can't hold a size limit yet.",
+    },
+    entries: [
+      { tag: "feature", text: "Limit file size in Export: type Under 150 KB and Export keeps the highest quality whose final file, camera info included, fits. It says what it measured, such as 147 KB · WebP · Quality 63, then the exact bytes, and Download writes that same file. A file that can't fit says so, keeps Download off and offers Resize…. Here 1 KB is 1,000 bytes, as an upload form counts it." },
+      { tag: "feature", text: "Compare… puts the measured file next to the image it came from. Show switches between Split, Edited, Export and Difference, Zoom between Fit and 100%, and the divider moves by mouse, touch or the arrow keys. Difference amplifies the change ×8 for the part you can see and says how many pixels changed." },
+      { tag: "feature", text: "The Recipe list opens with Article image, Product photo and Social card, plus Web 1600 and Email small. None of them crops: each keeps the photo's shape. Before anything is written it lists what the recipe changes, such as Format JPEG → WebP and Size 4000×3000 → 1200×900. The pencil edits a saved recipe in place or saves an example as your own copy. A recipe holds settings only, never a photo or a thumbnail, and for an exact size you save your own with Exact." },
+      { tag: "feature", text: "Save project and Open project in Settings › Import / Export: a .ihorse file keeps every layer, mask and color overlay, and its text, shapes, arrows and pins open again still editable, on this device or another. It also keeps hidden layers and what is under a mask, and Settings says so before you share it. The undo history isn't saved." },
+      { tag: "feature", text: "Batch › Resize & Compress ends with File savings: 12 images · 8.4 MiB → 2.1 MiB · 75% smaller, the sum of the rows it wrote, with failed and skipped photos counted apart. Stop after this photo ends a run between photos; what was done stays done and the summary says where it stopped." },
+      { tag: "ui", text: "Batch sizes are labeled KiB and MiB (1,024 bytes), and Export's limit is labeled KB (1,000 bytes), each next to its own box." },
+      { tag: "ui", text: "Every release on the Trail Log has its own link, such as /trail-log#v9.50, that opens its month and page and moves to it." },
+      { tag: "fix", text: "The privacy policy says how long a phone pairing record can last: 5 minutes if no phone joins, 30 minutes after one joins, so 35 minutes at most, not 30." },
+    ],
+  },
+  {
     version: "v10.0",
     date: "2026-12-13",
     headline: "On a laptop, every slider sits on one line with its name and its number, the way Adjustments and Levels always did.",

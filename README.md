@@ -132,19 +132,27 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.0 — 2026-12-13
+### v10.1 — 2026-12-15
 
-**On a laptop, every slider sits on one line with its name and its number, the way Adjustments and Levels always did.**
+**Export can keep a photo under a file size you type, show you that file beside your edit, and save its settings as a recipe. A photo can be saved as a project with its text and shapes still editable.**
 
-In a window that isn't tall, every slider in the Tools card is one
-line: its name, the changed-on-this-photo dot, the slider, the reset
-arrow and the drag-or-type number. Resize & Compress, the Magic Wand,
-the brushes, Text, Shapes, Emoji, Stamps, Canvas Size and the rest used
-to drop the slider onto a line of its own. Room is kept for the dot and
-the reset arrow, so the slider never moves when they appear. A tall
-window still puts each slider under its name with its quick values over
-it. Smart Brush's Edge strength and Shapes' Corner Radius follow the
-same rule.
+In Export, Selected image, switch on Limit file size and type a size
+such as Under 150 KB. Export keeps the highest quality whose final file
+fits, says what it measured down to the byte, and Download writes that
+exact file. Compare… opens the file next to the edit it came from:
+Split, Edited, Export or Difference, at Fit or 100%. The Recipe list
+starts with Article image, Product photo and Social card, says which
+settings it changes before anything is written, and the pencil edits a
+recipe or saves a copy of an example. A recipe holds settings only,
+never a photo. Batch › Resize & Compress ends with File savings, the
+before and after of every photo it wrote, and Stop after this photo
+ends a run between photos.
+
+Settings › Import / Export has Save project and Open project: a
+.ihorse file keeps every layer, mask and color overlay, and its text,
+shapes, arrows and pins stay editable when it opens again. It keeps
+hidden layers and what is under a mask too, so share a PNG when only
+the visible picture should travel. The undo history isn't saved.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).
