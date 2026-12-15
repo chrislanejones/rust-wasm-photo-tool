@@ -9,7 +9,24 @@ import { installAnnotationProbe, screenPoint } from "./annotation-benchmark-harn
 
 export const TEXT = "Under the limit, with the words still on it.";
 
-export type Px = { w: number; h: number; px: number[] };
+/** RGBA pixels. `px` is a Node Buffer: pixels cross from the page as base64
+ *  (a native encode), not as a JSON array of 3 million numbers, which cost
+ *  4–7 s per 900×900 read and pushed the Compare specs to their timeout
+ *  under a 3-worker gate (12-14). Compare two with `samePixels`. */
+export type Px = { w: number; h: number; px: Uint8Array };
+
+/** Byte-for-byte pixel equality (what `toEqual` on the arrays asserted). */
+export function samePixels(a: Px, b: Px): boolean {
+  return a.w === b.w && a.h === b.h && Buffer.from(a.px.buffer, a.px.byteOffset, a.px.byteLength).equals(b.px);
+}
+
+/** A page-side `{ w, h, b64 }` as a Px. */
+export function fromPage(r: { w: number; h: number; b64: string }): Px {
+  return { w: r.w, h: r.h, px: Buffer.from(r.b64, "base64") };
+}
+
+// Page side, inside each evaluate (a callback cannot close over a helper):
+// bytes → base64 by the browser's own encoder, FileReader.readAsDataURL.
 
 export async function open(page: Page, viewport = { width: 1400, height: 1000 }) {
   await page.setViewportSize(viewport);
@@ -55,10 +72,18 @@ export async function upload(page: Page, name: string, alpha = false) {
 }
 
 export async function composite(page: Page): Promise<Px> {
-  return page.evaluate(async () => {
-    const t = window.__annotationTool;
-    return { w: await t.width(), h: await t.height(), px: Array.from(await t.get_image_data()) };
-  });
+  return fromPage(
+    await page.evaluate(async () => {
+      const toB64 = (u8: Uint8Array) =>
+        new Promise<string>((res) => {
+          const r = new FileReader();
+          r.onload = () => res(String(r.result).split(",")[1] ?? "");
+          r.readAsDataURL(new Blob([u8 as Uint8Array<ArrayBuffer>]));
+        });
+      const t = window.__annotationTool;
+      return { w: await t.width(), h: await t.height(), b64: await toB64(await t.get_image_data()) };
+    }),
+  );
 }
 
 /** What must not move: the document's pixels and its History. */
@@ -73,16 +98,24 @@ export async function documentState(page: Page) {
 }
 
 export async function decode(page: Page, bytes: Buffer, mime: string): Promise<Px> {
-  return page.evaluate(
-    async ({ b64, type }) => {
-      const data = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-      const bmp = await createImageBitmap(new Blob([data], { type }), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
-      const c = new OffscreenCanvas(bmp.width, bmp.height);
-      const ctx = c.getContext("2d", { colorSpace: "srgb" })!;
-      ctx.drawImage(bmp, 0, 0);
-      return { w: bmp.width, h: bmp.height, px: Array.from(ctx.getImageData(0, 0, bmp.width, bmp.height).data) };
-    },
-    { b64: bytes.toString("base64"), type: mime },
+  return fromPage(
+    await page.evaluate(
+      async ({ b64, type }) => {
+        const toB64 = (u8: Uint8Array) =>
+          new Promise<string>((res) => {
+            const r = new FileReader();
+            r.onload = () => res(String(r.result).split(",")[1] ?? "");
+            r.readAsDataURL(new Blob([u8 as Uint8Array<ArrayBuffer>]));
+          });
+        const data = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        const bmp = await createImageBitmap(new Blob([data], { type }), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+        const c = new OffscreenCanvas(bmp.width, bmp.height);
+        const ctx = c.getContext("2d", { colorSpace: "srgb" })!;
+        ctx.drawImage(bmp, 0, 0);
+        return { w: bmp.width, h: bmp.height, b64: await toB64(ctx.getImageData(0, 0, bmp.width, bmp.height).data) };
+      },
+      { b64: bytes.toString("base64"), type: mime },
+    ),
   );
 }
 

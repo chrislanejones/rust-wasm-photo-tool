@@ -11,6 +11,8 @@ import {
   result,
   statedBytes,
   upload,
+  fromPage,
+  samePixels,
   type Px,
 } from "./export-limit-harness";
 
@@ -61,11 +63,19 @@ async function openCompare(page: Page, dialog: Locator) {
 
 /** A Compare canvas's pixels, at its own resolution. */
 async function canvasPixels(page: Page, testid: string): Promise<Px> {
-  return page.evaluate((id) => {
-    const c = document.querySelector<HTMLCanvasElement>(`[data-testid="${id}"]`)!;
-    const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
-    return { w: c.width, h: c.height, px: Array.from(d) };
-  }, testid);
+  return fromPage(
+    await page.evaluate(async (id) => {
+      const toB64 = (u8: Uint8Array) =>
+      new Promise<string>((res) => {
+        const r = new FileReader();
+        r.onload = () => res(String(r.result).split(",")[1] ?? "");
+        r.readAsDataURL(new Blob([u8 as Uint8Array<ArrayBuffer>]));
+      });
+      const c = document.querySelector<HTMLCanvasElement>(`[data-testid="${id}"]`)!;
+      const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+      return { w: c.width, h: c.height, b64: await toB64(d) };
+    }, testid),
+  );
 }
 
 /** One pixel of a Compare canvas. */
@@ -82,15 +92,21 @@ async function pixelAt(page: Page, testid: string, x: number, y: number): Promis
 /** The viewport as the screen shows it, decoded to RGBA. */
 async function shot(page: Page, el: Locator): Promise<Px> {
   const png = await el.screenshot({ animations: "disabled" });
-  return page.evaluate(async (b64) => {
+  return fromPage(await page.evaluate(async (b64) => {
+    const toB64 = (u8: Uint8Array) =>
+      new Promise<string>((res) => {
+        const r = new FileReader();
+        r.onload = () => res(String(r.result).split(",")[1] ?? "");
+        r.readAsDataURL(new Blob([u8 as Uint8Array<ArrayBuffer>]));
+      });
     const data = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     const bmp = await createImageBitmap(new Blob([data], { type: "image/png" }));
     const c = new OffscreenCanvas(bmp.width, bmp.height);
     const ctx = c.getContext("2d")!;
     ctx.drawImage(bmp, 0, 0);
     bmp.close();
-    return { w: c.width, h: c.height, px: Array.from(ctx.getImageData(0, 0, c.width, c.height).data) };
-  }, png.toString("base64"));
+    return { w: c.width, h: c.height, b64: await toB64(ctx.getImageData(0, 0, c.width, c.height).data) };
+  }, png.toString("base64")));
 }
 
 /** Share of pixels in columns [x0, x1) (rows below the chips) that differ. */
@@ -130,10 +146,10 @@ test("WebP: Edited is the composite, Export the measured file; 100% lines up; Di
   // Edited is exactly what was encoded; Export is the lossy file, close to it.
   const left = await canvasPixels(page, "export-compare-edited");
   expect({ w: left.w, h: left.h }).toEqual({ w: 900, h: 900 });
-  expect(left.px).toEqual(edited.px);
+  expect(samePixels(left, edited), "Edited is the composite").toBe(true);
   const right = await canvasPixels(page, "export-compare-export");
   expect({ w: right.w, h: right.h }).toEqual({ w: 900, h: 900 });
-  expect(right.px, "the export is lossy").not.toEqual(edited.px);
+  expect(samePixels(right, edited), "the export is lossy").toBe(false);
   const [e, o] = [blocks(edited), blocks(right)];
   expect(o.reduce((s, v, i) => s + Math.abs(v - e[i]), 0) / o.length).toBeLessThan(6);
 
@@ -206,9 +222,9 @@ test("PNG with a transparent hole: Export decodes to the same pixels, alpha and 
 
   const left = await canvasPixels(page, "export-compare-edited");
   const right = await canvasPixels(page, "export-compare-export");
-  expect(left.px).toEqual(edited.px);
+  expect(samePixels(left, edited), "Edited is the composite").toBe(true);
   // Lossless: same size, orientation, color and alpha — nothing differs.
-  expect(right.px).toEqual(left.px);
+  expect(samePixels(right, left), "the PNG decodes to the same pixels").toBe(true);
   expect(await pixelAt(page, "export-compare-export", 600, 450)).toEqual([0, 0, 0, 0]);
 
   await show(cmp, "Difference").click();
@@ -235,7 +251,7 @@ test("an undo while Compare is open never shows the old export", async ({ page }
   const cmp = await openCompare(page, dialog);
   const stage = cmp.getByTestId("export-compare-stage");
   const firstBytes = await stage.getAttribute("data-bytes");
-  expect((await canvasPixels(page, "export-compare-edited")).px).toEqual(withText.px);
+  expect(samePixels(await canvasPixels(page, "export-compare-edited"), withText)).toBe(true);
 
   // Ctrl+Z on a focused Compare control reaches the app's undo.
   await show(cmp, "Split").focus();
@@ -244,8 +260,8 @@ test("an undo while Compare is open never shows the old export", async ({ page }
   await expect(cmp.getByTestId("export-compare-status")).toContainText(/Measuring the export|Decoding the export/);
   await expect(stage).toHaveAttribute("data-ready", "true", { timeout: 30_000 });
   const undone = await composite(page);
-  expect(undone.px, "the undo removed the text").not.toEqual(withText.px);
-  expect((await canvasPixels(page, "export-compare-edited")).px).toEqual(undone.px);
+  expect(samePixels(undone, withText), "the undo removed the text").toBe(false);
+  expect(samePixels(await canvasPixels(page, "export-compare-edited"), undone)).toBe(true);
   await expect(stage).toHaveAttribute("data-bytes", String(await statedBytes(dialog)));
   expect(await stage.getAttribute("data-bytes")).not.toBe(firstBytes);
   const [u, o] = [blocks(undone), blocks(await canvasPixels(page, "export-compare-export"))];

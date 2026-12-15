@@ -1,7 +1,5 @@
 import { test, expect } from "./guard/test";
 import {
-  TEXT,
-  type Px,
   open,
   upload,
   composite,
@@ -14,6 +12,7 @@ import {
   download,
   result,
   statedBytes,
+  samePixels,
 } from "./export-limit-harness";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -93,7 +92,7 @@ test("an undo with the dialog open drops the measurement; the file is the undone
   await page.keyboard.press("Control+z");
   await expect.poll(() => page.evaluate(async () => await window.__annotationTool.history_node())).not.toBe(nodeBefore);
   const undone = await composite(page);
-  expect(undone.px, "the undo changed the pixels").not.toEqual(edited.px);
+  expect(samePixels(undone, edited), "the undo changed the pixels").toBe(false);
 
   // Measured afresh before Download comes back.
   await expect(result(dialog)).toHaveText(/Under limit$/, { timeout: 30_000 });
