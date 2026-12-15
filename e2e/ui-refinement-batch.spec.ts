@@ -42,15 +42,25 @@ async function openBatch(page: Page): Promise<void> {
   await input.waitFor({ state: "attached" });
   await input.setInputFiles(FIXTURES);
   await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 30_000 });
-  // 300×150 is a canvas element's own default size, before the engine sizes it
-  // for the photo (checker.png draws at 276×276). A width above 0 is already
-  // true then, so wait for the default to go: a reading taken earlier made the
-  // "nothing runs by itself" test compare 300×150 with 276×276 on a slow CI run.
+  await photoOnCanvas(page);
+  await page.getByRole("button", { name: "Batch", exact: true }).first().click();
+  await expect(page.getByRole("radiogroup", { name: "Which photos" })).toBeVisible();
+  // Batch renders <CanvasArea> in its own layout (AppShell's batch hero), so
+  // opening it mounts a NEW canvas element, blank at 300×150 until the engine
+  // re-blits the photo into it. Waiting only before the click left a window
+  // where the "nothing runs by itself" test read 300×150 as its before size and
+  // 276×276 as after, and failed though no photo changed (CI on fefb802 and on
+  // #631's merge commit).
+  await photoOnCanvas(page);
+}
+
+/** Wait until the main canvas holds the photo. 300×150 is a canvas element's
+ *  own default size, before the engine sizes it (checker.png draws at
+ *  276×276), and a width above 0 is already true then. */
+async function photoOnCanvas(page: Page): Promise<void> {
   await expect
     .poll(() => page.locator("canvas.main-canvas").evaluate((c: HTMLCanvasElement) => `${c.width}×${c.height}`), { timeout: 30_000 })
     .not.toBe("300×150");
-  await page.getByRole("button", { name: "Batch", exact: true }).first().click();
-  await expect(page.getByRole("radiogroup", { name: "Which photos" })).toBeVisible();
 }
 
 async function tile(page: Page, name: (typeof TILES)[number]): Promise<void> {
