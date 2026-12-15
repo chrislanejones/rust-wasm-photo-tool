@@ -35,32 +35,31 @@ async function blockExternalNetwork(page: Page): Promise<void> {
 
 const options = (page: Page) => page.getByRole("region", { name: "Tool options" });
 
+/** Wait until the main canvas holds the photo. 300×150 is a canvas element's
+ *  own default size, before the engine sizes it for the photo (checker.png
+ *  draws at 276×276); a width above 0 is already true then, so wait for the
+ *  default to go. */
+async function canvasSized(page: Page): Promise<void> {
+  await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 30_000 });
+  await expect
+    .poll(() => page.locator("canvas.main-canvas").evaluate((c: HTMLCanvasElement) => `${c.width}×${c.height}`), { timeout: 30_000 })
+    .not.toBe("300×150");
+}
+
 async function openBatch(page: Page): Promise<void> {
   await blockExternalNetwork(page);
   await page.goto("/");
   const input = page.locator('input[type="file"]').first();
   await input.waitFor({ state: "attached" });
   await input.setInputFiles(FIXTURES);
-  await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 30_000 });
-  await photoOnCanvas(page);
+  await canvasSized(page);
   await page.getByRole("button", { name: "Batch", exact: true }).first().click();
   await expect(page.getByRole("radiogroup", { name: "Which photos" })).toBeVisible();
-  // Batch renders <CanvasArea> in its own layout (AppShell's batch hero), so
-  // opening it mounts a NEW canvas element, blank at 300×150 until the engine
-  // re-blits the photo into it. Waiting only before the click left a window
-  // where the "nothing runs by itself" test read 300×150 as its before size and
-  // 276×276 as after, and failed though no photo changed (CI on fefb802 and on
-  // #631's merge commit).
-  await photoOnCanvas(page);
-}
-
-/** Wait until the main canvas holds the photo. 300×150 is a canvas element's
- *  own default size, before the engine sizes it (checker.png draws at
- *  276×276), and a width above 0 is already true then. */
-async function photoOnCanvas(page: Page): Promise<void> {
-  await expect
-    .poll(() => page.locator("canvas.main-canvas").evaluate((c: HTMLCanvasElement) => `${c.width}×${c.height}`), { timeout: 30_000 })
-    .not.toBe("300×150");
+  // Crossing into Batch mounts a second CanvasArea, so the <canvas> is a new
+  // element that starts at 300×150 again (AppShell.tsx, ADR-024 a11.1). Wait
+  // for it too: waiting only before the click let the "nothing runs by itself"
+  // test read 300×150 as its "before" and 276×276 after, on v10.1's CI run.
+  await canvasSized(page);
 }
 
 async function tile(page: Page, name: (typeof TILES)[number]): Promise<void> {
