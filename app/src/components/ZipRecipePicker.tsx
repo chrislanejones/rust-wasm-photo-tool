@@ -64,10 +64,15 @@ const isBuiltIn = (r: ExportRecipe) => r.id.startsWith("builtin:");
 export function ZipRecipePicker({
   zipFormat,
   scope = "all",
+  size,
 }: {
   zipFormat: ExportFormat;
   /** `selected` — one file, named by the field above. `all` — the ZIP. */
   scope?: "selected" | "all";
+  /** Selected: the size the export writes from now, edits included. Without
+   *  it, the open photo's gallery size (which an unsaved crop has not reached
+   *  yet). */
+  size?: { width: number; height: number };
 }) {
   const [prefs, applyPrefs] = usePreferences();
   const recipeId = useZipRecipeStore((s) => s.recipeId);
@@ -166,11 +171,13 @@ export function ZipRecipePicker({
     h: p.workingHeight || p.origHeight,
   });
   const active = photos.find((p) => p.id === activePhotoId);
+  const selectedSize =
+    size && size.width > 0 && size.height > 0 ? { w: size.width, h: size.height } : active ? dims(active) : null;
   const changes = recipe
     ? recipeChangeRows(
         recipe,
         scope === "selected"
-          ? { format: zipFormat, quality, photo: active ? dims(active) : null }
+          ? { format: zipFormat, quality, photo: selectedSize }
           : { format: zipFormat, quality, shapes: photos.map(dims) },
       )
     : null;

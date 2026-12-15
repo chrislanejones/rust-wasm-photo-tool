@@ -461,7 +461,7 @@ function ExportBody({
               ext={fileExt}
               onSubmit={download}
             />
-            {recipeFits && <ZipRecipePicker zipFormat={zipFormat} scope="selected" />}
+            {recipeFits && <ZipRecipePicker zipFormat={zipFormat} scope="selected" size={sizeLimit?.size} />}
           </>
         ) : (
           recipeFits && <ZipRecipePicker zipFormat={zipFormat} />

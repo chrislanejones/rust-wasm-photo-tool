@@ -82,6 +82,10 @@ export interface ExportSizeLimitProps {
 export type ExportSizeLimitWiring = ExportSizeLimitProps & {
   /** Close the dialog and download exactly these bytes. */
   download: (blob: Blob) => void;
+  /** The size the plain download writes now (useExportDimensions), edits
+   *  included. A recipe's Size row on Selected starts from it: the gallery
+   *  entry's size can lag an unsaved crop (QC 12-14). */
+  size?: { width: number; height: number };
 };
 
 // One active search across every dialog instance: a reopened dialog's search

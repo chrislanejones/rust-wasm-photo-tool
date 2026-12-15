@@ -149,5 +149,6 @@ export function useExportSizeLimit({
     prepare,
     onResize,
     download,
+    size: exportDims,
   };
 }

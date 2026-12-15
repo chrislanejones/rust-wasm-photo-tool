@@ -1,7 +1,7 @@
 import { test, expect } from "./guard/test";
 import type { Locator, Page } from "@playwright/test";
 import { createHash } from "node:crypto";
-import { download, open, openExport, result, statedBytes } from "./export-limit-harness";
+import { cropSquare, decode, download, open, openExport, result, statedBytes } from "./export-limit-harness";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The export series together (12-14): Under N KB, Compare Edited and Export,
@@ -17,6 +17,8 @@ import { download, open, openExport, result, statedBytes } from "./export-limit-
 //     reading would let through is over.
 //   • Compare decodes the very bytes Download writes (SHA-256 of both).
 //   • The footer's "compressed" is the measured file against the upload.
+//   • A recipe on Selected after a crop: its Size row starts from the edited
+//     image, the size Download writes from (QC 12-14).
 //
 // Photos are made in the page, seeded, so every run measures the same bytes.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -243,4 +245,30 @@ test("with a measured file, the footer's 'compressed' is that file against the u
   await expect(dialog.getByTestId("export-compressed")).toHaveText(`${pct}% compressed`);
   const { bytes } = await download(page, () => dialog.getByRole("button", { name: "Download WebP", exact: true }).click());
   expect(Math.round((1 - bytes.length / upload) * 100)).toBe(pct);
+});
+
+// ── A recipe's Size row is the edited image's ───────────────────────────────
+
+test("a recipe on Selected after a crop: the Size row starts from the edited image, and the file agrees", async ({ page }) => {
+  await open(page);
+  await uploadPhoto(page, "noise");
+  await cropSquare(page); // 1200×900 → 900×900, not yet saved to the gallery
+  const dialog = await openExport(page, "WebP");
+  const recipe = dialog.getByRole("combobox", { name: "Recipe" });
+  const sizeRow = dialog.locator('dl[aria-label="Image settings"] dt:text-is("Size") + dd');
+
+  // Exact 1080×1350: from the 900×900 edit, not the 1200×900 upload.
+  await recipe.selectOption({ label: "Instagram 1080×1350" });
+  await expect(sizeRow).toHaveText("900×900 → 1080×1350");
+  const { bytes: insta } = await download(page, () => dialog.getByRole("button", { name: "Download JPEG", exact: true }).click());
+  const a = await decode(page, insta, "image/jpeg");
+  expect({ w: a.w, h: a.h }).toEqual({ w: 1080, h: 1350 });
+
+  // 1200 px wide, never upscaled: the 900×900 edit stays 900×900.
+  const again = await openExport(page, "WebP");
+  await again.getByRole("combobox", { name: "Recipe" }).selectOption({ label: "Article image" });
+  await expect(again.locator('dl[aria-label="Image settings"] dt:text-is("Size") + dd')).toHaveText("900×900");
+  const { bytes: article } = await download(page, () => again.getByRole("button", { name: "Download WebP", exact: true }).click());
+  const b = await decode(page, article, "image/webp");
+  expect({ w: b.w, h: b.h }).toEqual({ w: 900, h: 900 });
 });
