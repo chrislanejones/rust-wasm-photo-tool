@@ -36,6 +36,24 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.2",
+    date: "2026-12-15",
+    headline: "A .ihorse project opens and saves from everywhere a photo goes, and imagehorse.app/ihorse opens one in your browser to look inside.",
+    tryIt: {
+      path: "Settings › Import / Export › Explore a sample project, then Export (Alt+E) › IHORSE › Save Project. Drop the file back on the window to open it.",
+      limit: "Save Project is for the selected image; the IHORSE tile is left out under All images. There is no File menu: the Export dialog and the command palette stand in for it.",
+    },
+    entries: [
+      { tag: "feature", text: "A .ihorse project opens from a drop on the window, Browse Files and the New dialog, as a new photo with its layers, masks, color overlays and editable text and shapes. Images in the same drop are added as before, and a toast names what the project holds." },
+      { tag: "feature", text: "Save Project is in the Export dialog, as the IHORSE tile at the head of the layered formats (IHORSE, ORA, PSD), and the command palette has Save Project (.ihorse) and Open Project (.ihorse)…." },
+      { tag: "feature", text: "Settings › Import / Export › Explore a sample project opens a project made by the app itself: a landscape, a masked warm-tone layer, a notes layer with text, an arrow and pins, and a hidden layer." },
+      { tag: "feature", text: "imagehorse.app/ihorse explains the project file and opens the sample, or any .ihorse you drop on it, in the page: each layer with its visibility and opacity, each mask on its own, a chip per text, arrow and pin, and a list of what the file keeps that the picture doesn't show. Nothing is uploaded, and you can save the current view as a PNG." },
+      { tag: "feature", text: "A new blog post, “Save the work, not just the picture.”, on what a .ihorse holds, why it has no undo history, and how the round trip is tested." },
+      { tag: "fix", text: "A project opened into a full gallery is refused, and the photo on screen stays as it was instead of being overwritten." },
+      { tag: "fix", text: "Seven releases on the Trail Log and in the changelog were a day off; every release is now dated by its tag's day in Eastern time." },
+    ],
+  },
+  {
     version: "v10.1",
     date: "2026-12-15",
     headline: "Export can keep a photo under a file size you type, show you that file beside your edit, and save its settings as a recipe. A photo can be saved as a project with its text and shapes still editable.",

@@ -132,27 +132,23 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.1 — 2026-12-15
+### v10.2 — 2026-12-15
 
-**Export can keep a photo under a file size you type, show you that file beside your edit, and save its settings as a recipe. A photo can be saved as a project with its text and shapes still editable.**
+**A .ihorse project opens and saves from everywhere a photo goes, and imagehorse.app/ihorse opens one in your browser to look inside.**
 
-In Export, Selected image, switch on Limit file size and type a size
-such as Under 150 KB. Export keeps the highest quality whose final file
-fits, says what it measured down to the byte, and Download writes that
-exact file. Compare… opens the file next to the edit it came from:
-Split, Edited, Export or Difference, at Fit or 100%. The Recipe list
-starts with Article image, Product photo and Social card, says which
-settings it changes before anything is written, and the pencil edits a
-recipe or saves a copy of an example. A recipe holds settings only,
-never a photo. Batch › Resize & Compress ends with File savings, the
-before and after of every photo it wrote, and Stop after this photo
-ends a run between photos.
+Drop a .ihorse file on the window, or pick it in Browse Files or the
+New dialog, and it opens as a new photo with its layers, masks and
+editable text and shapes; images in the same drop are added as before.
+The Export dialog has an IHORSE tile (Save Project), and the command
+palette has Save Project and Open Project. Settings › Import / Export
+opens a sample project to try. A full gallery leaves the photo on
+screen as it was instead of replacing it.
 
-Settings › Import / Export has Save project and Open project: a
-.ihorse file keeps every layer, mask and color overlay, and its text,
-shapes, arrows and pins stay editable when it opens again. It keeps
-hidden layers and what is under a mask too, so share a PNG when only
-the visible picture should travel. The undo history isn't saved.
+imagehorse.app/ihorse explains the format and opens the sample, or any
+.ihorse you drop on it, right in the page: its layers, masks and
+editable objects, and what the file keeps that the picture doesn't
+show. Nothing is uploaded. The blog post "Save the work, not just the
+picture." tells the story.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

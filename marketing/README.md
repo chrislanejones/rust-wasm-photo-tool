@@ -34,6 +34,5 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v10.1 — 2026-12-15**, Export keeps a photo under a file size you type,
-compares that file with the edit and saves recipes; a .ihorse project keeps text
-and shapes editable.
+Latest: **v10.2 — 2026-12-15**, a .ihorse project opens and saves from everywhere a
+photo goes, and /ihorse opens one in the browser to look inside.
