@@ -464,6 +464,13 @@ const CARD_COPY: Record<string, CardCopy> = {
     detail:
       "After a reopen, the older steps are rebuilt from the op log while the editor is idle, so the first save after a reopen went from 4.8 s to 168 ms in our test. The archive is still v6 plus a trailer, so going back to v9.84 still opens every photo (ADR-112).",
   },
+  "Image Horse project file (.ihorse)": {
+    group: "layers",
+    title: "Project file (.ihorse)",
+    plain: "Save a photo as a project and open it again later, here or on another device, with its text, arrows and pins still editable.",
+    detail:
+      "Save Project in Export (the IHORSE tile), the command palette or Settings › Import / Export. Drop a .ihorse on the window to open it. Every layer, mask and color overlay is kept; hidden layers and what a mask hides travel with the file, and Save says so. No undo history. imagehorse.app/ihorse opens one in the browser.",
+  },
   "OpenRaster export and import": {
     group: "layers",
     title: "OpenRaster import & export",
@@ -515,6 +522,20 @@ const CARD_COPY: Record<string, CardCopy> = {
     detail:
       "A recipe sets size, format, quality and camera info, plus a name pattern for the ZIP. One image keeps the name you typed. Photos in the gallery stay as they are. Saved recipes sync when you're signed in.",
   },
+  "Export under a file size limit": {
+    group: "export",
+    title: "Under a file size",
+    plain: "Type Under 150 KB and Export keeps the best quality whose file fits, for an upload form or a CMS with a cap.",
+    detail:
+      "Export › Selected image › Limit file size, for JPEG, WebP, AVIF or PNG with no recipe picked. It measures the final file, camera info included, and says what it got: 147 KB · WebP · Quality 63, then the exact bytes. Download writes that same file. 1 KB here is 1,000 bytes, as upload forms count it. If it can't fit, it says so and offers Resize. PNG is lossless, so it is measured once and fits or doesn't.",
+  },
+  "Compare Edited and Export": {
+    group: "export",
+    title: "Compare Edited and Export",
+    plain: "See the file you're about to download next to your edit, before you send it.",
+    detail:
+      "Compare… under the measured size. Split, Edited, Export or Difference, at Fit or 100%. Export is the very file Download writes, decoded the way a viewer opens it. Difference shows the change ×8 and counts the pixels it touched.",
+  },
   // Keyed by the feature name in features.ts (docs/04-Features.md); the two move together.
   "Compare two photos": {
     group: "edit",
@@ -543,9 +564,9 @@ const CARD_COPY: Record<string, CardCopy> = {
     group: "edit",
     title: "Batch Resize & Compress",
     plain:
-      "One size, format and quality for the whole gallery. Or set Under N KiB and each photo gets the best quality that fits.",
+      "One size, format and quality for the whole gallery, then File savings tells you how much smaller it all got.",
     detail:
-      "Batch › Resize & Compress. Every photo is done from its full-size original, one at a time, and a result bigger than the stored file is never written. Exceptions get their own size in the same pass.",
+      "Batch › Resize & Compress. Set Under N KiB (1,024 bytes) and each photo gets the best quality that fits. Every photo is done from its full-size original, one at a time, and a result bigger than the stored file is never written. Exceptions get their own size in the same pass. Stop after this photo ends a run between photos and keeps what was done.",
   },
   "Batch Redact": {
     group: "edit",
@@ -588,9 +609,9 @@ const CARD_COPY: Record<string, CardCopy> = {
   "Export formats": {
     group: "export",
     title: "Export formats",
-    plain: "One row of tiles in Export: JPEG, PNG, WebP, AVIF · SVG · ORA, PSD, with one line about the one you pick.",
+    plain: "One row of tiles in Export: JPEG, PNG, WebP, AVIF · SVG · IHORSE, ORA, PSD, with one line about the one you pick.",
     detail:
-      "SVG shows for an uploaded SVG, and ORA and PSD for one image at a time. PSD needs the PSD plugin, and a format plugin adds its own tile. The top bar's Export button, or Alt+E, opens the dialog.",
+      "SVG shows for an uploaded SVG, and IHORSE, ORA and PSD for one image at a time. PSD needs the PSD plugin, and a format plugin adds its own tile. The top bar's Export button, or Alt+E, opens the dialog.",
   },
   "Share links, and Settings → Shared": {
     group: "export",
