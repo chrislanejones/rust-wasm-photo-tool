@@ -414,7 +414,7 @@ export default function Architecture() {
             <p className="arch-schema__deck">
               Every table the app reads or writes, with its fields and indexes. Each row hangs
               straight off <code>users</code>, keyed by the editor&rsquo;s own <code>photoKey</code>,
-              except a pairing, which belongs to nobody and lasts 30 minutes at most. Never a pixel:
+              except a pairing, which belongs to nobody and lasts 35 minutes at most. Never a pixel:
               edited images stay in the browser that made them.
             </p>
           </header>
