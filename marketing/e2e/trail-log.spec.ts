@@ -97,6 +97,15 @@ test("an unknown version says so and shows the whole log", async ({ page }) => {
   await expect(page.locator(".trail-rel")).toHaveCount(PER_PAGE);
 });
 
+test("a malformed escape in the hash says so instead of breaking the page", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/trail-log#v9%E0");
+  await expect(status(page)).toContainText("There is no release called v9%E0");
+  await expect(page.locator(".trail-rel")).toHaveCount(PER_PAGE);
+  expect(errors).toEqual([]);
+});
+
 test("a month change resets the pager, counts match, and focus is never dropped", async ({ page }) => {
   await page.goto("/trail-log");
   // Next, twice: from page 1 the numbered window shows 1, 2 … last, not 3.

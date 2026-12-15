@@ -4466,8 +4466,10 @@ a { color: inherit; }
   text-decoration: none;
 }
 .made__link a:hover { text-decoration: underline; }
+/* --b-ink, not --color-focus: that orange is tuned for the dark page and is
+   1.75:1 on cream; a focus ring needs 3:1 (this ink is 16.8:1). */
 .made__link a:focus-visible {
-  outline: 2px solid var(--color-focus);
+  outline: 2px solid var(--b-ink);
   outline-offset: 3px;
   border-radius: var(--radius-sm);
 }
@@ -4508,7 +4510,7 @@ a { color: inherit; }
 .walk__cap { max-width: 60ch; font-size: var(--text-sm); color: var(--b-ink-2); }
 .walk__cap a { color: oklch(44% 0.170 45); text-underline-offset: 3px; }
 .walk__cap a:focus-visible {
-  outline: 2px solid var(--color-focus);
+  outline: 2px solid var(--b-ink);
   outline-offset: 3px;
   border-radius: var(--radius-sm);
 }

@@ -328,7 +328,15 @@ export default function Trail() {
       } else if (/^#v\d/i.test(hash)) {
         setActive("all");
         setPage(1);
-        setMissing(decodeURIComponent(hash.slice(1)));
+        // Decoded for display only; a malformed escape (#v9%E0) shows as typed
+        // rather than throwing out of the effect.
+        let label = hash.slice(1);
+        try {
+          label = decodeURIComponent(label);
+        } catch {
+          /* keep the raw fragment */
+        }
+        setMissing(label);
       } else if (e && !hash) {
         // Back to the bare /trail-log from a release link.
         setActive("all");
