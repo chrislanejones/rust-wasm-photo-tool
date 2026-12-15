@@ -126,7 +126,7 @@ jobs:
           key: ${{ steps.key.outputs.key }}
       - id: sha
         run: echo "sha256=$(sha256sum pkg/stamp_tool_bg.wasm | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pkg
           path: pkg/
@@ -253,7 +253,7 @@ jobs:
           set -o pipefail
           node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/artifacts.mjs app 2>&1 | tee build.log
           ./scripts/css-build-warnings.sh build.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: www-dist
           path: www-dist/
@@ -309,7 +309,7 @@ jobs:
       # accessibility tree when it failed). Re-run with PW_TRACE=on for a trace.
       - name: Keep the failure screenshots
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-failures-${{ matrix.shard }}
           path: test-results/
@@ -317,7 +317,7 @@ jobs:
           if-no-files-found: ignore
       - name: Keep the blob report (timing summary)
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: blob-e2e-${{ matrix.shard }}
           path: blob-report/
@@ -349,14 +349,14 @@ jobs:
           path: www-dist
       - run: pnpm exec playwright test --project=serial
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-failures-serial
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
       - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: blob-e2e-serial
           path: blob-report/
