@@ -44,6 +44,33 @@ export interface ExportRecipe {
 }
 
 export const BUILT_IN_RECIPES: readonly ExportRecipe[] = [
+  // Examples to start from (Night 3): each keeps the photo's shape — no
+  // forced crop and no promise about any one site. Edit makes a copy of one
+  // under Saved; crop with Crop first for a set shape.
+  {
+    id: "builtin:article",
+    name: "Article image",
+    size: { fit: "width", size: 1200 },
+    format: "webp",
+    quality: 80,
+    pattern: "{name}-article",
+  },
+  {
+    id: "builtin:product",
+    name: "Product photo",
+    size: { fit: "long", size: 2000 },
+    format: "jpeg",
+    quality: 90,
+    pattern: "{name}-product",
+  },
+  {
+    id: "builtin:social",
+    name: "Social card",
+    size: { fit: "long", size: 1200 },
+    format: "jpeg",
+    quality: 85,
+    pattern: "{name}-social",
+  },
   {
     id: "builtin:instagram",
     name: "Instagram 1080×1350",
@@ -231,4 +258,75 @@ export function describeRecipe(r: ExportRecipe): string {
     case "keep":
       return `same size ${fmt}`;
   }
+}
+
+const FORMAT_LABEL: Record<ExportFormat, string> = { png: "PNG", jpeg: "JPEG", webp: "WebP", avif: "AVIF" };
+
+/** A recipe's size, in words: "1600 px long edge". */
+function sizeWords(size: RecipeSize): string {
+  switch (size.fit) {
+    case "exact":
+      return `${size.width}×${size.height}`;
+    case "width":
+      return `${size.size} px wide`;
+    case "long":
+      return `${size.size} px long edge`;
+    case "keep":
+      return "Original size";
+  }
+}
+
+/** One row of the "what this recipe changes" list. `changed` rows read
+ *  "before → after"; the rest name the value that stays. */
+export interface RecipeChangeRow {
+  term: string;
+  value: string;
+  changed: boolean;
+}
+
+/** What picking `recipe` changes, before anything is written (Night 3:
+ *  "show which settings will change before applying"). `current` is the
+ *  dialog as it stands: its format and quality, and either
+ *  - `photo`: the one photo a Selected download writes, at the size the
+ *    export starts from — the size row is then exact, "4000×3000 → 1200×900";
+ *  - `shapes`: every photo a ZIP covers. A ZIP takes an edited photo from its
+ *    edit and an untouched one from its full-size file, which the dialog
+ *    can't know without loading each, so only the SHAPE is trusted: the size
+ *    row gives the rule, and an exact size says how many it crops.
+ *  Pure: the numbers come from the export's own geometry (recipeGeometry). */
+export function recipeChangeRows(
+  recipe: ExportRecipe,
+  current: {
+    format: ExportFormat;
+    quality: number;
+    photo?: { w: number; h: number } | null;
+    shapes?: readonly { w: number; h: number }[];
+  },
+): RecipeChangeRow[] {
+  const rows: RecipeChangeRow[] = [];
+  const pair = (term: string, from: string, to: string) =>
+    rows.push(from === to ? { term, value: to, changed: false } : { term, value: `${from} → ${to}`, changed: true });
+  // A crop of a pixel or less is rounding, not a crop.
+  const crops = (w: number, h: number) => {
+    const g = recipeGeometry(w, h, recipe.size);
+    return w - g.crop.width > 1 || h - g.crop.height > 1 ? g : null;
+  };
+
+  pair("Format", FORMAT_LABEL[current.format], FORMAT_LABEL[recipe.format]);
+
+  const photo = current.photo && current.photo.w > 0 && current.photo.h > 0 ? current.photo : null;
+  if (photo) {
+    const g = recipeGeometry(photo.w, photo.h, recipe.size);
+    pair("Size", `${photo.w}×${photo.h}`, `${g.width}×${g.height}`);
+    const c = crops(photo.w, photo.h);
+    if (c) rows.push({ term: "Crop", value: `${c.crop.width}×${c.crop.height} from the center`, changed: true });
+  } else {
+    rows.push({ term: "Size", value: sizeWords(recipe.size), changed: recipe.size.fit !== "keep" });
+    const shapes = (current.shapes ?? []).filter((s) => s.w > 0 && s.h > 0);
+    const cropped = shapes.filter((s) => crops(s.w, s.h)).length;
+    if (cropped) rows.push({ term: "Crop", value: `${cropped} of ${shapes.length}, from the center`, changed: true });
+  }
+
+  pair("Quality", String(current.quality), String(recipe.quality));
+  return rows;
 }

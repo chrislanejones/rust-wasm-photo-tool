@@ -3,6 +3,7 @@ import {
   BUILT_IN_RECIPES,
   findRecipe,
   normalizeRecipes,
+  recipeChangeRows,
   recipeFileStem,
   recipeGeometry,
 } from "./exportRecipes";
@@ -88,5 +89,60 @@ describe("normalizeRecipes", () => {
 it("findRecipe looks in the built-ins, then the saved", () => {
   expect(findRecipe("builtin:instagram", [])?.name).toBe("Instagram 1080×1350");
   expect(findRecipe(null, [])).toBeNull();
-  expect(BUILT_IN_RECIPES).toHaveLength(3);
+  expect(BUILT_IN_RECIPES).toHaveLength(6);
+});
+
+describe("the examples (Night 3)", () => {
+  it("lead the built-ins and keep each photo's shape: no forced crop", () => {
+    expect(BUILT_IN_RECIPES.slice(0, 3).map((r) => r.name)).toEqual(["Article image", "Product photo", "Social card"]);
+    for (const r of BUILT_IN_RECIPES.slice(0, 3)) {
+      expect(r.size.fit, r.name).not.toBe("exact");
+      // Settings only: nothing in a recipe could hold an image.
+      expect(Object.keys(r).sort(), r.name).toEqual(["format", "id", "name", "pattern", "quality", "size"]);
+    }
+  });
+});
+
+describe("recipeChangeRows", () => {
+  const article = findRecipe("builtin:article", [])!;
+  const insta = findRecipe("builtin:instagram", [])!;
+  const text = (rows: ReturnType<typeof recipeChangeRows>) =>
+    rows.map(({ term, value, changed }) => `${term}: ${value}${changed ? " *" : ""}`);
+  const one = (r: typeof article, w = 4000, h = 3000, format: "jpeg" | "webp" = "jpeg", quality = 75) =>
+    text(recipeChangeRows(r, { format, quality, photo: { w, h } }));
+
+  it("one photo: each setting before → after, by the export's own geometry", () => {
+    expect(one(article)).toEqual(["Format: JPEG → WebP *", "Size: 4000×3000 → 1200×900 *", "Quality: 75 → 80 *"]);
+  });
+
+  it("names what stays: a photo already small enough, the same format and quality", () => {
+    expect(one(article, 800, 600, "webp", 80)).toEqual(["Format: WebP", "Size: 800×600", "Quality: 80"]);
+  });
+
+  it("an exact size says it crops, and how much", () => {
+    expect(one(insta)).toEqual([
+      "Format: JPEG",
+      "Size: 4000×3000 → 1080×1350 *",
+      "Crop: 2400×3000 from the center *",
+      "Quality: 75 → 85 *",
+    ]);
+    // Already 4:5: scaled, not cropped — a rounding pixel is not a crop.
+    expect(one(insta, 2001, 2501)).not.toContain(expect.stringMatching(/^Crop/));
+  });
+
+  it("a ZIP: the rule, and for an exact size how many photos it crops", () => {
+    const shapes = [{ w: 2048, h: 1536 }, { w: 1200, h: 1500 }, { w: 1000, h: 800 }];
+    expect(text(recipeChangeRows(article, { format: "jpeg", quality: 75, shapes }))).toEqual([
+      "Format: JPEG → WebP *",
+      "Size: 1200 px wide *",
+      "Quality: 75 → 80 *",
+    ]);
+    expect(text(recipeChangeRows(insta, { format: "jpeg", quality: 75, shapes }))).toContain(
+      "Crop: 2 of 3, from the center *",
+    );
+  });
+
+  it("a photo with no known size gives the rule, not a made-up size", () => {
+    expect(one(article, 0, 0)[1]).toBe("Size: 1200 px wide *");
+  });
 });
