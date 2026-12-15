@@ -14,6 +14,7 @@
 
 import { POSTS, postPath, type Post } from "./data/posts";
 import { OPENRASTER_FAQ, ORA_TO_PNG_FAQ, ORA_TO_PSD_FAQ, WHAT_IS_ORA_FAQ } from "./data/openraster";
+import { IHORSE_FAQ } from "./data/ihorse";
 import { FEATURES } from "./data/features";
 
 /** Counted, not typed: the feature list is generated from docs/04-Features.md, so a
@@ -191,6 +192,21 @@ export const ROUTES: readonly Route[] = [
     ],
     under: "/openraster",
     faq: ORA_TO_PSD_FAQ,
+  },
+  {
+    to: "/ihorse",
+    label: "Project file (.ihorse)",
+    title: "The .ihorse project file — open one in your browser",
+    description:
+      "An Image Horse project keeps layers, masks and every text, arrow and pin editable. Explore a sample in your browser, see what's inside, and how it compares to .ora and PNG.",
+    ogImage: "/og/ihorse.png",
+    sources: [
+      "marketing/src/pages/Ihorse.tsx",
+      "marketing/src/components/IhorseViewer.tsx",
+      "marketing/src/lib/ihorse.ts",
+      "marketing/src/data/ihorse.ts",
+    ],
+    faq: IHORSE_FAQ,
   },
   {
     to: "/pricing",

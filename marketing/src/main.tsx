@@ -7,6 +7,7 @@ import "./tokens.css";
 import "./styles.css";
 import "./tool-page.css";
 import "./openraster.css";
+import "./ihorse.css";
 import "./trail.css";
 import "./pager.css";
 import "./features.css";

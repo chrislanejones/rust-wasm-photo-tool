@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Build app/public/samples/sample-project.ihorse, the project that Settings ›
-// Import / Export › "Explore a sample project" opens (ADR-117, Night 2) and
-// the /ihorse page shows (Night 3).
+// Import / Export › "Explore a sample project" opens (ADR-117, Night 2), and
+// the same bytes at marketing/public/samples/, which the /ihorse page shows
+// (Night 3). Two copies because the editor and the site deploy apart.
 //
 // It is made BY THE APP, not written by hand: the script serves the production
 // build (the e2e server), draws a picture that is not anybody's photo, builds a
@@ -24,6 +25,7 @@ import { chromium } from "@playwright/test";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "app/public/samples/sample-project.ihorse");
+const SITE_OUT = join(ROOT, "marketing/public/samples/sample-project.ihorse");
 const PORT = Number(process.env.PW_PORT ?? 4319);
 const BASE = `http://localhost:${PORT}`;
 
@@ -164,9 +166,12 @@ try {
     page.waitForEvent("download", { timeout: 60_000 }),
     dialog.getByRole("button", { name: "Save project" }).click(),
   ]);
-  mkdirSync(dirname(OUT), { recursive: true });
-  writeFileSync(OUT, readFileSync(await dl.path()));
-  console.log(`wrote ${OUT} (${readFileSync(OUT).length} bytes)`);
+  const bytes = readFileSync(await dl.path());
+  for (const out of [OUT, SITE_OUT]) {
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, bytes);
+    console.log(`wrote ${out} (${bytes.length} bytes)`);
+  }
   await browser.close();
 } finally {
   stop();

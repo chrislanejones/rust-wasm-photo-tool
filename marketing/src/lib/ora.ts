@@ -120,7 +120,9 @@ interface ZipEntry {
   start: number;
 }
 
-function readZip(buf: ArrayBuffer) {
+/** Read a ZIP's central directory. Shared with lib/ihorse.ts: a .ihorse is
+ *  the same kind of archive with a different manifest. */
+export function readZip(buf: ArrayBuffer) {
   const dv = new DataView(buf);
   const u8 = new Uint8Array(buf);
   // The end-of-central-directory record is at the tail, behind a comment of
