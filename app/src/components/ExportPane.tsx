@@ -4,7 +4,7 @@ import { useAsyncTask } from "@/hooks/useAsyncTask";
 import { isSuperseded } from "@/lib/engine/superseded";
 import type { MutableRefObject } from "react";
 import type { ImageHorseTool } from "stamp_tool";
-import { FolderOpen, Package, Puzzle, Save, Upload } from "lucide-react";
+import { FolderOpen, Package, Puzzle, Save, Sparkles, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -55,7 +55,7 @@ export function ExportPane({
   imageName,
   onAddPhotos,
 }: OpenRasterControls) {
-  const [busy, setBusy] = useState<"export" | "import" | "save-project" | "open-project" | null>(null);
+  const [busy, setBusy] = useState<"export" | "import" | "save-project" | "open-project" | "sample" | null>(null);
   const projectInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Formats the active plugins add (Settings → Plugins). Empty while the
@@ -140,6 +140,23 @@ export function ExportPane({
     }
   };
 
+  // The sample project ships with the app (scripts/make-sample-ihorse.mjs
+  // builds it) but is NOT precached: it is fetched when asked for, so it
+  // needs the network once, and costs nothing for anyone who never opens it.
+  const handleOpenSample = async () => {
+    setBusy("sample");
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}samples/sample-project.ihorse`);
+      if (!res.ok) throw new Error(`sample project: HTTP ${res.status}`);
+      const file = new File([await res.blob()], "Sample project.ihorse");
+      await handleOpenProject(file);
+    } catch (err) {
+      console.error("Open sample project failed:", err);
+      toast.error("Couldn't load the sample project.");
+      setBusy(null);
+    }
+  };
+
   const handleExport = async () => {
     setBusy("export");
     try {
@@ -195,6 +212,10 @@ export function ExportPane({
             {busy === "open-project" ? "Opening…" : "Open project"}
           </Button>
         </div>
+        <Button variant="ghost" disabled={anyBusy} onClick={() => void handleOpenSample()} className="w-full">
+          {busy === "sample" ? <Spinner size={16} /> : <Sparkles />}
+          {busy === "sample" ? "Loading…" : "Explore a sample project"}
+        </Button>
         <AsyncStatus
           state={projectOpen.state}
           error={

@@ -27,8 +27,9 @@ const FILE_FOLD = "M14 2v5a1 1 0 0 0 1 1h5";
  *  theirs below, at module scope, so each keeps one component identity. */
 export function makeFileTypeIcon(label: string) {
   // 4 letters get 15 units, 3 get 12 — measured against the open corner
-  // (x 1 → 16) so the longest name never touches the right-hand edge.
-  const textLength = label.length >= 4 ? 15 : 12;
+  // (x 1 → 16) so the longest name never touches the right-hand edge. Two
+  // ("IH", the .ihorse tile) get 8, the same width per letter as three.
+  const textLength = label.length >= 4 ? 15 : label.length === 3 ? 12 : 8;
   function FileTypeIcon({
     className,
     style,

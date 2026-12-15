@@ -134,6 +134,8 @@ export function CommandPalette() {
   const [prefs, applyPrefs] = usePreferences();
   // AppShell session handlers (undo/redo), registered by useKeyboardShortcuts.
   const actions = usePaletteActionsStore((s) => s.actions);
+  // Save / Open Project (.ihorse), registered by useImageSession.
+  const project = usePaletteActionsStore((s) => s.project);
 
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<TabId>("all");
@@ -158,11 +160,12 @@ export function CommandPalette() {
           set: (patch) => applyPrefs({ ...prefs, ...patch }),
         },
         actions,
+        project,
         // "Go to route…" re-arms the search field as a jump box rather than
         // opening a second dialog for a text input the palette already has.
         promptRoute: () => setQuery("#/"),
       }),
-    [photoCount, onlineFeatures, prefs, applyPrefs, actions],
+    [photoCount, onlineFeatures, prefs, applyPrefs, actions, project],
   );
 
   /** Typing a route into the search field (`#/settings/security`) offers a jump
