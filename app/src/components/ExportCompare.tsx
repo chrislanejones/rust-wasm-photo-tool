@@ -277,7 +277,14 @@ function CompareBody({ asked }: { asked: ExportFormat }) {
                 width={w}
                 height={h}
                 className="absolute inset-0 size-full"
-                style={{ imageRendering: pixelated, opacity: view === "difference" ? 0.3 : 1, visibility: view === "edited" ? "hidden" : "visible" }}
+                style={{
+                  imageRendering: pixelated,
+                  opacity: view === "difference" ? 0.3 : 1,
+                  visibility: view === "edited" ? "hidden" : "visible",
+                  // Split: Export only right of the divider, as Edited only
+                  // left of it, so a partly transparent pixel is drawn once.
+                  clipPath: view === "split" ? `inset(0 0 0 ${Math.max(0, divider)}px)` : undefined,
+                }}
               />
               <canvas
                 ref={editedRef}

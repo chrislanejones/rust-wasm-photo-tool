@@ -291,3 +291,24 @@ it("closing Export clears the measurement and the render it was encoded from", a
   expect(useExportLimitStore.getState().render).toBeNull();
   expect(useExportLimitStore.getState().outcome).toBeNull();
 });
+
+it("Split shows each image on its own side: Export is clipped to the right of the divider, Edited to the left", async () => {
+  const exportDialog = renderDialog(wiring());
+  await measured(exportDialog);
+  const cmp = await openCompare(exportDialog);
+  await decodeAll();
+  const inset = (id: string) => (cmp.getByTestId(id) as HTMLCanvasElement).style.clipPath;
+  const px = (s: string) => s.match(/[\d.]+(?=px)/g)!.map(Number);
+  const stageWidth = parseFloat(cmp.getByTestId("export-compare-stage").style.width);
+  // Edited keeps the left of the divider, Export the right; together they
+  // cover the stage once, so a partly transparent pixel is never drawn twice.
+  const editedRight = px(inset("export-compare-edited"))[1]; // inset(top right bottom left)
+  const exportLeft = px(inset("export-compare-export"))[3];
+  expect(exportLeft).toBeGreaterThan(0);
+  expect(exportLeft + editedRight).toBeCloseTo(stageWidth);
+  // Export alone and Difference show the whole file.
+  fireEvent.click(cmp.getByRole("radio", { name: "Export" }));
+  expect(inset("export-compare-export")).toBe("");
+  fireEvent.click(cmp.getByRole("radio", { name: "Difference" }));
+  expect(inset("export-compare-export")).toBe("");
+});
