@@ -2587,7 +2587,7 @@ edits or the canvas stopped showing them.
 | 32  | Counted in the order the file's comment requires — the release being cut has to be IN `releases.ts` before the count runs, or the popper ships a release behind its own changelog. The trail entry for this refresh was added first, then the numbers re-derived to include it | Recorded |
 | 33  | The eight feature chips were left as they are: they are a curated list of July's headline **app-facing features**, and v7.58/v7.59 were mostly fixes and a data-loss repair. "Export format and quality are remembered" is the one plausible new chip — a curation call, not a derived number, so it is flagged rather than slipped in | Recorded |
 
-## v7.60 Change Summary — 2026-07-30
+## v7.60 Change Summary — 2026-07-29
 
 | #   | Change | Status |
 | --- | -------- | -------- |
@@ -2756,7 +2756,7 @@ edits or the canvas stopped showing them.
 | 8   | Verified in a browser, all three branches, in the backgrounded tab that made this untestable before: blocked → error toast; no image → info toast; image present → imports with no toast. The rejection branch fired rather than the timeout because Chrome rejects with "Document is not focused" when `hasFocus()` is false — the timeout covers the parked case NIGHT JOB IV measured with focus true | Verified |
 | 9   | Engine untouched — wasm still **761,213 bytes**. Gates: `tsc --noEmit` clean · lint 0 errors (59 warnings, none new) · 320 vitest · app + marketing builds succeed | Verified |
 
-## v7.66 Change Summary — 2026-08-05
+## v7.66 Change Summary — 2026-08-04
 
 | #   | Change | Status |
 | --- | ------ | ------ |
@@ -8989,7 +8989,7 @@ Three `max-lines` pins are over — AppShell by 5, the async contract test by 9,
 `useDrawingTools` by 32. Warning-level only, deliberately **not raised**, filed
 in PARKING_LOT.
 
-## v8.58 Change Summary — 2026-08-31
+## v8.58 Change Summary — 2026-08-30
 
 A placement fix and the end of a hand-maintained number, both found by the
 v8.57 user-testing pass rather than by a gate.
@@ -11050,7 +11050,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Gates** | tsc 0, eslint **0 errors** / 54 warnings, vitest **111 files / 1242 tests**, `cargo clippy --all-targets` (no features) **0**, `cargo test` no-features 0, `cargo test --features tiles,patchmatch` **578 passed**, guardrails OK, app build 0. |
 | **Verified in a browser** | Sample photo → Edit → Layers → Add mask → Show entire layer on the **merged** build: tile reads "Painting mask", the chip reads "Editing mask · black hides, white reveals", the ring is `#000` with a `#fff` halo and `mix-blend-mode: normal`. The hand-repaired cursor survives the refactor. |
 
-## v9.2 Change Summary — 2026-09-28
+## v9.2 Change Summary — 2026-09-27
 
 **The Select panel's Refine section is readable, and Pro signups are closed.** Six PRs: Night 5 part 1 (#248), Vercel build skipping (#252), billing (#254), Refine tiles (#253), the AppShell refactor (#251) and the marketing design-system sync (#250).
 
@@ -11923,7 +11923,7 @@ issues over 72 hours. The previously recorded intermittent callout and fast
 photo-switch issues remain in the parking lot; this release does not claim to
 fix them.
 
-## v9.52 Change Summary — 2026-11-02
+## v9.52 Change Summary — 2026-11-03
 
 **Copy a photo's look and paste it onto others.**
 
@@ -11947,7 +11947,7 @@ cause (an autosave between Align and the leader follow) was tested and ruled
 out: Align moves the pin, label and leader together. imagehorse-qc is owed for
 the engine and canvas changes in #434 and #435.
 
-## v9.53 Change Summary — 2026-11-03
+## v9.53 Change Summary — 2026-11-04
 
 **Storage that cleans up after itself, and a trash for share links.**
 
@@ -11967,7 +11967,7 @@ backend suite 60/60 (24 new, each mutation-checked); app 2,158 unit tests; edito
 marketing production builds pass. No engine change. Not yet looked at in a browser: the
 Trash in Settings › Shared.
 
-## v9.54 Change Summary — 2026-11-04
+## v9.54 Change Summary — 2026-11-05
 
 **Send photos from your phone to your computer.**
 
