@@ -1,6 +1,7 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { binarySize, percentSmaller } from "../app/src/lib/fileSavings";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The first bulk night (Night 10-28, §2), through the real UI:
@@ -56,7 +57,7 @@ async function makeJpegs(page: Page, specs: Spec[]) {
   return specs.map((s, i) => ({ name: `${s.name}.jpg`, mimeType: "image/jpeg", buffer: Buffer.from(b64[i]!, "base64") }));
 }
 
-async function open(page: Page, specs: Spec[]) {
+async function open(page: Page, specs: Spec[], extra: { name: string; mimeType: string; buffer: Buffer }[] = []) {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
@@ -65,10 +66,10 @@ async function open(page: Page, specs: Spec[]) {
       : route.abort();
   });
   await page.goto("/");
-  const files = await makeJpegs(page, specs);
+  const files = [...(await makeJpegs(page, specs)), ...extra];
   await page.locator('input[type="file"]').first().setInputFiles(files);
   await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 60_000 });
-  await expect(page.locator('[aria-label^="Select photo"]')).toHaveCount(specs.length, { timeout: 60_000 });
+  await expect(page.locator('[aria-label^="Select photo"]')).toHaveCount(files.length, { timeout: 60_000 });
   await page.waitForTimeout(1500);
 }
 
@@ -164,14 +165,14 @@ async function outputSize(page: Page, width: number): Promise<void> {
   await expect(page.getByRole("slider", { name: "Output size", exact: true })).toHaveAttribute("aria-valuetext", `${width}px`);
 }
 
-test("Batch Resize 1600 / WebP / under 300 KB on 6 large photos", async ({ page }) => {
+test("Batch Resize 1600 / WebP / under 300 KiB on 6 large photos", async ({ page }) => {
   test.setTimeout(300_000);
   await open(page, LARGE);
   await openBatchResize(page);
 
   await outputSize(page, 1600);
   await page.getByRole("radio", { name: "WebP", exact: true }).click();
-  await page.getByLabel("Under (KB, optional)").fill("300");
+  await page.getByLabel("Under (KiB, optional)").fill("300");
 
   const stop = await heapSampler(page);
   await page.getByRole("button", { name: /^Resize All Images/ }).click();
@@ -185,7 +186,7 @@ test("Batch Resize 1600 / WebP / under 300 KB on 6 large photos", async ({ page 
     expect(r.status, r.text).toBe("resized");
     expect(r.width, r.text).toBeLessThanOrEqual(1600);
     expect(r.mime, r.text).toBe("image/webp");
-    const after = Number(/→ ([\d,]+) KB/.exec(r.text)![1]!.replace(/,/g, ""));
+    const after = Number(/→ ([\d,]+) KiB/.exec(r.text)![1]!.replace(/,/g, ""));
     expect(after, r.text).toBeLessThanOrEqual(300);
   }
   // From the ORIGINALS: the photos not on the canvas came out 1600 wide even
@@ -209,6 +210,8 @@ test("a photo that would grow is kept and reported", async ({ page }) => {
   const tiny = rows.find((r) => r.name.startsWith("tiny"))!;
   expect(tiny.status, tiny.text).toBe("kept");
   expect(tiny.text).toContain("would have grown");
+  // File savings counts the kept photo at its stored size on both sides.
+  await expect(page.getByTestId("batch-file-savings")).toHaveText(`File savings: ${savingsHead(await rowBytes(page))}`);
 });
 
 test("Exceptions (portraits) at 1080 while Main is 1600", async ({ page }) => {
@@ -229,6 +232,115 @@ test("Exceptions (portraits) at 1080 while Main is 1600", async ({ page }) => {
     expect(r.status, r.text).toBe("resized");
     expect(r.width, r.text).toBe(r.name.startsWith("tall") ? 1080 : 1600);
   }
+  // File savings: Main and Exceptions in one line, each photo once.
+  const b = await rowBytes(page);
+  expect(b).toHaveLength(5);
+  await expect(page.getByTestId("batch-file-savings")).toHaveText(`File savings: ${savingsHead(b)}`);
+});
+
+// ── Night 3 · file savings ──────────────────────────────────────────────────
+
+type Bytes = { name: string; status: string; before: number; after: number | null; text: string };
+
+/** Each result row's exact bytes, as the row recorded them. */
+async function rowBytes(page: Page): Promise<Bytes[]> {
+  return page.getByRole("list", { name: "Resize results" }).locator("li").evaluateAll((lis) =>
+    lis.map((li) => {
+      const b = li.querySelector("[data-bytes-before]")!;
+      const after = b.getAttribute("data-bytes-after");
+      return {
+        name: li.querySelector("span span")?.textContent ?? "",
+        status: li.getAttribute("data-status") ?? "",
+        before: Number(b.getAttribute("data-bytes-before")),
+        after: after === null ? null : Number(after),
+        text: li.textContent ?? "",
+      };
+    }),
+  );
+}
+
+/** What the savings line must say for `rows`, worked out here from the rows'
+ *  bytes: resized at the bytes written, kept (and an SVG kept as a vector) at
+ *  its stored size, every other skip and every failure left out. */
+function savingsHead(rows: Bytes[]): string {
+  const counted = rows.filter((r) => r.status === "resized" || r.status === "kept" || r.text.includes("kept as a vector"));
+  const before = counted.reduce((s, r) => s + r.before, 0);
+  const after = counted.reduce((s, r) => s + (r.status === "resized" ? r.after! : r.before), 0);
+  const n = counted.length;
+  return `${n} image${n === 1 ? "" : "s"} · ${binarySize(before)} → ${binarySize(after)} · ${percentSmaller(before, after)}`;
+}
+
+test("file savings: the rows' bytes, with over-limit and left-out files apart", async ({ page }) => {
+  test.setTimeout(300_000);
+  const specs: Spec[] = [
+    { name: "big-1", w: 2600, h: 1950, q: 0.95 },
+    { name: "big-2", w: 2400, h: 1800, q: 0.95 },
+    { name: "tiny-q10", w: 400, h: 300, q: 0.1 },
+  ];
+  await open(page, specs);
+  await openBatchResize(page);
+
+  // Keep the size: the photo open on the canvas (a working copy of at most
+  // 2048 px) can't be written at its stored size, so it is skipped — not
+  // processed. Under 1 KiB is out of reach for every photo.
+  const box = page.getByRole("spinbutton", { name: "Output size value", exact: true });
+  await box.fill("0");
+  await box.press("Enter");
+  await expect(page.getByRole("slider", { name: "Output size", exact: true })).toHaveAttribute("aria-valuetext", "Keep");
+  await page.getByRole("radio", { name: "WebP", exact: true }).click();
+  await page.getByLabel("Under (KiB, optional)").fill("1");
+  await page.getByRole("button", { name: /^Resize All Images/ }).click();
+  await expect(page.getByRole("list", { name: "Resize results" }).locator("li")).toHaveCount(3, { timeout: 240_000 });
+
+  const rows = await rowBytes(page);
+  console.log("ROWS\n" + rows.map((r) => `${r.status} ${r.before} ${r.after} ${r.text}`).join("\n"));
+  const onCanvas = rows.filter((r) => r.text.includes("open at working size"));
+  expect(onCanvas, "the open photo is left out").toHaveLength(1);
+
+  const savings = page.getByTestId("batch-file-savings");
+  await expect(savings).toContainText(`File savings: ${savingsHead(rows)}`);
+  // Every counted file is over 1 KiB, so every one is named as over its limit.
+  const counted = rows.length - onCanvas.length;
+  await expect(savings).toContainText(`${counted} over their limit`);
+  await expect(savings).toContainText("Left out: 1 not processed");
+  // The status line above it is unchanged in kind: one count per status.
+  await expect(page.getByTestId("batch-summary")).toHaveText(/^\d+ resized/);
+});
+
+test("Stop ends a run between photos; a second run counts each photo once", async ({ page }) => {
+  test.setTimeout(360_000);
+  const specs: Spec[] = Array.from({ length: 6 }, (_, i) => ({ name: `photo-${i + 1}`, w: 2000, h: 1500, q: 0.95 }));
+  await open(page, specs);
+  await openBatchResize(page);
+  await outputSize(page, 1080);
+
+  await page.getByRole("button", { name: /^Resize All Images/ }).click();
+  const list = page.getByRole("list", { name: "Resize results" }).locator("li");
+  await expect(list.first()).toBeVisible({ timeout: 120_000 });
+  await page.getByRole("button", { name: "Stop after this photo" }).click();
+  await expect(page.getByTestId("batch-summary")).toHaveText(/^Stopped after (\d) of 6 · \d resized$/, { timeout: 120_000 });
+  const done = Number((await page.getByTestId("batch-summary").textContent())!.match(/after (\d)/)![1]);
+  expect(done).toBeGreaterThanOrEqual(1);
+  expect(done).toBeLessThan(6);
+  await expect(list).toHaveCount(done);
+  const stopped = await rowBytes(page);
+  const savings = page.getByTestId("batch-file-savings");
+  await expect(savings).toContainText(`File savings: ${savingsHead(stopped)}`);
+  await expect(savings).toContainText(`Left out: ${6 - done} not processed`);
+  await expect(page.getByRole("button", { name: "Stop after this photo" })).toHaveCount(0);
+
+  // Run again: a fresh report of six rows, from the files as they are now —
+  // the ones already done start from their new size, and nothing is counted
+  // twice.
+  await page.getByRole("button", { name: /^Resize All Images/ }).click();
+  await expect(page.getByTestId("batch-summary")).toHaveText(/^6 resized|^\d resized · \d kept/, { timeout: 240_000 });
+  const again = await rowBytes(page);
+  expect(again).toHaveLength(6);
+  for (const r of stopped.filter((x) => x.status === "resized")) {
+    const now = again.find((x) => x.name === r.name)!;
+    expect(now.before, `${r.name} starts from what the first run wrote`).toBe(r.after);
+  }
+  await expect(savings).toHaveText(`File savings: ${savingsHead(again)}`);
 });
 
 // ── 229 · Export recipes ────────────────────────────────────────────────────
@@ -273,19 +385,31 @@ async function openDownloadAll(page: Page) {
   return dialog;
 }
 
-test("Recipe Instagram 1080×1350: 1080×1350 JPEGs named by the pattern; the gallery is unchanged", async ({ page }) => {
+test("a saved exact-size recipe: 1080×1350 JPEGs cropped from the center, named by the pattern; the gallery is unchanged", async ({ page }) => {
   test.setTimeout(240_000);
   const specs = LARGE.slice(0, 3).map((s) => ({ ...s, w: Math.round(s.w / 2), h: Math.round(s.h / 2) }));
   await open(page, specs);
   const before = await page.locator('[aria-label^="Select photo"]').count();
 
   const dialog = await openDownloadAll(page);
-  await dialog.getByLabel("Recipe").selectOption({ label: "Instagram 1080×1350" });
-  await expect(dialog.locator("#export-summary")).toHaveText("3 images · Instagram 1080×1350 · ZIP");
+  // No built-in has an exact size (the Instagram one was removed): save one.
+  await dialog.getByRole("button", { name: "Save recipe" }).click();
+  const form = dialog.getByRole("form", { name: "New recipe" });
+  await form.getByLabel("Recipe name").fill("Portrait 1080×1350");
+  await form.getByRole("radio", { name: "JPEG", exact: true }).click();
+  await form.getByRole("radio", { name: "Exact", exact: true }).click();
+  await form.getByLabel("Width (px)").fill("1080");
+  await form.getByLabel("Height (px)").fill("1350");
+  await form.getByLabel("Quality").fill("85");
+  await form.getByLabel("Name pattern").fill("{name}-portrait");
+  await form.getByRole("button", { name: "Save recipe" }).click();
+  await expect(dialog.getByLabel("Recipe")).toHaveValue(/^r-/);
+  await expect(dialog.getByLabel("Batch settings")).toContainText(/Crop\s*3 of 3, from the center/);
+  await expect(dialog.locator("#export-summary")).toHaveText("3 images · Portrait 1080×1350 · ZIP");
   const button = dialog.getByRole("button", { name: "Download ZIP", exact: true });
   const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 120_000 }), button.click()]);
   const zip = readZip(readFileSync((await dl.path())!));
-  expect([...zip.keys()].sort()).toEqual(specs.map((s) => `${s.name}-instagram.jpg`).sort());
+  expect([...zip.keys()].sort()).toEqual(specs.map((s) => `${s.name}-portrait.jpg`).sort());
   for (const [name, bytes] of zip) expect(jpegSize(bytes), name).toEqual({ w: 1080, h: 1350 });
 
   // The gallery: same photos, same sizes as before (Batch would have changed them).
@@ -339,4 +463,64 @@ test("a saved recipe survives a reload", async ({ page }) => {
   await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 60_000 });
   dialog = await openDownloadAll(page);
   await expect(dialog.getByLabel("Recipe").locator("option", { hasText: "Blog 1200" })).toHaveCount(1);
+});
+
+test("an edited example recipe: what it changes, saved, after a reload it applies, and no image is stored", async ({ page }) => {
+  test.setTimeout(240_000);
+  const specs = LARGE.slice(0, 2).map((s, i) => ({ ...s, w: 2000 + i * 40, h: 1500 }));
+  await open(page, specs);
+  let dialog = await openDownloadAll(page);
+  const recipe = dialog.getByLabel("Recipe");
+  await recipe.selectOption({ label: "Article image" });
+  const batch = dialog.getByLabel("Batch settings");
+  // Before anything is written: what the recipe changes.
+  await expect(batch).toContainText(/Format\s*\S+ → WebP|Format\s*WebP/);
+  await expect(batch).toContainText(/Size\s*1200 px wide/);
+  await expect(batch).toContainText(/Quality\s*(\d+ → )?80/);
+  await expect(dialog.getByText(/Keeps each photo's shape/)).toBeVisible();
+
+  // Edit makes a copy under Saved; the example stays.
+  await dialog.getByRole("button", { name: "Edit recipe" }).click();
+  const form = dialog.getByRole("form", { name: "New recipe" });
+  await expect(form.getByLabel("Recipe name")).toHaveValue("Article image (copy)");
+  await form.getByLabel("Recipe name").fill("Article 1000");
+  await form.getByLabel("Size (px)").fill("1000");
+  await form.getByRole("button", { name: "Save recipe" }).click();
+  await expect(recipe).toHaveValue(/^r-/);
+  await expect(batch).toContainText(/Size\s*1000 px wide/);
+
+  await page.reload();
+  const resume = page.getByRole("button", { name: /Resume editing/i });
+  await resume.waitFor({ state: "visible", timeout: 30_000 });
+  await resume.click();
+  await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 60_000 });
+
+  // Settings only: the stored recipe holds no pixels, no thumbnail, no photo.
+  const stored = await page.evaluate(() => localStorage.getItem("image-horse-prefs") ?? "");
+  const saved = (JSON.parse(stored) as { exportRecipes: Record<string, unknown>[] }).exportRecipes;
+  expect(saved).toHaveLength(1);
+  expect(Object.keys(saved[0]).sort()).toEqual(["cameraInfo", "format", "id", "name", "pattern", "quality", "size"]);
+  expect(saved[0]).toMatchObject({ name: "Article 1000", format: "webp", quality: 80, size: { fit: "width", size: 1000 } });
+  expect(JSON.stringify(saved[0]).length).toBeLessThan(300);
+  expect(stored).not.toMatch(/data:|blob:|[A-Za-z0-9+/]{200,}/);
+
+  dialog = await openDownloadAll(page);
+  await dialog.getByLabel("Recipe").selectOption({ label: "Article 1000" });
+  await expect(dialog.locator("#export-summary")).toHaveText("2 images · Article 1000 · ZIP");
+  const button = dialog.getByRole("button", { name: "Download ZIP", exact: true });
+  const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 120_000 }), button.click()]);
+  const zip = readZip(readFileSync((await dl.path())!));
+  expect([...zip.keys()].sort()).toEqual(specs.map((s) => `${s.name}-article.webp`).sort());
+  for (const s of specs) {
+    const b64 = zip.get(`${s.name}-article.webp`)!.toString("base64");
+    const size = await page.evaluate(async (data) => {
+      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+      const bmp = await createImageBitmap(new Blob([bytes], { type: "image/webp" }));
+      const out = { w: bmp.width, h: bmp.height };
+      bmp.close();
+      return out;
+    }, b64);
+    // 1000 px wide, the photo's own shape: no crop.
+    expect(size, s.name).toEqual({ w: 1000, h: Math.round((s.h * 1000) / s.w) });
+  }
 });
