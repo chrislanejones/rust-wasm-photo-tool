@@ -41,9 +41,9 @@ export default function Features() {
             <h1 className="fxv-head__title">Everything the editor does, in plain words.</h1>
           </div>
           <p className="fxv-head__deck">
-            Annotate, select, enhance, export &mdash; all of it runs on your own machine, and the
-            editing tools are free. Pick a group, or just scroll. Each card has a plain line first
-            and the engineering line underneath.
+            Mark up a screenshot, edit a photo, get files ready to send. The editing tools run on
+            your own machine and are free. Pick a group, or just scroll. Each card has a plain line
+            first and the engineering line underneath.
           </p>
         </header>
 

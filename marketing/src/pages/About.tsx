@@ -48,7 +48,12 @@ export default function About() {
           <p className="about-head__deck">
             Image Horse is one person&rsquo;s project. It started as a way to crop and compress a
             photo without handing it to somebody else&rsquo;s server, and the browser turned out
-            to be capable of far more than that.
+            to be capable of far more than that. The idea hasn&rsquo;t changed: editing that is
+            simple enough to start in a tab and private enough to keep your pictures on your own
+            device while you work.{" "}
+            <a href={EDITOR_URL} {...external}>
+              Try it in the editor
+            </a>
           </p>
         </header>
 

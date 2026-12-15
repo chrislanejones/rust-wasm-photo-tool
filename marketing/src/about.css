@@ -58,6 +58,16 @@
   color: var(--color-ink-2);
   text-wrap: pretty;
 }
+.about-head__deck a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.about-head__deck a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
 
 /* ── the board ─────────────────────────────────────────────────────────
    Its ink is local, not token-derived: every site ink token is tuned for

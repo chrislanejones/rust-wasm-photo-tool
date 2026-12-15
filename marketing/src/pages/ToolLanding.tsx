@@ -21,7 +21,11 @@ import { toolPageFor, type RunsOn } from "../data/toolPages";
 const RUNS_ON: Record<RunsOn, { label: string; note: string }> = {
   local: {
     label: "Runs on your machine",
-    note: "Nothing is uploaded. With the network switched off, this still works.",
+    // Measured on the released editor, 12-15-2026: with a photo open, cutting
+    // the network mid-edit leaves editing and export working. Starting cold
+    // with no connection does not work yet (no service worker; the engine and
+    // codec workers load with the first photo). See "Offline" in comingSoon.ts.
+    note: "Nothing is uploaded. With a photo open, it keeps working if the network drops.",
   },
   server: {
     label: "Runs on a server · Pro",
@@ -29,7 +33,7 @@ const RUNS_ON: Record<RunsOn, { label: string; note: string }> = {
   },
   both: {
     label: "Mostly on your machine",
-    note: "The free path never uploads. The optional AI pass runs on a server and needs Pro.",
+    note: "The local path never uploads. The server parts send a photo only once you switch online features on, and the AI pass also needs Pro.",
   },
 };
 
