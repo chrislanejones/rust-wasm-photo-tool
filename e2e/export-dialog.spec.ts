@@ -5,7 +5,7 @@ import { join } from "node:path";
 // The Export dialog as ONE step that adapts to the task (Chris, 11-24-2026):
 //   1. Selected image | All images (N)             — top bar style group
 //   2. Selected: File Name (+ its extension), Recipe  ·  All: Recipe + Batch settings
-//   3. ONE Format row, JPEG PNG WebP AVIF · SVG · ORA PSD — the Shapes
+//   3. ONE Format row, JPEG PNG WebP AVIF · SVG · IHORSE ORA PSD — the Shapes
 //      picker's tiles; a group that can't apply is left out (11-28-2026)
 //   4. Privacy & Metadata                          — a drop-down, shut
 //   5. footer: what you'll get (how compressed on the right), Share link · Clipboard, ONE primary Download
@@ -47,12 +47,13 @@ test("one step: the rows, and how each scope adapts", async ({ page }) => {
   const format = dialog.getByRole("radiogroup", { name: "Format" });
   const raster = format.getByRole("radio", { name: /^(JPEG|PNG|WebP|AVIF)$/ });
   await expect(what.getByRole("radio", { name: "Selected image" })).toHaveAttribute("aria-checked", "true");
-  // ONE Format row, no Kind row (11-28-2026): JPEG PNG WebP AVIF · ORA PSD.
+  // ONE Format row, no Kind row (11-28-2026): JPEG PNG WebP AVIF · IHORSE
+  // ORA PSD (the .ihorse project leads the layered group, ADR-117).
   await expect(dialog.getByRole("radiogroup", { name: "Kind of file" })).toHaveCount(0);
-  for (const name of ["JPEG", "PNG", "WebP", "AVIF", "ORA", "PSD"]) {
+  for (const name of ["JPEG", "PNG", "WebP", "AVIF", "IHORSE", "ORA", "PSD"]) {
     await expect(format.getByRole("radio", { name, exact: true }), name).toBeVisible();
   }
-  await expect(format.getByRole("radio")).toHaveCount(6);
+  await expect(format.getByRole("radio")).toHaveCount(7);
   // A raster format on every open.
   await expect(raster.and(page.locator('[aria-checked="true"]'))).toHaveCount(1);
   await expect(dialog.getByTestId("export-format-says")).toHaveText(/^(JPEG|PNG|WebP|AVIF) — /);
@@ -97,6 +98,7 @@ test("one step: the rows, and how each scope adapts", async ({ page }) => {
   await what.getByRole("radio", { name: /^All images/ }).click();
   await expect(raster.and(page.locator('[aria-checked="true"]'))).toHaveCount(1);
   await expect(format.getByRole("radio", { name: "ORA", exact: true })).toHaveCount(0);
+  await expect(format.getByRole("radio", { name: "IHORSE", exact: true })).toHaveCount(0);
   await expect(format.getByRole("radio")).toHaveCount(4);
   await expect(dialog.getByLabel("Recipe")).toBeEnabled();
   await expect(dialog.getByRole("button", { name: "Save recipe" })).toBeEnabled();
@@ -115,12 +117,12 @@ test("the rows are radio groups: one Tab stop each, arrow keys move", async ({ p
   await page.getByRole("button", { name: "Export", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
   // The Format row is ONE radio group across its groups: arrows run from the
-  // raster group straight into the layered one.
+  // raster group straight into the layered one, which IHORSE leads.
   const format = dialog.getByRole("radiogroup", { name: "Format" });
   await format.getByRole("radio", { name: "AVIF", exact: true }).click();
   await format.getByRole("radio", { name: "AVIF", exact: true }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(format.getByRole("radio", { name: "ORA", exact: true })).toHaveAttribute("aria-checked", "true");
+  await expect(format.getByRole("radio", { name: "IHORSE", exact: true })).toHaveAttribute("aria-checked", "true");
   const tabbable = await format.getByRole("radio").evaluateAll((els) => els.filter((e) => e.getAttribute("tabindex") === "0").length);
   expect(tabbable).toBe(1);
 });

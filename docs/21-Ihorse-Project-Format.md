@@ -2,9 +2,10 @@
 
 [← Modern Chrome & Web Platform Features](20-Modern-Chrome-Web-Platform.md) · [Contents](README.md)
 
-> **Status:** version 1, Night 1 of 3 (2026-12-15). Save and Open work from
-> Settings › Import / Export. Drag-and-drop, the File menu and the command
-> palette are Night 2; the /ihorse page is Night 3. The decision is
+> **Status:** version 1, Night 2 of 3 (2026-12-15). Save and Open work from
+> Settings › Import / Export, a drop, Browse Files, the Export dialog and the
+> command palette, and Settings opens a bundled sample. The /ihorse page is
+> Night 3. The decision is
 > [ADR-117](adr/117-ihorse-is-the-native-project-file-a-zip-of-pngs-and-the-engines-own-json-without-history.md).
 
 A `.ihorse` file is a photo you can keep editing: every layer, the text,
@@ -87,6 +88,30 @@ reader that can open the file. A reader ignores fields it does not know and
 refuses a file whose `minReaderVersion` is newer than it, with "A newer
 version of Image Horse made this project."
 
+## Ways in and out
+
+| Where | What it does |
+| --- | --- |
+| Settings › Import / Export | Save project, Open project, Explore a sample project |
+| A drop on the window | a `.ihorse` opens as a new photo; images in the same drop are added as before |
+| Browse Files and the New dialog | accept `.ihorse` next to images |
+| Export dialog | an **IHORSE** tile leads the layered group (IHORSE, ORA, PSD); its button is **Save Project**. Left out under All images, as ORA is |
+| Command palette (Alt+,) | **Save Project (.ihorse)** and **Open Project (.ihorse)…** |
+
+There is no File menu in Image Horse; the Export dialog and the palette are
+where a File menu's Save and Open would be.
+
+Every way in goes through the gallery's one add funnel,
+`useImageSession.handleAddPhotos`: projects open one by one, in order, after
+any images in the same batch. If the gallery is full, the project is not
+opened, and the photo on screen is left as it was.
+
+The sample, `app/public/samples/sample-project.ihorse`, is built by
+`pnpm sample:ihorse` from the app itself (a drawn landscape, a masked
+warm-tone layer, a notes layer with text, an arrow and pins, and a hidden
+layer). Rebuild it whenever the format changes. It is fetched on demand,
+not precached for offline use.
+
 ## Where it lives
 
 | File | What |
@@ -95,14 +120,20 @@ version of Image Horse made this project."
 | [lib/ihorse/write.ts](../app/src/lib/ihorse/write.ts) | Save: one `capture_state()`, then masks, the merged image, the thumbnail |
 | [lib/ihorse/read.ts](../app/src/lib/ihorse/read.ts) | the ZIP and the manifest, with no engine (for the /ihorse viewer too) |
 | [lib/ihorse/open.ts](../app/src/lib/ihorse/open.ts) | Open as a new photo: `restoreLayerStack`, then masks and overlays |
-| [ExportPane.tsx](../app/src/components/ExportPane.tsx) | the Settings section |
+| [lib/ihorse/addFiles.ts](../app/src/lib/ihorse/addFiles.ts) | projects in the add funnel, the open toast, the file picker |
+| [lib/ihorse/download.ts](../app/src/lib/ihorse/download.ts) | Save with its privacy toast |
+| [ExportPane.tsx](../app/src/components/ExportPane.tsx) | the Settings section and the sample |
+| [session/layeredDownload.ts](../app/src/app/session/layeredDownload.ts) | the Export dialog's IHORSE and ORA buttons |
+| [commandPalette/commands.ts](../app/src/features/commandPalette/commands.ts) | the two palette commands |
 | `src/layer.rs` | `get_layer_mask`, `restore_layer_mask` |
 
 Tests: [format.test.ts](../app/src/lib/ihorse/format.test.ts) (the manifest
 and crafted files), `tests/layer_mask_restore.rs` (masks round-trip with no
 undo step), and [ihorse-roundtrip.spec.ts](../e2e/ihorse-roundtrip.spec.ts)
 (Save project, Open project, and the engine's document compared before and
-after in a real browser).
+after in a real browser), [addFiles.test.ts](../app/src/lib/ihorse/addFiles.test.ts)
+(the funnel's order and routing) and [ihorse-night2.spec.ts](../e2e/ihorse-night2.spec.ts)
+(the sample, a window drop, the Export tile, the palette).
 
 ## Not in version 1
 

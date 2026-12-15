@@ -35,6 +35,7 @@ import { DEFAULT_IMAGE_MODEL_ID } from "./aiImageDraft";
 import { CreateAIImagePanel } from "./CreateAIImagePanel";
 import { PasteSvgPanel } from "./PasteSvgPanel";
 import { isSvgFile } from "@/lib/rasterizeSvg";
+import { isIhorseFile } from "@/lib/ihorse/format";
 import { namePastedImage } from "@/lib/pastedImageName";
 import { ControlRow } from "@/components/ui/control-row";
 import { shortcutLabel } from "@/lib/platform";
@@ -260,8 +261,9 @@ export function NewActions({
     (files: File[]) => {
       // isSvgFile catches .svg files whose source hands over an empty mime;
       // the session's handleAddPhotos rasterizes them to PNG at the boundary.
+      // A .ihorse project rides along too: handleAddPhotos opens it as one.
       const images = files.filter(
-        (f) => f.type.startsWith("image/") || isSvgFile(f),
+        (f) => f.type.startsWith("image/") || isSvgFile(f) || isIhorseFile(f),
       );
       if (images.length) {
         onFiles(images);
@@ -705,7 +707,7 @@ export function NewActions({
       <input
         ref={inputRef}
         type="file"
-        accept="image/*,.svg"
+        accept="image/*,.svg,.ihorse"
         multiple
         className="hidden"
         onChange={(e) => {

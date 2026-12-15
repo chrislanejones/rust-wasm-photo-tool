@@ -95,7 +95,7 @@ type Scope = "selected" | "all";
 type Kind = "raster" | "vector" | "layers";
 
 /** Files that hold every layer of the project rather than one picture. */
-const LAYERED_IDS: FormatTileId[] = ["ora", "psd"];
+const LAYERED_IDS: FormatTileId[] = ["ihorse", "ora", "psd"];
 /** A plugin format is "With Layers" when its id is one of those, or its own
  *  hint says so ("Layered · Photoshop"). */
 const isLayeredPlugin = (p: ActiveFormat) =>
@@ -117,11 +117,14 @@ const RECIPE_LABEL: Record<ExportFormat, string> = { jpeg: "JPEG", png: "PNG", w
  *  `[&_svg]:h-6` is a descendant selector and would outrank a plain `h-8`.
  *  Module scope so each tile keeps one component identity across renders. */
 const BIG = { width: 32, height: 32 };
+/** The .ihorse tile's glyph: the lettered file icon plugins get, made once. */
+const IhorseGlyph = makeFileTypeIcon("IH");
 const FORMAT_TILE_ICONS: Record<string, React.ComponentType> = {
   jpeg: () => <FileJpegIcon style={BIG} />,
   png: () => <FilePngIcon style={BIG} />,
   webp: () => <FileWebpIcon style={BIG} />,
   avif: () => <FileAvifIcon style={BIG} />,
+  ihorse: () => <IhorseGlyph style={BIG} />,
   ora: () => <FileOraIcon style={BIG} />,
   svg: () => <FileSvgIcon style={BIG} />,
   psd: () => <FilePsdIcon style={BIG} />,

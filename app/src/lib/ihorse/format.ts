@@ -250,3 +250,9 @@ export function projectPrivacyNotes(m: Pick<IhorseManifest, "layers">): string[]
   if (masked) notes.push(`${plural(masked, "mask", "masks")} (what a mask hides is still in the file)`);
   return notes;
 }
+
+/** A project file, by name. The browser gives a .ihorse no MIME type (or a
+ *  zip one), so the extension is the only reliable sign. */
+export function isIhorseFile(f: { name: string }): boolean {
+  return /\.ihorse$/i.test(f.name);
+}

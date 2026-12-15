@@ -235,8 +235,10 @@ export default tseslint.config(
     // features/canvas/canvasMenu, behind one CanvasContextMenu wrapper.
     // 3008 -> 3005 (dock Undo/Zoom, 12-09-2026): the top bar's seven Undo /
     // Redo / Zoom props became one `appWide` object, shared with the dock.
+    // 3005 -> 3003 (.ihorse Night 2, 12-15-2026): the ORA-only download
+    // branch became one layered-file helper, session/layeredDownload.ts.
     files: ["app/src/app/AppShell.tsx"],
-    rules: { "max-lines": ["error", { max: 3005 }] },
+    rules: { "max-lines": ["error", { max: 3003 }] },
   },
   {
     // 2950 -> 2909: the Perspective tool's canvas wiring moved out to

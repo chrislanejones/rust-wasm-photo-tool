@@ -8,7 +8,7 @@
 // `toolGroups.ts`. It used to walk `TOOLS` plus the sub-mode table, which meant
 // it spoke in legacy tool names and printed the tool's label twice for any tool
 // whose first mode shared its name — the "Paint › Paint" row.
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { buildPaletteCommands, type PaletteCommand } from "./commands";
 import { useToolStore } from "@/stores/useToolStore";
 import { useUIStore } from "@/stores/useUIStore";
@@ -194,6 +194,10 @@ const AUDITED_NOT_DESTRUCTIVE = [
   "settings.theme-system",
   "action.new",
   "action.export",
+  // .ihorse (ADR-117): Save writes a new file and changes nothing; Open adds
+  // a new photo and never replaces the open one.
+  "action.save-project",
+  "action.open-project",
   "action.undo",
   "action.redo",
   "action.toggle-tools",
@@ -226,5 +230,25 @@ describe("every command is audited as destructive or not (voice confirms the des
     for (const c of cmds) {
       expect(!!c.destructive, c.id).toBe(AUDITED_DESTRUCTIVE.includes(c.id));
     }
+  });
+});
+
+// ── Save / Open Project (.ihorse, ADR-117 Night 2) ──────────────────────────
+describe("project commands", () => {
+  const project = { save: vi.fn(), open: vi.fn() };
+  it("are off until useImageSession registers them, and Save needs a photo", () => {
+    const none = buildPaletteCommands({ photoCount: 1 });
+    expect(byId(none, "action.save-project")!.disabled).toBe(true);
+    expect(byId(none, "action.open-project")!.disabled).toBe(true);
+    const empty = buildPaletteCommands({ photoCount: 0, project });
+    expect(byId(empty, "action.save-project")!.disabled).toBe(true);
+    expect(byId(empty, "action.open-project")!.disabled).toBe(false);
+  });
+  it("run the registered handlers", () => {
+    const cmds = buildPaletteCommands({ photoCount: 1, project });
+    byId(cmds, "action.save-project")!.run();
+    byId(cmds, "action.open-project")!.run();
+    expect(project.save).toHaveBeenCalledTimes(1);
+    expect(project.open).toHaveBeenCalledTimes(1);
   });
 });
