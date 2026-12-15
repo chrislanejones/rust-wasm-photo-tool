@@ -100,6 +100,7 @@ export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize 
   const kb = parseLimitKb(text);
   const switchId = React.useId();
   const statusId = React.useId();
+  const unitId = React.useId();
   // Compare Edited and Export (Night 2): over this dialog, on the measured file.
   const [comparing, setComparing] = React.useState(false);
 
@@ -183,11 +184,15 @@ export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize 
               step={1}
               inputMode="numeric"
               value={text}
-              aria-describedby={statusId}
+              // The unit first, then the measurement: a screen reader says
+              // "KB (1 KB = 1,000 bytes)" with the box, not only beside it.
+              aria-describedby={`${unitId} ${statusId}`}
               onChange={(e) => setText(e.target.value)}
             />
-            <span className="text-xs text-text-secondary">KB</span>
-            <span className="text-2xs text-theme-muted-foreground">(1 KB = 1,000 bytes)</span>
+            <span id={unitId}>
+              <span className="text-xs text-text-secondary">KB</span>{" "}
+              <span className="text-2xs text-theme-muted-foreground">(1 KB = 1,000 bytes)</span>
+            </span>
           </div>
           <div id={statusId} role="status" aria-live="polite" data-testid="export-limit-status">
             {kb === null ? (

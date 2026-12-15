@@ -19,7 +19,7 @@
 // settings list says what it CHANGES, "JPEG → WebP", "4000×3000 → 1200×900",
 // worked out by the export's own geometry before anything is written. A
 // recipe holds settings only: no pixels, no thumbnail, no photo id.
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Pencil, Save, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ControlRow } from "@/components/ui/control-row";
@@ -89,6 +89,13 @@ export function ZipRecipePicker({
   const [q, setQ] = useState(quality);
   const [fmt, setFmt] = useState<ExportFormat>(zipFormat);
   const [pattern, setPattern] = useState("{name}");
+  // Edit and Save recipe put the keyboard in the form's first field, on every
+  // open (the form may already be showing when Edit is pressed again).
+  const formRef = useRef<HTMLFormElement>(null);
+  const [opened, setOpened] = useState(0);
+  useEffect(() => {
+    if (opened) formRef.current?.querySelector("input")?.focus();
+  }, [opened]);
 
   // Updating in place: a saved recipe opened by Edit. A built-in opened by
   // Edit is saved as a new recipe, so it counts against the cap like one.
@@ -114,6 +121,7 @@ export function ZipRecipePicker({
     setFmt(zipFormat);
     setPattern("{name}");
     setSaving(true);
+    setOpened((n) => n + 1);
   };
 
   const openEdit = (r: ExportRecipe) => {
@@ -126,6 +134,7 @@ export function ZipRecipePicker({
     setFmt(r.format);
     setPattern(r.pattern);
     setSaving(true);
+    setOpened((n) => n + 1);
   };
 
   const save = () => {
@@ -284,6 +293,7 @@ export function ZipRecipePicker({
 
       {saving && (
         <form
+          ref={formRef}
           aria-label={inPlace ? "Edit recipe" : "New recipe"}
           className="space-y-2 rounded-md border border-border p-2"
           onSubmit={(e) => {
