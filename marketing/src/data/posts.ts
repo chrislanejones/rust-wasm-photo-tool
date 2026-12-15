@@ -81,6 +81,25 @@ export interface Post {
 
 export const POSTS: readonly Post[] = [
   {
+    slug: "save-the-work-not-the-picture",
+    headline: "Save the work, not just the picture.",
+    title: "A project file that keeps your text editable",
+    deck: "Image Horse now has its own save file. A .ihorse keeps every layer, mask and overlay, and the text, arrows and pins you added still as objects — and it tells you what it holds that the picture doesn't show.",
+    description:
+      "The .ihorse project file keeps layers, masks and editable text in one ZIP. What's inside, why it has no undo history, and how we test the round trip.",
+    published: "2026-12-15",
+    version: "v10.1",
+    tag: "engineering",
+    sources: [
+      "marketing/src/posts/save-the-work-not-the-picture.tsx",
+      "docs/21-Ihorse-Project-Format.md",
+      "docs/adr/117-ihorse-is-the-native-project-file-a-zip-of-pngs-and-the-engines-own-json-without-history.md",
+      "app/src/lib/ihorse/format.ts",
+      "e2e/ihorse-roundtrip.spec.ts",
+    ],
+    ogImage: "/og/blog/save-the-work-not-the-picture.png",
+  },
+  {
     slug: "narrow-windows",
     headline: "We counted every pixel of height. The window was too narrow.",
     title: "The editor in a narrow, tall window",

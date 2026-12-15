@@ -14,8 +14,6 @@ import WarpTheLayerKeepTheWords from "./warp-the-layer-keep-the-words";
  * fallback into the HTML a crawler reads. A post is text. It ships as text.
  */
 export const POST_BODIES: Record<string, ComponentType> = {
-  // DRAFT: a body with no entry in POSTS, so nothing links to it and its URL
-  // is a 404. The entry to publish it is at the top of its file.
   "save-the-work-not-the-picture": SaveTheWorkNotThePicture,
   "narrow-windows": NarrowWindows,
   "warp-the-layer-keep-the-words": WarpTheLayerKeepTheWords,
