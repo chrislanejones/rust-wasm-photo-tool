@@ -78,6 +78,8 @@ import type {
 import type { ActiveFormat } from "@/lib/plugins";
 import { ZipRecipePicker } from "@/components/ZipRecipePicker";
 import { CameraInfoPicker } from "@/components/CameraInfoPicker";
+import { ExportSizeLimit, type ExportSizeLimitWiring } from "@/components/ExportSizeLimit";
+import { useExportLimitStore } from "@/stores/useExportLimitStore";
 import { useZipRecipe } from "@/stores/useZipRecipeStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { sizeDeltaPercent } from "@/lib/sizeDelta";
@@ -173,13 +175,19 @@ interface DownloadDialogProps {
   /** Where the SVG tile is live: `selected` — the open image is an SVG;
    *  `all` — how many of the open images are. */
   svg: { selected: boolean; all: number };
+  /** Export › "Under N KB": the row's wiring. Shown on Selected image for a
+   *  built-in raster format with no recipe; omitted, the row never shows. */
+  sizeLimit?: ExportSizeLimitWiring;
 }
 
 export function DownloadDialog({ open, onOpenChange, ...rest }: DownloadDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {/* ~600px (max-w-xl, 576): the format tiles fit four across. */}
-      <DialogContent className="max-w-xl">
+      {/* ~600px (max-w-xl, 576): the format tiles fit four across. Capped at
+          the window's height with the body scrolling (ColorPickerDialog's
+          pattern): in a short window the dialog ran off both edges, its
+          Download out of reach, and "Under N KB" makes it taller still. */}
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] max-w-xl flex-col">
         <ExportBody {...rest} />
       </DialogContent>
     </Dialog>
@@ -202,6 +210,7 @@ function ExportBody({
   zipFormat,
   zipLabel,
   svg,
+  sizeLimit,
 }: Omit<DownloadDialogProps, "open" | "onOpenChange">) {
   const multi = photoCount > 1;
   const pickedRecipe = useZipRecipe();
@@ -346,11 +355,36 @@ function ExportBody({
 
   const zipAs = allSvg ? "SVG" : recipe ? recipe.name : zipLabel;
   const zipCount = allSvg ? svg.all : photoCount;
-  // On Selected the recipe's format is what gets written.
-  const fileExt = scope === "selected" && recipe ? RECIPE_EXT[recipe.format] : ext;
-  const primaryLabel = scope === "selected" && recipe ? `Download ${RECIPE_LABEL[recipe.format]}` : downloadLabel;
+  // "Under N KB" (ExportSizeLimit): one file, a built-in raster format, no
+  // recipe (a recipe sets its own quality). While it is on, Download writes
+  // the measured file or nothing: it waits for a measurement that fits.
+  const limitShown = !!sizeLimit && scope === "selected" && recipeFits && !recipe;
+  const limitOn = useExportLimitStore((s) => s.enabled);
+  const limitOutcome = useExportLimitStore((s) => s.outcome);
+  const limitStatus = useExportLimitStore((s) => s.status);
+  const limitActive = limitShown && limitOn;
+  const measured = limitActive && limitStatus === "done" ? limitOutcome : null;
+  const limitBlocks = limitActive && !measured?.fits;
+  const download = () => {
+    if (!limitActive) onDownload();
+    else if (measured?.fits) sizeLimit?.download(measured.blob);
+  };
+  // On Selected the recipe's format is what gets written — or, under a
+  // limit, the format the measured bytes actually are.
+  const fileExt =
+    scope === "selected" && recipe ? RECIPE_EXT[recipe.format] : measured ? RECIPE_EXT[measured.format] : ext;
+  const primaryLabel =
+    scope === "selected" && recipe
+      ? `Download ${RECIPE_LABEL[recipe.format]}`
+      : measured
+        ? `Download ${RECIPE_LABEL[measured.format]}`
+        : downloadLabel;
   // The footer's "what you'll get" line.
-  const formatName = recipe ? recipe.name : downloadLabel.replace(/^Download\s+/, "");
+  const formatName = recipe
+    ? recipe.name
+    : measured
+      ? RECIPE_LABEL[measured.format]
+      : downloadLabel.replace(/^Download\s+/, "");
   const fileTitle = `${fileName.value.trim() || fileName.defaultStem}${fileExt}`;
 
   // How compressed it is, on the footer's right: the open image's size against
@@ -363,6 +397,15 @@ function ExportBody({
   let compressed = "";
   if (recipe) {
     // Left empty: see above.
+  } else if (limitActive) {
+    // Under N KB writes the measured file, so the number is that file's bytes
+    // against the upload (the same rule as the gallery's), and nothing while
+    // it measures: never the stored edit's, which is not what downloads.
+    const d =
+      measured && active
+        ? sizeDeltaPercent({ byteSize: measured.bytes, originalByteSize: active.originalByteSize })
+        : null;
+    compressed = d === null ? "" : d > 0 ? `${d}% compressed` : d < 0 ? `${-d}% larger` : "Not compressed";
   } else if (scope === "selected") {
     const d = active ? deltaOf(active) : 0;
     compressed = d > 0 ? `${d}% compressed` : d < 0 ? `${-d}% larger` : "Not compressed";
@@ -375,7 +418,7 @@ function ExportBody({
       <DialogHeader>
         <DialogTitle>Export</DialogTitle>
       </DialogHeader>
-      <DialogBody className="flex flex-col gap-4">
+      <DialogBody className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
         <DialogDescription className="sr-only">
           Download the selected image or all images, share a link, or copy to the clipboard.
         </DialogDescription>
@@ -416,9 +459,9 @@ function ExportBody({
               defaultStem={fileName.defaultStem}
               onChange={fileName.onChange}
               ext={fileExt}
-              onSubmit={onDownload}
+              onSubmit={download}
             />
-            {recipeFits && <ZipRecipePicker zipFormat={zipFormat} scope="selected" />}
+            {recipeFits && <ZipRecipePicker zipFormat={zipFormat} scope="selected" size={sizeLimit?.size} />}
           </>
         ) : (
           recipeFits && <ZipRecipePicker zipFormat={zipFormat} />
@@ -450,6 +493,17 @@ function ExportBody({
             </p>
           )}
         </div>
+
+        {/* 3½. Under N KB — opt-in, Selected raster only. */}
+        {limitShown && sizeLimit && (
+          <ExportSizeLimit
+            format={sizeLimit.format}
+            maxQuality={sizeLimit.maxQuality}
+            docKey={sizeLimit.docKey}
+            prepare={sizeLimit.prepare}
+            onResize={sizeLimit.onResize}
+          />
+        )}
 
         {/* 4. Privacy & Metadata (ADR-108), a drop-down. An SVG carries no
             camera info. */}
@@ -487,8 +541,10 @@ function ExportBody({
                 </PanelAction>
                 <PanelAction
                   icon={Download}
-                  onClick={onDownload}
+                  onClick={download}
+                  disabled={limitBlocks}
                   aria-describedby="export-summary"
+                  title={limitBlocks ? "Waiting for a file under the limit" : undefined}
                   className={cn("ml-auto", CONFIRM_AFFIRMATIVE)}
                 >
                   {primaryLabel}

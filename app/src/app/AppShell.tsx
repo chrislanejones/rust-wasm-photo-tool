@@ -65,8 +65,7 @@ import type { PlacementCell } from "@/components/PlacementGrid";
 import { CanvasArea } from "@/features/canvas/CanvasArea";
 import { GridThumbnails } from "@/features/canvas/GridThumbnails";
 import { batchHeroStyle, batchHostStyle, batchScrollerStyle, useBatchZoom } from "@/features/canvas/batchLayout";
-import { ReviewPanel } from "@/features/canvas/ReviewPanel";
-import type { ReselectObject } from "@/features/canvas/ReviewPanel";
+import { ReviewPanel, type ReselectObject } from "@/features/canvas/ReviewPanel";
 import { GalleryBar, type PhotoEntry } from "@/features/gallery/GalleryBar";
 import { autoCompressedPatch } from "@/lib/sizeDelta";
 import { UploadDialog } from "@/features/upload/UploadDialog";
@@ -109,6 +108,7 @@ import { usePhotoSwitchReset } from "@/app/session/usePhotoSwitchReset";
 import { BatchCropOverlay } from "@/features/canvas/BatchCropOverlay";
 import type { OverlayFrame } from "@/features/canvas/overlayFrame";
 import { useCanvasActions } from "./session/useCanvasActions";
+import { useExportSizeLimit } from "./session/useExportSizeLimit";
 import { useCopyRegionAction } from "./session/useCopyRegionAction";
 import { useExportDimensions } from "./session/useExportDimensions";
 import { useCanvasIdentity } from "@/lib/engine/canvasIdentity";
@@ -948,6 +948,7 @@ export function AppShell() {
   }, [photos, activePhotoId]);
 
   // Canvas viewport + single-image export/clipboard/histogram actions.
+  const exportArgs = { stamp, exportFormat, quality, exportCanvasBackground, canvasBgTransparent };
   const {
     getHistogram,
     handleZoomIn: engineZoomIn,
@@ -956,13 +957,7 @@ export function AppShell() {
     handleCopyToClipboard,
     handleExport,
     handleExportAs,
-  } = useCanvasActions({
-    stamp,
-    exportFormat,
-    quality,
-    exportCanvasBackground,
-    canvasBgTransparent,
-  });
+  } = useCanvasActions(exportArgs);
 
   const inBatch = activeTool === "emoji";
   const { view: batchView, zoom: shownZoom, handleZoomIn, handleZoomOut, handleZoomReset } = useBatchZoom(
@@ -988,6 +983,8 @@ export function AppShell() {
     activePhotoId,
     photos.find((p) => p.id === activePhotoId)?.name,
   );
+  // Export › "Under N KB" — measured before Download, written as measured.
+  const sizeLimit = useExportSizeLimit({ ...exportArgs, exportDims, stem: exportName.stem, close: () => setExportDialogOpen(false), dock: bp.dock });
   const downloadFromDialog = () => {
     setExportDialogOpen(false);
     if (svgSelectedDownload && activePhotoId) {
@@ -2441,6 +2438,7 @@ export function AppShell() {
               : (plugin.label ?? `Download ${formatName(effectiveExportFormat)}`)
         }
         svg={{ selected: activeIsSvg, all: svgAll }}
+        sizeLimit={sizeLimit}
         onDownload={downloadFromDialog}
         zipFormat={exportFormat}
         zipLabel={formatName(effectiveExportFormat)}
