@@ -57,6 +57,32 @@
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
+.trail-head__aside { display: grid; gap: var(--space-sm); min-width: 0; padding-bottom: 6px; }
+.trail-head__aside .trail-head__deck { padding-bottom: 0; }
+/* The newest release, one line, linking down to its entry: the headline only,
+   never the entries, so the header doesn't repeat the log under it. */
+.trail-head__latest {
+  margin: 0;
+  max-width: 48ch;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--color-ink-2);
+}
+.trail-head__latest-label {
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+.trail-head__latest a {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-rule);
+  text-underline-offset: 3px;
+}
+.trail-head__latest a:hover { text-decoration-color: currentColor; }
+.trail-head__latest-version { font-family: var(--font-outlier); font-weight: 700; }
 .trail-head__deck {
   margin: 0;
   max-width: 36ch;
@@ -307,7 +333,38 @@
   font-size: var(--text-trail-version);
   font-weight: 700;
   color: var(--color-accent);
+  text-decoration: none;
 }
+/* The version is the release's own link (#v9.50): underlined on hover, so it
+   reads as a heading at rest and as a permalink when reached for. */
+.trail-rel__version:hover { text-decoration: underline; text-underline-offset: 4px; }
+.trail-head__latest a:focus-visible,
+.trail-rel__version:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+/* A linked release, and the log after a page change, take focus from script
+   only. The ring marks where the reader landed; the nav floats, so leave room. */
+.trail-rel { scroll-margin-top: calc(var(--banner-height, 0px) + 96px); }
+.trail-log { scroll-margin-top: calc(var(--banner-height, 0px) + 72px); }
+.trail-rel:focus { outline: none; }
+.trail-rel:focus-visible,
+.trail-rel:target {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 8px;
+  border-radius: var(--radius-sm);
+}
+.trail-log:focus { outline: none; }
+.trail-rel__try {
+  margin: 0;
+  max-width: 64ch;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-ink-2);
+}
+.trail-rel__try strong { color: var(--color-ink); font-weight: 600; }
+.trail-rel__limit { color: var(--color-ink-3); }
 .trail-rel__date {
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;

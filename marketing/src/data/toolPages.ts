@@ -66,8 +66,8 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     ],
     sections: [
       {
-        h2: "Why it works with the network off",
-        p: "The editing itself is Rust compiled to WebAssembly, running in a worker thread in your browser. That is the whole pipeline — decode, edit, re-encode — so there is no server in the loop to be slow or to be down. The first load fetches the engine; after that the tab is the editor.",
+        h2: "Why it keeps working when the network drops",
+        p: "The editing itself is Rust compiled to WebAssembly, running in a worker thread in your browser. That is the whole pipeline — decode, edit, re-encode — so there is no server in the loop to be slow or to be down. Opening your first photo fetches the engine; after that the tab is the editor, export included. Starting the editor with no connection at all is still being built.",
       },
       {
         h2: "Your original is kept",
@@ -173,7 +173,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     title: "Annotate an image — arrows, boxes, pins and text",
     description:
       "Add arrows, boxes, numbered pins, speech bubbles, real text and emoji. Everything stays editable until export, snaps to a grid, and never leaves your machine.",
-    h1: "Annotate a screenshot or a photo",
+    h1: "Show exactly what you mean on a screenshot",
     lede: "Arrows, boxes, circles, diamonds, triangles, stars, numbered pins, speech bubbles, text in real typefaces, emoji, and stamps with any word (APPROVED, PAID…) that you can retype later. Turn any shape by its handle. Everything stays an object you can move, recolor or delete until you export. Snap to a nine-cell grid to line things up.",
     runsOn: "local",
     does: [
@@ -193,8 +193,12 @@ export const TOOL_PAGES: readonly ToolPage[] = [
         p: "An arrow you drew an hour ago is still an arrow. It can be dragged, recolored, resized or deleted, because annotations are kept as a list of shapes rather than burnt into the pixels. They are only flattened when you export, and the original stays untouched underneath.",
       },
       {
-        h2: "Good for a bug report",
-        p: "Paste a screenshot straight from the clipboard, drop three numbered pins on the things that are wrong, and export. Nothing was uploaded to a review service on the way, which matters when the screenshot has a customer's name in it.",
+        h2: "One walkthrough, start to finish",
+        p: "Paste a screenshot straight from the clipboard. Open Create › Pins and pick Callout: click beside the first thing to change, type a short label such as “Turn on Daily summary”, and press Enter. That is pin 1, its label and the line joining them, in one undo step. Do the same for step 2. Then pick Arrows & Diagram Shapes and drag an arrow onto the button to press, and Export saves it as PNG, JPEG, WebP or AVIF. Nothing was uploaded to a review service on the way, which matters when the screenshot has a customer's name in it.",
+      },
+      {
+        h2: "What stays editable",
+        p: "In the editor, everything does: reload the page or come back to the photo in the gallery tomorrow and the arrows, pins and labels are still objects you can move or retype, in this browser on this device. The exported PNG, JPEG, WebP or AVIF is flat. Open that file again and the marks are part of the picture, so make changes to the copy in the gallery, not to the export. An ORA export keeps the layers for another editor.",
       },
     ],
     related: ["/pixelate-image", "/clone-stamp", "/photo-editor"],
@@ -236,21 +240,21 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     blurb: "Block out a face, a plate, a password.",
     title: "Pixelate an image — block out a face or a password",
     description:
-      "Paint a region into blocks, or use a hard black box. Runs on your machine and exports flattened, so the covered pixels are genuinely gone from the file.",
+      "Paint a region into blocks, or use a hard black box. Runs on your machine, and a flat export replaces the covered pixels rather than hiding them on a layer.",
     h1: "Pixelate part of a photo",
-    lede: "Paint a region and it turns to blocks; choose the block size. Or use the black-box redaction for a hard cover. It happens on your computer — the original never goes anywhere, and the export is flattened so the pixels are really gone.",
+    lede: "Paint a region and it turns to blocks; choose the block size. Or use the black-box redaction for a hard cover. It happens on your computer, the original never goes anywhere, and a flat export carries the blocks, not the pixels under them.",
     runsOn: "local",
     does: [
       "Paint a region into blocks, at a block size you choose",
       "Or drop a hard black box over it",
       "Works on faces, plates, addresses, passwords, account numbers",
-      "Exports flattened, so the original pixels are not in the file",
+      "A flat export (PNG, JPEG, WebP or AVIF) has the blocks in place of the original pixels",
       "Batch › Redact covers the same spot on every photo in a set",
     ],
     sections: [
       {
-        h2: "Flattened means gone",
-        p: "A redaction that can be undone by whoever receives the file is not a redaction. The export bakes the blocks into the pixels and writes a new file — there is no layer underneath carrying the original, and no metadata describing what was covered. The untouched original stays on your machine only.",
+        h2: "What a flat export does, and does not, do",
+        p: "A cover that the person receiving the file can lift off is not a cover. A PNG, JPEG, WebP or AVIF export bakes the blocks into the pixels and writes a new file, with no layer underneath carrying the original. The untouched original stays on your machine only. Layered exports (ORA, PSD) keep layers by design, so send a flat format. Pixelation hides what is there visually; it is not a guarantee. Text under small blocks can sometimes be guessed back, so check the exported file before you send it.",
       },
       {
         h2: "Blocks or a box",
@@ -346,13 +350,13 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     does: [
       "Crop, compress, annotate, blur, pixelate and clone — all locally",
       "Batch-edit a folder without uploading it",
-      "Keep working with the network switched off",
+      "Keep editing and exporting if the network drops with a photo open",
       "Use it with no account at all",
     ],
     sections: [
       {
         h2: "What runs on your machine",
-        p: "Everything in Enhance, Select, Create, Edit and Batch, apart from the server tools named below. The engine is Rust compiled to WebAssembly running in a worker thread, and your originals and edits live in the browser's own database on your disk. Pull the network cable and all of it keeps working, including export.",
+        p: "Everything in Enhance, Select, Create, Edit and Batch, apart from the server tools named below. The engine is Rust compiled to WebAssembly running in a worker thread, and your originals and edits live in the browser's own database on your disk. Pull the network cable with a photo open and all of it keeps working, including export. Opening the editor with no connection at all is still being built, and the In the works page tracks it.",
       },
       {
         h2: "What does not, and why",

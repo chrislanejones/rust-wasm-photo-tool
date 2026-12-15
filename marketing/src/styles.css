@@ -4302,6 +4302,19 @@ a { color: inherit; }
   gap: var(--space-sm);
   align-items: center;
 }
+/* The privacy route, one click from the first screen: a reader deciding
+   whether to open a photo here should not have to find the footer first. */
+.hero__privacy { margin: 0; font-size: var(--text-sm); }
+.hero__privacy a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hero__privacy a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
 /* The four things a reader wants confirmed before they click, in the
    typeface the rest of the site uses for facts rather than claims. */
 .hero__trust {
@@ -4444,6 +4457,22 @@ a { color: inherit; }
   color: var(--b-ink-2);
 }
 .made__tags { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+/* Same ink as the "Being built now" link on this cream: --b-accent is tuned
+   for small caps, this for body-size link text (AA on both creams). */
+.made__link { margin: 0; }
+.made__link a {
+  color: oklch(44% 0.170 45);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+.made__link a:hover { text-decoration: underline; }
+/* --b-ink, not --color-focus: that orange is tuned for the dark page and is
+   1.75:1 on cream; a focus ring needs 3:1 (this ink is 16.8:1). */
+.made__link a:focus-visible {
+  outline: 2px solid var(--b-ink);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
 .made__tag {
   padding: 5px 10px;
   border: 1px solid var(--b-rule-soft);
@@ -4451,6 +4480,39 @@ a { color: inherit; }
   font-family: var(--font-outlier);
   font-size: var(--text-xs);
   color: oklch(30% 0.02 50);
+}
+
+/* ── the support walkthrough: the editor, then the file it exported ──── */
+/* Two images, not cards: side by side where both stay legible, stacked on a
+   phone. 40rem a side is where the labels in the export are still readable. */
+.walk { margin: var(--space-3xl) 0 0; display: grid; gap: var(--space-md); }
+.walk__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: var(--space-lg);
+  align-items: start;
+}
+.walk__frame { display: grid; gap: var(--space-2xs); margin: 0; min-width: 0; }
+.walk__frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--b-rule-soft);
+  border-radius: var(--radius-md, 10px);
+  background: oklch(96% 0.01 70);
+}
+.walk__label {
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  color: var(--b-ink-3);
+}
+.walk__cap { max-width: 60ch; font-size: var(--text-sm); color: var(--b-ink-2); }
+.walk__cap a { color: oklch(44% 0.170 45); text-underline-offset: 3px; }
+.walk__cap a:focus-visible {
+  outline: 2px solid var(--b-ink);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
 }
 
 /* ── "Your photos stay on your computer" — filters + the table ───────── */
