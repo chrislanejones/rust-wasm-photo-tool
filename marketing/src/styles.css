@@ -4482,39 +4482,6 @@ a { color: inherit; }
   color: oklch(30% 0.02 50);
 }
 
-/* ── the support walkthrough: the editor, then the file it exported ──── */
-/* Two images, not cards: side by side where both stay legible, stacked on a
-   phone. 40rem a side is where the labels in the export are still readable. */
-.walk { margin: var(--space-3xl) 0 0; display: grid; gap: var(--space-md); }
-.walk__pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
-  gap: var(--space-lg);
-  align-items: start;
-}
-.walk__frame { display: grid; gap: var(--space-2xs); margin: 0; min-width: 0; }
-.walk__frame img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--b-rule-soft);
-  border-radius: var(--radius-md, 10px);
-  background: oklch(96% 0.01 70);
-}
-.walk__label {
-  font-family: var(--font-outlier);
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  color: var(--b-ink-3);
-}
-.walk__cap { max-width: 60ch; font-size: var(--text-sm); color: var(--b-ink-2); }
-.walk__cap a { color: oklch(44% 0.170 45); text-underline-offset: 3px; }
-.walk__cap a:focus-visible {
-  outline: 2px solid var(--b-ink);
-  outline-offset: 3px;
-  border-radius: var(--radius-sm);
-}
-
 /* ── "Your photos stay on your computer" — filters + the table ───────── */
 
 .runs__filter {

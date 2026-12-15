@@ -217,43 +217,6 @@ export default function Home() {
             ))}
           </ol>
 
-          {/* The first row, done for real. Both images came out of the released
-              editor (edit.imagehorse.app, v10.0): a fictional help-desk page,
-              two Callout pins, an arrow and a third pin, then Export › WebP.
-              The left one is a screenshot of the editor with the marks still
-              editable; the right one is the downloaded file, byte for byte.
-              Fictional data only: no customer, product or person is real. */}
-          <figure className="walk" aria-labelledby="walk-cap">
-            <div className="walk__pair">
-              <div className="walk__frame">
-                <img
-                  src="/examples/annotate-support-editor.webp"
-                  width={1440}
-                  height={665}
-                  loading="lazy"
-                  decoding="async"
-                  alt="The Image Horse editor with the Pins tool open on a sample help-desk settings page. Pin 1 is labeled “Turn on Daily summary” beside a switch, pin 2 is labeled “Pick a time” beside a time menu, and an arrow runs from pin 3 to the Save changes button."
-                />
-                <span className="walk__label">In the editor</span>
-              </div>
-              <div className="walk__frame">
-                <img
-                  src="/examples/annotate-support-export.webp"
-                  width={1100}
-                  height={640}
-                  loading="lazy"
-                  decoding="async"
-                  alt="The exported image: the same sample settings page with the three numbered pins, both labels and the arrow to Save changes drawn in."
-                />
-                <span className="walk__label">The exported WebP</span>
-              </div>
-            </div>
-            <figcaption id="walk-cap" className="walk__cap">
-              A support walkthrough in three steps: two Callout pins, an arrow and a pin, then
-              Export. The page is made up for the example.{" "}
-              <Link to="/annotate-image">How annotation works</Link>
-            </figcaption>
-          </figure>
         </section>
 
         {/* The tool run, beside tiles that can actually be pressed. A picture
