@@ -1,28 +1,7 @@
-/* "Save the work, not just the picture." — DRAFT.
+/* "Save the work, not just the picture."
  *
- * Mapped in posts/registry.tsx and NOT in POSTS (data/posts.ts), which is the
- * registry's own convention for a post written before it is published: the
- * body exists, nothing links to it, /blog/save-the-work-not-the-picture is a
- * 404. Adding this entry to the top of POSTS is the act of publishing:
- *
- *   {
- *     slug: "save-the-work-not-the-picture",
- *     headline: "Save the work, not just the picture.",
- *     title: "A project file that keeps your text editable",
- *     deck: "Image Horse now has its own save file. A .ihorse keeps every layer, mask and overlay, and the text, arrows and pins you added still as objects — and it tells you what it holds that the picture doesn't show.",
- *     description:
- *       "The .ihorse project file keeps layers, masks and editable text in one ZIP. What's inside, why it has no undo history, and how we test the round trip.",
- *     published: "<the day it goes live>",
- *     version: "<the release it ships in>",
- *     tag: "engineering",
- *     sources: [
- *       "marketing/src/posts/save-the-work-not-the-picture.tsx",
- *       "docs/21-Ihorse-Project-Format.md",
- *       "docs/adr/117-ihorse-is-the-native-project-file-a-zip-of-pngs-and-the-engines-own-json-without-history.md",
- *       "app/src/lib/ihorse/format.ts",
- *       "e2e/ihorse-roundtrip.spec.ts",
- *     ],
- *   },
+ * Body only — the headline, the deck, the dateline and the footer are the
+ * shell's (pages/BlogPost.tsx). No Topper.
  *
  * WHERE EACH CLAIM IS CHECKED:
  *   - ".ora paints text into the layer" — the /openraster page's own FAQ, and
