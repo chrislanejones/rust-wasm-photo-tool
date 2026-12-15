@@ -93,7 +93,9 @@ export const TOOL_PAGES: readonly ToolPage[] = [
       "See how much smaller or bigger it is than your upload",
       "Or one click: Resize Image fits it within 2500 px, Compress Image also lowers the quality toward Google's limit",
       "Compare WebP, JPEG, PNG and AVIF before you export",
-      "Compress a whole gallery in one pass",
+      "Or type a cap, Under 150 KB, and Export keeps the best quality whose file fits",
+      "Put the file you will download next to your edit, and see what the encoder changed",
+      "Compress a whole gallery in one pass, and see how much smaller it all got",
     ],
     sections: [
       {
@@ -103,6 +105,14 @@ export const TOOL_PAGES: readonly ToolPage[] = [
       {
         h2: "Which format to pick",
         p: "The format row shows what your photo would weigh as each one, WebP first. It's a preview: Apply keeps your photo's own format, and the Export dialog opens on the one you picked. AVIF is the smallest and the slowest to encode. WebP is close behind and encodes quickly, and every browser in use now reads it. JPEG is the safe choice for anything being emailed or handed to old software. PNG only makes sense when you need transparency or the image is flat graphics rather than a photograph.",
+      },
+      {
+        h2: "When the form says 150 KB",
+        p: "Upload forms and CMSs cap a file's size, not its pixels. Switch on Limit file size in Export, type the cap, and Export finds the highest quality, from yours down to 10, whose final file, camera info included, fits. It tells you what it got, down to the byte, and Download writes that exact file, so the number you saw is the file you send. Here 1 KB is 1,000 bytes, the way those forms count. If nothing fits it says so and offers to resize instead. Compare… then puts that file next to your edit: split, flip between the two, or show only what changed.",
+      },
+      {
+        h2: "KB here, KiB in Batch",
+        p: "Export's cap counts 1 KB as 1,000 bytes, because that is what an upload limit means. Batch counts in KiB and MiB, 1,024 bytes each, the way your file manager often does. Each box says which it uses, so 150 KB in Export is 150,000 bytes and 150 KiB in Batch is 153,600.",
       },
     ],
     related: ["/photo-editor", "/batch-image-editor", "/image-editor-no-upload"],
@@ -304,7 +314,8 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     lede: "Load a folder's worth of photos and do one thing to all of them: resize, compress to a size, crop to one shape, stamp a logo or text, hide the same spot on every one, rename by pattern or by what the engine sees. One pass, on your own machine, then export the lot.",
     runsOn: "local",
     does: [
-      "Resize or compress every photo to the same target",
+      "Resize or compress every photo to the same target, then see the file savings: before, after and how much smaller",
+      "Stop a long run between photos and keep everything already done",
       "Crop every photo to the same ratio, for a carousel that lines up",
       "Stamp a logo, a watermark or text across the set",
       "Redact the same spot on every photo: pixelate, blur or a solid box",
@@ -314,7 +325,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
       "Find look-alike photos, turned or flipped copies too, and tick the extras",
       "Rename by pattern: a counter, the date it was taken, its size or its old name",
       "Or name each file from its colors, tone and subject",
-      "Export the whole set as a ZIP",
+      "Export the whole set as a ZIP, or with a recipe: Article image, Product photo, Social card or your own",
     ],
     sections: [
       {
