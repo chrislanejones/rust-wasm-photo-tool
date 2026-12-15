@@ -1,0 +1,136 @@
+// Open a .ihorse project as a new photo, with its layers, live text and
+// shapes, masks and overlays back as they were. ADR-117.
+import type { ImageHorseTool } from "stamp_tool";
+import type { PersistedLayer } from "@/lib/editPersistence";
+import { restoreLayerStack, type PngDecoder } from "@/lib/restoreLayerStack";
+import { IhorseError } from "./format";
+import { readIhorse, type IhorseProject } from "./read";
+
+/** useImageSession's `handleAddPhotos`, narrowed (the .ora import's shape). */
+type AddPhotosFn = (files: File[], opts?: { skipArtboard?: boolean }) => Promise<unknown>;
+
+export interface OpenIhorseResult {
+  name: string;
+  layers: number;
+  texts: number;
+  shapes: number;
+  masks: number;
+}
+
+/** The engine's PNG decoder (the .ora import's reason applies: encode and
+ *  decode on the same codec). Throws on a PNG that will not decode. */
+async function engineDecode(png: Uint8Array) {
+  const { default: init, decode_png_to_rgba } = await import("stamp_tool");
+  await init();
+  const d = decode_png_to_rgba(png);
+  const out = { rgba: d.rgba, w: d.width, h: d.height };
+  d.free();
+  return out;
+}
+
+/** Rebuild `tool`'s whole document from `project`. Replaces the stack and
+ *  clears history, so callers land it on a NEW photo, never the open one. */
+async function restoreIhorse(tool: ImageHorseTool, project: IhorseProject): Promise<OpenIhorseResult> {
+  const m = project.manifest;
+  const layers: PersistedLayer[] = [];
+  for (let i = 0; i < m.layers.length; i++) {
+    const l = m.layers[i];
+    layers.push({
+      id: i + 1,
+      // The engine recognises the artboard by its name and a uniform fill
+      // (`finish_layer_restore`), the same test the autosave restore relies on.
+      name: l.kind === "canvas" ? "Canvas" : l.name,
+      visible: l.visible,
+      opacity: l.opacity,
+      png: await project.layerPng(i),
+      annotations: l.texts,
+      shapes: l.shapes,
+    });
+  }
+
+  // Every layer must be the canvas's size: `push_restored_layer` silently
+  // leaves a wrong-sized layer blank, which would look like lost work.
+  const decode: PngDecoder = async (png) => {
+    let d: { rgba: Uint8Array; w: number; h: number };
+    try {
+      d = await engineDecode(png);
+    } catch {
+      throw new IhorseError("A layer in this project is damaged.");
+    }
+    if (d.w !== m.width || d.h !== m.height) {
+      throw new IhorseError(`A layer in this project is ${d.w}×${d.h}, but its canvas is ${m.width}×${m.height}.`);
+    }
+    return { rgba: new Uint8ClampedArray(d.rgba.buffer, d.rgba.byteOffset, d.rgba.byteLength), w: d.w, h: d.h };
+  };
+
+  await restoreLayerStack(tool, layers, m.activeLayer + 1, decode);
+
+  // Masks and overlays go on by INDEX after the stack is rebuilt: the restore
+  // hands out new layer ids, and the index is what both sides agree on.
+  let masks = 0;
+  for (let i = 0; i < m.layers.length; i++) {
+    const png = await project.maskPng(i);
+    if (!png) continue;
+    const { rgba, w, h } = await decode(png);
+    const gray = new Uint8Array(w * h);
+    for (let p = 0; p < gray.length; p++) gray[p] = rgba[p * 4];
+    if (await tool.restore_layer_mask(i, gray)) masks++;
+  }
+
+  const overlays = m.layers.map((l, i) => ({ i, o: l.overlay })).filter((x) => x.o);
+  if (overlays.length > 0) {
+    const stack = await tool.capture_layer_stack();
+    const ids = (JSON.parse(stack.layers_json) as Array<{ id: number }>).map((x) => x.id);
+    stack.free();
+    for (const { i, o } of overlays) {
+      const hex = o!.color;
+      const id = ids[i];
+      if (id === undefined) continue;
+      await tool.set_layer_color_overlay(
+        id,
+        parseInt(hex.slice(1, 3), 16),
+        parseInt(hex.slice(3, 5), 16),
+        parseInt(hex.slice(5, 7), 16),
+        o!.opacity,
+      );
+    }
+    // `set_layer_color_overlay` is an edit and snaps "Color Overlay"; an
+    // opened project starts with no history, like every other open.
+    await tool.clear_history();
+  }
+
+  if (m.exportQuality !== undefined) await tool.set_export_quality(m.exportQuality);
+
+  return {
+    name: m.name,
+    layers: m.layers.length,
+    texts: m.layers.reduce((n, l) => n + l.texts.length, 0),
+    shapes: m.layers.reduce((n, l) => n + l.shapes.length, 0),
+    masks,
+  };
+}
+
+/**
+ * Open a project as a brand-new gallery photo; the open photo is untouched.
+ * The same two steps as `importOraAsNewPhoto` (read its comment): add the
+ * merged image as a photo with no artboard padding, then rebuild that
+ * photo's document from the project. The race guard is the same too.
+ */
+export async function openIhorseAsNewPhoto(
+  file: File,
+  toolRef: { current: ImageHorseTool | null },
+  addPhotos: AddPhotosFn,
+): Promise<OpenIhorseResult> {
+  const project = await readIhorse(file);
+  const merged = await project.mergedPng();
+  const stem = file.name.replace(/\.ihorse$/i, "") || project.manifest.name;
+  // Copy out of the ZIP's buffer so the File owns plain bytes.
+  await addPhotos([new File([merged.slice()], `${stem}.png`, { type: "image/png" })], { skipArtboard: true });
+  const tool = toolRef.current;
+  if (!tool) throw new IhorseError("The editor was not ready to open the project. Try again.");
+  const result = await restoreIhorse(tool, project);
+  if (toolRef.current && toolRef.current !== tool) {
+    return restoreIhorse(toolRef.current, project);
+  }
+  return result;
+}

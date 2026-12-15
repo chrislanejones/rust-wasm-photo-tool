@@ -1327,6 +1327,12 @@ declare module "stamp_tool" {
     // ── Layer persistence (serialize / restore) ──
     /** PNG of one layer's raw pixels (no compositing, no overlays). */
     get_layer_png(index: number): Uint8Array;
+    /** ADR-117: layer `index`'s mask, one grayscale byte per pixel
+     *  (255 = revealed). Empty when it has no mask. */
+    get_layer_mask(index: number): Uint8Array;
+    /** ADR-117: put a saved mask back on layer `index` with NO history step.
+     *  False when the length is not width × height or the index is out of range. */
+    restore_layer_mask(index: number, mask: Uint8Array): boolean;
     /** JSON of a specific layer's text annotations. */
     get_layer_text_annotations(index: number): string;
     /** JSON of a specific layer's shape annotations. */

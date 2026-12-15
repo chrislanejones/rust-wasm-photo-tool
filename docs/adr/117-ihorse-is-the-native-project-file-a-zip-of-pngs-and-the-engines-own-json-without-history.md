@@ -1,0 +1,109 @@
+# ADR-117: .ihorse is the native project file: a ZIP of PNGs and the engine's own JSON, without history
+Date: 2026-12-15   Status: **Proposed**, Chris decides (a new saved format; `claude/trusting-cray-27soqc`)   Relates to: ADR-041 (masks and overlays are session-lived), ADR-060 (no allowlists in the archive), ADR-112 (the session archive), ADR-024 (detect, don't prevent)
+
+## Context
+
+Image Horse has two ways to keep a document, and neither is a file a person
+can carry to another device and keep editing:
+
+| | Keeps layers | Keeps text, shapes, arrows, pins as objects | Keeps masks and overlays | A file you hold |
+|---|---|---|---|---|
+| Session archive (IndexedDB, cloud) | ✅ | ✅ | ❌ (ADR-041: session-lived) | ❌ |
+| OpenRaster (.ora) | ✅ | ❌ flattened into pixels on export (`flattenAllLayersInPlace`) | ❌ | ✅ |
+| PNG / JPEG / WebP | ❌ | ❌ | ❌ | ✅ |
+
+.ora's export also *changes the open document*: flattening pushes an undo step
+per layer and clears redo. And the session archive cannot be handed to
+someone: it is a binary blob keyed to a photo id in one browser's storage.
+
+## Decision
+
+### 1. The file
+
+A ZIP, like .ora, so any unzip tool opens it and the /ihorse page can read it
+without the engine:
+
+```
+mimetype                  first entry, STORED: application/vnd.imagehorse.project
+project.json              the manifest (below)
+layers/<n>.png            each layer's own pixels; bottom layer = 0
+masks/<n>.png             a layer's mask, grayscale in R=G=B, when it has one
+mergedimage.png           the picture as it looks
+Thumbnails/thumbnail.png  ≤ 256 px
+```
+
+`project.json` names the format (`"imagehorse-project"`), the `version` that
+wrote it and the `minReaderVersion` that can read it, the canvas size, the
+active layer, the export quality, and the layers bottom-first: name, kind
+(`canvas` | `content`), visible, opacity, the paths of its pixels and mask,
+its color overlay, and its live **texts** and **shapes** as the engine's own
+JSON, which is the JSON the session archive already stores
+(`PersistedAnnotation`, `PersistedShape`). One object model, two containers:
+nothing new to keep in step when the engine grows a field.
+
+### 2. Reading and writing reuse the archive's code
+
+- **Save** reads the document through ONE `capture_state()` call, the read the
+  autosave makes, then the mask bytes and the merged image. Saving never
+  changes the document (unlike .ora).
+- **Open** adds `mergedimage.png` as a new photo with no artboard padding (the
+  .ora import's two steps) and rebuilds it through `restoreLayerStack`, the
+  function the resume and the batch export already share.
+- **Two engine calls are new**: `get_layer_mask(index)` and
+  `restore_layer_mask(index, bytes)`. A restore, not an edit: no history step.
+  Overlays go back through `set_layer_color_overlay`, then `clear_history()`,
+  so an opened project starts with no undo steps like every other open.
+
+### 3. No undo history in v1
+
+A project is the document as it is now. History would carry every earlier
+state, including what the person painted over or deleted, and it would
+multiply the file size (a 12 MP photo's steps are ~48 MB each raw). A later
+version can add it as an opt-in, under a new `minReaderVersion` if older
+readers must refuse it.
+
+### 4. Privacy
+
+Hidden layers, layers at 0% opacity and whatever a mask hides are in the file.
+That is the point of a project file, and it is also the one way it can leak
+what the picture does not show. Settings says so beside the Save button, and
+the Save message names what this file holds ("1 hidden layer, 1 mask…")
+whenever there is something.
+
+### 5. The file is untrusted input
+
+`parseManifest` refuses a file that is not a project, needs a newer reader, or
+asks for a canvas over 16 384 px a side or more than 500 layers. Every text and
+shape keeps its scalars and its numeric arrays and nothing else, and a
+non-finite number makes the object unreadable. That check is by **shape**, not
+by key, so it is not an allowlist (ADR-060): a field the engine adds tomorrow
+rides through. Paths cannot leave the archive. A layer whose PNG is not the
+canvas's size fails the open with a sentence instead of coming in blank.
+
+## Consequences
+
+- `.ihorse` keeps what `.ora` loses, and `.ora` stays for other editors.
+- Masks and overlays now survive in a file but still not in the autosave
+  (ADR-041's parked Dexie migration). A project file is, for now, the only way
+  to keep them across a reload. That asymmetry should close from the archive
+  side, not by growing this format.
+- `stamp_tool` grows two exports. The wasm size moves by their bytes.
+- Not in v1: undo history, layer groups (the engine has none), per-layer
+  offsets (layers are canvas-sized, as in the archive), an opt-out of the
+  merged image.
+
+## Rejected
+
+- **Wrap the session archive (`IHST`) in the ZIP.** One writer, but a binary
+  format a viewer must reimplement, history included by construction, and no
+  masks.
+- **Extend .ora with an `imagehorse:` namespace.** Other editors would open the
+  pixels and silently drop the objects, then write the file back without them.
+  A file that claims to be .ora should behave like one.
+
+## Pre-mortem
+
+Warning sign: a field visible in `get_text_annotations()` that does not come
+back after Save project then Open project. `e2e/ihorse-roundtrip.spec.ts`
+compares the engine's JSON before and after, minus ids and rendered tiles, so
+that row goes red first.

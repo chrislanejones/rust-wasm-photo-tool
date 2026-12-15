@@ -4,11 +4,12 @@ import { useAsyncTask } from "@/hooks/useAsyncTask";
 import { isSuperseded } from "@/lib/engine/superseded";
 import type { MutableRefObject } from "react";
 import type { ImageHorseTool } from "stamp_tool";
-import { Package, Puzzle, Upload } from "lucide-react";
+import { FolderOpen, Package, Puzzle, Save, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { downloadOraWithToast, importOraAsNewPhoto } from "@/lib/openraster";
+import { downloadIhorseWithToast, openIhorseAsNewPhoto } from "@/lib/ihorse";
 import { PaneHeading } from "@/components/ui/pane-heading";
 import { baseFileName } from "@/lib/openraster/download";
 import {
@@ -37,8 +38,9 @@ export interface OpenRasterControls {
 }
 
 /**
- * Settings → Import / Export pane. Round-trips the full project (every layer)
- * through OpenRaster (.ora) — an open, layered ZIP container that also opens
+ * Settings → Import / Export pane. First the native project file (.ihorse,
+ * ADR-117): every layer, live text and shapes, masks and overlays, back as
+ * they were. Then OpenRaster (.ora) — an open, layered ZIP container that also opens
  * in Krita, GIMP, and other editors. See docs/07-OpenRaster.md.
  *
  * v1 scope: layer name/opacity/visibility/active-layer survive the round
@@ -53,7 +55,8 @@ export function ExportPane({
   imageName,
   onAddPhotos,
 }: OpenRasterControls) {
-  const [busy, setBusy] = useState<"export" | "import" | null>(null);
+  const [busy, setBusy] = useState<"export" | "import" | "save-project" | "open-project" | null>(null);
+  const projectInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Formats the active plugins add (Settings → Plugins). Empty while the
   // master switch is off, so this pane is exactly the .ora pane it was.
@@ -103,6 +106,40 @@ export function ExportPane({
   };
   const anyBusy = busy !== null || pluginBusy !== null;
 
+  const handleSaveProject = async () => {
+    setBusy("save-project");
+    try {
+      await downloadIhorseWithToast({ stampToolRef, imageName });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // Open on the same async grammar as .ora import below.
+  const projectOpen = useAsyncTask();
+  const lastProjectFile = useRef<File | null>(null);
+  const [projectLayers, setProjectLayers] = useState(0);
+  const handleOpenProject = async (file: File) => {
+    lastProjectFile.current = file;
+    setBusy("open-project");
+    try {
+      const result = await projectOpen.run(
+        async ({ isCurrent }) => {
+          const opened = await openIhorseAsNewPhoto(file, stampToolRef, onAddPhotos);
+          if (!isCurrent()) return 0;
+          flushToCanvas();
+          syncState();
+          return opened.layers;
+        },
+        { saved: true, timeoutMs: 120_000, timeoutMessage: "Opening timed out. A pending open may still finish." },
+      );
+      if (result.status === "done") setProjectLayers(result.value);
+      if (result.status === "failed") console.error("Open .ihorse failed:", result.error);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const handleExport = async () => {
     setBusy("export");
     try {
@@ -141,8 +178,55 @@ export function ExportPane({
 
   return (
     <div className="space-y-6">
-      {/* Import */}
+      {/* Image Horse Project (.ihorse) — the native format, ADR-117 */}
       <div className="space-y-3">
+        <PaneHeading title="Image Horse Project (.ihorse)">
+          Save your layers, masks, text and shapes so you can continue editing
+          on another device. Hidden layers and anything a mask hides are saved
+          too, so anyone you send the file to can see them.
+        </PaneHeading>
+        <div className="grid grid-cols-2 gap-2">
+          <Button size="large" disabled={anyBusy} onClick={() => void handleSaveProject()}>
+            {busy === "save-project" ? <Spinner size={16} /> : <Save />}
+            {busy === "save-project" ? "Saving…" : "Save project"}
+          </Button>
+          <Button size="large" disabled={anyBusy} onClick={() => projectInputRef.current?.click()}>
+            {busy === "open-project" ? <Spinner size={16} /> : <FolderOpen />}
+            {busy === "open-project" ? "Opening…" : "Open project"}
+          </Button>
+        </div>
+        <AsyncStatus
+          state={projectOpen.state}
+          error={
+            projectOpen.error &&
+            `Couldn't open that project. ${
+              isSuperseded(projectOpen.error) ? "Another photo was loading at the same time." : projectOpen.error
+            }`
+          }
+          processingLabel="Opening…"
+          savedLabel={`Opened as a new photo · ${projectLayers} layer${projectLayers === 1 ? "" : "s"}`}
+          action={{
+            label: "Try again",
+            onClick: () => {
+              if (lastProjectFile.current) void handleOpenProject(lastProjectFile.current);
+            },
+          }}
+        />
+        <input
+          ref={projectInputRef}
+          type="file"
+          accept=".ihorse"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = ""; // allow re-selecting the same file next time
+            if (file) void handleOpenProject(file);
+          }}
+        />
+      </div>
+
+      {/* Import */}
+      <div className="space-y-3 pt-4 border-t border-theme-sidebar-border">
         <PaneHeading title="Import">
           Open an OpenRaster (.ora) project as a new photo, with its full
           layer stack restored. Your currently open photo is untouched.

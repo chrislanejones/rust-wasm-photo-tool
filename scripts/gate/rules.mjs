@@ -86,6 +86,7 @@ export const LANE_RULES = [
       "app/src/lib/editArchive*",
       "app/src/lib/editPersistence*",
       "app/src/lib/openraster/**",
+      "app/src/lib/ihorse/**", // the .ihorse project file, ADR-117
       "app/src/lib/sync/**",
       "app/src/lib/restoreLayerStack*",
       "app/src/lib/pendingEdits*",

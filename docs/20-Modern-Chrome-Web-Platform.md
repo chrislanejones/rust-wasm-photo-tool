@@ -253,4 +253,4 @@ and the API-specific links above when considering new work. Record the
 review date, browser milestone, implementation path, feature gate,
 fallback, privacy implications and actual verification evidence.
 
-[← Voice Commands](19-Voice-Commands.md) · [Contents](README.md)
+[← Voice Commands](19-Voice-Commands.md) · [Contents](README.md) · [Next: The Image Horse Project File →](21-Ihorse-Project-Format.md)

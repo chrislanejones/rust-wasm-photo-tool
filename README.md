@@ -78,6 +78,7 @@ Start at **[the Contents](docs/README.md)**, or jump in:
 18. **[Testing and the gate](docs/18-Testing.md)** — `pnpm gate`, the four risk lanes, the browser harness and the smoke suite, and what each costs.
 19. **[Voice Commands](docs/19-Voice-Commands.md)** — the mic and Alt+M: which commands it runs, where the audio goes in each browser, and the off switch.
 20. **[Modern Chrome & Web Platform Features](docs/20-Modern-Chrome-Web-Platform.md)** — new browser APIs, on-device speech, GPU experiments, future capabilities, and the fallbacks that keep Image Horse working across browsers.
+21. **[The Image Horse Project File (.ihorse)](docs/21-Ihorse-Project-Format.md)** — save a photo you can keep editing on another device: layers, live text, shapes, arrows and pins, masks and overlays, and what the file reveals that the picture hides.
 
 ## Tech Stack
 
