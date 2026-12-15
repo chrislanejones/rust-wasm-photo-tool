@@ -65,6 +65,7 @@ Start at **[the Contents](docs/README.md)**, or jump in:
 17. **[Plugins](docs/08-Plugins.md)** — features from outside the app, added from Settings → Plugins and kept on the device; the Photoshop PSD plugin lives in its own repository, and this is how to write one.
 18. **[Testing and the gate](docs/18-Testing.md)** — `pnpm gate`, the four risk lanes, the browser harness and the smoke suite, and what each costs.
 19. **[Voice Commands](docs/19-Voice-Commands.md)** — the mic and Alt+M: which commands it runs, where the audio goes in each browser, and the off switch.
+20. **[Modern Chrome & Web Platform Features](docs/20-Modern-Chrome-Web-Platform.md)** — new browser APIs, on-device speech, GPU experiments, future capabilities, and the fallbacks that keep Image Horse working across browsers.
 
 ## Tech Stack
 
