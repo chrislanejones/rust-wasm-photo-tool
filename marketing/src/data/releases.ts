@@ -610,7 +610,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: "v9.54",
-    date: "2026-11-04",
+    date: "2026-11-05",
     headline: "Send photos from your phone to your computer.",
     entries: [
       { tag: "feature", text: "Beta: on your phone, Settings has Send to computer. Photos you pick wait in an Inbox in the editor's gallery for 7 days, ready to add. Turn on \"Send photos from your phone\" in Settings › Beta on both devices and sign in." },
@@ -620,7 +620,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: "v9.53",
-    date: "2026-11-03",
+    date: "2026-11-04",
     headline: "Storage that cleans up after itself, and a trash for share links.",
     entries: [
       { tag: "feature", text: "Beta: deleting a share link can move it to a Trash in Settings › Shared, where you can restore it for 7 days (30 on Pro). Turn on \"Trash for share links\" in Settings › Beta." },
@@ -631,7 +631,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: "v9.52",
-    date: "2026-11-02",
+    date: "2026-11-03",
     headline: "Copy a photo's look and paste it onto others.",
     entries: [
       { tag: "feature", text: "Copy look (Ctrl+Alt+C) takes a photo's Adjustments, Preset and Levels. Paste look (Ctrl+Alt+V) puts any of the three on the photos you ticked, and on the open photo it comes off again with one undo." },
@@ -1443,7 +1443,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: "v9.2",
-    date: "2026-09-28",
+    date: "2026-09-27",
     headline: "The Select panel's Refine section is readable, and Pro signups are closed.",
     entries: [
       {
@@ -2645,7 +2645,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: "v8.58",
-    date: "2026-08-31",
+    date: "2026-08-30",
     headline: "Apply Resize was showing up while you were compressing",
     entries: [
       {
@@ -4240,7 +4240,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: "v7.66",
-    date: "2026-08-05",
+    date: "2026-08-04",
     headline: "Deleting a photo actually frees its space",
     entries: [
       { tag: "fix", text: "Removing a photo used to delete its edit history and take it off the screen — and quietly keep its full-size original in your browser's storage, forever. Up to two copies per deleted photo, and originals are the biggest thing the app stores. They are now cleaned up the moment you delete." },
@@ -4313,7 +4313,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: "v7.60",
-    date: "2026-07-30",
+    date: "2026-07-29",
     headline: "Edits made just before switching photos could be lost",
     entries: [
       { tag: "fix", text: "Your drawing is saved on a short delay, and if you switched photos while one of those saves was still writing, the next save was dropped instead of queued — silently, with nothing left to retry it. The strokes since the last completed save never reached disk. Saves now queue behind each other, so switching photos waits for the write instead of racing it." },
