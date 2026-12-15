@@ -154,8 +154,9 @@ export default function OpenRaster() {
                   <tr>
                     <th scope="row">Text, shapes, masks</th>
                     <td colSpan={4}>
-                      Not in the baseline format. Every app writes them as pixels, so none of them survive a round
-                      trip as editable objects.
+                      Not in the baseline format, so none of them survive a round trip as editable objects. Image
+                      Horse paints text and shapes into their layer and leaves masks out: you&rsquo;ll only see a
+                      mask&rsquo;s effect in the flattened preview the file carries.
                     </td>
                   </tr>
                 </tbody>
