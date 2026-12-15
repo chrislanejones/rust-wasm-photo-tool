@@ -15,6 +15,8 @@ import { useCallback, useRef } from "react";
 import type { useCloneStamp } from "@/hooks/useCloneStamp";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useUIStore } from "@/stores/useUIStore";
+import { useZipRecipe } from "@/stores/useZipRecipeStore";
+import { useExportDimensions } from "./useExportDimensions";
 import { getOriginal } from "@/lib/dexie/originalsAdapter";
 import { readExifTiff } from "@/lib/exif";
 import { cameraInfoForReencoded, carriesSourceTiff, type CameraInfo } from "@/lib/exif/cameraInfo";
@@ -58,6 +60,24 @@ export function useExportSizeLimit({
   // history position and layer changes are part of the key too — or the
   // measured blob of the pre-undo pixels would stay downloadable.
   const { historyNode, undoCount, redoCount } = stamp.state;
+
+  // The size a picked recipe starts from on Selected. Download captures by the
+  // recipe's own format (useCanvasActions.exportAsInner), so when that format
+  // and the dialog's fall on different sides of the canvas rule (a JPEG recipe
+  // can't write a transparent canvas a PNG dialog keeps) the dialog's size is
+  // the wrong start. Only then is a second size worked out: the document's, or
+  // the photo-only one, which costs a composite and so runs only while Export
+  // is open.
+  const recipe = useZipRecipe();
+  const exportOpen = useUIStore((s) => s.exportDialogOpen);
+  const canvasRule = (format: ExportFormat) =>
+    includeCanvasInExport({ exportCanvasBackground, format, canvasBgTransparent });
+  const recipeOwnSize = recipe !== null && canvasRule(recipe.format) !== canvasRule(exportFormat);
+  const recipeDims = useExportDimensions({
+    stamp,
+    active: exportOpen && recipeOwnSize,
+    excludeBackground: recipe !== null && !canvasRule(recipe.format),
+  });
 
   // The camera info source is read once per photo, not once per encode.
   const sourceTiffCache = useRef<{ key: string; tiff: Uint8Array<ArrayBuffer> | null } | null>(null);
@@ -149,6 +169,6 @@ export function useExportSizeLimit({
     prepare,
     onResize,
     download,
-    size: exportDims,
+    size: recipeOwnSize ? recipeDims : exportDims,
   };
 }
