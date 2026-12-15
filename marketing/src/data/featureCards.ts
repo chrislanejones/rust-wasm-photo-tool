@@ -527,7 +527,7 @@ const CARD_COPY: Record<string, CardCopy> = {
     title: "Under a file size",
     plain: "Type Under 150 KB and Export keeps the best quality whose file fits, for an upload form or a CMS with a cap.",
     detail:
-      "Export › Selected image › Limit file size. It measures the final file, camera info included, and says what it got: 147 KB · WebP · Quality 63, then the exact bytes. Download writes that same file. 1 KB here is 1,000 bytes, as upload forms count it. If it can't fit, it says so and offers Resize.",
+      "Export › Selected image › Limit file size, for JPEG, WebP, AVIF or PNG with no recipe picked. It measures the final file, camera info included, and says what it got: 147 KB · WebP · Quality 63, then the exact bytes. Download writes that same file. 1 KB here is 1,000 bytes, as upload forms count it. If it can't fit, it says so and offers Resize. PNG is lossless, so it is measured once and fits or doesn't.",
   },
   "Compare Edited and Export": {
     group: "export",
