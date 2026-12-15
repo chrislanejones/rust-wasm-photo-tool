@@ -34,13 +34,29 @@ interface CardGroup {
   blurb: string;
 }
 
+// Order and names lead with the three jobs people bring (mark up a
+// screenshot, edit a photo, get files ready to send). Keys are unchanged, so
+// filters, card anchors and the counts beside each group stay as they were.
 const CARD_GROUPS: CardGroup[] = [
   {
     key: "annotate",
-    name: "Annotate",
-    short: "Annotate",
+    name: "Mark up screenshots",
+    short: "Mark up",
     blurb:
-      "Draw, write and stamp on a photo. Every mark is its own object until you flatten it, so you can move it, recolor it or undo it later.",
+      "Arrows, numbered pins, labels, shapes and text on a screenshot or a photo. Every mark is its own object until you flatten it, so you can move it, recolor it or undo it later.",
+  },
+  {
+    key: "enhance",
+    name: "Edit photos",
+    short: "Edit photos",
+    blurb:
+      "Make the photo look better and weigh less. Sliders, presets and levels preview live on your own picture.",
+  },
+  {
+    key: "export",
+    name: "Prepare files for sharing",
+    short: "Prepare files",
+    blurb: "Get photos in, get them out at the size and in the format you need, and share a link when you want to.",
   },
   {
     key: "select",
@@ -48,13 +64,6 @@ const CARD_GROUPS: CardGroup[] = [
     short: "Select & mask",
     blurb:
       "Pick exactly the pixels you mean — by color, by edge, or by hand — and everything you do next stays inside the marching ants.",
-  },
-  {
-    key: "enhance",
-    name: "Enhance",
-    short: "Enhance",
-    blurb:
-      "Make the photo look better and weigh less. Sliders, presets and levels preview live on your own picture.",
   },
   {
     key: "edit",
@@ -70,17 +79,11 @@ const CARD_GROUPS: CardGroup[] = [
       "Nothing is lost. Every step is in the history, every photo keeps its own session, and layers survive a reload.",
   },
   {
-    key: "export",
-    name: "Import, export & share",
-    short: "Import & export",
-    blurb: "Get photos in, get them out in the format you need, and share a link when you want to.",
-  },
-  {
     key: "privacy",
     name: "Privacy, sync & settings",
     short: "Privacy & sync",
     blurb:
-      "Your photos stay in your browser. Only your settings travel — across tabs for everyone, across devices when you sign in.",
+      "Local editing keeps your photos in this browser. Your settings can follow you across tabs, and across devices when you sign in. Cloud copies, share links and the AI tools send a photo only when you turn them on.",
   },
   {
     key: "hood",
@@ -508,7 +511,7 @@ const CARD_COPY: Record<string, CardCopy> = {
   "Export recipes": {
     group: "export",
     title: "Export recipes",
-    plain: "Instagram 1080×1350, Web 1600, Email small, or a recipe you save. Use one on a single image or the whole ZIP.",
+    plain: "Article image, Product photo, Social card, Web 1600, Email small, or a recipe you save. Use one on a single image or the whole ZIP.",
     detail:
       "A recipe sets size, format, quality and camera info, plus a name pattern for the ZIP. One image keeps the name you typed. Photos in the gallery stay as they are. Saved recipes sync when you're signed in.",
   },
@@ -540,7 +543,7 @@ const CARD_COPY: Record<string, CardCopy> = {
     group: "edit",
     title: "Batch Resize & Compress",
     plain:
-      "One size, format and quality for the whole gallery. Or set Under N KB and each photo gets the best quality that fits.",
+      "One size, format and quality for the whole gallery. Or set Under N KiB and each photo gets the best quality that fits.",
     detail:
       "Batch › Resize & Compress. Every photo is done from its full-size original, one at a time, and a result bigger than the stored file is never written. Exceptions get their own size in the same pass.",
   },

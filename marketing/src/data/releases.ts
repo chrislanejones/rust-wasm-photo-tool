@@ -15,18 +15,53 @@ interface Entry {
   text: string;
 }
 
+/** How to reach a release's change in the editor, shown under its headline
+ *  and above the detailed entries. Optional, and only written where the path
+ *  can be checked against the released editor: an empty field is better than
+ *  a guessed menu name. */
+export interface TryIt {
+  /** Where to go in the editor, menu names as the editor prints them. */
+  path: string;
+  /** What it does not do yet, or when it does not apply. */
+  limit?: string;
+}
+
 export interface Release {
   version: string;
   date: string;
   headline: string;
+  tryIt?: TryIt;
   entries: Entry[];
 }
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.1",
+    date: "2026-12-15",
+    headline: "Export can keep a photo under a file size you type, show you that file beside your edit, and save its settings as a recipe. A photo can be saved as a project with its text and shapes still editable.",
+    tryIt: {
+      path: "Export (Alt+E) › Selected image: switch on Limit file size, type a size under Under, then press Compare…. Pick a Recipe, or its pencil to edit one.",
+      limit: "Limit file size is for one photo in JPEG, WebP, AVIF or PNG with no recipe picked. A recipe can't hold a size limit yet.",
+    },
+    entries: [
+      { tag: "feature", text: "Limit file size in Export: type Under 150 KB and Export keeps the highest quality whose final file, camera info included, fits. It says what it measured, such as 147 KB · WebP · Quality 63, then the exact bytes, and Download writes that same file. A file that can't fit says so, keeps Download off and offers Resize…. Here 1 KB is 1,000 bytes, as an upload form counts it." },
+      { tag: "feature", text: "Compare… puts the measured file next to the image it came from. Show switches between Split, Edited, Export and Difference, Zoom between Fit and 100%, and the divider moves by mouse, touch or the arrow keys. Difference amplifies the change ×8 for the part you can see and says how many pixels changed." },
+      { tag: "feature", text: "The Recipe list opens with Article image, Product photo and Social card, plus Web 1600 and Email small. None of them crops: each keeps the photo's shape. Before anything is written it lists what the recipe changes, such as Format JPEG → WebP and Size 4000×3000 → 1200×900. The pencil edits a saved recipe in place or saves an example as your own copy. A recipe holds settings only, never a photo or a thumbnail, and for an exact size you save your own with Exact." },
+      { tag: "feature", text: "Save project and Open project in Settings › Import / Export: a .ihorse file keeps every layer, mask and color overlay, and its text, shapes, arrows and pins open again still editable, on this device or another. It also keeps hidden layers and what is under a mask, and Settings says so before you share it. The undo history isn't saved." },
+      { tag: "feature", text: "Batch › Resize & Compress ends with File savings: 12 images · 8.4 MiB → 2.1 MiB · 75% smaller, the sum of the rows it wrote, with failed and skipped photos counted apart. Stop after this photo ends a run between photos; what was done stays done and the summary says where it stopped." },
+      { tag: "ui", text: "Batch sizes are labeled KiB and MiB (1,024 bytes), and Export's limit is labeled KB (1,000 bytes), each next to its own box." },
+      { tag: "ui", text: "Every release on the Trail Log has its own link, such as /trail-log#v9.50, that opens its month and page and moves to it." },
+      { tag: "fix", text: "The privacy policy says how long a phone pairing record can last: 5 minutes if no phone joins, 30 minutes after one joins, so 35 minutes at most, not 30." },
+    ],
+  },
+  {
     version: "v10.0",
     date: "2026-12-13",
     headline: "On a laptop, every slider sits on one line with its name and its number, the way Adjustments and Levels always did.",
+    tryIt: {
+      path: "Open Tools and pick any tool with sliders, such as Resize & Compress, Magic Wand, Text or Shapes, in a window that isn't tall.",
+      limit: "A tall window still puts each slider under its name, with its quick values over it.",
+    },
     entries: [
       { tag: "ui", text: "In a window that isn't tall, like a laptop's, every slider in the Tools card is one line: its name, the changed-on-this-photo dot, the slider, the reset arrow and the drag-or-type number. Resize & Compress, the Magic Wand, the brushes, Text, Shapes, Emoji, Stamps, Canvas Size and the rest used to drop the slider onto a line of its own. Room is kept for the dot and the reset arrow, so the slider never moves when they appear. A tall window still puts each slider under its name with its quick values over it." },
       { tag: "ui", text: "Smart Brush's Edge strength and Shapes' Corner Radius follow the same rule. On one line Corner Radius keeps its short name, the corner you're editing is named under it, and the corner tiles open under the row." },
@@ -37,6 +72,9 @@ export const RELEASES: Release[] = [
     version: "v9.99",
     date: "2026-12-12",
     headline: "Escape in a Scale box puts back the width and the height you had, even when they weren't in proportion.",
+    tryIt: {
+      path: "Edit › Canvas Size or Resize & Compress: change Scale, then press Escape.",
+    },
     entries: [
       { tag: "fix", text: "Escape in Scale, in Edit › Canvas Size and in Resize & Compress, puts back both sides as they were. With the lock off, a photo set to 500 × 700 used to come back as 500 × 500. Escape in the middle of a drag on the box does the same now." },
     ],
@@ -45,6 +83,10 @@ export const RELEASES: Release[] = [
     version: "v9.98",
     date: "2026-12-11",
     headline: "Presets sit right over their sliders when the window is tall and step aside on a laptop or anything shorter, and the Apply button waits at the bottom of the card.",
+    tryIt: {
+      path: "Open Tools in a tall window and pick a quick value right over its slider. Apply sits at the bottom of the card.",
+      limit: "On a laptop or a shorter window the quick values step aside; drag the slider or type the number instead. The full-screen gallery needs you signed in.",
+    },
     entries: [
       { tag: "ui", text: "One rule for every slider's quick values: in a tall window they sit directly over their own slider, the first at the start of the line and the last at its end, with the handle right under the one you pick. On a laptop or anything shorter they step aside, leaving the slider and its drag-or-type number, as in Adjustments. The separate “… presets” sections are gone." },
       { tag: "feature", text: "Controls that were only a row of choices are sliders now: Text's background Corner Radius (0 · 16 · 64 · Pill, or any radius), Batch Resize & Compress's Size and Batch Crop's Output width (Keep at the left end, then straight to 16 px, and any width up to 16,384 and 3,072 px)." },
@@ -62,6 +104,9 @@ export const RELEASES: Release[] = [
     version: "v9.97",
     date: "2026-12-10",
     headline: "The Tools panels are tidier and fit the window: every chapter shares one compact layout that opens up when the window is tall, and a narrow window gets Undo, Redo and zoom buttons.",
+    tryIt: {
+      path: "Open Tools › Resize & Compress to see the two size bars. Below 1000 px wide, Undo, Redo and zoom are on the dock's bar.",
+    },
     entries: [
       { tag: "ui", text: "Every Tools panel, in all five chapters, uses the same compact parts: one row per number with its value box beside it, presets behind a named section, and sections that say their value while shut." },
       { tag: "ui", text: "Panels follow how tall they really are: compact in a short window, spaced out in a taller one, and from about 720 px the presets open by themselves. A section you open stays open." },
@@ -75,6 +120,10 @@ export const RELEASES: Release[] = [
     version: "v9.96",
     date: "2026-12-07",
     headline: "Voice is harder to fool and does more: it sets the Brush and the Eraser apart, flips the photo, and picks a brush color.",
+    tryIt: {
+      path: "Press Voice in the top bar, or Alt+M, and say “make the brush bigger” or “flip horizontally”. “What can I say” lists every phrase.",
+      limit: "Voice is Beta. Your browser turns the speech into text; in Firefox the Voice button opens a field to type the command.",
+    },
     entries: [
       { tag: "fix", text: "Voice refuses what it shouldn't guess: “don't undo” runs nothing, and if it can't tell two commands apart it offers both and runs neither." },
       { tag: "fix", text: "If the microphone never starts, voice says so after 4 seconds and gives you a field to type the command." },
@@ -561,7 +610,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: "v9.54",
-    date: "2026-11-04",
+    date: "2026-11-05",
     headline: "Send photos from your phone to your computer.",
     entries: [
       { tag: "feature", text: "Beta: on your phone, Settings has Send to computer. Photos you pick wait in an Inbox in the editor's gallery for 7 days, ready to add. Turn on \"Send photos from your phone\" in Settings › Beta on both devices and sign in." },
@@ -571,7 +620,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: "v9.53",
-    date: "2026-11-03",
+    date: "2026-11-04",
     headline: "Storage that cleans up after itself, and a trash for share links.",
     entries: [
       { tag: "feature", text: "Beta: deleting a share link can move it to a Trash in Settings › Shared, where you can restore it for 7 days (30 on Pro). Turn on \"Trash for share links\" in Settings › Beta." },
@@ -582,7 +631,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: "v9.52",
-    date: "2026-11-02",
+    date: "2026-11-03",
     headline: "Copy a photo's look and paste it onto others.",
     entries: [
       { tag: "feature", text: "Copy look (Ctrl+Alt+C) takes a photo's Adjustments, Preset and Levels. Paste look (Ctrl+Alt+V) puts any of the three on the photos you ticked, and on the open photo it comes off again with one undo." },
@@ -1394,7 +1443,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: "v9.2",
-    date: "2026-09-28",
+    date: "2026-09-27",
     headline: "The Select panel's Refine section is readable, and Pro signups are closed.",
     entries: [
       {
@@ -2596,7 +2645,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: "v8.58",
-    date: "2026-08-31",
+    date: "2026-08-30",
     headline: "Apply Resize was showing up while you were compressing",
     entries: [
       {
@@ -4191,7 +4240,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: "v7.66",
-    date: "2026-08-05",
+    date: "2026-08-04",
     headline: "Deleting a photo actually frees its space",
     entries: [
       { tag: "fix", text: "Removing a photo used to delete its edit history and take it off the screen — and quietly keep its full-size original in your browser's storage, forever. Up to two copies per deleted photo, and originals are the biggest thing the app stores. They are now cleaned up the moment you delete." },
@@ -4264,7 +4313,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: "v7.60",
-    date: "2026-07-30",
+    date: "2026-07-29",
     headline: "Edits made just before switching photos could be lost",
     entries: [
       { tag: "fix", text: "Your drawing is saved on a short delay, and if you switched photos while one of those saves was still writing, the next save was dropped instead of queued — silently, with nothing left to retry it. The strokes since the last completed save never reached disk. Saves now queue behind each other, so switching photos waits for the write instead of racing it." },
