@@ -543,7 +543,7 @@ const CARD_COPY: Record<string, CardCopy> = {
     group: "edit",
     title: "Batch Resize & Compress",
     plain:
-      "One size, format and quality for the whole gallery. Or set Under N KB and each photo gets the best quality that fits.",
+      "One size, format and quality for the whole gallery. Or set Under N KiB and each photo gets the best quality that fits.",
     detail:
       "Batch › Resize & Compress. Every photo is done from its full-size original, one at a time, and a result bigger than the stored file is never written. Exceptions get their own size in the same pass.",
   },
