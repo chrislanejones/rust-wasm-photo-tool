@@ -385,19 +385,31 @@ async function openDownloadAll(page: Page) {
   return dialog;
 }
 
-test("Recipe Instagram 1080×1350: 1080×1350 JPEGs named by the pattern; the gallery is unchanged", async ({ page }) => {
+test("a saved exact-size recipe: 1080×1350 JPEGs cropped from the center, named by the pattern; the gallery is unchanged", async ({ page }) => {
   test.setTimeout(240_000);
   const specs = LARGE.slice(0, 3).map((s) => ({ ...s, w: Math.round(s.w / 2), h: Math.round(s.h / 2) }));
   await open(page, specs);
   const before = await page.locator('[aria-label^="Select photo"]').count();
 
   const dialog = await openDownloadAll(page);
-  await dialog.getByLabel("Recipe").selectOption({ label: "Instagram 1080×1350" });
-  await expect(dialog.locator("#export-summary")).toHaveText("3 images · Instagram 1080×1350 · ZIP");
+  // No built-in has an exact size (the Instagram one was removed): save one.
+  await dialog.getByRole("button", { name: "Save recipe" }).click();
+  const form = dialog.getByRole("form", { name: "New recipe" });
+  await form.getByLabel("Recipe name").fill("Portrait 1080×1350");
+  await form.getByRole("radio", { name: "JPEG", exact: true }).click();
+  await form.getByRole("radio", { name: "Exact", exact: true }).click();
+  await form.getByLabel("Width (px)").fill("1080");
+  await form.getByLabel("Height (px)").fill("1350");
+  await form.getByLabel("Quality").fill("85");
+  await form.getByLabel("Name pattern").fill("{name}-portrait");
+  await form.getByRole("button", { name: "Save recipe" }).click();
+  await expect(dialog.getByLabel("Recipe")).toHaveValue(/^r-/);
+  await expect(dialog.getByLabel("Batch settings")).toContainText(/Crop\s*3 of 3, from the center/);
+  await expect(dialog.locator("#export-summary")).toHaveText("3 images · Portrait 1080×1350 · ZIP");
   const button = dialog.getByRole("button", { name: "Download ZIP", exact: true });
   const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 120_000 }), button.click()]);
   const zip = readZip(readFileSync((await dl.path())!));
-  expect([...zip.keys()].sort()).toEqual(specs.map((s) => `${s.name}-instagram.jpg`).sort());
+  expect([...zip.keys()].sort()).toEqual(specs.map((s) => `${s.name}-portrait.jpg`).sort());
   for (const [name, bytes] of zip) expect(jpegSize(bytes), name).toEqual({ w: 1080, h: 1350 });
 
   // The gallery: same photos, same sizes as before (Batch would have changed them).

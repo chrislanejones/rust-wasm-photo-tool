@@ -46,7 +46,9 @@ export interface ExportRecipe {
 export const BUILT_IN_RECIPES: readonly ExportRecipe[] = [
   // Examples to start from (Night 3): each keeps the photo's shape — no
   // forced crop and no promise about any one site. Edit makes a copy of one
-  // under Saved; crop with Crop first for a set shape.
+  // under Saved; crop with Crop first for a set shape. No built-in uses an
+  // exact size (the "Instagram 1080×1350" one was removed, Chris 12-15-2026);
+  // a saved recipe still can.
   {
     id: "builtin:article",
     name: "Article image",
@@ -70,14 +72,6 @@ export const BUILT_IN_RECIPES: readonly ExportRecipe[] = [
     format: "jpeg",
     quality: 85,
     pattern: "{name}-social",
-  },
-  {
-    id: "builtin:instagram",
-    name: "Instagram 1080×1350",
-    size: { fit: "exact", width: 1080, height: 1350 },
-    format: "jpeg",
-    quality: 85,
-    pattern: "{name}-instagram",
   },
   {
     id: "builtin:web-1600",
