@@ -2,7 +2,7 @@
 
 [← Voice Commands](19-Voice-Commands.md) · [Contents](README.md)
 
-Last reviewed: 2026-12-08.
+Last reviewed: 2026-12-15 (Image Horse v10.0).
 
 This chapter tracks the newer browser capabilities Image Horse uses, the
 experiments in the repository, and the ones worth evaluating next. These
@@ -13,6 +13,22 @@ The editor remains local-first: the Rust/WASM engine owns the document,
 the worker keeps pixel work off the UI thread, and the existing editor
 actions own changes to the document. A newer browser API is an optional
 capability, not a reason to make core editing Chrome-only.
+
+This is a living record. When a capability moves from one column to
+another, change it here in the same pull request.
+
+## Status at a glance
+
+| Adopted | Experimental | Considering next |
+| --- | --- | --- |
+| Web Speech API voice commands (Beta) | On-device speech recognition (opt-in) | HTML-in-Canvas (Chrome origin trial) |
+| Speech contextual biasing, with fallback | WebGPU compute blur (`ih_webgpu`) | WebMCP |
+| WebGPU graphics on the marketing site | | Built-in AI APIs (Prompt, Translator, Proofreader, Summarizer) |
+| | | CSS anchor positioning, further WebGPU compute |
+
+**Adopted** means shipped and on by default where the browser supports it.
+**Experimental** means the code is present behind an opt-in or a
+feature flag. **Considering next** means not in the code yet.
 
 ## What is in the code today
 
@@ -112,7 +128,7 @@ editor. Check the linked Chrome documentation before beginning a spike.
 
 | Capability | Proposed use | Status in Image Horse |
 | --- | --- | --- |
-| HTML-in-Canvas (Chrome 157 stable) | Smart Graphic Templates, rich text, editable visual overlays | Not integrated |
+| HTML-in-Canvas (origin trial) | Smart Graphic Templates, rich text, editable visual overlays | Not integrated |
 | WebMCP (early preview) | Structured browser-native editor commands | Not integrated |
 | Built-in Prompt API | Optional on-device command interpretation, image captions where multimodal input is supported | Not integrated |
 | Translator / Proofreader / Summarizer APIs | Translate or correct annotations, summarize OCR output | Not integrated |
@@ -123,8 +139,11 @@ editor. Check the linked Chrome documentation before beginning a spike.
 
 ### HTML-in-Canvas: Smart Graphic Templates
 
-Chrome 157's [HTML-in-Canvas API](https://developer.chrome.com/blog/html-in-canvas)
-lets canvas-based applications render HTML elements into a scene.
+Chrome's [HTML-in-Canvas origin trial](https://developer.chrome.com/blog/html-in-canvas-origin-trial)
+lets a canvas draw real HTML elements into its scene with
+`drawElementImage()`. It is still changing: the opt-in attribute was
+[renamed during the trial](https://developer.chrome.com/blog/html-in-canvas-ot-changes),
+so check the current trial status rather than relying on a version number.
 This is a candidate for Create: lower thirds, watermarks, social media
 graphics, business cards, price labels, certificates and infographic elements.
 
