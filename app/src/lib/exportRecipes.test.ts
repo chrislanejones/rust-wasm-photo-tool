@@ -86,10 +86,26 @@ describe("normalizeRecipes", () => {
   });
 });
 
+// A saved recipe with an exact size: no built-in has one.
+const portrait = {
+  id: "r-portrait",
+  name: "Portrait 1080×1350",
+  size: { fit: "exact" as const, width: 1080, height: 1350 },
+  format: "jpeg" as const,
+  quality: 85,
+  pattern: "{name}-portrait",
+};
+
 it("findRecipe looks in the built-ins, then the saved", () => {
-  expect(findRecipe("builtin:instagram", [])?.name).toBe("Instagram 1080×1350");
+  expect(findRecipe("builtin:web-1600", [])?.name).toBe("Web 1600");
+  expect(findRecipe("r-portrait", [portrait])?.name).toBe("Portrait 1080×1350");
   expect(findRecipe(null, [])).toBeNull();
-  expect(BUILT_IN_RECIPES).toHaveLength(6);
+  expect(BUILT_IN_RECIPES).toHaveLength(5);
+});
+
+it("no built-in forces a crop: the Instagram one is gone, and an id left over from it finds nothing", () => {
+  expect(BUILT_IN_RECIPES.filter((r) => r.size.fit === "exact")).toEqual([]);
+  expect(findRecipe("builtin:instagram", [])).toBeNull();
 });
 
 describe("the examples (Night 3)", () => {
@@ -105,7 +121,7 @@ describe("the examples (Night 3)", () => {
 
 describe("recipeChangeRows", () => {
   const article = findRecipe("builtin:article", [])!;
-  const insta = findRecipe("builtin:instagram", [])!;
+  const insta = portrait;
   const text = (rows: ReturnType<typeof recipeChangeRows>) =>
     rows.map(({ term, value, changed }) => `${term}: ${value}${changed ? " *" : ""}`);
   const one = (r: typeof article, w = 4000, h = 3000, format: "jpeg" | "webp" = "jpeg", quality = 75) =>

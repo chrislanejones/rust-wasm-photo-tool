@@ -508,7 +508,7 @@ const CARD_COPY: Record<string, CardCopy> = {
   "Export recipes": {
     group: "export",
     title: "Export recipes",
-    plain: "Instagram 1080×1350, Web 1600, Email small, or a recipe you save. Use one on a single image or the whole ZIP.",
+    plain: "Article image, Product photo, Social card, Web 1600, Email small, or a recipe you save. Use one on a single image or the whole ZIP.",
     detail:
       "A recipe sets size, format, quality and camera info, plus a name pattern for the ZIP. One image keeps the name you typed. Photos in the gallery stay as they are. Saved recipes sync when you're signed in.",
   },

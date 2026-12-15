@@ -63,10 +63,17 @@ it("picking a recipe says what it changes for the open photo, before anything is
 });
 
 it("on All images: the rule, and how many photos an exact size crops", () => {
+  // No built-in has an exact size: a saved one does.
+  commitPreferences({
+    ...DEFAULT_PREFERENCES,
+    exportRecipes: [
+      { id: "r-portrait", name: "Portrait", size: { fit: "exact", width: 1080, height: 1350 }, format: "jpeg", quality: 85, pattern: "{name}" },
+    ],
+  });
   renderPicker("all");
   fireEvent.change(screen.getByLabelText("Recipe"), { target: { value: "builtin:article" } });
   expect(rows("Batch settings").slice(0, 3)).toEqual(["Format: JPEG → WebP", "Size: 1200 px wide", "Quality: 75 → 80"]);
-  fireEvent.change(screen.getByLabelText("Recipe"), { target: { value: "builtin:instagram" } });
+  fireEvent.change(screen.getByLabelText("Recipe"), { target: { value: "r-portrait" } });
   expect(rows("Batch settings").slice(0, 3)).toEqual(["Format: JPEG", "Size: 1080×1350", "Crop: 2 of 2, from the center"]);
 });
 
