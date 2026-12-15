@@ -15,10 +15,22 @@ interface Entry {
   text: string;
 }
 
+/** How to reach a release's change in the editor, shown under its headline
+ *  and above the detailed entries. Optional, and only written where the path
+ *  can be checked against the released editor: an empty field is better than
+ *  a guessed menu name. */
+export interface TryIt {
+  /** Where to go in the editor, menu names as the editor prints them. */
+  path: string;
+  /** What it does not do yet, or when it does not apply. */
+  limit?: string;
+}
+
 export interface Release {
   version: string;
   date: string;
   headline: string;
+  tryIt?: TryIt;
   entries: Entry[];
 }
 
@@ -27,6 +39,10 @@ export const RELEASES: Release[] = [
     version: "v10.0",
     date: "2026-12-13",
     headline: "On a laptop, every slider sits on one line with its name and its number, the way Adjustments and Levels always did.",
+    tryIt: {
+      path: "Open Tools and pick any tool with sliders, such as Resize & Compress, Magic Wand, Text or Shapes, in a window that isn't tall.",
+      limit: "A tall window still puts each slider under its name, with its quick values over it.",
+    },
     entries: [
       { tag: "ui", text: "In a window that isn't tall, like a laptop's, every slider in the Tools card is one line: its name, the changed-on-this-photo dot, the slider, the reset arrow and the drag-or-type number. Resize & Compress, the Magic Wand, the brushes, Text, Shapes, Emoji, Stamps, Canvas Size and the rest used to drop the slider onto a line of its own. Room is kept for the dot and the reset arrow, so the slider never moves when they appear. A tall window still puts each slider under its name with its quick values over it." },
       { tag: "ui", text: "Smart Brush's Edge strength and Shapes' Corner Radius follow the same rule. On one line Corner Radius keeps its short name, the corner you're editing is named under it, and the corner tiles open under the row." },
@@ -37,6 +53,9 @@ export const RELEASES: Release[] = [
     version: "v9.99",
     date: "2026-12-12",
     headline: "Escape in a Scale box puts back the width and the height you had, even when they weren't in proportion.",
+    tryIt: {
+      path: "Edit › Canvas Size or Resize & Compress: change Scale, then press Escape.",
+    },
     entries: [
       { tag: "fix", text: "Escape in Scale, in Edit › Canvas Size and in Resize & Compress, puts back both sides as they were. With the lock off, a photo set to 500 × 700 used to come back as 500 × 500. Escape in the middle of a drag on the box does the same now." },
     ],
@@ -45,6 +64,10 @@ export const RELEASES: Release[] = [
     version: "v9.98",
     date: "2026-12-11",
     headline: "Presets sit right over their sliders when the window is tall and step aside on a laptop or anything shorter, and the Apply button waits at the bottom of the card.",
+    tryIt: {
+      path: "Open Tools in a tall window and pick a quick value right over its slider. Apply sits at the bottom of the card.",
+      limit: "On a laptop or a shorter window the quick values step aside; drag the slider or type the number instead. The full-screen gallery needs you signed in.",
+    },
     entries: [
       { tag: "ui", text: "One rule for every slider's quick values: in a tall window they sit directly over their own slider, the first at the start of the line and the last at its end, with the handle right under the one you pick. On a laptop or anything shorter they step aside, leaving the slider and its drag-or-type number, as in Adjustments. The separate “… presets” sections are gone." },
       { tag: "feature", text: "Controls that were only a row of choices are sliders now: Text's background Corner Radius (0 · 16 · 64 · Pill, or any radius), Batch Resize & Compress's Size and Batch Crop's Output width (Keep at the left end, then straight to 16 px, and any width up to 16,384 and 3,072 px)." },
@@ -62,6 +85,9 @@ export const RELEASES: Release[] = [
     version: "v9.97",
     date: "2026-12-10",
     headline: "The Tools panels are tidier and fit the window: every chapter shares one compact layout that opens up when the window is tall, and a narrow window gets Undo, Redo and zoom buttons.",
+    tryIt: {
+      path: "Open Tools › Resize & Compress to see the two size bars. Below 1000 px wide, Undo, Redo and zoom are on the dock's bar.",
+    },
     entries: [
       { tag: "ui", text: "Every Tools panel, in all five chapters, uses the same compact parts: one row per number with its value box beside it, presets behind a named section, and sections that say their value while shut." },
       { tag: "ui", text: "Panels follow how tall they really are: compact in a short window, spaced out in a taller one, and from about 720 px the presets open by themselves. A section you open stays open." },
@@ -75,6 +101,10 @@ export const RELEASES: Release[] = [
     version: "v9.96",
     date: "2026-12-07",
     headline: "Voice is harder to fool and does more: it sets the Brush and the Eraser apart, flips the photo, and picks a brush color.",
+    tryIt: {
+      path: "Press Voice in the top bar, or Alt+M, and say “make the brush bigger” or “flip horizontally”. “What can I say” lists every phrase.",
+      limit: "Voice is Beta. Your browser turns the speech into text; in Firefox the Voice button opens a field to type the command.",
+    },
     entries: [
       { tag: "fix", text: "Voice refuses what it shouldn't guess: “don't undo” runs nothing, and if it can't tell two commands apart it offers both and runs neither." },
       { tag: "fix", text: "If the microphone never starts, voice says so after 4 seconds and gives you a field to type the command." },

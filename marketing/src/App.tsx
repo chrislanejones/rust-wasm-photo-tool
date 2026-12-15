@@ -25,8 +25,16 @@ function ScrollBehaviour() {
   useEffect(() => {
     if (hash) {
       // The target may mount in the same frame as the navigation, so wait for it.
+      // By id, not querySelector(hash): a release link is #v9.50, and as a CSS
+      // selector the dot makes that an invalid class, which throws.
       const id = requestAnimationFrame(() => {
-        document.querySelector(hash)?.scrollIntoView();
+        let target = hash.slice(1);
+        try {
+          target = decodeURIComponent(target);
+        } catch {
+          return;
+        }
+        document.getElementById(target)?.scrollIntoView();
       });
       return () => cancelAnimationFrame(id);
     }
