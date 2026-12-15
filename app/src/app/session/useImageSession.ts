@@ -43,6 +43,10 @@ import { useEngineWanted } from "./useEngineGate";
 import { writeEditArchive } from "./archiveSave";
 import { rememberFileDate } from "@/lib/photoNameFacts";
 import { fingerprintAtImport } from "@/features/gallery/photoFingerprints";
+import { addFilesWithProjects, pickProjectFile } from "@/lib/ihorse/addFiles";
+import { downloadIhorseWithToast } from "@/lib/ihorse/download";
+import { setProjectActions } from "@/features/commandPalette/paletteActions";
+import { isIhorseFile } from "@/lib/ihorse/format";
 
 /**
  * How long the idle debounce waits before archiving — v8.35, and the number is
@@ -559,7 +563,9 @@ export function useImageSession({
   );
 
   // ── Add photos ─────────────────────────────────────────────────────────────
-  const handleAddPhotos = useCallback(
+  // Images only. `handleAddPhotos` below is the funnel everyone calls; it
+  // sends .ihorse projects their own way and the images here.
+  const addImages = useCallback(
     async (files: File[], opts?: { skipArtboard?: boolean }): Promise<AddPhotosResult> => {
       // One outcome per file, in order (lib/addPhotosResult). Every file starts
       // "over-limit" and is overwritten once it is attempted, so the files the
@@ -788,6 +794,36 @@ export function useImageSession({
     },
     [activePhotoId, hasBeenModified, layerRevision, stamp, loadImageFromPixels, savePhotoEdit, photos.length, maxPhotos, effectiveUserMode, tierRef, prefs.canvasArtboard, prefs.canvasPadding, prefs.canvasBgColor],
   );
+
+  // The add funnel (drop, Browse Files, New, paste). A .ihorse in the list
+  // opens as a project, with its layers and live objects (ADR-117, Night 2);
+  // without one this is exactly `addImages`.
+  const handleAddPhotos = useCallback(
+    (files: File[], opts?: { skipArtboard?: boolean }): Promise<AddPhotosResult> =>
+      files.some(isIhorseFile)
+        ? addFilesWithProjects(files, opts, {
+            stampToolRef: stamp.toolRef,
+            flushToCanvas: stamp.flushToCanvas,
+            syncState: stamp.syncState,
+            addImages,
+          })
+        : addImages(files, opts),
+    [addImages, stamp.toolRef, stamp.flushToCanvas, stamp.syncState],
+  );
+
+  // The palette's Save / Open Project (.ihorse). The file is named after the
+  // photo the ENGINE holds, read when Save runs (a rename since still counts).
+  useEffect(() => {
+    const engineName = () => {
+      const g = useGalleryStore.getState();
+      return g.photos.find((p) => p.id === (g.documentPhotoId ?? g.activePhotoId))?.name ?? null;
+    };
+    setProjectActions({
+      save: () => void downloadIhorseWithToast({ stampToolRef: stamp.toolRef, imageName: engineName() }),
+      open: () => pickProjectFile((f) => void handleAddPhotos([f])),
+    });
+    return () => setProjectActions(null);
+  }, [stamp.toolRef, handleAddPhotos]);
 
   // ── Put a photo INTO the engine ────────────────────────────────────────────
   // The tail of a selection, shared with the phone→editor catch-up below: op-log

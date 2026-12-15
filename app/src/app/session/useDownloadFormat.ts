@@ -3,14 +3,16 @@ import { canEncode } from "@/lib/encodeSupport";
 import { EXPORT_FORMATS, type ExportFormat } from "@/lib/exportImage";
 import { useToolStore } from "@/stores/useToolStore";
 import { useUIStore } from "@/stores/useUIStore";
+import { layeredDownload } from "./layeredDownload";
 
-/** The Download dialog offers two more choices than the Compress panel, and
- *  neither is a raster encode, so neither touches the persisted `exportFormat`
- *  preference: ORA (the full layered project) and SVG (an uploaded SVG written
+/** The Download dialog offers three more choices than the Compress panel, and
+ *  none is a raster encode, so none touches the persisted `exportFormat`
+ *  preference: IHORSE (the native project, ADR-117), ORA (the full layered
+ *  project for other editors) and SVG (an uploaded SVG written
  *  back out as a vector, with its crop — lib/svgPassthrough.ts). SVG is not in
  *  `DOWNLOAD_FORMATS`: the dialog draws its tile itself, because whether it is
  *  enabled depends on the images, not on the browser. */
-export type DownloadFormat = ExportFormat | "ora" | "svg" | PluginFormatId;
+export type DownloadFormat = ExportFormat | "ihorse" | "ora" | "svg" | PluginFormatId;
 
 /** A format a plugin added (Settings → Plugins, lib/plugins): its manifest
  *  id, e.g. "psd". Any string that is not one of the built-ins above — the
@@ -22,10 +24,10 @@ export function isExportFormat(v: string): v is ExportFormat {
   return (EXPORT_FORMATS as readonly string[]).includes(v);
 }
 
-/** ORA, SVG or a plugin format: a whole-project or vector file, never a
- *  raster encode, so never written to the persisted `exportFormat`. */
-export function isBuiltInDownloadFormat(v: string): v is ExportFormat | "ora" | "svg" {
-  return isExportFormat(v) || v === "ora" || v === "svg";
+/** IHORSE, ORA, SVG or a plugin format: a whole-project or vector file, never
+ *  a raster encode, so never written to the persisted `exportFormat`. */
+export function isBuiltInDownloadFormat(v: string): v is ExportFormat | "ihorse" | "ora" | "svg" {
+  return isExportFormat(v) || v === "ihorse" || v === "ora" || v === "svg";
 }
 
 export interface DownloadFormatOption {
@@ -39,6 +41,7 @@ const DOWNLOAD_FORMATS: DownloadFormatOption[] = [
   { value: "png", label: "PNG", hint: "Lossless · transparency" },
   { value: "webp", label: "WebP", hint: "Small · transparency" },
   { value: "avif", label: "AVIF", hint: "Smallest · modern" },
+  { value: "ihorse", label: "IHORSE", hint: "Image Horse · stays editable" },
   { value: "ora", label: "ORA", hint: "Krita · GIMP" },
 ];
 
@@ -115,7 +118,9 @@ export function useDownloadFormat() {
     effectiveExportFormat: effectiveFormat(exportFormat, avifEncodable),
     downloadFormat,
     setDownloadFormat,
-    isOraDownload: downloadFormat === "ora",
+    /** .ihorse or .ora: the whole project, with its extension and button
+     *  label (layeredDownload.ts). Null for any other format. */
+    layered: layeredDownload(downloadFormat),
     isSvgDownload: downloadFormat === "svg",
   };
 }

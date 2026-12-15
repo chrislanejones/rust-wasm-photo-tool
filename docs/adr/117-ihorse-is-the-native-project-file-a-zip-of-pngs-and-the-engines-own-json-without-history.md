@@ -87,6 +87,11 @@ canvas's size fails the open with a sentence instead of coming in blank.
   (ADR-041's parked Dexie migration). A project file is, for now, the only way
   to keep them across a reload. That asymmetry should close from the archive
   side, not by growing this format.
+- Every way a project comes in (Settings, a drop, Browse Files, the New
+  dialog, the palette) goes through the gallery's one add funnel. Open adds
+  the merged image first and restores only if that add says "added", so a full
+  gallery refuses the project instead of overwriting the photo on screen.
+  (`importOraAsNewPhoto` still has the older shape and the same latent risk.)
 - `stamp_tool` grows two exports. The wasm size moves by their bytes.
 - Not in v1: undo history, layer groups (the engine has none), per-layer
   offsets (layers are canvas-sized, as in the archive), an opt-out of the

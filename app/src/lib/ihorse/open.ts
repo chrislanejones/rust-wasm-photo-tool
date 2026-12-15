@@ -3,13 +3,20 @@
 import type { ImageHorseTool } from "stamp_tool";
 import type { PersistedLayer } from "@/lib/editPersistence";
 import { restoreLayerStack, type PngDecoder } from "@/lib/restoreLayerStack";
+import type { AddPhotosResult } from "@/lib/addPhotosResult";
 import { IhorseError } from "./format";
 import { readIhorse, type IhorseProject } from "./read";
 
-/** useImageSession's `handleAddPhotos`, narrowed (the .ora import's shape). */
-type AddPhotosFn = (files: File[], opts?: { skipArtboard?: boolean }) => Promise<unknown>;
+/** useImageSession's add-images step, narrowed. Its result says whether the
+ *  photo really went in: the gallery cap can refuse it. */
+type AddPhotosFn = (
+  files: File[],
+  opts?: { skipArtboard?: boolean },
+) => Promise<AddPhotosResult | void>;
 
 export interface OpenIhorseResult {
+  /** The new gallery entry, when the add funnel reported one. */
+  photoId?: string;
   name: string;
   layers: number;
   texts: number;
@@ -125,12 +132,24 @@ export async function openIhorseAsNewPhoto(
   const merged = await project.mergedPng();
   const stem = file.name.replace(/\.ihorse$/i, "") || project.manifest.name;
   // Copy out of the ZIP's buffer so the File owns plain bytes.
-  await addPhotos([new File([merged.slice()], `${stem}.png`, { type: "image/png" })], { skipArtboard: true });
+  const added = await addPhotos([new File([merged.slice()], `${stem}.png`, { type: "image/png" })], {
+    skipArtboard: true,
+  });
+  // THE NEW PHOTO MUST EXIST BEFORE ANYTHING IS RESTORED. When the gallery is
+  // full the add funnel refuses (and says so), the open photo stays in the
+  // engine, and a restore now would overwrite it with the project. Stop here.
+  const outcome = added?.outcomes?.[0];
+  if (outcome && outcome.status !== "added") {
+    throw new IhorseError(
+      outcome.status === "failed" ? outcome.message : "The gallery is full, so the project was not opened.",
+    );
+  }
+  const photoId = outcome?.status === "added" ? outcome.photoId : undefined;
   const tool = toolRef.current;
   if (!tool) throw new IhorseError("The editor was not ready to open the project. Try again.");
   const result = await restoreIhorse(tool, project);
   if (toolRef.current && toolRef.current !== tool) {
-    return restoreIhorse(toolRef.current, project);
+    return { ...(await restoreIhorse(toolRef.current, project)), photoId };
   }
-  return result;
+  return { ...result, photoId };
 }

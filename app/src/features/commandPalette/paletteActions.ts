@@ -30,13 +30,31 @@ interface PaletteActions {
   adjustBrushSize?: (direction: -1 | 1) => void;
 }
 
+/** Save / Open Project (.ihorse, ADR-117). Published by useImageSession,
+ *  which holds the engine and the add funnel, rather than through
+ *  useKeyboardShortcuts: neither has a key, and routing them there would mean
+ *  two more AppShell props on a file at its line cap. A separate field so the
+ *  two registrations never overwrite each other. */
+export interface ProjectActions {
+  save: () => void;
+  /** Opens the browser's file picker: call it from a click or a key press. */
+  open: () => void;
+}
+
 interface PaletteActionsState {
   actions: PaletteActions | null;
+  project: ProjectActions | null;
 }
 
 export const usePaletteActionsStore = create<PaletteActionsState>(() => ({
   actions: null,
+  project: null,
 }));
+
+/** useImageSession's registration (mount → handlers, unmount → null). */
+export function setProjectActions(project: ProjectActions | null): void {
+  usePaletteActionsStore.setState({ project });
+}
 
 /** Registration point — called by useKeyboardShortcuts' effect (mount →
  *  handlers, unmount → null). */

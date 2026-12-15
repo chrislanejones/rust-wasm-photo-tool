@@ -33,6 +33,7 @@
     "release:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/gate.mjs --release && node scripts/gate/release-verify.mjs",
     "doctor": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/doctor.mjs",
     "timing": "node scripts/gate/timing-report.mjs",
+    "sample:ihorse": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/make-sample-ihorse.mjs",
     "branches": "node scripts/branch-report.mjs"
   },
   "dependencies": {
