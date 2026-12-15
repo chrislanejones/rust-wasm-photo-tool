@@ -91,20 +91,27 @@ export function BatchResultList({
   label,
   rows,
   summary,
+  detail,
 }: {
   /** The list's accessible name ("Resize results"). */
   label: string;
   rows: readonly BatchResultRow[];
   /** Shown and announced once the run has ended; pass null while it runs. */
   summary: string | null;
+  /** More about the finished run, under the summary and announced with it
+   *  (Resize & Compress's file savings). */
+  detail?: ReactNode;
 }) {
   if (rows.length === 0) return null;
   return (
     <div data-slot="batch-results" className="space-y-1.5">
       {summary && (
-        <p role="status" data-testid="batch-summary" className="text-2xs text-theme-foreground">
-          {summary}
-        </p>
+        <div role="status" className="space-y-1">
+          <p data-testid="batch-summary" className="text-2xs text-theme-foreground">
+            {summary}
+          </p>
+          {detail}
+        </div>
       )}
       <ul aria-label={label} className="space-y-1 text-2xs">
         {rows.map((r) => (
