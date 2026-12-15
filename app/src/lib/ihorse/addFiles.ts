@@ -21,7 +21,7 @@ export interface ProjectOpenDeps {
 
 /** Open one project as a new photo, with its toast. Never throws: the
  *  outcome says what happened, as the add funnel's outcomes do. */
-export async function openIhorseWithToast(file: File, deps: ProjectOpenDeps): Promise<AddPhotoOutcome> {
+async function openIhorseWithToast(file: File, deps: ProjectOpenDeps): Promise<AddPhotoOutcome> {
   try {
     const r = await openIhorseAsNewPhoto(file, deps.stampToolRef, deps.addImages);
     deps.flushToCanvas();
