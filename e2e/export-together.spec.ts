@@ -257,8 +257,17 @@ test("a recipe on Selected after a crop: the Size row starts from the edited ima
   const recipe = dialog.getByRole("combobox", { name: "Recipe" });
   const sizeRow = dialog.locator('dl[aria-label="Image settings"] dt:text-is("Size") + dd');
 
-  // Exact 1080×1350: from the 900×900 edit, not the 1200×900 upload.
-  await recipe.selectOption({ label: "Instagram 1080×1350" });
+  // Exact 1080×1350: from the 900×900 edit, not the 1200×900 upload. No
+  // built-in has an exact size (the Instagram one was removed), so save one.
+  await dialog.getByRole("button", { name: "Save recipe" }).click();
+  const form = dialog.getByRole("form", { name: "New recipe" });
+  await form.getByLabel("Recipe name").fill("Portrait 1080×1350");
+  await form.getByRole("radio", { name: "JPEG", exact: true }).click();
+  await form.getByRole("radio", { name: "Exact", exact: true }).click();
+  await form.getByLabel("Width (px)").fill("1080");
+  await form.getByLabel("Height (px)").fill("1350");
+  await form.getByRole("button", { name: "Save recipe" }).click();
+  await expect(recipe).toHaveValue(/^r-/);
   await expect(sizeRow).toHaveText("900×900 → 1080×1350");
   const { bytes: insta } = await download(page, () => dialog.getByRole("button", { name: "Download JPEG", exact: true }).click());
   const a = await decode(page, insta, "image/jpeg");
