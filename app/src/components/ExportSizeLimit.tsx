@@ -39,6 +39,7 @@ import {
 import type { ExportFormat } from "@/lib/exportImage";
 import { isSuperseded } from "@/lib/engine/superseded";
 import { useExportLimitStore } from "@/stores/useExportLimitStore";
+import { ExportCompare } from "@/components/ExportCompare";
 
 /** Pause after the last change before encoding — typing "150" is one search. */
 const LIMIT_DEBOUNCE_MS = 300;
@@ -49,9 +50,16 @@ const ERROR = "text-2xs text-destructive leading-relaxed";
 
 const NAME: Record<ExportFormat, string> = { jpeg: "JPEG", png: "PNG", webp: "WebP", avif: "AVIF" };
 
+/** "149 KB · WebP · Quality 19" — the result line, and Compare's summary. */
+function resultHead(outcome: LimitOutcome): string {
+  return `${decimalKb(outcome.bytes)} · ${NAME[outcome.format]}${outcome.lossless ? "" : ` · Quality ${outcome.quality}`}`;
+}
+
 type PrepareLimitedExport = (choice: CameraInfo) => Promise<{
   width: number;
   height: number;
+  /** The capture every encode copies. */
+  rgba: Uint8Array;
   encode: (quality: number) => Promise<Blob>;
   finalize: (blob: Blob, actual: ExportFormat) => Promise<Blob>;
 } | null>;
@@ -92,10 +100,12 @@ export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize 
   const kb = parseLimitKb(text);
   const switchId = React.useId();
   const statusId = React.useId();
+  // Compare Edited and Export (Night 2): over this dialog, on the measured file.
+  const [comparing, setComparing] = React.useState(false);
 
   // Off screen ⇒ nothing measured is kept: closing the dialog, All images, a
   // recipe or a non-raster format all unmount the row.
-  React.useEffect(() => () => useExportLimitStore.setState({ status: "idle", outcome: null }), []);
+  React.useEffect(() => () => useExportLimitStore.setState({ status: "idle", outcome: null, render: null }), []);
 
   // The newest `prepare` without making it a search key: its identity moves
   // with unrelated gallery state.
@@ -105,10 +115,10 @@ export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize 
   const key = enabled && kb !== null ? `${docKey}|${format}|${maxQuality}|${kb}|${choice}` : null;
   React.useEffect(() => {
     if (key === null || kb === null) {
-      useExportLimitStore.setState({ status: "idle", outcome: null });
+      useExportLimitStore.setState({ status: "idle", outcome: null, render: null });
       return;
     }
-    useExportLimitStore.setState({ status: "waiting", outcome: null });
+    useExportLimitStore.setState({ status: "waiting", outcome: null, render: null });
     const ac = new AbortController();
     const timer = window.setTimeout(() => {
       chain = chain
@@ -131,7 +141,10 @@ export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize 
               finalize: p.finalize,
               signal: ac.signal,
             });
-            if (!ac.signal.aborted) useExportLimitStore.setState({ status: "done", outcome: r });
+            if (!ac.signal.aborted) {
+              const render = { rgba: p.rgba, width: p.width, height: p.height };
+              useExportLimitStore.setState({ status: "done", outcome: r, render });
+            }
           } catch (err) {
             if (ac.signal.aborted || isSuperseded(err)) return;
             console.error("Export size limit: measuring failed", err);
@@ -187,10 +200,19 @@ export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize 
                 asked={format}
                 onRaise={(n) => setText(String(n))}
                 onResize={onResize}
+                onCompare={() => setComparing(true)}
               />
             )}
           </div>
         </div>
+      )}
+      {comparing && (
+        <ExportCompare
+          open
+          onOpenChange={setComparing}
+          asked={format}
+          summary={outcome ? resultHead(outcome) : "being measured"}
+        />
       )}
     </div>
   );
@@ -203,6 +225,7 @@ function LimitStatusLine({
   asked,
   onRaise,
   onResize,
+  onCompare,
 }: {
   status: string;
   outcome: LimitOutcome | null;
@@ -210,17 +233,20 @@ function LimitStatusLine({
   asked: ExportFormat;
   onRaise: (kb: number) => void;
   onResize: () => void;
+  onCompare: () => void;
 }) {
   const muted = "text-2xs leading-relaxed text-theme-muted-foreground";
   if (status === "error") return <p className={ERROR}>{"Couldn't measure the export. Change a setting to try again."}</p>;
   if (status !== "done" || !outcome) return <p className={muted}>{`Finding the highest quality under ${kb} KB…`}</p>;
 
   const limit = limitBytes(kb);
-  const head = `${decimalKb(outcome.bytes)} · ${NAME[outcome.format]}${outcome.lossless ? "" : ` · Quality ${outcome.quality}`}`;
+  const head = resultHead(outcome);
   const bytes = `${outcome.bytes.toLocaleString("en-US")} of ${exactBytes(limit)}`;
   const fallback = outcome.fellBack ? (
     <p className={muted}>{`This browser can't write ${NAME[asked]}; it saves ${NAME[outcome.format]}.`}</p>
   ) : null;
+
+  const compare = <PanelAction onClick={onCompare}>Compare…</PanelAction>;
 
   if (outcome.fits) {
     return (
@@ -230,6 +256,7 @@ function LimitStatusLine({
         </p>
         <p className={`${muted} tabular-nums`}>{bytes}</p>
         {fallback}
+        <div className="flex flex-wrap gap-2 pt-0.5">{compare}</div>
       </>
     );
   }
@@ -248,6 +275,7 @@ function LimitStatusLine({
       <div className="flex flex-wrap gap-2 pt-0.5">
         <PanelAction onClick={() => onRaise(limitThatFits(outcome.bytes))}>{`Use ${limitThatFits(outcome.bytes)} KB`}</PanelAction>
         <PanelAction onClick={onResize}>Resize…</PanelAction>
+        {compare}
       </div>
     </>
   );
