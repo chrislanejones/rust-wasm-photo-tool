@@ -112,3 +112,48 @@ it("Edit on a saved recipe updates it in place: same id, no second copy", () => 
   expect(after[0]).toMatchObject({ id: first.id, name: "Blog", format: "avif", quality: 60 });
   expect(rows("Image settings")[0]).toBe("Format: JPEG → AVIF");
 });
+
+it("a size past 16,384 px can't be saved, so updating never drops a saved recipe", () => {
+  renderPicker();
+  fireEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+  let form = screen.getByRole("form", { name: "New recipe" });
+  fireEvent.change(within(form).getByLabelText("Recipe name"), { target: { value: "Blog" } });
+  fireEvent.click(within(form).getByRole("button", { name: "Save recipe" }));
+  const [first] = readPreferences().exportRecipes;
+
+  fireEvent.click(screen.getByRole("button", { name: "Edit recipe" }));
+  form = screen.getByRole("form", { name: "Edit recipe" });
+  const size = within(form).getByLabelText("Size (px)") as HTMLInputElement;
+  expect(size.max).toBe("16384");
+  fireEvent.change(size, { target: { value: "16385" } });
+  const update = within(form).getByRole("button", { name: "Update recipe" }) as HTMLButtonElement;
+  expect(update.disabled).toBe(true);
+  fireEvent.click(update);
+  expect(readPreferences().exportRecipes).toEqual([first]);
+
+  // Exact checks both sides; Keep has none to check.
+  fireEvent.click(within(form).getByRole("radio", { name: "Exact" }));
+  fireEvent.change(within(form).getByLabelText("Width (px)"), { target: { value: "1200" } });
+  fireEvent.change(within(form).getByLabelText("Height (px)"), { target: { value: "16385" } });
+  expect(update.disabled).toBe(true);
+  fireEvent.change(within(form).getByLabelText("Height (px)"), { target: { value: "16384" } });
+  expect(update.disabled).toBe(false);
+  fireEvent.change(within(form).getByLabelText("Width (px)"), { target: { value: "16385" } });
+  fireEvent.click(within(form).getByRole("radio", { name: "Keep" }));
+  expect(update.disabled).toBe(false);
+});
+
+it("deleting the recipe being edited closes its form", () => {
+  renderPicker();
+  fireEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+  const form = screen.getByRole("form", { name: "New recipe" });
+  fireEvent.change(within(form).getByLabelText("Recipe name"), { target: { value: "Blog" } });
+  fireEvent.click(within(form).getByRole("button", { name: "Save recipe" }));
+
+  fireEvent.click(screen.getByRole("button", { name: "Edit recipe" }));
+  expect(screen.getByRole("form", { name: "Edit recipe" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Delete recipe" }));
+  expect(readPreferences().exportRecipes).toEqual([]);
+  expect(screen.queryByRole("form", { name: "Edit recipe" })).toBeNull();
+  expect((screen.getByLabelText("Recipe") as HTMLSelectElement).value).toBe("");
+});

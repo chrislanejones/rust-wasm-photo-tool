@@ -99,7 +99,8 @@ export const BUILT_IN_RECIPES: readonly ExportRecipe[] = [
 
 /** Saved recipes kept at most — the prefs document is one small blob. */
 export const MAX_SAVED_RECIPES = 20;
-const MAX_PX = 16384;
+/** The largest side a saved recipe may ask for; a bigger one is dropped on load. */
+export const MAX_RECIPE_PX = 16384;
 
 /** What a `w × h` photo becomes: the source rect to take, and the output
  *  size to scale it to. */
@@ -187,7 +188,7 @@ export function findRecipe(id: string | null, saved: readonly ExportRecipe[]): E
 }
 
 const px = (v: unknown): number | null =>
-  typeof v === "number" && Number.isFinite(v) && v >= 1 && v <= MAX_PX ? Math.round(v) : null;
+  typeof v === "number" && Number.isFinite(v) && v >= 1 && v <= MAX_RECIPE_PX ? Math.round(v) : null;
 
 function normalizeSize(v: unknown): RecipeSize | null {
   if (!v || typeof v !== "object") return null;

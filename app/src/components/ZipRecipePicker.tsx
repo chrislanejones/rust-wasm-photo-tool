@@ -31,6 +31,7 @@ import { PANEL_DIVIDER } from "@/lib/styles";
 import { usePreferences } from "@/lib/preferences";
 import {
   BUILT_IN_RECIPES,
+  MAX_RECIPE_PX,
   MAX_SAVED_RECIPES,
   describeRecipe,
   findRecipe,
@@ -107,10 +108,13 @@ export function ZipRecipePicker({
   const inPlace = editing !== null && !isBuiltIn(editing);
   const sizeOf = (): RecipeSize =>
     fit === "keep" ? { fit } : fit === "exact" ? { fit, width: w, height: h } : { fit, size: w };
+  // The same bounds the saved list is loaded with: a side it would drop must
+  // not be saved, or an update in place would delete the recipe it replaces.
+  const sideOk = (v: number) => Number.isFinite(v) && v >= 1 && v <= MAX_RECIPE_PX;
   const canSave =
     name.trim().length > 0 &&
-    (fit === "keep" || w >= 1) &&
-    (fit !== "exact" || h >= 1) &&
+    (fit === "keep" || sideOk(w)) &&
+    (fit !== "exact" || sideOk(h)) &&
     (inPlace || saved.length < MAX_SAVED_RECIPES);
   // Camera info: an edited recipe keeps its own; a new one (or a copy of a
   // built-in, which has none) takes the dialog's choice right now.
@@ -185,6 +189,12 @@ export function ZipRecipePicker({
   const remove = (id: string) => {
     applyPrefs({ ...prefs, exportRecipes: saved.filter((r) => r.id !== id) });
     if (recipeId === id) setRecipeId(null);
+    // Its edit form has nothing left to update.
+    if (editing?.id === id) {
+      setSaving(false);
+      setEditing(null);
+      setName("");
+    }
   };
 
   return (
@@ -336,6 +346,7 @@ export function ZipRecipePicker({
               <NumberField
                 label={fit === "exact" ? "Width (px)" : "Size (px)"}
                 min={1}
+                max={MAX_RECIPE_PX}
                 value={w}
                 onChange={(e) => setW(Math.round(Number(e.target.value)) || 0)}
               />
@@ -343,6 +354,7 @@ export function ZipRecipePicker({
                 <NumberField
                   label="Height (px)"
                   min={1}
+                  max={MAX_RECIPE_PX}
                   value={h}
                   onChange={(e) => setH(Math.round(Number(e.target.value)) || 0)}
                 />
