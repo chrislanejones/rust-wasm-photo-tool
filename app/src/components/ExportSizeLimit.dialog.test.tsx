@@ -19,6 +19,8 @@ import { DownloadDialog } from "./DownloadDialog";
 import type { ExportSizeLimitWiring } from "./ExportSizeLimit";
 import { useExportLimitStore } from "@/stores/useExportLimitStore";
 import { useZipRecipeStore } from "@/stores/useZipRecipeStore";
+import { useGalleryStore } from "@/stores/useGalleryStore";
+import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import type { DownloadFormatOption } from "@/app/session/useDownloadFormat";
 
 const FORMATS: DownloadFormatOption[] = [
@@ -29,8 +31,10 @@ const FORMATS: DownloadFormatOption[] = [
   { value: "ora", label: "ORA", hint: "Krita · GIMP" },
 ];
 
+const GALLERY = useGalleryStore.getState();
 afterEach(() => {
   useExportLimitStore.setState({ enabled: false, text: "150", status: "idle", outcome: null });
+  useGalleryStore.setState({ photos: GALLERY.photos, activePhotoId: GALLERY.activePhotoId });
 });
 
 function wiring(over: Partial<ExportSizeLimitWiring> = {}, mime = "image/webp") {
@@ -269,4 +273,25 @@ it("closing mid-encode: the old search never publishes, and the reopened one wai
   expect(prepare).toHaveBeenCalledTimes(2);
   expect(overlapped).toBe(false);
   expect(useExportLimitStore.getState().outcome?.bytes).toBe(60_000);
+});
+
+it("the footer's 'compressed' is the measured file against the upload, and says nothing while it measures", async () => {
+  // The gallery's own number (the stored edit, 500,000 of a 1,000,000-byte
+  // upload) is not what a measured Download writes.
+  useGalleryStore.setState({
+    photos: [{ id: "p1", byteSize: 500_000, originalByteSize: 1_000_000 } as PhotoEntry],
+    activePhotoId: "p1",
+  });
+  const { w } = wiring();
+  const { dialog } = renderDialog({ sizeLimit: w });
+  expect(dialog.getByTestId("export-compressed").textContent).toBe("50% compressed");
+  fireEvent.click(dialog.getByRole("switch", { name: "Limit file size" }));
+  // Measuring: no number yet, rather than one about another file.
+  expect(dialog.queryByTestId("export-compressed")).toBeNull();
+  await waitFor(() => expect(dialog.getByTestId("export-limit-result").textContent).toBe("80 KB · WebP · Quality 80 · Under limit"));
+  // 80,000 bytes measured, of a 1,000,000-byte upload.
+  expect(dialog.getByTestId("export-compressed").textContent).toBe("92% compressed");
+  // Off again: the gallery's number again.
+  fireEvent.click(dialog.getByRole("switch", { name: "Limit file size" }));
+  expect(dialog.getByTestId("export-compressed").textContent).toBe("50% compressed");
 });

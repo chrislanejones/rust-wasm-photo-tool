@@ -397,6 +397,15 @@ function ExportBody({
   let compressed = "";
   if (recipe) {
     // Left empty: see above.
+  } else if (limitActive) {
+    // Under N KB writes the measured file, so the number is that file's bytes
+    // against the upload (the same rule as the gallery's), and nothing while
+    // it measures: never the stored edit's, which is not what downloads.
+    const d =
+      measured && active
+        ? sizeDeltaPercent({ byteSize: measured.bytes, originalByteSize: active.originalByteSize })
+        : null;
+    compressed = d === null ? "" : d > 0 ? `${d}% compressed` : d < 0 ? `${-d}% larger` : "Not compressed";
   } else if (scope === "selected") {
     const d = active ? deltaOf(active) : 0;
     compressed = d > 0 ? `${d}% compressed` : d < 0 ? `${-d}% larger` : "Not compressed";
