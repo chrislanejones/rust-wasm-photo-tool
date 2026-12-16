@@ -119,7 +119,7 @@ async function restoreIhorse(tool: ImageHorseTool, project: IhorseProject): Prom
 
 /**
  * Open a project as a brand-new gallery photo; the open photo is untouched.
- * The same two steps as `importOraAsNewPhoto` (read its comment): add the
+ * The same two steps as `importLayeredAsNewPhoto` (read its header): add the
  * merged image as a photo with no artboard padding, then rebuild that
  * photo's document from the project. The race guard is the same too.
  */

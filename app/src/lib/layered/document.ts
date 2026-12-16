@@ -116,6 +116,33 @@ export function compositeLayers(doc: LayeredDocument): Uint8Array {
   return out;
 }
 
+/**
+ * The layer as it LOOKS: its Color Overlay, then its mask, drawn into a copy
+ * of its pixels. The engine's own order and integer math (`apply_color_overlay`
+ * and the mask step of `render_layer`, src/layer.rs), so a format with no
+ * styles of its own (OpenRaster) shows the same pixels the engine composites.
+ * The same buffer back when the layer has neither.
+ */
+export function bakeLayerStyle(layer: LayeredLayer, plane: number): Uint8Array {
+  const ov = layer.overlay;
+  const ow = ov ? Math.round(Math.min(1, Math.max(0, ov.opacity)) * 255) : 0;
+  const mask = layer.mask && layer.mask.length === plane ? layer.mask : null;
+  if (ow === 0 && !mask) return layer.rgba;
+  const out = layer.rgba.slice();
+  if (ov && ow > 0) {
+    const inv = 255 - ow;
+    const src = [ov.r * ow, ov.g * ow, ov.b * ow];
+    for (let i = 0; i < out.length; i += 4) {
+      if (out[i + 3] === 0) continue;
+      for (let c = 0; c < 3; c++) out[i + c] = Math.floor((out[i + c] * inv + src[c] + 127) / 255);
+    }
+  }
+  if (mask) {
+    for (let i = 0; i < plane; i++) out[i * 4 + 3] = Math.floor((out[i * 4 + 3] * mask[i] + 127) / 255);
+  }
+  return out;
+}
+
 /** Every buffer a document's planes live in, once each: the transfer list
  *  when a document crosses to or from a worker (workers/psd.worker.ts). A
  *  transfer DETACHES them on the sending side. */

@@ -2,17 +2,17 @@
 // by the built-in PSD format (lib/psd) and format plugins (lib/plugins).
 //
 // A format plugin is bytes ⇄ LayeredDocument and nothing more (document.ts).
-// Everything that touches `ImageHorseTool` for a plugin format — reading the
-// live stack out, rebuilding it from a file — is here, once, so a second
-// format adds a codec and not a second copy of the restore dance that
-// `openraster/import.ts` already had to get right (canvas size from the first
-// pushed layer, bottom-first order, the active-layer fallback).
+// Everything that touches `ImageHorseTool` for a layered format — reading the
+// live stack out, rebuilding it from a file — is here, once, so a format adds
+// a codec and not another copy of the restore dance (canvas size from the
+// first pushed layer, bottom-first order, the active-layer fallback). PSD,
+// format plugins and, since 12-16-2026, OpenRaster (lib/openraster) use it.
 //
 // ATOMIC CAPTURE (ADR-024). `capture_layer_stack` is one call for count,
 // size and the layer list, so the document described here is one document.
 // The per-layer `get_layer_png` reads that follow are separate awaits and are
-// NOT covered by that — the same open window `openraster/export.ts` documents
-// at length. A format plugin inherits it and does not widen it.
+// NOT covered by that — the open window ADR-024 ("b2") documents at length. A
+// format inherits it and does not widen it.
 //
 // NO PHOTO LOAD LANDS IN THAT WINDOW. The engine proxy names no document, so
 // a switch mid-capture made the later reads return the NEXT photo's layers,
@@ -48,8 +48,9 @@ async function engine() {
 }
 
 /** PNG → RGBA through the engine's own decoder, so a plugin's pixels take
- *  the same codec path the engine's `get_layer_png` wrote them with. */
-async function decodePng(png: Uint8Array): Promise<{ rgba: Uint8Array; w: number; h: number }> {
+ *  the same codec path the engine's `get_layer_png` wrote them with. The .ora
+ *  codec's decoder in the app (openraster/open.ts). */
+export async function decodePng(png: Uint8Array): Promise<{ rgba: Uint8Array; w: number; h: number }> {
   const mod = await engine();
   const decoded = mod.decode_png_to_rgba(png);
   const out = { rgba: decoded.rgba, w: decoded.width, h: decoded.height };
@@ -96,8 +97,8 @@ function overlayFrom(o: { color: string; opacity: number } | null | undefined): 
  * Live text and shapes reach the file as pixels, drawn into a COPY of each
  * layer (`get_layer_png_with_annotations`): the open photo, its undo history
  * and its redo stack are left exactly as they were. (This used to flatten them
- * in place, as .ora export still does, which added an undo step and cleared
- * redo; docs/22-Native-PSD-Plan.md, Night 2.)
+ * in place, as .ora export also did until 12-16-2026, which added an undo step
+ * and cleared redo; docs/22-Native-PSD-Plan.md, Night 2.)
  */
 export function captureLayeredDocument(tool: ImageHorseTool): Promise<CapturedDocument> {
   // Which photo is exported is decided HERE, when the export is asked for:

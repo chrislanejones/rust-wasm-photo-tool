@@ -2,8 +2,8 @@
 // docs/07-OpenRaster.md for the format and the "order gotcha":
 // the engine's own layer order is bottom-first, but the real OpenRaster
 // convention (and what Krita/GIMP/MyPaint expect) is <stack> children listed
-// TOP-FIRST. `OraStack.layers` is always top-first — export.ts/import.ts each
-// do one reversal against the engine's bottom-first order.
+// TOP-FIRST. `OraStack.layers` is always top-first — the codec (codec.ts)
+// does one reversal each way against the engine's bottom-first order.
 import type { OraLayerMeta, OraStack } from "./types";
 
 /** Non-standard extension namespace for the "active layer" marker — real
@@ -18,14 +18,25 @@ function escapeXmlAttr(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-export function buildStackXml(stack: OraStack): string {
+/** Image Horse's own attributes on a <layer>: the active marker and the
+ *  mask/Color Overlay style (types.ts). Other readers skip them. */
+function imageHorseAttrs(l: OraLayerMeta, active: boolean): string {
+  let out = active ? ` imagehorse:active="true"` : "";
+  if (l.raw) out += ` imagehorse:raw="${escapeXmlAttr(l.raw)}"`;
+  if (l.mask) out += ` imagehorse:mask="${escapeXmlAttr(l.mask)}"`;
+  if (l.overlay) {
+    out += ` imagehorse:overlay="${escapeXmlAttr(l.overlay)}"`;
+    out += ` imagehorse:overlay-opacity="${(l.overlayOpacity ?? 1).toFixed(3)}"`;
+  }
+  return out;
+}
+
+export function buildStackXml(stack: Pick<OraStack, "width" | "height" | "layers" | "activeIndex">): string {
   const layerLines = stack.layers.map((l, i) => {
-    const activeAttr =
-      i === stack.activeIndex ? ` imagehorse:active="true"` : "";
     return (
       `    <layer name="${escapeXmlAttr(l.name)}" src="${escapeXmlAttr(l.src)}" ` +
-      `x="0" y="0" opacity="${l.opacity.toFixed(3)}" ` +
-      `visibility="${l.visible ? "visible" : "hidden"}"${activeAttr}/>`
+      `x="${l.x}" y="${l.y}" opacity="${l.opacity.toFixed(3)}" ` +
+      `visibility="${l.visible ? "visible" : "hidden"}"${imageHorseAttrs(l, i === stack.activeIndex)}/>`
     );
   });
 
@@ -37,6 +48,12 @@ export function buildStackXml(stack: OraStack): string {
     `\n  </stack>\n` +
     `</image>\n`
   );
+}
+
+/** An integer attribute, or 0: a file is untrusted input. */
+function intAttr(el: Element, name: string): number {
+  const v = parseInt(el.getAttribute(name) ?? "0", 10);
+  return Number.isFinite(v) ? v : 0;
 }
 
 export function parseStackXml(xml: string): OraStack {
@@ -76,10 +93,18 @@ export function parseStackXml(xml: string): OraStack {
     "opacity",
     "visibility",
     "imagehorse:active",
+    "imagehorse:raw",
+    "imagehorse:mask",
+    "imagehorse:overlay",
+    "imagehorse:overlay-opacity",
+    "composite-op",
   ]);
 
   let activeIndex: number | null = null;
+  let blendModes = 0;
   const layers: OraLayerMeta[] = layerEls.map((el, i) => {
+    const op = el.getAttribute("composite-op");
+    if (op && op !== "svg:src-over") blendModes++;
     for (const attr of Array.from(el.attributes)) {
       if (!KNOWN_ATTRS.has(attr.name)) {
         console.info(
@@ -87,15 +112,6 @@ export function parseStackXml(xml: string): OraStack {
             `(layer "${el.getAttribute("name") ?? i}").`,
         );
       }
-    }
-    const x = el.getAttribute("x");
-    const y = el.getAttribute("y");
-    if ((x && x !== "0") || (y && y !== "0")) {
-      console.info(
-        `[openraster] Layer "${el.getAttribute("name") ?? i}" has a non-zero ` +
-          `offset (x="${x}" y="${y}") — layer offsets aren't supported in this ` +
-          `version; it will be placed at (0, 0).`,
-      );
     }
     if (el.getAttribute("imagehorse:active") === "true") activeIndex = i;
     // `parseFloat` alone is how #79 got in: it returns NaN for any
@@ -106,13 +122,31 @@ export function parseStackXml(xml: string): OraStack {
     // handing the engine values it has to defend against.
     const opacityAttr = el.getAttribute("opacity");
     const parsedOpacity = opacityAttr ? parseFloat(opacityAttr) : 1;
-    return {
+    const meta: OraLayerMeta = {
       name: el.getAttribute("name") ?? `Layer ${i}`,
       opacity: Number.isFinite(parsedOpacity) ? parsedOpacity : 1,
       visible: el.getAttribute("visibility") !== "hidden",
       src: el.getAttribute("src") ?? "",
+      x: intAttr(el, "x"),
+      y: intAttr(el, "y"),
     };
+    const raw = el.getAttribute("imagehorse:raw");
+    const mask = el.getAttribute("imagehorse:mask");
+    const overlay = el.getAttribute("imagehorse:overlay");
+    if (raw) meta.raw = raw;
+    if (mask) meta.mask = mask;
+    if (overlay !== null) {
+      const opacityAttr = el.getAttribute("imagehorse:overlay-opacity");
+      const o = opacityAttr === null ? 1 : Number(opacityAttr);
+      if (/^#[0-9a-f]{6}$/i.test(overlay) && Number.isFinite(o) && o >= 0 && o <= 1) {
+        meta.overlay = overlay;
+        meta.overlayOpacity = o;
+      } else {
+        meta.styleBroken = true;
+      }
+    }
+    return meta;
   });
 
-  return { width, height, layers, activeIndex };
+  return { width, height, layers, activeIndex, groups: nestedGroups.length, blendModes };
 }

@@ -17,7 +17,7 @@
 // surface to drift than the map that already did.
 //
 // The PNG decoder is injected because there are already three copies of it in
-// the tree (useEngineCore.ts:34, openraster/import.ts:23, exportImage.ts's
+// the tree (useEngineCore.ts:34, layered/bridge.ts's `decodePng`, exportImage.ts's
 // `decodeToRgba`) and this module should not become the fourth, nor force an
 // import direction between lib/ and hooks/.
 import type { ImageHorseTool } from "stamp_tool";

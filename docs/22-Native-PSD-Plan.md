@@ -310,7 +310,7 @@ written. Use them.
 | 16-bit RGB | refused | Convert to 8-bit with a note ("opened as 8-bit") |
 | 32-bit | refused | Still refused. Tone-mapping is a separate decision |
 | PSB (large document, version 2) | untested | Read it within the same limits (confirm `ag-psd` reads PSB with a fixture) |
-| Live text / shapes on export | flattened in place (`.ora` behavior) | Rendered into the file with the open photo unchanged (decision 3) |
+| Live text / shapes on export | flattened in place (`.ora` behavior until 12-16-2026) | Rendered into the file with the open photo unchanged (decision 3) |
 | Blend modes, groups, clipping, adjustments | note | Same note, plus an offer: when the import changed how the picture looks, the toast offers **Open as Photoshop shows it**, which opens the file's own merged image as one layer |
 
 `LayeredLayer` gains optional `mask: Uint8Array | null` and

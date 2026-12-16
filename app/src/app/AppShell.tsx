@@ -993,12 +993,7 @@ export function AppShell() {
       return;
     }
     if (layered) {
-      downloadLayeredWithToast(downloadFormat, {
-        stampToolRef: stamp.toolRef,
-        flushToCanvas: stamp.flushToCanvas,
-        syncState: stamp.syncState,
-        imageName: activeEntry?.name,
-      });
+      downloadLayeredWithToast(downloadFormat, { stampToolRef: stamp.toolRef, imageName: activeEntry?.name });
       return;
     }
     if (plugin.ext) {
@@ -1693,7 +1688,7 @@ export function AppShell() {
       setIsDraggingImage(false);
       if (e.defaultPrevented) return; // a drop zone took it
       e.preventDefault(); // stop the browser from navigating to the image
-      // .svg, .ihorse (ADR-117) and .psd drops can arrive with no mime.
+      // .svg, .ihorse (ADR-117), .psd and .ora drops can arrive with no mime.
       const files = Array.from(e.dataTransfer?.files ?? []).filter(
         (f) => f.type.startsWith("image/") || isSvgFile(f) || isProjectFile(f),
       );

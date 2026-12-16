@@ -5,7 +5,7 @@
 //
 // Live text and shapes are drawn into the file's layers, and the open photo
 // keeps them live: no undo step, no redo lost (docs/22-Native-PSD-Plan.md,
-// Night 2; Night 1 flattened them in place, as .ora export still does).
+// Night 2; Night 1 flattened them in place, as .ora export did until 12-16-2026).
 import type { MutableRefObject } from "react";
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";

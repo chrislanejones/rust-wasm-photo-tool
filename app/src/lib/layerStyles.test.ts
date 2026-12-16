@@ -91,6 +91,18 @@ describe("layer styles: masks and Color Overlays", () => {
     expect(edit.layers![0].mask).toBeUndefined();
     expect(edit.undoStack[1].layers).toHaveLength(1);
   });
+
+  it("a MASK section whose length runs past the end costs the masks, not the steps' layers", () => {
+    const archive = encodeArchive(8, 6, png(1), steps.slice(0, 2), [], "[]", "[]", live, 1, 75);
+    // The section's own length field, 4 bytes after its tag, past the end.
+    const at = new TextDecoder("latin1").decode(archive).lastIndexOf("MASK");
+    const broken = archive.slice();
+    new DataView(broken.buffer).setUint32(at + 4, broken.length, true);
+    const edit = decodeArchive(broken);
+    expect(edit.layers).toHaveLength(2);
+    expect(edit.layers![0].mask).toBeUndefined();
+    expect(edit.undoStack[1].layers, "the STEP section had already read").toHaveLength(1);
+  });
 });
 
 describe("restoreLayerStack: masks and overlays", () => {

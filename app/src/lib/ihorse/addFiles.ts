@@ -1,12 +1,15 @@
 // .ihorse files in the gallery's add funnel (Night 2, ADR-117). A drop, Browse
 // Files and the New dialog all hand their files to `handleAddPhotos`; a project
 // in that list opens as a project instead of failing to decode as an image.
-// A .psd takes the same road (docs/22-Native-PSD-Plan.md), through lib/psd.
+// A .psd takes the same road (docs/22-Native-PSD-Plan.md), through lib/psd,
+// and a .ora through lib/openraster.
 import type { MutableRefObject } from "react";
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
 import type { AddPhotoOutcome, AddPhotosResult } from "@/lib/addPhotosResult";
 import { isSuperseded } from "@/lib/engine/superseded";
+import { isOraFile } from "@/lib/openraster/format";
+import { openOraWithToast } from "@/lib/openraster/open";
 import { isPsdFile } from "@/lib/psd/format";
 import { openPsdWithToast } from "@/lib/psd/open";
 import { isProjectFile } from "@/lib/projectFiles";
@@ -57,7 +60,7 @@ async function openIhorseWithToast(file: File, deps: ProjectOpenDeps): Promise<A
 /**
  * The add funnel with projects in it. Images go through `addImages` as one
  * batch (the tier cap and the outgoing save behave exactly as before); each
- * project or PSD then opens on its own, in order. One outcome per file, in the
+ * project, PSD or .ora then opens on its own, in order. One outcome per file, in the
  * order the files came, as `AddPhotosResult` promises.
  */
 export async function addFilesWithProjects(
@@ -76,6 +79,7 @@ export async function addFilesWithProjects(
   for (let i = 0; i < files.length; i++) {
     if (isIhorseFile(files[i])) outcomes[i] = await openIhorseWithToast(files[i], deps);
     else if (isPsdFile(files[i])) outcomes[i] = await openPsdWithToast(files[i], deps);
+    else if (isOraFile(files[i])) outcomes[i] = await openOraWithToast(files[i], deps);
   }
   return { outcomes };
 }

@@ -214,7 +214,7 @@ declare module "stamp_tool" {
    * Read each field ONCE and then `.free()`. Every access to `.rgba` clones
    * the whole buffer out of wasm memory (~10 MB for a 3072×864 composite),
    * and the object holds a boxed allocation on the wasm heap until freed.
-   * `openraster/import.ts` shows the shape: destructure, free, return.
+   * `layered/bridge.ts`'s `decodePng` shows the shape: destructure, free, return.
    */
   export class RgbaCapture {
     private constructor();

@@ -498,9 +498,12 @@ export function readArchive(data: Uint8Array): ArchiveRead {
   // The section table (v7's tail, or the v6 trailer's). A section this reader
   // doesn't know is skipped; a STEP section that won't read leaves the steps
   // flattened (today's steps) rather than failing the whole archive, the same
-  // choice v5 made for layers.
+  // choice v5 made for layers. A table that breaks AFTER the STEP section has
+  // read whole (a MASK section's length past the end) costs only what follows:
+  // the steps keep their layers.
   edit.archiveVersion = 7;
   const sectionsAt = pos;
+  let stepsRead = false;
   try {
     const count = r32();
     for (let i = 0; i < count; i++) {
@@ -509,13 +512,19 @@ export function readArchive(data: Uint8Array): ArchiveRead {
       if (pos + len > data.length) throw new Error("archive section truncated");
       const body = data.subarray(pos, pos + len);
       pos += len;
-      if (tag === TAG_STEP) decodeStepSection(body, [...undoStack, ...redoStack]);
-      else if (tag === TAG_MASK) decodeMaskSection(body, layers, [...undoStack, ...redoStack]);
+      if (tag === TAG_STEP) {
+        decodeStepSection(body, [...undoStack, ...redoStack]);
+        stepsRead = true;
+      } else if (tag === TAG_MASK) decodeMaskSection(body, layers, [...undoStack, ...redoStack]);
     }
-  } catch {
-    for (const s of [...undoStack, ...redoStack]) {
-      delete s.layers;
-      delete s.activeLayerId;
+  } catch (e) {
+    if (stepsRead) {
+      logDiagnostic("CONVEX_DB", `Archive section table ends early (${(e as Error).message}); keeping the steps it read.`);
+    } else {
+      for (const s of [...undoStack, ...redoStack]) {
+        delete s.layers;
+        delete s.activeLayerId;
+      }
     }
   }
   return { kind: "ok", edit, sectionsAt };
