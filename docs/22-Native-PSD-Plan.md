@@ -169,8 +169,10 @@ the canvas so alpha isn't premultiplied.
   together:
   1. **The decoder's own limit.** Pass `totalMemoryLimit` to **every**
     `readPsd` call. It defaults to 2 GB, which is too high, so set it to the
-    app's cap. `ag-psd` 31.0.2 checks it before each pixel allocation: layers,
-    masks, the merged image, and the pattern blocks (`Patt`/`Pat2`/`Pat3`).
+    app's cap. `ag-psd` 31.0.2 checks it before allocating pixels for RGB
+    and grayscale layers, masks, the merged image, and the pattern blocks
+    (`Patt`/`Pat2`/`Pat3`). CMYK buffers are **not** checked; see the CMYK
+    note below.
     A limit hit while decoding layer or merged-image pixels throws out of
     `readPsd`. The toast says the file is too large and gives the numbers.
     A hit inside a pattern block is caught by `ag-psd` and that block is
