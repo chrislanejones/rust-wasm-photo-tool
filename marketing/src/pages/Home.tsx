@@ -74,16 +74,6 @@ function Tags({ items }: { items: readonly string[] }) {
 export default function Home() {
   return (
     <>
-      <aside aria-label="Announcement" className="pf-banner">
-        <Link to="/about#naji">
-          <img src="/images/najiface.jpg" alt="" width="36" height="36" />
-          <span>
-            We&rsquo;re working on bringing <strong>Naji</strong> &mdash; the horse behind the name &mdash; home to
-            the First Coast.
-          </span>
-          <Arrow />
-        </Link>
-      </aside>
       <Hero />
       <Jobs />
       <Tools />

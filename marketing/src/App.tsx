@@ -2,6 +2,7 @@ import { Suspense, useEffect } from "react";
 import { Routes, Route, useLocation } from "react-router";
 import SiteHeader from "./components/site/SiteHeader";
 import SiteFooter from "./components/site/SiteFooter";
+import NajiBanner from "./components/site/NajiBanner";
 import { MiniPlayer, NarrationProvider } from "./components/Narration";
 import useHead from "./useHead";
 import { trackPageView } from "./lib/analytics";
@@ -59,6 +60,8 @@ export default function App() {
           Skip to content
         </a>
         <ScrollBehaviour />
+        {/* After the skip link, so that stays the first Tab stop. */}
+        {analyticsPath === "/" && <NajiBanner />}
         <SiteHeader />
         <main id="main">
           {/* Pages are separate chunks (see routes.ts). The fallback never shows
