@@ -19,7 +19,9 @@
 // photo's layers, and a photo of the same size passed the size check: one
 // file, two photos (CodeRabbit on #639). The capture now reads the gallery's
 // document stamp (the active photo and the load count) before and after, and
-// fails rather than return a mixed document. An edit to the SAME photo in the
+// fails rather than return a mixed document. It refuses to START mid-switch,
+// where a landing load can precede the load count it bumps (CodeRabbit's
+// second look). An edit to the SAME photo in the
 // window is still not detected: that needs the engine's own document
 // generation (ADR-024 "b2").
 import type { ImageHorseTool } from "stamp_tool";
@@ -70,6 +72,13 @@ export interface CapturedDocument {
  * way .ora export does, so text and shapes reach the file as pixels.
  */
 export async function captureLayeredDocument(tool: ImageHorseTool): Promise<CapturedDocument> {
+  // Start only from a settled document. Mid-switch (the active id has moved,
+  // the engine's has not), the load can land inside the capture while the
+  // load count is still the old one, so the stamp below could not see it.
+  const g = useGalleryStore.getState();
+  if (g.activePhotoId !== g.documentPhotoId) {
+    throw new Error("A photo is still opening. Export again once it has.");
+  }
   const startedOn = documentStamp();
   const flattenedAnnotations = await flattenAllLayersInPlace(tool);
 

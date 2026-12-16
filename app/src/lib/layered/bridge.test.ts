@@ -51,6 +51,17 @@ describe("captureLayeredDocument", () => {
     );
   });
 
+  it("refuses to start while a switch is still loading, before reading anything", async () => {
+    // B is selected, A is still the engine's: B's load can land inside the
+    // capture before the load count moves, so the stamp alone could miss it.
+    useGalleryStore.setState({ activePhotoId: "b", documentPhotoId: "a", documentRevision: 1 });
+    const reads: number[] = [];
+    await expect(captureLayeredDocument(fakeTool((i) => reads.push(i)))).rejects.toThrow(
+      "A photo is still opening. Export again once it has.",
+    );
+    expect(reads).toEqual([]);
+  });
+
   it("fails when a switch was asked for but has not landed yet", async () => {
     const tool = fakeTool((i) => {
       if (i === 0) useGalleryStore.setState({ activePhotoId: "b" });
