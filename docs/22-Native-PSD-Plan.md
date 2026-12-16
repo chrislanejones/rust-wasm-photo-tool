@@ -189,9 +189,21 @@ the canvas so alpha isn't premultiplied.
     Refuse above the cap with a message that gives the numbers, and only
     then run the full read.
 
+    **CMYK is the exception to the decoder limit**, so the budget counts it
+    by color mode. For an 8-bit CMYK layer, `ag-psd` 31.0.2 allocates a
+    5-byte-per-pixel buffer, then a 4-byte RGB one for the conversion, and
+    checks neither against `totalMemoryLimit`. The CMYK merged image also
+    takes an unchecked 5-byte buffer. So a CMYK layer counts **9 bytes per
+    pixel** of its rectangle, at the peak where both buffers exist, and the
+    merged image adds 5 bytes per canvas pixel. A single 12,000×12,000 CMYK
+    layer is about 1.3 GB, which the budget refuses before decoding. Keep
+    these factors beside the codec with a comment naming the `ag-psd`
+    version, so an upgrade rechecks them.
+
   A test fixture with a 1×1 canvas, oversized layers and an oversized pattern
   block must be refused (or lose the pattern) without allocating past the
-  cap. Measure the cap on a real device (start the discussion at 1 GiB).
+  cap. A CMYK fixture with one oversized layer must be refused by the budget,
+  and a small CMYK file must open (converted to RGB, with the note). Measure the cap on a real device (start the discussion at 1 GiB).
   Keep empty layers. They cost a plane like any other and count toward the
   cap, and keeping them means a valid PSD with at least one layer always has
   something to restore. (`restoreLayeredDocument` throws on zero layers,
