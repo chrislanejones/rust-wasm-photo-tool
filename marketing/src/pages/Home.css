@@ -973,69 +973,83 @@
   font-size: 24px;
   letter-spacing: -0.03em;
 }
-.pf-sw__seg {
-  position: relative;
+.pf-sw {
+  --sw-track: #392c24;
+}
+.pf-sw--on {
+  --sw-track: #ffb263;
+}
+.pf-sw__ends {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 42% 1fr;
+  align-items: center;
   width: 100%;
   max-width: 394px;
   margin: 16px 0 22px;
-  padding: 5px;
-  border: 1.5px solid var(--sw-line);
-  border-radius: 22px;
-  background: var(--sw-surface);
 }
-.pf-sw__seg::before {
-  content: "";
-  position: absolute;
-  left: 5px;
-  top: 5px;
-  bottom: 5px;
-  width: calc(50% - 5px);
-  border-radius: 17px;
-  background: #fff6e8;
-  transition:
-    transform 0.36s,
-    background-color 0.36s;
+.pf-sw__end,
+.pf-sw__toggle {
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
 }
-.pf-sw--on .pf-sw__seg::before {
-  transform: translateX(100%);
-  background: #ffb263;
-}
-.pf-sw__seg button {
-  position: relative;
-  z-index: 1;
+.pf-sw__end {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  height: 100px;
+  gap: 7px;
   padding: 0;
-  border: 0;
-  border-radius: 17px;
-  background: none;
   color: var(--sw-muted);
-  font: 550 17px var(--font-body);
+  font: 550 15px var(--font-body);
   letter-spacing: -0.02em;
-  cursor: pointer;
 }
-.pf-sw__seg button:hover {
-  box-shadow: inset 0 0 0 1px var(--sw-accent);
+.pf-sw__end[aria-pressed="true"] {
+  color: var(--sw-accent);
 }
-.pf-sw__seg button[aria-pressed="true"] {
-  color: #211710;
+.pf-sw__end:hover {
+  color: var(--sw-ink);
 }
-.pf-sw__seg button[aria-pressed="true"]::after {
-  content: "✓";
+.pf-sw .pf-sw__toggle {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2.24;
+  border: 2px solid var(--sw-ink);
+  border-radius: 80px;
+  background: var(--sw-track);
+  color: var(--sw-ink);
+  box-shadow: 0 4px 0 var(--sw-line);
+  transition: background-color 0.3s;
+}
+.pf-sw__toggle i {
   position: absolute;
-  right: 13px;
-  top: 10px;
-  font-size: 16px;
+  top: 8%;
+  left: 4%;
+  height: 84%;
+  aspect-ratio: 1;
+  border: 1.5px solid #221813;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 4px #140b0638;
+  transition:
+    left 0.34s,
+    transform 0.34s;
 }
-.pf-sw__seg small {
-  font: 500 12px var(--font-outlier);
-  letter-spacing: 0.09em;
+.pf-sw--on .pf-sw__toggle i {
+  left: 96%;
+  transform: translateX(-100%);
+}
+.pf-sw__word {
+  position: absolute;
+  top: 50%;
+  left: 70%;
+  transform: translate(-50%, -50%);
+  font: 700 24px var(--font-body);
+  letter-spacing: -0.04em;
+}
+.pf-sw--on .pf-sw__word {
+  left: 30%;
 }
 .pf-sw button:focus-visible {
   outline: 3px solid #498bf9;
@@ -1160,14 +1174,26 @@
     grid-column: 1 / -1;
     grid-row: 2;
   }
+  /* Rows are tall here, so holding the full list's height after a filter
+     would leave a screenful of empty band. The list shrinks instead. */
+  .pf-sw__sizer {
+    display: none;
+  }
   .pf-sw__tags button {
     padding: 10px 11px;
     font-size: 13px;
   }
 }
 @media (max-width: 450px) {
-  .pf-sw__seg button {
-    font-size: 15px;
+  .pf-sw__end {
+    font-size: 12px;
+  }
+  .pf-sw__end svg {
+    width: 29px;
+    height: 29px;
+  }
+  .pf-sw__word {
+    font-size: 18px;
   }
   .pf-sw .pf-sw__hint {
     font-size: 14px;
@@ -1182,7 +1208,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .pf-sw,
-  .pf-sw__seg::before {
+  .pf-sw .pf-sw__toggle,
+  .pf-sw__toggle i {
     transition: none;
   }
 }

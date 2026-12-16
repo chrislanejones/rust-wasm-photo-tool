@@ -105,6 +105,25 @@ p.ih-num.ih-num {
   text-decoration: none;
   cursor: pointer;
 }
+.ih-mainnav > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ih-chev {
+  flex: none;
+  opacity: 0.7;
+  transition: transform var(--dur-short, 0.15s) ease-out;
+}
+.ih-mainnav > button[aria-expanded="true"] .ih-chev {
+  transform: rotate(180deg);
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ih-chev {
+    transition: none;
+  }
+}
 .ih-mainnav > a:hover,
 .ih-mainnav > button:hover {
   background: var(--b-card);
@@ -383,35 +402,15 @@ p.ih-num.ih-num {
   }
 }
 
-/* The desktop panel needs room; below this the bar hands over to the phone menu. */
+/* The desktop panel needs room; below this the bar hands over to the phone
+ * menu. The Tools and Learn buttons go with it: one that turned its chevron
+ * over on a panel that never shows would promise a menu and open nothing. */
 @media (max-width: 900px) {
   .mn-panel {
     display: none;
   }
-}
-
-/* ── phone ────────────────────────────────────────────────── */
-@media (max-width: 640px) {
-  .ih-header {
-    flex-wrap: nowrap;
-    gap: var(--space-xs);
-    padding: 10px var(--page-gutter);
-  }
   .ih-mainnav {
     display: none;
-  }
-  .ih-logo {
-    font-size: var(--text-md);
-    min-width: 0;
-  }
-  .ih-logo img {
-    width: 36px;
-    height: 36px;
-  }
-  .ih-header > .cta {
-    min-height: 44px;
-    padding-inline: var(--space-md);
-    white-space: nowrap;
   }
   .ih-menu {
     display: inline-flex;
@@ -425,6 +424,28 @@ p.ih-num.ih-num {
     background: transparent;
     color: var(--b-ink);
     cursor: pointer;
+  }
+}
+
+/* ── phone ────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .ih-header {
+    flex-wrap: nowrap;
+    gap: var(--space-xs);
+    padding: 10px var(--page-gutter);
+  }
+  .ih-logo {
+    font-size: var(--text-md);
+    min-width: 0;
+  }
+  .ih-logo img {
+    width: 36px;
+    height: 36px;
+  }
+  .ih-header > .cta {
+    min-height: 44px;
+    padding-inline: var(--space-md);
+    white-space: nowrap;
   }
   .ih-pad-2xl {
     padding-top: var(--space-xl) !important;
