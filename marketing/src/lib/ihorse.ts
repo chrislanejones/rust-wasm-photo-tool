@@ -23,7 +23,7 @@
  * The prerender imports this module under Node and never calls one.
  */
 
-import { readZip } from "./ora";
+import { readZip, type OraDoc, type OraLayer } from "./ora";
 
 export const IHORSE_MIMETYPE = "application/vnd.imagehorse.project";
 const FORMAT = "imagehorse-project";
@@ -77,6 +77,8 @@ export interface IhLayer {
   id: number;
   name: string;
   kind: "canvas" | "content";
+  /** Where its PNG sits in the ZIP, e.g. `layers/3.png`. */
+  path: string;
   visible: boolean;
   opacity: number;
   bmp: ImageBitmap | null;
@@ -286,6 +288,7 @@ export async function parseIhorse(buf: ArrayBuffer, fileName: string, size: numb
         id: i,
         name: str(l.name, `Layer ${i + 1}`).slice(0, 200) || `Layer ${i + 1}`,
         kind: l.kind === "canvas" ? "canvas" : "content",
+        path: pixels,
         visible: l.visible !== false,
         opacity: Math.max(0, Math.min(1, num(l.opacity, 1))),
         bmp,
@@ -687,4 +690,50 @@ export function drawIhorse(c: HTMLCanvasElement, d: IhDoc, o: DrawOptions) {
   }
   g.globalAlpha = 1;
   if (o.pick) outline(g, d, o.pick);
+}
+
+/** One layer on its own, at its opacity, for the pulled-apart view. */
+export function drawLayer(c: HTMLCanvasElement, d: IhDoc, l: IhLayer) {
+  if (c.width !== d.w) c.width = d.w;
+  if (c.height !== d.h) c.height = d.h;
+  const g = c.getContext("2d");
+  if (!g) return;
+  g.clearRect(0, 0, d.w, d.h);
+  g.globalAlpha = l.opacity;
+  g.drawImage(renderLayer(l, d.w, d.h), 0, 0);
+  g.globalAlpha = 1;
+}
+
+/** The project as a .ora document, so lib/ora's .ora and PSD writers can save
+ *  it. Each layer is flattened the way the engine draws it: its text, shapes,
+ *  overlay and mask become paint. The caller releases it with releaseOra. */
+export async function toOraDoc(d: IhDoc): Promise<OraDoc> {
+  const layers: OraLayer[] = [];
+  try {
+    for (const l of d.layers) {
+      const c = renderLayer(l, d.w, d.h);
+      const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/png"));
+      if (!blob) throw new Error("The browser couldn't encode the PNG.");
+      layers.push({
+        id: l.id,
+        name: l.name,
+        src: l.path,
+        x: 0,
+        y: 0,
+        opacity: l.opacity,
+        group: 1,
+        visible: l.visible,
+        op: "svg:src-over",
+        selected: l.active,
+        depth: 0,
+        bmp: await createImageBitmap(c),
+        bytes: blob.size,
+        png: new Uint8Array(await blob.arrayBuffer()),
+      });
+    }
+  } catch (e) {
+    for (const l of layers) l.bmp?.close();
+    throw e;
+  }
+  return { kind: "ora", fileName: d.fileName, size: d.size, w: d.w, h: d.h, layers, merged: null, version: "0.0.3", warnings: [], checks: [] };
 }

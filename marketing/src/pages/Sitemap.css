@@ -1,1 +1,178 @@
-/* Sitemap: page styles, ported from the 2026-12 mock-up. */
+/* Sitemap: page styles, ported from the 2026-12 mock-up (site-map.html). */
+
+.sm-eyebrow {
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(44% 0.17 45);
+}
+
+/* ── the tree, drawn on grid paper ─────────────────────────── */
+.sm-sheet {
+  border: 1.5px solid var(--b-ink);
+  background-color: var(--b-card);
+  background-image:
+    linear-gradient(oklch(50% 0.05 60 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(50% 0.05 60 / 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+}
+.sm-tb {
+  display: flex;
+  flex-wrap: wrap;
+  border-top: 1.5px solid var(--b-ink);
+  font: 500 var(--text-2xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--b-card);
+}
+.sm-tb span {
+  padding: 8px 14px;
+  border-right: 1px solid var(--b-ink);
+  color: var(--b-ink-2);
+}
+.sm-tb b {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--b-ink);
+  letter-spacing: 0.04em;
+}
+.sm-root {
+  align-self: center;
+  padding: 8px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+  font: 700 var(--text-md) var(--font-outlier);
+}
+.sm-trunk {
+  align-self: center;
+  width: 0;
+  height: 22px;
+  border-left: 2px solid var(--b-ink);
+}
+.sm-bus {
+  height: 0;
+  border-top: 2px solid var(--b-ink);
+  margin: 0 8%;
+}
+.sm-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-sm);
+}
+.sm-stage {
+  position: relative;
+  flex: 1 1 8rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 22px;
+  padding: var(--space-md) var(--space-sm) var(--space-sm);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-sm);
+  background: var(--b-card);
+  color: var(--b-ink);
+  text-decoration: none;
+}
+.sm-stage::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -24px;
+  height: 22px;
+  border-left: 2px solid var(--b-ink);
+}
+.sm-stage:hover {
+  background: white;
+}
+.sm-stage .ih-tab {
+  left: var(--space-sm);
+}
+.sm-stage strong {
+  font-size: clamp(1.6rem, 1.6vw + 1rem, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.sm-stage span:last-child {
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: var(--b-ink-2);
+  overflow-wrap: anywhere;
+}
+.sm-stage--out {
+  border-style: dashed;
+}
+
+/* ── the groups, in newspaper columns ──────────────────────── */
+.sm-cols {
+  columns: 3 22rem;
+  column-gap: var(--space-md);
+  padding-top: var(--space-xs);
+}
+.sm-grp {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-md) var(--space-xs) var(--space-xs);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+  break-inside: avoid;
+  margin-bottom: var(--space-lg);
+  scroll-margin-top: var(--space-md);
+}
+.sm-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-sm);
+  align-items: baseline;
+  padding: 9px 12px;
+  border-top: 1px solid var(--b-rule-soft);
+  color: var(--b-ink);
+  text-decoration: none;
+}
+.sm-grp > .ih-tab + .sm-row {
+  border-top: 0;
+}
+.sm-row strong {
+  flex: 1 1 11rem;
+  min-width: 0;
+  font-size: var(--text-md);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.sm-row code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: oklch(44% 0.17 45);
+}
+.sm-row span {
+  flex: 1 1 100%;
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--b-ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sm-row:hover,
+.sm-row:focus-visible {
+  background: var(--b-ink);
+  border-radius: var(--radius-sm);
+}
+.sm-row:hover strong,
+.sm-row:focus-visible strong {
+  color: oklch(96% 0.01 80);
+}
+.sm-row:hover span,
+.sm-row:focus-visible span {
+  color: oklch(96% 0.01 80 / 0.75);
+}
+.sm-row:hover code,
+.sm-row:focus-visible code {
+  color: oklch(80% 0.15 70);
+}

@@ -67,6 +67,13 @@ export interface Post {
    *  as freshly touched and one that nobody edited does not. */
   sources: string[];
 
+  /** The post's sections, for the "In this post" index beside the article:
+   *  each `<h2 id>` in the body (src/posts/<slug>.tsx), in order, with its
+   *  text as written there. The body owns the headings; this is their table of
+   *  contents. In dev, BlogPost checks the two still agree and says so in the
+   *  console when they don't. */
+  sections: readonly { id: string; title: string }[];
+
   /** Social card, site-relative. Falls back to the site default.
    *
    *  Left unset until the PNG is actually committed. `pnpm gen:og --posts`
@@ -90,6 +97,14 @@ export const POSTS: readonly Post[] = [
     published: "2026-12-15",
     version: "v10.1",
     tag: "engineering",
+    sections: [
+      { id: "inside", title: "What’s in the file" },
+      { id: "masks", title: "Two new engine calls, and no history" },
+      { id: "privacy", title: "The file says what it’s holding" },
+      { id: "untrusted", title: "Reading a file you didn’t write" },
+      { id: "tested", title: "Tested the boring way" },
+      { id: "viewer", title: "Open one without the editor" },
+    ],
     sources: [
       "marketing/src/posts/save-the-work-not-the-picture.tsx",
       "docs/21-Ihorse-Project-Format.md",
@@ -108,6 +123,14 @@ export const POSTS: readonly Post[] = [
       "We measured Image Horse in narrow and portrait windows. Snapped to half a 1080p screen the photo fills a quarter of it, and the side panel never gets narrower.",
     published: "2026-12-09",
     tag: "design",
+    sections: [
+      { id: "numbers", title: "Twelve windows, one photo" },
+      { id: "panel", title: "The panel doesn't shrink" },
+      { id: "portrait", title: "A monitor on its side" },
+      { id: "half", title: "Half a screen" },
+      { id: "why", title: "Why we missed it" },
+      { id: "next", title: "What's next" },
+    ],
     sources: [
       "marketing/src/posts/narrow-windows.tsx",
       "app/src/lib/layout.ts",
@@ -126,6 +149,12 @@ export const POSTS: readonly Post[] = [
     published: "2026-12-02",
     version: "v9.89",
     tag: "design",
+    sections: [
+      { id: "target", title: "Pick a target: the layer, or one thing on it" },
+      { id: "how", title: "How the words survive" },
+      { id: "tested", title: "Tested the boring way" },
+      { id: "chrome", title: "Meanwhile, in Chrome" },
+    ],
     sources: [
       "marketing/src/posts/warp-the-layer-keep-the-words.tsx",
       "app/src/lib/perspectiveLayer.ts",
@@ -155,6 +184,15 @@ export const POSTS: readonly Post[] = [
     // strapline still pixel-clean under a crop comparison. The PNG is kept
     // beside it as the source the next regeneration overwrites.
     ogImage: "/og/blog/entropy-is-the-default.webp",
+    sections: [
+      { id: "gravity", title: "Big files pull things in" },
+      { id: "ratchet", title: "The fix was a number, not a rule" },
+      { id: "up", title: "The one that went up" },
+      { id: "retired", title: "And the one I took out" },
+      { id: "stays", title: "What made the cleanup stick" },
+      { id: "net", title: "The scoreboard" },
+      { id: "see", title: "See it yourself" },
+    ],
     sources: [
       "marketing/src/posts/entropy-is-the-default.tsx",
       "eslint.config.mjs",
@@ -177,6 +215,14 @@ export const POSTS: readonly Post[] = [
     // WebP, not the generator's PNG: this card was drawn by hand. It ships as
     // exported, uncompressed, at 49,800 bytes.
     ogImage: "/og/blog/offline-by-construction.webp",
+    sections: [
+      { id: "wire", title: "What the internet was ever for" },
+      { id: "in-the-tab", title: "The engine lives in the tab" },
+      { id: "truth", title: "The original plus the receipts" },
+      { id: "hospital", title: "The hardest building to be online in" },
+      { id: "last-mile", title: "The last mile: the app itself" },
+      { id: "see-it", title: "See it yourself" },
+    ],
     sources: [
       "marketing/src/posts/offline-by-construction.tsx",
       "docs/02-Architecture.md",
@@ -197,6 +243,16 @@ export const POSTS: readonly Post[] = [
     version: "v8.32",
     tag: "engineering",
     ogImage: "/og/blog/engine-in-a-worker.png",
+    sections: [
+      { id: "doors", title: "Three doors, one wall" },
+      { id: "budgets", title: "Why the pixels can't make the trip" },
+      { id: "canvas", title: "So the canvas moved instead" },
+      { id: "one-port", title: "One line, in order" },
+      { id: "truthy", title: "The IOU problem" },
+      { id: "numbers", title: "The numbers" },
+      { id: "stages", title: "Six stages, each one shippable" },
+      { id: "see-it", title: "See it yourself" },
+    ],
     sources: [
       "marketing/src/posts/engine-in-a-worker.tsx",
       "docs/adr/024-engine-in-a-worker.md",

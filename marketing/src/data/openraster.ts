@@ -1,4 +1,7 @@
-/* The questions on the four OpenRaster pages. One list per page, read twice:
+import { PSD_IN_EDITOR } from "../site/flags";
+
+/* The questions on the layered-file pages (/openraster, /what-is-ora,
+ * /ora-to-png, /ora-to-psd, /psd-viewer). One list per page, read twice:
  * the page renders it as the visible FAQ, and seo.ts puts the same pairs in
  * the page's JSON-LD. Google only allows FAQPage markup for questions that are
  * actually on the page, and sharing the array is what makes that impossible to
@@ -19,10 +22,6 @@ export const OPENRASTER_FAQ: readonly Faq[] = [
     a: "No. The archive is unzipped and drawn by this browser tab. Nothing is sent to a server, and the viewer keeps working with the network switched off.",
   },
   {
-    q: "Why is a .ora bigger than a PNG of the same picture?",
-    a: "It holds one full PNG per layer, plus a flattened copy of the whole picture and a small thumbnail. Five layers is roughly six PNGs.",
-  },
-  {
     q: "Can I still edit my text after a round trip?",
     a: "Not as text. Image Horse bakes text and shapes into their layer's pixels on export, so they come back as paint.",
   },
@@ -34,6 +33,14 @@ export const OPENRASTER_FAQ: readonly Faq[] = [
   {
     q: "Is .ora the same as Krita's .kra?",
     a: "No. Both are ZIP archives, but .kra carries Krita-specific data. .ora is the shared format that any editor can read.",
+  },
+  {
+    q: "Why is a .ora bigger than a PNG of the same picture?",
+    a: "It holds one full PNG per layer, plus a flattened copy of the whole picture and a small thumbnail. Five layers is roughly six PNGs.",
+  },
+  {
+    q: "What resolution do I get?",
+    a: "The canvas size written in the file, pixel for pixel. Nothing is scaled.",
   },
 ];
 
@@ -60,7 +67,7 @@ export const WHAT_IS_ORA_FAQ: readonly Faq[] = [
 export const ORA_TO_PNG_FAQ: readonly Faq[] = [
   {
     q: "Is the PNG the same as the one already inside the .ora?",
-    a: "Not quite. Every .ora carries a flattened mergedimage.png as saved by the last app. The PNG button re-composites from the layers as you see them now, so hidden layers and blend modes are respected. Pick mergedimage.png in the view toggle to see the stored one.",
+    a: "Not quite. Every .ora carries a flattened mergedimage.png as saved by the last app. Saving as PNG re-composites from the layers as you see them now, so hidden layers and blend modes are respected. Pick As saved in the view toggle to see the stored one.",
   },
   {
     q: "What resolution do I get?",
@@ -84,6 +91,44 @@ export const ORA_TO_PSD_FAQ: readonly Faq[] = [
   },
   {
     q: "Can I convert PSD to .ora here?",
-    a: "Not yet. Open the PSD in Krita or GIMP and save as .ora — then drop it here to check it.",
+    a: "Yes. Open the PSD in the PSD viewer and save it as .ora. Layer groups are flattened, and anything the viewer can't carry across, like adjustment layers, is listed for that file.",
+    links: [{ text: "PSD viewer", to: "/psd-viewer" }],
+  },
+  PSD_IN_EDITOR
+    ? {
+        q: "Does the Image Horse editor open PSD files?",
+        a: "Yes. Import the .psd and it opens as a new photo with its layers; export a layered .psd the same way.",
+      }
+    : {
+        q: "Does the Image Horse editor open PSD files?",
+        a: "Not yet: PSD in the editor is being built. Until then, open the PSD on this site, save it as .ora, and import that.",
+        links: [{ text: "being built", to: "/in-the-works" }],
+      },
+];
+
+export const PSD_VIEWER_FAQ: readonly Faq[] = [
+  {
+    q: "Do I need Photoshop or an Adobe account?",
+    a: "No. This page reads the file itself, in your browser. There is nothing to install and no account to make.",
+  },
+  {
+    q: "Is my PSD uploaded anywhere?",
+    a: "No. It is opened on your own computer, in this tab. Closing the tab is the end of it.",
+  },
+  {
+    q: "Which PSD files open here?",
+    a: "8-bit RGB ones, which is most of them. A 16-bit, CMYK or .psb file is turned away with the reason, and Photoshop can save an 8-bit RGB copy that opens.",
+  },
+  {
+    q: "What carries across from the PSD?",
+    a: "Each layer's name, order, opacity and position, and whether it was hidden. Layer groups are flattened into one stack. Adjustment layers, masks and layer styles aren't applied; As saved shows the file's own flattened picture with them.",
+  },
+  {
+    q: "Can I save it as something else?",
+    a: "Yes: a PNG, a .ora that Krita and GIMP open, a zip with every layer as a PNG, or a fresh .psd.",
+  },
+  {
+    q: "Is it free?",
+    a: "Yes. Opening, viewing and converting a layered file needs no account and costs nothing.",
   },
 ];

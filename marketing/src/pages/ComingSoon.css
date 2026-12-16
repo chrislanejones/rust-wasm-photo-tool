@@ -1,1 +1,453 @@
-/* ComingSoon: page styles, ported from the 2026-12 mock-up. */
+/* ComingSoon (/in-the-works): page styles, ported from the 2026-12 mock-up
+ * (whats-coming.html). Solid = being built, dashed = decided, dotted = an idea. */
+
+.bt-split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-lg);
+}
+
+/* ── the Beta player ───────────────────────────────────────── */
+.bt-beta {
+  padding: 0 var(--page-gutter) var(--space-2xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  scroll-margin-top: var(--space-md);
+}
+.bt-player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-lg) var(--space-xl);
+  padding-top: var(--space-xs);
+}
+.bt-picks {
+  position: relative;
+  flex: 1 1 17rem;
+  max-width: 24rem;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-md) var(--space-xs) var(--space-xs);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+}
+.bt-picks__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: 10px 12px 6px;
+  border-top: 1px solid var(--b-rule-soft);
+}
+.bt-picks__foot > span {
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: var(--b-ink-2);
+}
+.bt-pick {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 0 var(--space-xs);
+  align-items: baseline;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-top: 1px solid var(--b-rule-soft);
+  background: transparent;
+  color: var(--b-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bt-picks > .ih-tab + .bt-pick {
+  border-top-color: transparent;
+}
+.bt-pick em {
+  font: 500 var(--text-xs) var(--font-outlier);
+  font-style: normal;
+  color: oklch(44% 0.17 45);
+}
+.bt-pick strong {
+  font-size: var(--text-md);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.bt-pick:hover strong {
+  text-decoration: underline;
+}
+.bt-pick:focus-visible {
+  outline: 2px solid var(--b-ink);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.bt-pick.bt-on {
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+  border-radius: var(--radius-sm);
+  border-top-color: transparent;
+}
+.bt-pick.bt-on em {
+  color: oklch(96% 0.01 80 / 0.7);
+}
+.bt-pick.bt-on + .bt-pick {
+  border-top-color: transparent;
+}
+.bt-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: oklch(44% 0.17 45);
+  transform-origin: left;
+  animation: bt-run var(--bt-secs, 9s) linear both;
+}
+.bt-stop .bt-bar {
+  animation: none;
+  transform: scaleX(0);
+}
+@keyframes bt-run {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.bt-shown {
+  position: relative;
+  flex: 999 1 34rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg) var(--space-lg) var(--space-md);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+}
+.bt-shown__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--b-rule-soft);
+}
+.bt-shown__foot > span {
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: var(--b-ink-2);
+}
+.bt-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-lg);
+  margin: 0;
+}
+.bt-fact {
+  flex: 1 1 12rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bt-fact dt {
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(44% 0.17 45);
+}
+.bt-fact dd {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.bt-fade {
+  animation: bt-in 0.35s var(--ease-out) both;
+}
+@keyframes bt-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── drawings on grid paper ────────────────────────────────── */
+.bt-sheet {
+  border: 1.5px solid var(--b-ink);
+  background-color: var(--b-card);
+  background-image:
+    linear-gradient(oklch(50% 0.05 60 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(50% 0.05 60 / 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+}
+.bt-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-sm) 0;
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+}
+.bt-node {
+  position: relative;
+  flex: 1 1 11rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-md) var(--space-sm) var(--space-sm);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-sm);
+  background: var(--b-card);
+}
+.bt-node--d {
+  border-style: dashed;
+}
+.bt-node h4 {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.bt-node p:not(.ih-tab) {
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.bt-node .ih-tab,
+.bt-stage .ih-tab,
+.bt-card .ih-tab {
+  left: var(--space-sm);
+}
+.bt-wire {
+  position: relative;
+  flex: 0 0 22px;
+  align-self: center;
+  height: 0;
+  border-top: 2px solid var(--b-ink);
+}
+.bt-wire::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: -5px;
+  width: 7px;
+  height: 7px;
+  border-top: 2px solid var(--b-ink);
+  border-right: 2px solid var(--b-ink);
+  transform: rotate(45deg);
+}
+
+/* ── the stages, left to right ─────────────────────────────── */
+.bt-stage {
+  position: relative;
+  flex: 1 1 11rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-md) var(--space-sm) var(--space-sm);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-sm);
+  background: var(--b-card);
+  color: var(--b-ink);
+  text-decoration: none;
+}
+.bt-stage:hover {
+  background: white;
+}
+.bt-stage strong {
+  font-size: clamp(2rem, 2vw + 1rem, 2.8rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.bt-stage > span:last-child {
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.bt-stage--decided {
+  border-style: dashed;
+}
+.bt-stage--exploring {
+  border-style: dotted;
+  border-color: var(--b-ink-2);
+}
+.bt-stage--done,
+.bt-stage--done:hover {
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+}
+.bt-stage--done > span:last-child {
+  color: oklch(96% 0.01 80 / 0.75);
+}
+.bt-stage--done .ih-tab {
+  background: oklch(44% 0.17 45);
+}
+
+/* ── the three groups ──────────────────────────────────────── */
+.bt-group {
+  display: flex;
+  flex-direction: column;
+  scroll-margin-top: var(--space-md);
+}
+.bt-grouphead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2xs) var(--space-md);
+  padding-bottom: var(--space-xs);
+}
+.bt-grouphead h3 {
+  font-size: var(--text-xl);
+  letter-spacing: -0.02em;
+}
+.bt-grouphead span {
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: oklch(44% 0.17 45);
+}
+.bt-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr));
+  gap: var(--space-lg) var(--space-sm);
+  padding-top: var(--space-xs);
+}
+.bt-card {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-md) var(--space-sm) var(--space-sm);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-sm);
+  background: var(--b-card);
+}
+.bt-card h4 {
+  font-size: var(--text-md);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.bt-card p:not(.ih-tab) {
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.bt-try {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 6px 0 0;
+  border: 0;
+  background: transparent;
+  color: oklch(44% 0.17 45);
+  font: 600 var(--text-xs) var(--font-outlier);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.bt-queue {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 4px var(--space-md);
+  align-items: baseline;
+  padding: var(--space-sm) 0;
+  border-bottom: 1px dashed var(--b-rule);
+}
+.bt-queue em {
+  font: 700 var(--text-sm) var(--font-outlier);
+  font-style: normal;
+  color: oklch(44% 0.17 45);
+}
+.bt-queue strong {
+  font-size: var(--text-md);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.bt-queue p {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+@media (max-width: 48rem) {
+  .bt-queue {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+  }
+  .bt-queue p {
+    grid-column: 2;
+  }
+}
+.bt-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+  padding: var(--space-sm) var(--space-xs) var(--space-xs);
+}
+.bt-note {
+  flex: 1 1 13rem;
+  max-width: 17rem;
+  min-height: 9rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  background: linear-gradient(oklch(86% 0.13 95) 0 26px, oklch(91% 0.12 97) 26px);
+  color: oklch(26% 0.04 80);
+  box-shadow:
+    0 1px 1px oklch(0% 0 0 / 0.12),
+    0 14px 22px -10px oklch(30% 0.05 60 / 0.45);
+  border-bottom-right-radius: 26px 6px;
+}
+.bt-note strong {
+  font-size: var(--text-md);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.bt-note p {
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+/* ── how this list stays honest ────────────────────────────── */
+.bt-honest {
+  flex: 1 1 28rem;
+  max-width: 40rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.bt-honest li {
+  display: flex;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-top: 1px solid var(--b-rule-soft);
+}
+.bt-honest li > span:first-child {
+  font: 700 var(--text-sm) var(--font-outlier);
+  color: oklch(44% 0.17 45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bt-fade,
+  .bt-bar {
+    animation: none;
+  }
+}

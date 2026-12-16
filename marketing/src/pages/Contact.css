@@ -1,1 +1,466 @@
 /* Contact: page styles, ported from the 2026-12 mock-up. */
+
+/* ── opening ─────────────────────────────────────────────── */
+.ct-eyebrow {
+  margin: 0;
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(44% 0.17 45);
+}
+.ct-h1 {
+  margin: 0;
+  font-size: clamp(2.4rem, 4vw + 1rem, 4.2rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.ct-lede {
+  flex: 0 1 26rem;
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+
+/* ── the topic picker and the box that follows it ────────── */
+.ct-write {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-lg) var(--space-xl);
+  padding: 0 var(--page-gutter) var(--space-2xl);
+}
+.ct-topics {
+  position: relative;
+  flex: 1 1 16rem;
+  max-width: 22rem;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-md) var(--space-xs) var(--space-xs);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+}
+.ct-pick {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 0 var(--space-xs);
+  align-items: baseline;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-top: 1px solid var(--b-rule-soft);
+  background: transparent;
+  color: var(--b-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ct-pick:first-of-type {
+  border-top: 0;
+}
+.ct-pick em {
+  font: 500 var(--text-xs) var(--font-outlier);
+  font-style: normal;
+  color: oklch(44% 0.17 45);
+}
+.ct-pick strong {
+  font-size: var(--text-md);
+  letter-spacing: -0.01em;
+}
+.ct-pick span {
+  grid-column: 2;
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: var(--b-ink-2);
+}
+.ct-pick:hover strong {
+  text-decoration: underline;
+}
+.ct-pick.ct-on {
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+  border-radius: var(--radius-sm);
+  border-top-color: transparent;
+}
+.ct-pick.ct-on + .ct-pick {
+  border-top-color: transparent;
+}
+.ct-pick.ct-on em,
+.ct-pick.ct-on span {
+  color: oklch(96% 0.01 80 / 0.7);
+}
+.ct-pick:focus-visible {
+  outline: 2px solid oklch(44% 0.17 45);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.ct-box {
+  position: relative;
+  flex: 999 1 32rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg) var(--space-lg) var(--space-md);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+}
+.ct-title {
+  margin: 0;
+  font-size: clamp(1.6rem, 1.6vw + 1rem, 2.2rem);
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.ct-blurb {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+.ct-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+}
+.ct-pill {
+  padding: 6px 12px;
+  border: 1px solid var(--b-rule);
+  border-radius: var(--radius-pill);
+  background: var(--b-card);
+  color: var(--b-ink);
+  font: 500 var(--text-xs) var(--font-outlier);
+  text-decoration: none;
+}
+.ct-pill:hover {
+  border-color: var(--b-ink);
+}
+.ct-pill:focus-visible {
+  outline: 2px solid oklch(44% 0.17 45);
+  outline-offset: 2px;
+}
+
+/* The form. */
+.ct-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.ct-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+.ct-row > .ct-f {
+  flex: 1 1 14rem;
+}
+.ct-f {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--b-ink-2);
+}
+.ct-f input,
+.ct-f textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 11px 12px;
+  border: 1.5px solid var(--b-ink);
+  border-radius: var(--radius-sm);
+  background: white;
+  color: var(--b-ink);
+  font: 400 var(--text-md) / 1.4 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  resize: vertical;
+}
+.ct-f input::placeholder,
+.ct-f textarea::placeholder {
+  color: var(--b-ink-3);
+}
+.ct-f input:focus-visible,
+.ct-f textarea:focus-visible {
+  outline: 2px solid oklch(44% 0.17 45);
+  outline-offset: 2px;
+}
+/* The honeypot: off-screen, not display:none, so naive bots still fill it. */
+.ct-trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.ct-small {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--b-ink-2);
+}
+.ct-error {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border: 1.5px solid oklch(48% 0.19 25);
+  border-radius: var(--radius-sm);
+  background: oklch(96% 0.03 25);
+  color: oklch(36% 0.14 25);
+  font-size: var(--text-sm);
+}
+.ct-error a {
+  color: inherit;
+}
+.ct-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+  margin: 0;
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--b-rule-soft);
+}
+.ct-foot button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.ct-foot span {
+  flex: 1 1 16rem;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--b-ink-2);
+}
+
+/* After sending. */
+.ct-sent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  border-radius: var(--radius-sm);
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+}
+.ct-sent p {
+  margin: 0;
+}
+.ct-sent__kicker {
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(80% 0.15 70);
+}
+.ct-sent__title {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.ct-sent__body {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  opacity: 0.8;
+  max-width: 52ch;
+}
+.ct-sent__body a {
+  color: inherit;
+}
+.ct-sent__again {
+  padding: 6px 14px;
+  border: 1px solid oklch(96% 0.01 80 / 0.5);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ct-sent__again:focus-visible {
+  outline: 2px solid oklch(80% 0.15 70);
+  outline-offset: 2px;
+}
+
+/* ── where the message goes ──────────────────────────────── */
+.ct-band {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding: var(--space-2xl) var(--page-gutter);
+  border-top: 1px solid var(--b-rule-soft);
+}
+.ct-band__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-lg);
+}
+.ct-band__head p {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--b-ink-2);
+}
+.ct-h2 {
+  margin: 0;
+  font-size: clamp(1.8rem, 2vw + 1rem, 2.6rem);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+/* A drawing sheet: grid paper, the nodes, and a title block along the foot. */
+.ct-sheet {
+  margin: 0;
+  border: 1.5px solid var(--b-ink);
+  background-color: var(--b-card);
+  background-image:
+    linear-gradient(oklch(50% 0.05 60 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(50% 0.05 60 / 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+}
+.ct-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-sm) 0;
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+}
+.ct-node {
+  position: relative;
+  flex: 1 1 11rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-md) var(--space-sm) var(--space-sm);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-sm);
+  background: var(--b-card);
+}
+.ct-node--srv {
+  border-style: dashed;
+}
+.ct-node h3 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.ct-node p:not(.ih-tab) {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--b-ink-2);
+}
+.ct-wire {
+  position: relative;
+  flex: 0 0 22px;
+  align-self: center;
+  height: 0;
+  border-top: 2px solid var(--b-ink);
+}
+.ct-wire::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: -5px;
+  width: 7px;
+  height: 7px;
+  border-top: 2px solid var(--b-ink);
+  border-right: 2px solid var(--b-ink);
+  transform: rotate(45deg);
+}
+.ct-tb {
+  display: flex;
+  flex-wrap: wrap;
+  border-top: 1.5px solid var(--b-ink);
+  background: var(--b-card);
+  font: 500 var(--text-2xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ct-tb span {
+  padding: 8px 14px;
+  border-right: 1px solid var(--b-ink);
+  color: var(--b-ink-2);
+}
+.ct-tb b {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--b-ink);
+  letter-spacing: 0.04em;
+}
+.ct-tb .ct-tb__end {
+  margin-left: auto;
+  border-right: 0;
+  border-left: 1px solid var(--b-ink);
+}
+/* On a phone the nodes stack, so the wires would point at nothing. */
+@media (max-width: 640px) {
+  .ct-wire {
+    display: none;
+  }
+  .ct-flow {
+    flex-direction: column;
+    gap: var(--space-lg);
+  }
+}
+
+/* ── or skip it ──────────────────────────────────────────── */
+.ct-band--row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg) var(--space-3xl);
+}
+.ct-skip {
+  flex: 1 1 22rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+.ct-big {
+  margin: 0;
+  font-size: clamp(2.25rem, 3.4vw + 1rem, 4rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  max-width: 14ch;
+  text-wrap: balance;
+}
+/* A sticky note. */
+.ct-note {
+  flex: 0 1 17rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  background: linear-gradient(oklch(86% 0.13 95) 0 26px, oklch(91% 0.12 97) 26px);
+  color: oklch(26% 0.04 80);
+  box-shadow:
+    0 1px 1px oklch(0% 0 0 / 0.12),
+    0 14px 22px -10px oklch(30% 0.05 60 / 0.45);
+  border-bottom-right-radius: 26px 6px;
+  transform: rotate(-2deg);
+}
+.ct-note strong {
+  font-size: var(--text-lg);
+  line-height: 1.2;
+}
+.ct-note p {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.ct-note a {
+  color: inherit;
+}

@@ -1,4 +1,4 @@
-/* The hero's time machine — one capture per stop, oldest first.
+/* The home page's time machine — one capture per stop, oldest first.
  *
  * Every frame is a real screenshot recovered from GitHub, and `href` points at
  * the commit it came out of, so each claim on this page is checkable in one
@@ -17,7 +17,7 @@
  *
  * ── the size budget ────────────────────────────────────────────────────────
  * ~600 KB for the seven historical frames, and the page downloads NONE of it
- * until someone reaches for the rail (see ShotTimeline). Already-WebP captures
+ * until someone reaches for the rail (the history band in pages/Home.tsx). Already-WebP captures
  * were copied byte-for-byte rather than re-encoded — a round trip through a
  * second encoder cost quality and ADDED ~15% to every one of them. Only the two
  * that weren't WebP were converted, and only the two over 1600px were scaled.
@@ -30,7 +30,7 @@
  *
  *  Every coordinate is in the capture's OWN pixels — the same `width` × `height`
  *  as its Shot — so a box can be checked or nudged by opening the image in any
- *  editor and reading the cursor position. ShotTimeline maps them onto the
+ *  editor and reading the cursor position. The home page maps them onto the
  *  letterboxed frame at render time; nothing here knows how big the frame is. */
 export interface ShotAnnotation {
   /** The number on the pin. */
@@ -71,11 +71,8 @@ export interface Shot {
   sourceLabel: string;
   /** Spoken only while this frame is the current one. */
   alt: string;
-  /** Smaller encodes of the same capture, for the frame that loads first.
-   *  Only today's frame has them: it is the LCP image on every screen size,
-   *  and a phone was downloading all 2000px of it to draw about 400. The
-   *  older frames load only when someone drags the rail, so they stay one
-   *  file each. `src` remains the largest size and the fallback. */
+  /** Smaller encodes of the same capture, where they exist. `src` remains
+   *  the largest size and the fallback. */
   srcSet?: string;
   /** Numbered callouts for this frame, if it has any. */
   annotations?: ShotAnnotation[];
@@ -173,7 +170,7 @@ export const SHOTS: Shot[] = [
     height: 1219,
     date: "2026-08-06",
     dateLabel: "6 Aug 2026",
-    note: "Today: magic-wand select, real layer stacks, undo to a thousand steps — and a 310 KB engine doing all of it inside the tab.",
+    note: "Magic-wand select, real layer stacks, undo to a thousand steps — and a 310 KB engine doing all of it inside the tab.",
     href: `${REPO}/4cd90e1bc9fe95375625580af0ff386954a75c2a`,
     sourceLabel: "4cd90e1",
     annotations: [
@@ -187,7 +184,7 @@ export const SHOTS: Shot[] = [
     height: 1198,
     date: "2026-09-17",
     dateLabel: "17 Sep 2026",
-    note: "Today: presets you preview on the photo before you keep them, an Original / Edited split to see what changed, and a Viper shrunk 92% without leaving the tab.",
+    note: "Presets you preview on the photo before you keep them, an Original / Edited split to see what changed, and a Viper shrunk 92% without leaving the tab.",
     href: `${REPO}/cb614652ff77ab3e7a49d51b13455709540da7d3`,
     sourceLabel: "v8.79",
     annotations: [
@@ -205,7 +202,7 @@ export const SHOTS: Shot[] = [
     height: 1190,
     date: "2026-10-31",
     dateLabel: "31 Oct 2026",
-    note: "Today: a histogram under the presets that moves while you preview, Select ▾ to tick photos by a rule, and a Cayenne under the palms going warm before you commit to it.",
+    note: "A histogram under the presets that moves while you preview, Select ▾ to tick photos by a rule, and a Cayenne under the palms going warm before you commit to it.",
     href: `${REPO}/f8af8114e2b1bc06728c37202021575c58cd5cda`,
     sourceLabel: "v9.48",
     annotations: [
@@ -214,5 +211,20 @@ export const SHOTS: Shot[] = [
       { n: 3, shape: "ellipse", x: 1196, y: 934, w: 132, h: 52, lx: 1196, ly: 996, title: "Select ▾", text: "— tick photos by a rule: portrait, landscape, edited, larger than a size." },
     ],
     alt: "The Image Horse editor open on a photo of a green Porsche Cayenne parked under palm trees beside a cream wall, split down the middle between Original and Edited, with the Presets panel on the left previewing Warm above a histogram, and History and Layers on the right — nine cars in the gallery strip below.",
+  },
+  {
+    src: "/images/k_batch.webp",
+    width: 1440,
+    height: 1000,
+    date: "2026-12-14",
+    dateLabel: "14 Dec 2026",
+    note: "Batch has two groups now. Set one size for the whole folder, tick the photos that need their own, and one button resizes both.",
+    href: "https://github.com/chrislanejones/rust-wasm-photo-tool/blob/master/docs/qc/qc-1214.md",
+    sourceLabel: "v10.0",
+    annotations: [
+      { n: 1, shape: "box", x: 24, y: 204, w: 244, h: 52, lx: 24, ly: 268, title: "Main | Exceptions", text: "— one size for the folder, another for the photos you tick." },
+      { n: 2, shape: "ellipse", x: 776, y: 228, w: 122, h: 44, lx: 776, ly: 284, title: "Exception", text: "— every photo in the grid has its own tick box." },
+    ],
+    alt: "The Image Horse editor open to Batch Resize and Compress, with six car photos in the grid, each with an Exception tick box, and the Main and Exceptions switch at the top of the panel.",
   },
 ];

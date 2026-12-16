@@ -2,6 +2,26 @@
  * band so the two can never disagree. Rules for entries live in
  * pages/ComingSoon.tsx. */
 
+/** One box on a Beta's little diagram: where a step happens. `server` boxes
+ *  are drawn dashed, the rest solid (on your machine). */
+interface BetaNode {
+  title: string;
+  text: string;
+  server?: boolean;
+}
+
+/** What /in-the-works shows when a Beta is picked. The wording follows the
+ *  flag's own listing in app/src/lib/featureFlags.ts and the ADR behind it. */
+export interface BetaDetail {
+  /** Where the switch's feature appears in the editor once it is on. */
+  where: string;
+  needs: string;
+  blurb: string;
+  nodes: BetaNode[];
+  /** What is unfinished, or the limit worth knowing. */
+  catch: string;
+}
+
 interface Entry {
   name: string;
   body?: string;
@@ -9,6 +29,8 @@ interface Entry {
    *  The value is the feature's Beta id (lib/featureFlags.ts), so "try it"
    *  opens the editor with it already on: `?beta=<id>`. */
   beta?: string;
+  /** Present on every entry with a `beta`. */
+  detail?: BetaDetail;
 }
 
 export interface Group {
@@ -36,46 +58,161 @@ export const GROUPS: Group[] = [
         name: "Send photos from your phone",
         body: "Pick photos on your phone and they wait in an Inbox in the editor's gallery until you add them. The server copy goes as soon as your computer has it. Needs sign-in on both devices. Already behind a flag.",
         beta: "transfer",
+        detail: {
+          where: "On the phone: Settings › Send to computer",
+          needs: "Sign-in on both devices, and this switch on, on both.",
+          blurb:
+            "Pick photos on your phone and each one uploads as it is. They wait in an Inbox in the editor’s gallery until you add them.",
+          nodes: [
+            { title: "Your phone", text: "Pick photos. The phone never loads the engine." },
+            {
+              title: "Inbox, on our server",
+              text: "Each photo waits up to 7 days and counts toward storage.",
+              server: true,
+            },
+            { title: "Your gallery", text: "Add it, and the server copy goes." },
+          ],
+          catch: "Up to 50 photos, 50 MB each.",
+        },
       },
       {
         name: "Pair a phone",
         body: "Scan a QR code with your phone and it connects straight to the editor on your computer, no sign-in needed. Send photos either way; our server only introduces the two and never sees a photo. Already behind a flag.",
         beta: "pair",
+        detail: {
+          where: "Gallery › Pair a phone",
+          needs: "No sign-in. Online features on, on both devices.",
+          blurb:
+            "The gallery gets a Pair a phone button. It shows a QR code; scan it with your phone’s camera and the two connect directly. Then photos move either way, straight between the two.",
+          nodes: [
+            { title: "Your computer", text: "Shows a QR code with a 5-minute countdown." },
+            { title: "Our server", text: "Only introduces the two. It never sees a photo.", server: true },
+            { title: "Your phone", text: "Scan it, and photos go device to device." },
+          ],
+          catch: "A pairing belongs to nobody and lasts 35 minutes at most.",
+        },
       },
       {
         name: "Trash for share links",
         body: "Delete a share link and it goes to a Trash in Settings › Shared, where you can bring it back at the same address. Needs sign-in. Already behind a flag.",
         beta: "trash",
+        detail: {
+          where: "Settings › Shared",
+          needs: "Sign-in.",
+          blurb:
+            "Deleting a share link moves it to a Trash instead of removing it, and you can bring it back at the same address.",
+          nodes: [
+            { title: "You delete a link", text: "It stops working at once." },
+            { title: "Trash, on our server", text: "Kept 7 days, or 30 on Pro.", server: true },
+            { title: "You restore it", text: "Back at the same address." },
+          ],
+          catch: "Trash still counts toward your storage until it is emptied.",
+        },
       },
       {
         name: "Connect an AI app to your account",
         body: "A Settings page that shows what an app like Claude would be able to reach in your account, and what it never could. Nothing connects yet; this is the preview. Already behind a flag.",
         beta: "mcp-connector",
+        detail: {
+          where: "Settings › Connections",
+          needs: "Nothing connects yet. This is the preview.",
+          blurb:
+            "A Settings page that shows what an app like Claude would be able to reach in your account, and what it never could.",
+          nodes: [
+            { title: "Connections page", text: "The URL to copy, and how to add it in Claude or Cursor." },
+            { title: "Example prompts", text: "Ready to copy, with the access boundaries spelled out." },
+            { title: "The connection itself", text: "Not available yet.", server: true },
+          ],
+          catch: "Signed-out visitors only see how to sign in.",
+        },
       },
       {
         name: "Offline",
         body: "Open the editor with no connection at all and keep working. The engine already runs on your machine; this is the last piece that doesn't.",
       },
-      { name: "Smart Brush", body: "Strokes that stop at an edge. Already behind a flag.", beta: "smart-brush" },
+      {
+        name: "Smart Brush",
+        body: "Strokes that stop at an edge. Already behind a flag.",
+        beta: "smart-brush",
+        detail: {
+          where: "Create › Brush",
+          needs: "Nothing. It runs on your machine.",
+          blurb: "Paint strokes that stop at an edge instead of running over it.",
+          nodes: [
+            { title: "You paint", text: "An ordinary brush stroke." },
+            { title: "The engine finds the edge", text: "In Rust, in your tab." },
+            { title: "The stroke stops there", text: "Instead of running over it." },
+          ],
+          catch:
+            "The engine side is tested. What nobody has judged is the feel: whether a stroke stops where you expect.",
+        },
+      },
       {
         name: "Blur on the graphics card",
         body: "The same blur, on the GPU where there is one. Already behind a flag.",
         beta: "gpu-blur",
+        detail: {
+          where: "Enhance › Adjustments › Blur",
+          needs: "A machine with real graphics hardware.",
+          blurb: "Runs a whole-image blur through WebGPU instead of the CPU.",
+          nodes: [
+            { title: "You blur a whole image", text: "Same slider as before." },
+            { title: "Your graphics card", text: "Does the blur through WebGPU." },
+            { title: "Any failure", text: "Falls straight back to the CPU." },
+          ],
+          catch: "Measured faster on one image at a time. A software adapter is refused.",
+        },
       },
       {
         name: "Photo info, handled by the engine",
         body: "Camera info read, stripped and kept by the Rust engine, checked against the old way on every photo. Already behind a flag.",
         beta: "exif-rust",
+        detail: {
+          where: "Every export, and Settings › Security",
+          needs: "Nothing. It runs on your machine.",
+          blurb:
+            "Reads, strips and keeps your photos’ camera info (EXIF and location) with the Rust engine instead of JavaScript.",
+          nodes: [
+            { title: "A photo’s camera info", text: "EXIF and location." },
+            { title: "The Rust engine", text: "Reads it, strips it or keeps it." },
+            { title: "Checked every time", text: "Against the old JavaScript way, on every photo." },
+          ],
+          catch: "If the two ever disagree you get the old result, and the difference is noted in Diagnostics.",
+        },
       },
       {
         name: "PageSpeed budget",
         body: "Compress All aims for the size Google actually allows each photo, instead of a flat 200 KB. Resize & Compress already shows that limit to everyone, and its Compress Image button aims for it on one photo; this brings it to the gallery's Compress All. Already behind a flag.",
         beta: "pagespeed-budget",
+        detail: {
+          where: "Gallery › Compress All",
+          needs: "Nothing. It runs on your machine.",
+          blurb:
+            "Compress All aims for the size Google PageSpeed actually allows for each photo, bytes against pixels, instead of a flat 200 KB.",
+          nodes: [
+            { title: "Compress All", text: "One click, in the gallery." },
+            { title: "A budget per photo", text: "Worked out from that photo’s own pixels." },
+            { title: "Not a flat 200 KB", text: "Big photos get more room, small ones less." },
+          ],
+          catch: "Resize & Compress already shows that limit to everyone; this brings it to Compress All.",
+        },
       },
       {
         name: "Keep the steps you undo",
         body: "Undo, make a different edit, and the steps you undid stay under History as a branch you can click back to. Already behind a flag.",
         beta: "history-forks",
+        detail: {
+          where: "Review › History",
+          needs: "Nothing. It runs on your machine.",
+          blurb:
+            "Undo a few steps and then make a different edit, and the steps you undid are kept as a branch under History instead of thrown away.",
+          nodes: [
+            { title: "Undo a few steps", text: "As usual." },
+            { title: "Make a different edit", text: "The old steps would normally be lost here." },
+            { title: "They stay, as a branch", text: "Click one under History to go back to it." },
+          ],
+          catch: "Branches live in memory only, and on large photos there is often no room to keep one.",
+        },
       },
     ],
   },

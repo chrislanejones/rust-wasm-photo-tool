@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -13,14 +13,14 @@ async function open(page: Page) {
   await page.goto("/ihorse");
   await expect(page.getByRole("heading", { level: 1, name: "A photo you can keep editing." })).toBeVisible();
   // The sample opens on its own.
-  await expect(page.locator(".ora__meta")).toHaveText("1220 × 820 · 5 layers · 6 objects", { timeout: 20_000 });
+  await expect(page.locator(".ihv-meta")).toHaveText("1220 × 820 · 5 layers · 6 objects", { timeout: 20_000 });
 }
 
-const layerNames = (page: Page) => page.locator(".ih__layer .ora__layer-name").allTextContents();
+const layerNames = (page: Page) => page.locator(".ihv-lrow .ihv-name").allTextContents();
 
 /** The canvas's pixels, read back. */
 const pixels = (page: Page) =>
-  page.locator("canvas.ora__canvas").evaluate((c: HTMLCanvasElement) =>
+  page.locator("canvas.ihv-canvas").evaluate((c: HTMLCanvasElement) =>
     Array.from(c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data),
   );
 
@@ -46,28 +46,34 @@ test("the layers panel hides, fades and reorders, and the privacy note follows",
   await expect(page.getByText("1 hidden layer, saved in full")).toHaveCount(0);
 
   const before = await pixels(page);
+  // Opacity and order are set on the selected layer.
+  await page.getByRole("button", { name: /^Warm tone/ }).click();
   await page.getByRole("slider", { name: "Opacity of Warm tone" }).fill("0");
-  await expect(page.locator(".ih__layer").nth(2).locator(".ih__opacity-value")).toHaveText("0%");
+  await expect(page.locator(".ihv-detail .ihv-opacity-value")).toHaveText("0%");
   await expect(page.getByText("1 layer at 0% opacity")).toBeVisible();
   expect(await pixels(page), "fading a layer redraws the picture").not.toEqual(before);
 
+  await page.getByRole("button", { name: /^Notes/ }).click();
   await page.getByRole("button", { name: "Move Notes down" }).click();
   expect(await layerNames(page)).toEqual(["Private notes", "Warm tone", "Notes", "Photo", "Canvas"]);
+  await page.getByRole("button", { name: /^Private notes/ }).click();
   await expect(page.getByRole("button", { name: "Move Private notes up" })).toBeDisabled();
 });
 
 test("a mask can be inspected, and an object picked out", async ({ page }) => {
   await open(page);
+  await page.getByRole("button", { name: /^Warm tone/ }).click();
   await page.getByRole("button", { name: /^Inspect mask · hides \d+%$/ }).click();
   await expect(page.getByRole("button", { name: "Mask", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("ih-note")).toContainText("hidden, not deleted");
   // The sample's mask hides the left half: black there, white on the right.
-  const mask = await page.locator("canvas.ora__canvas").evaluate((c: HTMLCanvasElement) => {
+  const mask = await page.locator("canvas.ihv-canvas").evaluate((c: HTMLCanvasElement) => {
     const g = c.getContext("2d")!;
     return [g.getImageData(100, 400, 1, 1).data[0], g.getImageData(1100, 400, 1, 1).data[0]];
   });
   expect(mask).toEqual([0, 255]);
 
+  await page.getByRole("button", { name: /^Notes/ }).click();
   await page.getByRole("button", { name: "Sunset" }).click();
   await expect(page.getByRole("button", { name: "Layers", exact: true })).toHaveAttribute("aria-pressed", "true");
   const facts = page.getByTestId("ih-object");
@@ -116,8 +122,8 @@ test("the layers drawn here match the picture the editor saved", async ({ page }
 test("on a wide screen the picture stays in view while the layer list scrolls", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page);
-  const canvasY = async () => (await page.locator("canvas.ora__canvas").boundingBox())!.y;
-  const listY = async () => (await page.locator(".ora__layers").boundingBox())!.y;
+  const canvasY = async () => (await page.locator("canvas.ihv-canvas").boundingBox())!.y;
+  const listY = async () => (await page.locator(".ihv-list").boundingBox())!.y;
   // Bring the panel's top to the top of the window, then scroll on through
   // the layer list: the list moves, the picture does not.
   await page.evaluate(() => window.scrollBy(0, document.querySelector("#viewer")!.getBoundingClientRect().top));
@@ -127,6 +133,33 @@ test("on a wide screen the picture stays in view while the layer list scrolls", 
   expect(await listY()).toBeCloseTo(l0 - 300, 0);
   expect(await canvasY(), "the picture stuck").toBeCloseTo(c0, 0);
   expect(c0).toBeGreaterThan(0);
+});
+
+test("the layers pull apart, and the project converts to .ora, PSD and PNG", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Pulled apart" }).click();
+  await expect(page.getByRole("button", { name: "Pulled apart" })).toHaveAttribute("aria-pressed", "true");
+  // One canvas per layer; the hidden one is drawn faint.
+  await expect(page.locator(".ihv-layer canvas")).toHaveCount(5);
+  await expect(page.locator(".ihv-layer.is-off")).toHaveCount(1);
+
+  const convert = page.getByRole("group", { name: "Convert to" });
+  for (const [label, file, magic] of [
+    [".ora", "Sample-project.ora", "PK"],
+    [".psd", "Sample-project.psd", "8BPS"],
+    ["PNG", "Sample-project-view.png", "\x89PNG"],
+  ] as const) {
+    await convert.getByRole("button", { name: label, exact: true }).click();
+    const [dl] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: `Save as ${label}` }).click(),
+    ]);
+    expect(dl.suggestedFilename()).toBe(file);
+    const path = await dl.path();
+    const head = readFileSync(path!).subarray(0, magic.length).toString("latin1");
+    expect(head).toBe(magic);
+    await expect(page.locator(".ihv-saved")).toContainText(`Wrote ${file}`);
+  }
 });
 
 test("a file that is not a project says so", async ({ page }) => {

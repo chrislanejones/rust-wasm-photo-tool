@@ -1,1 +1,207 @@
-/* PrivacyPolicy: page styles, ported from the 2026-12 mock-up. */
+/* PrivacyPolicy: page styles, ported from the 2026-12 mock-up (privacy-policy.html).
+ *
+ * These `lg-*` rules are also the layout of /terms-of-service: both pages are
+ * components/LegalDoc.tsx. TermsOfService.css adds nothing of its own. */
+
+.lg-head {
+  padding: var(--space-xl) var(--page-gutter) var(--space-lg);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md) var(--space-2xl);
+}
+.lg-head__lead {
+  flex: 1 1 30rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.lg-head__eyebrow {
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(44% 0.17 45);
+}
+.lg-head__title {
+  font-size: clamp(2.4rem, 4vw + 1rem, 4.2rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.lg-head__deck {
+  flex: 0 1 25rem;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+
+/* ── the two summary cards ─────────────────────────────────── */
+.lg-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg) var(--space-md);
+  padding: var(--space-xs) var(--page-gutter) var(--space-2xl);
+}
+.lg-summary__card {
+  position: relative;
+  flex: 1 1 20rem;
+  min-width: 0;
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+}
+/* Dashed: what leaves your device goes to somebody's server. */
+.lg-summary__card--out {
+  border-style: dashed;
+}
+.lg-summary__text {
+  font-size: var(--text-md);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* ── the index and the document ────────────────────────────── */
+.lg-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-xl) var(--space-2xl);
+  padding: var(--space-2xl) var(--page-gutter);
+  border-top: 1px solid var(--b-rule-soft);
+}
+.lg-index {
+  position: relative;
+  flex: 1 1 15rem;
+  max-width: 19rem;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-md) var(--space-xs) var(--space-xs);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+}
+.lg-index a {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: var(--space-xs);
+  align-items: baseline;
+  padding: 8px 12px;
+  border-top: 1px solid var(--b-rule-soft);
+  color: var(--b-ink);
+  text-decoration: none;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.lg-index > .ih-tab + a {
+  border-top: 0;
+}
+.lg-index a:hover,
+.lg-index a:focus-visible {
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+  border-radius: var(--radius-sm);
+}
+.lg-index em,
+.lg-board h2 em {
+  font: 500 var(--text-xs) var(--font-outlier);
+  font-style: normal;
+  color: oklch(44% 0.17 45);
+}
+.lg-index a:hover em,
+.lg-index a:focus-visible em {
+  color: oklch(80% 0.15 70);
+}
+.lg-board {
+  flex: 999 1 34rem;
+  min-width: 0;
+  max-width: 46rem;
+  display: flex;
+  flex-direction: column;
+}
+.lg-board__section,
+.lg-board__minor > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-lg) 0;
+  border-top: 1.5px solid var(--b-ink);
+}
+.lg-board__section:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.lg-board h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  font-size: var(--text-xl);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  scroll-margin-top: var(--space-md);
+}
+.lg-board p,
+.lg-board li {
+  font-size: var(--text-md);
+  line-height: 1.6;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.lg-board strong {
+  color: var(--b-ink);
+}
+.lg-board a {
+  color: oklch(44% 0.17 45);
+}
+.lg-board__cards {
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-sm);
+}
+.lg-board .lg-board__card {
+  padding: var(--space-sm) var(--space-md);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-sm);
+  background: var(--b-card);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.lg-board__minor {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── closing line ──────────────────────────────────────────── */
+.lg-close {
+  padding: var(--space-xl) var(--page-gutter) var(--space-2xl);
+  border-top: 1px solid var(--b-rule-soft);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md) var(--space-2xl);
+}
+.lg-close__text {
+  flex: 1 1 22rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+.lg-close__line {
+  font-size: clamp(1.8rem, 2vw + 1rem, 2.6rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.lg-close__sub {
+  font-size: var(--text-md);
+  color: var(--b-ink-2);
+}
