@@ -201,6 +201,69 @@ describe("OpenRaster codec", () => {
     expect(d.notes.join(" ")).toMatch(/1 layer came in as it looks/);
   });
 
+  it("reads a PNG's size from its header and never decodes one that can't fit (CodeRabbit on #648)", async () => {
+    // A header that claims a size, and no pixels behind it: decoding it is the
+    // allocation the check exists to prevent.
+    const claim = (w: number, h: number) => {
+      const b = new Uint8Array(33);
+      b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+      new DataView(b.buffer).setUint32(16, w);
+      new DataView(b.buffer).setUint32(20, h);
+      return b;
+    };
+    const decoded: number[] = [];
+    const spy: PngDecode = async (png) => {
+      decoded.push(png.length);
+      return decode(png);
+    };
+    const real = encode(pixels(6), W, H);
+    const d = await decodeOra(
+      await zipOf({
+        mimetype: "image/openraster",
+        "stack.xml": `<image w="${W}" h="${H}"><stack>
+          <layer name="Huge" src="huge.png"/>
+          <layer name="Raw too big" src="real.png" imagehorse:raw="huge-raw.png" xmlns:imagehorse="x"/>
+        </stack></image>`,
+        "huge.png": claim(20000, 20000),
+        "huge-raw.png": claim(16384, 16384),
+        "real.png": real,
+      }),
+      spy,
+    );
+    expect(decoded, "only the real PNG was decoded").toEqual([real.length]);
+    expect(d.layers.map((l) => l.name)).toEqual(["Raw too big"]);
+    expect(d.layers[0].rgba, "its style can't be read: the layer as it looks").toEqual(pixels(6));
+    expect(d.notes.join(" ")).toMatch(/1 layer could not be read/);
+
+    // Each within the side limit, together past the memory cap: refused before any decode.
+    const many = await zipOf({
+      mimetype: "image/openraster",
+      "stack.xml": `<image w="${W}" h="${H}"><stack><layer name="a" src="a.png"/></stack></image>`,
+      "a.png": claim(16384, 16384),
+    });
+    decoded.length = 0;
+    await expect(decodeOra(many, spy)).rejects.toThrow(/too large to open here/);
+    expect(decoded).toEqual([]);
+  });
+
+  it("an overlay attribute that doesn't parse opens the layer as it looks, not half-styled", async () => {
+    const zip = await JSZip.loadAsync(await bytesOf(await encodeOra(doc(), encode)));
+    const xml = (await zip.file("stack.xml")!.async("string")).replace('imagehorse:overlay="#ef4444"', 'imagehorse:overlay="#zzzzzz"');
+    zip.file("stack.xml", xml);
+    const d = await decodeOra(await zip.generateAsync({ type: "uint8array" }), decode);
+    expect(d.layers[2].rgba).toEqual(bakeLayerStyle(doc().layers[2], plane));
+    expect(d.layers[2].mask ?? null).toBeNull();
+    expect(d.notes.join(" ")).toMatch(/1 layer came in as it looks/);
+
+    const bad = (await zip.file("stack.xml")!.async("string"))
+      .replace('imagehorse:overlay="#zzzzzz"', 'imagehorse:overlay="#ef4444"')
+      .replace('imagehorse:overlay-opacity="0.400"', 'imagehorse:overlay-opacity="1.5"');
+    zip.file("stack.xml", bad);
+    const e = await decodeOra(await zip.generateAsync({ type: "uint8array" }), decode);
+    expect(e.layers[2].overlay ?? null, "an opacity past 1 is not clamped into a style").toBeNull();
+    expect(e.notes.join(" ")).toMatch(/1 layer came in as it looks/);
+  });
+
   it("refuses what is not a .ora, in words", async () => {
     await expect(decodeOra(new TextEncoder().encode("not a zip"), decode)).rejects.toThrow(OraError);
     await expect(decodeOra(await zipOf({ mimetype: "image/png" }), decode)).rejects.toThrow(/its type is "image\/png"/);

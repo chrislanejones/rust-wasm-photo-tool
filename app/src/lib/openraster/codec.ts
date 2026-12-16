@@ -157,11 +157,49 @@ function placeOnCanvas(
   return out;
 }
 
-async function readPng(zip: JSZip, path: string | undefined, decode: PngDecode) {
+const TOO_LARGE = "It is too large to open here: its layers would not fit in memory.";
+
+/** Width and height from a PNG's IHDR, read before a pixel is decoded; null
+ *  when the bytes are not a PNG. */
+function pngSize(png: Uint8Array): { w: number; h: number } | null {
+  const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (png.length < 24 || sig.some((b, i) => png[i] !== b)) return null;
+  // The first chunk must be IHDR: length at 8, type at 12, width and height after.
+  if (String.fromCharCode(png[12], png[13], png[14], png[15]) !== "IHDR") return null;
+  const v = new DataView(png.buffer, png.byteOffset, png.byteLength);
+  return { w: v.getUint32(16), h: v.getUint32(20) };
+}
+
+/** Bytes the open may still spend on decoded planes. */
+interface Budget {
+  left: number;
+}
+
+/**
+ * Decode one PNG of the archive, or null when it is missing, unreadable, or a
+ * size `fits` refuses. The size comes from the PNG's header, BEFORE decoding:
+ * a file is untrusted, and a 1×1 canvas naming a 16384×16384 PNG would
+ * otherwise allocate gigabytes to be refused afterwards (CodeRabbit on #648).
+ * Throws `OraError` when the planes would outgrow the budget.
+ */
+async function readPng(
+  zip: JSZip,
+  path: string | undefined,
+  decode: PngDecode,
+  fits: (w: number, h: number) => boolean,
+  budget: Budget,
+) {
   const entry = path ? zip.file(path) : null;
   if (!entry) return null;
+  const bytes = await entry.async("uint8array");
+  const size = pngSize(bytes);
+  if (!size || size.w === 0 || size.h === 0 || !fits(size.w, size.h)) return null;
+  const plane = size.w * size.h * 4;
+  // The decoder holds the pixels twice at its peak (decoded, then straight RGBA).
+  if (plane * 2 > budget.left) throw new OraError(TOO_LARGE);
+  budget.left -= plane;
   try {
-    return await decode(await entry.async("uint8array"));
+    return await decode(bytes);
   } catch {
     return null;
   }
@@ -179,13 +217,16 @@ async function readStyle(
   width: number,
   height: number,
   decode: PngDecode,
+  budget: Budget,
 ): Promise<Pick<LayeredLayer, "rgba" | "mask" | "overlay"> | null | "broken"> {
   if (!meta.raw) return null;
-  const raw = await readPng(zip, meta.raw, decode);
+  if (meta.styleBroken) return "broken";
+  const canvas = (w: number, h: number) => w === width && h === height;
+  const raw = await readPng(zip, meta.raw, decode, canvas, budget);
   if (!raw || raw.w !== width || raw.h !== height) return "broken";
   let mask: Uint8Array | null = null;
   if (meta.mask) {
-    const m = await readPng(zip, meta.mask, decode);
+    const m = await readPng(zip, meta.mask, decode, canvas, budget);
     if (!m || m.w !== width || m.h !== height) return "broken";
     mask = new Uint8Array(width * height);
     for (let i = 0; i < mask.length; i++) mask[i] = m.rgba[i * 4];
@@ -232,9 +273,10 @@ export async function decodeOra(file: Blob | Uint8Array, decode: PngDecode): Pro
   // Each layer is a full-canvas plane here and again in the engine, styled
   // layers twice over, plus the merged image.
   const planes = stack.layers.reduce((n, l) => n + (l.raw ? 2 : 1), 1);
-  if (planes * width * height * 4 > ORA_MEMORY_CAP) {
-    throw new OraError("It is too large to open here: its layers would not fit in memory.");
-  }
+  if (planes * width * height * 4 > ORA_MEMORY_CAP) throw new OraError(TOO_LARGE);
+  // And what is really decoded, PNG by PNG, from each one's header.
+  const budget: Budget = { left: ORA_MEMORY_CAP };
+  const anyLayer = (w: number, h: number) => w <= ORA_MAX_SIDE && h <= ORA_MAX_SIDE;
 
   const notes: string[] = [];
   let missing = 0;
@@ -244,8 +286,9 @@ export async function decodeOra(file: Blob | Uint8Array, decode: PngDecode): Pro
   // stack.xml is top-first; a LayeredDocument is bottom-first.
   for (let t = stack.layers.length - 1; t >= 0; t--) {
     const meta = stack.layers[t];
-    const pixels = await readPng(zip, meta.src, decode);
-    const style = await readStyle(zip, meta, width, height, decode);
+    const style = await readStyle(zip, meta, width, height, decode, budget);
+    // A layer whose style reads needs no `src`: that is the same layer drawn.
+    const pixels = style && style !== "broken" ? null : await readPng(zip, meta.src, decode, anyLayer, budget);
     if (!pixels && (style === null || style === "broken")) {
       missing++;
       continue;
@@ -268,7 +311,7 @@ export async function decodeOra(file: Blob | Uint8Array, decode: PngDecode): Pro
   }
   if (stack.groups) notes.push(`${plural(stack.groups, "layer group")} ${stack.groups === 1 ? "was" : "were"} left out: Image Horse opens top-level layers only.`);
 
-  const merged = await readPng(zip, "mergedimage.png", decode);
+  const merged = await readPng(zip, "mergedimage.png", decode, (w, h) => w === width && h === height, budget);
   const composite = merged && merged.w === width && merged.h === height ? merged.rgba : null;
   return { width, height, layers, activeIndex, composite, notes, changedLook: missing + stack.groups + stack.blendModes > 0 };
 }

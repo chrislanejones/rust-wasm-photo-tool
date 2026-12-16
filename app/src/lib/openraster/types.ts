@@ -30,6 +30,10 @@ export interface OraLayerMeta {
   overlay?: string;
   /** 0..1. */
   overlayOpacity?: number;
+  /** The style attributes are there but don't parse (a color that isn't
+   *  `#rrggbb`, an opacity that isn't 0..1): open the layer as `src`, as it
+   *  looks, rather than its unstyled pixels with half a style. */
+  styleBroken?: boolean;
 }
 
 /**

@@ -4,6 +4,33 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — a layered open can lose its layers if another photo is picked mid-open (filed 12-16-2026)
+
+CodeRabbit on #648, a major finding. The code is the shared funnel
+`lib/layered/importAsNewPhoto.ts`, so PSD, `.ora` and plugin formats all
+share it. `.ihorse` has the same shape in `ihorse/open.ts`. It is not new in
+#648: the old `.ora` import had no guard at all.
+
+The steps:
+
+1. The file's flat picture is added as photo A, and the open waits for A to
+   reach the engine.
+2. A's layer stack is restored, and only after the awaited `layer_count`
+   does the open mark the photo modified.
+3. If the person picks photo B in that window, the switch's outgoing save
+   may see A as unmodified and not write it.
+
+A then reopens flat, while the toast reported its layers. The window is the
+restore of a large file. It has not been reproduced yet.
+
+CodeRabbit says a guard alone is not enough. The fix has to either save A's
+restored stack before B takes the engine, or stop A's restore once B is
+picked and then give A its layers some other defined way. That is a design
+choice. The first thing to check is whether setting the modified flag in the
+same synchronous run as the restore burst, before any await, already closes
+it: engine calls run in order, so the outgoing save's capture would come after
+the restore. Write an e2e that picks B mid-open before changing anything.
+
 ## OPEN — the old tool screenshots are still on the tool pages and the timeline (filed 12-16-2026)
 
 The home tour has a new set (`images/tour-*.webp`). `toolPages.ts` still shows

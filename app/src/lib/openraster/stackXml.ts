@@ -135,10 +135,15 @@ export function parseStackXml(xml: string): OraStack {
     const overlay = el.getAttribute("imagehorse:overlay");
     if (raw) meta.raw = raw;
     if (mask) meta.mask = mask;
-    if (overlay && /^#[0-9a-f]{6}$/i.test(overlay)) {
-      const o = parseFloat(el.getAttribute("imagehorse:overlay-opacity") ?? "1");
-      meta.overlay = overlay;
-      meta.overlayOpacity = Number.isFinite(o) ? Math.min(1, Math.max(0, o)) : 1;
+    if (overlay !== null) {
+      const opacityAttr = el.getAttribute("imagehorse:overlay-opacity");
+      const o = opacityAttr === null ? 1 : Number(opacityAttr);
+      if (/^#[0-9a-f]{6}$/i.test(overlay) && Number.isFinite(o) && o >= 0 && o <= 1) {
+        meta.overlay = overlay;
+        meta.overlayOpacity = o;
+      } else {
+        meta.styleBroken = true;
+      }
     }
     return meta;
   });
