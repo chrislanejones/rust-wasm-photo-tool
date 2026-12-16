@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { decodeArchive, encodeArchive } from "./editArchive";
 import type { PersistedLayer, SnapEntry } from "./editPersistence";
 import { hasLayerStyles, readLayerStyles, writeLayerStyles, type StyleReader } from "./layerStyles";
+import { restoreLayerStack, type PngDecoder } from "./restoreLayerStack";
+import type { ImageHorseTool } from "stamp_tool";
 
 const png = (tag: number, n = 24) => {
   const out = new Uint8Array(n);
@@ -88,5 +90,41 @@ describe("layer styles: masks and Color Overlays", () => {
     expect(edit.layers).toHaveLength(2);
     expect(edit.layers![0].mask).toBeUndefined();
     expect(edit.undoStack[1].layers).toHaveLength(1);
+  });
+});
+
+describe("restoreLayerStack: masks and overlays", () => {
+  const recorder = () => {
+    const calls: string[] = [];
+    const tool = {
+      begin_layer_restore: () => calls.push("begin"),
+      push_restored_layer: (_px: Uint8Array, _w: number, _h: number, name: string) => calls.push(`push ${name}`),
+      finish_layer_restore: () => calls.push("finish"),
+      restore_layer_mask: (i: number, m: Uint8Array) => calls.push(`mask ${i} ${Array.from(m).join(",")}`),
+      restore_layer_color_overlay: (i: number, r: number, g: number, b: number, o: number) =>
+        calls.push(`overlay ${i} ${r},${g},${b} ${o}`),
+    };
+    return { calls, tool: tool as unknown as ImageHorseTool };
+  };
+  const goodMask = png(60);
+  const badMask = png(61);
+  const decode: PngDecoder = async (p) => {
+    if (p === badMask) throw new Error("bad PNG");
+    // A 2×1 image: gray 10 and 200, as RGBA.
+    return { rgba: new Uint8ClampedArray([10, 10, 10, 255, 200, 200, 200, 255]), w: 2, h: 1 };
+  };
+
+  it("puts each mask and overlay back by index once the stack is whole", async () => {
+    const { calls, tool } = recorder();
+    await restoreLayerStack(tool, [layer(1, { mask: goodMask }), layer(2, { overlay: { r: 1, g: 2, b: 3, opacity: 0.5 } })], 2, decode);
+    expect(calls).toEqual(["begin", "push Layer 1", "push Layer 2", "finish", "mask 0 10,200", "overlay 1 1,2,3 0.5"]);
+  });
+
+  it("a mask that won't decode costs only that layer its mask", async () => {
+    const { calls, tool } = recorder();
+    await expect(
+      restoreLayerStack(tool, [layer(1, { mask: badMask, overlay: { r: 9, g: 9, b: 9, opacity: 1 } }), layer(2, { mask: goodMask })], 2, decode),
+    ).resolves.toBe(true);
+    expect(calls).toEqual(["begin", "push Layer 1", "push Layer 2", "finish", "overlay 0 9,9,9 1", "mask 1 10,200"]);
   });
 });

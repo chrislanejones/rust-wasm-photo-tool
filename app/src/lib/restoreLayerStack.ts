@@ -22,6 +22,7 @@
 // import direction between lib/ and hooks/.
 import type { ImageHorseTool } from "stamp_tool";
 import type { PersistedAnnotation, PersistedLayer, SavedEdit, SnapEntry } from "@/lib/editPersistence";
+import { logDiagnostic } from "@/lib/diagnosticsLog";
 import { ensureEngineFontsForRestore } from "@/lib/engineFonts";
 
 /** Decode a PNG to raw RGBA. Signature matches the existing local helpers. */
@@ -149,12 +150,22 @@ export async function restoreLayerStack(
 }
 
 /** A saved mask PNG back to one byte per pixel: the decoder hands back RGBA,
- *  and a gray PNG decodes with R = G = B = the mask byte. */
-async function decodeMask(png: Uint8Array, decodePng: PngDecoder): Promise<Uint8Array> {
-  const { rgba, w, h } = await decodePng(png);
-  const out = new Uint8Array(w * h);
-  for (let i = 0; i < out.length; i++) out[i] = rgba[i * 4];
-  return out;
+ *  and a gray PNG decodes with R = G = B = the mask byte.
+ *
+ *  Null, said once in Diagnostics, when the PNG won't decode: a damaged mask
+ *  costs that layer its mask, not the photo. Thrown, it would fail the whole
+ *  restore before the stack is rebuilt, and the photo would not open at all,
+ *  on every try (CodeRabbit on #647). */
+async function decodeMask(png: Uint8Array, decodePng: PngDecoder): Promise<Uint8Array | null> {
+  try {
+    const { rgba, w, h } = await decodePng(png);
+    const out = new Uint8Array(w * h);
+    for (let i = 0; i < out.length; i++) out[i] = rgba[i * 4];
+    return out;
+  } catch (e) {
+    logDiagnostic("CONSOLE", `A saved layer mask didn't decode (${(e as Error).message}); that layer opens without it.`);
+    return null;
+  }
 }
 
 /** THE one place a stored text becomes an engine call (33a, ADR-024-F7).
