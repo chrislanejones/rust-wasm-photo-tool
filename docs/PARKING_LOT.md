@@ -4,6 +4,22 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — the old tool screenshots are still on the tool pages and the timeline (filed 12-16-2026)
+
+The home tour has a new set (`images/tour-*.webp`). `toolPages.ts` still shows
+`k_layers`, `k_resize`, `k_pins`, `k_brush`, `k_batch`, `k_shapes` and `s8` on
+eight tool entries, and `shots.ts` ends on `k_batch`. They are different sizes with no browser
+around them, and look like car photos laid over test-fixture screenshots:
+`k_batch` has a green diagonal across five of its six cars. `toolPages.ts` can
+take the matching `tour-*` file and its alt text; the `shots.ts` entry needs its
+two callouts placed again.
+
+## OPEN — Batch › Resize & Compress cuts a four-digit Size (filed 12-16-2026)
+
+In a 1600 × 873 viewport on the live v10.2 the Size box reads "160 px" when the
+value is 1600; the button below says "Resize All Images to 1600". The reset
+arrow takes the room. Three digits fit.
+
 ## FIXED 12-12-2026 (`fix/scale-escape-both-sides`, not merged) — Escape in a Scale box restores one side, not both (filed 12-11-2026)
 
 > **Fixed on `fix/scale-escape-both-sides`:** the Scale box reports the
