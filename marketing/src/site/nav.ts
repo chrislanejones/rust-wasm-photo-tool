@@ -242,6 +242,7 @@ export const FOOTER_TOOLS: { to: string; label: string }[] = [
   { to: "/blur-image", label: "Blur an image" },
   { to: "/pixelate-image", label: "Pixelate an image" },
   { to: "/image-editor-no-upload", label: "No-upload editor" },
+  { to: "/offline-photo-editor", label: "Offline editor" },
 ];
 
 export const FOOTER_FORMATS: { to: string; label: string }[] = [
