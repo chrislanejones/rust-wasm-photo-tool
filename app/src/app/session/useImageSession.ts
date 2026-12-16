@@ -1014,14 +1014,25 @@ export function useImageSession({
       // saved is no longer in the engine, so there is nothing of it to save:
       // the import that replaced it owns that (a layered open saves its photo
       // in its own queue turn, lib/layered/importAsNewPhoto.ts). Load the pick.
+      // BUT a replacement can belong to the outgoing photo itself: an accepted
+      // AI result reloads the engine for the photo it was run on, and that is
+      // an edit to save (CodeRabbit on #651). So wait the replacing load out
+      // and ask the marker: an import names its new photo, a same-photo load
+      // leaves it on the outgoing one, which is then read and saved as usual.
+      const readOutgoing = async () => {
+        await commitPendingEdits();
+        return stamp.toolRef.current ? await stamp.toolRef.current.undo_count() : 0;
+      };
       let liveUndo = 0;
       let outgoingGone = false;
       try {
-        await commitPendingEdits();
-        liveUndo = stamp.toolRef.current ? await stamp.toolRef.current.undo_count() : 0;
+        liveUndo = await readOutgoing();
       } catch (err) {
         if (!isSuperseded(err) || !isCurrent()) throw err;
-        outgoingGone = true;
+        await stamp.serialize(async () => undefined);
+        if (!isCurrent()) return;
+        if (getEngineDocument() === outgoing) liveUndo = await readOutgoing();
+        else outgoingGone = true;
       }
       if (
         outgoing &&

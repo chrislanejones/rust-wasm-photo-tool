@@ -74,15 +74,30 @@ export function restoreOpenedPhoto<T>(
   photoId: string | undefined,
   toolRef: { current: ImageHorseTool | null },
   restore: (tool: ImageHorseTool) => Promise<T>,
-): Promise<{ tool: ImageHorseTool; value: T } | null> {
+): Promise<{ tool: ImageHorseTool; value: T; saved: boolean } | null> {
   return inDocumentQueue(async () => {
     if (photoId && getEngineDocument() !== photoId) return null;
     const tool = toolRef.current;
     if (!tool) return null;
     const value = await restore(tool);
-    if (photoId && saveOpened) await saveOpened(photoId);
-    return { tool, value };
+    const saved = photoId && saveOpened ? await saveOpened(photoId) : true;
+    return { tool, value, saved };
   });
+}
+
+/**
+ * After `restoreOpenedPhoto`: a save the turn could not make (the save refuses
+ * while a number field holds an unconfirmed value) must still happen. While
+ * the photo is on screen, mark it modified, and autosave or the next switch
+ * writes it. Once the person has left it, nothing will: say the layers were
+ * not kept rather than report them (CodeRabbit on #651). Returns whether the
+ * photo is still on screen.
+ */
+export function settleOpenedSave(photoId: string | undefined, saved: boolean, notKept: () => Error): boolean {
+  const onScreen = !photoId || useGalleryStore.getState().activePhotoId === photoId;
+  if (!saved && !onScreen) throw notKept();
+  if (!saved) useGalleryStore.getState().setHasBeenModified(true);
+  return onScreen;
 }
 
 /** Whether `photoId` is still both the photo asked for and the one loaded,
@@ -156,6 +171,14 @@ export async function importLayeredAsNewPhoto(
     throw new LayeredImportError("The new photo didn't load, so the file's layers weren't added to it. Open the file again.");
   }
   const { tool, value: layers } = opened;
+  const onScreen = settleOpenedSave(
+    photoId,
+    opened.saved,
+    () =>
+      new LayeredImportError(
+        "Another photo was picked before the file's layers could be saved, so they weren't kept. Open the file again.",
+      ),
+  );
 
   // Race guard (it was .ora import's first): the "auto-select first photo"
   // effect can swap in a fresh engine instance between the add and the
@@ -179,8 +202,6 @@ export async function importLayeredAsNewPhoto(
   // covers a save the turn could not make. ONLY while it is still the photo
   // on screen: the flag is the session's, not the photo's, so setting it after
   // a switch marked the OTHER photo modified.
-  if (!photoId || useGalleryStore.getState().activePhotoId === photoId) {
-    useGalleryStore.getState().setHasBeenModified(true);
-  }
+  if (onScreen) useGalleryStore.getState().setHasBeenModified(true);
   return { photoId, layers, notes: doc.notes };
 }

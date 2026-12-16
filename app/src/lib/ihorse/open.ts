@@ -4,7 +4,7 @@ import type { ImageHorseTool } from "stamp_tool";
 import type { PersistedLayer } from "@/lib/editPersistence";
 import { restoreLayerStack, type PngDecoder } from "@/lib/restoreLayerStack";
 import type { AddPhotosResult } from "@/lib/addPhotosResult";
-import { restoreOpenedPhoto, stillOnOpenedPhoto } from "@/lib/layered/importAsNewPhoto";
+import { restoreOpenedPhoto, settleOpenedSave, stillOnOpenedPhoto } from "@/lib/layered/importAsNewPhoto";
 import { IhorseError } from "./format";
 import { readIhorse, type IhorseProject } from "./read";
 
@@ -153,6 +153,12 @@ export async function openIhorseAsNewPhoto(
   const opened = await restoreOpenedPhoto(photoId, toolRef, (t) => restoreIhorse(t, project));
   if (!opened) throw new IhorseError("The new photo didn't load, so the project wasn't opened into it. Try again.");
   const { tool, value: result } = opened;
+  settleOpenedSave(
+    photoId,
+    opened.saved,
+    () =>
+      new IhorseError("Another photo was picked before the project could be saved, so it wasn't kept. Open the file again."),
+  );
   // Again on a new engine instance only while the new photo is still the one
   // asked for and loaded: after a switch, it would land on the photo picked.
   if (toolRef.current && toolRef.current !== tool && stillOnOpenedPhoto(photoId)) {

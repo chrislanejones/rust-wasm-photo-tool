@@ -110,7 +110,7 @@ describe("importLayeredAsNewPhoto restores and saves in one queue turn", () => {
   const tool = { name: "A" } as unknown as ImageHorseTool;
   const added = vi.fn(async () => ({ outcomes: [{ status: "added", photoId: "new-photo" }] }));
 
-  async function open(opts: { holding: string; picked?: string }) {
+  async function open(opts: { holding: string; picked?: string; refused?: boolean }) {
     gate.wanted = true;
     useGalleryStore.setState({ activePhotoId: "new-photo", documentPhotoId: "new-photo", hasBeenModified: false });
     setEngineDocument(opts.holding);
@@ -133,7 +133,7 @@ describe("importLayeredAsNewPhoto restores and saves in one queue turn", () => {
     });
     const save = vi.fn(async (id: string) => {
       events.push(`save ${id}`);
-      return true;
+      return !opts.refused;
     });
     setLayeredOpenSave(save);
     try {
@@ -169,5 +169,18 @@ describe("importLayeredAsNewPhoto restores and saves in one queue turn", () => {
     const { result } = await open({ holding: "new-photo", picked: "another-photo" });
     expect(result).toMatchObject({ photoId: "new-photo", layers: 2 });
     expect(useGalleryStore.getState().hasBeenModified).toBe(false);
+  });
+
+  it("a refused save while the photo is on screen leaves it marked modified for autosave", async () => {
+    const { result } = await open({ holding: "new-photo", refused: true });
+    expect(result).toMatchObject({ photoId: "new-photo", layers: 2 });
+    expect(useGalleryStore.getState().hasBeenModified).toBe(true);
+  });
+
+  it("a refused save after the person left the photo says the layers weren't kept (CodeRabbit on #651)", async () => {
+    const { result } = await open({ holding: "new-photo", picked: "another-photo", refused: true });
+    expect(result).toBeInstanceOf(LayeredImportError);
+    expect(String(result)).toMatch(/weren't kept/);
+    expect(useGalleryStore.getState().hasBeenModified, "the photo picked is not marked").toBe(false);
   });
 });
