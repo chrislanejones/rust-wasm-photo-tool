@@ -22,6 +22,7 @@
 // import direction between lib/ and hooks/.
 import type { ImageHorseTool } from "stamp_tool";
 import type { PersistedAnnotation, PersistedLayer, SavedEdit, SnapEntry } from "@/lib/editPersistence";
+import { logDiagnostic } from "@/lib/diagnosticsLog";
 import { ensureEngineFontsForRestore } from "@/lib/engineFonts";
 
 /** Decode a PNG to raw RGBA. Signature matches the existing local helpers. */
@@ -68,6 +69,11 @@ export async function restoreLayerStack(
   if (layers.some((l) => l.annotations?.some((a) => Boolean(a.font_id)))) {
     await ensureEngineFontsForRestore(tool);
   }
+
+  // Masks are decoded before the rebuild starts, so the stack, its masks and
+  // its overlays go to the engine in one run of calls with nothing awaited
+  // between them (the PSD restore's rule, `layered/bridge.ts`).
+  const masks = await Promise.all(layers.map((l) => (l.mask ? decodeMask(l.mask, decodePng) : null)));
 
   if (opts.keepHistory) tool.begin_layer_restore_keep_history();
   else tool.begin_layer_restore();
@@ -131,7 +137,35 @@ export async function restoreLayerStack(
   }
   const activeIdx = layers.findIndex((l) => l.id === activeLayerId);
   tool.finish_layer_restore(activeIdx >= 0 ? activeIdx : layers.length - 1);
+  // By INDEX, after the stack is whole: the restore hands out new layer ids.
+  // Neither takes a history step. A mask of the wrong size is refused by the
+  // engine and the layer comes back unmasked, rather than with a wrong mask.
+  layers.forEach((layer, i) => {
+    const mask = masks[i];
+    if (mask) tool.restore_layer_mask(i, mask);
+    const o = layer.overlay;
+    if (o) tool.restore_layer_color_overlay(i, o.r, o.g, o.b, o.opacity);
+  });
   return true;
+}
+
+/** A saved mask PNG back to one byte per pixel: the decoder hands back RGBA,
+ *  and a gray PNG decodes with R = G = B = the mask byte.
+ *
+ *  Null, said once in Diagnostics, when the PNG won't decode: a damaged mask
+ *  costs that layer its mask, not the photo. Thrown, it would fail the whole
+ *  restore before the stack is rebuilt, and the photo would not open at all,
+ *  on every try (CodeRabbit on #647). */
+async function decodeMask(png: Uint8Array, decodePng: PngDecoder): Promise<Uint8Array | null> {
+  try {
+    const { rgba, w, h } = await decodePng(png);
+    const out = new Uint8Array(w * h);
+    for (let i = 0; i < out.length; i++) out[i] = rgba[i * 4];
+    return out;
+  } catch (e) {
+    logDiagnostic("CONSOLE", `A saved layer mask didn't decode (${(e as Error).message}); that layer opens without it.`);
+    return null;
+  }
 }
 
 /** THE one place a stored text becomes an engine call (33a, ADR-024-F7).

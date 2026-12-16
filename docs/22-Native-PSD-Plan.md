@@ -21,13 +21,11 @@
 >   31.0.2 throw ("bitsPerChannel Not supproted"); it is read again without
 >   the merged image, so it opens from its layers and the Photoshop-picture
 >   offer is not made for it.
-> - **Masks and overlays last only while the photo stays loaded.** The
->   autosave archive does not hold them (ADR-117 says so for `.ihorse`, which
->   does), and a photo is rebuilt from that archive after a reload AND when
->   you switch to another photo and back, so both bring the layers back
->   without them. Save a `.ihorse` before either to keep them. This is true of
->   any mask or overlay, not only a PSD's; fixing it is a change to the saved
->   session format, not to PSD, and is not done here.
+> - ~~Masks and overlays last only while the photo stays loaded.~~ **Fixed
+>   12-16-2026:** the autosave now holds every layer's mask and Color Overlay,
+>   live and in each undo step (capture v4's MASK trailer, the cloud archive's
+>   MASK section, `lib/layerStyles.ts`), so a reload or a switch to another
+>   photo and back gives them back, a PSD's included.
 > - A mask's Density and Feather (Photoshop's Properties panel) are not
 >   applied: the mask comes in at full strength with hard edges, and the
 >   toast says so (and offers the Photoshop picture). A "Hide All" mask, whose

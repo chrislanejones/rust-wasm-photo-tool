@@ -2629,7 +2629,15 @@ shadow (and box) params, OR a `begin/end_compound` that also defers the
 Either changes the recorded op stream, so it is a `tiles` replay-parity
 change, not a quick one. Filed, not built.
 
-## OPEN — Color Overlay does not survive a reload (2026-08-28)
+## PARTLY RESOLVED 12-16-2026 — Color Overlay does not survive a reload (2026-08-28)
+
+**The reload row is fixed for both, in one change, as asked below:** the
+autosave carries each layer's mask and Color Overlay, live and in every undo
+step (capture v4, the archive's MASK section, `lib/layerStyles.ts`; ADR-041's
+amendment), and a photo switch keeps them too. It is not a Dexie migration:
+the edit record is the raw `image-horse-edits` store, where optional fields
+need no version (the `font_id` precedent). **The `.ora` row is still open.**
+
 
 The Layers → Color Overlay style shipped session-lived, exactly like the layer
 MASK it sits under: `push_restored_layer` sets both `mask: None` and
@@ -2643,7 +2651,7 @@ snapshot) — it is only the reload boundary that drops it.
 | merge down / flatten | baked | **baked** |
 | PNG/JPEG export + thumbnail | honoured | **honoured** |
 | **OpenRaster (.ora) per-layer export** | **lost** | **lost** |
-| reload | **lost** | **lost** |
+| reload | **lost** (kept since 12-16-2026) | **lost** (kept since 12-16-2026) |
 
 The `.ora` row is the same root cause as the reload row: `get_layer_png(i)`
 returns `layer.buf` — raw pixels — while the flat composite paths all route

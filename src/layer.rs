@@ -2204,8 +2204,8 @@ impl ImageHorseTool {
 
     /// Layer `index`'s mask as raw grayscale bytes, one per pixel, row-major
     /// (255 = revealed, 0 = hidden). Empty when the layer has no mask or the
-    /// index is out of range. For the `.ihorse` project file (ADR-117): the
-    /// session archive does not carry masks, so this is the only way out.
+    /// index is out of range. For the `.ihorse` project file (ADR-117), which
+    /// reads masks this way; the autosave reads them in `capture_state`.
     pub fn get_layer_mask(&self, index: usize) -> Vec<u8> {
         let n = (self.width * self.height) as usize;
         match self.layers.get(index).and_then(|l| l.mask.as_ref()) {
@@ -2369,10 +2369,11 @@ impl ImageHorseTool {
             // The .ora import path: `parseFloat` on a file attribute (#79).
             opacity: sane_opacity(opacity),
             buf,
+            // The mask and the Color Overlay go on after the whole stack is
+            // pushed, by index, with `restore_layer_mask` and
+            // `restore_layer_color_overlay` (the autosave's MASK trailer, a
+            // `.ihorse`, a PSD).
             mask: None,
-            // Not persisted — same as `mask` directly above. The layer archive
-            // carries pixels + overlays only, so a color overlay is a
-            // session-lived, undoable style until the user Applies it.
             overlay: None,
             text_annotations: Vec::new(),
             shape_annotations: Vec::new(),

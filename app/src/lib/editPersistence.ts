@@ -10,6 +10,7 @@ import type { ImageHorseTool } from "stamp_tool";
 
 import { logDiagnostic } from "./diagnosticsLog";
 import { engineHolds, getEngineDocument } from "./engineDocument";
+import { readLayerStyles } from "./layerStyles";
 import { draftState } from "./strokeGate";
 
 // ── Minimal IndexedDB wrapper ──────────────────────────────────────────────
@@ -267,6 +268,23 @@ export interface PersistedLayer {
   png: Uint8Array;
   annotations: PersistedAnnotation[];
   shapes: PersistedShape[];
+  /** The layer's mask, an 8-bit grayscale PNG (255 = shown, 0 = hidden).
+   *  Capture v4; absent = no mask, and on every record written before it.
+   *  Layers with the same mask share ONE `Uint8Array`, so the record stores
+   *  it once. Optional and not indexed: no store version bump, `font_id`'s
+   *  reasoning above. */
+  mask?: Uint8Array;
+  /** The layer's Color Overlay. Capture v4; absent = none. */
+  overlay?: PersistedColorOverlay;
+}
+
+/** A layer's Color Overlay, the engine's `ColorOverlay`: 0-255 channels and
+ *  an opacity of 0-1. */
+export interface PersistedColorOverlay {
+  r: number;
+  g: number;
+  b: number;
+  opacity: number;
 }
 
 /** Metadata shape of one entry in `get_layers()` JSON. */
@@ -298,8 +316,10 @@ export interface CapturedState {
 }
 
 const CAPTURE_MAGIC = 0x49484353; // "IHCS"
-/** v3 (ADR-112) appends the STEP trailer: each step's layer stack. */
-const CAPTURE_VERSION = 3;
+/** v3 (ADR-112) appends the STEP trailer: each step's layer stack. v4 appends
+ *  the MASK trailer: each layer's mask and Color Overlay, live and in every
+ *  step (`layerStyles.ts`). */
+const CAPTURE_VERSION = 4;
 /** STEP `png_ref`: "this step's own composite PNG" (see src/capture.rs). */
 const SAME_AS_COMPOSITE = 0xffffffff;
 /** STEP pool entry kinds (see src/capture.rs). */
@@ -456,6 +476,24 @@ export function decodeCapture(blob: Uint8Array): CapturedState {
         step.activeLayerId = active;
       }
     }
+  }
+
+  // v4: the MASK trailer. Each mask a PNG, once, however many layers and
+  // steps share it.
+  if (version >= 4) {
+    readLayerStyles(
+      {
+        u32,
+        bytes,
+        f64: () => {
+          const v = dv.getFloat64(p, true);
+          p += 8;
+          return v;
+        },
+      },
+      layers,
+      [...undoStack, ...redoStack],
+    );
   }
 
   if (p !== blob.byteLength) {
