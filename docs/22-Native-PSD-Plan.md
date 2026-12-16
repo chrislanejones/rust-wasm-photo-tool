@@ -14,6 +14,22 @@ PSD becomes a built-in format, like `.ora` and `.ihorse`. You don't add a
 plugin and you don't turn on a switch. A `.psd` opens from everywhere a photo
 opens, and **PSD** is a real tile in the Export dialog.
 
+### Import and export, at a glance
+
+Both directions, from the first night:
+
+| Where | Import (open a .psd) | Export (save as .psd) |
+| --- | --- | --- |
+| **Settings → Import / Export** (`app/src/components/ExportPane.tsx`) | **Import .psd** | **Export .psd** |
+| **Export dialog** (Alt+E, `DownloadDialog.tsx`) | — | **PSD** tile, button "Download PSD" |
+| Drop a file on the window | ✅ | — |
+| **Browse Files** and the **New** dialog | ✅ | — |
+| Command palette | **Open PSD…** | **Export as PSD** |
+| Right-click canvas menu (**Export PNG**) | — | Not added. That item saves the flat picture in the format picked in the Export dialog, and only raster formats (`formatName` in `lib/exportImage.ts`). `.ora` and `.ihorse` aren't there either. |
+
+Opening a PSD always makes a new photo. It never replaces the photo that is
+open.
+
 Why the plugin approach is being dropped: it was never published, so no one
 could add it. Settings → Plugins → Allow plugins → On is three steps between a
 person and a feature that every other editor ships as standard. The disabled
