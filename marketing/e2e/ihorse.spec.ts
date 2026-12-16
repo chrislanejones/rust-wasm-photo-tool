@@ -244,6 +244,26 @@ test("the layers pull apart, and the project converts to .ora, PSD and PNG", asy
   }
 });
 
+test("the stage says Loading until the sample is in, from the first paint", async ({ page, request }) => {
+  // The prerendered HTML already has the bar, before any script runs.
+  const html = await (await request.get("/ihorse")).text();
+  expect(html).toContain('<p class="vl__word">Loading</p>');
+  // Hold the sample back, so the bar is on screen long enough to read.
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route("**/samples/sample-project.ihorse", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/ihorse");
+  const bar = page.locator(".ihv-stick").getByRole("status");
+  await expect(bar).toContainText("Loading");
+  await expect(bar).toContainText("Fetching the sample");
+  release();
+  await expect(page.locator(".ihv-meta")).toHaveText("1220 × 820 · 5 layers · 6 objects", { timeout: 20_000 });
+  await expect(bar).toHaveCount(0);
+});
+
 test("a file that is not a project says so", async ({ page }) => {
   await open(page);
   const dir = join(tmpdir(), `ih-site-${Date.now()}`);

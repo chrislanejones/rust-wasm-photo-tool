@@ -1163,6 +1163,7 @@
 }
 .pf-dropzone {
   margin: var(--space-lg);
+  position: relative;
   padding: clamp(2rem, 6vw, 5rem) var(--space-lg);
   display: flex;
   flex-direction: column;

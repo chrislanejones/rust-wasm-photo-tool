@@ -9,6 +9,7 @@ import { CHRISTMAS } from "../site/season";
 import { PSD_IN_EDITOR } from "../site/flags";
 import { ALL_TOOLS, FOOTER_FORMATS } from "../site/nav";
 import { NETWORK_PATHS } from "../../../shared/networkPaths";
+import ViewerLoading from "../components/ViewerLoading";
 
 /* The home page: a board of loose prints, the developing tray of five jobs,
  * the dark tool rail, the where-it-runs table, a layered-file panel that
@@ -988,6 +989,8 @@ function Files() {
   const [fmt, setFmt] = useState<Fmt>("ora");
   const [doc, setDocState] = useState<OraDoc | null>(null);
   const [status, setStatus] = useState("");
+  /** A file is being opened: the panel shows the loading bar. */
+  const [opening, setOpening] = useState(false);
   const [over, setOver] = useState(false);
   const lib = useRef<OraLib | null>(null);
   const docRef = useRef<OraDoc | null>(null);
@@ -1008,6 +1011,7 @@ function Files() {
   const open = async (file: Blob, name: string) => {
     const id = ++loadId.current;
     setStatus("Reading…");
+    setOpening(true);
     try {
       const ora = (lib.current ??= await loadOra());
       const next = await ora.parseOra(await file.arrayBuffer(), name, file.size);
@@ -1018,6 +1022,8 @@ function Files() {
       setStatus("");
     } catch (e) {
       if (id === loadId.current) setStatus(e instanceof Error ? e.message : "That file could not be read.");
+    } finally {
+      if (id === loadId.current) setOpening(false);
     }
   };
 
@@ -1030,8 +1036,15 @@ function Files() {
   };
 
   const sample = async () => {
-    const ora = (lib.current ??= await loadOra());
-    await open(await ora.makeSample(), "sample.ora");
+    setStatus("Drawing the sample…");
+    setOpening(true);
+    try {
+      const ora = (lib.current ??= await loadOra());
+      await open(await ora.makeSample(), "sample.ora");
+    } catch {
+      setOpening(false);
+      setStatus("The sample couldn't be drawn in this browser.");
+    }
   };
 
   const close = () => {
@@ -1124,6 +1137,7 @@ function Files() {
                 className="pf-preview"
               >
                 <canvas ref={canvas} />
+                {opening && <ViewerLoading tone="light" detail={status} />}
               </div>
               <div className="pf-layers">
                 <p className="pf-label">
@@ -1176,6 +1190,7 @@ function Files() {
           </>
         ) : (
           <div className="pf-dropzone">
+            {opening && <ViewerLoading tone="light" detail={status} />}
             {fmt === "ora" ? (
               <>
                 <p className="pf-dropzone__title">Drop a .ora file here</p>

@@ -29,6 +29,7 @@ import {
   type IhPick,
   type IhView,
 } from "../lib/ihorse";
+import ViewerLoading from "./ViewerLoading";
 
 /* The project viewer on /ihorse, drawn as the layered viewer of the format
  * pages: a dark stage with the picture, the layer list beside it, and a
@@ -128,6 +129,9 @@ export default function IhorseViewer({
   const [doc, setDoc] = useState<IhDoc | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  /** A project is being fetched or unzipped: the stage shows the loading bar.
+   *  True from the start when the sample opens on mount. */
+  const [opening, setOpening] = useState(autoSample);
   const [drag, setDrag] = useState(false);
   const [view, setView] = useState<View>("layers");
   const [maskLayer, setMaskLayer] = useState<number | null>(null);
@@ -144,6 +148,7 @@ export default function IhorseViewer({
   const load = useCallback(async (blob: Blob, name: string) => {
     const id = ++loadId.current;
     setBusy("Reading…");
+    setOpening(true);
     setError(null);
     setDrag(false);
     try {
@@ -181,17 +186,28 @@ export default function IhorseViewer({
           : "Couldn't open that file.",
       );
     } finally {
-      if (id === loadId.current) setBusy(null);
+      if (id === loadId.current) {
+        setBusy(null);
+        setOpening(false);
+      }
     }
   }, []);
 
   const openSample = useCallback(async () => {
+    // A file dropped while the sample downloads wins; so does unmounting.
+    const id = loadId.current;
     setError(null);
+    setBusy("Fetching the sample…");
+    setOpening(true);
     try {
       const res = await fetch(IHORSE_SAMPLE_URL);
       if (!res.ok) throw new Error(String(res.status));
-      await load(await res.blob(), "sample-project.ihorse");
+      const blob = await res.blob();
+      if (id === loadId.current) await load(blob, "sample-project.ihorse");
     } catch {
+      if (id !== loadId.current) return;
+      setBusy(null);
+      setOpening(false);
       setError(
         "Couldn't load the sample project. Check your connection, or drop your own .ihorse here.",
       );
@@ -451,6 +467,7 @@ export default function IhorseViewer({
       <div className="ihv-body">
         <div className="ihv-stagewrap">
           <div className="ihv-stick">
+            {opening && <ViewerLoading detail={busy} />}
             {!doc ? (
               <div className="ihv-drop">
                 <p className="ihv-drop__title">

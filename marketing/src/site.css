@@ -644,3 +644,85 @@ p.ih-num.ih-num {
     display: none; /* arrow keys and Esc are not a phone's vocabulary */
   }
 }
+
+/* ── viewer loading bar (components/ViewerLoading.tsx) ─────────────────────
+   Laid over a viewer's stage while a file opens. The parent is positioned.
+   It waits 150ms before showing, so a quick open never flashes it. */
+.vl {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  text-align: center;
+  animation: vl-in 0.2s ease-out 0.15s both;
+}
+/* Opaque, so the stage's own placeholder text doesn't show through. The dark
+   one is the viewers' grid paper; the light one, the home panel's drop zone. */
+.vl--dark {
+  background: oklch(22% 0.012 60);
+  background-image:
+    linear-gradient(oklch(100% 0 0 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(100% 0 0 / 0.05) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: oklch(96% 0.01 80);
+}
+.vl--light {
+  background: oklch(95% 0.012 75);
+  color: var(--b-ink);
+}
+.vl__word {
+  margin: 0;
+  font: 700 var(--text-sm) var(--font-outlier);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.vl__bar {
+  position: relative;
+  display: block;
+  width: min(14rem, 70%);
+  height: 10px;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.vl__bar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  background: currentColor;
+  animation: vl-run 1.3s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.vl__detail {
+  margin: 0;
+  font-size: var(--text-sm);
+  opacity: 0.8;
+}
+@keyframes vl-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vl-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(265%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vl {
+    animation: none;
+  }
+  .vl__bar > span {
+    animation: none;
+    width: 100%;
+    opacity: 0.45;
+  }
+}

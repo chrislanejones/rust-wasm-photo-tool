@@ -527,6 +527,7 @@
 .lf-stagewrap {
   flex: 2.2 1 30rem;
   min-width: 0;
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;

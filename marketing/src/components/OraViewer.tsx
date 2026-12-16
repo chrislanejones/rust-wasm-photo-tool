@@ -15,6 +15,7 @@ import {
   type OraLayer,
 } from "../lib/ora";
 import { parsePsd } from "../lib/psd";
+import ViewerLoading from "./ViewerLoading";
 
 /* The layered-file viewer on /openraster, /what-is-ora, /ora-to-png,
  * /ora-to-psd and /psd-viewer: one component, five pages.
@@ -136,6 +137,9 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
   const [error, setError] = useState<string | null>(null);
   /** What the panel is doing right now, as the bar says it. */
   const [busy, setBusy] = useState<string | null>(null);
+  /** A file (or the sample) is being opened: the stage shows the loading bar.
+   *  True from the start, since the sample opens on mount. */
+  const [opening, setOpening] = useState(true);
   /** The last thing written or reopened, for the line under the Save row. */
   const [notice, setNotice] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
@@ -153,6 +157,7 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
   const load = useCallback(async (blob: Blob, name: string, after?: string) => {
     const id = ++loadId.current;
     setBusy("Reading…");
+    setOpening(true);
     setError(null);
     setDrag(false);
     try {
@@ -173,7 +178,10 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
       if (id !== loadId.current) return;
       setError(e instanceof Error && e.message ? e.message : "Couldn't open that file.");
     } finally {
-      if (id === loadId.current) setBusy(null);
+      if (id === loadId.current) {
+        setBusy(null);
+        setOpening(false);
+      }
     }
   }, []);
 
@@ -181,6 +189,7 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
     // A file opened while the sample is being drawn wins; so does unmounting.
     const id = loadId.current;
     setBusy("Drawing the sample…");
+    setOpening(true);
     try {
       let blob = await makeSample();
       if (sampleAs === "psd") {
@@ -192,6 +201,7 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
     } catch {
       if (id === loadId.current) {
         setBusy(null);
+        setOpening(false);
         setError("The sample couldn't be drawn in this browser. Drop a .ora or .psd instead.");
       }
     }
@@ -371,6 +381,7 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
 
       <div className="lf-body">
         <div className="lf-stagewrap">
+          {opening && <ViewerLoading detail={busy} />}
           <div
             className={`lf-stage${apart ? " lf-apart" : ""}`}
             role="img"
