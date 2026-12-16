@@ -9,7 +9,8 @@ vi.mock("stamp_tool", () => ({
 vi.mock("@/lib/openraster/export", () => ({ flattenAllLayersInPlace: async () => false }));
 
 import { useGalleryStore } from "@/stores/useGalleryStore";
-import { captureLayeredDocument } from "./bridge";
+import { makeLoadQueue } from "@/hooks/engineLoadQueue";
+import { captureLayeredDocument, setLayeredCaptureQueue } from "./bridge";
 
 /** A two-layer 1×1 engine. `onLayerRead` runs inside each layer read, as a
  *  photo switch landing in the capture's window would. */
@@ -62,10 +63,32 @@ describe("captureLayeredDocument", () => {
     expect(reads).toEqual([]);
   });
 
-  it("fails when a switch was asked for but has not landed yet", async () => {
+  it("runs in the document queue, so a switch asked for mid-export (A→B→A) loads after it", async () => {
+    // The app registers useEngineCore's queue; this is the same queue.
+    const queue = makeLoadQueue();
+    setLayeredCaptureQueue(queue);
+    const events: string[] = [];
+    const load = (id: string) =>
+      queue(async () => {
+        events.push(`load ${id}`);
+        useGalleryStore.setState((g) => ({ activePhotoId: id, documentPhotoId: id, documentRevision: g.documentRevision + 1 }));
+      });
+    let switches: Promise<unknown>[] = [];
     const tool = fakeTool((i) => {
-      if (i === 0) useGalleryStore.setState({ activePhotoId: "b" });
+      events.push(`read ${i}`);
+      // Same-sized photos, so only the queue can keep B out of A's file.
+      if (i === 0) {
+        useGalleryStore.setState({ activePhotoId: "b" });
+        switches = [load("b"), load("a")];
+      }
     });
-    await expect(captureLayeredDocument(tool)).rejects.toThrow(/photo changed while it was being exported/);
+    try {
+      const { doc } = await captureLayeredDocument(tool);
+      await Promise.all(switches);
+      expect(doc.layers).toHaveLength(2);
+      expect(events).toEqual(["read 0", "read 1", "load b", "load a"]);
+    } finally {
+      setLayeredCaptureQueue(null);
+    }
   });
 });

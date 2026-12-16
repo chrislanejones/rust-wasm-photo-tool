@@ -14,16 +14,17 @@
 // NOT covered by that — the same open window `openraster/export.ts` documents
 // at length. A format plugin inherits it and does not widen it.
 //
-// A PHOTO SWITCH IN THAT WINDOW IS DETECTED. The engine proxy names no
-// document, so a switch mid-capture made the later reads return the NEXT
-// photo's layers, and a photo of the same size passed the size check: one
-// file, two photos (CodeRabbit on #639). The capture now reads the gallery's
-// document stamp (the active photo and the load count) before and after, and
-// fails rather than return a mixed document. It refuses to START mid-switch,
-// where a landing load can precede the load count it bumps (CodeRabbit's
-// second look). An edit to the SAME photo in the
-// window is still not detected: that needs the engine's own document
-// generation (ADR-024 "b2").
+// NO PHOTO LOAD LANDS IN THAT WINDOW. The engine proxy names no document, so
+// a switch mid-capture made the later reads return the NEXT photo's layers,
+// and a photo of the same size passed the size check: one file, two photos
+// (CodeRabbit on #639). The capture now takes its turn in the document queue
+// (hooks/engineLoadQueue), the one every load and archive save already runs
+// through, so a switch asked for during an export loads after it, A→B→A
+// included. Inside its turn it refuses a switch that has not reached the
+// queue yet (the active photo is not the engine's), and checks the engine's
+// photo and load count did not move: the queue's guarantee, verified. An edit
+// to the SAME photo in the window is still not detected: that needs the
+// engine's own document generation (ADR-024 "b2").
 import type { ImageHorseTool } from "stamp_tool";
 import type { LayerInfo } from "@/hooks/useEngineCore";
 import { flattenAllLayersInPlace } from "@/lib/openraster/export";
@@ -51,12 +52,22 @@ async function decodePng(png: Uint8Array): Promise<{ rgba: Uint8Array; w: number
   return out;
 }
 
-/** Which photo the engine is on, and how many loads it has had. A switch
- *  moves the first when it is asked for and the second when it lands, so a
- *  switch anywhere in a capture changes this string. */
+/** Which photo the engine holds and how many loads it has had. Both move only
+ *  inside the document queue, so in a capture's turn neither may change. */
 function documentStamp(): string {
   const g = useGalleryStore.getState();
-  return `${g.activePhotoId}:${g.documentPhotoId}:${g.documentRevision}`;
+  return `${g.documentPhotoId}:${g.documentRevision}`;
+}
+
+type DocumentQueue = <T>(run: () => Promise<T>) => Promise<T>;
+const noQueue: DocumentQueue = (run) => run();
+let documentQueue: DocumentQueue = noQueue;
+
+/** The engine's document queue (useEngineCore's `serialize`), registered by
+ *  the session as it registers the op-log save queue. Until then (tests, a
+ *  page with no engine) a capture runs at once. */
+export function setLayeredCaptureQueue(queue: DocumentQueue | null): void {
+  documentQueue = queue ?? noQueue;
 }
 
 export interface CapturedDocument {
@@ -71,10 +82,14 @@ export interface CapturedDocument {
  * RGBA, plus the engine's own composite. Flattens live annotations first, the
  * way .ora export does, so text and shapes reach the file as pixels.
  */
-export async function captureLayeredDocument(tool: ImageHorseTool): Promise<CapturedDocument> {
-  // Start only from a settled document. Mid-switch (the active id has moved,
-  // the engine's has not), the load can land inside the capture while the
-  // load count is still the old one, so the stamp below could not see it.
+export function captureLayeredDocument(tool: ImageHorseTool): Promise<CapturedDocument> {
+  return documentQueue(() => captureInQueue(tool));
+}
+
+async function captureInQueue(tool: ImageHorseTool): Promise<CapturedDocument> {
+  // Start only from a settled document. The active photo moved but the engine's
+  // did not: that switch's load has not reached the queue yet, and the export
+  // would be of a photo the person has already left.
   const g = useGalleryStore.getState();
   if (g.activePhotoId !== g.documentPhotoId) {
     throw new Error("A photo is still opening. Export again once it has.");

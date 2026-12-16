@@ -46,6 +46,7 @@ import { fingerprintAtImport } from "@/features/gallery/photoFingerprints";
 import { addFilesWithProjects, pickProjectFile } from "@/lib/ihorse/addFiles";
 import { downloadIhorseWithToast } from "@/lib/ihorse/download";
 import { downloadPsdWithToast } from "@/lib/psd/download";
+import { setLayeredCaptureQueue } from "@/lib/layered/bridge";
 import { PSD_ACCEPT } from "@/lib/psd/format";
 import { setProjectActions } from "@/features/commandPalette/paletteActions";
 import { isProjectFile } from "@/lib/projectFiles";
@@ -519,7 +520,12 @@ export function useImageSession({
     setActiveOplogPhoto(getEngineDocument() ?? activePhotoId);
   }, [activePhotoId, documentPhotoId]);
 
-  useEffect(() => setOplogSaveQueue(stamp.serialize), [stamp.serialize]);
+  // A layered export (PSD, a plugin format) reads the engine over many calls:
+  // in the same queue, no photo load can land between them (lib/layered/bridge).
+  useEffect(() => {
+    setOplogSaveQueue(stamp.serialize);
+    setLayeredCaptureQueue(stamp.serialize);
+  }, [stamp.serialize]);
 
   const loadPhotoFromEntry = useCallback(
     async (entry: PhotoEntry, isCurrent?: () => boolean) => {
