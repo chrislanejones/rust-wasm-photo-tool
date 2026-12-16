@@ -352,7 +352,7 @@ function EditorTab() {
         />
       </Section>
 
-      <Section n={++n} kicker="Site and editor" title="Same brand, two jobs" intro="Where the two differ, and why.">
+      <Section n={n + 1} kicker="Site and editor" title="Same brand, two jobs" intro="Where the two differ, and why.">
         <table className="dt-cmp">
           <thead>
             <tr>
@@ -676,7 +676,7 @@ function SiteTab() {
         />
       </Section>
 
-      <Section n={++n} kicker="In use" title="Where to see each piece" intro="Every board in this set, and the piece it shows best.">
+      <Section n={n + 1} kicker="In use" title="Where to see each piece" intro="Every board in this set, and the piece it shows best.">
         <div className="dt-boxes">
           {IN_USE.map((p) => (
             <Link key={p.to} to={p.to} className="dt-card dt-card--link">
