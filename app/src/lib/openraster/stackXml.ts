@@ -137,7 +137,9 @@ export function parseStackXml(xml: string): OraStack {
     if (mask) meta.mask = mask;
     if (overlay !== null) {
       const opacityAttr = el.getAttribute("imagehorse:overlay-opacity");
-      const o = opacityAttr === null ? 1 : Number(opacityAttr);
+      // `Number("")` and `Number(" ")` are 0, not NaN: a blank value is as
+      // broken as a wrong one, never "fully transparent".
+      const o = opacityAttr === null ? 1 : opacityAttr.trim() === "" ? NaN : Number(opacityAttr);
       if (/^#[0-9a-f]{6}$/i.test(overlay) && Number.isFinite(o) && o >= 0 && o <= 1) {
         meta.overlay = overlay;
         meta.overlayOpacity = o;

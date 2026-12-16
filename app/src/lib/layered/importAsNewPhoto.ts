@@ -14,7 +14,7 @@ import { getEngineDocument } from "@/lib/engineDocument";
 import { engineWanted } from "@/lib/engineGate";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { compositeLayers, type LayeredDocument } from "./document";
-import { encodePng, restoreLayeredDocument } from "./bridge";
+import { encodePng, inDocumentQueue, restoreLayeredDocument } from "./bridge";
 
 /** useImageSession's add-images step, narrowed. Its result says whether the
  *  photo really went in: the gallery cap can refuse it. */
@@ -39,34 +39,61 @@ export class LayeredImportError extends Error {
   }
 }
 
-/** How long the new photo may take to reach the engine before the open gives up. */
-const DOCUMENT_WAIT_MS = 60_000;
+/** Writes `photoId`'s edit record from the engine, at once: it is called from
+ *  INSIDE a document-queue turn, so it must not queue (the session's
+ *  `savePhotoEdit`, never `flushEditArchive`, which queues and would wait on
+ *  the turn that called it). Registered by the session; null in tests and on
+ *  a page with no engine. */
+type SaveOpened = (photoId: string) => Promise<boolean>;
+let saveOpened: SaveOpened | null = null;
+
+export function setLayeredOpenSave(save: SaveOpened | null): void {
+  saveOpened = save;
+}
 
 /**
- * Resolve once the ENGINE holds `photoId` (`documentPhotoId`, which moves when
- * a load has finished, not when it was asked for).
+ * Rebuild the photo an open has just added (`photoId`) with `restore`, and
+ * write its edit record, as ONE turn of the document queue. Call it with
+ * nothing awaited since the add answered: the add queued the photo's load
+ * synchronously, so this turn runs right behind it, on that photo, before any
+ * load a click asks for.
  *
- * WHY. The add funnel starts the new photo's engine load and does NOT wait for
- * it (`void loadImageFromPixels(...)` in useImageSession's addImages). A
- * restore sent before that load lands is overwritten by it: the file opened
- * with every layer, then showed only its flat picture. .ora and .ihorse
- * restores happen to await decodes between the add and the restore, which
- * hides the race; a PSD's layers are already decoded, so it hit it every time.
+ * WHY THE SAVE IS IN THE TURN (CodeRabbit on #648). The restore used to run
+ * outside the queue and the photo was marked modified after an awaited read.
+ * A person who picked another photo in that window started a switch whose
+ * outgoing save had already looked at the new photo and found nothing to save
+ * (no undo step, not modified). The other photo then loaded, and the file's
+ * layers were never written: reopening it showed the flat picture, after a
+ * toast that had counted its layers. Now they are written before the queue
+ * lets any other photo in, whatever the switch decided.
+ *
+ * Null when the engine does not hold the photo (its load failed, or another
+ * load went first) or there is no engine: nothing was restored.
  */
-function waitForDocument(photoId: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (useGalleryStore.getState().documentPhotoId === photoId) return resolve();
-    const timer = window.setTimeout(() => {
-      unsubscribe();
-      reject(new LayeredImportError("The new photo didn't finish loading, so its layers weren't restored. Try again."));
-    }, DOCUMENT_WAIT_MS);
-    const unsubscribe = useGalleryStore.subscribe((s) => {
-      if (s.documentPhotoId !== photoId) return;
-      window.clearTimeout(timer);
-      unsubscribe();
-      resolve();
-    });
+export function restoreOpenedPhoto<T>(
+  photoId: string | undefined,
+  toolRef: { current: ImageHorseTool | null },
+  restore: (tool: ImageHorseTool) => Promise<T>,
+): Promise<{ tool: ImageHorseTool; value: T } | null> {
+  return inDocumentQueue(async () => {
+    if (photoId && getEngineDocument() !== photoId) return null;
+    const tool = toolRef.current;
+    if (!tool) return null;
+    const value = await restore(tool);
+    if (photoId && saveOpened) await saveOpened(photoId);
+    return { tool, value };
   });
+}
+
+/** Whether `photoId` is still both the photo asked for and the one loaded,
+ *  with no switch in flight (`activePhotoId !== documentPhotoId` is one, see
+ *  useGalleryStore), and the engine's own marker (null when unknown) names no
+ *  other photo. Only then may an open restore again on a new engine instance. */
+export function stillOnOpenedPhoto(photoId: string | undefined): boolean {
+  if (!photoId) return true;
+  const { activePhotoId, documentPhotoId } = useGalleryStore.getState();
+  const holding = getEngineDocument();
+  return activePhotoId === photoId && documentPhotoId === photoId && (holding === null || holding === photoId);
 }
 
 /**
@@ -121,14 +148,14 @@ export async function importLayeredAsNewPhoto(
     );
   }
   const photoId = outcome?.status === "added" ? outcome.photoId : undefined;
-  // Restore over the NEW photo once it is in the engine, never before.
-  if (photoId) await waitForDocument(photoId);
 
-  const tool = toolRef.current;
-  if (!tool) {
-    throw new LayeredImportError("The editor was not ready to restore the file's layers. Try again.");
+  // Restored and saved in one queue turn, right behind the photo's own load
+  // (`restoreOpenedPhoto`). Nothing may be awaited between the add and this.
+  const opened = await restoreOpenedPhoto(photoId, toolRef, (tool) => restoreLayeredDocument(tool, doc));
+  if (!opened) {
+    throw new LayeredImportError("The new photo didn't load, so the file's layers weren't added to it. Open the file again.");
   }
-  const layers = await restoreLayeredDocument(tool, doc);
+  const { tool, value: layers } = opened;
 
   // Race guard (it was .ora import's first): the "auto-select first photo"
   // effect can swap in a fresh engine instance between the add and the
@@ -139,20 +166,21 @@ export async function importLayeredAsNewPhoto(
   // photo's load starts, so a person who picks another photo meanwhile, even
   // one still loading, never gets this file restored over it. The engine's
   // own marker (null when unknown) must not name another photo either.
-  const { activePhotoId, documentPhotoId } = useGalleryStore.getState();
-  const holding = getEngineDocument();
-  const stillThisPhoto =
-    !photoId ||
-    (activePhotoId === photoId && documentPhotoId === photoId && (holding === null || holding === photoId));
-  if (toolRef.current && toolRef.current !== tool && stillThisPhoto) {
+  if (toolRef.current && toolRef.current !== tool && stillOnOpenedPhoto(photoId)) {
     await restoreLayeredDocument(toolRef.current, doc);
   }
   // THE RESTORED STACK MUST REACH THE SAVE. The restore clears history, and
   // the add has just cleared the modified flag, so no save signal says this
   // photo differs from the flat picture the gallery stored: with no edit
   // after the open, autosave never wrote the layers and a reload brought back
-  // the flat picture (e2e/psd.spec.ts, "through a reload"). Mark it changed,
-  // as every other whole-document change does (useCanvasOps).
-  useGalleryStore.getState().setHasBeenModified(true);
+  // the flat picture (e2e/psd.spec.ts, "through a reload"). The turn above
+  // wrote them locally; marking the photo changed, as every other
+  // whole-document change does (useCanvasOps), also gets it to the cloud and
+  // covers a save the turn could not make. ONLY while it is still the photo
+  // on screen: the flag is the session's, not the photo's, so setting it after
+  // a switch marked the OTHER photo modified.
+  if (!photoId || useGalleryStore.getState().activePhotoId === photoId) {
+    useGalleryStore.getState().setHasBeenModified(true);
+  }
   return { photoId, layers, notes: doc.notes };
 }

@@ -264,6 +264,25 @@ describe("OpenRaster codec", () => {
     expect(e.notes.join(" ")).toMatch(/1 layer came in as it looks/);
   });
 
+  it.each([
+    ["an empty", ""],
+    ["a whitespace-only", "  "],
+  ])("%s overlay opacity is broken, not a fully transparent overlay (CodeRabbit on #648)", async (_, value) => {
+    const zip = await JSZip.loadAsync(await bytesOf(await encodeOra(doc(), encode)));
+    const xml = (await zip.file("stack.xml")!.async("string")).replace(
+      'imagehorse:overlay-opacity="0.400"',
+      `imagehorse:overlay-opacity="${value}"`,
+    );
+    zip.file("stack.xml", xml);
+    const d = await decodeOra(await zip.generateAsync({ type: "uint8array" }), decode);
+    // `Number("")` is 0: read that way, the layer would open with an editable
+    // overlay at 0 and its raw pixels, losing the red it is drawn with.
+    expect(d.layers[2].overlay ?? null).toBeNull();
+    expect(d.layers[2].overlayOpacity ?? null).toBeNull();
+    expect(d.layers[2].rgba).toEqual(bakeLayerStyle(doc().layers[2], plane));
+    expect(d.notes.join(" ")).toMatch(/1 layer came in as it looks/);
+  });
+
   it("refuses what is not a .ora, in words", async () => {
     await expect(decodeOra(new TextEncoder().encode("not a zip"), decode)).rejects.toThrow(OraError);
     await expect(decodeOra(await zipOf({ mimetype: "image/png" }), decode)).rejects.toThrow(/its type is "image\/png"/);

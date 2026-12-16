@@ -4,6 +4,7 @@ import type { ImageHorseTool } from "stamp_tool";
 import type { PersistedLayer } from "@/lib/editPersistence";
 import { restoreLayerStack, type PngDecoder } from "@/lib/restoreLayerStack";
 import type { AddPhotosResult } from "@/lib/addPhotosResult";
+import { restoreOpenedPhoto, stillOnOpenedPhoto } from "@/lib/layered/importAsNewPhoto";
 import { IhorseError } from "./format";
 import { readIhorse, type IhorseProject } from "./read";
 
@@ -121,7 +122,8 @@ async function restoreIhorse(tool: ImageHorseTool, project: IhorseProject): Prom
  * Open a project as a brand-new gallery photo; the open photo is untouched.
  * The same two steps as `importLayeredAsNewPhoto` (read its header): add the
  * merged image as a photo with no artboard padding, then rebuild that
- * photo's document from the project. The race guard is the same too.
+ * photo's document from the project and write its edit record, in one
+ * document-queue turn (`restoreOpenedPhoto`).
  */
 export async function openIhorseAsNewPhoto(
   file: File,
@@ -145,10 +147,15 @@ export async function openIhorseAsNewPhoto(
     );
   }
   const photoId = outcome?.status === "added" ? outcome.photoId : undefined;
-  const tool = toolRef.current;
-  if (!tool) throw new IhorseError("The editor was not ready to open the project. Try again.");
-  const result = await restoreIhorse(tool, project);
-  if (toolRef.current && toolRef.current !== tool) {
+  // Restored and SAVED in one document-queue turn, right behind the new
+  // photo's load, so picking another photo mid-open cannot leave this one flat
+  // (`restoreOpenedPhoto`). Nothing may be awaited between the add and this.
+  const opened = await restoreOpenedPhoto(photoId, toolRef, (t) => restoreIhorse(t, project));
+  if (!opened) throw new IhorseError("The new photo didn't load, so the project wasn't opened into it. Try again.");
+  const { tool, value: result } = opened;
+  // Again on a new engine instance only while the new photo is still the one
+  // asked for and loaded: after a switch, it would land on the photo picked.
+  if (toolRef.current && toolRef.current !== tool && stillOnOpenedPhoto(photoId)) {
     return { ...(await restoreIhorse(toolRef.current, project)), photoId };
   }
   return { ...result, photoId };

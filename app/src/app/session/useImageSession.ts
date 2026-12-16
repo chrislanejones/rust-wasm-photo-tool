@@ -47,6 +47,7 @@ import { addFilesWithProjects, pickProjectFile } from "@/lib/ihorse/addFiles";
 import { downloadIhorseWithToast } from "@/lib/ihorse/download";
 import { downloadPsdWithToast } from "@/lib/psd/download";
 import { setLayeredCaptureQueue } from "@/lib/layered/bridge";
+import { setLayeredOpenSave } from "@/lib/layered/importAsNewPhoto";
 import { PSD_ACCEPT } from "@/lib/psd/format";
 import { setProjectActions } from "@/features/commandPalette/paletteActions";
 import { isProjectFile } from "@/lib/projectFiles";
@@ -522,10 +523,17 @@ export function useImageSession({
 
   // A layered export (PSD, a plugin format) reads the engine over many calls:
   // in the same queue, no photo load can land between them (lib/layered/bridge).
+  // A layered open restores AND saves its new photo in one turn of it
+  // (`restoreOpenedPhoto`), with the plain save: the flush would queue behind
+  // the turn that called it.
+  const savePhotoEditRef = useRef(savePhotoEdit);
+  savePhotoEditRef.current = savePhotoEdit;
   useEffect(() => {
     setOplogSaveQueue(stamp.serialize);
     setLayeredCaptureQueue(stamp.serialize);
-  }, [stamp.serialize]);
+    setLayeredOpenSave((id) => savePhotoEditRef.current(id, stamp.toolRef, { detachCloudUpload: true }));
+    return () => setLayeredOpenSave(null);
+  }, [stamp.serialize, stamp.toolRef]);
 
   const loadPhotoFromEntry = useCallback(
     async (entry: PhotoEntry, isCurrent?: () => boolean) => {
@@ -994,10 +1002,30 @@ export function useImageSession({
       // in order, so this read already includes that edit.
       // A panel previewing an unapplied edit (Adjustments) bakes it NOW, on
       // the outgoing photo, so the undo read and the save below include it.
-      await commitPendingEdits();
-      const liveUndo = stamp.toolRef.current ? await stamp.toolRef.current.undo_count() : 0;
+      //
+      // OUTGOING GONE. These reads run outside the document queue. An import's
+      // load that was already queued (a file just added, opened as the new
+      // photo) can replace the engine's document while one is in flight; the
+      // worker then rejects it as superseded. That rejection used to reach the
+      // catch below, which drops a superseded error as "a newer switch won"
+      // without asking whether one did: this switch was still the current one,
+      // so nothing loaded the photo picked, and it showed "Loading" for good
+      // (e2e layered-open-switch, 3 runs in 8). The document it would have
+      // saved is no longer in the engine, so there is nothing of it to save:
+      // the import that replaced it owns that (a layered open saves its photo
+      // in its own queue turn, lib/layered/importAsNewPhoto.ts). Load the pick.
+      let liveUndo = 0;
+      let outgoingGone = false;
+      try {
+        await commitPendingEdits();
+        liveUndo = stamp.toolRef.current ? await stamp.toolRef.current.undo_count() : 0;
+      } catch (err) {
+        if (!isSuperseded(err) || !isCurrent()) throw err;
+        outgoingGone = true;
+      }
       if (
         outgoing &&
+        !outgoingGone &&
         (liveUndo > 0 || stamp.state.undoCount > 0 || hasBeenModified || layerRevision > 0)
       ) {
         setModifiedPhotos((prev) => {

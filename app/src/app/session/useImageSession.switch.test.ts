@@ -155,6 +155,20 @@ describe("requested versus loaded document", () => {
     await act(async () => { await h.result.current.session.handleSelectPhoto(b); });
     expect(h.save).toHaveBeenCalledWith("A", h.stamp.toolRef, expect.objectContaining({ detachCloudUpload: true }));
   });
+  it("loads B when an import's load replaced the outgoing document under its read", async () => {
+    // The engine rejects a call still in flight when another load replaces the
+    // document. This switch is still the current one, so it must not drop
+    // itself as superseded: it used to, and B showed "Loading" for good
+    // (e2e layered-open-switch).
+    const h = setup();
+    h.undo.mockRejectedValueOnce(new Error("engine document replaced"));
+    useGalleryStore.setState({ hasBeenModified: true });
+    await act(async () => { await h.result.current.session.handleSelectPhoto(b); });
+    expect(h.save, "nothing of the replaced document is left to save").not.toHaveBeenCalled();
+    expect(useGalleryStore.getState().documentPhotoId).toBe("B");
+    expect(useUIStore.getState().isImageLoading).toBe(false);
+    expect(useUIStore.getState().photoSwitchError).toBeNull();
+  });
   it("drops B's delayed completion after C is requested", async () => {
     const h = setup();
     const pending = deferred<object>();

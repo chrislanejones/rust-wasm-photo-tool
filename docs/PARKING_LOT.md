@@ -4,32 +4,34 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
-## OPEN — a layered open can lose its layers if another photo is picked mid-open (filed 12-16-2026)
+## FIXED 12-16-2026 (`claude/layered-open-switch-17974447186274`) — a layered open can lose its layers if another photo is picked mid-open (filed 12-16-2026)
 
-CodeRabbit on #648, a major finding. The code is the shared funnel
-`lib/layered/importAsNewPhoto.ts`, so PSD, `.ora` and plugin formats all
-share it. `.ihorse` has the same shape in `ihorse/open.ts`. It is not new in
-#648: the old `.ora` import had no guard at all.
+CodeRabbit on #648, a major finding, in the shared funnel
+`lib/layered/importAsNewPhoto.ts` (PSD, `.ora`, plugin formats) and the same
+shape in `ihorse/open.ts`.
 
-The steps:
+Reproduced by `e2e/layered-open-switch.spec.ts`: a three-layer `.ora` is
+dropped, and another photo is picked the moment the file's photo shows in the
+gallery. On master the file's photo came back flat (its "Canvas" and "Photo"
+layers, not the file's three) in every run.
 
-1. The file's flat picture is added as photo A, and the open waits for A to
-   reach the engine.
-2. A's layer stack is restored, and only after the awaited `layer_count`
-   does the open mark the photo modified.
-3. If the person picks photo B in that window, the switch's outgoing save
-   may see A as unmodified and not write it.
+The fix is the first of CodeRabbit's two ways: A's restored stack is saved
+before B can take the engine. `restoreOpenedPhoto` runs the restore and a
+direct save of A as ONE turn of the document queue. It is queued with nothing
+awaited after the add, which queued A's load synchronously, so the turn runs
+right behind A's load and before any load a click asks for. If the engine does
+not hold A when the turn runs, the open says so instead of reporting layers.
+The modified flag is now set only while A is still the photo on screen; after a
+switch it used to mark B.
+`.ihorse` open now restores again on a new engine instance only under the
+same "still this photo" guard as the layered funnel (`stillOnOpenedPhoto`);
+before, it had none.
 
-A then reopens flat, while the toast reported its layers. The window is the
-restore of a large file. It has not been reproduced yet.
-
-CodeRabbit says a guard alone is not enough. The fix has to either save A's
-restored stack before B takes the engine, or stop A's restore once B is
-picked and then give A its layers some other defined way. That is a design
-choice. The first thing to check is whether setting the modified flag in the
-same synchronous run as the restore burst, before any await, already closes
-it: engine calls run in order, so the outgoing save's capture would come after
-the restore. Write an e2e that picks B mid-open before changing anything.
+The same e2e found a second fault in 3 runs of 8 on master: the picked photo
+showed "Loading" for good. The open's load replaced the engine's document
+under the switch's read of the outgoing photo, and the switch dropped that
+superseded error as if a newer switch had won. It now goes on to load the
+pick (`useImageSession`, "OUTGOING GONE").
 
 ## OPEN — the old tool screenshots are still on the tool pages and the timeline (filed 12-16-2026)
 
