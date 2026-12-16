@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { EDITOR_URL } from "../../config";
 import { ALL_TOOLS, LEARN, TOOL_GROUPS } from "../../site/nav";
@@ -154,6 +154,10 @@ export default function SiteHeader({ onOpenSearch, searchOpen = false }: Props) 
         <img src="/images/logo.webp" alt="" width={44} height={44} /> Image Horse
       </Link>
       <nav aria-label="Main" className="ih-mainnav">
+        {/* The logo goes home too; this says so in words. */}
+        <NavLink to="/" end>
+          Home
+        </NavLink>
         <button type="button" aria-expanded={drop === "tools"} aria-controls="ih-panel" onClick={pick("tools")}>
           Tools
         </button>
@@ -195,7 +199,14 @@ export default function SiteHeader({ onOpenSearch, searchOpen = false }: Props) 
       </button>
 
       {drop && (
-        <div className="mn-panel" id="ih-panel" onMouseLeave={() => setHover(null)}>
+        <div
+          className="mn-panel"
+          id="ih-panel"
+          onMouseLeave={() => setHover(null)}
+          // Columns share their rows (site.css, subgrid), so each row is as tall
+          // as its tallest item and the dividers run level across the panel.
+          style={{ "--mn-cols": cols.length, "--mn-rows": Math.max(...cols.map((c) => c.items.length)) } as CSSProperties}
+        >
           <p className="ih-tab">
             {drop === "learn" ? "Learn" : "Tools"} · {count} pages
           </p>

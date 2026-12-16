@@ -22,11 +22,6 @@
       "permanent": true
     },
     {
-      "source": "/images/flowers.jpg",
-      "destination": "/images/flowers.webp",
-      "permanent": true
-    },
-    {
       "source": "/images/logo.png",
       "destination": "/images/logo.webp",
       "permanent": true

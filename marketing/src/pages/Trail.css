@@ -47,10 +47,16 @@
   gap: var(--space-xl) var(--space-2xl);
   padding: 0 var(--page-gutter) var(--space-3xl);
 }
-.tl-side {
-  position: relative;
+/* The year's quarters, with next year's empty box under it. */
+.tl-sidecol {
   flex: 1 1 210px;
   max-width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+.tl-side {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -111,6 +117,23 @@
 }
 .tl-q.tl-on .tl-dim {
   color: oklch(96% 0.01 80 / 0.7);
+}
+/* Next year: not a button yet. Q1 is up next; the rest are further off. */
+.tl-q--next,
+.tl-q--soon {
+  cursor: default;
+}
+.tl-q--next .tl-q__span,
+.tl-q--next .tl-q__n {
+  white-space: nowrap;
+}
+.tl-q--next .tl-q__n {
+  font: 500 10px var(--font-outlier);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tl-q--soon {
+  opacity: 0.35;
 }
 .tl-q:disabled,
 .tl-m:disabled {
@@ -503,7 +526,7 @@ button.tl-day:focus-visible,
   .tl-body {
     padding-bottom: var(--space-xl);
   }
-  .tl-side {
+  .tl-sidecol {
     max-width: none;
   }
   .tl-note {

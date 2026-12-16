@@ -124,10 +124,12 @@ p.ih-num.ih-num {
   left: 0;
   right: 0;
   top: 100%;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: clamp(12rem, 24%, 21rem) repeat(var(--mn-cols, 5), minmax(0, 1fr));
+  /* A heading row, then one row per item of the longest column. */
+  grid-template-rows: auto repeat(var(--mn-rows, 4), auto) 1fr;
   align-items: stretch;
-  gap: var(--space-md) var(--space-lg);
+  gap: 0 var(--space-lg);
   margin: 0;
   padding: var(--space-lg) var(--page-gutter);
   border-top: 2px solid var(--b-ink);
@@ -151,8 +153,7 @@ p.ih-num.ih-num {
   }
 }
 .mn-feat {
-  flex: 1.4 1 15rem;
-  max-width: 21rem;
+  grid-row: 1 / -1;
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
@@ -186,10 +187,10 @@ p.ih-num.ih-num {
   color: oklch(80% 0.15 70);
 }
 .mn-col {
-  flex: 1 1 8rem;
+  grid-row: 1 / -1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: subgrid;
 }
 .mn-col h3 {
   font: 500 var(--text-xs) var(--font-outlier);
