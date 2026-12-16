@@ -54,6 +54,6 @@
     "knip": "6.51.1",
     "typescript": "catalog:",
     "typescript-eslint": "^8.72.1",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   }
 }
