@@ -479,8 +479,8 @@ const JOBS: Job[] = [
     picture: (
       <img
         className="pf-dev"
-        src="/images/flowers.jpg"
-        alt="Looking down at yellow trainers in a flower bed, with a text bubble reading Touching Grass, a red heart drawn around the feet and thumbs-up emoji."
+        src="/images/home-note.webp"
+        alt="Naji, a chestnut horse, under a tree in his pasture, with a text bubble reading Meet Naji!, a red arrow drawn to his face and a heart emoji."
       />
     ),
   },
