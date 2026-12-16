@@ -334,7 +334,7 @@ function Hero() {
             n="01"
             title="Circle it."
             line="Loop the problem and label it."
-            src="/images/fiat.jpg"
+            src="/images/fiat.webp"
             alt="A white Fiat 500 parked on a stone street, with a red loop drawn around its windscreen and a yellow label reading Window Repair."
             w={498}
             h={584}
@@ -345,7 +345,7 @@ function Hero() {
             n="02"
             title="Crop it."
             line="Drag to the shape you need."
-            src="/images/naji.jpg"
+            src="/images/naji.webp"
             alt="Naji, a chestnut horse, with a 4 by 5 crop frame over his head and shoulders."
             w={578}
             h={778}
@@ -363,7 +363,7 @@ function Hero() {
             n="03"
             title="Shrink it."
             line={<>1168 &times; 784 down to 866 &times; 570, and 92% lighter.</>}
-            src="/images/viper.jpg"
+            src="/images/viper.webp"
             alt="A red sports car by the beach, split down the middle between Original and Edited."
             w={993}
             h={651}
@@ -470,7 +470,7 @@ const JOBS: Job[] = [
     picture: (
       <img
         className="pf-dev"
-        src="/images/flowers.jpg"
+        src="/images/flowers.webp"
         alt="Looking down at yellow trainers in a flower bed, with a text bubble reading Touching Grass, a red heart drawn around the feet and thumbs-up emoji."
       />
     ),
@@ -1237,7 +1237,7 @@ function Naji() {
     <section className="ih-pad-3xl pf-band--rule pf-naji" id="naji">
       <figure className="pf-print">
         <img
-          src="/images/naji.jpg"
+          src="/images/naji.webp"
           alt="Naji, a chestnut horse in a blue and patterned halter, standing under a tree in a fenced green pasture and looking straight at the camera."
           width="578"
           height="778"

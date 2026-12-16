@@ -623,7 +623,7 @@ function SiteTab() {
       <Section n={++n} kicker="Paper things" title="Prints and notes" intro="Photos are prints with a caption strip. Asides are yellow notes. Both tilt a few degrees, and on the homepage they can be dragged.">
         <div className="dt-paper">
           <figure className="dt-print">
-            <img src="/images/naji.jpg" alt="Naji, a chestnut horse." width={578} height={778} loading="lazy" />
+            <img src="/images/naji.webp" alt="Naji, a chestnut horse." width={578} height={778} loading="lazy" />
             <figcaption>
               <span style={eyebrow}>02</span>
               <strong>Crop it.</strong>

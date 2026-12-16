@@ -473,7 +473,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     ],
     related: ["/photo-editor", "/batch-image-editor", "/resize-image"],
     image: {
-      src: "/images/naji.jpg",
+      src: "/images/naji.webp",
       alt: "Naji, a chestnut horse, standing in a paddock.",
       shot: false,
     },
@@ -513,7 +513,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     ],
     related: ["/image-compressor", "/crop-image", "/batch-image-editor"],
     image: {
-      src: "/images/viper.jpg",
+      src: "/images/viper.webp",
       alt: "A red sports car parked by the beach.",
       shot: false,
     },
