@@ -320,6 +320,26 @@ describe("reading files this codec did not write", () => {
     expect(doc.notes.join(" ")).toMatch(/1 layer mask was dropped/);
   });
 
+  it("says a group's mask was dropped, not only the folder", async () => {
+    const doc = await readPsdDocument(
+      craft({
+        width: 2,
+        height: 2,
+        imageData: pixels(2, 2, BLUE),
+        children: [
+          {
+            name: "Masked folder",
+            mask: { left: 0, top: 0, imageData: pixels(2, 2, [255, 255, 255, 255]) },
+            children: [{ name: "Inside", left: 0, top: 0, imageData: pixels(2, 2, RED) }],
+          },
+        ],
+      }),
+    );
+    expect(doc.layers.map((l) => l.name)).toEqual(["Inside"]);
+    expect(doc.notes.join(" ")).toMatch(/1 layer group came in as plain layers/);
+    expect(doc.notes.join(" ")).toMatch(/1 layer mask was dropped/);
+  });
+
   it("opens a flat PSD, with no layer records at all, as one layer", async () => {
     // ag-psd cannot write a PSD with zero layers (it adds an unnamed one), but
     // Photoshop does, for a flattened image. So this one is built by hand.
@@ -455,6 +475,23 @@ describe("the memory budget", () => {
       children: [{ name: "Ink", top: 0, left: 0, bottom: 12_000, right: 12_000 }],
     } as unknown as Psd;
     expect(psdBudget(psd).jsBytes).toBe(12_000 * 12_000 * 9 + 1 * (4 + 5) + 2 * 4);
+  });
+
+  it("counts decoded patterns, the document's and each layer's, at 4 bytes a pixel", () => {
+    // ag-psd keeps every pattern it decoded on the object that held it, so they
+    // are all alive when the planes are allocated. 16,000×12,500 is 800 MB:
+    // under the decoder's limit on its own, over the 1 GiB cap with the rest.
+    const pattern = (w: number, h: number) => ({ name: "P", id: "p", x: 0, y: 0, bounds: { x: 0, y: 0, w, h }, data: new Uint8Array() });
+    const psd = {
+      width: 5000,
+      height: 5000,
+      patterns: [pattern(16_000, 12_500)],
+      children: [{ name: "Photo", top: 0, left: 0, bottom: 5000, right: 5000, patterns: [pattern(10, 10)] }],
+    } as unknown as Psd;
+    const canvas = 5000 * 5000;
+    // Merged image + the document's pattern + the layer + its pattern, then two planes.
+    expect(psdBudget(psd).jsBytes).toBe(canvas * 4 + 16_000 * 12_500 * 4 + canvas * 4 + 10 * 10 * 4 + 2 * canvas * 4);
+    expect(Math.max(psdBudget(psd).jsBytes, psdBudget(psd).engineBytes)).toBeGreaterThan(1024 ** 3);
   });
 
   it("refuses a CMYK file before ag-psd reads it, and says how to make an RGB copy", async () => {

@@ -212,6 +212,47 @@ test("a PSD with a group, a mask and a blend mode opens, and the toast names all
   expect([doc.width, doc.height]).toEqual([32, 32]);
 });
 
+test("an opened PSD keeps its layers through a reload, with no edit after the open", async ({ page }) => {
+  // The restore clears history and sets none of the save signals by itself;
+  // without the import marking the photo changed, autosave never wrote the
+  // layers and Resume brought back the flat picture.
+  await openWithPhoto(page);
+  const psd = agPsd.writePsdUint8Array(
+    {
+      width: 32,
+      height: 32,
+      imageData: solid(32, 32, [20, 40, 220, 255]),
+      children: [
+        { name: "Base", left: 0, top: 0, imageData: solid(32, 32, [20, 40, 220, 255]) },
+        { name: "Dot", left: 8, top: 8, imageData: solid(8, 8, [230, 30, 30, 255]) },
+      ],
+    },
+    { generateThumbnail: false },
+  );
+  await dropOnWindow(page, "keep.psd", psd);
+  await expect(page.getByText("Opened keep: 2 layers", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await exposeEngine(page);
+  expect((await readDocument(page)).layers.map((l) => l.name)).toEqual(["Base", "Dot"]);
+
+  // Give the autosave time to write the archive (color-alpha-survives-reload.spec.ts).
+  await page.waitForTimeout(10_000);
+  await page.reload();
+  const resume = page.getByRole("button", { name: /Resume editing/ });
+  await expect(resume, "the welcome-back screen offers Resume").toBeVisible({ timeout: 30_000 });
+  await resume.click();
+  await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 60_000 });
+  // Resume reopens the first photo (the checker); the PSD is the second.
+  await expect(page.locator(".photo-thumb")).toHaveCount(2, { timeout: 30_000 });
+  await page.locator(".photo-thumb").nth(1).click();
+  await exposeEngine(page);
+  await expect
+    .poll(async () => (await readDocument(page)).layers.map((l) => l.name), {
+      message: "the PSD's layers came back, not its flat picture",
+      timeout: 30_000,
+    })
+    .toEqual(["Base", "Dot"]);
+});
+
 test("a 32-bit PSD is refused with what to do instead", async ({ page }) => {
   await openWithPhoto(page);
   // A header and empty sections: 32-bit is refused from the structure, so no

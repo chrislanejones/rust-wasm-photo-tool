@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import type { AddPhotoOutcome } from "@/lib/addPhotosResult";
 import { isSuperseded } from "@/lib/engine/superseded";
 import {
+  assertCanImportLayered,
   importLayeredAsNewPhoto,
   LayeredImportError,
   type AddPhotosFn,
@@ -22,6 +23,7 @@ async function openPsdAsNewPhoto(
   toolRef: { current: ImageHorseTool | null },
   addPhotos: AddPhotosFn,
 ): Promise<OpenPsdResult> {
+  assertCanImportLayered(); // before the read: no point decoding a file that can't open
   const { readPsdDocument } = await import("./codec");
   const doc = await readPsdDocument(new Uint8Array(await file.arrayBuffer()));
   const name = file.name.replace(/\.psd$/i, "") || "Photoshop file";

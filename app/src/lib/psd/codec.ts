@@ -89,9 +89,13 @@ const COLOR_MODE_NAMES: Record<number, string> = {
 //   the mask's own rectangle, checked.
 // - The merged image: 4 bytes per canvas pixel, checked; for CMYK another
 //   unchecked 5-byte buffer.
+// - A pattern (the document's or a layer's): 4 bytes per pixel of its own
+//   bounds, checked. ag-psd keeps each decoded pattern on the object that
+//   holds it, so it is still alive when the codec allocates its planes.
 const LAYER_BYTES = 4;
 const CMYK_LAYER_BYTES = 9;
 const MASK_BYTES = 4;
+const PATTERN_BYTES = 4;
 const MERGED_BYTES = 4;
 const CMYK_MERGED_EXTRA_BYTES = 5;
 /** One full-canvas RGBA plane: what each layer becomes, in JS and in wasm. */
@@ -100,6 +104,9 @@ const PLANE_BYTES = 4;
 type Bounds = { top?: number; left?: number; bottom?: number; right?: number };
 const area = (b: Bounds | undefined) =>
   b ? Math.max(0, (b.right ?? 0) - (b.left ?? 0)) * Math.max(0, (b.bottom ?? 0) - (b.top ?? 0)) : 0;
+/** Bytes of the decoded patterns an object holds (the document, or a layer). */
+const patternBytes = (holder: { patterns?: { bounds: { w: number; h: number } }[] }) =>
+  (holder.patterns ?? []).reduce((sum, p) => sum + Math.max(0, p.bounds.w) * Math.max(0, p.bounds.h) * PATTERN_BYTES, 0);
 
 interface PsdBudget {
   /** Layers the app would hold (groups and adjustment layers are not layers). */
@@ -120,12 +127,13 @@ interface PsdBudget {
 export function psdBudget(psd: Psd): PsdBudget {
   const canvas = psd.width * psd.height;
   const cmyk = psd.colorMode === COLOR_MODE_CMYK;
-  let decode = canvas * (MERGED_BYTES + (cmyk ? CMYK_MERGED_EXTRA_BYTES : 0));
+  let decode = canvas * (MERGED_BYTES + (cmyk ? CMYK_MERGED_EXTRA_BYTES : 0)) + patternBytes(psd);
   let layers = 0;
   const walk = (nodes: Layer[]) => {
     for (const n of nodes) {
       decode += area(n) * (cmyk ? CMYK_LAYER_BYTES : LAYER_BYTES);
       decode += (area(n.mask) + area(n.realMask)) * MASK_BYTES;
+      decode += patternBytes(n);
       if (n.children) walk(n.children);
       else if (!n.adjustment) layers++;
     }
@@ -253,6 +261,9 @@ function flatten(
     const opacity = parentOpacity * clamp01(node.opacity ?? 1);
     if (node.children) {
       losses.groups++;
+      // A group's mask is dropped as surely as a layer's: its children come
+      // in unmasked. Counted here, before the branch moves on to them.
+      if (hasMask(node)) losses.masks++;
       if (node.blendMode && node.blendMode !== "pass through" && node.blendMode !== "normal") {
         losses.blendModes.add(node.blendMode);
       }
@@ -264,7 +275,7 @@ function flatten(
       continue;
     }
     if (node.blendMode && node.blendMode !== "normal") losses.blendModes.add(node.blendMode);
-    if (node.mask?.imageData || node.realMask?.imageData || node.vectorMask) losses.masks++;
+    if (hasMask(node)) losses.masks++;
     if (node.clipping) losses.clipped++;
     if (node.text) losses.text++;
     if (node.placedLayer) losses.smartObjects++;
@@ -278,6 +289,11 @@ function flatten(
     // than at the end of the read.
     node.imageData = undefined;
   }
+}
+
+/** Any mask the stack cannot keep: raster, the vector-derived real one, or vector. */
+function hasMask(node: Layer): boolean {
+  return Boolean(node.mask?.imageData || node.realMask?.imageData || node.vectorMask);
 }
 
 function clamp01(x: number): number {

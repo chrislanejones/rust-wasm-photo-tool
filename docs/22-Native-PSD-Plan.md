@@ -8,7 +8,12 @@
 > `ag-psd` now, plugins kept, live text and shapes flattened on export.
 > Still to do from Night 1: commit a PSD saved by real Photoshop and one by
 > Photopea or Krita as fixtures (only the owner can make them), measure the
-> 1 GiB cap on a phone, write the ADR, and archive the plugin repo.
+> 1 GiB cap on a phone or tablet in a window wide enough to edit, write the
+> ADR, and archive the plugin repo.
+>
+> **A phone-width window refuses a PSD** before reading it. That window never
+> loads the editor (`lib/engineGate`), so there is nothing to restore the
+> layers into; the toast says to open it on a computer or a wider window.
 >
 > **One change from the plan below: CMYK files are refused, not opened.**
 > `ag-psd` 31.0.2 doesn't read CMYK at all (its `supportedColorModes` and its

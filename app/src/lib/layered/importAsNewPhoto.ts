@@ -9,6 +9,7 @@
 // real layer stack is rebuilt over it. Never overwrites the open photo.
 import type { ImageHorseTool } from "stamp_tool";
 import type { AddPhotosResult } from "@/lib/addPhotosResult";
+import { engineWanted } from "@/lib/engineGate";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { compositeLayers, type LayeredDocument } from "./document";
 import { encodePng, restoreLayeredDocument } from "./bridge";
@@ -66,6 +67,21 @@ function waitForDocument(photoId: string): Promise<void> {
   });
 }
 
+/**
+ * Refuse a layered open where it cannot finish. A phone-width window never
+ * loads the engine (lib/engineGate): the flat photo would go in, the wait for
+ * the document could never end, and the open would fail a minute later with
+ * that photo left behind. Callers may run it before reading the file, so a
+ * large one is not decoded only to be refused.
+ */
+export function assertCanImportLayered(): void {
+  if (!engineWanted()) {
+    throw new LayeredImportError(
+      "Layered files open in the editor, which doesn't load on a screen this narrow. Open it on a computer or in a wider window.",
+    );
+  }
+}
+
 function firstOutcome(added: unknown) {
   const outcomes = (added as AddPhotosResult | undefined)?.outcomes;
   return Array.isArray(outcomes) ? outcomes[0] : undefined;
@@ -81,6 +97,7 @@ export async function importLayeredAsNewPhoto(
   toolRef: { current: ImageHorseTool | null },
   addPhotos: AddPhotosFn,
 ): Promise<LayeredImportResult> {
+  assertCanImportLayered();
   if (doc.layers.length === 0) {
     // Checked BEFORE the add: `restoreLayeredDocument` throws on zero layers,
     // and by then the flat photo would already be in the gallery.
@@ -117,5 +134,12 @@ export async function importLayeredAsNewPhoto(
   if (toolRef.current && toolRef.current !== tool) {
     await restoreLayeredDocument(toolRef.current, doc);
   }
+  // THE RESTORED STACK MUST REACH THE SAVE. The restore clears history, and
+  // the add has just cleared the modified flag, so no save signal says this
+  // photo differs from the flat picture the gallery stored: with no edit
+  // after the open, autosave never wrote the layers and a reload brought back
+  // the flat picture (e2e/psd.spec.ts, "through a reload"). Mark it changed,
+  // as every other whole-document change does (useCanvasOps).
+  useGalleryStore.getState().setHasBeenModified(true);
   return { photoId, layers, notes: doc.notes };
 }

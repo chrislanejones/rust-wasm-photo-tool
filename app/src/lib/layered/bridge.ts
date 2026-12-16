@@ -13,9 +13,19 @@
 // The per-layer `get_layer_png` reads that follow are separate awaits and are
 // NOT covered by that — the same open window `openraster/export.ts` documents
 // at length. A format plugin inherits it and does not widen it.
+//
+// A PHOTO SWITCH IN THAT WINDOW IS DETECTED. The engine proxy names no
+// document, so a switch mid-capture made the later reads return the NEXT
+// photo's layers, and a photo of the same size passed the size check: one
+// file, two photos (CodeRabbit on #639). The capture now reads the gallery's
+// document stamp (the active photo and the load count) before and after, and
+// fails rather than return a mixed document. An edit to the SAME photo in the
+// window is still not detected: that needs the engine's own document
+// generation (ADR-024 "b2").
 import type { ImageHorseTool } from "stamp_tool";
 import type { LayerInfo } from "@/hooks/useEngineCore";
 import { flattenAllLayersInPlace } from "@/lib/openraster/export";
+import { useGalleryStore } from "@/stores/useGalleryStore";
 import type { LayeredDocument, LayeredLayer } from "./document";
 
 // Engine-call audit (ADR-076): this file's three awaited sites, `capture_layer_stack`
@@ -39,6 +49,14 @@ async function decodePng(png: Uint8Array): Promise<{ rgba: Uint8Array; w: number
   return out;
 }
 
+/** Which photo the engine is on, and how many loads it has had. A switch
+ *  moves the first when it is asked for and the second when it lands, so a
+ *  switch anywhere in a capture changes this string. */
+function documentStamp(): string {
+  const g = useGalleryStore.getState();
+  return `${g.activePhotoId}:${g.documentPhotoId}:${g.documentRevision}`;
+}
+
 export interface CapturedDocument {
   doc: LayeredDocument;
   /** True when live text/shape annotations were baked into pixels to export
@@ -52,6 +70,7 @@ export interface CapturedDocument {
  * way .ora export does, so text and shapes reach the file as pixels.
  */
 export async function captureLayeredDocument(tool: ImageHorseTool): Promise<CapturedDocument> {
+  const startedOn = documentStamp();
   const flattenedAnnotations = await flattenAllLayersInPlace(tool);
 
   const stack = await tool.capture_layer_stack();
@@ -80,6 +99,9 @@ export async function captureLayeredDocument(tool: ImageHorseTool): Promise<Capt
   }
 
   const { rgba: composite } = await decodePng(await tool.export_png());
+  if (documentStamp() !== startedOn) {
+    throw new Error("The photo changed while it was being exported, so nothing was saved. Export it again.");
+  }
 
   return {
     doc: { width, height, layers, activeIndex, composite, notes: [] },

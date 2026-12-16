@@ -577,8 +577,13 @@ export function useImageSession({
       // Enforce the per-tier gallery limit (from Rust `photo_limit`). Accept
       // as many as fit, then notify if the batch was trimmed or already full.
       // A pending tier is never the one that refuses (useUserMode.ts).
-      const cap = await decideGalleryCap(tierRef, { mode: effectiveUserMode, max: maxPhotos }, photos.length + files.length);
-      const remaining = Math.max(0, cap.max - photos.length);
+      // The count is read from the store at admission, not from this render:
+      // a drop's images go in first and its projects and PSDs follow through
+      // this same callback, before React re-renders. A count from the render
+      // let each of them take the slot the images had just used.
+      const inGallery = () => useGalleryStore.getState().photos.length;
+      const cap = await decideGalleryCap(tierRef, { mode: effectiveUserMode, max: maxPhotos }, inGallery() + files.length);
+      const remaining = Math.max(0, cap.max - inGallery());
       if (remaining <= 0) {
         toast.error(capMessage(cap.mode, cap.max));
         return { outcomes };
@@ -794,7 +799,7 @@ export function useImageSession({
       }
       return { outcomes };
     },
-    [activePhotoId, hasBeenModified, layerRevision, stamp, loadImageFromPixels, savePhotoEdit, photos.length, maxPhotos, effectiveUserMode, tierRef, prefs.canvasArtboard, prefs.canvasPadding, prefs.canvasBgColor],
+    [activePhotoId, hasBeenModified, layerRevision, stamp, loadImageFromPixels, savePhotoEdit, maxPhotos, effectiveUserMode, tierRef, prefs.canvasArtboard, prefs.canvasPadding, prefs.canvasBgColor],
   );
 
   // The add funnel (drop, Browse Files, New, paste). A .ihorse in the list
