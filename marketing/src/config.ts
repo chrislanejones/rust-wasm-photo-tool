@@ -1,4 +1,4 @@
-import { APP_URL, ROUTES } from "./seo";
+import { APP_URL } from "./seo";
 
 /** The editor. Its own hostname on the same registrable domain, so a share link
  *  and a sign-in cookie both read as Image Horse rather than as some build host. */
@@ -16,31 +16,6 @@ export const WEB3FORMS_KEY: string =
 
 export const GITHUB_URL = "https://github.com/chrislanejones/rust-wasm-photo-tool";
 export const CODEBERG_URL = "https://codeberg.org/chrislanejones/rust-wasm-photo-tool";
-
-/** Every page, in nav order. The nav, the mobile sheet, the footer and the ⌘K
- *  palette all read this — and it is now a projection of `ROUTES` in seo.ts, so
- *  the sitemap and the prerender read the same list too. A page that is in the
- *  nav is in the sitemap, always; there is no longer a second place to forget.
- *
- *  `footerOnly` routes are filtered out here rather than being kept out of
- *  ROUTES: the legal pages still need a sitemap entry and a prerendered head,
- *  they just do not belong in a nav of places to go. `toolPage` routes are
- *  filtered out for the mirror-image reason — there are ten of them and they
- *  have their own column in the footer and their own panel in the nav, so
- *  letting them into this list would bury the seven actual places on the
- *  site. */
-export const PAGES = ROUTES.filter((r) => !r.footerOnly && !r.toolPage && !r.under).map(({ to, label }) => ({
-  to,
-  label,
-}));
-
-
-/** The legal documents, for the footer's second row. Same projection, opposite
- *  filter, so a new `footerOnly: true` route lands here and nowhere else. */
-export const LEGAL_PAGES = ROUTES.filter((r) => r.footerOnly).map(({ to, label }) => ({
-  to,
-  label,
-}));
 
 /** A file in the repository, on GitHub's default branch.
  *

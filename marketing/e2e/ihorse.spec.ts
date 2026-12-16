@@ -256,16 +256,18 @@ test("a file that is not a project says so", async ({ page }) => {
   );
 });
 
-test("the Command Palette finds the page", async ({ page }) => {
+test("the Learn menu and the footer both lead to the page", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  // The panel fades in over 160 ms; a click that lands inside that window can
+  // miss the lower rows. Not what this test is about, so turn the motion off.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await page.getByRole("button", { name: /Search this site/ }).click();
-  const input = page.getByPlaceholder("Search pages, sections, source…");
-  await input.fill("ihorse");
-  await expect(
-    page.getByRole("option", { name: /^Project file \(\.ihorse\)/ }),
-  ).toBeVisible();
-  await input.press("Enter");
+  await page.getByRole("button", { name: "Learn", exact: true }).click();
+  await page.locator("#ih-panel").getByRole("link", { name: /Project file \(\.ihorse\)/ }).click();
+  await expect(page).toHaveURL(/\/ihorse$/);
+
+  await page.goto("/");
+  await page.locator("footer").getByRole("link", { name: "Project file (.ihorse)" }).click();
   await expect(page).toHaveURL(/\/ihorse$/);
 });
 

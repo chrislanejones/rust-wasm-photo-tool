@@ -6,41 +6,32 @@
 // entry, written by hand so the scope is explicit rather than whatever a
 // synth-from-src heuristic happens to pick up.
 //
-// SCOPE — Chris, 09-24-2026: the marketing vocabulary, not the editor's
-// primitives. And within marketing, the point of the sync is that a Claude
-// Design mockup comes out already written in our tokens and class names, so
-// what earns a place here is what a mockup would actually COMPOSE:
+// SCOPE — the marketing vocabulary, not the editor's primitives. The point of
+// the sync is that a Claude Design mockup comes out already written in our
+// tokens and class names, so what earns a place here is what a mockup would
+// actually COMPOSE. Since the paper-and-ink redesign (12-2026) most of that
+// vocabulary is CSS (site.css: .ih-tab, the outline rules, .ih-grid-*), and
+// the components are the shell every page sits in:
 //
-//   ButtonSet   the .cta family — the site's only real button vocabulary
-//   Slider      the one form control
+//   SiteHeader  logo, Tools / Learn panel, phone sheet, Open editor
+//   SiteFooter  the dark footer: closing line, horse, four link columns
 //   Pager       page-at-a-time navigation (Trail Log; reusable by design)
-//   NextCards   the four-card grid that closes every page
-//   Footer      the site footer, including the horse variant
-//   Nav         the floating pill nav + mega menu
 //
 // Deliberately NOT here, with reasons:
-//   CubeLetters / HorseTrot  three/webgpu behind a lazy chunk boundary; they
-//                            need a GPU adapter the design runtime may not
-//                            have, and a card that renders a blank canvas is
-//                            worse than no card.
-//   OraViewer                an interactive file-drop surface; there is
-//                            nothing to see without a .ora in hand.
-//   CommandPalette           opens on a keystroke over the whole page.
-//   OraFaq / OraSubPage      page scaffolding for four specific pages.
-//   NajiBanner               a single fixed site-wide bar, not a part.
-//   Icons / NajiArabic       an icon map and one glyph.
+//   OraViewer / IhorseViewer  interactive file-drop surfaces; there is
+//                             nothing to see without a file in hand.
+//   FormatPage / LegalDoc     page scaffolding for specific pages.
+//   NajiBanner                a single homepage bar, not a part.
+//   Icons / NajiArabic        an icon map and one glyph.
 //
-// Nav, Footer, NextCards and Pager reach for react-router, so previews wrap
-// in a MemoryRouter — see `provider` in .design-sync/config.json.
+// All three reach for react-router, so previews wrap in a MemoryRouter — see
+// `provider` in .design-sync/config.json.
 // Must be first — see the file for why.
 import "./ds-shim";
 
-export { default as ButtonSet } from "./components/ButtonSet";
-export { default as Slider } from "./components/Slider";
+export { default as SiteHeader } from "./components/site/SiteHeader";
+export { default as SiteFooter } from "./components/site/SiteFooter";
 export { default as Pager } from "./components/Pager";
-export { default as NextCards } from "./components/NextCards";
-export { default as Footer } from "./components/Footer";
-export { default as Nav } from "./components/Nav";
 
 // Re-exported so `cfg.provider.component` can resolve it: the provider has to
 // be an export of THIS bundle (window.ImageHorseMarketing.*), not a bare npm

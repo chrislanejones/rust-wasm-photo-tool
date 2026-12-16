@@ -5,22 +5,9 @@ import App from "./App";
 // tokens first — styles.css consumes every one of these custom properties.
 import "./tokens.css";
 import "./styles.css";
-import "./tool-page.css";
-import "./openraster.css";
-import "./ihorse.css";
-import "./trail.css";
 import "./pager.css";
-import "./features.css";
-// One stylesheet per v2 page, so the parallel ports never share a file.
-import "./about.css";
-import "./contact.css";
-import "./blog.css";
+// The blog posts' body vocabulary (figures, captions, code, sources).
 import "./blog-post.css";
-import "./architecture.css";
-import "./design-system.css";
-import "./legal.css";
-import "./footer.css";
-import "./shot-annotations.css";
 // The 2026-12 site: header, menu, footer and the shared responsive classes.
 import "./site.css";
 // One stylesheet per page. Imported here, not from the page, so the

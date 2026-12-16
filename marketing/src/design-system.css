@@ -1,3 +1,0 @@
-/* Nothing uses this file any more. The /design-system page keeps its rules in
-   pages/DesignSystem.css (dt-*), and the ds-* components it styled are gone.
-   Its import in main.tsx can be removed, and then this file deleted. */

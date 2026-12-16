@@ -136,7 +136,10 @@ test("the site swatches and spacing show the site's token values", async ({ page
     const cs = getComputedStyle(el);
     return Object.fromEntries(names.map((n) => [n, cs.getPropertyValue(`--${n}`).trim()]));
   }, Object.keys(SITE_BOARD_TOKENS).filter((k) => k.startsWith("b-")));
-  for (const [name, value] of Object.entries(live)) expect(value, `--${name}`).toBe(SITE_BOARD_TOKENS[name]);
+  // The production build minifies custom properties (`0.02` comes out `.02`), so
+  // compare the numbers, not their spelling.
+  const norm = (v: string) => v.replace(/(^|[^\d.])0\./g, "$1.").replace(/\s+/g, " ");
+  for (const [name, value] of Object.entries(live)) expect(norm(value), `--${name}`).toBe(norm(SITE_BOARD_TOKENS[name]));
 
   // Spacing rows: the label's pixels and the bar's width both come from the token.
   const rows = page.locator(".dt-space[data-token]");

@@ -161,3 +161,12 @@ Two things follow, and the second is the dangerous one:
 The remote was verified intact after this run (16 imports, read back with
 `get_file`), so nothing shipped broken. But the only reason is that this
 re-sync had nothing to upload.
+
+- **12-2026 redesign: the synced surface changed and has NOT been re-synced
+  yet.** `ds-entry.ts` now exports SiteHeader, SiteFooter and Pager; the old
+  ButtonSet, Slider, NextCards, Footer and Nav are deleted, with their
+  previews. Their styles live in `marketing/src/site.css`, not `styles.css`,
+  so before the next sync make `cssEntry` cover both (or give the bundle an
+  entry stylesheet that imports both) and look at the cards: the previews
+  wrap the components in `.board--cream.ih-site`, the cream paper the whole
+  site now sits on.
