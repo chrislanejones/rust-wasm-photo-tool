@@ -15,6 +15,29 @@ The Vercel marketing project has Root Directory `marketing` and reads
 [`vercel.json`](vercel.json), publishing `dist`. The repository's root Vercel
 configuration builds the editor at edit.imagehorse.app.
 
+## How the site is put together
+
+The December 2026 redesign ("paper, ink, and a line you can trust"). The
+design rules are on the site itself, at `/design-system#site`.
+
+- `src/App.tsx` wraps every route in the same shell:
+  `components/site/SiteHeader.tsx` (the bar, the Tools and Learn panels, the
+  phone menu) and `components/site/SiteFooter.tsx`.
+- `src/site/nav.ts` is the site map: the tool groups, the Learn pages and the
+  footer columns. The header, the phone menu, the footer, `/tools` and
+  `/sitemap` all read it. A new page also needs its entry in `src/seo.ts`
+  (title, description, sitemap, prerender) and `src/routes.ts`.
+- `src/site/flags.ts` holds the product facts the copy depends on
+  (`PSD_IN_EDITOR`, `PRO_OPEN`). Flip one in the PR that ships the feature.
+- `src/site/season.ts` turns the Christmas dressing on and off.
+- Each page is `src/pages/<Page>.tsx` with its rules in `src/pages/<Page>.css`.
+  Every stylesheet is imported once, in `src/main.tsx`, so the prerendered HTML
+  links all of them before the page hydrates. CSS is global: page classes
+  carry a short page prefix.
+- `src/site.css` holds the shared pieces (the tab on a box's edge, the header,
+  menu and footer) and the responsive classes every page uses (`ih-pad-2xl`,
+  `ih-opening`, `ih-h1`, `ih-grid-22`, …).
+
 ## Release routine
 
 Update the latest release in [../README.md](../README.md), append the dated

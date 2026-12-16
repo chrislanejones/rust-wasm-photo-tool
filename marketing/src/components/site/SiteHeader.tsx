@@ -41,6 +41,7 @@ export default function SiteHeader() {
   const headerRef = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
 
   // A page change closes everything.
@@ -76,6 +77,19 @@ export default function SiteHeader() {
     closeButton.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setSheet(false);
+      // Keep Tab inside the menu: the page behind it is covered.
+      if (e.key === "Tab" && sheetRef.current) {
+        const items = sheetRef.current.querySelectorAll<HTMLElement>("a[href], button");
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }
     };
     document.addEventListener("keydown", onKey);
     const opener = menuButton.current;
@@ -185,7 +199,7 @@ export default function SiteHeader() {
       )}
 
       {sheet && (
-        <div className="mn-sheet" id="ih-sheet" role="dialog" aria-modal="true" aria-label="Menu">
+        <div ref={sheetRef} className="mn-sheet" id="ih-sheet" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="mn-sheet__bar">
             <Link to="/" className="ih-logo">
               <img src="/images/logo.png" alt="" width={36} height={36} /> Image Horse
