@@ -83,18 +83,27 @@ export interface CapturedDocument {
  * way .ora export does, so text and shapes reach the file as pixels.
  */
 export function captureLayeredDocument(tool: ImageHorseTool): Promise<CapturedDocument> {
-  return documentQueue(() => captureInQueue(tool));
-}
-
-async function captureInQueue(tool: ImageHorseTool): Promise<CapturedDocument> {
-  // Start only from a settled document. The active photo moved but the engine's
-  // did not: that switch's load has not reached the queue yet, and the export
-  // would be of a photo the person has already left.
+  // Which photo is exported is decided HERE, when the export is asked for:
+  // the caller names the file after the engine's photo in this same turn. The
+  // capture itself runs later, behind any load already queued, so the queued
+  // part checks that it is still that photo before it reads a pixel; else a
+  // load landing first would put B's pixels in a file named for A (CodeRabbit
+  // on #639).
+  // And only from a settled document: the active photo moved but the engine's
+  // did not, so the export would be of a photo the person has already left.
   const g = useGalleryStore.getState();
   if (g.activePhotoId !== g.documentPhotoId) {
-    throw new Error("A photo is still opening. Export again once it has.");
+    return Promise.reject(new Error("A photo is still opening. Export again once it has."));
   }
-  const startedOn = documentStamp();
+  const askedOn = documentStamp();
+  return documentQueue(() => captureInQueue(tool, askedOn));
+}
+
+const CHANGED_MID_EXPORT =
+  "The photo changed while it was being exported, so nothing was saved. Export it again.";
+
+async function captureInQueue(tool: ImageHorseTool, askedOn: string): Promise<CapturedDocument> {
+  if (documentStamp() !== askedOn) throw new Error(CHANGED_MID_EXPORT);
   const flattenedAnnotations = await flattenAllLayersInPlace(tool);
 
   const stack = await tool.capture_layer_stack();
@@ -123,9 +132,7 @@ async function captureInQueue(tool: ImageHorseTool): Promise<CapturedDocument> {
   }
 
   const { rgba: composite } = await decodePng(await tool.export_png());
-  if (documentStamp() !== startedOn) {
-    throw new Error("The photo changed while it was being exported, so nothing was saved. Export it again.");
-  }
+  if (documentStamp() !== askedOn) throw new Error(CHANGED_MID_EXPORT);
 
   return {
     doc: { width, height, layers, activeIndex, composite, notes: [] },

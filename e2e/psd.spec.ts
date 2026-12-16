@@ -106,18 +106,25 @@ async function readDocument(page: Page) {
   });
 }
 
-/** Drop files on the window the way a desktop drop arrives: no type. */
+/** Drop a file on the window the way a desktop drop arrives: no type. */
 async function dropOnWindow(page: Page, name: string, bytes: Uint8Array): Promise<void> {
+  await dropAllOnWindow(page, [{ name, bytes }]);
+}
+
+/** Drop several files in ONE drop, so the app sees them as one batch. */
+async function dropAllOnWindow(page: Page, files: { name: string; bytes: Uint8Array }[]): Promise<void> {
   await page.evaluate(
-    ({ name, b64 }) => {
-      const raw = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    (files) => {
       const dt = new DataTransfer();
-      dt.items.add(new File([raw], name));
+      for (const { name, b64 } of files) {
+        const raw = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        dt.items.add(new File([raw], name));
+      }
       for (const type of ["dragenter", "dragover", "drop"]) {
         window.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
       }
     },
-    { name, b64: Buffer.from(bytes).toString("base64") },
+    files.map(({ name, bytes }) => ({ name, b64: Buffer.from(bytes).toString("base64") })),
   );
 }
 
@@ -263,6 +270,58 @@ test("an opened PSD keeps its layers through a reload, with no edit after the op
       timeout: 30_000,
     })
     .toEqual(["Base", "Dot"]);
+});
+
+test("two PSDs dropped together both keep their layers through a reload", async ({ page }) => {
+  // One drop is one batch: the second PSD's add replaces the engine's
+  // document a moment after the first one's layers were restored. The add
+  // must save the photo the engine holds THEN, not the one that was open
+  // when the drop began.
+  await openWithPhoto(page);
+  const twoLayers = (bottom: string, top: string, rgb: [number, number, number]) =>
+    agPsd.writePsdUint8Array(
+      {
+        width: 32,
+        height: 32,
+        imageData: solid(32, 32, [...rgb, 255]),
+        children: [
+          { name: bottom, left: 0, top: 0, imageData: solid(32, 32, [...rgb, 255]) },
+          { name: top, left: 8, top: 8, imageData: solid(8, 8, [230, 30, 30, 255]) },
+        ],
+      },
+      { generateThumbnail: false },
+    );
+  await dropAllOnWindow(page, [
+    { name: "first.psd", bytes: twoLayers("First base", "First dot", [20, 40, 220]) },
+    { name: "second.psd", bytes: twoLayers("Second base", "Second dot", [20, 180, 60]) },
+  ]);
+  await expect(page.getByText("Opened second: 2 layers", { exact: true })).toBeVisible({ timeout: 60_000 });
+
+  await page.waitForTimeout(10_000);
+  await page.reload();
+  const resume = page.getByRole("button", { name: /Resume editing/ });
+  await expect(resume, "the welcome-back screen offers Resume").toBeVisible({ timeout: 30_000 });
+  await resume.click();
+  await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 60_000 });
+  await expect(page.locator(".photo-thumb")).toHaveCount(3, { timeout: 30_000 });
+
+  const layerNames = async () => {
+    try {
+      await exposeEngine(page);
+      return (await readDocument(page)).layers.map((l) => l.name);
+    } catch (err) {
+      if (String(err).includes("engine document replaced")) return null;
+      throw err;
+    }
+  };
+  await page.locator(".photo-thumb").nth(1).click();
+  await expect
+    .poll(layerNames, { message: "the first PSD's layers came back", timeout: 30_000 })
+    .toEqual(["First base", "First dot"]);
+  await page.locator(".photo-thumb").nth(2).click();
+  await expect
+    .poll(layerNames, { message: "the second PSD's layers came back", timeout: 30_000 })
+    .toEqual(["Second base", "Second dot"]);
 });
 
 test("a 32-bit PSD is refused with what to do instead", async ({ page }) => {

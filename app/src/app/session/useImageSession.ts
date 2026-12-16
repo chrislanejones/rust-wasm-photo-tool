@@ -599,20 +599,29 @@ export function useImageSession({
         toast.error(capMessage(cap.mode, cap.max));
       }
 
+      // The outgoing photo is the one the ENGINE holds now, as a photo switch
+      // reads it, and its flags are read from the store now. Not this
+      // render's values: one drop of several PSDs opens them through this
+      // same callback, one after another, so a later add would still see the
+      // photo (or the empty gallery) from when the drop began, skip the save,
+      // and replace the previous PSD's restored layers unsaved (CodeRabbit on
+      // #639; e2e psd "two PSDs dropped together").
       // `layerRevision` included for the same reason as the autosave effect:
       // a layer-panel-only edit moves neither of the other two (#53).
+      const outgoingId = getEngineDocument() ?? activePhotoId;
+      const now = useGalleryStore.getState();
       if (
-        activePhotoId &&
-        (stamp.state.undoCount > 0 || hasBeenModified || layerRevision > 0)
+        outgoingId &&
+        (stamp.state.undoCount > 0 || now.hasBeenModified || now.layerRevision > 0)
       ) {
         setModifiedPhotos((prev) => {
-          if (prev.has(activePhotoId)) return prev;
+          if (prev.has(outgoingId)) return prev;
           const next = new Set(prev);
-          next.add(activePhotoId);
+          next.add(outgoingId);
           return next;
         });
       }
-      if (activePhotoId && stamp.toolRef.current) {
+      if (outgoingId && stamp.toolRef.current) {
         // The import loads the first new file into the engine, after which
         // the outgoing photo can no longer be captured. So a typed number
         // draft is decided first, as a photo switch decides it, and an
@@ -626,7 +635,7 @@ export function useImageSession({
         // other refusal" and let the import replace unsaved edits.
         const saveOutgoing = async () => {
           const before = draftState();
-          const ok = await savePhotoEdit(activePhotoId, stamp.toolRef);
+          const ok = await savePhotoEdit(outgoingId, stamp.toolRef);
           const after = draftState();
           return { ok, draft: before.open || after.open || after.epoch !== before.epoch };
         };

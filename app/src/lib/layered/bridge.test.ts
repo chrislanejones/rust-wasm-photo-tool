@@ -63,6 +63,31 @@ describe("captureLayeredDocument", () => {
     expect(reads).toEqual([]);
   });
 
+  it("refuses when a load queued before the export lands first: the file is named for the photo it was asked on", async () => {
+    // Settled on A when asked, so the caller names the file for A. A load
+    // already in the queue lands B before the capture's turn.
+    const queue = makeLoadQueue();
+    setLayeredCaptureQueue(queue);
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    const loadB = queue(async () => {
+      await held;
+      useGalleryStore.setState((g) => ({ activePhotoId: "b", documentPhotoId: "b", documentRevision: g.documentRevision + 1 }));
+    });
+    const reads: number[] = [];
+    try {
+      const capture = captureLayeredDocument(fakeTool((i) => reads.push(i)));
+      release();
+      await loadB;
+      await expect(capture).rejects.toThrow(
+        "The photo changed while it was being exported, so nothing was saved. Export it again.",
+      );
+      expect(reads).toEqual([]);
+    } finally {
+      setLayeredCaptureQueue(null);
+    }
+  });
+
   it("runs in the document queue, so a switch asked for mid-export (A→B→A) loads after it", async () => {
     // The app registers useEngineCore's queue; this is the same queue.
     const queue = makeLoadQueue();
