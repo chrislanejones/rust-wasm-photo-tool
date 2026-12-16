@@ -5,7 +5,7 @@
 import type { MutableRefObject } from "react";
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
-import { captureLayeredDocument } from "./bridge";
+import { captureLayeredDocument } from "@/lib/layered/bridge";
 import type { FormatSpec } from "./types";
 import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
 

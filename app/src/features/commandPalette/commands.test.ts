@@ -198,6 +198,8 @@ const AUDITED_NOT_DESTRUCTIVE = [
   // a new photo and never replaces the open one.
   "action.save-project",
   "action.open-project",
+  "action.open-psd",
+  "action.export-psd",
   "action.undo",
   "action.redo",
   "action.toggle-tools",
@@ -235,7 +237,7 @@ describe("every command is audited as destructive or not (voice confirms the des
 
 // ── Save / Open Project (.ihorse, ADR-117 Night 2) ──────────────────────────
 describe("project commands", () => {
-  const project = { save: vi.fn(), open: vi.fn() };
+  const project = { save: vi.fn(), open: vi.fn(), savePsd: vi.fn(), openPsd: vi.fn() };
   it("are off until useImageSession registers them, and Save needs a photo", () => {
     const none = buildPaletteCommands({ photoCount: 1 });
     expect(byId(none, "action.save-project")!.disabled).toBe(true);
@@ -250,5 +252,18 @@ describe("project commands", () => {
     byId(cmds, "action.open-project")!.run();
     expect(project.save).toHaveBeenCalledTimes(1);
     expect(project.open).toHaveBeenCalledTimes(1);
+  })
+  it("Open PSD… and Export as PSD run their handlers, and Export needs a photo (docs/22)", () => {
+    const empty = buildPaletteCommands({ photoCount: 0, project });
+    expect(byId(empty, "action.export-psd")!.disabled).toBe(true);
+    expect(byId(empty, "action.open-psd")!.disabled).toBe(false);
+    const cmds = buildPaletteCommands({ photoCount: 1, project });
+    byId(cmds, "action.open-psd")!.run();
+    byId(cmds, "action.export-psd")!.run();
+    expect(project.openPsd).toHaveBeenCalledTimes(1);
+    expect(project.savePsd).toHaveBeenCalledTimes(1);
+    // "photoshop" finds the built-in commands, not Settings → Plugins.
+    expect(byId(cmds, "action.open-psd")!.keywords).toContain("photoshop");
+    expect(byId(cmds, "settings.plugins")!.keywords).not.toContain("photoshop");
   });
 });

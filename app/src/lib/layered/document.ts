@@ -1,6 +1,7 @@
-// The one shape a format plugin speaks: a layered document as plain bytes.
+// The one shape a layered format speaks: a layered document as plain bytes.
 //
-// A format plugin (see registry.ts) never sees the engine. It turns a file
+// A layered codec (the built-in PSD in lib/psd, or a format plugin in
+// lib/plugins) never sees the engine. It turns a file
 // into THIS and this into a file, and `bridge.ts` is the only code that moves
 // a LayeredDocument in and out of the wasm engine. So a new format is a pure
 // codec — testable in node with a Uint8Array, no wasm, no React — and the

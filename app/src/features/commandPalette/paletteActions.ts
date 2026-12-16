@@ -30,7 +30,8 @@ interface PaletteActions {
   adjustBrushSize?: (direction: -1 | 1) => void;
 }
 
-/** Save / Open Project (.ihorse, ADR-117). Published by useImageSession,
+/** Save / Open Project (.ihorse, ADR-117), and the same pair for Photoshop
+ *  (.psd, built in, docs/22). Published by useImageSession,
  *  which holds the engine and the add funnel, rather than through
  *  useKeyboardShortcuts: neither has a key, and routing them there would mean
  *  two more AppShell props on a file at its line cap. A separate field so the
@@ -39,6 +40,10 @@ export interface ProjectActions {
   save: () => void;
   /** Opens the browser's file picker: call it from a click or a key press. */
   open: () => void;
+  /** Export the open photo, every layer, as a .psd. */
+  savePsd: () => void;
+  /** The file picker for a .psd, opened as a new photo with its layers. */
+  openPsd: () => void;
 }
 
 interface PaletteActionsState {

@@ -45,8 +45,10 @@ import { rememberFileDate } from "@/lib/photoNameFacts";
 import { fingerprintAtImport } from "@/features/gallery/photoFingerprints";
 import { addFilesWithProjects, pickProjectFile } from "@/lib/ihorse/addFiles";
 import { downloadIhorseWithToast } from "@/lib/ihorse/download";
+import { downloadPsdWithToast } from "@/lib/psd/download";
+import { PSD_ACCEPT } from "@/lib/psd/format";
 import { setProjectActions } from "@/features/commandPalette/paletteActions";
-import { isIhorseFile } from "@/lib/ihorse/format";
+import { isProjectFile } from "@/lib/projectFiles";
 
 /**
  * How long the idle debounce waits before archiving — v8.35, and the number is
@@ -796,11 +798,12 @@ export function useImageSession({
   );
 
   // The add funnel (drop, Browse Files, New, paste). A .ihorse in the list
-  // opens as a project, with its layers and live objects (ADR-117, Night 2);
-  // without one this is exactly `addImages`.
+  // opens as a project, with its layers and live objects (ADR-117, Night 2),
+  // and a .psd with its layers (docs/22); without either this is exactly
+  // `addImages`.
   const handleAddPhotos = useCallback(
     (files: File[], opts?: { skipArtboard?: boolean }): Promise<AddPhotosResult> =>
-      files.some(isIhorseFile)
+      files.some(isProjectFile)
         ? addFilesWithProjects(files, opts, {
             stampToolRef: stamp.toolRef,
             flushToCanvas: stamp.flushToCanvas,
@@ -811,7 +814,8 @@ export function useImageSession({
     [addImages, stamp.toolRef, stamp.flushToCanvas, stamp.syncState],
   );
 
-  // The palette's Save / Open Project (.ihorse). The file is named after the
+  // The palette's Save / Open Project (.ihorse) and Open PSD… / Export as PSD.
+  // The file is named after the
   // photo the ENGINE holds, read when Save runs (a rename since still counts).
   useEffect(() => {
     const engineName = () => {
@@ -821,9 +825,17 @@ export function useImageSession({
     setProjectActions({
       save: () => void downloadIhorseWithToast({ stampToolRef: stamp.toolRef, imageName: engineName() }),
       open: () => pickProjectFile((f) => void handleAddPhotos([f])),
+      savePsd: () =>
+        void downloadPsdWithToast({
+          stampToolRef: stamp.toolRef,
+          flushToCanvas: stamp.flushToCanvas,
+          syncState: stamp.syncState,
+          imageName: engineName(),
+        }),
+      openPsd: () => pickProjectFile((f) => void handleAddPhotos([f]), PSD_ACCEPT),
     });
     return () => setProjectActions(null);
-  }, [stamp.toolRef, handleAddPhotos]);
+  }, [stamp.toolRef, stamp.flushToCanvas, stamp.syncState, handleAddPhotos]);
 
   // ── Put a photo INTO the engine ────────────────────────────────────────────
   // The tail of a selection, shared with the phone→editor catch-up below: op-log

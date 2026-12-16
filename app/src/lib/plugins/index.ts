@@ -14,6 +14,7 @@ export {
   subscribePlugins,
   activeFormats,
   activeFormatById,
+  retiredPluginNote,
 } from "./state";
 export { PLUGIN_API_VERSION, PluginError } from "./types";
 export type {
@@ -23,6 +24,6 @@ export type {
   InstalledPlugin,
   PluginModule,
 } from "./types";
-export type { LayeredDocument, LayeredLayer } from "./document";
+export type { LayeredDocument, LayeredLayer } from "@/lib/layered/document";
 export { downloadPluginFormatWithToast } from "./download";
 export { importPluginFormatAsNewPhoto } from "./importAsNewPhoto";

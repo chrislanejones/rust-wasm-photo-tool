@@ -8,7 +8,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { IDBFactory } from "fake-indexeddb";
-import { compositeLayers, type LayeredDocument } from "./document";
+import { compositeLayers, type LayeredDocument } from "@/lib/layered/document";
 
 const FIXTURE = readFileSync(
   join(__dirname, "../../../../e2e/fixtures/layered-json.plugin.js"),
@@ -180,6 +180,70 @@ describe("adding, keeping and removing", () => {
     await boot();
     await state.hydrateInstalledPlugins();
     expect(state.installedPlugins()).toEqual([]);
+  });
+});
+
+// ── PSD is built in now (docs/22-Native-PSD-Plan.md) ──────────────────────
+/** A format declaration the old PSD plugin made, spliced into the fixture. */
+const PSD_FORMAT = `{
+      id: "psd",
+      label: "PSD",
+      hint: "Layered · Photoshop",
+      extension: ".psd",
+      accept: ".psd",
+      mime: "image/vnd.adobe.photoshop",
+      describe: "The old plugin PSD.",
+      read() { throw new Error("the plugin's PSD reader ran"); },
+      write() { return new Uint8Array(); },
+    },`;
+/** A plugin bringing PSD AND its own format. */
+const PSD_AND_IHL = FIXTURE.replace("formats: [", `formats: [${PSD_FORMAT}`);
+/** The old PSD plugin: PSD and nothing else. */
+const PSD_ONLY = FIXTURE.replace('id: "layered-json"', 'id: "old-psd"')
+  .replace('name: "Layered JSON (test plugin)"', 'name: "Old PSD"')
+  .replace(/formats: \[[\s\S]*\],\n\};\s*$/, `formats: [${PSD_FORMAT}],\n};\n`);
+
+/** Put a plugin in IndexedDB as an earlier build would have, past `addPlugin`. */
+async function storeAsBefore(source: string) {
+  const store = await import("./store");
+  const mod = await load.loadPluginModule(source);
+  await store.putStoredPlugin({ ...load.manifestOf(mod), source, sourceUrl: null, addedAt: Date.now() });
+  localStorage.setItem(state.pluginKey(mod.id), "1");
+}
+
+describe("a plugin that brings PSD, now that PSD is built in", () => {
+  it("is refused when it is added, naming the format", async () => {
+    await expect(state.addPlugin(PSD_AND_IHL, null)).rejects.toThrow(
+      "PSD is built into Image Horse now, so a plugin can't add it.",
+    );
+    await expect(state.addPlugin(PSD_ONLY, null)).rejects.toThrow(/^PSD is built into Image Horse now/);
+    expect(state.installedPlugins()).toEqual([]);
+  });
+
+  it("already stored with a second format: still loads, the second format stays, psd is the built-in's", async () => {
+    await storeAsBefore(PSD_AND_IHL);
+    await boot();
+    await state.hydrateInstalledPlugins();
+    state.setPluginsAllowed(true);
+    expect(state.installedPlugins().map((p) => p.id)).toEqual(["layered-json"]);
+    expect(state.installedPlugins()[0].formats.map((f) => f.id)).toEqual(["psd", "ihl"]);
+    expect(state.activeFormats().map((f) => f.format.id)).toEqual(["ihl"]);
+    // No plugin answers for psd, so the Download dialog and Settings use the built-in.
+    expect(state.activeFormatById("psd")).toBeUndefined();
+    // The kept format still works: its module loads past the validator.
+    const codec = await state.activeFormatById("ihl")!.format.load();
+    expect(codec.read(codec.write(doc())).layers).toHaveLength(2);
+    expect(state.retiredPluginNote(state.installedPlugins()[0])).toBeNull();
+  });
+
+  it("already stored with PSD alone: does nothing, and its row says it can go", async () => {
+    await storeAsBefore(PSD_ONLY);
+    await boot();
+    await state.hydrateInstalledPlugins();
+    state.setPluginsAllowed(true);
+    expect(state.installedPlugins().map((p) => p.id)).toEqual(["old-psd"]);
+    expect(state.activeFormats()).toEqual([]);
+    expect(state.retiredPluginNote(state.installedPlugins()[0])).toBe("PSD is built in now. You can remove this.");
   });
 });
 

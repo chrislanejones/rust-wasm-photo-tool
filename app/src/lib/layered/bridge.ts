@@ -1,4 +1,5 @@
-// The ONLY code that moves a LayeredDocument in and out of the engine.
+// The ONLY code that moves a LayeredDocument in and out of the engine. Shared
+// by the built-in PSD format (lib/psd) and format plugins (lib/plugins).
 //
 // A format plugin is bytes ⇄ LayeredDocument and nothing more (document.ts).
 // Everything that touches `ImageHorseTool` for a plugin format — reading the
@@ -20,7 +21,8 @@ import type { LayeredDocument, LayeredLayer } from "./document";
 // Engine-call audit (ADR-076): this file's three awaited sites, `capture_layer_stack`
 // for the stack, `get_layer_png` per layer and `export_png` for the merged image,
 // are the "+3: plugins bridge" in engineAsyncMigration.contract.test.ts (175 -> 178).
-// A format plugin itself never calls the engine, so a second format adds none.
+// A codec never calls the engine (a plugin's, or the built-in PSD's in lib/psd),
+// so a second format adds none. The file moved from lib/plugins; the count did not.
 async function engine() {
   const mod = await import("stamp_tool");
   await mod.default(); // idempotent: returns the already-initialized wasm

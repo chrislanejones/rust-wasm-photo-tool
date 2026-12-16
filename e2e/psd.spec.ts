@@ -1,0 +1,265 @@
+import { test, expect } from "./guard/test";
+import type { Page } from "@playwright/test";
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+// Photoshop .psd, built in (docs/22-Native-PSD-Plan.md, Night 1), end to end
+// on the production build:
+//   1. export a 3-layer photo from the Export dialog's PSD tile, drop the file
+//      back on the window with NO type (as a desktop drop often has), and get
+//      the same layers back: names, order, visibility, opacity and pixels
+//   2. a PSD with a group, a mask and a blend mode opens, and the toast names
+//      all three
+//   3. a 32-bit PSD is refused with what to do instead
+//   4. Settings → Import / Export and the command palette reach the same code
+test.setTimeout(180_000);
+const PNG = join(__dirname, "fixtures", "checker.png"); // 256×256, opaque
+
+// The app's own ag-psd builds the fixtures here, so the files are not ones
+// the app's writer made. Its canvas hook is replaced by a plain allocator,
+// as the codec does: node has no canvas.
+// (Typed here: ag-psd is the app's dependency, not the e2e package's.)
+const agPsd = createRequire(join(__dirname, "..", "app", "package.json"))("ag-psd") as {
+  initializeCanvas: (
+    createCanvas: (w: number, h: number) => never,
+    createImageData: (w: number, h: number) => ImageData,
+  ) => void;
+  writePsdUint8Array: (psd: object, options?: { generateThumbnail?: boolean }) => Uint8Array;
+};
+agPsd.initializeCanvas(
+  () => {
+    throw new Error("no canvas in the fixture builder");
+  },
+  (width: number, height: number) =>
+    ({ width, height, data: new Uint8ClampedArray(width * height * 4) }) as unknown as ImageData,
+);
+
+function solid(w: number, h: number, [r, g, b, a]: [number, number, number, number]) {
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++) data.set([r, g, b, a], i * 4);
+  return { width: w, height: h, data };
+}
+
+async function openWithPhoto(page: Page): Promise<void> {
+  await page.route("**/*", (route) => {
+    const url = route.request().url();
+    return /^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(url) || url.startsWith("blob:") || url.startsWith("data:")
+      ? route.continue()
+      : route.abort();
+  });
+  await page.goto("/");
+  const input = page.locator('input[type="file"]').first();
+  await input.waitFor({ state: "attached" });
+  await input.setInputFiles([PNG]);
+  await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 60_000 });
+  await page.waitForTimeout(1500);
+}
+
+/** The engine through the React fiber tree, parked on `window.__ihTool`
+ *  (ihorse-roundtrip.spec.ts). Re-run after an open: the new photo may be a
+ *  new engine instance. */
+async function exposeEngine(page: Page): Promise<void> {
+  const found = () =>
+    page.evaluate(() => {
+      const root = document.querySelector("#root") as unknown as Record<string, unknown>;
+      const key = Object.keys(root).find((k) => k.startsWith("__reactContainer"))!;
+      type Fiber = { child?: Fiber; sibling?: Fiber; memoizedState?: unknown };
+      const isTool = (v: unknown) =>
+        !!v && typeof (v as { add_layer_mask_from?: unknown }).add_layer_mask_from === "function";
+      let tool: unknown = null;
+      const walk = (f: Fiber | undefined, d: number) => {
+        if (!f || tool || d > 600) return;
+        let s = f.memoizedState as { memoizedState?: unknown; next?: unknown } | null;
+        while (s && !tool) {
+          const v = s.memoizedState as { current?: unknown } | undefined;
+          if (isTool(v)) tool = v;
+          else if (v && isTool(v.current)) tool = v.current;
+          s = s.next as typeof s;
+        }
+        walk(f.child, d + 1);
+        walk(f.sibling, d + 1);
+      };
+      walk(root[key] as Fiber, 0);
+      (window as unknown as { __ihTool: unknown }).__ihTool = tool;
+      return !!tool;
+    });
+  await expect.poll(found, { message: "engine handle reachable", timeout: 30_000 }).toBe(true);
+}
+
+/** Layers bottom first (name, visibility, opacity) and the composite's hash. */
+async function readDocument(page: Page) {
+  return page.evaluate(async () => {
+    type T = Record<string, (...a: unknown[]) => Promise<unknown>>;
+    const t = (window as unknown as { __ihTool: T }).__ihTool;
+    const layers = JSON.parse((await t.get_layers()) as string) as Array<{
+      name: string;
+      visible: boolean;
+      opacity: number;
+    }>;
+    return {
+      layers: layers.map(({ name, visible, opacity }) => ({ name, visible, opacity })),
+      composite: (await t.composite_hash_hex()) as string,
+      width: (await t.width()) as number,
+      height: (await t.height()) as number,
+    };
+  });
+}
+
+/** Drop files on the window the way a desktop drop arrives: no type. */
+async function dropOnWindow(page: Page, name: string, bytes: Uint8Array): Promise<void> {
+  await page.evaluate(
+    ({ name, b64 }) => {
+      const raw = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const dt = new DataTransfer();
+      dt.items.add(new File([raw], name));
+      for (const type of ["dragenter", "dragover", "drop"]) {
+        window.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
+      }
+    },
+    { name, b64: Buffer.from(bytes).toString("base64") },
+  );
+}
+
+test("Export as PSD, drop it back with no type: the same layers and the same picture", async ({ page }) => {
+  await openWithPhoto(page);
+  await exposeEngine(page);
+
+  // Two layers over the photo, each with something on it: a shape at 60%
+  // (exactly 153/255, so PSD's one-byte opacity keeps it exactly), and a
+  // hidden one. Export flattens live shapes into pixels (decision 3).
+  await page.evaluate(async () => {
+    type T = Record<string, (...a: unknown[]) => Promise<unknown>>;
+    const t = (window as unknown as { __ihTool: T }).__ihTool;
+    const ink = (await t.add_layer("Ink")) as number;
+    await t.set_active_layer(ink);
+    await t.add_shape_annotation(4, 20, 20, 120, 90, "#ff0000", 6, 0, 0, "#000000", "#000000", 0, 0, 0, 0, 0, new Uint16Array(4));
+    await t.set_layer_opacity(ink, 0.6);
+    const secret = (await t.add_layer("Secret")) as number;
+    await t.set_active_layer(secret);
+    await t.add_shape_annotation(4, 140, 140, 220, 220, "#00aa00", 6, 0, 0, "#000000", "#000000", 0, 0, 0, 0, 0, new Uint16Array(4));
+    await t.set_layer_visible(secret, false);
+  });
+
+  await page.getByRole("button", { name: "Export", exact: true }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("radiogroup", { name: "Format" }).getByRole("radio", { name: "PSD", exact: true }).click();
+  await expect(dialog.getByTestId("export-format-says")).toContainText("Photoshop");
+  const [dl] = await Promise.all([
+    page.waitForEvent("download", { timeout: 30_000 }),
+    dialog.getByRole("button", { name: "Download PSD", exact: true }).click(),
+  ]);
+  expect(dl.suggestedFilename()).toBe("checker.psd");
+  await expect(page.getByText("Exported .psd")).toBeVisible({ timeout: 10_000 });
+  const bytes = new Uint8Array(readFileSync((await dl.path())!));
+  expect(Buffer.from(bytes.subarray(0, 4)).toString("latin1")).toBe("8BPS");
+
+  // What was exported: the live document after the export's flatten.
+  await exposeEngine(page);
+  const before = await readDocument(page);
+  expect(before.layers.map((l) => l.name)).toEqual(expect.arrayContaining(["Ink", "Secret"]));
+
+  await dropOnWindow(page, "checker.psd", bytes);
+  await expect(page.getByText(`Opened checker: ${before.layers.length} layers`, { exact: true })).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.getByText("That doesn't look like an image")).toHaveCount(0);
+
+  await exposeEngine(page);
+  const after = await readDocument(page);
+  expect(after.width).toBe(before.width);
+  expect(after.height).toBe(before.height);
+  expect(after.layers.map((l) => l.name)).toEqual(before.layers.map((l) => l.name));
+  expect(after.layers.map((l) => l.visible)).toEqual(before.layers.map((l) => l.visible));
+  after.layers.forEach((l, i) => expect(l.opacity, l.name).toBeCloseTo(before.layers[i].opacity, 6));
+  expect(after.composite, "the reopened picture is pixel for pixel the exported one").toBe(before.composite);
+});
+
+test("a PSD with a group, a mask and a blend mode opens, and the toast names all three", async ({ page }) => {
+  await openWithPhoto(page);
+  const psd = agPsd.writePsdUint8Array(
+    {
+      width: 32,
+      height: 32,
+      imageData: solid(32, 32, [20, 40, 220, 255]),
+      children: [
+        { name: "Base", left: 0, top: 0, imageData: solid(32, 32, [20, 40, 220, 255]) },
+        {
+          name: "Folder",
+          children: [
+            { name: "Shade", left: 0, top: 0, blendMode: "multiply", imageData: solid(16, 16, [230, 30, 30, 255]) },
+            {
+              name: "Masked",
+              left: 8,
+              top: 8,
+              imageData: solid(8, 8, [30, 200, 60, 255]),
+              mask: { left: 8, top: 8, imageData: solid(8, 8, [255, 255, 255, 255]) },
+            },
+          ],
+        },
+      ],
+    },
+    { generateThumbnail: false },
+  );
+  await dropOnWindow(page, "notes.psd", psd);
+  await expect(page.getByText("Opened notes: 3 layers", { exact: true })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/1 layer group came in as plain layers/)).toBeVisible();
+  await expect(page.getByText(/blend modes Image Horse doesn't have \(multiply\)/)).toBeVisible();
+  await expect(page.getByText(/1 layer mask was dropped/)).toBeVisible();
+  await exposeEngine(page);
+  const doc = await readDocument(page);
+  expect(doc.layers.map((l) => l.name)).toEqual(["Base", "Shade", "Masked"]);
+  expect([doc.width, doc.height]).toEqual([32, 32]);
+});
+
+test("a 32-bit PSD is refused with what to do instead", async ({ page }) => {
+  await openWithPhoto(page);
+  // A header and empty sections: 32-bit is refused from the structure, so no
+  // pixels are needed.
+  const head = new Uint8Array(26 + 4 * 3 + 2);
+  const v = new DataView(head.buffer);
+  head.set([0x38, 0x42, 0x50, 0x53]);
+  v.setUint16(4, 1); // version
+  v.setUint16(12, 3); // channels
+  v.setUint32(14, 2); // height
+  v.setUint32(18, 2); // width
+  v.setUint16(22, 32); // bits
+  v.setUint16(24, 3); // RGB
+  const bytes = new Uint8Array([...head, ...new Uint8Array(2 * 2 * 3 * 4)]);
+  await dropOnWindow(page, "deep.psd", bytes);
+  await expect(
+    page.getByText(
+      "Couldn't open that PSD. This PSD is 32-bit. Image Horse reads 8-bit PSDs: in Photoshop, Image › Mode › 8 Bits/Channel, then save a copy.",
+    ),
+  ).toBeVisible({ timeout: 30_000 });
+});
+
+test("Settings → Import / Export and the command palette reach PSD", async ({ page }) => {
+  await openWithPhoto(page);
+  await page.getByRole("button", { name: "Settings", exact: true }).first().click();
+  const settings = page.getByRole("dialog").filter({ hasText: "Settings" }).first();
+  await settings.getByRole("tab", { name: "Import / Export", exact: true }).click();
+  await expect(settings.getByRole("heading", { name: "Photoshop (.psd)" })).toBeVisible();
+  // The old "PSD … come as plugins" pointer is gone.
+  await expect(settings.getByText(/Photoshop PSD and other layered formats come as plugins/)).toHaveCount(0);
+  const [dl] = await Promise.all([
+    page.waitForEvent("download", { timeout: 30_000 }),
+    settings.getByRole("button", { name: "Export as .psd", exact: true }).click(),
+  ]);
+  expect(dl.suggestedFilename()).toBe("checker.psd");
+  // The download's temp path has no name of its own; hand it over as checker.psd.
+  await settings.getByLabel("Import .psd file").setInputFiles({
+    name: "checker.psd",
+    mimeType: "image/vnd.adobe.photoshop",
+    buffer: readFileSync((await dl.path())!),
+  });
+  await expect(page.getByText(/^Opened checker: \d+ layers?$/)).toBeVisible({ timeout: 60_000 });
+  await page.keyboard.press("Escape");
+
+  await page.locator("canvas.main-canvas").click({ position: { x: 5, y: 5 } }).catch(() => {});
+  await page.keyboard.press("Alt+Comma");
+  const search = page.getByPlaceholder("Search tools, settings, and actions…");
+  await search.fill("photoshop");
+  await expect(page.getByText("Open PSD…", { exact: true })).toBeVisible();
+  await expect(page.getByText("Export as PSD", { exact: true })).toBeVisible();
+});

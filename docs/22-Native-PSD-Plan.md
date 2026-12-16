@@ -2,11 +2,19 @@
 
 [← The Image Horse Project File (.ihorse)](21-Ihorse-Project-Format.md) · [Contents](README.md)
 
-> **Status: PLAN, not built.** Written 2026-12-16. Nothing here is in the app
-> yet. PSD still works only through the plugin
-> ([chapter 17](08-Plugins.md), [ADR-076](adr/076-a-plugin-is-a-file-a-person-adds-from-settings-kept-on-the-device-and-a-format-plugin-never-touches-the-engine.md)).
-> When the work starts, the first commit should turn this into the ADR and
-> mark which nights have shipped, the way chapter 21 does.
+> **Status: Night 1 built** (2026-12-16). PSD is built in: `app/src/lib/psd/`,
+> on `ag-psd` 31.0.2, with the shared layered bridge in `app/src/lib/layered/`.
+> Nights 2 and 3 are still plans. The decisions were taken as recommended:
+> `ag-psd` now, plugins kept, live text and shapes flattened on export.
+> Still to do from Night 1: commit a PSD saved by real Photoshop and one by
+> Photopea or Krita as fixtures (only the owner can make them), measure the
+> 1 GiB cap on a phone, write the ADR, and archive the plugin repo.
+>
+> **One change from the plan below: CMYK files are refused, not opened.**
+> `ag-psd` 31.0.2 doesn't read CMYK at all (its `supportedColorModes` and its
+> README), so a CMYK PSD gets "This PSD is CMYK. … Image › Mode › RGB Color,
+> then save a copy." before `ag-psd` sees it. The budget still counts CMYK at
+> 9 bytes a pixel, so an upgrade that opens that path is already covered.
 
 ## The goal
 

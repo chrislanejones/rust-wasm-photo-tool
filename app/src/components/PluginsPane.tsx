@@ -19,6 +19,7 @@ import {
   addPlugin,
   addPluginFromUrl,
   removePlugin,
+  retiredPluginNote,
   setPluginOn,
   setPluginsAllowed,
   type InstalledPlugin,
@@ -32,6 +33,8 @@ function PluginRow({ plugin, allowed }: { plugin: InstalledPlugin; allowed: bool
   const [removing, setRemoving] = useState(false);
   const headingId = useId();
   const adds = plugin.formats.map((f) => `Import and export ${f.extension}`).join(" · ");
+  // The old PSD plugin: PSD is built in now, so this plugin adds nothing.
+  const retired = retiredPluginNote(plugin);
 
   const remove = async () => {
     setRemoving(true);
@@ -85,6 +88,11 @@ function PluginRow({ plugin, allowed }: { plugin: InstalledPlugin; allowed: bool
           </>
         )}
       </p>
+      {retired && (
+        <p className="pl-1 text-xs text-text" data-testid="plugin-retired">
+          {retired}
+        </p>
+      )}
       <ToggleButtonGroup
         fill
         mode="select"
