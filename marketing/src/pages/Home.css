@@ -1250,13 +1250,11 @@
 /* ── how it got here ─────────────────────────────────────────── */
 .pf-hist {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-lg) var(--space-xl);
+  flex-direction: column;
+  gap: var(--space-md);
 }
 .pf-hist__frame {
-  flex: 5 1 30rem;
-  min-width: 0;
+  width: 100%;
   margin: 0;
   position: relative;
   aspect-ratio: 2048 / 1219;
@@ -1265,8 +1263,22 @@
   border: 1px solid var(--b-rule);
   background: var(--color-paper);
 }
+/* Under the rail: the count, date and link, then the note and what the frame
+ * points out — side by side on a wide screen, stacked on a narrow one. */
 .pf-hist__side {
-  flex: 1 1 12rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-sm) var(--space-xl);
+}
+.pf-hist__when {
+  flex: 1 1 14rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+.pf-hist__what {
+  flex: 2 1 24rem;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -1290,9 +1302,8 @@
 }
 .pf-hist__ctl {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-xs) var(--space-md);
+  gap: var(--space-md);
 }
 .pf-range {
   flex: 1 1 6rem;

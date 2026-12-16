@@ -16,12 +16,21 @@ import ViewerLoading from "../components/ViewerLoading";
  * really opens a .ora, Naji, the history rail and the closing cards. */
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "2026-12-15" → "15 Dec 2026", from the string so server and client agree. */
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** "2026-12-15" → "Dec 15, 2026" (US order), from the string so server and client agree. */
 const dayMonthYear = (iso: string) => {
   const [y, m, d] = iso.split("-");
-  return `${parseInt(d, 10)} ${MONTHS[parseInt(m, 10) - 1]} ${y}`;
+  return `${MONTHS[parseInt(m, 10) - 1]} ${parseInt(d, 10)}, ${y}`;
 };
-const monthYear = (iso: string) => dayMonthYear(iso).replace(/^\d+ /, "");
+/** "2026-12-15" → "December 15, 2026". */
+const longDate = (iso: string) => {
+  const [y, m, d] = iso.split("-");
+  return `${MONTH_NAMES[parseInt(m, 10) - 1]} ${parseInt(d, 10)}, ${y}`;
+};
+const monthYear = (iso: string) => {
+  const [y, m] = iso.split("-");
+  return `${MONTHS[parseInt(m, 10) - 1]} ${y}`;
+};
 
 const things = (n: number) => `${n} ${n === 1 ? "thing" : "things"}`;
 
@@ -1366,33 +1375,19 @@ function fitTo({ width, height }: Shot) {
   return (x: number, y: number) => [x / width, (1 - f) / 2 + (y / height) * f] as const;
 }
 
-const PLAY_MS = 2200;
-
+/* The screenshot runs the full width of the page margin, the rail sits under
+ * it, and the frame's date and note under the rail. Nothing moves on its own:
+ * the rail is the only control. */
 function History() {
   const last = SHOTS.length - 1;
   const [cur, setCur] = useState(last);
-  const [playing, setPlaying] = useState(false);
   // Only frames someone has reached for are downloaded.
   const [seen, setSeen] = useState<ReadonlySet<number>>(() => new Set([last]));
 
-  const show = (i: number) => {
+  const go = (i: number) => {
     setCur(i);
     setSeen((s) => (s.has(i) ? s : new Set(s).add(i)));
   };
-  const go = (i: number) => {
-    setPlaying(false);
-    show(Math.max(0, Math.min(last, i)));
-  };
-
-  useEffect(() => {
-    if (!playing) return;
-    const t = setTimeout(() => {
-      if (cur >= last) return setPlaying(false);
-      setCur(cur + 1);
-      setSeen((s) => new Set(s).add(cur + 1));
-    }, PLAY_MS);
-    return () => clearTimeout(t);
-  }, [playing, cur, last]);
 
   const s = SHOTS[cur];
   const map = fitTo(s);
@@ -1410,14 +1405,14 @@ function History() {
       <div className="pf-hist">
         <figure className="pf-hist__frame">
           {SHOTS.map((x, i) =>
-            seen.has(i) || (playing && i === cur + 1) ? (
+            seen.has(i) ? (
               <img
                 key={x.src}
                 className={i === cur ? "pf-shot pf-on" : "pf-shot"}
                 aria-hidden={i !== cur}
                 src={x.src}
                 srcSet={x.srcSet}
-                sizes={x.srcSet ? "(min-width: 900px) 70vw, 100vw" : undefined}
+                sizes={x.srcSet ? "(min-width: 1400px) 1200px, 92vw" : undefined}
                 alt={x.alt}
                 width={x.width}
                 height={x.height}
@@ -1447,65 +1442,50 @@ function History() {
             })}
           </div>
         </figure>
-        <div className="pf-hist__side">
-          <p className="pf-label">
-            {cur + 1} of {SHOTS.length}
-          </p>
-          <p className="pf-hist__stamp">{s.dateLabel}</p>
-          <p className="pf-hist__note">{s.note}</p>
-          <p>
-            <a className="pf-hist__src" href={s.href}>
-              {s.sourceLabel} ↗
-            </a>
-          </p>
-          {notes.length > 0 && (
-            <ol className="pf-keys" aria-label="What this screenshot points out">
-              {notes.map((a) => (
-                <li className="pf-key" key={a.n}>
-                  <span aria-hidden="true" className="pf-pin">
-                    {a.n}
-                  </span>
-                  <span>
-                    <strong>{a.title}</strong> {a.text}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
+        <div className="pf-hist__ctl">
+          <span className="pf-label">{monthYear(SHOTS[0].date)}</span>
+          <input
+            type="range"
+            className="pf-range"
+            min={0}
+            max={last}
+            step={1}
+            value={cur}
+            onChange={(e) => go(Number(e.target.value))}
+            aria-label="Show the editor as it looked at an earlier release"
+            aria-valuetext={`${longDate(s.date)} — ${s.note}`}
+          />
+          <span className="pf-label">{monthYear(SHOTS[last].date)}</span>
         </div>
-      </div>
-      <div className="pf-hist__ctl">
-        <span className="pf-label">{monthYear(SHOTS[0].date)}</span>
-        <input
-          type="range"
-          className="pf-range"
-          min={0}
-          max={last}
-          step={1}
-          value={cur}
-          onChange={(e) => go(Number(e.target.value))}
-          aria-label="Show the editor as it looked at an earlier release"
-          aria-valuetext={`${s.dateLabel} — ${s.note}`}
-        />
-        <span className="pf-label">{monthYear(SHOTS[last].date)}</span>
-        <div className="pf-actions">
-          <button type="button" className="cta cta--ink-outline" onClick={() => go(cur - 1)} disabled={cur === 0}>
-            Earlier
-          </button>
-          <button type="button" className="cta cta--ink-outline" onClick={() => go(cur + 1)} disabled={cur === last}>
-            Later
-          </button>
-          <button
-            type="button"
-            className="cta cta--ink-outline"
-            onClick={() => {
-              if (playing) return setPlaying(false);
-              show(0);
-              setPlaying(true);
-            }}
-          >
-            {playing ? "Stop" : "Play from the start"}
-          </button>
+        <div className="pf-hist__side">
+          <div className="pf-hist__when">
+            <p className="pf-label">
+              {cur + 1} of {SHOTS.length}
+            </p>
+            <p className="pf-hist__stamp">{longDate(s.date)}</p>
+            <p>
+              <a className="pf-hist__src" href={s.href}>
+                {s.sourceLabel} ↗
+              </a>
+            </p>
+          </div>
+          <div className="pf-hist__what">
+            <p className="pf-hist__note">{s.note}</p>
+            {notes.length > 0 && (
+              <ol className="pf-keys" aria-label="What this screenshot points out">
+                {notes.map((a) => (
+                  <li className="pf-key" key={a.n}>
+                    <span aria-hidden="true" className="pf-pin">
+                      {a.n}
+                    </span>
+                    <span>
+                      <strong>{a.title}</strong> {a.text}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
         </div>
       </div>
     </section>
