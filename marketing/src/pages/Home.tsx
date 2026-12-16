@@ -610,6 +610,9 @@ function Jobs() {
 
 const ICON = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
+/* One set: the live editor in a real Chrome window, 1600×960 at 2×, the same
+ * eight photos in the gallery each time with a different one open. Saved at
+ * 2000×1200, the 5:3 of .pf-shots. Replace them all together, never one. */
 const TOOLS: { name: string; icon: ReactNode; src: string; alt: string; text: string }[] = [
   {
     name: "Presets",
@@ -619,8 +622,8 @@ const TOOLS: { name: string; icon: ReactNode; src: string; alt: string; text: st
         <path d="M19 3v4M17 5h4" />
       </>
     ),
-    src: "/images/app.webp",
-    alt: "The editor open to Presets, previewing Warm on a photo of a green Porsche.",
+    src: "/images/tour-presets.webp",
+    alt: "The editor in a Chrome window, open to Presets: a red Viper split between the original and a Mono preview.",
     text: "Twelve looks. Preview one on the photo before you keep it.",
   },
   {
@@ -632,8 +635,8 @@ const TOOLS: { name: string; icon: ReactNode; src: string; alt: string; text: st
         <path d="M17 3v3M15.5 4.5h3M20 10v3M18.5 11.5h3M9 3v2M8 4h2" />
       </>
     ),
-    src: "/images/s8.webp",
-    alt: "The editor open to the Wand panel, with a selection marching around the bonnet of a white SUV.",
+    src: "/images/tour-wand.webp",
+    alt: "The editor open to Magic Wand, with the sky selected right up to the roof and hood of a white Grand Wagoneer.",
     text: "One click and the selection hugs the edge. Everything you do next stays inside it.",
   },
   {
@@ -644,8 +647,8 @@ const TOOLS: { name: string; icon: ReactNode; src: string; alt: string; text: st
         <path d="M8 13c-2.2 0-4 1.8-4 4 0 1.5-1 2.5-2 3 1 .7 2.4 1 4 1 2.8 0 5-2.2 5-5" />
       </>
     ),
-    src: "/images/k_brush.webp",
-    alt: "The editor open to Brush, with color, size, opacity, hardness and Stroke Stabilizer, and a silver sports car on the canvas.",
+    src: "/images/tour-brush.webp",
+    alt: "The editor open to Brush, with a red circle and arrow painted around the headlight of a silver Porsche 911.",
     text: "Paint on the photo. Stroke Stabilizer smooths a shaky hand or a trackpad.",
   },
   {
@@ -656,8 +659,8 @@ const TOOLS: { name: string; icon: ReactNode; src: string; alt: string; text: st
         <rect x="11" y="11" width="10" height="10" rx="1.5" />
       </>
     ),
-    src: "/images/k_shapes.webp",
-    alt: "The editor open to Shapes, with corner radius, sloppiness and stroke settings, and a blue SUV on the canvas.",
+    src: "/images/tour-shapes.webp",
+    alt: "The editor open to Shapes, with an orange rounded box around the front of a black Rivian and a circle around its back wheel.",
     text: "Boxes and callouts, with a corner radius and a sloppiness slider.",
   },
   {
@@ -668,8 +671,8 @@ const TOOLS: { name: string; icon: ReactNode; src: string; alt: string; text: st
         <path d="M9.8 12.5l2.2-5.5 2.2 5.5M10.6 10.7h2.8" />
       </>
     ),
-    src: "/images/k_pins.webp",
-    alt: "The editor open to Pins, set to Numbers, with a black pickup on the canvas.",
+    src: "/images/tour-pins.webp",
+    alt: "The editor open to Pins, with pins 1, 2 and 3 on the headlight, grille and wheel of a blue Buick Envision.",
     text: "Numbered or lettered pins, one on each step.",
   },
   {
@@ -681,8 +684,8 @@ const TOOLS: { name: string; icon: ReactNode; src: string; alt: string; text: st
         <path d="M3 17l9 5 9-5" />
       </>
     ),
-    src: "/images/k_layers.webp",
-    alt: "The editor open to Edit Layer, with Move, Resize and Add mask, and a black SUV on the canvas.",
+    src: "/images/tour-layers.webp",
+    alt: "The editor open to Layers, with the words Grand Wagoneer on their own layer over a photo of a black one, and the layer list on the right.",
     text: "Move, resize or mask a layer. Real layers, so you can undo any of it.",
   },
   {
@@ -694,8 +697,8 @@ const TOOLS: { name: string; icon: ReactNode; src: string; alt: string; text: st
         <path d="M23 12h-4M20.5 10l-2 2 2 2" />
       </>
     ),
-    src: "/images/k_resize.webp",
-    alt: "The editor open to Resize and Compress, with width, height, quality and a Google PageSpeed weight meter, and a grey SUV on the canvas.",
+    src: "/images/tour-resize.webp",
+    alt: "The editor open to Resize and Compress, with a gray Buick Envision scaled to 80 percent and its weight passing Google’s PageSpeed limit.",
     text: "One click to resize, one to compress, with the image weight shown against Google’s PageSpeed limit.",
   },
   {
@@ -707,8 +710,8 @@ const TOOLS: { name: string; icon: ReactNode; src: string; alt: string; text: st
         <rect x="7" y="13" width="10" height="8" rx="1" transform="rotate(-4 12 17)" />
       </>
     ),
-    src: "/images/k_batch.webp",
-    alt: "The editor open to Batch Resize and Compress, with six car photos in the run.",
+    src: "/images/tour-batch.webp",
+    alt: "The editor open to Batch Resize and Compress, with all eight car photos in the run, set to 800 pixels wide and WebP.",
     text: "Resize and compress a whole folder in one pass.",
   },
 ];
