@@ -165,19 +165,33 @@ the canvas so alpha isn't premultiplied.
   of planes. The canvas isn't the only cost, either. A PSD layer has its own
   rectangle, which can be far larger than the canvas, and `ag-psd` decodes
   the whole rectangle before the codec clips it. A 1×1 canvas can hold three
-  10,000×10,000 layers, which is about 1.2 GB decoded. So read the file
-  **twice**:
-  1. A structure-only pass (`readPsd` with `skipLayerImageData`,
-     `skipCompositeImageData` and `skipThumbnail`) gives the canvas size, the
-     layer count, and each layer's and mask's bounds, without decoding any
-     pixels.
-  2. Add up what decoding will allocate: each layer's rectangle and mask,
-     plus one full-canvas plane per layer and the merged image. Refuse
-     above the cap with a message that gives the numbers. Only then run the
-     full read.
+  10,000×10,000 layers, which is about 1.2 GB decoded. Two limits work
+  together:
+  1. **The decoder's own limit.** Pass `totalMemoryLimit` to **every**
+    `readPsd` call. It defaults to 2 GB, which is too high, so set it to the
+    app's cap. `ag-psd` 31.0.2 checks it before each pixel allocation: layers,
+    masks, the merged image, and the pattern blocks (`Patt`/`Pat2`/`Pat3`).
+    A limit hit while decoding layer or merged-image pixels throws out of
+    `readPsd`. The toast says the file is too large and gives the numbers.
+    A hit inside a pattern block is caught by `ag-psd` and that block is
+    skipped (unless `throwForMissingFeatures` is on), so nothing over the cap
+    is allocated, and the file just loses that pattern. Don't turn
+    `throwForMissingFeatures` on to catch this. It would also refuse every
+    file that uses a feature `ag-psd` doesn't read.
+  2. **The app's budget**, for what the decoder doesn't count: one
+    full-canvas plane per layer, built by the codec in JS and again in wasm.
+    A structure-only first pass (`readPsd` with `skipLayerImageData`,
+    `skipCompositeImageData`, `skipThumbnail`, and the same
+    `totalMemoryLimit`) gives the canvas size, the layer count, and each
+    layer's and mask's bounds. That pass is **not** pixel-free, because
+    pattern blocks still decode, but the decoder limit bounds it. Add up the
+    layer and mask rectangles, the full-canvas planes and the merged image.
+    Refuse above the cap with a message that gives the numbers, and only
+    then run the full read.
 
-  `ag-psd` has no memory-limit option of its own, so this pre-pass is the
-  limit. Measure the cap on a real device (start the discussion at 1 GiB).
+  A test fixture with a 1×1 canvas, oversized layers and an oversized pattern
+  block must be refused (or lose the pattern) without allocating past the
+  cap. Measure the cap on a real device (start the discussion at 1 GiB).
   Keep empty layers. They cost a plane like any other and count toward the
   cap, and keeping them means a valid PSD with at least one layer always has
   something to restore. (`restoreLayeredDocument` throws on zero layers,
