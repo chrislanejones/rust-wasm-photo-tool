@@ -22,7 +22,12 @@
 // second pass decodes pixels with ag-psd's own `totalMemoryLimit` set to the
 // same cap, as a backstop.
 import type { Layer, PixelData, Psd, ReadOptions } from "ag-psd";
-import { compositeLayers, type LayeredDocument, type LayeredLayer } from "@/lib/layered/document";
+import {
+  compositeLayers,
+  type LayeredDocument,
+  type LayeredLayer,
+  type LayeredOverlay,
+} from "@/lib/layered/document";
 import {
   PSD_MAX_LAYERS,
   PSD_MAX_SIDE,
@@ -92,6 +97,9 @@ const COLOR_MODE_NAMES: Record<number, string> = {
 // - A pattern (the document's or a layer's): 4 bytes per pixel of its own
 //   bounds, checked. ag-psd keeps each decoded pattern on the object that
 //   holds it, so it is still alive when the codec allocates its planes.
+// - A 16-bit file: every layer, mask and merged buffer above is a
+//   Uint16Array, so twice the bytes (`createImageDataBitDepth`). Patterns
+//   stay 8-bit.
 const LAYER_BYTES = 4;
 const CMYK_LAYER_BYTES = 9;
 const MASK_BYTES = 4;
@@ -100,6 +108,8 @@ const MERGED_BYTES = 4;
 const CMYK_MERGED_EXTRA_BYTES = 5;
 /** One full-canvas RGBA plane: what each layer becomes, in JS and in wasm. */
 const PLANE_BYTES = 4;
+/** One full-canvas mask: what each kept mask becomes, in JS and in wasm. */
+const MASK_PLANE_BYTES = 1;
 
 type Bounds = { top?: number; left?: number; bottom?: number; right?: number };
 const area = (b: Bounds | undefined) =>
@@ -127,25 +137,32 @@ interface PsdBudget {
 export function psdBudget(psd: Psd): PsdBudget {
   const canvas = psd.width * psd.height;
   const cmyk = psd.colorMode === COLOR_MODE_CMYK;
-  let decode = canvas * (MERGED_BYTES + (cmyk ? CMYK_MERGED_EXTRA_BYTES : 0)) + patternBytes(psd);
+  // Bytes per sample: 2 for a 16-bit file, whose buffers are Uint16Arrays.
+  const depth = psd.bitsPerChannel === 16 ? 2 : 1;
+  let decode = canvas * (MERGED_BYTES * depth + (cmyk ? CMYK_MERGED_EXTRA_BYTES : 0)) + patternBytes(psd);
   let layers = 0;
+  let masks = 0;
   const walk = (nodes: Layer[]) => {
     for (const n of nodes) {
-      decode += area(n) * (cmyk ? CMYK_LAYER_BYTES : LAYER_BYTES);
-      decode += (area(n.mask) + area(n.realMask)) * MASK_BYTES;
+      decode += area(n) * (cmyk ? CMYK_LAYER_BYTES : LAYER_BYTES * depth);
+      decode += (area(n.mask) + area(n.realMask)) * MASK_BYTES * depth;
       decode += patternBytes(n);
       if (n.children) walk(n.children);
-      else if (!n.adjustment) layers++;
+      else if (!n.adjustment) {
+        layers++;
+        if (userMask(n)) masks++;
+      }
     }
   };
   walk(psd.children ?? []);
   // A flat PSD still opens, as one layer made from its merged image.
   const planes = Math.max(1, layers);
+  const maskPlanes = masks * canvas * MASK_PLANE_BYTES;
   return {
     layers,
     // + 1 plane: the composite copy the document keeps for the gallery photo.
-    jsBytes: decode + (planes + 1) * canvas * PLANE_BYTES,
-    engineBytes: planes * canvas * PLANE_BYTES,
+    jsBytes: decode + (planes + 1) * canvas * PLANE_BYTES + maskPlanes,
+    engineBytes: planes * canvas * PLANE_BYTES + maskPlanes,
   };
 }
 
@@ -157,9 +174,9 @@ function checkStructure(psd: Psd, cap: number): void {
       "This PSD is a 1-bit bitmap. Image Horse reads 8-bit PSDs: in Photoshop, Image › Mode › Grayscale, then save a copy.",
     );
   }
-  if (bits !== 8) {
+  if (bits !== 8 && bits !== 16) {
     throw new PsdError(
-      `This PSD is ${bits}-bit. Image Horse reads 8-bit PSDs: in Photoshop, Image › Mode › 8 Bits/Channel, then save a copy.`,
+      `This PSD is ${bits}-bit. Image Horse reads 8-bit and 16-bit PSDs: in Photoshop, Image › Mode › 16 Bits/Channel, then save a copy.`,
     );
   }
   if (!psd.width || !psd.height) throw new PsdError("This PSD has no size.");

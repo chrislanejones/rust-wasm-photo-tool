@@ -1327,6 +1327,10 @@ declare module "stamp_tool" {
     // ── Layer persistence (serialize / restore) ──
     /** PNG of one layer's raw pixels (no compositing, no overlays). */
     get_layer_png(index: number): Uint8Array;
+    /** PNG of one layer with its live shapes and text drawn in, as a flatten
+     *  would burn them, without changing the document or its history (PSD
+     *  export). No compositing, no overlay, no mask. Empty when out of range. */
+    get_layer_png_with_annotations(index: number): Uint8Array;
     /** ADR-117: layer `index`'s mask, one grayscale byte per pixel
      *  (255 = revealed). Empty when it has no mask. */
     get_layer_mask(index: number): Uint8Array;

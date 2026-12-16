@@ -14,6 +14,18 @@
 // resolves them into the canvas on the way IN; on the way OUT every layer is
 // written at the canvas size.
 
+/** A Color Overlay layer style: the layer's pixels (and its drawn-in shapes
+ *  and text) tinted toward one color, under the mask. The engine's
+ *  `set_layer_color_overlay`, and Photoshop's Color Overlay in Normal mode. */
+export interface LayeredOverlay {
+  /** 0..255. */
+  r: number;
+  g: number;
+  b: number;
+  /** 0..1. */
+  opacity: number;
+}
+
 /** One layer, as the engine holds it: a full-canvas RGBA plane. */
 export interface LayeredLayer {
   name: string;
@@ -22,6 +34,12 @@ export interface LayeredLayer {
   opacity: number;
   /** `width * height * 4` bytes, straight RGBA, un-premultiplied. */
   rgba: Uint8Array;
+  /** The layer mask, full canvas: `width * height` bytes, 255 = revealed,
+   *  0 = hidden. Absent or null: no mask. Optional, so a codec that knows no
+   *  masks (a plugin written before them) still type-checks. */
+  mask?: Uint8Array | null;
+  /** The layer's Color Overlay style. Absent or null: none. */
+  overlay?: LayeredOverlay | null;
 }
 
 export interface LayeredDocument {
@@ -38,6 +56,11 @@ export interface LayeredDocument {
   /** What did not survive, in words the toast can show: a blend mode the app
    *  lacks, a group flattened, a mask dropped. Empty when nothing was lost. */
   notes: string[];
+  /** True when something that changes how the picture LOOKS was lost (a blend
+   *  mode, a layer style, a clipped layer...), as opposed to something that
+   *  only changes how it is built (a folder, editable text). With a
+   *  `composite`, the open offers the file's own merged image instead. */
+  changedLook?: boolean;
 }
 
 /**
@@ -59,13 +82,25 @@ export function compositeLayers(doc: LayeredDocument): Uint8Array {
     if (!layer.visible || layer.opacity <= 0) continue;
     const src = layer.rgba;
     const op = Math.min(1, layer.opacity);
+    // The engine's order (render_layer): overlay on the pixels, then the mask.
+    const ov = layer.overlay;
+    const ow = ov ? Math.min(1, Math.max(0, ov.opacity)) : 0;
+    const mask = layer.mask && layer.mask.length === n ? layer.mask : null;
     for (let i = 0; i < n; i++) {
-      const a = (src[i * 4 + 3] / 255) * op;
+      const a = (src[i * 4 + 3] / 255) * op * (mask ? mask[i] / 255 : 1);
       if (a === 0) continue;
+      let r = src[i * 4];
+      let g = src[i * 4 + 1];
+      let b = src[i * 4 + 2];
+      if (ov && ow > 0) {
+        r = r * (1 - ow) + ov.r * ow;
+        g = g * (1 - ow) + ov.g * ow;
+        b = b * (1 - ow) + ov.b * ow;
+      }
       const inv = 1 - a;
-      pr[i] = src[i * 4] * a + pr[i] * inv;
-      pg[i] = src[i * 4 + 1] * a + pg[i] * inv;
-      pb[i] = src[i * 4 + 2] * a + pb[i] * inv;
+      pr[i] = r * a + pr[i] * inv;
+      pg[i] = g * a + pg[i] * inv;
+      pb[i] = b * a + pb[i] * inv;
       pa[i] = a + pa[i] * inv;
     }
   }

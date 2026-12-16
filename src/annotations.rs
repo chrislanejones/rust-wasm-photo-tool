@@ -3658,26 +3658,69 @@ impl ImageHorseTool {
         let w = self.width;
         let h = self.height;
         let layer = &mut self.layers[active];
-        // Shapes first (underneath the text), then text tiles on top.
         let shapes = std::mem::take(&mut layer.shape_annotations);
-        for s in &shapes {
-            render_shape_into(&mut layer.buf.data, w, h, s);
-        }
         let anns = std::mem::take(&mut layer.text_annotations);
-        for a in &anns {
-            transform::paste_region(
-                &mut layer.buf.data,
-                w as i32,
-                h as i32,
-                a.tile_pixels.as_ref(),
-                a.tile_w,
-                a.tile_h,
-                a.x + a.tile_offset_x,
-                a.y + a.tile_offset_y,
-            );
-        }
+        draw_annotations_into(&mut layer.buf.data, w, h, &shapes, &anns);
         self.editing_shape_id = None;
         true
+    }
+
+    /// PNG of layer `index`'s pixels with its live shapes and text drawn in,
+    /// exactly as `flatten_text_annotations` would burn them, but into a COPY:
+    /// the document, its history and its redo stack are untouched. Empty when
+    /// the index is out of range.
+    ///
+    /// For exports to formats that have no live text or shapes (PSD): the file
+    /// gets what the person sees, and the open photo stays editable. The
+    /// `.ora` export flattens in place instead, which adds an undo step and
+    /// clears redo (docs/22-Native-PSD-Plan.md, Night 2, decision 3).
+    ///
+    /// Not composited and without the layer's overlay or mask, like
+    /// `get_layer_png`: those travel separately.
+    pub fn get_layer_png_with_annotations(&self, index: usize) -> Vec<u8> {
+        let Some(layer) = self.layers.get(index) else {
+            return Vec::new();
+        };
+        if layer.shape_annotations.is_empty() && layer.text_annotations.is_empty() {
+            return crate::codec::export_png(&layer.buf);
+        }
+        let mut buf = layer.buf.clone();
+        draw_annotations_into(
+            &mut buf.data,
+            self.width,
+            self.height,
+            &layer.shape_annotations,
+            &layer.text_annotations,
+        );
+        crate::codec::export_png(&buf)
+    }
+}
+
+/// Burn shapes and text into an RGBA plane the canvas's size: shapes first
+/// (underneath the text), then the text tiles on top. The one drawing order
+/// for both `flatten_text_annotations` and `get_layer_png_with_annotations`,
+/// so a flattened layer and an exported one cannot come out different.
+fn draw_annotations_into(
+    data: &mut [u8],
+    w: u32,
+    h: u32,
+    shapes: &[ShapeAnnotation],
+    texts: &[TextAnnotation],
+) {
+    for s in shapes {
+        render_shape_into(data, w, h, s);
+    }
+    for a in texts {
+        transform::paste_region(
+            data,
+            w as i32,
+            h as i32,
+            a.tile_pixels.as_ref(),
+            a.tile_w,
+            a.tile_h,
+            a.x + a.tile_offset_x,
+            a.y + a.tile_offset_y,
+        );
     }
 }
 
@@ -4143,5 +4186,60 @@ mod text_stroke_history_tests {
         t.undo();
         assert!(t.get_text_annotations().contains("\"border_width\":0"));
         assert!(!t.set_text_border(999, 3, "#ff0000", 255), "unknown id");
+    }
+}
+
+#[cfg(test)]
+mod annotated_layer_read_tests {
+    //! `get_layer_png_with_annotations`: what PSD export reads instead of
+    //! flattening in place (docs/22-Native-PSD-Plan.md, Night 2).
+    use crate::codec::decode_png;
+    use crate::ImageHorseTool;
+
+    fn with_shape() -> ImageHorseTool {
+        let mut t = ImageHorseTool::new(40, 30);
+        t.load_image(&[90u8; 40 * 30 * 4]);
+        t.add_shape_annotation(
+            0, 5.0, 5.0, 30.0, 20.0, "#ff0000", 3.0, 0, 1, "#00ff00", "#0000ff", 0, 0, 0,
+        );
+        t
+    }
+
+    #[test]
+    fn reads_exactly_what_a_flatten_would_burn_in() {
+        let mut t = with_shape();
+        let i = t.active;
+        let read = decode_png(&t.get_layer_png_with_annotations(i)).unwrap().0;
+        let raw = decode_png(&t.get_layer_png(i)).unwrap().0;
+        assert_ne!(read, raw, "the shape is drawn into the read");
+        assert!(t.flatten_text_annotations());
+        let flat = decode_png(&t.get_layer_png(i)).unwrap().0;
+        assert_eq!(read, flat, "the same pixels as burning it in");
+    }
+
+    #[test]
+    fn leaves_the_document_and_its_history_alone() {
+        let mut t = with_shape();
+        // One step to redo, so a read that snapped would visibly clear it.
+        t.add_shape_annotation(
+            1, 2.0, 2.0, 12.0, 12.0, "#0000ff", 2.0, 0, 0, "#000000", "#000000", 0, 0, 0,
+        );
+        t.undo();
+        let i = t.active;
+        let (undo, redo) = (t.undo_count(), t.redo_count());
+        let shapes = t.get_layer_shape_annotations(i);
+        let raw = t.get_layer_png(i);
+        let _ = t.get_layer_png_with_annotations(i);
+        assert_eq!((t.undo_count(), t.redo_count()), (undo, redo));
+        assert!(redo > 0);
+        assert_eq!(t.get_layer_shape_annotations(i), shapes, "the shape is still live");
+        assert_eq!(t.get_layer_png(i), raw, "the layer's own pixels are untouched");
+    }
+
+    #[test]
+    fn a_layer_with_nothing_live_reads_as_its_own_pixels() {
+        let t = ImageHorseTool::new(8, 8);
+        assert_eq!(t.get_layer_png_with_annotations(0), t.get_layer_png(0));
+        assert!(t.get_layer_png_with_annotations(99).is_empty());
     }
 }
