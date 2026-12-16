@@ -32,8 +32,6 @@ const monthYear = (iso: string) => {
   return `${MONTHS[parseInt(m, 10) - 1]} ${y}`;
 };
 
-const things = (n: number) => `${n} ${n === 1 ? "thing" : "things"}`;
-
 /** A run of panels that advances on its own every `seconds`, with a Pause.
  *  It starts paused for anyone who asked for reduced motion. `run` changes on
  *  every pick and toggle, so a progress bar keyed on it restarts with the timer. */
