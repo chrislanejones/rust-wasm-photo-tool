@@ -199,8 +199,8 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     serverPart:
       "The AI pass sends the photo to a server and the cleaner fill comes back. It needs online features switched on and a Pro account.",
     image: {
-      src: "/images/s4.webp",
-      alt: "The editor with the Clone, Stamps and Emojis panel open, showing brush size, hardness and opacity, beside a photo of trainers in a flower bed.",
+      src: "/images/s6.webp",
+      alt: "The editor with its AI Tools panel open, listing Remove Background, Extract Text and Remove Object, and a white Fiat 500 on the canvas.",
       shot: true,
     },
   },
