@@ -76,6 +76,30 @@ describe("importLayeredAsNewPhoto when the engine instance changes mid-restore",
     return restore.mock.calls.map((c) => c[0]);
   }
 
+  it("does not mark the photo picked during the second restore as modified (CodeRabbit on #651)", async () => {
+    gate.wanted = true;
+    useGalleryStore.setState({ activePhotoId: "new-photo", documentPhotoId: "new-photo", hasBeenModified: false });
+    setEngineDocument("new-photo");
+    const toolRef: { current: ImageHorseTool | null } = { current: toolA };
+    const restore = vi.mocked(restoreLayeredDocument);
+    restore.mockClear();
+    restore
+      .mockImplementationOnce(async () => {
+        toolRef.current = toolB; // a fresh instance, still on the new photo
+        return 1;
+      })
+      .mockImplementationOnce(async () => {
+        useGalleryStore.setState({ activePhotoId: "another-photo", hasBeenModified: false });
+        return 1;
+      });
+    const addPhotos = vi.fn(async () => ({ outcomes: [{ status: "added", photoId: "new-photo" }] }));
+    await importLayeredAsNewPhoto(doc, "poster", toolRef, addPhotos as never);
+    gate.wanted = false;
+    setEngineDocument(null);
+    expect(restore.mock.calls.map((c) => c[0])).toEqual([toolA, toolB]);
+    expect(useGalleryStore.getState().hasBeenModified).toBe(false);
+  });
+
   it("restores again on the new instance while it still holds the new photo", async () => {
     expect(await openWhileSwitching("new-photo")).toEqual([toolA, toolB]);
   });

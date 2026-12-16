@@ -90,14 +90,12 @@ export function restoreOpenedPhoto<T>(
  * while a number field holds an unconfirmed value) must still happen. While
  * the photo is on screen, mark it modified, and autosave or the next switch
  * writes it. Once the person has left it, nothing will: say the layers were
- * not kept rather than report them (CodeRabbit on #651). Returns whether the
- * photo is still on screen.
+ * not kept rather than report them (CodeRabbit on #651).
  */
-export function settleOpenedSave(photoId: string | undefined, saved: boolean, notKept: () => Error): boolean {
+export function settleOpenedSave(photoId: string | undefined, saved: boolean, notKept: () => Error): void {
   const onScreen = !photoId || useGalleryStore.getState().activePhotoId === photoId;
   if (!saved && !onScreen) throw notKept();
   if (!saved) useGalleryStore.getState().setHasBeenModified(true);
-  return onScreen;
 }
 
 /** Whether `photoId` is still both the photo asked for and the one loaded,
@@ -171,7 +169,7 @@ export async function importLayeredAsNewPhoto(
     throw new LayeredImportError("The new photo didn't load, so the file's layers weren't added to it. Open the file again.");
   }
   const { tool, value: layers } = opened;
-  const onScreen = settleOpenedSave(
+  settleOpenedSave(
     photoId,
     opened.saved,
     () =>
@@ -202,6 +200,10 @@ export async function importLayeredAsNewPhoto(
   // covers a save the turn could not make. ONLY while it is still the photo
   // on screen: the flag is the session's, not the photo's, so setting it after
   // a switch marked the OTHER photo modified.
-  if (onScreen) useGalleryStore.getState().setHasBeenModified(true);
+  // Asked again HERE, not before the second restore: a person can pick
+  // another photo while it runs (CodeRabbit on #651).
+  if (!photoId || useGalleryStore.getState().activePhotoId === photoId) {
+    useGalleryStore.getState().setHasBeenModified(true);
+  }
   return { photoId, layers, notes: doc.notes };
 }
