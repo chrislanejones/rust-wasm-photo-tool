@@ -34,6 +34,7 @@ links to the one before and after it, and back here.
 | 19 | [Voice Commands](19-Voice-Commands.md) | how the mic works, where it falls short, and the plan to make it better |
 | 20 | [Modern Chrome & Web Platform Features](20-Modern-Chrome-Web-Platform.md) | browser APIs in use, experiments, future candidates, and their fallbacks |
 | 21 | [The Image Horse Project File (.ihorse)](21-Ihorse-Project-Format.md) | saving a photo you can keep editing: what the file holds, how it compares to .ora and PNG, and its privacy note |
+| 22 | [Native PSD Support (plan)](22-Native-PSD-Plan.md) | not built: making PSD a built-in format instead of a plugin, in three nights |
 
 ## Back matter
 
