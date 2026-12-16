@@ -63,7 +63,7 @@
   gap: var(--space-sm);
   min-height: 44px;
   box-sizing: border-box;
-  padding: 5px var(--space-md) 5px 5px;
+  padding: 5px;
   border: 1px solid var(--b-rule);
   border-radius: 26px;
   background: var(--b-card);
@@ -89,10 +89,30 @@
 .pf-banner strong {
   font-weight: 700;
 }
-.pf-banner a > span:last-child {
+.pf-banner__go {
   flex: none;
-  font-weight: 700;
-  color: oklch(44% 0.17 45);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+  transition: transform 160ms var(--ease-out, ease-out), background 160ms;
+}
+.pf-banner a:hover .pf-banner__go,
+.pf-banner a:focus-visible .pf-banner__go {
+  background: oklch(44% 0.17 45);
+  transform: translateX(3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-banner__go {
+    transition: none;
+  }
+  .pf-banner a:hover .pf-banner__go,
+  .pf-banner a:focus-visible .pf-banner__go {
+    transform: none;
+  }
 }
 
 /* ── the board ───────────────────────────────────────────────── */
