@@ -1,9 +1,9 @@
-import { Fragment, type ReactElement, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router";
 import IhorseViewer from "../components/IhorseViewer";
+import OraFaq from "../components/OraFaq";
 import { EDITOR_URL, external } from "../config";
 import { IHORSE_FAQ } from "../data/ihorse";
-import type { Faq } from "../data/openraster";
 import { PSD_IN_EDITOR } from "../site/flags";
 
 /* /ihorse — Learn · File formats. The Image Horse project file (.ihorse).
@@ -112,29 +112,6 @@ const ENTRIES: [string, string][] = [
   ["Thumbnails/thumbnail.png", "≤ 256 px preview"],
 ];
 const PAD = Math.max(...ENTRIES.map(([f]) => f.length)) + 4;
-
-/** An answer with the phrases its `links` name made into links ("editor" is
- *  the editor, off-site). The text is the same string seo.ts puts in the
- *  page's JSON-LD. */
-function answer(f: Faq): ReactNode {
-  let parts: (string | ReactElement)[] = [f.a];
-  for (const { text, to } of f.links ?? []) {
-    parts = parts.flatMap((p): (string | ReactElement)[] => {
-      if (typeof p !== "string" || !p.includes(text)) return [p];
-      const [before, ...rest] = p.split(text);
-      const link =
-        to === "editor" ? (
-          <a href={EDITOR_URL} {...external}>
-            {text}
-          </a>
-        ) : (
-          <Link to={to}>{text}</Link>
-        );
-      return [before, link, rest.join(text)];
-    });
-  }
-  return parts.map((p, i) => <Fragment key={i}>{p}</Fragment>);
-}
 
 /** A section with its heading on the left and its text on the right. */
 function Split({ title, children }: { title: ReactNode; children: ReactNode }) {
@@ -349,15 +326,7 @@ export default function Ihorse() {
 
       <section className="ih-pad-2xl ihp-section">
         <h2 className="ihp-h2">Questions</h2>
-        <div className="ihp-faq">
-          {IHORSE_FAQ.map((f, i) => (
-            <article className="ihp-q" key={f.q}>
-              <p className="ih-num">Q{i + 1}</p>
-              <h3>{f.q}</h3>
-              <p>{answer(f)}</p>
-            </article>
-          ))}
-        </div>
+        <OraFaq faq={IHORSE_FAQ} />
       </section>
 
       <section className="ih-pad-2xl ihp-section">

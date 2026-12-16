@@ -421,8 +421,6 @@ const IN_USE: { to: string; tab: string; title: string; text: string }[] = [
   { to: "/contact", tab: "Contact", title: "Picker and form", text: "A tabbed box that changes with the topic." },
 ];
 
-const NEWEST_VERSION = POSTS.find((p) => p.version)?.version;
-
 function SiteTab() {
   let n = 0;
   return (
@@ -507,8 +505,7 @@ function SiteTab() {
             sentence under them says what it means for you.
           </p>
           <p className="dt-type__mono">
-            {NEWEST_VERSION ? `${NEWEST_VERSION} · ` : ""}
-            {POSTS.length} posts · mono for versions, dates, counts and file names
+            {POSTS[0].published} · {POSTS.length} posts · mono for versions, dates, counts and file names
           </p>
         </div>
         <Rules

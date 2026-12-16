@@ -304,11 +304,6 @@
   color: var(--b-ink-2);
   text-wrap: pretty;
 }
-.lf-q .ih-tab--srv {
-  border: 1.5px dashed var(--b-ink);
-  background: var(--b-card);
-  color: var(--b-ink);
-}
 
 /* The years, boxes on a wire. */
 .lf-years {
@@ -409,9 +404,6 @@
 }
 .lf-card--ink em {
   color: oklch(80% 0.15 70);
-}
-.lf-card--ink .ih-tab--srv {
-  border: 1.5px dashed oklch(96% 0.01 80 / 0.8);
 }
 
 /* ── the viewer ───────────────────────────────────────────── */
@@ -809,14 +801,16 @@
     border-left: 0;
     border-top: 1px solid var(--b-rule-soft);
   }
+  /* Under the stage the column has no height of its own to share out. */
+  .lf-list {
+    flex: none;
+    min-height: 0;
+    max-height: 20rem;
+  }
 }
 @media (max-width: 640px) {
   .lf-stagewrap {
     padding: var(--space-md);
-  }
-  .lf-list {
-    min-height: 0;
-    max-height: 18rem;
   }
   .lf-row {
     grid-template-columns: minmax(0, 1.2fr) repeat(var(--cols), minmax(0, 1fr));

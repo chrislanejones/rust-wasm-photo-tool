@@ -19,14 +19,14 @@ import { PSD_IN_EDITOR } from "../site/flags";
 /** Blend modes the writer maps to a Photoshop key, Normal not counted. */
 const BLEND_COUNT = Object.values(PSD_BLEND).filter((k) => k !== "norm").length;
 
-const CARRIES: { tab: string; changed?: boolean; title: string; text: string }[] = [
+const CARRIES: { tab: string; title: string; text: string }[] = [
   { tab: "Kept", title: "Names, order, opacity", text: "And position, and whether a layer was hidden." },
   {
     tab: "Kept",
     title: `${BLEND_COUNT} blend modes`,
     text: "The standard ones map to their Photoshop equivalents. Anything else falls back to Normal.",
   },
-  { tab: "Changed", changed: true, title: "Layer groups", text: "Flattened into one stack." },
+  { tab: "Changed", title: "Layer groups", text: "Flattened into one stack." },
   {
     tab: "The file",
     title: "8-bit RGB, RLE-compressed",
@@ -102,7 +102,7 @@ export default function OraToPsd() {
         <div className="lf-qs lf-qs--4">
           {CARRIES.map((c) => (
             <article className="lf-q" key={c.title}>
-              <p className={c.changed ? "ih-tab ih-tab--srv" : "ih-tab"}>{c.tab}</p>
+              <p className="ih-tab">{c.tab}</p>
               <h3>{c.title}</h3>
               <p>{c.text}</p>
             </article>

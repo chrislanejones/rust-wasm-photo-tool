@@ -151,7 +151,7 @@ export function OtherFormats({ current }: { current: Format }) {
           </Link>
         ))}
         <a href={EDITOR_URL} {...external} className="lf-card lf-card--ink">
-          <span className="ih-tab ih-tab--srv">The editor</span>
+          <span className="ih-tab">The editor</span>
           <strong>Or just open the editor.</strong>
           <span>
             {PSD_IN_EDITOR
