@@ -97,7 +97,8 @@
 
   "git": {
     "deploymentEnabled": {
-      "dependabot/**": false
+      "dependabot/**": false,
+      "claude/**": false
     }
   }
 }
