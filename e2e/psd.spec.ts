@@ -244,9 +244,21 @@ test("an opened PSD keeps its layers through a reload, with no edit after the op
   // Resume reopens the first photo (the checker); the PSD is the second.
   await expect(page.locator(".photo-thumb")).toHaveCount(2, { timeout: 30_000 });
   await page.locator(".photo-thumb").nth(1).click();
-  await exposeEngine(page);
+  // The click starts the PSD photo's load. A read that is in flight when the
+  // load replaces the engine's document is failed on purpose ("engine document
+  // replaced"), so such a read only means "not loaded yet": look again. Any
+  // other error still fails the test.
+  const layerNames = async () => {
+    try {
+      await exposeEngine(page);
+      return (await readDocument(page)).layers.map((l) => l.name);
+    } catch (err) {
+      if (String(err).includes("engine document replaced")) return null;
+      throw err;
+    }
+  };
   await expect
-    .poll(async () => (await readDocument(page)).layers.map((l) => l.name), {
+    .poll(layerNames, {
       message: "the PSD's layers came back, not its flat picture",
       timeout: 30_000,
     })
