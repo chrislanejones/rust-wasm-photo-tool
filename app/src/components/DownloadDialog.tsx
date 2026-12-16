@@ -9,7 +9,7 @@
 //                  then Recipe (Raster): menu +       then Batch settings
 //                  Save recipe, the image's settings
 //   3. Format      ONE row of tiles named for the format, grouped:
-//                  JPEG PNG WebP AVIF (+ plugins) · SVG · ORA PSD. A group
+//                  JPEG PNG WebP AVIF (+ plugins) · SVG · IHORSE ORA PSD. A group
 //                  that can't apply is left out: SVG unless an image was
 //                  uploaded as SVG, ORA/PSD on All (no layers in a ZIP). A
 //                  raster format on every open. One line under the row says
@@ -86,11 +86,10 @@ import { sizeDeltaPercent } from "@/lib/sizeDelta";
 import { CONFIRM_AFFIRMATIVE, PANEL_DIVIDER } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
-/** The format picker's ids: every real download format, the formats the
- *  active plugins add (Settings → Plugins, lib/plugins — their manifest ids,
- *  "psd" for the PSD plugin), plus PSD as a placeholder while NO plugin
- *  provides it: shown disabled ("Activate with plugin") and never pickable. */
-type FormatTileId = DownloadFormat | "psd";
+/** The format picker's ids: every real download format (PSD among them,
+ *  built in since docs/22) and the formats the active plugins add (Settings →
+ *  Plugins, lib/plugins — their manifest ids). */
+type FormatTileId = DownloadFormat;
 type Scope = "selected" | "all";
 type Kind = "raster" | "vector" | "layers";
 
@@ -105,7 +104,6 @@ const isLayeredPlugin = (p: ActiveFormat) =>
 // it is for. No kind words ("vector", "layered"): the Kind row says that
 // (Chris, 11-23-2026).
 const SVG_HINT = "Keeps crop";
-const PSD_OFF_HINT = "Turn on the PSD plugin in Settings › Plugins to save PSD.";
 
 /** What a recipe's format writes — local copies, because lib/exportImage
  *  pulls in the engine and this dialog imports its types only. */
@@ -322,19 +320,6 @@ function ExportBody({
         hint: `${f.hint}. Keeps every layer.`,
       })),
     ...[...pluginFormats].filter(isLayeredPlugin).map(pluginTile),
-    // The placeholder, only while no plugin provides PSD.
-    ...(pluginIds.has("psd")
-      ? []
-      : [
-          {
-            id: "psd" as const,
-            label: "PSD",
-            icon: FORMAT_TILE_ICONS.psd,
-            title: "PSD — layered Photoshop file. Activate with the PSD plugin in Settings.",
-            hint: PSD_OFF_HINT,
-            disabled: true,
-          },
-        ]),
   ];
   // ONE Format row (11-28-2026, the A/B the 11-24 plan asked for): the
   // groups side by side, JPEG PNG WebP AVIF · SVG · ORA PSD. A group that
@@ -349,7 +334,6 @@ function ExportBody({
   ];
   const tileValue: FormatTileId = kind === "raster" ? (kindOfFormat(format) === "raster" ? format : zipFormat) : format;
   const pickedTile = tiles.find((t) => t.id === tileValue);
-  const psdOff = kind === "layers" && !pluginIds.has("psd");
   const allSvg = scope === "all" && kind === "vector";
   // A recipe shapes a Raster download in a built-in format; a plugin format
   // writes its own file and takes none.
@@ -488,7 +472,6 @@ function ExportBody({
           />
           <p data-testid="export-format-says" className="text-2xs text-theme-muted-foreground">
             {pickedTile && !pickedTile.disabled ? `${pickedTile.label} — ${pickedTile.hint}` : ""}
-            {psdOff ? ` ${PSD_OFF_HINT}` : ""}
           </p>
           {allSvg && svg.all < photoCount && (
             <p className="text-2xs text-theme-muted-foreground">

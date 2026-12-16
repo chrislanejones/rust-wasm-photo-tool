@@ -45,8 +45,11 @@ import { rememberFileDate } from "@/lib/photoNameFacts";
 import { fingerprintAtImport } from "@/features/gallery/photoFingerprints";
 import { addFilesWithProjects, pickProjectFile } from "@/lib/ihorse/addFiles";
 import { downloadIhorseWithToast } from "@/lib/ihorse/download";
+import { downloadPsdWithToast } from "@/lib/psd/download";
+import { setLayeredCaptureQueue } from "@/lib/layered/bridge";
+import { PSD_ACCEPT } from "@/lib/psd/format";
 import { setProjectActions } from "@/features/commandPalette/paletteActions";
-import { isIhorseFile } from "@/lib/ihorse/format";
+import { isProjectFile } from "@/lib/projectFiles";
 
 /**
  * How long the idle debounce waits before archiving — v8.35, and the number is
@@ -517,7 +520,12 @@ export function useImageSession({
     setActiveOplogPhoto(getEngineDocument() ?? activePhotoId);
   }, [activePhotoId, documentPhotoId]);
 
-  useEffect(() => setOplogSaveQueue(stamp.serialize), [stamp.serialize]);
+  // A layered export (PSD, a plugin format) reads the engine over many calls:
+  // in the same queue, no photo load can land between them (lib/layered/bridge).
+  useEffect(() => {
+    setOplogSaveQueue(stamp.serialize);
+    setLayeredCaptureQueue(stamp.serialize);
+  }, [stamp.serialize]);
 
   const loadPhotoFromEntry = useCallback(
     async (entry: PhotoEntry, isCurrent?: () => boolean) => {
@@ -575,8 +583,13 @@ export function useImageSession({
       // Enforce the per-tier gallery limit (from Rust `photo_limit`). Accept
       // as many as fit, then notify if the batch was trimmed or already full.
       // A pending tier is never the one that refuses (useUserMode.ts).
-      const cap = await decideGalleryCap(tierRef, { mode: effectiveUserMode, max: maxPhotos }, photos.length + files.length);
-      const remaining = Math.max(0, cap.max - photos.length);
+      // The count is read from the store at admission, not from this render:
+      // a drop's images go in first and its projects and PSDs follow through
+      // this same callback, before React re-renders. A count from the render
+      // let each of them take the slot the images had just used.
+      const inGallery = () => useGalleryStore.getState().photos.length;
+      const cap = await decideGalleryCap(tierRef, { mode: effectiveUserMode, max: maxPhotos }, inGallery() + files.length);
+      const remaining = Math.max(0, cap.max - inGallery());
       if (remaining <= 0) {
         toast.error(capMessage(cap.mode, cap.max));
         return { outcomes };
@@ -586,20 +599,29 @@ export function useImageSession({
         toast.error(capMessage(cap.mode, cap.max));
       }
 
+      // The outgoing photo is the one the ENGINE holds now, as a photo switch
+      // reads it, and its flags are read from the store now. Not this
+      // render's values: one drop of several PSDs opens them through this
+      // same callback, one after another, so a later add would still see the
+      // photo (or the empty gallery) from when the drop began, skip the save,
+      // and replace the previous PSD's restored layers unsaved (CodeRabbit on
+      // #639; e2e psd "two PSDs dropped together").
       // `layerRevision` included for the same reason as the autosave effect:
       // a layer-panel-only edit moves neither of the other two (#53).
+      const outgoingId = getEngineDocument() ?? activePhotoId;
+      const now = useGalleryStore.getState();
       if (
-        activePhotoId &&
-        (stamp.state.undoCount > 0 || hasBeenModified || layerRevision > 0)
+        outgoingId &&
+        (stamp.state.undoCount > 0 || now.hasBeenModified || now.layerRevision > 0)
       ) {
         setModifiedPhotos((prev) => {
-          if (prev.has(activePhotoId)) return prev;
+          if (prev.has(outgoingId)) return prev;
           const next = new Set(prev);
-          next.add(activePhotoId);
+          next.add(outgoingId);
           return next;
         });
       }
-      if (activePhotoId && stamp.toolRef.current) {
+      if (outgoingId && stamp.toolRef.current) {
         // The import loads the first new file into the engine, after which
         // the outgoing photo can no longer be captured. So a typed number
         // draft is decided first, as a photo switch decides it, and an
@@ -613,7 +635,7 @@ export function useImageSession({
         // other refusal" and let the import replace unsaved edits.
         const saveOutgoing = async () => {
           const before = draftState();
-          const ok = await savePhotoEdit(activePhotoId, stamp.toolRef);
+          const ok = await savePhotoEdit(outgoingId, stamp.toolRef);
           const after = draftState();
           return { ok, draft: before.open || after.open || after.epoch !== before.epoch };
         };
@@ -792,15 +814,16 @@ export function useImageSession({
       }
       return { outcomes };
     },
-    [activePhotoId, hasBeenModified, layerRevision, stamp, loadImageFromPixels, savePhotoEdit, photos.length, maxPhotos, effectiveUserMode, tierRef, prefs.canvasArtboard, prefs.canvasPadding, prefs.canvasBgColor],
+    [activePhotoId, hasBeenModified, layerRevision, stamp, loadImageFromPixels, savePhotoEdit, maxPhotos, effectiveUserMode, tierRef, prefs.canvasArtboard, prefs.canvasPadding, prefs.canvasBgColor],
   );
 
   // The add funnel (drop, Browse Files, New, paste). A .ihorse in the list
-  // opens as a project, with its layers and live objects (ADR-117, Night 2);
-  // without one this is exactly `addImages`.
+  // opens as a project, with its layers and live objects (ADR-117, Night 2),
+  // and a .psd with its layers (docs/22); without either this is exactly
+  // `addImages`.
   const handleAddPhotos = useCallback(
     (files: File[], opts?: { skipArtboard?: boolean }): Promise<AddPhotosResult> =>
-      files.some(isIhorseFile)
+      files.some(isProjectFile)
         ? addFilesWithProjects(files, opts, {
             stampToolRef: stamp.toolRef,
             flushToCanvas: stamp.flushToCanvas,
@@ -811,7 +834,8 @@ export function useImageSession({
     [addImages, stamp.toolRef, stamp.flushToCanvas, stamp.syncState],
   );
 
-  // The palette's Save / Open Project (.ihorse). The file is named after the
+  // The palette's Save / Open Project (.ihorse) and Open PSD… / Export as PSD.
+  // The file is named after the
   // photo the ENGINE holds, read when Save runs (a rename since still counts).
   useEffect(() => {
     const engineName = () => {
@@ -821,9 +845,17 @@ export function useImageSession({
     setProjectActions({
       save: () => void downloadIhorseWithToast({ stampToolRef: stamp.toolRef, imageName: engineName() }),
       open: () => pickProjectFile((f) => void handleAddPhotos([f])),
+      savePsd: () =>
+        void downloadPsdWithToast({
+          stampToolRef: stamp.toolRef,
+          flushToCanvas: stamp.flushToCanvas,
+          syncState: stamp.syncState,
+          imageName: engineName(),
+        }),
+      openPsd: () => pickProjectFile((f) => void handleAddPhotos([f]), PSD_ACCEPT),
     });
     return () => setProjectActions(null);
-  }, [stamp.toolRef, handleAddPhotos]);
+  }, [stamp.toolRef, stamp.flushToCanvas, stamp.syncState, handleAddPhotos]);
 
   // ── Put a photo INTO the engine ────────────────────────────────────────────
   // The tail of a selection, shared with the phone→editor catch-up below: op-log

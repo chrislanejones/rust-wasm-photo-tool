@@ -1,11 +1,15 @@
 // .ihorse files in the gallery's add funnel (Night 2, ADR-117). A drop, Browse
 // Files and the New dialog all hand their files to `handleAddPhotos`; a project
 // in that list opens as a project instead of failing to decode as an image.
+// A .psd takes the same road (docs/22-Native-PSD-Plan.md), through lib/psd.
 import type { MutableRefObject } from "react";
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
 import type { AddPhotoOutcome, AddPhotosResult } from "@/lib/addPhotosResult";
 import { isSuperseded } from "@/lib/engine/superseded";
+import { isPsdFile } from "@/lib/psd/format";
+import { openPsdWithToast } from "@/lib/psd/open";
+import { isProjectFile } from "@/lib/projectFiles";
 import { IHORSE_EXTENSION, IhorseError, isIhorseFile } from "./format";
 import { openIhorseAsNewPhoto } from "./open";
 
@@ -53,7 +57,7 @@ async function openIhorseWithToast(file: File, deps: ProjectOpenDeps): Promise<A
 /**
  * The add funnel with projects in it. Images go through `addImages` as one
  * batch (the tier cap and the outgoing save behave exactly as before); each
- * project then opens on its own, in order. One outcome per file, in the
+ * project or PSD then opens on its own, in order. One outcome per file, in the
  * order the files came, as `AddPhotosResult` promises.
  */
 export async function addFilesWithProjects(
@@ -62,7 +66,7 @@ export async function addFilesWithProjects(
   deps: ProjectOpenDeps,
 ): Promise<AddPhotosResult> {
   const outcomes: AddPhotoOutcome[] = files.map(() => ({ status: "over-limit" }));
-  const imageIdx = files.map((f, i) => (isIhorseFile(f) ? -1 : i)).filter((i) => i >= 0);
+  const imageIdx = files.map((f, i) => (isProjectFile(f) ? -1 : i)).filter((i) => i >= 0);
   if (imageIdx.length) {
     const r = await deps.addImages(imageIdx.map((i) => files[i]), opts);
     imageIdx.forEach((fileIndex, k) => {
@@ -71,16 +75,18 @@ export async function addFilesWithProjects(
   }
   for (let i = 0; i < files.length; i++) {
     if (isIhorseFile(files[i])) outcomes[i] = await openIhorseWithToast(files[i], deps);
+    else if (isPsdFile(files[i])) outcomes[i] = await openPsdWithToast(files[i], deps);
   }
   return { outcomes };
 }
 
 /** Ask for a project file with the browser's picker. Call it from a click or
- *  a key press: a file picker only opens inside a user gesture. */
-export function pickProjectFile(onFile: (f: File) => void): void {
+ *  a key press: a file picker only opens inside a user gesture. `accept`
+ *  defaults to .ihorse; the palette's Open PSD… passes the PSD one. */
+export function pickProjectFile(onFile: (f: File) => void, accept: string = IHORSE_EXTENSION): void {
   const input = document.createElement("input");
   input.type = "file";
-  input.accept = IHORSE_EXTENSION;
+  input.accept = accept;
   input.addEventListener("change", () => {
     const f = input.files?.[0];
     if (f) onFile(f);

@@ -87,6 +87,8 @@ export const LANE_RULES = [
       "app/src/lib/editPersistence*",
       "app/src/lib/openraster/**",
       "app/src/lib/ihorse/**", // the .ihorse project file, ADR-117
+      "app/src/lib/psd/**", // Photoshop .psd, built in (docs/22)
+      "app/src/lib/layered/**", // the LayeredDocument bridge PSD and plugins share
       "app/src/lib/sync/**",
       "app/src/lib/restoreLayerStack*",
       "app/src/lib/pendingEdits*",
@@ -582,6 +584,13 @@ export const AREAS = [
   },
   // L3 areas: these specs also run in every L3 gate (full suite), listed so a
   // forced `--lane L2` on them still picks the right specs.
+  {
+    // Photoshop .psd, built in (docs/22-Native-PSD-Plan.md). lib/layered is
+    // the bridge it shares with format plugins, so plugins.spec runs too.
+    area: "PSD",
+    paths: ["app/src/lib/psd/**", "app/src/lib/layered/**", "app/src/lib/projectFiles*"],
+    specs: ["psd.spec.ts", "plugins.spec.ts"],
+  },
   {
     area: "Undo & history",
     paths: [

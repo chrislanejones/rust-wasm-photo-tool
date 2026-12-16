@@ -7,18 +7,17 @@ import { readFileSync } from "node:fs";
 // Plugins, end to end, on the production build, with the repo's own test
 // plugin (fixtures/layered-json.plugin.js — a real format plugin, the
 // smallest there is):
-//   1. a fresh device has no plugin: the Download dialog shows PSD only as the
-//      disabled "Activate with plugin" placeholder, and no IHL
+//   1. a fresh device has no plugin: the Download dialog has no IHL (PSD is
+//      built in now, docs/22, and has its own spec: psd.spec.ts)
 //   2. Settings → Plugins → Add from file adds it; Allow plugins On
 //   3. the IHL tile is live in the Download dialog; Download IHL writes a
 //      file whose layers are the canvas
 //   4. Settings → Import / Export → Import .ihl brings it back as a NEW photo
-// The PSD plugin itself lives in its own repository and takes the same road.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const FIXTURE_PNG = join(__dirname, "fixtures", "checker.png"); // 256×256
-const PLUGIN = process.env.IH_E2E_PLUGIN ?? join(__dirname, "fixtures", "layered-json.plugin.js");
-const FORMAT = process.env.IH_E2E_PLUGIN ? { tile: /^PSD — /, ext: ".psd", label: "PSD" } : { tile: /^IHL — /, ext: ".ihl", label: "IHL" };
+const PLUGIN = join(__dirname, "fixtures", "layered-json.plugin.js");
+const FORMAT = { tile: /^IHL — /, ext: ".ihl", label: "IHL" };
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/*", (route) => {
@@ -67,15 +66,11 @@ function pluginSwitch(dialog: ReturnType<Page["getByRole"]>, group: RegExp, whic
 test("a plugin added from Settings adds its format to Download and Import / Export", async ({
   page,
 }) => {
-  // 1. Nothing added: PSD is a disabled placeholder, and there is no IHL.
+  // 1. Nothing added: no IHL tile. PSD is built in, a live tile in the same
+  // layered group, and no longer a "turn on the plugin" placeholder.
   let dialog = await openExportDialog(page);
-  // PSD and the layered test plugin are in the Format row's layered group.
-  const placeholder = dialog.getByTitle(/^PSD — layered Photoshop file/);
-  await expect(placeholder).toBeVisible();
-  await expect(placeholder).toBeDisabled();
-  // No LIVE tile for the format yet: with the PSD plugin the only PSD tile is
-  // the disabled placeholder above; with the fixture there is no IHL at all.
-  await expect(dialog.getByTitle(FORMAT.tile).and(dialog.locator(":enabled"))).toHaveCount(0);
+  await expect(dialog.getByRole("radio", { name: "PSD", exact: true })).toBeEnabled();
+  await expect(dialog.getByTitle(FORMAT.tile)).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 
@@ -94,12 +89,8 @@ test("a plugin added from Settings adds its format to Download and Import / Expo
   await page.keyboard.press("Escape");
   await expect(settings).toBeHidden();
 
-  // 3. The tile is live (and, for PSD, the placeholder has given way);
-  // download through it and check the file.
+  // 3. The tile is live; download through it and check the file.
   dialog = await openExportDialog(page);
-  await expect(dialog.getByTitle(/^PSD — layered Photoshop file/)).toHaveCount(
-    FORMAT.ext === ".psd" ? 0 : 1,
-  );
   await dialog.getByTitle(FORMAT.tile).click();
   await expect(dialog.getByText(FORMAT.ext, { exact: true })).toBeVisible();
   const [dl] = await Promise.all([
@@ -112,16 +103,11 @@ test("a plugin added from Settings adds its format to Download and Import / Expo
     const c = document.querySelector<HTMLCanvasElement>("canvas.main-canvas")!;
     return { w: c.width, h: c.height };
   });
-  if (FORMAT.ext === ".ihl") {
-    const ihl = JSON.parse(readFileSync(path, "utf8"));
-    expect(ihl.format).toBe("ihl");
-    expect(ihl.width).toBe(canvas.w);
-    expect(ihl.height).toBe(canvas.h);
-    expect(ihl.layers.length).toBeGreaterThanOrEqual(1);
-  } else {
-    const head = readFileSync(path).subarray(0, 4).toString("latin1");
-    expect(head).toBe("8BPS");
-  }
+  const ihl = JSON.parse(readFileSync(path, "utf8"));
+  expect(ihl.format).toBe("ihl");
+  expect(ihl.width).toBe(canvas.w);
+  expect(ihl.height).toBe(canvas.h);
+  expect(ihl.layers.length).toBeGreaterThanOrEqual(1);
   await expect(page.getByText(`Exported ${FORMAT.ext}`)).toBeVisible({ timeout: 10_000 });
 
   // 4. Import it back as a new photo from Settings → Import / Export.

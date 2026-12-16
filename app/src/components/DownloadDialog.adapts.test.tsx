@@ -33,6 +33,7 @@ const FORMATS: DownloadFormatOption[] = [
   { value: "webp", label: "WebP", hint: "Small · transparency" },
   { value: "avif", label: "AVIF", hint: "Smallest · modern" },
   { value: "ora", label: "ORA", hint: "Krita · GIMP" },
+  { value: "psd", label: "PSD", hint: "Photoshop · Photopea" },
 ];
 
 /** The Format row's tiles, in order, by accessible name (a tile's icon
@@ -95,8 +96,17 @@ it("Selected image: the name with its extension, a recipe under it, one primary"
   // Each group after the first starts with a break the eye can see.
   expect(format.getByRole("radio", { name: "ORA" }).getAttribute("data-group-start")).toBe("");
   expect(format.getByRole("radio", { name: "PNG" }).hasAttribute("data-group-start")).toBe(false);
-  expect(format.getByRole("radio", { name: "PSD" }).hasAttribute("disabled")).toBe(true);
+  // PSD is built in (docs/22): a real tile, not a "turn on the plugin" placeholder.
+  expect(format.getByRole("radio", { name: "PSD" }).hasAttribute("disabled")).toBe(false);
   expect(within(dialog).getByTestId("export-format-says").textContent).toBe("JPEG — Small · no transparency");
+});
+
+it("PSD is a built-in layered format: picking it asks for psd", () => {
+  const onFormatChange = vi.fn();
+  renderDialog({ onFormatChange });
+  const dialog = screen.getByRole("dialog");
+  fireEvent.click(within(within(dialog).getByRole("radiogroup", { name: "Format" })).getByRole("radio", { name: "PSD" }));
+  expect(onFormatChange).toHaveBeenLastCalledWith("psd");
 });
 
 it("Privacy & Metadata is shut, with its choice on the right, and opens to Camera Info", () => {

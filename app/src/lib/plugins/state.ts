@@ -23,7 +23,7 @@
 //
 // OFF IS THE FALLBACK. Blocked storage, an unknown id, any value that is not
 // exactly "1" — off. A plugin that failed open would be one nobody decided on.
-import { fetchPluginSource, loadPluginModule, manifestOf } from "./load";
+import { BUILT_IN_FORMATS, fetchPluginSource, isBuiltInFormatId, loadPluginModule, manifestOf } from "./load";
 import { deleteStoredPlugin, listStoredPlugins, putStoredPlugin } from "./store";
 import {
   PluginError,
@@ -124,6 +124,11 @@ export async function addPlugin(source: string, sourceUrl: string | null): Promi
   await hydrateInstalledPlugins();
   const mod = await loadPluginModule(source);
   const manifest = manifestOf(mod);
+  const builtIn = manifest.formats.find((f) => isBuiltInFormatId(f.id));
+  if (builtIn) {
+    const name = BUILT_IN_FORMATS[builtIn.id];
+    throw new PluginError(`${name} is built into Image Horse now, so a plugin can't add it.`);
+  }
   for (const other of installed) {
     if (other.id === manifest.id) continue;
     const clash = manifest.formats.find((f) => other.formats.some((g) => g.id === f.id));
@@ -214,7 +219,9 @@ let cachedSignature = "";
 let cachedFormats: ActiveFormat[] = [];
 
 /** Every format an active plugin provides, in the order the plugins were
- *  added. Empty while the master switch is off. */
+ *  added. Empty while the master switch is off. A format the app now has
+ *  built in (`BUILT_IN_FORMATS`, PSD) is skipped, not the plugin: its other
+ *  formats stay, and an old PSD plugin can't shadow the built-in PSD. */
 export function activeFormats(): ActiveFormat[] {
   const allowed = arePluginsAllowed();
   const signature = allowed
@@ -226,14 +233,24 @@ export function activeFormats(): ActiveFormat[] {
       ? installed
           .filter((p) => isPluginOn(p.id))
           .flatMap((plugin) =>
-            plugin.formats.map((format) => ({
-              plugin,
-              format: { ...format, load: () => codecFor(plugin, format.id) },
-            })),
+            plugin.formats
+              .filter((format) => !isBuiltInFormatId(format.id))
+              .map((format) => ({
+                plugin,
+                format: { ...format, load: () => codecFor(plugin, format.id) },
+              })),
           )
       : [];
   }
   return cachedFormats;
+}
+
+/** What to say on a plugin's Settings row when the app has built in EVERY
+ *  format it adds (the old PSD plugin): it does nothing now. Null otherwise. */
+export function retiredPluginNote(plugin: { formats: Array<{ id: string }> }): string | null {
+  if (plugin.formats.length === 0 || !plugin.formats.every((f) => isBuiltInFormatId(f.id))) return null;
+  const names = [...new Set(plugin.formats.map((f) => BUILT_IN_FORMATS[f.id]))].join(" and ");
+  return `${names} is built in now. You can remove this.`;
 }
 
 /** The active format with this id, or undefined — a stale pick (a plugin

@@ -22,8 +22,22 @@ import {
   type PluginModule,
 } from "./types";
 
-/** Ids the built-in pickers already use; a plugin format may not claim one. */
+/** Ids the built-in pickers already use; a plugin format may not claim one.
+ *  Checked on EVERY load, stored plugins included, and a hit rejects the
+ *  whole module, so this list never grows: a stored plugin that loaded
+ *  yesterday must load today. */
 const RESERVED_FORMAT_IDS: readonly string[] = ["png", "jpeg", "webp", "avif", "ora", "svg"];
+
+/** Formats built in AFTER plugins could provide them, by id, with the name a
+ *  sentence uses. Not in RESERVED_FORMAT_IDS (see above): a NEW plugin that
+ *  brings one is refused when it is added (`addPlugin`), and a stored one
+ *  keeps loading but its built-in formats are skipped (`activeFormats`), so
+ *  its other formats keep working. PSD since docs/22-Native-PSD-Plan.md. */
+export const BUILT_IN_FORMATS: Readonly<Record<string, string>> = { psd: "PSD", ihorse: ".ihorse" };
+
+export function isBuiltInFormatId(id: string): boolean {
+  return Object.prototype.hasOwnProperty.call(BUILT_IN_FORMATS, id);
+}
 
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 /** A plugin file bigger than this is almost certainly not a plugin. */

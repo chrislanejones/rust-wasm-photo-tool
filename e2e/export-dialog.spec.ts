@@ -78,12 +78,14 @@ test("one step: the rows, and how each scope adapts", async ({ page }) => {
   await privacy.click();
   await expect(dialog.getByRole("radiogroup", { name: "Camera Info" })).toBeVisible();
 
-  // The layered group: ORA, and the PSD placeholder.
+  // The layered group: ORA, and PSD, built in (docs/22), a real tile.
   await format.getByRole("radio", { name: "ORA", exact: true }).click();
   await expect(format.getByRole("radio", { name: "ORA", exact: true })).toHaveAttribute("aria-checked", "true");
-  await expect(format.getByRole("radio", { name: "PSD", exact: true })).toBeDisabled();
-  await expect(dialog.getByTestId("export-format-says")).toContainText("PSD plugin");
   await expect(dialog.getByRole("button", { name: "Download ORA" })).toBeVisible();
+  await format.getByRole("radio", { name: "PSD", exact: true }).click();
+  await expect(format.getByRole("radio", { name: "PSD", exact: true })).toHaveAttribute("aria-checked", "true");
+  await expect(dialog.getByTestId("export-format-says")).toContainText("Photoshop");
+  await expect(dialog.getByRole("button", { name: "Download PSD" })).toBeVisible();
 
   // A raster format on every open: an ORA pick doesn't stick.
   await page.keyboard.press("Escape");

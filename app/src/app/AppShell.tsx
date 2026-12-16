@@ -84,7 +84,7 @@ import {
 import { loadEngineIfWanted } from "@/lib/engineGate";
 import { usePhotoLimit } from "./session/useEngineGate";
 import { isSvgFile, rasterizeSvgToPng } from "@/lib/rasterizeSvg";
-import { isIhorseFile } from "@/lib/ihorse/format";
+import { isProjectFile } from "@/lib/projectFiles";
 import { hasReplicateAI, TIERS } from "@/lib/tiers";
 import { useUserMode } from "./session/useUserMode";
 import { capMessage, decideGalleryCap } from "./session/tierPending";
@@ -1693,19 +1693,19 @@ export function AppShell() {
       setIsDraggingImage(false);
       if (e.defaultPrevented) return; // a drop zone took it
       e.preventDefault(); // stop the browser from navigating to the image
-      // .svg and .ihorse (a project, ADR-117) drops can arrive with no mime.
+      // .svg, .ihorse (ADR-117) and .psd drops can arrive with no mime.
       const files = Array.from(e.dataTransfer?.files ?? []).filter(
-        (f) => f.type.startsWith("image/") || isSvgFile(f) || isIhorseFile(f),
+        (f) => f.type.startsWith("image/") || isSvgFile(f) || isProjectFile(f),
       );
       if (files.length === 0) {
         toast.error("That doesn't look like an image");
         return;
       }
       // A STACK OF IMAGES NEVER ASKS, and neither does a project. "Add this
-      // image" carries one image, so two or more files (or a .ihorse) go
-      // straight to handleAddPhotos, which takes what fits under the tier cap
-      // and toasts when it trims; it opens a project as a new photo.
-      if (files.length >= 2 || isIhorseFile(files[0])) {
+      // image" carries one image, so two or more files (or a .ihorse or .psd)
+      // go straight to handleAddPhotos, which takes what fits under the tier
+      // cap and toasts when it trims; it opens a project or PSD as a new photo.
+      if (files.length >= 2 || isProjectFile(files[0])) {
         void handleAddPhotos(files);
         return;
       }

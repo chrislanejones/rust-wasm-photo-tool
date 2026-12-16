@@ -19,7 +19,7 @@
 // a panel) without pretending those exist: a plugin declares `formats`, and
 // nothing else, until something else is real. `apiVersion` is how a future
 // shape says so.
-import type { LayeredDocument } from "./document";
+import type { LayeredDocument } from "@/lib/layered/document";
 
 /** The plugin API this build speaks. A module declaring another number is
  *  refused with a message rather than half-loaded. */

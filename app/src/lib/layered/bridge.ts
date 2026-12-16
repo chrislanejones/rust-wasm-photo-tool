@@ -1,4 +1,5 @@
-// The ONLY code that moves a LayeredDocument in and out of the engine.
+// The ONLY code that moves a LayeredDocument in and out of the engine. Shared
+// by the built-in PSD format (lib/psd) and format plugins (lib/plugins).
 //
 // A format plugin is bytes ⇄ LayeredDocument and nothing more (document.ts).
 // Everything that touches `ImageHorseTool` for a plugin format — reading the
@@ -12,15 +13,29 @@
 // The per-layer `get_layer_png` reads that follow are separate awaits and are
 // NOT covered by that — the same open window `openraster/export.ts` documents
 // at length. A format plugin inherits it and does not widen it.
+//
+// NO PHOTO LOAD LANDS IN THAT WINDOW. The engine proxy names no document, so
+// a switch mid-capture made the later reads return the NEXT photo's layers,
+// and a photo of the same size passed the size check: one file, two photos
+// (CodeRabbit on #639). The capture now takes its turn in the document queue
+// (hooks/engineLoadQueue), the one every load and archive save already runs
+// through, so a switch asked for during an export loads after it, A→B→A
+// included. Inside its turn it refuses a switch that has not reached the
+// queue yet (the active photo is not the engine's), and checks the engine's
+// photo and load count did not move: the queue's guarantee, verified. An edit
+// to the SAME photo in the window is still not detected: that needs the
+// engine's own document generation (ADR-024 "b2").
 import type { ImageHorseTool } from "stamp_tool";
 import type { LayerInfo } from "@/hooks/useEngineCore";
 import { flattenAllLayersInPlace } from "@/lib/openraster/export";
+import { useGalleryStore } from "@/stores/useGalleryStore";
 import type { LayeredDocument, LayeredLayer } from "./document";
 
 // Engine-call audit (ADR-076): this file's three awaited sites, `capture_layer_stack`
 // for the stack, `get_layer_png` per layer and `export_png` for the merged image,
 // are the "+3: plugins bridge" in engineAsyncMigration.contract.test.ts (175 -> 178).
-// A format plugin itself never calls the engine, so a second format adds none.
+// A codec never calls the engine (a plugin's, or the built-in PSD's in lib/psd),
+// so a second format adds none. The file moved from lib/plugins; the count did not.
 async function engine() {
   const mod = await import("stamp_tool");
   await mod.default(); // idempotent: returns the already-initialized wasm
@@ -37,6 +52,24 @@ async function decodePng(png: Uint8Array): Promise<{ rgba: Uint8Array; w: number
   return out;
 }
 
+/** Which photo the engine holds and how many loads it has had. Both move only
+ *  inside the document queue, so in a capture's turn neither may change. */
+function documentStamp(): string {
+  const g = useGalleryStore.getState();
+  return `${g.documentPhotoId}:${g.documentRevision}`;
+}
+
+type DocumentQueue = <T>(run: () => Promise<T>) => Promise<T>;
+const noQueue: DocumentQueue = (run) => run();
+let documentQueue: DocumentQueue = noQueue;
+
+/** The engine's document queue (useEngineCore's `serialize`), registered by
+ *  the session as it registers the op-log save queue. Until then (tests, a
+ *  page with no engine) a capture runs at once. */
+export function setLayeredCaptureQueue(queue: DocumentQueue | null): void {
+  documentQueue = queue ?? noQueue;
+}
+
 export interface CapturedDocument {
   doc: LayeredDocument;
   /** True when live text/shape annotations were baked into pixels to export
@@ -49,7 +82,28 @@ export interface CapturedDocument {
  * RGBA, plus the engine's own composite. Flattens live annotations first, the
  * way .ora export does, so text and shapes reach the file as pixels.
  */
-export async function captureLayeredDocument(tool: ImageHorseTool): Promise<CapturedDocument> {
+export function captureLayeredDocument(tool: ImageHorseTool): Promise<CapturedDocument> {
+  // Which photo is exported is decided HERE, when the export is asked for:
+  // the caller names the file after the engine's photo in this same turn. The
+  // capture itself runs later, behind any load already queued, so the queued
+  // part checks that it is still that photo before it reads a pixel; else a
+  // load landing first would put B's pixels in a file named for A (CodeRabbit
+  // on #639).
+  // And only from a settled document: the active photo moved but the engine's
+  // did not, so the export would be of a photo the person has already left.
+  const g = useGalleryStore.getState();
+  if (g.activePhotoId !== g.documentPhotoId) {
+    return Promise.reject(new Error("A photo is still opening. Export again once it has."));
+  }
+  const askedOn = documentStamp();
+  return documentQueue(() => captureInQueue(tool, askedOn));
+}
+
+const CHANGED_MID_EXPORT =
+  "The photo changed while it was being exported, so nothing was saved. Export it again.";
+
+async function captureInQueue(tool: ImageHorseTool, askedOn: string): Promise<CapturedDocument> {
+  if (documentStamp() !== askedOn) throw new Error(CHANGED_MID_EXPORT);
   const flattenedAnnotations = await flattenAllLayersInPlace(tool);
 
   const stack = await tool.capture_layer_stack();
@@ -78,6 +132,7 @@ export async function captureLayeredDocument(tool: ImageHorseTool): Promise<Capt
   }
 
   const { rgba: composite } = await decodePng(await tool.export_png());
+  if (documentStamp() !== askedOn) throw new Error(CHANGED_MID_EXPORT);
 
   return {
     doc: { width, height, layers, activeIndex, composite, notes: [] },

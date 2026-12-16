@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { downloadOraWithToast, importOraAsNewPhoto } from "@/lib/openraster";
 import { downloadIhorseWithToast, openIhorseAsNewPhoto } from "@/lib/ihorse";
+import { downloadPsdWithToast, openPsdWithToast, PSD_ACCEPT } from "@/lib/psd";
 import { PaneHeading } from "@/components/ui/pane-heading";
 import { baseFileName } from "@/lib/openraster/download";
 import {
@@ -41,7 +42,8 @@ export interface OpenRasterControls {
  * Settings → Import / Export pane. First the native project file (.ihorse,
  * ADR-117): every layer, live text and shapes, masks and overlays, back as
  * they were. Then OpenRaster (.ora) — an open, layered ZIP container that also opens
- * in Krita, GIMP, and other editors. See docs/07-OpenRaster.md.
+ * in Krita, GIMP, and other editors. See docs/07-OpenRaster.md. Then
+ * Photoshop (.psd), built in (docs/22-Native-PSD-Plan.md).
  *
  * v1 scope: layer name/opacity/visibility/active-layer survive the round
  * trip; live text/shape annotations are flattened into pixels on export
@@ -55,8 +57,11 @@ export function ExportPane({
   imageName,
   onAddPhotos,
 }: OpenRasterControls) {
-  const [busy, setBusy] = useState<"export" | "import" | "save-project" | "open-project" | "sample" | null>(null);
+  const [busy, setBusy] = useState<
+    "export" | "import" | "save-project" | "open-project" | "sample" | "psd-import" | "psd-export" | null
+  >(null);
   const projectInputRef = useRef<HTMLInputElement>(null);
+  const psdInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Formats the active plugins add (Settings → Plugins). Empty while the
   // master switch is off, so this pane is exactly the .ora pane it was.
@@ -163,6 +168,25 @@ export function ExportPane({
       await downloadOraWithToast({ stampToolRef, flushToCanvas, syncState, imageName });
     } finally {
       // A throw used to leave `busy` set and every button here disabled.
+      setBusy(null);
+    }
+  };
+
+  // Photoshop (.psd), built in (docs/22-Native-PSD-Plan.md). Both ends toast
+  // for themselves; open lands as a new photo like every import here.
+  const handlePsdImport = async (file: File) => {
+    setBusy("psd-import");
+    try {
+      await openPsdWithToast(file, { stampToolRef, flushToCanvas, syncState, addImages: onAddPhotos });
+    } finally {
+      setBusy(null);
+    }
+  };
+  const handlePsdExport = async () => {
+    setBusy("psd-export");
+    try {
+      await downloadPsdWithToast({ stampToolRef, flushToCanvas, syncState, imageName });
+    } finally {
       setBusy(null);
     }
   };
@@ -310,12 +334,43 @@ export function ExportPane({
         </Button>
       </div>
 
+      {/* Photoshop (.psd), built in */}
+      <div className="space-y-3 pt-4 border-t border-theme-sidebar-border">
+        <PaneHeading title="Photoshop (.psd)">
+          Open a PSD as a new photo with its layers, or export every layer as a
+          PSD. Groups, masks and blend modes come in flattened to plain layers,
+          and live text and shapes are exported as pixels.
+        </PaneHeading>
+        <div className="grid grid-cols-2 gap-2">
+          <Button size="large" disabled={anyBusy} onClick={() => psdInputRef.current?.click()}>
+            {busy === "psd-import" ? <Spinner size={16} /> : <Upload />}
+            {busy === "psd-import" ? "Importing…" : "Import .psd"}
+          </Button>
+          <Button size="large" disabled={anyBusy} onClick={() => void handlePsdExport()}>
+            {busy === "psd-export" ? <Spinner size={16} /> : <Package />}
+            {busy === "psd-export" ? "Exporting…" : "Export as .psd"}
+          </Button>
+        </div>
+        <input
+          ref={psdInputRef}
+          type="file"
+          accept={PSD_ACCEPT}
+          className="hidden"
+          aria-label="Import .psd file"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = ""; // allow re-selecting the same file next time
+            if (file) void handlePsdImport(file);
+          }}
+        />
+      </div>
+
       {/* Plugin formats — one Import / Export pair per active format plugin. */}
       {pluginFormats.length === 0 ? (
         <div className="space-y-2 pt-4 border-t border-theme-sidebar-border">
           <PaneHeading title="More formats">
-            Photoshop PSD and other layered formats come as plugins. Add one in
-            Settings → Plugins and its Import and Export buttons appear here.
+            Other layered formats come as plugins. Add one in Settings → Plugins
+            and its Import and Export buttons appear here.
           </PaneHeading>
           <Button onClick={() => navigateTo({ kind: "settings", tab: "plugins" })}>
             <Puzzle />

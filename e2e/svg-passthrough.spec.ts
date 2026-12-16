@@ -64,9 +64,9 @@ test("the SVG tile is left out for a raster image", async ({ page }) => {
   const dialog = await openExportDialog(page);
   // The SVG group is left out of the Format row unless an SVG is open.
   await expect(dialog.getByRole("radio", { name: "SVG", exact: true })).toHaveCount(0);
-  // PSD ships as a separate plugin, so its tile points there, not at a date.
+  // The layered group is still there: PSD is built in (docs/22), a live tile.
   const psd = dialog.getByRole("radio", { name: "PSD", exact: true });
-  await expect(psd).toBeDisabled();
+  await expect(psd).toBeEnabled();
 });
 
 test("an untouched SVG downloads byte-for-byte, a cropped one with its viewBox cropped", async ({
