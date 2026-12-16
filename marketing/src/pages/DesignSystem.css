@@ -721,7 +721,4 @@
   .dt-space span {
     grid-column: 1 / -1;
   }
-  .dt-line {
-    grid-template-columns: 5rem minmax(0, 1fr);
-  }
 }
