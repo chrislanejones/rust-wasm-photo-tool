@@ -206,6 +206,8 @@ interface Losses {
   groupMasks: number;
   vectorMasks: number;
   disabledMasks: number;
+  /** Kept masks whose density or feather Image Horse does not apply. */
+  softMasks: number;
   /** Layer styles the engine has no equivalent for, by name. */
   styles: Set<string>;
   clipped: number;
@@ -225,6 +227,7 @@ function looksDifferent(l: Losses): boolean {
     l.blendModes.size > 0 ||
     l.groupMasks > 0 ||
     l.vectorMasks > 0 ||
+    l.softMasks > 0 ||
     l.styles.size > 0 ||
     l.clipped > 0 ||
     l.adjustments > 0 ||
@@ -253,6 +256,11 @@ function lossNotes(l: Losses): string[] {
   }
   if (l.disabledMasks) {
     notes.push(`${plural(l.disabledMasks, "turned-off layer mask")} ${l.disabledMasks === 1 ? "was" : "were"} dropped.`);
+  }
+  if (l.softMasks) {
+    notes.push(
+      `${plural(l.softMasks, "layer mask")} ${l.softMasks === 1 ? "uses" : "use"} Density or Feather, which Image Horse doesn't apply. The ${l.softMasks === 1 ? "mask came" : "masks came"} in at full strength with hard edges, so those layers may look different.`,
+    );
   }
   if (l.styles.size) {
     const names = [...l.styles].sort().join(", ");
@@ -319,21 +327,41 @@ function placeOnCanvas(width: number, height: number, layer: Layer): Uint8Array 
 
 /** The mask a layer keeps: its user mask, if it has one and it is on. In a
  *  layer with a vector mask as well, ag-psd's `mask` is the RENDERED vector
- *  mask (`fromVectorData`) and the user mask is `realMask`. */
+ *  mask (`fromVectorData`) and the user mask is `realMask`. A mask with an
+ *  empty rectangle is all `defaultColor`: kept when that hides the layer
+ *  (Photoshop's "Hide All"), skipped when it reveals everything. */
 function userMask(node: Layer) {
   const m = node.mask?.fromVectorData ? node.realMask : node.mask;
-  return m && !m.disabled && area(m) > 0 ? m : null;
+  if (!m || m.disabled) return null;
+  return area(m) > 0 || (m.defaultColor ?? 0) < 128 ? m : null;
+}
+
+/** Density below 100% or a feather, set in Photoshop's Properties panel. ag-psd
+ *  reads both but does not apply them to the samples, and neither does the
+ *  engine: the mask comes in at full strength with hard edges. (The values
+ *  sit on `mask` even when the user mask is `realMask`.) */
+function softMask(node: Layer): boolean {
+  return (node.mask?.userMaskDensity ?? 1) < 1 || (node.mask?.userMaskFeather ?? 0) > 0;
 }
 
 /** A layer mask as a full-canvas plane, one byte per pixel (255 = revealed).
- *  Outside its own rectangle a PSD mask is its `defaultColor` (0 or 255). The
- *  mask is gray, so its first channel is the value. */
-function maskOnCanvas(width: number, height: number, m: NonNullable<ReturnType<typeof userMask>>): Uint8Array | null {
+ *  Outside its own rectangle a PSD mask is its `defaultColor` (0 or 255); an
+ *  empty rectangle is that color everywhere. Its rectangle is in canvas
+ *  coordinates unless the mask is flagged "position relative to layer", when
+ *  it is offset by the layer's own corner. The mask is gray, so its first
+ *  channel is the value. */
+function maskOnCanvas(
+  width: number,
+  height: number,
+  m: NonNullable<ReturnType<typeof userMask>>,
+  layer: { left?: number; top?: number },
+): Uint8Array | null {
+  const fill = (m.defaultColor ?? 0) >= 128 ? 255 : 0;
   const img = m.imageData;
-  if (!img || img.width === 0 || img.height === 0) return null;
-  const out = new Uint8Array(width * height).fill((m.defaultColor ?? 0) >= 128 ? 255 : 0);
-  const left = m.left ?? 0;
-  const top = m.top ?? 0;
+  if (!img || img.width === 0 || img.height === 0) return fill === 0 ? new Uint8Array(width * height) : null;
+  const out = new Uint8Array(width * height).fill(fill);
+  const left = (m.left ?? 0) + (m.positionRelativeToLayer ? (layer.left ?? 0) : 0);
+  const top = (m.top ?? 0) + (m.positionRelativeToLayer ? (layer.top ?? 0) : 0);
   const x0 = Math.max(0, left);
   const y0 = Math.max(0, top);
   const x1 = Math.min(width, left + img.width);
@@ -439,12 +467,13 @@ function flatten(
     if (node.text) losses.text++;
     if (node.placedLayer) losses.smartObjects++;
     const kept = userMask(node);
+    if (kept && softMask(node)) losses.softMasks++;
     out.push({
       name: node.name?.trim() || `Layer ${out.length + 1}`,
       visible,
       opacity,
       rgba: placeOnCanvas(psd.width, psd.height, node),
-      mask: kept ? maskOnCanvas(psd.width, psd.height, kept) : null,
+      mask: kept ? maskOnCanvas(psd.width, psd.height, kept, node) : null,
       overlay: overlayOf(node, losses),
     });
     // The decoded rectangles are copied into the planes; let them go now
@@ -552,6 +581,7 @@ export async function readPsdDocument(bytes: Uint8Array, opts: ReadPsdOptions = 
     groupMasks: 0,
     vectorMasks: 0,
     disabledMasks: 0,
+    softMasks: 0,
     styles: new Set(),
     clipped: 0,
     adjustments: 0,

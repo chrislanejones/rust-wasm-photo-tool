@@ -1331,12 +1331,19 @@ declare module "stamp_tool" {
      *  would burn them, without changing the document or its history (PSD
      *  export). No compositing, no overlay, no mask. Empty when out of range. */
     get_layer_png_with_annotations(index: number): Uint8Array;
+    /** The composite as PNG with every live annotation drawn, the one being
+     *  edited included (export_png leaves that to the live overlay). The merged
+     *  picture of a layered export. Reads only. */
+    export_png_with_annotations(): Uint8Array;
     /** ADR-117: layer `index`'s mask, one grayscale byte per pixel
      *  (255 = revealed). Empty when it has no mask. */
     get_layer_mask(index: number): Uint8Array;
     /** ADR-117: put a saved mask back on layer `index` with NO history step.
      *  False when the length is not width × height or the index is out of range. */
     restore_layer_mask(index: number, mask: Uint8Array): boolean;
+    /** Put a saved Color Overlay back on layer `index`: a restore, so no
+     *  history step. False when the index is out of range. */
+    restore_layer_color_overlay(index: number, r: number, g: number, b: number, opacity: number): boolean;
     /** JSON of a specific layer's text annotations. */
     get_layer_text_annotations(index: number): string;
     /** JSON of a specific layer's shape annotations. */

@@ -16,12 +16,19 @@ import { PsdError } from "./format";
 
 let api: Comlink.Remote<PsdAPI> | null = null;
 let readiness: Promise<boolean> | null = null;
+let live: Worker | null = null;
+/** Rejects when the running worker dies (an error event after the probe, an
+ *  unreadable message). Every call races it: Comlink never rejects a call
+ *  whose worker stopped answering, so without it a read or write that was in
+ *  flight when the worker crashed would wait for good. */
+let died: Promise<never> | null = null;
 
 function ensureReady(): Promise<boolean> {
   if (readiness) return readiness;
   readiness = new Promise<boolean>((resolve) => {
     let worker: Worker | null = null;
     let settled = false;
+    let kill: (e: Error) => void = () => {};
     const finish = (ok: boolean) => {
       if (settled) return;
       settled = true;
@@ -36,11 +43,24 @@ function ensureReady(): Promise<boolean> {
       }
       resolve(ok);
     };
+    // Before the probe answers, a failure means "no worker"; after it, the
+    // worker that was working has died: reject what is in flight, stop it,
+    // and send every later call to the main thread.
+    const fail = () => {
+      if (!settled) return finish(false);
+      kill(new Error("The PSD worker stopped"));
+      giveUp();
+    };
     try {
       if (typeof Worker === "undefined") return finish(false);
       worker = new Worker(new URL("../../workers/psd.worker.ts", import.meta.url), { type: "module" });
-      worker.onerror = () => finish(false);
-      worker.onmessageerror = () => finish(false);
+      live = worker;
+      died = new Promise<never>((_, reject) => {
+        kill = reject;
+      });
+      died.catch(() => {}); // nobody may be waiting when it dies
+      worker.onerror = fail;
+      worker.onmessageerror = fail;
       api = Comlink.wrap<PsdAPI>(worker);
       const timeout = setTimeout(() => finish(false), 3000);
       api
@@ -55,11 +75,23 @@ function ensureReady(): Promise<boolean> {
   return readiness;
 }
 
-/** After a call the worker did not answer: every later call on the main thread. */
+/** After a call the worker did not answer, or a worker that died: stop it,
+ *  and every later call runs on the main thread. */
 function giveUp(): void {
   console.warn("PSD worker failed, using the main thread");
+  try {
+    live?.terminate();
+  } catch {
+    /* noop */
+  }
+  live = null;
   readiness = Promise.resolve(false);
   api = null;
+}
+
+/** A worker call, or the worker's death, whichever comes first. */
+function call<T>(p: PromiseLike<T>): Promise<T> {
+  return died ? Promise.race([p, died]) : Promise.resolve(p);
 }
 
 function unwrap<T>(r: PsdResult<T>): T {
@@ -72,7 +104,7 @@ export async function readPsdFile(file: File): Promise<LayeredDocument> {
   if ((await ensureReady()) && api) {
     let r: PsdResult<LayeredDocument> | null = null;
     try {
-      r = await api.read(file);
+      r = await call<PsdResult<LayeredDocument>>(api.read(file));
     } catch (e) {
       console.error("PSD worker read failed:", e);
       giveUp();
@@ -83,8 +115,6 @@ export async function readPsdFile(file: File): Promise<LayeredDocument> {
   return readPsdDocument(new Uint8Array(await file.arrayBuffer()));
 }
 
-/** Write a LayeredDocument as a PSD. The document's planes are TRANSFERRED to
- *  the worker when there is one: the caller must not use them afterwards. */
 /** The error a failed worker write shows, carrying what went wrong. Built
  *  here because the app's ES2020 lib has no `cause` option on `Error`. */
 function writeFailed(cause: unknown): Error {
@@ -93,10 +123,12 @@ function writeFailed(cause: unknown): Error {
   return err;
 }
 
+/** Write a LayeredDocument as a PSD. The document's planes are TRANSFERRED to
+ *  the worker when there is one: the caller must not use them afterwards. */
 export async function writePsdFile(doc: LayeredDocument): Promise<Uint8Array> {
   if ((await ensureReady()) && api) {
     try {
-      return unwrap(await api.write(Comlink.transfer(doc, documentBuffers(doc))));
+      return unwrap(await call<PsdResult<Uint8Array>>(api.write(Comlink.transfer(doc, documentBuffers(doc)))));
     } catch (e) {
       if (e instanceof PsdError) throw e;
       console.error("PSD worker write failed:", e);

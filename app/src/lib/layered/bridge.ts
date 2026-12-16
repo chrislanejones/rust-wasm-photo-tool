@@ -34,10 +34,12 @@ import type { LayeredDocument, LayeredLayer, LayeredOverlay } from "./document";
 // `capture_layer_stack` for the stack, `get_layer_png` per layer and
 // `export_png` for the merged image, the "+3: plugins bridge" in
 // engineAsyncMigration.contract.test.ts (175 -> 178). PSD Night 2 adds the
-// layer read with its annotations drawn in and `get_layer_mask` to the capture,
-// and to the restore `restore_layer_mask`, the stack read that maps indexes to
-// ids, `set_layer_color_overlay` and `clear_history` (that count is a floor
-// since 12-04-2026, not a tally). A codec never calls the engine (a plugin's,
+// layer read with its annotations drawn in, `get_layer_mask` and the merged
+// read with every annotation (`export_png_with_annotations`, in place of
+// `export_png`) to the capture; the restore sends `restore_layer_mask` and
+// `restore_layer_color_overlay` un-awaited in one burst behind the rebuild and
+// awaits one `layer_count` after it (that count is a floor since 12-04-2026,
+// not a tally). A codec never calls the engine (a plugin's,
 // or the built-in PSD's in lib/psd), so a second format adds none.
 async function engine() {
   const mod = await import("stamp_tool");
@@ -155,7 +157,9 @@ async function captureInQueue(tool: ImageHorseTool, askedOn: string): Promise<Ca
     });
   }
 
-  const { rgba: composite } = await decodePng(await tool.export_png());
+  // Every annotation drawn, the one being edited included: the layers above
+  // were read that way, and the merged picture must match them.
+  const { rgba: composite } = await decodePng(await tool.export_png_with_annotations());
   if (documentStamp() !== askedOn) throw new Error(CHANGED_MID_EXPORT);
 
   return {
@@ -193,30 +197,22 @@ export async function restoreLayeredDocument(
   const active = doc.activeIndex ?? doc.layers.length - 1;
   tool.finish_layer_restore(Math.max(0, Math.min(doc.layers.length - 1, active)));
 
-  // Masks, then overlays, by INDEX once the stack is rebuilt: the order and
-  // the reasons of lib/ihorse/open.ts. The restore hands out new layer ids;
-  // the index is what the file and the engine agree on.
+  // Masks, then overlays, by INDEX once the stack is rebuilt: the restore
+  // hands out new layer ids, the index is what the file and the engine agree
+  // on. Both are restores, not edits (no history step), and every call from
+  // `begin_layer_restore` on is SENT IN ONE BURST, with no await between
+  // them: the engine runs its calls in the order they were sent, so nothing
+  // a click starts (another photo's load) can land between the rebuild and
+  // its masks and overlays and receive them instead.
   const plane = doc.width * doc.height;
-  for (let i = 0; i < doc.layers.length; i++) {
-    const mask = doc.layers[i].mask;
-    // A restore, not an edit: no history step. Awaited so an engine error
-    // reaches the open's toast instead of an unhandled rejection.
-    if (mask && mask.length === plane) await tool.restore_layer_mask(i, mask);
-  }
-  const overlays = doc.layers.map((l, i) => ({ i, o: l.overlay })).filter((x) => x.o);
-  if (overlays.length > 0) {
-    const stack = await tool.capture_layer_stack();
-    const ids = (JSON.parse(stack.layers_json) as Array<{ id: number }>).map((x) => x.id);
-    stack.free();
-    for (const { i, o } of overlays) {
-      const id = ids[i];
-      if (id === undefined) continue;
-      await tool.set_layer_color_overlay(id, o!.r, o!.g, o!.b, o!.opacity);
-    }
-    // `set_layer_color_overlay` is an edit and snaps "Color Overlay"; an
-    // opened file starts with no history, like every other open.
-    await tool.clear_history();
-  }
+  doc.layers.forEach((layer, i) => {
+    if (layer.mask && layer.mask.length === plane) tool.restore_layer_mask(i, layer.mask);
+    const o = layer.overlay;
+    if (o) tool.restore_layer_color_overlay(i, o.r, o.g, o.b, o.opacity);
+  });
+  // One awaited read behind the burst: when it answers, every call above has
+  // run, so the caller's next step sees the finished stack.
+  await tool.layer_count();
   return doc.layers.length;
 }
 

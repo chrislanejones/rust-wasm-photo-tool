@@ -9,6 +9,7 @@
 // real layer stack is rebuilt over it. Never overwrites the open photo.
 import type { ImageHorseTool } from "stamp_tool";
 import type { AddPhotosResult } from "@/lib/addPhotosResult";
+import { getEngineDocument } from "@/lib/engineDocument";
 import { engineWanted } from "@/lib/engineGate";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { compositeLayers, type LayeredDocument } from "./document";
@@ -130,8 +131,13 @@ export async function importLayeredAsNewPhoto(
 
   // Race guard, as in openraster/import.ts: the "auto-select first photo"
   // effect can swap in a fresh engine instance between the add and the
-  // restore. Restore is a full rebuild, so doing it again is safe.
-  if (toolRef.current && toolRef.current !== tool) {
+  // restore. Restore is a full rebuild, so doing it again is safe, but ONLY
+  // while the engine still holds the new photo: if the person has picked
+  // another photo meanwhile, the current tool is that photo's, and a second
+  // restore would replace it with this file.
+  // (Unknown ownership, null, keeps the retry, as the save guard does.)
+  const holding = getEngineDocument();
+  if (toolRef.current && toolRef.current !== tool && (!photoId || holding === null || holding === photoId)) {
     await restoreLayeredDocument(toolRef.current, doc);
   }
   // THE RESTORED STACK MUST REACH THE SAVE. The restore clears history, and

@@ -26,7 +26,7 @@ function fakeTool(onLayerRead: (i: number) => void = () => {}): ImageHorseTool {
       onLayerRead(i);
       return new Uint8Array();
     },
-    export_png: async () => new Uint8Array(),
+    export_png_with_annotations: async () => new Uint8Array(),
   } as unknown as ImageHorseTool;
 }
 
@@ -137,7 +137,7 @@ describe("Night 2: annotations, masks and overlays", () => {
       }),
       get_layer_png: async (i: number) => (calls.push(`raw ${i}`), new Uint8Array()),
       get_layer_png_with_annotations: async (i: number) => (calls.push(`drawn ${i}`), new Uint8Array()),
-      export_png: async () => new Uint8Array(),
+      export_png_with_annotations: async () => new Uint8Array(),
       // What the Night 1 capture did to the open photo: here only to be caught.
       set_active_layer: () => calls.push("set_active_layer"),
       flatten_text_annotations: async () => (calls.push("flatten"), true),
@@ -158,27 +158,29 @@ describe("Night 2: annotations, masks and overlays", () => {
       }),
       get_layer_png: async () => new Uint8Array(),
       get_layer_mask: async () => new Uint8Array([77]),
-      export_png: async () => new Uint8Array(),
+      export_png_with_annotations: async () => new Uint8Array(),
     } as unknown as ImageHorseTool;
     const { doc } = await captureLayeredDocument(tool);
     expect([...doc.layers[0].mask!]).toEqual([77]);
     expect(doc.layers[0].overlay).toEqual({ r: 10, g: 20, b: 255, opacity: 0.25 });
   });
 
-  it("restores masks by index and overlays by id, then clears the overlay's history step", async () => {
+  it("sends the rebuild, the masks and the overlays in one burst, by index, with no await between them", async () => {
+    // Nothing a click starts (another photo's load) can land between the
+    // rebuild and its masks and overlays: every call is sent before the
+    // restore first waits, and the engine runs them in the order sent.
     const calls: string[] = [];
     const tool = {
       begin_layer_restore: () => calls.push("begin"),
       push_restored_layer: (_p: Uint8Array, _w: number, _h: number, name: string) => calls.push(`push ${name}`),
       finish_layer_restore: () => calls.push("finish"),
       restore_layer_mask: async (i: number, m: Uint8Array) => (calls.push(`mask ${i} ${[...m]}`), true),
-      capture_layer_stack: async () => ({ layers_json: JSON.stringify([{ id: 41 }, { id: 42 }]), free() {} }),
-      set_layer_color_overlay: async (id: number, r: number, g: number, b: number, o: number) =>
-        (calls.push(`overlay ${id} ${r},${g},${b} ${o}`), true),
-      clear_history: async () => calls.push("clear"),
+      restore_layer_color_overlay: async (i: number, r: number, g: number, b: number, o: number) =>
+        (calls.push(`overlay ${i} ${r},${g},${b} ${o}`), true),
+      layer_count: async () => (calls.push("fence"), 2),
     } as unknown as ImageHorseTool;
     const rgba = new Uint8Array(4);
-    await restoreLayeredDocument(tool, {
+    const restoring = restoreLayeredDocument(tool, {
       width: 1,
       height: 1,
       activeIndex: null,
@@ -189,15 +191,19 @@ describe("Night 2: annotations, masks and overlays", () => {
         { name: "B", visible: true, opacity: 1, rgba, overlay: { r: 1, g: 2, b: 3, opacity: 0.5 } },
       ],
     });
-    expect(calls).toEqual(["begin", "push A", "push B", "finish", "mask 0 9", "overlay 42 1,2,3 0.5", "clear"]);
+    const sentBeforeAnyWait = [...calls];
+    await expect(restoring).resolves.toBe(2);
+    expect(sentBeforeAnyWait).toEqual(["begin", "push A", "push B", "finish", "mask 0 9", "overlay 1 1,2,3 0.5", "fence"]);
+    expect(calls).toEqual(sentBeforeAnyWait);
   });
 
-  it("with no overlays, leaves history to the restore (no extra read, no clear)", async () => {
+  it("with no masks or overlays, sends only the rebuild and the one read behind it", async () => {
     const calls: string[] = [];
     const tool = {
       begin_layer_restore: () => calls.push("begin"),
       push_restored_layer: () => calls.push("push"),
       finish_layer_restore: () => calls.push("finish"),
+      layer_count: async () => (calls.push("fence"), 1),
     } as unknown as ImageHorseTool;
     await restoreLayeredDocument(tool, {
       width: 1,
@@ -207,6 +213,6 @@ describe("Night 2: annotations, masks and overlays", () => {
       notes: [],
       layers: [{ name: "A", visible: true, opacity: 1, rgba: new Uint8Array(4) }],
     });
-    expect(calls).toEqual(["begin", "push", "finish"]);
+    expect(calls).toEqual(["begin", "push", "finish", "fence"]);
   });
 });

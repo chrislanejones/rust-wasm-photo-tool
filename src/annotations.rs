@@ -4250,4 +4250,44 @@ mod annotated_layer_read_tests {
         assert_eq!(t.get_layer_png_with_annotations(0), t.get_layer_png(0));
         assert!(t.get_layer_png_with_annotations(99).is_empty());
     }
+
+    #[test]
+    fn the_merged_read_draws_the_shape_being_edited_and_leaves_it_selected() {
+        // A layered export writes the layers with every shape drawn in, so its
+        // merged picture must show the one being edited too, which the
+        // on-screen composite leaves to the live overlay.
+        let mut t = with_shape();
+        let id = t.layers[t.active].shape_annotations[0].id;
+        let all = t.export_png_with_annotations();
+        t.set_editing_shape(id as i32);
+        assert_ne!(
+            t.export_png(),
+            all,
+            "the screen composite skips the edited shape"
+        );
+        assert_eq!(
+            t.export_png_with_annotations(),
+            all,
+            "the merged read does not"
+        );
+        assert_eq!(
+            t.editing_shape_id,
+            Some(id),
+            "and the shape is still being edited"
+        );
+    }
+
+    #[test]
+    fn an_overlay_restored_by_index_takes_no_history_step() {
+        let mut t = ImageHorseTool::new(8, 8);
+        let undo = t.undo_count();
+        assert!(t.restore_layer_color_overlay(0, 0, 128, 255, 0.3));
+        let id = t.layers[0].id;
+        assert!(t.has_layer_color_overlay(id));
+        assert_eq!(t.undo_count(), undo, "a restore, not an edit");
+        assert!(
+            !t.restore_layer_color_overlay(5, 0, 0, 0, 1.0),
+            "out of range: nothing changes"
+        );
+    }
 }

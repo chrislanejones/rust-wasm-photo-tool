@@ -21,10 +21,18 @@
 >   31.0.2 throw ("bitsPerChannel Not supproted"); it is read again without
 >   the merged image, so it opens from its layers and the Photoshop-picture
 >   offer is not made for it.
-> - **Masks and overlays last until a reload.** The autosave archive does not
->   hold them (ADR-117 says so for `.ihorse`, which does), so a reload brings
->   the layers back without them. Fixing that is a change to the saved
+> - **Masks and overlays last only while the photo stays loaded.** The
+>   autosave archive does not hold them (ADR-117 says so for `.ihorse`, which
+>   does), and a photo is rebuilt from that archive after a reload AND when
+>   you switch to another photo and back, so both bring the layers back
+>   without them. Save a `.ihorse` before either to keep them. This is true of
+>   any mask or overlay, not only a PSD's; fixing it is a change to the saved
 >   session format, not to PSD, and is not done here.
+> - A mask's Density and Feather (Photoshop's Properties panel) are not
+>   applied: the mask comes in at full strength with hard edges, and the
+>   toast says so (and offers the Photoshop picture). A "Hide All" mask, whose
+>   rectangle is empty, is kept; a mask flagged relative to its layer is
+>   placed at the layer's corner.
 > - Still dropped with a note: vector masks. `ag-psd` hands over the rendered
 >   vector mask (`fromVectorData`), so keeping it as a raster mask when a
 >   layer has no user mask is a possible follow-up.
