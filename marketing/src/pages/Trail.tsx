@@ -100,6 +100,10 @@ const QUARTERS: Quarter[] = (() => {
   return out.reverse();
 })();
 const YEARS = [...new Set(QUARTERS.map((q) => q.year))];
+/** The year after the newest one, shown ahead of time as an empty box: Q1
+ *  up next, the rest faded. It gives way to real quarters once releases land. */
+const NEXT_YEAR = String(+YEARS[0] + 1);
+const NEXT_QUARTERS = [3, 2, 1, 0].map((q) => ({ label: `Q${q + 1}`, first: q * 3, last: q * 3 + 2, next: q === 0 }));
 const ONE_YEAR = YEARS.length === 1;
 const DEFAULT_Q = QUARTERS[0].id;
 const quarterOf = (monthKey: string) =>
@@ -448,55 +452,70 @@ export default function Trail() {
       </header>
 
       <div className="tl-body">
-        <nav className="tl-side" aria-label="Quarters">
-          <p className="ih-tab">{ONE_YEAR ? `${YEARS[0]} by quarter` : "By quarter"}</p>
-          {QUARTERS.map((q) => {
-            const on = q.id === quarter.id;
-            return (
-              <div key={q.id}>
-                <button
-                  type="button"
-                  className={`tl-q${on ? " tl-on" : ""}`}
-                  aria-pressed={on}
-                  aria-label={`${quarterTitle(q)} — ${plural(q.releases, "release", "releases")}`}
-                  disabled={q.releases === 0}
-                  onClick={() => pickQuarter(q.id)}
-                >
-                  <strong>
-                    {q.label}
-                    {!ONE_YEAR && ` ’${q.year.slice(2)}`}
-                  </strong>
-                  <span className="tl-dim tl-q__span">
-                    {SHORT[monthIdx(q.months[0])]} to {SHORT[monthIdx(q.months[2])]}
-                  </span>
-                  <span className="tl-dim tl-q__n">{q.releases}</span>
-                </button>
-                {on && (
-                  <div className="tl-months">
-                    {[...q.months].reverse().map((k) => {
-                      const n = monthRels(k).length;
-                      return (
-                        <button
-                          type="button"
-                          key={k}
-                          className="tl-m"
-                          aria-pressed={month === k}
-                          aria-label={n ? `${monthName(k)} — ${plural(n, "release", "releases")}` : `${monthName(k)} — no releases`}
-                          disabled={n === 0}
-                          onClick={() => pickMonth(k)}
-                        >
-                          <span>{FULL[monthIdx(k)]}</span>
-                          <span className="tl-m__n">{n}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+        <div className="tl-sidecol">
+          <nav className="tl-side" aria-label="Quarters">
+            <p className="ih-tab">{ONE_YEAR ? `${YEARS[0]} by quarter` : "By quarter"}</p>
+            {QUARTERS.map((q) => {
+              const on = q.id === quarter.id;
+              return (
+                <div key={q.id}>
+                  <button
+                    type="button"
+                    className={`tl-q${on ? " tl-on" : ""}`}
+                    aria-pressed={on}
+                    aria-label={`${quarterTitle(q)} — ${plural(q.releases, "release", "releases")}`}
+                    disabled={q.releases === 0}
+                    onClick={() => pickQuarter(q.id)}
+                  >
+                    <strong>
+                      {q.label}
+                      {!ONE_YEAR && ` ’${q.year.slice(2)}`}
+                    </strong>
+                    <span className="tl-dim tl-q__span">
+                      {SHORT[monthIdx(q.months[0])]} to {SHORT[monthIdx(q.months[2])]}
+                    </span>
+                    <span className="tl-dim tl-q__n">{q.releases}</span>
+                  </button>
+                  {on && (
+                    <div className="tl-months">
+                      {[...q.months].reverse().map((k) => {
+                        const n = monthRels(k).length;
+                        return (
+                          <button
+                            type="button"
+                            key={k}
+                            className="tl-m"
+                            aria-pressed={month === k}
+                            aria-label={n ? `${monthName(k)} — ${plural(n, "release", "releases")}` : `${monthName(k)} — no releases`}
+                            disabled={n === 0}
+                            onClick={() => pickMonth(k)}
+                          >
+                            <span>{FULL[monthIdx(k)]}</span>
+                            <span className="tl-m__n">{n}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            <p className="tl-side__hint">Pick a quarter, then a month to see all of it. Click a square to see that day.</p>
+          </nav>
+          <section className="tl-side tl-side--next" aria-label={`${NEXT_YEAR} by quarter`}>
+            <p className="ih-tab">{NEXT_YEAR} by quarter</p>
+            {NEXT_QUARTERS.map((q) => (
+              <div key={q.label} className={q.next ? "tl-q tl-q--next" : "tl-q tl-q--soon"}>
+                <strong>{q.label}</strong>
+                <span className="tl-dim tl-q__span">
+                  {SHORT[q.first]} to {SHORT[q.last]}
+                </span>
+                <span className="tl-dim tl-q__n">{q.next ? "Up next" : "—"}</span>
               </div>
-            );
-          })}
-          <p className="tl-side__hint">Pick a quarter, then a month to see all of it. Click a square to see that day.</p>
-        </nav>
+            ))}
+            <p className="tl-side__hint">Releases start landing here in {FULL[0]} {NEXT_YEAR}.</p>
+          </section>
+        </div>
 
         <div className="tl-main">
           <section aria-label="Quarter summary" style={{ display: "flex", flexDirection: "column", gap: "var(--space-md)" }}>
