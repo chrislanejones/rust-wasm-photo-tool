@@ -16,12 +16,21 @@ import ViewerLoading from "../components/ViewerLoading";
  * really opens a .ora, Naji, the history rail and the closing cards. */
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "2026-12-15" → "15 Dec 2026", from the string so server and client agree. */
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** "2026-12-15" → "Dec 15, 2026" (US order), from the string so server and client agree. */
 const dayMonthYear = (iso: string) => {
   const [y, m, d] = iso.split("-");
-  return `${parseInt(d, 10)} ${MONTHS[parseInt(m, 10) - 1]} ${y}`;
+  return `${MONTHS[parseInt(m, 10) - 1]} ${parseInt(d, 10)}, ${y}`;
 };
-const monthYear = (iso: string) => dayMonthYear(iso).replace(/^\d+ /, "");
+/** "2026-12-15" → "December 15, 2026". */
+const longDate = (iso: string) => {
+  const [y, m, d] = iso.split("-");
+  return `${MONTH_NAMES[parseInt(m, 10) - 1]} ${parseInt(d, 10)}, ${y}`;
+};
+const monthYear = (iso: string) => {
+  const [y, m] = iso.split("-");
+  return `${MONTHS[parseInt(m, 10) - 1]} ${y}`;
+};
 
 const things = (n: number) => `${n} ${n === 1 ? "thing" : "things"}`;
 
@@ -862,6 +871,35 @@ const FILTERS: { key: Filter; label: string; icon: ReactNode }[] = [
   },
 ];
 
+function RunsTable({ rows, sizer = false }: { rows: typeof OPS; sizer?: boolean }) {
+  return (
+    <div
+      role={sizer ? undefined : "table"}
+      aria-label={sizer ? undefined : "Every operation, and the machine it runs on"}
+      aria-hidden={sizer || undefined}
+      inert={sizer || undefined}
+      className={sizer ? "pf-runs__sizer" : undefined}
+    >
+      <div role={sizer ? undefined : "row"} className="pf-runs__row pf-runs__head">
+        <span role={sizer ? undefined : "columnheader"}>What you&rsquo;re doing</span>
+        <span role={sizer ? undefined : "columnheader"}>Where it happens</span>
+        <span role={sizer ? undefined : "columnheader"}>In plain terms</span>
+      </div>
+      {rows.map((o) => (
+        <div role={sizer ? undefined : "row"} className="pf-runs__row" key={o.op}>
+          <strong role={sizer ? undefined : "rowheader"}>{o.op}</strong>
+          <span role={sizer ? undefined : "cell"}>
+            <i className={o.where === "server" ? "pf-rtag pf-rtag--srv" : "pf-rtag"}>{TAG[o.where]}</i>
+          </span>
+          <span role={sizer ? undefined : "cell"} className="pf-runs__detail">
+            {o.detail}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Runs() {
   const [where, setWhere] = useState<Filter>("all");
   const shown = OPS.filter((o) => where === "all" || o.where === where);
@@ -910,23 +948,11 @@ function Runs() {
         </div>
         <div className="pf-runs__box">
           <p className="ih-tab">{tab}</p>
-          <div role="table" aria-label="Every operation, and the machine it runs on">
-            <div role="row" className="pf-runs__row pf-runs__head">
-              <span role="columnheader">What you&rsquo;re doing</span>
-              <span role="columnheader">Where it happens</span>
-              <span role="columnheader">In plain terms</span>
-            </div>
-            {shown.map((o) => (
-              <div role="row" className="pf-runs__row" key={o.op}>
-                <strong role="rowheader">{o.op}</strong>
-                <span role="cell">
-                  <i className={o.where === "server" ? "pf-rtag pf-rtag--srv" : "pf-rtag"}>{TAG[o.where]}</i>
-                </span>
-                <span role="cell" className="pf-runs__detail">
-                  {o.detail}
-                </span>
-              </div>
-            ))}
+          {/* The full list sits invisibly under the filtered one, so the box keeps
+              the height of "Everything" and the section below never jumps. */}
+          <div className="pf-runs__stack">
+            <RunsTable rows={OPS} sizer />
+            <RunsTable rows={shown} />
           </div>
           <p className="pf-runs__foot">
             One more, with no sign-in: <strong>Voice commands</strong> (Beta). Your browser sends what you say to its
@@ -942,8 +968,24 @@ function Runs() {
 
 type Fmt = "ora" | "ihorse" | "psd";
 type OraLib = typeof import("../lib/ora");
-// The .ora reader and writers load on first use, not with the page.
+// The .ora and .psd readers and writers load on first use, not with the page.
 const loadOra = () => import("../lib/ora");
+const loadPsd = () => import("../lib/psd");
+
+/** The file the panel opens by itself once it scrolls into view. Fetched
+ *  then, never with the page: it is about 15 MB. */
+const SAMPLE = { url: "/samples/gifts-at-the-manger.psd", name: "Gifts-at-the-Manger.psd" };
+/** The loader stays up at least this long, so a fast open still shows it. */
+const MIN_LOADING_MS = 900;
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** What a file is, from its first bytes rather than its name. */
+function sniffLayered(buf: ArrayBuffer): "psd" | "ora" {
+  const head = String.fromCharCode(...new Uint8Array(buf, 0, Math.min(4, buf.byteLength)));
+  if (head === "8BPS") return "psd";
+  if (head.startsWith("PK")) return "ora";
+  throw new Error("That isn't a .psd or a .ora file.");
+}
 
 const FMTS: Fmt[] = ["ora", "ihorse", "psd"];
 const EXPORTS = [
@@ -958,13 +1000,23 @@ const EyeIcon = () => (
     <circle cx="12" cy="12" r="2.8" />
   </svg>
 );
+const CloseIcon = () => (
+  <svg aria-hidden="true" {...ICON} strokeWidth={2} width="18" height="18">
+    <path d="M18 6 6 18M6 6l12 12" />
+  </svg>
+);
+const UploadIcon = () => (
+  <svg aria-hidden="true" {...ICON} strokeWidth={2} width="18" height="18">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+  </svg>
+);
 const Chevron = ({ d }: { d: string }) => (
   <svg aria-hidden="true" {...ICON} strokeWidth={1.8} width="18" height="18">
     <path d={d} />
   </svg>
 );
 
-/** What each format is, and where it opens. Only .ora opens in this panel. */
+/** What each format is, and where it opens. .psd and .ora open in this panel. */
 function FormatNote({ fmt }: { fmt: Fmt }) {
   if (fmt === "ora")
     return <>.ora is the open layered format shared by Krita, GIMP and MyPaint: a ZIP with one PNG per layer.</>;
@@ -979,15 +1031,17 @@ function FormatNote({ fmt }: { fmt: Fmt }) {
     <>.psd is Photoshop&rsquo;s layered file. Image Horse opens and saves it without Photoshop.</>
   ) : (
     <>
-      .psd is Photoshop&rsquo;s layered file. Open a .ora here and save it as a layered PSD, no Photoshop needed. PSD in
-      the editor is being built; see <Link to="/in-the-works">What&rsquo;s coming</Link>.
+      .psd is Photoshop&rsquo;s layered file. It opens here, no Photoshop needed, and saves as PNG, layered PSD or .ora.
+      PSD in the editor is being built; see <Link to="/in-the-works">What&rsquo;s coming</Link>.
     </>
   );
 }
 
 function Files() {
-  const [fmt, setFmt] = useState<Fmt>("ora");
+  const [fmt, setFmt] = useState<Fmt>("psd");
   const [doc, setDocState] = useState<OraDoc | null>(null);
+  /** The open file's format, for its note and the tab that lights up. */
+  const [kind, setKind] = useState<"psd" | "ora">("psd");
   const [status, setStatus] = useState("");
   /** A file is being opened: the panel shows the loading bar. */
   const [opening, setOpening] = useState(false);
@@ -997,6 +1051,9 @@ function Files() {
   const loadId = useRef(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const section = useRef<HTMLElement>(null);
+  /** Set once anything has been opened, so the sample never replaces it. */
+  const touched = useRef(false);
 
   const setDoc = (d: OraDoc | null) => {
     docRef.current = d;
@@ -1008,19 +1065,29 @@ function Files() {
   }, [doc, fmt]);
   useEffect(() => () => lib.current?.releaseOra(docRef.current), []);
 
-  const open = async (file: Blob, name: string) => {
+  /** Open a .psd or .ora. `file` may be a promise (the sample, still
+   *  downloading) so the loader is up from the first moment. */
+  const open = async (file: Blob | Promise<Blob>, name: string) => {
     const id = ++loadId.current;
-    setStatus("Reading…");
+    touched.current = true;
+    setStatus(`Opening ${name}…`);
     setOpening(true);
+    const shown = wait(MIN_LOADING_MS);
     try {
+      const blob = await file;
+      const buf = await blob.arrayBuffer();
+      const type = sniffLayered(buf);
       const ora = (lib.current ??= await loadOra());
-      const next = await ora.parseOra(await file.arrayBuffer(), name, file.size);
+      const next = type === "psd" ? await (await loadPsd()).parsePsd(buf, name, blob.size) : await ora.parseOra(buf, name, blob.size);
+      await shown;
       if (id !== loadId.current) return ora.releaseOra(next);
       ora.releaseOra(docRef.current);
       setDoc(next);
-      setFmt("ora");
+      setKind(type);
+      setFmt(type);
       setStatus("");
     } catch (e) {
+      await shown;
       if (id === loadId.current) setStatus(e instanceof Error ? e.message : "That file could not be read.");
     } finally {
       if (id === loadId.current) setOpening(false);
@@ -1030,26 +1097,45 @@ function Files() {
   const take = (file: File | undefined) => {
     if (!file) return;
     const ext = file.name.split(".").pop()?.toLowerCase();
-    if (ext === "ora") return void open(file, file.name);
-    if (ext === "ihorse" || ext === "psd") setFmt(ext);
-    setStatus(`${file.name} was not opened: this panel opens .ora files.`);
+    if (ext === "ora" || ext === "psd") return void open(file, file.name);
+    if (ext === "ihorse") setFmt(ext);
+    setStatus(`${file.name} was not opened: this panel opens .psd and .ora files.`);
   };
 
-  const sample = async () => {
-    setStatus("Drawing the sample…");
-    setOpening(true);
-    try {
-      const ora = (lib.current ??= await loadOra());
-      await open(await ora.makeSample(), "sample.ora");
-    } catch {
-      setOpening(false);
-      setStatus("The sample couldn't be drawn in this browser.");
-    }
-  };
+  const sample = () =>
+    open(
+      fetch(SAMPLE.url).then((r) => {
+        if (!r.ok) throw new Error("The sample couldn't be downloaded. Upload a file instead.");
+        return r.blob();
+      }),
+      SAMPLE.name,
+    );
+
+  // The sample opens by itself when the panel comes into view, unless a file
+  // was opened first.
+  useEffect(() => {
+    const el = section.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        seen.disconnect();
+        if (!touched.current) void sample();
+      },
+      { rootMargin: "200px 0px" },
+    );
+    seen.observe(el);
+    return () => seen.disconnect();
+    // sample() only reads refs and setters; the observer runs once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const close = () => {
+    loadId.current++;
+    touched.current = true;
     lib.current?.releaseOra(docRef.current);
     setDoc(null);
+    setOpening(false);
     setStatus("");
   };
 
@@ -1071,7 +1157,7 @@ function Files() {
     setStatus("Writing…");
     try {
       const blob = await (ext === "png" ? ora.makePng(doc) : ext === "psd" ? ora.makePsd(doc) : ora.makeOra(doc));
-      const name = `${doc.fileName.replace(/\.ora$/i, "")}.${ext}`;
+      const name = `${doc.fileName.replace(/\.(ora|psd)$/i, "")}.${ext}`;
       ora.download(blob, name);
       setStatus(`Saved ${name}, ${ora.kb(blob.size)}`);
     } catch (e) {
@@ -1079,17 +1165,17 @@ function Files() {
     }
   };
 
-  // The .ihorse and .psd notes stand in for an open .ora without closing it.
-  const shown = fmt === "ora" ? doc : null;
+  // The .ihorse note stands in for an open file without closing it.
+  const shown = fmt === "ihorse" ? null : doc;
   const showing = shown ? shown.layers.filter((l) => l.visible).length : 0;
 
   return (
-    <section className="ih-pad-3xl pf-band pf-band--rule" id="files">
+    <section ref={section} className="ih-pad-3xl pf-band pf-band--rule" id="files">
       <header className="board__head">
         <h2 className="board__title">Open a layered file, right here.</h2>
         <p className="board__deck">
-          Drop a .ora anywhere on this panel. It isn&rsquo;t uploaded. Hide, reorder and save the layers, then export as
-          PNG, layered PSD or .ora. <Link to="/openraster">More about OpenRaster</Link>
+          Drop a .psd or .ora anywhere on this panel. It isn&rsquo;t uploaded. Hide, reorder and save the layers, then
+          export as PNG, layered PSD or .ora. <Link to="/openraster">More about OpenRaster</Link>
         </p>
       </header>
       <div
@@ -1113,15 +1199,22 @@ function Files() {
           ))}
           <span className="pf-panel__name">{shown?.fileName}</span>
           {shown && (
-            <button type="button" className="cta cta--ink-outline" onClick={close}>
-              Close file
-            </button>
+            <>
+              <button type="button" className="cta cta--ink-outline" onClick={close}>
+                <CloseIcon />
+                Close file
+              </button>
+              <button type="button" className="cta cta--ink" onClick={() => input.current?.click()}>
+                <UploadIcon />
+                Upload file
+              </button>
+            </>
           )}
         </div>
         <input
           ref={input}
           type="file"
-          accept=".ora"
+          accept=".psd,.ora,image/vnd.adobe.photoshop,image/openraster"
           hidden
           onChange={(e) => {
             take(e.target.files?.[0]);
@@ -1172,7 +1265,7 @@ function Files() {
                   ))}
                 </ul>
                 <p className="pf-small">
-                  <FormatNote fmt="ora" />
+                  <FormatNote fmt={kind} />
                 </p>
               </div>
             </div>
@@ -1191,16 +1284,17 @@ function Files() {
         ) : (
           <div className="pf-dropzone">
             {opening && <ViewerLoading tone="light" detail={status} />}
-            {fmt === "ora" ? (
+            {fmt !== "ihorse" ? (
               <>
-                <p className="pf-dropzone__title">Drop a .ora file here</p>
+                <p className="pf-dropzone__title">Drop a .psd or .ora file here</p>
                 <p className="pf-dropzone__sub">The file is opened here, in this tab.</p>
                 <div className="pf-actions">
                   <button type="button" className="cta cta--ink" onClick={() => input.current?.click()}>
-                    Choose a file
+                    <UploadIcon />
+                    Upload file
                   </button>
-                  <button type="button" className="cta cta--ink-outline" onClick={sample}>
-                    Open a sample
+                  <button type="button" className="cta cta--ink-outline" onClick={() => void sample()}>
+                    Open the sample
                   </button>
                 </div>
               </>
@@ -1281,33 +1375,19 @@ function fitTo({ width, height }: Shot) {
   return (x: number, y: number) => [x / width, (1 - f) / 2 + (y / height) * f] as const;
 }
 
-const PLAY_MS = 2200;
-
+/* The screenshot runs the full width of the page margin, the rail sits under
+ * it, and the frame's date and note under the rail. Nothing moves on its own:
+ * the rail is the only control. */
 function History() {
   const last = SHOTS.length - 1;
   const [cur, setCur] = useState(last);
-  const [playing, setPlaying] = useState(false);
   // Only frames someone has reached for are downloaded.
   const [seen, setSeen] = useState<ReadonlySet<number>>(() => new Set([last]));
 
-  const show = (i: number) => {
+  const go = (i: number) => {
     setCur(i);
     setSeen((s) => (s.has(i) ? s : new Set(s).add(i)));
   };
-  const go = (i: number) => {
-    setPlaying(false);
-    show(Math.max(0, Math.min(last, i)));
-  };
-
-  useEffect(() => {
-    if (!playing) return;
-    const t = setTimeout(() => {
-      if (cur >= last) return setPlaying(false);
-      setCur(cur + 1);
-      setSeen((s) => new Set(s).add(cur + 1));
-    }, PLAY_MS);
-    return () => clearTimeout(t);
-  }, [playing, cur, last]);
 
   const s = SHOTS[cur];
   const map = fitTo(s);
@@ -1325,14 +1405,14 @@ function History() {
       <div className="pf-hist">
         <figure className="pf-hist__frame">
           {SHOTS.map((x, i) =>
-            seen.has(i) || (playing && i === cur + 1) ? (
+            seen.has(i) ? (
               <img
                 key={x.src}
                 className={i === cur ? "pf-shot pf-on" : "pf-shot"}
                 aria-hidden={i !== cur}
                 src={x.src}
                 srcSet={x.srcSet}
-                sizes={x.srcSet ? "(min-width: 900px) 70vw, 100vw" : undefined}
+                sizes={x.srcSet ? "(min-width: 1400px) 1200px, 92vw" : undefined}
                 alt={x.alt}
                 width={x.width}
                 height={x.height}
@@ -1362,65 +1442,50 @@ function History() {
             })}
           </div>
         </figure>
-        <div className="pf-hist__side">
-          <p className="pf-label">
-            {cur + 1} of {SHOTS.length}
-          </p>
-          <p className="pf-hist__stamp">{s.dateLabel}</p>
-          <p className="pf-hist__note">{s.note}</p>
-          <p>
-            <a className="pf-hist__src" href={s.href}>
-              {s.sourceLabel} ↗
-            </a>
-          </p>
-          {notes.length > 0 && (
-            <ol className="pf-keys" aria-label="What this screenshot points out">
-              {notes.map((a) => (
-                <li className="pf-key" key={a.n}>
-                  <span aria-hidden="true" className="pf-pin">
-                    {a.n}
-                  </span>
-                  <span>
-                    <strong>{a.title}</strong> {a.text}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
+        <div className="pf-hist__ctl">
+          <span className="pf-label">{monthYear(SHOTS[0].date)}</span>
+          <input
+            type="range"
+            className="pf-range"
+            min={0}
+            max={last}
+            step={1}
+            value={cur}
+            onChange={(e) => go(Number(e.target.value))}
+            aria-label="Show the editor as it looked at an earlier release"
+            aria-valuetext={`${longDate(s.date)} — ${s.note}`}
+          />
+          <span className="pf-label">{monthYear(SHOTS[last].date)}</span>
         </div>
-      </div>
-      <div className="pf-hist__ctl">
-        <span className="pf-label">{monthYear(SHOTS[0].date)}</span>
-        <input
-          type="range"
-          className="pf-range"
-          min={0}
-          max={last}
-          step={1}
-          value={cur}
-          onChange={(e) => go(Number(e.target.value))}
-          aria-label="Show the editor as it looked at an earlier release"
-          aria-valuetext={`${s.dateLabel} — ${s.note}`}
-        />
-        <span className="pf-label">{monthYear(SHOTS[last].date)}</span>
-        <div className="pf-actions">
-          <button type="button" className="cta cta--ink-outline" onClick={() => go(cur - 1)} disabled={cur === 0}>
-            Earlier
-          </button>
-          <button type="button" className="cta cta--ink-outline" onClick={() => go(cur + 1)} disabled={cur === last}>
-            Later
-          </button>
-          <button
-            type="button"
-            className="cta cta--ink-outline"
-            onClick={() => {
-              if (playing) return setPlaying(false);
-              show(0);
-              setPlaying(true);
-            }}
-          >
-            {playing ? "Stop" : "Play from the start"}
-          </button>
+        <div className="pf-hist__side">
+          <div className="pf-hist__when">
+            <p className="pf-label">
+              {cur + 1} of {SHOTS.length}
+            </p>
+            <p className="pf-hist__stamp">{longDate(s.date)}</p>
+            <p>
+              <a className="pf-hist__src" href={s.href}>
+                {s.sourceLabel} ↗
+              </a>
+            </p>
+          </div>
+          <div className="pf-hist__what">
+            <p className="pf-hist__note">{s.note}</p>
+            {notes.length > 0 && (
+              <ol className="pf-keys" aria-label="What this screenshot points out">
+                {notes.map((a) => (
+                  <li className="pf-key" key={a.n}>
+                    <span aria-hidden="true" className="pf-pin">
+                      {a.n}
+                    </span>
+                    <span>
+                      <strong>{a.title}</strong> {a.text}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
         </div>
       </div>
     </section>

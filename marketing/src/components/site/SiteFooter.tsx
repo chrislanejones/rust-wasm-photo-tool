@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { CODEBERG_URL, EDITOR_URL, GITHUB_URL } from "../../config";
 import { FOOTER_FORMATS, FOOTER_LEARN, FOOTER_SITE, FOOTER_TOOLS } from "../../site/nav";
@@ -36,6 +37,50 @@ function Column({ label, links, flex, more }: { label: string; links: { to: stri
   );
 }
 
+/** The footer horse. At Christmas it gallops (a 6 s loop, a transparent
+ *  animated WebP cut from horsexmas.mp4) once the footer is near the screen,
+ *  unless the visitor asked for reduced motion; the prerendered page, and
+ *  anyone who wants things still, get the still picture. */
+function FooterHorse() {
+  const [gallop, setGallop] = useState(false);
+  const ref = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!CHRISTMAS || !el || typeof IntersectionObserver === "undefined") return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+    let near = false;
+    const sync = () => setGallop(near && !calm.matches);
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        near = true;
+        seen.disconnect();
+        sync();
+      },
+      { rootMargin: "300px 0px" },
+    );
+    seen.observe(el);
+    calm.addEventListener("change", sync);
+    return () => {
+      seen.disconnect();
+      calm.removeEventListener("change", sync);
+    };
+  }, []);
+
+  return (
+    <img
+      ref={ref}
+      src={!CHRISTMAS ? "/images/horse.webp" : gallop ? "/images/horsexmas-gallop.webp" : "/images/horsexmas.webp"}
+      alt=""
+      width={260}
+      height={149}
+      loading="lazy"
+      style={{ flex: "0 1 260px", minWidth: 0, width: 260, height: "auto", aspectRatio: "840 / 480" }}
+    />
+  );
+}
+
 export default function SiteFooter() {
   return (
     <footer
@@ -53,14 +98,7 @@ export default function SiteFooter() {
         <p style={{ flex: "1 1 20rem", maxWidth: "20ch", fontSize: "var(--text-section)", fontWeight: 700, letterSpacing: "-0.035em", lineHeight: 1.08 }}>
           Your pictures, your computer. The cloud only when you ask.
         </p>
-        <img
-          src={CHRISTMAS ? "/images/horsexmas.webp" : "/images/horse.webp"}
-          alt=""
-          width={260}
-          height={149}
-          loading="lazy"
-          style={{ flex: "0 1 260px", minWidth: 0, width: 260, height: "auto", aspectRatio: "840 / 480" }}
-        />
+        <FooterHorse />
       </div>
       <div
         style={{
