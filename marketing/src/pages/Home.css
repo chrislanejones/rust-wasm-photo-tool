@@ -955,6 +955,17 @@
   border-radius: var(--radius-md);
   background: var(--b-card);
 }
+/* Filtered and full lists share one cell; the box is as tall as the full one. */
+.pf-runs__stack {
+  display: grid;
+  align-items: start;
+}
+.pf-runs__stack > * {
+  grid-area: 1 / 1;
+}
+.pf-runs__sizer {
+  visibility: hidden;
+}
 .pf-runs__row {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.05fr) minmax(0, 1.45fr);

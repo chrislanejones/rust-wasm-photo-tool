@@ -862,6 +862,35 @@ const FILTERS: { key: Filter; label: string; icon: ReactNode }[] = [
   },
 ];
 
+function RunsTable({ rows, sizer = false }: { rows: typeof OPS; sizer?: boolean }) {
+  return (
+    <div
+      role={sizer ? undefined : "table"}
+      aria-label={sizer ? undefined : "Every operation, and the machine it runs on"}
+      aria-hidden={sizer || undefined}
+      inert={sizer || undefined}
+      className={sizer ? "pf-runs__sizer" : undefined}
+    >
+      <div role={sizer ? undefined : "row"} className="pf-runs__row pf-runs__head">
+        <span role={sizer ? undefined : "columnheader"}>What you&rsquo;re doing</span>
+        <span role={sizer ? undefined : "columnheader"}>Where it happens</span>
+        <span role={sizer ? undefined : "columnheader"}>In plain terms</span>
+      </div>
+      {rows.map((o) => (
+        <div role={sizer ? undefined : "row"} className="pf-runs__row" key={o.op}>
+          <strong role={sizer ? undefined : "rowheader"}>{o.op}</strong>
+          <span role={sizer ? undefined : "cell"}>
+            <i className={o.where === "server" ? "pf-rtag pf-rtag--srv" : "pf-rtag"}>{TAG[o.where]}</i>
+          </span>
+          <span role={sizer ? undefined : "cell"} className="pf-runs__detail">
+            {o.detail}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Runs() {
   const [where, setWhere] = useState<Filter>("all");
   const shown = OPS.filter((o) => where === "all" || o.where === where);
@@ -910,23 +939,11 @@ function Runs() {
         </div>
         <div className="pf-runs__box">
           <p className="ih-tab">{tab}</p>
-          <div role="table" aria-label="Every operation, and the machine it runs on">
-            <div role="row" className="pf-runs__row pf-runs__head">
-              <span role="columnheader">What you&rsquo;re doing</span>
-              <span role="columnheader">Where it happens</span>
-              <span role="columnheader">In plain terms</span>
-            </div>
-            {shown.map((o) => (
-              <div role="row" className="pf-runs__row" key={o.op}>
-                <strong role="rowheader">{o.op}</strong>
-                <span role="cell">
-                  <i className={o.where === "server" ? "pf-rtag pf-rtag--srv" : "pf-rtag"}>{TAG[o.where]}</i>
-                </span>
-                <span role="cell" className="pf-runs__detail">
-                  {o.detail}
-                </span>
-              </div>
-            ))}
+          {/* The full list sits invisibly under the filtered one, so the box keeps
+              the height of "Everything" and the section below never jumps. */}
+          <div className="pf-runs__stack">
+            <RunsTable rows={OPS} sizer />
+            <RunsTable rows={shown} />
           </div>
           <p className="pf-runs__foot">
             One more, with no sign-in: <strong>Voice commands</strong> (Beta). Your browser sends what you say to its
