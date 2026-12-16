@@ -98,11 +98,11 @@ export default function Home() {
 
 /* ── the board ───────────────────────────────────────────────────────────── */
 
-type PieceId = "a" | "b" | "c" | "n" | "h";
+type PieceId = "a" | "b" | "c" | "n" | "h" | "s";
 type Offsets = Record<PieceId, readonly [number, number]>;
 
-const AT_REST: Offsets = { a: [0, 0], b: [0, 0], c: [0, 0], n: [0, 0], h: [0, 0] };
-const STACK: Record<PieceId, number> = { a: 2, b: 3, c: 2, n: 4, h: 5 };
+const AT_REST: Offsets = { a: [0, 0], b: [0, 0], c: [0, 0], n: [0, 0], h: [0, 0], s: [0, 0] };
+const STACK: Record<PieceId, number> = { a: 2, b: 3, c: 2, n: 4, h: 5, s: 5 };
 const NUDGE: Record<string, readonly [number, number]> = {
   ArrowLeft: [-24, 0],
   ArrowRight: [24, 0],
@@ -220,10 +220,12 @@ interface PieceProps {
   width: string;
   tilt: number;
   board: ReturnType<typeof useLooseBoard>;
+  /** Left off the narrow board (every phone), where the pieces sit in a row. */
+  wideOnly?: boolean;
   children: ReactNode;
 }
 
-function Piece({ id, name, left, top, width, tilt, board, children }: PieceProps) {
+function Piece({ id, name, left, top, width, tilt, board, wideOnly, children }: PieceProps) {
   const [x, y] = board.offsets[id];
   const held = board.held === id;
   const style = {
@@ -234,9 +236,10 @@ function Piece({ id, name, left, top, width, tilt, board, children }: PieceProps
     zIndex: board.stack[id],
     transform: `translate(${x}px, ${y}px) rotate(${tilt}deg)${held ? " scale(1.03)" : ""}`,
   } as CSSProperties;
+  const cls = `pf-drag${wideOnly ? " pf-drag--wide" : ""}`;
   return board.canMove ? (
     <div
-      className={held ? "pf-drag pf-held" : "pf-drag"}
+      className={held ? `${cls} pf-held` : cls}
       tabIndex={0}
       role="group"
       aria-label={`${name} Movable: drag it, or use the arrow keys.`}
@@ -246,7 +249,7 @@ function Piece({ id, name, left, top, width, tilt, board, children }: PieceProps
       {children}
     </div>
   ) : (
-    <div className="pf-drag" style={style}>
+    <div className={cls} style={style}>
       {children}
     </div>
   );
@@ -284,7 +287,9 @@ const CORNERS = ["tl", "tr", "bl", "br"] as const;
 
 function Hero() {
   const board = useLooseBoard();
-  const loose = CHRISTMAS ? "The prints, the note and the horse are loose." : "The prints and the note are loose.";
+  const loose = CHRISTMAS
+    ? "The prints, the note, the horse and the barn are loose."
+    : "The prints and the note are loose.";
   return (
     <section className="pf-hero">
       <div className="pf-board" ref={board.boardRef}>
@@ -382,7 +387,7 @@ function Hero() {
             </span>
           </Print>
         </Piece>
-        <Piece id="n" name="Sticky note." left="73.5%" top="55%" width="clamp(180px, 17.9cqw, 258px)" tilt={-3} board={board}>
+        <Piece id="n" name="Sticky note." left="73.5%" top="55%" width="clamp(180px, 17.9cqw, 258px)" tilt={-3} board={board} wideOnly>
           <div className="pf-note">
             <p>
               Point out a problem with an arrow, number the steps in a screenshot or resize a whole set of photos. Edit
@@ -406,6 +411,25 @@ function Hero() {
               width="480"
               height="467"
               alt="A cartoon horse head holding a red and white candy cane in its mouth."
+            />
+          </Piece>
+        )}
+        {CHRISTMAS && (
+          <Piece
+            id="s"
+            name="Sticker, a red barn with Christmas lights and a horse in the doorway."
+            left="31%"
+            top="79%"
+            width="clamp(76px, 7.6cqw, 110px)"
+            tilt={-6}
+            board={board}
+          >
+            <img
+              className="pf-sticker"
+              src="/images/barn.webp"
+              width="344"
+              height="360"
+              alt="A red barn with snow on the roof and Christmas lights along the eaves, doors open on a chestnut horse inside."
             />
           </Piece>
         )}
