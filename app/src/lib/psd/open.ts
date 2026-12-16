@@ -1,6 +1,7 @@
-// Open a .psd as a NEW gallery photo with its layers. The codec reads it
-// (loaded on first use, with ag-psd); the shared layered funnel adds the
-// photo and restores the stack, with the gallery-full and race guards.
+// Open a .psd (or .psb) as a NEW gallery photo with its layers. The codec
+// reads it in the PSD worker (loaded on first use, with ag-psd); the shared
+// layered funnel adds the photo and restores the stack, with the gallery-full
+// and race guards.
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
 import type { AddPhotoOutcome } from "@/lib/addPhotosResult";
@@ -28,8 +29,9 @@ async function openPsdAsNewPhoto(
   addPhotos: AddPhotosFn,
 ): Promise<OpenPsdResult> {
   assertCanImportLayered(); // before the read: no point decoding a file that can't open
-  const { readPsdDocument } = await import("./codec");
-  const doc = await readPsdDocument(new Uint8Array(await file.arrayBuffer()));
+  // In the PSD worker when there is one (Night 2), else on this thread.
+  const { readPsdFile } = await import("./worker");
+  const doc = await readPsdFile(file);
   const name = file.name.replace(/\.ps[db]$/i, "") || "Photoshop file";
   const merged =
     doc.changedLook && doc.composite ? { width: doc.width, height: doc.height, composite: doc.composite } : null;

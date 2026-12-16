@@ -24,8 +24,10 @@ async function downloadPsd({ stampToolRef, imageName }: DownloadPsdOptions): Pro
   const tool = stampToolRef.current;
   if (!tool) throw new Error("Open or create an image first.");
   const { doc, drewAnnotations } = await captureLayeredDocument(tool);
-  const { writePsdDocument } = await import("./codec");
-  const bytes = await writePsdDocument(doc);
+  // In the PSD worker when there is one (Night 2). The planes are transferred
+  // there: `doc` is not used after this line.
+  const { writePsdFile } = await import("./worker");
+  const bytes = await writePsdFile(doc);
   // `new Uint8Array(bytes)` copies onto a plain ArrayBuffer, the shape Blob takes.
   const blob = new Blob([new Uint8Array(bytes)], { type: PSD_MIME });
   const url = URL.createObjectURL(blob);

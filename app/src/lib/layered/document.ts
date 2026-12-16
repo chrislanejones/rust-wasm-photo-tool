@@ -115,3 +115,19 @@ export function compositeLayers(doc: LayeredDocument): Uint8Array {
   }
   return out;
 }
+
+/** Every buffer a document's planes live in, once each: the transfer list
+ *  when a document crosses to or from a worker (workers/psd.worker.ts). A
+ *  transfer DETACHES them on the sending side. */
+export function documentBuffers(doc: LayeredDocument): ArrayBuffer[] {
+  const seen = new Set<ArrayBuffer>();
+  const add = (a: Uint8Array | null | undefined) => {
+    if (a && a.buffer instanceof ArrayBuffer) seen.add(a.buffer);
+  };
+  for (const l of doc.layers) {
+    add(l.rgba);
+    add(l.mask);
+  }
+  add(doc.composite);
+  return [...seen];
+}
