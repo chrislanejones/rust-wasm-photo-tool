@@ -1,6 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import Footer from "../components/Footer";
 import { CODEBERG_URL, EDITOR_URL, GITHUB_URL, WEB3FORMS_KEY, external } from "../config";
 
 /* /contact — one inbox, sorted by what the message is about.
@@ -14,7 +13,7 @@ import { CODEBERG_URL, EDITOR_URL, GITHUB_URL, WEB3FORMS_KEY, external } from ".
  *    and for anyone who only uses webmail) a mailto: opens nothing and the
  *    message is silently lost.
  *  - No key: "Send" builds a mailto: to the published address and hands it to
- *    the reader's mail app, as before.
+ *    the reader's mail app.
  *
  * Either way nothing is stored on this site, and nothing says "sent" until it
  * was: a failed POST shows the error and offers the mailto: as the way out.
@@ -79,7 +78,7 @@ const TOPICS: Topic[] = [
     count: "a tool you wish it had",
     title: "A tool you wish it had.",
     blurb:
-      "Say what you were trying to do, not just the button you wanted. The Coming Soon page shows what's already decided.",
+      "Say what you were trying to do, not just the button you wanted. The What's coming page shows what's already decided.",
     messageLabel: "What were you trying to do?",
     placeholder: "I had forty photos and needed to …",
     cta: "Suggest it",
@@ -115,6 +114,31 @@ const TOPICS: Topic[] = [
   },
 ];
 
+/** Where a message goes, drawn as the site's diagram: solid = on your
+ *  machine, dashed = a server. */
+const ROUTE_STEPS = [
+  {
+    tab: "Step 1",
+    title: "You write it here",
+    body: WEB3FORMS_KEY
+      ? "Nothing is stored on this site. If the form can’t send, it opens your own mail app instead."
+      : "Nothing is stored on this site. Send opens your own mail app, already addressed.",
+    server: false,
+  },
+  {
+    tab: "Server 2",
+    title: "It goes to one inbox",
+    body: "Straight there. A form can’t carry files, so a screenshot follows in the reply.",
+    server: true,
+  },
+  {
+    tab: "Step 3",
+    title: "One person reads it",
+    body: "The same person who wrote the code. Replies usually come within a few days.",
+    server: false,
+  },
+];
+
 type Status = "idle" | "sending" | "sent" | "mailto" | "error";
 
 function mailtoFor(topic: Topic, fields: Record<string, string>) {
@@ -128,13 +152,109 @@ function mailtoFor(topic: Topic, fields: Record<string, string>) {
 
 function TopicLinkPill({ link }: { link: TopicLink }) {
   return link.href.startsWith("/") ? (
-    <Link className="contact-pill" to={link.href}>
-      {link.label}
+    <Link className="ct-pill" to={link.href}>
+      {link.label} &#8599;
     </Link>
   ) : (
-    <a className="contact-pill" href={link.href} {...external}>
-      {link.label}
+    <a className="ct-pill" href={link.href} {...external}>
+      {link.label} &#8599;
     </a>
+  );
+}
+
+function MessageForm({
+  topic,
+  status,
+  fallback,
+  onSubmit,
+}: {
+  topic: Topic;
+  status: Status;
+  fallback: string;
+  onSubmit: (e: FormEvent<HTMLFormElement>) => void;
+}) {
+  return (
+    // Keyed on the topic, so switching topics starts a clean form.
+    <form className="ct-form" onSubmit={onSubmit} key={topic.key}>
+      <div className="ct-row">
+        <label className="ct-f">
+          Name
+          <input type="text" name="name" autoComplete="name" placeholder="Optional, but nicer" />
+        </label>
+        <label className="ct-f">
+          Email to reply to
+          <input type="email" name="email" autoComplete="email" placeholder="you@example.com" />
+        </label>
+      </div>
+      {topic.askBrowser && (
+        <label className="ct-f">
+          Browser and device
+          <input type="text" name="browser" placeholder="e.g. Chrome 130 on a MacBook" />
+        </label>
+      )}
+      <label className="ct-f">
+        {topic.messageLabel}
+        <textarea name="message" required rows={6} placeholder={topic.placeholder} />
+      </label>
+      {/* Honeypot: hidden from people and screen readers, filled in by bots.
+          Web3Forms drops any submission where it is ticked. */}
+      {WEB3FORMS_KEY && (
+        <input type="checkbox" name="botcheck" className="ct-trap" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+      )}
+      {topic.attach && (
+        <p className="ct-small">
+          {WEB3FORMS_KEY
+            ? "Got a screenshot? Leave an email above and you’ll be asked for it in the reply — this form can’t carry files."
+            : "Got a screenshot? Attach it in your mail app when it opens — this form can’t carry files."}
+        </p>
+      )}
+      {status === "error" && (
+        <p className="ct-error" role="alert">
+          That didn&rsquo;t go through. Try again, or <a href={fallback}>send it from your mail app</a>{" "}
+          instead.
+        </p>
+      )}
+      <p className="ct-foot">
+        <button type="submit" className="cta cta--ink cta--lg" disabled={status === "sending"}>
+          {status === "sending" ? "Sending…" : topic.cta}
+        </button>
+        <span>
+          {topic.note}{" "}
+          {WEB3FORMS_KEY
+            ? "Goes straight to one inbox. Nothing is stored on this site."
+            : "Opens your mail app, addressed to one inbox. Nothing is stored on this site."}
+        </span>
+      </p>
+    </form>
+  );
+}
+
+function Sent({ status, onAgain }: { status: "sent" | "mailto"; onAgain: () => void }) {
+  return (
+    <div className="ct-sent" role="status">
+      {status === "sent" ? (
+        <>
+          <p className="ct-sent__kicker">Sent</p>
+          <p className="ct-sent__title">It&rsquo;s in the inbox.</p>
+          <p className="ct-sent__body">
+            If you left an email, the reply comes from the same person who wrote the code, usually
+            within a few days.
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="ct-sent__kicker">Ready to send</p>
+          <p className="ct-sent__title">Your mail app should have opened.</p>
+          <p className="ct-sent__body">
+            Send it from there. If nothing opened, write to <a href={`mailto:${EMAIL}`}>{EMAIL}</a>{" "}
+            &mdash; replies come from the same person who wrote the code, usually within a few days.
+          </p>
+        </>
+      )}
+      <button type="button" className="ct-sent__again" onClick={onAgain}>
+        {status === "sent" ? "Write another" : "Start over"}
+      </button>
+    </div>
   );
 }
 
@@ -143,7 +263,6 @@ export default function Contact() {
   const [status, setStatus] = useState<Status>("idle");
   const [fallback, setFallback] = useState(`mailto:${EMAIL}`);
   const topic = TOPICS.find((t) => t.key === key) ?? TOPICS[0];
-  const sent = status === "sent" || status === "mailto";
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -184,157 +303,120 @@ export default function Contact() {
 
   return (
     <>
-      <main id="main">
-        <header className="contact-head">
-          <div className="contact-head__lead">
-            <p className="contact-head__eyebrow">Contact · one inbox</p>
-            <h1 className="contact-head__title">It reaches the person who wrote the code.</h1>
-          </div>
-          <p className="contact-head__deck">
-            Image Horse is one person&rsquo;s project. Questions, feedback, a tool you wish it had
-            &mdash; pick what it&rsquo;s about and it lands in the right place.
-          </p>
-        </header>
+      <header
+        className="ih-opening"
+        style={{
+          padding: "var(--space-xl) var(--page-gutter) var(--space-lg)",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "flex-end",
+          justifyContent: "space-between",
+          gap: "var(--space-md) var(--space-2xl)",
+        }}
+      >
+        <div style={{ flex: "1 1 30rem", minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--space-sm)" }}>
+          <p className="ct-eyebrow">Contact &middot; one inbox</p>
+          <h1 className="ih-h1 ct-h1">It reaches the person who wrote the code.</h1>
+        </div>
+        <p className="ct-lede">
+          Image Horse is one person&rsquo;s project. Questions, feedback, a tool you wish it had &mdash;
+          pick what it&rsquo;s about and it lands in the right place.
+        </p>
+      </header>
 
-        <section className="contact-topics" aria-label="What is this about">
-          <div role="group" className="contact-topics__grid">
-            {TOPICS.map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                aria-pressed={t.key === key}
-                className={`contact-tile${t.key === key ? " is-on" : ""}`}
-                onClick={() => {
-                  setKey(t.key);
-                  setStatus("idle");
-                }}
-              >
-                <span className="contact-tile__label">{t.label}</span>
-                <span className="contact-tile__count">{t.count}</span>
-              </button>
+      <section className="ih-pad-b2xl ct-write" aria-label="Write a message">
+        <div className="ct-topics" role="group" aria-labelledby="ct-topics-tab">
+          <p className="ih-tab" id="ct-topics-tab">
+            What is this about
+          </p>
+          {TOPICS.map((t, i) => (
+            <button
+              key={t.key}
+              type="button"
+              className={`ct-pick${t.key === key ? " ct-on" : ""}`}
+              aria-pressed={t.key === key}
+              onClick={() => {
+                setKey(t.key);
+                setStatus("idle");
+              }}
+            >
+              <em>{String(i + 1).padStart(2, "0")}</em>
+              <strong>{t.label}</strong>
+              <span>{t.count}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="ct-box">
+          <p className="ih-tab">
+            {topic.label} &middot; {topic.count}
+          </p>
+          <h2 className="ct-title">{topic.title}</h2>
+          <p className="ct-blurb">{topic.blurb}</p>
+          {topic.links.length > 0 && (
+            <p className="ct-links">
+              {topic.links.map((l) => (
+                <TopicLinkPill key={l.href} link={l} />
+              ))}
+            </p>
+          )}
+          {status === "sent" || status === "mailto" ? (
+            <Sent status={status} onAgain={() => setStatus("idle")} />
+          ) : (
+            <MessageForm topic={topic} status={status} fallback={fallback} onSubmit={submit} />
+          )}
+        </div>
+      </section>
+
+      <section className="ih-pad-2xl ct-band">
+        <div className="ct-band__head">
+          <h2 className="ct-h2">Where your message goes</h2>
+          <p>Solid box: on your machine. Dashed: a server. There is no ticket system behind this.</p>
+        </div>
+        <figure className="ct-sheet">
+          <div className="ct-flow">
+            {ROUTE_STEPS.map((step, i) => (
+              <Fragment key={step.tab}>
+                {i > 0 && <span className="ct-wire" aria-hidden="true" />}
+                <div className={`ct-node${step.server ? " ct-node--srv" : ""}`}>
+                  <p className="ih-tab">{step.tab}</p>
+                  <h3>{step.title}</h3>
+                  <p>{step.body}</p>
+                </div>
+              </Fragment>
             ))}
           </div>
-        </section>
+          <figcaption className="ct-tb">
+            <span>
+              Fig.<b>1 of 1</b>
+            </span>
+            <span>
+              Title<b>One inbox</b>
+            </span>
+            <span>
+              Tickets<b>None</b>
+            </span>
+            <span className="ct-tb__end">
+              Reply<b>A few days</b>
+            </span>
+          </figcaption>
+        </figure>
+      </section>
 
-        <section className="contact-board" aria-label="Message">
-          <div className="contact-board__about">
-            <h2 className="contact-board__title">{topic.title}</h2>
-            <p className="contact-board__blurb">{topic.blurb}</p>
-            {topic.links.length > 0 && (
-              <div className="contact-board__links">
-                {topic.links.map((l) => (
-                  <TopicLinkPill key={l.href} link={l} />
-                ))}
-              </div>
-            )}
-            <p className="contact-board__note">{topic.note}</p>
-          </div>
-
-          {!sent ? (
-            <form className="contact-form" onSubmit={submit} key={topic.key}>
-              <label className="contact-field">
-                Your name
-                <input type="text" name="name" autoComplete="name" placeholder="Optional, but nicer" />
-              </label>
-              <label className="contact-field">
-                Email to reply to
-                <input type="email" name="email" autoComplete="email" placeholder="you@example.com" />
-              </label>
-              {topic.askBrowser && (
-                <label className="contact-field">
-                  Browser and device
-                  <input type="text" name="browser" placeholder="e.g. Chrome 130 on a MacBook" />
-                </label>
-              )}
-              <label className="contact-field">
-                {topic.messageLabel}
-                <textarea name="message" required rows={6} placeholder={topic.placeholder} />
-              </label>
-              {/* Honeypot: hidden from people and screen readers, filled in by bots.
-                  Web3Forms drops any submission where it is ticked. */}
-              {WEB3FORMS_KEY && (
-                <input
-                  type="checkbox"
-                  name="botcheck"
-                  className="contact-form__trap"
-                  tabIndex={-1}
-                  autoComplete="off"
-                  aria-hidden="true"
-                />
-              )}
-              {topic.attach && (
-                <p className="contact-form__attach">
-                  {WEB3FORMS_KEY ? (
-                    <>
-                      Got a screenshot? Leave an email above and you&rsquo;ll be asked for it in the
-                      reply &mdash; this form can&rsquo;t carry files.
-                    </>
-                  ) : (
-                    <>
-                      Got a screenshot? Attach it in your mail app when it opens &mdash; this form
-                      can&rsquo;t carry files.
-                    </>
-                  )}
-                </p>
-              )}
-              {status === "error" && (
-                <p className="contact-form__error" role="alert">
-                  That didn&rsquo;t go through. Try again, or{" "}
-                  <a href={fallback}>send it from your mail app</a> instead.
-                </p>
-              )}
-              <div className="contact-form__foot">
-                <p className="contact-form__fine">
-                  {WEB3FORMS_KEY
-                    ? "Goes straight to one inbox. Nothing is stored on this site."
-                    : "Opens your mail app, addressed to one inbox. Nothing is stored on this site."}
-                </p>
-                <button type="submit" className="contact-form__send" disabled={status === "sending"}>
-                  {status === "sending" ? "Sending…" : topic.cta}
-                </button>
-              </div>
-            </form>
-          ) : (
-            <div className="contact-sent" role="status">
-              {status === "sent" ? (
-                <>
-                  <p className="contact-sent__kicker">Sent</p>
-                  <p className="contact-sent__title">It&rsquo;s in the inbox.</p>
-                  <p className="contact-sent__body">
-                    If you left an email, the reply comes from the same person who wrote the code,
-                    usually within a few days.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="contact-sent__kicker">Ready to send</p>
-                  <p className="contact-sent__title">Your mail app should have opened.</p>
-                  <p className="contact-sent__body">
-                    Send it from there. If nothing opened, write to{" "}
-                    <a href={`mailto:${EMAIL}`}>{EMAIL}</a> &mdash; replies come from the same
-                    person who wrote the code, usually within a few days.
-                  </p>
-                </>
-              )}
-              <button type="button" className="contact-sent__again" onClick={() => setStatus("idle")}>
-                {status === "sent" ? "Send another" : "Start over"}
-              </button>
-            </div>
-          )}
-        </section>
-
-        <section className="contact-coda">
-          <div className="contact-coda__text">
-            <p className="contact-coda__line">Or skip the message and try it.</p>
-            <p className="contact-coda__sub">No account, no upload, nothing to sign.</p>
-          </div>
-          <a className="contact-coda__cta" href={EDITOR_URL} {...external}>
+      <section className="ih-pad-2xl ct-band ct-band--row">
+        <div className="ct-skip">
+          <h2 className="ct-big">Or skip the message and try it.</h2>
+          <a className="cta cta--ink cta--lg" href={EDITOR_URL}>
             Open the editor
           </a>
-        </section>
-      </main>
-
-      <Footer line="One inbox, and the same person who wrote the code." />
+        </div>
+        <div className="ct-note">
+          <strong>No account, no upload, nothing to sign.</strong>
+          <p>
+            Prefer plain email? <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+          </p>
+        </div>
+      </section>
     </>
   );
 }

@@ -1,17 +1,17 @@
-import Footer from "../components/Footer";
-import OraFaq from "../components/OraFaq";
+import { Fragment, type ReactNode } from "react";
+import { Link } from "react-router";
 import IhorseViewer from "../components/IhorseViewer";
-import NextCards from "../components/NextCards";
-import { pickNextCards } from "../data/nextCards";
+import OraFaq from "../components/OraFaq";
 import { EDITOR_URL, external } from "../config";
 import { IHORSE_FAQ } from "../data/ihorse";
+import { PSD_IN_EDITOR } from "../site/flags";
 
 /* /ihorse — Learn · File formats. The Image Horse project file (.ihorse).
  *
- * The /openraster page's shape, for the format that keeps what .ora cannot:
- * a viewer at the top that opens the sample project on its own, then the
- * article — what a project is, what is inside, how it compares, what it keeps
- * that a picture does not, and how to save and open one.
+ * A viewer at the top that opens the sample project on its own, then the
+ * article: what a project is, what is inside, how it compares, what it keeps
+ * that a picture does not, how to save one, the questions, and the other two
+ * layered formats.
  *
  * The comparison is the one in the plan for the format, with "Limited" turned
  * into what actually happens, because "limited" tells a reader nothing.
@@ -20,218 +20,359 @@ import { IHORSE_FAQ } from "../data/ihorse";
  * mergedimage.png (export_png) shows them. Matches docs/21's table.
  */
 
+const FORMATS = [
+  {
+    to: "/openraster",
+    ext: ".ora",
+    line: "OpenRaster. The open one Krita and GIMP share.",
+  },
+  {
+    to: "/ihorse",
+    ext: ".ihorse",
+    line: "Ours. Text and arrows stay editable.",
+  },
+  { to: "/ora-to-psd", ext: ".psd", line: "Photoshop’s. Layers in and out." },
+];
+
 /** ✓ with a note, or just a note. */
 type Cell = { ok?: boolean; note?: string };
-const FORMATS = [".ihorse", ".ora", "PNG"] as const;
+const COLUMNS = [".ihorse", ".ora", "PNG"] as const;
 const COMPARE: { row: string; cells: [Cell, Cell, Cell] }[] = [
   { row: "Layers", cells: [{ ok: true }, { ok: true }, { note: "Flattened" }] },
-  { row: "Hidden layers kept", cells: [{ ok: true }, { ok: true }, { note: "Dropped" }] },
-  { row: "Text you can still retype", cells: [{ ok: true }, { note: "Painted into its layer" }, { note: "Painted in" }] },
-  { row: "Arrows and pins you can still move", cells: [{ ok: true }, { note: "Painted into its layer" }, { note: "Painted in" }] },
-  { row: "Masks", cells: [{ ok: true, note: "kept as masks" }, { note: "Left out, only in the preview" }, { note: "Applied" }] },
-  { row: "Color overlays", cells: [{ ok: true, note: "kept as overlays" }, { note: "Left out, only in the preview" }, { note: "Applied" }] },
-  { row: "Opens in other editors", cells: [{ note: "Image Horse only" }, { ok: true, note: "Krita, GIMP, MyPaint" }, { ok: true, note: "everything" }] },
-  { row: "Good for sharing a finished picture", cells: [{ note: "Holds a preview, but send a PNG" }, { note: "Holds a preview, but send a PNG" }, { ok: true }] },
-  { row: "Undo history", cells: [{ note: "Not saved" }, { note: "Not saved" }, { note: "Not saved" }] },
+  {
+    row: "Hidden layers kept",
+    cells: [{ ok: true }, { ok: true }, { note: "Dropped" }],
+  },
+  {
+    row: "Text you can still retype",
+    cells: [
+      { ok: true },
+      { note: "Painted into its layer" },
+      { note: "Painted in" },
+    ],
+  },
+  {
+    row: "Arrows and pins you can still move",
+    cells: [
+      { ok: true },
+      { note: "Painted into its layer" },
+      { note: "Painted in" },
+    ],
+  },
+  {
+    row: "Masks",
+    cells: [
+      { ok: true, note: "kept as masks" },
+      { note: "Left out, only in the preview" },
+      { note: "Applied" },
+    ],
+  },
+  {
+    row: "Color overlays",
+    cells: [
+      { ok: true, note: "kept as overlays" },
+      { note: "Left out, only in the preview" },
+      { note: "Applied" },
+    ],
+  },
+  {
+    row: "Opens in other editors",
+    cells: [
+      { note: "Image Horse only" },
+      { ok: true, note: "Krita, GIMP, MyPaint" },
+      { ok: true, note: "everything" },
+    ],
+  },
+  {
+    row: "Good for sharing a finished picture",
+    cells: [
+      { note: "Holds a preview, but send a PNG" },
+      { note: "Holds a preview, but send a PNG" },
+      { ok: true },
+    ],
+  },
+  {
+    row: "Undo history",
+    cells: [
+      { note: "Not saved" },
+      { note: "Not saved" },
+      { note: "Not saved" },
+    ],
+  },
 ];
+
+/** The ZIP's entries, as `unzip -l` would list them, with what each holds. */
+const ENTRIES: [string, string][] = [
+  ["mimetype", "application/vnd.imagehorse.project"],
+  ["project.json", "layers, objects, masks, overlays"],
+  ["layers/0.png", "one PNG per layer"],
+  ["layers/1.png", ""],
+  ["masks/1.png", "a layer’s mask, white shows"],
+  ["mergedimage.png", "the whole picture, as saved"],
+  ["Thumbnails/thumbnail.png", "≤ 256 px preview"],
+];
+const PAD = Math.max(...ENTRIES.map(([f]) => f.length)) + 4;
+
+/** A section with its heading on the left and its text on the right. */
+function Split({ title, children }: { title: ReactNode; children: ReactNode }) {
+  return (
+    <section className="ih-pad-2xl ihp-section">
+      <div className="ihp-split">
+        <h2 className="ihp-h2 ihp-split__h">{title}</h2>
+        <div className="ihp-split__body">{children}</div>
+      </div>
+    </section>
+  );
+}
 
 export default function Ihorse() {
   return (
     <>
-      <main id="main">
-        <header className="tp-head">
-          <div className="tp-head__lead">
-            <p className="tp-head__eyebrow">Learn · File formats</p>
-            <h1 className="tp-head__title">A photo you can keep editing.</h1>
+      <header className="ih-opening ihp-opening">
+        <div className="ihp-opening__lead">
+          <p className="ihp-eyebrow">Learn · File formats · .ihorse</p>
+          <h1 className="ih-h1 ihp-h1">A photo you can keep editing.</h1>
+        </div>
+        <div className="ihp-opening__side">
+          <p className="ihp-lede">
+            A .ihorse is an Image Horse project: every layer, mask and color
+            overlay, and the text, arrows and pins you added, still as objects.
+            Save it on one device and pick it up on another. The sample below is
+            a project &mdash; take it apart, all in this tab, nothing uploaded.
+          </p>
+          <div className="ihp-actions">
+            <a className="cta cta--ink cta--lg" href="#viewer">
+              Explore the sample
+            </a>
+            <a className="cta cta--ink-outline cta--lg" href="#compare">
+              How it compares
+            </a>
           </div>
-          <div className="tp-head__side">
-            <p className="tp-head__lede">
-              A .ihorse is an Image Horse project: every layer, mask and color overlay, and the text, arrows and pins
-              you added, still as objects. Save it on one device and pick it up on another. The sample below is a real
-              project &mdash; take it apart, all in this tab, nothing uploaded.
-            </p>
-            <div className="tp-actions">
-              <a className="tp-btn tp-btn--fill" href="#viewer">
-                Explore the sample
-              </a>
-              <a className="tp-btn tp-btn--line" href="#compare">
-                How it compares
-              </a>
-            </div>
+        </div>
+      </header>
+
+      <nav className="ih-pad-b2xl ihp-formats" aria-label="File formats">
+        {FORMATS.map((f) => (
+          <Link
+            key={f.to}
+            to={f.to}
+            className={`ihp-fmt${f.to === "/ihorse" ? " is-on" : ""}`}
+            aria-current={f.to === "/ihorse" ? "page" : undefined}
+          >
+            <strong>{f.ext}</strong>
+            <span>{f.line}</span>
+          </Link>
+        ))}
+      </nav>
+
+      <section
+        id="viewer"
+        className="ih-pad-b2xl ihp-viewer"
+        aria-label="Image Horse project viewer"
+      >
+        <IhorseViewer />
+      </section>
+
+      <Split title="What is a .ihorse file?">
+        <p className="ihp-p">
+          It is the editor&rsquo;s own save file. A PNG keeps the picture; a
+          .ihorse keeps the work: the layers apart, the masks still masks, and
+          every caption, arrow and numbered pin still an object you can select
+          and change. Open it again and you are where you left off.
+        </p>
+        <p className="ihp-p">
+          Like a .ora, it is a ZIP of PNGs, so nothing about it is secret. What
+          it adds is the editor&rsquo;s own description of each object, written
+          by the same engine that reads it back.
+        </p>
+      </Split>
+
+      <Split title="What’s inside">
+        <p className="ihp-p">
+          Rename one to .zip and look. <code>mimetype</code> comes first and
+          uncompressed, as in a .ora, so a file browser can tell what it is from
+          the first bytes. <code>project.json</code> lists the layers bottom
+          first, and the objects on each.
+        </p>
+        <div className="ihp-sheet">
+          <p className="ih-tab">sample.ihorse · unzipped</p>
+          <pre className="ihp-pre">
+            {ENTRIES.map(([file, what], i) => (
+              <Fragment key={file}>
+                {i > 0 && "\n"}
+                {file.padEnd(PAD)}
+                <span>{what}</span>
+              </Fragment>
+            ))}
+          </pre>
+          <div className="ihp-tb">
+            <span>
+              Container<b>ZIP</b>
+            </span>
+            <span>
+              Layers<b>PNG</b>
+            </span>
+            <span>
+              Manifest<b>JSON</b>
+            </span>
+            <span>
+              Format version<b>1</b>
+            </span>
           </div>
+        </div>
+      </Split>
+
+      <section className="ih-pad-2xl ihp-section">
+        <header id="compare" className="ihp-head">
+          <h2 className="ihp-h2">How the formats differ</h2>
+          <p className="ihp-small">
+            Three files for three jobs: a project to keep working, a .ora to
+            move layers to another editor, a PNG to share the finished picture.
+          </p>
         </header>
-
-        <section id="viewer" className="ora-wrap" aria-label="Image Horse project viewer">
-          <IhorseViewer />
-        </section>
-
-        <article className="tp-board">
-          <section className="ora-what">
-            <h2 className="tp-board__h2">What is a .ihorse file?</h2>
-            <div className="ora-what__text">
-              <p className="tp-split__p">
-                It is the editor&rsquo;s own save file. A PNG keeps the picture; a .ihorse keeps the work: the layers
-                apart, the masks still masks, and every caption, arrow and numbered pin still an object you can select
-                and change. Open it again and you are where you left off.
-              </p>
-              <p className="tp-split__p">
-                Like a .ora, it is a ZIP of PNGs, so nothing about it is secret. What it adds is the editor&rsquo;s own
-                description of each object, written by the same engine that reads it back.
-              </p>
-            </div>
-          </section>
-
-          <section className="tp-split">
-            <div className="ora-col">
-              <h2 className="tp-split__h2">What&rsquo;s inside</h2>
-              <p className="tp-split__p">
-                Rename one to .zip and look. <code className="ora-code">mimetype</code> comes first and uncompressed,
-                as in a .ora, so a file browser can tell what it is from the first bytes.{" "}
-                <code className="ora-code">project.json</code> lists the layers bottom first, and the objects on
-                each.
-              </p>
-            </div>
-            <div className="ora-col">
-              <pre className="ora-pre">
-                {"mimetype                  "}<span>application/vnd.imagehorse.project</span>
-                {"\nproject.json              "}<span>layers, objects, masks, overlays</span>
-                {"\nlayers/0.png              "}<span>one PNG per layer</span>
-                {"\nlayers/1.png\nmasks/1.png               "}<span>a layer&rsquo;s mask, white shows</span>
-                {"\nmergedimage.png           "}<span>the whole picture, as saved</span>
-                {"\nThumbnails/thumbnail.png  "}<span>≤ 256 px preview</span>
-              </pre>
-              <pre className="ora-pre">
-                {`{ "format": "imagehorse-project", "version": 1,
-  "width": 1220, "height": 820,
-  "layers": [ …,
-    { "name": "Notes", "pixels": "layers/3.png",
-      "texts": [{ "text": "Sunset", "font_size": 32, … }],
-      "shapes": [{ "kind": 4, "x0": 600, "y0": 210, … }] } ] }`}
-              </pre>
-            </div>
-          </section>
-
-          <section id="compare" className="ora-trip">
-            <div className="ora-trip__head">
-              <h2 className="tp-board__h2">How the formats differ</h2>
-              <p className="tp-split__p">
-                Three files for three jobs: a project to keep working, a .ora to move layers to another editor, a PNG
-                to share the finished picture.
-              </p>
-            </div>
-            <div className="ora-table-wrap">
-              <table className="ora-table">
-                <thead>
-                  <tr>
-                    <td />
-                    {FORMATS.map((f) => (
-                      <th scope="col" key={f} className={f === ".ihorse" ? "is-us" : undefined}>
-                        {f}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {COMPARE.map(({ row, cells }) => (
-                    <tr key={row}>
-                      <th scope="row">{row}</th>
-                      {cells.map((c, i) => (
-                        <td key={FORMATS[i]}>
-                          {c.ok && <span className="ora-mark">✓</span>}
-                          {c.ok && c.note && " "}
-                          {c.note}
-                          {c.ok && !c.note && <span className="visually-hidden">Yes</span>}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="ora-source">As of version 1 of the format and the editor&rsquo;s current release.</p>
-          </section>
-
-          <section className="tp-split">
-            <div className="ora-col">
-              <h2 className="tp-board__h2">What a project keeps that a picture doesn&rsquo;t</h2>
-            </div>
-            <div className="ora-col">
-              <p className="tp-split__p">
-                A project is for picking the work up again, so it keeps everything: <strong>hidden layers</strong>,{" "}
-                <strong>layers faded to 0%</strong>, and the <strong>pixels a mask hides</strong>. The sample above has a
-                layer called <em>Private notes</em> that its picture doesn&rsquo;t show: press its eye. Inspect the{" "}
-                <em>Warm tone</em> mask and the viewer tells you how much of that layer is hidden &mdash; hidden, not
-                deleted.
-              </p>
-              <p className="tp-split__p">
-                The editor says so when you save: it names what the file holds that the picture does not show. Send a
-                PNG when you mean to send only the picture. Undo history is not saved, so nothing you took back travels
-                with the file.
-              </p>
-            </div>
-          </section>
-
-          <section className="tp-split">
-            <div className="ora-col">
-              <h2 className="tp-split__h2">Save a project</h2>
-              <ol className="ora-steps">
-                <li>
-                  <span className="ora-steps__n">1</span>
-                  <span>
-                    <strong>Open Settings &rarr; Import / Export</strong> and press <strong>Save project</strong>. Or pick
-                    the <strong>IHORSE</strong> tile in the Export dialog, or Save Project in the command palette.
-                  </span>
-                </li>
-                <li>
-                  <span className="ora-steps__n">2</span>
-                  <span>
-                    <strong>Read the note.</strong> If the file holds hidden layers or masked pixels, the editor lists
-                    them.
-                  </span>
-                </li>
-                <li>
-                  <span className="ora-steps__n">3</span>
-                  <span>
-                    <strong>Keep the .ihorse.</strong> It takes your photo&rsquo;s name. Put it anywhere you keep files.
-                  </span>
-                </li>
-              </ol>
-            </div>
-            <div className="ora-col">
-              <h2 className="tp-split__h2">Open one</h2>
-              <p className="tp-split__p">
-                <strong>Drop it on the editor</strong>, or use Open project on the same tab. It opens as a new photo in
-                your gallery and never replaces the one you are working on. The layers come back in order with their
-                names, opacity and visibility, the masks and overlays come back live, and every object is selectable
-                again. An opened project starts with a clean undo history.
-              </p>
-              <p className="tp-split__p">
-                Both directions run on your machine, the same as everything else in the editor. The viewer at the top of
-                this page reads the file the same way, without the engine.
-              </p>
-            </div>
-          </section>
-
-          <section className="tp-split">
-            <h2 className="tp-board__h2">Questions</h2>
-            <OraFaq faq={IHORSE_FAQ} />
-          </section>
-        </article>
-
-        <NextCards cards={pickNextCards("/ihorse")} />
-
-        <section className="tp-close">
-          <div className="tp-close__text">
-            <p className="tp-close__line">Close the tab. Keep the work.</p>
-            <p className="tp-close__sub">Save project is in Settings &rarr; Import / Export, and in the Export dialog.</p>
+        <div
+          role="table"
+          aria-label="How .ihorse, .ora and PNG differ"
+          className="ihp-table"
+        >
+          <div role="row" className="ihp-row ihp-row--head">
+            <span role="columnheader">
+              <span className="visually-hidden">What</span>
+            </span>
+            {COLUMNS.map((c, i) => (
+              <span
+                role="columnheader"
+                key={c}
+                className={i === 0 ? "is-us" : undefined}
+              >
+                {c}
+              </span>
+            ))}
           </div>
-          <a className="tp-btn tp-btn--fill" href={EDITOR_URL} {...external}>
-            Open the editor
-          </a>
-        </section>
-      </main>
+          {COMPARE.map(({ row, cells }) => (
+            <div role="row" className="ihp-row" key={row}>
+              <strong role="rowheader">{row}</strong>
+              {cells.map((c, i) => (
+                <span
+                  role="cell"
+                  key={COLUMNS[i]}
+                  className={i === 0 ? "is-us" : undefined}
+                >
+                  {c.ok && <b className="ihp-yes">✓</b>}
+                  {c.ok && !c.note && (
+                    <span className="visually-hidden">Yes</span>
+                  )}
+                  {c.ok && c.note && " "}
+                  {c.note}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+        <p className="ihp-small">
+          As of version 1 of the format and the editor&rsquo;s current release.
+        </p>
+      </section>
 
-      <Footer line="A project keeps the work, not just the picture." />
+      <Split title="What a project keeps that a picture doesn’t">
+        <p className="ihp-p">
+          A project is for picking the work up again, so it keeps everything:{" "}
+          <strong>hidden layers</strong>, <strong>layers faded to 0%</strong>,
+          and the <strong>pixels a mask hides</strong>. The sample above has a
+          layer called <em>Private notes</em> that its picture doesn&rsquo;t
+          show: press its eye. Inspect the <em>Warm tone</em> mask and the
+          viewer tells you how much of that layer is hidden &mdash; hidden, not
+          deleted.
+        </p>
+        <p className="ihp-p">
+          The editor says so when you save: it names what the file holds that
+          the picture does not show. Send a PNG when you mean to send only the
+          picture. Undo history is not saved, so nothing you took back travels
+          with the file.
+        </p>
+      </Split>
+
+      <Split title="Save a project">
+        <ol className="ihp-steps">
+          <li>
+            <span className="ihp-steps__n">1</span>
+            <span>
+              <strong>Open Settings &rarr; Import / Export</strong> and press{" "}
+              <strong>Save project</strong>. Or pick the <strong>IHORSE</strong>{" "}
+              tile in the Export dialog, or Save Project in the command palette.
+            </span>
+          </li>
+          <li>
+            <span className="ihp-steps__n">2</span>
+            <span>
+              <strong>Read the note.</strong> If the file holds hidden layers or
+              masked pixels, the editor lists them.
+            </span>
+          </li>
+          <li>
+            <span className="ihp-steps__n">3</span>
+            <span>
+              <strong>Keep the .ihorse.</strong> It takes your photo&rsquo;s
+              name. Put it anywhere you keep files.
+            </span>
+          </li>
+        </ol>
+        <p className="ihp-p">
+          To open one, drop it on the editor. It opens as a new photo in your
+          gallery and never replaces the one you are working on. An opened
+          project starts with a clean undo history.
+        </p>
+      </Split>
+
+      <section className="ih-pad-2xl ihp-section">
+        <h2 className="ihp-h2">Questions</h2>
+        <OraFaq faq={IHORSE_FAQ} />
+      </section>
+
+      <section className="ih-pad-2xl ihp-section">
+        <div className="ihp-head ihp-head--baseline">
+          <h2 className="ihp-h2 ihp-h2--sm">The other two formats</h2>
+          <p className="ihp-small">
+            Each has its own page, with a viewer that works in this tab.
+          </p>
+        </div>
+        <div className="ihp-cards">
+          <Link to="/openraster" className="ihp-card">
+            <span className="ih-tab">.ora · OpenRaster</span>
+            <strong>Move layers to another editor.</strong>
+            <span>
+              The open layered format Krita, GIMP and MyPaint share. Text
+              arrives as paint.
+            </span>
+            <em>Open that page &rarr;</em>
+          </Link>
+          <Link to="/ora-to-psd" className="ihp-card">
+            <span className="ih-tab">.psd · Photoshop</span>
+            <strong>Hand it to someone on Photoshop.</strong>
+            <span>
+              Names, order, opacity, hidden layers, blend modes and positions
+              kept.
+            </span>
+            <em>Open that page &rarr;</em>
+          </Link>
+          <a href={EDITOR_URL} {...external} className="ihp-card ihp-card--ink">
+            <span className="ih-tab">The editor</span>
+            <strong>Or just open the editor.</strong>
+            <span>
+              {PSD_IN_EDITOR
+                ? "It reads and writes all three, on your machine."
+                : "It reads and writes .ihorse and .ora, on your machine. PSD in the editor is still being built."}
+            </span>
+            <em>Open the editor &rarr;</em>
+          </a>
+        </div>
+        {!PSD_IN_EDITOR && (
+          <p className="ihp-small">
+            Native PSD in the editor is on{" "}
+            <Link to="/in-the-works">What&rsquo;s coming</Link>.
+          </p>
+        )}
+      </section>
     </>
   );
 }

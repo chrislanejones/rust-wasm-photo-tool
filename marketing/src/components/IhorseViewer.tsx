@@ -1,48 +1,144 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type DragEvent } from "react";
-import { download, kb, safeName, tick } from "../lib/ora";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type DragEvent,
+} from "react";
+import {
+  download,
+  kb,
+  makeOra,
+  makePsd,
+  releaseOra,
+  safeName,
+  tick,
+} from "../lib/ora";
 import {
   drawIhorse,
+  drawLayer,
   parseIhorse,
   pinLabel,
   privacyNotes,
   releaseIhorse,
   shapeName,
+  toOraDoc,
   type IhDoc,
   type IhLayer,
   type IhPick,
   type IhView,
 } from "../lib/ihorse";
+import ViewerLoading from "./ViewerLoading";
 
-/* The project viewer on /ihorse.
+/* The project viewer on /ihorse, drawn as the layered viewer of the format
+ * pages: a dark stage with the picture, the layer list beside it, and a
+ * Convert bar under both.
  *
  * Opens a .ihorse in the tab and shows what makes it a project rather than a
- * picture: every layer with its thumbnail, opacity and mask, and the text,
- * arrows and pins that stay editable in the editor. Layers can be hidden,
- * reordered and faded; a mask can be looked at on its own; an object can be
- * picked out on the picture. Nothing is uploaded.
+ * picture: every layer with its opacity and mask, and the text, arrows and
+ * pins that stay editable in the editor. Layers can be hidden, reordered,
+ * faded and pulled apart; a mask can be looked at on its own; an object can
+ * be picked out on the picture; the whole thing can be written out as a .ora,
+ * a PSD or a PNG. Nothing is uploaded.
  *
  * The sample is a real project the editor saved (`pnpm sample:ihorse` in the
  * repo writes it here and into the editor). It is fetched on mount, so the
- * prerender writes the empty drop state and the sample replaces it once the
- * page hydrates.
+ * prerender writes the empty state and the sample replaces it once the page
+ * hydrates.
  */
 
 export const IHORSE_SAMPLE_URL = "/samples/sample-project.ihorse";
 
-const EYE_ON = "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
-const EYE_OFF = "M3 3l18 18";
+/** The stage's views. "apart" lifts the layers off each other in 3D. */
+type View = IhView | "apart";
+type Target = "ora" | "psd" | "png";
 
-const short = (s: string, n = 34) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+const VIEWS: { id: View; label: string }[] = [
+  { id: "layers", label: "Layers" },
+  { id: "apart", label: "Pulled apart" },
+  { id: "merged", label: "As saved" },
+  { id: "mask", label: "Mask" },
+];
+const TARGETS: { id: Target; label: string }[] = [
+  { id: "ora", label: ".ora" },
+  { id: "psd", label: ".psd" },
+  { id: "png", label: "PNG" },
+];
+
+const short = (s: string, n = 34) =>
+  s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s;
 const objectCount = (l: IhLayer) => l.texts.length + l.shapes.length;
+const plural = (n: number, one: string, many = `${one}s`) =>
+  `${n} ${n === 1 ? one : many}`;
+const pct = (v: number) => `${Math.round(v * 100)}%`;
 
-export default function IhorseViewer({ autoSample = true }: { autoSample?: boolean }) {
+/** The short line under a layer's name in the list. */
+function layerMeta(l: IhLayer) {
+  const objects = objectCount(l);
+  return [
+    pct(l.opacity),
+    l.kind === "canvas" ? "canvas" : null,
+    l.mask ? "masked" : null,
+    l.overlay ? "overlay" : null,
+    objects ? plural(objects, "object") : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** What the selected layer is, in sentences. */
+function layerNote(l: IhLayer) {
+  const parts = [
+    l.bytes
+      ? `${l.path} in the ZIP, ${kb(l.bytes)}.`
+      : `${l.path} is missing from the ZIP.`,
+  ];
+  if (l.kind === "canvas")
+    parts.push("The canvas: the paper the picture sits on.");
+  if (l.texts.length || l.shapes.length)
+    parts.push(
+      `${[l.texts.length ? plural(l.texts.length, "text") : "", l.shapes.length ? plural(l.shapes.length, "shape") : ""].filter(Boolean).join(" and ")} on it, still objects, not paint.`,
+    );
+  if (l.mask)
+    parts.push(
+      `Its mask hides ${pct(l.mask.hidden)} of it; those pixels are still in the file.`,
+    );
+  if (l.overlay)
+    parts.push(
+      `A ${l.overlay.color} color overlay at ${pct(l.overlay.opacity)}.`,
+    );
+  if (!l.visible) parts.push("Hidden, and saved in full.");
+  return parts.join(" ");
+}
+
+/** One layer on its own canvas, for the pulled-apart view. */
+function LayerCanvas({ doc, layer }: { doc: IhDoc; layer: IhLayer }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    if (ref.current) drawLayer(ref.current, doc, layer);
+  }, [doc, layer]);
+  return <canvas ref={ref} className="ihv-layercanvas" />;
+}
+
+export default function IhorseViewer({
+  autoSample = true,
+}: {
+  autoSample?: boolean;
+}) {
   const [doc, setDoc] = useState<IhDoc | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  /** A project is being fetched or unzipped: the stage shows the loading bar.
+   *  True from the start when the sample opens on mount. */
+  const [opening, setOpening] = useState(autoSample);
   const [drag, setDrag] = useState(false);
-  const [view, setView] = useState<IhView>("layers");
+  const [view, setView] = useState<View>("layers");
   const [maskLayer, setMaskLayer] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
   const [pick, setPick] = useState<IhPick | null>(null);
+  const [target, setTarget] = useState<Target>("ora");
+  const [saved, setSaved] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const docRef = useRef<IhDoc | null>(null);
   const busyRef = useRef(false);
@@ -52,6 +148,7 @@ export default function IhorseViewer({ autoSample = true }: { autoSample?: boole
   const load = useCallback(async (blob: Blob, name: string) => {
     const id = ++loadId.current;
     setBusy("Reading…");
+    setOpening(true);
     setError(null);
     setDrag(false);
     try {
@@ -65,26 +162,55 @@ export default function IhorseViewer({ autoSample = true }: { autoSample?: boole
       setDoc(next);
       setView("layers");
       setMaskLayer(null);
+      setSaved(null);
       // Start on the first editable object you can see, so the panel shows
       // one. Not one on a hidden layer: its outline would circle nothing.
       const first = next.layers.find((l) => l.visible && objectCount(l) > 0);
-      setPick(first ? { layer: first.id, type: first.texts.length ? "text" : "shape", index: 0 } : null);
+      setPick(
+        first
+          ? {
+              layer: first.id,
+              type: first.texts.length ? "text" : "shape",
+              index: 0,
+            }
+          : null,
+      );
+      setSelected(
+        (first ?? next.layers.find((l) => l.active) ?? next.layers[0]).id,
+      );
     } catch (e) {
       if (id !== loadId.current) return;
-      setError(e instanceof Error && e.message ? e.message : "Couldn't open that file.");
+      setError(
+        e instanceof Error && e.message
+          ? e.message
+          : "Couldn't open that file.",
+      );
     } finally {
-      if (id === loadId.current) setBusy(null);
+      if (id === loadId.current) {
+        setBusy(null);
+        setOpening(false);
+      }
     }
   }, []);
 
   const openSample = useCallback(async () => {
+    // A file dropped while the sample downloads wins; so does unmounting.
+    const id = loadId.current;
     setError(null);
+    setBusy("Fetching the sample…");
+    setOpening(true);
     try {
       const res = await fetch(IHORSE_SAMPLE_URL);
       if (!res.ok) throw new Error(String(res.status));
-      await load(await res.blob(), "sample-project.ihorse");
+      const blob = await res.blob();
+      if (id === loadId.current) await load(blob, "sample-project.ihorse");
     } catch {
-      setError("Couldn't load the sample project. Check your connection, or drop your own .ihorse here.");
+      if (id !== loadId.current) return;
+      setBusy(null);
+      setOpening(false);
+      setError(
+        "Couldn't load the sample project. Check your connection, or drop your own .ihorse here.",
+      );
     }
   }, [load]);
 
@@ -97,13 +223,27 @@ export default function IhorseViewer({ autoSample = true }: { autoSample?: boole
     };
   }, [autoSample, openSample]);
 
+  const maskOf = doc?.layers.find((l) => l.id === maskLayer && l.mask);
+  const shown: View =
+    view === "mask" && !maskOf
+      ? "layers"
+      : view === "merged" && !doc?.merged
+        ? "layers"
+        : view;
+
   useEffect(() => {
-    if (canvasRef.current && doc) drawIhorse(canvasRef.current, doc, { view, maskLayer, pick: view === "layers" ? pick : null });
-  }, [doc, view, maskLayer, pick]);
+    if (canvasRef.current && doc && shown !== "apart")
+      drawIhorse(canvasRef.current, doc, {
+        view: shown,
+        maskLayer,
+        pick: shown === "layers" ? pick : null,
+      });
+  }, [doc, shown, maskLayer, pick]);
 
   /** Change the layer list. Bitmaps are shared with the old document, so
    *  nothing is released here — only on load and unmount. */
   const patch = (fn: (ls: IhLayer[]) => IhLayer[]) => {
+    setSaved(null);
     setDoc((d) => {
       if (!d) return d;
       const layers = fn(d.layers.slice());
@@ -120,35 +260,77 @@ export default function IhorseViewer({ autoSample = true }: { autoSample?: boole
       if (j >= 0 && j < ls.length) [ls[i], ls[j]] = [ls[j], ls[i]];
       return ls;
     });
+  const showMask = (id: number) => {
+    setMaskLayer(id);
+    setSelected(id);
+    setView("mask");
+  };
   const inspectMask = (id: number) => {
-    const on = view === "mask" && maskLayer === id;
-    setMaskLayer(on ? null : id);
-    setView(on ? "layers" : "mask");
+    if (shown === "mask" && maskLayer === id) setView("layers");
+    else showMask(id);
+  };
+  const chooseView = (v: View) => {
+    if (v !== "mask") {
+      setView(v);
+      return;
+    }
+    const m =
+      doc?.layers.find((l) => l.id === selected && l.mask) ??
+      maskOf ??
+      doc?.layers.find((l) => l.mask);
+    if (m) showMask(m.id);
   };
   /** Pick an object to outline and describe; pick it again to let go. */
   const choose = (p: IhPick) => {
-    setPick((cur) => (cur && cur.layer === p.layer && cur.type === p.type && cur.index === p.index ? null : p));
-    setView("layers");
+    setPick((cur) =>
+      cur &&
+      cur.layer === p.layer &&
+      cur.type === p.type &&
+      cur.index === p.index
+        ? null
+        : p,
+    );
+    if (shown !== "apart") setView("layers");
   };
 
-  const savePng = async () => {
+  const pngView: IhView = shown === "apart" ? "layers" : shown;
+
+  const save = async () => {
     const d = docRef.current;
-    const c = canvasRef.current;
-    if (!d || !c || busyRef.current) return;
+    if (!d || busyRef.current) return;
     busyRef.current = true;
-    setBusy("Writing PNG…");
+    setBusy(`Writing ${target === "png" ? "PNG" : `.${target}`}…`);
+    setSaved(null);
     try {
       await tick();
-      // The picture as it stands, without the outline around the picked object.
-      drawIhorse(c, d, { view, maskLayer, pick: null });
-      const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/png"));
-      if (!blob) throw new Error("The browser couldn't encode the PNG.");
-      const suffix = view === "merged" ? "" : view === "mask" ? "-mask" : "-view";
-      download(blob, `${safeName(d.name)}${suffix}.png`);
+      let blob: Blob;
+      let name: string;
+      if (target === "png") {
+        // The view as it stands, without the outline around the picked object.
+        const c = document.createElement("canvas");
+        drawIhorse(c, d, { view: pngView, maskLayer, pick: null });
+        const b = await new Promise<Blob | null>((r) =>
+          c.toBlob(r, "image/png"),
+        );
+        if (!b) throw new Error("The browser couldn't encode the PNG.");
+        blob = b;
+        name = `${safeName(d.name)}${pngView === "mask" ? "-mask" : pngView === "merged" ? "" : "-view"}.png`;
+      } else {
+        const ora = await toOraDoc(d);
+        try {
+          blob = target === "ora" ? await makeOra(ora) : await makePsd(ora);
+        } finally {
+          releaseOra(ora);
+        }
+        name = `${safeName(d.name)}.${target}`;
+      }
+      download(blob, name);
+      setSaved(
+        `Wrote ${name}, ${kb(blob.size)}, in this tab. Nothing was uploaded.`,
+      );
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "Export failed.");
     } finally {
-      drawIhorse(c, d, { view, maskLayer, pick: view === "layers" ? pick : null });
       busyRef.current = false;
       setBusy(null);
     }
@@ -164,334 +346,449 @@ export default function IhorseViewer({ autoSample = true }: { autoSample?: boole
   const n = doc ? doc.layers.length : 0;
   const visibleCount = doc ? doc.layers.filter((l) => l.visible).length : 0;
   const objects = doc ? doc.layers.reduce((s, l) => s + objectCount(l), 0) : 0;
-  const maskOf = doc?.layers.find((l) => l.id === maskLayer && l.mask);
-  const shown: IhView = view === "mask" && !maskOf ? "layers" : view === "merged" && !doc?.merged ? "layers" : view;
-  const picked = doc && pick ? doc.layers.find((l) => l.id === pick.layer) : undefined;
-  const pickedText = picked && pick?.type === "text" ? picked.texts[pick.index] : undefined;
-  const pickedShape = picked && pick?.type === "shape" ? picked.shapes[pick.index] : undefined;
-  const status = busy ?? (doc ? `${doc.fileName} · ${kb(doc.size)} · read in this tab` : "Drop a .ihorse anywhere on this panel. It isn't uploaded.");
+  const selIndex = doc ? doc.layers.findIndex((l) => l.id === selected) : -1;
+  const sel = doc && selIndex >= 0 ? doc.layers[selIndex] : undefined;
+  const picked =
+    doc && pick ? doc.layers.find((l) => l.id === pick.layer) : undefined;
+  const pickedText =
+    picked && pick?.type === "text" ? picked.texts[pick.index] : undefined;
+  const pickedShape =
+    picked && pick?.type === "shape" ? picked.shapes[pick.index] : undefined;
+  // Spread the lifted layers over about 360px of depth, whatever their number.
+  const step = Math.min(64, 360 / Math.max(1, n - 1));
+
+  const viewNote = !doc
+    ? null
+    : shown === "merged"
+      ? "mergedimage.png: the picture the editor saved inside the file, exactly as it drew it."
+      : shown === "mask" && maskOf
+        ? `The mask of “${maskOf.name}”: white shows the layer, black hides it. The pixels under the black are still in the file — ${pct(maskOf.mask!.hidden)} of this layer is hidden, not deleted.`
+        : shown === "apart"
+          ? `The same ${plural(n, "layer")}, lifted apart. Hidden ones are faint.`
+          : `Drawn here from the layers — ${visibleCount} of ${n} visible. Text, arrows and pins are drawn by this page, close to how the editor draws them; As saved shows the editor's own.`;
+
+  const saveNote = !doc
+    ? "Open a project to convert it."
+    : target === "png"
+      ? pngView === "merged"
+        ? `The picture saved inside the file, ${doc.w} × ${doc.h}.`
+        : pngView === "mask" && maskOf
+          ? `The mask of “${maskOf.name}”, black and white, ${doc.w} × ${doc.h}.`
+          : `One flat picture, ${doc.w} × ${doc.h}, of the layers as you have them now. Hidden layers are left out.`
+      : `${target === "ora" ? `${plural(n, "layer")}, one PNG each, with their names, order, opacity and visibility in stack.xml.` : `${plural(n, "PSD layer")} with their names, order, opacity and hidden state.`} Text, arrows and pins become paint; masks and overlays are applied.`;
 
   return (
     <div
-      className={`ora ih${drag ? " is-drag" : ""}`}
+      className={`ihv${drag ? " is-drag" : ""}`}
       onDragOver={(e) => {
         e.preventDefault();
         if (!drag) setDrag(true);
       }}
       onDragLeave={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrag(false);
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+          setDrag(false);
       }}
       onDrop={onDrop}
     >
-      <div className="ora__bar">
-        <div className="ora__status">
-          <span className="ora__local">
-            <span aria-hidden="true" className="ora__dot" />
-            Runs on your machine
-          </span>
-          <span className="ora__file" aria-live="polite">
-            {status}
-          </span>
+      <p className="ih-tab">
+        {doc
+          ? `${doc.fileName} · not uploaded`
+          : "A .ihorse project · not loaded yet"}
+      </p>
+
+      <div className="ihv-bar">
+        <div className="ihv-pair">
+          <span className="ihv-label">Open</span>
+          <div className="ihv-group">
+            <label className="ihv-seg ihv-file">
+              Choose a .ihorse
+              <input
+                type="file"
+                accept=".ihorse"
+                className="ihv-input"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void load(f, f.name);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="ihv-seg"
+              onClick={() => void openSample()}
+            >
+              The sample
+            </button>
+            <a
+              className="ihv-seg"
+              href={IHORSE_SAMPLE_URL}
+              download="sample-project.ihorse"
+            >
+              Download the sample
+            </a>
+          </div>
         </div>
-        <div className="ora__actions">
-          <label className="ora__btn ora__btn--fill">
-            Choose a .ihorse
-            <input
-              type="file"
-              accept=".ihorse"
-              className="ora__input"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void load(f, f.name);
-                e.target.value = "";
-              }}
-            />
-          </label>
-          <button type="button" className="ora__btn ora__btn--line" onClick={() => void openSample()}>
-            Open the sample
-          </button>
-          <a className="ora__btn ora__btn--line" href={IHORSE_SAMPLE_URL} download="sample-project.ihorse">
-            Download the sample
-          </a>
+        <span className="ihv-hint" aria-live="polite">
+          {busy ??
+            (drag
+              ? "Let go to open it."
+              : "Drop a .ihorse anywhere on this panel. It isn't uploaded.")}
+        </span>
+        <div className="ihv-pair">
+          <span className="ihv-label">View</span>
+          <div role="group" aria-label="View" className="ihv-group">
+            {VIEWS.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                className={`ihv-seg${doc && shown === v.id ? " is-on" : ""}`}
+                aria-pressed={!!doc && shown === v.id}
+                disabled={
+                  !doc ||
+                  (v.id === "merged" && !doc.merged) ||
+                  (v.id === "mask" && !doc.layers.some((l) => l.mask))
+                }
+                onClick={() => chooseView(v.id)}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {error && (
-        <p role="alert" className="ora__error">
+        <p role="alert" className="ihv-error">
           {error}
         </p>
       )}
 
-      {!doc && (
-        <div className="ora__drop">
-          <div className="ora__drop-inner">
-            <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m12 2 10 5-10 5L2 7z" />
-              <path d="m2 12 10 5 10-5" />
-              <path d="m2 17 10 5 10-5" />
-            </svg>
-            <p className="ora__drop-title">{busy ?? (drag ? "Let go to open it" : "Drop a .ihorse project here")}</p>
-            <p className="ora__drop-sub">
-              The project is unzipped here, in this tab. Save one from the editor with Settings › Import / Export ›
-              Save project.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {doc && (
-        <div className="ora__body">
-          <div className="ora__stage">
-            <div className="ora__stage-head">
-              <div role="group" aria-label="View" className="ora__seg">
-                <button type="button" className={`ora__seg-btn${shown === "layers" ? " is-on" : ""}`} aria-pressed={shown === "layers"} onClick={() => setView("layers")}>
-                  Layers
-                </button>
-                <button
-                  type="button"
-                  className={`ora__seg-btn${shown === "merged" ? " is-on" : ""}`}
-                  aria-pressed={shown === "merged"}
-                  disabled={!doc.merged}
-                  onClick={() => setView("merged")}
-                >
-                  As saved
-                </button>
-                <button
-                  type="button"
-                  className={`ora__seg-btn${shown === "mask" ? " is-on" : ""}`}
-                  aria-pressed={shown === "mask"}
-                  disabled={!doc.layers.some((l) => l.mask)}
-                  onClick={() => {
-                    const m = maskOf ?? doc.layers.find((l) => l.mask);
-                    if (m) {
-                      setMaskLayer(m.id);
-                      setView("mask");
-                    }
-                  }}
-                >
-                  Mask
-                </button>
-              </div>
-              <span className="ora__meta">
-                {doc.w} × {doc.h} · {n} {n === 1 ? "layer" : "layers"} · {objects} {objects === 1 ? "object" : "objects"}
-              </span>
-            </div>
-            <div className="ora__canvas-wrap">
-              <canvas
-                ref={canvasRef}
-                className="ora__canvas"
-                role="img"
-                aria-label={
-                  shown === "merged"
-                    ? `The picture saved inside ${doc.fileName}`
-                    : shown === "mask" && maskOf
-                      ? `The mask of ${maskOf.name}: white shows the layer, black hides it`
-                      : `${doc.name}, ${visibleCount} of ${n} layers shown`
-                }
-              />
-            </div>
-            <p className="ora__note" data-testid="ih-note">
-              {shown === "merged"
-                ? "The picture the editor saved inside the file, exactly as it drew it."
-                : shown === "mask" && maskOf
-                  ? `The mask of “${maskOf.name}”: white shows the layer, black hides it. The pixels under the black are still in the file — ${Math.round(maskOf.mask!.hidden * 100)}% of this layer is hidden, not deleted.`
-                  : `Drawn here from the layers — ${visibleCount} of ${n} visible. Text, arrows and pins are drawn by this page, close to how the editor draws them; As saved shows the editor's own.`}
-            </p>
-            <div className="ora__export" role="group" aria-label="Export">
-              <span className="ora__export-label" aria-hidden="true">
-                Export
-              </span>
-              <button type="button" className="ora__xbtn" disabled={!!busy} onClick={() => void savePng()}>
-                {shown === "mask" ? "This mask as PNG" : "This view as PNG"}
-              </button>
-            </div>
-          </div>
-
-          <aside className="ora__side">
-            <div className="ora__block">
-              <h2 className="ora__h">
-                Layers<span>top first</span>
-              </h2>
-              <ul className="ora__layers">
-                {doc.layers.map((l, i) => {
-                  const meta = [
-                    `${Math.round(l.opacity * 100)}%`,
-                    l.kind === "canvas" ? "canvas" : null,
-                    l.overlay ? `overlay ${l.overlay.color}` : null,
-                    l.mask ? "masked" : null,
-                    l.bytes ? kb(l.bytes) : "missing",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ");
-                  return (
-                    <li key={l.id} className={`ih__layer${l.visible ? "" : " is-hidden"}`}>
-                      <div className={`ora__layer${l.active ? " is-selected" : ""}${l.visible ? "" : " is-hidden"}`}>
-                        <button
-                          type="button"
-                          className="ora__eye"
-                          aria-pressed={l.visible}
-                          aria-label={`${l.visible ? "Hide" : "Show"} ${l.name}`}
-                          onClick={() => setLayer(l.id, { visible: !l.visible })}
-                        >
-                          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-                            <path d={l.visible ? EYE_ON : EYE_OFF} />
-                          </svg>
-                        </button>
-                        <span aria-hidden="true" className="ora__thumb" style={l.url ? ({ "--thumb": `url("${l.url}")` } as CSSProperties) : undefined} />
-                        <span className="ora__layer-text">
-                          <span className="ora__layer-name">{l.name}</span>
-                          <span className="ora__layer-meta">{meta}</span>
-                        </span>
-                        <span className="ora__tools">
-                          <button type="button" className="ora__tool" disabled={i === 0} aria-label={`Move ${l.name} up`} onClick={() => move(i, -1)}>
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              <path d="M12 19V5" />
-                              <path d="m6 11 6-6 6 6" />
-                            </svg>
-                          </button>
-                          <button type="button" className="ora__tool" disabled={i === n - 1} aria-label={`Move ${l.name} down`} onClick={() => move(i, 1)}>
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              <path d="M12 5v14" />
-                              <path d="m18 13-6 6-6-6" />
-                            </svg>
-                          </button>
-                        </span>
-                      </div>
-                      <div className="ih__more">
-                        <label className="ih__opacity">
-                          <span className="ih__opacity-label">Opacity</span>
-                          <input
-                            type="range"
-                            min={0}
-                            max={100}
-                            value={Math.round(l.opacity * 100)}
-                            aria-label={`Opacity of ${l.name}`}
-                            onChange={(e) => {
-                              setView("layers");
-                              setLayer(l.id, { opacity: Number(e.target.value) / 100 });
-                            }}
-                          />
-                          <output className="ih__opacity-value">{Math.round(l.opacity * 100)}%</output>
-                        </label>
-                        {l.mask && (
-                          <button
-                            type="button"
-                            className={`ih__chip${shown === "mask" && maskLayer === l.id ? " is-on" : ""}`}
-                            aria-pressed={shown === "mask" && maskLayer === l.id}
-                            onClick={() => inspectMask(l.id)}
-                          >
-                            <span aria-hidden="true" className="ih__chip-thumb" style={{ "--thumb": `url("${l.mask.url}")` } as CSSProperties} />
-                            Inspect mask · hides {Math.round(l.mask.hidden * 100)}%
-                          </button>
-                        )}
-                        {objectCount(l) > 0 && (
-                          <ul className="ih__objects" aria-label={`Editable objects on ${l.name}`}>
-                            {l.texts.map((t, k) => {
-                              const on = pick?.layer === l.id && pick.type === "text" && pick.index === k;
-                              return (
-                                <li key={`t${k}`}>
-                                  <button type="button" className={`ih__chip${on ? " is-on" : ""}`} aria-pressed={on} onClick={() => choose({ layer: l.id, type: "text", index: k })}>
-                                    <span aria-hidden="true" className="ih__chip-mark">T</span>
-                                    {short(t.text || "Empty text")}
-                                  </button>
-                                </li>
-                              );
-                            })}
-                            {l.shapes.map((s, k) => {
-                              const on = pick?.layer === l.id && pick.type === "shape" && pick.index === k;
-                              return (
-                                <li key={`s${k}`}>
-                                  <button type="button" className={`ih__chip${on ? " is-on" : ""}`} aria-pressed={on} onClick={() => choose({ layer: l.id, type: "shape", index: k })}>
-                                    <span aria-hidden="true" className="ih__chip-mark">{s.kind === 5 ? pinLabel(s) : s.kind === 4 ? "→" : "◇"}</span>
-                                    {shapeName(s)}
-                                  </button>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-
-            {picked && (pickedText || pickedShape) && (
-              <div className="ora__block" aria-live="polite">
-                <h2 className="ora__h">
-                  Editable object<span>on {short(picked.name, 18)}</span>
-                </h2>
-                <dl className="ih__facts" data-testid="ih-object">
-                  {pickedText ? (
-                    <>
-                      <dt>Kind</dt>
-                      <dd>Text</dd>
-                      <dt>Words</dt>
-                      <dd className="ih__words">{pickedText.text || "—"}</dd>
-                      <dt>Type</dt>
-                      <dd>
-                        {Math.round(pickedText.size)} px{pickedText.bold ? ", bold" : ""}
-                        {pickedText.box ? ", in a box" : ""}
-                      </dd>
-                      <dt>Color</dt>
-                      <dd>
-                        <span aria-hidden="true" className="ih__swatch" style={{ background: pickedText.color }} />
-                        {pickedText.color}
-                      </dd>
-                      <dt>At</dt>
-                      <dd>
-                        {Math.round(pickedText.x)}, {Math.round(pickedText.y)}
-                        {pickedText.rotation ? ` · turned ${Math.round(pickedText.rotation)}°` : ""}
-                      </dd>
-                    </>
-                  ) : pickedShape ? (
-                    <>
-                      <dt>Kind</dt>
-                      <dd>{shapeName(pickedShape)}</dd>
-                      <dt>Color</dt>
-                      <dd>
-                        <span aria-hidden="true" className="ih__swatch" style={{ background: pickedShape.color }} />
-                        {pickedShape.color}
-                      </dd>
-                      {pickedShape.kind !== 5 && (
-                        <>
-                          <dt>Stroke</dt>
-                          <dd>{Math.round(pickedShape.width)} px</dd>
-                        </>
-                      )}
-                      <dt>From</dt>
-                      <dd>
-                        {Math.round(pickedShape.x0)}, {Math.round(pickedShape.y0)}
-                      </dd>
-                      <dt>To</dt>
-                      <dd>
-                        {Math.round(pickedShape.x1)}, {Math.round(pickedShape.y1)}
-                      </dd>
-                    </>
-                  ) : null}
-                </dl>
-                <p className="ih__aside">
-                  Open the project in Image Horse and this is still {pickedText ? "text you can retype" : "a shape you can move"}, not paint.
+      <div className="ihv-body">
+        <div className="ihv-stagewrap">
+          <div className="ihv-stick">
+            {opening && <ViewerLoading detail={busy} />}
+            {!doc ? (
+              <div className="ihv-drop">
+                <p className="ihv-drop__title">
+                  {busy ??
+                    (drag
+                      ? "Let go to open it"
+                      : "Drop a .ihorse project here")}
+                </p>
+                <p className="ihv-drop__sub">
+                  The project is unzipped here, in this tab. Save one from the
+                  editor with Settings › Import / Export › Save project.
                 </p>
               </div>
-            )}
-
-            {doc.privacy.length > 0 && (
-              <div className="ora__block">
-                <h2 className="ora__h">In the file, not in the picture</h2>
-                {doc.privacy.map((w) => (
-                  <p key={w} className="ora__warn">
-                    {w}
-                  </p>
-                ))}
+            ) : shown === "apart" ? (
+              <div
+                className="ihv-stage ihv-apart"
+                style={{ aspectRatio: `${doc.w} / ${doc.h}` }}
+                role="img"
+                aria-label={`${doc.name}: its ${plural(n, "layer")} lifted apart, ${visibleCount} shown`}
+              >
+                {doc.layers
+                  .slice()
+                  .reverse()
+                  .map((l, k) => (
+                    <div
+                      key={l.id}
+                      className={`ihv-layer${l.visible ? "" : " is-off"}${l.id === selected ? " is-sel" : ""}`}
+                      style={{
+                        transform: `translateZ(${(k - (n - 1) / 2) * step}px)`,
+                      }}
+                    >
+                      <LayerCanvas doc={doc} layer={l} />
+                      {l.id === selected && (
+                        <span className="ihv-ltag">{l.name}</span>
+                      )}
+                    </div>
+                  ))}
+              </div>
+            ) : (
+              <div className="ihv-stage">
+                <canvas
+                  ref={canvasRef}
+                  className="ihv-canvas"
+                  role="img"
+                  aria-label={
+                    shown === "merged"
+                      ? `The picture saved inside ${doc.fileName}`
+                      : shown === "mask" && maskOf
+                        ? `The mask of ${maskOf.name}: white shows the layer, black hides it`
+                        : `${doc.name}, ${visibleCount} of ${n} layers shown`
+                  }
+                />
               </div>
             )}
+            {doc && (
+              <>
+                <p className="ihv-meta">
+                  {doc.w} × {doc.h} · {plural(n, "layer")} ·{" "}
+                  {plural(objects, "object")}
+                </p>
+                <p className="ihv-note" data-testid="ih-note">
+                  {viewNote}
+                </p>
+              </>
+            )}
+          </div>
+        </div>
 
-            <div className="ora__block">
-              <h2 className="ora__h">Archive</h2>
-              <ul className="ora__checks">
+        <div className="ihv-side">
+          <p className="ihv-sidehead">
+            <span>Layers · top first</span>
+            <span>{doc ? `${visibleCount} of ${n} showing` : "none yet"}</span>
+          </p>
+          {doc && (
+            <ul className="ihv-list" aria-label="Layers, top first">
+              {doc.layers.map((l) => (
+                <li
+                  key={l.id}
+                  className={`ihv-lrow${l.id === selected ? " is-sel" : ""}${l.visible ? "" : " is-dim"}`}
+                >
+                  <button
+                    type="button"
+                    className="ihv-eye"
+                    aria-pressed={l.visible}
+                    aria-label={`${l.visible ? "Hide" : "Show"} ${l.name}`}
+                    onClick={() => {
+                      if (shown === "merged") setView("layers");
+                      setLayer(l.id, { visible: !l.visible });
+                    }}
+                  >
+                    {l.visible ? "ON" : "OFF"}
+                  </button>
+                  <button
+                    type="button"
+                    className="ihv-pick"
+                    aria-pressed={l.id === selected}
+                    onClick={() => setSelected(l.id)}
+                  >
+                    <strong className="ihv-name">{l.name}</strong>
+                    <span>{layerMeta(l)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {sel && (
+            <div
+              className="ihv-detail"
+              aria-label={`Layer: ${sel.name}`}
+              role="group"
+            >
+              <p className="ihv-kicker">{sel.name}</p>
+              <p className="ihv-text">{layerNote(sel)}</p>
+              <div className="ihv-row">
+                <label className="ihv-opacity">
+                  <span className="ihv-label">Opacity</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={Math.round(sel.opacity * 100)}
+                    aria-label={`Opacity of ${sel.name}`}
+                    onChange={(e) => {
+                      if (shown === "merged" || shown === "mask")
+                        setView("layers");
+                      setLayer(sel.id, {
+                        opacity: Number(e.target.value) / 100,
+                      });
+                    }}
+                  />
+                  <output className="ihv-opacity-value">
+                    {pct(sel.opacity)}
+                  </output>
+                </label>
+                <span className="ihv-group">
+                  <button
+                    type="button"
+                    className="ihv-seg"
+                    disabled={selIndex === 0}
+                    aria-label={`Move ${sel.name} up`}
+                    onClick={() => move(selIndex, -1)}
+                  >
+                    <span aria-hidden="true">↑</span> Up
+                  </button>
+                  <button
+                    type="button"
+                    className="ihv-seg"
+                    disabled={selIndex === n - 1}
+                    aria-label={`Move ${sel.name} down`}
+                    onClick={() => move(selIndex, 1)}
+                  >
+                    <span aria-hidden="true">↓</span> Down
+                  </button>
+                </span>
+              </div>
+              {sel.mask && (
+                <button
+                  type="button"
+                  className={`ihv-chip${shown === "mask" && maskLayer === sel.id ? " is-on" : ""}`}
+                  aria-pressed={shown === "mask" && maskLayer === sel.id}
+                  onClick={() => inspectMask(sel.id)}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="ihv-chip__thumb"
+                    style={
+                      { "--thumb": `url("${sel.mask.url}")` } as CSSProperties
+                    }
+                  />
+                  Inspect mask · hides {pct(sel.mask.hidden)}
+                </button>
+              )}
+              {objectCount(sel) > 0 && (
+                <ul
+                  className="ihv-objects"
+                  aria-label={`Editable objects on ${sel.name}`}
+                >
+                  {sel.texts.map((t, k) => {
+                    const on =
+                      pick?.layer === sel.id &&
+                      pick.type === "text" &&
+                      pick.index === k;
+                    return (
+                      <li key={`t${k}`}>
+                        <button
+                          type="button"
+                          className={`ihv-chip${on ? " is-on" : ""}`}
+                          aria-pressed={on}
+                          onClick={() =>
+                            choose({ layer: sel.id, type: "text", index: k })
+                          }
+                        >
+                          <span aria-hidden="true" className="ihv-chip__mark">
+                            T
+                          </span>
+                          {short(t.text || "Empty text")}
+                        </button>
+                      </li>
+                    );
+                  })}
+                  {sel.shapes.map((s, k) => {
+                    const on =
+                      pick?.layer === sel.id &&
+                      pick.type === "shape" &&
+                      pick.index === k;
+                    return (
+                      <li key={`s${k}`}>
+                        <button
+                          type="button"
+                          className={`ihv-chip${on ? " is-on" : ""}`}
+                          aria-pressed={on}
+                          onClick={() =>
+                            choose({ layer: sel.id, type: "shape", index: k })
+                          }
+                        >
+                          <span aria-hidden="true" className="ihv-chip__mark">
+                            {s.kind === 5
+                              ? pinLabel(s)
+                              : s.kind === 4
+                                ? "→"
+                                : "◇"}
+                          </span>
+                          {shapeName(s)}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {picked && (pickedText || pickedShape) && (
+            <div className="ihv-block" aria-live="polite">
+              <p className="ihv-kicker">
+                Editable object · on {short(picked.name, 18)}
+              </p>
+              <dl className="ihv-facts" data-testid="ih-object">
+                {pickedText ? (
+                  <>
+                    <dt>Kind</dt>
+                    <dd>Text</dd>
+                    <dt>Words</dt>
+                    <dd className="ihv-words">{pickedText.text || "—"}</dd>
+                    <dt>Type</dt>
+                    <dd>
+                      {Math.round(pickedText.size)} px
+                      {pickedText.bold ? ", bold" : ""}
+                      {pickedText.box ? ", in a box" : ""}
+                    </dd>
+                    <dt>Color</dt>
+                    <dd>
+                      <span
+                        aria-hidden="true"
+                        className="ihv-swatch"
+                        style={{ background: pickedText.color }}
+                      />
+                      {pickedText.color}
+                    </dd>
+                    <dt>At</dt>
+                    <dd>
+                      {Math.round(pickedText.x)}, {Math.round(pickedText.y)}
+                      {pickedText.rotation
+                        ? ` · turned ${Math.round(pickedText.rotation)}°`
+                        : ""}
+                    </dd>
+                  </>
+                ) : pickedShape ? (
+                  <>
+                    <dt>Kind</dt>
+                    <dd>{shapeName(pickedShape)}</dd>
+                    <dt>Color</dt>
+                    <dd>
+                      <span
+                        aria-hidden="true"
+                        className="ihv-swatch"
+                        style={{ background: pickedShape.color }}
+                      />
+                      {pickedShape.color}
+                    </dd>
+                    {pickedShape.kind !== 5 && (
+                      <>
+                        <dt>Stroke</dt>
+                        <dd>{Math.round(pickedShape.width)} px</dd>
+                      </>
+                    )}
+                    <dt>From</dt>
+                    <dd>
+                      {Math.round(pickedShape.x0)}, {Math.round(pickedShape.y0)}
+                    </dd>
+                    <dt>To</dt>
+                    <dd>
+                      {Math.round(pickedShape.x1)}, {Math.round(pickedShape.y1)}
+                    </dd>
+                  </>
+                ) : null}
+              </dl>
+              <p className="ihv-text">
+                Open the project in Image Horse and this is still{" "}
+                {pickedText ? "text you can retype" : "a shape you can move"},
+                not paint.
+              </p>
+            </div>
+          )}
+
+          {doc && doc.privacy.length > 0 && (
+            <div className="ihv-block">
+              <p className="ihv-kicker">In the file, not in the picture</p>
+              {doc.privacy.map((w) => (
+                <p key={w} className="ihv-warn">
+                  {w}
+                </p>
+              ))}
+            </div>
+          )}
+
+          {doc && (
+            <div className="ihv-block">
+              <p className="ihv-kicker">Archive</p>
+              <ul className="ihv-checks">
                 {doc.checks.map((c) => (
                   <li key={c.label} className={c.ok ? "is-ok" : ""}>
                     <span aria-hidden="true">{c.ok ? "✓" : "–"}</span>
@@ -500,8 +797,44 @@ export default function IhorseViewer({ autoSample = true }: { autoSample?: boole
                 ))}
               </ul>
             </div>
-          </aside>
+          )}
         </div>
+      </div>
+
+      <div className="ihv-convert">
+        <span className="ihv-label">Convert to</span>
+        <div role="group" aria-label="Convert to" className="ihv-group">
+          {TARGETS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`ihv-seg${target === t.id ? " is-on" : ""}`}
+              aria-pressed={target === t.id}
+              onClick={() => {
+                setTarget(t.id);
+                setSaved(null);
+              }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <p role="status" className="ihv-savenote">
+          {saveNote}
+        </p>
+        <button
+          type="button"
+          className="cta cta--ink"
+          disabled={!doc || !!busy}
+          onClick={() => void save()}
+        >
+          Save as {target === "png" ? "PNG" : `.${target}`}
+        </button>
+      </div>
+      {saved && (
+        <p role="status" className="ihv-saved">
+          {saved}
+        </p>
       )}
     </div>
   );

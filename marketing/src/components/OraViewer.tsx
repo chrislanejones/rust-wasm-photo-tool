@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import {
   download,
-  drawOra,
   kb,
   makeLayersZip,
   makeOra,
@@ -15,66 +14,155 @@ import {
   type OraDoc,
   type OraLayer,
 } from "../lib/ora";
+import { parsePsd } from "../lib/psd";
+import ViewerLoading from "./ViewerLoading";
 
-/* The OpenRaster viewer on /openraster, /what-is-ora, /ora-to-png and
- * /ora-to-psd.
+/* The layered-file viewer on /openraster, /what-is-ora, /ora-to-png,
+ * /ora-to-psd and /psd-viewer: one component, five pages.
  *
- * Opens a .ora in the tab and shows every layer: a composite drawn from the
- * layer PNGs, the file's own mergedimage.png beside it, a layer list, and what
- * the archive got right. Layers can be hidden, reordered and renamed, and the
- * result saved as a PNG, a layered PSD, a zip of layer PNGs or a fresh .ora.
- * Nothing is uploaded — the file never leaves the `File` object it arrived in,
- * and every export is written in the tab.
+ * Opens a .ora (lib/ora.ts) or a .psd (lib/psd.ts) in the tab and shows every
+ * layer: stacked, pulled apart in 3D, or as the file saved its own flattened
+ * copy. Layers can be hidden, reordered and renamed, and the result saved as
+ * .ora, a layered .psd, a PNG or a zip of layer PNGs. "Opened as" reopens the
+ * file in the other format, written and read back in the tab, so the page
+ * shows what survives the trip. Nothing is uploaded.
  *
- * `mode` is which export the page is about. The converter pages pass "png" or
- * "psd", which lights that button and names it in the drop prompt; every
- * export stays available in every mode.
+ * The sample is generated on mount, not fetched (lib/ora.ts, `makeSample`).
+ * The prerender writes the loader into the HTML; the sample replaces it once
+ * the page hydrates. The mock-up's sample, a 15-layer "Gifts at the Manger",
+ * exists only as a flattened picture, so it is not used here.
  *
- * The sample loads on mount. It is generated, not fetched (lib/ora.ts,
- * `makeSample`), so the page's first paint costs no extra request. The
- * prerender writes the empty drop state into the HTML; the sample replaces it
- * once the page hydrates.
+ * The stage draws each layer as an <img> with CSS opacity and blend mode, so
+ * the stack can be lifted apart. Every export composites on a canvas
+ * (lib/ora.ts, `paint`), which also draws the rarer OpenRaster ops CSS has no
+ * name for.
  */
 
-type View = "composite" | "merged";
-export type OraViewerMode = "full" | "png" | "psd";
+type Kind = OraDoc["kind"];
+type View = "layers" | "apart" | "saved";
+export type SaveTarget = "ora" | "psd" | "png" | "zip";
 
-const EYE_ON = "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
-const EYE_OFF = "M3 3l18 18";
+const KINDS: Kind[] = ["ora", "psd"];
+const VIEWS: { id: View; label: string }[] = [
+  { id: "layers", label: "Layers" },
+  { id: "apart", label: "Pulled apart" },
+  { id: "saved", label: "As saved" },
+];
+const TARGETS: { id: SaveTarget; label: string }[] = [
+  { id: "ora", label: ".ora" },
+  { id: "psd", label: ".psd" },
+  { id: "png", label: "PNG" },
+  { id: "zip", label: "Layers (.zip)" },
+];
 
-const DROP_TITLE: Record<OraViewerMode, string> = {
-  full: "Drop a .ora file here",
-  png: "Drop a .ora to convert it to PNG",
-  psd: "Drop a .ora to convert it to PSD",
+/** OpenRaster op → CSS mix-blend-mode, for the stage only. */
+const BLEND: Record<string, CSSProperties["mixBlendMode"]> = {
+  "svg:multiply": "multiply",
+  "svg:screen": "screen",
+  "svg:overlay": "overlay",
+  "svg:darken": "darken",
+  "svg:lighten": "lighten",
+  "svg:color-dodge": "color-dodge",
+  "svg:color-burn": "color-burn",
+  "svg:hard-light": "hard-light",
+  "svg:soft-light": "soft-light",
+  "svg:difference": "difference",
+  "svg:exclusion": "exclusion",
+  "svg:hue": "hue",
+  "svg:saturation": "saturation",
+  "svg:color": "color",
+  "svg:luminosity": "luminosity",
+  "svg:plus": "plus-lighter",
 };
 
-export default function OraViewer({ mode = "full", autoSample = true }: { mode?: OraViewerMode; autoSample?: boolean }) {
+const seg = (on: boolean) => (on ? "lf-seg lf-on" : "lf-seg");
+const pct = (a: number, b: number) => `${(a / b) * 100}%`;
+const opName = (op: string) => op.replace(/^svg:/, "").replace("src-over", "normal");
+
+/** What the bytes are, by their first four: a PSD says 8BPS, a ZIP says PK. */
+function sniff(buf: ArrayBuffer): Kind {
+  const b = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
+  const head = String.fromCharCode(...b);
+  if (head === "8BPS") return "psd";
+  if (head.startsWith("PK")) return "ora";
+  throw new Error("That isn't a .ora or a .psd file.");
+}
+
+function layerMeta(l: OraLayer, kind: Kind) {
+  if (!l.bmp) return kind === "psd" ? "empty" : "missing";
+  return [
+    `${l.bmp.width} × ${l.bmp.height}`,
+    l.opacity * l.group < 1 ? `${Math.round(l.opacity * l.group * 100)}%` : null,
+    l.op !== "svg:src-over" ? opName(l.op) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function layerNote(d: OraDoc, l: OraLayer) {
+  const where = d.kind === "ora" ? `${l.src} in the ZIP` : `${l.src} in the PSD`;
+  if (!l.bmp) {
+    return d.kind === "ora"
+      ? `stack.xml names ${l.src || "this layer"}, but the PNG isn't in the archive.`
+      : `${where}: an empty layer, or one this viewer couldn't read.`;
+  }
+  const extra = [
+    l.opacity * l.group < 1 ? `opacity ${Math.round(l.opacity * l.group * 100)}%` : null,
+    l.op !== "svg:src-over" ? `blend mode ${opName(l.op)}` : null,
+  ].filter(Boolean);
+  return (
+    `${where}: ${l.bmp.width} × ${l.bmp.height} pixels, placed ${l.x} across and ${l.y} down.` +
+    (extra.length ? ` ${extra.join(", ").replace(/^./, (c) => c.toUpperCase())}.` : "")
+  );
+}
+
+function saveNote(d: OraDoc | null, t: SaveTarget) {
+  const n = d ? d.layers.filter((l) => l.bmp).length : 0;
+  const all = d ? `All ${n} ${n === 1 ? "layer" : "layers"}` : "Every layer";
+  const fresh = d?.kind === t ? "A fresh copy. " : "";
+  switch (t) {
+    case "ora":
+      return `${fresh}${all} kept: one PNG each, with the names, order, opacity and positions listed in stack.xml.`;
+    case "psd":
+      return `${fresh}${d ? `${n} PSD ${n === 1 ? "layer" : "layers"}` : "PSD layers"} with their names, order, opacity, hidden state and positions.`;
+    case "png":
+      return `One flat picture${d ? `, ${d.w} × ${d.h}` : ""}. Layers you have hidden are left out.`;
+    case "zip":
+      return `${d ? `${n} PNGs` : "One PNG per layer"}, numbered top to bottom, hidden layers included.`;
+  }
+}
+
+export default function OraViewer({ sampleAs = "ora", target: initialTarget = "psd" }: { sampleAs?: Kind; target?: SaveTarget }) {
   const [doc, setDoc] = useState<OraDoc | null>(null);
   const [error, setError] = useState<string | null>(null);
-  /** What the panel is doing right now, as the status line says it. */
+  /** What the panel is doing right now, as the bar says it. */
   const [busy, setBusy] = useState<string | null>(null);
+  /** A file (or the sample) is being opened: the stage shows the loading bar.
+   *  True from the start, since the sample opens on mount. */
+  const [opening, setOpening] = useState(true);
+  /** The last thing written or reopened, for the line under the Save row. */
+  const [notice, setNotice] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
-  const [view, setView] = useState<View>("composite");
-  const [sampleUrl, setSampleUrl] = useState<string | null>(null);
-  /** The layer being renamed, by id, and the name typed so far. */
-  const [editing, setEditing] = useState<number | null>(null);
-  const [draft, setDraft] = useState("");
-  /** Changed since it was opened or last saved as .ora. */
-  const [dirty, setDirty] = useState(false);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [view, setView] = useState<View>("layers");
+  const [target, setTarget] = useState<SaveTarget>(initialTarget);
+  const [sel, setSel] = useState(0);
+  /** Renaming the selected layer, and the name typed so far. */
+  const [draft, setDraft] = useState<string | null>(null);
   const docRef = useRef<OraDoc | null>(null);
-  const sampleRef = useRef<Blob | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const busyRef = useRef(false);
   /** Bumped per load so a slow file can't land after a faster one. */
   const loadId = useRef(0);
 
-  const load = useCallback(async (blob: Blob, name: string) => {
+  const load = useCallback(async (blob: Blob, name: string, after?: string) => {
     const id = ++loadId.current;
     setBusy("Reading…");
+    setOpening(true);
     setError(null);
     setDrag(false);
     try {
-      const next = await parseOra(await blob.arrayBuffer(), name, blob.size);
+      const buf = await blob.arrayBuffer();
+      const next = sniff(buf) === "psd" ? await parsePsd(buf, name, blob.size) : await parseOra(buf, name, blob.size);
       if (id !== loadId.current) {
         releaseOra(next);
         return;
@@ -82,49 +170,98 @@ export default function OraViewer({ mode = "full", autoSample = true }: { mode?:
       releaseOra(docRef.current);
       docRef.current = next;
       setDoc(next);
-      setView("composite");
-      setEditing(null);
-      setDirty(false);
+      setSel(Math.max(0, next.layers.find((l) => l.selected)?.id ?? 0));
+      setDraft(null);
+      setView((v) => (v === "saved" && !next.merged ? "layers" : v));
+      setNotice(after ?? null);
     } catch (e) {
       if (id !== loadId.current) return;
       setError(e instanceof Error && e.message ? e.message : "Couldn't open that file.");
     } finally {
-      if (id === loadId.current) setBusy(null);
+      if (id === loadId.current) {
+        setBusy(null);
+        setOpening(false);
+      }
     }
   }, []);
 
   const openSample = useCallback(async () => {
-    if (!sampleRef.current) {
-      sampleRef.current = await makeSample();
-      setSampleUrl(URL.createObjectURL(sampleRef.current));
+    // A file opened while the sample is being drawn wins; so does unmounting.
+    const id = loadId.current;
+    setBusy("Drawing the sample…");
+    setOpening(true);
+    try {
+      let blob = await makeSample();
+      if (sampleAs === "psd") {
+        const ora = await parseOra(await blob.arrayBuffer(), "sample.ora", blob.size);
+        blob = await makePsd(ora);
+        releaseOra(ora);
+      }
+      if (id === loadId.current) await load(blob, `sample.${sampleAs}`);
+    } catch {
+      if (id === loadId.current) {
+        setBusy(null);
+        setOpening(false);
+        setError("The sample couldn't be drawn in this browser. Drop a .ora or .psd instead.");
+      }
     }
-    await load(sampleRef.current, "sample.ora");
-  }, [load]);
+  }, [load, sampleAs]);
 
   useEffect(() => {
-    if (autoSample) void openSample();
+    void openSample();
     return () => {
-      // Whatever is loaded when the page goes: bitmaps, layer URLs, the sample.
       loadId.current++;
       releaseOra(docRef.current);
       docRef.current = null;
-      setSampleUrl((u) => {
-        if (u) URL.revokeObjectURL(u);
-        return null;
-      });
-      sampleRef.current = null;
     };
-  }, [autoSample, openSample]);
+  }, [openSample]);
 
-  useEffect(() => {
-    if (canvasRef.current && doc) drawOra(canvasRef.current, doc, view);
-  }, [doc, view]);
+  const base = () => (docRef.current?.fileName || "image").replace(/\.(ora|psd)$/i, "");
 
-  /** Change the layer list. The bitmaps and URLs are shared with the old
-   *  document, so nothing is released here — only on load and unmount. */
+  /** Run one export or reopen; one at a time. */
+  const run = async (label: string, fn: (d: OraDoc) => Promise<void>) => {
+    const d = docRef.current;
+    if (!d || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(label);
+    setError(null);
+    setNotice(null);
+    try {
+      await tick();
+      await fn(d);
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : "That didn't work.");
+    } finally {
+      busyRef.current = false;
+      setBusy((b) => (b === label ? null : b));
+    }
+  };
+
+  const reopenAs = (k: Kind) =>
+    run(`Writing .${k}…`, async (d) => {
+      const blob = k === "psd" ? await makePsd(d) : await makeOra(d);
+      const name = `${base()}.${k}`;
+      await load(blob, name, `Reopened as ${name}: written from the .${d.kind} you had open and read back, all in this tab.`);
+    });
+
+  const save = () =>
+    run("Writing…", async (d) => {
+      const [blob, name] =
+        target === "png"
+          ? [await makePng(d), `${base()}.png`]
+          : target === "zip"
+            ? [makeLayersZip(d), `${base()}-layers.zip`]
+            : target === "psd"
+              ? [await makePsd(d), `${base()}.psd`]
+              : [await makeOra(d), `${base()}.ora`];
+      download(blob, name);
+      setNotice(`Wrote ${name} (${kb(blob.size)}) in this tab. Nothing was uploaded.`);
+    });
+
+  /** Change the layer list. Bitmaps and URLs are shared with the old document,
+   *  so nothing is released here, only on load and unmount. */
   const patch = (fn: (ls: OraLayer[]) => OraLayer[]) => {
-    setView("composite");
-    setDirty(true);
+    setNotice(null);
     setDoc((d) => {
       if (!d) return d;
       const next = { ...d, layers: fn(d.layers.slice()) };
@@ -132,54 +269,22 @@ export default function OraViewer({ mode = "full", autoSample = true }: { mode?:
       return next;
     });
   };
-  const toggle = (i: number) =>
+  const toggle = (id: number) => {
+    setView((v) => (v === "saved" ? "layers" : v));
+    patch((ls) => ls.map((l) => (l.id === id ? { ...l, visible: !l.visible } : l)));
+  };
+  const move = (by: number) =>
     patch((ls) => {
-      ls[i] = { ...ls[i], visible: !ls[i].visible };
-      return ls;
-    });
-  const move = (i: number, by: number) => {
-    setEditing(null);
-    patch((ls) => {
+      const i = ls.findIndex((l) => l.id === sel);
       const j = i + by;
-      if (j >= 0 && j < ls.length) [ls[i], ls[j]] = [ls[j], ls[i]];
+      if (i >= 0 && j >= 0 && j < ls.length) [ls[i], ls[j]] = [ls[j], ls[i]];
       return ls;
     });
-  };
   const commitRename = () => {
-    if (editing === null) return;
-    const id = editing;
-    const name = draft.trim();
-    setEditing(null);
-    const old = docRef.current?.layers.find((l) => l.id === id);
-    if (!old || !name || name === old.name) return;
-    patch((ls) => ls.map((l) => (l.id === id ? { ...l, name } : l)));
+    const name = draft?.trim();
+    setDraft(null);
+    if (name) patch((ls) => ls.map((l) => (l.id === sel && l.name !== name ? { ...l, name } : l)));
   };
-
-  const base = () => (docRef.current?.fileName || "image").replace(/\.ora$/i, "");
-  const run = async (label: string, fn: (d: OraDoc) => Promise<void>) => {
-    const d = docRef.current;
-    if (!d || busyRef.current) return;
-    busyRef.current = true;
-    setBusy(label);
-    setError(null);
-    try {
-      await tick();
-      await fn(d);
-    } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : "Export failed.");
-    } finally {
-      busyRef.current = false;
-      setBusy(null);
-    }
-  };
-  const exportPng = () => run("Writing PNG…", async (d) => download(await makePng(d), `${base()}.png`));
-  const exportPsd = () => run("Writing PSD…", async (d) => download(await makePsd(d), `${base()}.psd`));
-  const exportZip = () => run("Zipping layers…", async (d) => download(makeLayersZip(d), `${base()}-layers.zip`));
-  const saveOra = () =>
-    run("Writing .ora…", async (d) => {
-      download(await makeOra(d), `${base()}.ora`);
-      setDirty(false);
-    });
 
   const onDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -188,20 +293,24 @@ export default function OraViewer({ mode = "full", autoSample = true }: { mode?:
     else setDrag(false);
   };
 
-  const merged = view === "merged" && !!doc?.merged;
-  const n = doc ? doc.layers.length : 0;
-  const visibleCount = doc ? doc.layers.filter((l) => l.visible).length : 0;
-  const status =
-    busy ??
-    (doc
-      ? `${doc.fileName} · ${kb(doc.size)} · ${dirty ? "edited — save as .ora to keep the changes" : "read in this tab"}`
-      : "Drop a .ora anywhere on this panel. It isn't uploaded.");
-  /** The export this page is about is filled; so is Save once there are edits. */
-  const lit = (k: "png" | "psd" | "ora") => mode === k || (k === "ora" && dirty);
+  const n = doc?.layers.length ?? 0;
+  const shown = doc ? doc.layers.filter((l) => l.visible).length : 0;
+  const saved = view === "saved" && !!doc?.merged;
+  const apart = view === "apart" && !!doc;
+  const curIndex = doc ? Math.max(0, doc.layers.findIndex((l) => l.id === sel)) : 0;
+  const cur = doc?.layers[curIndex];
+  const step = n > 1 ? Math.min(24, 480 / (n - 1)) : 0;
+  const what = doc?.kind === "psd" ? "the flattened picture the PSD carries" : "mergedimage.png, the flattened picture the file carries";
+  const viewNote = saved
+    ? `As saved: ${what}.`
+    : apart
+      ? `The same ${n} ${n === 1 ? "layer" : "layers"}, lifted apart. Hidden ones are faint.`
+      : "Composited from the layers as you have them now.";
+  const saveLabel = target === "png" ? "Save as PNG" : target === "zip" ? "Save the layers" : `Save as .${target}`;
 
   return (
     <div
-      className={`ora${drag ? " is-drag" : ""}`}
+      className={`lf-viewer${drag ? " lf-drag" : ""}`}
       onDragOver={(e) => {
         e.preventDefault();
         if (!drag) setDrag(true);
@@ -211,243 +320,246 @@ export default function OraViewer({ mode = "full", autoSample = true }: { mode?:
       }}
       onDrop={onDrop}
     >
-      <div className="ora__bar">
-        <div className="ora__status">
-          <span className="ora__local">
-            <span aria-hidden="true" className="ora__dot" />
-            Runs on your machine
-          </span>
-          <span className="ora__file" aria-live="polite">{status}</span>
+      <p className="ih-tab">{doc ? `${doc.fileName} · not uploaded` : `sample.${sampleAs} · not loaded yet`}</p>
+
+      <div className="lf-bar">
+        <span className="lf-label">Opened as</span>
+        <div role="group" aria-label="File type" className="lf-segs">
+          {KINDS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              className={seg(doc?.kind === k)}
+              aria-pressed={doc?.kind === k}
+              title={doc && doc.kind !== k ? `Write this file as .${k} and open that` : undefined}
+              disabled={!doc || !!busy}
+              onClick={() => doc && doc.kind !== k && void reopenAs(k)}
+            >
+              .{k}
+            </button>
+          ))}
         </div>
-        <div className="ora__actions">
-          <label className="ora__btn ora__btn--fill">
-            Choose a .ora
-            <input
-              type="file"
-              accept=".ora,image/openraster"
-              className="ora__input"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void load(f, f.name);
-                e.target.value = "";
-              }}
-            />
-          </label>
-          <button type="button" className="ora__btn ora__btn--line" onClick={() => void openSample()}>
-            Open a sample
-          </button>
+        <span className="lf-hint" aria-live="polite">
+          {busy ?? (drag ? "Let go to open it." : "Drop a .ora or .psd anywhere on this panel. It isn’t uploaded.")}
+        </span>
+        <button type="button" className="lf-seg" onClick={() => inputRef.current?.click()}>
+          Choose a file
+        </button>
+        <input
+          ref={inputRef}
+          type="file"
+          accept=".ora,.psd,image/openraster,image/vnd.adobe.photoshop"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void load(f, f.name);
+            e.target.value = "";
+          }}
+        />
+        <span className="lf-label">View</span>
+        <div role="group" aria-label="View" className="lf-segs">
+          {VIEWS.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              className={seg(view === v.id)}
+              aria-pressed={view === v.id}
+              disabled={!doc || (v.id === "saved" && !doc.merged)}
+              onClick={() => setView(v.id)}
+            >
+              {v.label}
+            </button>
+          ))}
         </div>
       </div>
 
       {error && (
-        <p role="alert" className="ora__error">
+        <p role="alert" className="lf-error">
           {error}
         </p>
       )}
 
-      {!doc && (
-        <div className="ora__drop">
-          <div className="ora__drop-inner">
-            <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m12 2 10 5-10 5L2 7z" />
-              <path d="m2 12 10 5 10-5" />
-              <path d="m2 17 10 5 10-5" />
-            </svg>
-            <p className="ora__drop-title">{busy ?? (drag ? "Let go to open it" : DROP_TITLE[mode])}</p>
-            <p className="ora__drop-sub">The archive is unzipped here, in this tab. Pull the network cable and it still opens.</p>
-            {sampleUrl && (
-              <a className="ora__drop-link" href={sampleUrl} download="sample.ora">
-                Download sample.ora to try in Krita
-              </a>
+      <div className="lf-body">
+        <div className="lf-stagewrap">
+          {opening && <ViewerLoading detail={busy} />}
+          <div
+            className={`lf-stage${apart ? " lf-apart" : ""}`}
+            role="img"
+            aria-label={
+              !doc
+                ? "The sample, not loaded yet"
+                : saved
+                  ? `The flattened picture saved inside ${doc.fileName}`
+                  : `${doc.fileName}: ${shown} of ${n} layers showing`
+            }
+            style={{ aspectRatio: doc ? `${doc.w} / ${doc.h}` : "16 / 10" }}
+          >
+            {doc && saved && (
+              <div className="lf-layer">
+                <img src={doc.merged!.url} alt="" className="lf-img" style={{ inset: 0, width: "100%" }} />
+              </div>
             )}
+            {doc &&
+              !saved &&
+              doc.layers
+                .map((l, i) => ({ l, k: n - 1 - i }))
+                .reverse()
+                .map(({ l, k }) => (
+                  <div
+                    key={l.id}
+                    className={`lf-layer${l.visible ? "" : " lf-off"}${apart && l.id === cur?.id ? " lf-sel" : ""}`}
+                    style={{ transform: apart ? `translateZ(${(k - (n - 1) / 2) * step}px)` : "none" }}
+                  >
+                    {l.url && l.bmp && (
+                      <img
+                        src={l.url}
+                        alt=""
+                        className="lf-img"
+                        style={{
+                          left: pct(l.x, doc.w),
+                          top: pct(l.y, doc.h),
+                          width: pct(l.bmp.width, doc.w),
+                          opacity: Math.min(1, l.opacity * l.group),
+                          mixBlendMode: apart ? undefined : BLEND[l.op],
+                        }}
+                      />
+                    )}
+                    {apart && l.id === cur?.id && <span className="lf-ltag">{l.name}</span>}
+                  </div>
+                ))}
           </div>
+          {doc ? (
+            <p className="lf-viewnote">{viewNote}</p>
+          ) : (
+            <div className="lf-load">
+              <p>
+                <strong>The sample</strong>
+                <span>A sunset with a horse at a trot · drawn in this tab · stays on your computer</span>
+              </p>
+              <button type="button" className="lf-loadbtn" disabled={!!busy} onClick={() => void openSample()}>
+                Load the layers
+              </button>
+            </div>
+          )}
         </div>
-      )}
 
-      {doc && (
-        <div className="ora__body">
-          <div className="ora__stage">
-            <div className="ora__stage-head">
-              <div role="group" aria-label="View" className="ora__seg">
-                <button type="button" className={`ora__seg-btn${!merged ? " is-on" : ""}`} aria-pressed={!merged} onClick={() => setView("composite")}>
-                  Layers
+        <div className="lf-side">
+          <p className="lf-sidehead">
+            <span>Layers · top first</span>
+            <span>{doc ? `${shown} of ${n} showing` : ""}</span>
+          </p>
+          <div className="lf-list" tabIndex={0} role="group" aria-label="Layers, top first">
+            {doc?.layers.map((l) => (
+              <div
+                key={l.id}
+                className={`lf-lrow${l.id === cur?.id ? " lf-sel" : ""}${l.visible ? "" : " lf-dim"}`}
+                style={l.depth ? { paddingLeft: l.depth * 12 } : undefined}
+              >
+                <button
+                  type="button"
+                  className="lf-eye"
+                  aria-pressed={l.visible}
+                  aria-label={`${l.visible ? "Hide" : "Show"} ${l.name}`}
+                  onClick={() => toggle(l.id)}
+                >
+                  {l.visible ? "ON" : "OFF"}
                 </button>
                 <button
                   type="button"
-                  className={`ora__seg-btn${merged ? " is-on" : ""}`}
-                  aria-pressed={merged}
-                  disabled={!doc.merged}
-                  onClick={() => setView("merged")}
+                  className="lf-pick"
+                  aria-current={l.id === cur?.id ? "true" : undefined}
+                  onClick={() => {
+                    setSel(l.id);
+                    setDraft(null);
+                  }}
                 >
-                  mergedimage.png
+                  <strong>{l.name}</strong>
+                  <span>{layerMeta(l, doc.kind)}</span>
                 </button>
               </div>
-              <span className="ora__meta">
-                {doc.w} × {doc.h} · {n} {n === 1 ? "layer" : "layers"}
-              </span>
-            </div>
-            <div className="ora__canvas-wrap">
-              <canvas
-                ref={canvasRef}
-                className="ora__canvas"
-                role="img"
-                aria-label={
-                  merged
-                    ? `The flattened picture inside ${doc.fileName}`
-                    : `${doc.fileName}, ${visibleCount} of ${n} layers shown`
-                }
-              />
-            </div>
-            <p className="ora__note">
-              {merged
-                ? "The flattened copy saved inside the file — what a file browser or viewer shows."
-                : `Composited here from the layer PNGs — ${visibleCount} of ${n} visible. Hide, reorder or rename layers, then export.`}
-            </p>
-            <div className="ora__export" role="group" aria-label="Export">
-              <span className="ora__export-label" aria-hidden="true">
-                Export
-              </span>
-              <button type="button" className={`ora__xbtn${lit("png") ? " is-lit" : ""}`} disabled={!!busy} onClick={exportPng}>
-                PNG
-              </button>
-              <button type="button" className={`ora__xbtn${lit("psd") ? " is-lit" : ""}`} disabled={!!busy} onClick={exportPsd}>
-                PSD, layered
-              </button>
-              <button type="button" className="ora__xbtn" disabled={!!busy} onClick={exportZip}>
-                Layers as PNGs (.zip)
-              </button>
-              <button type="button" className={`ora__xbtn${lit("ora") ? " is-lit" : ""}`} disabled={!!busy} onClick={saveOra}>
-                {dirty ? "Save edited .ora" : "Save as .ora"}
-              </button>
-            </div>
+            ))}
           </div>
-
-          <aside className="ora__side">
-            <div className="ora__block">
-              <h2 className="ora__h">
-                Layers<span>top first · click to rename</span>
-              </h2>
-              <ul className="ora__layers">
-                {doc.layers.map((l, i) => {
-                  const meta = [
-                    `${Math.round(l.opacity * 100)}%`,
-                    l.op !== "svg:src-over" ? l.op.replace("svg:", "") : null,
-                    l.x || l.y ? `at ${l.x}, ${l.y}` : null,
-                    l.bytes ? kb(l.bytes) : "missing",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ");
-                  return (
-                    <li
-                      key={l.id}
-                      className={`ora__layer${l.selected ? " is-selected" : ""}${l.visible ? "" : " is-hidden"}`}
-                      style={{ paddingLeft: 4 + l.depth * 14 }}
-                    >
-                      <button
-                        type="button"
-                        className="ora__eye"
-                        aria-pressed={l.visible}
-                        aria-label={`${l.visible ? "Hide" : "Show"} ${l.name}`}
-                        onClick={() => toggle(i)}
-                      >
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-                          <path d={l.visible ? EYE_ON : EYE_OFF} />
-                        </svg>
-                      </button>
-                      <span aria-hidden="true" className="ora__thumb" style={l.url ? ({ "--thumb": `url("${l.url}")` } as CSSProperties) : undefined} />
-                      <span className="ora__layer-text">
-                        {editing === l.id ? (
-                          <input
-                            className="ora__rename"
-                            value={draft}
-                            aria-label="Layer name"
-                            autoFocus
-                            onChange={(e) => setDraft(e.target.value)}
-                            onBlur={commitRename}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") commitRename();
-                              else if (e.key === "Escape") setEditing(null);
-                            }}
-                          />
-                        ) : (
-                          <button
-                            type="button"
-                            className="ora__layer-name"
-                            title="Rename"
-                            aria-label={`Rename ${l.name}`}
-                            onClick={() => {
-                              setEditing(l.id);
-                              setDraft(l.name);
-                            }}
-                          >
-                            {l.name}
-                          </button>
-                        )}
-                        <span className="ora__layer-meta">{meta}</span>
-                      </span>
-                      <span className="ora__tools">
-                        <button type="button" className="ora__tool" disabled={i === 0} aria-label={`Move ${l.name} up`} onClick={() => move(i, -1)}>
-                          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M12 19V5" />
-                            <path d="m6 11 6-6 6 6" />
-                          </svg>
-                        </button>
-                        <button type="button" className="ora__tool" disabled={i === n - 1} aria-label={`Move ${l.name} down`} onClick={() => move(i, 1)}>
-                          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="M12 5v14" />
-                            <path d="m18 13-6 6-6-6" />
-                          </svg>
-                        </button>
-                        {l.url ? (
-                          <a
-                            className="ora__tool"
-                            href={l.url}
-                            download={`${safeName(l.name)}.png`}
-                            aria-label={`Save ${l.name} as PNG`}
-                            title="Save this layer as PNG"
-                          >
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              <path d="M12 4v11" />
-                              <path d="m7 10 5 5 5-5" />
-                              <path d="M5 20h14" />
-                            </svg>
-                          </a>
-                        ) : (
-                          <span className="ora__tool" />
-                        )}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-
-            <div className="ora__block">
-              <h2 className="ora__h">Archive</h2>
-              <ul className="ora__checks">
-                {doc.checks.map((c) => (
-                  <li key={c.label} className={c.ok ? "is-ok" : ""}>
-                    <span aria-hidden="true">{c.ok ? "✓" : "–"}</span>
-                    <span>{c.label}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {doc.warnings.length > 0 && (
-              <div className="ora__block">
-                <h2 className="ora__h">Before you import</h2>
-                {doc.warnings.map((w) => (
-                  <p key={w} className="ora__warn">
-                    {w}
-                  </p>
-                ))}
-              </div>
+          <div className="lf-selnote">
+            {doc && cur ? (
+              <>
+                {draft === null ? (
+                  <p className="lf-seltitle">{cur.name}</p>
+                ) : (
+                  <input
+                    className="lf-rename"
+                    value={draft}
+                    aria-label="Layer name"
+                    autoFocus
+                    onChange={(e) => setDraft(e.target.value)}
+                    onBlur={commitRename}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") commitRename();
+                      else if (e.key === "Escape") setDraft(null);
+                    }}
+                  />
+                )}
+                <p className="lf-seltext">{layerNote(doc, cur)}</p>
+                <div className="lf-tools" role="group" aria-label={`Layer: ${cur.name}`}>
+                  <button type="button" className="lf-tool" disabled={curIndex === 0} onClick={() => move(-1)}>
+                    Move up
+                  </button>
+                  <button type="button" className="lf-tool" disabled={curIndex === n - 1} onClick={() => move(1)}>
+                    Move down
+                  </button>
+                  <button type="button" className="lf-tool" onClick={() => setDraft(cur.name)}>
+                    Rename
+                  </button>
+                  {cur.url && (
+                    <a className="lf-tool" href={cur.url} download={`${safeName(cur.name)}.png`}>
+                      Save this layer
+                    </a>
+                  )}
+                </div>
+              </>
+            ) : (
+              <p className="lf-seltext">Pick a layer to see where it sits in the file.</p>
             )}
-          </aside>
+          </div>
+        </div>
+      </div>
+
+      {doc && doc.warnings.length > 0 && (
+        <div className="lf-notes">
+          <p className="lf-label">About this file</p>
+          <ul>
+            {doc.warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
         </div>
       )}
+
+      <div className="lf-save">
+        <span className="lf-label">Convert to</span>
+        <div role="group" aria-label="Convert to" className="lf-segs lf-segs--wrap">
+          {TARGETS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={seg(target === t.id)}
+              aria-pressed={target === t.id}
+              onClick={() => {
+                setTarget(t.id);
+                setNotice(null);
+              }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <p className="lf-savenote">{saveNote(doc, target)}</p>
+        <button type="button" className="cta cta--ink" disabled={!doc || !!busy} onClick={() => void save()}>
+          {saveLabel}
+        </button>
+      </div>
+      <p role="status" className={notice ? "lf-notice" : "lf-notice lf-notice--empty"}>
+        {notice}
+      </p>
     </div>
   );
 }

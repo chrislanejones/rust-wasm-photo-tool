@@ -1,0 +1,271 @@
+/* Pricing: page styles, ported from the 2026-12 mock-up. Prefix pc-
+ * (the old pr- rules in styles.css belong to the previous design). */
+
+/* The big figure: decoration beside the h1, hidden from screen readers. */
+.pc-zero {
+  font-size: clamp(6rem, 15vw, 13rem);
+  font-weight: 800;
+  line-height: 0.82;
+  letter-spacing: -0.06em;
+  color: oklch(44% 0.17 45);
+}
+
+/* Tier cards */
+.pc-card {
+  position: relative;
+  flex: 1 1 17rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+.pc-card--srv {
+  border-style: dashed;
+}
+.pc-tab {
+  position: absolute;
+  left: var(--space-md);
+  top: 0;
+  transform: translateY(-50%);
+  padding: 2px 10px;
+  border-radius: 3px;
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+  font: 700 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pc-perks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+.pc-perks li {
+  position: relative;
+  padding-left: 16px;
+}
+.pc-perks li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 8px;
+  border-top: 2px solid oklch(44% 0.17 45);
+}
+.pc-cta {
+  width: 100%;
+  justify-content: center;
+  box-sizing: border-box;
+}
+/* Not a link: dashed, because it is not open yet. */
+.pc-closed {
+  display: block;
+  padding: 10px;
+  border: 1.5px dashed var(--b-ink);
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  text-align: center;
+  color: oklch(44% 0.17 45);
+}
+.pc-dim {
+  opacity: 0.25;
+}
+
+/* The sheet: where the bill starts */
+.pc-sheet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-sm) var(--space-md);
+  padding: var(--space-lg);
+  border: 1.5px solid var(--b-ink);
+  background-color: var(--b-card);
+  background-image:
+    linear-gradient(oklch(50% 0.05 60 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(50% 0.05 60 / 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+}
+.pc-zone {
+  flex: 1 1 18rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-md);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-sm);
+  background: var(--b-card);
+}
+.pc-zone--srv {
+  border-style: dashed;
+}
+.pc-zone__label {
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pc-zone__text {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.pc-line {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: oklch(48% 0.19 18);
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.pc-line > span:empty {
+  flex: 1;
+  border-left: 2px dashed oklch(48% 0.19 18);
+}
+
+/* Tier tiles and jump links */
+.pc-tile {
+  flex: 1 1 10rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--space-sm) var(--space-md);
+  border: 1.5px solid var(--b-rule);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+  color: var(--b-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pc-tile span {
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: var(--b-ink-2);
+}
+.pc-tile:hover {
+  border-color: var(--b-ink);
+}
+.pc-tile.pc-on {
+  background: var(--b-ink);
+  border-color: var(--b-ink);
+  color: oklch(96% 0.01 80);
+}
+.pc-tile.pc-on span {
+  color: oklch(96% 0.01 80 / 0.75);
+}
+.pc-tile:focus-visible,
+.pc-jump:focus-visible {
+  outline: 2px solid var(--b-ink);
+  outline-offset: 3px;
+}
+.pc-jumplabel {
+  padding-right: var(--space-xs);
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--b-ink-2);
+}
+.pc-jump {
+  padding: 6px 12px;
+  border: 1px solid var(--b-rule);
+  border-radius: var(--radius-pill);
+  background: var(--b-card);
+  color: var(--b-ink);
+  font: 500 var(--text-xs) var(--font-outlier);
+  text-decoration: none;
+}
+.pc-jump:hover {
+  border-color: var(--b-ink);
+}
+
+/* The matrix */
+.pc-table {
+  border: 1.5px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+  overflow: hidden;
+}
+.pc-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
+  align-items: center;
+  padding: 9px var(--space-md);
+  border-top: 1px solid var(--b-rule-soft);
+}
+.pc-row > span {
+  font: 500 var(--text-sm) var(--font-outlier);
+  text-align: center;
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+.pc-sub {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--b-ink-2);
+}
+.pc-yes {
+  color: var(--b-ink);
+  font-weight: 700;
+}
+.pc-no {
+  color: var(--b-ink-3);
+}
+.pc-val {
+  color: oklch(44% 0.17 45);
+  font-weight: 700;
+}
+.pc-headrow {
+  position: relative;
+  border-top: 0;
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+}
+.pc-headrow > span {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: var(--text-xs);
+}
+.pc-grp {
+  padding: var(--space-md) var(--space-md) var(--space-xs);
+  border-top: 1.5px solid var(--b-ink);
+  scroll-margin-top: var(--space-md);
+}
+.pc-grp > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2xs) var(--space-md);
+}
+.pc-grp h3 {
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+}
+.pc-where {
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: oklch(44% 0.17 45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-card,
+  .pc-row > span {
+    transition: none;
+  }
+}

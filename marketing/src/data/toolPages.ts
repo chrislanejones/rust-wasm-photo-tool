@@ -41,6 +41,13 @@ export interface ToolPage {
   sections: { h2: string; p: string }[];
   /** Slugs of the tools worth reading next. */
   related: string[];
+  /** For a tool that runs partly on a server: what goes there. The page draws
+   *  it as a dashed box beside the solid one, so the server part is never a
+   *  footnote. */
+  serverPart?: string;
+  /** The pinned print beside the headline. `shot` is true for a screenshot of
+   *  the editor, false for a sample photo. */
+  image: { src: string; alt: string; shot: boolean };
 }
 
 export const TOOL_PAGES: readonly ToolPage[] = [
@@ -75,6 +82,11 @@ export const TOOL_PAGES: readonly ToolPage[] = [
       },
     ],
     related: ["/image-compressor", "/annotate-image", "/blur-image"],
+    image: {
+      src: "/images/k_layers.webp",
+      alt: "The editor open to Edit Layer, with Move, Resize and Add mask, and a black SUV on the canvas.",
+      shot: true,
+    },
   },
   {
     slug: "/image-compressor",
@@ -116,6 +128,11 @@ export const TOOL_PAGES: readonly ToolPage[] = [
       },
     ],
     related: ["/photo-editor", "/batch-image-editor", "/image-editor-no-upload"],
+    image: {
+      src: "/images/k_resize.webp",
+      alt: "The editor open to Resize and Compress, with width, height, quality and a Google PageSpeed weight meter, and a grey SUV on the canvas.",
+      shot: true,
+    },
   },
   {
     slug: "/background-remover",
@@ -145,6 +162,11 @@ export const TOOL_PAGES: readonly ToolPage[] = [
       },
     ],
     related: ["/remove-object-from-photo", "/photo-editor", "/image-editor-no-upload"],
+    image: {
+      src: "/images/s6.webp",
+      alt: "The editor with its AI Tools panel open, listing Remove Background, Extract Text and Remove Object, and a white Fiat 500 on the canvas.",
+      shot: true,
+    },
   },
   {
     slug: "/remove-object-from-photo",
@@ -174,6 +196,13 @@ export const TOOL_PAGES: readonly ToolPage[] = [
       },
     ],
     related: ["/clone-stamp", "/background-remover", "/photo-editor"],
+    serverPart:
+      "The AI pass sends the photo to a server and the cleaner fill comes back. It needs online features switched on and a Pro account.",
+    image: {
+      src: "/images/s4.webp",
+      alt: "The editor with the Clone, Stamps and Emojis panel open, showing brush size, hardness and opacity, beside a photo of trainers in a flower bed.",
+      shot: true,
+    },
   },
   {
     slug: "/annotate-image",
@@ -212,6 +241,11 @@ export const TOOL_PAGES: readonly ToolPage[] = [
       },
     ],
     related: ["/pixelate-image", "/clone-stamp", "/photo-editor"],
+    image: {
+      src: "/images/k_pins.webp",
+      alt: "The editor open to Pins, set to Numbers, with a black pickup on the canvas.",
+      shot: true,
+    },
   },
   {
     slug: "/clone-stamp",
@@ -242,6 +276,11 @@ export const TOOL_PAGES: readonly ToolPage[] = [
       },
     ],
     related: ["/remove-object-from-photo", "/annotate-image", "/photo-editor"],
+    image: {
+      src: "/images/k_brush.webp",
+      alt: "The editor open to Brush, with color, size, opacity, hardness and Stroke Stabilizer, and a silver sports car on the canvas.",
+      shot: true,
+    },
   },
   {
     slug: "/pixelate-image",
@@ -272,6 +311,11 @@ export const TOOL_PAGES: readonly ToolPage[] = [
       },
     ],
     related: ["/blur-image", "/annotate-image", "/image-editor-no-upload"],
+    image: {
+      src: "/images/s8.webp",
+      alt: "The editor with a magic-wand selection marching around the bonnet of a white Mercedes SUV.",
+      shot: true,
+    },
   },
   {
     slug: "/blur-image",
@@ -301,6 +345,11 @@ export const TOOL_PAGES: readonly ToolPage[] = [
       },
     ],
     related: ["/pixelate-image", "/photo-editor", "/background-remover"],
+    image: {
+      src: "/images/s7.webp",
+      alt: "The editor in its dark palette with the Paint panel open: brush size, opacity, hardness and Stroke Stabilizer, over a Tokyo crossing.",
+      shot: true,
+    },
   },
   {
     slug: "/batch-image-editor",
@@ -346,6 +395,11 @@ export const TOOL_PAGES: readonly ToolPage[] = [
       },
     ],
     related: ["/image-compressor", "/photo-editor", "/image-editor-no-upload"],
+    image: {
+      src: "/images/k_batch.webp",
+      alt: "The editor open to Batch Resize and Compress, with six car photos in the run.",
+      shot: true,
+    },
   },
   {
     slug: "/image-editor-no-upload",
@@ -379,6 +433,131 @@ export const TOOL_PAGES: readonly ToolPage[] = [
       },
     ],
     related: ["/photo-editor", "/pixelate-image", "/image-compressor"],
+    serverPart:
+      "Background removal, the AI object-removal pass, reading text and Create AI Image run on servers. They need online features switched on and a Pro account.",
+    image: {
+      src: "/images/k_shapes.webp",
+      alt: "The editor open to Shapes, with corner radius, sloppiness and stroke settings, and a blue SUV on the canvas.",
+      shot: true,
+    },
+  },
+  {
+    slug: "/crop-image",
+    group: "Enhance",
+    label: "Crop an image",
+    blurb: "A frame with eight handles and thirds guides, free or locked to a ratio.",
+    title: "Crop an image online, free — no upload, no account",
+    description:
+      "Crop a photo in your browser without uploading it. Drag a frame with rule-of-thirds guides, lock a ratio, or crop a whole folder to one shape. Free, no account.",
+    h1: "Crop a photo in your browser, without uploading it",
+    lede: "Drag a frame with eight handles and rule-of-thirds guides, or lock it to a ratio. The crop is done by your own computer, and every crop is a step you can undo. Got a folder to do? Crop every photo to the same shape in one pass.",
+    runsOn: "local",
+    does: [
+      "Drag a frame with eight handles, with rule-of-thirds guides",
+      "Lock the frame to a ratio, or leave it free",
+      "Flip or rotate by 90° before you crop",
+      "Crop every open photo to the same shape at once, in Batch",
+      "Tick the odd few as Exceptions and give them a crop of their own",
+      "Undo any crop, back to the original",
+      "An SVG you uploaded stays an SVG, cropped the way you cropped it",
+    ],
+    sections: [
+      {
+        h2: "Cropping a whole set",
+        p: "Batch › Crop gives the main group and the Exceptions a ratio each, and one press crops both. Place the frame with a nine-cell anchor, or drag each photo's own frame on the preview; the other thumbnails shade what they will lose.",
+      },
+      {
+        h2: "Your original is kept",
+        p: "The file you opened is stored untouched in the browser's own database alongside the edit list. Reverting is not an undo stack running backwards, it is the original still being there. Closing the tab does not lose it, and clearing site data does.",
+      },
+    ],
+    related: ["/photo-editor", "/batch-image-editor", "/resize-image"],
+    image: {
+      src: "/images/naji.jpg",
+      alt: "Naji, a chestnut horse, standing in a paddock.",
+      shot: false,
+    },
+  },
+  {
+    slug: "/resize-image",
+    group: "Enhance",
+    label: "Resize an image",
+    blurb: "Type a width and height, or press once to fit within 2500 px.",
+    title: "Resize an image online, free — exact size, no upload",
+    description:
+      "Resize a photo to the exact width and height you type, in your browser. See what the file will weigh before you apply. Free, no upload, no account.",
+    h1: "Resize an image to the exact size you type",
+    lede: "Type a width and height, or drag Scale, and the panel shows what the file would actually weigh before you apply. Or press Resize Image once and the photo is fitted within 2500 px a side. It all runs on your own machine.",
+    runsOn: "local",
+    does: [
+      "Resize to the exact width and height you type, or by Scale",
+      "One click: Resize Image fits the photo within 2500 px a side",
+      "See what the file would weigh before you apply",
+      "Compare WebP, JPEG, PNG and AVIF before you export",
+      "Resize every photo in a folder to the same target, in Batch",
+      "Undo a resize, back to the original",
+    ],
+    sections: [
+      {
+        h2: "It lands on the size you typed",
+        p: "Resampling runs in the engine, Rust compiled to WebAssembly, and lands on the exact size you type. Image weight is measured from the file Apply would write, not estimated.",
+      },
+      {
+        h2: "Resize first, then compress",
+        p: "Resizing removes pixels; compressing lowers the quality of the ones that are left. The panel does them in that order and puts the result next to the limit Google PageSpeed uses for that many pixels, with Pass or Over.",
+      },
+      {
+        h2: "A folder at a time",
+        p: "Batch › Resize & Compress does every photo from its full-size original, one at a time. A result bigger than the stored file is never written, and Exceptions get their own size in the same pass.",
+      },
+    ],
+    related: ["/image-compressor", "/crop-image", "/batch-image-editor"],
+    image: {
+      src: "/images/viper.jpg",
+      alt: "A red sports car parked by the beach.",
+      shot: false,
+    },
+  },
+  {
+    slug: "/offline-photo-editor",
+    group: "The principle",
+    label: "Offline photo editor",
+    blurb: "Keeps editing and exporting when the network drops.",
+    title: "A photo editor that keeps working offline — Image Horse",
+    description:
+      "Image Horse edits on your own computer, so it keeps cropping, annotating and exporting if the network drops with a photo open. Free, no account.",
+    h1: "A photo editor that keeps working when the network drops",
+    // The title promises "offline"; the lede says plainly which half of that is
+    // true today. A cold start with no connection is in comingSoon.ts.
+    lede: "The editing is done by your own computer, so once a photo is open there is no server to wait for. Crop, annotate, compress and export with the connection gone. Starting the editor with no connection at all is still being built.",
+    runsOn: "local",
+    does: [
+      "Keep editing and exporting if the network drops with a photo open",
+      "Crop, compress, annotate, blur, pixelate and clone, all locally",
+      "Batch-edit a folder without uploading it",
+      "Your originals and edit history are kept in this browser",
+      "Use it with no account at all",
+    ],
+    sections: [
+      {
+        h2: "Why it keeps working when the network drops",
+        p: "The editing itself is Rust compiled to WebAssembly, running in a worker thread in your browser. That is the whole pipeline — decode, edit, re-encode — so there is no server in the loop to be slow or to be down. Opening your first photo fetches the engine; after that the tab is the editor, export included.",
+      },
+      {
+        h2: "What still needs a connection",
+        p: "Opening your first photo fetches the engine. Background removal and the AI pass of object removal run on a server, so they need a connection and Pro. Sync and share links need a connection too.",
+      },
+      {
+        h2: "Not yet: starting with no connection",
+        p: "Starting the editor with no connection at all is still being built. Until then, open it while you are online and leave the tab open.",
+      },
+    ],
+    related: ["/image-editor-no-upload", "/photo-editor", "/batch-image-editor"],
+    image: {
+      src: "/images/k_layers.webp",
+      alt: "The editor open to Edit Layer, with Move, Resize and Add mask, and a black SUV on the canvas.",
+      shot: true,
+    },
   },
 ] as const;
 

@@ -22,8 +22,10 @@ rolled_repo/
 # Local Netlify folder
 .netlify
 
-# Claude Code / agent tooling
-.claude/
+# Claude Code / agent tooling. The shared permission allowlist is tracked;
+# everything else under .claude/ (local settings, worktrees) stays local.
+.claude/*
+!.claude/settings.json
 .agents/
 .hallmark/
 # AGENTS.md and CLAUDE.md are tracked (Night 12-04): one shared instruction

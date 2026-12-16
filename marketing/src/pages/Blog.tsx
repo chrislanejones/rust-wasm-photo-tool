@@ -1,95 +1,106 @@
 import { Link } from "react-router";
-import Footer from "../components/Footer";
-import NextCards from "../components/NextCards";
-import { pickNextCards } from "../data/nextCards";
-import { POSTS, fmtPostDate, postPath } from "../data/posts";
-import { EDITOR_URL, external } from "../config";
+import { POSTS, fmtPostDate, postPath, type Post } from "../data/posts";
+import { EDITOR_URL } from "../config";
+import ClosingAsk from "../components/ClosingAsk";
 
-/* /blog — the list, v2.
+/* /blog — every post, newest first.
  *
- * Laid out on the Trail Log's grid rather than as a card deck: a dated meta
- * column on the left, the writing on the right. The two pages answer the same
- * question in two registers ("what changed" and "why"), so a reader who has
- * scrolled one should not have to learn a second layout to scan the other.
- *
- * Own `blog-*` classes rather than the shared `.postcard`: Home's "From the
- * blog" uses `.postcard` and is deliberately text-only, and this page's v2 row
- * sets its headline much larger. Two sizes of one object, two class sets.
- *
- * The design also showed "3 figures · 12 min" under each post. A Post has no
- * figure count or reading time, so that pill is left out rather than guessed.
+ * The newest one gets the tabbed box; the rest are ruled rows on the Trail
+ * Log's grid (date, headline, tags), because /trail-log and /blog answer the
+ * same question in two registers and should scan the same way. Each whole row
+ * is the link: no separate "Read more" giving one destination two targets.
  */
+
+function PostTags({ post }: { post: Post }) {
+  return (
+    <>
+      {post.version && <span className="bl-ver">{post.version}</span>}
+      <span className="bl-pill">{post.tag}</span>
+    </>
+  );
+}
+
 export default function Blog() {
   const [latest, ...rest] = POSTS;
-  const count = POSTS.length === 1 ? "1 post" : `${POSTS.length} posts`;
 
   return (
     <>
-      <main id="main">
-        <header className="blog-head">
-          <div className="blog-head__lead">
-            <p className="blog-head__eyebrow">Blog &middot; {count}, newest first</p>
-            <h1 className="blog-head__title">The changelog says what. This says why.</h1>
-          </div>
-          <p className="blog-head__deck">
-            Notes on how this thing is built. Each post takes one decision, says what it cost, and
-            shows the measurements behind it. The line-by-line version is on the{" "}
-            <Link to="/trail-log">Trail Log</Link> &mdash; this is the part that needed more than a
-            line.
+      <header
+        className="ih-opening"
+        style={{
+          padding: "var(--space-xl) var(--page-gutter) var(--space-lg)",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "flex-end",
+          justifyContent: "space-between",
+          gap: "var(--space-md) var(--space-2xl)",
+        }}
+      >
+        <div style={{ flex: "1 1 30rem", minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--space-sm)" }}>
+          <p className="bl-eyebrow">
+            Blog &middot; {POSTS.length} {POSTS.length === 1 ? "post" : "posts"}
           </p>
-        </header>
+          <h1 className="ih-h1 bl-h1">The changelog says what. This says why.</h1>
+        </div>
+        <p className="bl-lede">
+          Notes on how this thing is built. Each post takes one decision, says what it cost, and shows
+          the measurements behind it. The line-by-line version is on the{" "}
+          <Link to="/trail-log">Trail Log</Link> &mdash; this is the part that needed more than a line.
+        </p>
+      </header>
 
-        <section className="blog-list" aria-label="All posts">
-          <ol className="blog-list__items">
-            {POSTS.map((post) => (
-              <li className="blog-row" key={post.slug}>
-                <div className="blog-row__meta">
-                  {/* ISO in the attribute, prose in the text — one date, two forms. */}
-                  <time className="blog-row__date" dateTime={post.published}>
-                    {fmtPostDate(post.published)}
-                  </time>
-                  {post.version && <span className="blog-row__version">{post.version}</span>}
-                  {post === latest && rest.length > 0 && (
-                    <span className="blog-row__latest">Latest</span>
-                  )}
-                </div>
+      <section className="ih-pad-b2xl" style={{ padding: "0 var(--page-gutter) var(--space-2xl)" }}>
+        <Link to={postPath(latest)} className="bl-lead">
+          <span className="ih-tab">Latest</span>
+          <span className="bl-lead__head">
+            <span className="bl-meta">
+              {/* ISO in the attribute, prose in the text: one date, two forms. */}
+              <time dateTime={latest.published}>{fmtPostDate(latest.published)}</time>
+              <PostTags post={latest} />
+            </span>
+            <h2 className="bl-lead__title">{latest.headline}</h2>
+          </span>
+          <span className="bl-lead__side">
+            <span className="bl-lead__deck">{latest.deck}</span>
+            <span className="bl-lead__go">Read the post &rarr;</span>
+          </span>
+        </Link>
+      </section>
 
-                <div className="blog-row__body">
-                  <h2 className="blog-row__title">
-                    {/* The whole heading is the link — no separate "Read more". */}
-                    <Link to={postPath(post)}>{post.headline}</Link>
-                  </h2>
-                  <p className="blog-row__deck">{post.deck}</p>
-                  <p className="blog-row__tags">
-                    <span className="blog-pill">{post.tag}</span>
-                  </p>
-                </div>
+      {rest.length > 0 && (
+        <section
+          className="ih-pad-b2xl"
+          aria-label="Earlier posts"
+          style={{ padding: "0 var(--page-gutter) var(--space-2xl)" }}
+        >
+          <ol className="bl-list">
+            {rest.map((post) => (
+              <li key={post.slug}>
+                <Link to={postPath(post)} className="bl-row">
+                  <time dateTime={post.published}>{fmtPostDate(post.published)}</time>
+                  <h2>{post.headline}</h2>
+                  <span className="bl-meta">
+                    <PostTags post={post} />
+                  </span>
+                  <p>{post.deck}</p>
+                </Link>
               </li>
             ))}
           </ol>
         </section>
+      )}
 
-        <section className="blog-close">
-          <div className="blog-close__copy">
-            <p className="blog-close__line">The software these are about is free to try.</p>
-            <p className="blog-close__sub">
-              Everything described here runs in your own tab. There is no account to make and nothing
-              is uploaded &mdash; open an image and the engine is already on your machine.
-            </p>
-          </div>
-          <div className="blog-close__actions">
-            <a className="blog-btn blog-btn--fill" href={EDITOR_URL} {...external}>
-              Open the editor &mdash; free
-            </a>
-            <Link className="blog-btn blog-btn--line" to="/architecture">
-              See how it fits together
-            </Link>
-          </div>
-        </section>
-        <NextCards cards={pickNextCards("/blog")} />
-      </main>
-
-      <Footer line="The changelog says what. This says why." />
+      <ClosingAsk
+        line="Everything described here runs in your own tab."
+        sub="There is no account to make and nothing is uploaded — open an image and the engine is already on your machine."
+      >
+        <a className="cta cta--ink cta--lg" href={EDITOR_URL}>
+          Open the editor
+        </a>
+        <Link to="/architecture" className="cta cta--ink-outline cta--lg">
+          See how it fits together
+        </Link>
+      </ClosingAsk>
     </>
   );
 }

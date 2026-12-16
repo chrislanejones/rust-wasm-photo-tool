@@ -1,0 +1,136 @@
+/* About: page styles, ported from the 2026-12 mock-up. */
+
+/* ── opening ─────────────────────────────────────────────── */
+.ab-eyebrow,
+.ab-role {
+  margin: 0;
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(44% 0.17 45);
+}
+.ab-h1 {
+  margin: 0;
+  font-size: clamp(2.4rem, 4vw + 1rem, 4.2rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.ab-lede {
+  flex: 0 1 26rem;
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.ab-lede a {
+  color: inherit;
+}
+
+/* ── one person ──────────────────────────────────────────── */
+.ab-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-xl) var(--space-3xl);
+  padding: var(--space-2xl) var(--page-gutter);
+  border-top: 1px solid var(--b-rule-soft);
+  scroll-margin-top: var(--space-md);
+}
+
+/* A snapshot print: white border, deeper at the foot, a soft shadow. */
+.ab-print {
+  flex: 0 0 auto;
+  width: min(100%, 17rem);
+  margin: 0;
+  box-sizing: border-box;
+  padding: 10px 10px 0;
+  border-radius: 3px;
+  background: var(--b-card);
+  box-shadow:
+    0 1px 2px oklch(0% 0 0 / 0.12),
+    0 18px 28px -14px oklch(30% 0.05 60 / 0.5);
+}
+.ab-print img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 2px;
+}
+.ab-print figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 2px 12px;
+}
+.ab-print strong {
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+}
+
+.ab-bio {
+  flex: 1 1 26rem;
+  max-width: 42rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.ab-bio h2 {
+  margin: 0;
+  font-size: clamp(2rem, 2.6vw + 1rem, 3.2rem);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+}
+.ab-native {
+  font-weight: 400;
+  color: var(--b-ink-2);
+}
+.ab-bio p:not(.ab-role) {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.6;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.ab-bio a {
+  color: oklch(44% 0.17 45);
+}
+.ab-bio a:focus-visible,
+.ab-lede a:focus-visible {
+  outline: 2px solid oklch(44% 0.17 45);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.ab-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ab-bio .ab-pill {
+  display: inline-block;
+  padding: 6px 12px;
+  border: 1.5px solid var(--b-ink);
+  border-radius: var(--radius-pill);
+  background: var(--b-card);
+  color: var(--b-ink);
+  font: 600 var(--text-xs) var(--font-outlier);
+  text-decoration: none;
+}
+.ab-bio .ab-pill:hover {
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+}
+
+@media (min-width: 641px) and (max-width: 900px) {
+  .ab-person > .ab-print {
+    flex: 0 1 240px;
+  }
+  .ab-person > .ab-bio {
+    flex: 1 1 20rem;
+  }
+}

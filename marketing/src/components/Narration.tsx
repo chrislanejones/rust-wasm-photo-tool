@@ -1,7 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Link, useLocation } from "react-router";
-import { Volume1, Volume2, VolumeX, X } from "lucide-react";
 
 /**
  * One narration player for the whole site (Chris, 10-15-2026: "make it so that
@@ -10,11 +9,14 @@ import { Volume1, Volume2, VolumeX, X } from "lucide-react";
  * Each post used to own its <audio>, so following any link unmounted the page
  * and the narration stopped mid-sentence. The element now lives here, above the
  * routes, and never unmounts. A post's PostAudio is a remote for it, and the
- * MiniPlayer docks at the bottom of every other page while a narration is
+ * MiniPlayer docks at the foot of every other page while a narration is
  * loaded, with a link back to the post it belongs to.
  *
  * Only client-side navigations keep it alive. A plain <a href="/…"> is a full
  * page load and takes the audio with it, so internal links must be <Link>.
+ *
+ * Look: the 2026-12 narration player (`.au-box` in the post, `.au-dock` at the
+ * foot of other pages). Styles are in pages/BlogPost.css.
  */
 
 export interface Track {
@@ -196,49 +198,62 @@ export function NarrationProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Mute button plus a level slider. Shared by the post player and the mini
- *  player. iOS ignores `volume` (the hardware buttons own it), so there the
- *  slider moves and the level doesn't; mute still works everywhere. */
-export function VolumeControl({ className = "" }: { className?: string }) {
-  const { volume, muted, setVolume, toggleMute } = useNarration();
-  const level = muted ? 0 : volume;
-  const Icon = level === 0 ? VolumeX : level < 0.5 ? Volume1 : Volume2;
+/* ── the parts both players share ─────────────────────────────────────────── */
+
+export function PlayIcon({ playing }: { playing: boolean }) {
   return (
-    <div className={`narration-volume ${className}`}>
-      <button
-        type="button"
-        className="narration-icon-btn"
-        onClick={toggleMute}
-        aria-label={muted ? "Unmute" : "Mute"}
-        aria-pressed={muted}
-      >
-        <Icon aria-hidden="true" />
-      </button>
-      <input
-        type="range"
-        className="narration-range narration-volume__slider"
-        min={0}
-        max={1}
-        step={0.05}
-        value={level}
-        onChange={(e) => setVolume(Number(e.target.value))}
-        aria-label="Volume"
-        aria-valuetext={`${Math.round(level * 100)}%`}
-        style={{ "--narration-fill": `${level * 100}%` } as React.CSSProperties}
-      />
-    </div>
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+      {playing ? (
+        <>
+          <rect x="6.5" y="5" width="4" height="14" rx="1" />
+          <rect x="13.5" y="5" width="4" height="14" rx="1" />
+        </>
+      ) : (
+        <path d="M8 5.5v13l11-6.5z" />
+      )}
+    </svg>
   );
 }
 
-export function PlayIcon({ playing }: { playing: boolean }) {
-  return playing ? (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="6" y="5" width="4" height="14" rx="1" />
-      <rect x="14" y="5" width="4" height="14" rx="1" />
+function SpeakerIcon({ level }: { level: number }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z" />
+      {level === 0 ? (
+        <path d="M16 9.5l5 5M21 9.5l-5 5" />
+      ) : (
+        <>
+          <path d="M16 9a4 4 0 0 1 0 6" />
+          {level >= 0.5 && <path d="M18.5 6.5a7.5 7.5 0 0 1 0 11" />}
+        </>
+      )}
     </svg>
-  ) : (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M6 6l12 12M18 6L6 18" />
     </svg>
   );
 }
@@ -248,8 +263,90 @@ export function clock(s: number): string {
   return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}`;
 }
 
-/** Docked at the bottom of every page except the narration's own post, where
- *  the full player under the receipts line already shows it. */
+/** The seek line. A real range input, so arrow keys, Home and End work; the
+ *  fill is a custom property the stylesheet paints. */
+export function SeekBar({ t, dur, onSeek }: { t: number; dur: number; onSeek: (v: number) => void }) {
+  const pct = dur > 0 ? (t / dur) * 100 : 0;
+  return (
+    <input
+      type="range"
+      className="au-track"
+      min={0}
+      max={dur || 0}
+      step={1}
+      value={t}
+      onChange={(e) => onSeek(Number(e.target.value))}
+      aria-label="Seek"
+      aria-valuetext={`${clock(t)} of ${clock(dur)}`}
+      style={{ "--au-fill": `${pct}%` } as CSSProperties}
+    />
+  );
+}
+
+/** The speaker button, which opens a small level panel with Mute in it.
+ *  iOS ignores `volume` (the hardware buttons own it), so there the slider
+ *  moves and the level doesn't; mute still works everywhere. On a phone the
+ *  button is hidden and the phone's own buttons do volume. */
+export function VolumeControl() {
+  const { volume, muted, setVolume, toggleMute } = useNarration();
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  const level = muted ? 0 : volume;
+
+  return (
+    <div
+      className="au-vol"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open) {
+          setOpen(false);
+          button.current?.focus();
+        }
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
+      }}
+    >
+      <button
+        ref={button}
+        type="button"
+        className="au-ic"
+        aria-label="Volume"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <SpeakerIcon level={level} />
+      </button>
+      <div className="au-vol__panel" id={panelId} hidden={!open}>
+        <button
+          type="button"
+          className="au-ic"
+          onClick={toggleMute}
+          aria-label={muted ? "Unmute" : "Mute"}
+          aria-pressed={muted}
+        >
+          <SpeakerIcon level={muted ? 0 : 1} />
+        </button>
+        <input
+          type="range"
+          className="au-track"
+          min={0}
+          max={1}
+          step={0.05}
+          value={level}
+          onChange={(e) => setVolume(Number(e.target.value))}
+          aria-label="Level"
+          aria-valuetext={`${Math.round(level * 100)}%`}
+          style={{ "--au-fill": `${level * 100}%` } as CSSProperties}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** Docked at the foot of every page except the narration's own post, where
+ *  the box in the post is the player. */
 export function MiniPlayer() {
   const { track, playing, t, dur, toggle, seek, close } = useNarration();
   const { pathname } = useLocation();
@@ -257,40 +354,37 @@ export function MiniPlayer() {
   const pct = dur > 0 ? (t / dur) * 100 : 0;
 
   return (
-    <section className="mini-player" aria-label="Now playing">
-      <button
-        type="button"
-        className="post-audio__play mini-player__play"
-        onClick={() => toggle(track)}
-        aria-label={playing ? "Pause the narration" : "Play the narration"}
-      >
-        <PlayIcon playing={playing} />
-      </button>
-      <div className="mini-player__body">
-        <Link className="mini-player__title" to={track.href}>
-          {track.title}
-        </Link>
-        <div className="post-audio__track">
-          <span className="post-audio__time">{clock(t)}</span>
-          <input
-            type="range"
-            className="narration-range"
-            min={0}
-            max={dur || 0}
-            step={1}
-            value={t}
-            onChange={(e) => seek(Number(e.target.value))}
-            aria-label="Seek"
-            aria-valuetext={`${clock(t)} of ${clock(dur)}`}
-            style={{ "--narration-fill": `${pct}%` } as React.CSSProperties}
-          />
-          <span className="post-audio__time">{clock(dur)}</span>
-        </div>
+    <section className="au-dock" aria-label="Now playing">
+      <div className="au-dock__line" aria-hidden="true">
+        <i style={{ width: `${pct}%` }} />
       </div>
-      <VolumeControl className="mini-player__volume" />
-      <button type="button" className="narration-icon-btn" onClick={close} aria-label="Stop and close the player">
-        <X aria-hidden="true" />
-      </button>
+      <div className="au-dock__in">
+        <button
+          type="button"
+          className="au-play"
+          onClick={() => toggle(track)}
+          aria-label={playing ? "Pause the narration" : "Play the narration"}
+        >
+          <PlayIcon playing={playing} />
+        </button>
+        <div className="au-dock__t">
+          <span>
+            Now playing<span className="au-dock__wide"> &middot; narrated</span>
+          </span>
+          <Link to={track.href}>{track.title}</Link>
+        </div>
+        <span className="au-time au-dock__wide">{clock(t)}</span>
+        <SeekBar t={t} dur={dur} onSeek={seek} />
+        <span className="au-time au-dock__wide">{clock(dur)}</span>
+        {/* The phone keeps the time and drops the line: one readout instead. */}
+        <span className="au-time au-dock__narrow">
+          {clock(t)} / {clock(dur)}
+        </span>
+        <VolumeControl />
+        <button type="button" className="au-ic" onClick={close} aria-label="Stop and close the player">
+          <CloseIcon />
+        </button>
+      </div>
     </section>
   );
 }

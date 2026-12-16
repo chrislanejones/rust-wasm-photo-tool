@@ -1,0 +1,728 @@
+/* The 2026-12 site: shared pieces every page uses.
+ *
+ * Built on tokens.css and styles.css (the same base the mock-ups were drawn
+ * on). Page-specific rules live in src/pages/<page>.css.
+ *
+ * The mock-ups made pages responsive with attribute selectors on inline
+ * styles ([style*="padding: var(--space-2xl) …"]). React writes inline styles
+ * in a different form, so those selectors could not match here. Each one is a
+ * class instead:
+ *
+ *   .ih-pad-2xl   a section with 2xl padding top and bottom
+ *   .ih-pad-3xl   a section with 3xl padding
+ *   .ih-pad-b2xl  a section with only bottom padding
+ *   .ih-opening   the page opening (eyebrow, headline, lede)
+ *   .ih-h1        the page headline
+ *   .ih-grid-22   an auto-fill grid of 22rem cards
+ *   .ih-grid-16   an auto-fill grid of 16rem cards
+ *   .ih-foot-pad  the footer
+ */
+
+/* ── the page ─────────────────────────────────────────────── */
+.ih-site {
+  font-family: var(--font-body);
+  overflow-x: clip;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.ih-site > main {
+  flex: 1 0 auto;
+}
+
+/* ── the tab: a label on the top-left edge of a box ──────── */
+.ih-tab {
+  position: absolute;
+  left: var(--space-md);
+  top: 0;
+  transform: translateY(-50%);
+  max-width: calc(100% - 2 * var(--space-md));
+  box-sizing: border-box;
+  margin: 0;
+  padding: 2px 10px;
+  border-radius: 3px;
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+  font: 700 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ih-site code {
+  font-family: var(--font-outlier);
+  font-size: 0.92em;
+}
+
+p.ih-num.ih-num {
+  margin: 0;
+  font: 700 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  color: oklch(44% 0.17 45);
+}
+
+/* ── header ───────────────────────────────────────────────── */
+.ih-header {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-lg);
+  padding: var(--space-md) var(--page-gutter);
+}
+.ih-logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-right: auto;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  color: var(--b-ink);
+}
+.ih-logo img {
+  width: 44px;
+  height: 44px;
+}
+.ih-mainnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-xs);
+  font-size: var(--text-ui);
+}
+.ih-mainnav > a,
+.ih-mainnav > button {
+  padding: var(--space-xs) 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--b-ink);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ih-mainnav > a:hover,
+.ih-mainnav > button:hover {
+  background: var(--b-card);
+}
+.ih-mainnav > button[aria-expanded="true"],
+.ih-mainnav > a[aria-current="page"] {
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+}
+.ih-menu {
+  display: none;
+}
+
+/* ── the desktop panel: a band under the bar ─────────────── */
+.mn-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-md) var(--space-lg);
+  margin: 0;
+  padding: var(--space-lg) var(--page-gutter);
+  border-top: 2px solid var(--b-ink);
+  border-bottom: 2px solid var(--b-ink);
+  background: var(--b-card);
+  box-shadow: 0 30px 40px -24px oklch(30% 0.05 60 / 0.5);
+  animation: mn-in 160ms var(--ease-out, ease-out);
+}
+.mn-panel > .ih-tab {
+  left: var(--page-gutter);
+}
+@keyframes mn-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn-panel {
+    animation: none;
+  }
+}
+.mn-feat {
+  flex: 1.4 1 15rem;
+  max-width: 21rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+}
+.mn-feat__eye {
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(80% 0.15 70);
+}
+.mn-feat strong {
+  font-size: var(--text-xl);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.mn-feat p {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  opacity: 0.8;
+  text-wrap: pretty;
+}
+.mn-feat a {
+  margin-top: auto;
+  padding-top: var(--space-sm);
+  font-weight: 600;
+  color: oklch(80% 0.15 70);
+}
+.mn-col {
+  flex: 1 1 8rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mn-col h3 {
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(44% 0.17 45);
+  padding: 0 8px 6px;
+  border-bottom: 1.5px solid var(--b-ink);
+}
+.mn-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px;
+  border-top: 1px solid var(--b-rule-soft);
+  color: var(--b-ink);
+  text-decoration: none;
+}
+.mn-item:first-of-type {
+  border-top: 0;
+}
+.mn-item strong {
+  font-size: var(--text-sm);
+  line-height: 1.25;
+}
+.mn-item span {
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--b-ink-2);
+}
+.mn-item:hover,
+.mn-item:focus-visible,
+.mn-item.mn-on {
+  background: oklch(93% 0.03 75);
+  box-shadow: inset 3px 0 0 oklch(44% 0.17 45);
+  outline: 0;
+}
+.mn-item span.mn-srv {
+  align-self: flex-start;
+  margin-top: 3px;
+  padding: 0 6px;
+  border: 1px dashed var(--b-ink);
+  border-radius: 3px;
+  font: 600 10px/1.6 var(--font-outlier);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--b-ink);
+}
+
+/* ── the phone menu: the whole screen, a board of squares ── */
+.mn-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: oklch(95% 0.012 75);
+}
+.mn-sheet__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: 10px var(--page-gutter);
+}
+.mn-sheet__search {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--b-ink);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--b-ink);
+  cursor: pointer;
+}
+.mn-sheet__close {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--b-ink);
+  border-radius: var(--radius-pill);
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+  font: 600 var(--text-sm) var(--font-body);
+  cursor: pointer;
+}
+.mn-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 2px var(--page-gutter) var(--space-md);
+}
+.mn-sech {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 0 6px;
+  font: 700 1.25rem/1 var(--font-body);
+  letter-spacing: -0.02em;
+}
+.mn-sech em {
+  font: 500 var(--text-xs) var(--font-outlier);
+  font-style: normal;
+  color: oklch(44% 0.17 45);
+}
+.mn-sech span {
+  margin-left: auto;
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.04em;
+  color: var(--b-ink-2);
+}
+.mn-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.mn-sq {
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 7px 7px 8px;
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-sm);
+  background: var(--b-card);
+  color: var(--b-ink);
+  text-decoration: none;
+  min-width: 0;
+}
+.mn-sq em {
+  font: 500 10px/1 var(--font-outlier);
+  font-style: normal;
+  color: oklch(44% 0.17 45);
+}
+.mn-sq strong {
+  font-size: 12.5px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.mn-sq:active {
+  background: white;
+}
+.mn-sq--srv {
+  border-style: dashed;
+}
+.mn-sq--ink {
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+}
+.mn-sq--ink em {
+  color: oklch(80% 0.15 70);
+}
+
+/* ── footer ───────────────────────────────────────────────── */
+.ih-footer a {
+  color: inherit;
+}
+.ih-footer__links a {
+  padding: 3px 0;
+}
+
+/* ── tablet ───────────────────────────────────────────────── */
+@media (min-width: 641px) and (max-width: 900px) {
+  .ih-pad-2xl {
+    padding-top: var(--space-xl) !important;
+    padding-bottom: var(--space-xl) !important;
+  }
+  section.ih-pad-3xl {
+    padding-top: var(--space-2xl) !important;
+    padding-bottom: var(--space-2xl) !important;
+  }
+  .ih-pad-b2xl {
+    padding-bottom: var(--space-xl) !important;
+  }
+  footer.ih-foot-pad {
+    padding-top: var(--space-xl) !important;
+    gap: var(--space-lg) !important;
+  }
+  .ih-grid-22 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0 var(--space-lg) !important;
+  }
+  .ih-grid-16 {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+/* The desktop panel needs room; below this the bar hands over to the phone menu. */
+@media (max-width: 900px) {
+  .mn-panel {
+    display: none;
+  }
+}
+
+/* ── phone ────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .ih-header {
+    flex-wrap: nowrap;
+    gap: var(--space-xs);
+    padding: 10px var(--page-gutter);
+  }
+  .ih-mainnav {
+    display: none;
+  }
+  .ih-logo {
+    font-size: var(--text-md);
+    min-width: 0;
+  }
+  .ih-logo img {
+    width: 36px;
+    height: 36px;
+  }
+  .ih-header > .cta {
+    min-height: 44px;
+    padding-inline: var(--space-md);
+    white-space: nowrap;
+  }
+  .ih-menu {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 2px solid var(--b-ink);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--b-ink);
+    cursor: pointer;
+  }
+  .ih-pad-2xl {
+    padding-top: var(--space-xl) !important;
+    padding-bottom: var(--space-xl) !important;
+  }
+  section.ih-pad-3xl {
+    padding-top: var(--space-xl) !important;
+    padding-bottom: var(--space-xl) !important;
+  }
+  .ih-pad-b2xl {
+    padding-bottom: var(--space-xl) !important;
+  }
+  header.ih-opening {
+    padding-top: var(--space-lg) !important;
+    gap: var(--space-md) !important;
+  }
+  footer.ih-foot-pad {
+    padding-top: var(--space-xl) !important;
+    gap: var(--space-lg) !important;
+  }
+  h1.ih-h1 {
+    font-size: 2.25rem !important;
+    line-height: 1.06 !important;
+  }
+  .cta--lg {
+    min-height: 48px;
+  }
+}
+
+/* ── ⌘K search ─────────────────────────────────────────────────
+ * The header button, then the dialog. The dialog is a card on the paper
+ * like every other box on the site: solid ink outline (search runs on your
+ * machine, nothing is sent), its tab on the top-left edge, mono labels. */
+.ih-search {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 40px;
+  padding: 0 12px;
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--b-ink);
+  font: inherit;
+  font-size: var(--text-ui);
+  cursor: pointer;
+}
+.ih-search:hover,
+.ih-search[aria-expanded="true"] {
+  background: var(--b-card);
+}
+.ih-search kbd {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+  font: 700 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.04em;
+}
+
+.cmdk {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  opacity: 0;
+  visibility: hidden;
+  /* visibility flips at the END of the fade out, and at the start of the fade
+     in, so the closed dialog is never focusable and the open one never pops */
+  transition:
+    opacity var(--dur-short) var(--ease-out),
+    visibility 0s linear var(--dur-short);
+}
+.cmdk.is-open {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--dur-short) var(--ease-out),
+    visibility 0s linear 0s;
+}
+.cmdk__backdrop {
+  position: absolute;
+  inset: 0;
+  background: oklch(30% 0.03 60 / 0.35);
+}
+.cmdk__panel {
+  position: absolute;
+  top: 12vh;
+  left: 50%;
+  width: min(600px, calc(100vw - 2rem));
+  max-height: 72vh;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+  color: var(--b-ink);
+  box-shadow: 0 30px 50px -24px oklch(30% 0.05 60 / 0.5);
+  transform: translateX(-50%) translateY(-6px);
+  transition: transform var(--dur-short) var(--ease-out);
+}
+.cmdk.is-open .cmdk__panel {
+  transform: translateX(-50%) translateY(0);
+}
+.cmdk__field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  border-bottom: 1px solid var(--b-rule);
+  color: var(--b-ink-3);
+}
+.cmdk__field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--b-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  line-height: 1.4;
+}
+.cmdk__field input::placeholder {
+  color: var(--b-ink-3);
+}
+.cmdk__field input:focus {
+  outline: none; /* the panel's own outline is the focus surface */
+}
+.cmdk__results {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-xs);
+}
+.cmdk__group {
+  margin: 0;
+  padding: var(--space-sm) var(--space-sm) 2px;
+  color: var(--b-accent);
+  font: 700 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cmdk__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-xs) var(--space-sm);
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--b-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* One highlighted row, from the keyboard and the pointer alike. */
+.cmdk__item.is-active {
+  border-left-color: var(--b-accent);
+  background: oklch(93% 0.02 75);
+}
+.cmdk__item.is-out .cmdk__label::after {
+  content: " ↗";
+  color: var(--b-ink-3);
+}
+.cmdk__label {
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+.cmdk__hint {
+  color: var(--b-ink-2);
+  font-size: var(--text-xs);
+}
+.cmdk__empty {
+  margin: 0;
+  padding: var(--space-lg) var(--space-sm);
+  color: var(--b-ink-2);
+  font-size: var(--text-sm);
+}
+.cmdk__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-lg);
+  padding: var(--space-sm) var(--space-md);
+  border-top: 1px solid var(--b-rule);
+  color: var(--b-ink-3);
+  font-size: var(--text-xs);
+}
+.cmdk kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--b-rule-soft);
+  border-radius: 3px;
+  background: oklch(95% 0.012 75);
+  color: var(--b-ink-2);
+  font: 700 var(--text-xs) var(--font-outlier);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmdk,
+  .cmdk.is-open,
+  .cmdk__panel {
+    transition: none;
+  }
+}
+@media (max-width: 640px) {
+  /* No room in the phone bar beside the logo, the button and the menu; the
+     menu sheet carries the search instead (.mn-sheet__search). */
+  .ih-search {
+    display: none;
+  }
+  /* A full-height sheet on a phone, its tab just inside the top edge. */
+  .cmdk__panel {
+    top: 14px;
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 22px);
+  }
+  .cmdk__foot {
+    display: none; /* arrow keys and Esc are not a phone's vocabulary */
+  }
+}
+
+/* ── viewer loading bar (components/ViewerLoading.tsx) ─────────────────────
+   Laid over a viewer's stage while a file opens. The parent is positioned.
+   It waits 150ms before showing, so a quick open never flashes it. */
+.vl {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  text-align: center;
+  animation: vl-in 0.2s ease-out 0.15s both;
+}
+/* Opaque, so the stage's own placeholder text doesn't show through. The dark
+   one is the viewers' grid paper; the light one, the home panel's drop zone. */
+.vl--dark {
+  background: oklch(22% 0.012 60);
+  background-image:
+    linear-gradient(oklch(100% 0 0 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(100% 0 0 / 0.05) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: oklch(96% 0.01 80);
+}
+.vl--light {
+  background: oklch(95% 0.012 75);
+  color: var(--b-ink);
+}
+.vl__word {
+  margin: 0;
+  font: 700 var(--text-sm) var(--font-outlier);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.vl__bar {
+  position: relative;
+  display: block;
+  width: min(14rem, 70%);
+  height: 10px;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.vl__bar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  background: currentColor;
+  animation: vl-run 1.3s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.vl__detail {
+  margin: 0;
+  font-size: var(--text-sm);
+  opacity: 0.8;
+}
+@keyframes vl-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vl-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(265%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vl {
+    animation: none;
+  }
+  .vl__bar > span {
+    animation: none;
+    width: 100%;
+    opacity: 0.45;
+  }
+}

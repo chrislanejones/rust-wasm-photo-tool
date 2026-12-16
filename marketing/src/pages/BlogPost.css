@@ -1,0 +1,730 @@
+/* BlogPost: page styles, ported from the 2026-12 mock-up, and the narration
+   player (components/Narration.tsx, PostAudio.tsx), which docks on every page. */
+
+/* ── opening ─────────────────────────────────────────────── */
+.po-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-md) var(--space-2xl);
+  padding: var(--space-xl) var(--page-gutter) var(--space-lg);
+}
+.po-open__text {
+  flex: 1 1 36rem;
+  min-width: 0;
+  max-width: 62rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.po-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  margin: 0;
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--b-ink-2);
+}
+.po-byline a,
+.po-byline__ver {
+  color: oklch(44% 0.17 45);
+}
+.po-h1 {
+  margin: 0;
+  font-size: clamp(2.4rem, 4vw + 1rem, 4.2rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.po-deck {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--b-ink-2);
+  max-width: 46ch;
+  text-wrap: pretty;
+}
+
+/* The header scene of a post that has one: a dark screen beside the text.
+   Its scene sits in `.post-head__scene` (absolute, inset 0, from styles.css). */
+.po-screen {
+  position: relative;
+  flex: 1 1 18rem;
+  min-height: 14rem;
+  overflow: clip;
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--color-paper);
+}
+@media (max-width: 640px) {
+  .po-screen {
+    display: none;
+  }
+}
+
+/* ── index + article ─────────────────────────────────────── */
+.po-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-xl) var(--space-2xl);
+  padding: var(--space-2xl) var(--page-gutter);
+  border-top: 1px solid var(--b-rule-soft);
+
+  /* The site's own tokens, before the article below swaps them for cream:
+     the 3D scenes and the queue keep their dark screen. */
+  --po-dk-paper: var(--color-paper);
+  --po-dk-paper-2: var(--color-paper-2);
+  --po-dk-paper-3: var(--color-paper-3);
+  --po-dk-paper-4: var(--color-paper-4);
+  --po-dk-ink: var(--color-ink);
+  --po-dk-ink-2: var(--color-ink-2);
+  --po-dk-ink-3: var(--color-ink-3);
+  --po-dk-rule: var(--color-rule);
+  --po-dk-rule-strong: var(--color-rule-strong);
+  --po-dk-accent: var(--color-accent);
+  --po-dk-accent-2: var(--color-accent-2);
+  --po-dk-accent-soft: var(--color-accent-soft);
+  --po-dk-accent-ink: var(--color-accent-ink);
+  --po-dk-focus: var(--color-focus);
+}
+
+.po-idx {
+  position: relative;
+  flex: 1 1 15rem;
+  max-width: 19rem;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-md) var(--space-xs) var(--space-xs);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+}
+.po-idx a {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: var(--space-xs);
+  align-items: baseline;
+  padding: 8px 12px;
+  border-top: 1px solid var(--b-rule-soft);
+  color: var(--b-ink);
+  text-decoration: none;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.po-idx a:first-of-type {
+  border-top: 0;
+}
+.po-idx a:hover {
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+  border-radius: var(--radius-sm);
+}
+.po-idx a:focus-visible {
+  outline: 2px solid oklch(44% 0.17 45);
+  outline-offset: 1px;
+  border-radius: var(--radius-sm);
+}
+.po-idx em {
+  flex: none;
+  font: 500 var(--text-xs) var(--font-outlier);
+  font-style: normal;
+  color: oklch(44% 0.17 45);
+}
+.po-idx a:hover em {
+  color: inherit;
+}
+
+/* ── the article ─────────────────────────────────────────── */
+
+/* The bodies' figures, tables and callouts read the site tokens, which are
+   tuned for the dark site. Inside the article they mean the cream page. */
+.po-body {
+  --color-paper: oklch(95% 0.012 75);
+  --color-paper-2: var(--b-card);
+  --color-paper-3: oklch(91% 0.014 75);
+  --color-paper-4: oklch(87% 0.015 72);
+  --color-ink: var(--b-ink);
+  --color-ink-2: var(--b-ink-2);
+  --color-ink-3: var(--b-ink-3);
+  --color-rule: var(--b-rule-soft);
+  --color-rule-strong: oklch(62% 0.02 60);
+  --color-accent: oklch(44% 0.17 45);
+  --color-accent-2: oklch(48% 0.19 20);
+  --color-accent-soft: oklch(52% 0.16 55);
+  --color-accent-ink: oklch(96% 0.01 80);
+  --color-focus: oklch(44% 0.17 45);
+
+  flex: 999 1 34rem;
+  min-width: 0;
+  max-width: 44rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  counter-reset: po-h2;
+  color: var(--b-ink-2);
+}
+.po-body .scene,
+.po-body .queue {
+  --color-paper: var(--po-dk-paper);
+  --color-paper-2: var(--po-dk-paper-2);
+  --color-paper-3: var(--po-dk-paper-3);
+  --color-paper-4: var(--po-dk-paper-4);
+  --color-ink: var(--po-dk-ink);
+  --color-ink-2: var(--po-dk-ink-2);
+  --color-ink-3: var(--po-dk-ink-3);
+  --color-rule: var(--po-dk-rule);
+  --color-rule-strong: var(--po-dk-rule-strong);
+  --color-accent: var(--po-dk-accent);
+  --color-accent-2: var(--po-dk-accent-2);
+  --color-accent-soft: var(--po-dk-accent-soft);
+  --color-accent-ink: var(--po-dk-accent-ink);
+  --color-focus: var(--po-dk-focus);
+  color: var(--color-ink);
+}
+.po-body .scene {
+  border: 2px solid var(--b-ink);
+}
+
+.po-body > p,
+.po-body > ul,
+.po-body > ol {
+  margin: 0;
+}
+.po-body > p,
+.po-body > ul > li,
+.po-body > ol > li {
+  font-size: var(--text-lg);
+  line-height: 1.65;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.po-body > ul,
+.po-body > ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding-inline-start: 1.5em;
+}
+.po-body strong,
+.po-body em {
+  color: var(--b-ink);
+}
+.po-body a:not(.cta) {
+  color: oklch(44% 0.17 45);
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+.po-body a:not(.cta):focus-visible {
+  outline: 2px solid oklch(44% 0.17 45);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.po-body code {
+  font-family: var(--font-outlier);
+  font-size: 0.9em;
+  color: var(--b-ink);
+  overflow-wrap: anywhere;
+}
+
+/* Numbered section heads. The number is a counter, so the bodies' headings
+   stay plain text and the index beside the article counts the same way. */
+.po-body > h2 {
+  counter-increment: po-h2;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  margin: var(--space-lg) 0 0;
+  padding-top: var(--space-lg);
+  border-top: 1.5px solid var(--b-ink);
+  font-size: clamp(1.5rem, 1.4vw + 1rem, 2rem);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--b-ink);
+  scroll-margin-top: var(--space-md);
+}
+.po-body > h2::before {
+  content: counter(po-h2, decimal-leading-zero);
+  flex: none;
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: oklch(44% 0.17 45);
+}
+.po-body > h3 {
+  margin: var(--space-sm) 0 0;
+  font-size: var(--text-xl);
+  letter-spacing: -0.015em;
+  color: var(--b-ink);
+}
+
+/* The receipts line, above the argument. */
+.po-body .post__sourcenote {
+  max-width: none;
+  margin: 0 0 var(--space-md);
+  padding-bottom: var(--space-md);
+  border-bottom: 1.5px solid var(--b-ink);
+}
+
+/* Code: a drawing sheet with a grid. It scrolls rather than wraps, so every
+   line break shown is one the code has. */
+.po-body .post__code {
+  max-width: none;
+  margin: var(--space-xs) 0;
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  border: 1.5px solid var(--b-ink);
+  border-radius: 0;
+  background-color: var(--b-card);
+  background-image:
+    linear-gradient(oklch(50% 0.05 60 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(50% 0.05 60 / 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+  font: 500 var(--text-sm) / 1.8 var(--font-outlier);
+  color: var(--b-ink);
+}
+
+/* The callout is a sticky note. */
+.po-body .post__callout {
+  max-width: none;
+  margin: var(--space-sm) 0;
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  border: 0;
+  border-radius: 0 0 26px 0 / 0 0 6px 0;
+  background: linear-gradient(oklch(86% 0.13 95) 0 26px, oklch(91% 0.12 97) 26px);
+  box-shadow:
+    0 1px 1px oklch(0% 0 0 / 0.12),
+    0 14px 22px -10px oklch(30% 0.05 60 / 0.45);
+  transform: rotate(-0.6deg);
+  color: oklch(26% 0.04 80);
+}
+.po-body .post__callout p {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 1.55;
+  color: oklch(26% 0.04 80);
+}
+.po-body .post__callout p + p {
+  margin-top: var(--space-sm);
+}
+.po-body .post__callout .post__callout-title {
+  margin-bottom: var(--space-xs);
+  font: 500 var(--text-sm) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.po-body .post__callout a:not(.cta),
+.po-body .post__callout strong,
+.po-body .post__callout em,
+.po-body .post__callout code {
+  color: inherit;
+}
+
+/* Quotes. */
+.po-body .post__quote {
+  max-width: none;
+  margin: var(--space-sm) 0;
+  border-inline-start-width: 3px;
+}
+.po-body .post__quote p {
+  font-size: var(--text-lg);
+  line-height: 1.55;
+}
+.po-body .post__quote--pull {
+  border-inline-start-color: oklch(44% 0.17 45);
+}
+.po-body .post__quote--pull p {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--b-ink);
+}
+
+/* Figures and their captions. */
+.po-body .post__figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: var(--space-sm) 0;
+}
+.po-body .post__caption {
+  max-width: none;
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--b-ink-2);
+}
+.po-body .post__caption--numbered {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: baseline;
+}
+.po-body .post__fignum {
+  flex: none;
+  font: 700 var(--text-xs) var(--font-outlier);
+  color: oklch(44% 0.17 45);
+}
+
+/* Tables. */
+.po-body .spec {
+  margin: var(--space-sm) 0;
+  font-size: var(--text-sm);
+}
+.po-body .spec__caption {
+  padding-bottom: var(--space-sm);
+  font-size: var(--text-sm);
+  color: var(--b-ink-2);
+}
+.po-body .spec th,
+.po-body .spec td {
+  padding: 8px 10px;
+  border-bottom: 0;
+  border-top: 1px solid var(--b-rule-soft);
+  text-align: left;
+  vertical-align: top;
+}
+.po-body .spec thead th {
+  border-top: 0;
+  border-bottom: 1.5px solid var(--b-ink);
+  font: 700 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--b-ink);
+}
+.po-body .spec tbody th {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--b-ink);
+}
+
+/* The foot of the article. */
+.po-body .post__sources {
+  max-width: none;
+  font-size: var(--text-md);
+  line-height: 1.6;
+}
+.po-body .post__kicker {
+  max-width: none;
+  margin: var(--space-sm) 0 0;
+  padding-top: var(--space-lg);
+  border-top: 1.5px solid var(--b-ink);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--b-ink);
+}
+.po-body .post__actions {
+  max-width: none;
+  margin: var(--space-sm) 0;
+}
+/* The bodies' buttons, drawn as the page's ink pair (.cta--ink, .cta--ink-outline). */
+.po-body .post__actions .cta {
+  border: 1.5px solid oklch(70% 0.02 65);
+  color: var(--b-ink);
+}
+.po-body .post__actions .cta:hover {
+  border-color: var(--b-ink);
+  background: var(--b-card);
+}
+.po-body .post__actions .cta--fill,
+.po-body .post__actions .cta--fill:hover {
+  border-color: transparent;
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+}
+
+/* ── read next ───────────────────────────────────────────── */
+.po-next-band {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding: var(--space-2xl) var(--page-gutter);
+  border-top: 1px solid var(--b-rule-soft);
+}
+.po-next-title {
+  margin: 0;
+  font-size: clamp(1.8rem, 2vw + 1rem, 2.6rem);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+.po-next-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg) var(--space-md);
+  padding-top: var(--space-xs);
+}
+.po-next {
+  position: relative;
+  flex: 1 1 16rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+  color: var(--b-ink);
+  text-decoration: none;
+}
+.po-next:hover {
+  background: white;
+}
+.po-next:hover strong {
+  text-decoration: underline;
+}
+.po-next:focus-visible {
+  outline: 2px solid oklch(44% 0.17 45);
+  outline-offset: 3px;
+}
+.po-next strong {
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.po-next span:not(.ih-tab) {
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--b-ink-2);
+}
+
+/* ── the narration player ────────────────────────────────── */
+
+/* In the post: a tabbed box. */
+.au-box {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+  margin: var(--space-sm) 0;
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+  color: var(--b-ink);
+}
+.au-box p.ih-tab {
+  font: 700 var(--text-xs) var(--font-outlier);
+  line-height: normal;
+  color: oklch(96% 0.01 80);
+}
+.au-note {
+  flex: 1 1 100%;
+  margin: 0;
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: var(--b-ink-2);
+}
+
+.au-play {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+  cursor: pointer;
+}
+.au-ic {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.au-ic:hover {
+  background: oklch(50% 0.02 60 / 0.12);
+}
+.au-play:focus-visible,
+.au-ic:focus-visible,
+.au-track:focus-visible {
+  outline: 2px solid oklch(44% 0.17 45);
+  outline-offset: 2px;
+}
+.au-time {
+  flex: none;
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: var(--b-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The seek line (and the volume level): a range input drawn as a 4px line
+   with a round knob. The box is taller than the line, for a finger. */
+.au-track {
+  --au-on: var(--b-ink);
+  --au-off: var(--b-rule-soft);
+  --au-ring: var(--b-card);
+  flex: 1 1 8rem;
+  min-width: 0;
+  height: 20px;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(to right, var(--au-on) var(--au-fill, 0%), var(--au-off) var(--au-fill, 0%)) center /
+    100% 4px no-repeat;
+  border-radius: 2px;
+  cursor: pointer;
+}
+.au-track::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--au-on);
+  box-shadow: 0 0 0 3px var(--au-ring);
+}
+.au-track::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--au-on);
+  box-shadow: 0 0 0 3px var(--au-ring);
+}
+.au-track::-moz-range-track {
+  background: transparent;
+}
+
+/* The speaker button opens a small level panel above it. */
+.au-vol {
+  position: relative;
+  flex: none;
+}
+.au-vol__panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 12rem;
+  padding: 4px 12px 4px 4px;
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-pill);
+  background: var(--b-card);
+  color: var(--b-ink);
+}
+.au-vol__panel[hidden] {
+  display: none;
+}
+.au-vol__panel .au-track {
+  --au-ring: var(--b-card);
+}
+
+/* On every other page: a bar at the foot of the window. */
+.au-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+  box-shadow: 0 -10px 24px -12px oklch(0% 0 0 / 0.5);
+}
+.au-dock__line {
+  height: 3px;
+  background: oklch(30% 0.02 50);
+}
+.au-dock__line i {
+  display: block;
+  height: 100%;
+  background: oklch(72% 0.16 60);
+}
+.au-dock__in {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+  padding: 10px var(--page-gutter);
+}
+.au-dock .au-play {
+  background: oklch(96% 0.01 80);
+  color: var(--b-ink);
+}
+.au-dock .au-time {
+  color: oklch(80% 0.02 70);
+}
+.au-dock .au-ic:hover {
+  background: oklch(96% 0.01 80 / 0.12);
+}
+.au-dock .au-play:focus-visible,
+.au-dock .au-ic:focus-visible,
+.au-dock .au-track:focus-visible,
+.au-dock__t a:focus-visible {
+  outline-color: oklch(80% 0.15 70);
+}
+.au-dock__t {
+  flex: 1 1 12rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.au-dock__t > span {
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(80% 0.15 70);
+}
+.au-dock__t a {
+  color: inherit;
+  font-weight: 600;
+  font-size: var(--text-md);
+  line-height: 1.25;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.au-dock .au-track {
+  --au-on: oklch(96% 0.01 80);
+  --au-off: oklch(34% 0.02 50);
+  flex: 0 1 14rem;
+}
+.au-dock .au-track::-webkit-slider-thumb {
+  box-shadow: none;
+}
+.au-dock .au-track::-moz-range-thumb {
+  box-shadow: none;
+}
+.au-dock .au-vol__panel .au-track {
+  --au-on: var(--b-ink);
+  --au-off: var(--b-rule-soft);
+}
+.au-dock__narrow {
+  display: none;
+}
+
+/* A phone: Play, the title, the time and Close. The seek line and volume go;
+   the phone's own buttons do volume. */
+@media (max-width: 640px) {
+  .au-dock .au-track,
+  .au-dock .au-vol,
+  .au-box .au-vol,
+  .au-dock__wide {
+    display: none;
+  }
+  .au-dock__narrow {
+    display: inline;
+  }
+  .au-dock__in {
+    padding: 10px var(--page-gutter);
+    gap: 10px;
+  }
+  .au-dock__t a {
+    font-size: var(--text-sm);
+  }
+}

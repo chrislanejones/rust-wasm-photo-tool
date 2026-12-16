@@ -23,7 +23,7 @@
  * The prerender imports this module under Node and never calls one.
  */
 
-import { readZip } from "./ora";
+import { readZip, type OraDoc, type OraLayer } from "./ora";
 
 export const IHORSE_MIMETYPE = "application/vnd.imagehorse.project";
 const FORMAT = "imagehorse-project";
@@ -77,6 +77,8 @@ export interface IhLayer {
   id: number;
   name: string;
   kind: "canvas" | "content";
+  /** Where its PNG sits in the ZIP, e.g. `layers/3.png`. */
+  path: string;
   visible: boolean;
   opacity: number;
   bmp: ImageBitmap | null;
@@ -116,14 +118,18 @@ export interface IhPick {
 /* ── reading ──────────────────────────────────────────────────────────── */
 
 type Json = Record<string, unknown>;
-const isObj = (v: unknown): v is Json => !!v && typeof v === "object" && !Array.isArray(v);
-const num = (v: unknown, d = 0) => (typeof v === "number" && Number.isFinite(v) ? v : d);
-const byte = (v: unknown, d = 0) => Math.max(0, Math.min(255, Math.round(num(v, d))));
+const isObj = (v: unknown): v is Json =>
+  !!v && typeof v === "object" && !Array.isArray(v);
+const num = (v: unknown, d = 0) =>
+  typeof v === "number" && Number.isFinite(v) ? v : d;
+const byte = (v: unknown, d = 0) =>
+  Math.max(0, Math.min(255, Math.round(num(v, d))));
 const str = (v: unknown, d = "") => (typeof v === "string" ? v : d);
 /** A CSS color a person can read too: hex when opaque, rgba() when not. */
 const rgba = (r: unknown, g: unknown, b: unknown, a: unknown = 255) => {
   const al = byte(a, 255);
-  if (al === 255) return `#${[r, g, b].map((v) => byte(v).toString(16).padStart(2, "0")).join("")}`;
+  if (al === 255)
+    return `#${[r, g, b].map((v) => byte(v).toString(16).padStart(2, "0")).join("")}`;
   return `rgba(${byte(r)}, ${byte(g)}, ${byte(b)}, ${(al / 255).toFixed(2)})`;
 };
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -171,22 +177,35 @@ function readShape(o: Json): IhShape {
     rotation: num(o.rotation),
     number: Math.max(0, Math.round(num(o.number))),
     letter: byte(o.label_kind) === 1,
-    fill: fk === 1 || fk === 2 ? rgba(o.fill_r, o.fill_g, o.fill_b, o.fill_a) : null,
+    fill:
+      fk === 1 || fk === 2
+        ? rgba(o.fill_r, o.fill_g, o.fill_b, o.fill_a)
+        : null,
     points,
   };
 }
 
-async function bitmap(bytes: Uint8Array<ArrayBuffer>, what: string): Promise<{ bmp: ImageBitmap; url: string }> {
+async function bitmap(
+  bytes: Uint8Array<ArrayBuffer>,
+  what: string,
+): Promise<{ bmp: ImageBitmap; url: string }> {
   const blob = new Blob([bytes], { type: "image/png" });
   try {
-    return { bmp: await createImageBitmap(blob), url: URL.createObjectURL(blob) };
+    return {
+      bmp: await createImageBitmap(blob),
+      url: URL.createObjectURL(blob),
+    };
   } catch {
     throw new Error(`${what} isn't a PNG this browser can read.`);
   }
 }
 
 /** The stored grayscale mask turned into an alpha mask, and what it hides. */
-function maskAlpha(bmp: ImageBitmap, w: number, h: number): { alpha: HTMLCanvasElement; hidden: number } {
+function maskAlpha(
+  bmp: ImageBitmap,
+  w: number,
+  h: number,
+): { alpha: HTMLCanvasElement; hidden: number } {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -207,12 +226,18 @@ function maskAlpha(bmp: ImageBitmap, w: number, h: number): { alpha: HTMLCanvasE
 
 /** Open a .ihorse. Throws an Error with a sentence for a person when the file
  *  is not a project this viewer can read. */
-export async function parseIhorse(buf: ArrayBuffer, fileName: string, size: number): Promise<IhDoc> {
+export async function parseIhorse(
+  buf: ArrayBuffer,
+  fileName: string,
+  size: number,
+): Promise<IhDoc> {
   let z: ReturnType<typeof readZip>;
   try {
     z = readZip(buf);
   } catch {
-    throw new Error("This isn't a ZIP archive, so it can't be a .ihorse project.");
+    throw new Error(
+      "This isn't a ZIP archive, so it can't be a .ihorse project.",
+    );
   }
   const dec = new TextDecoder();
   const first = [...z.entries].sort((a, b) => a.lo - b.lo)[0];
@@ -227,25 +252,37 @@ export async function parseIhorse(buf: ArrayBuffer, fileName: string, size: numb
     );
   }
   const mb = await z.read("project.json");
-  if (!mb) throw new Error("This project is missing project.json, its layer list.");
+  if (!mb)
+    throw new Error("This project is missing project.json, its layer list.");
   let m: unknown;
   try {
     m = JSON.parse(dec.decode(mb));
   } catch {
     throw new Error("project.json couldn't be read: the JSON is malformed.");
   }
-  if (!isObj(m) || m.format !== FORMAT) throw new Error("project.json doesn't describe an Image Horse project.");
+  if (!isObj(m) || m.format !== FORMAT)
+    throw new Error("project.json doesn't describe an Image Horse project.");
   if (num(m.minReaderVersion, 1) > READER_VERSION) {
-    throw new Error("A newer version of Image Horse made this project. Open it in the editor.");
+    throw new Error(
+      "A newer version of Image Horse made this project. Open it in the editor.",
+    );
   }
   const w = num(m.width);
   const h = num(m.height);
-  if (!Number.isInteger(w) || !Number.isInteger(h) || w < 1 || h < 1 || w > MAX_SIDE || h > MAX_SIDE) {
+  if (
+    !Number.isInteger(w) ||
+    !Number.isInteger(h) ||
+    w < 1 ||
+    h < 1 ||
+    w > MAX_SIDE ||
+    h > MAX_SIDE
+  ) {
     throw new Error("This project's size is out of range.");
   }
   const raw = Array.isArray(m.layers) ? m.layers : null;
   if (!raw || raw.length === 0) throw new Error("This project has no layers.");
-  if (raw.length > MAX_LAYERS) throw new Error(`This project has more than ${MAX_LAYERS} layers.`);
+  if (raw.length > MAX_LAYERS)
+    throw new Error(`This project has more than ${MAX_LAYERS} layers.`);
   const activeLayer = num(m.activeLayer, -1);
 
   const layers: IhLayer[] = [];
@@ -254,9 +291,13 @@ export async function parseIhorse(buf: ArrayBuffer, fileName: string, size: numb
   try {
     for (let i = 0; i < raw.length; i++) {
       const l = raw[i];
-      if (!isObj(l)) throw new Error(`Layer ${i + 1} in project.json isn't a layer.`);
+      if (!isObj(l))
+        throw new Error(`Layer ${i + 1} in project.json isn't a layer.`);
       const pixels = str(l.pixels);
-      if (!SAFE_PATH.test(pixels)) throw new Error(`Layer ${i + 1} points at a file this viewer won't read.`);
+      if (!SAFE_PATH.test(pixels))
+        throw new Error(
+          `Layer ${i + 1} points at a file this viewer won't read.`,
+        );
       const bytes = await z.read(pixels);
       let bmp: ImageBitmap | null = null;
       let url: string | null = null;
@@ -268,9 +309,13 @@ export async function parseIhorse(buf: ArrayBuffer, fileName: string, size: numb
         urls.push(url);
       }
       let mask: IhMask | null = null;
-      const maskPath = l.mask === undefined || l.mask === null ? null : str(l.mask);
+      const maskPath =
+        l.mask === undefined || l.mask === null ? null : str(l.mask);
       if (maskPath !== null) {
-        if (!SAFE_PATH.test(maskPath)) throw new Error(`Layer ${i + 1}'s mask points at a file this viewer won't read.`);
+        if (!SAFE_PATH.test(maskPath))
+          throw new Error(
+            `Layer ${i + 1}'s mask points at a file this viewer won't read.`,
+          );
         const mbytes = await z.read(maskPath);
         if (mbytes) {
           const b = await bitmap(mbytes, `The mask of layer ${i + 1}`);
@@ -281,11 +326,17 @@ export async function parseIhorse(buf: ArrayBuffer, fileName: string, size: numb
       }
       const ov = isObj(l.overlay) ? l.overlay : null;
       const overlay =
-        ov && HEX.test(str(ov.color)) ? { color: str(ov.color), opacity: Math.max(0, Math.min(1, num(ov.opacity))) } : null;
+        ov && HEX.test(str(ov.color))
+          ? {
+              color: str(ov.color),
+              opacity: Math.max(0, Math.min(1, num(ov.opacity))),
+            }
+          : null;
       layers.push({
         id: i,
         name: str(l.name, `Layer ${i + 1}`).slice(0, 200) || `Layer ${i + 1}`,
         kind: l.kind === "canvas" ? "canvas" : "content",
+        path: pixels,
         visible: l.visible !== false,
         opacity: Math.max(0, Math.min(1, num(l.opacity, 1))),
         bmp,
@@ -293,8 +344,12 @@ export async function parseIhorse(buf: ArrayBuffer, fileName: string, size: numb
         bytes: bytes ? bytes.length : 0,
         mask,
         overlay,
-        texts: (Array.isArray(l.texts) ? l.texts : []).filter(isObj).map(readText),
-        shapes: (Array.isArray(l.shapes) ? l.shapes : []).filter(isObj).map(readShape),
+        texts: (Array.isArray(l.texts) ? l.texts : [])
+          .filter(isObj)
+          .map(readText),
+        shapes: (Array.isArray(l.shapes) ? l.shapes : [])
+          .filter(isObj)
+          .map(readShape),
         active: i === activeLayer,
       });
     }
@@ -316,18 +371,32 @@ export async function parseIhorse(buf: ArrayBuffer, fileName: string, size: numb
 
   const missing = layers.filter((l) => !l.bmp).length;
   const masks = layers.filter((l) => l.mask).length;
-  const objects = layers.reduce((n, l) => n + l.texts.length + l.shapes.length, 0);
+  const objects = layers.reduce(
+    (n, l) => n + l.texts.length + l.shapes.length,
+    0,
+  );
   const checks = [
-    { label: "mimetype is the first entry, stored", ok: first?.name === "mimetype" && first.method === 0 },
+    {
+      label: "mimetype is the first entry, stored",
+      ok: first?.name === "mimetype" && first.method === 0,
+    },
     { label: `project.json, version ${num(m.version, 1)}`, ok: true },
     {
-      label: missing ? `${missing} of ${layers.length} layer PNGs missing` : `${layers.length} layer PNGs`,
+      label: missing
+        ? `${missing} of ${layers.length} layer PNGs missing`
+        : `${layers.length} layer PNGs`,
       ok: missing === 0,
     },
-    { label: `${objects} editable ${objects === 1 ? "object" : "objects"}`, ok: true },
+    {
+      label: `${objects} editable ${objects === 1 ? "object" : "objects"}`,
+      ok: true,
+    },
     { label: `${masks} ${masks === 1 ? "mask" : "masks"}`, ok: true },
     { label: merged ? "mergedimage.png" : "No mergedimage.png", ok: !!merged },
-    { label: z.has("Thumbnails/thumbnail.png") ? "Thumbnail" : "No thumbnail", ok: z.has("Thumbnails/thumbnail.png") },
+    {
+      label: z.has("Thumbnails/thumbnail.png") ? "Thumbnail" : "No thumbnail",
+      ok: z.has("Thumbnails/thumbnail.png"),
+    },
   ];
 
   return {
@@ -348,14 +417,19 @@ export async function parseIhorse(buf: ArrayBuffer, fileName: string, size: numb
 /** What a project holds that its picture does not show. The editor says the
  *  same when it saves one (projectPrivacyNotes in app/src/lib/ihorse). */
 export function privacyNotes(layers: readonly IhLayer[]): string[] {
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const plural = (n: number, one: string, many: string) =>
+    `${n} ${n === 1 ? one : many}`;
   const hidden = layers.filter((l) => !l.visible).length;
   const clear = layers.filter((l) => l.visible && l.opacity === 0).length;
   const masks = layers.filter((l) => l.mask && l.mask.hidden > 0).length;
   return [
-    hidden ? `${plural(hidden, "hidden layer", "hidden layers")}, saved in full` : "",
+    hidden
+      ? `${plural(hidden, "hidden layer", "hidden layers")}, saved in full`
+      : "",
     clear ? `${plural(clear, "layer", "layers")} at 0% opacity` : "",
-    masks ? `${plural(masks, "mask", "masks")}: the pixels a mask hides are still in the file` : "",
+    masks
+      ? `${plural(masks, "mask", "masks")}: the pixels a mask hides are still in the file`
+      : "",
   ].filter(Boolean);
 }
 
@@ -393,12 +467,18 @@ const SHAPE_NAMES: Record<number, string> = {
   41: "Oval",
 };
 
-export const pinLabel = (s: IhShape) => (s.letter ? String.fromCharCode(64 + Math.min(26, Math.max(1, s.number))) : String(s.number));
+export const pinLabel = (s: IhShape) =>
+  s.letter
+    ? String.fromCharCode(64 + Math.min(26, Math.max(1, s.number)))
+    : String(s.number);
 
 /** "Arrow", "Pin 2", "Diagram shape". */
 export function shapeName(s: IhShape): string {
   if (s.kind === 5) return `Pin ${pinLabel(s)}`;
-  return SHAPE_NAMES[s.kind] ?? (s.kind >= 11 && s.kind <= 40 ? "Diagram shape" : "Shape");
+  return (
+    SHAPE_NAMES[s.kind] ??
+    (s.kind >= 11 && s.kind <= 40 ? "Diagram shape" : "Shape")
+  );
 }
 
 /* ── drawing ──────────────────────────────────────────────────────────── */
@@ -471,8 +551,13 @@ function drawText(g: CanvasRenderingContext2D, t: IhText) {
   g.textBaseline = "alphabetic";
   b.ls.forEach((line, i) => {
     const lw = g.measureText(line).width;
-    const inset = t.align === 1 ? (b.textW - lw) / 2 : t.align === 2 ? b.textW - lw : 0;
-    g.fillText(line, b.x + b.pad + b.inner + inset, b.y + b.pad + b.inner + i * b.lineH + t.size * ASCENT);
+    const inset =
+      t.align === 1 ? (b.textW - lw) / 2 : t.align === 2 ? b.textW - lw : 0;
+    g.fillText(
+      line,
+      b.x + b.pad + b.inner + inset,
+      b.y + b.pad + b.inner + i * b.lineH + t.size * ASCENT,
+    );
   });
   g.restore();
 }
@@ -535,8 +620,14 @@ function drawShape(g: CanvasRenderingContext2D, s: IhShape) {
         const len = Math.max(12, g.lineWidth * 3);
         g.beginPath();
         g.moveTo(s.x1, s.y1);
-        g.lineTo(s.x1 - len * Math.cos(a - 0.45), s.y1 - len * Math.sin(a - 0.45));
-        g.lineTo(s.x1 - len * Math.cos(a + 0.45), s.y1 - len * Math.sin(a + 0.45));
+        g.lineTo(
+          s.x1 - len * Math.cos(a - 0.45),
+          s.y1 - len * Math.sin(a - 0.45),
+        );
+        g.lineTo(
+          s.x1 - len * Math.cos(a + 0.45),
+          s.y1 - len * Math.sin(a + 0.45),
+        );
         g.closePath();
         g.fillStyle = s.color;
         g.fill();
@@ -588,7 +679,10 @@ function drawShape(g: CanvasRenderingContext2D, s: IhShape) {
       for (let i = 0; i < 10; i++) {
         const a = -Math.PI / 2 + (i * Math.PI) / 5;
         const k = i % 2 ? 0.45 : 1;
-        pts.push([cx + (Math.cos(a) * w * k) / 2, cy + (Math.sin(a) * h * k) / 2]);
+        pts.push([
+          cx + (Math.cos(a) * w * k) / 2,
+          cy + (Math.sin(a) * h * k) / 2,
+        ]);
       }
       polygon(g, pts);
       finish();
@@ -647,7 +741,12 @@ function outline(g: CanvasRenderingContext2D, d: IhDoc, p: IhPick) {
     r = { x: b.x, y: b.y, w: b.w, h: b.h };
   } else {
     const s = o as IhShape;
-    r = { x: Math.min(s.x0, s.x1), y: Math.min(s.y0, s.y1), w: Math.abs(s.x1 - s.x0), h: Math.abs(s.y1 - s.y0) };
+    r = {
+      x: Math.min(s.x0, s.x1),
+      y: Math.min(s.y0, s.y1),
+      w: Math.abs(s.x1 - s.x0),
+      h: Math.abs(s.y1 - s.y0),
+    };
   }
   const k = Math.max(1, d.w / 800);
   g.save();
@@ -687,4 +786,63 @@ export function drawIhorse(c: HTMLCanvasElement, d: IhDoc, o: DrawOptions) {
   }
   g.globalAlpha = 1;
   if (o.pick) outline(g, d, o.pick);
+}
+
+/** One layer on its own, at its opacity, for the pulled-apart view. */
+export function drawLayer(c: HTMLCanvasElement, d: IhDoc, l: IhLayer) {
+  if (c.width !== d.w) c.width = d.w;
+  if (c.height !== d.h) c.height = d.h;
+  const g = c.getContext("2d");
+  if (!g) return;
+  g.clearRect(0, 0, d.w, d.h);
+  g.globalAlpha = l.opacity;
+  g.drawImage(renderLayer(l, d.w, d.h), 0, 0);
+  g.globalAlpha = 1;
+}
+
+/** The project as a .ora document, so lib/ora's .ora and PSD writers can save
+ *  it. Each layer is flattened the way the engine draws it: its text, shapes,
+ *  overlay and mask become paint. The caller releases it with releaseOra. */
+export async function toOraDoc(d: IhDoc): Promise<OraDoc> {
+  const layers: OraLayer[] = [];
+  try {
+    for (const l of d.layers) {
+      const c = renderLayer(l, d.w, d.h);
+      const blob = await new Promise<Blob | null>((r) =>
+        c.toBlob(r, "image/png"),
+      );
+      if (!blob) throw new Error("The browser couldn't encode the PNG.");
+      layers.push({
+        id: l.id,
+        name: l.name,
+        src: l.path,
+        x: 0,
+        y: 0,
+        opacity: l.opacity,
+        group: 1,
+        visible: l.visible,
+        op: "svg:src-over",
+        selected: l.active,
+        depth: 0,
+        bmp: await createImageBitmap(c),
+        bytes: blob.size,
+        png: new Uint8Array(await blob.arrayBuffer()),
+      });
+    }
+  } catch (e) {
+    for (const l of layers) l.bmp?.close();
+    throw e;
+  }
+  return {
+    kind: "ora",
+    fileName: d.fileName,
+    size: d.size,
+    w: d.w,
+    h: d.h,
+    layers,
+    merged: null,
+    version: "0.0.3",
+    warnings: [],
+    checks: [],
+  };
 }

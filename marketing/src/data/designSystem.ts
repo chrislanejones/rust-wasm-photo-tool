@@ -841,9 +841,6 @@ export const SITE_RADII: readonly { token: string; use: string }[] = [
 export const SITE_COMPONENTS: readonly { name: string; cls: string; what: string; source: string }[] = [
   { name: "CTA", cls: ".cta", what: "The pill button. Fill is the main action, outline is the second, and a large size is for heroes.", source: "marketing/src/styles.css" },
   { name: "Tag", cls: ".tag", what: "A mono pill for a label: where code runs, the kind of change, the latest release.", source: "marketing/src/styles.css" },
-  { name: "Tile", cls: ".trail-tile", what: "A filter button with a count under its label. The Trail Log's months use it, and so do the two tabs on this page.", source: "marketing/src/trail.css" },
-  { name: "Action button", cls: ".arch-btn", what: "A large outline button for a download or a doc, stacked in a pair at the end of a page.", source: "marketing/src/architecture.css" },
-  { name: "Next cards", cls: ".tp-next", what: "The cards at the end of a page that say where to go next.", source: "marketing/src/tool-page.css" },
   { name: "Skip link", cls: ".skip", what: "The first Tab stop on every page. It stays off screen until it has focus, then jumps past the nav.", source: "marketing/src/styles.css" },
 ];
 

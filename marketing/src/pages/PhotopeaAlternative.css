@@ -1,0 +1,158 @@
+/* Photopea comparison: page styles, ported from the 2026-12 mock-up. Prefix cp-. */
+
+.cp-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg) var(--space-md);
+  padding-top: var(--space-xs);
+}
+.cp-card {
+  position: relative;
+  flex: 1 1 16rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+}
+.cp-card h3 {
+  font-size: var(--text-xl);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.cp-card p:not(.ih-tab),
+.cp-card li {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.cp-card ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.cp-card li {
+  padding: 8px 0;
+  border-top: 1px solid var(--b-rule-soft);
+}
+
+.cp-box {
+  position: relative;
+  padding: var(--space-lg) var(--space-lg) var(--space-md);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+}
+.cp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr) minmax(0, 1.3fr);
+  gap: var(--space-xs) var(--space-lg);
+  align-items: baseline;
+  padding: 11px 0;
+  border-top: 1px solid var(--b-rule-soft);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.cp-row > b {
+  font: 700 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(44% 0.17 45);
+}
+.cp-row > span:nth-child(2) {
+  color: var(--b-ink);
+  font-weight: 600;
+}
+.cp-row > span:nth-child(3) {
+  color: var(--b-ink-2);
+}
+.cp-head {
+  border-top: 0;
+  padding-top: 0;
+}
+.cp-head > span:nth-child(n) {
+  font: 700 var(--text-md) var(--font-body);
+  color: var(--b-ink);
+  letter-spacing: -0.01em;
+}
+.cp-foot {
+  margin: 0;
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--b-rule-soft);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+}
+.cp-foot a,
+.cp-q a {
+  color: oklch(44% 0.17 45);
+}
+
+/* The sticky note beside the headline. */
+.cp-note {
+  flex: 0 1 17rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  background: linear-gradient(oklch(86% 0.13 95) 0 26px, oklch(91% 0.12 97) 26px);
+  color: oklch(26% 0.04 80);
+  box-shadow: 0 1px 1px oklch(0% 0 0 / 0.12), 0 14px 22px -10px oklch(30% 0.05 60 / 0.45);
+  border-bottom-right-radius: 26px 6px;
+  transform: rotate(2deg);
+}
+.cp-note strong {
+  font-size: var(--text-md);
+  line-height: 1.25;
+}
+.cp-note p {
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.cp-q {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-md);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-sm);
+  background: var(--b-card);
+}
+.cp-q h3 {
+  font-size: var(--text-md);
+  line-height: 1.3;
+}
+.cp-q p:not(.ih-num) {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+}
+
+/* phone: the table becomes one stack per row, each cell saying whose it is */
+@media (max-width: 640px) {
+  .cp-row {
+    grid-template-columns: 1fr;
+  }
+  .cp-head {
+    display: none;
+  }
+  .cp-row > span:nth-child(2)::before {
+    content: "Image Horse: ";
+    font-weight: 700;
+  }
+  .cp-row > span:nth-child(3)::before {
+    content: "Photopea: ";
+    font-weight: 700;
+    color: var(--b-ink);
+  }
+}

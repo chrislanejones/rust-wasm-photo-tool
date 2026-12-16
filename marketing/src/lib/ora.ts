@@ -199,6 +199,10 @@ interface OraCheck {
 }
 
 export interface OraDoc {
+  /** What the file was: a .ora read by `parseOra`, or a .psd read by
+   *  lib/psd.ts. Both land in this one shape so the viewer and every export
+   *  treat them alike. */
+  kind: "ora" | "psd";
   fileName: string;
   size: number;
   w: number;
@@ -324,7 +328,7 @@ export async function parseOra(buf: ArrayBuffer, fileName: string, size: number)
     { label: merged ? "mergedimage.png" : "No mergedimage.png", ok: !!merged },
     { label: z.has("Thumbnails/thumbnail.png") ? "Thumbnails/thumbnail.png" : "No thumbnail", ok: z.has("Thumbnails/thumbnail.png") },
   ];
-  return { fileName, size, w: cw, h: ch, layers, merged, version, warnings, checks };
+  return { kind: "ora", fileName, size, w: cw, h: ch, layers, merged, version, warnings, checks };
 }
 
 /** Let go of every bitmap and blob URL a document holds. */
@@ -480,8 +484,9 @@ export async function makeOra(d: OraDoc): Promise<Blob> {
  * canvas or placed off the origin land where they sat in the .ora.
  */
 
-/** OpenRaster composite-op → PSD blend key. Unlisted ops are written Normal. */
-const PSD_BLEND: Record<string, string> = {
+/** OpenRaster composite-op → PSD blend key. Unlisted ops are written Normal.
+ *  lib/psd.ts reads it the other way round. */
+export const PSD_BLEND: Record<string, string> = {
   "svg:src-over": "norm",
   "svg:multiply": "mul ",
   "svg:screen": "scrn",
@@ -586,21 +591,30 @@ function packChannel(plane: Uint8Array, w: number, h: number): Bytes {
   return out.out();
 }
 
-export async function makePsd(d: OraDoc): Promise<Blob> {
-  const W = d.w;
-  const H = d.h;
-  // PSD lists layers bottom first; the document holds them top first.
-  const layers = d.layers.filter((l) => l.bmp).slice().reverse();
-  const recs: { l: OraLayer; w: number; h: number; chans: { id: number; data: Bytes }[] }[] = [];
+/** One layer as `encodePsd` takes it: its pixels and where they sit. */
+export interface PsdOutLayer {
+  name: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** w × h RGBA, not premultiplied. */
+  rgba: Uint8Array | Uint8ClampedArray;
+  /** 0–1. */
+  opacity: number;
+  visible: boolean;
+  /** A PSD blend key, e.g. "norm", "mul ". */
+  blend: string;
+}
+
+/** Write the PSD bytes. Layers bottom first, as the file lists them; `flat`
+ *  is the W × H RGBA picture a reader that ignores layers shows. No DOM: the
+ *  canvas work is `makePsd`'s, so this runs under Node for the round-trip
+ *  test in scripts/psd.test.mjs. */
+export async function encodePsd(W: number, H: number, layers: PsdOutLayer[], flat: Uint8Array | Uint8ClampedArray): Promise<Bytes> {
+  const recs: { l: PsdOutLayer; chans: { id: number; data: Bytes }[] }[] = [];
   for (const l of layers) {
-    const w = l.bmp!.width;
-    const h = l.bmp!.height;
-    const c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
-    const g = c.getContext("2d", { willReadFrequently: true })!;
-    g.drawImage(l.bmp!, 0, 0);
-    const px = g.getImageData(0, 0, w, h).data;
+    const { w, h, rgba: px } = l;
     // Channel -1 is transparency, then R, G, B.
     const pl = [0, 1, 2, 3].map(() => new Uint8Array(w * h));
     for (let i = 0, p = 0; i < px.length; i += 4, p++) {
@@ -614,24 +628,24 @@ export async function makePsd(d: OraDoc): Promise<Blob> {
       chans.push({ id: k - 1, data: packChannel(pl[k], w, h) });
       await tick();
     }
-    recs.push({ l, w, h, chans });
+    recs.push({ l, chans });
   }
 
   const li = new BW(1 << 20);
   li.u16(recs.length);
-  for (const { l, w, h, chans } of recs) {
+  for (const { l, chans } of recs) {
     li.u32(l.y);
     li.u32(l.x);
-    li.u32(l.y + h);
-    li.u32(l.x + w);
+    li.u32(l.y + l.h);
+    li.u32(l.x + l.w);
     li.u16(4);
     for (const ch of chans) {
       li.u16(ch.id & 0xffff);
       li.u32(ch.data.length);
     }
     li.str("8BIM");
-    li.str(PSD_BLEND[l.op] ?? "norm");
-    li.u8(Math.round(255 * Math.min(1, l.opacity * l.group)));
+    li.str(l.blend);
+    li.u8(Math.round(255 * Math.min(1, Math.max(0, l.opacity))));
     li.u8(0); // clipping: base
     li.u8(l.visible ? 0 : 2); // flags: bit 1 = hidden
     li.u8(0); // filler
@@ -662,13 +676,11 @@ export async function makePsd(d: OraDoc): Promise<Blob> {
   const info = li.out();
   await tick();
 
-  // The flattened image, on white: a reader that ignores layers shows this.
-  const px = composite(d, true).getContext("2d")!.getImageData(0, 0, W, H).data;
   const rows = new BW(W * H + H * 6 + 64);
   const lens = new Uint16Array(H * 3);
   const plane = new Uint8Array(W * H);
   for (let ch = 0; ch < 3; ch++) {
-    for (let i = ch, p = 0; i < px.length; i += 4, p++) plane[p] = px[i];
+    for (let i = ch, p = 0; i < flat.length; i += 4, p++) plane[p] = flat[i];
     packRows(plane, W, H, rows, lens, ch * H);
     await tick();
   }
@@ -691,12 +703,41 @@ export async function makePsd(d: OraDoc): Promise<Blob> {
   out.u16(1); // image data: RLE
   for (const l of lens) out.u16(l);
   out.bytes(rows.out());
-  return new Blob([out.out()], { type: "image/vnd.adobe.photoshop" });
+  return out.out();
+}
+
+export async function makePsd(d: OraDoc): Promise<Blob> {
+  // PSD lists layers bottom first; the document holds them top first.
+  const layers: PsdOutLayer[] = [];
+  for (const l of d.layers.filter((l) => l.bmp).reverse()) {
+    const w = l.bmp!.width;
+    const h = l.bmp!.height;
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const g = c.getContext("2d", { willReadFrequently: true })!;
+    g.drawImage(l.bmp!, 0, 0);
+    layers.push({
+      name: l.name,
+      x: l.x,
+      y: l.y,
+      w,
+      h,
+      rgba: g.getImageData(0, 0, w, h).data,
+      opacity: l.opacity * l.group,
+      visible: l.visible,
+      blend: PSD_BLEND[l.op] ?? "norm",
+    });
+    await tick();
+  }
+  // The flattened image, on white: a reader that ignores layers shows this.
+  const flat = composite(d, true).getContext("2d")!.getImageData(0, 0, d.w, d.h).data;
+  return new Blob([await encodePsd(d.w, d.h, layers, flat)], { type: "image/vnd.adobe.photoshop" });
 }
 
 /* ── the sample ───────────────────────────────────────────────────────── */
 
-const toPng = (c: HTMLCanvasElement) =>
+export const toPng = (c: HTMLCanvasElement) =>
   new Promise<Bytes>((resolve, reject) =>
     c.toBlob((b) => (b ? b.arrayBuffer().then((a) => resolve(new Uint8Array(a))) : reject(new Error("toBlob failed"))), "image/png"),
   );
