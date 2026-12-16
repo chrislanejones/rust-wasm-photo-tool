@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm *)",
+      "Bash(npx playwright *)",
+      "Bash(playwright *)"
+    ],
+    "deny": [
+      "Bash(pnpm publish *)"
+    ]
+  }
+}
