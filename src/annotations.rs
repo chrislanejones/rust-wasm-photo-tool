@@ -4209,11 +4209,11 @@ mod annotated_layer_read_tests {
     fn reads_exactly_what_a_flatten_would_burn_in() {
         let mut t = with_shape();
         let i = t.active;
-        let read = decode_png(&t.get_layer_png_with_annotations(i)).unwrap().0;
-        let raw = decode_png(&t.get_layer_png(i)).unwrap().0;
+        let read = decode_png(&t.get_layer_png_with_annotations(i)).unwrap().0; // allow: rust-panic
+        let raw = decode_png(&t.get_layer_png(i)).unwrap().0; // allow: rust-panic
         assert_ne!(read, raw, "the shape is drawn into the read");
         assert!(t.flatten_text_annotations());
-        let flat = decode_png(&t.get_layer_png(i)).unwrap().0;
+        let flat = decode_png(&t.get_layer_png(i)).unwrap().0; // allow: rust-panic
         assert_eq!(read, flat, "the same pixels as burning it in");
     }
 
@@ -4232,8 +4232,16 @@ mod annotated_layer_read_tests {
         let _ = t.get_layer_png_with_annotations(i);
         assert_eq!((t.undo_count(), t.redo_count()), (undo, redo));
         assert!(redo > 0);
-        assert_eq!(t.get_layer_shape_annotations(i), shapes, "the shape is still live");
-        assert_eq!(t.get_layer_png(i), raw, "the layer's own pixels are untouched");
+        assert_eq!(
+            t.get_layer_shape_annotations(i),
+            shapes,
+            "the shape is still live"
+        );
+        assert_eq!(
+            t.get_layer_png(i),
+            raw,
+            "the layer's own pixels are untouched"
+        );
     }
 
     #[test]

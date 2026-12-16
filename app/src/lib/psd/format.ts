@@ -6,7 +6,7 @@
 export const PSD_EXTENSION = ".psd";
 /** Photoshop's Large Document Format: the same file with wider fields, read
  *  by the same codec within the same limits (Night 2). Opened, never written. */
-export const PSB_EXTENSION = ".psb";
+const PSB_EXTENSION = ".psb";
 /** The registered type, and what the Download writes. */
 export const PSD_MIME = "image/vnd.adobe.photoshop";
 /** For file inputs' `accept`. Browsers disagree on a .psd's type, so the

@@ -85,6 +85,14 @@ export async function readPsdFile(file: File): Promise<LayeredDocument> {
 
 /** Write a LayeredDocument as a PSD. The document's planes are TRANSFERRED to
  *  the worker when there is one: the caller must not use them afterwards. */
+/** The error a failed worker write shows, carrying what went wrong. Built
+ *  here because the app's ES2020 lib has no `cause` option on `Error`. */
+function writeFailed(cause: unknown): Error {
+  const err = new Error("The PSD couldn't be written. Export it again.");
+  Object.defineProperty(err, "cause", { value: cause });
+  return err;
+}
+
 export async function writePsdFile(doc: LayeredDocument): Promise<Uint8Array> {
   if ((await ensureReady()) && api) {
     try {
@@ -93,7 +101,7 @@ export async function writePsdFile(doc: LayeredDocument): Promise<Uint8Array> {
       if (e instanceof PsdError) throw e;
       console.error("PSD worker write failed:", e);
       giveUp();
-      throw new Error("The PSD couldn't be written. Export it again.", { cause: e });
+      throw writeFailed(e);
     }
   }
   const { writePsdDocument } = await import("./codec");
