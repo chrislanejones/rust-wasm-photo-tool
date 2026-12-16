@@ -1,6 +1,7 @@
-// Open a .psd as a NEW gallery photo with its layers. The codec reads it
-// (loaded on first use, with ag-psd); the shared layered funnel adds the
-// photo and restores the stack, with the gallery-full and race guards.
+// Open a .psd (or .psb) as a NEW gallery photo with its layers. The codec
+// reads it in the PSD worker (loaded on first use, with ag-psd); the shared
+// layered funnel adds the photo and restores the stack, with the gallery-full
+// and race guards.
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
 import type { AddPhotoOutcome } from "@/lib/addPhotosResult";
@@ -12,10 +13,14 @@ import {
   type AddPhotosFn,
   type LayeredImportResult,
 } from "@/lib/layered/importAsNewPhoto";
+import type { LayeredDocument } from "@/lib/layered/document";
 import { PsdError } from "./format";
 
 interface OpenPsdResult extends LayeredImportResult {
   name: string;
+  /** The file's own merged image, kept only when the open changed how the
+   *  picture looks (`changedLook`), for "Open as Photoshop shows it". */
+  merged: Pick<LayeredDocument, "width" | "height" | "composite"> | null;
 }
 
 async function openPsdAsNewPhoto(
@@ -24,10 +29,26 @@ async function openPsdAsNewPhoto(
   addPhotos: AddPhotosFn,
 ): Promise<OpenPsdResult> {
   assertCanImportLayered(); // before the read: no point decoding a file that can't open
-  const { readPsdDocument } = await import("./codec");
-  const doc = await readPsdDocument(new Uint8Array(await file.arrayBuffer()));
-  const name = file.name.replace(/\.psd$/i, "") || "Photoshop file";
-  return { ...(await importLayeredAsNewPhoto(doc, name, toolRef, addPhotos)), name };
+  // In the PSD worker when there is one (Night 2), else on this thread.
+  const { readPsdFile } = await import("./worker");
+  const doc = await readPsdFile(file);
+  const name = file.name.replace(/\.ps[db]$/i, "") || "Photoshop file";
+  const merged =
+    doc.changedLook && doc.composite ? { width: doc.width, height: doc.height, composite: doc.composite } : null;
+  return { ...(await importLayeredAsNewPhoto(doc, name, toolRef, addPhotos)), name, merged };
+}
+
+/** The file's merged image as one layer: what Photoshop shows, which the
+ *  layered open could not rebuild (a blend mode, a layer style...). */
+function mergedAsDocument(m: NonNullable<OpenPsdResult["merged"]>): LayeredDocument {
+  return {
+    width: m.width,
+    height: m.height,
+    layers: [{ name: "As Photoshop shows it", visible: true, opacity: 1, rgba: m.composite! }],
+    activeIndex: 0,
+    composite: m.composite,
+    notes: [],
+  };
 }
 
 /** The toast's message for a failed open: ours as written, the rest generic. */
@@ -52,9 +73,16 @@ export async function openPsdWithToast(file: File, deps: PsdOpenDeps): Promise<A
     const r = await openPsdAsNewPhoto(file, deps.stampToolRef, deps.addImages);
     deps.flushToCanvas();
     deps.syncState();
+    const merged = r.merged;
     toast.success(`Opened ${r.name}: ${r.layers} layer${r.layers === 1 ? "" : "s"}`, {
       description: r.notes.length ? r.notes.join(" ") : undefined,
-      duration: r.notes.length ? 10000 : undefined,
+      duration: merged ? 20000 : r.notes.length ? 10000 : undefined,
+      // When the layers can't look the way Photoshop shows them, offer the
+      // file's own picture as a second photo, one layer (Night 2). The open
+      // above is kept either way: the layers are still worth having.
+      action: merged
+        ? { label: "Open as Photoshop shows it", onClick: () => void openMergedWithToast(r.name, merged, deps) }
+        : undefined,
     });
     return r.photoId ? { status: "added", photoId: r.photoId } : { status: "failed", message: "No photo id" };
   } catch (err) {
@@ -62,5 +90,24 @@ export async function openPsdWithToast(file: File, deps: PsdOpenDeps): Promise<A
     console.error("Open .psd failed:", err);
     toast.error(`Couldn't open that PSD. ${message}`);
     return { status: "failed", message };
+  }
+}
+
+/** "Open as Photoshop shows it": the merged image as a new one-layer photo. */
+async function openMergedWithToast(
+  name: string,
+  merged: NonNullable<OpenPsdResult["merged"]>,
+  deps: PsdOpenDeps,
+): Promise<void> {
+  try {
+    await importLayeredAsNewPhoto(mergedAsDocument(merged), `${name} (as in Photoshop)`, deps.stampToolRef, deps.addImages);
+    deps.flushToCanvas();
+    deps.syncState();
+    toast.success(`Opened ${name} as Photoshop shows it, as one layer.`);
+  } catch (err) {
+    console.error("Open .psd merged image failed:", err);
+    const message =
+      err instanceof LayeredImportError ? err.message : isSuperseded(err) ? "Another photo was loading at the same time." : "";
+    toast.error(`Couldn't open the Photoshop picture. ${message}`.trim());
   }
 }

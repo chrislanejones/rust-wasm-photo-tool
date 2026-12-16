@@ -2,10 +2,40 @@
 
 [← The Image Horse Project File (.ihorse)](21-Ihorse-Project-Format.md) · [Contents](README.md)
 
-> **Status: Night 1 built** (2026-12-16). PSD is built in: `app/src/lib/psd/`,
-> on `ag-psd` 31.0.2, with the shared layered bridge in `app/src/lib/layered/`.
-> Nights 2 and 3 are still plans. The decisions were taken as recommended:
-> `ag-psd` now, plugins kept, live text and shapes flattened on export.
+> **Status: Nights 1 and 2 built** (2026-12-16). PSD is built in:
+> `app/src/lib/psd/`, on `ag-psd` 31.0.2, with the shared layered bridge in
+> `app/src/lib/layered/` and the codec in `app/src/workers/psd.worker.ts`.
+> Night 3 is still a plan. The decisions were taken as recommended: `ag-psd`
+> now, plugins kept, and (from Night 2) live text and shapes drawn into the
+> file with the open photo unchanged.
+>
+> **Night 2, as built.** Raster masks and a Normal-mode Color Overlay go both
+> ways; 16-bit opens as 8-bit; `.psb` opens; export reads each layer through
+> the engine's new `get_layer_png_with_annotations` (a copy, no history step);
+> the toast offers **Open as Photoshop shows it** when the open changed the
+> look; the codec runs in a module worker with a main-thread fallback. Two
+> changes from the table below, and one limit:
+> - Every layer style that is on is now **named** in the toast (Drop Shadow,
+>   Stroke...). Night 1 dropped them silently.
+> - A 16-bit file whose merged image has its own transparency makes `ag-psd`
+>   31.0.2 throw ("bitsPerChannel Not supproted"); it is read again without
+>   the merged image, so it opens from its layers and the Photoshop-picture
+>   offer is not made for it.
+> - **Masks and overlays last only while the photo stays loaded.** The
+>   autosave archive does not hold them (ADR-117 says so for `.ihorse`, which
+>   does), and a photo is rebuilt from that archive after a reload AND when
+>   you switch to another photo and back, so both bring the layers back
+>   without them. Save a `.ihorse` before either to keep them. This is true of
+>   any mask or overlay, not only a PSD's; fixing it is a change to the saved
+>   session format, not to PSD, and is not done here.
+> - A mask's Density and Feather (Photoshop's Properties panel) are not
+>   applied: the mask comes in at full strength with hard edges, and the
+>   toast says so (and offers the Photoshop picture). A "Hide All" mask, whose
+>   rectangle is empty, is kept; a mask flagged relative to its layer is
+>   placed at the layer's corner.
+> - Still dropped with a note: vector masks. `ag-psd` hands over the rendered
+>   vector mask (`fromVectorData`), so keeping it as a raster mask when a
+>   layer has no user mask is a possible follow-up.
 > Still to do from Night 1: commit a PSD saved by real Photoshop and one by
 > Photopea or Krita as fixtures (only the owner can make them), measure the
 > 1 GiB cap on a phone or tablet in a window wide enough to edit, write the

@@ -182,7 +182,7 @@ test("Export as PSD, drop it back with no type: the same layers and the same pic
   expect(after.composite, "the reopened picture is pixel for pixel the exported one").toBe(before.composite);
 });
 
-test("a PSD with a group, a mask and a blend mode opens, and the toast names all three", async ({ page }) => {
+test("a PSD with a group, a mask and a blend mode: the mask is kept, the rest is named, Photoshop's picture is offered", async ({ page }) => {
   await openWithPhoto(page);
   const psd = agPsd.writePsdUint8Array(
     {
@@ -200,7 +200,19 @@ test("a PSD with a group, a mask and a blend mode opens, and the toast names all
               left: 8,
               top: 8,
               imageData: solid(8, 8, [30, 200, 60, 255]),
-              mask: { left: 8, top: 8, imageData: solid(8, 8, [255, 255, 255, 255]) },
+              // Hides its left half: x 8..11 at 0, x 12..15 at 255.
+              mask: {
+                left: 8,
+                top: 8,
+                defaultColor: 255,
+                imageData: {
+                  width: 8,
+                  height: 8,
+                  data: Uint8ClampedArray.from({ length: 8 * 8 * 4 }, (_, i) =>
+                    i % 4 === 3 ? 255 : (i >> 2) % 8 < 4 ? 0 : 255,
+                  ),
+                },
+              },
             },
           ],
         },
@@ -212,11 +224,103 @@ test("a PSD with a group, a mask and a blend mode opens, and the toast names all
   await expect(page.getByText("Opened notes: 3 layers", { exact: true })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText(/1 layer group came in as plain layers/)).toBeVisible();
   await expect(page.getByText(/blend modes Image Horse doesn't have \(multiply\)/)).toBeVisible();
-  await expect(page.getByText(/1 layer mask was dropped/)).toBeVisible();
+  await expect(page.getByText(/mask was dropped/)).toHaveCount(0);
   await exposeEngine(page);
   const doc = await readDocument(page);
   expect(doc.layers.map((l) => l.name)).toEqual(["Base", "Shade", "Masked"]);
   expect([doc.width, doc.height]).toEqual([32, 32]);
+  const mask = await page.evaluate(async () => {
+    type T = Record<string, (...a: unknown[]) => Promise<unknown>>;
+    const t = (window as unknown as { __ihTool: T }).__ihTool;
+    const m = (await t.get_layer_mask(2)) as Uint8Array;
+    // Row 10: hidden at x 9 (the mask's left half), revealed at 13 and at 2
+    // (outside the mask's own rectangle, its default color).
+    return [m.length, m[10 * 32 + 9], m[10 * 32 + 13], m[10 * 32 + 2]];
+  });
+  expect(mask, "the mask came in where the file put it").toEqual([32 * 32, 0, 255, 255]);
+
+  // Multiply can't be rebuilt, so the toast offers the file's own picture.
+  await page.getByRole("button", { name: "Open as Photoshop shows it" }).click();
+  await expect(page.getByText("Opened notes as Photoshop shows it, as one layer.")).toBeVisible({ timeout: 60_000 });
+  await expect
+    .poll(async () => {
+      await exposeEngine(page);
+      return (await readDocument(page)).layers.map((l) => l.name);
+    }, { timeout: 30_000 })
+    .toEqual(["As Photoshop shows it"]);
+});
+
+test("Export as PSD leaves the photo as it was, and the file keeps the mask and the Color Overlay", async ({ page }) => {
+  // Night 2: the export draws live shapes into the FILE, not into the photo:
+  // no undo step, the redo step still there, the shape still live.
+  await openWithPhoto(page);
+  await exposeEngine(page);
+  const state = () =>
+    page.evaluate(async () => {
+      type T = Record<string, (...a: unknown[]) => Promise<unknown>>;
+      const t = (window as unknown as { __ihTool: T }).__ihTool;
+      const layers = JSON.parse((await t.get_layers()) as string) as Array<{
+        name: string;
+        hasMask: boolean;
+        overlay: { color: string; opacity: number } | null;
+        shapeCount: number;
+      }>;
+      return {
+        undo: (await t.undo_count()) as number,
+        redo: (await t.redo_count()) as number,
+        composite: (await t.composite_hash_hex()) as string,
+        notes: layers.find((l) => l.name === "Notes")!,
+      };
+    });
+  await page.evaluate(async () => {
+    type T = Record<string, (...a: unknown[]) => Promise<unknown>>;
+    const t = (window as unknown as { __ihTool: T }).__ihTool;
+    const notes = (await t.add_layer("Notes")) as number;
+    await t.set_active_layer(notes);
+    await t.add_shape_annotation(4, 20, 20, 140, 110, "#ff0000", 6, 0, 0, "#000000", "#000000", 0, 0, 0, 0, 0, new Uint16Array(4));
+    await t.mask_paint_down(40, 40, 18, 0, 1, 1, "off");
+    await t.mask_paint_up();
+    await t.set_layer_color_overlay(notes, 0, 128, 255, 0.3);
+    // One step to redo: a flatten would have cleared it.
+    await t.add_shape_annotation(4, 150, 150, 200, 200, "#00aa00", 4, 0, 0, "#000000", "#000000", 0, 0, 0, 0, 0, new Uint16Array(4));
+    await t.undo();
+  });
+  const before = await state();
+  expect(before.redo).toBeGreaterThan(0);
+  expect(before.notes.shapeCount).toBe(1);
+  expect(before.notes.hasMask).toBe(true);
+
+  await page.getByRole("button", { name: "Export", exact: true }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("radiogroup", { name: "Format" }).getByRole("radio", { name: "PSD", exact: true }).click();
+  const [dl] = await Promise.all([
+    page.waitForEvent("download", { timeout: 30_000 }),
+    dialog.getByRole("button", { name: "Download PSD", exact: true }).click(),
+  ]);
+  await expect(page.getByText("Text and shapes are pixels in the file. Here they stay editable.")).toBeVisible({
+    timeout: 10_000,
+  });
+  const bytes = new Uint8Array(readFileSync((await dl.path())!));
+
+  const after = await state();
+  expect(after, "the photo is exactly as it was: history, redo, the live shape, the picture").toEqual(before);
+
+  await page.keyboard.press("Escape");
+  await dropOnWindow(page, "notes.psd", bytes);
+  await expect(page.getByText(/^Opened notes: \d+ layers$/)).toBeVisible({ timeout: 60_000 });
+  await expect
+    .poll(async () => {
+      await exposeEngine(page);
+      const s = await state().catch(() => null);
+      return s && s.composite;
+    }, { message: "the reopened picture is pixel for pixel the exported one", timeout: 30_000 })
+    .toBe(before.composite);
+  const reopened = await state();
+  expect(reopened.notes.hasMask).toBe(true);
+  expect(reopened.notes.overlay?.color).toBe("#0080ff");
+  expect(reopened.notes.overlay?.opacity).toBeCloseTo(0.3, 2);
+  expect(reopened.notes.shapeCount, "in the file the shape is pixels").toBe(0);
+  expect([reopened.undo, reopened.redo], "an opened file starts with no history").toEqual([0, 0]);
 });
 
 test("an opened PSD keeps its layers through a reload, with no edit after the open", async ({ page }) => {
@@ -341,7 +445,7 @@ test("a 32-bit PSD is refused with what to do instead", async ({ page }) => {
   await dropOnWindow(page, "deep.psd", bytes);
   await expect(
     page.getByText(
-      "Couldn't open that PSD. This PSD is 32-bit. Image Horse reads 8-bit PSDs: in Photoshop, Image › Mode › 8 Bits/Channel, then save a copy.",
+      "Couldn't open that PSD. This PSD is 32-bit. Image Horse reads 8-bit and 16-bit PSDs: in Photoshop, Image › Mode › 16 Bits/Channel, then save a copy.",
     ),
   ).toBeVisible({ timeout: 30_000 });
 });

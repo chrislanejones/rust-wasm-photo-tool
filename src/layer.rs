@@ -2229,6 +2229,34 @@ impl ImageHorseTool {
         true
     }
 
+    /// Put a saved Color Overlay back on layer `index`, the overlay's
+    /// counterpart of `restore_layer_mask`: a restore, not an edit, so NO
+    /// history step, and addressed by INDEX because a restore hands out new
+    /// layer ids. A file open sends it right after `finish_layer_restore`, in
+    /// the same burst of engine calls, so nothing can land between the
+    /// rebuild and its overlays. False, and nothing changes, when the index is
+    /// out of range.
+    pub fn restore_layer_color_overlay(
+        &mut self,
+        index: usize,
+        r: u8,
+        g: u8,
+        b: u8,
+        opacity: f64,
+    ) -> bool {
+        let Some(layer) = self.layers.get_mut(index) else {
+            return false;
+        };
+        layer.overlay = Some(ColorOverlay {
+            r,
+            g,
+            b,
+            opacity: sane_opacity(opacity),
+        });
+        self.recomposite();
+        true
+    }
+
     /// JSON of a specific layer's text annotations (mirrors `get_text_annotations`).
     pub fn get_layer_text_annotations(&self, index: usize) -> String {
         match self.layers.get(index) {

@@ -22,7 +22,12 @@
 // second pass decodes pixels with ag-psd's own `totalMemoryLimit` set to the
 // same cap, as a backstop.
 import type { Layer, PixelData, Psd, ReadOptions } from "ag-psd";
-import { compositeLayers, type LayeredDocument, type LayeredLayer } from "@/lib/layered/document";
+import {
+  compositeLayers,
+  type LayeredDocument,
+  type LayeredLayer,
+  type LayeredOverlay,
+} from "@/lib/layered/document";
 import {
   PSD_MAX_LAYERS,
   PSD_MAX_SIDE,
@@ -92,6 +97,9 @@ const COLOR_MODE_NAMES: Record<number, string> = {
 // - A pattern (the document's or a layer's): 4 bytes per pixel of its own
 //   bounds, checked. ag-psd keeps each decoded pattern on the object that
 //   holds it, so it is still alive when the codec allocates its planes.
+// - A 16-bit file: every layer, mask and merged buffer above is a
+//   Uint16Array, so twice the bytes (`createImageDataBitDepth`). Patterns
+//   stay 8-bit.
 const LAYER_BYTES = 4;
 const CMYK_LAYER_BYTES = 9;
 const MASK_BYTES = 4;
@@ -100,6 +108,8 @@ const MERGED_BYTES = 4;
 const CMYK_MERGED_EXTRA_BYTES = 5;
 /** One full-canvas RGBA plane: what each layer becomes, in JS and in wasm. */
 const PLANE_BYTES = 4;
+/** One full-canvas mask: what each kept mask becomes, in JS and in wasm. */
+const MASK_PLANE_BYTES = 1;
 
 type Bounds = { top?: number; left?: number; bottom?: number; right?: number };
 const area = (b: Bounds | undefined) =>
@@ -127,25 +137,32 @@ interface PsdBudget {
 export function psdBudget(psd: Psd): PsdBudget {
   const canvas = psd.width * psd.height;
   const cmyk = psd.colorMode === COLOR_MODE_CMYK;
-  let decode = canvas * (MERGED_BYTES + (cmyk ? CMYK_MERGED_EXTRA_BYTES : 0)) + patternBytes(psd);
+  // Bytes per sample: 2 for a 16-bit file, whose buffers are Uint16Arrays.
+  const depth = psd.bitsPerChannel === 16 ? 2 : 1;
+  let decode = canvas * (MERGED_BYTES * depth + (cmyk ? CMYK_MERGED_EXTRA_BYTES : 0)) + patternBytes(psd);
   let layers = 0;
+  let masks = 0;
   const walk = (nodes: Layer[]) => {
     for (const n of nodes) {
-      decode += area(n) * (cmyk ? CMYK_LAYER_BYTES : LAYER_BYTES);
-      decode += (area(n.mask) + area(n.realMask)) * MASK_BYTES;
+      decode += area(n) * (cmyk ? CMYK_LAYER_BYTES : LAYER_BYTES * depth);
+      decode += (area(n.mask) + area(n.realMask)) * MASK_BYTES * depth;
       decode += patternBytes(n);
       if (n.children) walk(n.children);
-      else if (!n.adjustment) layers++;
+      else if (!n.adjustment) {
+        layers++;
+        if (userMask(n)) masks++;
+      }
     }
   };
   walk(psd.children ?? []);
   // A flat PSD still opens, as one layer made from its merged image.
   const planes = Math.max(1, layers);
+  const maskPlanes = masks * canvas * MASK_PLANE_BYTES;
   return {
     layers,
     // + 1 plane: the composite copy the document keeps for the gallery photo.
-    jsBytes: decode + (planes + 1) * canvas * PLANE_BYTES,
-    engineBytes: planes * canvas * PLANE_BYTES,
+    jsBytes: decode + (planes + 1) * canvas * PLANE_BYTES + maskPlanes,
+    engineBytes: planes * canvas * PLANE_BYTES + maskPlanes,
   };
 }
 
@@ -157,9 +174,9 @@ function checkStructure(psd: Psd, cap: number): void {
       "This PSD is a 1-bit bitmap. Image Horse reads 8-bit PSDs: in Photoshop, Image › Mode › Grayscale, then save a copy.",
     );
   }
-  if (bits !== 8) {
+  if (bits !== 8 && bits !== 16) {
     throw new PsdError(
-      `This PSD is ${bits}-bit. Image Horse reads 8-bit PSDs: in Photoshop, Image › Mode › 8 Bits/Channel, then save a copy.`,
+      `This PSD is ${bits}-bit. Image Horse reads 8-bit and 16-bit PSDs: in Photoshop, Image › Mode › 16 Bits/Channel, then save a copy.`,
     );
   }
   if (!psd.width || !psd.height) throw new PsdError("This PSD has no size.");
@@ -185,11 +202,37 @@ function checkStructure(psd: Psd, cap: number): void {
 interface Losses {
   groups: number;
   blendModes: Set<string>;
-  masks: number;
+  /** Masks on groups: a group comes in as plain layers, so its mask goes. */
+  groupMasks: number;
+  vectorMasks: number;
+  disabledMasks: number;
+  /** Kept masks whose density or feather Image Horse does not apply. */
+  softMasks: number;
+  /** Layer styles the engine has no equivalent for, by name. */
+  styles: Set<string>;
   clipped: number;
   adjustments: number;
   text: number;
   smartObjects: number;
+  /** A group's opacity was pushed into its layers, which differs from
+   *  Photoshop's wherever two of them overlap. */
+  groupOpacity: number;
+}
+
+/** Whether a loss changes how the picture LOOKS, not only how it is built:
+ *  the cue to offer the file's own merged image (`changedLook`). Folders,
+ *  editable text and smart objects come in as the same pixels. */
+function looksDifferent(l: Losses): boolean {
+  return (
+    l.blendModes.size > 0 ||
+    l.groupMasks > 0 ||
+    l.vectorMasks > 0 ||
+    l.softMasks > 0 ||
+    l.styles.size > 0 ||
+    l.clipped > 0 ||
+    l.adjustments > 0 ||
+    l.groupOpacity > 0
+  );
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -201,7 +244,33 @@ function lossNotes(l: Losses): string[] {
     const modes = [...l.blendModes].sort().join(", ");
     notes.push(`Some layers use blend modes Image Horse doesn't have (${modes}). They came in as Normal, so they may look different.`);
   }
-  if (l.masks) notes.push(`${plural(l.masks, "layer mask")} ${l.masks === 1 ? "was" : "were"} dropped. The layer's pixels came in unmasked.`);
+  if (l.groupMasks) {
+    notes.push(
+      `${plural(l.groupMasks, "group mask")} ${l.groupMasks === 1 ? "was" : "were"} dropped. The layers in the group came in unmasked.`,
+    );
+  }
+  if (l.vectorMasks) {
+    notes.push(
+      `${plural(l.vectorMasks, "vector mask")} ${l.vectorMasks === 1 ? "was" : "were"} dropped. Image Horse keeps pixel masks only.`,
+    );
+  }
+  if (l.disabledMasks) {
+    notes.push(`${plural(l.disabledMasks, "turned-off layer mask")} ${l.disabledMasks === 1 ? "was" : "were"} dropped.`);
+  }
+  if (l.softMasks) {
+    notes.push(
+      `${plural(l.softMasks, "layer mask")} ${l.softMasks === 1 ? "uses" : "use"} Density or Feather, which Image Horse doesn't apply. The ${l.softMasks === 1 ? "mask came" : "masks came"} in at full strength with hard edges, so those layers may look different.`,
+    );
+  }
+  if (l.styles.size) {
+    const names = [...l.styles].sort().join(", ");
+    notes.push(`Some layer styles aren't in Image Horse (${names}). They were dropped, so those layers may look different.`);
+  }
+  if (l.groupOpacity) {
+    notes.push(
+      `${plural(l.groupOpacity, "group")} had an opacity below 100%. It was applied to each layer inside, so overlapping layers may look lighter.`,
+    );
+  }
   if (l.clipped) notes.push(`${plural(l.clipped, "clipped layer")} came in unclipped.`);
   if (l.adjustments) notes.push(`${plural(l.adjustments, "adjustment layer")} ${l.adjustments === 1 ? "was" : "were"} dropped; they hold settings, not pixels.`);
   if (l.text) notes.push(`${plural(l.text, "text layer")} came in as pixels, so the text can't be edited.`);
@@ -209,14 +278,23 @@ function lossNotes(l: Losses): string[] {
   return notes;
 }
 
-/** A PixelData from ag-psd as straight 8-bit RGBA. Anything else is refused
- *  before this is reached (see `checkStructure`). */
+/** 16-bit sample → 8-bit, rounded: 65535 / 257 = 255 exactly. */
+const to8 = (v: number) => Math.round(v / 257);
+
+/** A PixelData from ag-psd as straight 8-bit RGBA: the same bytes for an 8-bit
+ *  file, a rounded copy for a 16-bit one. 32-bit is refused before this is
+ *  reached (see `checkStructure`). */
 function rgba8(p: PixelData): Uint8Array {
   const d = p.data;
   if (d instanceof Uint8Array || d instanceof Uint8ClampedArray) {
     return new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
   }
-  throw new PsdError("This PSD's layers aren't 8-bit, and Image Horse only reads 8-bit PSDs.");
+  if (d instanceof Uint16Array) {
+    const out = new Uint8Array(d.length);
+    for (let i = 0; i < d.length; i++) out[i] = to8(d[i]);
+    return out;
+  }
+  throw new PsdError("This PSD's pixels aren't 8-bit or 16-bit, and Image Horse reads only those.");
 }
 
 /** Put a layer's pixels into a full-canvas plane at its offset, clipped to the
@@ -226,7 +304,6 @@ function placeOnCanvas(width: number, height: number, layer: Layer): Uint8Array 
   const out = new Uint8Array(width * height * 4);
   const img = layer.imageData;
   if (!img || img.width === 0 || img.height === 0) return out;
-  const src = rgba8(img);
   const left = layer.left ?? 0;
   const top = layer.top ?? 0;
   const x0 = Math.max(0, left);
@@ -234,13 +311,117 @@ function placeOnCanvas(width: number, height: number, layer: Layer): Uint8Array 
   const x1 = Math.min(width, left + img.width);
   const y1 = Math.min(height, top + img.height);
   if (x1 <= x0 || y1 <= y0) return out;
-  const rowBytes = (x1 - x0) * 4;
+  const rowSamples = (x1 - x0) * 4;
+  const d16 = img.data instanceof Uint16Array ? img.data : null;
+  // An 8-bit layer is copied row by row; a 16-bit one is rounded as it is
+  // placed, so no 8-bit copy of the whole rectangle is made first.
+  const src = d16 ? null : rgba8(img);
   for (let y = y0; y < y1; y++) {
     const s = ((y - top) * img.width + (x0 - left)) * 4;
     const d = (y * width + x0) * 4;
-    out.set(src.subarray(s, s + rowBytes), d);
+    if (src) out.set(src.subarray(s, s + rowSamples), d);
+    else for (let k = 0; k < rowSamples; k++) out[d + k] = to8(d16![s + k]);
   }
   return out;
+}
+
+/** The mask a layer keeps: its user mask, if it has one and it is on. In a
+ *  layer with a vector mask as well, ag-psd's `mask` is the RENDERED vector
+ *  mask (`fromVectorData`) and the user mask is `realMask`. A mask with an
+ *  empty rectangle is all `defaultColor`: kept when that hides the layer
+ *  (Photoshop's "Hide All"), skipped when it reveals everything. */
+function userMask(node: Layer) {
+  const m = node.mask?.fromVectorData ? node.realMask : node.mask;
+  if (!m || m.disabled) return null;
+  return area(m) > 0 || (m.defaultColor ?? 0) < 128 ? m : null;
+}
+
+/** Density below 100% or a feather, set in Photoshop's Properties panel. ag-psd
+ *  reads both but does not apply them to the samples, and neither does the
+ *  engine: the mask comes in at full strength with hard edges. (The values
+ *  sit on `mask` even when the user mask is `realMask`.) */
+function softMask(node: Layer): boolean {
+  return (node.mask?.userMaskDensity ?? 1) < 1 || (node.mask?.userMaskFeather ?? 0) > 0;
+}
+
+/** A layer mask as a full-canvas plane, one byte per pixel (255 = revealed).
+ *  Outside its own rectangle a PSD mask is its `defaultColor` (0 or 255); an
+ *  empty rectangle is that color everywhere. Its rectangle is in canvas
+ *  coordinates unless the mask is flagged "position relative to layer", when
+ *  it is offset by the layer's own corner. The mask is gray, so its first
+ *  channel is the value. */
+function maskOnCanvas(
+  width: number,
+  height: number,
+  m: NonNullable<ReturnType<typeof userMask>>,
+  layer: { left?: number; top?: number },
+): Uint8Array | null {
+  const fill = (m.defaultColor ?? 0) >= 128 ? 255 : 0;
+  const img = m.imageData;
+  if (!img || img.width === 0 || img.height === 0) return fill === 0 ? new Uint8Array(width * height) : null;
+  const out = new Uint8Array(width * height).fill(fill);
+  const left = (m.left ?? 0) + (m.positionRelativeToLayer ? (layer.left ?? 0) : 0);
+  const top = (m.top ?? 0) + (m.positionRelativeToLayer ? (layer.top ?? 0) : 0);
+  const x0 = Math.max(0, left);
+  const y0 = Math.max(0, top);
+  const x1 = Math.min(width, left + img.width);
+  const y1 = Math.min(height, top + img.height);
+  const d = img.data;
+  const wide = d instanceof Uint16Array;
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const v = d[((y - top) * img.width + (x - left)) * 4];
+      out[y * width + x] = wide ? to8(v) : v;
+    }
+  }
+  return out;
+}
+
+/** The names Photoshop gives the styles in its Layer Style dialog. */
+const STYLE_NAMES: Record<string, string> = {
+  dropShadow: "Drop Shadow",
+  innerShadow: "Inner Shadow",
+  outerGlow: "Outer Glow",
+  innerGlow: "Inner Glow",
+  bevel: "Bevel & Emboss",
+  satin: "Satin",
+  stroke: "Stroke",
+  gradientOverlay: "Gradient Overlay",
+  patternOverlay: "Pattern Overlay",
+};
+
+const isOn = (e: { enabled?: boolean } | undefined) => Boolean(e) && e!.enabled !== false;
+
+/**
+ * The layer's Color Overlay, when the engine can hold it: exactly one, on, in
+ * Normal mode, in RGB. Every other style that is on is named in `losses`, and
+ * so is a Color Overlay the engine can't hold.
+ */
+function overlayOf(node: Layer, losses: Losses): LayeredOverlay | null {
+  const fx = node.effects;
+  if (!fx || fx.disabled) return null;
+  for (const [key, name] of Object.entries(STYLE_NAMES)) {
+    const v = fx[key as keyof typeof fx];
+    const list = Array.isArray(v) ? v : v && typeof v === "object" ? [v] : [];
+    if (list.some((e) => isOn(e as { enabled?: boolean }))) losses.styles.add(name);
+  }
+  const fills = (fx.solidFill ?? []).filter(isOn);
+  if (fills.length === 0) return null;
+  const [fill] = fills;
+  const c = fill.color as { r?: number; g?: number; b?: number; fr?: number; fg?: number; fb?: number } | undefined;
+  const rgb =
+    c && c.r !== undefined && c.g !== undefined && c.b !== undefined
+      ? [c.r, c.g, c.b]
+      : c && c.fr !== undefined && c.fg !== undefined && c.fb !== undefined
+        ? [c.fr * 255, c.fg * 255, c.fb * 255]
+        : null;
+  const normal = !fill.blendMode || fill.blendMode === "normal";
+  if (fills.length > 1 || !normal || !rgb) {
+    losses.styles.add(normal ? "Color Overlay" : `Color Overlay in ${fill.blendMode} mode`);
+    return null;
+  }
+  const byte = (v: number) => Math.min(255, Math.max(0, Math.round(v)));
+  return { r: byte(rgb[0]), g: byte(rgb[1]), b: byte(rgb[2]), opacity: clamp01(fill.opacity ?? 1) };
 }
 
 /** Walk the layer tree bottom-first and flatten it into the app's stack.
@@ -261,9 +442,13 @@ function flatten(
     const opacity = parentOpacity * clamp01(node.opacity ?? 1);
     if (node.children) {
       losses.groups++;
-      // A group's mask is dropped as surely as a layer's: its children come
-      // in unmasked. Counted here, before the branch moves on to them.
-      if (hasMask(node)) losses.masks++;
+      // A group's mask and styles are dropped with the folder: its children
+      // come in unmasked and unstyled. Counted before moving on to them.
+      if (hasMask(node)) losses.groupMasks++;
+      if (node.opacity !== undefined && node.opacity < 1 && visible) losses.groupOpacity++;
+      // A group's styles go too. overlayOf names every one it can't keep; a
+      // Color Overlay it COULD keep on a layer is named here instead.
+      if (overlayOf(node, losses)) losses.styles.add("Color Overlay on a group");
       if (node.blendMode && node.blendMode !== "pass through" && node.blendMode !== "normal") {
         losses.blendModes.add(node.blendMode);
       }
@@ -275,19 +460,27 @@ function flatten(
       continue;
     }
     if (node.blendMode && node.blendMode !== "normal") losses.blendModes.add(node.blendMode);
-    if (hasMask(node)) losses.masks++;
+    if (node.vectorMask || node.mask?.fromVectorData) losses.vectorMasks++;
+    const um = node.mask?.fromVectorData ? node.realMask : node.mask;
+    if (um?.disabled && um.imageData) losses.disabledMasks++;
     if (node.clipping) losses.clipped++;
     if (node.text) losses.text++;
     if (node.placedLayer) losses.smartObjects++;
+    const kept = userMask(node);
+    if (kept && softMask(node)) losses.softMasks++;
     out.push({
       name: node.name?.trim() || `Layer ${out.length + 1}`,
       visible,
       opacity,
       rgba: placeOnCanvas(psd.width, psd.height, node),
+      mask: kept ? maskOnCanvas(psd.width, psd.height, kept, node) : null,
+      overlay: overlayOf(node, losses),
     });
-    // The decoded rectangle is copied into the plane; let it go now rather
-    // than at the end of the read.
+    // The decoded rectangles are copied into the planes; let them go now
+    // rather than at the end of the read.
     node.imageData = undefined;
+    if (node.mask) node.mask.imageData = undefined;
+    if (node.realMask) node.realMask.imageData = undefined;
   }
 }
 
@@ -362,10 +555,21 @@ export async function readPsdDocument(bytes: Uint8Array, opts: ReadPsdOptions = 
   });
   checkStructure(structure, cap);
 
-  // Pass 2: the pixels.
-  const psd = readOrRefuse(ag, bytes, base);
+  // Pass 2: the pixels. ag-psd 31.0.2 can't take the white matte off a
+  // 16-bit merged image that has its own transparency ("bitsPerChannel Not
+  // supproted", psdReader.js readImageData): such a file is read again
+  // without the merged image, and the layers stand in for it.
+  const sixteen = structure.bitsPerChannel === 16;
+  let psd: Psd;
+  try {
+    psd = readOrRefuse(ag, bytes, base);
+  } catch (e) {
+    if (!sixteen || !(e instanceof PsdError) || !/bitsPerChannel/.test(e.message)) throw e;
+    psd = readOrRefuse(ag, bytes, { ...base, skipCompositeImageData: true });
+  }
 
   const notes: string[] = [];
+  if (sixteen) notes.push("This PSD is 16-bit. It was opened as 8-bit, so very smooth gradients may show steps.");
   const mode = psd.colorMode ?? COLOR_MODE_RGB;
   if (mode !== COLOR_MODE_RGB) {
     notes.push(`This PSD is ${COLOR_MODE_NAMES[mode] ?? "not RGB"}. It was converted to RGB, so colors may shift.`);
@@ -374,18 +578,27 @@ export async function readPsdDocument(bytes: Uint8Array, opts: ReadPsdOptions = 
   const losses: Losses = {
     groups: 0,
     blendModes: new Set(),
-    masks: 0,
+    groupMasks: 0,
+    vectorMasks: 0,
+    disabledMasks: 0,
+    softMasks: 0,
+    styles: new Set(),
     clipped: 0,
     adjustments: 0,
     text: 0,
     smartObjects: 0,
+    groupOpacity: 0,
   };
   const layers: LayeredLayer[] = [];
   flatten(psd.children ?? [], psd, losses, layers, true, 1);
 
+  // `rgba8` is a view for 8-bit (copied here, the decoded buffer is ag-psd's)
+  // and already a copy for 16-bit.
   const composite =
     psd.imageData && psd.imageData.width === psd.width && psd.imageData.height === psd.height
-      ? rgba8(psd.imageData).slice()
+      ? sixteen
+        ? rgba8(psd.imageData)
+        : rgba8(psd.imageData).slice()
       : null;
 
   // A flat PSD (saved with no layers, or "Flatten Image") is just its merged
@@ -396,7 +609,46 @@ export async function readPsdDocument(bytes: Uint8Array, opts: ReadPsdOptions = 
   }
 
   notes.push(...lossNotes(losses));
-  return { width: psd.width, height: psd.height, layers, activeIndex: null, composite, notes };
+  return {
+    width: psd.width,
+    height: psd.height,
+    layers,
+    activeIndex: null,
+    composite,
+    notes,
+    changedLook: looksDifferent(losses),
+  };
+}
+
+/** A full-canvas mask as the gray RGBA ag-psd writes from (it reads the first
+ *  channel). Covers the whole canvas with 255 outside, so every reader sees
+ *  exactly the engine's mask. */
+function maskForWrite(mask: Uint8Array, width: number, height: number): Layer["mask"] {
+  const data = new Uint8ClampedArray(mask.length * 4);
+  for (let i = 0; i < mask.length; i++) {
+    const v = mask[i];
+    data[i * 4] = v;
+    data[i * 4 + 1] = v;
+    data[i * 4 + 2] = v;
+    data[i * 4 + 3] = 255;
+  }
+  return { top: 0, left: 0, bottom: height, right: width, defaultColor: 255, imageData: { width, height, data } };
+}
+
+/** The engine's Color Overlay as Photoshop's: one Solid Fill effect, on, Normal. */
+function overlayForWrite(o: LayeredOverlay): Layer["effects"] {
+  return {
+    solidFill: [
+      {
+        present: true,
+        showInDialog: true,
+        enabled: true,
+        blendMode: "normal",
+        color: { r: o.r, g: o.g, b: o.b },
+        opacity: clamp01(o.opacity),
+      },
+    ],
+  };
 }
 
 export async function writePsdDocument(doc: LayeredDocument): Promise<Uint8Array> {
@@ -404,6 +656,9 @@ export async function writePsdDocument(doc: LayeredDocument): Promise<Uint8Array
   const plane = width * height * 4;
   for (const l of doc.layers) {
     if (l.rgba.length !== plane) throw new PsdError(`Layer “${l.name}” is not ${width}×${height}.`);
+    if (l.mask && l.mask.length !== width * height) {
+      throw new PsdError(`Layer “${l.name}” has a mask that is not ${width}×${height}.`);
+    }
   }
   const ag = await loadAgPsd();
   const asPixels = (rgba: Uint8Array): PixelData => ({
@@ -426,6 +681,8 @@ export async function writePsdDocument(doc: LayeredDocument): Promise<Uint8Array
       left: 0,
       top: 0,
       imageData: asPixels(l.rgba),
+      ...(l.mask ? { mask: maskForWrite(l.mask, width, height) } : {}),
+      ...(l.overlay ? { effects: overlayForWrite(l.overlay) } : {}),
     })),
     // Photoshop and every other reader show this merged image first, and some
     // show only it, so it must match what Image Horse shows.

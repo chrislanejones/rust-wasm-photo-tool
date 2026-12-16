@@ -52,10 +52,14 @@ plugin adds
   built-in `.ora` and `.psd` pairs.
 
 Import always lands as a **new photo** — the open photo is never overwritten —
-the same funnel `.ora` uses. Export flattens live text and shape annotations into
-pixels first, as `.ora` does, and says so in the toast. A format the file could
-not keep (a blend mode, a group, a mask) is a sentence in the import toast, not
-a silent drop.
+the same funnel `.ora` uses. Export draws live text and shape annotations into
+each layer's pixels in the file it writes, and says so in the toast; the open
+photo keeps them editable and its history is untouched. A layer may carry an
+optional `mask` (`width × height` bytes, 255 = revealed) and an optional
+`overlay` (`{ r, g, b, opacity }`, a Normal Color Overlay); both are additive, so
+`apiVersion` stays `1`, and a plugin that ignores them still works. A format the
+file could not keep (a blend mode, a group, a mask) is a sentence in the import
+toast, not a silent drop.
 
 The manifest leaves room for other kinds (a tool, a filter, a panel) without
 pretending they exist: a plugin declares `formats`, and nothing else, until

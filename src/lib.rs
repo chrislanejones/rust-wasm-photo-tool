@@ -2691,6 +2691,20 @@ impl ImageHorseTool {
         codec::export_png(&tmp)
     }
 
+    /// The composite as PNG with EVERY live annotation drawn, including the
+    /// shape or text being edited, which `export_png` leaves to the live
+    /// overlay on screen. The merged picture of a layered export, so it shows
+    /// what `get_layer_png_with_annotations` puts in the layers. Reads only:
+    /// the editing state is left as it is.
+    pub fn export_png_with_annotations(&self) -> Vec<u8> {
+        let tmp = ImageBuffer {
+            width: self.width,
+            height: self.height,
+            data: composite_layers(&self.layers, self.width, self.height, None, None),
+        };
+        codec::export_png(&tmp)
+    }
+
     pub fn thumbnail_width(&self, max_px: u32) -> u32 {
         codec::thumb_dims(self.width, self.height, max_px).0
     }
