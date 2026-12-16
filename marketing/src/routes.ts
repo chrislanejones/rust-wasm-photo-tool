@@ -67,9 +67,13 @@ const OraToPng = lazyPage(() => import("./pages/OraToPng"));
 const OraToPsd = lazyPage(() => import("./pages/OraToPsd"));
 const Ihorse = lazyPage(() => import("./pages/Ihorse"));
 const DesignSystem = lazyPage(() => import("./pages/DesignSystem"));
-// All ten tool landing pages are ONE component that reads its content out of
+// All thirteen tool landing pages are ONE component that reads its content out of
 // toolPages.ts by pathname. They still get a route, a sitemap entry and a
 // prerendered <head> each, which is the part a crawler cares about.
+const Tools = lazyPage(() => import("./pages/Tools"));
+const PsdViewer = lazyPage(() => import("./pages/PsdViewer"));
+const PhotopeaAlternative = lazyPage(() => import("./pages/PhotopeaAlternative"));
+const Sitemap = lazyPage(() => import("./pages/Sitemap"));
 const ToolLanding = lazyPage(() => import("./pages/ToolLanding"));
 const NotFound = lazyPage(() => import("./pages/NotFound"));
 
@@ -101,6 +105,10 @@ export const PAGE_ROUTES: { path: string; page: LazyPage; source: string }[] = [
   { path: "/ora-to-png", page: OraToPng, source: "src/pages/OraToPng.tsx" },
   { path: "/ora-to-psd", page: OraToPsd, source: "src/pages/OraToPsd.tsx" },
   { path: "/ihorse", page: Ihorse, source: "src/pages/Ihorse.tsx" },
+  { path: "/psd-viewer", page: PsdViewer, source: "src/pages/PsdViewer.tsx" },
+  { path: "/tools", page: Tools, source: "src/pages/Tools.tsx" },
+  { path: "/photopea-alternative", page: PhotopeaAlternative, source: "src/pages/PhotopeaAlternative.tsx" },
+  { path: "/sitemap", page: Sitemap, source: "src/pages/Sitemap.tsx" },
   { path: "/photo-editor", page: ToolLanding, source: "src/pages/ToolLanding.tsx" },
   { path: "/image-compressor", page: ToolLanding, source: "src/pages/ToolLanding.tsx" },
   { path: "/background-remover", page: ToolLanding, source: "src/pages/ToolLanding.tsx" },
@@ -111,6 +119,9 @@ export const PAGE_ROUTES: { path: string; page: LazyPage; source: string }[] = [
   { path: "/blur-image", page: ToolLanding, source: "src/pages/ToolLanding.tsx" },
   { path: "/batch-image-editor", page: ToolLanding, source: "src/pages/ToolLanding.tsx" },
   { path: "/image-editor-no-upload", page: ToolLanding, source: "src/pages/ToolLanding.tsx" },
+  { path: "/crop-image", page: ToolLanding, source: "src/pages/ToolLanding.tsx" },
+  { path: "/resize-image", page: ToolLanding, source: "src/pages/ToolLanding.tsx" },
+  { path: "/offline-photo-editor", page: ToolLanding, source: "src/pages/ToolLanding.tsx" },
   // A catch-all, so an unknown URL gets a page that says so instead of a bare
   // nav over empty space. Paired with a real 404 status from the host (see
   // scripts/prerender.mjs).

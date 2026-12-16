@@ -111,7 +111,7 @@ export const ROUTES: readonly Route[] = [
   {
     to: "/blog",
     label: "Blog",
-    title: "The changelog says what. This says why.",
+    title: "Image Horse blog: how a browser photo editor gets built",
     description:
       "Long-form notes on how Image Horse is built: what shipped, what it cost, and the measurements behind each decision. No roadmaps, no announcements.",
     ogImage: "/og/blog.png",
@@ -132,7 +132,7 @@ export const ROUTES: readonly Route[] = [
     label: "OpenRaster (.ora)",
     title: "Open .ora files online — OpenRaster viewer and converter",
     description:
-      "View, edit and convert any OpenRaster (.ora) file in your browser — to PNG, layered PSD or back to .ora. Nothing uploaded. What's inside, and which apps open it.",
+      "View, edit and convert any OpenRaster (.ora) file in your browser: to PNG, layered PSD or back to .ora. Nothing uploaded. See what's inside and what opens it.",
     ogImage: "/og/openraster.png",
     sources: [
       "marketing/src/pages/OpenRaster.tsx",
@@ -198,7 +198,7 @@ export const ROUTES: readonly Route[] = [
     label: "Project file (.ihorse)",
     title: "The .ihorse project file — open one in your browser",
     description:
-      "An Image Horse project keeps layers, masks and every text, arrow and pin editable. Explore a sample in your browser, see what's inside, and how it compares to .ora and PNG.",
+      "An Image Horse project file keeps layers, masks and every text, arrow and pin editable. Open a sample in your browser and see how it compares to .ora and PNG.",
     ogImage: "/og/ihorse.png",
     sources: [
       "marketing/src/pages/Ihorse.tsx",
@@ -211,9 +211,9 @@ export const ROUTES: readonly Route[] = [
   {
     to: "/pricing",
     label: "Pricing",
-    title: "Image Horse pricing — free with no account, Pro at $10/mo",
+    title: "Image Horse pricing: free photo editing, no account needed",
     description:
-      "Every editing tool is free and needs no signup. Signing in adds cloud sync; Pro adds background removal, object removal, text extraction and 5 GB of storage.",
+      "Every editing tool is free and needs no signup. A free account adds cloud sync. Pro, not open yet, adds background removal, object removal and 5 GB of storage.",
     ogImage: "/og/pricing.png",
     sources: ["marketing/src/pages/Pricing.tsx"],
   },
@@ -278,9 +278,9 @@ export const ROUTES: readonly Route[] = [
   {
     to: "/design-system",
     label: "Design System",
-    title: "Design System — the colors, type and controls of the Image Horse editor",
+    title: "Image Horse design system: colors, type and controls",
     description:
-      "How the Image Horse editor looks and behaves: its two themes, type scale, spacing, the shared components, loading states and the accessibility rules every panel is held to. A second tab does the same for this site.",
+      "How the Image Horse editor looks and behaves: two themes, type scale, spacing, components, loading states and accessibility rules. Plus a tab for this site.",
     sources: [
       "marketing/src/pages/DesignSystem.tsx",
       "marketing/src/data/designSystem.ts",
@@ -302,9 +302,9 @@ export const ROUTES: readonly Route[] = [
     to: "/image-compressor",
     ogImage: "/og/image-compressor.png",
     label: "Image compressor",
-    title: "Image compressor — see the size Google checks, in your browser",
+    title: "Image compressor: check the size Google checks, in your tab",
     description:
-      "Resize and compress on your own machine, and see what the file will weigh against Google PageSpeed's limit before you save it. WebP, JPEG, PNG or AVIF, and whole galleries at once.",
+      "Resize and compress on your own machine and see the file's weight against Google PageSpeed's limit before you save. WebP, JPEG, PNG or AVIF, one or many.",
     sources: ["marketing/src/pages/ToolLanding.tsx", "marketing/src/data/toolPages.ts"],
     toolPage: true,
   },
@@ -382,11 +382,72 @@ export const ROUTES: readonly Route[] = [
     to: "/image-editor-no-upload",
     ogImage: "/og/image-editor-no-upload.png",
     label: "No-upload image editor",
-    title: "Image editor with no upload — everything stays on your machine",
+    title: "Image editor with no upload: files stay on your machine",
     description:
       "Edit photos without uploading them anywhere. The engine runs in your browser, your files stay in local storage, and every exception is named on this page.",
     sources: ["marketing/src/pages/ToolLanding.tsx", "marketing/src/data/toolPages.ts"],
     toolPage: true,
+  },
+  {
+    to: "/crop-image",
+    label: "Crop an image",
+    title: "Crop an image online, free — no upload, no account",
+    description:
+      "Crop a photo in your browser without uploading it. Drag a frame with rule-of-thirds guides, lock a ratio, or crop a whole folder to one shape. Free, no account.",
+    sources: ["marketing/src/pages/ToolLanding.tsx", "marketing/src/data/toolPages.ts"],
+    toolPage: true,
+  },
+  {
+    to: "/resize-image",
+    label: "Resize an image",
+    title: "Resize an image online, free — exact size, no upload",
+    description:
+      "Resize a photo to the exact width and height you type, in your browser. See what the file will weigh before you apply. Free, no upload, no account.",
+    sources: ["marketing/src/pages/ToolLanding.tsx", "marketing/src/data/toolPages.ts"],
+    toolPage: true,
+  },
+  {
+    to: "/offline-photo-editor",
+    label: "Offline photo editor",
+    title: "A photo editor that keeps working offline — Image Horse",
+    description:
+      "Image Horse edits on your own computer, so it keeps cropping, annotating and exporting if the network drops with a photo open. Free, no account.",
+    sources: ["marketing/src/pages/ToolLanding.tsx", "marketing/src/data/toolPages.ts"],
+    toolPage: true,
+  },
+  {
+    to: "/tools",
+    label: "Tools",
+    title: "All Image Horse tools — free browser photo editing tools",
+    description:
+      "Every Image Horse tool on one page: crop, resize, compress, annotate, blur, batch edit and open layered files. Each runs in your browser. No account.",
+    sources: ["marketing/src/pages/Tools.tsx", "marketing/src/site/nav.ts"],
+  },
+  {
+    to: "/psd-viewer",
+    label: "PSD viewer",
+    title: "PSD viewer online, free — open PSD files without Photoshop",
+    description:
+      "Open a Photoshop PSD in your browser and see its layers. Hide layers, then save a PNG or a .ora. Free, no upload, no Adobe account and nothing to install.",
+    sources: ["marketing/src/pages/PsdViewer.tsx"],
+    under: "/openraster",
+  },
+  {
+    to: "/photopea-alternative",
+    label: "vs Photopea",
+    title: "Photopea alternative — Image Horse, a simpler browser editor",
+    description:
+      "Image Horse and Photopea both edit photos in your browser without uploading. See how they differ: one is Photoshop in a tab, the other a five-minute editor.",
+    sources: ["marketing/src/pages/PhotopeaAlternative.tsx"],
+  },
+  {
+    to: "/sitemap",
+    label: "Site map",
+    title: "Site map: every page on Image Horse",
+    description:
+      "Every page on imagehorse.app on one sheet: the tools, the file-format guides, pricing, the blog and the legal pages, grouped the way the menu groups them.",
+    sources: ["marketing/src/pages/Sitemap.tsx", "marketing/src/site/nav.ts"],
+    footerOnly: true,
   },
 ] as const;
 

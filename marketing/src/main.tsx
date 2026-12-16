@@ -21,6 +21,34 @@ import "./design-system.css";
 import "./legal.css";
 import "./footer.css";
 import "./shot-annotations.css";
+// The 2026-12 site: header, menu, footer and the shared responsive classes.
+import "./site.css";
+// One stylesheet per page. Imported here, not from the page, so the
+// prerendered HTML links every rule a page needs before it hydrates.
+import "./pages/Home.css";
+import "./pages/NotFound.css";
+import "./pages/Trail.css";
+import "./pages/Features.css";
+import "./pages/OpenRaster.css";
+import "./pages/WhatIsOra.css";
+import "./pages/OraToPng.css";
+import "./pages/OraToPsd.css";
+import "./pages/PsdViewer.css";
+import "./pages/Ihorse.css";
+import "./pages/Architecture.css";
+import "./pages/Tools.css";
+import "./pages/ToolLanding.css";
+import "./pages/PhotopeaAlternative.css";
+import "./pages/Pricing.css";
+import "./pages/Blog.css";
+import "./pages/BlogPost.css";
+import "./pages/About.css";
+import "./pages/Contact.css";
+import "./pages/DesignSystem.css";
+import "./pages/ComingSoon.css";
+import "./pages/PrivacyPolicy.css";
+import "./pages/TermsOfService.css";
+import "./pages/Sitemap.css";
 // After styles.css: its reduced-motion overrides have to win the cascade.
 import "./animations.css";
 import { initAnalytics } from "./lib/analytics";

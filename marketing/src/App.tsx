@@ -1,19 +1,11 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Suspense, useEffect } from "react";
 import { Routes, Route, useLocation } from "react-router";
-import Nav from "./components/Nav";
-import NajiBanner from "./components/NajiBanner";
+import SiteHeader from "./components/site/SiteHeader";
+import SiteFooter from "./components/site/SiteFooter";
 import { MiniPlayer, NarrationProvider } from "./components/Narration";
 import useHead from "./useHead";
 import { trackPageView } from "./lib/analytics";
 import { PAGE_ROUTES } from "./routes";
-
-/* The ⌘K palette is its own chunk, mounted after the page has loaded. Before,
- * it rendered all ~70 of its results (closed) into the prerendered markup of
- * every page, and it pulled the whole feature list and its icon set into the
- * entry bundle. Now it loads on idle once the page is up, and mounts closed so
- * its first open still fades in. A ⌘K pressed before then mounts it directly. */
-const loadPalette = () => import("./components/CommandPalette");
-const CommandPalette = lazy(loadPalette);
 
 /** Client-side routing keeps the scroll position across pages, which is the
  *  wrong default for a set of documents: follow a link and you land halfway
@@ -54,80 +46,36 @@ export default function App() {
   // only thing that counts a page — including the first. It sits AFTER
   // `useHead()` on purpose: effects in one component run in declaration order,
   // so the title is already the new route's by the time this reads it.
-  // Sending from inside ScrollBehaviour instead would invert that — a child's
-  // effects run before its parent's — and every hit would carry the PREVIOUS
-  // page's title.
   const { pathname: analyticsPath, search: analyticsSearch } = useLocation();
   useEffect(() => {
     trackPageView(analyticsPath + analyticsSearch);
   }, [analyticsPath, analyticsSearch]);
 
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [paletteMounted, setPaletteMounted] = useState(false);
-  useEffect(() => {
-    if (searchOpen) setPaletteMounted(true);
-  }, [searchOpen]);
-  useEffect(() => {
-    let cancelled = false;
-    const mount = () => {
-      void loadPalette().then(() => !cancelled && setPaletteMounted(true));
-    };
-    const whenIdle = () => {
-      if (typeof window.requestIdleCallback === "function") {
-        window.requestIdleCallback(mount, { timeout: 4000 });
-      } else {
-        window.setTimeout(mount, 2000);
-      }
-    };
-    if (document.readyState === "complete") whenIdle();
-    else window.addEventListener("load", whenIdle, { once: true });
-    return () => {
-      cancelled = true;
-      window.removeEventListener("load", whenIdle);
-    };
-  }, []);
-  const closeSearch = useCallback(() => setSearchOpen(false), []);
-
-  // ⌘K on mac, Ctrl-K elsewhere. Lives here rather than in the palette so the
-  // shortcut opens it — a handler inside a closed dialog can't.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setSearchOpen((o) => !o);
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
-
   return (
     // Above the routes so a narration survives a page change (Narration.tsx).
     <NarrationProvider>
-      <a className="skip" href="#main">
-        Skip to content
-      </a>
-      {/* After the skip link, so that stays the first Tab stop. */}
-      <NajiBanner />
-      <ScrollBehaviour />
-      <Nav onOpenSearch={() => setSearchOpen((o) => !o)} searchOpen={searchOpen} />
-      {/* Pages are separate chunks (see routes.ts). The fallback never shows
-          on a first load, because the page is preloaded before render, and a
-          later navigation runs in a transition, which keeps the old page up
-          until the new one is ready. It is here because lazy() requires it. */}
-      <Suspense fallback={null}>
-        <Routes>
-          {PAGE_ROUTES.map(({ path, page: { Component } }) => (
-            <Route key={path} path={path} element={<Component />} />
-          ))}
-        </Routes>
-      </Suspense>
-      <MiniPlayer />
-      {paletteMounted && (
-        <Suspense fallback={null}>
-          <CommandPalette open={searchOpen} onClose={closeSearch} />
-        </Suspense>
-      )}
+      <div className="board--cream ih-site">
+        <a className="skip" href="#main">
+          Skip to content
+        </a>
+        <ScrollBehaviour />
+        <SiteHeader />
+        <main id="main">
+          {/* Pages are separate chunks (see routes.ts). The fallback never shows
+              on a first load, because the page is preloaded before render, and a
+              later navigation runs in a transition, which keeps the old page up
+              until the new one is ready. It is here because lazy() requires it. */}
+          <Suspense fallback={null}>
+            <Routes>
+              {PAGE_ROUTES.map(({ path, page: { Component } }) => (
+                <Route key={path} path={path} element={<Component />} />
+              ))}
+            </Routes>
+          </Suspense>
+        </main>
+        <SiteFooter />
+        <MiniPlayer />
+      </div>
     </NarrationProvider>
   );
 }

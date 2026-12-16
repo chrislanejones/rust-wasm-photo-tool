@@ -144,7 +144,7 @@ export const POSTS: readonly Post[] = [
     deck: "Code entropy, measured, and the ratchet that stops it. The cleanup was working and the file still grew, because features kept arriving. That part is inevitable: entropy is whack-a-mole and you do not win it. What helped was a number that is only allowed to move one way.",
     updated: "2026-10-13",
     description:
-      "AppShell went from 3,250 to 3,806 lines during the month it was being cleaned out, and is still 314 lines above where it started. What code entropy looks like, and what a one-way ratchet did and did not fix.",
+      "AppShell grew from 3,250 to 3,806 lines in the month it was being cleaned out. What code entropy looks like, and what a one-way ratchet did and did not fix.",
     published: "2026-09-28",
     version: "v9.3",
     tag: "engineering",
@@ -170,7 +170,7 @@ export const POSTS: readonly Post[] = [
     deck: "Why an image editor that does its work inside the tab keeps going when the Wi-Fi doesn't. The engine runs in a back room, the work is saved on the device, and the internet was only ever carrying the extras.",
     updated: "2026-10-13",
     description:
-      "The engine runs in a Web Worker and your work lives in IndexedDB, so Image Horse keeps editing when the network drops. Measured, not assumed, with a hospital as the worst-case network.",
+      "The engine runs in a Web Worker and your work lives in IndexedDB, so Image Horse keeps editing when the network drops. Measured on a hospital network.",
     published: "2026-09-22",
     version: "v8.85",
     tag: "engineering",

@@ -1,0 +1,246 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router";
+import { EDITOR_URL } from "../../config";
+import { ALL_TOOLS, LEARN, TOOL_GROUPS } from "../../site/nav";
+
+type Drop = "tools" | "learn" | null;
+
+interface Hover {
+  eye: string;
+  title: string;
+  desc: string;
+  to: string;
+  key: string;
+}
+
+const PRINCIPLE = {
+  tools: {
+    eye: "The principle",
+    title: "An image editor with no upload.",
+    desc: "Your pictures stay on your computer. Every tool below says which parts do, and which need a server.",
+    to: "/image-editor-no-upload",
+    foot: "The no-upload page",
+  },
+  learn: {
+    eye: "Learn",
+    title: "How it's built, and why.",
+    desc: "The architecture, the writing, the release log, the feature list, and the people. Point at anything on the right to see what's behind it.",
+    to: "/architecture",
+    foot: "Start with Architecture",
+  },
+};
+
+const two = (n: number) => String(n).padStart(2, "0");
+
+/** The bar at the top of every page, its Tools and Learn panels on a desktop,
+ *  and the full-screen menu on a phone. */
+export default function SiteHeader() {
+  const [drop, setDrop] = useState<Drop>(null);
+  const [hover, setHover] = useState<Hover | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const { pathname } = useLocation();
+
+  // A page change closes everything.
+  useEffect(() => {
+    setDrop(null);
+    setHover(null);
+    setSheet(false);
+  }, [pathname]);
+
+  // The panel closes on Escape and on a click anywhere outside the header.
+  useEffect(() => {
+    if (!drop) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDrop(null);
+    };
+    const onDown = (e: PointerEvent) => {
+      if (!headerRef.current?.contains(e.target as Node)) setDrop(null);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [drop]);
+
+  // The phone menu holds the page still, closes on Escape, and hands focus
+  // back to the button that opened it.
+  useEffect(() => {
+    if (!sheet) return;
+    const prev = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    closeButton.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSheet(false);
+    };
+    document.addEventListener("keydown", onKey);
+    const opener = menuButton.current;
+    return () => {
+      document.documentElement.style.overflow = prev;
+      document.removeEventListener("keydown", onKey);
+      opener?.focus();
+    };
+  }, [sheet]);
+
+  const pick = (d: Exclude<Drop, null>) => () => {
+    setHover(null);
+    setDrop((cur) => (cur === d ? null : d));
+  };
+
+  const pr = drop ? PRINCIPLE[drop] : PRINCIPLE.tools;
+  const cols =
+    drop === "learn"
+      ? [
+          { name: "How it works", items: LEARN.slice(0, 3) },
+          { name: "What it does", items: LEARN.slice(3, 6) },
+          { name: "The project", items: LEARN.slice(6) },
+        ].map((c) => ({
+          name: c.name,
+          items: c.items.map((i) => ({
+            to: i.to,
+            title: i.title,
+            desc: i.desc,
+            srv: false,
+            hover: { eye: `Learn · ${i.title}`, title: i.desc, desc: i.detail, to: i.to, key: i.to },
+          })),
+        }))
+      : TOOL_GROUPS.map((g) => ({
+          name: g.name,
+          items: g.tools.map((t) => ({
+            to: t.to,
+            title: t.title,
+            desc: t.desc,
+            srv: t.runs === "server",
+            hover: { eye: g.name, title: t.title, desc: t.detail, to: t.to, key: t.to },
+          })),
+        }));
+  const count = cols.reduce((n, c) => n + c.items.length, 0);
+
+  return (
+    <header className="ih-header" ref={headerRef}>
+      <Link to="/" className="ih-logo">
+        <img src="/images/logo.png" alt="" width={44} height={44} /> Image Horse
+      </Link>
+      <nav aria-label="Main" className="ih-mainnav">
+        <button type="button" aria-expanded={drop === "tools"} aria-controls="ih-panel" onClick={pick("tools")}>
+          Tools
+        </button>
+        <button type="button" aria-expanded={drop === "learn"} aria-controls="ih-panel" onClick={pick("learn")}>
+          Learn
+        </button>
+        <NavLink to="/pricing">Pricing</NavLink>
+        <NavLink to="/contact">Contact</NavLink>
+      </nav>
+      <a className="cta cta--ink" href={EDITOR_URL}>
+        Open editor
+      </a>
+      <button
+        ref={menuButton}
+        type="button"
+        className="ih-menu"
+        aria-label="Open the menu"
+        aria-expanded={sheet}
+        aria-controls="ih-sheet"
+        onClick={() => setSheet(true)}
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </button>
+
+      {drop && (
+        <div className="mn-panel" id="ih-panel" onMouseLeave={() => setHover(null)}>
+          <p className="ih-tab">
+            {drop === "learn" ? "Learn" : "Tools"} · {count} pages
+          </p>
+          <div className="mn-feat" aria-live="polite">
+            <span className="mn-feat__eye">{hover ? hover.eye : pr.eye}</span>
+            <strong>{hover ? hover.title : pr.title}</strong>
+            <p>{hover ? hover.desc : pr.desc}</p>
+            <Link to={hover ? hover.to : pr.to}>{hover ? hover.title : pr.foot} →</Link>
+          </div>
+          {cols.map((c) => (
+            <div className="mn-col" key={c.name}>
+              <h3>{c.name}</h3>
+              {c.items.map((i) => (
+                <Link
+                  key={i.to}
+                  to={i.to}
+                  className={hover?.key === i.to ? "mn-item mn-on" : "mn-item"}
+                  onMouseEnter={() => setHover(i.hover)}
+                  onFocus={() => setHover(i.hover)}
+                >
+                  <strong>{i.title}</strong>
+                  <span>{i.desc}</span>
+                  {i.srv && <span className="mn-srv">server</span>}
+                </Link>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {sheet && (
+        <div className="mn-sheet" id="ih-sheet" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="mn-sheet__bar">
+            <Link to="/" className="ih-logo">
+              <img src="/images/logo.png" alt="" width={36} height={36} /> Image Horse
+            </Link>
+            <button ref={closeButton} type="button" className="mn-sheet__close" onClick={() => setSheet(false)}>
+              Close
+            </button>
+          </div>
+          <nav className="mn-scroll" aria-label="All pages">
+            <p className="mn-sech">
+              <em>01</em>Tools<span>{ALL_TOOLS.length} pages</span>
+            </p>
+            <div className="mn-grid">
+              {ALL_TOOLS.map((t, k) => (
+                <Link key={t.to} to={t.to} className={t.runs === "server" ? "mn-sq mn-sq--srv" : "mn-sq"}>
+                  <em>{two(k + 1)}</em>
+                  <strong>{t.short ?? t.title}</strong>
+                </Link>
+              ))}
+            </div>
+            <p className="mn-sech">
+              <em>02</em>Learn<span>{LEARN.length} pages</span>
+            </p>
+            <div className="mn-grid">
+              {LEARN.map((l, k) => (
+                <Link key={l.to} to={l.to} className="mn-sq">
+                  <em>{two(k + 1)}</em>
+                  <strong>{l.short ?? l.title}</strong>
+                </Link>
+              ))}
+            </div>
+            <p className="mn-sech">
+              <em>03</em>The rest
+            </p>
+            <div className="mn-grid">
+              <Link to="/" className="mn-sq">
+                <em>01</em>
+                <strong>Home</strong>
+              </Link>
+              <Link to="/pricing" className="mn-sq">
+                <em>02</em>
+                <strong>Pricing</strong>
+              </Link>
+              <Link to="/contact" className="mn-sq">
+                <em>03</em>
+                <strong>Contact</strong>
+              </Link>
+              <a href={EDITOR_URL} className="mn-sq mn-sq--ink">
+                <em>↗</em>
+                <strong>Open the editor</strong>
+              </a>
+            </div>
+          </nav>
+        </div>
+      )}
+    </header>
+  );
+}
