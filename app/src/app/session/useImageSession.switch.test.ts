@@ -155,6 +155,36 @@ describe("requested versus loaded document", () => {
     await act(async () => { await h.result.current.session.handleSelectPhoto(b); });
     expect(h.save).toHaveBeenCalledWith("A", h.stamp.toolRef, expect.objectContaining({ detachCloudUpload: true }));
   });
+  it("loads B when an import's load replaced the outgoing document under its read", async () => {
+    // The engine rejects a call still in flight when another load replaces the
+    // document. This switch is still the current one, so it must not drop
+    // itself as superseded: it used to, and B showed "Loading" for good
+    // (e2e layered-open-switch).
+    const h = setup();
+    h.undo.mockImplementationOnce(async () => {
+      setEngineDocument("opened"); // the import's load claimed the engine for its photo
+      throw new Error("engine document replaced");
+    });
+    useGalleryStore.setState({ hasBeenModified: true });
+    await act(async () => { await h.result.current.session.handleSelectPhoto(b); });
+    expect(h.save, "nothing of the replaced document is left to save").not.toHaveBeenCalled();
+    expect(useGalleryStore.getState().documentPhotoId).toBe("B");
+    expect(useUIStore.getState().isImageLoading).toBe(false);
+    expect(useUIStore.getState().photoSwitchError).toBeNull();
+  });
+  it("saves A when the load that replaced its document was A's own (an accepted AI result)", async () => {
+    // An AI result reloads the engine for the photo it ran on: the marker stays
+    // on A, and that edit must be written before B loads (CodeRabbit on #651).
+    const h = setup();
+    h.undo.mockRejectedValueOnce(new Error("engine document replaced")).mockResolvedValueOnce(0);
+    act(() => { useGalleryStore.setState({ hasBeenModified: true }); });
+    h.rerender();
+    await act(async () => { await h.result.current.session.handleSelectPhoto(b); });
+    expect(h.save).toHaveBeenCalledWith("A", h.stamp.toolRef, expect.objectContaining({ detachCloudUpload: true }));
+    expect(h.undo).toHaveBeenCalledTimes(2);
+    expect(useGalleryStore.getState().documentPhotoId).toBe("B");
+    expect(useUIStore.getState().isImageLoading).toBe(false);
+  });
   it("drops B's delayed completion after C is requested", async () => {
     const h = setup();
     const pending = deferred<object>();

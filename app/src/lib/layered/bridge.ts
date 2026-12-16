@@ -76,6 +76,13 @@ export function setLayeredCaptureQueue(queue: DocumentQueue | null): void {
   documentQueue = queue ?? noQueue;
 }
 
+/** Run `run` as one turn of that queue: no photo load or archive save runs
+ *  inside it. The layered open restores and saves its new photo this way
+ *  (importAsNewPhoto.ts). */
+export function inDocumentQueue<T>(run: () => Promise<T>): Promise<T> {
+  return documentQueue(run);
+}
+
 export interface CapturedDocument {
   doc: LayeredDocument;
   /** True when a layer's live text or shapes were drawn into its pixels in
