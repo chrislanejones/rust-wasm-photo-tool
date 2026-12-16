@@ -151,7 +151,7 @@ export default function SiteHeader({ onOpenSearch, searchOpen = false }: Props) 
   return (
     <header className="ih-header" ref={headerRef}>
       <Link to="/" className="ih-logo">
-        <img src="/images/logo.png" alt="" width={44} height={44} /> Image Horse
+        <img src="/images/logo.webp" alt="" width={44} height={44} /> Image Horse
       </Link>
       <nav aria-label="Main" className="ih-mainnav">
         {/* The logo goes home too; this says so in words. */}
@@ -241,7 +241,7 @@ export default function SiteHeader({ onOpenSearch, searchOpen = false }: Props) 
         <div ref={sheetRef} className="mn-sheet" id="ih-sheet" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="mn-sheet__bar">
             <Link to="/" className="ih-logo">
-              <img src="/images/logo.png" alt="" width={36} height={36} /> Image Horse
+              <img src="/images/logo.webp" alt="" width={36} height={36} /> Image Horse
             </Link>
             {onOpenSearch && (
               <button

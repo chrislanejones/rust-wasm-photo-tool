@@ -112,7 +112,7 @@ export default function SiteFooter() {
       >
         <div style={{ flex: "1.4 1 15rem", maxWidth: "20rem", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--space-sm)" }}>
           <Link to="/" style={{ display: "flex", alignItems: "center", gap: "var(--space-xs)", fontWeight: 700, textDecoration: "none" }}>
-            <img src="/images/logo.png" alt="" width={44} height={44} loading="lazy" /> Image Horse
+            <img src="/images/logo.webp" alt="" width={44} height={44} loading="lazy" /> Image Horse
           </Link>
           <p style={{ fontSize: "var(--text-sm)", color: "var(--color-ink-2)" }}>
             Image Horse is a free online photo editor for cropping, resizing, annotating, compressing, retouching and organizing images. Most editing

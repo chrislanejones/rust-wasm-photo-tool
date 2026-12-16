@@ -17,6 +17,31 @@
       "permanent": true
     },
     {
+      "source": "/images/fiat.jpg",
+      "destination": "/images/fiat.webp",
+      "permanent": true
+    },
+    {
+      "source": "/images/logo.png",
+      "destination": "/images/logo.webp",
+      "permanent": true
+    },
+    {
+      "source": "/images/naji.jpg",
+      "destination": "/images/naji.webp",
+      "permanent": true
+    },
+    {
+      "source": "/images/najiface.jpg",
+      "destination": "/images/najiface.webp",
+      "permanent": true
+    },
+    {
+      "source": "/images/viper.jpg",
+      "destination": "/images/viper.webp",
+      "permanent": true
+    },
+    {
       "source": "/coming-soon",
       "destination": "/in-the-works",
       "permanent": true

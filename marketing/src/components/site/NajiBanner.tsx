@@ -5,7 +5,7 @@ export default function NajiBanner() {
   return (
     <aside aria-label="Announcement" className="pf-banner">
       <Link to="/about#naji">
-        <img src="/images/najiface.jpg" alt="" width="36" height="36" />
+        <img src="/images/najiface.webp" alt="" width="36" height="36" />
         <span>
           We&rsquo;re working on bringing <strong>Naji</strong> &mdash; the horse behind the name &mdash; home to the
           First Coast.
