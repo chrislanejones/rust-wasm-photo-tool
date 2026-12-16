@@ -1,1 +1,211 @@
-/* ToolLanding: page styles, ported from the 2026-12 mock-up. */
+/* ToolLanding: page styles, ported from the 2026-12 mock-up.
+ * Prefix tlp- (the old tool-page.css still owns tp-). */
+
+/* The pinned print beside the headline. */
+.tlp-print {
+  flex: 0 1 25rem;
+  min-width: 0;
+  margin: 0;
+  box-sizing: border-box;
+  padding: 10px 10px 0;
+  border-radius: 3px;
+  background: var(--b-card);
+  box-shadow: 0 1px 2px oklch(0% 0 0 / 0.12), 0 18px 28px -14px oklch(30% 0.05 60 / 0.5);
+  transform: rotate(2.5deg);
+}
+.tlp-print img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 2px;
+}
+.tlp-print figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 2px 12px;
+}
+.tlp-print strong {
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+}
+.tlp-print__blurb {
+  font-size: var(--text-sm);
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+
+/* Where it runs: solid = your machine, dashed = a server. */
+.tlp-runs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg) var(--space-md);
+}
+.tlp-runs {
+  position: relative;
+  flex: 1 1 24rem;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-lg);
+  padding: var(--space-md) var(--space-md) var(--space-sm);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+}
+.tlp-runs--server {
+  border-style: dashed;
+}
+.tlp-runs__note {
+  flex: 1 1 24rem;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.tlp-runs__key {
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: var(--b-ink-2);
+}
+
+/* What it does */
+.tlp-does-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tlp-does {
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr);
+  gap: var(--space-xs);
+  align-items: baseline;
+  padding: 10px 0;
+  border-top: 1px solid var(--b-rule-soft);
+  font-size: var(--text-md);
+  line-height: 1.45;
+}
+.tlp-does em {
+  font: 500 var(--text-xs) var(--font-outlier);
+  font-style: normal;
+  color: oklch(44% 0.17 45);
+}
+.tlp-more {
+  display: none;
+}
+
+/* The numbered sections */
+.tlp-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-2xl);
+  padding: var(--space-lg) 0;
+  border-top: 1.5px solid var(--b-ink);
+}
+.tlp-split h2 {
+  flex: 1 1 16rem;
+  max-width: 22rem;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  font-size: var(--text-xl);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.tlp-split h2 em {
+  flex: none;
+  white-space: nowrap;
+  font: 500 var(--text-xs) var(--font-outlier);
+  font-style: normal;
+  color: oklch(44% 0.17 45);
+}
+.tlp-split p {
+  flex: 999 1 26rem;
+  max-width: 44rem;
+  font-size: var(--text-md);
+  line-height: 1.6;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.tlp-split a {
+  color: oklch(44% 0.17 45);
+}
+
+/* Related pages */
+.tlp-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg) var(--space-md);
+  margin: 0;
+  padding: var(--space-xs) 0 0;
+  list-style: none;
+}
+.tlp-cards > li {
+  flex: 1 1 15rem;
+  min-width: 0;
+  display: flex;
+}
+.tlp-card {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+  color: var(--b-ink);
+  text-decoration: none;
+}
+.tlp-card:hover {
+  background: white;
+}
+.tlp-card:focus-visible {
+  outline: 2px solid var(--b-ink);
+  outline-offset: 3px;
+}
+.tlp-card strong {
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.tlp-card > span:not(.ih-tab) {
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--b-ink-2);
+}
+.tlp-card em {
+  margin-top: auto;
+  padding-top: var(--space-xs);
+  font-style: normal;
+  font-weight: 600;
+  color: oklch(44% 0.17 45);
+}
+
+/* phone: the list shows four, and a real button shows the rest */
+@media (max-width: 640px) {
+  .tlp-does-list--short > li:nth-child(n + 5) {
+    display: none;
+  }
+  .tlp-more {
+    display: block;
+    width: 100%;
+    margin-top: var(--space-sm);
+    padding: 12px var(--space-md);
+    border: 2px solid var(--b-ink);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--b-ink);
+    font: 600 var(--text-sm) var(--font-body);
+    text-align: center;
+    cursor: pointer;
+  }
+  .tlp-more:focus-visible {
+    outline: 2px solid var(--b-ink);
+    outline-offset: 3px;
+  }
+}

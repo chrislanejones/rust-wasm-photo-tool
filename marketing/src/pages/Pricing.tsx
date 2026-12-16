@@ -1,13 +1,12 @@
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
-import Footer from "../components/Footer";
-import { EDITOR_URL, external } from "../config";
+import { EDITOR_URL } from "../config";
+import { PRO_OPEN } from "../site/flags";
 
-/* /pricing — ported from the Pricing v2 design.
+/* /pricing, ported from the 2026-12 mock-up.
  *
- * The tier limits below are the ones app/src/lib/tiers.ts enforces. The design
- * file was written from this page and that file, so a number that changes there
- * has to change here too; nothing reads it automatically.
+ * The tier limits below are the ones app/src/lib/tiers.ts enforces. A number
+ * that changes there has to change here too; nothing reads it automatically.
  */
 
 type TierKey = "demo" | "free" | "pro";
@@ -23,7 +22,6 @@ interface Card {
   unit: string;
   perks: string[];
   cta: string;
-  lead?: boolean;
 }
 
 const CARDS: Card[] = [
@@ -75,10 +73,9 @@ const CARDS: Card[] = [
       "100-photo gallery",
     ],
     // Signups are not open (app/src/lib/billing.ts turns checkout off, and
-    // convex/stripe.ts refuses it). "Start Pro" sent you to the editor, where
-    // there is now nothing to start — a CTA that cannot do what it says.
-    cta: "Not open yet",
-    lead: true,
+    // convex/stripe.ts refuses it), so while PRO_OPEN is false this is a label,
+    // not a link: a button that cannot do what it says is worse than none.
+    cta: PRO_OPEN ? "Start Pro" : "Not open yet",
   },
 ];
 
@@ -97,8 +94,12 @@ const row = (feature: string, cells: [string, string, string], sub?: string): Ro
   sub,
 });
 
-const MATRIX: { name: string; rows: Row[] }[] = [
+/** `name` is "Title — where it runs"; the page shows the two parts apart.
+ *  `short` labels the jump link, and `id` is its target. */
+const MATRIX: { id: string; short: string; name: string; rows: Row[] }[] = [
   {
+    id: "m-tools",
+    short: "Editing tools",
     name: "Editing tools — on your machine, free on every tier",
     rows: [
       row("Clone stamp", [Y, Y, Y]),
@@ -124,6 +125,8 @@ const MATRIX: { name: string; rows: Row[] }[] = [
     ],
   },
   {
+    id: "m-gallery",
+    short: "Gallery and storage",
     name: "Gallery and storage",
     rows: [
       row("Gallery", ["12 images", "24 images", "100 images"]),
@@ -136,6 +139,8 @@ const MATRIX: { name: string; rows: Row[] }[] = [
     ],
   },
   {
+    id: "m-cloud",
+    short: "Your data in the cloud",
     name: "Your data in the cloud",
     rows: [
       row("Persistent history", [N, Y, Y]),
@@ -146,6 +151,8 @@ const MATRIX: { name: string; rows: Row[] }[] = [
     ],
   },
   {
+    id: "m-ai",
+    short: "AI features",
     name: "AI features — run on a server, billed to us",
     rows: [
       row("Background removal", [N, N, Y], "rembg"),
@@ -158,182 +165,273 @@ const MATRIX: { name: string; rows: Row[] }[] = [
   },
 ];
 
+const TILE_LABEL: Record<TierKey, string> = { demo: "Logged out", free: "Logged in", pro: "Pro" };
+
 const TILES: { key: Tier; label: string; count: string }[] = [
-  { key: "all", label: "All", count: "3 tiers" },
-  { key: "demo", label: "Logged out", count: "Demo" },
-  { key: "free", label: "Logged in", count: "Free" },
-  { key: "pro", label: "Pro", count: "$10 / month" },
+  { key: "all", label: "All", count: `${CARDS.length} tiers` },
+  ...CARDS.map((c) => ({ key: c.key, label: TILE_LABEL[c.key], count: c.key === "pro" ? c.tag : c.name })),
 ];
 
-const HEADS: { key: TierKey; label: string }[] = [
-  { key: "demo", label: "Demo" },
-  { key: "free", label: "Free" },
-  { key: "pro", label: "Pro" },
-];
+const COLS: TierKey[] = ["demo", "free", "pro"];
 
-const cellKind = (t: string) => (t === Y ? "yes" : t === N ? "no" : "val");
+const cellClass = (t: string) => (t === Y ? "pc-yes" : t === N ? "pc-no" : "pc-val");
+
+const accent = "oklch(44% 0.17 45)";
+
+const h2Big = {
+  fontSize: "clamp(2rem, 2.6vw + 1rem, 3.2rem)",
+  lineHeight: 1.04,
+  letterSpacing: "-0.03em",
+  textWrap: "balance",
+} as const;
+
+function TierCard({ card, dim }: { card: Card; dim: string }) {
+  const closed = card.key === "pro" && !PRO_OPEN;
+  return (
+    <article className={`pc-card${card.server ? " pc-card--srv" : ""}${dim}`}>
+      <p className="pc-tab">{card.server ? "runs on our servers" : card.tag}</p>
+      <h2 style={{ fontSize: "var(--text-xl)", letterSpacing: "-0.02em" }}>{card.name}</h2>
+      <p style={{ display: "flex", alignItems: "baseline", gap: "var(--space-xs)" }}>
+        <span style={{ fontSize: "clamp(2.6rem, 3vw + 1rem, 3.6rem)", fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1 }}>
+          {card.price}
+        </span>
+        <span style={{ font: "500 var(--text-sm) var(--font-outlier)", color: "var(--b-ink-2)" }}>{card.unit}</span>
+      </p>
+      <ul className="pc-perks">
+        {card.perks.map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ul>
+      <p style={{ marginTop: "auto", paddingTop: "var(--space-sm)" }}>
+        {closed ? (
+          <span className="pc-closed">{card.cta}</span>
+        ) : (
+          <a className="cta cta--ink-outline pc-cta" href={EDITOR_URL}>
+            {card.cta}
+          </a>
+        )}
+      </p>
+    </article>
+  );
+}
 
 export default function Pricing() {
   // Dims rather than hides. The matrix is a comparison, and hiding the other
   // two columns would leave one column to compare against nothing.
   const [tier, setTier] = useState<Tier>("all");
-  const dimCol = (k: TierKey) => (tier !== "all" && tier !== k ? " is-dim" : "");
+  const dim = (k: TierKey) => (tier !== "all" && tier !== k ? " pc-dim" : "");
 
   return (
     <>
-      <main id="main" className="pricing">
-        <header className="pr-hero">
-          <div className="pr-hero__lead">
-            <p className="pr-hero__eyebrow">Pricing · three tiers, one price</p>
-            <p className="pr-hero__figure">$0</p>
-            <h1 className="pr-hero__title">Every editing tool. Every tier. Forever.</h1>
+      <header
+        className="ih-opening"
+        style={{
+          padding: "var(--space-xl) var(--page-gutter) var(--space-lg)",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "flex-end",
+          justifyContent: "space-between",
+          gap: "var(--space-lg) var(--space-2xl)",
+        }}
+      >
+        <div style={{ flex: "1 1 30rem", minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--space-xs)" }}>
+          <p style={{ font: "500 var(--text-xs) var(--font-outlier)", letterSpacing: ".08em", textTransform: "uppercase", color: accent }}>
+            Pricing
+          </p>
+          <p aria-hidden="true" className="pc-zero">
+            $0
+          </p>
+          <h1
+            className="ih-h1"
+            style={{ fontSize: "clamp(2.4rem, 4vw + 1rem, 4.2rem)", lineHeight: 1.02, letterSpacing: "-0.04em", textWrap: "balance" }}
+          >
+            Edit photos for free.
+          </h1>
+        </div>
+        <div style={{ flex: "0 1 25rem", display: "flex", flexDirection: "column", gap: "var(--space-md)" }}>
+          <p style={{ fontSize: "var(--text-lg)", lineHeight: 1.5, color: "var(--b-ink-2)", textWrap: "pretty" }}>
+            Not a trial and not a loss-leader. The editor runs on your own computer, so it costs us nothing
+            per person. There is no version of this where we charge you for a crop.
+          </p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-sm)" }}>
+            <a className="cta cta--ink cta--lg" href={EDITOR_URL}>
+              Open the editor
+            </a>
+            <a className="cta cta--ink-outline cta--lg" href="#matrix">
+              Compare the tiers
+            </a>
           </div>
-          <div className="pr-hero__aside">
-            <p className="pr-hero__deck">
-              Not a trial and not a loss-leader. The editor runs on your own computer, so it costs us
-              nothing per person. There is no version of this where we charge you for a crop.
+        </div>
+      </header>
+
+      <section
+        className="ih-pad-b2xl"
+        aria-label="Tiers"
+        style={{ padding: "0 var(--page-gutter) var(--space-2xl)", display: "flex", flexDirection: "column", gap: "var(--space-xl)" }}
+      >
+        <p style={{ fontSize: "var(--text-lg)", lineHeight: 1.4, letterSpacing: "-0.01em", maxWidth: "56ch", textWrap: "pretty" }}>
+          The gates are not on the tools. They sit where our own bill lands: keeping a copy of your edits,
+          cloud storage, and the AI jobs we pay a server to run.
+        </p>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-lg) var(--space-md)" }}>
+          {CARDS.map((c) => (
+            <TierCard key={c.key} card={c} dim={dim(c.key)} />
+          ))}
+        </div>
+        <div className="pc-sheet">
+          <div className="pc-zone">
+            <p className="pc-zone__label">Your machine · $0 on every tier</p>
+            <p className="pc-zone__text">
+              Every editing tool, layers, undo, export to PNG, JPEG, WebP and AVIF, OpenRaster, and all
+              of Batch. None of it touches a server, so none of it has a price.
             </p>
-            <div className="pr-hero__actions">
-              <a className="cta cta--fill pr-btn" href={EDITOR_URL} {...external}>
-                Open the editor
-              </a>
-              <a className="cta cta--outline pr-btn" href="#matrix">
-                Compare the tiers
-              </a>
-            </div>
           </div>
+          <div aria-hidden="true" className="pc-line">
+            <span />
+            <span>
+              the bill
+              <br />
+              starts here
+            </span>
+            <span />
+          </div>
+          <div className="pc-zone pc-zone--srv">
+            <p className="pc-zone__label" style={{ color: accent }}>
+              Our servers · where the tiers differ
+            </p>
+            <p className="pc-zone__text">
+              An off-device copy of your edits, cloud storage, share links, and the AI jobs: background
+              removal, object removal, reading text, and creating images.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="matrix"
+        className="ih-pad-2xl"
+        aria-labelledby="pc-matrix-h"
+        style={{
+          padding: "var(--space-2xl) var(--page-gutter)",
+          borderTop: "1px solid var(--b-rule-soft)",
+          display: "flex",
+          flexDirection: "column",
+          gap: "var(--space-lg)",
+        }}
+      >
+        <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: "var(--space-sm) var(--space-2xl)" }}>
+          <h2 id="pc-matrix-h" style={{ ...h2Big, flex: "1 1 20rem" }}>
+            What each tier actually gets
+          </h2>
+          <p style={{ flex: "0 1 28rem", fontSize: "var(--text-sm)", lineHeight: 1.5, color: "var(--b-ink-2)", textWrap: "pretty" }}>
+            Editing runs on your machine on every tier. Only the server-backed rows differ. Pick a tier to
+            bring its column forward.
+          </p>
         </header>
 
-        <section className="pr-tiers" aria-label="Tiers">
-          <p className="pr-tiers__intro">
-            The gates are not on the tools. They sit where our own bill lands: keeping a copy of your
-            edits, cloud storage, and the AI jobs we pay a server to run.
-          </p>
-          <div className="pr-tiers__grid">
-            {CARDS.map((c) => (
-              <article
-                key={c.key}
-                className={`pr-card${c.lead ? " pr-card--lead" : ""}${
-                  tier !== "all" && tier !== c.key ? " is-dim" : ""
-                }`}
-              >
-                <div className="pr-card__head">
-                  <h2 className="pr-card__name">{c.name}</h2>
-                  <span className={`pr-card__tag${c.server ? " pr-card__tag--server" : ""}`}>
-                    {c.tag}
+        <div role="group" aria-label="Bring one tier forward" style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-sm)" }}>
+          {TILES.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              className={`pc-tile${tier === t.key ? " pc-on" : ""}`}
+              aria-pressed={tier === t.key}
+              onClick={() => setTier(t.key)}
+            >
+              <strong>{t.label}</strong>
+              <span>{t.count}</span>
+            </button>
+          ))}
+        </div>
+
+        <nav aria-label="Jump to a group" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--space-xs)" }}>
+          <span className="pc-jumplabel">Jump to</span>
+          {MATRIX.map((g) => (
+            <a key={g.id} className="pc-jump" href={`#${g.id}`}>
+              {g.short} · {g.rows.length}
+            </a>
+          ))}
+        </nav>
+
+        <div role="table" aria-label="Features by tier" className="pc-table">
+          <div role="rowgroup">
+            <div role="row" className="pc-row pc-headrow">
+              <span role="columnheader" style={{ textAlign: "left" }}>
+                Feature
+              </span>
+              {COLS.map((k) => (
+                <span key={k} role="columnheader" className={dim(k).trim() || undefined}>
+                  {CARDS.find((c) => c.key === k)?.name}
+                </span>
+              ))}
+            </div>
+          </div>
+          {MATRIX.map((g) => {
+            const [title, where] = g.name.split(" — ");
+            return (
+              <div role="rowgroup" key={g.id}>
+                <div role="row" className="pc-grp" id={g.id}>
+                  <span role="rowheader" aria-colspan={4}>
+                    <h3>{title}</h3>
+                    {where && <span className="pc-where">{where}</span>}
                   </span>
                 </div>
-                <p className="pr-card__price">
-                  <span className="pr-card__amount">{c.price}</span>
-                  <span className="pr-card__unit">{c.unit}</span>
-                </p>
-                <ul className="pr-card__perks">
-                  {c.perks.map((p) => (
-                    <li key={p}>
-                      <span className="pr-card__dot" aria-hidden="true" />
-                      <span>{p}</span>
-                    </li>
-                  ))}
-                </ul>
-                <a
-                  className={`cta ${c.lead ? "cta--fill" : "cta--outline"} pr-btn pr-card__cta`}
-                  href={EDITOR_URL}
-                  {...external}
-                >
-                  {c.cta}
-                </a>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section id="matrix" className="pr-matrix" aria-label="What each tier gets">
-          <div className="pr-matrix__head">
-            <h2 className="pr-matrix__title">What each tier actually gets</h2>
-            <p className="pr-matrix__deck">
-              Editing runs on your machine on every tier. Only the server-backed rows differ. Pick a
-              tier to bring its column forward.
-            </p>
-          </div>
-
-          <div role="group" aria-label="Focus one tier" className="pr-matrix__tiles">
-            {TILES.map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                aria-pressed={tier === t.key}
-                className={`pr-tile${tier === t.key ? " is-on" : ""}`}
-                onClick={() => setTier(t.key)}
-              >
-                <span className="pr-tile__label">{t.label}</span>
-                <span className="pr-tile__count">{t.count}</span>
-              </button>
-            ))}
-          </div>
-
-          <div className="pr-matrix__scroll">
-            <table className="pr-table">
-              <thead>
-                <tr>
-                  <th scope="col" className="pr-table__feature-head">
-                    Feature
-                  </th>
-                  {HEADS.map((h) => (
-                    <th key={h.key} scope="col" className={`pr-table__tier${dimCol(h.key)}`}>
-                      {h.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {MATRIX.map((g) => (
-                  <Fragment key={g.name}>
-                    <tr>
-                      <th scope="rowgroup" colSpan={4} className="pr-table__group">
-                        {g.name}
-                      </th>
-                    </tr>
-                    {g.rows.map((r) => (
-                      <tr key={r.feature} className="pr-table__row">
-                        <th scope="row" className="pr-table__feature">
-                          {r.feature}
-                          {r.sub && <span className="pr-table__sub">{r.sub}</span>}
-                        </th>
-                        {r.cells.map((c, i) => (
-                          <td
-                            key={HEADS[i].key}
-                            className={`pr-table__cell pr-table__cell--${cellKind(c)}${dimCol(HEADS[i].key)}`}
-                          >
-                            {c}
-                          </td>
-                        ))}
-                      </tr>
+                {g.rows.map((r) => (
+                  <div role="row" className="pc-row" key={r.feature}>
+                    <p role="rowheader" style={{ minWidth: 0 }}>
+                      <strong style={{ fontSize: "var(--text-sm)" }}>{r.feature}</strong>
+                      {r.sub && <span className="pc-sub">{r.sub}</span>}
+                    </p>
+                    {r.cells.map((c, i) => (
+                      <span key={COLS[i]} role="cell" className={cellClass(c) + dim(COLS[i])}>
+                        {c === Y ? (
+                          <>
+                            <span aria-hidden="true">&#10003;</span>
+                            <span className="visually-hidden">Yes</span>
+                          </>
+                        ) : c === N ? (
+                          <>
+                            <span aria-hidden="true">{N}</span>
+                            <span className="visually-hidden">No</span>
+                          </>
+                        ) : (
+                          c
+                        )}
+                      </span>
                     ))}
-                  </Fragment>
+                  </div>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
-        <section className="pr-why">
-          <h2 className="pr-why__title">Why the free tier is really free</h2>
-          <div className="pr-why__body">
-            <p className="pr-why__text">
-              The editor runs on your device, so a signed-out visitor costs us nothing. That is why
-              there are no &ldquo;sign in to use blur&rdquo; gates on tools that never touch a server.
-              The gallery limit is the honest nudge: edit a dozen photos, want to keep them, and that
-              is the moment an account is worth having. Our bill scales with paying users, not with
-              drive-by traffic.
-            </p>
-            <Link className="cta cta--outline pr-btn pr-why__link" to="/architecture">
-              See where the boundary is
-            </Link>
-          </div>
-        </section>
-      </main>
-
-      <Footer line="Free where it runs on your machine. Paid where it runs on ours." />
+      <section
+        className="ih-pad-2xl"
+        style={{
+          padding: "var(--space-2xl) var(--page-gutter)",
+          borderTop: "1px solid var(--b-rule-soft)",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "flex-start",
+          justifyContent: "space-between",
+          gap: "var(--space-lg) var(--space-3xl)",
+        }}
+      >
+        <h2 style={{ ...h2Big, flex: "1 1 20rem", maxWidth: "14ch" }}>Why the free tier is really free</h2>
+        <div style={{ flex: "1 1 26rem", maxWidth: "36rem", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--space-md)" }}>
+          <p style={{ fontSize: "var(--text-md)", lineHeight: 1.55, color: "var(--b-ink-2)", textWrap: "pretty" }}>
+            The editor runs on your device, so a signed-out visitor costs us nothing. That is why there are
+            no &ldquo;sign in to use blur&rdquo; gates on tools that never touch a server. Without an
+            account the gallery holds a dozen photos. Sign in when you want to keep more. Our bill scales
+            with paying users, not with drive-by traffic.
+          </p>
+          <Link className="cta cta--ink-outline" to="/architecture">
+            See where the boundary is
+          </Link>
+        </div>
+      </section>
     </>
   );
 }
