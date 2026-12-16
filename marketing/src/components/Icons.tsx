@@ -128,39 +128,6 @@ export function LayersIcon({ size = 20, className }: IconProps) {
   );
 }
 
-/** "logged out" — user with an x */
-export function UserXIcon({ size = 20, className }: IconProps) {
-  return (
-    <svg {...line(size)} className={className}>
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <line x1="17" x2="22" y1="8" y2="13" />
-      <line x1="22" x2="17" y1="8" y2="13" />
-    </svg>
-  );
-}
-
-/** "logged in" — user with a check */
-export function UserCheckIcon({ size = 20, className }: IconProps) {
-  return (
-    <svg {...line(size)} className={className}>
-      <path d="m16 11 2 2 4-4" />
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-    </svg>
-  );
-}
-
-/** "pro" — a crown */
-export function CrownIcon({ size = 20, className }: IconProps) {
-  return (
-    <svg {...line(size)} className={className}>
-      <path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" />
-      <path d="M5 21h14" />
-    </svg>
-  );
-}
-
 export function BrushIcon({ size = 20, className }: IconProps) {
   return (
     <svg {...line(size)} className={className}>

@@ -777,16 +777,21 @@
   cursor: default;
 }
 .lf-notes {
-  padding: var(--space-sm) var(--space-md) var(--space-md);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-md);
+  padding: var(--space-sm) var(--space-md);
   border-top: 1px solid var(--b-rule-soft);
 }
 .lf-notes ul {
-  margin: 6px 0 0;
+  flex: 1 1 30rem;
+  margin: 0;
   padding-left: 1.1em;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: var(--text-xs);
+  gap: 2px;
+  font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--b-ink-2);
 }

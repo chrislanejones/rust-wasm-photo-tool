@@ -509,18 +509,19 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
               <p className="lf-seltext">Pick a layer to see where it sits in the file.</p>
             )}
           </div>
-          {doc && doc.warnings.length > 0 && (
-            <div className="lf-notes">
-              <p className="lf-label">About this file</p>
-              <ul>
-                {doc.warnings.map((w) => (
-                  <li key={w}>{w}</li>
-                ))}
-              </ul>
-            </div>
-          )}
         </div>
       </div>
+
+      {doc && doc.warnings.length > 0 && (
+        <div className="lf-notes">
+          <p className="lf-label">About this file</p>
+          <ul>
+            {doc.warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="lf-save">
         <span className="lf-label">Convert to</span>

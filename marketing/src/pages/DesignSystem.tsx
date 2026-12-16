@@ -44,13 +44,14 @@ function Opening({ kicker, title, lede }: { kicker: string; title: string; lede:
 }
 
 function Section({ n, kicker, title, intro, children }: { n: number; kicker: string; title: string; intro: string; children: ReactNode }) {
+  const id = `dt-h-${kicker.toLowerCase().replace(/\W+/g, "-")}`;
   return (
-    <section className="ih-pad-2xl dt-sec" aria-labelledby={`dt-h-${kicker}`}>
+    <section className="ih-pad-2xl dt-sec" aria-labelledby={id}>
       <div className="dt-sec__side">
         <p style={eyebrow}>
           {String(n).padStart(2, "0")} · {kicker}
         </p>
-        <h2 id={`dt-h-${kicker}`}>{title}</h2>
+        <h2 id={id}>{title}</h2>
         <p>{intro}</p>
       </div>
       <div className="dt-sec__main">{children}</div>
@@ -74,6 +75,8 @@ function Rules({ rows }: { rows: [string, ReactNode][] }) {
 
 /** The first family in a font stack: "\"DM Sans\", sans-serif" → "DM Sans". */
 const family = (stack: string) => stack.split(",")[0].replace(/"/g, "").trim();
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+const inWords = (n: number) => WORDS[n] ?? String(n);
 /** "4rem" → 64. The site's spacing tokens are all rem. */
 const remPx = (v: string) => Math.round(parseFloat(v) * 16);
 
@@ -215,7 +218,7 @@ function EditorTab() {
         />
       </Section>
 
-      <Section n={++n} kicker="Spacing and corners" title="A short ladder" intro={`${STEPS.length} spacing steps and ${CORNERS.length + 1} corner sizes. If a value is not on the ladder, it is a mistake or a recorded exception.`}>
+      <Section n={++n} kicker="Spacing and corners" title="A short ladder" intro={`${inWords(STEPS.length)} spacing steps and ${inWords(CORNERS.length + 1).toLowerCase()} corner sizes. If a value is not on the ladder, it is a mistake or a recorded exception.`}>
         <div className="dt-box">
           <p className="ih-tab">Spacing steps · in pixels</p>
           <div className="dt-steps">
@@ -252,7 +255,7 @@ function EditorTab() {
         />
       </Section>
 
-      <Section n={++n} kicker="Parts" title={`${SHARED.length === 10 ? "Ten" : SHARED.length} shared pieces`} intro="Every screen is built from the same primitives, so a button behaves the same wherever you meet it.">
+      <Section n={++n} kicker="Parts" title={`${inWords(SHARED.length)} shared pieces`} intro="Every screen is built from the same primitives, so a button behaves the same wherever you meet it.">
         <div className="dt-box">
           <p className="ih-tab">Reuse these · components/ui</p>
           <ul className="dt-parts">
@@ -564,7 +567,7 @@ function SiteTab() {
         </div>
       </Section>
 
-      <Section n={++n} kicker="Spacing" title="One rhythm" intro={`${["No", "One", "Two", "Three", "Four", "Five", "Six"][SITE_SPACE.length] ?? SITE_SPACE.length} gaps do all the work. If a page needs a sixth, the layout is wrong.`}>
+      <Section n={++n} kicker="Spacing" title="One rhythm" intro={`${inWords(SITE_SPACE.length)} gaps do all the work. If a page needs another, the layout is wrong.`}>
         <div>
           {SITE_SPACE.map((s) => (
             <div key={s.token} className="dt-space" data-token={s.token}>
