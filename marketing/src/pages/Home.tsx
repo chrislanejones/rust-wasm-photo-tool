@@ -860,12 +860,12 @@ const OPS: { op: string; where: Where; detail: string }[] = [
 /* The preview switch's two ends. Nothing here changes a setting: it only shows
  * which rows would reach a server once the online features are in use. */
 const LAPTOP = (
-  <svg aria-hidden="true" {...ICON} width="29" height="29">
+  <svg aria-hidden="true" {...ICON} width="36" height="36">
     <path d="M4 4h16v13H4zM4 17l-2 3h20l-2-3" />
   </svg>
 );
 const CLOUD = (
-  <svg aria-hidden="true" {...ICON} width="29" height="29">
+  <svg aria-hidden="true" {...ICON} width="36" height="36">
     <path d="M7 19a5 5 0 1 1-.7-10A7 7 0 0 1 20 11a4 4 0 0 1-1 8Z" />
   </svg>
 );
@@ -881,13 +881,13 @@ const RUNS_COPY = {
     cap: "Browser only · No sign-in",
     title: ["Your photos stay", "on your computer."],
     lead: "Most online editors upload your picture the moment you open it. Image Horse crops, annotates and exports it inside this tab instead, with no upload and no account.",
-    hint: "Choose Online tools to see what reaches a server.",
+    hint: "Switch on to see what reaches a server.",
   },
   on: {
     cap: "Online features · Only if you use them",
     title: ["You choose what", "goes online."],
     lead: "Everyday edits still run in your browser. The AI tools, sync and share links send images to a server, and only once you sign in and use them.",
-    hint: "Choose Browser only for editing that never leaves the tab.",
+    hint: "Switch off for editing that never leaves the tab.",
   },
 } as const;
 
@@ -935,16 +935,28 @@ function Runs() {
           </div>
           <div className="pf-sw__action">
             <b id="runs-switch">Online features</b>
-            <div role="group" aria-labelledby="runs-switch" aria-describedby="runs-hint" className="pf-sw__seg">
-              <button type="button" aria-pressed={!online} onClick={() => setOnline(false)}>
+            <div className="pf-sw__ends">
+              <button type="button" className="pf-sw__end" aria-pressed={!online} onClick={() => setOnline(false)}>
                 {LAPTOP}
-                <span>Browser only</span>
-                <small>OFF</small>
+                Browser only
               </button>
-              <button type="button" aria-pressed={online} onClick={() => setOnline(true)}>
+              <button
+                type="button"
+                role="switch"
+                className="pf-sw__toggle"
+                aria-checked={online}
+                aria-labelledby="runs-switch"
+                aria-describedby="runs-hint"
+                onClick={() => setOnline(!online)}
+              >
+                <span className="pf-sw__word" aria-hidden="true">
+                  {online ? "ON" : "OFF"}
+                </span>
+                <i aria-hidden="true" />
+              </button>
+              <button type="button" className="pf-sw__end" aria-pressed={online} onClick={() => setOnline(true)}>
                 {CLOUD}
-                <span>Online tools</span>
-                <small>ON</small>
+                Online tools
               </button>
             </div>
             <p className="pf-sw__hint" id="runs-hint">

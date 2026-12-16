@@ -33,6 +33,27 @@ const PRINCIPLE = {
 
 const two = (n: number) => String(n).padStart(2, "0");
 
+/** The down-arrow that marks Tools and Learn as menus. It turns over while
+ *  its panel is open (site.css). */
+function Chevron() {
+  return (
+    <svg
+      className="ih-chev"
+      aria-hidden="true"
+      viewBox="0 0 12 12"
+      width="12"
+      height="12"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2.5 4.5 6 8l3.5-3.5" />
+    </svg>
+  );
+}
+
 /** The bar at the top of every page, its Tools and Learn panels on a desktop,
  *  and the full-screen menu on a phone. */
 interface Props {
@@ -160,9 +181,11 @@ export default function SiteHeader({ onOpenSearch, searchOpen = false }: Props) 
         </NavLink>
         <button type="button" aria-expanded={drop === "tools"} aria-controls="ih-panel" onClick={pick("tools")}>
           Tools
+          <Chevron />
         </button>
         <button type="button" aria-expanded={drop === "learn"} aria-controls="ih-panel" onClick={pick("learn")}>
           Learn
+          <Chevron />
         </button>
         <NavLink to="/pricing">Pricing</NavLink>
         <NavLink to="/contact">Contact</NavLink>
