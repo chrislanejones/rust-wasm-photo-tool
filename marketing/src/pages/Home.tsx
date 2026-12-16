@@ -32,8 +32,6 @@ const monthYear = (iso: string) => {
   return `${MONTHS[parseInt(m, 10) - 1]} ${y}`;
 };
 
-const things = (n: number) => `${n} ${n === 1 ? "thing" : "things"}`;
-
 /** A run of panels that advances on its own every `seconds`, with a Pause.
  *  It starts paused for anyone who asked for reduced motion. `run` changes on
  *  every pick and toggle, so a progress bar keyed on it restarts with the timer. */
@@ -859,67 +857,56 @@ const OPS: { op: string; where: Where; detail: string }[] = [
   ...serverRows(),
 ];
 
-const TAG: Record<Where, string> = { local: "Your computer", server: "A server, if you opt in" };
+/* The preview switch's two ends. Nothing here changes a setting: it only shows
+ * which rows would reach a server once the online features are in use. */
+const LAPTOP = (
+  <svg aria-hidden="true" {...ICON} width="29" height="29">
+    <path d="M4 4h16v13H4zM4 17l-2 3h20l-2-3" />
+  </svg>
+);
+const CLOUD = (
+  <svg aria-hidden="true" {...ICON} width="29" height="29">
+    <path d="M7 19a5 5 0 1 1-.7-10A7 7 0 0 1 20 11a4 4 0 0 1-1 8Z" />
+  </svg>
+);
 
-const FILTERS: { key: Filter; label: string; icon: ReactNode }[] = [
-  {
-    key: "all",
-    label: "Everything",
-    icon: (
-      <>
-        <path d="M8 6h12M8 12h12M8 18h12" />
-        <circle cx="4" cy="6" r="1" />
-        <circle cx="4" cy="12" r="1" />
-        <circle cx="4" cy="18" r="1" />
-      </>
-    ),
-  },
-  {
-    key: "local",
-    label: "Your computer",
-    icon: (
-      <>
-        <rect x="6" y="6" width="12" height="12" rx="2" />
-        <rect x="9.5" y="9.5" width="5" height="5" rx="1" />
-        <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
-      </>
-    ),
-  },
-  {
-    key: "server",
-    label: "A server, if you opt in",
-    icon: (
-      <>
-        <rect x="3" y="4" width="18" height="7" rx="1.5" />
-        <rect x="3" y="13" width="18" height="7" rx="1.5" />
-        <path d="M7 7.5h.01M7 16.5h.01" />
-      </>
-    ),
-  },
+const FILTERS: { key: Filter; label: string }[] = [
+  { key: "all", label: "Everything" },
+  { key: "local", label: "On your computer" },
+  { key: "server", label: "On a server" },
 ];
 
-function RunsTable({ rows, sizer = false }: { rows: typeof OPS; sizer?: boolean }) {
+const RUNS_COPY = {
+  off: {
+    cap: "Browser only · No sign-in",
+    title: ["Your photos stay", "on your computer."],
+    lead: "Most online editors upload your picture the moment you open it. Image Horse crops, annotates and exports it inside this tab instead, with no upload and no account.",
+    hint: "Choose Online tools to see what reaches a server.",
+  },
+  on: {
+    cap: "Online features · Only if you use them",
+    title: ["You choose what", "goes online."],
+    lead: "Everyday edits still run in your browser. The AI tools, sync and share links send images to a server, and only once you sign in and use them.",
+    hint: "Choose Browser only for editing that never leaves the tab.",
+  },
+} as const;
+
+function RunsTable({ rows, online, sizer = false }: { rows: typeof OPS; online: boolean; sizer?: boolean }) {
+  const r = (role: string) => (sizer ? undefined : role);
   return (
     <div
-      role={sizer ? undefined : "table"}
-      aria-label={sizer ? undefined : "Every operation, and the machine it runs on"}
+      role={r("table")}
+      aria-label={sizer ? undefined : "Every operation, and where it runs"}
       aria-hidden={sizer || undefined}
       inert={sizer || undefined}
-      className={sizer ? "pf-runs__sizer" : undefined}
+      className={sizer ? "pf-sw__table pf-sw__sizer" : "pf-sw__table"}
     >
-      <div role={sizer ? undefined : "row"} className="pf-runs__row pf-runs__head">
-        <span role={sizer ? undefined : "columnheader"}>What you&rsquo;re doing</span>
-        <span role={sizer ? undefined : "columnheader"}>Where it happens</span>
-        <span role={sizer ? undefined : "columnheader"}>In plain terms</span>
-      </div>
       {rows.map((o) => (
-        <div role={sizer ? undefined : "row"} className="pf-runs__row" key={o.op}>
-          <strong role={sizer ? undefined : "rowheader"}>{o.op}</strong>
-          <span role={sizer ? undefined : "cell"}>
-            <i className={o.where === "server" ? "pf-rtag pf-rtag--srv" : "pf-rtag"}>{TAG[o.where]}</i>
-          </span>
-          <span role={sizer ? undefined : "cell"} className="pf-runs__detail">
-            {o.detail}
+        <div role={r("row")} className={o.where === "server" ? "pf-sw__row pf-sw__row--srv" : "pf-sw__row"} key={o.op}>
+          <strong role={r("rowheader")}>{o.op}</strong>
+          <p role={r("cell")}>{o.detail}</p>
+          <span role={r("cell")} className="pf-sw__tag">
+            {o.where === "local" ? "In your browser" : online ? "Online · optional" : "Online · off"}
           </span>
         </div>
       ))}
@@ -928,60 +915,61 @@ function RunsTable({ rows, sizer = false }: { rows: typeof OPS; sizer?: boolean 
 }
 
 function Runs() {
+  const [online, setOnline] = useState(false);
   const [where, setWhere] = useState<Filter>("all");
   const shown = OPS.filter((o) => where === "all" || o.where === where);
-  const tab =
-    where === "all"
-      ? `Every operation · ${things(OPS.length)}`
-      : where === "local"
-        ? `${shown.length} of ${OPS.length} run on your computer`
-        : `${shown.length} of ${OPS.length} reach a server, if you opt in`;
+  const copy = online ? RUNS_COPY.on : RUNS_COPY.off;
 
   return (
-    <section className="ih-pad-3xl pf-band" id="runs">
-      <header className="board__head">
-        <h2 className="board__title">Your photos stay on your computer.</h2>
-        <p className="board__deck">
-          Most online editors upload your picture the moment you open it. Image Horse does the work inside the tab
-          instead. A few features do need a server &mdash; this is exactly which ones, so you never have to guess.
-        </p>
-      </header>
-      <div className="pf-runs">
-        <div className="pf-runs__side">
-          <div role="group" aria-label="Filter by where it runs" className="pf-runs__filters">
+    <section className={online ? "pf-sw pf-sw--on" : "pf-sw"} id="runs" aria-labelledby="runs-title">
+      <div className="pf-sw__in">
+        <div className="pf-sw__intro">
+          <div>
+            <p className="pf-sw__cap">{copy.cap}</p>
+            <h2 className="pf-sw__title" id="runs-title" aria-live="polite">
+              {copy.title[0]}
+              <br />
+              {copy.title[1]}
+            </h2>
+            <p className="pf-sw__lead">{copy.lead}</p>
+          </div>
+          <div className="pf-sw__action">
+            <b id="runs-switch">Online features</b>
+            <div role="group" aria-labelledby="runs-switch" aria-describedby="runs-hint" className="pf-sw__seg">
+              <button type="button" aria-pressed={!online} onClick={() => setOnline(false)}>
+                {LAPTOP}
+                <span>Browser only</span>
+                <small>OFF</small>
+              </button>
+              <button type="button" aria-pressed={online} onClick={() => setOnline(true)}>
+                {CLOUD}
+                <span>Online tools</span>
+                <small>ON</small>
+              </button>
+            </div>
+            <p className="pf-sw__hint" id="runs-hint">
+              {copy.hint}
+            </p>
+            <p className="pf-sw__disclaim">Preview only · Your settings won&rsquo;t change</p>
+          </div>
+        </div>
+
+        <div className="pf-sw__dir">
+          <div role="group" aria-label="Filter by where it runs" className="pf-sw__tags">
             {FILTERS.map((f) => (
-              <button
-                key={f.key}
-                type="button"
-                className={`pf-rt${f.key === "server" ? " pf-rt--srv" : ""}${where === f.key ? " pf-on" : ""}`}
-                aria-pressed={where === f.key}
-                onClick={() => setWhere(f.key)}
-              >
-                <svg aria-hidden="true" {...ICON} width="22" height="22">
-                  {f.icon}
-                </svg>
-                <strong>{f.label}</strong>
-                <span>{things(OPS.filter((o) => f.key === "all" || o.where === f.key).length)}</span>
+              <button key={f.key} type="button" aria-pressed={where === f.key} onClick={() => setWhere(f.key)}>
+                {f.label}
+                <span className="pf-sw__count">{OPS.filter((o) => f.key === "all" || o.where === f.key).length}</span>
               </button>
             ))}
           </div>
-          <p className="pf-runs__fig">
-            <b>1&nbsp;MB</b>
-            <span>
-              The whole editor to download. Smaller than most photos you&rsquo;ll open in it. After that, your computer
-              does the work.
-            </span>
-          </p>
-        </div>
-        <div className="pf-runs__box">
-          <p className="ih-tab">{tab}</p>
-          {/* The full list sits invisibly under the filtered one, so the box keeps
+          {/* The full list sits invisibly under the filtered one, so the band keeps
               the height of "Everything" and the section below never jumps. */}
-          <div className="pf-runs__stack">
-            <RunsTable rows={OPS} sizer />
-            <RunsTable rows={shown} />
+          <div className="pf-sw__stack">
+            <RunsTable rows={OPS} online={online} sizer />
+            <RunsTable rows={shown} online={online} />
           </div>
-          <p className="pf-runs__foot">
+          <p className="pf-sw__note">
             One more, with no sign-in: <strong>Voice commands</strong> (Beta). Your browser sends what you say to its
             maker to turn it into text. Never a photo, and nothing to us.
           </p>
