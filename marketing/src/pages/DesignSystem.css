@@ -715,10 +715,6 @@
   .dt-den {
     grid-template-columns: minmax(0, 1fr);
   }
-  .dt-rules li {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
-  }
   .dt-space {
     grid-template-columns: minmax(0, 1fr) 4.5rem;
   }

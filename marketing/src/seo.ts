@@ -13,7 +13,7 @@
  */
 
 import { POSTS, postPath, type Post } from "./data/posts";
-import { OPENRASTER_FAQ, ORA_TO_PNG_FAQ, ORA_TO_PSD_FAQ, WHAT_IS_ORA_FAQ } from "./data/openraster";
+import { OPENRASTER_FAQ, ORA_TO_PNG_FAQ, ORA_TO_PSD_FAQ, PSD_VIEWER_FAQ, WHAT_IS_ORA_FAQ } from "./data/openraster";
 import { IHORSE_FAQ } from "./data/ihorse";
 import { FEATURES } from "./data/features";
 
@@ -136,6 +136,8 @@ export const ROUTES: readonly Route[] = [
     ogImage: "/og/openraster.png",
     sources: [
       "marketing/src/pages/OpenRaster.tsx",
+      "marketing/src/components/FormatPage.tsx",
+      "marketing/src/lib/psd.ts",
       "marketing/src/components/OraViewer.tsx",
       "marketing/src/lib/ora.ts",
       "marketing/src/data/openraster.ts",
@@ -151,7 +153,8 @@ export const ROUTES: readonly Route[] = [
     ogImage: "/og/what-is-ora.png",
     sources: [
       "marketing/src/pages/WhatIsOra.tsx",
-      "marketing/src/components/OraSubPage.tsx",
+      "marketing/src/components/FormatPage.tsx",
+      "marketing/src/lib/psd.ts",
       "marketing/src/components/OraViewer.tsx",
       "marketing/src/lib/ora.ts",
       "marketing/src/data/openraster.ts",
@@ -168,7 +171,8 @@ export const ROUTES: readonly Route[] = [
     ogImage: "/og/ora-to-png.png",
     sources: [
       "marketing/src/pages/OraToPng.tsx",
-      "marketing/src/components/OraSubPage.tsx",
+      "marketing/src/components/FormatPage.tsx",
+      "marketing/src/lib/psd.ts",
       "marketing/src/components/OraViewer.tsx",
       "marketing/src/lib/ora.ts",
       "marketing/src/data/openraster.ts",
@@ -185,7 +189,8 @@ export const ROUTES: readonly Route[] = [
     ogImage: "/og/ora-to-psd.png",
     sources: [
       "marketing/src/pages/OraToPsd.tsx",
-      "marketing/src/components/OraSubPage.tsx",
+      "marketing/src/components/FormatPage.tsx",
+      "marketing/src/lib/psd.ts",
       "marketing/src/components/OraViewer.tsx",
       "marketing/src/lib/ora.ts",
       "marketing/src/data/openraster.ts",
@@ -429,8 +434,16 @@ export const ROUTES: readonly Route[] = [
     title: "PSD viewer online, free — open PSD files without Photoshop",
     description:
       "Open a Photoshop PSD in your browser and see its layers. Hide layers, then save a PNG or a .ora. Free, no upload, no Adobe account and nothing to install.",
-    sources: ["marketing/src/pages/PsdViewer.tsx"],
+    sources: [
+      "marketing/src/pages/PsdViewer.tsx",
+      "marketing/src/components/FormatPage.tsx",
+      "marketing/src/components/OraViewer.tsx",
+      "marketing/src/lib/psd.ts",
+      "marketing/src/lib/ora.ts",
+      "marketing/src/data/openraster.ts",
+    ],
     under: "/openraster",
+    faq: PSD_VIEWER_FAQ,
   },
   {
     to: "/photopea-alternative",
