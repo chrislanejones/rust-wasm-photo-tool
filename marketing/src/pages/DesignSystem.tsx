@@ -1,1143 +1,751 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { Aperture, ArrowUpRight, BadgeCheck, Bot, Brush, Check, ChevronRight, CircleX, Clipboard, Cloud, Command, Dot, Download, Droplets, Eraser, KeyRound, LoaderCircle, MousePointer2, PenTool, Pin, Redo2, RefreshCw, ScanText, Shapes, Shrink, Smile, Sparkles, Stamp, TriangleAlert, SunDim, Type, Undo2, ZoomIn, ZoomOut } from "lucide-react";
-import Footer from "../components/Footer";
-import NextCards from "../components/NextCards";
-import { external } from "../config";
-import { pickNextCards } from "../data/nextCards";
+import { Link, useLocation, useNavigate } from "react-router";
+import { COMPONENTS, REPO_BLOB } from "../data/designSystem";
 import { EDITOR_TOKENS } from "../data/editorTokens";
-import { SITE_TOKENS } from "../data/siteTokens";
-import { oklchContrast } from "../lib/oklch";
-import { SectionHead, Specimen, source, type Preview, type Theme } from "../components/designSystem/specimen";
-import { Disclosure, EnhanceChapter, Histo, InlineRow, PanelAnatomy, PanelDensity, ShortWindows } from "../components/designSystem/PanelPatterns";
-import { AdaptiveDensityDemo, AdaptiveDensityFacts } from "../components/designSystem/AdaptiveDensity";
-import { SectionIndex } from "../components/designSystem/SectionIndex";
-import { SelectChapter, TopBarSection } from "../components/designSystem/SelectPatterns";
-import { EditChapter } from "../components/designSystem/EditPatterns";
-import { CreateChapter } from "../components/designSystem/CreatePatterns";
-import { BatchChapter } from "../components/designSystem/BatchPatterns";
-import {
-  A11Y_RULES, ASYNC_STATES, NUMBER_FIELD_STATES, COLOR_GROUPS, COMPONENTS, DOCS, FIGMA_FILES, PRINCIPLES, RADII,
-  EDITOR_SUB_ANCHORS, ENHANCE_PANELS, ENHANCE_STATUS, SECTION_GROUPS, SECTIONS, SITE_A11Y_RULES, SITE_SECTION_GROUPS, SITE_COLOR_GROUPS, SITE_COMPONENTS, SITE_DOCS, SITE_LAYOUT, SITE_MOTION,
-  SITE_PRINCIPLES, SITE_RADII, SITE_SECTIONS, SITE_SPACING, SITE_TYPE_SCALE, SPACING, SURFACES, TYPE_SCALE,
-  KNOWN_GAPS, type ComponentCategory,
-} from "../data/designSystem";
+import { SITE_BOARD_TOKENS, SITE_TOKENS } from "../data/siteTokens";
+import { POSTS } from "../data/posts";
+import { external } from "../config";
 
-/* /design-system — two design systems, one per tab.
+/* /design-system — two design theories, one per tab.
  *
- * Image Horse Editor: how the app looks and behaves. Its specimens are STATIC:
- * plain markup styled from the editor's real color tokens (data/editorTokens.ts,
- * generated from app/src/styles.css and checked in CI). They are pictures of
- * components, not a second component library, so they are hidden from
- * assistive tech and described in words beside them.
+ * "The editor" (the default) is the app: its facts come from DESIGN.md,
+ * PRODUCT.md and app/src, and its colors from the generated editorTokens.ts.
+ * "This site" is the marketing site, its values from the generated
+ * siteTokens.ts. Both generated files are checked against their stylesheets by
+ * app/src/lib/editorTokens.drift.test.ts, so every value printed here is the
+ * value in use.
  *
- * Image Horse Marketing: this site. Its specimens are the REAL classes, because
- * this page is built from them; the values are read from tokens.css
- * (data/siteTokens.ts, generated and checked the same way).
- *
- * The page's own chrome is borrowed, not invented: the header and the tab tiles
- * are the Trail Log's (.trail-head, .trail-tile), and the closing row of each
- * tab is the Architecture page's (.arch-coda, .arch-btn). */
+ * `#site` opens the second tab (`#marketing`, its old name, still does). The
+ * prerender cannot see a hash, so the first render is always the editor and
+ * the hash is read after hydration. */
 
-type TabId = "editor" | "marketing";
+type Tab = "editor" | "site";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "editor", label: "The editor" },
+  { id: "site", label: "This site" },
+];
+const tabForHash = (hash: string): Tab => (hash === "#site" || hash === "#marketing" ? "site" : "editor");
 
-const EDITOR_SECTIONS = SECTIONS;
+/* ── shared pieces ─────────────────────────────────────────── */
 
-const TABS: readonly { id: TabId; label: string; sub: string }[] = [
-  { id: "editor", label: "Image Horse Editor", sub: `the app · ${EDITOR_SECTIONS.length} sections` },
-  { id: "marketing", label: "Image Horse Marketing", sub: `this site · ${SITE_SECTIONS.length} sections` },
+const AMBER = "oklch(44% 0.17 45)";
+const eyebrow: CSSProperties = { font: "500 var(--text-xs) var(--font-outlier)", letterSpacing: ".08em", textTransform: "uppercase", color: AMBER };
+
+function Opening({ kicker, title, lede }: { kicker: string; title: string; lede: ReactNode }) {
+  return (
+    <header className="ih-opening dt-opening">
+      <div className="dt-opening__lead">
+        <p style={eyebrow}>{kicker}</p>
+        <h1 className="ih-h1">{title}</h1>
+      </div>
+      <p className="dt-opening__lede">{lede}</p>
+    </header>
+  );
+}
+
+function Section({ n, kicker, title, intro, children }: { n: number; kicker: string; title: string; intro: string; children: ReactNode }) {
+  return (
+    <section className="ih-pad-2xl dt-sec" aria-labelledby={`dt-h-${kicker}`}>
+      <div className="dt-sec__side">
+        <p style={eyebrow}>
+          {String(n).padStart(2, "0")} · {kicker}
+        </p>
+        <h2 id={`dt-h-${kicker}`}>{title}</h2>
+        <p>{intro}</p>
+      </div>
+      <div className="dt-sec__main">{children}</div>
+    </section>
+  );
+}
+
+/** Label-and-line rows: the mono amber word on the left says what the rule is about. */
+function Rules({ rows }: { rows: [string, ReactNode][] }) {
+  return (
+    <ul className="dt-rules">
+      {rows.map(([k, v], i) => (
+        <li key={i}>
+          <b>{k}</b>
+          <span>{v}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The first family in a font stack: "\"DM Sans\", sans-serif" → "DM Sans". */
+const family = (stack: string) => stack.split(",")[0].replace(/"/g, "").trim();
+/** "4rem" → 64. The site's spacing tokens are all rem. */
+const remPx = (v: string) => Math.round(parseFloat(v) * 16);
+
+/* ── the editor ────────────────────────────────────────────── */
+
+const LIGHT = EDITOR_TOKENS.light;
+const DARK = EDITOR_TOKENS.dark;
+const MONO = family(EDITOR_TOKENS.fonts.mono);
+const SANS = family(EDITOR_TOKENS.fonts.sans);
+
+/** The eight swatches, by the role a person sees, each a token in app/src/styles.css. */
+const SWATCHES: { name: string; token: keyof typeof LIGHT }[] = [
+  { name: "workspace", token: "bg-primary" },
+  { name: "panel", token: "bg-secondary" },
+  { name: "track", token: "bg-tertiary" },
+  { name: "raised", token: "bg-elevated" },
+  { name: "rule", token: "border" },
+  { name: "text", token: "text-primary" },
+  { name: "accent", token: "accent" },
+  { name: "danger", token: "destructive" },
 ];
 
-/** Which tab a URL hash belongs to, or null when it names neither. */
-function tabForHash(hash: string): TabId | null {
-  const h = hash.replace(/^#/, "");
-  if (!h) return null;
-  if (h === "marketing" || h.startsWith("m-")) return "marketing";
-  if (h === "editor" || EDITOR_SECTIONS.some((s) => s.id === h) || EDITOR_SUB_ANCHORS.includes(h)) return "editor";
-  return null;
-}
+/** DESIGN.md: "Reuse components/ui primitives: …", in that order. */
+const SHARED = ["Button", "IconButton", "ToolButtonGroup", "ToggleButtonGroup", "Tooltip", "Dialog", "ControlRow", "StatusMark", "AsyncStatus", "Skeleton"];
+const sourceOf = (name: string) => COMPONENTS.find((c) => c.name === name)?.source;
 
-function ThemePreview({ value, onChange }: { value: Preview; onChange: (v: Preview) => void }) {
-  const options: { id: Preview; label: string }[] = [
-    { id: "both", label: "Both" },
-    { id: "light", label: "Light" },
-    { id: "dark", label: "Dark" },
-  ];
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const onKey = (e: KeyboardEvent, i: number) => {
-    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-    if (!step) return;
-    e.preventDefault();
-    const next = (i + step + options.length) % options.length;
-    onChange(options[next].id);
-    refs.current[next]?.focus();
-  };
+/** DESIGN.md: spacing in Tailwind units, 4 px each. */
+const STEPS = [0, 0.5, 1, 1.5, 2, 3, 4, 6, 8];
+const CORNERS: [string, string][] = [
+  ["sm", EDITOR_TOKENS.radius.sm],
+  ["md", EDITOR_TOKENS.radius.md],
+  ["lg", EDITOR_TOKENS.radius.lg],
+];
+
+/** DESIGN.md's desktop top bar, left to right. A rule sits between groups. */
+const TOP_BAR: string[][] = [
+  ["Undo", "Redo", "Zoom out", "%", "Zoom in"],
+  ["Voice", "Tools", "Gallery", "Review"],
+  ["New", "Compare", "Export"],
+  ["Settings", "Account"],
+];
+
+const DENSITIES: { tab: string; bars: string[]; text: string }[] = [
+  { tab: "Compact · under 480 px", bars: ["100%"], text: "12 px rhythm. Label, track and value on one line. Rarely changed settings fold into one disclosure that names its value." },
+  { tab: "Regular · from 480 px", bars: ["70%", "100%"], text: "16 px rhythm. Label and value stack over a full-width track." },
+  { tab: "Comfortable · from 720 px", bars: ["70%", "100%"], text: "24 px rhythm. The same rows with more air, done in CSS alone." },
+];
+
+const SITE_VS_EDITOR: [string, string, string][] = [
+  ["Its job", "Read once, to decide", "Operated for hours"],
+  ["Typeface", "Geist, large and tight", `${SANS}, three small sizes`],
+  ["Accent", "Amber, for emphasis only", "Tan, for what you can press or have selected"],
+  ["Themes", "One: cream paper", "Two: warm paper and dark earth"],
+  ["Boxes", "Tabbed 2 px ink boxes", "No decorative strokes"],
+  ["Numbers", MONO, MONO],
+];
+
+function ThemeBox({ label, theme, dark }: { label: string; theme: typeof LIGHT | typeof DARK; dark?: boolean }) {
   return (
-    <div className="ds-preview">
-      <span className="ds-preview__label" id="ds-preview-label">Editor theme in the examples</span>
-      <div role="radiogroup" aria-labelledby="ds-preview-label" className="ds-seg">
-        {options.map((o, i) => (
-          <button
-            key={o.id}
-            ref={(el) => { refs.current[i] = el; }}
-            type="button"
-            role="radio"
-            aria-checked={value === o.id}
-            tabIndex={value === o.id ? 0 : -1}
-            className="ds-seg__opt"
-            onClick={() => onChange(o.id)}
-            onKeyDown={(e) => onKey(e, i)}
-          >
-            {o.label}
-          </button>
+    <div className="dt-box" style={dark ? { background: theme["bg-secondary"], borderColor: theme["bg-secondary"] } : undefined}>
+      <p className="ih-tab">{label}</p>
+      <div className="dt-chips">
+        {SWATCHES.map((s) => (
+          <div key={s.name} className="dt-chip" data-token={s.token}>
+            <i style={{ background: theme[s.token] }} />
+            <b>{s.name}</b>
+            <span>{theme[s.token]}</span>
+          </div>
         ))}
       </div>
     </div>
   );
 }
 
-// ── sections ─────────────────────────────────────────────────────────────
-
-function Principles() {
+function EditorTab() {
+  let n = 0;
   return (
-    <section className="ds-sec" id="principles" aria-labelledby="principles-h">
-      <SectionHead id="principles" eyebrow="01" title="Principles">
-        Seven rules every panel in the editor is held to. The UI was counted before any of them was decided, so each rule describes what most of the editor already did.
-      </SectionHead>
-      <ol className="ds-principles">
-        {PRINCIPLES.map((p) => (
-          <li key={p.title} className="ds-card">
-            <h3 className="ds-card__title">{p.title}</h3>
-            <p className="ds-card__body">{p.body}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
+    <>
+      <Opening
+        kicker="Design theory · the editor"
+        title="Built to be operated, not read."
+        lede="The marketing site is read once. The editor is used for hours, so it has its own type, its own colors and stricter rules. Everything here comes from the repo: DESIGN.md, PRODUCT.md and the editor’s stylesheet."
+      />
 
-function Colors({ preview }: { preview: Preview }) {
-  const themes: Theme[] = preview === "both" ? ["light", "dark"] : [preview];
-  return (
-    <section className="ds-sec" id="color" aria-labelledby="color-h">
-      <SectionHead id="color" eyebrow="02" title="Colors and themes">
-        The editor has two themes, a warm-paper light and an earth-tone dark. Every color is a token: no hex in the
-        components. The values below are read from the editor's own stylesheet at build time.
-      </SectionHead>
-      {COLOR_GROUPS.map((g) => (
-        <div key={g.title} className="ds-group">
-          <h3 className="ds-h3">{g.title}</h3>
-          {g.note && <p className="ds-note">{g.note}</p>}
-          <ul className="ds-swatches">
-            {g.tokens.map((tok) => (
-              <li key={tok} className="ds-swatch">
-                <div className="ds-swatch__chips">
-                  {themes.map((t) => {
-                    const v = (EDITOR_TOKENS[t] as Record<string, string>)[tok];
-                    return (
-                      <span key={t} className="ds-swatch__chip" style={{ background: v }} title={`${t}: ${v}`} aria-hidden="true" />
-                    );
-                  })}
-                </div>
-                <code className="ds-swatch__name">--{tok}</code>
-                <dl className="ds-swatch__vals">
-                  {themes.map((t) => (
-                    <div key={t}>
-                      <dt>{t}</dt>
-                      <dd><code>{(EDITOR_TOKENS[t] as Record<string, string>)[tok]}</code></dd>
-                    </div>
-                  ))}
-                </dl>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-      <div className="ds-group">
-        <h3 className="ds-h3">Disabled</h3>
-        <p className="ds-note">
-          Disabled is not its own color. A disabled button keeps its shape and drops to the tertiary surface with muted
-          text; a disabled tool tile also fades to 40% and goes gray.
-        </p>
-        <Specimen preview={preview} label="Enabled and disabled">
-          <div className="ds-row">
-            <span className="ds-btn">Apply</span>
-            <span className="ds-btn is-disabled">Apply</span>
-            <span className="ds-tile">Crop</span>
-            <span className="ds-tile is-disabled">Crop</span>
-          </div>
-        </Specimen>
-      </div>
-    </section>
-  );
-}
-
-function Typography({ preview }: { preview: Preview }) {
-  return (
-    <section className="ds-sec" id="type" aria-labelledby="type-h">
-      <SectionHead id="type" eyebrow="03" title="Typography">
-        DM Sans for the interface, JetBrains Mono for numbers and anything code-like. Three sizes carry almost the
-        whole app, and the scale is closed: no one-off sizes.
-      </SectionHead>
-      <p className="ds-note">
-        This page doesn't ship the editor's DM Sans files, so the specimens use it if your system has it and a plain
-        sans-serif otherwise. JetBrains Mono is shared with this site.
-      </p>
-      <table className="ds-table">
-        <caption className="visually-hidden">The editor's interface type scale</caption>
-        <thead><tr><th scope="col">Class</th><th scope="col">Size</th><th scope="col">Used for</th></tr></thead>
-        <tbody>
-          {TYPE_SCALE.map((r) => (
-            <tr key={r.cls}><td><code>{r.cls}</code></td><td><code>{r.px}</code></td><td>{r.use}</td></tr>
+      <Section n={++n} kicker="Principles" title="Five ideas" intro="Direct, practical and trustworthy. A control explains the state of the picture you have open.">
+        <ol className="dt-five">
+          {[
+            "The engine owns the picture. The screen shows what the engine holds, never a guess.",
+            "The photo you picked and the picture being edited are never mixed up.",
+            "Reuse the measured parts. No one-off buttons, spacings or colors.",
+            "Your preferences are kept apart from the document and the preview.",
+            "Say what failed, and leave a way back.",
+          ].map((idea, k) => (
+            <li key={k}>
+              <span className="ih-tab">Idea {k + 1}</span>
+              {idea}
+            </li>
           ))}
-        </tbody>
-      </table>
-      <Specimen preview={preview} label="Type in a panel">
-        <div className="ds-typespec">
-          <p className="ds-t-heading">Resize &amp; Compress</p>
-          <p className="ds-t-sm">Shrinks the photo and re-encodes it, on your machine.</p>
-          <p className="ds-t-label">Width <span className="ds-t-mono">1,200 px</span></p>
-          <p className="ds-t-help">The height follows the aspect ratio.</p>
-          <p className="ds-t-2xs">Undo <kbd className="ds-kbd">Ctrl</kbd> <kbd className="ds-kbd">Z</kbd></p>
-          <div className="ds-t-nums">
-            <span className="ds-t-mono">  98.4 KB</span>
-            <span className="ds-t-mono">1,204.7 KB</span>
+        </ol>
+      </Section>
+
+      <Section
+        n={++n}
+        kicker="Color"
+        title="Warm paper, and earth at night"
+        intro="Two themes, one set of names. Roughly 60 / 30 / 10: a neutral workspace, quiet secondary surfaces, and the warm accent only on what you can press or have selected."
+      >
+        <div className="dt-pair">
+          <ThemeBox label="Light theme · warm paper" theme={LIGHT} />
+          <ThemeBox label="Dark theme · earth" theme={DARK} dark />
+        </div>
+        <Rules
+          rows={[
+            ["Accent", `Tan, ${LIGHT.accent} in light and ${DARK.accent} in dark. Only on what is actionable or selected.`],
+            ["Compare", `One pink, ${LIGHT["compare-tint"]}, marks the before-and-after divider and nothing else.`],
+            ["Source", "The values are generated from the editor’s stylesheet, and a test fails if the two drift apart."],
+          ]}
+        />
+      </Section>
+
+      <Section n={++n} kicker="Type" title="Two typefaces, three sizes" intro={`${SANS} for the interface. ${MONO} wherever a number or a code-like value is read out.`}>
+        <div className="dt-pair">
+          <div className="dt-box">
+            <p className="ih-tab">Interface · {SANS}</p>
+            <p style={{ fontSize: "var(--text-lg)", fontWeight: 600 }}>Resize & Compress</p>
+            <p className="dt-small">Labels, buttons, panel titles and help text. This page shows it in the site’s own typeface; the editor uses {SANS}.</p>
+          </div>
+          <div className="dt-box">
+            <p className="ih-tab">Readouts · {MONO}</p>
+            <p style={{ font: "600 var(--text-lg) var(--font-outlier)" }}>1168 × 784 · 21 KB</p>
+            <p className="dt-small">Sizes, percentages, file weights, zoom and anything else you compare digit by digit.</p>
           </div>
         </div>
-      </Specimen>
-      <p className="ds-note">
-        Numbers in readouts are monospaced so a changing value doesn't make its neighbors jump, and they line up in a
-        column.
-      </p>
-    </section>
-  );
-}
+        <Rules
+          rows={[
+            ["Sizes", "Three for the interface: text-2xs, text-xs and text-sm (10, 12 and 14 px). An editor is dense; the photo is the big thing on screen. Headings alone take text-lg."],
+            ["Why not Geist", "The site keeps Geist because it is read. The editor is operated, so it gets a face tuned for small labels."],
+          ]}
+        />
+      </Section>
 
-function Spacing({ preview }: { preview: Preview }) {
-  return (
-    <section className="ds-sec" id="space" aria-labelledby="space-h">
-      <SectionHead id="space" eyebrow="04" title="Spacing, layout and radii">
-        Eight spacing steps, in Tailwind units, carry almost every gap in the editor. Anything off the scale needs a
-        written exception.
-      </SectionHead>
-      <h3 className="ds-h3">Spacing scale</h3>
-      <ul className="ds-scale">
-        {SPACING.map((s) => (
-          <li key={s.unit}>
-            <span className="ds-scale__bar" style={{ width: `${s.px * 3}px` }} aria-hidden="true" />
-            <code>{s.unit}</code>
-            <span className="ds-scale__px">{s.px}px</span>
-          </li>
-        ))}
-      </ul>
-      <p className="ds-note">
-        Inside a panel, controls sit 16px apart (a tool panel's own rhythm) and a control's label sits 8px above it.
-        Panels keep a 16px edge.
-      </p>
-      <h3 className="ds-h3">Radii</h3>
-      <Specimen preview={preview} label="Radius tokens">
-        <div className="ds-row">
-          {RADII.map((r) => (
-            <span key={r.cls} className="ds-radius" style={{ borderRadius: r.px === "pill" ? 999 : r.px }}>{r.cls}</span>
-          ))}
-        </div>
-      </Specimen>
-      <table className="ds-table">
-        <caption className="visually-hidden">Radius classes</caption>
-        <thead><tr><th scope="col">Class</th><th scope="col">Radius</th><th scope="col">Used for</th></tr></thead>
-        <tbody>{RADII.map((r) => <tr key={r.cls}><td><code>{r.cls}</code></td><td><code>{r.px}</code></td><td>{r.use}</td></tr>)}</tbody>
-      </table>
-      <h3 className="ds-h3">Panels and dialogs</h3>
-      <Specimen preview={preview} label="A tool panel">
-        <div className="ds-panel">
-          <p className="ds-t-heading">Crop</p>
-          <div className="ds-ctl">
-            <div className="ds-ctl__top"><span className="ds-t-label">Ratio</span><span className="ds-t-mono">3:2</span></div>
-            <div className="ds-seg-e"><span>Free</span><span className="is-on">3:2</span><span>1:1</span></div>
-          </div>
-          <div className="ds-ctl">
-            <div className="ds-ctl__top"><span className="ds-t-label">Straighten</span><span className="ds-t-mono">0°</span></div>
-            <span className="ds-track"><span className="ds-track__fill" style={{ width: "50%" }} /><span className="ds-track__thumb" style={{ left: "50%" }} /></span>
-          </div>
-          <div className="ds-actions"><span className="ds-btn is-ghost">Cancel</span><span className="ds-btn">Apply Crop</span></div>
-        </div>
-      </Specimen>
-      <Specimen preview={preview} label="Perspective: one quad, a layer or an object">
-        <div className="ds-panel">
-          <p className="ds-t-heading">Perspective</p>
-          <p className="ds-t-help"><span className="ds-dot" />Warping layer <strong>Photo</strong> — text &amp; shapes stay editable</p>
-          <div className="ds-ctl">
-            <div className="ds-ctl__top"><span className="ds-t-label">Target</span></div>
-            <div className="ds-grid2"><span className="ds-tile is-sm is-on">Layer</span><span className="ds-tile is-sm">Object</span></div>
-          </div>
-          <div className="ds-actions"><span className="ds-btn is-ghost">Cancel</span><span className="ds-btn">Apply</span></div>
-        </div>
-      </Specimen>
-      <h3 className="ds-h3">Three surfaces</h3>
-      <ul className="ds-surfaces">
-        {SURFACES.map((s) => (
-          <li key={s.name} className="ds-card">
-            <h4 className="ds-card__title">{s.name} <span className="ds-card__meta">{s.width}</span></h4>
-            <p className="ds-card__body">{s.what}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function ComponentSpecimen({ name }: { name: string }) {
-  switch (name) {
-    case "Button":
-      return (<div className="ds-row"><span className="ds-btn">Export</span><span className="ds-btn is-secondary">Reset</span><span className="ds-btn is-ghost">Cancel</span><span className="ds-btn is-focus">Focused</span><span className="ds-btn is-disabled">Disabled</span></div>);
-    case "IconButton":
-      return (<div className="ds-row"><span className="ds-ibtn">↶</span><span className="ds-ibtn">↷</span><span className="ds-ibtn is-focus">⚙</span></div>);
-    case "ToolButton":
-      return (<div className="ds-row"><span className="ds-tile">Crop</span><span className="ds-tile is-on">Select</span><span className="ds-tile is-focus">Text</span><span className="ds-tile is-disabled">Batch</span></div>);
-    case "ToggleButtonGroup":
-      return (<div className="ds-seg-e"><span className="is-on">Main<b className="ds-count">4</b></span><span>Exceptions<b className="ds-count">0</b></span></div>);
-    case "ToolButtonGroup":
-      return (<div className="ds-grid2"><span className="ds-tile is-sm is-on">Layer</span><span className="ds-tile is-sm">Object</span></div>);
-    case "NumberField":
-      return (<label className="ds-field"><span className="ds-t-label">Width</span><span className="ds-input"><span className="ds-t-mono">1200</span><span className="ds-t-help">px</span></span></label>);
-    case "SizeSlider":
-      return (<div className="ds-ctl"><div className="ds-ctl__top"><span className="ds-t-label">Brush Size</span><span className="ds-t-mono">24 px</span></div><span className="ds-track"><span className="ds-track__fill" style={{ width: "30%" }} /><span className="ds-track__thumb" style={{ left: "30%" }} /></span></div>);
-    case "ControlRow":
-      return (<div className="ds-ctl"><div className="ds-ctl__top"><span className="ds-t-label">Feather</span><span className="ds-t-mono">—</span></div><span className="ds-track is-off"><span className="ds-track__thumb" style={{ left: "0%" }} /></span><span className="ds-t-help">Make a selection first.</span></div>);
-    case "Skeleton":
-      return (<div className="ds-row"><span className="ds-skel" style={{ width: 56, height: 56 }} /><span className="ds-skel" style={{ width: 56, height: 56 }} /><span className="ds-skel" style={{ width: 96, height: 12 }} /></div>);
-    case "Spinner":
-      return (<span className="ds-btn"><LoaderCircle className="ds-spin" size={14} /> Exporting…</span>);
-    case "StatusMark":
-      return (<div className="ds-marks"><span className="ds-mark is-ok"><Check size={14} />Saved</span><span className="ds-mark"><RefreshCw size={14} />Syncing</span><span className="ds-mark is-warn"><TriangleAlert size={14} />Attention</span><span className="ds-mark is-bad"><CircleX size={14} />Failed</span><span className="ds-mark"><Cloud size={14} />Backed up</span><span className="ds-mark"><Dot size={14} />On this device</span></div>);
-    case "AsyncStatus":
-      return (<div className="ds-stack"><span className="ds-mark"><RefreshCw size={14} />Importing layers… 3 of 7</span><span className="ds-progress"><span style={{ width: "43%" }} /></span><span className="ds-mark is-bad"><CircleX size={14} />Couldn't read layer 4.</span><span className="ds-btn is-secondary is-sm">Try again</span></div>);
-    case "ReasonNote":
-      return (<p className="ds-t-help">Drag a crop box on the canvas first.</p>);
-    case "ToolPanel":
-      return (<div className="ds-panel is-mini"><p className="ds-t-heading">Text</p><span className="ds-skel" style={{ width: "100%", height: 10 }} /><span className="ds-skel" style={{ width: "70%", height: 10 }} /></div>);
-    case "Dialog":
-      return (<div className="ds-dialog"><p className="ds-t-heading">Delete 3 photos?</p><p className="ds-t-sm">They leave this device. This can't be undone.</p><div className="ds-actions"><span className="ds-btn is-ghost">Cancel</span><span className="ds-btn is-danger">Delete</span></div></div>);
-    case "Tooltip":
-      return (<div className="ds-tipwrap"><span className="ds-ibtn">↶</span><span className="ds-tip">Undo <kbd className="ds-kbd">Ctrl Z</kbd></span></div>);
-    case "ScrubNumberField":
-      return (<span className="ds-input ds-numfield is-hover"><span className="ds-numfield__glyph">↔</span><span className="ds-numfield__v">24 px</span></span>);
-    case "ControlCluster":
-      return (<div className="ds-cluster" style={{ width: "100%" }}><InlineRow label="Black point" pct={5} value="12" edited /><InlineRow label="Midtones" pct={23} value="1.15" /></div>);
-    case "CollapsibleSection":
-      return (<div style={{ width: "100%" }}><Disclosure label="Resampling" summary="Lanczos3" /></div>);
-    case "HistogramFooter":
-      return (<div style={{ width: "100%" }}><Histo h={88} /></div>);
-    case "PanelActionBar":
-      return (<div className="ds-actions is-wide"><span className="ds-btn is-secondary">Reset</span><span className="ds-btn">Apply</span></div>);
-    default:
-      return null;
-  }
-}
-
-function Components({ preview }: { preview: Preview }) {
-  const categories: ComponentCategory[] = ["Actions", "Controls", "Feedback", "Surfaces"];
-  return (
-    <section className="ds-sec" id="components" aria-labelledby="components-h">
-      <SectionHead id="components" eyebrow="05" title="Components">
-        The shared primitives in <code>app/src/components/ui</code>. Each card is a static picture drawn from the
-        editor's tokens, with a link to the real component.
-      </SectionHead>
-      {categories.map((cat) => (
-        <div key={cat} className="ds-group">
-          <h3 className="ds-h3">{cat}</h3>
-          <ul className="ds-comps" style={{ "--ds-rows": (preview === "both" ? 2 : 1) + 3 } as CSSProperties}>
-            {COMPONENTS.filter((c) => c.category === cat).map((c) => (
-              <li key={c.name} className="ds-comp">
-                <Specimen preview={preview} label={c.name}>
-                  <ComponentSpecimen name={c.name} />
-                </Specimen>
-                <h4 className="ds-comp__name"><code>{c.name}</code></h4>
-                <p className="ds-comp__what">{c.what}</p>
-                <a className="ds-comp__src" href={source(c.source)} target="_blank" rel="noopener noreferrer">
-                  {c.source.replace("app/src/", "")}<span className="visually-hidden"> (source on GitHub, opens in a new tab)</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </section>
-  );
-}
-
-/** A load that finishes in `ms`. The skeleton only appears past 300 ms, the
- *  editor's grace period (GalleryLoadingRegion), so a fast load never flashes. */
-function LoadDemo({ preview }: { preview: Preview }) {
-  const [phase, setPhase] = useState<"idle" | "waiting" | "skeleton" | "done">("idle");
-  const [took, setTook] = useState<number | null>(null);
-  const timers = useRef<number[]>([]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-  const run = (ms: number) => {
-    timers.current.forEach(clearTimeout);
-    setTook(ms);
-    setPhase("waiting");
-    timers.current = [
-      window.setTimeout(() => setPhase((p) => (p === "waiting" ? "skeleton" : p)), 300),
-      window.setTimeout(() => setPhase("done"), ms),
-    ];
-  };
-  return (
-    <div className="ds-demo">
-      <div className="ds-demo__ctl">
-        <button type="button" className="ds-btn-m" onClick={() => run(150)}>Load in 150 ms</button>
-        <button type="button" className="ds-btn-m" onClick={() => run(1500)}>Load in 1.5 s</button>
-        <span className="ds-note">
-          {phase === "idle" ? "Press one." : phase === "done" ? `Loaded in ${took} ms. ${took! < 300 ? "No skeleton was shown." : "The skeleton appeared at 300 ms."}` : "Loading…"}
-        </span>
-      </div>
-      <Specimen preview={preview} label="Gallery thumbnails">
-        <div className="ds-thumbs">
-          {[0, 1, 2, 3].map((i) =>
-            phase === "skeleton" ? (
-              <span key={i} className="ds-skel ds-thumb" />
-            ) : phase === "done" ? (
-              <span key={i} className="ds-thumb ds-thumb--photo" style={{ filter: `hue-rotate(${i * 40}deg)` }} />
-            ) : (
-              <span key={i} className="ds-thumb ds-thumb--empty" />
-            ),
-          )}
-        </div>
-      </Specimen>
-    </div>
-  );
-}
-
-function States({ preview }: { preview: Preview }) {
-  return (
-    <section className="ds-sec" id="states" aria-labelledby="states-h">
-      <SectionHead id="states" eyebrow="06" title="Loading and interaction states">
-        Everything that waits is in one of five states, and none of them invents its own spinner or toast.
-      </SectionHead>
-      <table className="ds-table">
-        <caption className="visually-hidden">The five async states</caption>
-        <thead><tr><th scope="col">State</th><th scope="col">Means</th><th scope="col">Shows</th></tr></thead>
-        <tbody>{ASYNC_STATES.map((s) => <tr key={s.state}><th scope="row">{s.state}</th><td>{s.means}</td><td>{s.shows}</td></tr>)}</tbody>
-      </table>
-      <div className="ds-three">
-        <div><h3 className="ds-h3">Skeleton</h3><p className="ds-note">Something that exists hasn't arrived yet. A thumbnail is either a skeleton or the real photo, never a gray half-loaded one.</p></div>
-        <div><h3 className="ds-h3">Progress</h3><p className="ds-note">Something new is being made. The source stays visible and can't be touched until it's done.</p></div>
-        <div><h3 className="ds-h3">Failure</h3><p className="ds-note">It didn't work. The error replaces the progress, says what failed, and offers Try again.</p></div>
-      </div>
-      <h3 className="ds-h3">A fast load doesn't flash</h3>
-      <p className="ds-note">
-        Skeletons wait 300 ms before they appear, so a load that finishes sooner shows nothing in between. Under Reduce
-        Motion the shimmer stops and the placeholder stays still.
-      </p>
-      <LoadDemo preview={preview} />
-      <h3 className="ds-h3">Switching photos</h3>
-      <p className="ds-note">
-        While the next photo loads, the footer and canvas say "Loading" and the panels that describe the document go to
-        skeletons, inert, until the new photo is really in. They never show the old photo's numbers under the new
-        photo's name. A request the switch made pointless is dropped quietly, not shown as an error.
-      </p>
-      <h3 className="ds-h3 ds-anchor" id="number-fields">Number fields</h3>
-      <p className="ds-note">
-        Every editable number in the tool panels and the right-click menu is one field. Hovering it only changes how it
-        looks. Drag it sideways to change the value, or click it to type one. Measurements and readouts are never
-        editable.
-      </p>
-      <table className="ds-table">
-        <caption className="visually-hidden">The number field's states</caption>
-        <thead><tr><th scope="col">State</th><th scope="col">Looks</th><th scope="col">Does</th></tr></thead>
-        <tbody>{NUMBER_FIELD_STATES.map((s) => <tr key={s.state}><th scope="row">{s.state}</th><td>{s.looks}</td><td>{s.does}</td></tr>)}</tbody>
-      </table>
-      <Specimen preview={preview} label="Brush Size: idle, hover, drag, typing, disabled">
-        <div className="ds-numfield-row">
-          {([
-            ["idle", "24", "Idle"],
-            ["hover", "24", "Hover"],
-            ["drag", "48", "Drag"],
-            ["focus", "48", "Typing"],
-            ["disabled", "24", "Disabled"],
-          ] as const).map(([cls, v, name]) => (
-            <div key={cls} className="ds-field">
-              <span className="ds-t-label">{name}</span>
-              <span className={`ds-input ds-numfield is-${cls}`}>
-                <span className="ds-numfield__glyph">↔</span>
-                <span className="ds-numfield__v">{v} px</span>
+      <Section n={++n} kicker="Spacing and corners" title="A short ladder" intro={`${STEPS.length} spacing steps and ${CORNERS.length + 1} corner sizes. If a value is not on the ladder, it is a mistake or a recorded exception.`}>
+        <div className="dt-box">
+          <p className="ih-tab">Spacing steps · in pixels</p>
+          <div className="dt-steps">
+            {STEPS.map((u) => (
+              <span key={u}>
+                <i style={{ width: Math.max(2, u * 4) }} />
+                {u}
+                <br />
+                {u * 4} px
               </span>
-            </div>
-          ))}
-        </div>
-      </Specimen>
-      <Specimen preview={preview} label="A document-dependent panel mid-switch">
-        <div className="ds-panel is-mini">
-          <div className="ds-ctl__top"><span className="ds-t-label">Image weight</span><span className="ds-skel" style={{ width: 54, height: 10 }} /></div>
-          <span className="ds-skel" style={{ width: "100%", height: 8 }} />
-          <p className="ds-t-help"><RefreshCw size={12} /> Loading photo 4 of 12…</p>
-        </div>
-      </Specimen>
-    </section>
-  );
-}
-
-
-/* Proposed contextual canvas menus. These are static design specimens, not
- * shipped editor controls. Keep all example values and actions illustrative. */
-const CONTEXT_MENUS = [
-  { name: "Brush", icon: Brush, fields: [["Color", "#EF4444"], ["Size", "20 px"], ["Opacity", "100%"], ["Hardness", "80%"]], mode: "Stroke stabilizer", options: ["Off", "Low", "Med", "High"], actions: ["Sample color here", "Reset brush settings"] },
-  { name: "Pen", icon: PenTool, fields: [["Stroke color", "#EF4444"], ["Stroke width", "3 px"], ["Fill", "None"]], mode: "Path", options: ["Open", "Closed"], actions: ["Finish path", "Close path", "Cancel path"] },
-  { name: "Clone Stamp", icon: Stamp, fields: [["Size", "32 px"], ["Opacity", "100%"], ["Hardness", "80%"]], mode: "Source", options: ["Set", "Clear"], actions: ["Set source here", "Clear source"] },
-  { name: "Blur Brush", icon: Droplets, fields: [["Size", "32 px"], ["Intensity", "50%"]], mode: "Effect", options: ["Blur", "Pixelate", "Solid"], actions: ["Reset blur settings"] },
-  { name: "Eraser", icon: Eraser, fields: [["Size", "24 px"], ["Opacity", "100%"], ["Hardness", "70%"]], mode: "Stroke stabilizer", options: ["Off", "Low", "Med", "High"], actions: ["Reset eraser settings", "Switch to Brush"] },
-  { name: "Magic Eraser", icon: Sparkles, fields: [["Size", "24 px"], ["Hardness", "70%"]], mode: "", options: [], actions: ["Undo removal", "Reset settings"] },
-  { name: "Text", icon: Type, fields: [["Font", "Sans"], ["Size", "24 px"], ["Color", "#000000"], ["Weight", "Regular"]], mode: "Background", options: ["None", "Plate", "Bubble"], actions: ["Edit text here", "Reset text style"] },
-  { name: "OCR", icon: ScanText, fields: [["Availability", "Online · Pro"]], mode: "", options: [], actions: ["Scan image", "Copy extracted text (if available)"] },
-  { name: "Shapes", icon: Shapes, fields: [["Shape", "Rectangle"], ["Fill", "#EF4444"], ["Stroke", "#000000"], ["Width", "2 px"]], mode: "", options: [], actions: ["Choose shape", "Reset shape style"] },
-  { name: "Pins", icon: Pin, fields: [["Color", "#EF4444"], ["Size", "24 px"], ["Next label", "3"]], mode: "Labels", options: ["Numbers", "Letters"], actions: ["Reset sequence"] },
-  { name: "Arrows & Diagram Shapes", icon: ArrowUpRight, fields: [["Shape", "Arrow"], ["Stroke", "#EF4444"], ["Width", "3 px"]], mode: "", options: [], actions: ["Open shape library", "Reset style"] },
-  { name: "Emoji", icon: Smile, fields: [["Emoji", "🙂"], ["Size", "64 px"]], mode: "", options: [], actions: ["Choose emoji", "Clear selection"] },
-  { name: "Stamps", icon: BadgeCheck, fields: [["Label", "Approved"], ["Color", "#22C55E"], ["Size", "48 px"]], mode: "", options: [], actions: ["Choose stamp", "Edit label"] },
-  { name: "Pen · idle", icon: PenTool, fields: [["Stroke color", "#EF4444"], ["Stroke width", "3 px"], ["Fill", "None"]], mode: "", options: [], actions: ["Start a path with a canvas click"] },
-  { name: "Existing annotation", icon: MousePointer2, fields: [["Target", "Annotation"]], mode: "", options: [], actions: ["Select object", "Duplicate object", "Bring forward", "Send backward", "Delete object"] },
-  { name: "Shared footer", icon: Command, fields: [], mode: "", options: [], actions: [] },
-] as const;
-
-const contextFieldStyle: CSSProperties = {
-  display: "inline-flex", alignItems: "center", gap: 6, justifyContent: "flex-end",
-  background: "var(--e-bg-tertiary)", border: "1px solid var(--e-input)",
-  borderRadius: "var(--e-radius-sm)", padding: "4px 8px",
-  fontFamily: "var(--font-mono, monospace)", fontSize: 12,
-};
-const contextRowStyle: CSSProperties = {
-  display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, minHeight: 28,
-};
-const contextRuleStyle: CSSProperties = { borderTop: "1px solid var(--e-input)", margin: "8px 0", paddingTop: 8 };
-
-function ContextMenuFooter() {
-  return (
-    <div style={contextRuleStyle}>
-      <div style={{ fontSize: 10, color: "var(--e-text-muted)", letterSpacing: "0.06em", marginBottom: 8 }}>APP-WIDE</div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 4 }}>
-        {[[Undo2, "Undo"], [Redo2, "Redo"], [ZoomIn, "Zoom +"], [ZoomOut, "Zoom −"]].map(([Glyph, label]) => {
-          const Icon = Glyph as typeof Undo2;
-          return <span key={String(label)} style={{ display: "grid", justifyItems: "center", gap: 4, background: "var(--e-bg-tertiary)", borderRadius: "var(--e-radius-sm)", padding: "8px 2px", fontSize: 10 }}><Icon size={16} />{String(label)}</span>;
-        })}
-      </div>
-      {[
-        { icon: Clipboard, label: "Copy to Clipboard", key: "Ctrl+Shift+C" },
-        { icon: MousePointer2, label: "Select Objects", key: "V" },
-        { icon: Download, label: "Export PNG", key: "" },
-        { icon: Command, label: "Command Palette", key: "Alt+," },
-      ].map(({ icon: Icon, label, key }) => (
-        <div key={label} style={contextRowStyle}>
-          <span style={{ display: "flex", alignItems: "center", gap: 8 }}><Icon size={14} />{label}</span>
-          {key && <kbd className="ds-kbd">{key}</kbd>}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-type MenuDoc = {
-  name: string; icon: typeof Brush; fields: readonly (readonly [string, string])[]; mode: string;
-  options: readonly string[]; actions: readonly string[]; group?: string; status?: string; pro?: readonly string[];
-};
-
-/** The five Enhance tiles' menus, from what each panel publishes (ENHANCE_PANELS). */
-const ENHANCE_MENU_ICONS: Record<string, typeof Brush> = { resize: Shrink, adjustments: SunDim, levels: Aperture, presets: Sparkles, ai: Bot };
-const ENHANCE_MENUS: readonly MenuDoc[] = ENHANCE_PANELS.map((p) => ({
-  name: p.name,
-  icon: ENHANCE_MENU_ICONS[p.id],
-  fields: [],
-  mode: "",
-  options: [],
-  group: "ENHANCE",
-  status: p.status,
-  actions: p.id === "presets" ? ["Enhance", "Vivid", "Fade", "Dark", "Warm", "Cool", "Mono", "Noir", "Airy", "Moody", "Recover", "Lift"] : p.menu.map((m) => m.replace(" (Pro)", "")),
-  pro: p.id === "ai" ? ["Remove Background", "Remove Object"] : [],
-}));
-
-function ContextMenuSpecimen({ item }: { item: MenuDoc }) {
-  const Icon = item.icon;
-  return (
-    <div style={{
-      width: "100%", maxWidth: 288, justifySelf: "center", boxSizing: "border-box",
-      background: "var(--e-popover)", color: "var(--e-popover-foreground)",
-      border: "1px solid var(--e-input)", borderRadius: "var(--e-radius-lg)",
-      padding: 12, fontSize: 12, boxShadow: "0 8px 24px rgb(0 0 0 / 0.15)",
-    }}>
-      <div style={{ fontSize: 10, color: "var(--e-text-muted)", letterSpacing: "0.06em" }}>{item.group ?? "CREATE"} / CONTEXT</div>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: 14, marginTop: 4 }}><Icon size={16} />{item.name}</div>
-      {item.status && <div style={{ fontSize: 11, color: "var(--e-text-muted)", marginTop: 2 }}>{item.status}</div>}
-      {item.fields.length > 0 && <div style={contextRuleStyle}>
-        {item.fields.map(([label, value]) => (
-          <div key={label} style={{ ...contextRowStyle, marginBottom: 4 }}>
-            <span>{label}</span>
-            <span style={contextFieldStyle}>
-              {value.startsWith("#") && <span style={{ width: 12, height: 12, background: value, borderRadius: 2, border: "1px solid var(--e-input)" }} />}
-              {value}
-            </span>
+            ))}
           </div>
-        ))}
-      </div>}
-      {item.options.length > 0 && <div style={{ marginTop: 8 }}>
-        <div style={{ fontSize: 10, color: "var(--e-text-muted)", marginBottom: 4 }}>{item.mode}</div>
-        <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-          {item.options.map((option, i) => <span key={option} style={{ flex: "1 0 auto", textAlign: "center", padding: "4px 6px", borderRadius: "var(--e-radius-sm)", background: i === 0 ? "var(--e-secondary)" : "var(--e-bg-tertiary)", color: i === 0 ? "var(--e-primary-strong)" : "var(--e-text-secondary)", border: "1px solid var(--e-input)" }}>{option}</span>)}
         </div>
-      </div>}
-      {item.actions.length > 0 && <div style={contextRuleStyle}>
-        {item.actions.map((action) => <div key={action} style={contextRowStyle}><span>{action}</span>{item.pro?.includes(action) ? <KeyRound size={12} style={{ color: "var(--e-primary)" }} /> : <ChevronRight size={14} />}</div>)}
-      </div>}
-      <ContextMenuFooter />
-    </div>
-  );
-}
-
-function ContextualMenus({ preview }: { preview: Preview }) {
-  const [selected, setSelected] = useState("Resize & Compress");
-  const all: readonly MenuDoc[] = [...ENHANCE_MENUS, ...CONTEXT_MENUS];
-  const examples: readonly MenuDoc[] = selected === "enhance" ? ENHANCE_MENUS : selected === "create" ? CONTEXT_MENUS : all.filter((item) => item.name === selected);
-  const enhance = examples.every((e) => e.group === "ENHANCE");
-  return (
-    <section className="ds-sec" id="context-menus" aria-labelledby="context-menus-h">
-      <SectionHead id="context-menus" eyebrow="15" title="Contextual right-click menus">
-        A compact panel at the pointer, shipped for every visible tile in #551 and #553. The tile decides the top: its
-        name, a status line, its settings or its panel's own buttons. The app-wide footer is the same everywhere.
-      </SectionHead>
-      <div className="ds-demo__ctl" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-        <label htmlFor="ds-context-tile">Show the menu for</label>
-        <select id="ds-context-tile" className="ds-btn-m" value={selected} onChange={(e) => setSelected(e.target.value)}>
-          <optgroup label="Enhance (the panel's own actions)">
-            <option value="enhance">All five Enhance tiles</option>
-            {ENHANCE_MENUS.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
-          </optgroup>
-          <optgroup label="Create (example values)">
-            <option value="create">All {CONTEXT_MENUS.length} Create examples</option>
-            {CONTEXT_MENUS.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
-          </optgroup>
-        </select>
-      </div>
-      <Specimen preview={preview} label={enhance ? "Compact canvas menu · the actions each panel publishes" : "Compact canvas menu · example values"}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 248px), 1fr))", gap: 12, alignItems: "start" }}>
-          {examples.map((item) => <ContextMenuSpecimen key={item.name} item={item} />)}
+        <div className="dt-box">
+          <p className="ih-tab">Corner sizes</p>
+          <div className="dt-rad">
+            {CORNERS.map(([name, px]) => (
+              <span key={name} style={{ borderRadius: px }}>
+                {name} · {parseInt(px, 10)}
+              </span>
+            ))}
+            <span style={{ borderRadius: "999px" }}>full</span>
+          </div>
         </div>
-      </Specimen>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 248px), 1fr))", gap: 8 }}>
-        {examples.map((item) => <div className="ds-card" key={item.name}>
-          <h3 className="ds-card__title">{item.name}</h3>
-          <p className="ds-card__body">{item.status ? `“${item.status}” · ` : ""}{item.fields.map(([label, value]) => `${label} ${value}`).join(", ")}{item.mode && (item.fields.length ? " · " : "") + item.mode + (item.options.length ? `: ${item.options.map((o, i) => (i === 0 ? `${o} (selected)` : o)).join(", ")}` : "")}{item.actions.length > 0 && (item.fields.length || item.mode ? " · " : "") + item.actions.map((a) => (item.pro?.includes(a) ? `${a} (Pro)` : a)).join(", ")}{item.name === "Shared footer" && "Identical app-wide actions across tools."}</p>
-        </div>)}
-      </div>
-      <p className="ds-note">
-        Enhance, Select, Edit and Batch tiles share one adapter: the tile's name and icon from the registry, its
-        description as the status line, the buttons its Tools panel publishes (each running the panel's own handler,
-        with the panel's own reason when it is off), and “Open … settings” while the Tools panel is shut. A Pro action
-        keeps its gold key and stays pressable; pressing explains, and nothing uploads when the menu opens. Batch never
-        runs from the menu. The Create examples above are the original design specimens: their layout matches the
-        shipped menu, their values are examples.
-      </p>
-      <p className="ds-note">
-        The footer: the top bar's own Undo, Redo and Zoom buttons with the zoom percent between the zooms, then Copy to
-        Clipboard, Select Objects, Export in the current format and Command Palette. More actions holds the rest of the
-        long-standing menu (Delete image asks first). The menu is a non-modal dialog, not an ARIA menu, because it holds
-        number boxes. It opens clamped inside the visible viewport with a 12px gutter, flips at the right and bottom
-        edges, is never taller than the window less 24px, and scrolls its middle while the header and footer stay. Its
-        numbers are the same field as the panels': drag to scrub, click to type, Escape restores; Alt shows precision
-        sliders. Closing returns focus to the canvas.
-      </p>
-      <p className="ds-note">Source: <a href={source("app/src/features/canvas/canvasMenu/resolveCanvasMenu.ts")} {...external}>the menu resolver</a> · <a href={source("app/src/features/tools/panelActions.ts")} {...external}>what panels publish</a> · <a href={source("app/src/features/tools/toolGroups.ts")} {...external}>tool registry</a>.</p>
-    </section>
-  );
-}
+      </Section>
 
-function Accessibility() {
-  return (
-    <section className="ds-sec" id="a11y" aria-labelledby="a11y-h">
-      <SectionHead id="a11y" eyebrow="17" title="Accessibility and consistency">
-        The editor's UI constitution, in short. The full rules, the counts behind them and the reasons live in the repo.
-      </SectionHead>
-      <ul className="ds-principles">
-        {A11Y_RULES.map((r) => (
-          <li key={r.title} className="ds-card">
-            <h3 className="ds-card__title">{r.title}</h3>
-            <p className="ds-card__body">{r.body}</p>
-          </li>
-        ))}
-      </ul>
-      <h3 className="ds-h3">Exceptions are decisions</h3>
-      <p className="ds-note">
-        Some places break a rule on purpose: the white badges and labels drawn on top of a photo, which have to stay
-        white in both themes, or the stacking order inside a single gallery thumbnail. Each one is written down with its
-        reason in the exceptions registry. An entry there is a decision someone made and recorded, not a bug waiting for
-        a fix.
-      </p>
-      <h3 className="ds-h3">Read the source</h3>
-      <ul className="ds-docs">
-        {DOCS.map((d) => (
-          <li key={d.path}>
-            <a href={source(d.path)} target="_blank" rel="noopener noreferrer">
-              {d.label}<span className="visually-hidden"> (on GitHub, opens in a new tab)</span>
-            </a>
-            <span className="ds-docs__what">{d.what}</span>
-          </li>
-        ))}
-      </ul>
-      <h3 className="ds-h3 ds-anchor" id="known-gaps">Known gaps</h3>
-      <p className="ds-note">Found while measuring the compact panels. Each is open; listing it is not fixing it.</p>
-      <dl className="ds-gaps">
-        {KNOWN_GAPS.map((g) => (
-          <div key={g.what}><dt>{g.what}</dt><dd>{g.detail}</dd></div>
-        ))}
-      </dl>
-    </section>
-  );
-}
+      <Section n={++n} kicker="Outlines" title="Functional, or absent" intro="On the site a 2 px ink box is decoration with a job. In the editor nothing gets a decorative stroke at all.">
+        <Rules
+          rows={[
+            ["Keep", "Inputs, keyboard focus, the selected ring, drop targets, and the rule between two regions that do different jobs."],
+            ["ModeRing", "One tan ring marks a mode that changes what a surface does: Compare, a file being dragged in, or Alt held over Fill Color or Corner Radius. Never a new outline."],
+            ["Feedback", "State feedback is functional, never decorative. A loading cue holds its space so nothing jumps."],
+          ]}
+        />
+      </Section>
 
-// ── the marketing site's sections ────────────────────────────────────────
-
-const tok = (name: string) => SITE_TOKENS[name] ?? "";
-/** `0.75rem` → 12. Only for the plain rem values the spacing scale uses. */
-const remToPx = (v: string) => Math.round(parseFloat(v) * 16);
-
-function SitePrinciples() {
-  return (
-    <section className="ds-sec" id="m-principles" aria-labelledby="m-principles-h">
-      <SectionHead id="m-principles" eyebrow="01" title="Principles">
-        The rules this site is built on. Each one is written in the stylesheet it governs, next to the value it
-        explains.
-      </SectionHead>
-      <ol className="ds-principles">
-        {SITE_PRINCIPLES.map((p) => (
-          <li key={p.title} className="ds-card">
-            <h3 className="ds-card__title">{p.title}</h3>
-            <p className="ds-card__body">{p.body}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-function SiteColors() {
-  const paper = tok("color-paper");
-  return (
-    <section className="ds-sec" id="m-color" aria-labelledby="m-color-h">
-      <SectionHead id="m-color" eyebrow="02" title="Colors">
-        One dark theme, written in OKLCH. The swatches below are painted by the tokens themselves, and the values are
-        read from <code>tokens.css</code> at build time.
-      </SectionHead>
-      {SITE_COLOR_GROUPS.map((g) => (
-        <div key={g.title} className="ds-group">
-          <h3 className="ds-h3">{g.title}</h3>
-          {g.note && <p className="ds-note">{g.note}</p>}
-          <ul className="ds-swatches">
-            {g.tokens.map((t) => {
-              const ratio = g.title === "Ink" ? oklchContrast(tok(t), paper) : null;
+      <Section n={++n} kicker="Parts" title={`${SHARED.length === 10 ? "Ten" : SHARED.length} shared pieces`} intro="Every screen is built from the same primitives, so a button behaves the same wherever you meet it.">
+        <div className="dt-box">
+          <p className="ih-tab">Reuse these · components/ui</p>
+          <ul className="dt-parts">
+            {SHARED.map((name) => {
+              const src = sourceOf(name);
               return (
-                <li key={t} className="ds-swatch">
-                  <div className="ds-swatch__chips">
-                    <span className="ds-swatch__chip" style={{ background: `var(--${t})` }} aria-hidden="true" />
-                  </div>
-                  <code className="ds-swatch__name">--{t}</code>
-                  <p className="ds-swatch__vals">
-                    <code>{tok(t)}</code>
-                    {ratio && <span>{ratio.toFixed(1)}:1 on paper</span>}
-                  </p>
+                <li key={name}>
+                  {src ? (
+                    <a href={REPO_BLOB + src} {...external}>
+                      <code>{name}</code>
+                    </a>
+                  ) : (
+                    <code>{name}</code>
+                  )}
                 </li>
               );
             })}
           </ul>
         </div>
-      ))}
-    </section>
-  );
-}
+      </Section>
 
-function SiteTypography() {
-  return (
-    <section className="ds-sec" id="m-type" aria-labelledby="m-type-h">
-      <SectionHead id="m-type" eyebrow="03" title="Typography">
-        Geist for headings and body, JetBrains Mono for figures, labels and code. Both are variable fonts served from
-        this site, one file per subset for every weight.
-      </SectionHead>
-      <div className="ds-live" aria-hidden="true">
-        <div className="ds-live__body ds-typeset">
-          <p style={{ fontSize: "var(--text-hero)", fontWeight: 700, letterSpacing: "-0.04em", lineHeight: 1 }}>Shrink it.</p>
-          <p style={{ fontSize: "var(--text-section)", fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.05 }}>A section heading</p>
-          <p style={{ fontSize: "var(--text-lg)", color: "var(--color-ink-2)" }}>The deck under a page title says what the page is for.</p>
-          <p style={{ fontSize: "var(--text-base)", color: "var(--color-ink-2)" }}>Body copy sits beside controls and gets scanned, so it stays at 16px.</p>
-          <p style={{ fontFamily: "var(--font-outlier)", fontSize: "var(--text-xs)", letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--color-accent)" }}>A mono label · 12px</p>
-        </div>
-        <p className="ds-live__cap">Geist and JetBrains Mono, at their real sizes</p>
-      </div>
-      <table className="ds-table">
-        <caption className="visually-hidden">This site's type scale</caption>
-        <thead><tr><th scope="col">Token</th><th scope="col">Size</th><th scope="col">Used for</th></tr></thead>
-        <tbody>
-          {SITE_TYPE_SCALE.map((r) => (
-            <tr key={r.token}><td><code>--{r.token}</code></td><td><code>{tok(r.token)}</code></td><td>{r.use}</td></tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="ds-note">
-        The big sizes are fluid: each one names its smallest size, how fast it grows with the screen, and where it
-        stops.
-      </p>
-    </section>
-  );
-}
-
-function SiteSpacing() {
-  return (
-    <section className="ds-sec" id="m-space" aria-labelledby="m-space-h">
-      <SectionHead id="m-space" eyebrow="04" title="Spacing, layout and radii">
-        Nine spacing steps on a 4px grid, one column width, and one gutter that also does the centering.
-      </SectionHead>
-      <h3 className="ds-h3">Spacing scale</h3>
-      <ul className="ds-scale ds-scale--wide">
-        {SITE_SPACING.map((t) => (
-          <li key={t}>
-            <span className="ds-scale__bar" style={{ width: `var(--${t})` }} aria-hidden="true" />
-            <code>--{t}</code>
-            <span className="ds-scale__px">{remToPx(tok(t))}px</span>
-          </li>
-        ))}
-      </ul>
-      <h3 className="ds-h3">Layout</h3>
-      <table className="ds-table">
-        <caption className="visually-hidden">Layout tokens</caption>
-        <thead><tr><th scope="col">Token</th><th scope="col">Value</th><th scope="col">Used for</th></tr></thead>
-        <tbody>
-          {SITE_LAYOUT.map((r) => (
-            <tr key={r.token}><td><code>--{r.token}</code></td><td><code>{tok(r.token)}</code></td><td>{r.use}</td></tr>
-          ))}
-        </tbody>
-      </table>
-      <h3 className="ds-h3">Radii</h3>
-      <div className="ds-live" aria-hidden="true">
-        <div className="ds-live__body ds-row">
-          {SITE_RADII.map((r) => (
-            <span key={r.token} className="ds-radius-m" style={{ borderRadius: `var(--${r.token})` }}>{r.token.replace("radius-", "")}</span>
-          ))}
-        </div>
-        <p className="ds-live__cap">The five radius tokens</p>
-      </div>
-      <table className="ds-table">
-        <caption className="visually-hidden">Radius tokens</caption>
-        <thead><tr><th scope="col">Token</th><th scope="col">Value</th><th scope="col">Used for</th></tr></thead>
-        <tbody>
-          {SITE_RADII.map((r) => (
-            <tr key={r.token}><td><code>--{r.token}</code></td><td><code>{tok(r.token)}</code></td><td>{r.use}</td></tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
-  );
-}
-
-function SiteSpecimen({ name }: { name: string }) {
-  switch (name) {
-    case "CTA":
-      return (<div className="ds-row"><span className="cta cta--fill">Open the editor</span><span className="cta cta--outline">Read the docs</span><span className="cta cta--outline" aria-disabled="true">Disabled</span></div>);
-    case "Tag":
-      return (<div className="ds-row"><span className="tag tag--local">browser</span><span className="tag tag--server">server</span><span className="tag tag--latest">latest</span></div>);
-    case "Tile":
-      return (<div className="ds-row"><span className="trail-tile" aria-pressed="true"><span className="trail-tile__label">Oct</span><span className="trail-tile__count">42 rel</span></span><span className="trail-tile"><span className="trail-tile__label">Nov</span><span className="trail-tile__count">13 rel</span></span></div>);
-    case "Action button":
-      return (<span className="arch-btn">Read the full doc</span>);
-    case "Next cards":
-      return (<span className="tp-next__card"><span className="tp-next__group">Learn</span><span className="tp-next__label">Trail Log</span><span className="tp-next__blurb">Every release, in the open.</span><span className="tp-next__slug">/trail-log &rarr;</span></span>);
-    case "Skip link":
-      return (<span className="skip ds-skip-shown">Skip to content</span>);
-    default:
-      return null;
-  }
-}
-
-function SiteComponents() {
-  return (
-    <section className="ds-sec" id="m-components" aria-labelledby="m-components-h">
-      <SectionHead id="m-components" eyebrow="05" title="Components">
-        The classes the pages are built from. These are the real thing, not pictures: this page uses the same ones.
-      </SectionHead>
-      <ul className="ds-comps" style={{ "--ds-rows": 4 } as CSSProperties}>
-        {SITE_COMPONENTS.map((c) => (
-          <li key={c.name} className="ds-comp">
-            <div className="ds-live" aria-hidden="true">
-              <div className="ds-live__body"><SiteSpecimen name={c.name} /></div>
-              <p className="ds-live__cap">{c.cls}</p>
+      <Section n={++n} kicker="Panel density" title="Three densities, chosen by the room" intro="A Tools panel reads the height it actually gets, after the rail and the histogram, and never the size of the screen or the device.">
+        <div className="dt-den">
+          {DENSITIES.map((d) => (
+            <div key={d.tab}>
+              <p className="ih-tab">{d.tab}</p>
+              {d.bars.map((w, k) => (
+                <u key={k} style={{ width: w, marginBottom: k < d.bars.length - 1 ? 6 : 0 }} />
+              ))}
+              <p>{d.text}</p>
             </div>
-            <h3 className="ds-comp__name">{c.name}</h3>
-            <p className="ds-comp__what">{c.what}</p>
-            <a className="ds-comp__src" href={source(c.source)} {...external}>
-              {c.source.replace("marketing/src/", "")}<span className="visually-hidden"> (source on GitHub, opens in a new tab)</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function SiteMotion() {
-  const [run, setRun] = useState(0);
-  const dots = ["dur-micro", "dur-short", "dur-long", "dur-morph"];
-  return (
-    <section className="ds-sec" id="m-motion" aria-labelledby="m-motion-h">
-      <SectionHead id="m-motion" eyebrow="06" title="Motion">
-        Six named durations and three curves, so a hover on one page feels like a hover on every other.
-      </SectionHead>
-      <div className="ds-demo">
-        <div className="ds-demo__ctl">
-          <button type="button" className="ds-btn-m" onClick={() => setRun((n) => n + 1)}>Play</button>
-          <span className="ds-note">Each dot crosses in its own duration. Under Reduce Motion they all take 150ms.</span>
+          ))}
         </div>
-        <div className="ds-live" aria-hidden="true">
-          <div className="ds-live__body ds-motion">
-            {dots.map((d) => (
-              <div key={d} className="ds-motion__lane">
-                <code>--{d}</code>
-                <span className="ds-motion__track">
-                  <span className={`ds-motion__dot${run % 2 ? " is-end" : ""}`} style={{ transitionDuration: `var(--${d})` }} />
-                </span>
-                <span className="ds-scale__px">{tok(d)}</span>
-              </div>
+        <Rules
+          rows={[
+            ["No flicker", "It drops back a density only 32 px under a threshold, so it does not flip at the edge."],
+            ["Your hand", "A click or a key in the panel ends the settling. The density never changes under your hand."],
+            ["Focus", "A focused box, a half-typed value and an open section all survive a change of density."],
+          ]}
+        />
+      </Section>
+
+      <Section n={++n} kicker="The top bar" title="One order, three sizes" intro="Left to right, grouped by what each button acts on.">
+        <div className="dt-box">
+          <p className="ih-tab">Desktop · left to right</p>
+          <div className="dt-bar" style={{ background: DARK["bg-secondary"] }}>
+            {TOP_BAR.map((group, g) => (
+              <span key={g} className="dt-bar__group">
+                {g > 0 && <i style={{ background: DARK.input }} aria-hidden="true" />}
+                {group.map((b) =>
+                  b === "%" ? (
+                    <em key={b} style={{ color: DARK.accent }}>
+                      100%
+                    </em>
+                  ) : (
+                    <span key={b} style={{ background: DARK["bg-elevated"], color: DARK["text-primary"] }}>
+                      {b}
+                    </span>
+                  ),
+                )}
+              </span>
             ))}
           </div>
-          <p className="ds-live__cap">Four of the six durations, on the ease-out curve</p>
         </div>
-      </div>
-      <table className="ds-table">
-        <caption className="visually-hidden">Motion tokens</caption>
-        <thead><tr><th scope="col">Token</th><th scope="col">Value</th><th scope="col">Used for</th></tr></thead>
-        <tbody>
-          {SITE_MOTION.map((r) => (
-            <tr key={r.token}><td><code>--{r.token}</code></td><td><code>{tok(r.token)}</code></td><td>{r.use}</td></tr>
+        <Rules
+          rows={[
+            ["Narrow bar", "Under 980 px of bar it drops the labels and the zoom percent, and keeps every button."],
+            ["Small window", "At 1000 px of window or less, the dock’s master bar takes over: three rows of four."],
+            ["No rule", "Undo, Redo and Zoom sit together with no divider, because all of them act on the whole document."],
+          ]}
+        />
+      </Section>
+
+      <Section n={++n} kicker="Height" title="Budgeted, not guessed" intro="Only one part of a panel is allowed to scroll, and only one part is allowed to give way.">
+        <Rules
+          rows={[
+            ["Card", "The floating card is the window less 60 px."],
+            ["Histogram", "A third of the card, and never under 144 px. If pinning it would squeeze the settings, it joins the scroll instead."],
+            ["Settings", "The settings body is the only part that gives way and the only part that scrolls."],
+            ["Never", "Panels get shorter by layout. Never by magic heights, by scaling, or by clipping a control."],
+            ["Measured at", "1440 × 900, 1280 × 800, 1366 × 768, 1280 × 650, 1024 × 600 and the docked layout, in both themes, at 200% zoom and by keyboard."],
+          ]}
+        />
+      </Section>
+
+      <Section n={++n} kicker="Access" title="Reach everything without a mouse" intro="The bar is WCAG 2.1 AA.">
+        <Rules
+          rows={[
+            ["Keyboard", "Every control can be reached and used from the keyboard."],
+            ["Focus", "Focus is always visible."],
+            ["Names", "Every control has a name a screen reader can say."],
+            ["Motion", "Reduced motion is respected. No decorative motion to begin with."],
+          ]}
+        />
+      </Section>
+
+      <Section n={++n} kicker="Site and editor" title="Same brand, two jobs" intro="Where the two differ, and why.">
+        <table className="dt-cmp">
+          <thead>
+            <tr>
+              <td />
+              <th scope="col">The site</th>
+              <th scope="col">The editor</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SITE_VS_EDITOR.map(([what, site, editor]) => (
+              <tr key={what}>
+                <th scope="row">{what}</th>
+                <td>{site}</td>
+                <td>{editor}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p>
+          <Link to="/design-system#site" className="cta cta--ink-outline">
+            The site’s design theory →
+          </Link>
+        </p>
+      </Section>
+    </>
+  );
+}
+
+/* ── this site ─────────────────────────────────────────────── */
+
+const DISPLAY = family(SITE_TOKENS["font-display"]);
+const SITE_MONO = family(SITE_TOKENS["font-outlier"]);
+
+/* Amber, the cut line and the note are colors the site's CSS writes out where
+ * it uses them; they are not tokens, so they are written out here too. */
+const CUT_RED = "oklch(48% 0.19 18)";
+const NOTE_YELLOW = "oklch(91% 0.12 97)";
+
+const SITE_COLORS: { name: string; value: string; token?: string; use: string }[] = [
+  { name: "Page", value: SITE_BOARD_TOKENS.background, use: "The paper every page sits on" },
+  { name: "Card", value: SITE_BOARD_TOKENS["b-card"], token: "--b-card", use: "Boxes, sheets, prints" },
+  { name: "Ink", value: SITE_BOARD_TOKENS["b-ink"], token: "--b-ink", use: "Type, outlines, tabs, primary buttons" },
+  { name: "Ink 2", value: SITE_BOARD_TOKENS["b-ink-2"], token: "--b-ink-2", use: "Body copy and captions" },
+  { name: "Amber", value: AMBER, use: "Eyebrows, numbers, links. Never an outline" },
+  { name: "Cut red", value: CUT_RED, use: "The dashed “sever here” line only" },
+  { name: "Note yellow", value: NOTE_YELLOW, use: "Sticky notes only" },
+  { name: "Rule", value: SITE_BOARD_TOKENS["b-rule-soft"], token: "--b-rule-soft", use: "Hairlines between rows" },
+];
+
+const SITE_SPACE: { token: string; use: string }[] = [
+  { token: "space-2xl", use: "Above and below every section, with a hairline between sections." },
+  { token: "space-xl", use: "Above the page opening, and between the two columns of a section." },
+  { token: "space-lg", use: "Top padding of a tabbed box, and the row gap between tabbed boxes so tabs never touch." },
+  { token: "space-md", use: "Side and bottom padding of a box. How far the tab sits in from the corner." },
+  { token: "space-sm", use: "Between neighbouring cards, and between a headline and what follows it." },
+];
+
+const IN_USE: { to: string; tab: string; title: string; text: string }[] = [
+  { to: "/", tab: "Home", title: "Prints and a sticky note", text: "The draggable board, and the developing tray." },
+  { to: "/architecture", tab: "Architecture", title: "Sheets and line styles", text: "Solid browser, dashed network, red cut line." },
+  { to: "/pricing", tab: "Pricing", title: "Tabs on tier cards", text: "Where the tab first appeared." },
+  { to: "/in-the-works", tab: "What’s coming", title: "Solid, dashed, dotted", text: "How sure we are, shown by the outline." },
+  { to: "/trail-log", tab: "Trail Log", title: "Sidebar, squares, a note", text: "Pick a quarter, click a day. The latest release is on a sticky note." },
+  { to: "/features", tab: "Features", title: "Numbered rows and search", text: "Mono numbers, plain line first, one note in the opening." },
+  { to: "/openraster", tab: "File formats", title: "The layer viewer", text: "Three pages, one viewer, pulled apart." },
+  { to: "/contact", tab: "Contact", title: "Picker and form", text: "A tabbed box that changes with the topic." },
+];
+
+const NEWEST_VERSION = POSTS.find((p) => p.version)?.version;
+
+function SiteTab() {
+  let n = 0;
+  return (
+    <>
+      <Opening
+        kicker="Design theory · how these pages are built"
+        title="Paper, ink, and a line you can trust."
+        lede="Every page in this set uses the same few ideas. This page writes them down with the real pieces, so the next page can be built from it without guessing."
+      />
+
+      <Section n={++n} kicker="Principles" title="Five ideas" intro="Everything else on this page follows from these.">
+        <div className="dt-boxes">
+          {[
+            ["Show the photo first", "A real picture doing the real thing beats a sentence about it. Photos come from the product and its own sample images."],
+            ["The outline tells the truth", "Solid means it is here, on your machine. Dashed means it is somewhere else or not yet, and the tab says which."],
+            ["Name the box on its edge", "A box says what it is with a tab on its top-left edge, not with a heading inside it."],
+            ["Things sit on paper", "Prints, sticky notes and drawing sheets on a warm page. If something can move, it looks loose."],
+            ["One accent, one job", "Amber points at things: a label, a number, a link. It never means where something runs."],
+          ].map(([title, text], k) => (
+            <div key={title} className="dt-card">
+              <p className="ih-num">{String(k + 1).padStart(2, "0")}</p>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </div>
           ))}
-        </tbody>
-      </table>
-    </section>
+        </div>
+      </Section>
+
+      <Section n={++n} kicker="Opening a page" title="Every page starts the same way" intro="Four parts in the same order and the same sizes, then one showpiece that belongs to that page alone.">
+        <div className="dt-specimen">
+          <p className="ih-tab">Specimen</p>
+          <div className="dt-specimen__text">
+            <p style={eyebrow}>Section · one fact</p>
+            <p className="dt-specimen__h">One plain sentence.</p>
+            <p className="dt-specimen__lede">One paragraph that says what the page is for and what you can do on it.</p>
+            <p>
+              <span className="cta cta--ink cta--lg">One filled button</span>
+            </p>
+          </div>
+          <div className="dt-specimen__show">
+            One showpiece:
+            <br />a big number, a print,
+            <br />a sheet or a note
+          </div>
+        </div>
+        <Rules
+          rows={[
+            ["Eyebrow", `Mono, amber. The section name, a dot, then one fact: “Blog · ${POSTS.length} posts”.`],
+            ["Headline", "One size on every page. A plain sentence with a full stop."],
+            ["Lede", "One paragraph at the large text size, in the second ink. Beside the headline or under it."],
+            ["Button", "At most one filled button, and only if the page has one obvious next step."],
+            ["Showpiece", "One per page: the $0, the 404 box, a sticky note, the prints. The homepage board is the only opening that breaks the pattern."],
+          ]}
+        />
+      </Section>
+
+      <Section
+        n={++n}
+        kicker="Color"
+        title="Paper and ink, one accent"
+        intro="Amber is for emphasis only: it points at a label, a number or a link. It does not mean “server”; the dashed outline and its tab say that. Red is only the cut line. Yellow is only a sticky note."
+      >
+        <div className="dt-swatches">
+          {SITE_COLORS.map((c) => (
+            <div key={c.name} className="dt-sw">
+              <span style={{ background: c.value }} />
+              <strong>{c.name}</strong>
+              <code>{c.token ? `${c.token} · ${c.value}` : c.value}</code>
+              <em>{c.use}</em>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section n={++n} kicker="Type" title="Two typefaces" intro={`${DISPLAY} says things. ${SITE_MONO} labels things. Mono is never used for a sentence.`}>
+        <div className="dt-type">
+          <p style={eyebrow}>Eyebrow · {SITE_MONO} 500, uppercase, .08em</p>
+          <p className="dt-type__title">Page title. {DISPLAY} 700, tight.</p>
+          <p className="dt-type__h">Section heading, one size down.</p>
+          <p className="dt-type__body">
+            Body copy is {DISPLAY} at a comfortable size in the second ink, held to about sixty characters a line. Headings state the thing plainly; the
+            sentence under them says what it means for you.
+          </p>
+          <p className="dt-type__mono">
+            {NEWEST_VERSION ? `${NEWEST_VERSION} · ` : ""}
+            {POSTS.length} posts · mono for versions, dates, counts and file names
+          </p>
+        </div>
+        <Rules
+          rows={[
+            ["Do", "Start a page with a mono eyebrow, then one plain headline with a full stop."],
+            ["Do", "Put numbers in mono and amber: 01, 02, v9.98, 11 of 20."],
+            ["Don’t", `Set a paragraph in mono, or use more than two weights of ${DISPLAY} on one page.`],
+          ]}
+        />
+      </Section>
+
+      <Section n={++n} kicker="The tab" title="A label on the edge" intro="The signature piece. A small dark tag that sits half on, half off the top-left edge of a box. It always says what kind of box this is.">
+        <div className="dt-boxes">
+          <div className="dt-card">
+            <p className="ih-tab">Your computer</p>
+            <h3>Ink tab, solid box</h3>
+            <p>The default. Use it for anything that runs in the tab or simply needs a name.</p>
+          </div>
+          <div className="dt-card dt-card--dashed">
+            <p className="ih-tab">A server, if you opt in</p>
+            <h3>Ink tab, dashed box</h3>
+            <p>Somewhere else or not yet. The tab must say which: a server, or decided but not built.</p>
+          </div>
+          <div className="dt-card dt-card--dotted">
+            <p className="ih-tab">Thinking about it</p>
+            <h3>Ink tab, dotted box</h3>
+            <p>Not real yet: ideas and maybes.</p>
+          </div>
+        </div>
+        <Rules
+          rows={[
+            ["Size", "Mono 700, extra-small, uppercase. 2px by 10px padding, 3px corners."],
+            ["Place", "Top-left, one step in from the corner, centered on the border line."],
+            ["Say", "What kind of box this is, in a few words: where it runs, its status, a version and date, a step on a sheet."],
+            ["Don’t", "Use a tab as a bare number (Q1, 1, 2, 3): that is a mono number inside the box. Don’t repeat the tab as a heading, or put one on a box that clips its edges."],
+          ]}
+        />
+      </Section>
+
+      <Section n={++n} kicker="Lines" title="What an outline means" intro="Three outlines and one cut. Colour is never part of the meaning, so the rule still reads in black and white.">
+        <div>
+          {[
+            ["Solid", "Here and now: runs on your machine, or is finished and real.", "2px solid var(--b-ink)"],
+            ["Dashed", "Somewhere else, or not yet. Always carries a tab that says which: “Server”, “Decided”.", "2px dashed var(--b-ink)"],
+            ["Dotted", "An idea. No promise.", "2px dotted var(--b-ink-2)"],
+            ["Dashed red", "The cut line: sever here and the editor still works.", `2px dashed ${CUT_RED}`],
+          ].map(([name, text, line]) => (
+            <div key={name} className="dt-line">
+              <i style={{ borderTop: line }} />
+              <div>
+                <strong>{name}</strong>
+                <span>{text}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section n={++n} kicker="Spacing" title="One rhythm" intro={`${["No", "One", "Two", "Three", "Four", "Five", "Six"][SITE_SPACE.length] ?? SITE_SPACE.length} gaps do all the work. If a page needs a sixth, the layout is wrong.`}>
+        <div>
+          {SITE_SPACE.map((s) => (
+            <div key={s.token} className="dt-space" data-token={s.token}>
+              <code>
+                --{s.token} · {remPx(SITE_TOKENS[s.token])}
+              </code>
+              <i style={{ width: SITE_TOKENS[s.token] }} />
+              <span>{s.use}</span>
+            </div>
+          ))}
+        </div>
+        <Rules
+          rows={[
+            ["Sections", "One section owns the gap. The section after a page opening has no top padding."],
+            ["Sides", "Everything lines up on the page gutter: logo, headline, boxes, footer."],
+            ["Prose", "Paragraphs stop at about sixty characters a line."],
+          ]}
+        />
+      </Section>
+
+      <Section n={++n} kicker="Sheets" title="Drawings on grid paper" intro="When something has parts and a direction, draw it: boxes, wires, and a title block along the bottom.">
+        <div className="dt-sheet">
+          <div className="dt-flow">
+            <div className="dt-node">
+              <p className="ih-tab">Step 1</p>
+              <h3>A box is a part</h3>
+              <p>Tab, short title, one or two lines.</p>
+            </div>
+            <span className="dt-wire" aria-hidden="true" />
+            <div className="dt-node dt-node--d">
+              <p className="ih-tab">Server</p>
+              <h3>Dashed if it’s a server</h3>
+              <p>Same rule as everywhere else.</p>
+            </div>
+            <span className="dt-wire" aria-hidden="true" />
+            <div className="dt-node">
+              <p className="ih-tab">Step 3</p>
+              <h3>Wires read left to right</h3>
+              <p>Three to five boxes. More than that is a list.</p>
+            </div>
+          </div>
+          <div className="dt-tb">
+            <span>
+              Fig.<b>1 of 1</b>
+            </span>
+            <span>
+              Title<b>Specimen sheet</b>
+            </span>
+            <span>
+              Grid<b>24 px</b>
+            </span>
+          </div>
+        </div>
+      </Section>
+
+      <Section n={++n} kicker="Paper things" title="Prints and notes" intro="Photos are prints with a caption strip. Asides are yellow notes. Both tilt a few degrees, and on the homepage they can be dragged.">
+        <div className="dt-paper">
+          <figure className="dt-print">
+            <img src="/images/naji.jpg" alt="Naji, a chestnut horse." width={578} height={778} loading="lazy" />
+            <figcaption>
+              <span style={eyebrow}>02</span>
+              <strong>Crop it.</strong>
+              <span>Number, verb, one line.</span>
+            </figcaption>
+          </figure>
+          <div className="dt-note">
+            <strong>A note is an aside.</strong>
+            <p>One thought, in the page’s own voice. Never a warning or a control.</p>
+          </div>
+          <Rules
+            rows={[
+              ["Tilt", "Between 2 and 5 degrees, never all the same way."],
+              ["Count", "A handful per page. They are seasoning."],
+              ["Move", "Only where the page says so, and never on a phone."],
+            ]}
+          />
+        </div>
+      </Section>
+
+      <Section n={++n} kicker="Controls" title="Buttons and switches" intro="One filled button per section. Everything else is an outline until it is chosen, then it turns to ink.">
+        {/* Specimens of the looks, not controls: nothing here does anything. */}
+        <div className="dt-controls" aria-label="Specimens">
+          <span className="cta cta--ink cta--lg">Primary action</span>
+          <span className="cta cta--ink-outline cta--lg">Secondary</span>
+          <span className="dt-seg dt-on">Chosen</span>
+          <span className="dt-seg">Not chosen</span>
+          <span className="dt-seg">.psd</span>
+        </div>
+        <div className="dt-tiles">
+          <div className="dt-tile dt-on">
+            <strong>All</strong>
+            <span>3 tiers</span>
+          </div>
+          <div className="dt-tile">
+            <strong>Logged out</strong>
+            <span>Demo</span>
+          </div>
+          <div className="dt-tile">
+            <strong>Logged in</strong>
+            <span>Free</span>
+          </div>
+        </div>
+        <Rules
+          rows={[
+            ["Choose", "A chosen pill, tile or row fills with ink. Nothing else on the page uses a solid ink fill except tabs and the footer."],
+            ["Cycle", "A list may advance on its own with a thin amber progress line, and must have Pause. It stops for good once clicked."],
+            ["Motion", "Short fades and lifts only. With reduced motion on, nothing moves by itself."],
+          ]}
+        />
+      </Section>
+
+      <Section n={++n} kicker="In use" title="Where to see each piece" intro="Every board in this set, and the piece it shows best.">
+        <div className="dt-boxes">
+          {IN_USE.map((p) => (
+            <Link key={p.to} to={p.to} className="dt-card dt-card--link">
+              <span className="ih-tab">{p.tab}</span>
+              <strong>{p.title}</strong>
+              <span>{p.text}</span>
+            </Link>
+          ))}
+        </div>
+      </Section>
+    </>
   );
 }
 
-function SiteAccessibility() {
-  return (
-    <section className="ds-sec" id="m-a11y" aria-labelledby="m-a11y-h">
-      <SectionHead id="m-a11y" eyebrow="07" title="Accessibility">
-        What every page on the site does, whatever it is about.
-      </SectionHead>
-      <ul className="ds-principles">
-        {SITE_A11Y_RULES.map((r) => (
-          <li key={r.title} className="ds-card">
-            <h3 className="ds-card__title">{r.title}</h3>
-            <p className="ds-card__body">{r.body}</p>
-          </li>
-        ))}
-      </ul>
-      <h3 className="ds-h3">Read the source</h3>
-      <ul className="ds-docs">
-        {SITE_DOCS.map((d) => (
-          <li key={d.path}>
-            <a href={source(d.path)} {...external}>
-              {d.label}<span className="visually-hidden"> (on GitHub, opens in a new tab)</span>
-            </a>
-            <span className="ds-docs__what">{d.what}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-/** The closing row of a tab: the argument, where it comes from, and two ways
- *  out. The Architecture page's coda, reused as it stands. */
-function Coda({ id, title, lede, origin, figma, doc, foot }: {
-  id: string; title: string; lede: string; origin: ReactNode;
-  figma: string | null; doc: { label: string; path: string }; foot: ReactNode;
-}) {
-  return (
-    <section className="arch-coda ds-coda" aria-labelledby={`${id}-h`}>
-      <div className="arch-coda__text">
-        <h2 className="arch-big-title arch-big-title--wide" id={`${id}-h`}>{title}</h2>
-        <p className="arch-coda__lede">{lede}</p>
-        <p className="arch-coda__source">{origin}</p>
-      </div>
-      <div className="arch-coda__actions">
-        {figma && (
-          <a className="arch-btn" href={figma} {...external}>
-            Open the Figma file<span className="visually-hidden"> (opens in a new tab)</span>
-          </a>
-        )}
-        <a className="arch-btn" href={source(doc.path)} {...external}>
-          {doc.label}<span className="visually-hidden"> (on GitHub, opens in a new tab)</span>
-        </a>
-        <p className="arch-coda__foot">{foot}</p>
-      </div>
-    </section>
-  );
-}
-
-const num = (n: number) => <span className="arch-coda__num">{n}</span>;
-
-// ── page ─────────────────────────────────────────────────────────────────
+/* ── the page ──────────────────────────────────────────────── */
 
 export default function DesignSystem() {
-  const [preview, setPreview] = useState<Preview>("both");
-  const [tab, setTab] = useState<TabId>("editor");
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const { hash } = useLocation();
+  const navigate = useNavigate();
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
+  const tab: Tab = hydrated ? tabForHash(hash) : "editor";
+  const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
 
-  // A link to #marketing, or to a section on either tab, opens the right tab.
-  // The section may sit in a panel that is still hidden, where a scroll does
-  // nothing, so the hash is held and the scroll runs after the tab has rendered.
-  // #editor and #marketing land on their tab's top: each tab's section bar
-  // carries that id (qc-1113: before it, nothing did, and an in-page
-  // #marketing switched the tab but left the page where it was). One handler
-  // for every hash. On load it jumps; an in-page change glides, unless the
-  // reader asked for less motion.
-  const [jump, setJump] = useState<{ id: string; smooth: boolean } | null>(null);
-  useEffect(() => {
-    const sync = (e?: HashChangeEvent) => {
-      const want = tabForHash(window.location.hash);
-      if (!want) return;
-      setTab(want);
-      const smooth = !!e && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      setJump({ id: window.location.hash.slice(1), smooth });
-    };
-    sync();
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
-  }, []);
-  useEffect(() => {
-    if (!jump) return;
-    document.getElementById(jump.id)?.scrollIntoView({ block: "start", behavior: jump.smooth ? "smooth" : "auto" });
-    setJump(null);
-  }, [jump, tab]);
-
-  const select = (id: TabId) => {
-    setTab(id);
-    // replaceState, not location.hash: the tab is shareable, but picking one
-    // shouldn't scroll the page or add a history entry per click.
-    window.history.replaceState(null, "", `#${id}`);
+  const select = (next: Tab) => {
+    if (next !== tab) navigate({ hash: next === "site" ? "#site" : "" }, { replace: true, preventScrollReset: true });
   };
-  const onTabKey = (e: KeyboardEvent, i: number) => {
-    let next = -1;
-    if (e.key === "ArrowRight") next = (i + 1) % TABS.length;
-    else if (e.key === "ArrowLeft") next = (i - 1 + TABS.length) % TABS.length;
-    else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = TABS.length - 1;
-    if (next < 0) return;
+  const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const at = TABS.findIndex((t) => t.id === tab);
+    const to =
+      e.key === "ArrowRight" ? (at + 1) % TABS.length
+      : e.key === "ArrowLeft" ? (at - 1 + TABS.length) % TABS.length
+      : e.key === "Home" ? 0
+      : e.key === "End" ? TABS.length - 1
+      : -1;
+    if (to < 0) return;
     e.preventDefault();
-    select(TABS[next].id);
-    tabRefs.current[next]?.focus();
+    select(TABS[to].id);
+    tabRefs.current[TABS[to].id]?.focus();
   };
 
   return (
     <>
-      <main id="main" className="design-system">
-        <header className="trail-head">
-          <div className="trail-head__lead">
-            <p className="trail-head__eyebrow">Design System · the editor and this site</p>
-            <h1 className="trail-head__title">Design System</h1>
-          </div>
-          <p className="trail-head__deck">
-            The foundations, components, interaction patterns, and accessibility rules behind Image Horse. Pick the
-            editor or this site.
-          </p>
-        </header>
-
-        <div className="trail-tiles ds-tabs">
-          <div role="tablist" aria-label="Which design system" className="trail-tiles__row">
-            {TABS.map((t, i) => (
-              <button
-                key={t.id}
-                ref={(el) => { tabRefs.current[i] = el; }}
-                type="button"
-                role="tab"
-                id={`ds-tab-${t.id}`}
-                aria-selected={tab === t.id}
-                aria-controls={`ds-panel-${t.id}`}
-                tabIndex={tab === t.id ? 0 : -1}
-                className="trail-tile"
-                onClick={() => select(t.id)}
-                onKeyDown={(e) => onTabKey(e, i)}
-              >
-                <span className="trail-tile__label">{t.label}</span>
-                <span className="trail-tile__count">{t.sub}</span>
-              </button>
-            ))}
-          </div>
+      <div className="dt-tabbar">
+        <div role="tablist" aria-label="Design theory for" className="dt-tablist">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              ref={(el) => {
+                tabRefs.current[t.id] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`dt-tab-${t.id}`}
+              aria-selected={t.id === tab}
+              aria-controls={t.id === tab ? t.id : undefined}
+              tabIndex={t.id === tab ? 0 : -1}
+              className={t.id === tab ? "dt-seg dt-on" : "dt-seg"}
+              onClick={() => select(t.id)}
+              onKeyDown={onKey}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
-
-        <div role="tabpanel" id="ds-panel-editor" aria-labelledby="ds-tab-editor" className="ds-panel-tab" hidden={tab !== "editor"}>
-          <div className="ds-topbar" id="editor">
-            <ThemePreview value={preview} onChange={setPreview} />
-          </div>
-          <div className="ds-layout">
-            <SectionIndex sections={EDITOR_SECTIONS} groups={SECTION_GROUPS} active={tab === "editor"} />
-            <div className="ds-layout__main">
-              <Principles />
-              <Colors preview={preview} />
-              <Typography preview={preview} />
-              <Spacing preview={preview} />
-              <Components preview={preview} />
-              <States preview={preview} />
-              <PanelAnatomy preview={preview} />
-              <PanelDensity preview={preview} />
-              <ShortWindows preview={preview}>
-                <AdaptiveDensityDemo preview={preview} />
-                <AdaptiveDensityFacts />
-              </ShortWindows>
-              <EnhanceChapter preview={preview} />
-              <SelectChapter preview={preview} />
-              <CreateChapter preview={preview} />
-              <EditChapter preview={preview} />
-              <BatchChapter preview={preview} />
-              <ContextualMenus preview={preview} />
-              <TopBarSection preview={preview} />
-              <Accessibility />
-            </div>
-          </div>
-          <Coda
-            id="editor-coda"
-            title="Why write it down"
-            lede="Because consistency is the feature. An editor where every slider, tile and dialog works the same way is one you stop thinking about, and that only lasts if the rules live somewhere a person can read them."
-            origin={<>The patterns above are drawn from <span className="arch-mono arch-coda__file">docs/06.1-UI-Consistency.md</span> and the editor's own stylesheet. The compact Enhance, Select and Batch panels are {ENHANCE_STATUS.toLowerCase()}; the right-click menus shipped in #551 and #553. The Figma file documents the system before the compact panels and has not been updated for them.</>}
-            figma={FIGMA_FILES.editor}
-            doc={{ label: "Read the UI consistency doc", path: "docs/06.1-UI-Consistency.md" }}
-            foot={<>{num(Object.keys(EDITOR_TOKENS.light).length)} color tokens · {num(COMPONENTS.length)} components · {num(2)} themes</>}
-          />
-        </div>
-
-        <div role="tabpanel" id="ds-panel-marketing" aria-labelledby="ds-tab-marketing" className="ds-panel-tab" hidden={tab !== "marketing"}>
-          <div className="ds-topbar" id="marketing">
-            <p className="ds-note ds-topbar__note">
-              This site's own system. It is read, not operated, so it keeps its big type and wide columns and does not
-              take the editor's panel density.
-            </p>
-          </div>
-          <div className="ds-layout">
-            <SectionIndex sections={SITE_SECTIONS} groups={SITE_SECTION_GROUPS} active={tab === "marketing"} />
-            <div className="ds-layout__main">
-              <SitePrinciples />
-              <SiteColors />
-              <SiteTypography />
-              <SiteSpacing />
-              <SiteComponents />
-              <SiteMotion />
-              <SiteAccessibility />
-            </div>
-          </div>
-          <Coda
-            id="marketing-coda"
-            title="Why the site has its own"
-            lede="Because the two do different jobs. The editor is a tool you sit in for an hour, so it stays quiet and gets out of the way. This site is a page you read for a minute, so it gets the big type and the amber. One set of tokens couldn't do both."
-            origin={<>Everything above is read from <span className="arch-mono arch-coda__file">tokens.css</span> when the site is built. The Figma file is the same page as layers you can pull apart.</>}
-            figma={FIGMA_FILES.marketing}
-            doc={{ label: "Read tokens.css", path: "marketing/src/tokens.css" }}
-            foot={<>{num(Object.keys(SITE_TOKENS).length)} tokens · {num(2)} font families · {num(1)} theme</>}
-          />
-        </div>
-
-        <NextCards cards={pickNextCards("/design-system")} />
-      </main>
-      <Footer line="One primitive per pattern, and every exception written down." />
+      </div>
+      <div role="tabpanel" id={tab} aria-labelledby={`dt-tab-${tab}`} className="dt-panel">
+        {tab === "editor" ? <EditorTab /> : <SiteTab />}
+      </div>
     </>
   );
 }

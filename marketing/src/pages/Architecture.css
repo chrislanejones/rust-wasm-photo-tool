@@ -1,1 +1,712 @@
-/* Architecture: page styles, ported from the 2026-12 mock-up. */
+/* /architecture: the system as schematic sheets (ar-). Solid = runs in your
+   tab, dashed = a server, the red cut line between them. */
+
+.ar-opening {
+  padding: var(--space-xl) var(--page-gutter) var(--space-lg);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md) var(--space-2xl);
+}
+.ar-opening__lead {
+  flex: 1 1 30rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.ar-eyebrow,
+.ar-kicker,
+.ar-fig {
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(44% 0.17 45);
+}
+.ar-h1 {
+  font-size: clamp(2.4rem, 4vw + 1rem, 4.2rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.ar-lede {
+  flex: 0 1 26rem;
+  font-size: var(--text-lg);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+
+/* ── the tier filter ──────────────────────────────────────── */
+.ar-filter {
+  padding: 0 var(--page-gutter) var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.ar-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+.ar-tile {
+  flex: 1 1 11rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--space-sm) var(--space-md);
+  border: 1.5px solid var(--b-rule);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+  color: var(--b-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ar-tile span {
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: var(--b-ink-2);
+}
+.ar-tile:hover {
+  border-color: var(--b-ink);
+}
+.ar-tile.ar-on {
+  background: var(--b-ink);
+  border-color: var(--b-ink);
+  color: oklch(96% 0.01 80);
+}
+.ar-tile.ar-on span {
+  color: oklch(96% 0.01 80 / 0.75);
+}
+.ar-note {
+  min-height: 3em;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.ar-dim {
+  opacity: 0.22;
+}
+
+/* ── sheets ───────────────────────────────────────────────── */
+.ar-map {
+  padding: 0 var(--page-gutter) var(--space-2xl);
+}
+.ar-sheet {
+  position: relative;
+  border: 1.5px solid var(--b-ink);
+  background-color: var(--b-card);
+  background-image:
+    linear-gradient(oklch(50% 0.05 60 / 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(50% 0.05 60 / 0.09) 1px, transparent 1px),
+    linear-gradient(oklch(50% 0.05 60 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(50% 0.05 60 / 0.05) 1px, transparent 1px);
+  background-size:
+    96px 96px,
+    96px 96px,
+    24px 24px,
+    24px 24px;
+  background-position: -1px -1px;
+}
+.ar-sheet__in {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding: var(--space-xl) var(--space-lg) var(--space-lg);
+}
+/* The title block along a sheet's foot; its last cell sits at the right. */
+.ar-tb {
+  display: flex;
+  flex-wrap: wrap;
+  border-top: 1.5px solid var(--b-ink);
+  font: 500 var(--text-2xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--b-card);
+}
+.ar-tb span {
+  padding: 8px 14px;
+  border-right: 1px solid var(--b-ink);
+  color: var(--b-ink-2);
+}
+.ar-tb span:last-child {
+  margin-left: auto;
+  border-right: 0;
+  border-left: 1px solid var(--b-ink);
+}
+.ar-tb b {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--b-ink);
+  letter-spacing: 0.04em;
+}
+
+.ar-plane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: oklch(98% 0.008 80 / 0.78);
+}
+.ar-plane--net {
+  border-style: dashed;
+  border-color: var(--b-ink-2);
+}
+.ar-tab {
+  position: absolute;
+  left: var(--space-md);
+  top: 0;
+  transform: translateY(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: baseline;
+  max-width: calc(100% - 2 * var(--space-md));
+  padding: 2px 10px;
+  border-radius: 3px;
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+  font: 700 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ar-tab span {
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  opacity: 0.8;
+}
+.ar-plane--net > .ar-tab {
+  background: var(--b-card);
+  color: var(--b-ink);
+  border: 1.5px dashed var(--b-ink-2);
+}
+.ar-planes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-sm) 0;
+}
+.ar-edge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-sm);
+  padding-top: var(--space-xs);
+}
+.ar-foot {
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+
+.ar-node {
+  position: relative;
+  flex: 1 1 15rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-md);
+  border: 1.5px solid var(--b-ink);
+  border-radius: var(--radius-sm);
+  background: var(--b-card);
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+.ar-node > h3 {
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+}
+.ar-node__sub {
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: oklch(44% 0.17 45);
+}
+.ar-node--ui {
+  box-shadow: inset 4px 0 0 var(--b-ink);
+}
+.ar-node--wasm {
+  border-color: oklch(44% 0.17 45);
+  box-shadow: inset 4px 0 0 oklch(44% 0.17 45);
+}
+.ar-node--net {
+  flex: 1 1 13rem;
+  padding: var(--space-sm) var(--space-md);
+  border-style: dashed;
+  border-color: var(--b-ink-2);
+}
+.ar-node--net > h3 {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.ar-node--net > p,
+.ar-node--step > p:not(.ar-kicker) {
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.ar-node--step {
+  flex: 1 1 auto;
+  padding: var(--space-sm) var(--space-md);
+}
+.ar-node--step > h3 {
+  font-size: var(--text-md);
+  letter-spacing: -0.01em;
+}
+/* A terminal on the top edge; a network box's has a dashed lead up to it. */
+.ar-term {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  width: 9px;
+  height: 9px;
+  margin-left: -5px;
+  border-radius: 50%;
+  border: 1.5px solid var(--b-ink);
+  background: var(--b-card);
+}
+.ar-node--net > .ar-term {
+  border-color: var(--b-ink-2);
+}
+.ar-node--net > .ar-term::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  bottom: 8px;
+  height: 22px;
+  border-left: 1.5px dashed var(--b-ink-2);
+}
+.ar-list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--b-ink-2);
+}
+.ar-list li {
+  position: relative;
+  padding-left: 14px;
+}
+.ar-list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.6em;
+  width: 7px;
+  border-top: 1.5px solid var(--b-ink);
+}
+.ar-list .ar-plan {
+  opacity: 0.7;
+  font-style: italic;
+}
+.ar-wire {
+  position: relative;
+  flex: 0 0 28px;
+  align-self: center;
+  height: 0;
+  border-top: 2px solid var(--b-ink);
+}
+.ar-wire::before,
+.ar-wire::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  width: 6px;
+  height: 6px;
+  border: 2px solid var(--b-ink);
+  border-radius: 50%;
+  background: var(--b-card);
+}
+.ar-wire::before {
+  left: -5px;
+}
+.ar-wire::after {
+  right: -5px;
+}
+
+/* The cut line: red, dashed, with scissors. */
+.ar-cut {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(48% 0.19 18);
+}
+.ar-cut__scissors {
+  font-size: 20px;
+  line-height: 1;
+}
+.ar-cut__rule {
+  flex: 1;
+  border-top: 2px dashed oklch(48% 0.19 18);
+}
+
+/* ── sections ─────────────────────────────────────────────── */
+.ar-section {
+  padding: var(--space-2xl) var(--page-gutter);
+  border-top: 1px solid var(--b-rule-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+.ar-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-2xl);
+}
+.ar-h2 {
+  flex: 1 1 20rem;
+  font-size: clamp(2rem, 2.6vw + 1rem, 3.2rem);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.ar-h2--sm {
+  flex: none;
+  font-size: clamp(1.8rem, 2vw + 1rem, 2.6rem);
+  line-height: 1.05;
+}
+.ar-fig {
+  display: block;
+  padding-bottom: var(--space-xs);
+}
+.ar-deck {
+  flex: 0 1 30rem;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.ar-small {
+  max-width: 70ch;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+
+/* Fig. 2: one row per group of parts. */
+.ar-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-lg);
+  padding-top: var(--space-md);
+  border-top: 1.5px solid var(--b-ink);
+}
+.ar-group__head {
+  flex: 1 1 11rem;
+  max-width: 14rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ar-group__head h3 {
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.ar-group__muted {
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--b-ink-2);
+}
+.ar-group__grid {
+  flex: 999 1 30rem;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--min)), 1fr));
+  gap: var(--space-xs);
+  align-items: stretch;
+}
+.ar-chip {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 10px 16px;
+  border: 1.5px solid var(--b-ink);
+  border-radius: var(--radius-sm);
+  background: var(--b-card);
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+.ar-chip h4 {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.ar-chip p {
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--b-ink-2);
+}
+.ar-mono h4 {
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+}
+.ar-s-ui {
+  box-shadow: inset 4px 0 0 var(--b-ink);
+}
+.ar-s-wasm {
+  border-color: oklch(44% 0.17 45);
+  box-shadow: inset 4px 0 0 oklch(44% 0.17 45);
+}
+.ar-s-net {
+  border-style: dashed;
+  border-color: var(--b-ink-2);
+}
+.ar-soon {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  font: 700 var(--text-2xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(44% 0.17 45);
+}
+
+/* Fig. 3: the pipeline, and the decisions under it. */
+.ar-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-sm) 0;
+  margin: 0;
+  padding: var(--space-lg);
+  list-style: none;
+}
+.ar-path__step {
+  flex: 1 1 12rem;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+}
+.ar-path__step > .ar-wire {
+  flex-basis: 20px;
+}
+.ar-why__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-lg);
+  padding-top: var(--space-md);
+}
+.ar-why__head h3 {
+  font-size: var(--text-xl);
+  letter-spacing: -0.02em;
+}
+.ar-why {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-xs);
+}
+.ar-chip p.ar-adr {
+  font: 600 var(--text-2xs) var(--font-outlier);
+  letter-spacing: 0.06em;
+  color: oklch(44% 0.17 45);
+}
+
+/* Fig. 4: the relationships, then a card per table. */
+.ar-rels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  padding: var(--space-md);
+}
+.ar-root {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+  font: 700 var(--text-sm) var(--font-outlier);
+}
+.ar-rels__wire {
+  flex: 0 0 28px;
+  border-top: 2px solid var(--b-ink);
+}
+.ar-rels__list {
+  flex: 1 1 20rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ar-rel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--b-rule);
+  border-radius: var(--radius-pill);
+  background: var(--b-card);
+  font: 500 var(--text-xs) var(--font-outlier);
+}
+.ar-rel b {
+  color: oklch(44% 0.17 45);
+}
+.ar-tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: var(--space-md);
+  align-items: start;
+}
+.ar-tbl {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid var(--b-ink);
+  border-radius: var(--radius-sm);
+  background: var(--b-card);
+  overflow: hidden;
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+.ar-tbl h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+  font: 700 var(--text-sm) var(--font-outlier);
+}
+.ar-tbl h3 em {
+  margin-left: auto;
+  font: 500 var(--text-2xs) var(--font-outlier);
+  font-style: normal;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.ar-f {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  padding: 5px 12px;
+  border-top: 1px solid var(--b-rule-soft);
+  font: 500 var(--text-xs) var(--font-outlier);
+}
+.ar-f:first-child {
+  border-top: 0;
+}
+.ar-f b {
+  font-size: var(--text-2xs);
+  color: oklch(44% 0.17 45);
+}
+.ar-f span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ar-f i {
+  min-width: 0;
+  font-style: normal;
+  color: var(--b-ink-2);
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.ar-more {
+  margin: 0;
+  padding: 7px 12px;
+  border: 0;
+  border-top: 1px solid var(--b-rule-soft);
+  background: transparent;
+  color: oklch(44% 0.17 45);
+  font: 600 var(--text-xs) var(--font-outlier);
+  text-align: left;
+  cursor: pointer;
+}
+.ar-more:hover {
+  text-decoration: underline;
+}
+.ar-idx {
+  padding: 7px 12px;
+  border-top: 1px solid var(--b-rule-soft);
+  background: oklch(95% 0.012 78);
+  font: 500 var(--text-2xs) var(--font-outlier);
+  color: var(--b-ink-2);
+}
+
+/* The coda: the argument, and the files to take away. */
+.ar-coda-sec {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-lg) var(--space-2xl);
+}
+.ar-coda__text {
+  flex: 1 1 28rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.ar-coda__lede {
+  max-width: 58ch;
+  font-size: var(--text-lg);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.ar-take {
+  position: relative;
+  flex: 0 1 24rem;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-xs);
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+}
+.ar-take > .cta {
+  justify-content: center;
+  gap: 8px;
+}
+.ar-take__foot {
+  padding-top: 4px;
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: var(--b-ink-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ar-node,
+  .ar-chip,
+  .ar-tbl {
+    transition: none;
+  }
+}
+@media (max-width: 640px) {
+  .ar-tab span {
+    display: none;
+  }
+  .ar-sheet__in {
+    padding: var(--space-xl) var(--space-sm) var(--space-md);
+  }
+  .ar-planes > .ar-wire,
+  .ar-path__step > .ar-wire {
+    display: none;
+  }
+}

@@ -1365,7 +1365,7 @@ function History() {
           <p className="pf-hist__note">{s.note}</p>
           <p>
             <a className="pf-hist__src" href={s.href}>
-              {s.sourceLabel} &nearr;
+              {s.sourceLabel} ↗
             </a>
           </p>
           {notes.length > 0 && (

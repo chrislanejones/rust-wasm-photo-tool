@@ -1,1 +1,825 @@
-/* OpenRaster: page styles, ported from the 2026-12 mock-up. */
+/* OpenRaster, and the four pages that share its parts: /what-is-ora,
+ * /ora-to-png, /ora-to-psd and /psd-viewer. `lf-` is "layered file": the
+ * pieces in components/FormatPage.tsx and the viewer in
+ * components/OraViewer.tsx. Ported from the 2026-12 mock-up (its `fm-`). */
+
+/* ── the page ─────────────────────────────────────────────── */
+.lf-opening {
+  padding: var(--space-xl) var(--page-gutter) var(--space-lg);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md) var(--space-2xl);
+}
+.lf-opening__lead {
+  flex: 1 1 30rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.lf-opening__side {
+  flex: 0 1 26rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.lf-eyebrow {
+  margin: 0;
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(44% 0.17 45);
+}
+.lf-h1 {
+  margin: 0;
+  font-size: clamp(2.4rem, 4vw + 1rem, 4.2rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.lf-lede {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1.55;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.lf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.lf-fmts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding: 0 var(--page-gutter) var(--space-2xl);
+}
+.lf-fmt {
+  flex: 1 1 14rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-sm) var(--space-md);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+  color: var(--b-ink);
+  text-decoration: none;
+}
+.lf-fmt strong {
+  font: 700 var(--text-xl) var(--font-outlier);
+  letter-spacing: -0.02em;
+}
+.lf-fmt span {
+  font-size: var(--text-sm);
+  color: var(--b-ink-2);
+}
+.lf-fmt:hover {
+  background: white;
+}
+.lf-fmt.lf-on {
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+}
+.lf-fmt.lf-on span {
+  color: oklch(96% 0.01 80 / 0.75);
+}
+
+.lf-sec {
+  padding: var(--space-2xl) var(--page-gutter);
+  border-top: 1px solid var(--b-rule-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+.lf-sec > p {
+  margin: 0;
+}
+.lf-h2 {
+  margin: 0;
+  font-size: clamp(2rem, 2.6vw + 1rem, 3.2rem);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.lf-h2--sm {
+  font-size: clamp(1.8rem, 2vw + 1rem, 2.6rem);
+  line-height: 1.05;
+}
+.lf-split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-lg) var(--space-3xl);
+}
+.lf-split__h2 {
+  flex: 1 1 18rem;
+  max-width: 16ch;
+}
+.lf-split__body {
+  flex: 1 1 28rem;
+  max-width: 40rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.lf-split__body > p {
+  margin: 0;
+}
+.lf-p {
+  font-size: var(--text-md);
+  line-height: 1.55;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.lf-small {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  max-width: 75ch;
+}
+.lf-sechead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-2xl);
+  scroll-margin-top: var(--space-md);
+}
+.lf-sechead > .lf-h2 {
+  flex: 1 1 20rem;
+}
+.lf-sechead > p {
+  flex: 0 1 28rem;
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+}
+
+.lf-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.lf-steps > li {
+  display: flex;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-top: 1px solid var(--b-rule-soft);
+  line-height: 1.5;
+}
+.lf-steps__n {
+  font: 700 var(--text-sm) var(--font-outlier);
+  color: oklch(44% 0.17 45);
+}
+
+/* The sheet: graph paper in an ink frame. */
+.lf-sheet {
+  position: relative;
+  border: 1.5px solid var(--b-ink);
+  background-color: var(--b-card);
+  background-image:
+    linear-gradient(oklch(50% 0.05 60 / 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(50% 0.05 60 / 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+}
+.lf-inside {
+  margin-top: var(--space-xs);
+}
+.lf-inside pre {
+  margin: 0;
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  font: 500 var(--text-sm) / 1.8 var(--font-outlier);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.lf-dim2 {
+  color: var(--b-ink-2);
+}
+.lf-tb {
+  display: flex;
+  flex-wrap: wrap;
+  border-top: 1.5px solid var(--b-ink);
+  font: 500 var(--text-2xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: var(--b-card);
+}
+.lf-tb span {
+  padding: 8px 14px;
+  border-right: 1px solid var(--b-ink);
+  color: var(--b-ink-2);
+}
+.lf-tb b {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--b-ink);
+  letter-spacing: 0.04em;
+}
+
+.lf-table {
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+  overflow: hidden;
+}
+.lf-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(var(--cols), minmax(0, 1fr));
+  gap: var(--space-sm);
+  align-items: center;
+  padding: 10px var(--space-md);
+  border-top: 1px solid var(--b-rule-soft);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
+.lf-row > span {
+  color: var(--b-ink-2);
+}
+.lf-head {
+  border-top: 0;
+  background: var(--b-ink);
+}
+.lf-head > span {
+  color: oklch(96% 0.01 80 / 0.75);
+  font: 700 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.lf-head > .lf-us {
+  color: oklch(80% 0.15 70);
+}
+.lf-row:not(.lf-head) > .lf-us {
+  color: var(--b-ink);
+  font-weight: 600;
+}
+.lf-y {
+  color: oklch(44% 0.17 45);
+  font-weight: 800;
+}
+
+.lf-qs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+  gap: var(--space-lg) var(--space-md);
+  padding-top: var(--space-xs);
+}
+.lf-qs--3 {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+}
+.lf-qs--4 {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--space-lg) var(--space-sm);
+}
+.lf-q {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-md) var(--space-md) var(--space-sm);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-sm);
+  background: var(--b-card);
+}
+.lf-q h3 {
+  margin: 0;
+  font-size: var(--text-md);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+.lf-q p:not(.ih-tab):not(.ih-num) {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.lf-q .ih-tab--srv {
+  border: 1.5px dashed var(--b-ink);
+  background: var(--b-card);
+  color: var(--b-ink);
+}
+
+/* The years, boxes on a wire. */
+.lf-years {
+  margin: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--space-lg) 18px;
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+}
+.lf-year {
+  position: relative;
+  flex: 1 1 10rem;
+  min-width: 0;
+  padding: var(--space-md) var(--space-sm) var(--space-sm);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-sm);
+  background: var(--b-card);
+}
+.lf-year + .lf-year::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 18px;
+  border-top: 2px solid var(--b-ink);
+}
+.lf-year .ih-tab {
+  left: var(--space-sm);
+}
+.lf-year p:not(.ih-tab) {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+
+.lf-others__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-lg);
+}
+.lf-others__head p {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--b-ink-2);
+}
+.lf-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg) var(--space-md);
+  padding-top: var(--space-xs);
+}
+.lf-card {
+  position: relative;
+  flex: 1 1 16rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+  color: var(--b-ink);
+  text-decoration: none;
+}
+.lf-card strong {
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.lf-card > span:not(.ih-tab) {
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--b-ink-2);
+}
+.lf-card em {
+  margin-top: auto;
+  padding-top: var(--space-xs);
+  font-style: normal;
+  font-weight: 600;
+  color: oklch(44% 0.17 45);
+}
+.lf-card:hover strong {
+  text-decoration: underline;
+}
+.lf-card--ink {
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+}
+.lf-card--ink > span:not(.ih-tab) {
+  color: oklch(96% 0.01 80 / 0.75);
+}
+.lf-card--ink em {
+  color: oklch(80% 0.15 70);
+}
+.lf-card--ink .ih-tab--srv {
+  border: 1.5px dashed oklch(96% 0.01 80 / 0.8);
+}
+
+/* ── the viewer ───────────────────────────────────────────── */
+.lf-viewersec {
+  padding: 0 var(--page-gutter) var(--space-2xl);
+  scroll-margin-top: var(--space-md);
+}
+.lf-viewer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+}
+.lf-viewer.lf-drag {
+  outline: 3px dashed var(--b-accent);
+  outline-offset: 4px;
+}
+.lf-bar,
+.lf-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-md);
+}
+.lf-bar {
+  padding: var(--space-lg) var(--space-md) var(--space-sm);
+  border-bottom: 1px solid var(--b-rule-soft);
+}
+.lf-save {
+  padding: var(--space-md);
+  border-top: 2px solid var(--b-ink);
+}
+.lf-label {
+  margin: 0;
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--b-ink-2);
+}
+.lf-hint {
+  margin-right: auto;
+  font-size: var(--text-sm);
+  color: var(--b-ink-2);
+}
+.lf-segs {
+  display: inline-flex;
+  gap: 4px;
+}
+.lf-segs--wrap {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lf-seg {
+  padding: 6px 12px;
+  border: 1.5px solid var(--b-ink);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--b-ink);
+  font: 600 var(--text-sm) var(--font-outlier);
+  cursor: pointer;
+}
+.lf-seg:hover:not(:disabled) {
+  background: white;
+}
+.lf-seg.lf-on {
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+}
+.lf-seg:disabled {
+  cursor: default;
+}
+.lf-seg:disabled:not(.lf-on) {
+  opacity: 0.45;
+}
+.lf-seg:focus-visible,
+.lf-eye:focus-visible,
+.lf-pick:focus-visible,
+.lf-tool:focus-visible,
+.lf-loadbtn:focus-visible,
+.lf-fmt:focus-visible,
+.lf-card:focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 2px;
+}
+.lf-error {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: 1px solid var(--b-rule-soft);
+  background: oklch(94% 0.04 40);
+  color: oklch(38% 0.14 35);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.lf-savenote {
+  flex: 1 1 18rem;
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.lf-notice {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+  font: 500 var(--text-sm) var(--font-outlier);
+  border-radius: 0 0 4px 4px;
+}
+.lf-notice--empty {
+  padding: 0;
+}
+
+.lf-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+.lf-stagewrap {
+  flex: 2.2 1 30rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--space-lg);
+  overflow: hidden;
+  background: oklch(22% 0.012 60);
+  background-image:
+    linear-gradient(oklch(100% 0 0 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(100% 0 0 / 0.05) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.lf-stage {
+  position: relative;
+  width: min(100%, 46rem);
+  margin: 0 auto;
+  transform-style: preserve-3d;
+  transition: transform 0.5s var(--ease-out);
+}
+/* Blend modes mix with the layers below only, not with the page. */
+.lf-stage:not(.lf-apart) {
+  isolation: isolate;
+}
+.lf-apart {
+  transform: perspective(2400px) rotateX(58deg) rotateZ(-34deg) scale(0.5);
+}
+.lf-layer {
+  position: absolute;
+  inset: 0;
+  transition:
+    transform 0.5s var(--ease-out),
+    opacity 0.25s var(--ease-out),
+    box-shadow 0.3s;
+}
+.lf-img {
+  position: absolute;
+  display: block;
+  height: auto;
+}
+.lf-apart .lf-layer {
+  box-shadow:
+    0 0 0 1.5px oklch(96% 0.01 80 / 0.55),
+    0 30px 40px -20px oklch(0% 0 0 / 0.6);
+  background: oklch(96% 0.01 80 / 0.06);
+}
+.lf-apart .lf-layer.lf-sel {
+  box-shadow:
+    0 0 0 3px oklch(70% 0.17 55),
+    0 30px 40px -20px oklch(0% 0 0 / 0.6);
+}
+.lf-off {
+  opacity: 0;
+}
+.lf-apart .lf-off {
+  opacity: 0.28;
+}
+.lf-ltag {
+  position: absolute;
+  left: 100%;
+  top: 0;
+  margin-left: 10px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: oklch(96% 0.01 80);
+  color: oklch(20% 0.02 60);
+  font: 700 13px var(--font-outlier);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.lf-viewnote {
+  margin: 0;
+  padding-top: var(--space-sm);
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: oklch(96% 0.01 80 / 0.7);
+  text-align: center;
+}
+.lf-load {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-md);
+  width: min(100%, 46rem);
+  margin: var(--space-sm) auto 0;
+  box-sizing: border-box;
+  padding: var(--space-sm) var(--space-md);
+  border: 1.5px dashed oklch(96% 0.01 80 / 0.6);
+  border-radius: var(--radius-sm);
+  color: oklch(96% 0.01 80);
+}
+.lf-load p {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-sm);
+}
+.lf-load span {
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: oklch(96% 0.01 80 / 0.7);
+}
+.lf-loadbtn {
+  min-height: 44px;
+  padding: 0 1.2em;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: oklch(96% 0.01 80);
+  color: oklch(18% 0.02 60);
+  font: 600 var(--text-sm) var(--font-body);
+  cursor: pointer;
+}
+
+.lf-side {
+  flex: 1 1 20rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--b-rule-soft);
+}
+.lf-sidehead {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-sm) var(--space-md);
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--b-ink-2);
+}
+.lf-list {
+  flex: 1 1 0;
+  min-height: 15rem;
+  max-height: 26rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.lf-list:focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: -2px;
+}
+.lf-lrow {
+  display: flex;
+  align-items: stretch;
+  border-top: 1px solid var(--b-rule-soft);
+}
+.lf-lrow.lf-sel {
+  background: oklch(93% 0.03 75);
+  box-shadow: inset 4px 0 0 oklch(44% 0.17 45);
+}
+.lf-eye {
+  flex: 0 0 3rem;
+  border: 0;
+  border-right: 1px solid var(--b-rule-soft);
+  background: transparent;
+  color: var(--b-ink);
+  font: 700 var(--text-xs) var(--font-outlier);
+  cursor: pointer;
+}
+.lf-eye[aria-pressed="false"] {
+  color: var(--b-ink-3);
+}
+.lf-pick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--b-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lf-pick strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lf-pick span {
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: var(--b-ink-2);
+}
+.lf-dim strong {
+  color: var(--b-ink-2);
+  font-weight: 500;
+}
+.lf-selnote {
+  margin-top: auto;
+  padding: var(--space-md);
+  border-top: 1px solid var(--b-rule-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lf-seltitle {
+  margin: 0;
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(44% 0.17 45);
+}
+.lf-seltext {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+  min-height: 3em;
+}
+.lf-rename {
+  font: 500 var(--text-sm) var(--font-body);
+  padding: 4px 8px;
+  border: 1.5px solid var(--b-ink);
+  border-radius: var(--radius-sm);
+  background: white;
+  color: var(--b-ink);
+}
+.lf-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lf-tool {
+  padding: 4px 10px;
+  border: 1px solid var(--b-ink);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--b-ink);
+  font: 600 var(--text-xs) var(--font-outlier);
+  text-decoration: none;
+  cursor: pointer;
+}
+.lf-tool:hover:not(:disabled) {
+  background: white;
+}
+.lf-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.lf-notes {
+  padding: var(--space-sm) var(--space-md) var(--space-md);
+  border-top: 1px solid var(--b-rule-soft);
+}
+.lf-notes ul {
+  margin: 6px 0 0;
+  padding-left: 1.1em;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lf-stage,
+  .lf-layer {
+    transition: none;
+  }
+}
+
+/* The side panel drops under the stage: no rule on its left, one on top. */
+@media (max-width: 900px) {
+  .lf-side {
+    border-left: 0;
+    border-top: 1px solid var(--b-rule-soft);
+  }
+}
+@media (max-width: 640px) {
+  .lf-stagewrap {
+    padding: var(--space-md);
+  }
+  .lf-list {
+    min-height: 0;
+    max-height: 18rem;
+  }
+  .lf-row {
+    grid-template-columns: minmax(0, 1.2fr) repeat(var(--cols), minmax(0, 1fr));
+    gap: 6px;
+    padding: 10px var(--space-sm);
+    font-size: var(--text-xs);
+  }
+  .lf-year + .lf-year::before {
+    display: none;
+  }
+}

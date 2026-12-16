@@ -306,7 +306,7 @@ export function readPsd(buf: ArrayBuffer): PsdFile {
   try {
     return read(new Reader(buf));
   } catch (e) {
-    if (e instanceof RangeError) throw new Error("The file ends too early. It may have been cut off while downloading.");
+    if (e instanceof RangeError) throw new Error("The file ends too early. It may have been cut off while downloading.", { cause: e });
     throw e;
   }
 }

@@ -465,7 +465,11 @@
   display: block;
   width: 100%;
   height: auto;
-  background: repeating-conic-gradient(oklch(30% 0.01 60) 0 25%, oklch(26% 0.01 60) 0 50%) 0 0 / 16px 16px;
+  background: repeating-conic-gradient(
+      oklch(30% 0.01 60) 0 25%,
+      oklch(26% 0.01 60) 0 50%
+    )
+    0 0 / 16px 16px;
 }
 .ihv-apart {
   transform-style: preserve-3d;
@@ -715,7 +719,9 @@
 }
 .ihv-chip__thumb {
   border-radius: 4px;
-  background: var(--thumb) center / cover no-repeat, #000;
+  background:
+    var(--thumb) center / cover no-repeat,
+    #000;
   outline: 1px solid var(--b-rule);
 }
 .ihv-facts {
