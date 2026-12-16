@@ -13,7 +13,8 @@
 // WHAT IT KEEPS THAT .ora DOES NOT. Text, shapes, arrows and pins stay live
 // objects (the manifest carries them in the engine's own JSON, the same shape
 // the autosave archive stores), and masks and color overlays stay
-// non-destructive. .ora flattens the first and drops the other two.
+// non-destructive, as the autosave has kept them since capture v4. .ora
+// flattens the first and drops the other two.
 //
 // WHAT IT LEAVES OUT ON PURPOSE. Undo history. A project is the document as
 // it is now; the history would carry every earlier state, including anything

@@ -53,7 +53,13 @@ use wasm_bindgen::prelude::*;
 /// transport blob can never be mistaken for something persistable.
 const CAPTURE_MAGIC: u32 = 0x49_48_43_53;
 /// v3 (ADR-112) appends the STEP trailer: each undo/redo step's layer stack.
-const CAPTURE_VERSION: u32 = 3;
+/// v4 appends the MASK trailer: each layer's mask and Color Overlay, live and
+/// in every step, which no version before it carried (a reload or a photo
+/// switch came back without them).
+const CAPTURE_VERSION: u32 = 4;
+
+/// A layer's `mask_ref` meaning "no mask".
+const NO_MASK: u32 = u32::MAX;
 
 /// A step layer's `png_ref` meaning "this step's own composite PNG": the
 /// layer is the step's only visible layer and draws nothing over its pixels,
@@ -164,6 +170,13 @@ impl ImageHorseTool {
     ///     layer_count(4) { id(4) name visible(4) opacity(f64) png_ref(4)
     ///                      text_json shape_json } × n
     ///     active_layer_id(4)
+    ///   -- v4, the MASK trailer:
+    ///   mask_count(4) { gray_png } × M          -- each distinct mask once
+    ///   live_count(4) { style } × N           -- the live layers, in order
+    ///   for each undo step, then each redo step (the STEP trailer's order):
+    ///     layer_count(4) { style } × n
+    ///   style = mask_ref(4, NO_MASK = none)
+    ///           has_overlay(4) [ r(4) g(4) b(4) opacity(f64) ]
     /// ```
     ///
     /// The undo list starts with any steps REBUILT FROM THE OP LOG: after an
@@ -314,7 +327,144 @@ impl ImageHorseTool {
             }
         }
         *step_pngs = pool.kept;
+        drop(step_pngs);
+
+        // ── v4: the MASK trailer ────────────────────────────────────────────
+        // A mask is one byte per pixel and every undo step holds its own copy,
+        // so each DISTINCT mask goes in once, as a grayscale PNG, and the
+        // layers name it by index. The op log's steps have none: the log
+        // describes one content layer without a mask or an overlay.
+        let (w, h) = (self.width(), self.height());
+        let mut mask_pngs = self.mask_pngs.borrow_mut();
+        let mut masks = MaskPool::new(std::mem::take(&mut *mask_pngs));
+        let live: Vec<Style> = self
+            .layers
+            .iter()
+            .take(layer_count)
+            .map(|l| masks.style(l, w, h))
+            .collect();
+        let mut steps: Vec<Vec<Style>> = Vec::with_capacity(records.len());
+        for step in log_undo {
+            steps.push(vec![Style::NONE; step.layers.len()]);
+        }
+        for snap in &self.hist.undo_stack {
+            steps.push(masks.styles(snap));
+        }
+        for step in log_redo {
+            steps.push(vec![Style::NONE; step.layers.len()]);
+        }
+        for snap in &self.hist.redo_stack {
+            steps.push(masks.styles(snap));
+        }
+        f.u32(masks.kept.0.len() as u32);
+        for (_, png) in &masks.kept.0 {
+            f.bytes(png);
+        }
+        f.u32(live.len() as u32);
+        for s in &live {
+            s.write(&mut f);
+        }
+        for step in &steps {
+            f.u32(step.len() as u32);
+            for s in step {
+                s.write(&mut f);
+            }
+        }
+        // Only the masks this save used are kept, as with `SavePngs`.
+        *mask_pngs = masks.kept;
         f.0
+    }
+}
+
+/// The mask PNGs the last save wrote, by the print of the mask bytes (with
+/// the mask's size), in the order the frame's mask list has them.
+#[derive(Default)]
+pub(crate) struct MaskPngs(Vec<(PixelPrint, Vec<u8>)>);
+
+/// One layer's mask and Color Overlay as the MASK trailer writes them.
+#[derive(Clone, Copy)]
+struct Style {
+    mask_ref: u32,
+    overlay: Option<crate::layer::ColorOverlay>,
+}
+
+impl Style {
+    const NONE: Style = Style {
+        mask_ref: NO_MASK,
+        overlay: None,
+    };
+
+    fn write(&self, f: &mut Frame) {
+        f.u32(self.mask_ref);
+        match self.overlay {
+            None => f.u32(0),
+            Some(o) => {
+                f.u32(1);
+                f.u32(o.r as u32);
+                f.u32(o.g as u32);
+                f.u32(o.b as u32);
+                f.f64(o.opacity);
+            }
+        }
+    }
+}
+
+/// Builds one save's mask list: each distinct mask once. Masks this save has
+/// already listed are found by comparing bytes (a step's mask is a copy of
+/// the live one, so most compare equal); a new one is printed, and its PNG
+/// moved over from the last save when the print matches, else encoded.
+struct MaskPool<'a> {
+    prev: MaskPngs,
+    kept: MaskPngs,
+    /// Each listed mask, with its size, for the comparison.
+    seen: Vec<(u32, u32, &'a [u8])>,
+}
+
+impl<'a> MaskPool<'a> {
+    fn new(prev: MaskPngs) -> Self {
+        MaskPool {
+            prev,
+            kept: MaskPngs::default(),
+            seen: Vec::new(),
+        }
+    }
+
+    /// A layer's style on a `w`×`h` canvas. A mask of the wrong length is
+    /// none, as `render_layer` treats it.
+    fn style(&mut self, layer: &'a crate::layer::Layer, w: u32, h: u32) -> Style {
+        let mask_ref = match &layer.mask {
+            Some(m) if m.len() == (w as usize) * (h as usize) => self.slot(w, h, m),
+            _ => NO_MASK,
+        };
+        Style {
+            mask_ref,
+            overlay: layer.overlay,
+        }
+    }
+
+    fn styles(&mut self, snap: &'a crate::history::Snapshot) -> Vec<Style> {
+        snap.layers
+            .iter()
+            .map(|l| self.style(l, snap.width, snap.height))
+            .collect()
+    }
+
+    fn slot(&mut self, w: u32, h: u32, mask: &'a [u8]) -> u32 {
+        if let Some(i) = self
+            .seen
+            .iter()
+            .position(|&(sw, sh, m)| sw == w && sh == h && m == mask)
+        {
+            return i as u32;
+        }
+        let print = PixelPrint::of_parts(w, h, mask);
+        let png = match self.prev.0.iter().position(|(p, _)| *p == print) {
+            Some(i) => self.prev.0.swap_remove(i).1,
+            None => crate::codec::export_gray_png_fast(w, h, mask),
+        };
+        self.kept.0.push((print, png));
+        self.seen.push((w, h, mask));
+        (self.seen.len() - 1) as u32
     }
 }
 
@@ -509,7 +659,8 @@ fn composite_is_layer(
 impl ImageHorseTool {
     /// About how many bytes `capture_state`'s frame will be: every PNG it
     /// writes (the last save's sizes for the canvas and the layers, each
-    /// step's own, and every pooled step PNG) plus 1 MB for the rest.
+    /// step's own, every pooled step PNG and every mask PNG) plus 1 MB for
+    /// the rest.
     ///
     /// WHY (feat/243-cost). A frame that grows by doubling copies itself at
     /// every step, and the blocks it leaves behind are too small for the
@@ -557,7 +708,14 @@ impl ImageHorseTool {
             .iter()
             .map(|(_, png)| png.len())
             .sum();
-        canvas + layers + logged + snaps + pooled + (1 << 20)
+        let masks: usize = self
+            .mask_pngs
+            .borrow()
+            .0
+            .iter()
+            .map(|(_, png)| png.len())
+            .sum();
+        canvas + layers + logged + snaps + pooled + masks + (1 << 20)
     }
 
     /// The steps from the op log this save writes: how many of
@@ -939,12 +1097,18 @@ pub(crate) struct PixelPrint {
 
 impl PixelPrint {
     pub(crate) fn of(buf: &crate::ImageBuffer) -> Self {
+        Self::of_parts(buf.width, buf.height, &buf.data)
+    }
+
+    /// The print of `data` described as `width`×`height`: any bytes, such as
+    /// a layer mask's one byte per pixel.
+    pub(crate) fn of_parts(width: u32, height: u32, data: &[u8]) -> Self {
         let (mut a, mut b) = (0x243F_6A88_85A3_08D3u64, 0x1319_8A2E_0370_7344u64);
         let mut mix = |w: u64| {
             a = (a ^ w).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29);
             b = (b ^ w).wrapping_mul(0xC2B2_AE3D_27D4_EB4F).rotate_left(41);
         };
-        let words = buf.data.chunks_exact(8);
+        let words = data.chunks_exact(8);
         let tail = words.remainder();
         for w in words {
             mix(u64::from_le_bytes(w.try_into().unwrap_or([0; 8])));
@@ -955,9 +1119,9 @@ impl PixelPrint {
             mix(u64::from_le_bytes(last));
         }
         PixelPrint {
-            width: buf.width,
-            height: buf.height,
-            len: buf.data.len(),
+            width,
+            height,
+            len: data.len(),
             a,
             b,
         }
@@ -1402,7 +1566,33 @@ mod capture_tests {
         fn text(&mut self) -> String {
             String::from_utf8(self.blob().to_vec()).unwrap() // allow: rust-panic
         }
+        fn f64(&mut self) -> f64 {
+            let v = f64::from_le_bytes(self.b[self.p..self.p + 8].try_into().unwrap()); // allow: rust-panic
+            self.p += 8;
+            v
+        }
+        /// One layer's style out of the v4 MASK trailer: the mask slot (None
+        /// for no mask) and the overlay.
+        fn style(&mut self) -> Style4 {
+            let mask = match self.u32() {
+                super::NO_MASK => None,
+                i => Some(i as usize),
+            };
+            let overlay = match self.u32() {
+                0 => None,
+                _ => Some((
+                    self.u32() as u8,
+                    self.u32() as u8,
+                    self.u32() as u8,
+                    self.f64(),
+                )),
+            };
+            (mask, overlay)
+        }
     }
+
+    /// (mask slot, overlay (r, g, b, opacity)) as the MASK trailer has them.
+    type Style4 = (Option<usize>, Option<(u8, u8, u8, f64)>);
 
     #[test]
     fn capture_state_round_trips_every_field() {
@@ -1419,7 +1609,7 @@ mod capture_tests {
         let mut r = Read { b: &blob, p: 0 };
 
         assert_eq!(r.u32(), 0x49_48_43_53, "magic");
-        assert_eq!(r.u32(), 3, "version");
+        assert_eq!(r.u32(), 4, "version");
         assert_eq!(r.u32(), t.width(), "canvas width");
         assert_eq!(r.u32(), t.height(), "canvas height");
 
@@ -1501,6 +1691,17 @@ mod capture_tests {
             }
             r.u32();
         }
+        // v4: the MASK trailer, checked in depth by the mask tests below.
+        assert_eq!(r.u32(), 0, "no layer has a mask");
+        assert_eq!(r.u32() as usize, layers, "a style per live layer");
+        for _ in 0..layers {
+            assert_eq!(r.style(), (None, None), "live layer: no mask, no overlay");
+        }
+        for _ in 0..undo + redo {
+            for _ in 0..r.u32() {
+                assert_eq!(r.style(), (None, None), "step layer: no mask, no overlay");
+            }
+        }
         assert_eq!(
             r.p,
             blob.len(),
@@ -1561,24 +1762,25 @@ mod capture_tests {
         texts: String,
         layers: Vec<StepLayer>,
         active_id: u32,
+        /// Each layer's mask and overlay, out of the v4 MASK trailer.
+        styles: Vec<Style4>,
     }
 
     /// The whole frame, read the way `decodeCapture` reads it.
     struct Frame3 {
         undo: Vec<Step>,
-        /// Read only by the op-log resume tests, which need `tiles`; without
-        /// it the field isn't there, so `cargo clippy --all-targets` with no
-        /// features has nothing unread to report.
-        #[cfg(feature = "tiles")]
         redo: Vec<Step>,
         live_layer_pngs: Vec<Vec<u8>>,
         pool: Vec<(u32, Vec<u8>)>,
+        /// The MASK trailer's list, each PNG and its decoded gray bytes.
+        masks: Vec<(Vec<u8>, Vec<u8>)>,
+        live_styles: Vec<Style4>,
     }
 
     fn read_frame(blob: &[u8]) -> Frame3 {
         let mut r = Read { b: blob, p: 0 };
         assert_eq!(r.u32(), 0x49_48_43_53);
-        assert_eq!(r.u32(), 3, "a v3 frame");
+        assert_eq!(r.u32(), 4, "a v4 frame");
         r.u32();
         r.u32();
         r.blob();
@@ -1592,6 +1794,7 @@ mod capture_tests {
                     texts: r.text(),
                     layers: Vec::new(),
                     active_id: 0,
+                    styles: Vec::new(),
                 });
             }
             stacks.push(v);
@@ -1645,17 +1848,39 @@ mod capture_tests {
             }
             step.active_id = r.u32();
         }
-        assert_eq!(r.p, blob.len(), "v3 frame fully consumed");
+        let mut masks = Vec::new();
+        for _ in 0..r.u32() {
+            let png = r.blob().to_vec();
+            let gray = rgba(&png).chunks_exact(4).map(|p| p[0]).collect();
+            masks.push((png, gray));
+        }
+        assert_eq!(
+            r.u32() as usize,
+            live_layer_pngs.len(),
+            "a style per live layer"
+        );
+        let live_styles = (0..live_layer_pngs.len()).map(|_| r.style()).collect();
+        for step in stacks.iter_mut().flatten() {
+            for _ in 0..r.u32() {
+                let s = r.style();
+                step.styles.push(s);
+            }
+            assert_eq!(
+                step.styles.len(),
+                step.layers.len(),
+                "a style per step layer"
+            );
+        }
+        assert_eq!(r.p, blob.len(), "v4 frame fully consumed");
         let redo = stacks.pop().unwrap(); // allow: rust-panic
         let undo = stacks.pop().unwrap(); // allow: rust-panic
-        #[cfg(not(feature = "tiles"))]
-        drop(redo);
         Frame3 {
             undo,
-            #[cfg(feature = "tiles")]
             redo,
             live_layer_pngs,
             pool,
+            masks,
+            live_styles,
         }
     }
 
@@ -2681,7 +2906,98 @@ mod capture_tests {
         // v3's STEP trailer (ADR-112): an empty pool, and no steps.
         assert_eq!(u + d, 0, "an empty document has no history");
         assert_eq!(r.u32(), 0, "empty-document STEP pool");
+        assert_eq!(r.u32(), 0, "empty-document MASK list");
+        assert_eq!(r.u32(), l, "a style per live layer");
+        for _ in 0..l {
+            assert_eq!(r.style(), (None, None));
+        }
         assert_eq!(r.p, blob.len(), "empty-document frame must parse cleanly");
+    }
+
+    // ── v4, the MASK trailer ─────────────────────────────────────────────
+
+    /// A photo with a mask whose bytes are all different, then a shape and a
+    /// Color Overlay on top: three undo steps. Returns the tool, the masked
+    /// layer's index and the mask.
+    fn masked_photo() -> (ImageHorseTool, usize, Vec<u8>) {
+        let mut t = ImageHorseTool::new(8, 6);
+        t.load_image(&solid(8, 6, [10, 20, 30, 255]));
+        let id = t.active_layer_id();
+        assert!(t.add_layer_mask(id), "step 1 is the photo before its mask");
+        let idx = t.layers.iter().position(|l| l.id == id).unwrap(); // allow: rust-panic
+        let mask: Vec<u8> = (0..48u32).map(|i| (i * 5) as u8).collect();
+        t.layers[idx].mask = Some(mask.clone());
+        t.add_shape_annotation(
+            0, 1.0, 1.0, 4.0, 4.0, "#ff0000", 2.0, 0, 1, "#ff0000", "#ff0000", 0, 0, 0,
+        );
+        assert!(t.set_layer_color_overlay(id, 200, 100, 50, 0.4));
+        (t, idx, mask)
+    }
+
+    /// Red before v4: no frame carried a mask or an overlay, so a reload or
+    /// a photo switch gave the photo back without them, and every undo step
+    /// with them.
+    #[test]
+    fn the_mask_trailer_carries_each_masks_bytes_and_each_overlay_live_and_in_every_step() {
+        let (mut t, idx, mask) = masked_photo();
+        let f = read_frame(&t.capture_state());
+        assert_eq!(
+            f.masks.len(),
+            1,
+            "one distinct mask, listed once for the live layer and its steps"
+        );
+        assert_eq!(f.masks[0].1, mask, "the mask comes back byte for byte");
+        assert_eq!(
+            f.live_styles[idx],
+            (Some(0), Some((200, 100, 50, 0.4))),
+            "the live layer: its mask and its overlay"
+        );
+        let steps: Vec<Style4> = f.undo.iter().map(|s| s.styles[idx]).collect();
+        assert_eq!(
+            steps,
+            vec![(None, None), (Some(0), None), (Some(0), None)],
+            "before the mask; masked, before the shape; masked, before the overlay"
+        );
+        assert!(t.undo(), "undo the overlay");
+        let f = read_frame(&t.capture_state());
+        assert_eq!(
+            f.live_styles[idx],
+            (Some(0), None),
+            "undone: masked, no overlay"
+        );
+        assert_eq!(
+            f.redo[0].styles[idx],
+            (Some(0), Some((200, 100, 50, 0.4))),
+            "the redo step keeps the overlay"
+        );
+    }
+
+    /// A mask is encoded once, like the layer PNGs: an unchanged document
+    /// saves to the identical frame, and a painted mask gets a new PNG while
+    /// the steps keep the old one.
+    #[test]
+    fn a_mask_is_encoded_once_and_again_only_when_it_changes() {
+        let (mut t, idx, mask) = masked_photo();
+        let first = t.capture_state();
+        assert_eq!(first, t.capture_state(), "unchanged: the identical frame");
+        assert_eq!(t.mask_pngs.borrow().0.len(), 1, "one mask PNG kept");
+        let mut painted = mask.clone();
+        painted[0] = 255;
+        t.layers[idx].mask = Some(painted.clone());
+        let f = read_frame(&t.capture_state());
+        assert_eq!(f.masks.len(), 2, "the painted mask and the steps' mask");
+        let live = f.live_styles[idx].0.unwrap(); // allow: rust-panic
+        assert_eq!(
+            f.masks[live].1, painted,
+            "the live layer has the painted mask"
+        );
+        let step = f.undo[2].styles[idx].0.unwrap(); // allow: rust-panic
+        assert_eq!(f.masks[step].1, mask, "the steps keep the mask they had");
+        assert_eq!(
+            t.mask_pngs.borrow().0.len(),
+            2,
+            "both kept for the next save"
+        );
     }
 
     // ── capture_pen_hit ────────────────────────────────────────────────────

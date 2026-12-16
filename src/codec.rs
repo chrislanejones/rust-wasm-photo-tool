@@ -119,6 +119,22 @@ pub fn export_png_fast(buf: &ImageBuffer) -> Vec<u8> {
     output
 }
 
+/// A layer mask (one byte per pixel) as an 8-bit grayscale PNG, with
+/// `export_png_fast`'s `Fast` deflate: the autosave path's mask encoder.
+/// Grayscale, not RGBA: a quarter of the bytes in, and every PNG decoder
+/// reads it back with R = G = B = the mask byte.
+pub fn export_gray_png_fast(width: u32, height: u32, data: &[u8]) -> Vec<u8> {
+    let mut output = Vec::new();
+    let mut encoder = png::Encoder::new(&mut output, width, height);
+    encoder.set_color(png::ColorType::Grayscale);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder.set_compression(png::Compression::Fast);
+    if let Ok(mut writer) = encoder.write_header() {
+        let _ = writer.write_image_data(data);
+    }
+    output
+}
+
 /// Decode PNG bytes to straight (non-premultiplied) RGBA8 pixels, normalizing
 /// whatever color type the source PNG actually uses (RGB, RGBA, indexed,
 /// grayscale, grayscale+alpha, 16-bit…) — the inverse of `export_png`, which

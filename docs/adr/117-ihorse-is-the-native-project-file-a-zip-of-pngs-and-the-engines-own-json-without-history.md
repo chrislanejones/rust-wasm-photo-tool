@@ -8,7 +8,7 @@ can carry to another device and keep editing:
 
 | | Keeps layers | Keeps text, shapes, arrows, pins as objects | Keeps masks and overlays | A file you hold |
 |---|---|---|---|---|
-| Session archive (IndexedDB, cloud) | ✅ | ✅ | ❌ (ADR-041: session-lived) | ❌ |
+| Session archive (IndexedDB, cloud) | ✅ | ✅ | ❌ (ADR-041: session-lived; ✅ since 12-16-2026, see ADR-041's amendment) | ❌ |
 | OpenRaster (.ora) | ✅ | ❌ flattened into pixels on export (`flattenAllLayersInPlace`) | ❌ | ✅ |
 | PNG / JPEG / WebP | ❌ | ❌ | ❌ | ✅ |
 
@@ -86,7 +86,8 @@ canvas's size fails the open with a sentence instead of coming in blank.
 - Masks and overlays now survive in a file but still not in the autosave
   (ADR-041's parked Dexie migration). A project file is, for now, the only way
   to keep them across a reload. That asymmetry should close from the archive
-  side, not by growing this format.
+  side, not by growing this format. **Closed from the archive side
+  12-16-2026** (ADR-041's amendment): the autosave keeps them too.
 - Every way a project comes in (Settings, a drop, Browse Files, the New
   dialog, the palette) goes through the gallery's one add funnel. Open adds
   the merged image first and restores only if that add says "added", so a full

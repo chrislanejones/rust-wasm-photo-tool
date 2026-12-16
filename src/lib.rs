@@ -589,6 +589,9 @@ pub struct ImageHorseTool {
     /// them (ADR-112) — `SavePngs`' rule, for history instead of the live
     /// stack.
     step_pngs: std::cell::RefCell<crate::capture::StepPngs>,
+    /// The layer-mask PNGs the last `capture_state` wrote, by print: a mask
+    /// is encoded once however many saves and undo steps carry it.
+    mask_pngs: std::cell::RefCell<crate::capture::MaskPngs>,
     /// Undo steps `capture_state` rebuilt from the op log after a resume,
     /// kept by (log id, generation, op position) until the log moves on.
     /// ADR-112 §2.
@@ -1149,6 +1152,7 @@ impl ImageHorseTool {
             composite_cache: Vec::new(),
             save_pngs: Default::default(),
             step_pngs: Default::default(),
+            mask_pngs: Default::default(),
             log_steps: Default::default(),
             #[cfg(feature = "tiles")]
             log_replay: Default::default(),

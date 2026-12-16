@@ -23,7 +23,7 @@ the single-layer document `load_image` produces.
 | Alpha | never modified; tint clipped to the layer's existing alpha (tints, never fills); fully-transparent pixels skipped so downsampling can't bleed a halo |
 | Fast path | the single-visible-layer copy in `composite_layers_into` gains `overlay.is_none()` — without it the style is invisible on exactly the common single-layer document while working at 2+ layers. Regression test: `color_overlay_tints_through_the_single_visible_layer_fast_path` |
 | History | snap ONCE on the None→Some transition, never on adjustment — swatch grid and opacity slider are the same engine call and a drag fires per pointer move. Precedent: `set_layer_opacity` snaps not at all |
-| Persistence | session-lived: `push_restored_layer` sets `overlay: None`, exactly as it already does for `mask`. Persisting either is a dexie-migration and both go in ONE migration — filed in docs/PARKING_LOT.md (2026-08-28), not here |
+| Persistence | session-lived: `push_restored_layer` sets `overlay: None`, exactly as it already does for `mask`. Persisting either is a dexie-migration and both go in ONE migration — filed in docs/PARKING_LOT.md (2026-08-28), not here. **Amended 12-16-2026: persisted, see below.** |
 | Baking | ONE helper, `apply_color_overlay`, shared by the live render, `apply_layer_color_overlay` and `merge_down` (which flattens the LOWER layer by hand and would otherwise silently discard its style) — baked pixels are byte-identical to the screen |
 
 Adding the field broke two identical hand-built snapshot initializers in
@@ -75,3 +75,29 @@ user expectations attached.
 Early warning sign to watch for: a second `Option<…Style>` field proposed on
 `Layer`, or a "tint vanishes on single-layer documents" report about a NEW
 style — the fast-path guard missed again.
+
+## Amendment, 12-16-2026: masks and overlays are saved with the edit
+
+The "session-lived" row above is reversed, for both, in one change as it
+asked. A mask or an overlay used to be lost on every reload AND on every
+switch to another photo and back (the photo is rebuilt from the archive
+then), including a PSD's and a `.ihorse`'s once opened.
+
+- **Engine capture v4** (`src/capture.rs`) appends a MASK trailer: each
+  distinct mask once, as an 8-bit grayscale PNG (`codec::export_gray_png_fast`,
+  cached between saves by print like the layer PNGs), then each live layer's
+  and each undo/redo step layer's mask reference and overlay. The op log's
+  rebuilt steps carry none: the log describes one content layer without
+  either, and adding a mask or an overlay retires it (an unrecorded edit).
+- **Local record** (`image-horse-edits`, raw IndexedDB, not Dexie):
+  `PersistedLayer.mask` (the PNG) and `.overlay`, optional and not indexed,
+  so no store version, the precedent `font_id` and `wrap_width` set. An older
+  record reads back without them: the photo opens as it did before.
+- **Cloud archive**: a MASK section in ADR-112's section table, same layout
+  (`lib/layerStyles.ts` reads and writes both), written only when some layer
+  has one. A reader that doesn't know the tag skips it, so no `COMPAT` bump;
+  a section that won't read drops only the masks and overlays, said once.
+- **Restore**: `restoreLayerStack` puts them back by index after
+  `finish_layer_restore` (`restore_layer_mask`, `restore_layer_color_overlay`,
+  no history step), so the resume, each v7 undo step, and the batch export's
+  throwaway engine all get them from one place.

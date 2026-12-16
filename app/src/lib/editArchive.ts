@@ -1,4 +1,5 @@
 import { logDiagnostic } from "./diagnosticsLog";
+import { hasLayerStyles, readLayerStyles, writeLayerStyles } from "./layerStyles";
 import { parseSnapshotAnnotations, parseShapes, type SavedEdit, type SnapEntry, type PersistedAnnotation, type PersistedShape, type PersistedLayer } from "./editPersistence";
 
 // ── Archive encoding ───────────────────────────────────────────────────────
@@ -14,6 +15,8 @@ import { parseSnapshotAnnotations, parseShapes, type SavedEdit, type SnapEntry, 
 //   [v6 + trailer] trailer_magic(4) compat(4)              -- what this writes
 //   [v7+, or after the trailer] section_count(4) { tag(4) len(4) bytes } × N
 //                                                         -- "STEP": step layers
+//                                                         -- "MASK": masks and
+//                                                            Color Overlays
 
 const MAGIC = 0x49485354; // "IHST"
 /** v3 appends a per-snapshot annotations JSON blob after each PNG so
@@ -53,6 +56,12 @@ const COMPAT = 7;
 const TRAILER_MAGIC = 0x58544849;
 /** "STEP": per-step layer stacks. */
 const TAG_STEP = 0x50455453;
+/** "MASK": each layer's mask and Color Overlay, live and in every step, in
+ *  `layerStyles.ts`' layout. Written only when some layer has one, so an
+ *  archive without them is byte for byte what it was. A reader that doesn't
+ *  know the tag skips it and opens the photo without them, as before; no
+ *  `COMPAT` bump. */
+const TAG_MASK = 0x4b53414d;
 /** `png_ref` meaning "this step's own composite PNG" (one layer, no overlays:
  *  the same pixels, so they are not stored twice). */
 const SAME_AS_COMPOSITE = 0xffffffff;
@@ -109,12 +118,15 @@ export function encodeArchive(
   size += 4; // active layer id
 
   size += 4 * (1 + undoStack.length + redoStack.length); // v6 qualities
-  const stepSection = encodeStepSection([...undoStack, ...redoStack]);
+  const steps = [...undoStack, ...redoStack];
+  const stepSection = encodeStepSection(steps);
+  const maskSection = hasLayerStyles(layers, steps) ? writeLayerStyles(layers, steps) : null;
   // The compat word is in the header sum above; v6 + trailer writes it in the
   // trailer instead, after the trailer's magic.
   if (WRITE_VERSION < 7) size += 4; // trailer magic
   size += 4; // section count
   if (stepSection) size += 4 + 4 + stepSection.length;
+  if (maskSection) size += 4 + 4 + maskSection.length;
   const buf = new ArrayBuffer(size);
   const view = new DataView(buf);
   const u8 = new Uint8Array(buf);
@@ -166,10 +178,15 @@ export function encodeArchive(
 
   // The section table: v7's tail, or the v6 trailer (magic, compat, table).
   if (WRITE_VERSION < 7) { w32(TRAILER_MAGIC); w32(COMPAT); }
-  w32(stepSection ? 1 : 0);
+  w32((stepSection ? 1 : 0) + (maskSection ? 1 : 0));
   if (stepSection) {
     w32(TAG_STEP);
     wbytes(stepSection);
+  }
+  // After STEP: the steps' layers it names are read first.
+  if (maskSection) {
+    w32(TAG_MASK);
+    wbytes(maskSection);
   }
 
   return u8;
@@ -281,6 +298,39 @@ function decodeStepSection(data: Uint8Array, steps: SnapEntry[]): void {
     step.layers = out[i].layers;
     step.activeLayerId = out[i].active;
   });
+}
+
+/** Read a MASK section onto the live layers and the steps' layers. One that
+ *  won't read is dropped on its own, said once: the photo then opens without
+ *  its masks and overlays, as every archive before the section did, and keeps
+ *  its pixels and its undo steps. */
+function decodeMaskSection(data: Uint8Array, live: PersistedLayer[] | undefined, steps: SnapEntry[]): void {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  let pos = 0;
+  const need = (n: number) => {
+    if (pos + n > data.length) throw new Error("MASK section truncated");
+  };
+  try {
+    readLayerStyles(
+      {
+        u32: () => { need(4); const v = view.getUint32(pos, true); pos += 4; return v; },
+        f64: () => { need(8); const v = view.getFloat64(pos, true); pos += 8; return v; },
+        bytes: () => {
+          need(4);
+          const n = view.getUint32(pos, true);
+          pos += 4;
+          need(n);
+          const v = data.slice(pos, pos + n);
+          pos += n;
+          return v;
+        },
+      },
+      live,
+      steps,
+    );
+  } catch (e) {
+    logDiagnostic("CONVEX_DB", `Archive MASK section didn't read (${(e as Error).message}); opening without masks and overlays.`);
+  }
 }
 
 /** The 8-byte PNG signature. The ONLY thing that makes a non-archive blob a
@@ -460,6 +510,7 @@ export function readArchive(data: Uint8Array): ArchiveRead {
       const body = data.subarray(pos, pos + len);
       pos += len;
       if (tag === TAG_STEP) decodeStepSection(body, [...undoStack, ...redoStack]);
+      else if (tag === TAG_MASK) decodeMaskSection(body, layers, [...undoStack, ...redoStack]);
     }
   } catch {
     for (const s of [...undoStack, ...redoStack]) {
