@@ -45,17 +45,25 @@ describe("importLayeredAsNewPhoto when the engine instance changes mid-restore",
   const toolA = { name: "A" } as unknown as ImageHorseTool;
   const toolB = { name: "B" } as unknown as ImageHorseTool;
 
-  /** Open the file; during the first restore the tool becomes B and the
-   *  engine holds `holdingAfter`. Returns the tools restored onto. */
-  async function openWhileSwitching(holdingAfter: string): Promise<unknown[]> {
+  /** Open the file; during the first restore the tool becomes B, the
+   *  engine marker reads `holdingAfter` and the store `after`. Returns the
+   *  tools restored onto. */
+  async function openWhileSwitching(
+    holdingAfter: string,
+    after: { activePhotoId: string; documentPhotoId: string } = {
+      activePhotoId: holdingAfter,
+      documentPhotoId: holdingAfter,
+    },
+  ): Promise<unknown[]> {
     gate.wanted = true;
-    useGalleryStore.setState({ documentPhotoId: "new-photo" });
+    useGalleryStore.setState({ activePhotoId: "new-photo", documentPhotoId: "new-photo" });
     const toolRef: { current: ImageHorseTool | null } = { current: toolA };
     const restore = vi.mocked(restoreLayeredDocument);
     restore.mockClear();
     restore.mockImplementationOnce(async () => {
       toolRef.current = toolB;
       setEngineDocument(holdingAfter);
+      useGalleryStore.setState(after);
       return 1;
     });
     const addPhotos = vi.fn(async () => ({ outcomes: [{ status: "added", photoId: "new-photo" }] }));
@@ -71,5 +79,16 @@ describe("importLayeredAsNewPhoto when the engine instance changes mid-restore",
 
   it("does not restore over another photo the person picked meanwhile", async () => {
     expect(await openWhileSwitching("another-photo")).toEqual([toolA]);
+  });
+
+  it("does not restore over another photo that is still loading, while the engine still names the new one", async () => {
+    // The click moved the asked-for photo; the other photo's load has not
+    // finished, so the engine marker and documentPhotoId still read the new
+    // photo. A switch is in flight: no second restore.
+    const restoredOn = await openWhileSwitching("new-photo", {
+      activePhotoId: "another-photo",
+      documentPhotoId: "new-photo",
+    });
+    expect(restoredOn).toEqual([toolA]);
   });
 });
