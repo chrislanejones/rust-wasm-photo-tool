@@ -130,8 +130,26 @@ the canvas so alpha isn't premultiplied.
   under OpenRaster. Remove the "PSD … come as plugins" sentence in
   `ExportPane.tsx`.
 - **Opening:** a drop on the window, **Browse Files**, and the **New** dialog.
-  `addFilesWithProjects` routes `.psd` the way it routes `.ihorse`. Add `.psd`
-  and `image/vnd.adobe.photoshop` to those inputs' `accept`.
+  Add `.psd` and `image/vnd.adobe.photoshop` to those inputs' `accept`. That
+  is not enough on its own. A browser can report an empty type for a `.psd`, or
+  an `image/` one, and today every gate is written for `.ihorse`. Recognize a
+  `.psd` by its **extension** (an `isPsdFile` beside `isIhorseFile`) in each
+  of these:
+  - the window drop filter, which keeps only `image/*`, `.svg` and `.ihorse`
+    and otherwise toasts "That doesn't look like an image"
+    (`AppShell.tsx`, the `drop` handler);
+  - the single-file branch just after it, which sends one dropped file that
+    is not `.ihorse` to `openImportDialog`, the image import. One `.psd` must
+    go to `handleAddPhotos` instead, as a `.ihorse` does;
+  - the New dialog's filter, which drops anything else without a word
+    (`NewActions.tsx`, `processFiles`);
+  - `handleAddPhotos`, which takes the project route only when
+    `files.some(isIhorseFile)` (`useImageSession.ts`). It becomes "some file
+    is `.ihorse` or `.psd`", and `addFilesWithProjects` opens each `.psd`
+    through `openPsdAsNewPhoto`.
+
+  The e2e drops a `.psd` with an empty type, as `.ihorse` and `.svg` drops
+  already do.
 - **Command palette:** **Open PSD…** and **Export as PSD**. Point the
   `photoshop`/`psd` keywords at these, not at Settings → Plugins
   (`features/commandPalette/commands.ts:251`).
@@ -144,10 +162,26 @@ the canvas so alpha isn't premultiplied.
   does.
 - Add a **memory budget**, which `.ihorse` doesn't have. Every PSD layer becomes
   a full-canvas plane in JS and again in wasm. A 30-layer 8000×8000 PSD is 7.7 GB
-  of planes. Before allocating, refuse when `layers × width × height × 4`
-  exceeds a cap, with a message that gives the numbers. Measure the cap on a
-  real device (start the discussion at 1 GiB). Skip layers that are entirely
-  empty, and say so in the notes.
+  of planes. The canvas isn't the only cost, either. A PSD layer has its own
+  rectangle, which can be far larger than the canvas, and `ag-psd` decodes
+  the whole rectangle before the codec clips it. A 1×1 canvas can hold three
+  10,000×10,000 layers, which is about 1.2 GB decoded. So read the file
+  **twice**:
+  1. A structure-only pass (`readPsd` with `skipLayerImageData`,
+     `skipCompositeImageData` and `skipThumbnail`) gives the canvas size, the
+     layer count, and each layer's and mask's bounds, without decoding any
+     pixels.
+  2. Add up what decoding will allocate: each layer's rectangle and mask,
+     plus one full-canvas plane per layer and the merged image. Refuse
+     above the cap with a message that gives the numbers. Only then run the
+     full read.
+
+  `ag-psd` has no memory-limit option of its own, so this pre-pass is the
+  limit. Measure the cap on a real device (start the discussion at 1 GiB).
+  Keep empty layers. They cost a plane like any other and count toward the
+  cap, and keeping them means a valid PSD with at least one layer always has
+  something to restore. (`restoreLayeredDocument` throws on zero layers,
+  after the new photo has already been added.)
 - 16- and 32-bit files are refused with what to do instead (the plugin's
   message), until Night 2.
 - `ag-psd` throws on malformed input. The toast says "This PSD couldn't be
@@ -175,10 +209,23 @@ dependency):
 
 **Retire the plugin's PSD** (decision 2, "keep"):
 
-- Add `"psd"` (and `"ihorse"`, which is missing) to `RESERVED_FORMAT_IDS` in
-  `lib/plugins/load.ts`.
-- `state.ts` `activeFormats()` skips an installed plugin's format whose id is
-  built in, so an old PSD plugin on a device can't shadow the built-in one.
+- **Don't** add `"psd"` to `RESERVED_FORMAT_IDS` in `lib/plugins/load.ts`.
+  `validatePluginModule` runs again every time a stored plugin loads
+  (`state.ts` `moduleFor` → `loadPluginModule`), and a reserved id rejects
+  the **whole** module. A plugin that brought PSD and another format would
+  lose both.
+- Instead, keep two lists. The add-time check refuses a **new** plugin whose
+  format id is built in, naming the format ("PSD is built into Image Horse
+  now"). That covers `"psd"` and `"ihorse"`, which is missing today. Loading a
+  stored plugin keeps today's `RESERVED_FORMAT_IDS`, so a plugin already on a
+  device still loads.
+- `state.ts` `activeFormats()` drops each built-in format id from an installed
+  plugin's list, but not the plugin. Its other formats keep working, and an old
+  PSD plugin can't shadow the built-in PSD. A plugin left with **no** formats
+  (the PSD plugin itself) shows "PSD is built in now. You can remove this." in
+  its Settings → Plugins row.
+- A unit test covers a plugin declaring `psd` and a second format: the
+  second format stays active, and `psd` resolves to the built-in.
 - Archive the plugin repo with a README line pointing at the app.
 
 ## Night 2: keep what the engine can hold now
