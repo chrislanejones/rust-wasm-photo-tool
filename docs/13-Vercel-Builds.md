@@ -65,8 +65,8 @@ projects, since 2026-12-16. The night of the marketing launch used up all
 100 of the day's deployments on previews of work-in-progress branches,
 and the production deploys of three merged PRs (#643, #644, #641) were then
 refused with `api-deployments-free-per-day`. A `claude/*` branch now gets no
-preview URL: its checks run in GitHub CI, and it is seen on Vercel once
-merged. A branch with another name still gets a preview.
+preview URL: its checks run in GitHub CI once a pull request is open (a
+push with no pull request runs none), and it is seen on Vercel once merged. A branch with another name still gets a preview.
 
 ## Testing a change to the script
 
