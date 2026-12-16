@@ -9,11 +9,12 @@ can carry to another device and keep editing:
 | | Keeps layers | Keeps text, shapes, arrows, pins as objects | Keeps masks and overlays | A file you hold |
 |---|---|---|---|---|
 | Session archive (IndexedDB, cloud) | ✅ | ✅ | ❌ (ADR-041: session-lived; ✅ since 12-16-2026, see ADR-041's amendment) | ❌ |
-| OpenRaster (.ora) | ✅ | ❌ flattened into pixels on export (`flattenAllLayersInPlace`) | ❌ | ✅ |
+| OpenRaster (.ora) | ✅ | ❌ flattened into pixels on export (`flattenAllLayersInPlace`; drawn into a copy, the photo untouched, since 12-16-2026) | ❌ (✅ since 12-16-2026: drawn in, and editable in `imagehorse:` attributes, docs/07) | ✅ |
 | PNG / JPEG / WebP | ❌ | ❌ | ❌ | ✅ |
 
 .ora's export also *changes the open document*: flattening pushes an undo step
-per layer and clears redo. And the session archive cannot be handed to
+per layer and clears redo. (No longer, since 12-16-2026: .ora export uses the
+PSD capture, which draws text and shapes into a copy; docs/07's amendment.) And the session archive cannot be handed to
 someone: it is a binary blob keyed to a photo id in one browser's storage.
 
 ## Decision

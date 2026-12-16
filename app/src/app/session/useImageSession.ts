@@ -819,7 +819,8 @@ export function useImageSession({
 
   // The add funnel (drop, Browse Files, New, paste). A .ihorse in the list
   // opens as a project, with its layers and live objects (ADR-117, Night 2),
-  // and a .psd with its layers (docs/22); without either this is exactly
+  // a .psd with its layers (docs/22) and a .ora with its layers, masks and
+  // overlays (docs/07); without any of them this is exactly
   // `addImages`.
   const handleAddPhotos = useCallback(
     (files: File[], opts?: { skipArtboard?: boolean }): Promise<AddPhotosResult> =>

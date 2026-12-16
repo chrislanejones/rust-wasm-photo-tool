@@ -1,12 +1,13 @@
-// Open a layered file (PSD, or a plugin format) as a NEW gallery photo with
-// its layers restored. One funnel for every codec that reads to a
+// Open a layered file (PSD, OpenRaster, or a plugin format) as a NEW gallery
+// photo with its layers restored. One funnel for every codec that reads to a
 // LayeredDocument, so the guards below are written once.
 //
-// The same two steps as `importOraAsNewPhoto`, for the same reasons (read its
-// header): (1) the file's flat picture becomes an ordinary new photo through
+// Two steps: (1) the file's flat picture becomes an ordinary new photo through
 // `addPhotos`, with the canvas-artboard padding skipped so the canvas is
-// exactly the file's size; (2) once that photo is the live document, the
-// real layer stack is rebuilt over it. Never overwrites the open photo.
+// exactly the file's size (`push_restored_layer` has no x/y offset, so any
+// padding would misalign every restored layer); (2) once that photo is the
+// live document, the real layer stack is rebuilt over it. Never overwrites
+// the open photo: every import funnel adds rather than replaces.
 import type { ImageHorseTool } from "stamp_tool";
 import type { AddPhotosResult } from "@/lib/addPhotosResult";
 import { getEngineDocument } from "@/lib/engineDocument";
@@ -129,7 +130,7 @@ export async function importLayeredAsNewPhoto(
   }
   const layers = await restoreLayeredDocument(tool, doc);
 
-  // Race guard, as in openraster/import.ts: the "auto-select first photo"
+  // Race guard (it was .ora import's first): the "auto-select first photo"
   // effect can swap in a fresh engine instance between the add and the
   // restore. Restore is a full rebuild, so doing it again is safe, but ONLY
   // while the new photo is still both the one asked for and the one loaded,

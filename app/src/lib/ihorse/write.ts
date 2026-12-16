@@ -45,7 +45,7 @@ export interface WriteIhorseResult {
 
 /**
  * Save the open document as a project. Reads; never changes the document
- * (unlike .ora export, which flattens text into pixels first).
+ * (.ora and .psd export read it too, and draw text and shapes into a copy).
  *
  * The layers, their pixels, texts and shapes come from ONE `capture_state()`
  * call — the read the autosave makes, so the project holds exactly what the

@@ -385,7 +385,7 @@ from `CanvasArea`'s `onMove` PointerEvent listener, and
 The contract test now pins the hot queue's entry condition in both directions,
 so nothing can be quietly parked in a10 again. 4/4 mutants killed.
 | `hooks/useExport.ts` | atomic capture — **fixed** v7.88 via `capture_composite()` / `capture_thumbnail()` |
-| `lib/openraster/export.ts` | thumbnail triple **fixed** v7.88; both layer-stack captures **fixed** v7.95 via `capture_layer_stack()` (7 reads → 2); the file **still interleaves `await import("jszip")` between the metadata and the layer PNGs, and still mutates mid-export**. **b2 DECIDED 2026-08-11: do NOT build a pixel-carrying capture** — measured, it holds 10.84 MB at 2 layers rising +5.38 MB/layer with no ceiling, against a loop peak that is FLAT at 5.39 MB, and wasm memory never shrinks. Adopt a generation check (detect-and-fail) instead; the flatten is a SEPARATE side-effect problem, not a tear source. The six sites are now ordinary conversions — see the b2 section below |
+| `lib/openraster/export.ts` (**retired 12-16-2026**: .ora export now goes through `lib/layered/bridge`'s `captureLayeredDocument`, in the document queue, with no flatten; docs/07) | thumbnail triple **fixed** v7.88; both layer-stack captures **fixed** v7.95 via `capture_layer_stack()` (7 reads → 2); the file **still interleaves `await import("jszip")` between the metadata and the layer PNGs, and still mutates mid-export**. **b2 DECIDED 2026-08-11: do NOT build a pixel-carrying capture** — measured, it holds 10.84 MB at 2 layers rising +5.38 MB/layer with no ceiling, against a loop peak that is FLAT at 5.39 MB, and wasm memory never shrinks. Adopt a generation check (detect-and-fail) instead; the flatten is a SEPARATE side-effect problem, not a tear source. The six sites are now ordinary conversions — see the b2 section below |
 | `hooks/useEngineCore.ts` | `syncState`'s eleven reads are one atomic capture — **fixed** v7.90 via `capture_ui_state()`. `flushToCanvas`'s remaining reads dissolve at Stage 4 and must NOT be converted |
 
 ### ⚠️ THE GATE'S TARGET IS 5, NOT 0 (found v7.99)
@@ -659,7 +659,9 @@ side effect of an export: verified, `flatten_text_annotations` calls
 every flatten pushes an undo step **and destroys the redo stack**. That is worth
 fixing on its own terms — flatten into a copy for export rather than in place —
 and it should be tracked separately rather than bundled into the capture
-question.
+question. **Fixed 12-16-2026:** .ora export draws into a copy
+(`get_layer_png_with_annotations`, the PSD capture), and `flattenAllLayersInPlace`
+is gone.
 
 **What this means for the six gate sites.** They are now ORDINARY conversions,
 not a design call: add the `await`s (one of them, `:50`, is the last truthy trap

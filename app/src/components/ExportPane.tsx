@@ -8,7 +8,7 @@ import { FolderOpen, Package, Puzzle, Save, Sparkles, Upload } from "lucide-reac
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { downloadOraWithToast, importOraAsNewPhoto } from "@/lib/openraster";
+import { downloadOraWithToast, openOraAsNewPhoto } from "@/lib/openraster";
 import { downloadIhorseWithToast, openIhorseAsNewPhoto } from "@/lib/ihorse";
 import { downloadPsdWithToast, openPsdWithToast, PSD_ACCEPT } from "@/lib/psd";
 import { PaneHeading } from "@/components/ui/pane-heading";
@@ -163,7 +163,7 @@ export function ExportPane({
   const handleExport = async () => {
     setBusy("export");
     try {
-      await downloadOraWithToast({ stampToolRef, flushToCanvas, syncState, imageName });
+      await downloadOraWithToast({ stampToolRef, imageName });
     } finally {
       // A throw used to leave `busy` set and every button here disabled.
       setBusy(null);
@@ -200,11 +200,13 @@ export function ExportPane({
     try {
       const result = await oraImport.run(
         async ({ isCurrent }) => {
-          await importOraAsNewPhoto(file, stampToolRef, onAddPhotos);
+          const r = await openOraAsNewPhoto(file, stampToolRef, onAddPhotos);
           if (!isCurrent()) return 0;
           flushToCanvas();
           syncState();
-          return stampToolRef.current?.layer_count() ?? 0;
+          // What the file could not keep (a blend mode, a group) is said once, here.
+          if (r.notes.length) toast.info(r.notes.join(" "), { duration: 10000 });
+          return r.layers;
         },
         { saved: true, timeoutMs: 120_000, timeoutMessage: "Importing timed out. A pending import may still finish." },
       );
@@ -318,8 +320,10 @@ export function ExportPane({
       {/* Export */}
       <div className="space-y-3 pt-4 border-t border-theme-sidebar-border">
         <PaneHeading title="Export">
-          Export the full project — every layer — to OpenRaster (.ora), an
-          open, layered format that opens in Krita, GIMP, and other editors.
+          Export the full project — every layer, with its mask and Color
+          Overlay — to OpenRaster (.ora), an open, layered format that opens in
+          Krita, GIMP, and other editors. Text and shapes become pixels in the
+          file and stay editable here.
         </PaneHeading>
         <Button
           size="large"

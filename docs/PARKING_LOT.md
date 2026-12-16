@@ -2636,7 +2636,9 @@ autosave carries each layer's mask and Color Overlay, live and in every undo
 step (capture v4, the archive's MASK section, `lib/layerStyles.ts`; ADR-041's
 amendment), and a photo switch keeps them too. It is not a Dexie migration:
 the edit record is the raw `image-horse-edits` store, where optional fields
-need no version (the `font_id` precedent). **The `.ora` row is still open.**
+need no version (the `font_id` precedent). **The `.ora` row: RESOLVED 12-16-2026**,
+with export drawing a layer's mask and overlay into its `src` and keeping both
+editable in `imagehorse:` attributes (docs/07-OpenRaster.md, amendment).
 
 
 The Layers → Color Overlay style shipped session-lived, exactly like the layer
@@ -2650,7 +2652,7 @@ snapshot) — it is only the reload boundary that drops it.
 | undo / redo | survives | **survives** |
 | merge down / flatten | baked | **baked** |
 | PNG/JPEG export + thumbnail | honoured | **honoured** |
-| **OpenRaster (.ora) per-layer export** | **lost** | **lost** |
+| **OpenRaster (.ora) per-layer export** | **lost** (kept since 12-16-2026) | **lost** (kept since 12-16-2026) |
 | reload | **lost** (kept since 12-16-2026) | **lost** (kept since 12-16-2026) |
 
 The `.ora` row is the same root cause as the reload row: `get_layer_png(i)`

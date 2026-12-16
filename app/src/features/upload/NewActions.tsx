@@ -261,7 +261,7 @@ export function NewActions({
     (files: File[]) => {
       // isSvgFile catches .svg files whose source hands over an empty mime;
       // the session's handleAddPhotos rasterizes them to PNG at the boundary.
-      // A .ihorse project or a .psd rides along too, by extension:
+      // A .ihorse project, a .psd or a .ora rides along too, by extension:
       // handleAddPhotos opens each as a layered photo.
       const images = files.filter(
         (f) => f.type.startsWith("image/") || isSvgFile(f) || isProjectFile(f),
@@ -708,7 +708,7 @@ export function NewActions({
       <input
         ref={inputRef}
         type="file"
-        accept="image/*,.svg,.ihorse,.psd,image/vnd.adobe.photoshop"
+        accept="image/*,.svg,.ihorse,.psd,image/vnd.adobe.photoshop,.ora"
         multiple
         className="hidden"
         onChange={(e) => {
