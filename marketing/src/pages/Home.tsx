@@ -970,6 +970,10 @@ function Runs() {
             <RunsTable rows={shown} online={online} />
           </div>
           <p className="pf-sw__note">
+            <strong>1&nbsp;MB</strong> is the whole editor to download, smaller than most photos you&rsquo;ll open in
+            it. After that, your computer does the work.
+          </p>
+          <p className="pf-sw__note">
             One more, with no sign-in: <strong>Voice commands</strong> (Beta). Your browser sends what you say to its
             maker to turn it into text. Never a photo, and nothing to us.
           </p>
