@@ -1208,7 +1208,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .pf-sw,
-  .pf-sw__toggle,
+  .pf-sw .pf-sw__toggle,
   .pf-sw__toggle i {
     transition: none;
   }
