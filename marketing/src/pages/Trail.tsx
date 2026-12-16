@@ -1,61 +1,117 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import Footer from "../components/Footer";
-import { COMMITS } from "../data/commits";
-import { RELEASES, type Tag, type Release } from "../data/releases";
-import NextCards from "../components/NextCards";
+import { useEffect, useRef, useState } from "react";
 import Pager from "../components/Pager";
-import { pickNextCards } from "../data/nextCards";
+import { COMMITS } from "../data/commits";
+import { RELEASES, type Release } from "../data/releases";
 
-// Two datasets, deliberately kept apart:
-//   RELEASES — the log itself, and the month counts
-//   COMMITS  — from `git log`, the graph in the summary card
-// Everything on this page is derived from them at runtime, so no number here
-// can drift out of sync with the log beneath it.
-//
-// The v2 design carried a hand-typed copy of the newest releases and a written
-// list of month highlights, with a note saying the real page would generate
-// them. It does: every release in releases.ts renders here in full, and the
-// highlights are real headlines picked by the rule in monthStats below — not a
-// written-up summary.
-//
-// ⚠️ NOT every release is in the prerendered HTML. The log is paginated
-// (PER_PAGE), and the build renders the default view: All, page 1, the newest
-// PER_PAGE releases. Older ones render in the browser, when a month or page is
-// picked. What makes each one reachable from outside is its stable link,
-// /trail-log#<version> (e.g. #v9.50): on load, and on every hash change, the
-// page selects that release's month and the page it falls on, scrolls to it
-// and moves focus to it. The hash is the site's existing convention for
-// shareable in-page state (the design system's tabs use it too), so a link
-// needs no new route, no new prerendered file, and survives refresh and Back.
+/* /trail-log — every release, by quarter.
+ *
+ * Two datasets, kept apart: RELEASES is the log (hand-maintained, newest
+ * first) and COMMITS is the squares (generated from git by
+ * scripts/gen-trail-data.mjs). Every number on the page is counted from them.
+ *
+ * Three views: a quarter (the newest PER_MONTH releases of each of its
+ * months), one month (paged, PER_PAGE at a time) and one day. The prerendered
+ * HTML carries the default view, the newest quarter; older releases render in
+ * the browser when picked. What makes each one reachable from outside is its
+ * stable link, /trail-log#<version>: on load and on every hash change (in-page
+ * links, Back, Forward) the page selects that release's quarter, month and
+ * page, opens it, scrolls to it and moves focus to it. A refresh keeps the
+ * link, so it lands again.
+ */
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const PER_MONTH = 5;
+const PER_PAGE = 15;
+
+const SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const FULL = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
 ];
 
-// Entry tags that have a color of their own. Anything else (`mock`) falls back
-// to the neutral ink rather than borrowing a hue that means something.
-const TINTED = new Set<Tag>(["feature", "fix", "ui", "infra", "perf", "rust"]);
-
-// ── date helpers ─────────────────────────────────────────────
-// Parse and format from the string, never through `new Date(iso)`: a bare ISO
-// date is parsed as UTC midnight and rendered in the reader's local zone, so
-// anyone west of Greenwich sees a release land a day early.
-const ymd = (d: Date) =>
-  `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(
-    d.getUTCDate(),
-  ).padStart(2, "0")}`;
-const parse = (iso: string) => new Date(`${iso}T00:00:00Z`);
-const fmtDate = (iso: string) => {
-  const [y, m, d] = iso.split("-");
-  return `${parseInt(d, 10)} ${FULL[parseInt(m, 10) - 1]} ${y}`;
-};
-const monthName = (key: string) => `${FULL[parseInt(key.slice(5, 7), 10) - 1]} ${key.slice(0, 4)}`;
-
+// ── dates ───────────────────────────────────────────────────
+// Read from the string, never through `new Date(iso)` in local time: a bare
+// ISO date is UTC midnight, so anyone west of Greenwich would see a release
+// land a day early.
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const monthIdx = (key: string) => parseInt(key.slice(5, 7), 10) - 1;
+const dayOf = (iso: string) => parseInt(iso.slice(8, 10), 10);
+const monthName = (key: string) => `${FULL[monthIdx(key)]} ${key.slice(0, 4)}`;
+const shortDate = (iso: string) => `${dayOf(iso)} ${SHORT[monthIdx(iso)]}`;
+const longDate = (iso: string) => `${dayOf(iso)} ${FULL[monthIdx(iso)]}`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+// ── derived once, at module load ────────────────────────────
+const byMonth = new Map<string, Release[]>();
+const relsOnDay = new Map<string, number>();
+for (const r of RELEASES) {
+  const k = r.date.slice(0, 7);
+  byMonth.set(k, [...(byMonth.get(k) ?? []), r]);
+  relsOnDay.set(r.date, (relsOnDay.get(r.date) ?? 0) + 1);
+}
+const monthRels = (key: string) => byMonth.get(key) ?? [];
+
 const COMMIT_DAYS = Object.keys(COMMITS).sort();
+/** The last day the data knows about. Squares after it are "not here yet".
+ *  Read from the data, not the clock, so the prerender and the browser agree. */
+const LAST_DAY = [COMMIT_DAYS.at(-1) ?? "", RELEASES[0]?.date ?? ""].sort().at(-1)!;
+
+function monthStats(key: string) {
+  const days = COMMIT_DAYS.filter((d) => d.startsWith(key));
+  return {
+    releases: monthRels(key).length,
+    commits: days.reduce((n, d) => n + COMMITS[d], 0),
+    active: days.filter((d) => COMMITS[d] > 0).length,
+  };
+}
+const statLine = (s: { releases: number; commits: number; active: number }) =>
+  `${plural(s.releases, "release", "releases")} · ${plural(s.commits, "commit", "commits")} · ${plural(s.active, "active day", "active days")}`;
+
+interface Quarter {
+  id: string;
+  year: string;
+  label: string;
+  /** Oldest first. */
+  months: string[];
+  releases: number;
+}
+
+/** Every quarter from the first release's to the one holding LAST_DAY, newest first. */
+const QUARTERS: Quarter[] = (() => {
+  const first = RELEASES.at(-1)?.date ?? LAST_DAY;
+  const out: Quarter[] = [];
+  let y = +first.slice(0, 4);
+  let q = Math.floor(monthIdx(first) / 3);
+  const endY = +LAST_DAY.slice(0, 4);
+  const endQ = Math.floor(monthIdx(LAST_DAY) / 3);
+  while (y < endY || (y === endY && q <= endQ)) {
+    const months = [0, 1, 2].map((i) => `${y}-${pad2(q * 3 + i + 1)}`);
+    out.push({
+      id: `${y}-Q${q + 1}`,
+      year: String(y),
+      label: `Q${q + 1}`,
+      months,
+      releases: months.reduce((n, m) => n + monthRels(m).length, 0),
+    });
+    if (q === 3) {
+      y += 1;
+      q = 0;
+    } else q += 1;
+  }
+  return out.reverse();
+})();
+const YEARS = [...new Set(QUARTERS.map((q) => q.year))];
+const ONE_YEAR = YEARS.length === 1;
+const DEFAULT_Q = QUARTERS[0].id;
+const quarterOf = (monthKey: string) =>
+  `${monthKey.slice(0, 4)}-Q${Math.floor(monthIdx(monthKey) / 3) + 1}`;
+const quarterTitle = (q: Quarter) => `${q.label} ${q.year}`;
+
+/** "2 ui · 1 infra": how many entries of each tag, in the order they appear. */
+function kinds(r: Release) {
+  const n = new Map<string, number>();
+  for (const e of r.entries) n.set(e.tag, (n.get(e.tag) ?? 0) + 1);
+  return [...n].map(([tag, c]) => `${c} ${tag}`).join(" · ");
+}
 
 /** The release a URL hash names, or null. `#v9.50` and `#v9%2E50` both work. */
 function releaseForHash(hash: string): Release | null {
@@ -71,265 +127,221 @@ function releaseForHash(hash: string): Release | null {
 /** The month and page a release lands on when its month is selected. */
 function placeOf(r: Release) {
   const month = r.date.slice(0, 7);
-  const i = RELEASES.filter((x) => x.date.startsWith(month)).findIndex((x) => x.version === r.version);
+  const i = monthRels(month).findIndex((x) => x.version === r.version);
   return { month, page: Math.floor(i / PER_PAGE) + 1 };
 }
 
-/** Releases per page. 248 of them in one document was thousands of nodes laid
- *  out and painted for a reader who sees fifteen. */
-const PER_PAGE = 15;
+// 200+ commits, up to 60 in a day: thresholds of their own.
+const level = (n: number) => (!n ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : n <= 11 ? 3 : 4);
 
-/** "all" means the whole log, so it gets a summary card of its own rather than
- *  being the only view without one. */
-function monthStats(key: string) {
-  const inKey = (iso: string) => key === "all" || iso.startsWith(key);
-  const rs = RELEASES.filter((r) => inKey(r.date));
-
-  const days = COMMIT_DAYS.filter(inKey);
-  const commits = days.reduce((n, d) => n + COMMITS[d], 0);
-  const activeDays = days.filter((d) => COMMITS[d] > 0).length;
-
-  // How many highlights a month earns scales with what it actually shipped,
-  // rather than a flat top-N: a month carrying 70+ features across 35 releases
-  // had more than two lines' worth to say. Quiet months aren't padded to match.
-  //
-  // ⚠️ A MONTH CAN SHIP A LOT AND SCORE ZERO. Ranking only by `feature`-tagged
-  // entries is right for a feature month and wrong for an engineering one.
-  // August 2026 shipped dozens of releases and not one entry tagged `feature`,
-  // because the whole month went into the engine-worker migration, and the card
-  // rendered with an empty list: a busy month looking like a dead one. So the
-  // ranking falls back to total entries when a month has no feature work at all.
-  let features = 0;
-  for (const r of rs) for (const e of r.entries) if (e.tag === "feature") features++;
-  const score = (r: Release) =>
-    features > 0 ? r.entries.filter((e) => e.tag === "feature").length : r.entries.length;
-  const cap = features >= 15 || rs.length >= 20 ? 8 : 4;
-  const ranked = rs
-    .map((r) => ({ h: r.headline, v: r.version, date: r.date, f: score(r) }))
-    .filter((x) => x.f > 0)
-    .sort((a, b) => b.f - a.f || (a.date < b.date ? 1 : -1))
-    .slice(0, cap);
-
-  // Keep the latest release visible alongside the biggest changes. Otherwise
-  // a small fix disappears from the year summary behind older feature releases.
-  const newest = rs[0]; // RELEASES is newest first.
-  const perks = newest
-    ? [
-        { h: newest.headline, v: newest.version, date: newest.date, f: score(newest) },
-        ...ranked.filter((x) => x.v !== newest.version),
-      ].slice(0, cap)
-    : [];
-
-  return { releases: rs.length, commits, activeDays, perks };
-}
-
-/** Commit squares for the filter's range — a month shows its days as big
- *  numbered squares, All shows the whole span as a year-style strip. */
-function CommitGrid({ monthKey }: { monthKey: string }) {
-  const isMonth = monthKey !== "all";
-  const cols = useMemo(() => {
-    let first: Date;
-    let last: Date;
-    if (!isMonth) {
-      first = parse(COMMIT_DAYS[0]);
-      last = parse(COMMIT_DAYS[COMMIT_DAYS.length - 1]);
-    } else {
-      const y = +monthKey.slice(0, 4);
-      const mo = +monthKey.slice(5, 7);
-      first = new Date(Date.UTC(y, mo - 1, 1));
-      last = new Date(Date.UTC(y, mo, 0));
-    }
-
-    // Weeks are columns, starting on the Sunday on or before the first day.
-    const start = new Date(first);
-    start.setUTCDate(start.getUTCDate() - start.getUTCDay());
-
-    const out: { iso: string; n: number | null }[][] = [];
-    let col: { iso: string; n: number | null }[] | null = null;
-    for (const d = new Date(start); d <= last; d.setUTCDate(d.getUTCDate() + 1)) {
-      if (d.getUTCDay() === 0 || !col) {
-        col = [];
-        out.push(col);
-      }
-      const iso = ymd(d);
-      const inRange = !isMonth ? iso >= ymd(first) && iso <= ymd(last) : iso.slice(0, 7) === monthKey;
-      col.push({ iso, n: inRange ? (COMMITS[iso] ?? 0) : null });
-    }
-    return out;
-  }, [monthKey, isMonth]);
+/** One month of squares: weeks are columns, Sunday on top. */
+function MonthSquares({
+  monthKey,
+  day,
+  selected,
+  onDay,
+  onMonth,
+}: {
+  monthKey: string;
+  day: string | null;
+  selected: boolean;
+  onDay: (iso: string) => void;
+  onMonth: (key: string) => void;
+}) {
+  const y = +monthKey.slice(0, 4);
+  const m = monthIdx(monthKey);
+  const lead = new Date(Date.UTC(y, m, 1)).getUTCDay();
+  const length = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length }, (_, i) => i + 1)];
+  const weeks: (number | null)[][] = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  const name = FULL[m];
+  const count = monthRels(monthKey).length;
 
   return (
-    <div className={`trail-grid ${isMonth ? "trail-grid--month" : "trail-grid--year"}`}>
-      <div className="trail-grid__inner">
-        {cols.map((col, i) => (
-          <span className="trail-grid__col" key={i}>
-            {col.map(({ iso, n }) =>
-              n === null ? (
-                <span className="trail-day trail-day--pad" key={iso} aria-hidden="true" />
-              ) : (
-                <span
-                  className="trail-day"
+    <div className="tl-cal">
+      <p className="tl-cal__head">
+        <button
+          type="button"
+          className="tl-cal__name"
+          aria-pressed={selected}
+          disabled={count === 0}
+          onClick={() => onMonth(monthKey)}
+        >
+          {name}
+        </button>
+        <span className="tl-cal__n">{plural(count, "release", "releases")}</span>
+      </p>
+      <div className="tl-cal__weeks">
+        {weeks.map((w, i) => (
+          <div className="tl-cal__week" key={i}>
+            {w.map((d, j) => {
+              if (d === null) return <span className="tl-day tl-pad" key={`p${j}`} aria-hidden="true" />;
+              const iso = `${monthKey}-${pad2(d)}`;
+              if (iso > LAST_DAY) {
+                return (
+                  <span className="tl-day tl-fut" key={iso} title={`${d} ${name}: not here yet`}>
+                    {d}
+                  </span>
+                );
+              }
+              const c = COMMITS[iso] ?? 0;
+              const r = relsOnDay.get(iso) ?? 0;
+              const title = `${d} ${name}: ${plural(c, "commit", "commits")}${r ? `, ${plural(r, "release", "releases")}` : ""}`;
+              const cls = `tl-day${level(c) ? ` tl-l${level(c)}` : ""}`;
+              if (!r) {
+                return (
+                  <span className={cls} key={iso} title={title}>
+                    {d}
+                  </span>
+                );
+              }
+              return (
+                <button
+                  type="button"
+                  className={`${cls}${day === iso ? " tl-sel" : ""}`}
                   key={iso}
-                  aria-hidden="true"
-                  // 200+ commits, up to 20 in a day — a wider spread than the
-                  // release counts, so this gets its own thresholds.
-                  data-level={!n ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : n <= 11 ? 3 : 4}
-                  title={`${plural(n, "commit", "commits")} · ${fmtDate(iso)}`}
+                  title={title}
+                  aria-label={title}
+                  aria-pressed={day === iso}
+                  onClick={() => onDay(iso)}
                 >
-                  {isMonth && <span className="trail-day__n">{parseInt(iso.slice(8), 10)}</span>}
-                </span>
-              ),
-            )}
-          </span>
+                  {d}
+                  <i aria-hidden="true">{r}</i>
+                </button>
+              );
+            })}
+          </div>
         ))}
       </div>
     </div>
   );
 }
 
-/** The cream card: what the current filter amounted to. Every number is
- *  counted from the data. */
-function Summary({ monthKey }: { monthKey: string }) {
-  const { releases, commits, activeDays, perks } = monthStats(monthKey);
-  const years = [...new Set(RELEASES.map((r) => r.date.slice(0, 4)))];
-  const all = years.length === 1 ? `All of ${years[0]}` : "All time";
-  const title = monthKey === "all" ? all : monthName(monthKey);
-
+/** A release: a row that opens to its "Try it" and its entries. The article's
+ *  id is the release's stable link; tabIndex -1 so a link can move focus here. */
+function ReleaseRow({ r, open, onToggle }: { r: Release; open: boolean; onToggle: () => void }) {
   return (
-    <section className="trail-card" aria-label={`${title} summary`}>
-      <div className="trail-card__head">
-        <h2 className="trail-card__title">{title}</h2>
-        <p className="trail-card__stats">
-          {plural(releases, "release", "releases")} · {plural(commits, "commit", "commits")} ·{" "}
-          {plural(activeDays, "active day", "active days")}
-        </p>
-      </div>
-
-      <CommitGrid monthKey={monthKey} />
-      <p className="trail-legend">
-        <span>Commits per day</span>
-        <span>Less</span>
-        <span className="trail-legend__scale" aria-hidden="true">
-          {[0, 1, 2, 3, 4].map((l) => (
-            <span className="trail-day" key={l} data-level={l} />
-          ))}
+    <article className="tl-item" id={r.version} tabIndex={-1} aria-labelledby={`${r.version}-h`}>
+      <button type="button" className="tl-rel" aria-expanded={open} onClick={onToggle}>
+        <span className="tl-v">{r.version}</span>
+        <span className="tl-h" id={`${r.version}-h`}>
+          {r.headline}
         </span>
-        <span>More</span>
-      </p>
-
-      {perks.length > 0 && (
-        <ul className="trail-perks">
-          {perks.map((p) => (
-            <li key={p.v}>
-              <span className="trail-perks__chip">{p.v}</span>
-              <span>{p.h}</span>
-            </li>
+        <span className="tl-date">
+          <time dateTime={r.date}>{shortDate(r.date)}</time>
+          <span aria-hidden="true">{open ? "−" : "+"}</span>
+        </span>
+        <span className="tl-k">{kinds(r)}</span>
+      </button>
+      {open && (
+        <div className="tl-det">
+          {r.tryIt && (
+            <p className="tl-try">
+              <strong>Try it:</strong> {r.tryIt.path}
+              {r.tryIt.limit && <span className="tl-try__limit"> {r.tryIt.limit}</span>}
+            </p>
+          )}
+          {r.entries.map((e, i) => (
+            <div className="tl-entry" key={i}>
+              <span className={`tl-tag tl-${e.tag}`}>{e.tag}</span>
+              <p>{e.text}</p>
+            </div>
           ))}
-        </ul>
+          <a className="tl-link" href={`#${r.version}`}>
+            Link to {r.version}
+          </a>
+        </div>
       )}
-    </section>
+    </article>
   );
 }
 
 export default function Trail() {
-  const [active, setActive] = useState("all");
-
-  // Every month from the first release through December of the latest year,
-  // oldest first, with its count. A month with no release yet still gets a
-  // tile (disabled, "0 rel"), so the row reads as the whole year and December
-  // doesn't pop in the day its first release ships. The row also always shows
-  // the month AFTER the latest commit day (Chris, 12-01-2026: January there
-  // in December, "even though no squares are filled"). It reads the commit
-  // data, not today's clock, so the prerendered page and the browser agree.
-  const months = useMemo(() => {
-    const per = new Map<string, number>();
-    for (const r of RELEASES) {
-      const k = r.date.slice(0, 7);
-      per.set(k, (per.get(k) ?? 0) + 1);
-    }
-    const keys = [...per.keys()].sort();
-    if (!keys.length) return [];
-    const [y0, m0] = keys[0].split("-").map(Number);
-    const lastDay = Object.keys(COMMITS).sort().at(-1) ?? keys[keys.length - 1];
-    const [ly, lm] = lastDay.split("-").map(Number);
-    const next = lm === 12 ? `${ly + 1}-01` : `${ly}-${String(lm + 1).padStart(2, "0")}`;
-    const end = [`${keys[keys.length - 1].slice(0, 4)}-12`, next].sort().at(-1)!;
-    const out: [string, number][] = [];
-    let y = y0;
-    let m = m0;
-    while (`${y}-${String(m).padStart(2, "0")}` <= end) {
-      const k = `${y}-${String(m).padStart(2, "0")}`;
-      out.push([k, per.get(k) ?? 0]);
-      if (m === 12) { y += 1; m = 1; } else m += 1;
-    }
-    return out;
-  }, []);
-
-  // The design labels the reset tile "2026 · All". That is only true while the
-  // log spans one year, so the year is derived, and a second year drops it and
-  // puts the year on each month tile instead — a hardcoded "2026" would be
-  // quietly wrong every January.
-  const years = [...new Set(months.map(([k]) => k.slice(0, 4)))];
-  const oneYear = years.length === 1;
-
-  const isMonth = active !== "all";
-  const shown = isMonth ? RELEASES.filter((r) => r.date.startsWith(active)) : RELEASES;
-  const latest = RELEASES.length ? RELEASES[0].version : null;
-  const perMonth = new Map(months);
-
+  const [qid, setQid] = useState(DEFAULT_Q);
+  const [month, setMonth] = useState<string | null>(null);
+  const [day, setDay] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const pageCount = Math.max(1, Math.ceil(shown.length / PER_PAGE));
-
-  // A release named by the URL hash, waiting for its page to render so it can
-  // be scrolled to; and a hash that named no release, said out loud.
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  // A release named by the URL hash, waiting for its page to render; and a
+  // hash that named no release, said out loud.
   const [jump, setJump] = useState<string | null>(null);
   const [missing, setMissing] = useState<string | null>(null);
+  // Bumped by a pick that should bring the log into view.
+  const [toLog, setToLog] = useState(0);
+  const logRef = useRef<HTMLElement>(null);
+
+  const quarter = QUARTERS.find((q) => q.id === qid) ?? QUARTERS[0];
 
   /** Drop a release hash once the reader moves on, so a refresh shows what
    *  they picked rather than jumping back. replaceState, not a navigation:
-   *  a filter click is not a history entry, and the router would scroll to
-   *  the top on a hash change. history.state is kept for the router. */
+   *  a pick is not a history entry. history.state is kept for the router. */
   const clearHash = () => {
     if (window.location.hash) {
       window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     }
     setMissing(null);
   };
-
-  // Picking a month re-filters under the pager, so the page goes back to 1 in
-  // the same update. Without it, choosing a month with two releases while
-  // sitting on page 9 leaves the reader on a page that no longer exists,
-  // looking at an empty log. (Set here rather than in an effect on `active`,
-  // which would also undo a release link's page.)
-  const selectMonth = (key: string) => {
+  const pickQuarter = (id: string) => {
     clearHash();
-    setActive(key);
+    setQid(id);
+    setMonth(null);
+    setDay(null);
     setPage(1);
   };
-  const selectPage = (n: number) => {
+  // A month pick resets the pager in the same update, so a month with two
+  // releases is never shown from page 9. The active month again goes back
+  // to the quarter.
+  const pickMonth = (key: string) => {
+    clearHash();
+    setMonth((m) => (m === key ? null : key));
+    setDay(null);
+    setPage(1);
+    setToLog((n) => n + 1);
+  };
+  const pickDay = (iso: string) => {
+    clearHash();
+    setDay((d) => (d === iso ? null : iso));
+    setMonth(null);
+  };
+  const pickPage = (n: number) => {
     clearHash();
     setPage(n);
+    setToLog((n2) => n2 + 1);
+  };
+  const wholeQuarter = () => {
+    clearHash();
+    setMonth(null);
+    setDay(null);
+    setPage(1);
+    setToLog((n) => n + 1);
   };
 
   // A link to one release: on load (after hydration, so the first client
-  // render still matches the prerendered HTML) and on every hash change,
-  // which covers in-page links, Back and Forward. A hash that is not a
-  // version is left alone unless it looks like one, so #main still works.
+  // render matches the prerendered HTML) and on every hash change. A hash that
+  // is not a version is left alone unless it looks like one, so #main works.
   useEffect(() => {
+    const reset = () => {
+      setQid(DEFAULT_Q);
+      setMonth(null);
+      setDay(null);
+      setPage(1);
+    };
     const sync = (e?: Event) => {
       const hash = window.location.hash;
       const r = releaseForHash(hash);
       if (r) {
-        const { month, page: p } = placeOf(r);
-        setActive(month);
-        setPage(p);
+        const place = placeOf(r);
+        setQid(quarterOf(place.month));
+        setMonth(place.month);
+        setDay(null);
+        setPage(place.page);
+        setOpen((o) => ({ ...o, [r.version]: true }));
         setMissing(null);
         setJump(r.version);
       } else if (/^#v\d/i.test(hash)) {
-        setActive("all");
-        setPage(1);
-        // Decoded for display only; a malformed escape (#v9%E0) shows as typed
-        // rather than throwing out of the effect.
+        reset();
+        // Decoded for display only; a malformed escape (#v9%E0) shows as typed.
         let label = hash.slice(1);
         try {
           label = decodeURIComponent(label);
@@ -339,8 +351,7 @@ export default function Trail() {
         setMissing(label);
       } else if (e && !hash) {
         // Back to the bare /trail-log from a release link.
-        setActive("all");
-        setPage(1);
+        reset();
         setMissing(null);
       }
     };
@@ -349,38 +360,38 @@ export default function Trail() {
     return () => window.removeEventListener("hashchange", sync);
   }, []);
 
-  // Clamped rather than trusted: `shown` can shrink for reasons other than the
-  // month changing, and a first index past the end renders nothing.
+  // The view.
+  const monthRows = month ? monthRels(month) : [];
+  const pageCount = Math.max(1, Math.ceil(monthRows.length / PER_PAGE));
   const current = Math.min(page, pageCount);
   const start = (current - 1) * PER_PAGE;
-  const pageItems = shown.slice(start, start + PER_PAGE);
 
-  // Paging keeps the scroll position, which on page 2 means landing halfway
-  // down a list that starts above you. Move to the head of the log — but not
-  // on first render, which would yank a reader arriving at the page.
-  //
-  // A page button can vanish under the reader (Next is disabled on the last
-  // page; the numbered window slides), which would drop keyboard focus onto
-  // <body>. So when focus was in the pager, it follows the scroll to the head
-  // of the log.
-  const logRef = useRef<HTMLElement>(null);
-  const mounted = useRef(false);
+  const sectionKeys = day ? [day.slice(0, 7)] : month ? [month] : [...quarter.months].reverse();
+  const rowsFor = (key: string) =>
+    day
+      ? monthRels(key).filter((r) => r.date === day)
+      : month
+        ? monthRows.slice(start, start + PER_PAGE)
+        : monthRels(key).slice(0, PER_MONTH);
+  // In the quarter view the newest release starts open, as in the design.
+  const firstOpen = !month && !day ? sectionKeys.map((k) => monthRels(k)[0]).find(Boolean)?.version : undefined;
+  const isOpen = (v: string) => open[v] ?? v === firstOpen;
+
+  // Bring the log into view after a month or page pick. A button that
+  // vanishes under the reader (Next on the last page, "Show all", "Show the
+  // whole quarter") would drop focus onto <body>, so focus follows the scroll.
   useEffect(() => {
-    if (!mounted.current) {
-      mounted.current = true;
-      return;
-    }
-    if (jump) return; // a release link scrolls to the release instead
+    if (!toLog) return;
     const log = logRef.current;
     if (!log) return;
-    const fromPager = !!document.activeElement?.closest(".pager");
-    log.scrollIntoView({ behavior: "smooth", block: "start" });
-    if (fromPager || document.activeElement === document.body) log.focus({ preventScroll: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current]);
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    log.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+    const a = document.activeElement;
+    if (!a || a === document.body || !a.isConnected || a.closest(".pager")) log.focus({ preventScroll: true });
+  }, [toLog]);
 
-  // Scroll to a linked release once its page has rendered, and put focus on
-  // it so the next Tab continues from there rather than from the top.
+  // Scroll to a linked release once its page has rendered, and focus it so the
+  // next Tab continues from there.
   useEffect(() => {
     if (!jump) return;
     const el = document.getElementById(jump);
@@ -389,161 +400,181 @@ export default function Trail() {
     el.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
     el.focus({ preventScroll: true });
     setJump(null);
-  }, [jump, active, current]);
+  }, [jump, qid, month, current]);
 
   const newest = RELEASES[0];
+  const qStats = quarter.months.map(monthStats).reduce(
+    (a, s) => ({ releases: a.releases + s.releases, commits: a.commits + s.commits, active: a.active + s.active }),
+    { releases: 0, commits: 0, active: 0 },
+  );
 
-  let lastMonth: string | null = null;
+  let status: string;
+  if (day) {
+    status = `Showing ${dayOf(day)} ${FULL[monthIdx(day)]} only · ${plural(rowsFor(day.slice(0, 7)).length, "release", "releases")}`;
+  } else if (month) {
+    status = monthRows.length
+      ? `${start + 1}–${Math.min(start + PER_PAGE, monthRows.length)} of ${plural(monthRows.length, "release", "releases")} · ${monthName(month)}`
+      : `No releases · ${monthName(month)}`;
+  } else {
+    status = `${quarterTitle(quarter)} · ${plural(quarter.releases, "release", "releases")}, the newest ${PER_MONTH} of each month`;
+  }
+  if (missing) status = `There is no release called ${missing}, so this is the latest quarter. ${status}`;
+  const narrowed = !!day || !!month;
 
   return (
     <>
-      <main id="main" className="trail">
-        <header className="trail-head">
-          <div className="trail-head__lead">
-            <p className="trail-head__eyebrow">
-              Trail Log · {RELEASES.length} releases, newest first
-            </p>
-            <h1 className="trail-head__title">Every release, in the open.</h1>
-          </div>
-          <div className="trail-head__aside">
-            <p className="trail-head__deck">See what changed in Image Horse and how to try it.</p>
-            {newest && (
-              <p className="trail-head__latest">
-                <span className="trail-head__latest-label">Latest</span>{" "}
-                <a href={`#${newest.version}`}>
-                  <span className="trail-head__latest-version">{newest.version}</span>
-                  {" · "}
-                  <time dateTime={newest.date}>{fmtDate(newest.date)}</time>
-                  {" · "}
-                  {newest.headline}
-                </a>
-              </p>
-            )}
-          </div>
-        </header>
-
-        <section className="trail-tiles" aria-label="Filter releases by month">
-          <div className="trail-tiles__row" role="group">
-            <button
-              type="button"
-              className="trail-tile trail-tile--all"
-              aria-pressed={!isMonth}
-              title={`${plural(RELEASES.length, "release", "releases")}${oneYear ? ` in ${years[0]}` : ""}`}
-              onClick={() => selectMonth("all")}
-            >
-              <span className="trail-tile__label">{oneYear ? `${years[0]} · All` : "All"}</span>
-              <span className="trail-tile__count">{RELEASES.length} rel</span>
-            </button>
-            {months.map(([key, total]) => {
-              const mi = parseInt(key.slice(5, 7), 10) - 1;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  className="trail-tile"
-                  aria-pressed={active === key}
-                  disabled={total === 0}
-                  aria-label={total === 0 ? `${monthName(key)} — no releases yet` : `${monthName(key)} — ${plural(total, "release", "releases")}`}
-                  title={total === 0 ? `No releases yet in ${monthName(key)}` : `${plural(total, "release", "releases")} in ${monthName(key)}`}
-                  onClick={() => selectMonth(active === key ? "all" : key)}
-                >
-                  <span className="trail-tile__label">
-                    {MONTHS[mi]}
-                    {!oneYear && ` ’${key.slice(2, 4)}`}
-                  </span>
-                  <span className="trail-tile__count">{total} rel</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        <Summary monthKey={active} />
-
-        {/* tabIndex -1: a target for focus after a page change, not a Tab stop. */}
-        <section className="trail-log" aria-label="Releases" ref={logRef} tabIndex={-1}>
-          {/* role="status" so a screen reader hears the new range after a page
-              or month change, which is otherwise a silent swap of the list. */}
-          <p className="trail-log__count" role="status">
-            {shown.length
-              ? `${start + 1}–${Math.min(start + PER_PAGE, shown.length)} of ${plural(shown.length, "release", "releases")}`
-              : plural(0, "release", "releases")}{" "}
-            · {isMonth ? monthName(active) : "all time"}
-            {missing && <> · There is no release called {missing}, so this is the whole log.</>}
+      <header
+        className="ih-opening"
+        style={{ padding: "var(--space-xl) var(--page-gutter) var(--space-lg)", display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: "var(--space-md) var(--space-2xl)" }}
+      >
+        <div style={{ flex: "1 1 26rem", minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--space-sm)" }}>
+          <p className="tl-eyebrow">
+            Trail Log · {plural(RELEASES.length, "release", "releases")}
+            {ONE_YEAR ? ` in ${YEARS[0]}` : ", newest first"}
           </p>
+          <h1 className="ih-h1" style={{ fontSize: "clamp(2.4rem, 4vw + 1rem, 4.2rem)", lineHeight: 1.02, letterSpacing: "-0.04em" }}>
+            Every release, in the open.
+          </h1>
+        </div>
+        {newest && (
+          <div className="tl-note">
+            <strong>
+              Latest · <a href={`#${newest.version}`}>{newest.version}</a> ·{" "}
+              <time dateTime={newest.date}>{longDate(newest.date)}</time>
+            </strong>
+            <p>{newest.headline}</p>
+          </div>
+        )}
+      </header>
 
-          <div className="trail-log__list">
-            {!shown.length && <p className="trail-log__empty">No releases in this month.</p>}
+      <div className="tl-body">
+        <nav className="tl-side" aria-label="Quarters">
+          <p className="ih-tab">{ONE_YEAR ? `${YEARS[0]} by quarter` : "By quarter"}</p>
+          {QUARTERS.map((q) => {
+            const on = q.id === quarter.id;
+            return (
+              <div key={q.id}>
+                <button
+                  type="button"
+                  className={`tl-q${on ? " tl-on" : ""}`}
+                  aria-pressed={on}
+                  aria-label={`${quarterTitle(q)} — ${plural(q.releases, "release", "releases")}`}
+                  disabled={q.releases === 0}
+                  onClick={() => pickQuarter(q.id)}
+                >
+                  <strong>
+                    {q.label}
+                    {!ONE_YEAR && ` ’${q.year.slice(2)}`}
+                  </strong>
+                  <span className="tl-dim tl-q__span">
+                    {SHORT[monthIdx(q.months[0])]} to {SHORT[monthIdx(q.months[2])]}
+                  </span>
+                  <span className="tl-dim tl-q__n">{q.releases}</span>
+                </button>
+                {on && (
+                  <div className="tl-months">
+                    {[...q.months].reverse().map((k) => {
+                      const n = monthRels(k).length;
+                      return (
+                        <button
+                          type="button"
+                          key={k}
+                          className="tl-m"
+                          aria-pressed={month === k}
+                          aria-label={n ? `${monthName(k)} — ${plural(n, "release", "releases")}` : `${monthName(k)} — no releases`}
+                          disabled={n === 0}
+                          onClick={() => pickMonth(k)}
+                        >
+                          <span>{FULL[monthIdx(k)]}</span>
+                          <span className="tl-m__n">{n}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          <p className="tl-side__hint">Pick a quarter, then a month to see all of it. Click a square to see that day.</p>
+        </nav>
 
-            {pageItems.map((r) => {
-              const key = r.date.slice(0, 7);
-              const openMonth = !isMonth && key !== lastMonth;
-              lastMonth = key;
+        <div className="tl-main">
+          <section aria-label="Quarter summary" style={{ display: "flex", flexDirection: "column", gap: "var(--space-md)" }}>
+            <div className="tl-sum__head">
+              <h2 className="tl-sum__title">
+                {quarterTitle(quarter)}{" "}
+                <span>
+                  {FULL[monthIdx(quarter.months[0])]} to {FULL[monthIdx(quarter.months[2])]}
+                </span>
+              </h2>
+              <p className="tl-mono">{statLine(qStats)}</p>
+            </div>
+            <div className="tl-board">
+              <p className="ih-tab">Commits per day</p>
+              {quarter.months.map((k) => (
+                <MonthSquares key={k} monthKey={k} day={day} selected={month === k} onDay={pickDay} onMonth={pickMonth} />
+              ))}
+            </div>
+            <p className="tl-legend">
+              <span>Shade is commits that day. The small number is releases.</span>
+              <span className="tl-legend__scale">
+                Less
+                {[0, 1, 2, 3, 4].map((l) => (
+                  <span className={`tl-day${l ? ` tl-l${l}` : ""}`} key={l} aria-hidden="true" />
+                ))}
+                More
+              </span>
+            </p>
+          </section>
 
+          {/* tabIndex -1: a target for focus after a pick, not a Tab stop. */}
+          <section className="tl-log" aria-label="Releases" ref={logRef} tabIndex={-1}>
+            {/* Always in the DOM so a screen reader hears each new range; shown
+                as a bar when the view is narrowed or a link missed. */}
+            <div className={narrowed || missing ? "tl-bar" : "visually-hidden"}>
+              <p className="tl-status" role="status">
+                {status}
+              </p>
+              {narrowed && (
+                <button type="button" className="tl-bar__btn" onClick={wholeQuarter}>
+                  Show the whole quarter
+                </button>
+              )}
+            </div>
+
+            {sectionKeys.map((key) => {
+              const rows = rowsFor(key);
+              const total = monthRels(key).length;
               return (
-                <div key={r.version}>
-                  {openMonth && (
-                    <h2 className="trail-month">
-                      {monthName(key)}
-                      <span className="trail-month__count">
-                        {plural(perMonth.get(key) ?? 0, "release", "releases")}
-                      </span>
-                    </h2>
+                <section className="tl-month" id={`m-${key}`} key={key} aria-labelledby={`m-${key}-h`}>
+                  <h2 className="tl-month__h" id={`m-${key}-h`}>
+                    {monthName(key)}
+                    <span className="tl-mono">{statLine(monthStats(key))}</span>
+                  </h2>
+                  {!rows.length && <p className="tl-empty">No releases in {FULL[monthIdx(key)]}.</p>}
+                  {rows.map((r) => (
+                    <ReleaseRow
+                      key={r.version}
+                      r={r}
+                      open={isOpen(r.version)}
+                      onToggle={() => setOpen((o) => ({ ...o, [r.version]: !isOpen(r.version) }))}
+                    />
+                  ))}
+                  {!month && !day && total > PER_MONTH && (
+                    <p className="tl-more-row">
+                      <button type="button" className="tl-more" onClick={() => pickMonth(key)}>
+                        Show all {total} from {FULL[monthIdx(key)]}
+                      </button>
+                    </p>
                   )}
-                  {/* The id is the release's stable link, /trail-log#v9.50.
-                      tabIndex -1 so a link can move focus here. */}
-                  <article className="trail-rel" id={r.version} tabIndex={-1} aria-labelledby={`${r.version}-h`}>
-                    <div className="trail-rel__meta">
-                      <a
-                        className="trail-rel__version"
-                        href={`#${r.version}`}
-                        aria-label={`${r.version}, link to this release`}
-                      >
-                        {r.version}
-                      </a>
-                      <time className="trail-rel__date" dateTime={r.date}>
-                        {fmtDate(r.date)}
-                      </time>
-                      {r.version === latest && <span className="trail-rel__latest">latest</span>}
-                    </div>
-                    <div className="trail-rel__body">
-                      <h3 className="trail-rel__headline" id={`${r.version}-h`}>
-                        {r.headline}
-                      </h3>
-                      {r.tryIt && (
-                        <p className="trail-rel__try">
-                          <strong>Try it:</strong> {r.tryIt.path}
-                          {r.tryIt.limit && <span className="trail-rel__limit"> {r.tryIt.limit}</span>}
-                        </p>
-                      )}
-                      {r.entries.length > 0 && (
-                        <ul className="trail-entries">
-                          {r.entries.map((e, i) => (
-                            <li className="trail-entry" key={i}>
-                              <span
-                                className={`trail-entry__tag${TINTED.has(e.tag) ? ` trail-entry__tag--${e.tag}` : ""}`}
-                              >
-                                {e.tag}
-                              </span>
-                              <p className="trail-entry__text">{e.text}</p>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  </article>
-                </div>
+                </section>
               );
             })}
-          </div>
 
-          <Pager page={current} pageCount={pageCount} onPage={selectPage} label="Release pages" />
-        </section>
-
-        <NextCards cards={pickNextCards("/trail-log")} />
-      </main>
-
-      <Footer line="Shipped in the open, one day at a time." />
+            {month && <Pager page={current} pageCount={pageCount} onPage={pickPage} label="Release pages" />}
+          </section>
+        </div>
+      </div>
     </>
   );
 }
