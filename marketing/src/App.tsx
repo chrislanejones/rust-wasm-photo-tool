@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Routes, Route, useLocation } from "react-router";
 import SiteHeader from "./components/site/SiteHeader";
 import SiteFooter from "./components/site/SiteFooter";
@@ -7,6 +7,13 @@ import { MiniPlayer, NarrationProvider } from "./components/Narration";
 import useHead from "./useHead";
 import { trackPageView } from "./lib/analytics";
 import { PAGE_ROUTES } from "./routes";
+
+/* The ⌘K search is its own chunk, mounted once the page is idle (closed, so its
+ * first open still fades in). Rendering it into every prerendered page would put
+ * its ~150 results in each page's HTML and its data in the entry bundle. A ⌘K
+ * pressed before then mounts it straight away. */
+const loadPalette = () => import("./components/CommandPalette");
+const CommandPalette = lazy(loadPalette);
 
 /** Client-side routing keeps the scroll position across pages, which is the
  *  wrong default for a set of documents: follow a link and you land halfway
@@ -52,6 +59,43 @@ export default function App() {
     trackPageView(analyticsPath + analyticsSearch);
   }, [analyticsPath, analyticsSearch]);
 
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [paletteMounted, setPaletteMounted] = useState(false);
+  useEffect(() => {
+    if (searchOpen) setPaletteMounted(true);
+  }, [searchOpen]);
+  useEffect(() => {
+    let cancelled = false;
+    const mount = () => {
+      void loadPalette().then(() => !cancelled && setPaletteMounted(true));
+    };
+    const whenIdle = () => {
+      if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(mount, { timeout: 4000 });
+      else window.setTimeout(mount, 2000);
+    };
+    if (document.readyState === "complete") whenIdle();
+    else window.addEventListener("load", whenIdle, { once: true });
+    return () => {
+      cancelled = true;
+      window.removeEventListener("load", whenIdle);
+    };
+  }, []);
+  const toggleSearch = useCallback(() => setSearchOpen((o) => !o), []);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
+
+  // ⌘K on a Mac, Ctrl-K elsewhere. Here rather than in the palette, because a
+  // handler inside a closed (or not yet loaded) dialog can't open it.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((o) => !o);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
     // Above the routes so a narration survives a page change (Narration.tsx).
     <NarrationProvider>
@@ -62,7 +106,7 @@ export default function App() {
         <ScrollBehaviour />
         {/* After the skip link, so that stays the first Tab stop. */}
         {analyticsPath === "/" && <NajiBanner />}
-        <SiteHeader />
+        <SiteHeader onOpenSearch={toggleSearch} searchOpen={searchOpen} />
         <main id="main">
           {/* Pages are separate chunks (see routes.ts). The fallback never shows
               on a first load, because the page is preloaded before render, and a
@@ -78,6 +122,11 @@ export default function App() {
         </main>
         <SiteFooter />
         <MiniPlayer />
+        {paletteMounted && (
+          <Suspense fallback={null}>
+            <CommandPalette open={searchOpen} onClose={closeSearch} />
+          </Suspense>
+        )}
       </div>
     </NarrationProvider>
   );

@@ -28,7 +28,7 @@
     "public/fonts/jetbrains-mono-latin-ext-v24.woff2"
   ],
   "dtsPropsFor": {
-    "SiteHeader": "  // No props. Reads the route for the current link and closes its panels on navigation.",
+    "SiteHeader": "  /** Opens the ⌘K search. Leave it out and there is no search button. */\n  onOpenSearch?: () => void;\n  searchOpen?: boolean;",
     "SiteFooter": "  // No props. The closing line, the horse and the four link columns are the same on every page.",
     "Pager": "  /** 1-indexed. */\n  page: number;\n  pageCount: number;\n  onPage: (page: number) => void;\n  /** aria-label on the <nav>. */\n  label?: string;"
   },

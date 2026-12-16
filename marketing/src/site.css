@@ -254,6 +254,19 @@ p.ih-num.ih-num {
   gap: var(--space-md);
   padding: 10px var(--page-gutter);
 }
+.mn-sheet__search {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--b-ink);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--b-ink);
+  cursor: pointer;
+}
 .mn-sheet__close {
   min-height: 44px;
   padding: 0 16px;
@@ -437,5 +450,197 @@ p.ih-num.ih-num {
   }
   .cta--lg {
     min-height: 48px;
+  }
+}
+
+/* ── ⌘K search ─────────────────────────────────────────────────
+ * The header button, then the dialog. The dialog is a card on the paper
+ * like every other box on the site: solid ink outline (search runs on your
+ * machine, nothing is sent), its tab on the top-left edge, mono labels. */
+.ih-search {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 40px;
+  padding: 0 12px;
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--b-ink);
+  font: inherit;
+  font-size: var(--text-ui);
+  cursor: pointer;
+}
+.ih-search:hover,
+.ih-search[aria-expanded="true"] {
+  background: var(--b-card);
+}
+.ih-search kbd {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--b-ink);
+  color: oklch(96% 0.01 80);
+  font: 700 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.04em;
+}
+
+.cmdk {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  opacity: 0;
+  visibility: hidden;
+  /* visibility flips at the END of the fade out, and at the start of the fade
+     in, so the closed dialog is never focusable and the open one never pops */
+  transition:
+    opacity var(--dur-short) var(--ease-out),
+    visibility 0s linear var(--dur-short);
+}
+.cmdk.is-open {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--dur-short) var(--ease-out),
+    visibility 0s linear 0s;
+}
+.cmdk__backdrop {
+  position: absolute;
+  inset: 0;
+  background: oklch(30% 0.03 60 / 0.35);
+}
+.cmdk__panel {
+  position: absolute;
+  top: 12vh;
+  left: 50%;
+  width: min(600px, calc(100vw - 2rem));
+  max-height: 72vh;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+  color: var(--b-ink);
+  box-shadow: 0 30px 50px -24px oklch(30% 0.05 60 / 0.5);
+  transform: translateX(-50%) translateY(-6px);
+  transition: transform var(--dur-short) var(--ease-out);
+}
+.cmdk.is-open .cmdk__panel {
+  transform: translateX(-50%) translateY(0);
+}
+.cmdk__field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  border-bottom: 1px solid var(--b-rule);
+  color: var(--b-ink-3);
+}
+.cmdk__field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--b-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  line-height: 1.4;
+}
+.cmdk__field input::placeholder {
+  color: var(--b-ink-3);
+}
+.cmdk__field input:focus {
+  outline: none; /* the panel's own outline is the focus surface */
+}
+.cmdk__results {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-xs);
+}
+.cmdk__group {
+  margin: 0;
+  padding: var(--space-sm) var(--space-sm) 2px;
+  color: var(--b-accent);
+  font: 700 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cmdk__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-xs) var(--space-sm);
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--b-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* One highlighted row, from the keyboard and the pointer alike. */
+.cmdk__item.is-active {
+  border-left-color: var(--b-accent);
+  background: oklch(93% 0.02 75);
+}
+.cmdk__item.is-out .cmdk__label::after {
+  content: " ↗";
+  color: var(--b-ink-3);
+}
+.cmdk__label {
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+.cmdk__hint {
+  color: var(--b-ink-2);
+  font-size: var(--text-xs);
+}
+.cmdk__empty {
+  margin: 0;
+  padding: var(--space-lg) var(--space-sm);
+  color: var(--b-ink-2);
+  font-size: var(--text-sm);
+}
+.cmdk__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-lg);
+  padding: var(--space-sm) var(--space-md);
+  border-top: 1px solid var(--b-rule);
+  color: var(--b-ink-3);
+  font-size: var(--text-xs);
+}
+.cmdk kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--b-rule-soft);
+  border-radius: 3px;
+  background: oklch(95% 0.012 75);
+  color: var(--b-ink-2);
+  font: 700 var(--text-xs) var(--font-outlier);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmdk,
+  .cmdk.is-open,
+  .cmdk__panel {
+    transition: none;
+  }
+}
+@media (max-width: 640px) {
+  /* No room in the phone bar beside the logo, the button and the menu; the
+     menu sheet carries the search instead (.mn-sheet__search). */
+  .ih-search {
+    display: none;
+  }
+  /* A full-height sheet on a phone, its tab just inside the top edge. */
+  .cmdk__panel {
+    top: 14px;
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 22px);
+  }
+  .cmdk__foot {
+    display: none; /* arrow keys and Esc are not a phone's vocabulary */
   }
 }

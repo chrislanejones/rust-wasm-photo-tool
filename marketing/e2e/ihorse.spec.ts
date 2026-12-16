@@ -271,6 +271,23 @@ test("the Learn menu and the footer both lead to the page", async ({ page }) => 
   await expect(page).toHaveURL(/\/ihorse$/);
 });
 
+test("⌘K search finds the page, from the button and from the keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Search this site/ }).click();
+  const input = page.getByPlaceholder("Search pages, tools, posts, features…");
+  await expect(input).toBeFocused();
+  await input.fill("ihorse");
+  await expect(page.getByRole("option", { name: /^Project file \(\.ihorse\)/ })).toBeVisible();
+  await input.press("Enter");
+  await expect(page).toHaveURL(/\/ihorse$/);
+
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(input).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".cmdk")).not.toHaveClass(/is-open/);
+});
+
 test("screenshots", async ({ page }) => {
   const dir = process.env.SHOTS;
   test.skip(!dir, "set SHOTS=<dir> to write screenshots");

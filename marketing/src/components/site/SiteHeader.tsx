@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { EDITOR_URL } from "../../config";
 import { ALL_TOOLS, LEARN, TOOL_GROUPS } from "../../site/nav";
+import { SearchIcon } from "../Icons";
 
 type Drop = "tools" | "learn" | null;
 
@@ -34,7 +35,14 @@ const two = (n: number) => String(n).padStart(2, "0");
 
 /** The bar at the top of every page, its Tools and Learn panels on a desktop,
  *  and the full-screen menu on a phone. */
-export default function SiteHeader() {
+interface Props {
+  /** Opens the ⌘K search. Optional so the header can be shown on its own
+   *  (the design-sync preview); without it there is no search button. */
+  onOpenSearch?: () => void;
+  searchOpen?: boolean;
+}
+
+export default function SiteHeader({ onOpenSearch, searchOpen = false }: Props) {
   const [drop, setDrop] = useState<Drop>(null);
   const [hover, setHover] = useState<Hover | null>(null);
   const [sheet, setSheet] = useState(false);
@@ -43,6 +51,12 @@ export default function SiteHeader() {
   const closeButton = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
+  // "⌘K" or "Ctrl K", decided after mount: the prerendered HTML can't know the
+  // reader's platform, and guessing would make hydration disagree.
+  const [keys, setKeys] = useState("");
+  useEffect(() => {
+    setKeys(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘K" : "Ctrl K");
+  }, []);
 
   // A page change closes everything.
   useEffect(() => {
@@ -149,6 +163,20 @@ export default function SiteHeader() {
         <NavLink to="/pricing">Pricing</NavLink>
         <NavLink to="/contact">Contact</NavLink>
       </nav>
+      {onOpenSearch && (
+        <button
+          type="button"
+          className="ih-search"
+          onClick={onOpenSearch}
+          aria-expanded={searchOpen}
+          aria-haspopup="dialog"
+          aria-label={keys ? `Search this site (${keys})` : "Search this site"}
+        >
+          <SearchIcon size={18} />
+          <span className="ih-search__word">Search</span>
+          {keys && <kbd>{keys}</kbd>}
+        </button>
+      )}
       <a className="cta cta--ink" href={EDITOR_URL}>
         Open editor
       </a>
@@ -204,6 +232,19 @@ export default function SiteHeader() {
             <Link to="/" className="ih-logo">
               <img src="/images/logo.png" alt="" width={36} height={36} /> Image Horse
             </Link>
+            {onOpenSearch && (
+              <button
+                type="button"
+                className="mn-sheet__search"
+                aria-label="Search this site"
+                onClick={() => {
+                  setSheet(false);
+                  onOpenSearch();
+                }}
+              >
+                <SearchIcon size={20} />
+              </button>
+            )}
             <button ref={closeButton} type="button" className="mn-sheet__close" onClick={() => setSheet(false)}>
               Close
             </button>
