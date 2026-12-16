@@ -78,8 +78,6 @@ export function ExportPane({
     await downloadPluginFormatWithToast({
       format,
       stampToolRef,
-      flushToCanvas,
-      syncState,
       fileStem: baseFileName(imageName),
     });
     setPluginBusy(null);
@@ -185,7 +183,7 @@ export function ExportPane({
   const handlePsdExport = async () => {
     setBusy("psd-export");
     try {
-      await downloadPsdWithToast({ stampToolRef, flushToCanvas, syncState, imageName });
+      await downloadPsdWithToast({ stampToolRef, imageName });
     } finally {
       setBusy(null);
     }

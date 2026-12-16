@@ -3,8 +3,9 @@
 // and the command palette all call `downloadPsdWithToast`, so they cannot
 // drift on how a file reaches disk.
 //
-// Live text and shapes are flattened into pixels first, as .ora export does
-// (decision 3 in docs/22-Native-PSD-Plan.md, "flatten for now").
+// Live text and shapes are drawn into the file's layers, and the open photo
+// keeps them live: no undo step, no redo lost (docs/22-Native-PSD-Plan.md,
+// Night 2; Night 1 flattened them in place, as .ora export still does).
 import type { MutableRefObject } from "react";
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
@@ -15,26 +16,14 @@ import { PSD_EXTENSION, PSD_MIME } from "./format";
 
 interface DownloadPsdOptions {
   stampToolRef: MutableRefObject<ImageHorseTool | null>;
-  flushToCanvas: () => void;
-  syncState: () => void;
   /** Active photo's name, the file's name minus its own extension. */
   imageName?: string | null;
 }
 
-async function downloadPsd({
-  stampToolRef,
-  flushToCanvas,
-  syncState,
-  imageName,
-}: DownloadPsdOptions): Promise<{ flattenedAnnotations: boolean }> {
+async function downloadPsd({ stampToolRef, imageName }: DownloadPsdOptions): Promise<{ drewAnnotations: boolean }> {
   const tool = stampToolRef.current;
   if (!tool) throw new Error("Open or create an image first.");
-  const { doc, flattenedAnnotations } = await captureLayeredDocument(tool);
-  // Flattening touched the live document: refresh the layer panel and canvas.
-  if (flattenedAnnotations) {
-    flushToCanvas();
-    syncState();
-  }
+  const { doc, drewAnnotations } = await captureLayeredDocument(tool);
   const { writePsdDocument } = await import("./codec");
   const bytes = await writePsdDocument(doc);
   // `new Uint8Array(bytes)` copies onto a plain ArrayBuffer, the shape Blob takes.
@@ -45,16 +34,16 @@ async function downloadPsd({
   a.download = `${baseFileName(imageName)}${PSD_EXTENSION}`;
   a.click();
   revokeObjectUrlLater(url);
-  return { flattenedAnnotations };
+  return { drewAnnotations };
 }
 
 /** Never throws: success and failure each end in a toast. */
 export async function downloadPsdWithToast(opts: DownloadPsdOptions): Promise<void> {
   try {
-    const { flattenedAnnotations } = await downloadPsd(opts);
+    const { drewAnnotations } = await downloadPsd(opts);
     toast.success("Exported .psd", {
-      description: flattenedAnnotations
-        ? "Live text/shape annotations were flattened into pixels for export."
+      description: drewAnnotations
+        ? "Text and shapes are pixels in the file. Here they stay editable."
         : undefined,
     });
   } catch (err) {

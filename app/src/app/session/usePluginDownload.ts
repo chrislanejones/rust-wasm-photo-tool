@@ -14,8 +14,6 @@ import { isBuiltInDownloadFormat, type DownloadFormat } from "./useDownloadForma
 
 interface Engine {
   toolRef: MutableRefObject<ImageHorseTool | null>;
-  flushToCanvas: () => void;
-  syncState: () => void;
 }
 
 /** Formats the active plugins add (Settings → Plugins), and the pick's half. */
@@ -37,8 +35,6 @@ export function usePluginDownload(downloadFormat: DownloadFormat, stamp: Engine)
       void downloadPluginFormatWithToast({
         format: active.format,
         stampToolRef: stamp.toolRef,
-        flushToCanvas: stamp.flushToCanvas,
-        syncState: stamp.syncState,
         fileStem,
       });
     },

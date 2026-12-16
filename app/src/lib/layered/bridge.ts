@@ -27,15 +27,18 @@
 // engine's own document generation (ADR-024 "b2").
 import type { ImageHorseTool } from "stamp_tool";
 import type { LayerInfo } from "@/hooks/useEngineCore";
-import { flattenAllLayersInPlace } from "@/lib/openraster/export";
 import { useGalleryStore } from "@/stores/useGalleryStore";
-import type { LayeredDocument, LayeredLayer } from "./document";
+import type { LayeredDocument, LayeredLayer, LayeredOverlay } from "./document";
 
-// Engine-call audit (ADR-076): this file's three awaited sites, `capture_layer_stack`
-// for the stack, `get_layer_png` per layer and `export_png` for the merged image,
-// are the "+3: plugins bridge" in engineAsyncMigration.contract.test.ts (175 -> 178).
-// A codec never calls the engine (a plugin's, or the built-in PSD's in lib/psd),
-// so a second format adds none. The file moved from lib/plugins; the count did not.
+// Engine-call audit (ADR-076): the capture's awaited sites were three,
+// `capture_layer_stack` for the stack, `get_layer_png` per layer and
+// `export_png` for the merged image, the "+3: plugins bridge" in
+// engineAsyncMigration.contract.test.ts (175 -> 178). PSD Night 2 adds the
+// layer read with its annotations drawn in and `get_layer_mask` to the capture,
+// and to the restore `restore_layer_mask`, the stack read that maps indexes to
+// ids, `set_layer_color_overlay` and `clear_history` (that count is a floor
+// since 12-04-2026, not a tally). A codec never calls the engine (a plugin's,
+// or the built-in PSD's in lib/psd), so a second format adds none.
 async function engine() {
   const mod = await import("stamp_tool");
   await mod.default(); // idempotent: returns the already-initialized wasm
@@ -72,15 +75,27 @@ export function setLayeredCaptureQueue(queue: DocumentQueue | null): void {
 
 export interface CapturedDocument {
   doc: LayeredDocument;
-  /** True when live text/shape annotations were baked into pixels to export
-   *  them — which also clears the redo history. Worth a sentence in the toast. */
-  flattenedAnnotations: boolean;
+  /** True when a layer's live text or shapes were drawn into its pixels in
+   *  the FILE (the open photo keeps them live). Worth a sentence in the toast. */
+  drewAnnotations: boolean;
+}
+
+/** `#rrggbb` → the overlay's three bytes. */
+function overlayFrom(o: { color: string; opacity: number } | null | undefined): LayeredOverlay | null {
+  if (!o || !/^#[0-9a-f]{6}$/i.test(o.color)) return null;
+  const byte = (i: number) => parseInt(o.color.slice(i, i + 2), 16);
+  return { r: byte(1), g: byte(3), b: byte(5), opacity: o.opacity };
 }
 
 /**
  * Read the live document out as a LayeredDocument: every layer as full-canvas
- * RGBA, plus the engine's own composite. Flattens live annotations first, the
- * way .ora export does, so text and shapes reach the file as pixels.
+ * RGBA with its mask and Color Overlay, plus the engine's own composite.
+ *
+ * Live text and shapes reach the file as pixels, drawn into a COPY of each
+ * layer (`get_layer_png_with_annotations`): the open photo, its undo history
+ * and its redo stack are left exactly as they were. (This used to flatten them
+ * in place, as .ora export still does, which added an undo step and cleared
+ * redo; docs/22-Native-PSD-Plan.md, Night 2.)
  */
 export function captureLayeredDocument(tool: ImageHorseTool): Promise<CapturedDocument> {
   // Which photo is exported is decided HERE, when the export is asked for:
@@ -104,7 +119,6 @@ const CHANGED_MID_EXPORT =
 
 async function captureInQueue(tool: ImageHorseTool, askedOn: string): Promise<CapturedDocument> {
   if (documentStamp() !== askedOn) throw new Error(CHANGED_MID_EXPORT);
-  const flattenedAnnotations = await flattenAllLayersInPlace(tool);
 
   const stack = await tool.capture_layer_stack();
   const n = stack.layer_count;
@@ -115,12 +129,20 @@ async function captureInQueue(tool: ImageHorseTool, askedOn: string): Promise<Ca
 
   const layers: LayeredLayer[] = [];
   let activeIndex: number | null = null;
+  let drewAnnotations = false;
   for (let i = 0; i < n; i++) {
     const info = infos[i];
-    const png = await tool.get_layer_png(i);
+    const live = (info?.textCount ?? 0) + (info?.shapeCount ?? 0) > 0;
+    if (live) drewAnnotations = true;
+    const png = live ? await tool.get_layer_png_with_annotations(i) : await tool.get_layer_png(i);
     const { rgba, w, h } = await decodePng(png);
     if (w !== width || h !== height) {
       throw new Error(`Layer ${i + 1} is ${w}×${h} but the canvas is ${width}×${height}.`);
+    }
+    let mask: Uint8Array | null = null;
+    if (info?.hasMask) {
+      const bytes = await tool.get_layer_mask(i);
+      if (bytes.length === width * height) mask = bytes;
     }
     if (info?.active) activeIndex = i;
     layers.push({
@@ -128,6 +150,8 @@ async function captureInQueue(tool: ImageHorseTool, askedOn: string): Promise<Ca
       visible: info?.visible ?? true,
       opacity: info?.opacity ?? 1,
       rgba,
+      mask,
+      overlay: overlayFrom(info?.overlay),
     });
   }
 
@@ -136,7 +160,7 @@ async function captureInQueue(tool: ImageHorseTool, askedOn: string): Promise<Ca
 
   return {
     doc: { width, height, layers, activeIndex, composite, notes: [] },
-    flattenedAnnotations,
+    drewAnnotations,
   };
 }
 
@@ -168,6 +192,31 @@ export async function restoreLayeredDocument(
   // and the session archive use.
   const active = doc.activeIndex ?? doc.layers.length - 1;
   tool.finish_layer_restore(Math.max(0, Math.min(doc.layers.length - 1, active)));
+
+  // Masks, then overlays, by INDEX once the stack is rebuilt: the order and
+  // the reasons of lib/ihorse/open.ts. The restore hands out new layer ids;
+  // the index is what the file and the engine agree on.
+  const plane = doc.width * doc.height;
+  for (let i = 0; i < doc.layers.length; i++) {
+    const mask = doc.layers[i].mask;
+    // A restore, not an edit: no history step. Awaited so an engine error
+    // reaches the open's toast instead of an unhandled rejection.
+    if (mask && mask.length === plane) await tool.restore_layer_mask(i, mask);
+  }
+  const overlays = doc.layers.map((l, i) => ({ i, o: l.overlay })).filter((x) => x.o);
+  if (overlays.length > 0) {
+    const stack = await tool.capture_layer_stack();
+    const ids = (JSON.parse(stack.layers_json) as Array<{ id: number }>).map((x) => x.id);
+    stack.free();
+    for (const { i, o } of overlays) {
+      const id = ids[i];
+      if (id === undefined) continue;
+      await tool.set_layer_color_overlay(id, o!.r, o!.g, o!.b, o!.opacity);
+    }
+    // `set_layer_color_overlay` is an edit and snaps "Color Overlay"; an
+    // opened file starts with no history, like every other open.
+    await tool.clear_history();
+  }
   return doc.layers.length;
 }
 

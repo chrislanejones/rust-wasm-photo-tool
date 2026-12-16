@@ -848,14 +848,12 @@ export function useImageSession({
       savePsd: () =>
         void downloadPsdWithToast({
           stampToolRef: stamp.toolRef,
-          flushToCanvas: stamp.flushToCanvas,
-          syncState: stamp.syncState,
           imageName: engineName(),
         }),
       openPsd: () => pickProjectFile((f) => void handleAddPhotos([f]), PSD_ACCEPT),
     });
     return () => setProjectActions(null);
-  }, [stamp.toolRef, stamp.flushToCanvas, stamp.syncState, handleAddPhotos]);
+  }, [stamp.toolRef, handleAddPhotos]);
 
   // ── Put a photo INTO the engine ────────────────────────────────────────────
   // The tail of a selection, shared with the phone→editor catch-up below: op-log

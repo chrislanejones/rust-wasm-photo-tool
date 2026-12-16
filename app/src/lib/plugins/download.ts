@@ -12,8 +12,6 @@ import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
 export interface DownloadPluginFormatOptions {
   format: FormatSpec;
   stampToolRef: MutableRefObject<ImageHorseTool | null>;
-  flushToCanvas: () => void;
-  syncState: () => void;
   /** File name without extension; the format's own extension is appended. */
   fileStem: string;
 }
@@ -23,19 +21,12 @@ export interface DownloadPluginFormatOptions {
 async function downloadPluginFormat({
   format,
   stampToolRef,
-  flushToCanvas,
-  syncState,
   fileStem,
-}: DownloadPluginFormatOptions): Promise<{ flattenedAnnotations: boolean }> {
+}: DownloadPluginFormatOptions): Promise<{ drewAnnotations: boolean }> {
   const tool = stampToolRef.current;
   if (!tool) throw new Error("Open or create an image first.");
   const codec = await format.load();
-  const { doc, flattenedAnnotations } = await captureLayeredDocument(tool);
-  // Flattening touched the live document — refresh the layer panel + canvas.
-  if (flattenedAnnotations) {
-    flushToCanvas();
-    syncState();
-  }
+  const { doc, drewAnnotations } = await captureLayeredDocument(tool);
   const bytes = codec.write(doc);
   // `new Uint8Array(bytes)` copies onto a plain ArrayBuffer — the shape Blob
   // accepts — the way exportImage.ts and oplogPersistence.ts do it.
@@ -46,7 +37,7 @@ async function downloadPluginFormat({
   a.download = `${fileStem}${format.extension}`;
   a.click();
   revokeObjectUrlLater(url);
-  return { flattenedAnnotations };
+  return { drewAnnotations };
 }
 
 export async function downloadPluginFormatWithToast(
@@ -54,10 +45,10 @@ export async function downloadPluginFormatWithToast(
 ): Promise<void> {
   const ext = opts.format.extension;
   try {
-    const { flattenedAnnotations } = await downloadPluginFormat(opts);
+    const { drewAnnotations } = await downloadPluginFormat(opts);
     toast.success(`Exported ${ext}`, {
-      description: flattenedAnnotations
-        ? "Live text/shape annotations were flattened into pixels for export."
+      description: drewAnnotations
+        ? "Text and shapes are pixels in the file. Here they stay editable."
         : undefined,
     });
   } catch (err) {

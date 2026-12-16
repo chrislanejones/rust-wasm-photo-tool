@@ -72,8 +72,12 @@ function handPsd(o: {
   bits?: number;
   channels?: number;
   layers?: HandLayer[];
-  /** Planar merged image, one array per channel; omitted = all zero. */
+  /** Planar merged image, one array per channel; omitted = all zero. In a
+   *  16-bit file each value is written as two bytes, `value * 257`. */
   merged?: Uint8Array[];
+  /** Write the layer count negative: the merged image's first extra channel
+   *  is its transparency (Photoshop does this when the image has some). */
+  mergedAlpha?: boolean;
 }): Uint8Array {
   const { width: w, height: h, colorMode = 3, bits = 8, channels = 3, layers = [] } = o;
   const out: number[] = [];
@@ -102,7 +106,7 @@ function handPsd(o: {
     const info: number[] = [];
     const saved = out.splice(0, out.length);
     // Layer info, written into `out` then moved into `info`.
-    u16(layers.length);
+    u16(o.mergedAlpha ? -layers.length & 0xffff : layers.length);
     for (const l of layers) {
       u32(l.top);
       u32(l.left);
@@ -146,9 +150,23 @@ function handPsd(o: {
   u16(0); // merged image, raw
   for (let c = 0; c < channels; c++) {
     const plane = o.merged?.[c];
-    for (let i = 0; i < w * h; i++) u8(plane ? plane[i] : 0);
+    for (let i = 0; i < w * h; i++) {
+      const v = plane ? plane[i] : 0;
+      if (bits === 16) u16(v * 257);
+      else u8(v);
+    }
   }
   return new Uint8Array(out);
+}
+
+/** 16-bit samples as a raw channel's big-endian bytes. */
+function be16(values: number[]): Uint8Array {
+  const b = new Uint8Array(values.length * 2);
+  values.forEach((v, i) => {
+    b[i * 2] = (v >> 8) & 255;
+    b[i * 2 + 1] = v & 255;
+  });
+  return b;
 }
 
 /** A flattened PSD: no layer records, just the merged image, which is what
@@ -300,7 +318,53 @@ describe("reading files this codec did not write", () => {
     expect(doc.notes.join(" ")).toMatch(/blend modes Image Horse doesn't have \(multiply\)/);
   });
 
-  it("says a layer mask was dropped", async () => {
+  it("keeps a layer mask: its own rectangle where it is, its default color everywhere else", async () => {
+    // A 4×2 canvas; the mask covers x 1..3 only, gray 100 then 200, and is
+    // hidden (default 0) outside that.
+    const mask = { width: 2, height: 1, data: new Uint8ClampedArray([100, 100, 100, 255, 200, 200, 200, 255]) };
+    const doc = await readPsdDocument(
+      craft({
+        width: 4,
+        height: 2,
+        imageData: pixels(4, 2, BLUE),
+        children: [
+          {
+            name: "Masked",
+            left: 0,
+            top: 0,
+            imageData: pixels(4, 2, RED),
+            mask: { left: 1, top: 1, right: 3, bottom: 2, defaultColor: 0, imageData: mask },
+          },
+        ],
+      }),
+    );
+    expect([...doc.layers[0].mask!]).toEqual([0, 0, 0, 0, 0, 100, 200, 0]);
+    expect(doc.notes).toEqual([]);
+    expect(doc.changedLook).toBe(false);
+  });
+
+  it("a mask that defaults to revealed is revealed outside its rectangle", async () => {
+    const mask = { width: 1, height: 1, data: new Uint8ClampedArray([0, 0, 0, 255]) };
+    const doc = await readPsdDocument(
+      craft({
+        width: 2,
+        height: 1,
+        imageData: pixels(2, 1, BLUE),
+        children: [
+          {
+            name: "Hole",
+            left: 0,
+            top: 0,
+            imageData: pixels(2, 1, RED),
+            mask: { left: 0, top: 0, right: 1, bottom: 1, defaultColor: 255, imageData: mask },
+          },
+        ],
+      }),
+    );
+    expect([...doc.layers[0].mask!]).toEqual([0, 255]);
+  });
+
+  it("drops a turned-off mask and says so", async () => {
     const doc = await readPsdDocument(
       craft({
         width: 2,
@@ -308,16 +372,17 @@ describe("reading files this codec did not write", () => {
         imageData: pixels(2, 2, BLUE),
         children: [
           {
-            name: "Masked",
+            name: "Off",
             left: 0,
             top: 0,
             imageData: pixels(2, 2, RED),
-            mask: { left: 0, top: 0, imageData: pixels(2, 2, [255, 255, 255, 255]) },
+            mask: { left: 0, top: 0, disabled: true, imageData: pixels(2, 2, [0, 0, 0, 255]) },
           },
         ],
       }),
     );
-    expect(doc.notes.join(" ")).toMatch(/1 layer mask was dropped/);
+    expect(doc.layers[0].mask).toBeNull();
+    expect(doc.notes.join(" ")).toMatch(/1 turned-off layer mask was dropped/);
   });
 
   it("says a group's mask was dropped, not only the folder", async () => {
@@ -336,8 +401,88 @@ describe("reading files this codec did not write", () => {
       }),
     );
     expect(doc.layers.map((l) => l.name)).toEqual(["Inside"]);
+    expect(doc.layers[0].mask).toBeNull();
     expect(doc.notes.join(" ")).toMatch(/1 layer group came in as plain layers/);
-    expect(doc.notes.join(" ")).toMatch(/1 layer mask was dropped/);
+    expect(doc.notes.join(" ")).toMatch(/1 group mask was dropped\. The layers in the group came in unmasked/);
+    expect(doc.changedLook).toBe(true);
+  });
+
+  it("a plain folder changes how the file is built, not how it looks", async () => {
+    const doc = await readPsdDocument(
+      craft({
+        width: 2,
+        height: 2,
+        imageData: pixels(2, 2, RED),
+        children: [{ name: "Folder", children: [{ name: "Inside", left: 0, top: 0, imageData: pixels(2, 2, RED) }] }],
+      }),
+    );
+    expect(doc.notes.join(" ")).toMatch(/1 layer group came in as plain layers/);
+    expect(doc.changedLook).toBe(false);
+  });
+
+  it("a group under 100% opacity says its layers may look lighter where they overlap", async () => {
+    const doc = await readPsdDocument(
+      craft({
+        width: 2,
+        height: 2,
+        imageData: pixels(2, 2, RED),
+        children: [
+          { name: "Faded", opacity: 0.5, children: [{ name: "Inside", left: 0, top: 0, imageData: pixels(2, 2, RED) }] },
+        ],
+      }),
+    );
+    expect(doc.layers[0].opacity).toBeCloseTo(0.5, 2);
+    expect(doc.notes.join(" ")).toMatch(/1 group had an opacity below 100%/);
+    expect(doc.changedLook).toBe(true);
+  });
+
+  it("keeps a Color Overlay in Normal mode as the layer's overlay", async () => {
+    const doc = await readPsdDocument(
+      craft({
+        width: 2,
+        height: 2,
+        imageData: pixels(2, 2, BLUE),
+        children: [
+          {
+            name: "Tinted",
+            left: 0,
+            top: 0,
+            imageData: pixels(2, 2, RED),
+            effects: { solidFill: [{ enabled: true, blendMode: "normal", color: { r: 10, g: 200, b: 30 }, opacity: 0.6 }] },
+          },
+        ],
+      }),
+    );
+    expect(doc.layers[0].overlay).toEqual({ r: 10, g: 200, b: 30, opacity: 0.6 });
+    expect(doc.notes).toEqual([]);
+  });
+
+  it("names a Color Overlay it can't keep, and every other layer style, and offers the file's own picture", async () => {
+    const doc = await readPsdDocument(
+      craft({
+        width: 2,
+        height: 2,
+        imageData: pixels(2, 2, BLUE),
+        children: [
+          {
+            name: "Styled",
+            left: 0,
+            top: 0,
+            imageData: pixels(2, 2, RED),
+            effects: {
+              solidFill: [{ enabled: true, blendMode: "multiply", color: { r: 10, g: 200, b: 30 }, opacity: 1 }],
+              stroke: [{ enabled: true, size: { units: "Pixels", value: 3 }, color: { r: 0, g: 0, b: 0 } }],
+              dropShadow: [{ enabled: false }],
+            },
+          },
+        ],
+      }),
+    );
+    expect(doc.layers[0].overlay).toBeNull();
+    expect(doc.notes.join(" ")).toMatch(
+      /Some layer styles aren't in Image Horse \(Color Overlay in multiply mode, Stroke\)\. They were dropped/,
+    );
+    expect(doc.changedLook).toBe(true);
   });
 
   it("opens a flat PSD, with no layer records at all, as one layer", async () => {
@@ -395,11 +540,11 @@ describe("refusals read like a sentence, not a stack trace", () => {
     await expect(writePsdDocument(doc)).rejects.toThrow(/is not 6×4/);
   });
 
-  it.each([16, 32])("refuses a %i-bit PSD and says how to make an 8-bit copy", async (bits) => {
-    const err = await readPsdDocument(handPsd({ width: 2, height: 2, bits })).catch((e) => e);
+  it("refuses a 32-bit PSD and says how to make a 16-bit copy", async () => {
+    const err = await readPsdDocument(handPsd({ width: 2, height: 2, bits: 32 })).catch((e) => e);
     expect(err).toBeInstanceOf(PsdError);
     expect(err.message).toBe(
-      `This PSD is ${bits}-bit. Image Horse reads 8-bit PSDs: in Photoshop, Image › Mode › 8 Bits/Channel, then save a copy.`,
+      "This PSD is 32-bit. Image Horse reads 8-bit and 16-bit PSDs: in Photoshop, Image › Mode › 16 Bits/Channel, then save a copy.",
     );
   });
 
@@ -424,6 +569,112 @@ describe("refusals read like a sentence, not a stack trace", () => {
     const view = new DataView(bytes.buffer);
     view.setUint32(18, 20000); // width
     await expect(readPsdDocument(bytes)).rejects.toThrow(/20000×1\. Image Horse opens up to 16,384 px a side/);
+  });
+});
+
+describe("Night 2: masks, overlays, 16-bit, PSB", () => {
+  it("writes a mask and a Color Overlay, and reads both back exactly", async () => {
+    const doc = threeLayers();
+    const mask = new Uint8Array(doc.width * doc.height).fill(255);
+    mask.fill(0, 0, doc.width); // the top row hidden
+    mask[doc.width + 1] = 77; // and one pixel part-way
+    doc.layers[1].mask = mask;
+    doc.layers[2].overlay = { r: 12, g: 34, b: 56, opacity: 0.4 };
+    const back = await readPsdDocument(await writePsdDocument(doc));
+    expect(back.layers[1].mask && [...back.layers[1].mask]).toEqual([...mask]);
+    expect(back.layers[0].mask).toBeNull();
+    expect(back.layers[2].overlay?.r).toBe(12);
+    expect(back.layers[2].overlay?.g).toBe(34);
+    expect(back.layers[2].overlay?.b).toBe(56);
+    expect(back.layers[2].overlay?.opacity).toBeCloseTo(0.4, 2);
+    expect(back.layers[1].overlay).toBeNull();
+    expect(back.notes).toEqual([]);
+  });
+
+  it("refuses to write a mask that isn't the canvas size", async () => {
+    const doc = threeLayers();
+    doc.layers[0].mask = new Uint8Array(3);
+    await expect(writePsdDocument(doc)).rejects.toThrow(/has a mask that is not/);
+  });
+
+  it("opens a 16-bit PSD as 8-bit, rounding each sample, and says so", async () => {
+    // One 2×1 layer: an opaque pixel and a half-transparent one.
+    const layer = {
+      top: 0,
+      left: 0,
+      bottom: 1,
+      right: 2,
+      name: "Deep",
+      channels: [
+        { id: -1, data: be16([65535, 32896]) },
+        { id: 0, data: be16([65535, 25700]) },
+        { id: 1, data: be16([0, 25750]) },
+        { id: 2, data: be16([257, 51400]) },
+      ],
+    };
+    const fill = (v: number) => new Uint8Array(2).fill(v);
+    const doc = await readPsdDocument(
+      handPsd({ width: 2, height: 1, bits: 16, layers: [layer], merged: [fill(1), fill(2), fill(3)] }),
+    );
+    expect(px(doc.layers[0].rgba, 2, 0, 0)).toEqual([255, 0, 1, 255]);
+    expect(px(doc.layers[0].rgba, 2, 1, 0)).toEqual([100, 100, 200, 128]);
+    expect(px(doc.composite!, 2, 0, 0)).toEqual([1, 2, 3, 255]);
+    expect(doc.notes.join(" ")).toMatch(/This PSD is 16-bit\. It was opened as 8-bit/);
+  });
+
+  it("opens a 16-bit PSD whose merged image has its own transparency, from its layers", async () => {
+    // ag-psd 31.0.2 throws on this merged image; the layers still open.
+    const layer = {
+      top: 0,
+      left: 0,
+      bottom: 1,
+      right: 1,
+      name: "Only",
+      channels: [
+        { id: -1, data: be16([65535]) },
+        { id: 0, data: be16([65535]) },
+        { id: 1, data: be16([0]) },
+        { id: 2, data: be16([0]) },
+      ],
+    };
+    const doc = await readPsdDocument(
+      handPsd({ width: 1, height: 1, bits: 16, channels: 4, mergedAlpha: true, layers: [layer] }),
+    );
+    expect(doc.layers.map((l) => l.name)).toEqual(["Only"]);
+    expect(px(doc.layers[0].rgba, 1, 0, 0)).toEqual([255, 0, 0, 255]);
+    expect(doc.composite).toBeNull();
+  });
+
+  it("opens a PSB (Photoshop's large document format) like a PSD", async () => {
+    const psb = writePsdUint8Array(
+      {
+        width: 3,
+        height: 2,
+        imageData: pixels(3, 2, BLUE),
+        children: [{ name: "Big", left: 0, top: 0, imageData: pixels(3, 2, RED) }],
+      },
+      { generateThumbnail: false, psb: true },
+    );
+    expect((psb[4] << 8) | psb[5]).toBe(2); // version 2: PSB
+    const doc = await readPsdDocument(psb);
+    expect(doc.layers.map((l) => l.name)).toEqual(["Big"]);
+    expect(px(doc.layers[0].rgba, 3, 2, 1)).toEqual(RED);
+    expect(px(doc.composite!, 3, 0, 0)).toEqual(BLUE);
+  });
+
+  it("budgets a 16-bit file at two bytes a sample, and a kept mask as a canvas plane", () => {
+    const base: Psd = { width: 10, height: 10, children: [{ left: 0, top: 0, right: 10, bottom: 10 }] };
+    const eight = psdBudget(base);
+    const sixteen = psdBudget({ ...base, bitsPerChannel: 16 });
+    // The merged image and the one layer, 400 bytes each at 8-bit, double.
+    expect(sixteen.jsBytes - eight.jsBytes).toBe(400 + 400);
+    const masked = psdBudget({
+      ...base,
+      children: [{ left: 0, top: 0, right: 10, bottom: 10, mask: { left: 0, top: 0, right: 10, bottom: 10 } }],
+    });
+    // The decoded mask (4 bytes a pixel) and its plane (1), in JS; the plane in the engine.
+    expect(masked.jsBytes - eight.jsBytes).toBe(400 + 100);
+    expect(masked.engineBytes - eight.engineBytes).toBe(100);
   });
 });
 
@@ -569,6 +820,11 @@ describe("isPsdFile", () => {
   it("knows the types browsers give a .psd", () => {
     expect(isPsdFile({ name: "download", type: "image/vnd.adobe.photoshop" })).toBe(true);
     expect(isPsdFile({ name: "download", type: "application/x-photoshop" })).toBe(true);
+  });
+
+  it("knows a PSB, Photoshop's large document format, by its extension", () => {
+    expect(isPsdFile({ name: "poster.PSB" })).toBe(true);
+    expect(isPsdFile({ name: "poster.psb.png" })).toBe(false);
   });
 
   it("is not fooled by a name that only contains psd", () => {
