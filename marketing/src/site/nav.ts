@@ -191,7 +191,7 @@ export const LEARN: LearnLink[] = [
     to: "/openraster",
     title: "OpenRaster (.ora)",
     short: ".ora files",
-    desc: "Open a layered .ora here. Save it as PNG or PSD.",
+    desc: "Open a layered .psd or .ora here. Save it as PNG, PSD or .ora.",
     detail:
       "OpenRaster is the open layered format Krita, GIMP and MyPaint share. Drop a .ora on the page to see every layer, then save it as PNG, a layered PSD or a fresh .ora — all in the tab, never uploaded.",
   },

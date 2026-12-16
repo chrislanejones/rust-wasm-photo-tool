@@ -959,8 +959,24 @@ function Runs() {
 
 type Fmt = "ora" | "ihorse" | "psd";
 type OraLib = typeof import("../lib/ora");
-// The .ora reader and writers load on first use, not with the page.
+// The .ora and .psd readers and writers load on first use, not with the page.
 const loadOra = () => import("../lib/ora");
+const loadPsd = () => import("../lib/psd");
+
+/** The file the panel opens by itself once it scrolls into view. Fetched
+ *  then, never with the page: it is about 15 MB. */
+const SAMPLE = { url: "/samples/gifts-at-the-manger.psd", name: "Gifts-at-the-Manger.psd" };
+/** The loader stays up at least this long, so a fast open still shows it. */
+const MIN_LOADING_MS = 900;
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** What a file is, from its first bytes rather than its name. */
+function sniffLayered(buf: ArrayBuffer): "psd" | "ora" {
+  const head = String.fromCharCode(...new Uint8Array(buf, 0, Math.min(4, buf.byteLength)));
+  if (head === "8BPS") return "psd";
+  if (head.startsWith("PK")) return "ora";
+  throw new Error("That isn't a .psd or a .ora file.");
+}
 
 const FMTS: Fmt[] = ["ora", "ihorse", "psd"];
 const EXPORTS = [
@@ -975,13 +991,23 @@ const EyeIcon = () => (
     <circle cx="12" cy="12" r="2.8" />
   </svg>
 );
+const CloseIcon = () => (
+  <svg aria-hidden="true" {...ICON} strokeWidth={2} width="18" height="18">
+    <path d="M18 6 6 18M6 6l12 12" />
+  </svg>
+);
+const UploadIcon = () => (
+  <svg aria-hidden="true" {...ICON} strokeWidth={2} width="18" height="18">
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+  </svg>
+);
 const Chevron = ({ d }: { d: string }) => (
   <svg aria-hidden="true" {...ICON} strokeWidth={1.8} width="18" height="18">
     <path d={d} />
   </svg>
 );
 
-/** What each format is, and where it opens. Only .ora opens in this panel. */
+/** What each format is, and where it opens. .psd and .ora open in this panel. */
 function FormatNote({ fmt }: { fmt: Fmt }) {
   if (fmt === "ora")
     return <>.ora is the open layered format shared by Krita, GIMP and MyPaint: a ZIP with one PNG per layer.</>;
@@ -996,15 +1022,17 @@ function FormatNote({ fmt }: { fmt: Fmt }) {
     <>.psd is Photoshop&rsquo;s layered file. Image Horse opens and saves it without Photoshop.</>
   ) : (
     <>
-      .psd is Photoshop&rsquo;s layered file. Open a .ora here and save it as a layered PSD, no Photoshop needed. PSD in
-      the editor is being built; see <Link to="/in-the-works">What&rsquo;s coming</Link>.
+      .psd is Photoshop&rsquo;s layered file. It opens here, no Photoshop needed, and saves as PNG, layered PSD or .ora.
+      PSD in the editor is being built; see <Link to="/in-the-works">What&rsquo;s coming</Link>.
     </>
   );
 }
 
 function Files() {
-  const [fmt, setFmt] = useState<Fmt>("ora");
+  const [fmt, setFmt] = useState<Fmt>("psd");
   const [doc, setDocState] = useState<OraDoc | null>(null);
+  /** The open file's format, for its note and the tab that lights up. */
+  const [kind, setKind] = useState<"psd" | "ora">("psd");
   const [status, setStatus] = useState("");
   /** A file is being opened: the panel shows the loading bar. */
   const [opening, setOpening] = useState(false);
@@ -1014,6 +1042,9 @@ function Files() {
   const loadId = useRef(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const section = useRef<HTMLElement>(null);
+  /** Set once anything has been opened, so the sample never replaces it. */
+  const touched = useRef(false);
 
   const setDoc = (d: OraDoc | null) => {
     docRef.current = d;
@@ -1025,19 +1056,29 @@ function Files() {
   }, [doc, fmt]);
   useEffect(() => () => lib.current?.releaseOra(docRef.current), []);
 
-  const open = async (file: Blob, name: string) => {
+  /** Open a .psd or .ora. `file` may be a promise (the sample, still
+   *  downloading) so the loader is up from the first moment. */
+  const open = async (file: Blob | Promise<Blob>, name: string) => {
     const id = ++loadId.current;
-    setStatus("Reading…");
+    touched.current = true;
+    setStatus(`Opening ${name}…`);
     setOpening(true);
+    const shown = wait(MIN_LOADING_MS);
     try {
+      const blob = await file;
+      const buf = await blob.arrayBuffer();
+      const type = sniffLayered(buf);
       const ora = (lib.current ??= await loadOra());
-      const next = await ora.parseOra(await file.arrayBuffer(), name, file.size);
+      const next = type === "psd" ? await (await loadPsd()).parsePsd(buf, name, blob.size) : await ora.parseOra(buf, name, blob.size);
+      await shown;
       if (id !== loadId.current) return ora.releaseOra(next);
       ora.releaseOra(docRef.current);
       setDoc(next);
-      setFmt("ora");
+      setKind(type);
+      setFmt(type);
       setStatus("");
     } catch (e) {
+      await shown;
       if (id === loadId.current) setStatus(e instanceof Error ? e.message : "That file could not be read.");
     } finally {
       if (id === loadId.current) setOpening(false);
@@ -1047,26 +1088,45 @@ function Files() {
   const take = (file: File | undefined) => {
     if (!file) return;
     const ext = file.name.split(".").pop()?.toLowerCase();
-    if (ext === "ora") return void open(file, file.name);
-    if (ext === "ihorse" || ext === "psd") setFmt(ext);
-    setStatus(`${file.name} was not opened: this panel opens .ora files.`);
+    if (ext === "ora" || ext === "psd") return void open(file, file.name);
+    if (ext === "ihorse") setFmt(ext);
+    setStatus(`${file.name} was not opened: this panel opens .psd and .ora files.`);
   };
 
-  const sample = async () => {
-    setStatus("Drawing the sample…");
-    setOpening(true);
-    try {
-      const ora = (lib.current ??= await loadOra());
-      await open(await ora.makeSample(), "sample.ora");
-    } catch {
-      setOpening(false);
-      setStatus("The sample couldn't be drawn in this browser.");
-    }
-  };
+  const sample = () =>
+    open(
+      fetch(SAMPLE.url).then((r) => {
+        if (!r.ok) throw new Error("The sample couldn't be downloaded. Upload a file instead.");
+        return r.blob();
+      }),
+      SAMPLE.name,
+    );
+
+  // The sample opens by itself when the panel comes into view, unless a file
+  // was opened first.
+  useEffect(() => {
+    const el = section.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        seen.disconnect();
+        if (!touched.current) void sample();
+      },
+      { rootMargin: "200px 0px" },
+    );
+    seen.observe(el);
+    return () => seen.disconnect();
+    // sample() only reads refs and setters; the observer runs once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const close = () => {
+    loadId.current++;
+    touched.current = true;
     lib.current?.releaseOra(docRef.current);
     setDoc(null);
+    setOpening(false);
     setStatus("");
   };
 
@@ -1088,7 +1148,7 @@ function Files() {
     setStatus("Writing…");
     try {
       const blob = await (ext === "png" ? ora.makePng(doc) : ext === "psd" ? ora.makePsd(doc) : ora.makeOra(doc));
-      const name = `${doc.fileName.replace(/\.ora$/i, "")}.${ext}`;
+      const name = `${doc.fileName.replace(/\.(ora|psd)$/i, "")}.${ext}`;
       ora.download(blob, name);
       setStatus(`Saved ${name}, ${ora.kb(blob.size)}`);
     } catch (e) {
@@ -1096,17 +1156,17 @@ function Files() {
     }
   };
 
-  // The .ihorse and .psd notes stand in for an open .ora without closing it.
-  const shown = fmt === "ora" ? doc : null;
+  // The .ihorse note stands in for an open file without closing it.
+  const shown = fmt === "ihorse" ? null : doc;
   const showing = shown ? shown.layers.filter((l) => l.visible).length : 0;
 
   return (
-    <section className="ih-pad-3xl pf-band pf-band--rule" id="files">
+    <section ref={section} className="ih-pad-3xl pf-band pf-band--rule" id="files">
       <header className="board__head">
         <h2 className="board__title">Open a layered file, right here.</h2>
         <p className="board__deck">
-          Drop a .ora anywhere on this panel. It isn&rsquo;t uploaded. Hide, reorder and save the layers, then export as
-          PNG, layered PSD or .ora. <Link to="/openraster">More about OpenRaster</Link>
+          Drop a .psd or .ora anywhere on this panel. It isn&rsquo;t uploaded. Hide, reorder and save the layers, then
+          export as PNG, layered PSD or .ora. <Link to="/openraster">More about OpenRaster</Link>
         </p>
       </header>
       <div
@@ -1130,15 +1190,22 @@ function Files() {
           ))}
           <span className="pf-panel__name">{shown?.fileName}</span>
           {shown && (
-            <button type="button" className="cta cta--ink-outline" onClick={close}>
-              Close file
-            </button>
+            <>
+              <button type="button" className="cta cta--ink-outline" onClick={close}>
+                <CloseIcon />
+                Close file
+              </button>
+              <button type="button" className="cta cta--ink" onClick={() => input.current?.click()}>
+                <UploadIcon />
+                Upload file
+              </button>
+            </>
           )}
         </div>
         <input
           ref={input}
           type="file"
-          accept=".ora"
+          accept=".psd,.ora,image/vnd.adobe.photoshop,image/openraster"
           hidden
           onChange={(e) => {
             take(e.target.files?.[0]);
@@ -1189,7 +1256,7 @@ function Files() {
                   ))}
                 </ul>
                 <p className="pf-small">
-                  <FormatNote fmt="ora" />
+                  <FormatNote fmt={kind} />
                 </p>
               </div>
             </div>
@@ -1208,16 +1275,17 @@ function Files() {
         ) : (
           <div className="pf-dropzone">
             {opening && <ViewerLoading tone="light" detail={status} />}
-            {fmt === "ora" ? (
+            {fmt !== "ihorse" ? (
               <>
-                <p className="pf-dropzone__title">Drop a .ora file here</p>
+                <p className="pf-dropzone__title">Drop a .psd or .ora file here</p>
                 <p className="pf-dropzone__sub">The file is opened here, in this tab.</p>
                 <div className="pf-actions">
                   <button type="button" className="cta cta--ink" onClick={() => input.current?.click()}>
-                    Choose a file
+                    <UploadIcon />
+                    Upload file
                   </button>
-                  <button type="button" className="cta cta--ink-outline" onClick={sample}>
-                    Open a sample
+                  <button type="button" className="cta cta--ink-outline" onClick={() => void sample()}>
+                    Open the sample
                   </button>
                 </div>
               </>
