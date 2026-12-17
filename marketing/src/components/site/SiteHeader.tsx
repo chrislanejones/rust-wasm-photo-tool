@@ -1,8 +1,67 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, NavLink, useLocation } from "react-router";
+import {
+  ArrowRight,
+  Blocks,
+  BookOpen,
+  Crop,
+  Droplets,
+  Eraser,
+  FileImage,
+  FileOutput,
+  Files,
+  Grid2x2,
+  History,
+  Images,
+  Info,
+  Layers,
+  LayoutGrid,
+  Map as MapIcon,
+  Minimize2,
+  Palette,
+  PenLine,
+  Save,
+  Scaling,
+  Scissors,
+  SlidersHorizontal,
+  Stamp,
+  type LucideIcon,
+} from "lucide-react";
 import { EDITOR_URL } from "../../config";
-import { ALL_TOOLS, LEARN, TOOL_GROUPS } from "../../site/nav";
+import { ALL_TOOLS, LEARN, MENU_LEARN, MENU_TOOLS, type MenuIcon, type Runs } from "../../site/nav";
 import { SearchIcon } from "../Icons";
+
+const ICONS: Record<MenuIcon, LucideIcon> = {
+  sliders: SlidersHorizontal,
+  scissors: Scissors,
+  eraser: Eraser,
+  stamp: Stamp,
+  crop: Crop,
+  scaling: Scaling,
+  minimize: Minimize2,
+  images: Images,
+  pen: PenLine,
+  droplets: Droplets,
+  grid: Grid2x2,
+  all: LayoutGrid,
+  book: BookOpen,
+  map: MapIcon,
+  info: Info,
+  blocks: Blocks,
+  palette: Palette,
+  history: History,
+  save: Save,
+  layers: Layers,
+  files: Files,
+  "file-image": FileImage,
+  "file-output": FileOutput,
+};
+
+/** What the card says about a tool that is not wholly in the browser. */
+const SERVER_NOTE: Partial<Record<Runs, string>> = {
+  server: "Runs on a server",
+  both: "AI pass on a server",
+};
 
 type Drop = "tools" | "learn" | null;
 
@@ -11,14 +70,14 @@ interface Hover {
   title: string;
   desc: string;
   to: string;
-  key: string;
+  srv?: string;
 }
 
 const PRINCIPLE = {
   tools: {
     eye: "The principle",
     title: "An image editor with no upload.",
-    desc: "Your pictures stay on your computer. Every tool below says which parts do, and which need a server.",
+    desc: "Your pictures stay on your computer. Point at a tool to see what it does, and whether any part of it needs a server.",
     to: "/image-editor-no-upload",
     foot: "The no-upload page",
   },
@@ -141,33 +200,7 @@ export default function SiteHeader({ onOpenSearch, searchOpen = false }: Props) 
   };
 
   const pr = drop ? PRINCIPLE[drop] : PRINCIPLE.tools;
-  const cols =
-    drop === "learn"
-      ? [
-          { name: "How it works", items: LEARN.slice(0, 3) },
-          { name: "What it does", items: LEARN.slice(3, 6) },
-          { name: "The project", items: LEARN.slice(6) },
-        ].map((c) => ({
-          name: c.name,
-          items: c.items.map((i) => ({
-            to: i.to,
-            title: i.title,
-            desc: i.desc,
-            srv: false,
-            hover: { eye: `Learn · ${i.title}`, title: i.desc, desc: i.detail, to: i.to, key: i.to },
-          })),
-        }))
-      : TOOL_GROUPS.map((g) => ({
-          name: g.name,
-          items: g.tools.map((t) => ({
-            to: t.to,
-            title: t.title,
-            desc: t.desc,
-            srv: t.runs === "server",
-            hover: { eye: g.name, title: t.title, desc: t.detail, to: t.to, key: t.to },
-          })),
-        }));
-  const count = cols.reduce((n, c) => n + c.items.length, 0);
+  const cols = drop === "learn" ? MENU_LEARN : MENU_TOOLS;
 
   return (
     <header className="ih-header" ref={headerRef}>
@@ -226,35 +259,37 @@ export default function SiteHeader({ onOpenSearch, searchOpen = false }: Props) 
           className="mn-panel"
           id="ih-panel"
           onMouseLeave={() => setHover(null)}
-          // Columns share their rows (site.css, subgrid), so each row is as tall
-          // as its tallest item and the dividers run level across the panel.
-          style={{ "--mn-cols": cols.length, "--mn-rows": Math.max(...cols.map((c) => c.items.length)) } as CSSProperties}
+          style={{ "--mn-cols": cols.length } as CSSProperties}
         >
-          <p className="ih-tab">
-            {drop === "learn" ? "Learn" : "Tools"} · {count} pages
-          </p>
           <div className="mn-feat" aria-live="polite">
             <span className="mn-feat__eye">{hover ? hover.eye : pr.eye}</span>
             <strong>{hover ? hover.title : pr.title}</strong>
             <p>{hover ? hover.desc : pr.desc}</p>
-            <Link to={hover ? hover.to : pr.to}>{hover ? hover.title : pr.foot} →</Link>
+            {hover?.srv && <span className="mn-srv">{hover.srv}</span>}
+            <Link to={hover ? hover.to : pr.to}>
+              {hover ? hover.title : pr.foot}
+              <ArrowRight aria-hidden="true" size={18} strokeWidth={2} />
+            </Link>
           </div>
           {cols.map((c) => (
             <div className="mn-col" key={c.name}>
               <h3>{c.name}</h3>
-              {c.items.map((i) => (
-                <Link
-                  key={i.to}
-                  to={i.to}
-                  className={hover?.key === i.to ? "mn-item mn-on" : "mn-item"}
-                  onMouseEnter={() => setHover(i.hover)}
-                  onFocus={() => setHover(i.hover)}
-                >
-                  <strong>{i.title}</strong>
-                  <span>{i.desc}</span>
-                  {i.srv && <span className="mn-srv">server</span>}
-                </Link>
-              ))}
+              {c.links.map((l) => {
+                const Icon = ICONS[l.icon];
+                const card: Hover = { eye: c.name, title: l.title, desc: l.desc, to: l.to, srv: l.runs && SERVER_NOTE[l.runs] };
+                return (
+                  <Link
+                    key={l.to}
+                    to={l.to}
+                    className={hover?.to === l.to ? "mn-item mn-on" : "mn-item"}
+                    onMouseEnter={() => setHover(card)}
+                    onFocus={() => setHover(card)}
+                  >
+                    <Icon aria-hidden="true" size={22} strokeWidth={1.75} />
+                    <span>{l.label}</span>
+                  </Link>
+                );
+              })}
             </div>
           ))}
         </div>
