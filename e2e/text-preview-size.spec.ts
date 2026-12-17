@@ -127,8 +127,14 @@ async function committedInk(page: Page, blank: number[], t: Text): Promise<Band[
 /** The preview's ink, one band per line, canvas px: a screenshot of the open
  *  textarea (every SVG overlay hidden, no caret) against `before`, the
  *  same page before the text was there. Scans `margin` px around the
- *  textarea, so a preview that is drawn outside its own element still counts. */
-async function previewInk(page: Page, before: Buffer, margin = 40): Promise<Band[]> {
+ *  textarea, so a preview that is drawn outside its own element still counts.
+ *
+ *  Waits first for the preview to be laid out at the ENGINE's em (ADR-106):
+ *  until `text_em_ratio` reaches the text metrics cache, the textarea is drawn
+ *  at the plain CSS em, 11–13% wider (1 / ratio). A fixed wait read that fallback
+ *  under the full suite's load (12-17: Liberation Mono 48 measured 224 px of
+ *  preview ink against 197 committed, 197 / 224 = Mono's 0.883). */
+async function previewInk(page: Page, before: Buffer, em: { face: string; size: number }, margin = 40): Promise<Band[]> {
   // Over empty canvas, so the Text tool's hover outline (a dashed div around
   // the text under the pointer) is gone.
   const empty = await screenPoint(page, 1150, 870);
@@ -137,6 +143,21 @@ async function previewInk(page: Page, before: Buffer, margin = 40): Promise<Band
   // also makes it the Align target, whose dashed outline would read as ink.
   const hide = await page.addStyleTag({ content: "svg{visibility:hidden!important} textarea{caret-color:transparent!important}" });
   await page.evaluate(() => document.fonts.ready);
+  // The canvas is at 1:1 (checked in `open`), so the engine's em in screen px
+  // is size × ratio.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async ([face, size]) => {
+          const ta = document.querySelector("textarea");
+          if (!ta) return Infinity;
+          const want = (size as number) * (await window.__annotationTool.text_em_ratio(face as string, false));
+          return Math.abs(parseFloat(getComputedStyle(ta).fontSize) - want);
+        }, [em.face, em.size] as const),
+      { message: "the preview is laid out at the engine's em (ADR-106)" },
+    )
+    .toBeLessThan(0.05);
+  // The hover outline and caret, hidden above, settle in this time.
   await page.waitForTimeout(300);
   const after = await page.screenshot();
   await hide.evaluate((el) => el.remove());
@@ -246,7 +267,7 @@ for (const face of FACES) {
         const at = await screenPoint(page, t.x + t.tile_w / 2, t.y + t.tile_h / 2);
         await page.mouse.click(at.x, at.y);
         await expect(page.locator("textarea").first()).toHaveValue("HHHHHHHH");
-        const preview = await previewInk(page, before);
+        const preview = await previewInk(page, before, { face: face.id, size });
         console.log(`[text-preview-size] ${JSON.stringify({ face: face.label, size, preview, committed })}`);
         expectSameInk(preview, committed, `${face.label} ${size}`);
         if (preview.length === 1)
@@ -294,7 +315,7 @@ for (const boxed of [false, true]) {
         await page.mouse.move(nw.x + nw.width / 2 + 300, nw.y + nw.height / 2 + 240, { steps: 10 });
         await page.mouse.up();
       }
-      const preview = await previewInk(page, before);
+      const preview = await previewInk(page, before, { face: "", size: 48 });
       await commitAway(page);
       await expect.poll(async () => (await texts(page)).length).toBe(1);
       const [t] = await texts(page);
@@ -327,7 +348,7 @@ test("a paragraph in a 300 px box breaks into the same lines in the preview and 
   await input.fill(
     "The quick brown fox jumps over the lazy dog while five boxing wizards jump quickly and Jim fixes the tired jukebox.",
   );
-  const preview = await previewInk(page, before);
+  const preview = await previewInk(page, before, { face: "", size: 32 });
   await commitAway(page);
   const [t] = await texts(page);
   expect(Math.abs(t.wrap_width - 300), `box ${t.wrap_width}`).toBeLessThanOrEqual(1);
@@ -355,7 +376,7 @@ test("a rotated text opens on its committed pixels", async ({ page }) => {
   const at = await screenPoint(page, t.x + t.tile_offset_x + t.tile_w / 2, t.y + t.tile_offset_y + t.tile_h / 2);
   await page.mouse.click(at.x, at.y);
   await expect(page.locator("textarea").first()).toHaveValue("HHHHHHHH");
-  const preview = await previewInk(page, before, 120);
+  const preview = await previewInk(page, before, { face: "", size: 48 }, 120);
   console.log(`[text-preview-size] ${JSON.stringify({ rotated: 30, preview, committed })}`);
   // A rotated line is one band from its top corner to its bottom one: its
   // extents are the four edges of the rotated ink.
