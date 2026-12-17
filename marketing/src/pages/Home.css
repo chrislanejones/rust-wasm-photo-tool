@@ -871,8 +871,13 @@
   padding-top: var(--space-md);
   border-top: 1px solid var(--b-rule-soft);
 }
-.pf-dark .pf-links {
-  border-top-color: var(--color-rule);
+.pf-toolpages {
+  padding-block: var(--space-xl);
+  border-bottom: 1px solid var(--b-rule-soft);
+}
+.pf-toolpages .pf-links {
+  padding-top: 0;
+  border-top: 0;
 }
 .pf-links ul {
   display: flex;
@@ -960,6 +965,21 @@
 .pf-sw .pf-sw__lead {
   max-width: 51ch;
   font-size: clamp(17px, 1.5vw, 20px);
+}
+/* A live copy and an invisible copy of the other state share one grid cell
+   (Steady and IntroText in Home.tsx), so the switch changes no box's size. */
+.pf-sw__steady {
+  display: grid;
+}
+span.pf-sw__steady {
+  display: inline-grid;
+  justify-items: center;
+}
+.pf-sw__steady > * {
+  grid-area: 1 / 1;
+}
+.pf-sw__ghost {
+  visibility: hidden;
 }
 .pf-sw__action {
   display: flex;
@@ -1296,16 +1316,20 @@
   flex-direction: column;
   gap: var(--space-sm);
 }
+/* Compact density (docs/06.1 §12), as in the editor's own Layers panel: one
+   list with hairline rows rather than a pill per layer, and as tall as the
+   preview beside it, so a 15-layer file shows twice as many rows at once. */
 .pf-layers ul {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  max-height: 17.5rem;
+  flex: 1 1 0;
+  min-height: 12rem;
   margin: 0;
-  padding: 0 var(--space-xs) 0 0;
+  padding: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
+  border: 1px solid var(--b-rule-soft);
+  border-radius: var(--radius-sm);
+  background: oklch(95% 0.012 75);
 }
 .pf-layers ul:focus-visible {
   outline: 2px solid var(--b-accent);
@@ -1314,11 +1338,11 @@
 .pf-layers li {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-md);
-  border: 1px solid var(--b-rule-soft);
-  border-radius: var(--radius-pill);
-  background: oklch(95% 0.012 75);
+  gap: var(--space-2xs);
+  padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-sm);
+}
+.pf-layers li + li {
+  border-top: 1px solid var(--b-rule-soft);
 }
 .pf-layers li > span {
   flex: 1 1 auto;
@@ -1353,6 +1377,26 @@
 .pf-ib:disabled {
   opacity: 0.4;
   cursor: default;
+}
+/* A mouse gets the editor's 32px row buttons; touch keeps the 44px target. */
+@media (pointer: fine) {
+  .pf-layers .pf-ib {
+    width: 32px;
+    height: 32px;
+  }
+  .pf-layers .pf-ib svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+/* Once the list wraps under the preview it has no height to match: it holds
+   its rows, up to about eight, and scrolls past that. */
+@media (max-width: 760px) {
+  .pf-layers ul {
+    flex: none;
+    min-height: 0;
+    max-height: 22rem;
+  }
 }
 .pf-seg:focus-visible,
 .pf-ib:focus-visible {

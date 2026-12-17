@@ -85,6 +85,7 @@ export default function Home() {
       <Hero />
       <Jobs />
       <Tools />
+      <ToolPages />
       <Runs />
       <Files />
       <Naji />
@@ -811,8 +812,16 @@ function Tools() {
           </button>
         </div>
       </div>
-      {/* Every tool page, one click from home. */}
-      <nav aria-label="Tool pages" className="pf-links">
+    </section>
+  );
+}
+
+/* Every tool page, one click from home: a light strip between the dark tool
+ * rail and the switch band, so the two dark bands never run together. */
+function ToolPages() {
+  return (
+    <nav aria-label="Tool pages" className="pf-band pf-toolpages">
+      <div className="pf-links">
         <p className="pf-label">Each tool has a page</p>
         <ul>
           {ALL_TOOLS.map((x) => (
@@ -821,8 +830,8 @@ function Tools() {
             </li>
           ))}
         </ul>
-      </nav>
-    </section>
+      </div>
+    </nav>
   );
 }
 
@@ -891,6 +900,34 @@ const RUNS_COPY = {
   },
 } as const;
 
+/* The live text, with the other state's text laid invisibly in the same cell,
+ * so a box is always as tall and as wide as the longer of the two and flipping
+ * the switch moves nothing around it. Only the live copy is read out. */
+function Steady({ now, other }: { now: ReactNode; other: ReactNode }) {
+  return (
+    <span className="pf-sw__steady">
+      <span>{now}</span>
+      <span aria-hidden="true" className="pf-sw__ghost">
+        {other}
+      </span>
+    </span>
+  );
+}
+
+function IntroText({ copy, live }: { copy: (typeof RUNS_COPY)["on" | "off"]; live: boolean }) {
+  return (
+    <div aria-hidden={live ? undefined : true} className={live ? undefined : "pf-sw__ghost"}>
+      <p className="pf-sw__cap">{copy.cap}</p>
+      <h2 className="pf-sw__title" id={live ? "runs-title" : undefined} aria-live={live ? "polite" : undefined}>
+        {copy.title[0]}
+        <br />
+        {copy.title[1]}
+      </h2>
+      <p className="pf-sw__lead">{copy.lead}</p>
+    </div>
+  );
+}
+
 function RunsTable({ rows, online, sizer = false }: { rows: typeof OPS; online: boolean; sizer?: boolean }) {
   const r = (role: string) => (sizer ? undefined : role);
   return (
@@ -906,7 +943,11 @@ function RunsTable({ rows, online, sizer = false }: { rows: typeof OPS; online: 
           <strong role={r("rowheader")}>{o.op}</strong>
           <p role={r("cell")}>{o.detail}</p>
           <span role={r("cell")} className="pf-sw__tag">
-            {o.where === "local" ? "In your browser" : online ? "Online · optional" : "Online · off"}
+            {o.where === "local" ? (
+              "In your browser"
+            ) : (
+              <Steady now={online ? "Online · optional" : "Online · off"} other={online ? "Online · off" : "Online · optional"} />
+            )}
           </span>
         </div>
       ))}
@@ -919,19 +960,15 @@ function Runs() {
   const [where, setWhere] = useState<Filter>("all");
   const shown = OPS.filter((o) => where === "all" || o.where === where);
   const copy = online ? RUNS_COPY.on : RUNS_COPY.off;
+  const otherCopy = online ? RUNS_COPY.off : RUNS_COPY.on;
 
   return (
     <section className={online ? "pf-sw pf-sw--on" : "pf-sw"} id="runs" aria-labelledby="runs-title">
       <div className="pf-sw__in">
         <div className="pf-sw__intro">
-          <div>
-            <p className="pf-sw__cap">{copy.cap}</p>
-            <h2 className="pf-sw__title" id="runs-title" aria-live="polite">
-              {copy.title[0]}
-              <br />
-              {copy.title[1]}
-            </h2>
-            <p className="pf-sw__lead">{copy.lead}</p>
+          <div className="pf-sw__steady">
+            <IntroText copy={copy} live />
+            <IntroText copy={otherCopy} live={false} />
           </div>
           <div className="pf-sw__action">
             <b id="runs-switch">Online features</b>
@@ -959,8 +996,8 @@ function Runs() {
                 Online tools
               </button>
             </div>
-            <p className="pf-sw__hint" id="runs-hint">
-              {copy.hint}
+            <p className="pf-sw__hint">
+              <Steady now={<span id="runs-hint">{copy.hint}</span>} other={otherCopy.hint} />
             </p>
             <p className="pf-sw__disclaim">Preview only · Your settings won&rsquo;t change</p>
           </div>
