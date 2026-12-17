@@ -3,6 +3,8 @@
 // error type the toasts show as written, and the limits. The codec itself
 // (codec.ts) and ag-psd load only when a PSD is really opened or saved.
 
+import { MB } from "@/lib/format";
+
 export const PSD_EXTENSION = ".psd";
 /** Photoshop's Large Document Format: the same file with wider fields, read
  *  by the same codec within the same limits (Night 2). Opened, never written. */
@@ -53,5 +55,6 @@ export const PSD_MAX_LAYERS = 500;
  */
 export const PSD_MEMORY_CAP = 1024 * 1024 * 1024;
 
-const MB = 1024 * 1024;
+/** Bytes as whole MB, rounded up, in decimal units (#204): the 1 GiB cap
+ *  above reads "1,074 MB". */
 export const formatMB = (bytes: number) => `${Math.ceil(bytes / MB).toLocaleString("en-US")} MB`;

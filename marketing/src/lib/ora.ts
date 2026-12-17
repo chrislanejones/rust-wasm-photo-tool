@@ -42,8 +42,9 @@ const OPS: Record<string, GlobalCompositeOperation> = {
   "svg:dst-atop": "destination-atop",
 };
 
+/** A saved file's size in decimal units, as the app counts (1 KB = 1,000 bytes). */
 export const kb = (n: number) =>
-  n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`;
+  n < 1_000 ? `${n} B` : n < 999_500 ? `${Math.round(n / 1_000)} KB` : `${(n / 1_000_000).toFixed(1)} MB`;
 
 /* ── ZIP ──────────────────────────────────────────────────────────────────
  * A .ora needs two of ZIP's features: stored entries and deflated entries.

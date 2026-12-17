@@ -158,10 +158,10 @@ test("decline adds nothing; a 51st photo and a 60 MB one are refused with the re
   const { phone } = await pairUp(browser, context, page);
   const dir = test.info().outputPath("picks");
   mkdirSync(dir, { recursive: true });
-  // The 60 MB file is made here, never committed. Its size refuses it, so its
-  // bytes (zeros) are never read.
+  // The 60 MB file (60,000,000 bytes: MB is decimal, #204) is made here, never
+  // committed. Its size refuses it, so its bytes (zeros) are never read.
   const huge = join(dir, "huge.png");
-  writeFileSync(huge, Buffer.alloc(60 * 1024 * 1024));
+  writeFileSync(huge, Buffer.alloc(60_000_000));
   const tiny = Array.from({ length: 51 }, (_, i) => {
     const p = join(dir, `tiny-${i}.png`);
     writeFileSync(p, syntheticPng(8, 8, 100 + i));

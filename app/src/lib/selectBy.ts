@@ -4,6 +4,7 @@
 // The ticks ARE Batch's Exceptions (ADR-079), so "Select ▾ Portrait" followed
 // by Batch gives the portraits their own settings.
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
+import { KB, MB } from "@/lib/format";
 
 export type SelectRule =
   | { kind: "portrait" }
@@ -62,12 +63,13 @@ export function applyRule(
   return next;
 }
 
-/** "1.5 MB" / "300 KB" → bytes; a bare number is KB. Null when unreadable. */
+/** "1.5 MB" / "300 KB" → bytes; a bare number is KB. Decimal units (#204):
+ *  "300 KB" is 300,000 bytes, "2 MB" 2,000,000. Null when unreadable. */
 export function parseSize(text: string): number | null {
   const m = /^\s*(\d+(?:\.\d+)?)\s*(kb|k|mb|m|b)?\s*$/i.exec(text);
   if (!m) return null;
   const n = Number(m[1]);
   const unit = (m[2] ?? "kb").toLowerCase();
-  const bytes = unit.startsWith("m") ? n * 1024 * 1024 : unit === "b" ? n : n * 1024;
+  const bytes = unit.startsWith("m") ? n * MB : unit === "b" ? n : n * KB;
   return Number.isFinite(bytes) && bytes >= 0 ? Math.round(bytes) : null;
 }

@@ -25,8 +25,10 @@ import {
   type InstalledPlugin,
 } from "@/lib/plugins";
 import { useInstalledPlugins, usePluginOn, usePluginsAllowed } from "@/hooks/usePlugins";
+import { MB } from "@/lib/format";
 
-const MAX_FILE_BYTES = 4 * 1024 * 1024;
+/** 4 MB, decimal like the message that names it (#204). */
+const MAX_FILE_BYTES = 4 * MB;
 
 function PluginRow({ plugin, allowed }: { plugin: InstalledPlugin; allowed: boolean }) {
   const on = usePluginOn(plugin.id);

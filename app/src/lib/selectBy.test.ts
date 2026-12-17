@@ -42,7 +42,7 @@ describe("Select by", () => {
   });
 
   it("Larger than compares the stored file size", () => {
-    expect([...applyRule(gallery, none, { kind: "larger", bytes: 500 * 1024 }, none, false)]).toEqual([
+    expect([...applyRule(gallery, none, { kind: "larger", bytes: 500_000 }, none, false)]).toEqual([
       "wide",
       "tall2",
     ]);
@@ -61,10 +61,15 @@ describe("Select by", () => {
     ]);
   });
 
-  it("parseSize reads KB, MB and bare numbers", () => {
-    expect(parseSize("300")).toBe(300 * 1024);
-    expect(parseSize("1.5 MB")).toBe(1.5 * 1024 * 1024);
-    expect(parseSize("250kb")).toBe(250 * 1024);
+  it("parseSize reads KB, MB and bare numbers, in decimal units (#204)", () => {
+    expect(parseSize("300")).toBe(300_000);
+    expect(parseSize("1.5 MB")).toBe(1_500_000);
+    expect(parseSize("250kb")).toBe(250_000);
+    expect(parseSize("200kb")).toBe(200_000);
+    expect(parseSize("2mb")).toBe(2_000_000);
+    expect(parseSize("2 m")).toBe(2_000_000);
+    expect(parseSize("40 k")).toBe(40_000);
+    expect(parseSize("900 b")).toBe(900);
     expect(parseSize("big")).toBeNull();
   });
 });

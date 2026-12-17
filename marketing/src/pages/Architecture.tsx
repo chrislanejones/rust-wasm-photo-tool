@@ -255,7 +255,7 @@ const GROUPS: Group[] = [
       ],
       [
         "transfers.ts",
-        "Beta phone → computer inbox · 50 photos, 50 MiB each",
+        "Beta phone → computer inbox · 50 photos, 50 MB each",
         "free pro",
       ],
       [

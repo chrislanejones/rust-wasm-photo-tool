@@ -64,6 +64,13 @@ describe("sendOne", () => {
     expect(await sendOne(photo(), "Phone", d)).toEqual({ ok: false, message: "Storage full: 12 MB left, and this photo is 20 MB." });
   });
 
+  it("50 MB is 50,000,000 bytes, and the refusal says so in the same units (#204)", async () => {
+    expect(MAX_BYTES).toBe(50_000_000);
+    const d = deps();
+    const big = { name: "big.jpg", type: "image/jpeg", size: 60_000_000 } as File;
+    expect(await sendOne(big, "Phone", d)).toEqual({ ok: false, message: "Too big: 60.0 MB. The limit is 50 MB a photo." });
+  });
+
   it("refuses an over-50 MB file before any network call", async () => {
     const d = deps();
     const big = { name: "big.jpg", type: "image/jpeg", size: MAX_BYTES + 1 } as File;

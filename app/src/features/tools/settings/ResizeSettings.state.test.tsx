@@ -292,7 +292,7 @@ describe('Resize & Compress: the two image-weight meters', () => {
     await render2(30_000);
     expect(fill('weight-meter-limit').style.width).toBe('100%');
     expect(track('weight-meter-limit').dataset.tone).toBe('destructive');
-    expect(screen.getByTestId('weight-meter-limit').textContent).toMatch(/29 KB \/ 20 KB · Over/);
+    expect(screen.getByTestId('weight-meter-limit').textContent).toMatch(/30 KB \/ 20 KB · Over/);
     expect(track('weight-meter-limit').getAttribute('aria-label')).toMatch(/150% of Google's limit, over/);
     // 30 KB of 40 KB: a 25% saving, under the 50% line → amber.
     expect(track('weight-meter-upload').dataset.tone).toBe('warning');
