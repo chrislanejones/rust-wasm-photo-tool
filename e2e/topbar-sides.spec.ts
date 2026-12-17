@@ -155,8 +155,20 @@ for (const width of [1001, 1025, 1050]) {
     // The account slot too: keyless it is a skeleton, not a button, so
     // nothingOverlaps does not see it. With the voice mic in the row (12-05)
     // it ended 42 px past the bar's right edge at 1001.
+    // Below 1040 px with both panels docked it is not in the bar at all
+    // (Chris, 12-17: fold the user button into Settings): signed in, its
+    // ~30 px spilled past the bar's edge. The Settings footer holds it.
+    const slot = bar(page).getByTestId("auth-slot-skeleton").or(bar(page).getByRole("button", { name: "Sign in" }));
+    if (width < 1040) {
+      await expect(slot, "no account slot in the bar below 1040 px").toHaveCount(0);
+      await expect(bar(page).getByRole("button", { name: "Settings" })).toHaveAttribute("title", /account/i);
+      await bar(page).getByRole("button", { name: "Settings" }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByTestId("auth-slot-skeleton").or(dialog.getByRole("button", { name: "Sign in" }))).toHaveCount(1);
+      return;
+    }
     const b = (await bar(page).boundingBox())!;
-    const user = (await bar(page).getByTestId("auth-slot-skeleton").or(bar(page).getByRole("button", { name: "Sign in" })).boundingBox())!;
+    const user = (await slot.boundingBox())!;
     expect(user.x + user.width, "the account slot inside the bar").toBeLessThanOrEqual(b.x + b.width + 0.5);
   });
 }
