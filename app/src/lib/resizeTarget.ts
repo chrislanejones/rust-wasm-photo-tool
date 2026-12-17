@@ -13,6 +13,8 @@
 // photo is exactly the typed size. The border scales with the photo; the
 // saved file excludes it either way.
 
+import { KB } from "@/lib/format";
+
 export interface Rect {
   x: number;
   y: number;
@@ -62,6 +64,6 @@ export function documentSizeForPhoto(
 
 /** Why an Apply did not change the stored file, in one sentence. */
 export function keptOriginalMessage(newBytes: number, oldBytes: number): string {
-  const kb = (b: number) => `${Math.max(1, Math.round(b / 1024))} KB`;
+  const kb = (b: number) => `${Math.max(1, Math.round(b / KB))} KB`;
   return `Not applied: the new file would be ${kb(newBytes)}, bigger than the ${kb(oldBytes)} it is now.`;
 }

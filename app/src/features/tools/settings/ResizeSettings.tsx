@@ -23,6 +23,7 @@ import { ControlCluster, ToolPanel } from "@/components/ui/tool-panel";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { ActionTile } from "@/components/ui/action-tile";
 import { WeightMeter } from "@/components/ui/weight-meter";
+import { KB, MB } from "@/lib/format";
 
 /** Resampling method → Rust filter code (see `resize_with_filter`). */
 const FILTER_CODE = {
@@ -114,8 +115,9 @@ interface ResizeSettingsProps {
 const AUTO_MAX_SIDE = 2500;
 const AUTO_QUALITIES = [75, 70, 65, 60, 55, 50] as const;
 
+/** Decimal units (#204): 1 KB = 1,000 bytes. */
 function kb(bytes: number): string {
-  return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return bytes >= MB ? `${(bytes / MB).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / KB))} KB`;
 }
 
 export function ResizeSettings({

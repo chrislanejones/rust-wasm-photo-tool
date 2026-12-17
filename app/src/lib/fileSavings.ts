@@ -1,7 +1,7 @@
 // Batch › Resize & Compress › "file savings" (Night 3, web optimization): one
 // line over a finished run's rows, from the same bytes the rows show.
 //
-//   File savings: 12 images · 8.4 MiB → 2.1 MiB · 75% smaller
+//   File savings: 12 images · 8.4 MB → 2.1 MB · 75% smaller
 //   2 over their limit · Left out: 1 failed, 3 not processed
 //
 // What counts, row by row (one row per photo — a photo reported twice, as a
@@ -18,7 +18,8 @@
 // group's Under target (Main and Exceptions can differ). It stays in the
 // totals — it is a real file — and is named separately.
 //
-// Units are Batch's: 1,024 bytes, labelled KiB / MiB (lib/batchResize `kib`).
+// Units are decimal, labelled KB / MB: 1 KB = 1,000 bytes (#204, 12-16).
+import { KB, MB } from "@/lib/format";
 
 export interface SavingsRow {
   id: string;
@@ -73,13 +74,13 @@ export function fileSavings(rows: readonly SavingsRow[], total: number): FileSav
   return s;
 }
 
-/** "980 bytes", "412 KiB", "8.4 MiB" — Batch's 1,024-byte units. */
-export function binarySize(bytes: number): string {
+/** "980 bytes", "412 KB", "8.4 MB" — decimal units. */
+export function decimalSize(bytes: number): string {
   const b = Math.max(0, Math.round(bytes));
-  if (b < 1024) return `${b.toLocaleString("en-US")} bytes`;
-  if (b < 1024 * 1024) return `${Math.round(b / 1024).toLocaleString("en-US")} KiB`;
-  const mib = b / (1024 * 1024);
-  return `${mib.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MiB`;
+  if (b < KB) return `${b.toLocaleString("en-US")} bytes`;
+  const kb = Math.round(b / KB);
+  if (kb < 1_000) return `${kb.toLocaleString("en-US")} KB`;
+  return `${(b / MB).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`;
 }
 
 /** "75% smaller". Never rounds a real saving to 0% or a remaining file to
@@ -99,7 +100,7 @@ const n = (count: number, one: string, many = `${one}s`) => `${count.toLocaleStr
 export function fileSavingsText(s: FileSavings): { head: string | null; notes: string | null } {
   const head =
     s.images > 0
-      ? `${n(s.images, "image")} · ${binarySize(s.before)} → ${binarySize(s.after)} · ${percentSmaller(s.before, s.after)}`
+      ? `${n(s.images, "image")} · ${decimalSize(s.before)} → ${decimalSize(s.after)} · ${percentSmaller(s.before, s.after)}`
       : null;
   const leftOut = [
     s.failed ? `${s.failed.toLocaleString("en-US")} failed` : null,

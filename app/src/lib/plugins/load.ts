@@ -21,6 +21,7 @@ import {
   type PluginManifest,
   type PluginModule,
 } from "./types";
+import { MB } from "@/lib/format";
 
 /** Ids the built-in pickers already use; a plugin format may not claim one.
  *  Checked on EVERY load, stored plugins included, and a hit rejects the
@@ -40,8 +41,9 @@ export function isBuiltInFormatId(id: string): boolean {
 }
 
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
-/** A plugin file bigger than this is almost certainly not a plugin. */
-const MAX_PLUGIN_BYTES = 4 * 1024 * 1024;
+/** A plugin file bigger than this is almost certainly not a plugin. 4 MB,
+ *  decimal like the message that names it (#204). */
+const MAX_PLUGIN_BYTES = 4 * MB;
 
 function isRecord(x: unknown): x is Record<string, unknown> {
   return typeof x === "object" && x !== null;

@@ -2,6 +2,7 @@
 // engine, nothing that imports `stamp_tool`. A phone never loads the engine
 // (#288), and this file is what the phone's Send to computer runs.
 import { withTimeout } from "@/lib/withTimeout";
+import { MB } from "@/lib/format";
 
 /** One of the five labels the server keeps (convex/transfers.ts DEVICE_LABELS). */
 export type DeviceLabel = "iPhone" | "iPad" | "Android phone" | "Android tablet" | "Phone";
@@ -51,9 +52,11 @@ export function uploadContentType(file: { name: string; type: string }): string 
   return TYPE_BY_EXTENSION[ext] ?? "application/octet-stream";
 }
 
-/** Same limits as the server (convex/transfers.ts). Checked here too, so a
- *  phone doesn't upload 80 MB just to be told it is too big. */
-export const MAX_BYTES = 50 * 1024 * 1024;
+/** The server's limit (convex/transfers.ts), checked here too, so a phone
+ *  doesn't upload 80 MB just to be told it is too big. Decimal, like the
+ *  message (#204): 50 MB is 50,000,000 bytes. The server counts 50 MiB
+ *  (52,428,800), so this is never looser than it. */
+export const MAX_BYTES = 50 * MB;
 
 /** An upload's backstop: a minute, plus time for the file at a slow 100 KB/s.
  *  A flat minute (the share snapshot's) is too short for a 30 MB photo on a
@@ -102,7 +105,7 @@ export async function sendOne(
   signal?: AbortSignal,
 ): Promise<SendOutcome> {
   if (file.size > MAX_BYTES) {
-    return { ok: false, message: `Too big: ${(file.size / 1024 / 1024).toFixed(1)} MB. The limit is 50 MB a photo.` };
+    return { ok: false, message: `Too big: ${(file.size / MB).toFixed(1)} MB. The limit is ${MAX_BYTES / MB} MB a photo.` };
   }
   if (signal?.aborted) return { ok: false, message: "Canceled.", canceled: true };
   try {

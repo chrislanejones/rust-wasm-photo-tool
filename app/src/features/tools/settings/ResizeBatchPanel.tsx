@@ -1,5 +1,5 @@
 // Batch › Resize & Compress (Night 10-28, 227). One width (or long edge), one
-// format, one quality, and an optional "under N KiB" target, for Main and for
+// format, one quality, and an optional "under N KB" target, for Main and for
 // Exceptions, in ONE pass — the shape Batch › Crop runs in.
 //
 // HOW EACH PHOTO IS DONE
@@ -17,7 +17,7 @@
 // too: re-encoding it would throw away the vector.
 //
 // FILE SAVINGS (Night 3, web optimization): once a run ends, the results say
-// what it saved over the rows themselves — "12 images · 8.4 MiB → 2.1 MiB ·
+// what it saved over the rows themselves — "12 images · 8.4 MB → 2.1 MB ·
 // 75% smaller" — with files over their limit and files left out named apart
 // (lib/fileSavings.ts). Stop ends a run between photos; what was done stays
 // done and counted, the rest is "not processed".
@@ -41,11 +41,12 @@ import { encodeRgba, extFromMime, formatFromMime, type ExportFormat } from "@/li
 import { documentSizeForPhoto } from "@/lib/resizeTarget";
 import {
   encodeUnder,
-  kib,
+  kb,
   resizeTarget,
   resolveFormat,
   type BatchResizeLook,
   type ResizeFormat,
+  underBytes,
 } from "@/lib/batchResize";
 import { batchOutcome } from "@/lib/batchOutcome";
 import { fileSavings, fileSavingsText } from "@/lib/fileSavings";
@@ -101,7 +102,7 @@ interface Props {
   syncState: () => void;
 }
 
-/** Encode `pixels` in `format` under the look's quality and KiB target. Each
+/** Encode `pixels` in `format` under the look's quality and KB target. Each
  *  encode gets its own copy: the worker path detaches the buffer. */
 async function encodeLook(pixels: Uint8Array, w: number, h: number, format: ExportFormat, look: BatchResizeLook) {
   const encode = async (q: number): Promise<Blob> => {
@@ -112,7 +113,7 @@ async function encodeLook(pixels: Uint8Array, w: number, h: number, format: Expo
     }
     return encodeRgba(pixels.slice(), w, h, format, q / 100);
   };
-  return encodeUnder(encode, look.quality, look.underKB === null ? null : look.underKB * 1024);
+  return encodeUnder(encode, look.quality, underBytes(look));
 }
 
 /** The stored-entry patch for a written file — the same fields
@@ -133,8 +134,6 @@ function writtenPatch(blob: Blob, format: ExportFormat, quality: number, key: st
   } satisfies Partial<PhotoEntry>;
 }
 
-/** A row's Under target in bytes. */
-const limitOf = (l: BatchResizeLook) => (l.underKB === null ? null : l.underKB * 1024);
 
 /** The summary over the rows, once a run has ended. */
 const ROW_SUMMARY: Record<ResizeRow["status"], string> = {
@@ -146,9 +145,9 @@ const ROW_SUMMARY: Record<ResizeRow["status"], string> = {
 
 /** A kept row's note: why, and — with a target — whether the kept file is over it. */
 function keptNote(bytes: number, l: BatchResizeLook): string {
-  const limit = limitOf(l);
+  const limit = underBytes(l);
   return limit !== null && bytes > limit
-    ? `would have grown — kept the original, over ${l.underKB} KiB`
+    ? `would have grown — kept the original, over ${l.underKB} KB`
     : "would have grown — kept the original";
 }
 
@@ -205,7 +204,7 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
           break;
         }
         const l = lookOf(photo.id);
-        const base = { id: photo.id, name: photo.name, before: photo.byteSize, after: null, limit: limitOf(l) };
+        const base = { id: photo.id, name: photo.name, before: photo.byteSize, after: null, limit: underBytes(l) };
         if (photo.mimeType === "image/svg+xml") {
           report({ ...base, status: "skipped", unchanged: true, note: "SVG — kept as a vector" });
           continue;
@@ -254,7 +253,7 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
             ...base,
             after: enc.blob.size,
             status: "resized",
-            note: l.underKB !== null && !enc.fits ? `couldn't reach ${l.underKB} KiB` : undefined,
+            note: l.underKB !== null && !enc.fits ? `couldn't reach ${l.underKB} KB` : undefined,
             out: { width: t.width, height: t.height, mime },
           });
         } catch (err) {
@@ -269,7 +268,7 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
       if (active && tool && stopRef.current) cut = true;
       else if (active && tool) {
         const l = lookOf(active.id);
-        const base = { id: active.id, name: active.name, before: active.byteSize, after: null, limit: limitOf(l) };
+        const base = { id: active.id, name: active.name, before: active.byteSize, after: null, limit: underBytes(l) };
         try {
           const b = await tool.photo_bounds();
           const docW = await tool.width();
@@ -331,7 +330,7 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
                 ...base,
                 after: enc.blob.size,
                 status: "resized",
-                note: l.underKB !== null && !enc.fits ? `couldn't reach ${l.underKB} KiB` : undefined,
+                note: l.underKB !== null && !enc.fits ? `couldn't reach ${l.underKB} KB` : undefined,
                 out: { width: tw, height: th, mime },
               });
             }
@@ -453,7 +452,7 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
           />
         </ControlCluster>
         <NumberField
-          label="Under (KiB, optional)"
+          label="Under (KB, optional)"
           labelPlacement="start"
           className="justify-between"
           inputClassName="ml-auto w-20 flex-none text-right"
@@ -496,9 +495,9 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
           status: r.status,
           value:
             r.status === "resized" && r.after !== null
-              ? `${kib(r.before)} → ${kib(r.after)}`
+              ? `${kb(r.before)} → ${kb(r.after)}`
               : r.status === "kept"
-                ? `${kib(r.before)} kept`
+                ? `${kb(r.before)} kept`
                 : r.status,
           lines: (
             <>

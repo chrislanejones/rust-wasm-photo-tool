@@ -5,6 +5,7 @@
 // The type list and the 50 MB are Transfer's (features/transfer/send.ts), not
 // a copy: a photo that can go through the inbox can go over a pairing.
 import { MAX_BYTES, deviceLabel, isTransferImage, type DeviceLabel } from "@/features/transfer/send";
+import { KB, MB } from "@/lib/format";
 import type { PairRole } from "./pairStore";
 
 /** Largest single photo: Transfer's 50 MB. */
@@ -25,11 +26,10 @@ export interface Refusal {
   reason: string;
 }
 
-const MiB = 1024 * 1024;
-
-/** "60.0 MB, over the 50 MB limit for one photo" — Transfer's wording of size. */
+/** "60.0 MB, over the 50 MB limit for one photo" — Transfer's wording of size,
+ *  in decimal units (#204): 50 MB is 50,000,000 bytes. */
 function tooBigReason(bytes: number): string {
-  return `${(bytes / MiB).toFixed(1)} MB, over the ${PAIR_FILE_MAX_BYTES / MiB} MB limit for one photo`;
+  return `${(bytes / MB).toFixed(1)} MB, over the ${PAIR_FILE_MAX_BYTES / MB} MB limit for one photo`;
 }
 
 const NOT_A_PHOTO = "not a photo Image Horse can open";
@@ -74,10 +74,10 @@ export function peerLabel(raw: unknown, peerRole: PairRole): PeerLabel {
   return typeof raw === "string" && PHONE_LABELS.has(raw) ? (raw as DeviceLabel) : "Phone";
 }
 
-/** "18 MB", "2.5 MB", "300 KB". */
+/** "18 MB", "2.5 MB", "300 KB" — decimal units. */
 export function sizeText(bytes: number): string {
-  if (bytes < MiB) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  const mb = bytes / MiB;
+  if (bytes < MB) return `${Math.max(1, Math.round(bytes / KB))} KB`;
+  const mb = bytes / MB;
   return mb >= 10 ? `${Math.round(mb)} MB` : `${Number(mb.toFixed(1))} MB`;
 }
 

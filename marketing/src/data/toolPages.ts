@@ -123,8 +123,8 @@ export const TOOL_PAGES: readonly ToolPage[] = [
         p: "Upload forms and CMSs cap a file's size, not its pixels. In Export, with one image selected, a JPEG, WebP or AVIF format and no recipe picked, switch on Limit file size and type the cap. Export finds the highest quality, from yours down to 10, whose final file, camera info included, fits. It tells you what it got, down to the byte, and Download writes that exact file, so the number you saw is the file you send. Here 1 KB is 1,000 bytes, the way those forms count. If nothing fits it says so and offers to resize instead. PNG has no quality to lower, so it is measured once: it fits, or Export suggests WebP or JPEG, a smaller image, or a cap the PNG fits under. Compare… then puts that file next to your edit: split, flip between the two, or show only what changed.",
       },
       {
-        h2: "KB here, KiB in Batch",
-        p: "Export's cap counts 1 KB as 1,000 bytes, because that is what an upload limit means. Batch counts in KiB and MiB, the way your file manager often does: 1 KiB is 1,024 bytes and 1 MiB is 1,048,576. Each box says which it uses, so 150 KB in Export is 150,000 bytes and 150 KiB in Batch is 153,600.",
+        h2: "One KB everywhere",
+        p: "Export's cap counts 1 KB as 1,000 bytes, because that is what an upload limit means, and so does every other size in Image Horse: Batch's Under N KB, the file savings line, the status bar and the gallery. 1 MB is 1,000,000 bytes. So 150 KB is 150,000 bytes in Export and in Batch alike.",
       },
     ],
     related: ["/photo-editor", "/batch-image-editor", "/image-editor-no-upload"],

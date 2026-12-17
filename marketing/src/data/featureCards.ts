@@ -566,7 +566,7 @@ const CARD_COPY: Record<string, CardCopy> = {
     plain:
       "One size, format and quality for the whole gallery, then File savings tells you how much smaller it all got.",
     detail:
-      "Batch › Resize & Compress. Set Under N KiB (1,024 bytes) and each photo gets the best quality that fits. Every photo is done from its full-size original, one at a time, and a result bigger than the stored file is never written. Exceptions get their own size in the same pass. Stop after this photo ends a run between photos and keeps what was done.",
+      "Batch › Resize & Compress. Set Under N KB (1,000 bytes) and each photo gets the best quality that fits. Every photo is done from its full-size original, one at a time, and a result bigger than the stored file is never written. Exceptions get their own size in the same pass. Stop after this photo ends a run between photos and keeps what was done.",
   },
   "Batch Redact": {
     group: "edit",
