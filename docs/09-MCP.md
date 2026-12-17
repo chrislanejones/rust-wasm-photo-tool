@@ -9,7 +9,7 @@ Connect Claude, Cursor or another AI app to your Image Horse account. It's built
 | Step | Where |
 | --- | --- |
 | Access token format: **JWT** | Clerk Dashboard → OAuth applications → Settings |
-| Turn on CIMD and set the default scopes | Clerk Dashboard |
+| Turn on CIMD and set the default scopes to `profile` only (`MCP_SCOPES` in `convex/mcpClaims.ts`) | Clerk Dashboard |
 | `MCP_ENDPOINT_ENABLED=1` | Convex deployment environment |
 | Check one real token's claims against `convex/mcpClaims.ts` | MCP Inspector |
 

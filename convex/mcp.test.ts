@@ -30,6 +30,10 @@ describe("the metadata and CORS", () => {
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
     expect(await res.json()).toMatchObject({ resource: RESOURCE, authorization_servers: ["https://clerk.imagehorse.app"] });
   });
+  it("asks for the profile scope only, never email (ADR-095, Chris 12-16)", async () => {
+    const res = await newBackend().fetch(METADATA, { method: "GET" });
+    expect((await res.json()).scopes_supported).toEqual(["profile"]);
+  });
   it("preflight exposes WWW-Authenticate", async () => {
     const res = await newBackend().fetch("/mcp", { method: "OPTIONS" });
     expect(res.status).toBe(204);
