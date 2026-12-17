@@ -71,7 +71,7 @@ const STORES = [
   "SVG source",
   "ZIP recipes",
 ];
-const OP_FORMAT = 18;
+const OP_FORMAT = 19;
 const ENGINE_KB = "1,038";
 const TOOL_MODULES = 5;
 

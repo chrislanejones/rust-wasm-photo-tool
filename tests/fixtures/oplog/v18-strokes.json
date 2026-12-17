@@ -1,0 +1,18 @@
+{
+  "capturedAtUtc": "2026-12-13",
+  "generator": "capture-strokes-v18.rs.txt (copy to tests/zz_capture.rs; OUT=<dir> cargo test --features tiles --test zz_capture -- --ignored)",
+  "crate": "master 4f1ae868 (v9.98, OP_FORMAT_VERSION 18)",
+  "document": "160x120 photo-like (gradient, grain, hard dark disc), load_image, oplog undo on",
+  "baseKeyframe": "base-keyframe-strokes-160x120.png",
+  "file": "v18-strokes.frames.bin",
+  "session": "a red Regular Brush stroke across the disc edge; a soft 50% blue stabilized (medium) stroke; an Eraser stroke through both",
+  "ops": 3,
+  "cursor": 3,
+  "writerMeta": "broken false, coverage 1, undo 3",
+  "compositeFnv": "0x24481bd2a1978422",
+  "sha256": {
+    "frames": "fc8d32b478fe4a8656e21b039c9fe19087211cfef9615cf6e9f5b879a522699a",
+    "annotations": "f270af57152dc0430bbfcdb7937ee725a536ea61d6459e9e9352f9f631c2cbc2",
+    "base": "f6dab3fe3eb68a96dd0481fb3066617c7a4fcdd0999fcf36df3c8a4525699036"
+  }
+}
