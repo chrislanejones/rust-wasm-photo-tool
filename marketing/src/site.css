@@ -523,6 +523,22 @@ p.ih-num.ih-num {
   font: 700 var(--text-xs) var(--font-outlier);
   letter-spacing: 0.04em;
 }
+/* From the phone handover (900px) to 1100px the full bar is up to ~110px
+   wider than the room, and Open editor used to drop to a second line. Tighter
+   gaps and the search button down to its icon and keys keep it on one; the
+   button keeps its spoken name (aria-label). */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .ih-header {
+    column-gap: var(--space-sm);
+  }
+  .ih-mainnav > a,
+  .ih-mainnav > button {
+    padding-inline: 8px;
+  }
+  .ih-search__word {
+    display: none;
+  }
+}
 
 .cmdk {
   position: fixed;
