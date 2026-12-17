@@ -4,7 +4,7 @@ import { BlackFridayBanner } from "@/features/black-friday";
 import type { ImageMeta } from "@/components/ImageMetaPanel";
 import { motion } from "framer-motion";
 import { slideFromTop, springStandard, instantTransition } from "@/lib/animations";
-import { PANEL_OPEN_GUTTER, topBarCompact, topBarCompactAt } from "@/lib/layout";
+import { PANEL_OPEN_GUTTER, topBarCompact, topBarCompactAt, topBarFoldsUser, topBarFoldsUserAt } from "@/lib/layout";
 import {
   Tooltip,
   TooltipContent,
@@ -147,12 +147,21 @@ export function TopBar({
   const padLeft = !drawerMode && showTools ? PANEL_OPEN_GUTTER : 12;
   const padRight = !drawerMode && showHistory ? PANEL_OPEN_GUTTER : 12;
   const [springCompact, setSpringCompact] = useState(false);
+  // The user button folds into Settings below 1040 px with both panels docked
+  // (layout.ts `topBarFoldsUser`; Chris, 12-17-2026). Same spring rule as
+  // compact: it stays folded until the padding being drawn leaves room.
+  const settledFold = topBarFoldsUser(winWidth, showTools, showHistory, drawerMode);
+  const [springFold, setSpringFold] = useState(false);
   const [prevPad, setPrevPad] = useState([padLeft, padRight]);
   if (prevPad[0] !== padLeft || prevPad[1] !== padRight) {
     setPrevPad([padLeft, padRight]);
-    setSpringCompact(topBarCompactAt(winWidth, Math.max(prevPad[0]!, padLeft), Math.max(prevPad[1]!, padRight)));
+    const wideLeft = Math.max(prevPad[0]!, padLeft);
+    const wideRight = Math.max(prevPad[1]!, padRight);
+    setSpringCompact(topBarCompactAt(winWidth, wideLeft, wideRight));
+    setSpringFold(topBarFoldsUserAt(winWidth, wideLeft, wideRight));
   }
   const compact = settledCompact || springCompact;
+  const foldUser = settledFold || springFold;
   const pill = compact ? COMPACT_PILL : GROUP_PILL;
 
   // New and Export are NOT in here any more (Chris, 2026-09-11). They were the
@@ -208,12 +217,16 @@ export function TopBar({
           paddingRight: padRight,
         }}
         transition={reduceMotion ? instantTransition : springStandard}
-        onUpdate={(v) =>
-          setSpringCompact(
-            topBarCompactAt(winWidth, parseFloat(String(v.paddingLeft)), parseFloat(String(v.paddingRight))),
-          )
-        }
-        onAnimationComplete={() => setSpringCompact(false)}
+        onUpdate={(v) => {
+          const l = parseFloat(String(v.paddingLeft));
+          const r = parseFloat(String(v.paddingRight));
+          setSpringCompact(topBarCompactAt(winWidth, l, r));
+          setSpringFold(topBarFoldsUserAt(winWidth, l, r));
+        }}
+        onAnimationComplete={() => {
+          setSpringCompact(false);
+          setSpringFold(false);
+        }}
       >
         <div className="pointer-events-auto relative">
           {/* The toolbar role is on the bar's own surface, not the fixed
@@ -412,8 +425,12 @@ export function TopBar({
                   openRaster={openRaster}
                   imageMeta={imageMeta}
                   grouped={!compact}
+                  holdsAccount={foldUser}
                 />
-                <UserMenu grouped={!compact} />
+                {/* Folded into Settings below 1040 px with both panels
+                    docked: signed in, the avatar spilled past the bar's edge
+                    there. The Settings footer holds the account. */}
+                {!foldUser && <UserMenu grouped={!compact} />}
               </div>
             </div>
           </div>
