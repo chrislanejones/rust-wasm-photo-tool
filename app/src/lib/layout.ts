@@ -61,6 +61,32 @@ export function topBarCompactAt(winWidth: number, padLeft: number, padRight: num
   if (winWidth < BP_COMPACT) return true;
   return winWidth - padLeft - padRight < TOPBAR_MIN_WIDE;
 }
+/** The narrowest compact bar that still fits the user button (the signed-in
+ *  avatar). Signed in, the compact row spilled past the bar's right edge by up
+ *  to ~31 px at 1001–1031 px with both panels docked (bar 433–463 px; keyless
+ *  it fits, with 2–9 px to spare). 472 is the bar at a 1040 px window with both
+ *  panels docked. Narrower, the button folds into Settings, whose footer
+ *  already holds the account (Chris, 12-17-2026). */
+const TOPBAR_MIN_WITH_USER = 472;
+
+/** Whether the top bar leaves its user button to Settings: compact, and
+ *  narrower than TOPBAR_MIN_WITH_USER. Same inputs as `topBarCompact`. */
+export function topBarFoldsUser(
+  winWidth: number,
+  showTools: boolean,
+  showHistory: boolean,
+  drawerMode: boolean,
+): boolean {
+  const gutter = (open: boolean) => (!drawerMode && open ? PANEL_OPEN_GUTTER : 12);
+  return topBarFoldsUserAt(winWidth, gutter(showTools), gutter(showHistory));
+}
+
+/** The same rule for side padding as it is drawn right now (see
+ *  `topBarCompactAt`). */
+export function topBarFoldsUserAt(winWidth: number, padLeft: number, padRight: number): boolean {
+  return topBarCompactAt(winWidth, padLeft, padRight) && winWidth - padLeft - padRight < TOPBAR_MIN_WITH_USER;
+}
+
 // Below BP_NARROW the side panels stop pushing the canvas and float as overlay
 // drawers (one open at a time, behind a scrim) so a snapped half-screen window
 // keeps a usable canvas. Below BP_MOBILE the editor is too small to use at all,
