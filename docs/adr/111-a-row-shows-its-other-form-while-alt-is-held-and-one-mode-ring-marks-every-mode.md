@@ -1,5 +1,5 @@
 # ADR-111: A row shows its other form while Alt is held, and one mode ring marks every mode
-Date: 2026-11-25   Status: draft (`land/v979`, PR #517 later commits)   Relates to: ADR-110, ADR-107
+Date: 2026-11-25   Status: **Accepted** 2026-12-17, Chris (shipped v9.79; drafted on `land/v979`, PR #517 later commits)   Relates to: ADR-110, ADR-107
 
 ## Context
 

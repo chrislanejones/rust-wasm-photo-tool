@@ -1,5 +1,5 @@
 # ADR-107: A panel leads with its color palette, and a shape is its fill first
-Date: 2026-11-19   Status: draft (`claude/wizardly-feynman-6s8u7r`)   Relates to: ADR-029, ADR-065, ADR-070, ADR-085
+Date: 2026-11-19   Status: **Accepted** 2026-12-17, Chris (shipped v9.66; drafted on `claude/wizardly-feynman-6s8u7r`)   Relates to: ADR-029, ADR-065, ADR-070, ADR-085
 
 ## Context
 
@@ -29,7 +29,8 @@ sent the engine a width of 0: the slider started at 1.
 2. **The Shapes tab's shapes with an interior are fill first** — rect,
    circle, oval, diamond, star, triangle (`FILL_FIRST_KINDS`). Panel: Fill
    Color · Points (star) · Corner Radius · Sloppiness · **Stroke ▸**. A new
-   one is a solid fill in `TEXT_COLORS[0]` (white) with no stroke. The Fill
+   one is a solid fill in `TEXT_COLORS[0]` (white) with no stroke
+   (**amended:** red, `TEXT_COLORS[1]`, since v9.84, #526 — see below). The Fill
    dropdown leaves this tab.
 
    *"The first color you see, unless someone changed their palette"*
@@ -117,3 +118,11 @@ now `TEXT_COLORS[1]` (`#ef4444`), the Fill Color row's second swatch, still
 with no stroke. Same reasoning as before: the built-in row is a constant and
 the user's own colors are added after it, so the second swatch never moves.
 Decision 2's `TEXT_COLORS[0]` (white) is superseded by this.
+
+## Amendment, 2026-12-17: new shapes fill red
+
+Accepted as amended. Since v9.84 (#526, `7ccc307f`) a new fill-first shape is
+filled with `TEXT_COLORS[1]` (`#ef4444`), the Fill Color row's second swatch,
+not `TEXT_COLORS[0]` (white): a blank canvas starts white, so a white default
+shape was invisible on it. The default is still a constant, not a read of the
+palette at draw time, for the reason given in decision 2.

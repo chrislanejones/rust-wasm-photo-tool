@@ -1,5 +1,5 @@
 # ADR-109: A stamp is a text with a box border, and the op log goes to v17
-Date: 2026-11-23   Status: draft (`claude/eloquent-ramanujan-bim725`)   Relates to: ADR-050, ADR-099, ADR-104, ADR-088
+Date: 2026-11-23   Status: **Accepted** 2026-12-17, Chris (shipped v9.74; drafted on `claude/eloquent-ramanujan-bim725`)   Relates to: ADR-050, ADR-099, ADR-104, ADR-088
 
 ## Context
 

@@ -1,5 +1,5 @@
 # ADR-113: Time Machine branches are saved as snapshot steps in the archive, not as op logs
-Date: 2026-11-28   Status: **Proposed**, draft, Chris decides (`adr/113-time-machine`)   Relates to: ADR-003, ADR-086, ADR-088, ADR-112, ticket #8
+Date: 2026-11-28   Status: **Accepted** 2026-12-17, Chris (decided 12-01, file flipped 12-17; build is the next big night, ticket #8; drafted on `adr/113-time-machine`)   Relates to: ADR-003, ADR-086, ADR-088, ADR-112, ticket #8
 
 ## Context
 

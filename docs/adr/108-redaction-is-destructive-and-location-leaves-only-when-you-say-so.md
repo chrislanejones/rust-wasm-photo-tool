@@ -1,5 +1,5 @@
 # ADR-108: Redaction is destructive, and location leaves only when you say so
-Date: 2026-11-21   Status: draft (`feat/batch-redact`, `feat/export-camera-info`; Night 11-21, tickets 230 + 231)   Relates to: ADR-010, ADR-052, ADR-061, ADR-079, ADR-088, ADR-100, ADR-102, ADR-105
+Date: 2026-11-21   Status: **Accepted** 2026-12-17, Chris (shipped v9.69; drafted on `feat/batch-redact`, `feat/export-camera-info`; Night 11-21, tickets 230 + 231)   Relates to: ADR-010, ADR-052, ADR-061, ADR-079, ADR-088, ADR-100, ADR-102, ADR-105
 
 ## Context
 

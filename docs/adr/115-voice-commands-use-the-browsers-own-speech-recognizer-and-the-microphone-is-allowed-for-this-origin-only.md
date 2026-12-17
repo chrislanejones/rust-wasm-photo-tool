@@ -1,5 +1,5 @@
 # ADR-115: Voice commands use the browser's own speech recognizer; the microphone is allowed for this origin only
-Date: 2026-12-04   Status: **Proposed**, Chris decides (`feat/voice-adr-privacy`, stacked on `claude/sweet-mayer-e3d3i7`, ticket #248)   Relates to: ADR-048 (security headers), ADR-105 (pairing, the last header-adjacent online feature)
+Date: 2026-12-04   Status: **Accepted** 2026-12-17, Chris (shipped v9.91; drafted on `feat/voice-adr-privacy`, stacked on `claude/sweet-mayer-e3d3i7`, ticket #248)   Relates to: ADR-048 (security headers), ADR-105 (pairing, the last header-adjacent online feature)
 
 ## Context
 
@@ -187,7 +187,7 @@ replaces work and is not marked `destructive`.
 
 ## Addendum, 2026-12-07: on the device when the browser can
 
-Status: **Proposed**, Chris decides (`feat/voice-on-device`, stacked on
+Status: **Accepted** 2026-12-17, Chris (shipped with voice; drafted on `feat/voice-on-device`, stacked on
 `feat/voice-phase-2`). It changes where the audio goes, and only toward fewer
 places. The header, the matcher, the off switch and the destructive confirm
 above do not change.

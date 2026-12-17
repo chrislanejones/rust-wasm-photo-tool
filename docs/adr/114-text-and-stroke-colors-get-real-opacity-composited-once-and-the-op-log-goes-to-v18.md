@@ -1,5 +1,5 @@
 # ADR-114: Text and stroke colors get real opacity, composited once, and the op log goes to v18
-Date: 2026-12-01   Status: draft (`feat/engine-color-alpha`)   Relates to: ADR-109, ADR-110, ADR-111, ADR-060
+Date: 2026-12-01   Status: **Accepted** 2026-12-17, Chris (shipped v9.87; drafted on `feat/engine-color-alpha`)   Relates to: ADR-109, ADR-110, ADR-111, ADR-060
 
 ## Context
 
