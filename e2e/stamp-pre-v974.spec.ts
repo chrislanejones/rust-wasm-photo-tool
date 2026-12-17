@@ -90,6 +90,7 @@ test(`a project with a stamp saved by ${FIXTURE.madeBy} opens: pixels, undo, no 
   // Put the v9.73 save where v9.73 left it, then come back to it.
   await page.evaluate(restoreIdb, FIXTURE.dbs);
   await page.reload();
+  const clerkGaveUp = (): boolean => errors.some((e) => e.startsWith("pageerror: Clerk: Failed to load Clerk"));
   await page.getByRole("button", { name: /Resume editing/i }).click({ timeout: 30_000 });
   const saved = savedEdit();
   await expect
@@ -110,5 +111,11 @@ test(`a project with a stamp saved by ${FIXTURE.madeBy} opens: pixels, undo, no 
   await page.keyboard.press("Control+Shift+z");
   await expect.poll(() => diffFromPng(page, saved.canvasPng.$u8), { message: "the stamp again" }).toBe(0);
 
+  // Hold the page until Clerk's script loader has given up on its request
+  // (aborted above), so the check below covers the page's whole life, not only
+  // the part a fast run happens to reach.
+  await expect
+    .poll(clerkGaveUp, { message: "Clerk's script loader gave up on the aborted request", timeout: 30_000 })
+    .toBe(true);
   expect(errors, "no console error").toEqual([]);
 });
