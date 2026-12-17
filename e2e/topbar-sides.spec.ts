@@ -173,6 +173,31 @@ for (const width of [1001, 1025, 1050]) {
   });
 }
 
+// Chris, 12-17-2026, on this exact case: "this should never be a version of
+// Image Horse". 1200 px with Review docked gives a ~904 px bar: compact (under
+// 980), but wide enough for the grouped icons (TOPBAR_MIN_ICONS). The panel
+// tabs sit together in their pill, not spread ~40 px apart across the bar.
+test("1200px, Review open: the compact bar keeps its groups", async ({ page }) => {
+  await open(page, 1200, "dark");
+  await expect(bar(page).getByRole("button", { name: "Gallery", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await settled(page);
+  for (const [name, want] of [["Tools", "false"], ["Review", "true"]] as const) {
+    const b = bar(page).getByRole("button", { name, exact: true });
+    if ((await b.getAttribute("aria-pressed")) !== want) await b.click();
+    await expect(b).toHaveAttribute("aria-pressed", want);
+  }
+  await settled(page);
+  await expect(bar(page), "compact: no zoom %").not.toContainText(/\d+%/);
+  const [t, g, r] = [await box(page, "Tools"), await box(page, "Gallery"), await box(page, "Review")];
+  expect(g.x - (t.x + t.width), "Tools to Gallery, px").toBeLessThanOrEqual(6);
+  expect(r.x - (g.x + g.width), "Gallery to Review, px").toBeLessThanOrEqual(6);
+  if (SHOTS) {
+    mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: join(SHOTS, "1200-review-grouped.png"), clip: { x: 0, y: 0, width: 1200, height: 70 } });
+  }
+  await nothingOverlaps(page);
+});
+
 // CodeRabbit on #565: closing a panel switched to the labeled layout at once,
 // while the bar's side padding was still springing from 284 px down to 12 px.
 // Sample every frame of that animation: the labeled layout may not show in a

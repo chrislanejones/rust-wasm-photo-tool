@@ -61,6 +61,33 @@ export function topBarCompactAt(winWidth: number, padLeft: number, padRight: num
   if (winWidth < BP_COMPACT) return true;
   return winWidth - padLeft - padRight < TOPBAR_MIN_WIDE;
 }
+/** The narrowest bar, in px, that fits the grouped icon-only layout: the
+ *  labeled bar's pills, dividers and centered tabs, with the tabs' labels and
+ *  the zoom % left out. Between this and TOPBAR_MIN_WIDE the bar is grouped
+ *  icons; narrower, it is the one ungrouped row (`topBarRow`). Before
+ *  12-17-2026 every compact bar was that row, and in a ~920 px bar (a 1200 px
+ *  window with one panel docked) `justify-between` spread its 15 icons ~40 px
+ *  apart (Chris: "this should never be a version of Image Horse").
+ *  Measured 12-17-2026 in Chromium, the grouped icons at max-content with the
+ *  tabs centered (each side column as wide as the wider side, 243 px): 758 px
+ *  with Voice in the tabs, 712 without. The account slot is counted (the
+ *  signed-in avatar and the keyless skeleton are both 36 px there). Plus slack,
+ *  as TOPBAR_MIN_WIDE has. Both panels docked, the bar is grouped from a
+ *  1344 px window; one docked, from 1072. Re-measure if a control is added. */
+export const TOPBAR_MIN_ICONS = 776;
+
+/** Whether the compact bar is the one ungrouped row: compact, and too narrow
+ *  for the grouped icon-only layout. Same inputs as `topBarCompact`. */
+export function topBarRow(winWidth: number, showTools: boolean, showHistory: boolean, drawerMode: boolean): boolean {
+  const gutter = (open: boolean) => (!drawerMode && open ? PANEL_OPEN_GUTTER : 12);
+  return topBarRowAt(winWidth, gutter(showTools), gutter(showHistory));
+}
+
+/** The same rule for side padding as it is drawn right now (see `topBarCompactAt`). */
+export function topBarRowAt(winWidth: number, padLeft: number, padRight: number): boolean {
+  return topBarCompactAt(winWidth, padLeft, padRight) && winWidth - padLeft - padRight < TOPBAR_MIN_ICONS;
+}
+
 /** The narrowest compact bar that still fits the user button (the signed-in
  *  avatar). Signed in, the compact row spilled past the bar's right edge by up
  *  to ~31 px at 1001–1031 px with both panels docked (bar 433–463 px; keyless
