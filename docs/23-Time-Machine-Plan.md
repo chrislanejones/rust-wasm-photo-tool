@@ -21,16 +21,13 @@ order of work. It decides nothing ADR-113 does not.
 | Restore | steps stay packed until undo, redo or branch travel reaches them (ADR-112, 2c) |
 | Tests | `e2e/history-forks.spec.ts`, `lib/historyForks.test.ts` |
 
-## One question for Chris before the night starts
+## Decided: `BRCH` is a trailer section, no v8
 
-ADR-113 §4 says branches ship as **archive version 8, compat 7**. Since then
-the writer has stayed on v6 + trailer, and the trailer already carries a
-section (`MASK`) that older readers skip with no version bump. `BRCH` can be a
-third trailer section the same way: no version change, and the release before
-opens the photo and drops only the branches, which is ADR-118's rule and what
-§4 wanted from v8. **Proposed: write `BRCH` as a trailer section, amend
-ADR-113 §4 to say so.** If Chris prefers v8, the night adds a release step
-(v7 writer first) and the plan below moves by one release.
+Chris, 12-17. ADR-113 §4 proposed archive **version 8, compat 7**. The writer
+has stayed on v6 + trailer, and the trailer already carries a section (`MASK`)
+that older readers skip with no version bump, so `BRCH` is a third trailer
+section: no version change, and the release before opens the photo and drops
+only the branches (ADR-118's rule). ADR-113 carries the amendment.
 
 ## The night, in PRs
 
@@ -44,8 +41,9 @@ are L3.
    `fork_index`), never a node. Red: a cargo test that captures a forked
    history and restores it into a fresh engine, then `take_branch` returns the
    same pixels.
-2. **Archive: the `BRCH` section.** Encode against the same PNG pool as
-   `STEP`; decode skips a branch whose fork is not in the saved history. Local
+2. **Archive: the `BRCH` trailer section.** In the `IHTX` trailer's table
+   beside `STEP` and `MASK`, against the same PNG pool; no version or
+   `compat` change; decode skips a branch whose fork is not in the saved history. Local
    `SavedEdit.branches?` (optional, no Dexie bump). Forks off: the archive is
    byte for byte today's. Red: `editArchive.test.ts` round trip with two
    branches and one trimmed fork; the masterV6Reader fixture still opens it.
