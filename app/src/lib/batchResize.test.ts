@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { encodeUnder, kib, resizeTarget, resolveFormat } from "./batchResize";
+import { encodeUnder, kb, resizeTarget, resolveFormat, underBytes } from "./batchResize";
 
 describe("resizeTarget", () => {
   it("scales a wide photo to the width", () => {
@@ -96,7 +96,26 @@ describe("encodeUnder", () => {
   });
 });
 
-it("kib formats 1,024-byte units with a thousands separator", () => {
-  expect(kib(1240 * 1024)).toBe("1,240 KiB");
-  expect(kib(150_000)).toBe("146 KiB");
+// #204 (Chris, 12-16): KB means 1,000 bytes, everywhere — Batch included.
+describe("Batch's Under N KB is decimal", () => {
+  it("Under 150 is 150,000 bytes, and no target is no target", () => {
+    expect(underBytes({ underKB: 150 })).toBe(150_000);
+    expect(underBytes({ underKB: 1 })).toBe(1_000);
+    expect(underBytes({ underKB: null })).toBeNull();
+  });
+
+  it("kb labels KB with a thousands separator, rounded up like Export's", () => {
+    expect(kb(1_240_000)).toBe("1,240 KB");
+    expect(kb(150_000)).toBe("150 KB");
+    // One byte over 150 KB is not "150 KB": label and verdict agree.
+    expect(kb(150_001)).toBe("151 KB");
+    expect(kb(0)).toBe("0 KB");
+  });
+
+  it("a file is under N KB exactly when its label says N KB or less", () => {
+    for (const bytes of [149_999, 150_000, 150_001, 153_600]) {
+      const label = Number(kb(bytes).replace(/[^\d]/g, ""));
+      expect(bytes <= underBytes({ underKB: 150 })!, `${bytes}`).toBe(label <= 150);
+    }
+  });
 });

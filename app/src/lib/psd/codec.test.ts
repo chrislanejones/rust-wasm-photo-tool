@@ -704,13 +704,15 @@ describe("the memory budget", () => {
   it("refuses a 1×1 canvas holding three 10,000² layers before decoding any of them", async () => {
     // ~1.2 GB decoded, over the 1 GiB cap. The channels hold no pixels at
     // all, so a read that got as far as decoding would fail differently.
+    // MB is decimal (#204): the cap is still 1 GiB of memory, which reads
+    // 1,074 MB, and ~1.2 billion bytes read 1,201 MB.
     const bytes = handPsd({
       width: 1,
       height: 1,
       layers: [huge(10_000, 10_000, "A"), huge(10_000, 10_000, "B"), huge(10_000, 10_000, "C")],
     });
     await expect(readPsdDocument(bytes)).rejects.toThrow(
-      /^This PSD is too large to open: 1×1, 3 layers, about 1,145 MB to open, and the limit is 1,024 MB\.$/,
+      /^This PSD is too large to open: 1×1, 3 layers, about 1,201 MB to open, and the limit is 1,074 MB\.$/,
     );
   });
 
