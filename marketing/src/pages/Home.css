@@ -871,14 +871,6 @@
   padding-top: var(--space-md);
   border-top: 1px solid var(--b-rule-soft);
 }
-.pf-toolpages {
-  padding-block: var(--space-xl);
-  border-bottom: 1px solid var(--b-rule-soft);
-}
-.pf-toolpages .pf-links {
-  padding-top: 0;
-  border-top: 0;
-}
 .pf-links ul {
   display: flex;
   flex-wrap: wrap;
@@ -1679,11 +1671,13 @@ span.pf-sw__steady {
   text-transform: none;
   letter-spacing: 0.04em;
 }
+/* Its own light band between the dark tool rail and the switch band. The top
+   padding leaves room for each card's tab, which hangs over its top edge. */
 .pf-cards {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-md);
-  padding: var(--space-xs) var(--page-gutter) var(--space-xl);
+  gap: var(--space-lg) var(--space-md);
+  padding: var(--space-2xl) var(--page-gutter);
 }
 .pf-card {
   position: relative;
