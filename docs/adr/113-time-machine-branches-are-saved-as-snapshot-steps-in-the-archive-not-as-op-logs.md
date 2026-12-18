@@ -1,5 +1,5 @@
 # ADR-113: Time Machine branches are saved as snapshot steps in the archive, not as op logs
-Date: 2026-11-28   Status: **Proposed**, draft, Chris decides (`adr/113-time-machine`)   Relates to: ADR-003, ADR-086, ADR-088, ADR-112, ticket #8
+Date: 2026-11-28   Status: **Accepted** 2026-12-17, Chris (decided 12-01, file flipped 12-17; build is the next big night, ticket #8; drafted on `adr/113-time-machine`)   Relates to: ADR-003, ADR-086, ADR-088, ADR-112, ticket #8
 
 ## Context
 
@@ -75,6 +75,9 @@ are measured too big.
 
 ### 4. Archive version
 
+> **Amended 2026-12-17 (Chris): `BRCH` is a trailer section; no v8.** See the
+> amendment at the end. The paragraph below is the original proposal.
+
 `version 8, compat 7`. v9.84 (ADR-112's reader) reads a v8 archive and skips
 `BRCH`: the user loses the branches on that device, never the edit. A v9.84
 save over it writes v7 and drops them; branches are evicted first anyway
@@ -112,3 +115,31 @@ Six months later this was a mistake because people with long pixel histories
 kept 12 branches of full-size steps and every save carried them: autosave got
 slow on exactly the users who like the feature. Warning sign: capture bytes per
 save with forks on, against forks off, on the same document.
+
+## Amendment, 2026-12-17: `BRCH` rides in the trailer, no v8 (Chris)
+
+Chris, 12-17: use `BRCH` as a trailer section, no v8.
+
+The archive writer never moved to v7: it still writes **v6 + the `IHTX`
+trailer** (`editArchive.ts`, `WRITE_VERSION = 6`), and the trailer already
+carries a section older readers skip with no version change (`MASK`).
+ADR-112 §7 named this path for `BRCH` ("while the writer is still on the v6
+trailer, `BRCH` goes in the trailer's table with the trailer's `compat` left
+at 7"), and `editArchive.rollback.test.ts` pins that an unknown `BRCH` in the
+trailer is skipped.
+
+So §4 becomes:
+
+- **`BRCH` is a section in the trailer's table**, beside `STEP` and `MASK`,
+  against the same PNG pool. Archive version stays 6 + trailer; the trailer's
+  `compat` stays 7. Nothing is bumped.
+- **The release before opens the photo with its edit and drops only the
+  branches** (ADR-118's rule): a v6 reader stops after the body; a trailer
+  reader without `BRCH` skips the section.
+- A save by an older build over it writes no `BRCH`, so the branches go,
+  as §4 already accepted for v8.
+- If the writer ever moves to v7, `BRCH` moves with the other sections into
+  the v7 table; that is the writer's change, not this ADR's.
+
+§1's record layout, §2's fork positions, §3 (no op-log change) and §5 (when
+the Beta comes off) are unchanged.

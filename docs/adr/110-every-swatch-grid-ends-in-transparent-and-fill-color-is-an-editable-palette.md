@@ -1,5 +1,5 @@
 # ADR-110: Every swatch grid ends in transparent, and Fill Color is an editable palette
-Date: 2026-11-24   Status: draft (`land/v977`, PR #517)   Relates to: ADR-107, ADR-026
+Date: 2026-11-24   Status: **Accepted** 2026-12-17, Chris (shipped v9.77; drafted on `land/v977`, PR #517)   Relates to: ADR-107, ADR-026
 
 ## Context
 

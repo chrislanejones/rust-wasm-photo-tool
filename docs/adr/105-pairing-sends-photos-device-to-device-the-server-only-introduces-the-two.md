@@ -1,5 +1,5 @@
 # ADR-105: Pairing sends photos device to device; the server only introduces the two
-Date: 2026-11-17   Status: draft   Relates to: ADR-064 (Betas), ADR-101, ADR-102 (Transfer)
+Date: 2026-11-17   Status: draft (Chris, 12-16: stays Draft until the cellular test)   Relates to: ADR-064 (Betas), ADR-101, ADR-102 (Transfer)
 
 ## Context
 

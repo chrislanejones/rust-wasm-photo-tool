@@ -88,6 +88,21 @@ suite first saw it on master. Not investigated further.
 
 ## OPEN — signed in, the compact top bar overflows at 1001–~1031 px with both panels docked (filed 12-03-2026)
 
+**12-17-2026: Chris picked "hide the zoom % below 1040 px" (12-16), and it would
+change nothing.** In this state the bar is already compact, and compact already
+hides the % (`TopBar.tsx`, `{!compact && …%}`): 1001–1041 px with both panels
+docked is a 433–473 px bar, under `TOPBAR_MIN_WIDE` (980). Measured keyless in
+Chromium (`topbar-sides.spec.ts`'s setup): no % at 1001, 1031, 1039 or 1041, and
+2–9 px of slack after the last control. The ~30 px the signed-in user button adds
+is what spills. Not built; back to Chris with the other two options (fold the
+user button into Settings at that width, or float the panels as drawers below
+~1040 px).
+
+**12-17-2026: Chris picked "fold the user button into Settings at that width".**
+Built on `claude/topbar-fold-user`: below a 472 px compact bar (a 1040 px window
+with both panels docked) the bar leaves out its user button; the Settings
+footer already holds the account, and the cog's tooltip says so.
+
 Just above BP_COMPACT with Tools and Review both docked, the bar is the window
 less 568 px (433 px at 1001). Keyless it fits (#565's e2e checks 1001/1025/1050).
 Signed in, the user button adds ~30 px and the trailing controls cross the bar's

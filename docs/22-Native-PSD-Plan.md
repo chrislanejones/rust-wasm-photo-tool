@@ -1,6 +1,6 @@
 # 22. Native PSD Support (plan)
 
-[← The Image Horse Project File (.ihorse)](21-Ihorse-Project-Format.md) · [Contents](README.md)
+[← The Image Horse Project File (.ihorse)](21-Ihorse-Project-Format.md) · [Contents](README.md) · [Time Machine (plan) →](23-Time-Machine-Plan.md)
 
 > **Status: Nights 1 and 2 built** (2026-12-16). PSD is built in:
 > `app/src/lib/psd/`, on `ag-psd` 31.0.2, with the shared layered bridge in
@@ -390,4 +390,4 @@ advice.
 
 ---
 
-[← The Image Horse Project File (.ihorse)](21-Ihorse-Project-Format.md) · [Contents](README.md)
+[← The Image Horse Project File (.ihorse)](21-Ihorse-Project-Format.md) · [Contents](README.md) · [Time Machine (plan) →](23-Time-Machine-Plan.md)

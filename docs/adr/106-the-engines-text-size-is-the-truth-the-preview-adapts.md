@@ -1,5 +1,5 @@
 # ADR-106: The engine's text size is the truth; the preview adapts to it
-Date: 2026-11-18   Status: draft (`fix/text-preview-size`, Night 11-17 PR A)   Relates to: ADR-050, ADR-051, ADR-104
+Date: 2026-11-18   Status: **Accepted** 2026-12-17, Chris (shipped v9.65; drafted on `fix/text-preview-size`, Night 11-17 PR A)   Relates to: ADR-050, ADR-051, ADR-104
 
 ## Context
 
