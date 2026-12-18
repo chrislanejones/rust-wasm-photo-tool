@@ -10,7 +10,7 @@ import type { ImageHorseTool } from "stamp_tool";
 
 import { logDiagnostic } from "./diagnosticsLog";
 import { engineHolds, getEngineDocument } from "./engineDocument";
-import { readLayerStyles } from "./layerStyles";
+import { readLayerStyles, readStyle } from "./layerStyles";
 import { draftState } from "./strokeGate";
 
 // ── Minimal IndexedDB wrapper ──────────────────────────────────────────────
@@ -287,6 +287,23 @@ export interface PersistedColorOverlay {
   opacity: number;
 }
 
+/** One Time Machine branch (ADR-113, the `history-forks` Beta): the redo
+ *  tail an edit after an undo kept, saved as steps beside the undo steps.
+ *  `fork` is where it hangs, as a POSITION in this record (a session's node
+ *  ids are never saved): `kind` 0 = undo step `index`, 1 = redo step
+ *  `index`, 2 = the live document, 3 = step `index` counted through every
+ *  branch's steps in this list. Its steps are oldest first; each carries
+ *  its layers, like an undo step since ADR-112.
+ *
+ *  ⚠️ OPTIONAL, AND NOT INDEXED, like `SnapEntry.layers`: no store bump, and
+ *  an older build ignores it (the photo opens without its branches). Absent
+ *  whenever the Beta is off, so a record is then exactly what it was. */
+export interface SavedBranch {
+  label: string;
+  fork: { kind: number; index: number };
+  steps: SnapEntry[];
+}
+
 /** Metadata shape of one entry in `get_layers()` JSON. */
 interface LayerMeta {
   id: number;
@@ -313,6 +330,9 @@ export interface CapturedState {
   shapes: PersistedShape[];
   layers: PersistedLayer[];
   activeLayerId: number;
+  /** The Time Machine branches (ADR-113): only with the Beta on and a
+   *  branch held, absent otherwise. */
+  branches?: SavedBranch[];
 }
 
 const CAPTURE_MAGIC = 0x49484353; // "IHCS"
@@ -325,6 +345,10 @@ const SAME_AS_COMPOSITE = 0xffffffff;
 /** STEP pool entry kinds (see src/capture.rs). */
 const POOL_BYTES = 0;
 const POOL_LIVE_LAYER = 1;
+/** "BRCH": the branch tail after the MASK trailer (src/capture/branches.rs). */
+const CAPTURE_BRANCH_TAG = 0x48435242;
+/** A branch step's composite the frame didn't carry yet: its PNG follows. */
+const NEW_COMPOSITE = 0xffffffff;
 
 /**
  * Decode the engine's one-call state capture. ADR-024 Stage 3.5.
@@ -436,13 +460,13 @@ export function decodeCapture(blob: Uint8Array): CapturedState {
   // v3 (ADR-112): the STEP trailer. A pooled PNG is ONE object shared by
   // every step that names it (and by the live layer, when it is that layer's
   // pixels), so the local record's structured clone stores it once.
-  if (version >= 3) {
-    const f64 = () => {
-      const v = dv.getFloat64(p, true);
-      p += 8;
-      return v;
-    };
-    const pool: Uint8Array[] = [];
+  const f64 = () => {
+    const v = dv.getFloat64(p, true);
+    p += 8;
+    return v;
+  };
+  const pool: Uint8Array[] = [];
+  const readPool = () => {
     const poolCount = u32();
     for (let i = 0; i < poolCount; i++) {
       const kind = u32();
@@ -453,47 +477,84 @@ export function decodeCapture(blob: Uint8Array): CapturedState {
         pool.push(live.png);
       } else throw new Error(`capture_state STEP pool kind ${kind} unknown`);
     }
-    for (const step of [...undoStack, ...redoStack]) {
-      const n = u32();
-      const stepLayers: PersistedLayer[] = [];
-      for (let i = 0; i < n; i++) {
-        const id = u32();
-        const name = text();
-        const visible = u32() !== 0;
-        const opacity = f64();
-        const ref = u32();
-        const png = ref === SAME_AS_COMPOSITE ? step.png : pool[ref];
-        if (!png) throw new Error(`capture_state STEP names pooled PNG ${ref}, pool has ${pool.length}`);
-        stepLayers.push({
-          id, name, visible, opacity, png,
-          annotations: parseSnapshotAnnotations(text()),
-          shapes: parseShapes(text()),
-        });
+  };
+  /** One step's layers out of the STEP record, `step.png` for its composite. */
+  const readStepLayers = (step: SnapEntry, style?: () => Pick<PersistedLayer, "mask" | "overlay">) => {
+    const n = u32();
+    const stepLayers: PersistedLayer[] = [];
+    for (let i = 0; i < n; i++) {
+      const id = u32();
+      const name = text();
+      const visible = u32() !== 0;
+      const opacity = f64();
+      const ref = u32();
+      const png = ref === SAME_AS_COMPOSITE ? step.png : pool[ref];
+      if (!png) throw new Error(`capture_state STEP names pooled PNG ${ref}, pool has ${pool.length}`);
+      const layer: PersistedLayer = {
+        id, name, visible, opacity, png,
+        annotations: parseSnapshotAnnotations(text()),
+        shapes: parseShapes(text()),
+      };
+      if (style) {
+        const s = style();
+        if (s.mask) layer.mask = s.mask;
+        if (s.overlay) layer.overlay = s.overlay;
       }
-      const active = u32();
-      if (stepLayers.length > 0) {
-        step.layers = stepLayers;
-        step.activeLayerId = active;
-      }
+      stepLayers.push(layer);
     }
+    const active = u32();
+    if (stepLayers.length > 0) {
+      step.layers = stepLayers;
+      step.activeLayerId = active;
+    }
+  };
+  if (version >= 3) {
+    readPool();
+    for (const step of [...undoStack, ...redoStack]) readStepLayers(step);
   }
 
   // v4: the MASK trailer. Each mask a PNG, once, however many layers and
   // steps share it.
+  const masks: Uint8Array[] = [];
   if (version >= 4) {
-    readLayerStyles(
-      {
-        u32,
-        bytes,
-        f64: () => {
-          const v = dv.getFloat64(p, true);
-          p += 8;
-          return v;
-        },
-      },
-      layers,
-      [...undoStack, ...redoStack],
-    );
+    masks.push(...readLayerStyles({ u32, bytes, f64 }, layers, [...undoStack, ...redoStack]));
+  }
+
+  // The BRCH tail (ADR-113): only with the Time Machine Beta on and a branch
+  // held. Its pool and mask list continue the STEP pool's and the MASK
+  // list's, and a step's composite is one the frame already carries (the
+  // canvas, an undo or redo step's) or a new one: each named PNG is the SAME
+  // object, so the record stores it once.
+  let branches: SavedBranch[] | undefined;
+  if (version >= 4 && p < blob.byteLength && dv.getUint32(p, true) === CAPTURE_BRANCH_TAG) {
+    p += 4;
+    readPool();
+    const maskCount = u32();
+    for (let i = 0; i < maskCount; i++) masks.push(bytes());
+    const composites: Uint8Array[] = [canvasPng, ...undoStack.map((s) => s.png), ...redoStack.map((s) => s.png)];
+    branches = [];
+    const branchCount = u32();
+    for (let b = 0; b < branchCount; b++) {
+      const label = text();
+      const fork = { kind: u32(), index: u32() };
+      const steps: SnapEntry[] = [];
+      const stepCount = u32();
+      for (let i = 0; i < stepCount; i++) {
+        const stepLabel = text();
+        const ref = u32();
+        let png: Uint8Array | undefined;
+        if (ref === NEW_COMPOSITE) {
+          png = bytes();
+          composites.push(png);
+        } else png = composites[ref];
+        if (!png) throw new Error(`capture_state BRCH names composite ${ref}, the frame has ${composites.length}`);
+        const step: SnapEntry = { png, label: stepLabel, annotations: parseSnapshotAnnotations(text()) };
+        step.exportQuality = u32();
+        readStepLayers(step, () => readStyle({ u32, bytes, f64 }, masks));
+        steps.push(step);
+      }
+      branches.push({ label, fork, steps });
+    }
   }
 
   if (p !== blob.byteLength) {
@@ -515,6 +576,7 @@ export function decodeCapture(blob: Uint8Array): CapturedState {
     shapes,
     layers,
     activeLayerId,
+    ...(branches ? { branches } : {}),
   };
 }
 

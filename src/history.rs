@@ -287,6 +287,68 @@ impl Branch {
     }
 }
 
+/// Where a saved branch hangs (ADR-113 §2): a POSITION in the saved record,
+/// because a [`Snapshot::node`] lives one session and is never saved.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ForkAt {
+    /// Undo step `i`, oldest first, as the record lists them.
+    Undo(usize),
+    /// Redo step `i`, in the redo stack's order (farthest first).
+    Redo(usize),
+    /// The live document.
+    Live,
+    /// Step `i` of the record's branches, counted through every branch's
+    /// steps in record order. Branches are kept in age order and taking a
+    /// branch archives the timeline it displaces as the NEWEST, so a parent
+    /// can come after its child: the count runs over all of them.
+    BranchStep(usize),
+}
+
+impl ForkAt {
+    /// `(fork_kind, fork_index)` as the record writes them.
+    pub fn to_parts(self) -> (u32, u32) {
+        match self {
+            ForkAt::Undo(i) => (0, i as u32),
+            ForkAt::Redo(i) => (1, i as u32),
+            ForkAt::Live => (2, 0),
+            ForkAt::BranchStep(i) => (3, i as u32),
+        }
+    }
+
+    /// The position a record's `(fork_kind, fork_index)` names; `None` for
+    /// a kind this build doesn't know (that branch is dropped).
+    pub fn from_parts(kind: u32, index: u32) -> Option<Self> {
+        let i = index as usize;
+        match kind {
+            0 => Some(ForkAt::Undo(i)),
+            1 => Some(ForkAt::Redo(i)),
+            2 => Some(ForkAt::Live),
+            3 => Some(ForkAt::BranchStep(i)),
+            _ => None,
+        }
+    }
+}
+
+/// A saved history coming back (ADR-113 §2). Each restored step's node is
+/// noted under its POSITION in the record as it goes in, so a branch is
+/// anchored to the state that position held when it was saved. Not to the
+/// state at that index NOW: the undo budget trims a restore oldest first,
+/// and the index of every kept step moves when it does.
+///
+/// Empty outside a restore. `History::clear` (every load) empties it, and
+/// `finish_branch_restore` consumes it.
+#[derive(Default)]
+pub struct RestoreAnchors {
+    undo: Vec<u64>,
+    redo: Vec<u64>,
+    branch_steps: Vec<u64>,
+    /// The steps of the branch being restored, oldest first.
+    steps: Vec<Snapshot>,
+    /// Branches read so far: label, fork, steps, and where their steps
+    /// start in `branch_steps` (a branch can't hang inside itself).
+    branches: Vec<(String, Option<ForkAt>, Vec<Snapshot>, usize)>,
+}
+
 pub struct History {
     pub undo_stack: VecDeque<Snapshot>,
     pub redo_stack: Vec<Snapshot>,
@@ -323,6 +385,9 @@ pub struct History {
     /// The PNGs packed restored steps share (ADR-112 §3, 2c). Weak, so it
     /// holds nothing a step doesn't.
     pub pack_pool: PackPool,
+    /// A saved history coming back: where each restored step went
+    /// (ADR-113 §2). Empty outside a restore.
+    pub restoring: RestoreAnchors,
 }
 
 impl History {
@@ -339,6 +404,7 @@ impl History {
             next_node: 1,
             current_node: 0,
             next_branch_id: 1,
+            restoring: RestoreAnchors::default(),
         }
     }
 
@@ -613,6 +679,150 @@ impl History {
         // Clear means clear: a branch off a history that no longer exists is
         // a row that cannot be taken.
         self.branches.clear();
+        self.restoring = RestoreAnchors::default();
+    }
+
+    // ── Saved branches (ADR-113 §2) ─────────────────────────────────────────
+
+    /// Where `node` is, as a saved record names it, given that the record's
+    /// undo list starts with `log_undo` steps the op log holds and the
+    /// snapshot stacks don't (and its redo list with `log_redo`). `None`
+    /// for a node the record doesn't hold: that branch is not saved.
+    ///
+    /// `written` is the branches the record carries, in its order; a fork
+    /// inside one of them is a [`ForkAt::BranchStep`].
+    pub fn fork_position(
+        &self,
+        node: u64,
+        log_undo: usize,
+        log_redo: usize,
+        written: &[&Branch],
+    ) -> Option<ForkAt> {
+        if node == self.current_node {
+            return Some(ForkAt::Live);
+        }
+        if let Some(i) = self.undo_stack.iter().position(|s| s.node == node) {
+            return Some(ForkAt::Undo(log_undo + i));
+        }
+        if let Some(i) = self.redo_stack.iter().position(|s| s.node == node) {
+            return Some(ForkAt::Redo(log_redo + i));
+        }
+        let mut at = 0;
+        for b in written {
+            if let Some(i) = b.steps.iter().position(|s| s.node == node) {
+                return Some(ForkAt::BranchStep(at + i));
+            }
+            at += b.steps.len();
+        }
+        None
+    }
+
+    /// The branches a record can carry, in age order: each one whose fork is
+    /// on the timeline or inside another that can be carried. Prune keeps
+    /// that true of every held branch; this re-checks, so a record never
+    /// names a fork it doesn't hold.
+    pub fn saveable_branches(&self) -> Vec<&Branch> {
+        let mut keep: Vec<bool> = self
+            .branches
+            .iter()
+            .map(|b| self.on_timeline(b.fork_node))
+            .collect();
+        loop {
+            let mut moved = false;
+            for (i, b) in self.branches.iter().enumerate() {
+                if keep[i] {
+                    continue;
+                }
+                let inside_kept = self.branches.iter().enumerate().any(|(j, p)| {
+                    j != i && keep[j] && p.steps.iter().any(|s| s.node == b.fork_node)
+                });
+                if inside_kept {
+                    keep[i] = true;
+                    moved = true;
+                }
+            }
+            if !moved {
+                break;
+            }
+        }
+        self.branches
+            .iter()
+            .zip(keep)
+            .filter_map(|(b, k)| k.then_some(b))
+            .collect()
+    }
+
+    /// Note that the restored step at the top of `stack` (1 undo, 2 redo)
+    /// holds the record's next step of that stack.
+    pub fn note_restored(&mut self, stack: u8, node: u64) {
+        match stack {
+            1 => self.restoring.undo.push(node),
+            2 => self.restoring.redo.push(node),
+            _ => {}
+        }
+    }
+
+    /// One restored step of the branch being read, oldest first.
+    pub fn stash_branch_step(&mut self, snap: Snapshot) {
+        self.restoring.branch_steps.push(snap.node);
+        self.restoring.steps.push(snap);
+    }
+
+    /// The branch whose steps were just stashed, hanging at `kind`/`index`.
+    /// `false` (and the steps dropped) when there were none.
+    pub fn add_restored_branch(&mut self, label: &str, kind: u32, index: u32) -> bool {
+        let steps = std::mem::take(&mut self.restoring.steps);
+        if steps.is_empty() {
+            return false;
+        }
+        let first = self.restoring.branch_steps.len() - steps.len();
+        self.restoring.branches.push((
+            label.to_string(),
+            ForkAt::from_parts(kind, index),
+            steps,
+            first,
+        ));
+        true
+    }
+
+    /// Anchor every restored branch to the node its fork position held, in
+    /// record order (which is age order, so ids and eviction come back as
+    /// they were). A branch whose position names nothing restored, or a step
+    /// the budget trimmed away, is dropped, never grafted onto what is at
+    /// that index now. Then the budget, branches first, as on every push.
+    /// Returns how many branches are held.
+    pub fn finish_branch_restore(&mut self) -> usize {
+        let r = std::mem::take(&mut self.restoring);
+        if !self.forks {
+            return self.branches.len();
+        }
+        let mut added = false;
+        for (label, fork, steps, first) in r.branches {
+            let node = match fork {
+                Some(ForkAt::Undo(i)) => r.undo.get(i).copied(),
+                Some(ForkAt::Redo(i)) => r.redo.get(i).copied(),
+                Some(ForkAt::Live) => Some(self.current_node),
+                // Not inside itself: that is no fork at all.
+                Some(ForkAt::BranchStep(i)) if (first..first + steps.len()).contains(&i) => None,
+                Some(ForkAt::BranchStep(i)) => r.branch_steps.get(i).copied(),
+                None => None,
+            };
+            let Some(node) = node else {
+                continue;
+            };
+            self.archive_branch(node, steps);
+            if let Some(b) = self.branches.last_mut() {
+                b.label = label;
+            }
+            added = true;
+        }
+        if added {
+            self.generation += 1;
+            // A trimmed fork's node went with its step: this drops its branch.
+            self.prune_branches();
+            self.trim();
+        }
+        self.branches.len()
     }
 
     /// Number of branches currently held.
@@ -861,6 +1071,7 @@ impl ImageHorseTool {
         self.hist.generation += 1;
         // Injected states are states: they get an id like any other.
         let node = self.hist.mint_node();
+        self.hist.note_restored(1, node);
         self.hist.undo_stack.push_back(Snapshot {
             node,
             png: Default::default(),
@@ -885,6 +1096,7 @@ impl ImageHorseTool {
         let layer = Layer::from_snapshot_pixels(data, w, h);
         self.hist.generation += 1;
         let node = self.hist.mint_node();
+        self.hist.note_restored(2, node);
         self.hist.redo_stack.push(Snapshot {
             node,
             png: Default::default(),
@@ -915,7 +1127,10 @@ impl ImageHorseTool {
     /// holds no more than a live session could. Returns false, changing
     /// nothing, for any other `stack`.
     pub fn stash_live_as_snapshot(&mut self, stack: u8, label: &str) -> bool {
-        if stack != 1 && stack != 2 {
+        // 3: a step of a saved branch (ADR-113), held until
+        // `add_restored_history_branch`. Only while forks are on: a branch is
+        // never held with them off.
+        if !(1..=3).contains(&stack) || (stack == 3 && !self.hist.forks) {
             return false;
         }
         self.hist.generation += 1;
@@ -943,13 +1158,42 @@ impl ImageHorseTool {
             oplog_cursor: None,
             packed: Some(packed.pngs),
         };
-        if stack == 1 {
-            self.hist.undo_stack.push_back(snap);
-            self.hist.trim();
-        } else {
-            self.hist.redo_stack.push(snap);
+        match stack {
+            1 => {
+                self.hist.undo_stack.push_back(snap);
+                self.hist.note_restored(1, node);
+                self.hist.trim();
+            }
+            2 => {
+                self.hist.redo_stack.push(snap);
+                self.hist.note_restored(2, node);
+            }
+            _ => self.hist.stash_branch_step(snap),
         }
         true
+    }
+
+    /// A saved branch (ADR-113 §2): the steps stashed with
+    /// `stash_live_as_snapshot(3, …)` since the last call, hanging at the
+    /// record's fork position (`fork_kind` 0 undo step, 1 redo step, 2 the
+    /// live document, 3 a step of the record's branches). Anchored by
+    /// `finish_history_branch_restore`, once every step is in. `false` when
+    /// no steps were stashed for it.
+    pub fn add_restored_history_branch(
+        &mut self,
+        label: &str,
+        fork_kind: u32,
+        fork_index: u32,
+    ) -> bool {
+        self.hist.add_restored_branch(label, fork_kind, fork_index)
+    }
+
+    /// Anchor the restored branches to the states their fork positions held
+    /// (fresh nodes, minted as each step went in) and apply the budget.
+    /// A branch whose fork isn't in the restored history is dropped. Returns
+    /// how many branches are held. Call it once the live document is built.
+    pub fn finish_history_branch_restore(&mut self) -> u32 {
+        self.hist.finish_branch_restore() as u32
     }
 
     /// Per-snapshot annotation state as JSON (active layer's text annotations).

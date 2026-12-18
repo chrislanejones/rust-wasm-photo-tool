@@ -70,6 +70,8 @@ const SAME_AS_COMPOSITE: u32 = u32::MAX;
 const POOL_BYTES: u32 = 0;
 const POOL_LIVE_LAYER: u32 = 1;
 
+mod branches;
+
 /// Little-endian writer. Mirrors the conventions the JS archive already uses
 /// (u32 lengths, length-prefixed blobs) so the decoder on the other side reads
 /// like the one that is already there.
@@ -85,6 +87,11 @@ impl Frame {
     fn bytes(&mut self, b: &[u8]) {
         self.u32(b.len() as u32);
         self.0.extend_from_slice(b);
+    }
+    /// `bytes`, returning where they landed: `(offset, len)` in the frame.
+    fn bytes_at(&mut self, b: &[u8]) -> (usize, usize) {
+        self.bytes(b);
+        (self.0.len() - b.len(), b.len())
     }
     fn str(&mut self, s: &str) {
         self.bytes(s.as_bytes());
@@ -177,7 +184,29 @@ impl ImageHorseTool {
     ///     layer_count(4) { style } × n
     ///   style = mask_ref(4, NO_MASK = none)
     ///           has_overlay(4) [ r(4) g(4) b(4) opacity(f64) ]
+    ///   -- the BRCH tail (ADR-113): only with history forks on and branches
+    ///   -- held. Nothing before it moves when it is there.
+    ///   "BRCH"(4)
+    ///   pool_count(4) { kind(4) (png | live_layer_index(4)) } × K
+    ///                                       -- STEP pool slots P.., continued
+    ///   mask_count(4) { gray_png } × J      -- MASK list slots M.., continued
+    ///   branch_count(4) {                   -- age order, oldest first
+    ///     label fork_kind(4) fork_index(4)  -- `history::ForkAt`
+    ///     step_count(4) {                   -- oldest first
+    ///       label composite(4) [png if NEW_COMPOSITE] text_annotations_json
+    ///       export_quality(4)
+    ///       layer_count(4) { id(4) name visible(4) opacity(f64) png_ref(4)
+    ///                        text_json shape_json style } × n
+    ///       active_layer_id(4)
+    ///     } × n
+    ///   } × N
     /// ```
+    ///
+    /// A branch step's `composite` names one the frame already carries: 0 is
+    /// the canvas, then each undo step's, then each redo step's, then each
+    /// NEW one this tail sent, in order. Its `png_ref` is a STEP pool slot or
+    /// SAME_AS_COMPOSITE, as for an undo step. So a branch step whose pixels
+    /// the frame holds costs no PNG (ADR-113 §1: the same pool).
     ///
     /// The undo list starts with any steps REBUILT FROM THE OP LOG: after an
     /// op-log resume the snapshot stacks are empty on purpose and the log holds
@@ -211,7 +240,10 @@ impl ImageHorseTool {
             height: self.height(),
             data: self.get_image_data(),
         };
-        f.bytes(kept.png(&mut pngs, None, &composite));
+        // Every composite the frame carries, by where it is: the BRCH tail
+        // names one instead of sending it again.
+        let mut composites: Vec<(usize, usize)> = Vec::new();
+        composites.push(f.bytes_at(kept.png(&mut pngs, None, &composite)));
 
         // Snapshot PNGs come from each snapshot's cache, so a save encodes only
         // the snapshots taken since the last one, not the whole stack again.
@@ -219,12 +251,12 @@ impl ImageHorseTool {
         f.u32((log_undo.len() + undo) as u32);
         for step in log_undo {
             f.str(&step.label);
-            f.bytes(&step.composite_png);
+            composites.push(f.bytes_at(&step.composite_png));
             f.str(&step.texts_json);
         }
         for (i, snap) in self.hist.undo_stack.iter().enumerate() {
             f.str(&self.get_undo_snapshot_label(i));
-            f.bytes(snap.encoded_png());
+            composites.push(f.bytes_at(snap.encoded_png()));
             f.str(&self.get_undo_snapshot_annotations(i));
         }
 
@@ -232,12 +264,12 @@ impl ImageHorseTool {
         f.u32((log_redo.len() + redo) as u32);
         for step in log_redo {
             f.str(&step.label);
-            f.bytes(&step.composite_png);
+            composites.push(f.bytes_at(&step.composite_png));
             f.str(&step.texts_json);
         }
         for (i, snap) in self.hist.redo_stack.iter().enumerate() {
             f.str(&self.get_redo_snapshot_label(i));
-            f.bytes(snap.encoded_png());
+            composites.push(f.bytes_at(snap.encoded_png()));
             f.str(&self.get_redo_snapshot_annotations(i));
         }
 
@@ -326,8 +358,6 @@ impl ImageHorseTool {
                 pool.keep(print);
             }
         }
-        *step_pngs = pool.kept;
-        drop(step_pngs);
 
         // ── v4: the MASK trailer ────────────────────────────────────────────
         // A mask is one byte per pixel and every undo step holds its own copy,
@@ -370,7 +400,19 @@ impl ImageHorseTool {
                 s.write(&mut f);
             }
         }
-        // Only the masks this save used are kept, as with `SavePngs`.
+
+        // ── The BRCH tail (ADR-113): nothing with forks off ──────────────
+        let tail = branches::Tail {
+            composites: &composites,
+            log_undo: log_undo.len(),
+            log_redo: log_redo.len(),
+        };
+        self.write_branch_tail(&mut f, &mut pool, &mut masks, &tail);
+
+        // Only the PNGs and masks this save used are kept, as with
+        // `SavePngs`, branch steps' included.
+        *step_pngs = pool.kept;
+        drop(step_pngs);
         *mask_pngs = masks.kept;
         f.0
     }
@@ -699,6 +741,7 @@ impl ImageHorseTool {
             .undo_stack
             .iter()
             .chain(&self.hist.redo_stack)
+            .chain(self.hist.branches.iter().flat_map(|b| &b.steps))
             .map(|s| s.encoded_png().len())
             .sum();
         let pooled: usize = self
@@ -1534,6 +1577,9 @@ impl ImageHorseTool {
 }
 
 #[cfg(test)]
+mod branch_tests;
+
+#[cfg(test)]
 mod capture_tests {
     use crate::ImageHorseTool;
 
@@ -1547,7 +1593,7 @@ mod capture_tests {
 
     /// Minimal reader mirroring the JS decoder, so the test reads the frame the
     /// same way the consumer will rather than trusting the writer's own maths.
-    struct Read<'a> {
+    pub(super) struct Read<'a> {
         b: &'a [u8],
         p: usize,
     }
@@ -1592,7 +1638,7 @@ mod capture_tests {
     }
 
     /// (mask slot, overlay (r, g, b, opacity)) as the MASK trailer has them.
-    type Style4 = (Option<usize>, Option<(u8, u8, u8, f64)>);
+    pub(super) type Style4 = (Option<usize>, Option<(u8, u8, u8, f64)>);
 
     #[test]
     fn capture_state_round_trips_every_field() {
@@ -1740,50 +1786,66 @@ mod capture_tests {
 
     /// One step layer as the trailer carries it, its PNG already resolved.
     #[derive(Debug, Clone)]
-    struct StepLayer {
-        id: u32,
-        name: String,
-        visible: bool,
-        opacity: f64,
+    pub(super) struct StepLayer {
+        pub(super) id: u32,
+        pub(super) name: String,
+        pub(super) visible: bool,
+        pub(super) opacity: f64,
         /// The pool slot it named, or `None` for "this step's composite".
-        slot: Option<usize>,
-        png: Vec<u8>,
-        texts: String,
-        shapes: String,
+        pub(super) slot: Option<usize>,
+        pub(super) png: Vec<u8>,
+        pub(super) texts: String,
+        pub(super) shapes: String,
     }
 
     /// One undo or redo step out of a v3 frame. Every field is read so the
     /// frame is walked the way `decodeCapture` walks it, asserted on or not.
     #[derive(Debug, Clone)]
     #[allow(dead_code)]
-    struct Step {
-        label: String,
-        composite: Vec<u8>,
-        texts: String,
-        layers: Vec<StepLayer>,
-        active_id: u32,
+    pub(super) struct Step {
+        pub(super) label: String,
+        pub(super) composite: Vec<u8>,
+        pub(super) texts: String,
+        pub(super) layers: Vec<StepLayer>,
+        pub(super) active_id: u32,
         /// Each layer's mask and overlay, out of the v4 MASK trailer.
-        styles: Vec<Style4>,
+        pub(super) styles: Vec<Style4>,
     }
 
     /// The whole frame, read the way `decodeCapture` reads it.
-    struct Frame3 {
-        undo: Vec<Step>,
-        redo: Vec<Step>,
-        live_layer_pngs: Vec<Vec<u8>>,
-        pool: Vec<(u32, Vec<u8>)>,
+    pub(super) struct Frame3 {
+        pub(super) undo: Vec<Step>,
+        pub(super) redo: Vec<Step>,
+        pub(super) live_layer_pngs: Vec<Vec<u8>>,
+        pub(super) pool: Vec<(u32, Vec<u8>)>,
         /// The MASK trailer's list, each PNG and its decoded gray bytes.
-        masks: Vec<(Vec<u8>, Vec<u8>)>,
-        live_styles: Vec<Style4>,
+        pub(super) masks: Vec<(Vec<u8>, Vec<u8>)>,
+        pub(super) live_styles: Vec<Style4>,
+        /// The BRCH tail (ADR-113): absent, so empty, with forks off.
+        pub(super) branches: Vec<BranchRead>,
+        /// Where the BRCH tail starts: the frame's length when there is none.
+        pub(super) tail_at: usize,
     }
 
-    fn read_frame(blob: &[u8]) -> Frame3 {
+    /// One branch out of the BRCH tail, its steps read like undo steps.
+    #[derive(Debug, Clone)]
+    pub(super) struct BranchRead {
+        pub(super) label: String,
+        pub(super) fork_kind: u32,
+        pub(super) fork_index: u32,
+        pub(super) steps: Vec<Step>,
+        /// Each step's composite as an index into the frame's composites
+        /// (every undo then redo step's, then each new one in order).
+        pub(super) composite_slots: Vec<usize>,
+    }
+
+    pub(super) fn read_frame(blob: &[u8]) -> Frame3 {
         let mut r = Read { b: blob, p: 0 };
         assert_eq!(r.u32(), 0x49_48_43_53);
         assert_eq!(r.u32(), 4, "a v4 frame");
         r.u32();
         r.u32();
-        r.blob();
+        let canvas = r.blob().to_vec();
         let mut stacks: Vec<Vec<Step>> = Vec::new();
         for _ in 0..2 {
             let mut v = Vec::new();
@@ -1871,6 +1933,94 @@ mod capture_tests {
                 "a style per step layer"
             );
         }
+        // ── The BRCH tail (ADR-113): only with forks on and branches held.
+        let tail_at = r.p;
+        let mut branches = Vec::new();
+        if r.p < blob.len() {
+            assert_eq!(
+                r.u32(),
+                super::branches::BRANCH_TAG,
+                "the only tail is BRCH"
+            );
+            for _ in 0..r.u32() {
+                let kind = r.u32();
+                if kind == super::POOL_BYTES {
+                    pool.push((kind, r.blob().to_vec()));
+                } else {
+                    let i = r.u32() as usize;
+                    pool.push((kind, live_layer_pngs[i].clone()));
+                }
+            }
+            for _ in 0..r.u32() {
+                let png = r.blob().to_vec();
+                let gray = rgba(&png).chunks_exact(4).map(|p| p[0]).collect();
+                masks.push((png, gray));
+            }
+            // The canvas, then every undo and redo step's: what a branch
+            // step's composite index counts through.
+            let mut composites: Vec<Vec<u8>> = std::iter::once(canvas)
+                .chain(stacks.iter().flatten().map(|s| s.composite.clone()))
+                .collect();
+            for _ in 0..r.u32() {
+                let label = r.text();
+                let fork_kind = r.u32();
+                let fork_index = r.u32();
+                let mut steps = Vec::new();
+                let mut composite_slots = Vec::new();
+                for _ in 0..r.u32() {
+                    let step_label = r.text();
+                    let slot = match r.u32() {
+                        super::branches::NEW_COMPOSITE => {
+                            composites.push(r.blob().to_vec());
+                            composites.len() - 1
+                        }
+                        i => i as usize,
+                    };
+                    let mut step = Step {
+                        label: step_label,
+                        composite: composites[slot].clone(),
+                        texts: r.text(),
+                        layers: Vec::new(),
+                        active_id: 0,
+                        styles: Vec::new(),
+                    };
+                    r.u32(); // export quality
+                    for _ in 0..r.u32() {
+                        let id = r.u32();
+                        let name = r.text();
+                        let visible = r.u32() != 0;
+                        let opacity = r.f64();
+                        let png_ref = r.u32();
+                        let (slot, png) = if png_ref == super::SAME_AS_COMPOSITE {
+                            (None, step.composite.clone())
+                        } else {
+                            (Some(png_ref as usize), pool[png_ref as usize].1.clone())
+                        };
+                        step.layers.push(StepLayer {
+                            id,
+                            name,
+                            visible,
+                            opacity,
+                            slot,
+                            png,
+                            texts: r.text(),
+                            shapes: r.text(),
+                        });
+                        step.styles.push(r.style());
+                    }
+                    step.active_id = r.u32();
+                    steps.push(step);
+                    composite_slots.push(slot);
+                }
+                branches.push(BranchRead {
+                    label,
+                    fork_kind,
+                    fork_index,
+                    steps,
+                    composite_slots,
+                });
+            }
+        }
         assert_eq!(r.p, blob.len(), "v4 frame fully consumed");
         let redo = stacks.pop().unwrap(); // allow: rust-panic
         let undo = stacks.pop().unwrap(); // allow: rust-panic
@@ -1881,10 +2031,12 @@ mod capture_tests {
             pool,
             masks,
             live_styles,
+            branches,
+            tail_at,
         }
     }
 
-    fn rgba(png: &[u8]) -> Vec<u8> {
+    pub(super) fn rgba(png: &[u8]) -> Vec<u8> {
         crate::codec::decode_png(png).unwrap().0 // allow: rust-panic
     }
 
