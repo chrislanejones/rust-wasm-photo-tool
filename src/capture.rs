@@ -1814,6 +1814,10 @@ mod capture_tests {
 
     /// The whole frame, read the way `decodeCapture` reads it.
     pub(super) struct Frame3 {
+        /// The live document's composite PNG (the record's `canvasPng`):
+        /// read by the op-log resume tests, which need `tiles`.
+        #[cfg_attr(not(feature = "tiles"), allow(dead_code))]
+        pub(super) canvas: Vec<u8>,
         pub(super) undo: Vec<Step>,
         pub(super) redo: Vec<Step>,
         pub(super) live_layer_pngs: Vec<Vec<u8>>,
@@ -1958,7 +1962,7 @@ mod capture_tests {
             }
             // The canvas, then every undo and redo step's: what a branch
             // step's composite index counts through.
-            let mut composites: Vec<Vec<u8>> = std::iter::once(canvas)
+            let mut composites: Vec<Vec<u8>> = std::iter::once(canvas.clone())
                 .chain(stacks.iter().flatten().map(|s| s.composite.clone()))
                 .collect();
             for _ in 0..r.u32() {
@@ -2025,6 +2029,7 @@ mod capture_tests {
         let redo = stacks.pop().unwrap(); // allow: rust-panic
         let undo = stacks.pop().unwrap(); // allow: rust-panic
         Frame3 {
+            canvas,
             undo,
             redo,
             live_layer_pngs,

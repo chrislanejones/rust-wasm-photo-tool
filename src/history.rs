@@ -347,6 +347,20 @@ pub struct RestoreAnchors {
     /// Branches read so far: label, fork, steps, and where their steps
     /// start in `branch_steps` (a branch can't hang inside itself).
     branches: Vec<(String, Option<ForkAt>, Vec<Snapshot>, usize)>,
+    /// The op-log resume's live document, moved aside while the record's
+    /// steps are built over it (`begin_log_history_restore`).
+    pub held_live: Option<HeldLive>,
+}
+
+/// The live document `begin_log_history_restore` moved aside: the layers
+/// themselves (moved, not copied) and what building a step changes.
+pub struct HeldLive {
+    pub layers: Vec<Layer>,
+    pub active: usize,
+    pub width: u32,
+    pub height: u32,
+    pub next_layer_id: u32,
+    pub export_quality: u8,
 }
 
 pub struct History {
@@ -1193,7 +1207,93 @@ impl ImageHorseTool {
     /// A branch whose fork isn't in the restored history is dropped. Returns
     /// how many branches are held. Call it once the live document is built.
     pub fn finish_history_branch_restore(&mut self) -> u32 {
+        // A live document still moved aside comes back first: finishing
+        // drops the rest of the restore state, and must never drop it.
+        self.end_log_history_restore();
         self.hist.finish_branch_restore() as u32
+    }
+
+    /// The op-log resume with the Time Machine on (ADR-113 §3): the log has
+    /// restored the live document and undo; the saved record supplies the
+    /// branches, which hang off its steps. Its steps go in beside the log's
+    /// gestures (snapshot undo's lockstep, as in a live session), then its
+    /// branches, then `end_log_history_restore` puts the log's live document
+    /// back and `finish_history_branch_restore` anchors the branches.
+    ///
+    /// Moves the live layers aside and returns true only when the record
+    /// matches the log: forks on, a live log in scope, no history held yet,
+    /// the record's live composite (`canvas_png`) equal to the log's pixel
+    /// for pixel, and no more steps than the log has gestures on each side
+    /// of its cursor. Anything else returns false, changing nothing: a record
+    /// older than the log (a save in flight) gives no branches, never
+    /// guessed ones.
+    pub fn begin_log_history_restore(
+        &mut self,
+        canvas_png: &[u8],
+        undo_steps: u32,
+        redo_steps: u32,
+    ) -> bool {
+        #[cfg(feature = "tiles")]
+        {
+            if !self.hist.forks
+                || self.hist.restoring.held_live.is_some()
+                || self.hist.undo_count() != 0
+                || self.hist.redo_count() != 0
+                || self.hist.branch_count() != 0
+                || self.oplog_broken
+                || !self.oplog_in_scope()
+            {
+                return false;
+            }
+            let Some(log) = self.oplog.as_ref() else {
+                return false;
+            };
+            if undo_steps as usize > log.gestures_before_cursor()
+                || redo_steps as usize > log.gestures_after_cursor()
+            {
+                return false;
+            }
+            let Ok((rgba, w, h)) = crate::codec::decode_png(canvas_png) else {
+                return false;
+            };
+            if (w, h) != (self.width, self.height) || rgba != self.get_image_data() {
+                return false;
+            }
+            self.hist.restoring.held_live = Some(HeldLive {
+                layers: std::mem::take(&mut self.layers),
+                active: self.active,
+                width: self.width,
+                height: self.height,
+                next_layer_id: self.next_layer_id,
+                export_quality: self.export_quality,
+            });
+            true
+        }
+        #[cfg(not(feature = "tiles"))]
+        {
+            let _ = (canvas_png, undo_steps, redo_steps);
+            false
+        }
+    }
+
+    /// Put back the live document `begin_log_history_restore` moved aside.
+    /// False when nothing was moved.
+    pub fn end_log_history_restore(&mut self) -> bool {
+        let Some(held) = self.hist.restoring.held_live.take() else {
+            return false;
+        };
+        self.layers = held.layers;
+        self.active = held.active;
+        self.width = held.width;
+        self.height = held.height;
+        self.next_layer_id = held.next_layer_id;
+        self.export_quality = held.export_quality;
+        self.editing_shape_id = None;
+        self.editing_text_id = None;
+        self.text_restore_target = (0, 0);
+        self.restore_text_id = 0;
+        self.recomposite();
+        true
     }
 
     /// Per-snapshot annotation state as JSON (active layer's text annotations).

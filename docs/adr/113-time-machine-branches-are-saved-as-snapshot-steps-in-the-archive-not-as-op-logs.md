@@ -185,3 +185,84 @@ Nothing here changes a decision above. Three things the code had to settle:
   any branch that hangs off a dropped one, renumbering the kind-3 indices
   of those kept. v9.84's reader (`masterV6Reader`) and v10.3's skip the
   section by its tag: same edit, no branches.
+
+## Implementation notes, 2026-12-18 (doc 23 step 3, `feat/tm-3-restore`)
+
+- **The saved-edit road** (`loadFromSaved`, a v7 record): the record's
+  steps, then each branch's steps (`stash_live_as_snapshot(3, …)`) and the
+  branch (`add_restored_history_branch`), then the live stack, then
+  `finish_history_branch_restore`. The cloud copy takes this road too.
+- **The op-log road (§3).** The log restores the live document and the
+  main timeline as before. With the Beta on and branches in the local
+  record, the engine first checks the record is the log's state
+  (`begin_log_history_restore`): the record's live composite equal to the
+  log's pixel for pixel, and no more undo or redo steps than the log has
+  gestures on each side of its cursor. Then the record's steps go in beside
+  the log's gestures, in the same lockstep a live session keeps (undo and
+  redo still seek the log; the step only answers "which node am I"), its
+  branches after them, and the log's live document is put back. A record
+  that fails the check gives no branches and the resume is exactly what it
+  was (`an_op_log_resume_takes_nothing_from_a_record_older_than_the_log`).
+  With the Beta off, or no branches saved, this road reads nothing new.
+
+## Measured, 2026-12-18 (§5.2, doc 23 step 5, `feat/tm-3-restore`)
+
+`editArchive.budget.test.ts` (`BENCH_BUDGET=1`), "Time Machine: a 24 MP
+photo with 12 branches". Each row ran in its own process, so the restore got
+a fresh wasm instance. Setup: Node 22, the release wasm of this branch (1,058,300 B), a 4-CPU container. The photo
+is the bench's synthetic image (smooth fields plus grain), which PNG barely
+compresses: about 42 MB a step at 24 MP. A fork is a stroke, undone, then a
+new edit. Save is `capture_state` plus `encodeArchive`. Memory is the wasm
+`Memory` size after the restore. Wasm memory never shrinks, so that is the
+restore's high-water mark. The budget is the 512 MiB undo cap plus 4 × D
+(ADR-120). *D* is one RGBA copy: 96,000,000 B (91.6 MiB) at 6000 × 4000,
+and 15,360,000 B (14.6 MiB) at 2400 × 1600.
+
+| Case | Forks | Branches held (of 12) | Undo | Save: capture + encode | Archive bytes (branches) | Restore | Wasm after restore | vs cap + 4 × D |
+|---|---|---|---|---|---|---|---|---|
+| 24 MP, 12 forks along the timeline (the plan's case) | on | **0** | 5 | 5.0 s + 0.21 s | 323,513,757 (0) | 13.4 s | 917 MiB (10.0 × D) | **over** by 39 MiB (878) |
+| same edits | off | — | 5 | 4.9 s + 0.21 s | 323,513,757 | 12.9 s | 917 MiB (10.0 × D) | **over** by 39 MiB |
+| 24 MP, 12 forks at one step (the most 24 MP holds) | on | **4** | 1 | 4.8 s + 0.24 s | 296,785,785 (169,038,033) | 15.4 s | 1,284 MiB (14.0 × D) | **over** by 406 MiB |
+| same edits | off | — | 1 | 2.0 s + 0.07 s | 127,747,752 | 4.5 s | 555 MiB (6.1 × D) | within (878) |
+| 2400 × 1600, 12 forks along the timeline | on | **12** | 12 | 4.1 s + 0.21 s | 248,422,857 (150,043,381) | 9.3 s | 554 MiB (37.9 × D) | within by 17 MiB (571) |
+| same edits | off | — | 12 | 1.7 s + 0.06 s | 98,379,476 | 4.4 s | 233 MiB (15.9 × D) | within |
+
+The first save after the restore took 1.5 s, 1.4 s and 0.3–0.6 s.
+
+What it says:
+
+1. **There are no 12 branches on a 24 MP photo.** §5.2 can't be met as
+   written. A 24 MP step counts 96 MB against the 512 MiB cap, so the cap
+   holds five steps in all, and branches go first (ADR-086). With 12 forks
+   along the timeline, none survive the editing. With every fork at one
+   step, 4 do. The 12-branch save cost is measured at 2400 × 1600, the size
+   that holds them beside 12 undo steps.
+2. **Over budget, said plainly.** Restoring 4 branches at 24 MP peaks
+   406 MiB over cap + 4 × D, and the same edits with forks off are within.
+   Per branch step, the restore adds about 2 × D of wasm memory: (1,284 −
+   555) / 4 = 182 MiB at 24 MP, and (554 − 233) / 12 = 27 MiB, or 1.8 × D,
+   at 2400 × 1600. The cap counts 1 × D for each. The likely cause: branch
+   steps always restore through the layers path (build the step live, then
+   `stash_live_as_snapshot` packs it), and a one-layer main step goes in as
+   plain pixels. Not fixed here; it is the follow-up before the Beta comes
+   off.
+3. **Forks on with nothing held costs nothing.** The plan's 24 MP case
+   writes the same archive bytes as forks off, in the same time.
+4. **The plain 24 MP restore of 5 steps is already 39 MiB over**, with
+   forks off. That's master's restore, one of the old paths ADR-120 expected
+   to read over budget the first time.
+5. **Save time with branches is 2–2.5 × forks off** (PNG-encoding the
+   branch steps). Archive bytes grow by the branch steps' PNGs: about 42 MB
+   each at 24 MP and 12.5 MB each at 2400 × 1600, on a photo that barely
+   compresses.
+
+**Question for Chris (kind 2, no version change):** what should §5.2 ask
+for, given point 1?
+
+- (a) Read it as "the most branches the cap holds at 24 MP, and 12 at the
+  size that holds them", as measured above.
+- (b) Give branches a cap of their own.
+- (c) Count a packed step at its PNG size, not its pixel size. More would
+  fit, and the memory rows above would have to be measured again.
+
+I'd pick (a) for the Beta-off check, with point 2 fixed first.

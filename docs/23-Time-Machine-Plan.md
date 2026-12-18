@@ -2,8 +2,11 @@
 
 [← Native PSD Support (plan)](22-Native-PSD-Plan.md) · [Contents](README.md)
 
-> **Status: in progress** (2026-12-18; planned 12-17). Chris, 12-16: ADR-113 is
-> Accepted; build Time Machine as the next big night. Ticket #8.
+> **Status: built, in review** (2026-12-18; planned 12-17). Steps 1–3 are three
+> stacked PRs (`feat/tm-1-engine` → `feat/tm-2-archive` → `feat/tm-3-restore`);
+> the rollback drill passed; the 24 MP measurement is in ADR-113 "Measured" and
+> reads over budget (a question for Chris there). The Beta stays on. Chris,
+> 12-16: ADR-113 is Accepted; build Time Machine as the next big night. Ticket #8.
 
 History forks (ADR-086, the `history-forks` Beta, `ih_history_forks`) keep the
 redo tail an edit-after-undo would drop, as a branch listed under History. The
