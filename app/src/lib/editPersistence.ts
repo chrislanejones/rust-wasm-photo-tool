@@ -615,6 +615,12 @@ export interface SavedEdit {
   /** 7 when the steps may carry `layers` (ADR-112). Absent on every record
    *  written before it; the restore path then takes today's route. */
   archiveVersion?: number;
+  /** The Time Machine branches (ADR-113), only with the Beta on and a branch
+   *  held. ⚠️ OPTIONAL, AND NOT INDEXED: no store version bump (`SnapEntry.
+   *  layers`' reasoning); a build without it ignores the field and opens the
+   *  photo without its branches. A PNG a branch shares with a step or the
+   *  canvas is the SAME object, so the structured clone stores it once. */
+  branches?: SavedBranch[];
 }
 
 /** The tile cache the engine re-renders on restore. The ONLY thing either
@@ -757,10 +763,13 @@ export async function savePhotoEdit(
     shapes,
     layers,
     activeLayerId,
+    branches,
   } = decodeCapture(await t.capture_state());
 
   await idbSet<SavedEdit>(`edit-${photoId}`, {
     ...(archiveVersion ? { archiveVersion } : {}),
+    // Only when held: with the Beta off the record is exactly what it was.
+    ...(branches ? { branches } : {}),
     canvasW,
     canvasH,
     exportQuality,

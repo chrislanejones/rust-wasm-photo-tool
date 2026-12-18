@@ -1,8 +1,10 @@
 // ADR-112: archive v7, undo steps that keep their layers (shapes, texts with
 // their ids, pixels), a section table, and a clean answer for newer archives.
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { decodeArchive, encodeArchive, readArchive } from "./editArchive";
-import type { PersistedAnnotation, PersistedLayer, PersistedShape, SnapEntry } from "./editPersistence";
+import type { PersistedAnnotation, PersistedLayer, PersistedShape, SavedBranch, SnapEntry } from "./editPersistence";
+import { tmDoc } from "./__fixtures__/archive/timeMachineDoc";
 
 const png = (tag: number, n = 20) => {
   const out = new Uint8Array(n);
@@ -166,5 +168,112 @@ describe("archive v7: newer archives", () => {
     expect(back.undoStack).toHaveLength(1);
     expect(back.undoStack[0].png).toEqual(png(16));
     expect(back.undoStack[0].layers).toBeUndefined();
+  });
+});
+
+// ── Time Machine branches: the BRCH section (ADR-113, doc 23 step 2) ──────────
+describe("archive: Time Machine branches ride in a BRCH section", () => {
+  // Fixed document; with no branches its archive is master's (pinned below).
+  type Doc = ReturnType<typeof tmDoc>;
+  const encodeTm = (branches?: SavedBranch[], d: Doc = tmDoc()) => ({
+    d,
+    a: encodeArchive(64, 48, d.canvas, d.undo, d.redo, "[]", "[]", d.live, 2, 75, branches),
+  });
+  const sha = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
+
+  it("forks off (no branches): the archive is master's, byte for byte", () => {
+    const { a } = encodeTm();
+    // master 4112c7ae's encodeArchive on the same document: 6,017 bytes.
+    expect(`${a.length} ${sha(a)}`).toBe("6017 a486bbd396d4c10f9d981283ab6df31f2a5d32e0a154ef70666f14604ae03f58");
+    expect(encodeTm([]).a).toEqual(a);
+  });
+
+  it("round trip: two branches come back, and the one whose fork the archive doesn't hold is dropped", () => {
+    const { d } = encodeTm();
+    const step = (label: string, tag: number): SnapEntry => ({
+      label, png: png(tag, 300), exportQuality: 70,
+      layers: [{ id: 1, name: "L1", visible: true, opacity: 1, png: png(tag + 100, 400), annotations: [], shapes: [] },
+        { id: 2, name: "L2", visible: false, opacity: 0.25, png: d.pngs.s3, annotations: [], shapes: [], mask: d.mask, overlay: { r: 1, g: 2, b: 3, opacity: 0.75 } }],
+      activeLayerId: 1,
+    });
+    const branches: SavedBranch[] = [
+      // Forks at undo step 9: the archive holds 3. Trimmed: dropped, and so is
+      // the branch that hangs inside it.
+      { label: "Trimmed", fork: { kind: 0, index: 9 }, steps: [step("Gone", 30)] },
+      { label: "Crop", fork: { kind: 0, index: 1 }, steps: [step("Rotate", 31), step("Crop", 32)] },
+      { label: "Inside trimmed", fork: { kind: 3, index: 0 }, steps: [step("Also gone", 33)] },
+      // Hangs at "Crop"'s second step: branch-step 2 now, 1 once "Trimmed" goes.
+      { label: "Levels", fork: { kind: 3, index: 2 }, steps: [step("Levels", 34)] },
+    ];
+    const { a } = encodeTm(branches);
+    const e = decodeArchive(a);
+    expect(e.branches?.map((b) => [b.label, b.fork])).toEqual([
+      ["Crop", { kind: 0, index: 1 }],
+      ["Levels", { kind: 3, index: 1 }],
+    ]);
+    const crop = e.branches![0].steps[1];
+    expect(crop.label).toBe("Crop");
+    expect(crop.png).toEqual(png(32, 300));
+    expect(crop.exportQuality).toBe(70);
+    expect(crop.layers!.map((l) => [l.name, l.visible, l.opacity])).toEqual([["L1", true, 1], ["L2", false, 0.25]]);
+    expect(crop.layers![0].png).toEqual(png(132, 400));
+    expect(crop.layers![1].mask).toEqual(d.mask);
+    expect(crop.layers![1].overlay).toEqual({ r: 1, g: 2, b: 3, opacity: 0.75 });
+    // The undo steps and the live stack are untouched by it.
+    expect(e.undoStack[2].layers![1].overlay).toEqual({ r: 9, g: 8, b: 7, opacity: 0.5 });
+    expect(e.layers![1].mask).toEqual(d.mask);
+  });
+
+  it("with branches, everything before the BRCH section is the archive without them", () => {
+    const { d, a: off } = encodeTm();
+    const { a: on } = encodeTm([{ label: "B", fork: { kind: 2, index: 0 }, steps: [d.undo[1]] }], d);
+    const at = readArchive(off).sectionsAt!;
+    // Same body, same trailer magic and compat; the count says one more.
+    expect(on.subarray(0, at)).toEqual(off.subarray(0, at));
+    const count = (b: Uint8Array) => new DataView(b.buffer, b.byteOffset).getUint32(at, true);
+    expect(count(on)).toBe(count(off) + 1);
+    // …and the STEP and MASK sections after the count are the same bytes.
+    expect(on.subarray(at + 4, off.length)).toEqual(off.subarray(at + 4));
+  });
+
+  it("a branch step that repeats a step's pixels shares the pool: the archive grows by its metadata only", () => {
+    const { d, a: off } = encodeTm();
+    // The step objects themselves, as the capture hands them over: the same
+    // PNGs (composite and layers) as undo step 2.
+    const { a: on } = encodeTm([{ label: "Again", fork: { kind: 0, index: 0 }, steps: [d.undo[2]] }], d);
+    const grown = on.length - off.length;
+    const pixels = d.undo[2].png.length + d.undo[2].layers!.reduce((n, l) => n + l.png.length, 0);
+    expect(grown).toBeLessThan(pixels / 2);
+    // No PNG went in: the archive holds as many PNG signatures as before.
+    // What it grew by is the branch's labels, refs and JSON.
+    const signatures = (b: Uint8Array) => {
+      let n = 0;
+      for (let i = 0; i + 8 <= b.length; i++) if (b[i] === 0x89 && b[i + 1] === 0x50 && b[i + 2] === 0x4e && b[i + 3] === 0x47) n++;
+      return n;
+    };
+    expect(signatures(on)).toBe(signatures(off));
+    // …and the count does move when a branch brings new pixels.
+    const fresh: SnapEntry = { label: "New", png: png(77, 300), layers: [{ id: 1, name: "L1", visible: true, opacity: 1, png: png(78, 400), annotations: [], shapes: [] }], activeLayerId: 1 };
+    const { a: withNew } = encodeTm([{ label: "New", fork: { kind: 0, index: 0 }, steps: [fresh] }], d);
+    expect(signatures(withNew)).toBe(signatures(off) + 2);
+    // Read back, the branch step's PNGs are the undo step's own objects.
+    const e = decodeArchive(on);
+    const back = e.branches![0].steps[0];
+    expect(back.png).toBe(e.undoStack[2].png);
+    expect(back.layers![0].png).toBe(e.undoStack[2].layers![0].png);
+    expect(back.layers![1].mask).toBe(e.undoStack[2].layers![1].mask);
+  });
+
+  it("a BRCH section continuing a STEP pool this read didn't get opens the photo without its branches", () => {
+    const d = tmDoc();
+    const { a } = encodeTm([{ label: "B", fork: { kind: 2, index: 0 }, steps: [d.undo[1]] }], d);
+    // Break the STEP section's pool count: STEP then fails, so its pool is
+    // unknown, and BRCH's slot numbers can't be trusted.
+    const at = readArchive(a).sectionsAt!;
+    const broken = a.slice();
+    new DataView(broken.buffer).setUint32(at + 12, 0xfffffff0, true);
+    const e = decodeArchive(broken);
+    expect(e.branches).toBeUndefined();
+    expect(e.undoStack).toHaveLength(3); // the photo and its steps still open
   });
 });

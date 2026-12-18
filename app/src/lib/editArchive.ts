@@ -1,6 +1,6 @@
 import { logDiagnostic } from "./diagnosticsLog";
-import { hasLayerStyles, readLayerStyles, writeLayerStyles } from "./layerStyles";
-import { parseSnapshotAnnotations, parseShapes, type SavedEdit, type SnapEntry, type PersistedAnnotation, type PersistedShape, type PersistedLayer } from "./editPersistence";
+import { hasLayerStyles, readLayerStyles, readStyle, writeLayerStyles, type MaskList } from "./layerStyles";
+import { parseSnapshotAnnotations, parseShapes, type SavedBranch, type SavedEdit, type SnapEntry, type PersistedAnnotation, type PersistedShape, type PersistedLayer } from "./editPersistence";
 
 // ── Archive encoding ───────────────────────────────────────────────────────
 // Packs canvas + full undo/redo history into a single binary blob so one
@@ -17,6 +17,8 @@ import { parseSnapshotAnnotations, parseShapes, type SavedEdit, type SnapEntry, 
 //                                                         -- "STEP": step layers
 //                                                         -- "MASK": masks and
 //                                                            Color Overlays
+//                                                         -- "BRCH": Time Machine
+//                                                            branches (ADR-113)
 
 const MAGIC = 0x49485354; // "IHST"
 /** v3 appends a per-snapshot annotations JSON blob after each PNG so
@@ -62,9 +64,24 @@ const TAG_STEP = 0x50455453;
  *  know the tag skips it and opens the photo without them, as before; no
  *  `COMPAT` bump. */
 const TAG_MASK = 0x4b53414d;
+/** "BRCH": Time Machine branches (ADR-113, the `history-forks` Beta), each
+ *  step a STEP record against the same pool. Written only when there are
+ *  branches, which is never with the Beta off, so an archive without them is
+ *  byte for byte what it was. A reader without the tag skips it and opens the
+ *  photo without its branches (ADR-118); no `COMPAT` bump (ADR-113, amended
+ *  12-17). Layout at `encodeBranchSection`. */
+const TAG_BRCH = 0x48435242;
 /** `png_ref` meaning "this step's own composite PNG" (one layer, no overlays:
  *  the same pixels, so they are not stored twice). */
 const SAME_AS_COMPOSITE = 0xffffffff;
+/** A BRCH step's `composite` the archive doesn't hold yet: its PNG follows. */
+const NEW_COMPOSITE = 0xffffffff;
+
+/** The STEP section's PNG pool, by identity, for the BRCH section to share. */
+interface PngPool {
+  pngs: Uint8Array[];
+  at: Map<Uint8Array, number>;
+}
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
@@ -79,6 +96,9 @@ export function encodeArchive(
   layers: PersistedLayer[],
   activeLayerId: number,
   exportQuality: number = 75,
+  /** The Time Machine branches (ADR-113). Absent or empty: no BRCH section,
+   *  and the archive is byte for byte what it was. */
+  branches?: SavedBranch[],
 ): Uint8Array {
   const labelBytes = (s: string) => enc.encode(s);
   const annBytes = enc.encode(annotationsJson);
@@ -119,14 +139,20 @@ export function encodeArchive(
 
   size += 4 * (1 + undoStack.length + redoStack.length); // v6 qualities
   const steps = [...undoStack, ...redoStack];
-  const stepSection = encodeStepSection(steps);
-  const maskSection = hasLayerStyles(layers, steps) ? writeLayerStyles(layers, steps) : null;
+  const pool: PngPool = { pngs: [], at: new Map() };
+  const maskList: MaskList = { masks: [], at: new Map() };
+  const stepSection = encodeStepSection(steps, pool);
+  const maskSection = hasLayerStyles(layers, steps) ? writeLayerStyles(layers, steps, maskList) : null;
+  const branchSection = branches && branches.length > 0
+    ? encodeBranchSection(branches, pool, maskList, [canvasPng, ...steps.map((s) => s.png)])
+    : null;
   // The compat word is in the header sum above; v6 + trailer writes it in the
   // trailer instead, after the trailer's magic.
   if (WRITE_VERSION < 7) size += 4; // trailer magic
   size += 4; // section count
   if (stepSection) size += 4 + 4 + stepSection.length;
   if (maskSection) size += 4 + 4 + maskSection.length;
+  if (branchSection) size += 4 + 4 + branchSection.length;
   const buf = new ArrayBuffer(size);
   const view = new DataView(buf);
   const u8 = new Uint8Array(buf);
@@ -178,7 +204,7 @@ export function encodeArchive(
 
   // The section table: v7's tail, or the v6 trailer (magic, compat, table).
   if (WRITE_VERSION < 7) { w32(TRAILER_MAGIC); w32(COMPAT); }
-  w32((stepSection ? 1 : 0) + (maskSection ? 1 : 0));
+  w32((stepSection ? 1 : 0) + (maskSection ? 1 : 0) + (branchSection ? 1 : 0));
   if (stepSection) {
     w32(TAG_STEP);
     wbytes(stepSection);
@@ -188,18 +214,299 @@ export function encodeArchive(
     w32(TAG_MASK);
     wbytes(maskSection);
   }
+  // Last: it names the pool and the masks the two above wrote.
+  if (branchSection) {
+    w32(TAG_BRCH);
+    wbytes(branchSection);
+  }
 
   return u8;
 }
 
+/** Little-endian parts, joined at the end: what the section encoders build. */
+function partsWriter() {
+  const parts: Uint8Array[] = [];
+  const u32 = (v: number) => {
+    const b = new Uint8Array(4);
+    new DataView(b.buffer).setUint32(0, v, true);
+    parts.push(b);
+  };
+  const f64 = (v: number) => {
+    const b = new Uint8Array(8);
+    new DataView(b.buffer).setFloat64(0, v, true);
+    parts.push(b);
+  };
+  const bytes = (b: Uint8Array) => {
+    u32(b.length);
+    parts.push(b);
+  };
+  const str = (v: string) => bytes(enc.encode(v));
+  const join = () => {
+    const out = new Uint8Array(parts.reduce((n, b) => n + b.length, 0));
+    let o = 0;
+    for (const b of parts) {
+      out.set(b, o);
+      o += b.length;
+    }
+    return out;
+  };
+  return { u32, f64, bytes, str, join };
+}
+
+/** The BRCH section (ADR-113 §1-2):
+ *
+ *    step_pool_base(4) mask_base(4)   -- the STEP pool's and the MASK list's
+ *                                        sizes, which this continues
+ *    pool_count(4) { png } × K        -- its own PNGs: pool slots base..
+ *    mask_count(4) { gray_png } × J   -- its own masks: mask slots base..
+ *    branch_count(4) {                -- age order, oldest first
+ *      label fork_kind(4) fork_index(4)
+ *      step_count(4) {                -- oldest first
+ *        label composite(4) [png if NEW_COMPOSITE] annotations_json
+ *        export_quality(4)
+ *        layer_count(4) { id(4) name visible(4) opacity(f64) png_ref(4)
+ *                         texts_json shapes_json style } × n
+ *        active_layer_id(4)
+ *      } × n
+ *    } × N
+ *
+ *  `composite` indexes the archive's composites: the canvas, then each undo
+ *  step's, then each redo step's, then each NEW one here in order. `png_ref`
+ *  is a pool slot or SAME_AS_COMPOSITE, as in STEP; `style` is
+ *  `layerStyles`'. So a branch step whose pixels the archive holds stores
+ *  none (§1: the same pool). Everything is by identity: the capture and the
+ *  reader hand the same object to every place the same pixels are. */
+function encodeBranchSection(
+  branches: SavedBranch[],
+  pool: PngPool,
+  maskList: MaskList,
+  composites: Uint8Array[],
+): Uint8Array {
+  const stepPoolBase = pool.pngs.length;
+  const maskBase = maskList.masks.length;
+  const compositeAt = new Map<Uint8Array, number>();
+  composites.forEach((c, i) => {
+    if (!compositeAt.has(c)) compositeAt.set(c, i);
+  });
+  let composite_count = composites.length;
+  const pngRef = (step: SnapEntry, p: Uint8Array) => {
+    if (p === step.png) return SAME_AS_COMPOSITE;
+    let i = pool.at.get(p);
+    if (i === undefined) {
+      i = pool.pngs.length;
+      pool.pngs.push(p);
+      pool.at.set(p, i);
+    }
+    return i;
+  };
+  const maskRef = (m: Uint8Array | undefined) => {
+    if (!m) return 0xffffffff;
+    let i = maskList.at.get(m);
+    if (i === undefined) {
+      i = maskList.masks.length;
+      maskList.masks.push(m);
+      maskList.at.set(m, i);
+    }
+    return i;
+  };
+  const w = partsWriter();
+  const body: Array<() => void> = [];
+  for (const b of branches) {
+    const steps = b.steps.map((step) => {
+      const layers = step.layers ?? [];
+      // Resolved now, so the section's own pool and masks are complete
+      // before the steps that name them are written.
+      const refs = layers.map((l) => [pngRef(step, l.png), maskRef(l.mask)] as const);
+      let composite = compositeAt.get(step.png);
+      const isNew = composite === undefined;
+      if (isNew) {
+        composite = composite_count++;
+        compositeAt.set(step.png, composite);
+      }
+      return { step, layers, refs, composite: composite!, isNew };
+    });
+    body.push(() => {
+      w.str(b.label);
+      w.u32(b.fork.kind);
+      w.u32(b.fork.index);
+      w.u32(steps.length);
+      for (const { step, layers, refs, composite, isNew } of steps) {
+        w.str(step.label);
+        if (isNew) {
+          w.u32(NEW_COMPOSITE);
+          w.bytes(step.png);
+        } else w.u32(composite);
+        w.str(step.annotations ? JSON.stringify(step.annotations) : "[]");
+        w.u32(step.exportQuality ?? 75);
+        w.u32(layers.length);
+        layers.forEach((l, i) => {
+          w.u32(l.id);
+          w.str(l.name);
+          w.u32(l.visible ? 1 : 0);
+          w.f64(l.opacity);
+          w.u32(refs[i][0]);
+          w.str(JSON.stringify(l.annotations ?? []));
+          w.str(JSON.stringify(l.shapes ?? []));
+          w.u32(refs[i][1]);
+          const o = l.overlay;
+          if (!o) w.u32(0);
+          else {
+            w.u32(1);
+            w.u32(o.r);
+            w.u32(o.g);
+            w.u32(o.b);
+            w.f64(o.opacity);
+          }
+        });
+        w.u32(step.activeLayerId ?? layers[layers.length - 1]?.id ?? 0);
+      }
+    });
+  }
+  w.u32(stepPoolBase);
+  w.u32(maskBase);
+  w.u32(pool.pngs.length - stepPoolBase);
+  for (const p of pool.pngs.slice(stepPoolBase)) w.bytes(p);
+  w.u32(maskList.masks.length - maskBase);
+  for (const m of maskList.masks.slice(maskBase)) w.bytes(m);
+  w.u32(branches.length);
+  for (const write of body) write();
+  return w.join();
+}
+
+/** Read a BRCH section. Throws on a malformed one, or one that continues a
+ *  pool or mask list this reader didn't read whole (a STEP or MASK section
+ *  that failed): its slot numbers would name the wrong pixels. The caller
+ *  then opens the photo without its branches. */
+function decodeBranchSection(
+  data: Uint8Array,
+  pool: Uint8Array[] | undefined,
+  masks: Uint8Array[] | undefined,
+  composites: Uint8Array[],
+): SavedBranch[] {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  let pos = 0;
+  const need = (n: number) => {
+    if (pos + n > data.length) throw new Error("BRCH section truncated");
+  };
+  const u32 = () => { need(4); const v = view.getUint32(pos, true); pos += 4; return v; };
+  const f64 = () => { need(8); const v = view.getFloat64(pos, true); pos += 8; return v; };
+  const bytes = () => { const n = u32(); need(n); const v = data.slice(pos, pos + n); pos += n; return v; };
+  const str = () => dec.decode(bytes());
+
+  const poolBase = u32();
+  const maskBase = u32();
+  if (poolBase !== (pool?.length ?? 0) || maskBase !== (masks?.length ?? 0)) {
+    throw new Error(`BRCH continues a pool of ${poolBase} and ${maskBase} masks; this read has ${pool?.length ?? 0} and ${masks?.length ?? 0}`);
+  }
+  const allPngs = [...(pool ?? [])];
+  const allMasks = [...(masks ?? [])];
+  const all = [...composites];
+  for (let i = 0, n = u32(); i < n; i++) allPngs.push(bytes());
+  for (let i = 0, n = u32(); i < n; i++) allMasks.push(bytes());
+  const out: SavedBranch[] = [];
+  for (let b = 0, n = u32(); b < n; b++) {
+    const label = str();
+    const fork = { kind: u32(), index: u32() };
+    const steps: SnapEntry[] = [];
+    for (let s = 0, m = u32(); s < m; s++) {
+      const stepLabel = str();
+      const ref = u32();
+      let png: Uint8Array | undefined;
+      if (ref === NEW_COMPOSITE) {
+        png = bytes();
+        all.push(png);
+      } else png = all[ref];
+      if (!png) throw new Error(`BRCH names composite ${ref}, the archive has ${all.length}`);
+      const step: SnapEntry = { png, label: stepLabel, annotations: parseSnapshotAnnotations(str()) };
+      step.exportQuality = u32();
+      const layers: PersistedLayer[] = [];
+      for (let i = 0, k = u32(); i < k; i++) {
+        const id = u32();
+        const name = str();
+        const visible = u32() !== 0;
+        const opacity = f64();
+        const pref = u32();
+        const lpng = pref === SAME_AS_COMPOSITE ? png : allPngs[pref];
+        if (!lpng) throw new Error(`BRCH names pooled PNG ${pref}, the pool has ${allPngs.length}`);
+        const layer: PersistedLayer = {
+          id, name, visible, opacity, png: lpng,
+          annotations: parseSnapshotAnnotations(str()),
+          shapes: parseShapes(str()),
+        };
+        const style = readStyle({ u32, f64, bytes }, allMasks);
+        if (style.mask) layer.mask = style.mask;
+        if (style.overlay) layer.overlay = style.overlay;
+        layers.push(layer);
+      }
+      const active = u32();
+      if (layers.length > 0) {
+        step.layers = layers;
+        step.activeLayerId = active;
+      }
+      steps.push(step);
+    }
+    out.push({ label, fork, steps });
+  }
+  return out;
+}
+
+/** The branches whose fork is in this record's history (ADR-113 §2): an
+ *  undo or redo step it holds, the live document, or a step of another
+ *  branch kept here. Any other is dropped, with every branch that hangs
+ *  inside it, and the kept ones' branch-step positions are renumbered to
+ *  count through the kept branches only. Never guessed: a dropped fork is
+ *  not moved to the nearest step. */
+function branchesInHistory(branches: SavedBranch[], undoCount: number, redoCount: number): SavedBranch[] {
+  const starts: number[] = [];
+  let total = 0;
+  for (const b of branches) {
+    starts.push(total);
+    total += b.steps.length;
+  }
+  const owner = (i: number) => branches.findIndex((b, j) => i >= starts[j] && i < starts[j] + b.steps.length);
+  const keep = branches.map((b) => {
+    if (b.steps.length === 0) return false;
+    const { kind, index } = b.fork;
+    if (kind === 0) return index < undoCount;
+    if (kind === 1) return index < redoCount;
+    return kind === 2;
+  });
+  // Branch-step forks: kept once the branch they hang inside is, to a fixpoint.
+  for (let moved = true; moved; ) {
+    moved = false;
+    branches.forEach((b, j) => {
+      if (keep[j] || b.fork.kind !== 3 || b.steps.length === 0) return;
+      const o = owner(b.fork.index);
+      if (o >= 0 && o !== j && keep[o]) {
+        keep[j] = true;
+        moved = true;
+      }
+    });
+  }
+  const newStart: number[] = [];
+  let at = 0;
+  branches.forEach((b, j) => {
+    newStart.push(at);
+    if (keep[j]) at += b.steps.length;
+  });
+  return branches
+    .map((b, j) => {
+      if (!keep[j]) return null;
+      if (b.fork.kind !== 3) return b;
+      const o = owner(b.fork.index);
+      return { ...b, fork: { kind: 3, index: newStart[o] + (b.fork.index - starts[o]) } };
+    })
+    .filter((b): b is SavedBranch => b !== null);
+}
+
 /** The STEP section, or null when no step carries layers (then the archive
- *  has no sections, and every step reads back as today's flattened step). */
-function encodeStepSection(steps: SnapEntry[]): Uint8Array | null {
+ *  has no sections, and every step reads back as today's flattened step).
+ *  `shared` is filled with the section's pool, for the BRCH section. */
+function encodeStepSection(steps: SnapEntry[], shared: PngPool): Uint8Array | null {
   if (!steps.some((s) => s.layers && s.layers.length > 0)) return null;
   // Pool by identity: the capture and the reader both hand the SAME object to
   // every step whose pixels are the same, so identity is the dedup.
-  const pool: Uint8Array[] = [];
-  const at = new Map<Uint8Array, number>();
+  const { pngs: pool, at } = shared;
   const ref = (step: SnapEntry, p: Uint8Array) => {
     if (p === step.png) return SAME_AS_COMPOSITE;
     let i = at.get(p);
@@ -258,9 +565,10 @@ function encodeStepSection(steps: SnapEntry[]): Uint8Array | null {
   return out;
 }
 
-/** Read a STEP section into the steps, in place. Throws on a malformed
- *  section; the caller then leaves every step flattened. */
-function decodeStepSection(data: Uint8Array, steps: SnapEntry[]): void {
+/** Read a STEP section into the steps, in place, and return its pool (the
+ *  BRCH section continues it). Throws on a malformed section; the caller
+ *  then leaves every step flattened. */
+function decodeStepSection(data: Uint8Array, steps: SnapEntry[]): Uint8Array[] {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   let pos = 0;
   const r32 = () => { const v = view.getUint32(pos, true); pos += 4; return v; };
@@ -298,20 +606,21 @@ function decodeStepSection(data: Uint8Array, steps: SnapEntry[]): void {
     step.layers = out[i].layers;
     step.activeLayerId = out[i].active;
   });
+  return pool;
 }
 
 /** Read a MASK section onto the live layers and the steps' layers. One that
  *  won't read is dropped on its own, said once: the photo then opens without
  *  its masks and overlays, as every archive before the section did, and keeps
  *  its pixels and its undo steps. */
-function decodeMaskSection(data: Uint8Array, live: PersistedLayer[] | undefined, steps: SnapEntry[]): void {
+function decodeMaskSection(data: Uint8Array, live: PersistedLayer[] | undefined, steps: SnapEntry[]): Uint8Array[] | undefined {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   let pos = 0;
   const need = (n: number) => {
     if (pos + n > data.length) throw new Error("MASK section truncated");
   };
   try {
-    readLayerStyles(
+    return readLayerStyles(
       {
         u32: () => { need(4); const v = view.getUint32(pos, true); pos += 4; return v; },
         f64: () => { need(8); const v = view.getFloat64(pos, true); pos += 8; return v; },
@@ -330,6 +639,7 @@ function decodeMaskSection(data: Uint8Array, live: PersistedLayer[] | undefined,
     );
   } catch (e) {
     logDiagnostic("CONVEX_DB", `Archive MASK section didn't read (${(e as Error).message}); opening without masks and overlays.`);
+    return undefined;
   }
 }
 
@@ -504,6 +814,9 @@ export function readArchive(data: Uint8Array): ArchiveRead {
   edit.archiveVersion = 7;
   const sectionsAt = pos;
   let stepsRead = false;
+  // What a BRCH section continues: the STEP pool and the MASK list as read.
+  let pool: Uint8Array[] | undefined;
+  let masks: Uint8Array[] | undefined;
   try {
     const count = r32();
     for (let i = 0; i < count; i++) {
@@ -513,9 +826,23 @@ export function readArchive(data: Uint8Array): ArchiveRead {
       const body = data.subarray(pos, pos + len);
       pos += len;
       if (tag === TAG_STEP) {
-        decodeStepSection(body, [...undoStack, ...redoStack]);
+        pool = decodeStepSection(body, [...undoStack, ...redoStack]);
         stepsRead = true;
-      } else if (tag === TAG_MASK) decodeMaskSection(body, layers, [...undoStack, ...redoStack]);
+      } else if (tag === TAG_MASK) masks = decodeMaskSection(body, layers, [...undoStack, ...redoStack]);
+      else if (tag === TAG_BRCH) {
+        // Branches are the one thing a bad section may cost (ADR-118): the
+        // photo, its steps and its masks are already read.
+        try {
+          const read = decodeBranchSection(body, pool, masks, [canvasPng, ...undoStack.map((s) => s.png), ...redoStack.map((s) => s.png)]);
+          const kept = branchesInHistory(read, undoStack.length, redoStack.length);
+          if (kept.length < read.length) {
+            logDiagnostic("CONVEX_DB", `Archive BRCH: ${read.length - kept.length} of ${read.length} branches fork from a step this archive doesn't hold; opening without them.`);
+          }
+          if (kept.length > 0) edit.branches = kept;
+        } catch (e) {
+          logDiagnostic("CONVEX_DB", `Archive BRCH section didn't read (${(e as Error).message}); opening without its branches.`);
+        }
+      }
     }
   } catch (e) {
     if (stepsRead) {

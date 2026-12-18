@@ -172,3 +172,16 @@ Nothing here changes a decision above. Three things the code had to settle:
   branch is dropped. Looking the index up in the restored stack would have
   grafted it onto whichever step is at that index now
   (`a_branch_whose_fork_was_trimmed_is_dropped_not_misanchored`).
+
+## Implementation notes, 2026-12-18 (doc 23 step 2, `feat/tm-2-archive`)
+
+- **`BRCH` continues `STEP`'s PNG pool and `MASK`'s mask list.** It writes
+  the pool and mask counts it starts from, then only its own new entries,
+  so a branch step costs only pixels no step or the canvas already has; one
+  that repeats them points at them. A reader whose `STEP` or `MASK` did not
+  read the same way skips `BRCH` (the counts don't match) and opens the
+  photo without branches, never with a branch on the wrong pixels.
+- **A reader drops a branch whose fork is not in the saved history**, and
+  any branch that hangs off a dropped one, renumbering the kind-3 indices
+  of those kept. v9.84's reader (`masterV6Reader`) and v10.3's skip the
+  section by its tag: same edit, no branches.
