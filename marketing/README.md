@@ -57,5 +57,5 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v10.2 — 2026-12-15**, a .ihorse project opens and saves from everywhere a
-photo goes, and /ihorse opens one in the browser to look inside.
+Latest: **v10.3 — 2026-12-18**, Photoshop files open and save without a plugin, with
+their masks and Color Overlays; .ora keeps them too, and a reload no longer loses them.
