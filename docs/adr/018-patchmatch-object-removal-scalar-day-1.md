@@ -91,3 +91,53 @@ be recorded until that generous-mask test runs.
 Also found while investigating, still open: `remove_object` returns
 `false` silently when `composite_cache` is cold — a real latent bug,
 independent of fill quality.
+
+## Follow-up: day 3 (the pyramid) built, and why the old fill was static — 2026-12-18
+Chris, 12-18: the wand on a pasted card's background, then Remove, filled it
+with gray static, "like a TV from the 90s". The same happened with Edge-aware,
+and with a plain rectangle over an object. Plan and measurements:
+[docs/24-Remove-Fill-Plan.md](../24-Remove-Fill-Plan.md).
+
+**Why it was static.** `patch_distance` compared a hole patch only on its
+KNOWN pixels. More than 3 px inside the hole there are none, so it returned
+`0.0`, a perfect score; a new match had to beat it (`d < best_d`) and nothing
+beats zero. Every deep pixel kept its random first match, and the vote
+averaged 49 random picks. The comment promised a neighbor's good match would
+spread inward; it couldn't, for the same reason. So this was never "smeary
+until the pyramid", the consequence recorded above: it was broken for every
+hole deeper than 3 px, and v7.46 turned Remove on without the fill-quality
+look the pre-mortem asked for.
+
+**What `src/patchmatch.rs` does now** (same public functions, same seeded
+determinism, still sequential — the rayon result above stands):
+- works in a box around the hole;
+- three roles per pixel: hole, source, or neither. When the hole sits in an
+  opaque photo, transparent pixels are neither (an artboard's 10 px margin
+  had been averaged into the fill, leaving it partly see-through), and the
+  fill is opaque; around a mostly transparent cut-out, they stay sources;
+- a pyramid: halve until the hole is a few pixels deep, or a level would have
+  fewer source patches than half its hole pixels (a coarse level that loses
+  the thin strip of photo beside the hole sets the whole fill's tone wrong);
+- the coarsest level is filled inward ring by ring, then matched;
+- matching compares against the CURRENT ESTIMATE in the hole; a patch with
+  nothing to compare scores infinity, never 0.0;
+- the hole and the known band within a patch of it vote, weighted by match
+  quality, color weighted by alpha;
+- each finer level votes with the scaled-up matches first (so it starts from
+  its own full-detail pixels, not a blurred enlargement), matches with a short
+  search, and after each vote pulls its tone back to the coarser level's.
+
+Measured on a native release build: no static on any tried selection, alpha
+255 in an opaque photo, and faster than the old kernel everywhere — a 12 MP
+photo with a 1,000 × 1,000 hole went from 11.35 s to 3.56 s. Wasm +33 KB.
+
+**The background rule** (`remove_object`, src/selection.rs). When the
+selection covers 60% or more of the photo's edge (`photo_bounds`, not the
+document; a selected pixel within 4 px counts, past the wand's thin rim), it
+is the background. Even a perfect fill would paint it with bits of the
+subject, the only source left, so Remove turns it opaque white inside the
+photo instead, as one "Remove Background" undo step. Delete is still the way
+to a see-through background.
+
+The pre-mortem's check still applies: Chris looks at the fill on a real photo
+before this merges.
