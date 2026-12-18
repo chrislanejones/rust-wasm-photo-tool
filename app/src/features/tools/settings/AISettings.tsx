@@ -150,7 +150,7 @@ export function AISettings({
   const patchmatchEnabled = isPatchmatchEnabled();
   const headerInfo =
     mode === "magic" && patchmatchEnabled
-      ? "Brush over the whole unwanted object and release — it's selected and removed in one stroke, on your device, no sign-in. Cover all of it: a partial stroke lets the fill rebuild the object from its own leftovers. Big areas can come out soft."
+      ? "Brush over the whole unwanted object and release — it's selected and filled from the rest of the photo in one stroke, on your device, no sign-in. Cover all of it: a partial stroke lets the fill rebuild the object from its own leftovers. A stroke along most of the photo's edge is a background, and turns white."
       : activeModeInfo.info;
 
   /** The two Replicate-backed actions. They are ONE sub-tool (Enhance › AI)
