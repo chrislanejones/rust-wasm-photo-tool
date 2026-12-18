@@ -132,23 +132,24 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.2 — 2026-12-15
+### v10.3 — 2026-12-18
 
-**A .ihorse project opens and saves from everywhere a photo goes, and imagehorse.app/ihorse opens one in your browser to look inside.**
+**Photoshop files open and save without a plugin, with their layer masks and Color Overlays. A .ora keeps them too, and a reload or a photo switch no longer loses them.**
 
-Drop a .ihorse file on the window, or pick it in Browse Files or the
-New dialog, and it opens as a new photo with its layers, masks and
-editable text and shapes; images in the same drop are added as before.
-The Export dialog has an IHORSE tile (Save Project), and the command
-palette has Save Project and Open Project. Settings › Import / Export
-opens a sample project to try. A full gallery leaves the photo on
-screen as it was instead of replacing it.
+Drop a .psd or .psb on the window, or pick it in Browse Files or the
+New dialog, and it opens with its layers, each layer's mask and a Color
+Overlay. The Export dialog's PSD tile saves one, and saving no longer
+flattens the text and shapes of the photo you have open. When a file
+uses something the editor doesn't draw, such as a blend mode or a layer
+style, the toast says so and offers Photoshop's own picture. 32-bit and
+CMYK files are refused with what to do instead. A .ora now keeps masks
+and overlays the same way, and opens from a drop.
 
-imagehorse.app/ihorse explains the format and opens the sample, or any
-.ihorse you drop on it, right in the page: its layers, masks and
-editable objects, and what the file keeps that the picture doesn't
-show. Nothing is uploaded. The blog post "Save the work, not just the
-picture." tells the story.
+Masks and Color Overlays used to last only while a photo stayed open.
+Now they survive a reload, a switch to another photo and back, and
+every undo step. File sizes count KB and MB as 1,000 and 1,000,000
+everywhere. imagehorse.app is rebuilt from a new design, with a PSD
+viewer that opens a Photoshop file right in the page.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).
