@@ -51,6 +51,43 @@ fn at(px: &[u8], x: usize, y: usize) -> [u8; 4] {
     px[i..i + 4].try_into().unwrap()
 }
 
+/// Mean step between horizontal neighbors: about 0 for a smooth fill, 5 for static.
+fn noise(px: &[u8], x0: usize, y0: usize, x1: usize, y1: usize) -> f64 {
+    let (mut sum, mut n) = (0.0, 0.0);
+    for y in y0..y1 {
+        for x in x0 + 1..x1 {
+            let (a, b) = (at(px, x - 1, y), at(px, x, y));
+            sum += (0..3).map(|c| a[c].abs_diff(b[c]) as f64).sum::<f64>() / 3.0;
+            n += 1.0;
+        }
+    }
+    sum / n
+}
+
+#[test]
+fn removing_an_object_leaves_no_static() {
+    let mut t = open();
+    t.rect_select(65.0, 40.0, 300.0, 425.0);
+    assert!(t.remove_object());
+    let px = pixels(&t);
+    let n = noise(&px, 60, 35, 285, 410);
+    assert!(n < 1.0, "the fill is static: mean neighbor step {n:.2}");
+}
+
+#[test]
+fn a_fill_in_an_opaque_photo_is_opaque() {
+    let mut t = open();
+    t.rect_select(65.0, 40.0, 300.0, 425.0);
+    assert!(t.remove_object());
+    let px = pixels(&t);
+    let low = (30..415)
+        .flat_map(|y| (55..290).map(move |x| (x, y)))
+        .map(|(x, y)| at(&px, x, y)[3])
+        .min()
+        .unwrap();
+    assert_eq!(low, 255, "the transparent margin leaked into the fill");
+}
+
 #[test]
 fn removing_the_background_leaves_white() {
     for edge_aware in [false, true] {
