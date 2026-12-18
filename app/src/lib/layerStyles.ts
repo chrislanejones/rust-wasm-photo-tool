@@ -24,31 +24,35 @@ export interface StyleReader {
   bytes(): Uint8Array;
 }
 
-interface Style {
+export interface Style {
   mask?: Uint8Array;
   overlay?: PersistedColorOverlay;
+}
+
+/** One `style` (see the layout above), its mask out of `masks`. */
+export function readStyle(r: StyleReader, masks: Uint8Array[]): Style {
+  const ref = r.u32();
+  const out: Style = {};
+  if (ref !== NO_MASK) {
+    const m = masks[ref];
+    if (!m) throw new Error(`MASK block names mask ${ref}, it has ${masks.length}`);
+    out.mask = m;
+  }
+  if (r.u32() !== 0) out.overlay = { r: r.u32(), g: r.u32(), b: r.u32(), opacity: r.f64() };
+  return out;
 }
 
 /** Read a MASK trailer or section and put each style on its layer: `live`,
  *  then each step's `layers` in order. A mask several layers share is ONE
  *  `Uint8Array`, so the local record's structured clone stores it once.
  *  Nothing changes unless the whole block reads; a count that doesn't match
- *  the layers throws. */
-export function readLayerStyles(r: StyleReader, live: PersistedLayer[] | undefined, steps: SnapEntry[]): void {
+ *  the layers throws. Returns the block's mask list, which a branch block
+ *  after it continues (ADR-113). */
+export function readLayerStyles(r: StyleReader, live: PersistedLayer[] | undefined, steps: SnapEntry[]): Uint8Array[] {
   const masks: Uint8Array[] = [];
   const maskCount = r.u32();
   for (let i = 0; i < maskCount; i++) masks.push(r.bytes());
-  const style = (): Style => {
-    const ref = r.u32();
-    const out: Style = {};
-    if (ref !== NO_MASK) {
-      const m = masks[ref];
-      if (!m) throw new Error(`MASK block names mask ${ref}, it has ${masks.length}`);
-      out.mask = m;
-    }
-    if (r.u32() !== 0) out.overlay = { r: r.u32(), g: r.u32(), b: r.u32(), opacity: r.f64() };
-    return out;
-  };
+  const style = (): Style => readStyle(r, masks);
   const list = (layers: PersistedLayer[] | undefined, what: string): Array<[PersistedLayer, Style]> => {
     const n = r.u32();
     const have = layers?.length ?? 0;
@@ -63,6 +67,7 @@ export function readLayerStyles(r: StyleReader, live: PersistedLayer[] | undefin
     if (s.mask) layer.mask = s.mask;
     if (s.overlay) layer.overlay = s.overlay;
   }
+  return masks;
 }
 
 /** Whether any layer, live or in a step, has a mask or an overlay. */
