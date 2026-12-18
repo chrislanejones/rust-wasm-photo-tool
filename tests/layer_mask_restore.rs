@@ -52,7 +52,7 @@ fn a_mask_survives_a_full_restore_byte_for_byte() {
     let pixels: Vec<Vec<u8>> = (0..n).map(|i| layer_rgba(&t, i)).collect();
     t.begin_layer_restore();
     for (i, px) in pixels.iter().enumerate() {
-        t.push_restored_layer(px, W, H, &format!("L{i}"), true, 1.0);
+        t.push_restored_layer(px.clone(), W, H, &format!("L{i}"), true, 1.0);
     }
     t.finish_layer_restore(top_index);
     assert!(t.restore_layer_mask(top_index, &mask));
@@ -80,8 +80,8 @@ fn a_restored_black_mask_hides_the_layer() {
     let mut t = ImageHorseTool::new(W, H);
     let rgba = red();
     t.begin_layer_restore();
-    t.push_restored_layer(&[0u8; PX * 4], W, H, "Bottom", true, 1.0);
-    t.push_restored_layer(&rgba, W, H, "Red", true, 1.0);
+    t.push_restored_layer(vec![0u8; PX * 4], W, H, "Bottom", true, 1.0);
+    t.push_restored_layer(rgba.clone(), W, H, "Red", true, 1.0);
     t.finish_layer_restore(1);
     assert_eq!(&t.get_image_data()[..4], &[200, 30, 30, 255]);
     assert!(t.restore_layer_mask(1, &[0u8; PX]));

@@ -64,7 +64,11 @@ pub struct Snapshot {
     /// one paste, 4.1 s after five (10-14-2026). The two places that do edit a
     /// stored snapshot (`push_annotation_to_*_snapshot`, session restore) clear
     /// it. Empty for every freshly built snapshot.
-    pub png: std::cell::OnceCell<Vec<u8>>,
+    ///
+    /// Shared (`Arc`): a packed one-layer step whose composite IS its layer's
+    /// pixels points at that layer's PNG instead of holding a second encode
+    /// of the same pixels (see [`PackedLayers::of`]).
+    pub png: std::cell::OnceCell<std::sync::Arc<Vec<u8>>>,
     /// Each layer's pixel print, computed on first request and cached
     /// (ADR-112). The saved undo steps pool their layer PNGs by print, and a
     /// snapshot's pixels never change once pushed (the overlay writers above
@@ -110,7 +114,7 @@ impl Snapshot {
                 }
                 None => &self.layers,
             };
-            composite_png(layers, self.width, self.height)
+            std::sync::Arc::new(composite_png(layers, self.width, self.height))
         })
     }
 
@@ -162,11 +166,23 @@ impl Snapshot {
 /// The flattened PNG of `layers`: `encoded_png`'s, and `PackedLayers::of`'s.
 fn composite_png(layers: &[Layer], width: u32, height: u32) -> Vec<u8> {
     let data = composite_layers(layers, width, height, None, None);
-    codec::export_png_fast(&ImageBuffer {
+    held_png(&ImageBuffer {
         width,
         height,
         data,
     })
+}
+
+/// `export_png_fast` for a PNG that history HOLDS (a packed step's layers,
+/// a step's cached composite), trimmed to its length. The encoder's buffer
+/// grows by doubling, so a 40 MB PNG at 24 MP sat in up to 64 MB of capacity
+/// for as long as the step lived (ADR-113 "Measured", 12-18-2026). Same
+/// bytes; only the spare capacity goes. A save's own PNGs are short-lived
+/// and are not trimmed.
+fn held_png(buf: &ImageBuffer) -> Vec<u8> {
+    let mut png = codec::export_png_fast(buf);
+    png.shrink_to_fit();
+    png
 }
 
 /// A layer stack packed for a history step (see [`Snapshot::packed`]): the
@@ -178,7 +194,7 @@ pub(crate) struct PackedLayers {
     pub layers: Vec<Layer>,
     pub pngs: Vec<std::sync::Arc<Vec<u8>>>,
     pub prints: Vec<crate::capture::PixelPrint>,
-    pub composite: Vec<u8>,
+    pub composite: std::sync::Arc<Vec<u8>>,
 }
 
 impl PackedLayers {
@@ -187,13 +203,30 @@ impl PackedLayers {
             .iter()
             .map(|l| crate::capture::PixelPrint::of(&l.buf))
             .collect();
+        // When one layer's pixels ARE the composite (the compositor's
+        // straight copy: a one-layer photo, the common case), the composite
+        // PNG is that layer's PNG — same pixels, same encoder, same bytes —
+        // and is shared, not encoded and held a second time. Decided from
+        // the layers alone, so no composite-sized scratch is allocated
+        // beside the live stack: at 24 MP the second PNG was about 40 MB a
+        // step and the scratch made memory grow by a document each step
+        // (ADR-113 "Measured", 12-18-2026). Any other stack is flattened
+        // and encoded as before.
+        let n = (width as usize) * (height as usize) * 4;
+        let shared = crate::layer::layer_that_is_the_composite(layers, n)
+            .filter(|&i| (layers[i].buf.width, layers[i].buf.height) == (width, height));
+        let pngs: Vec<_> = layers
+            .iter()
+            .zip(&prints)
+            .map(|(l, p)| pool.png(*p, &l.buf))
+            .collect();
+        let composite = match shared {
+            Some(i) => pngs[i].clone(),
+            None => std::sync::Arc::new(composite_png(layers, width, height)),
+        };
         PackedLayers {
-            composite: composite_png(layers, width, height),
-            pngs: layers
-                .iter()
-                .zip(&prints)
-                .map(|(l, p)| pool.png(*p, &l.buf))
-                .collect(),
+            composite,
+            pngs,
             layers: layers.iter().map(|l| l.clone_without_pixels()).collect(),
             prints,
         }
@@ -247,7 +280,7 @@ impl PackPool {
         {
             return png;
         }
-        let png = std::sync::Arc::new(codec::export_png_fast(buf));
+        let png = std::sync::Arc::new(held_png(buf));
         self.0.push((print, std::sync::Arc::downgrade(&png)));
         png
     }
@@ -1584,7 +1617,7 @@ mod packed_restore_tests {
     fn build(t: &mut ImageHorseTool, step: usize) {
         t.begin_layer_restore_keep_history();
         for l in 0..4 {
-            t.push_restored_layer(&pixels(l, step), W, H, &format!("L{l}"), true, 1.0);
+            t.push_restored_layer(pixels(l, step), W, H, &format!("L{l}"), true, 1.0);
         }
         t.finish_layer_restore(3);
     }
@@ -1656,6 +1689,86 @@ mod packed_restore_tests {
                 "step {step}'s pixels on redo"
             );
         }
+    }
+
+    type Png = std::sync::Arc<Vec<u8>>;
+
+    /// The newest undo step, its layer PNGs and its composite PNG.
+    fn packed_step(t: &ImageHorseTool) -> (&super::Snapshot, &[Png], &Png) {
+        let snap = t.hist.undo_stack.back().expect("the step"); // allow: rust-panic
+        let pngs = snap.packed.as_deref().expect("a restored step is packed"); // allow: rust-panic
+        let composite = snap.png.get().expect("its composite is set when packed"); // allow: rust-panic
+        (snap, pngs, composite)
+    }
+
+    /// ADR-113 "Measured" (12-18-2026): a packed one-layer step held its
+    /// composite PNG beside its layer's PNG, the same pixels encoded twice
+    /// (about 40 MB a step at 24 MP). It now points at the layer's PNG, and
+    /// the bytes a save writes for it are the ones `composite_png` makes.
+    #[test]
+    fn a_one_layer_step_shares_its_layers_png_as_its_composite() {
+        let mut t = ImageHorseTool::new(W, H);
+        t.begin_layer_restore();
+        t.push_restored_layer(pixels(0, 0), W, H, "Photo", true, 1.0);
+        t.finish_layer_restore(0);
+        assert!(t.stash_live_as_snapshot(1, "one layer"));
+        let (snap, pngs, composite) = packed_step(&t);
+        assert!(
+            std::sync::Arc::ptr_eq(composite, &pngs[0]),
+            "the composite is the layer's PNG, not a second encode"
+        );
+        let decoded = super::unpacked_layers(&snap.layers, pngs);
+        assert_eq!(
+            snap.encoded_png(),
+            super::composite_png(&decoded, W, H).as_slice(),
+            "the bytes a save writes are composite_png's"
+        );
+    }
+
+    #[test]
+    fn a_step_of_several_layers_keeps_its_own_composite() {
+        let t = restored();
+        let (snap, pngs, composite) = packed_step(&t);
+        assert!(pngs.iter().all(|p| !std::sync::Arc::ptr_eq(composite, p)));
+        let decoded = super::unpacked_layers(&snap.layers, pngs);
+        assert_eq!(
+            snap.encoded_png(),
+            super::composite_png(&decoded, W, H).as_slice()
+        );
+    }
+
+    /// The rule is the compositor's: one VISIBLE layer whose pixels are the
+    /// composite shares its PNG even with hidden layers beside it.
+    #[test]
+    fn a_step_with_one_visible_opaque_layer_shares_that_layers_png() {
+        let mut t = ImageHorseTool::new(W, H);
+        t.begin_layer_restore();
+        t.push_restored_layer(pixels(0, 0), W, H, "Photo", true, 1.0);
+        t.push_restored_layer(pixels(1, 0), W, H, "Hidden", false, 1.0);
+        t.finish_layer_restore(0);
+        assert!(t.stash_live_as_snapshot(1, "one visible"));
+        let (snap, pngs, composite) = packed_step(&t);
+        assert!(std::sync::Arc::ptr_eq(composite, &pngs[0]));
+        let decoded = super::unpacked_layers(&snap.layers, pngs);
+        assert_eq!(
+            snap.encoded_png(),
+            super::composite_png(&decoded, W, H).as_slice()
+        );
+    }
+
+    /// `push_restored_layer` takes its pixels by value now (the layer keeps
+    /// wasm-bindgen's buffer); pixels of the wrong size still give a
+    /// transparent layer of the canvas's size, as before.
+    #[test]
+    fn a_restored_layer_keeps_its_pixels_and_a_wrong_size_gives_a_blank_one() {
+        let mut t = ImageHorseTool::new(W, H);
+        t.begin_layer_restore();
+        t.push_restored_layer(pixels(0, 3), W, H, "Photo", true, 1.0);
+        t.push_restored_layer(vec![9u8; 12], W, H, "Short", true, 1.0);
+        t.finish_layer_restore(0);
+        assert_eq!(t.layers[0].buf.data, pixels(0, 3));
+        assert_eq!(t.layers[1].buf.data, vec![0u8; (W * H * 4) as usize]);
+        assert_eq!((t.layers[1].buf.width, t.layers[1].buf.height), (W, H));
     }
 
     /// Review on #576: a layer whose decoded pixels pass the png crate's

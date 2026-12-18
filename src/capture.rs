@@ -2455,7 +2455,7 @@ mod capture_tests {
         // The live document as a rebuilt restore leaves it: one layer, the
         // counter just past it.
         t.begin_layer_restore_keep_history();
-        t.push_restored_layer(&solid(8, 8, [1, 2, 3, 255]), 8, 8, "Background", true, 1.0);
+        t.push_restored_layer(solid(8, 8, [1, 2, 3, 255]), 8, 8, "Background", true, 1.0);
         t.restore_snapshot(four);
         t.add_layer("d");
         let mut ids: Vec<u32> = t.layers.iter().map(|l| l.id).collect();

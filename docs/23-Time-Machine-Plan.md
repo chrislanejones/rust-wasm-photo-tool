@@ -4,8 +4,10 @@
 
 > **Status: built, in review** (2026-12-18; planned 12-17). Steps 1–3 are three
 > stacked PRs (`feat/tm-1-engine` → `feat/tm-2-archive` → `feat/tm-3-restore`);
-> the rollback drill passed; the 24 MP measurement is in ADR-113 "Measured" and
-> reads over budget (a question for Chris there). The Beta stays on. Chris,
+> the rollback drill passed; the 24 MP measurement is in ADR-113 "Measured". It
+> read over budget; `feat/tm-4-restore-memory` brings every case within (ADR-113
+> "Measured again after the fix"). The §5.2 question for Chris stands. The Beta
+> stays on. Chris,
 > 12-16: ADR-113 is Accepted; build Time Machine as the next big night. Ticket #8.
 
 History forks (ADR-086, the `history-forks` Beta, `ih_history_forks`) keep the

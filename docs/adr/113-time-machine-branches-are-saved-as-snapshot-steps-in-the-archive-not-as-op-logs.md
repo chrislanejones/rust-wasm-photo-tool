@@ -266,3 +266,47 @@ for, given point 1?
   fit, and the memory rows above would have to be measured again.
 
 I'd pick (a) for the Beta-off check, with point 2 fixed first.
+
+## Measured again after the fix, 2026-12-18 (`feat/tm-4-restore-memory`)
+
+Point 2 above is fixed. A per-call probe of the 24 MP restore found three
+costs a branch step paid that its undo budget never counted:
+
+1. **`push_restored_layer` took `&[u8]`.** wasm-bindgen copies the JS array
+   into wasm memory, and the engine then copied it into a new layer, so the
+   pixels were in memory twice at the peak. It takes `Vec<u8>` now and keeps
+   that buffer. The JS call is unchanged (a `Uint8Array`).
+2. **A packed step held its composite PNG beside its layers' PNGs.** When
+   one layer's pixels *are* the composite (the compositor's straight-copy
+   case, `layer_that_is_the_composite`, now shared by both), the composite
+   is that layer's PNG: same pixels, same encoder, same bytes. It is shared,
+   and no composite-sized scratch is built to find that out. Any other
+   stack is flattened and encoded as before.
+3. **A held PNG kept its encoder's spare capacity.** The output `Vec` grows
+   by doubling, so a 40 MB PNG sat in up to 64 MB for the life of the step.
+   History's held PNGs are trimmed now; a save's short-lived ones are not.
+
+Nothing saved changes: the archive bytes are identical in all six cases.
+Both builds ran in the same session, back to back, one process per row,
+because this session's machine was slower than the first table's.
+
+| Case | Forks | Branches | Wasm after restore, before → after | vs cap + 4 × D | Restore, before → after | Save (capture + encode) |
+|---|---|---|---|---|---|---|
+| 24 MP, 12 forks along the timeline | on | 0 | 917 → **734 MiB** (8.0 × D) | within (878) | 16.9 → 17.4 s | 6.0 → 6.0 s |
+| same edits | off | — | 917 → **734 MiB** | within | 16.9 → 17.1 s | 5.9 → 5.8 s |
+| 24 MP, 12 forks at one step | on | 4 | 1,284 → **651 MiB** (7.1 × D) | within (878) | 19.2 → 15.5 s | 5.6 → 5.8 s |
+| same edits | off | — | 555 → **490 MiB** | within | 5.7 → 4.7 s | 2.5 → 2.4 s |
+| 2400 × 1600, 12 forks along | on | 12 | 554 → **382 MiB** (26.0 × D) | within (571) | 11.1 → 11.5 s | 4.9 → 5.0 s |
+| same edits | off | — | 233 → **147 MiB** | within | 5.3 → 5.3 s | 1.9 → 1.9 s |
+
+- **Every case is within the 512 MiB cap + 4 × D now**, including master's
+  own 5-step 24 MP restore, which was 39 MiB over.
+- **A restored branch step costs about its PNG.**
+  `branchRestoreMemory.engine.test.ts` pins it at no more than 1 × D (what
+  the cap counts). It was 1.91 × D on #670's build and is 0.45 × D now.
+- Save and restore times are unchanged within run-to-run noise. The restore
+  with branches is faster, because a one-layer step is encoded once, not
+  twice.
+
+The §5.2 question above is still Chris's: 24 MP holds at most 4 branches
+under the cap. The recommendation (a) no longer waits on point 2.

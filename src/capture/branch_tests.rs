@@ -79,7 +79,7 @@ fn build(
     t.begin_layer_restore_keep_history();
     for (png, name, visible, opacity) in layers {
         let (px, w, h) = crate::codec::decode_png(png).unwrap(); // allow: rust-panic
-        t.push_restored_layer(&px, w, h, name, *visible, *opacity);
+        t.push_restored_layer(px.to_vec(), w, h, name, *visible, *opacity);
     }
     t.finish_layer_restore(active);
     for (i, (mask, overlay)) in styles.iter().enumerate() {
