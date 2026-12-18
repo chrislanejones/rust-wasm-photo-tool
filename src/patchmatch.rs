@@ -920,7 +920,7 @@ fn fill_pyramid(level0: Level, seed: u64) -> Level {
     let (valid0, full0) = source_centers(&levels[0].state, levels[0].w, levels[0].h);
     let mut valids = vec![valid0];
     loop {
-        let last = levels.last().expect("level 0");
+        let last = &levels[levels.len() - 1];
         if hole_depth(&last.state, last.w, last.h) <= COARSE_DEPTH {
             break;
         }
