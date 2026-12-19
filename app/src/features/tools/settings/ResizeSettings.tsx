@@ -1,6 +1,6 @@
 import { usePublishPanelActions } from "@/features/tools/panelActions";
 // ===== FILE: app/src/features/tools/settings/ResizeSettings.tsx =====
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { Scaling, FileArchive } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PanelFoot } from "@/components/ui/panel-action-bar";
@@ -15,6 +15,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { getImageWeight, googleImageLimitBytes, type ImageWeight } from "@/lib/webPerf";
+import { setPreviewedWeight } from "@/lib/previewedWeight";
 import { formatFromMime, type ExportFormat } from "@/lib/exportImage";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { ControlRow } from "@/components/ui/control-row";
@@ -166,9 +167,7 @@ export function ResizeSettings({
   const effectiveFormat: ExportFormat =
     exportFormat === "avif" && avifOk === false ? "png" : exportFormat;
 
-  // A quiet line under the picker. Information, not a warning: PNG being large
-  // is correct behavior, and the surprise it causes is only that the status
-  // bar shows the SOURCE size while a lossless re-encode lands on disk.
+  // A quiet line under the picker. Information, not a warning.
   const avifUnsupported = exportFormat === "avif" && avifOk === false;
 
   // The fields follow the photo's size. The compression BASELINE follows only
@@ -350,6 +349,14 @@ export function ResizeSettings({
   const meterStatus = awaitingMeasure ? "loading" : shown ? "ready" : "unknown";
   const gain = shown && originalByteSize > 0 ? Math.round((1 - bytes / originalByteSize) * 100) : 0;
   const approx = isMeasured ? "" : "≈ ";
+  const weightText = `${approx}${kb(bytes)}`;
+  // The status bar prints this same text while the panel is open, so one photo
+  // never shows two sizes. A layout effect: both change in the same frame.
+  const publishWeight = !disabled && activePhotoId !== null && known;
+  useLayoutEffect(() => {
+    setPreviewedWeight(publishWeight ? { photoId: activePhotoId, text: shown ? weightText : null } : null);
+  }, [publishWeight, activePhotoId, shown, weightText]);
+  useLayoutEffect(() => () => setPreviewedWeight(null), []);
 
   const [autoBusy, setAutoBusy] = useState(false);
   const autoResizes = autoW !== imageWidth || autoH !== imageHeight;
@@ -598,7 +605,7 @@ export function ResizeSettings({
               infoLabel="Google PageSpeed"
               info={`What this photo would weigh as the previewed format at the size and quality above — measured by encoding it ("≈" while it measures; a PNG below Quality 100 waits for the measurement, because how much fewer colors save depends on the picture). Google's image check allows ${known ? kb(limitBytes) : "one byte per six pixels plus 4 KB"} for ${newW}×${newH}; over that, PageSpeed lists it under "Improve image delivery". The bar is that weight against the limit.`}
               status={meterStatus}
-              reading={`${approx}${kb(bytes)} / ${kb(limitBytes)} · ${pass ? "Pass" : "Over"}`}
+              reading={`${weightText} / ${kb(limitBytes)} · ${pass ? "Pass" : "Over"}`}
               fraction={limitBytes > 0 ? bytes / limitBytes : 0}
               tone={pass ? "success" : "destructive"}
               toneText
