@@ -142,19 +142,35 @@ const untagged = (page: Page) =>
 /** Select ▾ opens with every rule on screen and under the pointer, and
  *  Escape closes it. In the dock it used to open UP, off the window: 0 of 10
  *  items reachable at every docked height on master 4112c7ae. */
-async function expectSelectMenuReachable(page: Page, at: string): Promise<void> {
+async function expectSelectMenuReachable(page: Page, at: string, opts: { larger?: boolean } = {}): Promise<void> {
   await card(page).getByRole("button", { name: "Select by" }).click();
   const menu = page.getByRole("menu", { name: "Select by" });
   await expect(menu).toBeVisible();
+  // With "Larger than…" open the size form is in the list too.
+  if (opts.larger) {
+    // It stays open across a close (the menu keeps its state), so only a
+    // collapsed one is clicked.
+    const it = menu.getByRole("menuitem", { name: "Larger than…" });
+    if ((await it.getAttribute("aria-expanded")) !== "true") await it.click();
+    await expect(menu.getByRole("textbox", { name: "File size" })).toBeVisible();
+  }
+  // Reachable: on screen and under the pointer once the MENU is scrolled to
+  // it (a short dock holds the menu to its room and it scrolls inside
+  // itself). Only the menu is scrolled here, never an ancestor, so a clipped
+  // item still fails.
   const reach = await menu.evaluate((m) =>
-    [...m.querySelectorAll<HTMLElement>('[role="menuitem"]')].map((i) => {
+    [...m.querySelectorAll<HTMLElement>('[role="menuitem"], input, button[type="submit"]')].map((i) => {
+      m.scrollTop = Math.max(0, Math.min(i.offsetTop, i.offsetTop + i.offsetHeight - m.clientHeight));
       const b = i.getBoundingClientRect();
       const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-      return { name: i.textContent?.trim(), ok: b.top >= 0 && b.left >= 0 && b.bottom <= innerHeight && b.right <= innerWidth && !!hit && i.contains(hit) };
+      return {
+        name: i.textContent?.trim() || i.getAttribute("aria-label"),
+        ok: b.top >= 0 && b.left >= 0 && b.bottom <= innerHeight && b.right <= innerWidth && !!hit && i.contains(hit),
+      };
     }),
   );
   expect(reach.filter((r) => !r.ok).map((r) => r.name), `Select by items off screen or covered at ${at}`).toEqual([]);
-  expect(reach.length).toBeGreaterThan(5);
+  expect(reach.length).toBeGreaterThan(opts.larger ? 11 : 9);
   // Docked, the menu spans the actions column, wherever Select's tile sits:
   // from the right column (Pair on) a menu anchored to the tile ran off the
   // 252px dock and was clipped.
@@ -460,4 +476,66 @@ test("docked: the first photo in view crosses the very short band both ways", as
   const shorter = await firstInView(page);
   expect(shorter.card, "the card scrolls again").toBe(true);
   expect(shorter.id === grid.id || shorter.atEnd, `first photo after shrinking: ${JSON.stringify({ grid, shorter })}`).toBe(true);
+});
+
+test("docked, short dock (1000×540): the Select menu scrolls inside itself, the size form too", async ({ page }) => {
+  // Baseline c138021: at 1000×540 (a 367px column) the menu opened down past
+  // the card's clipping edge: "Paste look to selected" out of reach, and
+  // "Copy look" too with "Larger than…" open.
+  await importTwelve(page, 1000, 540);
+  await expectSelectMenuReachable(page, "1000×540");
+  await expectSelectMenuReachable(page, "1000×540, Larger than… open", { larger: true });
+  await resize(page, 720, 450);
+  await expectSelectMenuReachable(page, "720×450, Larger than… open", { larger: true });
+});
+
+test("the first photo in view crosses 1000px, strip to dock and back", async ({ page }) => {
+  // The same strip turns from a row into a two-column grid. Baseline c138021:
+  // the anchor was read on the new axis (at 0) and lost, so both ways the
+  // strip restarted at the first photo.
+  // The dock's Gallery tab is open, so crossing 1000px keeps the SAME bar
+  // mounted (AppShell renders one GalleryBar, `vertical={bp.dock}`).
+  await importTwelve(page, 1000, 900);
+  await resize(page, 1080, 900);
+  await tagTiles(page);
+  const ids = await card(page).locator("[data-gallery-strip] [data-id]").evaluateAll((ts) => ts.map((t) => (t as HTMLElement).dataset.id!));
+  const strip = () => card(page).locator("[data-gallery-strip]");
+  /** How far the photo sits from the scrolling edge, and whether the strip rests at its end. */
+  const offset = (id: string) =>
+    strip().evaluate((s, id) => {
+      const v = s.scrollHeight > s.clientHeight + 1;
+      const box = s.getBoundingClientRect();
+      const t = s.querySelector<HTMLElement>(`[data-id="${id}"]`)!.getBoundingClientRect();
+      const atEnd = v ? s.scrollTop >= s.scrollHeight - s.clientHeight - 1 : s.scrollLeft >= s.scrollWidth - s.clientWidth - 1;
+      return { v, off: Math.round(v ? t.top - box.top : t.left - box.left), atEnd };
+    }, id);
+  // A user's scroll: the wheel first (the anchor follows only the user once
+  // the axis has changed), then the exact offset.
+  const scrollTo = (id: string) =>
+    strip().evaluate((s, id) => {
+      s.dispatchEvent(new WheelEvent("wheel", { bubbles: true }));
+      const t = s.querySelector<HTMLElement>(`[data-id="${id}"]`)!.getBoundingClientRect();
+      const box = s.getBoundingClientRect();
+      if (s.scrollHeight > s.clientHeight + 1) s.scrollTop += t.top - box.top;
+      else s.scrollLeft += t.left - box.left;
+    }, id);
+
+  await scrollTo(ids[5]!);
+  await page.waitForTimeout(200);
+  expect((await offset(ids[5]!)).off).toBe(0);
+  await resize(page, 1000, 900);
+  const docked = await offset(ids[5]!);
+  expect(docked.v, "docked: the grid scrolls").toBe(true);
+  expect(Math.abs(docked.off) <= 1 || docked.atEnd, `photo 6 first in view, docked: ${JSON.stringify(docked)}`).toBe(true);
+
+  // Back: up a row, to the third photo (a real scroll: photos 5 and 6 share
+  // the row in view).
+  await scrollTo(ids[2]!);
+  await page.waitForTimeout(200);
+  expect((await offset(ids[2]!)).off, "photo 3 first in view, docked").toBe(0);
+  await resize(page, 1080, 900);
+  const back = await offset(ids[2]!);
+  expect(back.v, "the bottom strip scrolls sideways").toBe(false);
+  expect(await untagged(page), "the same tiles: the bar was not remounted").toBe(0);
+  expect(Math.abs(back.off) <= 1 || back.atEnd, `photo 3 first in view, strip: ${JSON.stringify(back)}`).toBe(true);
 });

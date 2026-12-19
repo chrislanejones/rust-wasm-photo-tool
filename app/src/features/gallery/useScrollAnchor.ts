@@ -15,6 +15,15 @@ export function useScrollAnchor(
 ): void {
   // null: the photos are at their start, and stay there.
   const anchorRef = useRef<{ id: string; into: number } | null>(null);
+  // The axis the anchor was read on, and whether the anchor is held. Crossing
+  // 1000px with the dock's Gallery tab open, the SAME strip turns from a row
+  // into a two-column grid (or back): the new axis starts at 0, and the dock
+  // card animates its width in, so the grid's height falls (1319 to 552px,
+  // measured) and clamps the scroll on the way. None of those positions is
+  // the user's: until they scroll (wheel, pointer, touch or a key in the
+  // card), the anchor is not re-read, and each resize puts it back.
+  const axisRef = useRef(vertical);
+  const pendingRef = useRef(false);
   // What scrolls the photos. Docked, under 360px of column (the "very short"
   // band) the grid stops scrolling and the whole card does, so the anchor is
   // read from, and put back on, whichever of the two scrolls right now. That
@@ -69,17 +78,26 @@ export function useScrollAnchor(
     const el = stripRef.current;
     if (!el) return;
     updateScrollState();
-    readAnchor();
+    if (axisRef.current !== vertical) {
+      axisRef.current = vertical;
+      pendingRef.current = anchorRef.current !== null;
+    } else if (!pendingRef.current) readAnchor();
     // A scroll counts only from the element that scrolls the photos now: when
     // the band changes, the one that stopped scrolling snaps to its start and
     // says so, and that must not wipe the anchor before it is put back.
     const card = vertical ? el.closest<HTMLElement>(".gallery-dock-card") : null;
     const onScroll = (e: Event) => {
       updateScrollState();
-      if (e.currentTarget === scroller()) readAnchor();
+      if (!pendingRef.current && e.currentTarget === scroller()) readAnchor();
     };
     el.addEventListener("scroll", onScroll, { passive: true });
     card?.addEventListener("scroll", onScroll, { passive: true });
+    const intent = el.closest<HTMLElement>("[data-gallery-card]") ?? el;
+    const release = () => {
+      pendingRef.current = false;
+    };
+    const INTENT = ["wheel", "pointerdown", "touchstart", "keydown"] as const;
+    for (const type of INTENT) intent.addEventListener(type, release, { capture: true, passive: true });
     // The strip AND its last tile: a tile that changes size while the strip's
     // own box does not (a short window's 80px tiles in the same-width strip)
     // changes how far it can scroll, and the chevrons must follow.
@@ -92,6 +110,7 @@ export function useScrollAnchor(
     return () => {
       el.removeEventListener("scroll", onScroll);
       card?.removeEventListener("scroll", onScroll);
+      for (const type of INTENT) intent.removeEventListener(type, release, { capture: true });
       ro.disconnect();
     };
   }, [updateScrollState, readAnchor, restoreAnchor, scroller, vertical, stripRef, attachKey]);
