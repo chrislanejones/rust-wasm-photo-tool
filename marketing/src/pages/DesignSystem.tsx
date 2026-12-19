@@ -1,6 +1,24 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { COMPONENTS, REPO_BLOB } from "../data/designSystem";
+import { COMPONENTS, FIGMA_FILE, REPO_BLOB } from "../data/designSystem";
+import { PageOpening, TakeAway } from "../components/site/PageOpening";
+import { AMBER, Rules, Section, eyebrow } from "../components/designSystem/kit";
+import {
+  A11yCards,
+  BatchChapter,
+  CreateChapter,
+  EditChapter,
+  EditorAnatomy,
+  EditorCatalog,
+  EditorScale,
+  EditorSource,
+  EditorStates,
+  EditorTokens,
+  EnhanceChapter,
+  SelectChapter,
+  TopBarFits,
+} from "../components/designSystem/EditorReference";
+import { SiteLayout, SiteMotion, SiteParts, SiteScale } from "../components/designSystem/SiteReference";
 import { EDITOR_TOKENS } from "../data/editorTokens";
 import { SITE_BOARD_TOKENS, SITE_TOKENS } from "../data/siteTokens";
 import { POSTS } from "../data/posts";
@@ -20,58 +38,31 @@ import { external } from "../config";
  * the hash is read after hydration. */
 
 type Tab = "editor" | "site";
-const TABS: { id: Tab; label: string }[] = [
-  { id: "editor", label: "The editor" },
-  { id: "site", label: "This site" },
+const TABS: { id: Tab; label: string; sub: string }[] = [
+  { id: "editor", label: "The editor", sub: "the app you edit in" },
+  { id: "site", label: "This site", sub: "the pages you read" },
 ];
+
+/* Each tab's opening: the same shape, its own words and take-away. */
+const OPENINGS: Record<Tab, { kicker: string; title: string; lede: string; doc: { label: string; path: string }; foot: string }> = {
+  editor: {
+    kicker: "Design theory · the editor",
+    title: "Built to be operated, not read.",
+    lede: "The marketing site is read once. The editor is used for hours, so it has its own type, its own colors and stricter rules. Everything here comes from the repo: DESIGN.md, PRODUCT.md and the editor’s stylesheet.",
+    doc: { label: "Read the UI consistency doc", path: "docs/06.1-UI-Consistency.md" },
+    foot: `${Object.keys(EDITOR_TOKENS.light).length} color tokens · ${COMPONENTS.length} components · 2 themes · the PDF has both tabs`,
+  },
+  site: {
+    kicker: "Design theory · how these pages are built",
+    title: "Paper, ink, and a line you can trust.",
+    lede: "Every page in this set uses the same few ideas. This page writes them down with the real pieces, so the next page can be built from it without guessing.",
+    doc: { label: "Read tokens.css", path: "marketing/src/tokens.css" },
+    foot: `${Object.keys(SITE_TOKENS).length} tokens · 2 typefaces · 1 theme · the PDF has both tabs`,
+  },
+};
 const tabForHash = (hash: string): Tab => (hash === "#site" || hash === "#marketing" ? "site" : "editor");
 
-/* ── shared pieces ─────────────────────────────────────────── */
-
-const AMBER = "oklch(44% 0.17 45)";
-const eyebrow: CSSProperties = { font: "500 var(--text-xs) var(--font-outlier)", letterSpacing: ".08em", textTransform: "uppercase", color: AMBER };
-
-function Opening({ kicker, title, lede }: { kicker: string; title: string; lede: ReactNode }) {
-  return (
-    <header className="ih-opening dt-opening">
-      <div className="dt-opening__lead">
-        <p style={eyebrow}>{kicker}</p>
-        <h1 className="ih-h1">{title}</h1>
-      </div>
-      <p className="dt-opening__lede">{lede}</p>
-    </header>
-  );
-}
-
-function Section({ n, kicker, title, intro, children }: { n: number; kicker: string; title: string; intro: string; children: ReactNode }) {
-  const id = `dt-h-${kicker.toLowerCase().replace(/\W+/g, "-")}`;
-  return (
-    <section className="ih-pad-2xl dt-sec" aria-labelledby={id}>
-      <div className="dt-sec__side">
-        <p style={eyebrow}>
-          {String(n).padStart(2, "0")} · {kicker}
-        </p>
-        <h2 id={id}>{title}</h2>
-        <p>{intro}</p>
-      </div>
-      <div className="dt-sec__main">{children}</div>
-    </section>
-  );
-}
-
-/** Label-and-line rows: the mono amber word on the left says what the rule is about. */
-function Rules({ rows }: { rows: [string, ReactNode][] }) {
-  return (
-    <ul className="dt-rules">
-      {rows.map(([k, v], i) => (
-        <li key={i}>
-          <b>{k}</b>
-          <span>{v}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
+/* ── shared pieces (Section, Rules: components/designSystem/kit) ── */
 
 /** The first family in a font stack: "\"DM Sans\", sans-serif" → "DM Sans". */
 const family = (stack: string) => stack.split(",")[0].replace(/"/g, "").trim();
@@ -155,11 +146,6 @@ function EditorTab() {
   let n = 0;
   return (
     <>
-      <Opening
-        kicker="Design theory · the editor"
-        title="Built to be operated, not read."
-        lede="The marketing site is read once. The editor is used for hours, so it has its own type, its own colors and stricter rules. Everything here comes from the repo: DESIGN.md, PRODUCT.md and the editor’s stylesheet."
-      />
 
       <Section n={++n} kicker="Principles" title="Five ideas" intro="Direct, practical and trustworthy. A control explains the state of the picture you have open.">
         <ol className="dt-five">
@@ -197,6 +183,8 @@ function EditorTab() {
         />
       </Section>
 
+      <EditorTokens n={++n} />
+
       <Section n={++n} kicker="Type" title="Two typefaces, three sizes" intro={`${SANS} for the interface. ${MONO} wherever a number or a code-like value is read out.`}>
         <div className="dt-pair">
           <div className="dt-box">
@@ -217,6 +205,8 @@ function EditorTab() {
           ]}
         />
       </Section>
+
+      <EditorScale n={++n} />
 
       <Section n={++n} kicker="Spacing and corners" title="A short ladder" intro={`${inWords(STEPS.length)} spacing steps and ${inWords(CORNERS.length + 1).toLowerCase()} corner sizes. If a value is not on the ladder, it is a mistake or a recorded exception.`}>
         <div className="dt-box">
@@ -277,6 +267,10 @@ function EditorTab() {
         </div>
       </Section>
 
+      <EditorCatalog n={++n} />
+
+      <EditorStates n={++n} />
+
       <Section n={++n} kicker="Panel density" title="Three densities, chosen by the room" intro="A Tools panel reads the height it actually gets, after the rail and the histogram, and never the size of the screen or the device.">
         <div className="dt-den">
           {DENSITIES.map((d) => (
@@ -297,6 +291,8 @@ function EditorTab() {
           ]}
         />
       </Section>
+
+      <EditorAnatomy n={++n} />
 
       <Section n={++n} kicker="The top bar" title="One order, three sizes" intro="Left to right, grouped by what each button acts on.">
         <div className="dt-box">
@@ -327,7 +323,14 @@ function EditorTab() {
             ["No rule", "Undo, Redo and Zoom sit together with no divider, because all of them act on the whole document."],
           ]}
         />
+        <TopBarFits />
       </Section>
+
+      <EnhanceChapter n={++n} />
+      <SelectChapter n={++n} />
+      <CreateChapter n={++n} />
+      <EditChapter n={++n} />
+      <BatchChapter n={++n} />
 
       <Section n={++n} kicker="Height" title="Budgeted, not guessed" intro="Only one part of a panel is allowed to scroll, and only one part is allowed to give way.">
         <Rules
@@ -350,7 +353,10 @@ function EditorTab() {
             ["Motion", "Reduced motion is respected. No decorative motion to begin with."],
           ]}
         />
+        <A11yCards />
       </Section>
+
+      <EditorSource n={++n} />
 
       <Section n={n + 1} kicker="Site and editor" title="Same brand, two jobs" intro="Where the two differ, and why.">
         <table className="dt-cmp">
@@ -425,11 +431,6 @@ function SiteTab() {
   let n = 0;
   return (
     <>
-      <Opening
-        kicker="Design theory · how these pages are built"
-        title="Paper, ink, and a line you can trust."
-        lede="Every page in this set uses the same few ideas. This page writes them down with the real pieces, so the next page can be built from it without guessing."
-      />
 
       <Section n={++n} kicker="Principles" title="Five ideas" intro="Everything else on this page follows from these.">
         <div className="dt-boxes">
@@ -545,6 +546,8 @@ function SiteTab() {
         />
       </Section>
 
+      <SiteScale n={++n} />
+
       <Section n={++n} kicker="Lines" title="What an outline means" intro="Three outlines and one cut. Colour is never part of the meaning, so the rule still reads in black and white.">
         <div>
           {[
@@ -584,6 +587,8 @@ function SiteTab() {
           ]}
         />
       </Section>
+
+      <SiteLayout n={++n} />
 
       <Section n={++n} kicker="Sheets" title="Drawings on grid paper" intro="When something has parts and a direction, draw it: boxes, wires, and a title block along the bottom.">
         <div className="dt-sheet">
@@ -653,28 +658,32 @@ function SiteTab() {
           <span className="dt-seg">Not chosen</span>
           <span className="dt-seg">.psd</span>
         </div>
-        <div className="dt-tiles">
-          <div className="dt-tile dt-on">
-            <strong>All</strong>
-            <span>3 tiers</span>
-          </div>
-          <div className="dt-tile">
-            <strong>Logged out</strong>
-            <span>Demo</span>
-          </div>
-          <div className="dt-tile">
-            <strong>Logged in</strong>
-            <span>Free</span>
-          </div>
+        {/* The tiles under /architecture's and this page's headline: .ih-tile. */}
+        <div className="ih-tiles dt-tiles-specimen">
+          {[
+            ["Full architecture", "every plane"],
+            ["Logged out", "browser only"],
+            ["Logged in", "+ sync & shares"],
+            ["Paid", "+ AI passes"],
+          ].map(([name, sub], k) => (
+            <div key={name} className={k === 0 ? "ih-tile ih-on" : "ih-tile"}>
+              <strong>{name}</strong>
+              <span>{sub}</span>
+            </div>
+          ))}
         </div>
         <Rules
           rows={[
-            ["Choose", "A chosen pill, tile or row fills with ink. Nothing else on the page uses a solid ink fill except tabs and the footer."],
+            ["Choose", "A chosen pill, tile or row fills with ink. Tiles sit two across under a page’s headline, as on Architecture and here. Nothing else on the page uses a solid ink fill except tabs and the footer."],
             ["Cycle", "A list may advance on its own with a thin amber progress line, and must have Pause. It stops for good once clicked."],
             ["Motion", "Short fades and lifts only. With reduced motion on, nothing moves by itself."],
           ]}
         />
       </Section>
+
+      <SiteMotion n={++n} />
+
+      <SiteParts n={++n} />
 
       <Section n={n + 1} kicker="In use" title="Where to see each piece" intro="Every board in this set, and the piece it shows best.">
         <div className="dt-boxes">
@@ -718,31 +727,48 @@ export default function DesignSystem() {
     tabRefs.current[TABS[to].id]?.focus();
   };
 
+  const o = OPENINGS[tab];
   return (
     <>
-      <div className="dt-tabbar">
-        <div role="tablist" aria-label="Design theory for" className="dt-tablist">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              ref={(el) => {
-                tabRefs.current[t.id] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`dt-tab-${t.id}`}
-              aria-selected={t.id === tab}
-              aria-controls={t.id === tab ? t.id : undefined}
-              tabIndex={t.id === tab ? 0 : -1}
-              className={t.id === tab ? "dt-seg dt-on" : "dt-seg"}
-              onClick={() => select(t.id)}
-              onKeyDown={onKey}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <PageOpening
+        eyebrow={o.kicker}
+        title={o.title}
+        lede={o.lede}
+        tiles={
+          <div role="tablist" aria-label="Design theory for" className="ih-tiles">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                ref={(el) => {
+                  tabRefs.current[t.id] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`dt-tab-${t.id}`}
+                aria-selected={t.id === tab}
+                aria-controls={t.id === tab ? t.id : undefined}
+                tabIndex={t.id === tab ? 0 : -1}
+                className={t.id === tab ? "ih-tile ih-on" : "ih-tile"}
+                onClick={() => select(t.id)}
+                onKeyDown={onKey}
+              >
+                <strong>{t.label}</strong>
+                <span>{t.sub}</span>
+              </button>
+            ))}
+          </div>
+        }
+        take={
+          <TakeAway
+            links={[
+              ...(FIGMA_FILE ? [{ label: "Open the Figma file", href: FIGMA_FILE, away: true }] : []),
+              { label: "Download it as a PDF", href: "/design-system.pdf", download: "image-horse-design-system.pdf", type: "application/pdf" },
+              { label: o.doc.label, href: REPO_BLOB + o.doc.path, away: true },
+            ]}
+            foot={o.foot}
+          />
+        }
+      />
       <div role="tabpanel" id={tab} aria-labelledby={`dt-tab-${tab}`} className="dt-panel">
         {tab === "editor" ? <EditorTab /> : <SiteTab />}
       </div>
