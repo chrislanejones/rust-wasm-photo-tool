@@ -1,6 +1,6 @@
 # 23. Time Machine (plan)
 
-[← Native PSD Support (plan)](22-Native-PSD-Plan.md) · [Contents](README.md)
+[← Native PSD Support (plan)](22-Native-PSD-Plan.md) · [Contents](README.md) · [Remove Without the Static (plan) →](24-Remove-Fill-Plan.md)
 
 > **Status: planned, not started** (2026-12-17). Chris, 12-16: ADR-113 is
 > Accepted; build Time Machine as the next big night. Ticket #8.
@@ -70,4 +70,4 @@ own UI PR.
 
 ---
 
-[← Native PSD Support (plan)](22-Native-PSD-Plan.md) · [Contents](README.md)
+[← Native PSD Support (plan)](22-Native-PSD-Plan.md) · [Contents](README.md) · [Remove Without the Static (plan) →](24-Remove-Fill-Plan.md)
