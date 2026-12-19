@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { COMPONENTS, FIGMA_FILE, REPO_BLOB } from "../data/designSystem";
 import { PageOpening, TakeAway } from "../components/site/PageOpening";
@@ -127,9 +127,21 @@ const SITE_VS_EDITOR: [string, string, string][] = [
   ["Numbers", MONO, MONO],
 ];
 
+/** The dark box is drawn in the editor's own dark tokens: its workspace behind,
+ *  each chip on its card colour with its text and input-line colours. The ink
+ *  border stays, so the tab sits on it as on every other box. */
 function ThemeBox({ label, theme, dark }: { label: string; theme: typeof LIGHT | typeof DARK; dark?: boolean }) {
+  const earth = dark
+    ? ({
+        "--dt-bg": theme["bg-primary"],
+        "--dt-card": theme.card,
+        "--dt-fg": theme["card-foreground"],
+        "--dt-muted": theme["text-secondary"],
+        "--dt-line": theme.input,
+      } as CSSProperties)
+    : undefined;
   return (
-    <div className="dt-box" style={dark ? { background: theme["bg-secondary"], borderColor: theme["bg-secondary"] } : undefined}>
+    <div className={dark ? "dt-box dt-box--earth" : "dt-box"} style={earth}>
       <p className="ih-tab">{label}</p>
       <div className="dt-chips">
         {SWATCHES.map((s) => (
