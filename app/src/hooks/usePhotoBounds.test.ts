@@ -23,7 +23,7 @@ const SRC = join(__dirname, "..");
 const shell = readFileSync(join(SRC, "app/AppShell.tsx"), "utf8");
 const hook = readFileSync(join(SRC, "hooks/usePhotoBounds.ts"), "utf8");
 
-const callSite = shell.slice(shell.indexOf("usePhotoBounds("), shell.indexOf(");", shell.indexOf("usePhotoBounds(")));
+const callSite = shell.slice(shell.indexOf("const boundsKey ="), shell.indexOf("\n", shell.indexOf("const boundsKey =")));
 
 describe("photo bounds are re-asked when a photo loads", () => {
   it("the key includes the ACTIVE PHOTO — a different photo is a different answer", () => {
@@ -41,6 +41,11 @@ describe("photo bounds are re-asked when a photo loads", () => {
 
   it("is not the old numeric sum, which a fresh import never moved", () => {
     expect(callSite).not.toMatch(/stamp\.state\.undoCount \+ photoLayerRevision/);
+  });
+
+  it("both the photo and the saved-file box are asked with that key", () => {
+    expect(shell).toContain("usePhotoBounds(stamp.toolRef, boundsKey);");
+    expect(shell).toContain('usePhotoBounds(stamp.toolRef, boundsKey, "file");');
   });
 
   it("the hook accepts that key", () => {

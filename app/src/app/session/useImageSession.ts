@@ -10,6 +10,7 @@
 // returned because the AppShell-resident handleDeleteSelected still uses them.
 import { useUndoHistoryStore } from "@/stores/useUndoHistoryStore";
 import { beginPendingImports, reportSwitchFailure, PhotoSaveError } from "./sessionFeedback";
+import { isBlankCanvas } from "@/lib/blankCanvas";
 import { dropSuperseded, isSuperseded } from "@/lib/engine/superseded";
 import { useCallback, useEffect, useRef } from "react";
 import type { useCloneStamp } from "@/hooks/useCloneStamp";
@@ -736,7 +737,7 @@ export function useImageSession({
             name: f.name.replace(/\.[^.]+$/, ""),
             mimeType: f.type || "application/octet-stream",
             byteSize: f.size,
-            originalByteSize: f.size,
+            originalByteSize: isBlankCanvas(f) ? 0 : f.size,
             origWidth: working.origWidth,
             origHeight: working.origHeight,
             workingWidth: working.width,

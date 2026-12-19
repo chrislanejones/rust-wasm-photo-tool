@@ -23,6 +23,14 @@ it('Reset restores the committed quality and follows undo, even on the same phot
   expect(p.onQualityChange).toHaveBeenLastCalledWith(90);
   await act(async () => {});
 });
+it('a new canvas has no upload to compare with, so that meter says nothing', async () => {
+  weightMock.value = { projectedBytes: 42_000, limitBytes: 49_000, pass: true, gainPercent: 0 };
+  render(<ResizeSettings {...props()} currentByteSize={349} originalByteSize={0} />, { wrapper: TooltipProvider });
+  await act(async () => {});
+  expect(screen.getByTestId('weight-meter-limit').textContent).toContain('42 KB / 49 KB · Pass');
+  expect(screen.getByTestId('weight-meter-upload').textContent).toContain('—');
+  expect(screen.getByTestId('weight-meter-upload').textContent).not.toMatch(/bigger|smaller/);
+});
 it('does not measure the outgoing document while controls are disabled', async () => {
   vi.useFakeTimers();
   const measureApply = vi.fn(async () => ({ bytes: 1200, kept: false }));
