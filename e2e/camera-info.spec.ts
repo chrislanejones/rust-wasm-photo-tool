@@ -146,7 +146,7 @@ test("Download All with a recipe: the recipe carries the Camera info it was save
   await expect(dialog.locator("#export-summary")).toHaveText("2 images · No GPS · ZIP");
   const [dl] = await Promise.all([
     page.waitForEvent("download", { timeout: 60_000 }),
-    dialog.getByRole("button", { name: "Download ZIP", exact: true }).click(),
+    dialog.getByRole("button", { name: /^Download ZIP \(\d+\)$/ }).click(),
   ]);
   const zip = readFileSync((await dl.path())!);
   // JSZip stores without compression, so each JPEG's bytes sit in the zip.
