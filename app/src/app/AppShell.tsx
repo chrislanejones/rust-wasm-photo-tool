@@ -85,6 +85,7 @@ import { loadEngineIfWanted } from "@/lib/engineGate";
 import { usePhotoLimit } from "./session/useEngineGate";
 import { isProjectFile } from "@/lib/projectFiles";
 import { isImportableFile, needsConversion, toDecodableFile } from "@/lib/importBoundary";
+import { isSvgFile } from "@/lib/rasterizeSvg";
 import { hasReplicateAI, TIERS } from "@/lib/tiers";
 import { useUserMode } from "./session/useUserMode";
 import { capMessage, decideGalleryCap } from "./session/tierPending";
@@ -1524,12 +1525,14 @@ export function AppShell() {
     try {
       // SVGs (and, Beta, HEICs) are converted at the boundary — createImageBitmap
       // can't decode them and neither enters the pipeline (lib/importBoundary).
-      // The gallery route gets the file itself: `handleAddPhotos` converts it
-      // too, and keeps an SVG's markup for SVG export on the way.
-      const galleryFile = file;
+      // The gallery route gets an SVG itself, so `handleAddPhotos` keeps its
+      // markup for SVG export; a HEIC's WebP is complete (EXIF and all), so the
+      // gallery takes that, and the ~1 s libheif decode runs once, not twice.
+      let galleryFile = file;
       if (needsConversion(file)) {
         file = await toDecodableFile(file);
         source = file;
+        if (!isSvgFile(galleryFile)) galleryFile = file;
       }
 
       // AN EMPTY WORKSPACE NEVER ASKS — the same rule a multi-image paste

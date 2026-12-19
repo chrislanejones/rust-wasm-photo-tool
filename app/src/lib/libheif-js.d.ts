@@ -44,10 +44,19 @@ declare module "libheif-js/libheif-wasm/libheif-bundle.mjs" {
   export interface HeifDecoder {
     /** Parse a container and return its top-level images (never partially). */
     decode(data: Uint8Array): HeifImage[];
+    /** The libheif context `decode` allocated (a heap pointer), or null. It
+     *  holds a copy of the whole file, and nothing in the wrapper frees it:
+     *  the next `decode` on the SAME decoder does, and nothing else. */
+    decoder: number | null;
   }
 
   export interface LibHeif {
     HeifDecoder: new () => HeifDecoder;
+    /** Free a context from `HeifDecoder.decoder`. */
+    heif_context_free(context: number): void;
+    /** Emscripten's allocator. Only the heap-leak test calls these. */
+    _malloc(size: number): number;
+    _free(ptr: number): void;
   }
 
   /** The module's default export is a FACTORY — call it to get the module. */

@@ -1,5 +1,6 @@
 import { test, expect } from "./guard/test";
 import type { Page, Request } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 // Beta "HEIC import" (ADR-087), against the PRODUCTION build in logged-out
@@ -121,5 +122,47 @@ test("HEIC import ON: a .heic opens as a 600×400 photo, stored as WebP with its
 
   // Decoded by libheif, in the worker, from its own chunk.
   expect(libheif.some((u) => /\/assets\/libheif-bundle-[\w-]+\.js$/.test(u))).toBe(true);
+  await expect(page.getByText(/Couldn't open|Couldn't read/)).toHaveCount(0);
+});
+
+test("HEIC import ON, a photo open: a .heic dropped and added to the gallery is decoded once", async ({ page }) => {
+  // Count the codec worker's HEIC decodes: each one is a Comlink call whose
+  // path names `heicToWebp`. openImportDialog converts the drop for the
+  // dialog's preview, and "Add Image to Gallery" used to hand the ORIGINAL to
+  // handleAddPhotos, which converted it again (~1 s, a second libheif pass).
+  await page.addInitScript(() => {
+    const w = window as unknown as { __heicDecodes: number };
+    w.__heicDecodes = 0;
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, msg: unknown, ...rest: unknown[]) {
+      const path = (msg as { path?: unknown } | null)?.path;
+      if (Array.isArray(path) && path.includes("heicToWebp")) w.__heicDecodes++;
+      return (post as (...a: unknown[]) => void).call(this, msg, ...rest);
+    } as typeof Worker.prototype.postMessage;
+  });
+  await boot(page, true);
+  await page.locator('input[type="file"]').first().setInputFiles([join(__dirname, "fixtures", "sky-building.png")]);
+  await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 60_000 });
+  await expect.poll(() => storedOriginals(page).then((r) => r.length), { timeout: 60_000 }).toBe(1);
+
+  // A typeless File, as Chrome hands a .heic over on Windows and Linux.
+  const b64 = readFileSync(HEIC).toString("base64");
+  await page.evaluate((b64) => {
+    const dt = new DataTransfer();
+    dt.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], "sky-building-600x400.heic"));
+    for (const type of ["dragenter", "dragover", "drop"]) {
+      window.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
+    }
+  }, b64);
+  await page.getByRole("button", { name: /Add Image to Gallery/ }).click({ timeout: 60_000 });
+
+  await expect.poll(() => storedOriginals(page).then((r) => r.length), { timeout: 60_000 }).toBe(2);
+  const heic = (await storedOriginals(page)).find((r) => r.name.startsWith("sky-building-600x400"))!;
+  expect(heic.mimeType).toBe("image/webp");
+  expect([heic.width, heic.height]).toEqual([600, 400]);
+  expect(heic.make).toBe(true); // the EXIF still rode along
+  // Let a second conversion, if one is coming, reach the worker.
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => (window as unknown as { __heicDecodes: number }).__heicDecodes)).toBe(1);
   await expect(page.getByText(/Couldn't open|Couldn't read/)).toHaveCount(0);
 });

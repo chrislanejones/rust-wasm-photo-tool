@@ -20,7 +20,7 @@
  * never fetches.
  */
 
-import type { LibHeif } from "libheif-js/libheif-wasm/libheif-bundle.mjs";
+import type { HeifImage, LibHeif } from "libheif-js/libheif-wasm/libheif-bundle.mjs";
 import { exceedsPixelBudget, tooLargeMessage } from "@/lib/imageLimits";
 
 export interface DecodedImage {
@@ -31,10 +31,11 @@ export interface DecodedImage {
 }
 
 /** Memoized module instance — compiling 1.4 MB of WASM once per worker is
- *  plenty, and a gallery import decodes many files back to back. */
+ *  plenty, and a gallery import decodes many files back to back. Exported for
+ *  the heap-leak test, which has to measure this same instance. */
 let libheifPromise: Promise<LibHeif> | null = null;
 
-function loadLibheif(): Promise<LibHeif> {
+export function loadLibheif(): Promise<LibHeif> {
   if (!libheifPromise) {
     libheifPromise = import("libheif-js/libheif-wasm/libheif-bundle.mjs").then(
       (mod) => mod.default(),
@@ -73,16 +74,18 @@ function unpremultiply(rgba: Uint8ClampedArray): void {
  */
 export async function decodeHeicToRgba(bytes: Uint8Array): Promise<DecodedImage> {
   const libheif = await loadLibheif();
-  const images = new libheif.HeifDecoder().decode(bytes);
-  if (!images || images.length === 0) {
-    throw new Error("No image found in this HEIC file");
-  }
-
-  // A HEIC can hold several top-level images (a burst, or a Live Photo's
-  // still + its thumbnail). The container names one of them primary; that is
-  // the one every viewer shows, so it is the one we open.
-  const image = images.find((img) => img.is_primary()) ?? images[0];
+  const decoder = new libheif.HeifDecoder();
+  let images: HeifImage[] = [];
   try {
+    images = decoder.decode(bytes);
+    if (!images || images.length === 0) {
+      throw new Error("No image found in this HEIC file");
+    }
+
+    // A HEIC can hold several top-level images (a burst, or a Live Photo's
+    // still + its thumbnail). The container names one of them primary; that
+    // is the one every viewer shows, so it is the one we open.
+    const image = images.find((img) => img.is_primary()) ?? images[0];
     const width = image.get_width();
     const height = image.get_height();
     if (!(width > 0) || !(height > 0)) {
@@ -115,6 +118,19 @@ export async function decodeHeicToRgba(bytes: Uint8Array): Promise<DecodedImage>
       } catch {
         /* a handle that never allocated is not worth a thrown import */
       }
+    }
+    // Then the context the decode allocated, which holds a copy of the whole
+    // file. The wrapper frees it only on the NEXT decode with the same
+    // decoder, and a fresh decoder per call never has one, so without this
+    // every import kept ~1.5x its file size on libheif's heap for the rest of
+    // the session (the worker lives that long, and WASM memory never
+    // shrinks). Freed here, after `display` has finished with it, and on the
+    // failure paths too: `decode` allocates it even for a file it then
+    // rejects. Not one shared decoder: its next `decode` would free a context
+    // a still-pending `display` is reading.
+    if (decoder.decoder) {
+      libheif.heif_context_free(decoder.decoder);
+      decoder.decoder = null;
     }
   }
 }
