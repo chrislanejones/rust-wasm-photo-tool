@@ -12,6 +12,8 @@
  *   .ih-pad-3xl   a section with 3xl padding
  *   .ih-pad-b2xl  a section with only bottom padding
  *   .ih-opening   the page opening (eyebrow, headline, lede)
+ *   .ih-open      the two-row opening with tiles and a take-away box
+ *                 (components/site/PageOpening.tsx)
  *   .ih-h1        the page headline
  *   .ih-grid-22   an auto-fill grid of 22rem cards
  *   .ih-grid-16   an auto-fill grid of 16rem cards
@@ -61,6 +63,131 @@ p.ih-num.ih-num {
   font: 700 var(--text-xs) var(--font-outlier);
   letter-spacing: 0.08em;
   color: oklch(44% 0.17 45);
+}
+
+/* ── the two-row opening (PageOpening) ─────────────────────
+ * /architecture and /design-system. Row one: headline | lede, both on the
+ * baseline of the row. Row two: tiles | take-away box, both from the top. */
+.ih-open {
+  padding: var(--space-xl) var(--page-gutter) var(--space-lg);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+  grid-template-areas:
+    "lead lede"
+    "tiles take";
+  align-items: end;
+  gap: var(--space-lg) var(--space-2xl);
+}
+.ih-open__lead {
+  grid-area: lead;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.ih-open__eyebrow {
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(44% 0.17 45);
+}
+.ih-open__h1 {
+  font-size: clamp(2.4rem, 4vw + 1rem, 4.2rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.ih-open__lede {
+  grid-area: lede;
+  font-size: var(--text-lg);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.ih-open__tiles {
+  grid-area: tiles;
+  align-self: start;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.ih-open__take {
+  grid-area: take;
+  align-self: start;
+  min-width: 0;
+  /* The box's tab sits half above its edge. */
+  padding-top: 0.75rem;
+}
+@media (max-width: 56rem) {
+  .ih-open {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "lead" "lede" "tiles" "take";
+  }
+}
+
+/* Tiles: a two-up grid of choices, a bold name over a mono line. The chosen
+ * one fills with ink. A filter (aria-pressed) or a tab (aria-selected). */
+.ih-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+.ih-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  border: 1.5px solid var(--b-rule);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+  color: var(--b-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ih-tile span {
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: var(--b-ink-2);
+}
+.ih-tile:hover {
+  border-color: var(--b-ink);
+}
+.ih-tile:focus-visible {
+  outline: 2px solid var(--b-ink);
+  outline-offset: 3px;
+}
+.ih-tile.ih-on {
+  background: var(--b-ink);
+  border-color: var(--b-ink);
+  color: oklch(96% 0.01 80);
+}
+.ih-tile.ih-on span {
+  color: oklch(96% 0.01 80 / 0.75);
+}
+
+/* The take-away box: a tabbed ink box of full-width buttons. */
+.ih-take {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-xs);
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+}
+.ih-take > .cta {
+  justify-content: center;
+  gap: 8px;
+}
+.ih-take__foot {
+  padding-top: 4px;
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: var(--b-ink-2);
 }
 
 /* ── header ───────────────────────────────────────────────── */
