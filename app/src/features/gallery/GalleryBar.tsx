@@ -20,6 +20,7 @@ import { GalleryLoadingRegion } from "./GalleryLoadingRegion";
 import { FullscreenGalleryButton } from "./FullscreenGalleryButton";
 import { GalleryViewer } from "./GalleryViewer";
 import { useGalleryLoading } from "./useGalleryLoading";
+import { useScrollAnchor } from "./useScrollAnchor";
 import { useActivityWhile } from "@/lib/activity";
 import { useUIStore } from "@/stores/useUIStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
@@ -453,71 +454,9 @@ export function GalleryBar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId, photos.length]);
 
-  // SCROLL ANCHOR. The tiles change size with the window (styles.css,
-  // "ADAPTIVE GALLERY"): 96px to 80px in a short window, and the docked
-  // grid's gaps by its height. A scroll offset in pixels then points at a
-  // different photo, so the strip remembers WHICH tile was first in view and
-  // how far into it, and puts that tile back after a resize. Layout only:
-  // nothing is re-selected, re-opened or re-decoded.
+  // SCROLL ANCHOR: the first photo in view survives a resize (useScrollAnchor).
   const pendingCount = useGalleryStore((s) => s.pendingImports.length);
-  const anchorRef = useRef<{ id: string; into: number } | null>(null);
-  const readAnchor = useCallback(() => {
-    const el = stripRef.current;
-    if (!el) return;
-    const box = el.getBoundingClientRect();
-    const start = vertical ? box.top : box.left;
-    for (const tile of el.querySelectorAll<HTMLElement>("[data-id]")) {
-      const r = tile.getBoundingClientRect();
-      const [a, b] = vertical ? [r.top, r.bottom] : [r.left, r.right];
-      if (b > start + 1) {
-        anchorRef.current = { id: tile.dataset.id!, into: b > a ? Math.max(0, (start - a) / (b - a)) : 0 };
-        return;
-      }
-    }
-    anchorRef.current = null;
-  }, [vertical]);
-  const restoreAnchor = useCallback(() => {
-    const el = stripRef.current;
-    const anchor = anchorRef.current;
-    if (!el || !anchor) return;
-    // Nothing to keep while the strip is at its start: it stays at its start.
-    if ((vertical ? el.scrollTop : el.scrollLeft) <= 1) return;
-    const tile = el.querySelector<HTMLElement>(`[data-id="${CSS.escape(anchor.id)}"]`);
-    if (!tile) return;
-    const box = el.getBoundingClientRect();
-    const r = tile.getBoundingClientRect();
-    const delta = vertical
-      ? r.top + anchor.into * r.height - box.top
-      : r.left + anchor.into * r.width - box.left;
-    if (Math.abs(delta) < 1) return;
-    if (vertical) el.scrollTop += delta;
-    else el.scrollLeft += delta;
-  }, [vertical]);
-
-  useEffect(() => {
-    const el = stripRef.current;
-    if (!el) return;
-    updateScrollState();
-    readAnchor();
-    const onScroll = () => {
-      updateScrollState();
-      readAnchor();
-    };
-    el.addEventListener("scroll", onScroll, { passive: true });
-    // The strip AND its last tile: a tile that changes size while the strip's
-    // own box does not (a short window's 80px tiles in the same-width strip)
-    // changes how far it can scroll, and the chevrons must follow.
-    const ro = new ResizeObserver(() => {
-      restoreAnchor();
-      updateScrollState();
-    });
-    ro.observe(el);
-    if (el.lastElementChild) ro.observe(el.lastElementChild);
-    return () => {
-      el.removeEventListener("scroll", onScroll);
-      ro.disconnect();
-    };
-  }, [updateScrollState, readAnchor, restoreAnchor, photos.length, pendingCount, showTools, showHistory]);
+  useScrollAnchor(stripRef, vertical, updateScrollState, `${photos.length}:${pendingCount}:${showTools}:${showHistory}`);
 
   // True from the click until the requested photo's pixels are in the engine.
   // The gallery is the one surface that can show the gap, because it lights the

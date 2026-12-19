@@ -2519,6 +2519,9 @@ input[type="range"].slider-overlay::-moz-range-thumb {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  /* The Select ▾ menu's containing block (SelectByMenu): it opens down
+     under the actions and spans the column, whichever tile Select is. */
+  position: relative;
 }
 /* TALL: icon over label, three to a row when there are three, otherwise two
    with an odd last tile across both — counted from what actually rendered. */

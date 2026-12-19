@@ -74,7 +74,11 @@ export function SelectByMenu({
   const hasLook = useLookStore((st) => st.copied !== null);
 
   return (
-    <span ref={root} className={cn("relative inline-flex", tile && "h-full w-full", className)}>
+    // Docked, the root is NOT the menu's containing block: `.gallery-dock-actions`
+    // is (styles.css), so the menu spans the column wherever this tile sits.
+    // From the right column (Pair on puts Select there) a 192px menu hung off
+    // the 252px dock and was clipped.
+    <span ref={root} className={cn("inline-flex", tile ? "h-full w-full" : "relative", className)}>
       <Button
         size="default"
         className={tile ? "h-full w-full flex-col gap-1 px-1.5 py-2 text-2xs" : undefined}
@@ -118,7 +122,7 @@ export function SelectByMenu({
           // at every docked height, measured on master 12-19-2026).
           className={cn(
             "absolute z-[var(--z-dialog)] min-w-48 rounded-md border border-border bg-bg-elevated p-1 shadow-lg",
-            tile ? "top-full left-0 mt-1" : "bottom-full right-0 mb-1",
+            tile ? "top-full right-0 left-0 mt-1" : "bottom-full right-0 mb-1",
           )}
         >
           {RULES.slice(0, 3).map(({ label, rule }) => (

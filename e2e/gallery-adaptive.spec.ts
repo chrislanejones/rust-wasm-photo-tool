@@ -155,6 +155,17 @@ async function expectSelectMenuReachable(page: Page, at: string): Promise<void> 
   );
   expect(reach.filter((r) => !r.ok).map((r) => r.name), `Select by items off screen or covered at ${at}`).toEqual([]);
   expect(reach.length).toBeGreaterThan(5);
+  // Docked, the menu spans the actions column, wherever Select's tile sits:
+  // from the right column (Pair on) a menu anchored to the tile ran off the
+  // 252px dock and was clipped.
+  const span = await menu.evaluate((m) => {
+    const col = m.closest(".gallery-dock-actions");
+    if (!col) return null;
+    const c = col.getBoundingClientRect();
+    const b = m.getBoundingClientRect();
+    return { left: b.left - c.left, right: c.right - b.right };
+  });
+  if (span) expect(span, `the menu spans the docked column at ${at}`).toEqual({ left: 0, right: 0 });
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
 }
@@ -403,4 +414,50 @@ test("docked, very short (200% zoom of 1440×900): the whole card scrolls and ev
   await last.focus();
   await expect(last).toBeInViewport();
   await expect(card(page).getByRole("button", { name: "Delete All" })).toBeVisible();
+});
+
+/** The first photo in view, in whichever element scrolls the photos now: the
+ *  grid, or, in the very short band, the whole card. */
+const firstInView = (page: Page) =>
+  page.evaluate(() => {
+    const card = [...document.querySelectorAll<HTMLElement>("[data-gallery-card]")].find((e) => e.offsetParent !== null)!;
+    const strip = card.querySelector<HTMLElement>("[data-gallery-strip]")!;
+    const sc = getComputedStyle(strip).overflowY === "visible" ? card : strip;
+    const top = sc.getBoundingClientRect().top;
+    const tile = [...strip.querySelectorAll<HTMLElement>("[data-id]")].find((t) => t.getBoundingClientRect().bottom > top + 1);
+    return { id: tile?.dataset.id, card: sc === card, atEnd: sc.scrollTop >= sc.scrollHeight - sc.clientHeight - 1 };
+  });
+
+test("docked: the first photo in view crosses the very short band both ways", async ({ page }) => {
+  await importTwelve(page, 720, 450);
+  const ids = await card(page).locator("[data-gallery-strip] [data-id]").evaluateAll((ts) => ts.map((t) => (t as HTMLElement).dataset.id!));
+  // Very short: the CARD scrolls. Put the seventh photo first in view.
+  await page.evaluate((id) => {
+    const card = [...document.querySelectorAll<HTMLElement>("[data-gallery-card]")].find((e) => e.offsetParent !== null)!;
+    const t = card.querySelector<HTMLElement>(`[data-id="${id}"]`)!;
+    card.scrollTop += t.getBoundingClientRect().top - card.getBoundingClientRect().top;
+  }, ids[6]);
+  await page.waitForTimeout(200);
+  const before = await firstInView(page);
+  expect(before.card).toBe(true);
+  expect(before.id).toBe(ids[6]);
+
+  // Taller: the grid scrolls now, and it holds the same photo first.
+  await resize(page, 1000, 768);
+  const taller = await firstInView(page);
+  expect(taller.card, "the grid scrolls in the normal band").toBe(false);
+  expect(taller.id === ids[6] || taller.atEnd, `first photo after growing: ${JSON.stringify(taller)}`).toBe(true);
+
+  // And back: scroll the grid to the ninth photo, then shrink.
+  await page.evaluate((id) => {
+    const strip = [...document.querySelectorAll<HTMLElement>("[data-gallery-card] [data-gallery-strip]")].find((e) => e.offsetParent !== null)!;
+    const t = strip.querySelector<HTMLElement>(`[data-id="${id}"]`)!;
+    strip.scrollTop += t.getBoundingClientRect().top - strip.getBoundingClientRect().top;
+  }, ids[8]);
+  await page.waitForTimeout(200);
+  const grid = await firstInView(page);
+  await resize(page, 720, 450);
+  const shorter = await firstInView(page);
+  expect(shorter.card, "the card scrolls again").toBe(true);
+  expect(shorter.id === grid.id || shorter.atEnd, `first photo after shrinking: ${JSON.stringify({ grid, shorter })}`).toBe(true);
 });
