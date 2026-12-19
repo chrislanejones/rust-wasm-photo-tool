@@ -237,8 +237,10 @@ export default tseslint.config(
     // Redo / Zoom props became one `appWide` object, shared with the dock.
     // 3005 -> 3003 (.ihorse Night 2, 12-15-2026): the ORA-only download
     // branch became one layered-file helper, session/layeredDownload.ts.
+    // 3003 -> 2970 (Export the ticked photos, 12-18-2026): opening Export and
+    // its two ZIP downloads moved to session/useExportActions.ts.
     files: ["app/src/app/AppShell.tsx"],
-    rules: { "max-lines": ["error", { max: 3003 }] },
+    rules: { "max-lines": ["error", { max: 2970 }] },
   },
   {
     // 2950 -> 2909: the Perspective tool's canvas wiring moved out to
