@@ -345,7 +345,7 @@ function EditorTab() {
           {GALLERY_STRIPS.map((g) => {
             const t = g.theme === "dark" ? DARK : LIGHT;
             return (
-              <div key={g.tab}>
+              <div key={g.tab} className="dt-box">
                 <p className="ih-tab">{g.tab}</p>
                 <div className="dt-gal__card" style={{ background: t["bg-secondary"], padding: g.pad / 2 }}>
                   <div className="dt-gal__head">

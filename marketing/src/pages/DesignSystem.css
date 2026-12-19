@@ -292,9 +292,9 @@
 /* The Gallery specimens (editor tokens set inline), drawn at half size. */
 .dt-gal {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: var(--space-sm);
-  margin-bottom: var(--space-sm);
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-lg) var(--space-md);
+  margin-bottom: var(--space-md);
 }
 .dt-gal__card {
   border-radius: 6px;
