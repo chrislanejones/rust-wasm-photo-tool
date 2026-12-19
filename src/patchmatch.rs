@@ -39,7 +39,7 @@
 //!
 //! Randomness is seeded and deterministic (no `rand` dependency — see the
 //! `patchmatch` feature in Cargo.toml): every draw is derived from
-//! `(seed, x, y, salt)` via [`splitmix64`], so the same seed gives the same
+//! `(seed, x, y, stream)` via [`splitmix64`], so the same seed gives the same
 //! pixels. Sequential on purpose: ADR-018 measured rayon 8–31× slower here.
 
 /// Patch half-width: patches are `(2*PATCH_RADIUS+1)²` = 7×7.
@@ -50,8 +50,9 @@ const PATCH_AREA: u32 = ((2 * PATCH_RADIUS + 1) * (2 * PATCH_RADIUS + 1)) as u32
 const NUM_ITERATIONS: usize = 5;
 /// Random-search radius decay per step (halves each time, per Barnes et al.).
 const ALPHA: f64 = 0.5;
-/// RNG salt for the initial random pick, distinct from the search salts.
-const INIT_SALT: u32 = 0;
+/// RNG stream id for the initial random pick, distinct from the search
+/// streams. Not a cryptographic value: it only keeps the random draws apart.
+const INIT_STREAM: u32 = 0;
 
 /// Pixel roles. See the module doc, step 2.
 const HOLE: u8 = 0;
@@ -90,7 +91,7 @@ const RING: usize = 3;
 // ── Deterministic, dependency-free PRNG ─────────────────────────────────────
 
 /// SplitMix64 mixing function. Not cryptographic — good enough for patch
-/// search — and callable independently per `(seed, x, y, salt)`.
+/// search — and callable independently per `(seed, x, y, stream)`.
 #[inline]
 fn splitmix64(mut x: u64) -> u64 {
     x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
@@ -100,16 +101,16 @@ fn splitmix64(mut x: u64) -> u64 {
     z ^ (z >> 31)
 }
 
-/// A short-lived RNG stream derived from `(seed, x, y, salt)`. The same four
+/// A short-lived RNG stream derived from `(seed, x, y, stream)`. The same four
 /// inputs always give the same draws, whatever order pixels are visited in.
 struct PixelRng(u64);
 
 impl PixelRng {
-    fn new(seed: u64, x: u32, y: u32, salt: u32) -> Self {
+    fn new(seed: u64, x: u32, y: u32, stream: u32) -> Self {
         let mixed = splitmix64(seed)
             ^ splitmix64(x as u64)
             ^ splitmix64((y as u64) << 32)
-            ^ splitmix64(salt as u64);
+            ^ splitmix64(stream as u64);
         PixelRng(splitmix64(mixed))
     }
 
@@ -447,7 +448,7 @@ struct Field<'a> {
     h: usize,
     seed: u64,
     /// Kept apart per level so two levels never share a random stream.
-    salt: u32,
+    stream: u32,
 }
 
 /// Mean squared RGBA difference between the patch around `p` (hole estimate
@@ -519,8 +520,8 @@ fn patch_distance(f: &Field, p: (usize, usize), q: (usize, usize), best: f32) ->
 }
 
 /// A random valid source center for hole pixel `(x, y)`.
-fn random_center(f: &Field, list: &[(u32, u32)], x: usize, y: usize, salt: u32) -> (u32, u32) {
-    let mut rng = PixelRng::new(f.seed, x as u32, y as u32, f.salt.wrapping_add(salt));
+fn random_center(f: &Field, list: &[(u32, u32)], x: usize, y: usize, stream: u32) -> (u32, u32) {
+    let mut rng = PixelRng::new(f.seed, x as u32, y as u32, f.stream.wrapping_add(stream));
     list[rng.next_below(list.len() as u32) as usize]
 }
 
@@ -567,8 +568,8 @@ fn improve(
     let mut radius = search;
     let mut k = 0u32;
     while radius >= 1.0 {
-        let salt = f.salt.wrapping_add(1000 + round * 100 + k);
-        let mut rng = PixelRng::new(f.seed, x as u32, y as u32, salt);
+        let stream = f.stream.wrapping_add(1000 + round * 100 + k);
+        let mut rng = PixelRng::new(f.seed, x as u32, y as u32, stream);
         let cx = best.0 as i64 + (((rng.next_f64() * 2.0) - 1.0) * radius).round() as i64;
         let cy = best.1 as i64 + (((rng.next_f64() * 2.0) - 1.0) * radius).round() as i64;
         if cx >= 0 && cy >= 0 && (cx as usize) < f.w && (cy as usize) < f.h {
@@ -701,7 +702,7 @@ fn refine_level(
     rounds: usize,
     search: f64,
     seed: u64,
-    salt: u32,
+    stream: u32,
     vote_first: bool,
 ) {
     let mut nnd = vec![f32::INFINITY; level.w * level.h];
@@ -718,7 +719,7 @@ fn refine_level(
             w: level.w,
             h: level.h,
             seed,
-            salt,
+            stream,
         };
         let next = vote(&f, nnf, &nnd, true);
         level.rgba = next;
@@ -745,7 +746,7 @@ fn refine_level(
                 w: level.w,
                 h: level.h,
                 seed,
-                salt,
+                stream,
             };
             rescore(&f, nnf, &mut nnd);
             pass(&f, nnf, &mut nnd, false, 2 * round as u32, search);
@@ -845,7 +846,7 @@ fn upsample(
     valid: &[bool],
     list: &[(u32, u32)],
     seed: u64,
-    salt: u32,
+    stream: u32,
 ) -> Vec<(u32, u32)> {
     let (w, h) = (fine.w, fine.h);
     let mut nnf: Vec<(u32, u32)> = (0..w * h)
@@ -861,7 +862,7 @@ fn upsample(
         w,
         h,
         seed,
-        salt,
+        stream,
     };
     for y in 0..h {
         for x in 0..w {
@@ -879,7 +880,7 @@ fn upsample(
             .find(|&(sx, sy)| coarse.voter[ci] && sx < w && sy < h && valid[sy * w + sx]);
             nnf[i] = match pick {
                 Some((sx, sy)) => (sx as u32, sy as u32),
-                None => random_center(&f, list, x, y, INIT_SALT),
+                None => random_center(&f, list, x, y, INIT_STREAM),
             };
             if fine.state[i] != HOLE {
                 continue;
@@ -941,7 +942,7 @@ fn fill_pyramid(level0: Level, seed: u64) -> Level {
     let top = levels.len() - 1;
     let mut nnf: Vec<(u32, u32)> = Vec::new();
     for l in (0..=top).rev() {
-        let salt = (l as u32 + 1) << 20;
+        let stream = (l as u32 + 1) << 20;
         let list = center_list(&valids[l], levels[l].w);
         if list.is_empty() {
             return levels.swap_remove(0);
@@ -959,13 +960,13 @@ fn fill_pyramid(level0: Level, seed: u64) -> Level {
                 w: lv.w,
                 h: lv.h,
                 seed,
-                salt,
+                stream,
             };
             nnf = (0..lv.w * lv.h)
                 .map(|i| {
                     let (x, y) = (i % lv.w, i / lv.w);
                     if lv.voter[i] {
-                        random_center(&f, &list, x, y, INIT_SALT)
+                        random_center(&f, &list, x, y, INIT_STREAM)
                     } else {
                         (x as u32, y as u32)
                     }
@@ -973,7 +974,7 @@ fn fill_pyramid(level0: Level, seed: u64) -> Level {
                 .collect();
         } else {
             let (lo, hi) = levels.split_at_mut(l + 1);
-            nnf = upsample(&hi[0], &nnf, &mut lo[l], &valids[l], &list, seed, salt);
+            nnf = upsample(&hi[0], &nnf, &mut lo[l], &valids[l], &list, seed, stream);
         }
         let rounds = if l == top {
             COARSE_ROUNDS
@@ -997,7 +998,7 @@ fn fill_pyramid(level0: Level, seed: u64) -> Level {
             rounds,
             search,
             seed,
-            salt,
+            stream,
             l != top,
         );
     }
@@ -1036,12 +1037,12 @@ pub fn compute_nnf(image: &[u8], w: usize, h: usize, mask: &[bool], seed: u64) -
         w,
         h,
         seed,
-        salt: 0,
+        stream: 0,
     };
     let mut nnf: Vec<(u32, u32)> = (0..w * h)
         .map(|i| {
             if mask[i] {
-                random_center(&f, &list, i % w, i / w, INIT_SALT)
+                random_center(&f, &list, i % w, i / w, INIT_STREAM)
             } else {
                 identity(i)
             }
@@ -1684,7 +1685,7 @@ mod tests {
             w,
             h,
             seed: 1,
-            salt: 0,
+            stream: 0,
         };
         assert_eq!(
             patch_distance(&f, (3, 3), (11, 11), f32::INFINITY),
