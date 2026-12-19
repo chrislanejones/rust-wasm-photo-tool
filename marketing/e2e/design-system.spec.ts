@@ -50,6 +50,27 @@ test("clicking a tab switches the page and the hash, both ways", async ({ page }
   await expect(page).toHaveURL(/\/design-system$/);
 });
 
+test("switching tabs keeps the tabs where they are on screen: no jump to an anchor or the top", async ({ page }) => {
+  await page.goto("/design-system");
+  await expectEditor(page);
+  await page.evaluate(() => window.scrollTo(0, 120));
+  await page.waitForFunction(() => Math.round(window.scrollY) === 120);
+  const tabsTop = () => page.getByRole("tablist").evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  const before = await tabsTop();
+  // dispatchEvent, not click(): click() would scroll the tab into view first.
+  // The openings differ in height, so scrollY may shift by that much while the
+  // browser holds the tabs in place; what must not happen is a jump.
+  await page.getByRole("tab", { name: /This site/ }).dispatchEvent("click");
+  await expectSite(page);
+  await expect(page).toHaveURL(/#site$/);
+  await page.waitForTimeout(150);
+  expect(await tabsTop()).toBe(before);
+  await page.getByRole("tab", { name: /The editor/ }).dispatchEvent("click");
+  await expectEditor(page);
+  await page.waitForTimeout(150);
+  expect(await tabsTop()).toBe(before);
+});
+
 for (const hash of ["#site", "#marketing"]) {
   test(`/design-system${hash} opens the site tab, and a refresh keeps it`, async ({ page }) => {
     await page.goto(`/design-system${hash}`);
