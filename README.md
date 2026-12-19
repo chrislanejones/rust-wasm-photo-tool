@@ -132,24 +132,23 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.3 — 2026-12-18
+### v10.4 — 2026-12-19
 
-**Photoshop files open and save without a plugin, with their layer masks and Color Overlays. A .ora keeps them too, and a reload or a photo switch no longer loses them.**
+**Remove leaves no static: a selection fills from the photo around it, coarse to fine, and a selected background turns white. The design system's full reference is back on imagehorse.app, with a PDF and a Figma file.**
 
-Drop a .psd or .psb on the window, or pick it in Browse Files or the
-New dialog, and it opens with its layers, each layer's mask and a Color
-Overlay. The Export dialog's PSD tile saves one, and saving no longer
-flattens the text and shapes of the photo you have open. When a file
-uses something the editor doesn't draw, such as a blend mode or a layer
-style, the toast says so and offers Photoshop's own picture. 32-bit and
-CMYK files are refused with what to do instead. A .ora now keeps masks
-and overlays the same way, and opens from a drop.
+Remove used to fill a selection with static: deep inside the hole every
+match scored the same, so each pixel kept a random one. Now the fill is
+built coarse to fine from the photo around the hole, so it carries on a
+sky, a gradient or a texture, and in an opaque photo it stays opaque.
+Removing a whole background turns it white in one undo step; Delete is
+still the way to make it see-through. The Magic Eraser shares the fill,
+and a large hole fills about three times faster.
 
-Masks and Color Overlays used to last only while a photo stayed open.
-Now they survive a reload, a switch to another photo and back, and
-every undo step. File sizes count KB and MB as 1,000 and 1,000,000
-everywhere. imagehorse.app is rebuilt from a new design, with a PSD
-viewer that opens a Photoshop file right in the page.
+The Select panel's button now reads Apply refine and shows only with a
+selection. Batch's Size box holds a four-digit width. On imagehorse.app,
+the design system's full reference is back, it downloads as a PDF, a
+Figma file holds both tabs, and its opening matches the Architecture
+page's.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

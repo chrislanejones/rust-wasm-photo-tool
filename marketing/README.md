@@ -67,5 +67,5 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v10.3 — 2026-12-18**, Photoshop files open and save without a plugin, with
-their masks and Color Overlays; .ora keeps them too, and a reload no longer loses them.
+Latest: **v10.4 — 2026-12-19**, Remove leaves no static and a selected background turns
+white; the design system's full reference is back, with a PDF and a Figma file.
