@@ -1122,20 +1122,61 @@ textarea:focus-visible {
   padding: 8px 10px;
 }
 
-/* Body: open sections share the height evenly (1 → full, 2 → halves, 3 → thirds). */
+/* ── ADAPTIVE REVIEW (12-19-2026) ──────────────────────────────────────────
+   The body shared its height EVENLY (1 → full, 2 → halves, 3 → thirds), so a
+   six-row Reselect got as much as an eleven-step History, and at 1000×640 the
+   Layers third showed one whole row of five and the Histogram chart 97px.
+
+   Now each open section is a grid row (ReviewPanel `reviewTracks`): a FLOOR,
+   then an equal share of what is left up to its own content. The floor is the
+   section's head and about two readable rows of what it lists; the Histogram's
+   is the 9rem chart the Tools footer also keeps; Combine's keeps its mode strip
+   and readout whole plus a row. Empty and locked sections take only their head
+   and message. History, Layers and Reselect, the three that open first, fit
+   at their floors in the shortest dock (1000×640: 411 of 413px). When the
+   floors do not fit (Histogram or Combine open in a short window) the body
+   scrolls and every section stays whole at its floor: none is closed or
+   squeezed to nothing by a resize. Row pitches are the rows as measured,
+   height plus their 2px bottom margin. */
 .review-body {
+  --review-head: 40px;
+  --review-row: 38px; /* a History or Reselect row: 36 + 2 */
+  --review-row-combine: 33px; /* a Combine row has no actions: 31 + 2 */
+  --review-row-layer-active: 68px; /* the selected layer, with its opacity row */
+  --review-layers-summary: 27px; /* the line under the list, with its 6px */
+  /* Two rows each. History keeps its 6px list padding above them. */
+  --review-floor-history: calc(var(--review-head) + 6px + 2 * var(--review-row));
+  --review-floor-reselect: calc(var(--review-head) + 2 * var(--review-row));
+  /* The selected layer, one more, and the summary line. */
+  --review-floor-layers: calc(
+    var(--review-head) + var(--review-row-layer-active) + var(--review-row) +
+      var(--review-layers-summary)
+  );
+  --review-floor-histogram: calc(var(--review-head) + 9rem);
+  /* The mode strip and its readout (61) stay whole, and one object row. */
+  --review-floor-combine: calc(var(--review-head) + 61px + var(--review-row-combine) + 6px);
   flex: 1;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(0, auto);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .review-section {
-  flex: 1 1 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
   border-top: 1px solid var(--border);
+}
+
+/* The section toggles are icon-only (five 43px buttons in 260px; the shortest
+   label pair would not fit, see 06.1 §12.16), so which sections are OPEN has
+   to read from the button itself. The raised pill alone was #2b2b2b on #222
+   in dark: a 2px accent rule under the glyph says it in both themes. */
+.review-toggles [aria-pressed="true"] {
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 /* HR + header at the top of each section: name on the left, controls right. */
