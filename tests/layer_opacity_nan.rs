@@ -45,7 +45,7 @@ fn is_parseable_json(s: &str) -> bool {
 fn push_restored_layer_with_nan_opacity_still_emits_valid_json() {
     let mut t = tool();
     t.push_restored_layer(
-        &vec![255u8; (W * H * 4) as usize],
+        vec![255u8; (W * H * 4) as usize],
         W,
         H,
         "from .ora",
