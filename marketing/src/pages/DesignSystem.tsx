@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { COMPONENTS, FIGMA_FILE, REPO_BLOB } from "../data/designSystem";
 import { PageOpening, TakeAway } from "../components/site/PageOpening";
@@ -36,7 +36,9 @@ import { external } from "../config";
  * `#site` opens the second tab (`#marketing`, its old name, still does), and
  * so does a link to one of its sections (`#m-type`). The prerender cannot see
  * a hash, so the first render is always the editor and the hash is read after
- * hydration; a section link then scrolls once its tab has rendered. */
+ * hydration; a section link then scrolls once its tab has rendered. `#site`
+ * itself is not an anchor (the panels are `dt-panel-…`), and switching tabs
+ * keeps the scroll where it is. */
 
 type Tab = "editor" | "site";
 const TABS: { id: Tab; label: string; sub: string }[] = [
@@ -127,9 +129,21 @@ const SITE_VS_EDITOR: [string, string, string][] = [
   ["Numbers", MONO, MONO],
 ];
 
+/** The dark box is drawn in the editor's own dark tokens: its workspace behind,
+ *  each chip on its card colour with its text and input-line colours. The ink
+ *  border stays, so the tab sits on it as on every other box. */
 function ThemeBox({ label, theme, dark }: { label: string; theme: typeof LIGHT | typeof DARK; dark?: boolean }) {
+  const earth = dark
+    ? ({
+        "--dt-bg": theme["bg-primary"],
+        "--dt-card": theme.card,
+        "--dt-fg": theme["card-foreground"],
+        "--dt-muted": theme["text-secondary"],
+        "--dt-line": theme.input,
+      } as CSSProperties)
+    : undefined;
   return (
-    <div className="dt-box" style={dark ? { background: theme["bg-secondary"], borderColor: theme["bg-secondary"] } : undefined}>
+    <div className={dark ? "dt-box dt-box--earth" : "dt-box"} style={earth}>
       <p className="ih-tab">{label}</p>
       <div className="dt-chips">
         {SWATCHES.map((s) => (
@@ -721,7 +735,9 @@ export default function DesignSystem() {
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
 
   const select = (next: Tab) => {
-    if (next !== tab) navigate({ hash: next === "site" ? "#site" : "" }, { replace: true, preventScrollReset: true });
+    // A tab switch keeps the scroll where it is: `keepScroll` tells App's
+    // ScrollBehaviour not to jump to the top (editor) or to an anchor (site).
+    if (next !== tab) navigate({ hash: next === "site" ? "#site" : "" }, { replace: true, preventScrollReset: true, state: { keepScroll: true } });
   };
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     const at = TABS.findIndex((t) => t.id === tab);
@@ -756,7 +772,7 @@ export default function DesignSystem() {
                 role="tab"
                 id={`dt-tab-${t.id}`}
                 aria-selected={t.id === tab}
-                aria-controls={t.id === tab ? t.id : undefined}
+                aria-controls={t.id === tab ? `dt-panel-${t.id}` : undefined}
                 tabIndex={t.id === tab ? 0 : -1}
                 className={t.id === tab ? "ih-tile ih-on" : "ih-tile"}
                 onClick={() => select(t.id)}
@@ -779,7 +795,7 @@ export default function DesignSystem() {
           />
         }
       />
-      <div role="tabpanel" id={tab} aria-labelledby={`dt-tab-${tab}`} className="dt-panel">
+      <div role="tabpanel" id={`dt-panel-${tab}`} aria-labelledby={`dt-tab-${tab}`} className="dt-panel">
         {tab === "editor" ? <EditorTab /> : <SiteTab />}
       </div>
     </>

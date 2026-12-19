@@ -134,6 +134,23 @@
   font: 500 var(--text-2xs) var(--font-outlier);
   color: var(--b-ink-2);
 }
+/* The dark theme box, in the editor's dark tokens (set inline by ThemeBox). */
+.dt-box--earth {
+  background: var(--dt-bg);
+}
+.dt-box--earth .dt-chip {
+  border-color: var(--dt-line);
+  background: var(--dt-card);
+}
+.dt-box--earth .dt-chip i {
+  border-bottom-color: var(--dt-line);
+}
+.dt-box--earth .dt-chip b {
+  color: var(--dt-fg);
+}
+.dt-box--earth .dt-chip span {
+  color: var(--dt-muted);
+}
 .dt-steps {
   display: flex;
   flex-wrap: wrap;
