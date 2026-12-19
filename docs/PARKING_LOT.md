@@ -4,6 +4,26 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — HEIC import Beta (ADR-087): what the first pass left out (10-06-2026, carried over 12-17-2026)
+
+Found while porting #130 onto master (`feat/beta-heic-import`, #316), and
+still true after the rebase onto master (`claude/heic-beta-rebased`). None is
+a regression; each is HEIC-with-the-Beta-on only.
+
+| What | Where | Notes |
+| --- | --- | --- |
+| The Batch watermark LOGO picker does not take a HEIC | `features/tools/settings/BatchSettings.tsx` `handleFile` / `decodeImageFile` | The 09-11 branch converted there too. Left out to keep this PR to photo import; a logo is rarely an iPhone photo. Needs the converted file for both the bitmap and the `<img>` preview. |
+| Never run against a real iPhone file | e2e fixture is ImageMagick + libheif's own writer | Live Photos, 48 MP grid-tiled shots and HDR gain maps untested. One pass with a real phone photo (measured, not viewed) before the Beta graduates. |
+| Paste (Ctrl+V) of a HEIC with NO mime is dropped | `handlePasteFromClipboard` filters on `type.startsWith("image/")` | Same as master. A pasted `image/heic` does reach `openImportDialog` and is converted; only a typeless one is lost. |
+
+Fixed on this branch 12-19-2026, red test first: a HEIC dropped on an open
+photo and sent to "Add Image to Gallery" was decoded twice (the dialog's
+preview, then `handleAddPhotos` on the original); the gallery now takes the
+converted WebP (`heic-import.spec.ts`, 2 decodes → 1). And every decode kept
+its libheif context, a copy of the whole file, on the worker's heap for the
+rest of the session; it is freed now (`heicCodec.test.ts`, 517,248 B kept
+after 20 decodes → 0).
+
 ## FIXED 12-16-2026 (`claude/layered-open-switch-17974447186274`) — a layered open can lose its layers if another photo is picked mid-open (filed 12-16-2026)
 
 CodeRabbit on #648, a major finding, in the shared funnel
