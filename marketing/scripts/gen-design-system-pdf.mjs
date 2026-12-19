@@ -30,8 +30,16 @@ import { dirname, join, resolve } from "node:path";
 const here = dirname(fileURLToPath(import.meta.url));
 const marketing = resolve(here, "..");
 const OUT = join(marketing, "public", "design-system.pdf");
+// Where a link to this site points in the PDF: the public site, never the
+// preview server it was printed from.
+const SITE_URL = "https://imagehorse.app";
 const htmlAt = process.argv.indexOf("--html");
-const HTML_OUT = htmlAt > 0 ? resolve(process.argv[htmlAt + 1] ?? "") : null;
+const htmlArg = htmlAt > 0 ? process.argv[htmlAt + 1] : undefined;
+if (htmlAt > 0 && (!htmlArg || htmlArg.startsWith("--"))) {
+  console.error("usage: gen-design-system-pdf.mjs [--html <file>]   (--html needs a file name)");
+  process.exit(1);
+}
+const HTML_OUT = htmlArg ? resolve(htmlArg) : null;
 
 if (!existsSync(join(marketing, "dist", "design-system", "index.html"))) {
   console.error("gen-design-system-pdf prints the built site: pnpm -C marketing run build first.");
@@ -69,17 +77,46 @@ try {
   await page.emulateMedia({ media: "screen", reducedMotion: "reduce" });
 
   const sheets = [];
-  for (const [label, hash] of [["The editor", ""], ["This site", "#site"]]) {
+  for (const [label, hash, key] of [["The editor", "", "editor"], ["This site", "#site", "site"]]) {
     await page.goto(`${base}/design-system${hash}`, { waitUntil: "networkidle" });
     await page.getByRole("tab", { name: label }).click();
     await page.waitForFunction((l) => document.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.includes(l), label);
     sheets.push(
-      await page.evaluate((l) => {
-        const opening = document.querySelector("header.ih-open");
-        const panel = document.querySelector('[role="tabpanel"]');
-        if (!opening || !panel) throw new Error("the page has no opening or tab panel");
-        return `<section class="ds-sheet" data-tab="${l}"><p class="ds-sheet__tab">Image Horse design system · ${l}</p>${opening.outerHTML}${panel.outerHTML}</section>`;
-      }, label),
+      await page.evaluate(
+        ({ l, key, site }) => {
+          const opening = document.querySelector("header.ih-open");
+          const panel = document.querySelector('[role="tabpanel"]');
+          if (!opening || !panel) throw new Error("the page has no opening or tab panel");
+          const sheet = document.createElement("section");
+          sheet.className = "ds-sheet";
+          sheet.dataset.tab = l;
+          sheet.innerHTML = `<p class="ds-sheet__tab">Image Horse design system · ${l}</p>`;
+          sheet.append(opening.cloneNode(true), panel.cloneNode(true));
+          // Both tabs end up on one page, and some sections share a kicker
+          // ("Color", "Type"), so their heading ids would collide: each id,
+          // and everything that points at it, gets the tab's name in front.
+          const ids = new Set([...sheet.querySelectorAll("[id]")].map((n) => n.id));
+          for (const n of sheet.querySelectorAll("[id]")) n.id = `${key}-${n.id}`;
+          for (const attr of ["aria-labelledby", "aria-controls", "aria-describedby", "for"]) {
+            for (const n of sheet.querySelectorAll(`[${attr}]`)) {
+              n.setAttribute(attr, n.getAttribute(attr).split(/\s+/).map((id) => (ids.has(id) ? `${key}-${id}` : id)).join(" "));
+            }
+          }
+          // A link to this site goes to the public site, not the preview
+          // server; an in-page link follows its renamed target.
+          for (const a of sheet.querySelectorAll("a[href]")) {
+            const raw = a.getAttribute("href");
+            if (raw.startsWith("#")) {
+              if (ids.has(raw.slice(1))) a.setAttribute("href", `#${key}-${raw.slice(1)}`);
+              continue;
+            }
+            const url = new URL(raw, location.href);
+            if (url.origin === location.origin) a.setAttribute("href", site + url.pathname + url.search + url.hash);
+          }
+          return sheet.outerHTML;
+        },
+        { l: label, key, site: SITE_URL },
+      ),
     );
   }
 

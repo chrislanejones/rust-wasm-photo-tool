@@ -33,9 +33,10 @@ import { external } from "../config";
  * app/src/lib/editorTokens.drift.test.ts, so every value printed here is the
  * value in use.
  *
- * `#site` opens the second tab (`#marketing`, its old name, still does). The
- * prerender cannot see a hash, so the first render is always the editor and
- * the hash is read after hydration. */
+ * `#site` opens the second tab (`#marketing`, its old name, still does), and
+ * so does a link to one of its sections (`#m-type`). The prerender cannot see
+ * a hash, so the first render is always the editor and the hash is read after
+ * hydration; a section link then scrolls once its tab has rendered. */
 
 type Tab = "editor" | "site";
 const TABS: { id: Tab; label: string; sub: string }[] = [
@@ -60,7 +61,8 @@ const OPENINGS: Record<Tab, { kicker: string; title: string; lede: string; doc: 
     foot: `${Object.keys(SITE_TOKENS).length} tokens · 2 typefaces · 1 theme · the PDF has both tabs`,
   },
 };
-const tabForHash = (hash: string): Tab => (hash === "#site" || hash === "#marketing" ? "site" : "editor");
+/** `#site`, the old `#marketing`, and every section on the site tab (`#m-…`). */
+const tabForHash = (hash: string): Tab => (hash === "#site" || hash === "#marketing" || hash.startsWith("#m-") ? "site" : "editor");
 
 /* ── shared pieces (Section, Rules: components/designSystem/kit) ── */
 
@@ -708,6 +710,14 @@ export default function DesignSystem() {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const tab: Tab = hydrated ? tabForHash(hash) : "editor";
+  // App's ScrollBehaviour looks for the target one frame after the route
+  // mounts, before hydration has picked the tab, so a section on the site tab
+  // isn't there yet. Look again once this render has the right tab.
+  useEffect(() => {
+    if (!hydrated || !hash || hash === "#site" || hash === "#marketing") return;
+    const id = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView());
+    return () => cancelAnimationFrame(id);
+  }, [hydrated, hash]);
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
 
   const select = (next: Tab) => {

@@ -731,3 +731,17 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
 }
+
+/* ── narrow screens ────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .dt-pair,
+  .dt-den {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dt-space {
+    grid-template-columns: minmax(0, 1fr) 4.5rem;
+  }
+  .dt-space span {
+    grid-column: 1 / -1;
+  }
+}

@@ -130,6 +130,14 @@ test("the restored reference sections are on each tab, with their anchors", asyn
   }
 });
 
+for (const id of ["m-type", "m-space", "m-motion", "m-a11y"]) {
+  test(`a direct link to /design-system#${id} opens the site tab at that section`, async ({ page }) => {
+    await page.goto(`/design-system#${id}`);
+    await expectSite(page);
+    await expect(page.locator(`#${id}`)).toBeInViewport();
+  });
+}
+
 test("the editor swatches show the editor's token values, light and dark", async ({ page }) => {
   await page.goto("/design-system");
   await expectEditor(page);
