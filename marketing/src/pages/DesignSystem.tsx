@@ -119,6 +119,17 @@ const TOP_BAR: string[][] = [
   ["Settings", "Account"],
 ];
 
+/** The Gallery's action groups, left to right (GalleryBar), and its bands
+ *  (styles.css "ADAPTIVE GALLERY"). Tile sizes are the real CSS pixels, drawn
+ *  at half size. */
+const GALLERY_GROUPS: string[][] = [["Select ▾"], ["Export", "⤢"], ["Delete"]];
+const GALLERY_STRIPS: { tab: string; tile: number; pad: number; tiles: number; theme: "light" | "dark" }[] = [
+  { tab: "Strip · short window, light", tile: 80, pad: 12, tiles: 9, theme: "light" },
+  { tab: "Strip · common and tall, dark", tile: 96, pad: 16, tiles: 8, theme: "dark" },
+  { tab: "Strip · short window, dark", tile: 80, pad: 12, tiles: 9, theme: "dark" },
+  { tab: "Strip · common and tall, light", tile: 96, pad: 16, tiles: 8, theme: "light" },
+];
+
 const DENSITIES: { tab: string; bars: string[]; text: string }[] = [
   { tab: "Compact · under 480 px", bars: ["100%"], text: "12 px rhythm. Label, track and value on one line. Rarely changed settings fold into one disclosure that names its value." },
   { tab: "Regular · from 480 px", bars: ["70%", "100%"], text: "16 px rhythm. Label and value stack over a full-width track." },
@@ -325,6 +336,47 @@ function EditorTab() {
             ["Narrow bar", "Under 980 px of bar it drops the labels and the zoom percent, and keeps every button."],
             ["Small window", "At 1000 px of window or less, the dock’s master bar takes over: three rows of four."],
             ["No rule", "Undo, Redo and Zoom sit together with no divider, because all of them act on the whole document."],
+          ]}
+        />
+      </Section>
+
+      <Section n={++n} kicker="The gallery" title="Fits the room it gets" intro="Tiles, gaps and labels follow the space the Gallery actually has. A resize changes layout only: the same photos, selection, focus and first photo in view.">
+        <div className="dt-gal">
+          {GALLERY_STRIPS.map((g) => {
+            const t = g.theme === "dark" ? DARK : LIGHT;
+            return (
+              <div key={g.tab}>
+                <p className="ih-tab">{g.tab}</p>
+                <div className="dt-gal__card" style={{ background: t["bg-secondary"], padding: g.pad / 2 }}>
+                  <div className="dt-gal__head">
+                    {GALLERY_GROUPS.map((group, k) => (
+                      <span key={k} className="dt-bar__group">
+                        {k > 0 && <i style={{ background: t.border }} aria-hidden="true" />}
+                        {group.map((b) => (
+                          <span key={b} style={{ background: t["bg-elevated"], color: b === "Delete" ? t.destructive : t["text-primary"] }}>
+                            {b}
+                          </span>
+                        ))}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="dt-gal__row">
+                    {Array.from({ length: g.tiles }, (_, k) => (
+                      <u key={k} style={{ width: g.tile / 2, height: g.tile / 2, background: t["bg-tertiary"], outline: k === 0 ? `2px solid ${t.accent}` : undefined }} />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <Rules
+          rows={[
+            ["Short window", "At 700 px of window or less the strip’s tiles are 80 px, not 96, and its rhythm 12 px: the card is 154 px instead of 186, so less of the photo sits under it."],
+            ["One row", "Always one row of photos. Under 936 px inside the card the actions go icon-only, named for screen readers and titled; the header splits in two only under 664 px."],
+            ["Groups", "Select and compare, then Export and full screen, then Delete last, behind a rule, with the destructive icon color."],
+            ["Docked", "The docked column reads its own height. From 800 px: icon over label. From 560 px: icon beside label, the two Compress buttons side by side. Under 560 px: one row of icons. Under 360 px (200% zoom): the whole card scrolls."],
+            ["Never", "Bigger tiles in a tall window: the canvas does not make room for them. More width shows more photos instead."],
           ]}
         />
       </Section>

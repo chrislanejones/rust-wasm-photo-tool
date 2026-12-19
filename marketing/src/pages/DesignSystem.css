@@ -289,6 +289,44 @@
   font: 500 var(--text-xs) var(--font-outlier);
   font-style: normal;
 }
+/* The Gallery specimens (editor tokens set inline), drawn at half size. */
+.dt-gal {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+.dt-gal__card {
+  border-radius: 6px;
+  overflow: hidden;
+}
+.dt-gal__head {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.dt-gal__head span:not(.dt-bar__group) {
+  padding: 3px 6px;
+  border-radius: 4px;
+  font: 500 var(--text-2xs, 10px) var(--font-body);
+}
+.dt-gal__head i {
+  align-self: stretch;
+  width: 1px;
+  margin: 0 2px;
+}
+.dt-gal__row {
+  display: flex;
+  gap: 4px;
+  overflow: hidden;
+}
+.dt-gal__row u {
+  flex-shrink: 0;
+  border-radius: 4px;
+  outline-offset: -2px;
+}
 .dt-cmp {
   width: 100%;
   border-collapse: separate;

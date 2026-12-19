@@ -112,7 +112,14 @@ export function SelectByMenu({
               items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
             }
           }}
-          className="absolute bottom-full right-0 z-[var(--z-dialog)] mb-1 min-w-48 rounded-md border border-border bg-bg-elevated p-1 shadow-lg"
+          // The bottom strip opens it UP, over the canvas. The docked column
+          // opens it DOWN, over the photos: its Select button sits at the top
+          // of the window, and up was off the screen (every item unreachable
+          // at every docked height, measured on master 12-19-2026).
+          className={cn(
+            "absolute z-[var(--z-dialog)] min-w-48 rounded-md border border-border bg-bg-elevated p-1 shadow-lg",
+            tile ? "top-full left-0 mt-1" : "bottom-full right-0 mb-1",
+          )}
         >
           {RULES.slice(0, 3).map(({ label, rule }) => (
             <Button key={label} variant="ghost" role="menuitem" className={ITEM} onClick={(e) => run(rule, e.shiftKey)}>
