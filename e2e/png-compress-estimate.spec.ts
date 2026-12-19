@@ -112,6 +112,8 @@ test("a flat-art PNG at Quality 60 never shows the lossless estimate first", asy
   await expect(readout).not.toContainText("≈");
   const measured = await readout.locator("span.tabular-nums").first().textContent();
   await sample();
+  // The status bar shows the same size as the panel, never a second one.
+  await expect(page.getByTestId("status-file-size")).toHaveText(measured!.split(" / ")[0]);
 
   const seen = await page.evaluate(() => (window as unknown as { __weights: string[] }).__weights);
   const estimates = seen.filter((t) => t.includes("≈"));
