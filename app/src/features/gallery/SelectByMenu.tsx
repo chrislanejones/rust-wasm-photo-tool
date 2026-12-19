@@ -7,9 +7,10 @@
 //
 // Hand-built menu in the shape of GalleryThumbMark's (no menu dependency in
 // the app): a button with aria-haspopup, a role="menu" list of menuitems,
-// Escape and an outside click close it. It opens UPWARD, because the gallery
-// bar sits at the bottom of the window.
-import { useEffect, useId, useRef, useState } from "react";
+// Escape and an outside click close it. It opens UPWARD from the bottom strip
+// and DOWN in the docked column, and scrolls inside itself when the room that
+// way is short.
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, ListChecks } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useGalleryStore } from "@/stores/useGalleryStore";
@@ -30,6 +31,8 @@ const RULES: { label: string; rule: SelectRule }[] = [
 
 /** Ghost buttons, full width and left-aligned: a list, not a row of tiles. */
 const ITEM = "w-full justify-start";
+/** The least height the menu is held to: three items and its padding. */
+const MENU_MIN = 3 * 36 + 8;
 
 export function SelectByMenu({
   className,
@@ -64,6 +67,35 @@ export function SelectByMenu({
     return () => document.removeEventListener("pointerdown", onDown);
   }, [open]);
 
+  // The menu never runs past what shows it. Docked it opens down from the
+  // actions, and in a short dock (1000×540: 367px of column) its ten items,
+  // more with "Larger than…" open, ran under the card's clipping edge, out of
+  // reach. So it is held to the room between its edge and the nearest
+  // clipping ancestor (or the window), and scrolls inside itself past that.
+  useLayoutEffect(() => {
+    const m = menu.current;
+    if (!open || !m) return;
+    const fit = () => {
+      m.style.maxHeight = "";
+      let top = 0;
+      let bottom = window.innerHeight;
+      for (let p = m.parentElement; p; p = p.parentElement) {
+        const st = getComputedStyle(p);
+        if (st.overflowX === "visible" && st.overflowY === "visible") continue;
+        const r = p.getBoundingClientRect();
+        top = Math.max(top, r.top);
+        bottom = Math.min(bottom, r.bottom);
+      }
+      const b = m.getBoundingClientRect();
+      const room = tile ? bottom - b.top : b.bottom - top;
+      // At least three rows, whatever the room: the very short card scrolls.
+      if (b.height > room - 4) m.style.maxHeight = `${Math.max(MENU_MIN, room - 4)}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [open, larger, tile]);
+
   const run = (rule: SelectRule, add: boolean) => {
     const { photos, selectedIds, modifiedPhotos, setSelectedIds } = useGalleryStore.getState();
     setSelectedIds(applyRule(photos, selectedIds, rule, modifiedPhotos, add));
@@ -74,7 +106,11 @@ export function SelectByMenu({
   const hasLook = useLookStore((st) => st.copied !== null);
 
   return (
-    <span ref={root} className={cn("relative inline-flex", tile && "h-full w-full", className)}>
+    // Docked, the root is NOT the menu's containing block: `.gallery-dock-actions`
+    // is (styles.css), so the menu spans the column wherever this tile sits.
+    // From the right column (Pair on puts Select there) a 192px menu hung off
+    // the 252px dock and was clipped.
+    <span ref={root} className={cn("inline-flex", tile ? "h-full w-full" : "relative", className)}>
       <Button
         size="default"
         className={tile ? "h-full w-full flex-col gap-1 px-1.5 py-2 text-2xs" : undefined}
@@ -112,7 +148,14 @@ export function SelectByMenu({
               items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
             }
           }}
-          className="absolute bottom-full right-0 z-[var(--z-dialog)] mb-1 min-w-48 rounded-md border border-border bg-bg-elevated p-1 shadow-lg"
+          // The bottom strip opens it UP, over the canvas. The docked column
+          // opens it DOWN, over the photos: its Select button sits at the top
+          // of the window, and up was off the screen (every item unreachable
+          // at every docked height, measured on master 12-19-2026).
+          className={cn(
+            "absolute z-[var(--z-dialog)] min-w-48 overflow-y-auto overscroll-contain rounded-md border border-border bg-bg-elevated p-1 shadow-lg",
+            tile ? "top-full right-0 left-0 mt-1" : "bottom-full right-0 mb-1",
+          )}
         >
           {RULES.slice(0, 3).map(({ label, rule }) => (
             <Button key={label} variant="ghost" role="menuitem" className={ITEM} onClick={(e) => run(rule, e.shiftKey)}>

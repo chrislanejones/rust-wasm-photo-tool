@@ -136,7 +136,13 @@ const engineLayers = (page: Page) =>
     return (JSON.parse(await t.get_layers()) as Array<{ name: string }>).map((l) => l.name);
   });
 
-test("picking another photo while a layered file opens keeps the file's layers", async ({ page }) => {
+/** `resize`: also resize the window while the file opens and the other photo
+ *  is picked, from a normal into a short window and back, so the gallery's
+ *  tiles change size (96px to 80px, styles.css "ADAPTIVE GALLERY") under the
+ *  switch. Layout only: the same guards must hold (Adaptive Gallery,
+ *  12-19-2026). */
+async function pickWhileOpening(page: Page, resize: boolean): Promise<void> {
+  if (resize) await page.setViewportSize({ width: 1440, height: 900 });
   await page.route("**/*", (route) => {
     const url = route.request().url();
     return /^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(url) || url.startsWith("blob:") || url.startsWith("data:")
@@ -182,6 +188,11 @@ test("picking another photo while a layered file opens keeps the file's layers",
     },
     { b64: Buffer.from(bytes).toString("base64") },
   );
+  if (resize) {
+    await page.setViewportSize({ width: 1280, height: 650 });
+    await page.waitForTimeout(150);
+    await page.setViewportSize({ width: 1440, height: 600 });
+  }
 
   await expect(thumbs).toHaveCount(3, { timeout: 60_000 });
   expect(await page.evaluate(() => (window as unknown as { __pickedMidOpen?: boolean }).__pickedMidOpen)).toBe(true);
@@ -201,4 +212,13 @@ test("picking another photo while a layered file opens keeps the file's layers",
       timeout: 30_000,
     })
     .toEqual(["Bottom", "Middle", "Top"]);
+  if (resize) await expect(page.locator("[data-gallery-strip] [data-id]").first()).toHaveCSS("width", "80px");
+}
+
+test("picking another photo while a layered file opens keeps the file's layers", async ({ page }) => {
+  await pickWhileOpening(page, false);
+});
+
+test("the same, with the window resized under the switch (the gallery's tiles change size)", async ({ page }) => {
+  await pickWhileOpening(page, true);
 });
