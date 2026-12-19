@@ -66,6 +66,11 @@ describe("rejectReason", () => {
     const r = rejectReason(file("big.png", "image/png", 9 * 1024 * 1024), 0);
     expect(r).toMatch(/larger than 8 MB/);
   });
+
+  it("8 MB is 8,000,000 bytes, the way the message reads it (#204)", () => {
+    expect(rejectReason(file("ok.png", "image/png", 8_000_000), 0)).toBeNull();
+    expect(rejectReason(file("big.png", "image/png", 8_000_001), 0)).toMatch(/larger than 8 MB/);
+  });
 });
 
 describe("downscaledSize", () => {

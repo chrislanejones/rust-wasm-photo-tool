@@ -5,9 +5,10 @@
 //
 // UNITS. Export counts 1 KB = 1,000 bytes. A CMS that says "150 KB" may mean
 // 150,000 bytes or 153,600; a file at or under 150,000 bytes passes both, so
-// the decimal reading is the one that can never fail a strict limit. Batch ›
-// Resize & Compress's "Under (KiB)" counts 1,024-byte units and says so —
-// see batchResize.ts. The result here also shows exact bytes.
+// the decimal reading is the one that can never fail a strict limit. It is the
+// app's one rule (#204, 12-16): Batch › Resize & Compress's "Under (KB)" and
+// every other size count the same KB (lib/format.ts). The result here also
+// shows exact bytes.
 //
 // The search is Batch's `encodeUnder`, unchanged: the dialog's Quality is the
 // ceiling, 10 is the floor, whole steps. What it measures is the FINAL file —
@@ -15,9 +16,10 @@
 // size that decides "under" is the size of the file that downloads.
 import { encodeUnder } from "@/lib/batchResize";
 import { formatFromMime, type ExportFormat } from "@/lib/exportImage";
+import { KB } from "@/lib/format";
 
 /** Bytes in one Export "KB". */
-const EXPORT_KB_BYTES = 1000;
+const EXPORT_KB_BYTES = KB;
 /** The field's value the first time it is switched on. */
 export const DEFAULT_LIMIT_KB = 150;
 /** Batch's quality floor, shared. */

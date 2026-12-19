@@ -14,12 +14,12 @@ const pick = (name: string, size: number, type = "image/jpeg") => ({ name, size,
 describe("pairing's limits", () => {
   it("are Transfer's 50 MB a photo, and 50 a batch", () => {
     expect(PAIR_FILE_MAX_BYTES).toBe(MAX_BYTES);
-    expect(PAIR_FILE_MAX_BYTES).toBe(50 * 1024 * 1024);
+    expect(PAIR_FILE_MAX_BYTES).toBe(50_000_000);
     expect(PAIR_BATCH_MAX).toBe(50);
   });
 
   it("refuse a 60 MB photo with the reason, and send the rest", () => {
-    const { send, refused } = checkPicked([pick("ok.jpg", 1000), pick("huge.jpg", 60 * 1024 * 1024)]);
+    const { send, refused } = checkPicked([pick("ok.jpg", 1000), pick("huge.jpg", 60_000_000)]);
     expect(send.map((f) => f.name)).toEqual(["ok.jpg"]);
     expect(refused).toEqual([{ name: "huge.jpg", reason: "60.0 MB, over the 50 MB limit for one photo" }]);
   });
@@ -69,8 +69,11 @@ describe("device labels", () => {
 
 describe("batchLine", () => {
   it("reads like the prompt", () => {
-    expect(batchLine(4, 18 * 1024 * 1024)).toBe("4 photos (18 MB)");
-    expect(batchLine(1, 300 * 1024)).toBe("1 photo (300 KB)");
-    expect(batchLine(2, 2.5 * 1024 * 1024)).toBe("2 photos (2.5 MB)");
+    expect(batchLine(4, 18_000_000)).toBe("4 photos (18 MB)");
+    expect(batchLine(1, 300_000)).toBe("1 photo (300 KB)");
+    expect(batchLine(2, 2_500_000)).toBe("2 photos (2.5 MB)");
+    // Decimal units (#204): 300 KiB is 307 KB, 18 MiB is 19 MB.
+    expect(batchLine(1, 300 * 1024)).toBe("1 photo (307 KB)");
+    expect(batchLine(4, 18 * 1024 * 1024)).toBe("4 photos (19 MB)");
   });
 });

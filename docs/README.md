@@ -35,6 +35,8 @@ links to the one before and after it, and back here.
 | 20 | [Modern Chrome & Web Platform Features](20-Modern-Chrome-Web-Platform.md) | browser APIs in use, experiments, future candidates, and their fallbacks |
 | 21 | [The Image Horse Project File (.ihorse)](21-Ihorse-Project-Format.md) | saving a photo you can keep editing: what the file holds, how it compares to .ora and PNG, and its privacy note |
 | 22 | [Native PSD Support (plan)](22-Native-PSD-Plan.md) | not built: making PSD a built-in format instead of a plugin, in three nights |
+| 23 | [Time Machine (plan)](23-Time-Machine-Plan.md) | not built: saving history-fork branches so they survive a reload (ADR-113), in one night |
+| 24 | [Remove Without the Static (plan)](24-Remove-Fill-Plan.md) | not built: Remove turns a background white and fills an object cleanly, instead of leaving static |
 
 ## Back matter
 

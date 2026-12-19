@@ -36,6 +36,52 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.4",
+    date: "2026-12-19",
+    headline: "Remove leaves no static: a selection fills from the photo around it, coarse to fine, and a selected background turns white. The design system's full reference is back on imagehorse.app, with a PDF and a Figma file.",
+    tryIt: {
+      path: "Select an object or a background, for example with Select › Magic Wand, then press Remove in the Select panel. Create › Magic Eraser paints the same fill.",
+      limit: "A selection that covers most of the photo's edge counts as the background and turns white; Delete is the way to make it see-through.",
+    },
+    entries: [
+      { tag: "fix", text: "Remove no longer fills a selection with static. The fill is built coarse to fine from the photo around it, so it carries on skies, gradients and textures, and in an opaque photo it is opaque instead of partly see-through." },
+      { tag: "feature", text: "Removing a whole background, a selection that covers most of the photo's edge, turns it white in one undo step instead of copying the subject into it. Delete still makes it see-through, and Remove's tooltip says so." },
+      { tag: "perf", text: "Remove is faster too: filling a 1000 × 1000 px hole in a 12 MP photo went from about 11 seconds to under 4." },
+      { tag: "ui", text: "The Select panel's button reads Apply refine and shows only while something is selected. In its place it says that Delete, Cut and Remove happen right away, with no Apply." },
+      { tag: "fix", text: "Batch › Resize & Compress's Size box, and Crop's Output width, hold a four-digit width and its unit instead of scrolling." },
+      { tag: "feature", text: "imagehorse.app/design-system has its full reference again. The editor tab covers tokens, the type scale, the component catalog, states, panel anatomy, every panel family (Enhance, Select, Create, Edit and Batch), the top bar, accessibility, and the sources with their known gaps. The site tab covers its type scale, layout and corners, motion, and classes and access." },
+      { tag: "feature", text: "The design system downloads as a PDF with both tabs, and a Figma file holds both as frames. Both are in the page's Take it with you box, next to the doc each tab comes from." },
+      { tag: "ui", text: "The Architecture and Design System pages open the same way: their choices sit two across under the headline, with a Take it with you box beside them. On the Architecture page that box carries the .mermaid file, the PDF and the architecture doc." },
+      { tag: "fix", text: "A link straight to a section of the design system's site tab, such as #m-motion, opens that tab and scrolls to the section." },
+    ],
+  },
+  {
+    version: "v10.3",
+    date: "2026-12-18",
+    headline: "Photoshop files open and save without a plugin, with their layer masks and Color Overlays. A .ora keeps them too, and a reload or a photo switch no longer loses them.",
+    tryIt: {
+      path: "Drop a .psd or .psb on the window, or pick it in Browse Files or New. To save one, Export (Alt+E) › PSD. Settings › Import / Export › Photoshop (.psd) has both.",
+      limit: "32-bit and CMYK files are refused, with what to do instead; 16-bit opens as 8-bit. Blend modes, layer styles other than one Color Overlay, clipping and adjustments aren't kept: the toast names them and offers Photoshop's own picture instead.",
+    },
+    entries: [
+      { tag: "feature", text: "Photoshop files are built in, no plugin needed: a .psd opens from a drop, Browse Files, the New dialog, Settings › Import / Export and the command palette, and the Export dialog's PSD tile saves one. The old PSD plugin's row says it can be removed." },
+      { tag: "feature", text: "A PSD keeps each layer's mask and a Color Overlay, both when it opens and when you export it. 16-bit files open as 8-bit with a note, and .psb files open within the same limits: 16,384 px a side and 500 layers." },
+      { tag: "feature", text: "When a PSD uses something the editor doesn't draw, such as a blend mode, a layer style, clipping or an adjustment, the toast names it and offers the file's own merged picture as a one-layer photo." },
+      { tag: "perf", text: "Photoshop files are read and written in a background worker, so a large file no longer holds up the page while it opens or saves." },
+      { tag: "feature", text: "A .ora keeps its masks and Color Overlays, other editors show its layers the way Image Horse does, and a .ora dropped on the window opens instead of being refused. Layers another editor saved off the canvas edge come in where they were." },
+      { tag: "fix", text: "Saving a PSD or a .ora no longer flattens the text and shapes of the photo you have open: its undo and redo stay as they were." },
+      { tag: "fix", text: "Layer masks and Color Overlays survive a reload, a switch to another photo and back, and every undo step. Before, they lasted only while the photo stayed open." },
+      { tag: "fix", text: "A layered file (PSD, .ora, .ihorse or a plugin format) keeps its layers when you pick another photo while it is still opening." },
+      { tag: "fix", text: "File sizes count KB and MB as 1,000 and 1,000,000 everywhere, as Export already did: Batch's Under (KB) box, File savings, the status bar, the gallery, Image info and Select by size now agree with it." },
+      { tag: "ui", text: "When the top bar is too narrow for its labels but has room to spare, it keeps its button groups with icons only, instead of spreading its icons across the bar." },
+      { tag: "ui", text: "Below 1040 px with both side panels docked, your account button moves into Settings instead of running past the edge of the top bar." },
+      { tag: "infra", text: "The Image Horse MCP connection asks for your profile only, and no longer for your email address." },
+      { tag: "feature", text: "imagehorse.app is rebuilt from a new design: a header with Tools and Learn menus and ⌘K search, and new pages for cropping, resizing, offline editing, a Photopea alternative and a site map." },
+      { tag: "feature", text: "imagehorse.app/psd-viewer opens a Photoshop file in your browser, and the home page's layered-file panel opens a real 15-layer PSD. Nothing is uploaded." },
+      { tag: "perf", text: "The site's images are WebP now, and about a quarter smaller in all: 3,335 KB down to about 2,490 KB." },
+    ],
+  },
+  {
     version: "v10.2",
     date: "2026-12-15",
     headline: "A .ihorse project opens and saves from everywhere a photo goes, and imagehorse.app/ihorse opens one in your browser to look inside.",

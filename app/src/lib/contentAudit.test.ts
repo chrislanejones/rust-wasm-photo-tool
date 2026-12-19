@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyStore,
+  formatAuditMarkdown,
   measureBytes,
   photoIdFromEditKey,
   photoIdFromRow,
+  type ContentAuditReport,
   type RawEntry,
 } from "./contentAudit";
 
@@ -171,5 +173,31 @@ describe("classifyStore", () => {
     expect(result.reachable).toBe(2);
     expect(result.orphans).toBe(1);
     expect(result.orphanBytes).toBe(700);
+  });
+});
+
+describe("formatAuditMarkdown", () => {
+  it("prints sizes in decimal units: 1 KB = 1,000 bytes (#204)", () => {
+    const report: ContentAuditReport = {
+      generatedAt: 0,
+      databasesPresent: [],
+      storageEstimate: { usage: 2_500_000, quota: 1_500_000_000 },
+      roots: { manifestFound: true, livePhotos: 1, distinctOriginalKeys: 1, distinctUploadKeys: 1, distinctRootKeys: 1, livePhotoIds: 1 },
+      findings: {
+        photosRepointedByCompression: 0,
+        photosWithoutUploadKey: 0,
+        orphanedOriginals: 1,
+        orphanedOriginalBytes: 1_500,
+        orphanedEditArchives: 0,
+        orphanedEditArchiveBytes: 0,
+      },
+      classes: [],
+      totals: { liveStoresOrphanCount: 1, liveStoresOrphanBytes: 1_500, dexieOrphanCount: 0, dexieOrphanBytes: 999, allOrphanBytes: 1_500 },
+      notes: [],
+    };
+    const md = formatAuditMarkdown(report);
+    expect(md).toContain("2.5 MB used of 1.50 GB quota");
+    expect(md).toContain("Orphaned originals: **1** (1.5 KB)");
+    expect(md).toContain("Dexie layer: 0 rows, 999 B.");
   });
 });

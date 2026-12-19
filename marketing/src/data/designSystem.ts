@@ -688,7 +688,7 @@ export const BATCH_PANELS: readonly BatchPanelDoc[] = [
   { id: "rename", name: "Rename", scope: "shown", controls: ["Name pattern with tokens", "Start # and Pad digits", "Find & Replace, a disclosure", "Preview: the first four names, then Show all"], run: "Rename the shown group.", after: "Names only; the pictures are not touched.", source: "app/src/features/tools/settings/RenameBatchPanel.tsx" },
   { id: "ai-rename", name: "AI Rename", scope: "shown", controls: ["Scan, marked Local: the photos are described on this device", "Name pattern, Start # and Pad digits", "Preview of the proposed names"], run: "Two steps: Scan proposes, Rename applies. Nothing is renamed by the scan.", after: "Names only.", source: "app/src/features/tools/settings/AIRenamePanel.tsx" },
   { id: "stripinfo", name: "Strip info", scope: "both", controls: ["Camera info: Remove location, Remove all, Leave as is (per group)", "A warning line: no undo"], run: "Asks first, naming how many photos lose what. Off when every group is on Leave as is.", after: "Replaces the stored files, with no undo. The pictures do not change; a turned photo keeps its orientation tag.", source: "app/src/features/tools/settings/StripInfoBatchPanel.tsx" },
-  { id: "resize", name: "Resize & Compress", scope: "both", controls: ["Fit: Width or Long edge", "Size: Keep, 1080, 1600, 2048, or a custom size", "Format: Keep, JPEG, WebP, AVIF, PNG", "Quality, and Under (KiB, optional)"], run: "Resize every photo, each group with its own settings, in one pass.", after: "Never writes a larger file: a photo that would grow is kept as it was, and the results say so.", source: "app/src/features/tools/settings/ResizeBatchPanel.tsx" },
+  { id: "resize", name: "Resize & Compress", scope: "both", controls: ["Fit: Width or Long edge", "Size: Keep, 1080, 1600, 2048, or a custom size", "Format: Keep, JPEG, WebP, AVIF, PNG", "Quality, and Under (KB, optional)"], run: "Resize every photo, each group with its own settings, in one pass.", after: "Never writes a larger file: a photo that would grow is kept as it was, and the results say so.", source: "app/src/features/tools/settings/ResizeBatchPanel.tsx" },
   { id: "redact", name: "Redact", scope: "both", controls: ["Style: Pixelate, Blur, Solid, then its one setting", "Position, a disclosure: Same spot or Pinned to a corner", "The box count and Clear boxes"], run: "Draw the boxes on one photo; the run redacts the same place on every photo. Off until there is a box.", after: "Replaces the stored files, with no undo; the warning stays on screen.", source: "app/src/features/tools/settings/RedactBatchPanel.tsx" },
 ];
 
@@ -762,11 +762,9 @@ export const DOCS: readonly { label: string; path: string; what: string }[] = [
 
 // ── the marketing site (the Marketing tab) ───────────────────────────────
 
-/** The two Figma files, one per tab. `null` hides that tab's button. */
-export const FIGMA_FILES: { editor: string | null; marketing: string | null } = {
-  editor: "https://www.figma.com/design/FDdCTUAv9LPdVy5lHwCwtA/Image-Horse-%E2%80%94-Design-System",
-  marketing: "https://www.figma.com/design/u596SNiguDyjqlXObV2BZi/Image-Horse-Marketing-%E2%80%94-Design-System",
-};
+/** The Figma file the "Take it with you" box opens: both tabs as layers,
+ *  one page each, made from this page. `null` hides the button. */
+export const FIGMA_FILE: string | null = "https://www.figma.com/design/aQ8h9OgTSYfCjUTpSJZFc6/Image-Horse-%E2%80%94-Design-System";
 
 export const SITE_SECTIONS: readonly Section[] = [
   { id: "m-principles", title: "Principles" },
@@ -861,7 +859,6 @@ export const SITE_A11Y_RULES: readonly { title: string; body: string }[] = [
   { title: "Targets you can hit", body: "The pill buttons, the action buttons and the tabs are at least 44px tall, the size a finger needs." },
   { title: "Skip to the content", body: "The first Tab stop on every page is a link past the nav." },
   { title: "Reduce Motion is honored", body: "Every animation and transition drops to 150ms and runs once. Nothing loops." },
-  { title: "Dark by declaration", body: "The page says it is dark, so the browser's own scrollbars and form controls match it." },
 ];
 
 export const SITE_DOCS: readonly { label: string; path: string; what: string }[] = [
@@ -889,5 +886,4 @@ export const KNOWN_GAPS: readonly { what: string; detail: string }[] = [
   { what: "Marketing screenshots", detail: "The home page's “Today” frames were taken before the compact panels and still show the earlier Enhance layout." },
   { what: "Create menu examples", detail: "The Enhance menus above are read from panelActions; the Create examples have not been re-checked field by field since #553." },
   { what: "Create › OCR info box", detail: "Found by the Day 5 audit of the 42 tiles: its info callout keeps a border-border outline, the one boxed row left in a tool panel." },
-  { what: "Figma", detail: "The Figma file predates the compact panels and has not been updated for them." },
 ];

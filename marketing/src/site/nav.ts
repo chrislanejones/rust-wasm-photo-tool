@@ -271,3 +271,146 @@ export const FOOTER_SITE: { to: string; label: string }[] = [
   { to: "/privacy-policy", label: "Privacy policy" },
   { to: "/terms-of-service", label: "Terms of service" },
 ];
+
+/* ── the desktop Tools and Learn panels ─────────────────────────────────────
+ * Three groups of four, each link an icon and a short name. The card beside
+ * them shows the pointed-at page's full title and its one line, so both come
+ * from the lists above wherever the page has an entry there. */
+
+/** Which drawing a menu link carries; SiteHeader maps each to a lucide icon. */
+export type MenuIcon =
+  | "sliders"
+  | "scissors"
+  | "eraser"
+  | "stamp"
+  | "crop"
+  | "scaling"
+  | "minimize"
+  | "images"
+  | "pen"
+  | "droplets"
+  | "grid"
+  | "all"
+  | "book"
+  | "map"
+  | "info"
+  | "blocks"
+  | "palette"
+  | "history"
+  | "save"
+  | "layers"
+  | "files"
+  | "file-image"
+  | "file-output";
+
+export interface MenuLink {
+  to: string;
+  /** What the link says in the panel. */
+  label: string;
+  /** What the card says while it is pointed at. */
+  title: string;
+  desc: string;
+  icon: MenuIcon;
+  runs?: Runs;
+}
+
+export interface MenuGroup {
+  name: string;
+  links: MenuLink[];
+}
+
+const fromTool = (to: string, label: string, icon: MenuIcon): MenuLink => {
+  const t = ALL_TOOLS.find((x) => x.to === to);
+  if (!t) throw new Error(`nav: no tool at ${to}`);
+  return { to, label, title: t.title, desc: t.desc, icon, runs: t.runs };
+};
+
+const fromLearn = (to: string, label: string, icon: MenuIcon): MenuLink => {
+  const l = LEARN.find((x) => x.to === to);
+  if (!l) throw new Error(`nav: no Learn page at ${to}`);
+  return { to, label, title: l.title, desc: l.desc, icon };
+};
+
+export const MENU_TOOLS: MenuGroup[] = [
+  {
+    name: "Edit photos",
+    links: [
+      fromTool("/photo-editor", "Photo editor", "sliders"),
+      fromTool("/background-remover", "Remove background", "scissors"),
+      fromTool("/remove-object-from-photo", "Remove object", "eraser"),
+      fromTool("/clone-stamp", "Clone stamp", "stamp"),
+    ],
+  },
+  {
+    name: "Resize & export",
+    links: [
+      fromTool("/crop-image", "Crop", "crop"),
+      fromTool("/resize-image", "Resize", "scaling"),
+      fromTool("/image-compressor", "Compress", "minimize"),
+      fromTool("/batch-image-editor", "Batch editor", "images"),
+    ],
+  },
+  {
+    name: "Mark up & hide",
+    links: [
+      fromTool("/annotate-image", "Annotate", "pen"),
+      fromTool("/blur-image", "Blur", "droplets"),
+      fromTool("/pixelate-image", "Pixelate", "grid"),
+      {
+        to: "/tools",
+        label: "All tools",
+        title: "All tools",
+        desc: "Every tool on one page, with what it does and where it runs.",
+        icon: "all",
+      },
+    ],
+  },
+];
+
+export const MENU_LEARN: MenuGroup[] = [
+  {
+    name: "Explore",
+    links: [
+      fromLearn("/features", "Features", "all"),
+      fromLearn("/blog", "Blog", "book"),
+      fromLearn("/in-the-works", "What’s coming", "map"),
+      fromLearn("/about", "About", "info"),
+    ],
+  },
+  {
+    name: "Inside Image Horse",
+    links: [
+      fromLearn("/architecture", "Architecture", "blocks"),
+      fromLearn("/design-system", "Design system", "palette"),
+      fromLearn("/trail-log", "Trail Log", "history"),
+      fromLearn("/ihorse", "Project file (.ihorse)", "save"),
+    ],
+  },
+  {
+    name: "File formats",
+    links: [
+      fromLearn("/openraster", "OpenRaster (.ora)", "layers"),
+      {
+        to: "/psd-viewer",
+        label: "PSD viewer",
+        title: "PSD viewer",
+        desc: "Open a Photoshop file and see its layers. Save a PNG or a .ora.",
+        icon: "files",
+      },
+      {
+        to: "/ora-to-png",
+        label: ".ora to PNG",
+        title: ".ora to PNG",
+        desc: "Flatten a .ora to one PNG, or unpack every layer as its own.",
+        icon: "file-image",
+      },
+      {
+        to: "/ora-to-psd",
+        label: ".ora to PSD",
+        title: ".ora to PSD",
+        desc: "A .ora into a layered PSD, with names, order and blend modes kept.",
+        icon: "file-output",
+      },
+    ],
+  },
+];

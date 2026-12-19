@@ -37,6 +37,16 @@ design rules are on the site itself, at `/design-system#site`.
 - `src/site.css` holds the shared pieces (the tab on a box's edge, the header,
   menu and footer) and the responsive classes every page uses (`ih-pad-2xl`,
   `ih-opening`, `ih-h1`, `ih-grid-22`, …).
+- `components/site/PageOpening.tsx` is the opening `/architecture` and
+  `/design-system` share: headline with its tiles under it on the left, the
+  lede with a "Take it with you" box under it on the right (`.ih-open`,
+  `.ih-tile`, `.ih-take` in `site.css`).
+- The take-away files are committed, not built. After a change to the page
+  they draw, rebuild and re-run the script: `public/system-architecture.pdf`
+  from `gen:mermaid-pdf`, `public/design-system.pdf` (both tabs) from
+  `node marketing/scripts/gen-design-system-pdf.mjs`, which prints `dist/` and
+  so needs `pnpm -C marketing run build` first. Its `--html <file>` writes the same two
+  tabs as one self-contained page for a Figma import.
 
 ## Release routine
 
@@ -57,5 +67,5 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v10.2 — 2026-12-15**, a .ihorse project opens and saves from everywhere a
-photo goes, and /ihorse opens one in the browser to look inside.
+Latest: **v10.4 — 2026-12-19**, Remove leaves no static and a selected background turns
+white; the design system's full reference is back, with a PDF and a Figma file.

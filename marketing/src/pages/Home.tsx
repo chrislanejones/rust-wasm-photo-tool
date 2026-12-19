@@ -7,7 +7,7 @@ import { SHOTS, type Shot } from "../data/shots";
 import type { OraDoc } from "../lib/ora";
 import { CHRISTMAS } from "../site/season";
 import { PSD_IN_EDITOR } from "../site/flags";
-import { ALL_TOOLS, FOOTER_FORMATS } from "../site/nav";
+import { FOOTER_FORMATS } from "../site/nav";
 import { NETWORK_PATHS } from "../../../shared/networkPaths";
 import ViewerLoading from "../components/ViewerLoading";
 
@@ -85,6 +85,7 @@ export default function Home() {
       <Hero />
       <Jobs />
       <Tools />
+      <MoreToRead />
       <Runs />
       <Files />
       <Naji />
@@ -811,17 +812,6 @@ function Tools() {
           </button>
         </div>
       </div>
-      {/* Every tool page, one click from home. */}
-      <nav aria-label="Tool pages" className="pf-links">
-        <p className="pf-label">Each tool has a page</p>
-        <ul>
-          {ALL_TOOLS.map((x) => (
-            <li key={x.to}>
-              <Link to={x.to}>{x.title}</Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
     </section>
   );
 }
@@ -891,6 +881,34 @@ const RUNS_COPY = {
   },
 } as const;
 
+/* The live text, with the other state's text laid invisibly in the same cell,
+ * so a box is always as tall and as wide as the longer of the two and flipping
+ * the switch moves nothing around it. Only the live copy is read out. */
+function Steady({ now, other }: { now: ReactNode; other: ReactNode }) {
+  return (
+    <span className="pf-sw__steady">
+      <span>{now}</span>
+      <span aria-hidden="true" className="pf-sw__ghost">
+        {other}
+      </span>
+    </span>
+  );
+}
+
+function IntroText({ copy, live }: { copy: (typeof RUNS_COPY)["on" | "off"]; live: boolean }) {
+  return (
+    <div aria-hidden={live ? undefined : true} className={live ? undefined : "pf-sw__ghost"}>
+      <p className="pf-sw__cap">{copy.cap}</p>
+      <h2 className="pf-sw__title" id={live ? "runs-title" : undefined} aria-live={live ? "polite" : undefined}>
+        {copy.title[0]}
+        <br />
+        {copy.title[1]}
+      </h2>
+      <p className="pf-sw__lead">{copy.lead}</p>
+    </div>
+  );
+}
+
 function RunsTable({ rows, online, sizer = false }: { rows: typeof OPS; online: boolean; sizer?: boolean }) {
   const r = (role: string) => (sizer ? undefined : role);
   return (
@@ -906,7 +924,11 @@ function RunsTable({ rows, online, sizer = false }: { rows: typeof OPS; online: 
           <strong role={r("rowheader")}>{o.op}</strong>
           <p role={r("cell")}>{o.detail}</p>
           <span role={r("cell")} className="pf-sw__tag">
-            {o.where === "local" ? "In your browser" : online ? "Online · optional" : "Online · off"}
+            {o.where === "local" ? (
+              "In your browser"
+            ) : (
+              <Steady now={online ? "Online · optional" : "Online · off"} other={online ? "Online · off" : "Online · optional"} />
+            )}
           </span>
         </div>
       ))}
@@ -919,19 +941,15 @@ function Runs() {
   const [where, setWhere] = useState<Filter>("all");
   const shown = OPS.filter((o) => where === "all" || o.where === where);
   const copy = online ? RUNS_COPY.on : RUNS_COPY.off;
+  const otherCopy = online ? RUNS_COPY.off : RUNS_COPY.on;
 
   return (
     <section className={online ? "pf-sw pf-sw--on" : "pf-sw"} id="runs" aria-labelledby="runs-title">
       <div className="pf-sw__in">
         <div className="pf-sw__intro">
-          <div>
-            <p className="pf-sw__cap">{copy.cap}</p>
-            <h2 className="pf-sw__title" id="runs-title" aria-live="polite">
-              {copy.title[0]}
-              <br />
-              {copy.title[1]}
-            </h2>
-            <p className="pf-sw__lead">{copy.lead}</p>
+          <div className="pf-sw__steady">
+            <IntroText copy={copy} live />
+            <IntroText copy={otherCopy} live={false} />
           </div>
           <div className="pf-sw__action">
             <b id="runs-switch">Online features</b>
@@ -959,8 +977,8 @@ function Runs() {
                 Online tools
               </button>
             </div>
-            <p className="pf-sw__hint" id="runs-hint">
-              {copy.hint}
+            <p className="pf-sw__hint">
+              <Steady now={<span id="runs-hint">{copy.hint}</span>} other={otherCopy.hint} />
             </p>
             <p className="pf-sw__disclaim">Preview only · Your settings won&rsquo;t change</p>
           </div>
@@ -1540,61 +1558,67 @@ function Card({ tab, title, children, link }: { tab: string; title: string; chil
   );
 }
 
+/* What to read next: the betas, the latest post and the architecture. A light
+ * band between the dark tool rail and the switch band, so the two dark bands
+ * never run together. */
+function MoreToRead() {
+  return (
+    <section className="pf-cards" aria-label="More to read">
+      <Card
+        tab="Beta · behind a flag"
+        title="Try what’s still being built."
+        link={
+          <Link to="/in-the-works">
+            See what&rsquo;s coming <Arrow />
+          </Link>
+        }
+      >
+        <p className="pf-card__body">
+          Some features are finished enough to use but not switched on yet. Turn one on and it opens in the editor.
+        </p>
+        <Tags items={BETA.slice(0, 3).map((f) => f.name)} />
+      </Card>
+      {LATEST && (
+        <Card
+          tab={`Latest post · ${dayMonthYear(LATEST.published)}`}
+          title={LATEST.headline}
+          link={
+            <Link to={postPath(LATEST)}>
+              Read the post <Arrow />
+            </Link>
+          }
+        >
+          <p className="pf-card__body">{LATEST.deck}</p>
+        </Card>
+      )}
+      <Card
+        tab="Learn · Architecture"
+        title="One plane is the editor. The other is optional."
+        link={
+          <Link to="/architecture">
+            Read how it&rsquo;s built <Arrow />
+          </Link>
+        }
+      >
+        <p className="pf-card__body">
+          The editor is Rust compiled to WebAssembly, running on your machine. The server handles sign-in, sync and
+          share links, and the editor works with it switched off.
+        </p>
+      </Card>
+    </section>
+  );
+}
+
 function Closing() {
   return (
-    <>
-      <section className="pf-band--rule pf-close">
-        <h2 className="pf-h2 pf-close__title">Open an image. That&rsquo;s the whole signup.</h2>
-        <div className="pf-close__act">
-          <a className="cta cta--ink cta--lg" href={EDITOR_URL}>
-            Open the editor
-          </a>
-          <p className="pf-label">MIT licensed &middot; open source</p>
-        </div>
-      </section>
-      <section className="pf-cards" aria-label="More to read">
-        <Card
-          tab="Beta · behind a flag"
-          title="Try what’s still being built."
-          link={
-            <Link to="/in-the-works">
-              See what&rsquo;s coming <Arrow />
-            </Link>
-          }
-        >
-          <p className="pf-card__body">
-            Some features are finished enough to use but not switched on yet. Turn one on and it opens in the editor.
-          </p>
-          <Tags items={BETA.slice(0, 3).map((f) => f.name)} />
-        </Card>
-        {LATEST && (
-          <Card
-            tab={`Latest post · ${dayMonthYear(LATEST.published)}`}
-            title={LATEST.headline}
-            link={
-              <Link to={postPath(LATEST)}>
-                Read the post <Arrow />
-              </Link>
-            }
-          >
-            <p className="pf-card__body">{LATEST.deck}</p>
-          </Card>
-        )}
-        <Card
-          tab="Learn · Architecture"
-          title="One plane is the editor. The other is optional."
-          link={
-            <Link to="/architecture">
-              Read how it&rsquo;s built <Arrow />
-            </Link>
-          }
-        >
-          <p className="pf-card__body">
-            The editor is Rust compiled to WebAssembly, running on your machine. The server handles sign-in, sync and
-            share links, and the editor works with it switched off.
-          </p>
-        </Card>
-      </section>
-    </>
+    <section className="pf-band--rule pf-close">
+      <h2 className="pf-h2 pf-close__title">Open an image. That&rsquo;s the whole signup.</h2>
+      <div className="pf-close__act">
+        <a className="cta cta--ink cta--lg" href={EDITOR_URL}>
+          Open the editor
+        </a>
+        <p className="pf-label">MIT licensed &middot; open source</p>
+      </div>
+    </section>
   );
 }

@@ -1,7 +1,7 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { binarySize, percentSmaller } from "../app/src/lib/fileSavings";
+import { decimalSize, percentSmaller } from "../app/src/lib/fileSavings";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The first bulk night (Night 10-28, §2), through the real UI:
@@ -165,14 +165,14 @@ async function outputSize(page: Page, width: number): Promise<void> {
   await expect(page.getByRole("slider", { name: "Output size", exact: true })).toHaveAttribute("aria-valuetext", `${width}px`);
 }
 
-test("Batch Resize 1600 / WebP / under 300 KiB on 6 large photos", async ({ page }) => {
+test("Batch Resize 1600 / WebP / under 300 KB on 6 large photos", async ({ page }) => {
   test.setTimeout(300_000);
   await open(page, LARGE);
   await openBatchResize(page);
 
   await outputSize(page, 1600);
   await page.getByRole("radio", { name: "WebP", exact: true }).click();
-  await page.getByLabel("Under (KiB, optional)").fill("300");
+  await page.getByLabel("Under (KB, optional)").fill("300");
 
   const stop = await heapSampler(page);
   await page.getByRole("button", { name: /^Resize All Images/ }).click();
@@ -186,9 +186,12 @@ test("Batch Resize 1600 / WebP / under 300 KiB on 6 large photos", async ({ page
     expect(r.status, r.text).toBe("resized");
     expect(r.width, r.text).toBeLessThanOrEqual(1600);
     expect(r.mime, r.text).toBe("image/webp");
-    const after = Number(/→ ([\d,]+) KiB/.exec(r.text)![1]!.replace(/,/g, ""));
+    const after = Number(/→ ([\d,]+) KB/.exec(r.text)![1]!.replace(/,/g, ""));
     expect(after, r.text).toBeLessThanOrEqual(300);
   }
+  // 300 KB is 300,000 bytes (#204), not 307,200: the bytes written agree with
+  // the label, which rounds up.
+  for (const r of await rowBytes(page)) expect(r.after, r.text).toBeLessThanOrEqual(300_000);
   // From the ORIGINALS: the photos not on the canvas came out 1600 wide even
   // though the working copy is capped at 2048 — and none came out bigger.
   expect(rows.filter((r) => r.name.startsWith("wide")).every((r) => r.width === 1600)).toBe(true);
@@ -267,7 +270,7 @@ function savingsHead(rows: Bytes[]): string {
   const before = counted.reduce((s, r) => s + r.before, 0);
   const after = counted.reduce((s, r) => s + (r.status === "resized" ? r.after! : r.before), 0);
   const n = counted.length;
-  return `${n} image${n === 1 ? "" : "s"} · ${binarySize(before)} → ${binarySize(after)} · ${percentSmaller(before, after)}`;
+  return `${n} image${n === 1 ? "" : "s"} · ${decimalSize(before)} → ${decimalSize(after)} · ${percentSmaller(before, after)}`;
 }
 
 test("file savings: the rows' bytes, with over-limit and left-out files apart", async ({ page }) => {
@@ -282,13 +285,13 @@ test("file savings: the rows' bytes, with over-limit and left-out files apart", 
 
   // Keep the size: the photo open on the canvas (a working copy of at most
   // 2048 px) can't be written at its stored size, so it is skipped — not
-  // processed. Under 1 KiB is out of reach for every photo.
+  // processed. Under 1 KB is out of reach for every photo.
   const box = page.getByRole("spinbutton", { name: "Output size value", exact: true });
   await box.fill("0");
   await box.press("Enter");
   await expect(page.getByRole("slider", { name: "Output size", exact: true })).toHaveAttribute("aria-valuetext", "Keep");
   await page.getByRole("radio", { name: "WebP", exact: true }).click();
-  await page.getByLabel("Under (KiB, optional)").fill("1");
+  await page.getByLabel("Under (KB, optional)").fill("1");
   await page.getByRole("button", { name: /^Resize All Images/ }).click();
   await expect(page.getByRole("list", { name: "Resize results" }).locator("li")).toHaveCount(3, { timeout: 240_000 });
 
@@ -299,7 +302,7 @@ test("file savings: the rows' bytes, with over-limit and left-out files apart", 
 
   const savings = page.getByTestId("batch-file-savings");
   await expect(savings).toContainText(`File savings: ${savingsHead(rows)}`);
-  // Every counted file is over 1 KiB, so every one is named as over its limit.
+  // Every counted file is over 1 KB, so every one is named as over its limit.
   const counted = rows.length - onCanvas.length;
   await expect(savings).toContainText(`${counted} over their limit`);
   await expect(savings).toContainText("Left out: 1 not processed");

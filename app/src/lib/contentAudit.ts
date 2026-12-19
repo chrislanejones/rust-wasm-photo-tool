@@ -57,6 +57,7 @@
 
 // extraRoots holds no write path: it only collects keys from live providers.
 import { collectExtraRoots } from "@/lib/extraRoots";
+import { GB, KB, MB } from "@/lib/format";
 
 /** One audited object store. */
 export interface ContentAuditClass {
@@ -481,12 +482,13 @@ export async function auditContentStores(): Promise<ContentAuditReport> {
   };
 }
 
-/** Human-readable byte size, matching the status bar's style. */
+/** Human-readable byte size in decimal units (1 KB = 1,000 bytes), like the
+ *  status bar's. */
 function formatAuditBytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  if (n < KB) return `${n} B`;
+  if (n < MB) return `${(n / KB).toFixed(1)} KB`;
+  if (n < GB) return `${(n / MB).toFixed(1)} MB`;
+  return `${(n / GB).toFixed(2)} GB`;
 }
 
 /** Markdown rendering of a report — what gets pasted into

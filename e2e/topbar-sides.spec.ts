@@ -155,11 +155,48 @@ for (const width of [1001, 1025, 1050]) {
     // The account slot too: keyless it is a skeleton, not a button, so
     // nothingOverlaps does not see it. With the voice mic in the row (12-05)
     // it ended 42 px past the bar's right edge at 1001.
+    // Below 1040 px with both panels docked it is not in the bar at all
+    // (Chris, 12-17: fold the user button into Settings): signed in, its
+    // ~30 px spilled past the bar's edge. The Settings footer holds it.
+    const slot = bar(page).getByTestId("auth-slot-skeleton").or(bar(page).getByRole("button", { name: "Sign in" }));
+    if (width < 1040) {
+      await expect(slot, "no account slot in the bar below 1040 px").toHaveCount(0);
+      await expect(bar(page).getByRole("button", { name: "Settings" })).toHaveAttribute("title", /account/i);
+      await bar(page).getByRole("button", { name: "Settings" }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByTestId("auth-slot-skeleton").or(dialog.getByRole("button", { name: "Sign in" }))).toHaveCount(1);
+      return;
+    }
     const b = (await bar(page).boundingBox())!;
-    const user = (await bar(page).getByTestId("auth-slot-skeleton").or(bar(page).getByRole("button", { name: "Sign in" })).boundingBox())!;
+    const user = (await slot.boundingBox())!;
     expect(user.x + user.width, "the account slot inside the bar").toBeLessThanOrEqual(b.x + b.width + 0.5);
   });
 }
+
+// Chris, 12-17-2026, on this exact case: "this should never be a version of
+// Image Horse". 1200 px with Review docked gives a ~904 px bar: compact (under
+// 980), but wide enough for the grouped icons (TOPBAR_MIN_ICONS). The panel
+// tabs sit together in their pill, not spread ~40 px apart across the bar.
+test("1200px, Review open: the compact bar keeps its groups", async ({ page }) => {
+  await open(page, 1200, "dark");
+  await expect(bar(page).getByRole("button", { name: "Gallery", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await settled(page);
+  for (const [name, want] of [["Tools", "false"], ["Review", "true"]] as const) {
+    const b = bar(page).getByRole("button", { name, exact: true });
+    if ((await b.getAttribute("aria-pressed")) !== want) await b.click();
+    await expect(b).toHaveAttribute("aria-pressed", want);
+  }
+  await settled(page);
+  await expect(bar(page), "compact: no zoom %").not.toContainText(/\d+%/);
+  const [t, g, r] = [await box(page, "Tools"), await box(page, "Gallery"), await box(page, "Review")];
+  expect(g.x - (t.x + t.width), "Tools to Gallery, px").toBeLessThanOrEqual(6);
+  expect(r.x - (g.x + g.width), "Gallery to Review, px").toBeLessThanOrEqual(6);
+  if (SHOTS) {
+    mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: join(SHOTS, "1200-review-grouped.png"), clip: { x: 0, y: 0, width: 1200, height: 70 } });
+  }
+  await nothingOverlaps(page);
+});
 
 // CodeRabbit on #565: closing a panel switched to the labeled layout at once,
 // while the bar's side padding was still springing from 284 px down to 12 px.

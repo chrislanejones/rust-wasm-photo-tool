@@ -133,23 +133,23 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.2 — 2026-12-15
+### v10.4 — 2026-12-19
 
-**A .ihorse project opens and saves from everywhere a photo goes, and imagehorse.app/ihorse opens one in your browser to look inside.**
+**Remove leaves no static: a selection fills from the photo around it, coarse to fine, and a selected background turns white. The design system's full reference is back on imagehorse.app, with a PDF and a Figma file.**
 
-Drop a .ihorse file on the window, or pick it in Browse Files or the
-New dialog, and it opens as a new photo with its layers, masks and
-editable text and shapes; images in the same drop are added as before.
-The Export dialog has an IHORSE tile (Save Project), and the command
-palette has Save Project and Open Project. Settings › Import / Export
-opens a sample project to try. A full gallery leaves the photo on
-screen as it was instead of replacing it.
+Remove used to fill a selection with static: deep inside the hole every
+match scored the same, so each pixel kept a random one. Now the fill is
+built coarse to fine from the photo around the hole, so it carries on a
+sky, a gradient or a texture, and in an opaque photo it stays opaque.
+Removing a whole background turns it white in one undo step; Delete is
+still the way to make it see-through. The Magic Eraser shares the fill,
+and a large hole fills about three times faster.
 
-imagehorse.app/ihorse explains the format and opens the sample, or any
-.ihorse you drop on it, right in the page: its layers, masks and
-editable objects, and what the file keeps that the picture doesn't
-show. Nothing is uploaded. The blog post "Save the work, not just the
-picture." tells the story.
+The Select panel's button now reads Apply refine and shows only with a
+selection. Batch's Size box holds a four-digit width. On imagehorse.app,
+the design system's full reference is back, it downloads as a PDF, a
+Figma file holds both tabs, and its opening matches the Architecture
+page's.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

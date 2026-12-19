@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { IncomingOffer, LinkEvent } from "./photoLink";
 import { EDITS_NOTE, reduceTransfer, transferLines, type TransferView } from "./transferView";
 
-const MB = 1024 * 1024;
+// Decimal units, as the app counts them (#204): 1 MB = 1,000,000 bytes.
+const MB = 1_000_000;
 const offer = (over: Partial<IncomingOffer> = {}): IncomingOffer => ({
   id: "a",
   from: "iPhone",

@@ -125,8 +125,8 @@ describe("loading a plugin file", () => {
     await expect(load.loadPluginModule(source)).rejects.toThrow(message);
   });
 
-  it("caps a plugin at 4 MB", async () => {
-    await expect(load.loadPluginModule("x".repeat(4 * 1024 * 1024 + 1))).rejects.toThrow(/too large/);
+  it("caps a plugin at 4 MB, 4,000,000 bytes as the message reads it (#204)", async () => {
+    await expect(load.loadPluginModule("x".repeat(4_000_001))).rejects.toThrow(/too large to be a plugin \(over 4 MB\)/);
   });
 });
 

@@ -1,5 +1,5 @@
 # ADR-117: .ihorse is the native project file: a ZIP of PNGs and the engine's own JSON, without history
-Date: 2026-12-15   Status: **Proposed**, Chris decides (a new saved format; `claude/trusting-cray-27soqc`)   Relates to: ADR-041 (masks and overlays are session-lived), ADR-060 (no allowlists in the archive), ADR-112 (the session archive), ADR-024 (detect, don't prevent)
+Date: 2026-12-15   Status: **Accepted** 2026-12-17, Chris (shipped v10.1; a new saved format; drafted on `claude/trusting-cray-27soqc`)   Relates to: ADR-041 (masks and overlays are session-lived), ADR-060 (no allowlists in the archive), ADR-112 (the session archive), ADR-024 (detect, don't prevent)
 
 ## Context
 

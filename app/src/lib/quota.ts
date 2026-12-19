@@ -3,11 +3,10 @@
 // DECIMAL units — 1 GB = 1,000,000,000 bytes — matching the marketing site and
 // the quota decision ("5 GB" on the pricing page means five billion bytes).
 //
-// This is deliberately NOT `formatBytes` in lib/format.ts. That one divides by
-// 1024 and labels the result KB/MB, which is binary maths under decimal names;
-// it is used for file sizes elsewhere, and changing it would change every size
-// the app prints. Parked, not fixed tonight. The gauge must match the plan's
-// numbers, so it formats its own.
+// Not `formatBytes` in lib/format.ts, though both are decimal now (#204,
+// 12-16: KB and MB mean 1,000 and 1,000,000 everywhere; formatBytes used to
+// divide by 1024). The gauge reads up to GB with one decimal under 10 of a
+// unit; formatBytes is the per-file readout, whole KB and one decimal of MB.
 //
 // BACKEND (Night 6 §0): `bytesUsed` does not exist yet (#235 is a draft), and
 // neither does trash. This is tested against fixtures and wired to nothing.

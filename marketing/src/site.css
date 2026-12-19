@@ -12,6 +12,8 @@
  *   .ih-pad-3xl   a section with 3xl padding
  *   .ih-pad-b2xl  a section with only bottom padding
  *   .ih-opening   the page opening (eyebrow, headline, lede)
+ *   .ih-open      the two-row opening with tiles and a take-away box
+ *                 (components/site/PageOpening.tsx)
  *   .ih-h1        the page headline
  *   .ih-grid-22   an auto-fill grid of 22rem cards
  *   .ih-grid-16   an auto-fill grid of 16rem cards
@@ -61,6 +63,131 @@ p.ih-num.ih-num {
   font: 700 var(--text-xs) var(--font-outlier);
   letter-spacing: 0.08em;
   color: oklch(44% 0.17 45);
+}
+
+/* ── the two-row opening (PageOpening) ─────────────────────
+ * /architecture and /design-system. Row one: headline | lede, both on the
+ * baseline of the row. Row two: tiles | take-away box, both from the top. */
+.ih-open {
+  padding: var(--space-xl) var(--page-gutter) var(--space-lg);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+  grid-template-areas:
+    "lead lede"
+    "tiles take";
+  align-items: end;
+  gap: var(--space-lg) var(--space-2xl);
+}
+.ih-open__lead {
+  grid-area: lead;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.ih-open__eyebrow {
+  font: 500 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(44% 0.17 45);
+}
+.ih-open__h1 {
+  font-size: clamp(2.4rem, 4vw + 1rem, 4.2rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.ih-open__lede {
+  grid-area: lede;
+  font-size: var(--text-lg);
+  line-height: 1.5;
+  color: var(--b-ink-2);
+  text-wrap: pretty;
+}
+.ih-open__tiles {
+  grid-area: tiles;
+  align-self: start;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.ih-open__take {
+  grid-area: take;
+  align-self: start;
+  min-width: 0;
+  /* The box's tab sits half above its edge. */
+  padding-top: 0.75rem;
+}
+@media (max-width: 56rem) {
+  .ih-open {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "lead" "lede" "tiles" "take";
+  }
+}
+
+/* Tiles: a two-up grid of choices, a bold name over a mono line. The chosen
+ * one fills with ink. A filter (aria-pressed) or a tab (aria-selected). */
+.ih-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+.ih-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  border: 1.5px solid var(--b-rule);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+  color: var(--b-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ih-tile span {
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: var(--b-ink-2);
+}
+.ih-tile:hover {
+  border-color: var(--b-ink);
+}
+.ih-tile:focus-visible {
+  outline: 2px solid var(--b-ink);
+  outline-offset: 3px;
+}
+.ih-tile.ih-on {
+  background: var(--b-ink);
+  border-color: var(--b-ink);
+  color: oklch(96% 0.01 80);
+}
+.ih-tile.ih-on span {
+  color: oklch(96% 0.01 80 / 0.75);
+}
+
+/* The take-away box: a tabbed ink box of full-width buttons. */
+.ih-take {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-xs);
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  border: 2px solid var(--b-ink);
+  border-radius: var(--radius-md);
+  background: var(--b-card);
+}
+.ih-take > .cta {
+  justify-content: center;
+  gap: 8px;
+}
+.ih-take__foot {
+  padding-top: 4px;
+  font: 500 var(--text-xs) var(--font-outlier);
+  color: var(--b-ink-2);
 }
 
 /* ── header ───────────────────────────────────────────────── */
@@ -144,21 +271,16 @@ p.ih-num.ih-num {
   right: 0;
   top: 100%;
   display: grid;
-  grid-template-columns: clamp(12rem, 24%, 21rem) repeat(var(--mn-cols, 5), minmax(0, 1fr));
-  /* A heading row, then one row per item of the longest column. */
-  grid-template-rows: auto repeat(var(--mn-rows, 4), auto) 1fr;
+  grid-template-columns: clamp(14rem, 24%, 18rem) repeat(var(--mn-cols, 3), minmax(0, 1fr));
   align-items: stretch;
-  gap: 0 var(--space-lg);
+  gap: 0 clamp(1rem, 2vw, 1.75rem);
   margin: 0;
-  padding: var(--space-lg) var(--page-gutter);
+  padding: 29px var(--page-gutter) 30px;
   border-top: 2px solid var(--b-ink);
   border-bottom: 2px solid var(--b-ink);
   background: var(--b-card);
   box-shadow: 0 30px 40px -24px oklch(30% 0.05 60 / 0.5);
   animation: mn-in 160ms var(--ease-out, ease-out);
-}
-.mn-panel > .ih-tab {
-  left: var(--page-gutter);
 }
 @keyframes mn-in {
   from {
@@ -171,92 +293,115 @@ p.ih-num.ih-num {
     animation: none;
   }
 }
+/* The card: what the pointed-at page is, before you go. */
 .mn-feat {
-  grid-row: 1 / -1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  padding: var(--space-md);
-  border-radius: var(--radius-sm);
+  min-height: 17.5rem;
+  padding: 23px 21px;
+  border-radius: 7px;
   background: var(--b-ink);
-  color: oklch(96% 0.01 80);
+  color: oklch(97% 0.008 80);
 }
 .mn-feat__eye {
-  font: 500 var(--text-xs) var(--font-outlier);
-  letter-spacing: 0.08em;
+  font: 500 13px var(--font-outlier);
+  letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: oklch(80% 0.15 70);
+  color: oklch(82% 0.13 68);
 }
 .mn-feat strong {
-  font-size: var(--text-xl);
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  margin: 9px 0 10px;
+  font-size: clamp(22px, 1.9vw, 27px);
+  letter-spacing: -0.05em;
+  line-height: 1.08;
   text-wrap: balance;
 }
 .mn-feat p {
-  font-size: var(--text-sm);
-  line-height: 1.5;
-  opacity: 0.8;
+  margin: 0;
+  font-size: var(--text-ui);
+  line-height: 1.48;
+  color: oklch(90% 0.015 70);
   text-wrap: pretty;
 }
+.mn-feat .mn-srv {
+  align-self: flex-start;
+  margin-top: 14px;
+  padding: 1px 7px;
+  border: 1px dashed currentColor;
+  border-radius: 3px;
+  font: 600 11px/1.6 var(--font-outlier);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: oklch(82% 0.13 68);
+}
 .mn-feat a {
+  display: block;
   margin-top: auto;
-  padding-top: var(--space-sm);
+  padding-top: 24px;
   font-weight: 600;
-  color: oklch(80% 0.15 70);
+  color: oklch(82% 0.13 68);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.mn-feat a svg {
+  display: inline;
+  margin-left: 9px;
+  vertical-align: -3px;
 }
 .mn-col {
-  grid-row: 1 / -1;
   min-width: 0;
-  display: grid;
-  grid-template-rows: subgrid;
-}
-.mn-col h3 {
-  font: 500 var(--text-xs) var(--font-outlier);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: oklch(44% 0.17 45);
-  padding: 0 8px 6px;
-  border-bottom: 1.5px solid var(--b-ink);
-}
-.mn-item {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding: 8px;
-  border-top: 1px solid var(--b-rule-soft);
+}
+.mn-col h3 {
+  margin: 5px 0 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--b-rule);
+  font-size: clamp(18px, 1.5vw, 21px);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+/* Icon and name; the pointed-at one is filled, ruled on the left, and points on. */
+.mn-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  margin: 2px -9px;
+  padding: 10px 9px;
+  border-radius: 6px;
   color: var(--b-ink);
+  font-size: clamp(16px, 1.42vw, 18px);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.17;
   text-decoration: none;
 }
-.mn-item:first-of-type {
-  border-top: 0;
-}
-.mn-item strong {
-  font-size: var(--text-sm);
-  line-height: 1.25;
-}
-.mn-item span {
-  font-size: var(--text-xs);
-  line-height: 1.4;
-  color: var(--b-ink-2);
+.mn-item svg {
+  flex: none;
+  color: oklch(45% 0.07 50);
 }
 .mn-item:hover,
 .mn-item:focus-visible,
 .mn-item.mn-on {
-  background: oklch(93% 0.03 75);
-  box-shadow: inset 3px 0 0 oklch(44% 0.17 45);
+  background: oklch(93% 0.05 72);
+  box-shadow: inset 3px 0 0 oklch(50% 0.16 48);
+  color: oklch(38% 0.13 45);
   outline: 0;
 }
-.mn-item span.mn-srv {
-  align-self: flex-start;
-  margin-top: 3px;
-  padding: 0 6px;
-  border: 1px dashed var(--b-ink);
-  border-radius: 3px;
-  font: 600 10px/1.6 var(--font-outlier);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--b-ink);
+.mn-item:hover svg,
+.mn-item:focus-visible svg,
+.mn-item.mn-on svg {
+  color: oklch(46% 0.15 45);
+}
+.mn-item.mn-on::after {
+  content: "→";
+  margin-left: auto;
+  padding-right: 2px;
+}
+.mn-item:focus-visible {
+  outline: 3px solid oklch(50% 0.16 48);
+  outline-offset: 2px;
 }
 
 /* ── the phone menu: the whole screen, a board of squares ── */
@@ -504,6 +649,22 @@ p.ih-num.ih-num {
   color: oklch(96% 0.01 80);
   font: 700 var(--text-xs) var(--font-outlier);
   letter-spacing: 0.04em;
+}
+/* From the phone handover (900px) to 1100px the full bar is up to ~110px
+   wider than the room, and Open editor used to drop to a second line. Tighter
+   gaps and the search button down to its icon and keys keep it on one; the
+   button keeps its spoken name (aria-label). */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .ih-header {
+    column-gap: var(--space-sm);
+  }
+  .ih-mainnav > a,
+  .ih-mainnav > button {
+    padding-inline: 8px;
+  }
+  .ih-search__word {
+    display: none;
+  }
 }
 
 .cmdk {

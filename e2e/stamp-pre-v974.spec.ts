@@ -63,17 +63,25 @@ const diffFromPng = (page: Page, pngB64: string) =>
 test(`a project with a stamp saved by ${FIXTURE.madeBy} opens: pixels, undo, no console error`, async ({ page }) => {
   test.setTimeout(180_000);
   const errors: string[] = [];
-  // Two lines are the test's own setup, not the app: a request this spec
-  // blocks on purpose, and the Convex client dialing the build's PLACEHOLDER
+  // Three lines are the test's own setup, not the app: a request this spec
+  // blocks on purpose, the Convex client dialing the build's PLACEHOLDER
   // deployment over a WebSocket (page.route does not see WebSockets; the same
-  // reconnect pair-send.spec.ts already allows). Anything else counts.
+  // reconnect pair-send.spec.ts already allows), and Clerk giving up on its
+  // script, which this spec aborts: @clerk/shared's loadScript retries five
+  // times, about 4 to 8 s, then rethrows from a .catch nobody awaits, an
+  // unhandled rejection. Anything else counts.
   const placeholderSocket = `WebSocket connection to 'wss://${new URL(PLACEHOLDER_CONVEX_URL).host}/`;
   page.on("console", (m) => {
     const text = m.text();
     if (m.type() !== "error" || /Failed to load resource/.test(text) || text.startsWith(placeholderSocket)) return;
     errors.push(text);
   });
-  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  const clerkScript = /^Clerk: Failed to load Clerk, failed to load script: https:\/\/clerk\.smoke\.invalid\//;
+  let clerkGaveUp = false;
+  page.on("pageerror", (e) => {
+    if (clerkScript.test(e.message)) clerkGaveUp = true;
+    else errors.push(`pageerror: ${e.message}`);
+  });
 
   await page.setViewportSize({ width: 1600, height: 1100 });
   await page.route("**/*", (route) => {
@@ -90,6 +98,7 @@ test(`a project with a stamp saved by ${FIXTURE.madeBy} opens: pixels, undo, no 
   // Put the v9.73 save where v9.73 left it, then come back to it.
   await page.evaluate(restoreIdb, FIXTURE.dbs);
   await page.reload();
+  clerkGaveUp = false; // the first page's attempt does not count
   await page.getByRole("button", { name: /Resume editing/i }).click({ timeout: 30_000 });
   const saved = savedEdit();
   await expect
@@ -110,5 +119,11 @@ test(`a project with a stamp saved by ${FIXTURE.madeBy} opens: pixels, undo, no 
   await page.keyboard.press("Control+Shift+z");
   await expect.poll(() => diffFromPng(page, saved.canvasPng.$u8), { message: "the stamp again" }).toBe(0);
 
+  // Hold the page until Clerk's script loader has given up on its request
+  // (aborted above), so the check below covers the page's whole life, not only
+  // the part a fast run happens to reach.
+  await expect
+    .poll(() => clerkGaveUp, { message: "Clerk's script loader gave up on the aborted request", timeout: 30_000 })
+    .toBe(true);
   expect(errors, "no console error").toEqual([]);
 });

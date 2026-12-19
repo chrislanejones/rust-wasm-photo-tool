@@ -12,8 +12,10 @@ export const SCOPE_CLAIM = "scope";
 export const SESSION_ID_CLAIM = "sid";
 
 /** Advertised in the protected-resource metadata. Must match the default
- *  scopes set in the Clerk dashboard. */
-export const MCP_SCOPES = ["profile", "email"];
+ *  scopes set in the Clerk dashboard. `profile` only (Chris, 12-16, ADR-095):
+ *  the tools find the account by the token's subject, never by email, so
+ *  asking for email would hand every connected app an address it never uses. */
+export const MCP_SCOPES = ["profile"];
 
 /** The authorization server a client is sent to. A deployment trusts several
  *  Clerk instances (auth.config.ts) but the metadata can only name one.

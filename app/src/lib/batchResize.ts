@@ -6,10 +6,12 @@
 //   its size and is only re-encoded.
 // - Never grow a file. A result bigger than the stored file is not written
 //   (the v9.40 rule); the photo is kept and the report says so.
-// - "Under N KiB" searches quality per photo, highest quality that fits.
-//   1 KiB = 1,024 bytes, labelled KiB so it is never read as the decimal KB
-//   single-image Export uses (lib/exportUnderLimit.ts).
+// - "Under N KB" searches quality per photo, highest quality that fits.
+//   1 KB = 1,000 bytes, the same KB single-image Export uses
+//   (lib/exportUnderLimit.ts) and every other size in the app (#204, 12-16).
+//   Until then Batch counted 1,024-byte KiB.
 import type { ExportFormat } from "@/lib/exportImage";
+import { KB } from "@/lib/format";
 
 type ResizeFit = "width" | "long";
 export type ResizeFormat = "keep" | ExportFormat;
@@ -21,8 +23,9 @@ export interface BatchResizeLook {
   format: ResizeFormat;
   /** 1..100. For PNG, below 100 reduces colors (v9.40). */
   quality: number;
-  /** Search quality per photo to land at or under this many KiB (×1,024).
-   *  Named `underKB` from before the relabel; kept so saved looks still load. */
+  /** Search quality per photo to land at or under this many KB (×1,000).
+   *  Batch looks are not persisted; were one stored, its number would keep
+   *  its value and mean decimal KB. */
   underKB: number | null;
 }
 
@@ -86,7 +89,14 @@ export async function encodeUnder(
   return { ...fallback, fits: false, encodes };
 }
 
-/** "1,240 KiB" — the per-photo report's unit, 1,024 bytes. */
-export function kib(bytes: number): string {
-  return `${Math.max(0, Math.round(bytes / 1024)).toLocaleString("en-US")} KiB`;
+/** The look's Under target in bytes, or null for none: Under 150 is 150,000. */
+export function underBytes(look: Pick<BatchResizeLook, "underKB">): number | null {
+  return look.underKB === null ? null : look.underKB * KB;
+}
+
+/** "1,240 KB" — the per-photo report's unit, 1,000 bytes. Rounded UP, as
+ *  Export's `decimalKb` is, so a file is under an N KB target exactly when
+ *  its label reads N KB or less. */
+export function kb(bytes: number): string {
+  return `${Math.ceil(Math.max(0, bytes) / KB).toLocaleString("en-US")} KB`;
 }

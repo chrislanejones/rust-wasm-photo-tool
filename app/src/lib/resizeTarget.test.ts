@@ -31,6 +31,8 @@ describe("documentSizeForPhoto", () => {
 
 describe("keptOriginalMessage", () => {
   it("names both sizes", () => {
-    expect(keptOriginalMessage(90 * 1024, 40 * 1024)).toBe("Not applied: the new file would be 90 KB, bigger than the 40 KB it is now.");
+    expect(keptOriginalMessage(90_000, 40_000)).toBe("Not applied: the new file would be 90 KB, bigger than the 40 KB it is now.");
+    // Decimal KB (#204): 90 KiB is 92 KB.
+    expect(keptOriginalMessage(90 * 1024, 40 * 1024)).toBe("Not applied: the new file would be 92 KB, bigger than the 41 KB it is now.");
   });
 });

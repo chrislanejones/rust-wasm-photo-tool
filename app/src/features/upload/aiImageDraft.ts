@@ -7,6 +7,8 @@
 // accident — but only if the leaving is legible BEFORE the click. That makes the
 // sentence a testable function of what is attached, not a string in JSX.
 
+import { MB } from "@/lib/format";
+
 /** Attachment ceiling. Three is the model's practical limit and also as many as
  *  fit the dialog without it becoming a file manager. */
 export const MAX_ATTACHMENTS = 3;
@@ -16,7 +18,7 @@ export const MAX_ATTACHMENTS = 3;
  *  caller never needs the number itself. */
 /** Per-file ceiling BEFORE downscaling — a guard against a 60 MP raw, not a
  *  transfer budget. What actually goes over the wire is the 1024px version. */
-const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
+const MAX_ATTACHMENT_BYTES = 8 * MB;
 
 /** Longest edge after downscaling, in px.
  *
@@ -194,7 +196,7 @@ export function rejectReason(file: File, currentCount: number): string | null {
     return `${file.name} is not an image.`;
   }
   if (file.size > MAX_ATTACHMENT_BYTES) {
-    const mb = Math.round(MAX_ATTACHMENT_BYTES / (1024 * 1024));
+    const mb = Math.round(MAX_ATTACHMENT_BYTES / MB);
     return `${file.name} is larger than ${mb} MB.`;
   }
   return null;

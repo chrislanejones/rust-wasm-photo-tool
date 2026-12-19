@@ -1,22 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { decimalKb, limitBytes, limitThatFits } from "@/lib/exportUnderLimit";
-import { kib } from "@/lib/batchResize";
-import { binarySize } from "@/lib/fileSavings";
+import { kb, underBytes } from "@/lib/batchResize";
+import { decimalSize } from "@/lib/fileSavings";
+import { formatBytes } from "@/lib/format";
 
-// One unit rule per surface, said where the number is (12-14). Whether the
-// site should settle on one unit is Chris's call; this pins what ships:
+// One rule for file sizes (#204, Chris 12-16): KB and MB mean 1,000 and
+// 1,000,000, everywhere. Export's "Under N KB" already counted that way; Batch ›
+// Resize & Compress counted 1,024 and said KiB until this change.
 //
-//   Export › Under N KB          1 KB  = 1,000 bytes, and the box says so
-//   Batch › Resize & Compress    1 KiB = 1,024 bytes, labelled KiB
-//   Batch › file savings         1,024-byte units, labelled KiB / MiB
+//   Export › Under N KB          1 KB = 1,000 bytes, and the box says so
+//   Batch › Resize & Compress    1 KB = 1,000 bytes, labelled KB
+//   Batch › file savings         KB / MB, decimal
+//   Every other size readout     KB / MB, decimal (lib/format.ts)
 //
-// A label never says "KB" for a 1,024-byte count, and Export never counts
-// 1,024. 150,000 bytes is the same file everywhere; only the label differs.
+// 150,000 bytes is 150 KB on every surface.
 const FILE = 150_000;
 
-describe("size units: one rule per surface", () => {
+describe("size units: one rule everywhere", () => {
   it("Export counts decimal KB: 150 KB is 150,000 bytes, and 150,000 bytes reads 150 KB", () => {
     expect(limitBytes(150)).toBe(150_000);
     expect(decimalKb(FILE)).toBe("150 KB");
@@ -25,23 +27,46 @@ describe("size units: one rule per surface", () => {
     expect(limitThatFits(FILE + 1)).toBe(151);
   });
 
-  it("Batch counts KiB and says KiB: the same file is 146 KiB", () => {
-    expect(kib(FILE)).toBe("146 KiB");
-    expect(binarySize(FILE)).toBe("146 KiB");
-    expect(binarySize(8.4 * 1024 * 1024)).toBe("8.4 MiB");
+  it("Batch counts the same KB as Export: Under 150 is 150,000 bytes, and the file reads 150 KB", () => {
+    expect(underBytes({ underKB: 150 })).toBe(limitBytes(150));
+    expect(kb(FILE)).toBe(decimalKb(FILE));
+    expect(kb(FILE + 1)).toBe(decimalKb(FILE + 1));
+    expect(decimalSize(FILE)).toBe("150 KB");
+    expect(decimalSize(8_400_000)).toBe("8.4 MB");
+    expect(formatBytes(FILE)).toBe("150 KB");
   });
 
-  it("no Batch surface labels a size KB or MB, and Export's box names its byte count", () => {
+  it("Batch's box says KB, and Export's box names its byte count", () => {
     const root = resolve(__dirname, "../..");
-    const read = (p: string) =>
-      readFileSync(resolve(root, p), "utf8")
-        // Comments may talk about either unit; only what renders counts.
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/^\s*\/\/.*$/gm, "");
-    for (const p of ["src/features/tools/settings/ResizeBatchPanel.tsx", "src/lib/batchResize.ts", "src/lib/fileSavings.ts"]) {
-      expect(read(p), p).not.toMatch(/\d?\s(KB|MB)\b|"(KB|MB)"/);
-    }
-    expect(read("src/features/tools/settings/ResizeBatchPanel.tsx")).toContain('label="Under (KiB, optional)"');
-    expect(read("src/components/ExportSizeLimit.tsx")).toContain("(1 KB = 1,000 bytes)");
+    expect(read(resolve(root, "src/features/tools/settings/ResizeBatchPanel.tsx"))).toContain('label="Under (KB, optional)"');
+    expect(read(resolve(root, "src/components/ExportSizeLimit.tsx"))).toContain("(1 KB = 1,000 bytes)");
+  });
+
+  it("nothing the app renders says KiB or MiB", () => {
+    const src = resolve(__dirname, "..");
+    const offenders = sources(src)
+      .filter((p) => /\b(KiB|MiB|GiB)\b/.test(read(p)))
+      .map((p) => relative(src, p));
+    expect(offenders).toEqual([]);
   });
 });
+
+/** The file with comments taken out: comments may talk about either unit;
+ *  only what renders counts. */
+function read(p: string): string {
+  return readFileSync(p, "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "")
+    .replace(/\s\/\/ .*$/gm, "");
+}
+
+/** Every non-test TypeScript source under `dir`. */
+function sources(dir: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) out.push(...sources(p));
+    else if (/\.tsx?$/.test(name) && !/\.(test|spec)\.tsx?$/.test(name) && !name.endsWith(".d.ts")) out.push(p);
+  }
+  return out;
+}
