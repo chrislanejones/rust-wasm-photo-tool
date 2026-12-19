@@ -128,6 +128,10 @@ interface CommonProps {
   /** What the range announces instead of the number, e.g. "Keep" for a
    *  batch width at 0. The number box still shows the number. */
   valueText?: string;
+  /** Inline only: a 64px value box instead of 48px, for a value of four or
+   *  five digits beside its unit ("4096px", a batch width up to 16384). Give
+   *  it to a row alone in its cluster: the box decides the value column. */
+  wideValue?: boolean;
   /** The range's accessible name when the visible label leans on its
    *  section for context: Layers › Color Overlay shows "Strength" and names
    *  the range "Color overlay strength" (and its box "… value"). Default:
@@ -195,7 +199,7 @@ export function SizeSlider(props: SizeSliderProps) {
       // "5.00" at text-2xs mono, and the same width on every row is what
       // lines the tracks up (ControlCluster).
       glyph={!inline}
-      className={inline ? "w-12" : "w-20"}
+      className={inline ? (props.wideValue ? "w-16" : "w-12") : "w-20"}
     />
   ) : valueHint ? (
     <Tooltip>

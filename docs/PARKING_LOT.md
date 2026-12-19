@@ -43,11 +43,37 @@ around them, and look like car photos laid over test-fixture screenshots:
 take the matching `tour-*` file and its alt text; the `shots.ts` entry needs its
 two callouts placed again.
 
-## OPEN — Batch › Resize & Compress cuts a four-digit Size (filed 12-16-2026)
+## OPEN — the autosave can miss the last edit when the undo count comes back to a saved one (filed 12-18-2026)
+
+Found writing `history-forks.spec.ts`'s reload tests (Time Machine part 3).
+Vivid, Noir, Undo, Undo, Warm, clicked as fast as the app answers: in 4 of 9
+runs the saved record stayed at "undo 2, no branch" for 30 s while the engine
+was at undo 1 with a branch. The tests now wait for each step's save, as a
+user who pauses would.
+
+The cause, read from `useImageSession.ts`: `isDirty` compares the undo count
+with the last saved one. Vivid is saved at 1; the save of Noir (2) is still in
+flight when Undo, Undo, Warm bring the count back to 1. That render reads
+clean (1 = 1), so the debounce effect bails and clears its timer; when the
+save of 2 lands, nothing re-runs the effect. The page's teardown save uses the
+same check. So a reload, or a switch, can come back without the last edit.
+By the same reading (not run), forks off too: a save at 1, then a step, two
+undos and an edit before that step's save lands, ends back on 1. Not fixed
+today (persistence code, L3, its own PR): one way is to mark dirty on the
+engine's edit revision, not the undo count.
+
+## FIXED 12-18-2026 (`fix/1218-small`) — Batch › Resize & Compress cuts a four-digit Size (filed 12-16-2026)
 
 In a 1600 × 873 viewport on the live v10.2 the Size box reads "160 px" when the
 value is 1600; the button below says "Resize All Images to 1600". The reset
 arrow takes the room. Three digits fit.
+
+12-18-2026: the inline value box is 48 px (`size-slider.tsx`), sized for "-100",
+"100%" and "5.00". `KeepOrWidthSlider` (Resize's Size, Crop's Output width) now
+asks for a 64 px box (`wideValue`): four or five digits beside "px". Both rows
+are alone in their cluster, so no other track moves. Pinned by
+`e2e/batch-resize-size-fits.spec.ts`: 4096 typed, the input does not scroll and
+the unit stays in the box, at 1600, 1280, 1100, 1024 and 900 px windows.
 
 ## FIXED 12-12-2026 (`fix/scale-escape-both-sides`, not merged) — Escape in a Scale box restores one side, not both (filed 12-11-2026)
 
@@ -86,7 +112,14 @@ All six wait on a panel (`[data-paste-yields="tools"]` after `Alt+KeyT`, or the
 "Close Gallery" button) that never shows. #579 ran L1 (8 specs), so the full
 suite first saw it on master. Not investigated further.
 
-## OPEN — signed in, the compact top bar overflows at 1001–~1031 px with both panels docked (filed 12-03-2026)
+## FIXED 12-17-2026 (#662) — signed in, the compact top bar overflows at 1001–~1031 px with both panels docked (filed 12-03-2026)
+
+**Fixed by #662 (merged 12-17), the fold-the-user-button route, not by hiding
+the zoom %.** Below a 472 px compact bar (a 1040 px window with both panels
+docked) the bar leaves out its user button; the Settings footer holds the
+account and the cog's tooltip says so. Hiding the % was Chris's first pick
+(12-16) but would have changed nothing (below). Chris, is the folded button OK
+as the fix, or do you still want the zoom % rule as well?
 
 **12-17-2026: Chris picked "hide the zoom % below 1040 px" (12-16), and it would
 change nothing.** In this state the bar is already compact, and compact already
@@ -120,6 +153,10 @@ needs `Op::Stroke` to carry the containment: an op-log bump (v18 → v19), Chris
 call. Pinned by `i8_a_replayed_smart_stroke_is_the_painted_stroke`
 (`src/paint_color_tests.rs`, `#[ignore]` with the reason). The Smart Brush is a
 Beta behind `ih_smart_edge`, so nobody without the flag can hit it.
+
+12-18-2026: the fix is ready on `claude/oplog-v19-smart-stroke` (the op-log
+bump to v19, `Op::Stroke` with its containment), waiting to merge alone, as
+its own release (v10.4 in the 12-18 plan).
 
 ## CAUSE FOUND 12-03-2026 — P0: Brush / Smart Brush leaves brown, coffee-like marks (filed 12-03-2026)
 
