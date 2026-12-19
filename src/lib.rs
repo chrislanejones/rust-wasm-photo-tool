@@ -663,7 +663,7 @@ pub struct ImageHorseTool {
     selection_retune: Option<crate::selection::SelectionRetune>,
     /// The Refine sliders' preview copy — only feeds the readout.
     refine_preview: Option<Vec<bool>>,
-    /// Monotonic counter feeding `patchmatch::compute_nnf`'s seed, one
+    /// Monotonic counter feeding `patchmatch::inpaint`'s seed, one
     /// `remove_object` call at a time (post-increment). Keeps the kernel's own
     /// RNG seeded and deterministic (never reads system time/entropy) while
     /// still giving successive Remove Object calls in the same session a
