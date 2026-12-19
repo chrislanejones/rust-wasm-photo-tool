@@ -109,8 +109,9 @@ export type { UserMode };
 
 interface Props {
   state: CloneStampState;
-  /** Active photo's file size in bytes; shown as a human-readable size. */
-  fileSize?: number;
+  /** Active photo's file size in bytes; shown as a human-readable size.
+   *  `null`: the saved file is not this picture (`savedFileSize`). */
+  fileSize?: number | null;
   /** The PHOTO's size (#81) — NOT the document's. Omitted falls back to the
    *  document, which is what this showed before, so nothing flickers on load. */
   photoWidth?: number;
@@ -140,7 +141,7 @@ export function StatusBar({
   const activePhotoId = useGalleryStore((s) => s.activePhotoId);
   const weight = usePreviewedWeight();
   const previewed = weight !== null && weight.photoId === activePhotoId ? weight : null;
-  const sizeLabel = previewed ? (previewed.text ?? "… KB") : formatBytes(fileSize);
+  const sizeLabel = previewed ? (previewed.text ?? "… KB") : fileSize === null ? "— KB" : formatBytes(fileSize);
   // Read from the gallery store rather than two more props out of AppShell —
   // see the hook for why `entry.origWidth` is NOT the upload size.
   const uploadDims = useUploadDimensions();
@@ -379,7 +380,9 @@ export function StatusBar({
               title={
                 previewed
                   ? "Size at the Resize & Compress settings, the same as its Image weight"
-                  : "Size of the saved file"
+                  : fileSize === null
+                    ? "The saved file is from before this edit. Resize & Compress and Export show this picture's size"
+                    : "Size of the saved file"
               }
             >
               {sizeLabel}
