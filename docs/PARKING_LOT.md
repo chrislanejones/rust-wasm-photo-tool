@@ -166,9 +166,26 @@ call. Pinned by `i8_a_replayed_smart_stroke_is_the_painted_stroke`
 (`src/paint_color_tests.rs`, `#[ignore]` with the reason). The Smart Brush is a
 Beta behind `ih_smart_edge`, so nobody without the flag can hit it.
 
-12-18-2026: the fix is ready on `claude/oplog-v19-smart-stroke` (the op-log
-bump to v19, `Op::Stroke` with its containment), waiting to merge alone, as
-its own release (v10.4 in the 12-18 plan).
+12-19-2026: merged as #659 (the op-log bump to v19, `Op::SmartStroke` with its
+containment). It landed after the v10.4 release, so it ships in the next one;
+rerun the rollback drill against that release's predecessor before tagging.
+One review finding left over is filed as OPEN below.
+
+## OPEN — a Smart stroke can replay over fallback-font text when a face misses the restore's wait (filed 12-19-2026)
+
+From CodeRabbit's review of #659 (op log v19), checked against the code; not fixed in #659.
+The op-log restore waits at most 4 s for the runtime faces (`RESTORE_FONT_WAIT_MS`,
+`engineFonts.ts`), then replays anyway. `Op::SmartStroke` replay (`apply_stroke`, `ops.rs`)
+rebuilds the edge map from `doc.composite_flat()`, which includes text. A text in a face that
+has not registered yet (Liberation Mono or Serif) is drawn in the embedded Sans, so the edge
+costs near its glyphs differ from the ones the live brush read, and a Smart stroke painted
+near that text can come back with different pixels. The composite check does not see it: it
+compares the rebuilt engine with the rebuilt log.
+
+Narrow: it needs the Smart Brush Beta (`ih_smart_edge`), a Smart stroke near text in a runtime
+face, and that face failing to load within 4 s on resume. Regular strokes are not affected.
+The review's suggested fix: refuse a log whose Smart strokes depend on text in a face that is
+not registered, so the resume uses the working copy, as it already does for a refused log.
 
 ## CAUSE FOUND 12-03-2026 — P0: Brush / Smart Brush leaves brown, coffee-like marks (filed 12-03-2026)
 
