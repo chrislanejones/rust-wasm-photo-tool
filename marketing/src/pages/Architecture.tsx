@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { DownloadIcon } from "../components/Icons";
-import { GITHUB_URL, external } from "../config";
+import { PageOpening, TakeAway } from "../components/site/PageOpening";
+import { GITHUB_URL } from "../config";
 import { RELEASES } from "../data/releases";
 import { KEY_LABEL, TABLES, type Table } from "../data/schema";
 
@@ -546,47 +546,74 @@ export default function Architecture() {
 
   return (
     <>
-      <header className="ih-opening ar-opening">
-        <div className="ar-opening__lead">
-          <p className="ar-eyebrow">Architecture · as of {AS_OF}</p>
-          <h1 className="ih-h1 ar-h1">
-            One half is the editor. The other half is optional.
-          </h1>
-        </div>
-        <p className="ar-lede">
-          Everything inside the solid box runs in your tab. Cut the dashed box
-          off entirely and what&rsquo;s left is still a complete image editor
-          &mdash; that isn&rsquo;t a fallback mode, it&rsquo;s the free editor
-          everyone gets.
-        </p>
-      </header>
-
-      <section
-        className="ar-filter"
-        aria-label="Show the architecture for one kind of user"
-      >
-        <div
-          role="group"
-          aria-label="Show the architecture for one kind of user"
-          className="ar-tiles"
-        >
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              className={`ar-tile${tier === f.key ? " ar-on" : ""}`}
-              aria-pressed={tier === f.key}
-              onClick={() => setTier(f.key)}
+      <PageOpening
+        eyebrow={<>Architecture · as of {AS_OF}</>}
+        title="One half is the editor. The other half is optional."
+        lede={
+          <>
+            Everything inside the solid box runs in your tab. Cut the dashed box
+            off entirely and what&rsquo;s left is still a complete image editor
+            &mdash; that isn&rsquo;t a fallback mode, it&rsquo;s the free editor
+            everyone gets.
+          </>
+        }
+        tiles={
+          <>
+            <div
+              role="group"
+              aria-label="Show the architecture for one kind of user"
+              className="ih-tiles"
             >
-              <strong>{f.label}</strong>
-              <span>{f.sub}</span>
-            </button>
-          ))}
-        </div>
-        <p role="status" className="ar-note">
-          {NOTES[tier]}
-        </p>
-      </section>
+              {FILTERS.map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  className={`ih-tile${tier === f.key ? " ih-on" : ""}`}
+                  aria-pressed={tier === f.key}
+                  onClick={() => setTier(f.key)}
+                >
+                  <strong>{f.label}</strong>
+                  <span>{f.sub}</span>
+                </button>
+              ))}
+            </div>
+            <p role="status" className="ar-note">
+              {NOTES[tier]}
+            </p>
+          </>
+        }
+        take={
+          /* A download rather than a live render: mermaid's color parser
+             rejects OKLCH outright, so theming it from these tokens would mean
+             a second hex palette plus ~1MB of CDN to draw what the hand-built
+             map below already says. The PDF is the same flowchart drawn and
+             laid out on one page, for anyone without a mermaid renderer:
+             scripts/gen-mermaid-pdf.mjs, which refuses to write a page where
+             anything overlaps. */
+          <TakeAway
+            links={[
+              {
+                label: "Download the .mermaid source",
+                href: "/system-architecture.mermaid",
+                download: "system-architecture.mermaid",
+                type: "text/vnd.mermaid",
+              },
+              {
+                label: "Download it as a PDF",
+                href: "/system-architecture.pdf",
+                download: "system-architecture.pdf",
+                type: "application/pdf",
+              },
+              {
+                label: "Read the full architecture doc",
+                href: `${GITHUB_URL}/blob/master/docs/02-Architecture.md`,
+                away: true,
+              },
+            ]}
+            foot="flowchart TB · the dashed subgraph is the plane you can cut · the PDF is one page"
+          />
+        }
+      />
 
       <section className="ih-pad-b2xl ar-map" aria-label="System map">
         <div className="ar-sheet">
@@ -847,7 +874,8 @@ export default function Architecture() {
         </div>
       </section>
 
-      {/* The argument, then the source that backs it, then both ways out. */}
+      {/* The argument, then the source that backs it. The files to take away
+          sit in the opening. */}
       <section className="ih-pad-2xl ar-section ar-coda-sec">
         <div className="ar-coda__text">
           <h2 className="ar-h2 ar-h2--sm">Why draw it this way</h2>
@@ -861,45 +889,8 @@ export default function Architecture() {
           <p className="ar-small">
             The map above is drawn by hand from{" "}
             <code>system-architecture.mermaid</code>, the flowchart the repo
-            ships. Render the original wherever you like.
-          </p>
-        </div>
-        <div className="ar-take">
-          <p className="ih-tab">Take it with you</p>
-          {/* A download rather than a live render: mermaid's color parser
-              rejects OKLCH outright, so theming it from these tokens would
-              mean a second hex palette plus ~1MB of CDN to draw what the
-              hand-built map above already says. */}
-          <a
-            className="cta cta--ink"
-            href="/system-architecture.mermaid"
-            download="system-architecture.mermaid"
-            type="text/vnd.mermaid"
-          >
-            <DownloadIcon size={16} /> Download the .mermaid source
-          </a>
-          {/* The same flowchart drawn and laid out on one page, for anyone
-              without a mermaid renderer. Generated from the file above by
-              scripts/gen-mermaid-pdf.mjs, which refuses to write a page where
-              anything overlaps. */}
-          <a
-            className="cta cta--ink-outline"
-            href="/system-architecture.pdf"
-            download="system-architecture.pdf"
-            type="application/pdf"
-          >
-            <DownloadIcon size={16} /> Download it as a PDF
-          </a>
-          <a
-            className="cta cta--ink-outline"
-            href={`${GITHUB_URL}/blob/master/docs/02-Architecture.md`}
-            {...external}
-          >
-            Read the full architecture doc
-          </a>
-          <p className="ar-take__foot">
-            flowchart TB · the dashed subgraph is the plane you can cut · the
-            PDF is one page
+            ships. Take the original from the box at the top of the page and
+            render it wherever you like.
           </p>
         </div>
       </section>
