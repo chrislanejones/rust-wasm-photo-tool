@@ -2358,8 +2358,11 @@ input[type="range"].slider-overlay::-moz-range-thumb {
 .photo-thumb {
   position: relative;
   flex-shrink: 0;
-  width: 96px;
-  height: 96px;
+  /* The strip's tile, from the Gallery's own token (ADAPTIVE GALLERY below).
+     96px outside a gallery card: the phone grid and anything else that
+     borrows the tile. */
+  width: var(--gallery-thumb, 96px);
+  height: var(--gallery-thumb, 96px);
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
@@ -2395,6 +2398,309 @@ input[type="range"].slider-overlay::-moz-range-thumb {
   height: auto;
   aspect-ratio: 1;
   object-fit: cover;
+}
+
+/* ═══ ADAPTIVE GALLERY (12-19-2026) ════════════════════════════════════════
+   The Gallery fits the room it ACTUALLY gets, by CSS alone: a resize never
+   remounts a tile, decodes a thumbnail again, moves focus, closes a menu or
+   touches the selection, the compare picks or the open photo. GalleryBar
+   keeps the scroll anchor (the first photo in view) across the change.
+
+   Two surfaces, two inputs:
+
+   BOTTOM STRIP (wide shell). One row of photos, always. Its card's WIDTH is a
+   container (`@container` on the card) and picks the header: labels from
+   58.5rem inside its padding, icons under it, two header rows only under
+   41.5rem (GalleryBar). Its HEIGHT is its
+   content, so the input for a short strip is the workspace it sits on, which
+   in the wide shell is the window less a fixed top bar and status bar: hence
+   a height media query, the one place a viewport query is the honest input.
+     normal   96px tiles, the 16px card rhythm (186px card)
+     short    ≤ 700px window: 80px tiles and a 12px rhythm (154px card);
+              the canvas reservation (GALLERY_OPEN_GUTTER, 112px) is shorter
+              than either card, so every pixel saved here is photo uncovered.
+     tall     the same as normal. More width already shows more photos; the
+              tile does not grow, because the reservation would not grow with
+              it and a bigger card would cover more of the photo.
+
+   DOCKED COLUMN (≤ 1000px window). The column is a SIZE container
+   (`.gallery-dock`: the master bar's content box, top and bottom fixed, so its
+   height never depends on what is in it) and its own height picks the band:
+     tall     ≥ 800px: icon-over-label tiles, 20px gaps (the v10.3 layout)
+     normal   560–799px: icon-beside-label rows, Compress Image and
+              Compress All side by side (labels, no icon), 16px gaps
+     short    < 560px: one row of icons (names kept for screen readers,
+              titles as tooltips), Delete at its far end, 12px gaps
+     very short < 360px (200% zoom): the whole card scrolls, photos then
+              the count, and the chevrons step aside. Before,
+              the chrome took 287px and an 800×650 window showed no whole
+              photo at all.
+   Two tile columns whenever each tile can be at least 64px; one under that.
+   ══════════════════════════════════════════════════════════════════════════ */
+.gallery-strip-card {
+  --gallery-thumb: 96px;
+  --gallery-card-pad: 16px;
+  --gallery-rule: 12px;
+  --gallery-strip-pad-y: 6px;
+  padding: var(--gallery-card-pad);
+}
+@media (max-height: 700px) {
+  .gallery-strip-card {
+    --gallery-thumb: 80px;
+    --gallery-card-pad: 12px;
+    --gallery-rule: 8px;
+    /* The selected ring sits 4px outside the tile: 4px keeps it unclipped. */
+    --gallery-strip-pad-y: 4px;
+  }
+}
+.gallery-strip-card > [data-gallery-chrome] {
+  margin-bottom: var(--gallery-rule);
+}
+.gallery-strip-row {
+  padding: var(--gallery-strip-pad-y) 8px;
+}
+/* The action rules below style the action buttons THEMSELVES (a button, or
+   the Select ▾ button inside its menu's span), never a menu's items. */
+/* An icon in a gallery button never gives way: a squeezed row shows as a
+   dot where the icon was. Let the layout bands make the room instead. */
+[data-gallery-card] [data-gallery-chrome] button svg {
+  flex-shrink: 0;
+}
+/* Icon-only actions (a card under 58.5rem) are squarer: 8px sides, not 12. */
+@container (max-width: 58.49rem) {
+  .gallery-action-group > button,
+  .gallery-action-group > span > button {
+    padding-inline: 8px;
+  }
+}
+/* The wide header's groups: a rule between two that both draw something.
+   A group whose buttons are all off (the transfer Betas, usually) is gone. */
+.gallery-action-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.gallery-action-group:empty {
+  display: none;
+}
+.gallery-action-group:not(:empty) ~ .gallery-action-group:not(:empty)::before {
+  content: "";
+  flex-shrink: 0;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--border);
+}
+
+.gallery-dock {
+  container: gallery-dock / size;
+}
+.gallery-dock-card {
+  --gallery-card-pad: 12px;
+  --gallery-rule: 12px;
+  --gallery-gap: 20px;
+  --gallery-grid-pad: 12px;
+  padding: var(--gallery-card-pad);
+}
+.gallery-dock-chrome {
+  margin-bottom: var(--gallery-rule);
+  padding-bottom: var(--gallery-rule);
+}
+.gallery-dock-footer {
+  margin-top: var(--gallery-rule);
+  padding-top: var(--gallery-rule);
+}
+.gallery-dock-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gallery-gap);
+  padding: var(--gallery-grid-pad);
+}
+.gallery-dock-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* The Select ▾ menu's containing block (SelectByMenu): it opens down
+     under the actions and spans the column, whichever tile Select is. */
+  position: relative;
+}
+/* TALL: icon over label, three to a row when there are three, otherwise two
+   with an odd last tile across both — counted from what actually rendered. */
+.gallery-dock-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 8px;
+}
+.gallery-dock-tiles > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.gallery-dock-tiles:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.gallery-dock-tiles:has(> :nth-child(3):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.gallery-dock-tiles:has(> :nth-child(3):last-child) > :last-child {
+  grid-column: auto;
+}
+.gallery-dock-tiles > * {
+  width: 100%;
+  height: 100%;
+}
+.gallery-dock-tiles > button,
+.gallery-dock-tiles > span > button,
+.gallery-dock-danger button {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 6px;
+  font-size: var(--text-2xs);
+}
+.gallery-dock-danger button {
+  flex-direction: row;
+  gap: 6px;
+}
+.gallery-dock-compress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--border);
+  padding-top: var(--gallery-rule);
+}
+.gallery-dock-compress-buttons {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.gallery-dock-compress-buttons > button {
+  width: 100%;
+}
+
+/* NORMAL: icon beside a short label, two to a row. */
+@container gallery-dock (max-height: 799px) {
+  .gallery-dock-card {
+    --gallery-gap: 16px;
+    --gallery-grid-pad: 10px;
+    --gallery-rule: 10px;
+  }
+  .gallery-dock-tiles,
+  .gallery-dock-tiles:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gallery-dock-tiles:has(> :nth-child(3):last-child) > :last-child {
+    grid-column: 1 / -1;
+  }
+  .gallery-dock-tiles > button,
+  .gallery-dock-tiles > span > button {
+    flex-direction: row;
+    gap: 6px;
+    min-height: 32px;
+    padding: 6px 8px;
+  }
+  /* Compress Image and Compress All side by side, on the lightbulb's row. */
+  .gallery-dock-compress {
+    flex-direction: row;
+    align-items: center;
+  }
+  .gallery-dock-compress-buttons {
+    flex: 1;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .gallery-dock-compress-buttons > button {
+    padding-inline: 6px;
+    font-size: var(--text-2xs);
+  }
+  /* Side by side there is no room for the icon AND the scope, and the scope
+     is the part that differs: both buttons carry the same Shrink. */
+  .gallery-dock-compress-buttons > button > svg {
+    display: none;
+  }
+}
+
+/* SHORT: one row of icons; Delete at its far end behind a rule. */
+@container gallery-dock (max-height: 559px) {
+  .gallery-dock-card {
+    --gallery-card-pad: 8px;
+    --gallery-gap: 12px;
+    --gallery-grid-pad: 8px;
+    --gallery-rule: 8px;
+  }
+  .gallery-dock-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+  .gallery-dock-tiles,
+  .gallery-dock-tiles:has(> :nth-child(3):last-child),
+  .gallery-dock-tiles:has(> :only-child) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .gallery-dock-tiles > *,
+  .gallery-dock-tiles > button,
+  .gallery-dock-tiles > span > button,
+  .gallery-dock-danger button {
+    width: auto;
+    height: 32px;
+  }
+  .gallery-dock-tiles > button,
+  .gallery-dock-tiles > span > button,
+  .gallery-dock-danger button {
+    min-width: 32px;
+    flex-direction: row;
+    gap: 2px;
+    padding: 0 8px;
+  }
+  .gallery-dock-danger {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+    padding-left: 4px;
+    border-left: 1px solid var(--border);
+  }
+  /* Visually hidden, still the button's name (the sr-only recipe). */
+  .gallery-dock-actions .gallery-action-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+}
+
+/* VERY SHORT (< 360px, e.g. 200% zoom on a 1440×900 window): even the short
+   band's chrome leaves the grid less than one row. The whole card becomes the
+   one scroll region instead (actions, photos, then the count, all reachable),
+   and the chevrons, which would have nothing left to scroll, step aside. */
+@container gallery-dock (max-height: 359px) {
+  .gallery-dock-card {
+    overflow-y: auto;
+  }
+  .gallery-dock-body {
+    flex: none;
+    grid-template-rows: auto;
+  }
+  .gallery-dock-body > .gallery-chevron {
+    display: none;
+  }
+  .gallery-dock-grid {
+    overflow: visible;
+  }
+}
+
+/* One tile column only when two would each be under 64px. */
+@container gallery-dock (max-width: 190px) {
+  .gallery-dock-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Neither of these resets `border-color` any more (2026-07-28). The base

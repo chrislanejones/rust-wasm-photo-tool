@@ -90,14 +90,24 @@ describe("toggles have a stable name and say which way they are", () => {
 });
 
 describe("responsive labels stay in the accessibility tree", () => {
-  it("the gallery label is sr-only below sm, never display:none", () => {
+  it("the gallery label is sr-only when the room is short, never display:none", () => {
     // `hidden` is display:none, which removes the text from the accessibility
     // tree as well as the screen. sr-only hides it visually only.
     const src = read("features/gallery/GalleryBar.tsx");
-    // Trailing classes are allowed (sm:whitespace-nowrap keeps the wide row's
-    // labels on one line); the sr-only / not-sr-only pair is what is pinned.
-    expect(src).toMatch(/const label = vertical \? "inline" : "sr-only sm:not-sr-only(?: [^"]*)?";/);
-    expect(src).not.toMatch(/const label = [^;]*"hidden sm:inline"/);
+    // Adaptive Gallery (12-19-2026): the strip's labels follow the CARD's
+    // width (a container query), not the window's `sm`. Trailing classes are
+    // allowed (whitespace-nowrap keeps the wide row's labels on one line); the
+    // sr-only / not-sr-only pair is what is pinned.
+    expect(src).toMatch(
+      /const label = vertical\s*\?\s*"gallery-action-label"\s*:\s*"sr-only @min-\[[\d.]+rem\]:not-sr-only(?: [^"]*)?";/,
+    );
+    expect(src).not.toMatch(/const label = [^;]*"hidden /);
+    // The docked label's short band hides it with the sr-only recipe too.
+    const css = read("styles.css");
+    const rule = css.slice(css.indexOf(".gallery-dock-actions .gallery-action-label {"));
+    const body = rule.slice(0, rule.indexOf("}"));
+    expect(body).toContain("clip: rect(0, 0, 0, 0)");
+    expect(css).not.toMatch(/\.gallery-action-label[^{]*\{[^}]*display:\s*none/);
   });
 });
 

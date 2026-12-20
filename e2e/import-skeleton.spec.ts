@@ -8,8 +8,11 @@ test.setTimeout(180_000);
 
 const FIX = [join(__dirname, "fixtures", "sky-building.png"), join(__dirname, "fixtures", "checker.png")];
 
-test("a slow import shows skeleton tiles that turn into photos", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+// 1440×600 is the short-window band (Adaptive Gallery, styles.css): 80px
+// tiles, and a skeleton must take the same 80px box.
+for (const [width, height, tile] of [[1280, 800, 96], [1440, 600, 80]] as const)
+test(`a slow import shows skeleton tiles that turn into photos (${width}×${height})`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
   await page.goto("/");
   const input = page.locator('input[type="file"]').first();
   await input.waitFor({ state: "attached" });
@@ -28,7 +31,7 @@ test("a slow import shows skeleton tiles that turn into photos", async ({ page }
     const vis = (e: Element) => (e as HTMLElement).offsetParent !== null;
     const real = [...document.querySelectorAll('[aria-label^="Select photo"]')].find(vis);
     const skel = [...document.querySelectorAll('[data-testid="pending-import"]')].find(vis);
-    // Layout footprint stays 96px while the existing entrance transform scales
+    // Layout footprint stays the band's tile while the existing entrance transform scales
     // the painted thumbnail from 0.85. Compare layout, not an animation frame.
     const r = (e?: Element) => (e ? { w: (e as HTMLElement).offsetWidth, h: (e as HTMLElement).offsetHeight } : null);
     return { real: r(real), skel: r(skel) };
@@ -37,6 +40,7 @@ test("a slow import shows skeleton tiles that turn into photos", async ({ page }
   expect(boxes.real, "a real thumbnail is on screen").not.toBeNull();
   // Same box as a real thumbnail, so nothing jumps when it lands.
   expect(boxes.skel).toEqual(boxes.real);
+  expect(boxes.real, "the band's tile").toEqual({ w: tile, h: tile });
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
   await expect(pending).toHaveCount(0, { timeout: 120_000 });
   await expect(page.locator('[aria-label^="Select photo"]:visible')).toHaveCount(5);
