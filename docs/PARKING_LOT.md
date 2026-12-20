@@ -138,8 +138,10 @@ suite first saw it on master. Not investigated further.
 the zoom %.** Below a 472 px compact bar (a 1040 px window with both panels
 docked) the bar leaves out its user button; the Settings footer holds the
 account and the cog's tooltip says so. Hiding the % was Chris's first pick
-(12-16) but would have changed nothing (below). Chris, is the folded button OK
-as the fix, or do you still want the zoom % rule as well?
+(12-16) but would have changed nothing (below).
+
+**12-19-2026: fixed by #662 (the user button folds into Settings below 1040 px).
+Chris to confirm on the ADR checklist.**
 
 **12-17-2026: Chris picked "hide the zoom % below 1040 px" (12-16), and it would
 change nothing.** In this state the bar is already compact, and compact already
@@ -189,9 +191,17 @@ Beta behind `ih_smart_edge`, so nobody without the flag can hit it.
 12-19-2026: merged as #659 (the op-log bump to v19, `Op::SmartStroke` with its
 containment). It landed after the v10.4 release, so it ships in the next one;
 rerun the rollback drill against that release's predecessor before tagging.
-One review finding left over is filed as OPEN below.
+One review finding left over is filed below.
 
-## OPEN — a Smart stroke can replay over fallback-font text when a face misses the restore's wait (filed 12-19-2026)
+## FIX ON `fix/smart-stroke-font-refuse` — a Smart stroke can replay over fallback-font text when a face misses the restore's wait (filed 12-19-2026)
+
+**12-19-2026: fix on `fix/smart-stroke-font-refuse` (not merged).** Built as the
+review suggested. Before replaying a log with an `Op::SmartStroke`, the restore asks the
+engine for a text face (in the base or added by the log) that isn't registered. If it finds one,
+the log is refused, the resume uses the saved edit / working copy, and Diagnostics logs "op log
+refused: Smart stroke near text in a face that didn't load". Logs without Smart strokes replay as
+before. The Smart Brush is unchanged.
+
 
 From CodeRabbit's review of #659 (op log v19), checked against the code; not fixed in #659.
 The op-log restore waits at most 4 s for the runtime faces (`RESTORE_FONT_WAIT_MS`,
