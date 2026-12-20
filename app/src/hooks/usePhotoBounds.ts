@@ -50,6 +50,10 @@ export function usePhotoBounds(
    *  the Resize panel locked its aspect ratio to it, until the first edit
    *  happened to bump the counter. Measured in QC, 09-27-2026. */
   revision: number | string,
+  /** `"file"` asks where the SAVED picture is instead (`export_bounds`): every
+   *  layer, cropped as a save crops it. On a clear canvas with a picture pasted
+   *  on top, the bottom layer is empty and `"photo"` answers the whole page. */
+  of: "photo" | "file" = "photo",
 ): PhotoBounds | null {
   const [bounds, setBounds] = useState<PhotoBounds | null>(null);
 
@@ -62,7 +66,7 @@ export function usePhotoBounds(
     }
     void (async () => {
       try {
-        const b = await tool.photo_bounds();
+        const b = of === "file" ? await tool.export_bounds() : await tool.photo_bounds();
         if (cancelled || !b || b.length < 4) return;
         setBounds({ x: b[0]!, y: b[1]!, width: b[2]!, height: b[3]! });
       } catch {
@@ -74,7 +78,7 @@ export function usePhotoBounds(
     return () => {
       cancelled = true;
     };
-  }, [stampToolRef, revision]);
+  }, [stampToolRef, revision, of]);
 
   return bounds;
 }

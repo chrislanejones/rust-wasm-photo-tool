@@ -619,8 +619,8 @@ export function ResizeSettings({
             <WeightMeter
               data-testid="weight-meter-upload"
               label="Than upload"
-              info="How much smaller (or bigger) the previewed file is than the photo as you uploaded it. The bar is the saving: full would be nothing left. Green from a 50% saving, amber for less, red when the file would not get smaller."
-              status={meterStatus}
+              info="How much smaller (or bigger) the previewed file is than the photo as you uploaded it. The bar is the saving: full would be nothing left. Green from a 50% saving, amber for less, red when the file would not get smaller. A new canvas was never uploaded, so it has nothing to compare with."
+              status={originalByteSize > 0 ? meterStatus : "unknown"}
               reading={`${approx}${gain >= 0 ? `${gain}% smaller` : `${-gain}% bigger`}`}
               fraction={Math.abs(gain) / 100}
               tone={gain >= 50 ? "success" : gain > 0 ? "warning" : "destructive"}

@@ -1094,6 +1094,28 @@ impl ImageHorseTool {
         };
         (full, w, h, bbox)
     }
+
+    /// The box a save or an export crops to, as `(x, y, w, h)` in document px:
+    /// `excluding_background_parts`' answer, without building the composite
+    /// when one plain layer is all there is to see (the ordinary photo, which
+    /// asks after every edit). Nothing visible means the whole document.
+    pub(crate) fn excluding_background_box(&self) -> (u32, u32, u32, u32) {
+        let (w, h) = (self.width, self.height);
+        let skip = usize::from(self.canvas_idx() == Some(0) && self.layers.len() > 1);
+        let mut visible = self.layers[skip..].iter().filter(|l| l.visible);
+        let bbox = match (visible.next(), visible.next()) {
+            (Some(only), None)
+                if only.opacity >= 0.999
+                    && only.mask.is_none()
+                    && only.overlay.is_none()
+                    && layer::layer_has_no_overlays(only) =>
+            {
+                tight_bbox(&only.buf.data, w, h)
+            }
+            _ => self.excluding_background_parts().3,
+        };
+        bbox.unwrap_or((0, 0, w, h))
+    }
 }
 
 /// `Some((x, y, w, h))` when the layer is exactly one solid rectangle — every

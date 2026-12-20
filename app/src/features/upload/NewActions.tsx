@@ -5,6 +5,7 @@
 //   • compact modal (UploadDialog) mid-session (Alt+N)
 // The wrappers own the logo/title header, sign-in, close button, and any shake.
 import { useRef, useState, useEffect, useCallback } from "react";
+import { markBlankCanvas } from "@/lib/blankCanvas";
 import { isNetworkPathAllowed } from "@/lib/networkPaths";
 import {
   Upload,
@@ -332,9 +333,7 @@ export function NewActions({
     await mod.default(); // idempotent: returns the existing wasm if loaded
     const png = mod.blank_png(w, h, r, g, b, a);
     processFiles([
-      new File([new Uint8Array(png)], "blank-canvas.png", {
-        type: "image/png",
-      }),
+      markBlankCanvas(new File([new Uint8Array(png)], "blank-canvas.png", { type: "image/png" })),
     ]);
   }, [blankW, blankH, bgColor, transparent, processFiles]);
 
