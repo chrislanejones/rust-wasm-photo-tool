@@ -67,5 +67,5 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v10.5 — 2026-12-19**, a Smart Brush stroke replays as it was painted (op log
-v19), iPhone photos (HEIC) open as a Beta, and the Gallery fits a short window.
+Latest: **v10.6 — 2026-12-20**, the last of a quick run of edits is always saved, Export
+downloads the photos you ticked, and Resize & Compress measures the picture, not the page.

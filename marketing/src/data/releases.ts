@@ -36,6 +36,22 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.6",
+    date: "2026-12-20",
+    headline: "The last of a quick run of edits is always saved, Export downloads the photos you ticked, and Resize & Compress sizes and weighs the picture, not the page behind it.",
+    tryIt: {
+      path: "Tick two or more photos in the Gallery, then Export (or Alt+E): it opens on Selected images and downloads them as a ZIP.",
+      limit: "Under N KB is for one file: it isn't offered for a ZIP. While Batch is open a tick is an Exception, so Export ignores ticks there.",
+    },
+    entries: [
+      { tag: "fix", text: "A quick run of edits after a save (a look, another look, Undo, Undo, a third look) could leave the first look saved: a reload or a switch to another photo brought it back instead of the last. The app now follows every edit, undo and redo, so the last one is what's kept, with History forks on or off." },
+      { tag: "feature", text: "Export follows the Gallery's ticks: with two or more photos ticked it opens on Selected images (3) and downloads a ZIP of exactly those, in any format or recipe. One ticked photo is opened and exported; every photo ticked is All images." },
+      { tag: "fix", text: "Resize & Compress sizes and weighs the picture itself. A picture pasted on a new clear canvas read as the empty page around it (520 × 520 for a 311 × 452 picture), and its weight was measured stretched to that size." },
+      { tag: "fix", text: "While Resize & Compress is open, the status bar's file size is the panel's Image weight, so one photo no longer shows 96 KB and 15 KB at once. It waits for the new photo's number after a switch instead of showing the last one's." },
+      { tag: "fix", text: "A new canvas has no upload, so Than upload shows a dash instead of 11879%, and a JPEG with its background cut away is saved as WebP, so it stays see-through." },
+    ],
+  },
+  {
     version: "v10.5",
     date: "2026-12-19",
     headline: "A Smart Brush stroke comes back after a reload exactly as it was painted, iPhone photos (HEIC) open as a Beta, and the Gallery fits a short window.",

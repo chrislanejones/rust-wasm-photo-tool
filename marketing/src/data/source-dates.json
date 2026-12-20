@@ -20,7 +20,7 @@
     "e2e/ihorse-roundtrip.spec.ts": "2026-12-15",
     "e2e/master-bar-appwide-row.spec.ts": "2026-12-09",
     "e2e/perspective-vector.spec.ts": "2026-12-05",
-    "eslint.config.mjs": "2026-12-15",
+    "eslint.config.mjs": "2026-12-19",
     "marketing/src/components/FormatPage.tsx": "2026-12-16",
     "marketing/src/components/IhorseViewer.tsx": "2026-12-16",
     "marketing/src/components/OraViewer.tsx": "2026-12-16",

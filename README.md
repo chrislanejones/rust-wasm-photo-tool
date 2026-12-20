@@ -133,22 +133,22 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.5 — 2026-12-19
+### v10.6 — 2026-12-20
 
-**A Smart Brush stroke comes back after a reload exactly as it was painted, iPhone photos (HEIC) open as a Beta, and the Gallery fits a short window.**
+**The last of a quick run of edits is always saved, Export downloads the photos you ticked, and Resize & Compress sizes and weighs the picture, not the page behind it.**
 
-A Smart Brush stroke stops at the edges it finds. After a reload it
-used to come back without that containment, and one Smart stroke
-stopped the photo's edit log from being kept. Now the edit log records
-each Smart stroke with what it needs to replay it exactly (op log v19).
+Edit fast after a save (a look, another look, Undo, Undo, a third
+look) and the app could keep the first look instead of the last: the
+undo count was back where it had been saved, so the photo looked
+saved. Now the app follows every edit, undo and redo, and the last
+one is what a reload or a switch to another photo brings back.
 
-iPhone photos open as a Beta: turn on Settings › Beta › Open iPhone
-photos (HEIC), and a .heic opens like any other photo, camera info and
-all, saved as WebP. The Gallery fits the space it has: docked beside a
-narrow window its actions fold into a row of icons as the column gets
-shorter, a short window gets smaller tiles, and Delete sits last,
-behind a rule. The design system page on imagehorse.app draws its dark
-theme card in the editor's dark colours, and its tabs no longer jump.
+Tick two or more photos in the Gallery and Export opens on **Selected
+images (N)** and downloads a ZIP of exactly those, in any format or
+recipe. Resize & Compress reads the picture's own size and weight: a
+picture pasted on a new canvas no longer reads as the page around it,
+and the status bar's file size is the panel's Image weight while the
+panel is open.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).
