@@ -830,12 +830,22 @@ export function GalleryBar({
           )}
         </GalleryLoadingRegion>
       </motion.div>
+      {/* The same ticks and the same handlers as the dock, so a photo ticked
+          in either is ticked in both. In Compare mode the dock hides its
+          selection actions (selectionAction); the viewer hides its own. */}
       <GalleryViewer
         open={viewerOpen}
         onOpenChange={setViewerOpen}
         photos={photos}
         startId={activeId}
         onOpenInEditor={onSelect}
+        selectedIds={selectedIds}
+        onToggleSelect={onToggleSelect}
+        onSelectRange={onSelectRange}
+        onClearSelection={onClearSelection}
+        onExportSelected={onExportSelected}
+        modifiedPhotos={modifiedPhotos}
+        reduceMotion={reduceMotion}
       />
     </motion.div>
   );
