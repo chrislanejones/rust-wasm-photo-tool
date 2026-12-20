@@ -1238,7 +1238,11 @@ mod history_node_tests {
         moved(&t, "an edit after undo");
         assert_eq!(t.undo_count(), saved_depth + 1);
         assert!(t.undo());
-        assert_eq!(t.undo_count(), saved_depth, "setup: the count is back on the saved one");
+        assert_eq!(
+            t.undo_count(),
+            saved_depth,
+            "setup: the count is back on the saved one"
+        );
         moved(&t, "…and the revision is not");
     }
 
