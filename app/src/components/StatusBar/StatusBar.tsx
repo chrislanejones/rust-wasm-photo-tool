@@ -15,6 +15,8 @@ import type { UserMode } from "@/lib/tiers";
 import { useToolStore } from "@/stores/useToolStore";
 import { describeCoverage } from "@/lib/selectionCoverage";
 import { useSaveStatus } from "@/lib/saveStatus";
+import { usePreviewedWeight } from "@/lib/previewedWeight";
+import { useGalleryStore } from "@/stores/useGalleryStore";
 import { retrySync, useSyncStatus } from "@/lib/sync/status";
 import { usePageActivity } from "@/lib/activity";
 import { useDelayedFlag } from "@/hooks/usePhotoSwitching";
@@ -133,7 +135,12 @@ export function StatusBar({
   activeToolHint2,
   undoDepth,
 }: Props) {
-  const sizeLabel = formatBytes(fileSize);
+  // While Resize & Compress is open this is the panel's own Image weight, so
+  // the two always agree; otherwise the stored file's size.
+  const activePhotoId = useGalleryStore((s) => s.activePhotoId);
+  const weight = usePreviewedWeight();
+  const previewed = weight !== null && weight.photoId === activePhotoId ? weight : null;
+  const sizeLabel = previewed ? (previewed.text ?? "… KB") : formatBytes(fileSize);
   // Read from the gallery store rather than two more props out of AppShell —
   // see the hook for why `entry.origWidth` is NOT the upload size.
   const uploadDims = useUploadDimensions();
@@ -366,7 +373,17 @@ export function StatusBar({
         )}
         {doc && sizeLabel && (
           <>
-            <span className="status-zoom">{sizeLabel}</span>
+            <span
+              className="status-zoom"
+              data-testid="status-file-size"
+              title={
+                previewed
+                  ? "Size at the Resize & Compress settings, the same as its Image weight"
+                  : "Size of the saved file"
+              }
+            >
+              {sizeLabel}
+            </span>
             <span className="status-divider" />
           </>
         )}
