@@ -76,7 +76,18 @@ around them, and look like car photos laid over test-fixture screenshots:
 take the matching `tour-*` file and its alt text; the `shots.ts` entry needs its
 two callouts placed again.
 
-## OPEN — the autosave can miss the last edit when the undo count comes back to a saved one (filed 12-18-2026)
+## FIXED 12-19-2026 (`fix/autosave-edit-revision`, 507312af) — the autosave can miss the last edit when the undo count comes back to a saved one (filed 12-18-2026)
+
+> **Fixed on `fix/autosave-edit-revision` (507312af):** "unsaved" is decided
+> by the engine's edit revision (`edit_revision()`, on every
+> `capture_ui_state`), which only ever increases, compared with the revision
+> the landed write captured, within one load of one engine
+> (`app/session/autosaveMark.ts`). The flush decides dirty at call time, not
+> from the last render, and a write that lands after the document moved
+> re-arms the debounce. Red first: the hook test (4 of 8 on master) and
+> `e2e/autosave-fast-edits.spec.ts` (forks off, forks on, switch: red on
+> master; 80 of 80 with the fix). Forks off reproduced on master.
+
 
 Found writing `history-forks.spec.ts`'s reload tests (Time Machine part 3).
 Vivid, Noir, Undo, Undo, Warm, clicked as fast as the app answers: in 4 of 9
