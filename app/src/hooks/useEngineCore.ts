@@ -128,6 +128,10 @@ export interface CloneStampState {
    *  "crop, undo, one new edit" does not land back on the crop's value. 0 for
    *  a fresh load, and from an older cached wasm that lacks the field. */
   historyNode: number;
+  /** `edit_revision()`: moves on every history change and never back, so the
+   *  autosave can tell "back on the saved undo count" from "saved". null
+   *  before the first capture, and from an older cached wasm that lacks it. */
+  editRevision: number | null;
 }
 
 const INITIAL_STATE: CloneStampState = {
@@ -146,9 +150,10 @@ const INITIAL_STATE: CloneStampState = {
   // against each other by an engine test — they must not drift.
   exportQuality: 75,
   historyNode: 0,
+  editRevision: null,
 };
 
-/** The ten values `capture_ui_state()` carries, copied out of wasm memory. */
+/** The values `capture_ui_state()` carries, copied out of wasm memory. */
 export type UiSnapshot = {
   has_source: boolean;
   undo_count: number;
@@ -164,6 +169,8 @@ export type UiSnapshot = {
   branches_json?: string;
   /** Live history state's identity. Undefined from an older cached wasm. */
   history_node?: number;
+  /** Edit revision. Undefined from an older cached wasm. */
+  edit_revision?: number;
 };
 
 /** The minimum of the engine surface this needs — so a test can supply a fake
@@ -219,6 +226,7 @@ export async function readUiSnapshot(
       export_quality: ui.export_quality,
       branches_json: ui.branches_json,
       history_node: ui.history_node,
+      edit_revision: ui.edit_revision,
     };
   } finally {
     // BOTH paths free. The stale path is the one that matters: it is the new
@@ -386,6 +394,7 @@ export function useEngineCore(
       export_quality,
       branches_json,
       history_node,
+      edit_revision,
     } = snap;
     // Beta history forks: published beside `history`, from the same capture.
     useHistoryBranchStore.getState().setBranches(parseBranches(branches_json));
@@ -437,6 +446,7 @@ export function useEngineCore(
       // path as every other engine change.
       exportQuality: export_quality,
       historyNode: history_node ?? 0,
+      editRevision: edit_revision ?? null,
     });
   }, []);
 
