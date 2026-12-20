@@ -36,6 +36,24 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.5",
+    date: "2026-12-20",
+    headline: "A Smart Brush stroke comes back after a reload as it was painted, and the Gallery fits a short window. iPhone photos (HEIC) open, as a Beta.",
+    tryIt: {
+      path: "Turn on Settings › Beta › Smart Brush, paint along an edge in a photo, reload, and the stroke is still stopped at the edge; undo still works. Turn on Open iPhone photos (HEIC) in the same list and drop a .heic on the window.",
+      limit: "Going back to v10.4 still opens a photo edited here, with the Smart Brush stroke flattened into it. HEIC is decoded by a 2 MB download the first time, except in Safari.",
+    },
+    entries: [
+      { tag: "fix", text: "A Smart Brush stroke used to redraw as a Regular Brush stroke after a reload, so it could spill past the edges it stopped at, and it cost the photo its undo across reloads. It is now saved as a Smart stroke and replays the way it was painted. Saved edits move to op log v19." },
+      { tag: "feature", text: "iPhone photos (HEIC, HEIF) open like any other photo when Settings › Beta › Open iPhone photos (HEIC) is on. They keep their camera info and are saved as WebP. Safari decodes them itself; other browsers download a 2 MB decoder the first time one arrives, and never otherwise." },
+      { tag: "ui", text: "The Gallery docked beside the photo picks its layout from its own height, so a short window still shows whole photos: at 1000 × 640, four instead of none." },
+      { tag: "ui", text: "In a window 700 px tall or less, the bottom Gallery strip uses 80 px tiles and a shorter card, so more of the photo shows above it." },
+      { tag: "ui", text: "The Gallery's actions are grouped by what they do, with Delete last, set apart and in red." },
+      { tag: "fix", text: "The docked Gallery's Select menu opened upward, off the window, so none of its items could be reached. It opens downward now." },
+      { tag: "fix", text: "On imagehorse.app/design-system, the dark theme card is drawn in the editor's own dark colors, and switching between its two tabs no longer makes the page jump." },
+    ],
+  },
+  {
     version: "v10.4",
     date: "2026-12-19",
     headline: "Remove leaves no static: a selection fills from the photo around it, coarse to fine, and a selected background turns white. The design system's full reference is back on imagehorse.app, with a PDF and a Figma file.",

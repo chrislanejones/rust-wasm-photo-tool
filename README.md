@@ -133,23 +133,25 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.4 — 2026-12-19
+### v10.5 — 2026-12-20
 
-**Remove leaves no static: a selection fills from the photo around it, coarse to fine, and a selected background turns white. The design system's full reference is back on imagehorse.app, with a PDF and a Figma file.**
+**A Smart Brush stroke comes back after a reload as it was painted, and the Gallery fits a short window. iPhone photos (HEIC) open, as a Beta.**
 
-Remove used to fill a selection with static: deep inside the hole every
-match scored the same, so each pixel kept a random one. Now the fill is
-built coarse to fine from the photo around the hole, so it carries on a
-sky, a gradient or a texture, and in an opaque photo it stays opaque.
-Removing a whole background turns it white in one undo step; Delete is
-still the way to make it see-through. The Magic Eraser shares the fill,
-and a large hole fills about three times faster.
+The Smart Brush (a Beta) stops at the edges it reads. After a reload a stroke used
+to redraw as a Regular Brush stroke and could spill past them, and it
+cost the photo its undo across reloads. Now the stroke is saved as what
+it is and replays the way it was painted, and undo keeps working after
+a reload. Saved edits move to op log v19; going back to v10.4 still
+opens every photo, with that edit flattened in.
 
-The Select panel's button now reads Apply refine and shows only with a
-selection. Batch's Size box holds a four-digit width. On imagehorse.app,
-the design system's full reference is back, it downloads as a PDF, a
-Figma file holds both tabs, and its opening matches the Architecture
-page's.
+The Gallery fits the room it has. Docked beside the photo, its column
+picks its layout from its own height, so a short window still shows
+whole photos, and its Select menu opens on screen. In the bottom strip,
+a short window gets smaller tiles. The actions are grouped, with Delete
+last. iPhone photos (HEIC) open as a Beta, off unless you turn on
+Settings › Beta › Open iPhone photos (HEIC). On imagehorse.app, the
+design system's dark theme card uses the editor's dark colors, and its
+tabs switch without the page jumping.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

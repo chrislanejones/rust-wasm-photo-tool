@@ -189,6 +189,7 @@ Beta behind `ih_smart_edge`, so nobody without the flag can hit it.
 12-19-2026: merged as #659 (the op-log bump to v19, `Op::SmartStroke` with its
 containment). It landed after the v10.4 release, so it ships in the next one;
 rerun the rollback drill against that release's predecessor before tagging.
+12-20-2026: rerun against v10.4 (`0f9f8b5f`) for v10.5: PASS.
 One review finding left over is filed as OPEN below.
 
 ## OPEN — a Smart stroke can replay over fallback-font text when a face misses the restore's wait (filed 12-19-2026)
