@@ -762,11 +762,9 @@ export const DOCS: readonly { label: string; path: string; what: string }[] = [
 
 // ── the marketing site (the Marketing tab) ───────────────────────────────
 
-/** The two Figma files, one per tab. `null` hides that tab's button. */
-export const FIGMA_FILES: { editor: string | null; marketing: string | null } = {
-  editor: "https://www.figma.com/design/FDdCTUAv9LPdVy5lHwCwtA/Image-Horse-%E2%80%94-Design-System",
-  marketing: "https://www.figma.com/design/u596SNiguDyjqlXObV2BZi/Image-Horse-Marketing-%E2%80%94-Design-System",
-};
+/** The Figma file the "Take it with you" box opens: both tabs as layers,
+ *  one page each, made from this page. `null` hides the button. */
+export const FIGMA_FILE: string | null = "https://www.figma.com/design/aQ8h9OgTSYfCjUTpSJZFc6/Image-Horse-%E2%80%94-Design-System";
 
 export const SITE_SECTIONS: readonly Section[] = [
   { id: "m-principles", title: "Principles" },
@@ -861,7 +859,6 @@ export const SITE_A11Y_RULES: readonly { title: string; body: string }[] = [
   { title: "Targets you can hit", body: "The pill buttons, the action buttons and the tabs are at least 44px tall, the size a finger needs." },
   { title: "Skip to the content", body: "The first Tab stop on every page is a link past the nav." },
   { title: "Reduce Motion is honored", body: "Every animation and transition drops to 150ms and runs once. Nothing loops." },
-  { title: "Dark by declaration", body: "The page says it is dark, so the browser's own scrollbars and form controls match it." },
 ];
 
 export const SITE_DOCS: readonly { label: string; path: string; what: string }[] = [
@@ -889,5 +886,4 @@ export const KNOWN_GAPS: readonly { what: string; detail: string }[] = [
   { what: "Marketing screenshots", detail: "The home page's “Today” frames were taken before the compact panels and still show the earlier Enhance layout." },
   { what: "Create menu examples", detail: "The Enhance menus above are read from panelActions; the Create examples have not been re-checked field by field since #553." },
   { what: "Create › OCR info box", detail: "Found by the Day 5 audit of the 42 tiles: its info callout keeps a border-border outline, the one boxed row left in a tool panel." },
-  { what: "Figma", detail: "The Figma file predates the compact panels and has not been updated for them." },
 ];

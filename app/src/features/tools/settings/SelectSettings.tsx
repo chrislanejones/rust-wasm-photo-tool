@@ -412,7 +412,7 @@ export function SelectSettings({
                     disabled: !selection.active,
                     destructive: true,
                     title:
-                      "Remove Object — erase the selection and rebuild it from the rest of the image, on your device. Cover the whole object; big areas come out soft.",
+                      "Remove: erase the selection and fill it from the rest of the photo. A whole background turns white; use Delete to make it see-through.",
                   },
                 ]
               : []),
@@ -492,17 +492,27 @@ export function SelectSettings({
             Feather softens a mask made from this selection (Layers → Add mask). The selection itself stays as it is.
           </p>
         )}
-        {!selection.active && (
-          <p className="text-2xs text-theme-muted-foreground">Select something to refine it.</p>
-        )}
-        <PanelActionBar>
-          <PanelAction
-            disabled={!canRefine || refining || isNoopRefine(refine)}
-            onClick={() => requestRefine("apply")}
+        {/* Apply belongs to Refine alone, and says so: a bare "Apply" read as
+            the whole panel's button, so after Remove (which runs at once and
+            clears the selection) it sat there gray with no reason given. With
+            nothing selected it is not shown at all, and the line says what
+            does run without it. */}
+        {selection.active ? (
+          <PanelActionBar
+            reason={isNoopRefine(refine) ? "Set Islands, Holes, Smooth or Expand above 0 to refine." : undefined}
           >
-            {previewing ? "Apply refine" : "Apply"}
-          </PanelAction>
-        </PanelActionBar>
+            <PanelAction
+              disabled={!canRefine || refining || isNoopRefine(refine)}
+              onClick={() => requestRefine("apply")}
+            >
+              Apply refine
+            </PanelAction>
+          </PanelActionBar>
+        ) : (
+          <p className="text-2xs leading-relaxed text-theme-muted-foreground">
+            Select something to refine it. Delete, Cut and Remove above happen right away, no Apply.
+          </p>
+        )}
       </CollapsibleSection>
       {/* Outside the disclosure so it is seen and heard even when shut. */}
       {refining && (

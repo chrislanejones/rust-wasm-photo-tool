@@ -663,7 +663,7 @@ pub struct ImageHorseTool {
     selection_retune: Option<crate::selection::SelectionRetune>,
     /// The Refine sliders' preview copy — only feeds the readout.
     refine_preview: Option<Vec<bool>>,
-    /// Monotonic counter feeding `patchmatch::compute_nnf`'s seed, one
+    /// Monotonic counter feeding `patchmatch::inpaint`'s seed, one
     /// `remove_object` call at a time (post-increment). Keeps the kernel's own
     /// RNG seeded and deterministic (never reads system time/entropy) while
     /// still giving successive Remove Object calls in the same session a
@@ -686,6 +686,12 @@ pub struct ImageHorseTool {
     /// Edge cost map for the current stroke, built once at `paint_begin` — a
     /// Sobel pass per dab would be unusable. Empty when the Smart Brush is off.
     smart_cost: Vec<u16>,
+    /// The Canvas `smart_cost` was built over, captured with it at
+    /// `paint_begin`. A Smart stroke records THIS Canvas, not the one at
+    /// `paint_up`: a recolor mid-drag (another tab's preference) must not
+    /// change the edges replay reads (ADR-116).
+    #[cfg(feature = "tiles")]
+    smart_cost_canvas: Option<crate::ops::CanvasParams>,
     /// Per-dab scratch for the containment region-grow: reachability plane
     /// (`w*h`), the flood's stack, and the bbox-local snapshot of the coverage
     /// each dab is about to overwrite. Persistent so a 60-dab/s stroke
@@ -1203,6 +1209,8 @@ impl ImageHorseTool {
             smart_brush: false,
             smart_strength: 128,
             smart_cost: Vec::new(),
+            #[cfg(feature = "tiles")]
+            smart_cost_canvas: None,
             smart_reach: Vec::new(),
             smart_stack: Vec::new(),
             smart_prev: Vec::new(),

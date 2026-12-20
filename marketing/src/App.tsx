@@ -20,9 +20,13 @@ const CommandPalette = lazy(loadPalette);
  *  down the next one. Jump to the top — unless the link carried a hash, in
  *  which case honour that instead. */
 function ScrollBehaviour() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, state } = useLocation();
+  // A navigation that only switches a view in place (the design system's tabs)
+  // asks to keep the scroll where it is.
+  const keepScroll = (state as { keepScroll?: boolean } | null)?.keepScroll === true;
 
   useEffect(() => {
+    if (keepScroll) return;
     if (hash) {
       // The target may mount in the same frame as the navigation, so wait for it.
       // By id, not querySelector(hash): a release link is #v9.50, and as a CSS
@@ -39,7 +43,7 @@ function ScrollBehaviour() {
       return () => cancelAnimationFrame(id);
     }
     window.scrollTo(0, 0);
-  }, [pathname, hash]);
+  }, [pathname, hash, keepScroll]);
 
   return null;
 }
