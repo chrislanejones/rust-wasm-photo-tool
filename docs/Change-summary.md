@@ -2,7 +2,7 @@
 
 > Full dated release history for [Image Horse](../README.md). The README shows only the latest release.
 
-## v2.1 Change Summary — 2026-04-11
+## v2.1 Change Summary — 04-11-2026
 
 | #   | Feature                                                   | Status                                   |
 | --- | --------------------------------------------------------- | ---------------------------------------- |
@@ -16,7 +16,7 @@
 | 8   | Architecture diagram opens in new tab                     | Complete                                 |
 | 9   | Crop SVG overlay with rule-of-thirds + resize handles     | Complete                                 |
 
-## v2.2 Change Summary — 2026-04-23
+## v2.2 Change Summary — 04-23-2026
 
 | #   | Change                                                                                                               | Status   |
 | --- | -------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -34,7 +34,7 @@
 | 12  | Alt+Scroll zoom — listener moved to `window` to fix breakage when `CanvasArea` mounts after hook                     | Complete |
 | 13  | TypeScript — all frontend errors resolved; `vite-env.d.ts` added; WASM type declarations completed                   | Complete |
 
-## v2.3 Change Summary — 2026-04-23
+## v2.3 Change Summary — 04-23-2026
 
 | #   | Change                                                                                                                                                                               | Status   |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
@@ -49,7 +49,7 @@
 | 9   | Redo hint in StatusBar — `Ctrl+Shift+Z` always visible in the status bar                                                                                                             | Complete |
 | 10  | Keyboard shortcuts table expanded — all 24 shortcuts documented including bare-key tool switching, zoom, flip, rotate                                                                | Complete |
 
-## v2.4 Change Summary — 2026-04-23
+## v2.4 Change Summary — 04-23-2026
 
 | #   | Change                                                                                                                                                                                                                                                   | Status   |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -60,7 +60,7 @@
 | 5   | Fix: arrows drawn when Arrows sub-tab active — `shapesMode` lifted to AppShell; `effectiveDrawingTool` overrides `activeTool` to `"arrow"` when shapes tool is in Arrows mode, routing preview and commit through `drawArrowPreview` / `tool.draw_arrow` | Complete |
 | 6   | Dual persistence — `useEditPersistence` routes canvas saves to Convex file storage (signed in) or IndexedDB (not signed in); `useRecentTexts` routes to Convex `recent_texts` or localStorage; `skipToken` used for conditional Convex queries           | Complete |
 
-## v2.5 Change Summary — 2026-05-15
+## v2.5 Change Summary — 05-15-2026
 
 | #   | Change                                                                                                                                                                                | Status   |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -70,7 +70,7 @@
 | 4   | Binary archive format for Convex edit history — canvas + undo/redo stack serialized as a compact binary archive; reduces storage and round-trips vs. per-snapshot Convex file uploads | Complete |
 | 5   | `session_edits` Convex table with 3-day expiry cron — edits older than 3 days cleaned up automatically                                                                                | Complete |
 
-## v2.6 Change Summary — 2026-05-15
+## v2.6 Change Summary — 05-15-2026
 
 | #   | Change                                                                                                                                                                                                                                        | Status   |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -85,7 +85,7 @@
 | 9   | ExportAll reads IndexedDB — ZIP export streams original bytes from IDB instead of `photo.file`                                                                                                                                                | Complete |
 | 10  | "Apply Resize and Quality" button — renamed from "Apply Resize"; disabled until width, height, or quality actually changes                                                                                                                    | Complete |
 
-## v2.7 Change Summary — 2026-05-27
+## v2.7 Change Summary — 05-27-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                       | Status   |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -104,7 +104,7 @@
 | 13  | Upload dialog footer link — small `image-horse.vercel.app ↗` link at the bottom of the upload modal (matches the existing helper text styling)                                                                                                                                                                                               | Complete |
 | 14  | Tool icon set replaced — emoji-based tool icons in the marketing Hero replaced with inline lucide SVG paths (Shrink, Crop, Paintbrush, Type, FileText, Brain, Shapes, Sparkles, Stamp, Images) on gradient backgrounds; matches the in-app tool grid                                                                                         | Complete |
 
-## v2.8 Change Summary — 2026-06-06
+## v2.8 Change Summary — 06-06-2026
 
 | #   | Change                                                                                                                                                                                                                                                                     | Status   |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -115,7 +115,7 @@
 | 5   | Cap surfaced in UI — the `GalleryBar` header and the `StatusBar` show `count / max` (e.g. `3 / 12`); `StatusBar` labels all three tiers (`demo` / `loggedIn` / `paid`)                                                                                                     | Complete |
 | 6   | Marketing pricing updated — `marketing/src/sections/Pricing.tsx` plan cards + access matrix now read 12 / 24 / 100, replacing the old 3 / 10 / unlimited gallery figures                                                                                                   | Complete |
 
-## v2.9 Change Summary — 2026-06-12
+## v2.9 Change Summary — 06-12-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Status   |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -133,7 +133,7 @@
 | 12  | **UI polish** — Delete All moved into the gallery header (styled like the toolbar buttons); the gallery remove button is a trash-can on a red circle; gallery thumbnails show a shadcn hover tooltip (name · size · dimensions); the ToolsSidebar gained an `[icon] Toolbar … ✕` header mirroring the gallery                                                                                                                                                                            | Complete |
 | 13  | **Removed the Architecture page** — deleted `marketing/src/pages/Architecture.tsx`, its route, and all five links to it (Nav, Footer, CTA, Hero, Shipped)                                                                                                                                                                                                                                                                                                                                | Complete |
 
-## v3.0 Change Summary — 2026-06-12
+## v3.0 Change Summary — 06-12-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Status   |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
@@ -148,7 +148,7 @@
 | 9   | **Annotation persistence v2** — `editPersistence.SavedEdit` gained an `annotations` field (text + position + rotation + font + BG fields, no tile pixels); the Convex binary archive bumped to v2 with trailing JSON (v1 still decodes for back-compat). `loadFromSaved` re-creates annotations via `add_text_annotation` so the live overlay survives photo switches and signed-in cross-device sync                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Complete |
 | 10  | **Gallery multi-select** — checkboxes appear on hover and stay visible for every thumb once at least one is selected. A `Delete N selected` action surfaces in the gallery header. `Set<photoId>` lives in `GalleryBar`; AppShell `handleDeleteSelected` mirrors the single-photo delete path (cleans `imageSavings`, `modifiedPhotos`, picks a new active photo when the active one is in the deletion set)                                                                                                                                                                                                                                                                                                                                                                                                                                           | Complete |
 
-## v3.1 Change Summary — 2026-06-12
+## v3.1 Change Summary — 06-12-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Status   |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -166,7 +166,7 @@
 | 12  | **Marketing: GitHub + Codeberg buttons** — icon buttons beside "Beta Version →" in the nav linking to both forges; Codeberg also added to the footer                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Complete |
 | 13  | Dead code removed per fallow — `TransformSettings.tsx`, `Uploaddropzone.tsx`, `UseBlurTool.ts`, `useConvexHistory.ts`, `useStoreUser.ts`, stale exports (`PALETTE`, `ARROW_COLORS`, `PAINT_COLORS`, `buttonVariants`, unused dialog/context-menu re-exports), the `ExportFormat` duplicate export, and the unused `autoprefixer` devDependency                                                                                                                                                                                                                                                                  | Complete |
 
-## v3.2 Change Summary — 2026-06-13
+## v3.2 Change Summary — 06-13-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Status   |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -178,7 +178,7 @@
 | 6   | **Fix: text rotate handle** — the rotate handle's drag math used a stale center reference when the text box was already rotated, drifting the angle on each adjustment. Recomputed from the current rotated transform every drag so dragging the rotate dot now produces a smooth rotation that holds                                                                                                                                                                                                                                                                                                                                                    | Complete |
 | 7   | **Stamp dab f32 polish** — small follow-up in `src/stamp.rs` extending the June f32 / hoisted-sqrt pass to the dab kernel's edge case, removing a residual `f64 → f32` cast in the inner loop                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Complete |
 
-## v3.3 Change Summary — 2026-06-16
+## v3.3 Change Summary — 06-16-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Status   |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -189,7 +189,7 @@
 | 5   | **Layers section** — **Coming soon** placeholder, centered. Count box pinned to `0`; disabled **+** (add) and **trash** (delete) buttons sit beside it as a preview of the future layer controls                                                                                                                                                                                                                                                                                                                                                        | Complete |
 | 6   | **Shared `ToggleButtonGroup`** — new `app/src/components/ui/toggle-button-group.tsx` multi-select button group (independent on/off per button). The top bar's Upload / Tools / Gallery / Review cluster and the Review panel's History / Reselect / Layers cluster both render through it. Props: `compact` (icon-only), `noIcons` (label-only — used in the narrow panel so "Layers" isn't clipped), `fill` (stretch evenly), optional per-item tooltip. The active state uses the neutral `bg-accent` (`#2b2b2b`), not the cream `--accent` highlight | Complete |
 
-## v3.4 Change Summary — 2026-06-16
+## v3.4 Change Summary — 06-16-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Status   |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -207,7 +207,7 @@
 | 12  | **AI Tools: Background Removal goes live (Replicate + Convex pipeline)** — the AI panel's first model is no longer a placeholder. New `useAIJob` hook drives a single end-to-end job: export current canvas to PNG → `generateUploadUrl` → POST to Convex storage with `Content-Type: image/png` → call `api.ai.dispatch({ photoKey, type: "rembg", inputStorageId })` → subscribe to `api.aiJobs.getJob(jobId)` via `useQuery` → when the webhook flips status to `done`, fetch `outputUrl`, decode via `createImageBitmap` → 2D canvas → ImageData, and hand RGBA pixels back. AppShell's new `handleAIResult` calls `loadImageFromPixels` to swap the working image and marks the photo modified. Phase state machine (`idle` / `uploading` / `running` / `done` / `error`) drives button copy ("Uploading…" / "Removing background…" / "Remove Background"). A `consumedRef` guard prevents a re-render from decoding the same finished job twice. Gating: the panel is gated by `hasReplicateAI(effectiveUserMode)` from `lib/tiers.ts` — non-Paid users see a Lock notice ("AI tools run on Replicate and are a Paid feature"); the button is disabled when `!aiEnabled` or no active photo. ToolsSidebar threads a new `aiEnabled` prop through to `<AISettings>`. The remaining models (Text Extract / 4× Upscale / Object Removal / Alt Text) keep their `COMING_SOON` placeholder cards until the same plumbing is cloned for each | Complete |
 | 13  | **Auto Compress split into Selected / All buttons** — the Resize panel's bottom section was reorganised: a centered `⚡ Auto Compress` label sits over a 2-button grid (`Selected Image` / `All Images`), then an `<hr>`, then `Apply Compression & Resize` and `Show A/B Compare` below. The `onAutoCompress` callback gained a `scope: "selected" \| "all"` arg threaded through `ResizeSettings` → `ToolsSidebar` → `AppShell`. `AppShell.handleAutoCompress(scope)` resolves the target set as: `scope === "all"` → every photo; `scope === "selected"` → the checkbox multi-selection when one exists, otherwise just the active photo in the ring (so "Selected Image" is meaningful even with zero checkboxes). Button label pluralises to `Selected Images` when `selectedCount > 1`. `Selected Image` only disables on `isCompressing` / `disabled`, not on `selectedCount === 0`. `activePhotoId` added to the `useCallback` deps so the ring-fallback path stays current                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Complete |
 
-## v3.5 Change Summary — 2026-06-17
+## v3.5 Change Summary — 06-17-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Status   |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -224,7 +224,7 @@
 | 11  | **Text rotation fix** — two bugs: (a) the overlay rotated around the JS box center while Rust baked around the text center → the editing box now rotates around the Rust tile's pivot (measured via `measure_text`; uniform BG padding keeps the padded-tile center coincident with the text center); (b) `build_annotation_tile` negated the angle into `rotate_pixels`, which is actually clockwise in screen coords like the CSS preview — so a +90° rotate baked as −90°. Removed the negation. Committed text now matches the preview in direction and position                                                                                                              | Complete |
 | 12  | **Shortcut modal** — the `Alt+/` reference now lays each section out in **two columns** under its header (modal widened 520→760px) and lists **Alt+Delete → Toggle Diagnostics Log**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Complete |
 
-## v3.6 Change Summary — 2026-06-18
+## v3.6 Change Summary — 06-18-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Status   |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -240,7 +240,7 @@
 | 10  | **Upload dialog redesign** — actions reordered (Browse / Paste, then Sample Images / Blank Canvas); the disabled "Log In" tile replaced by Blank Canvas and the sign-in icon moved to the top-left corner (mirroring the close ✕, via `UserMenu`); the drag hint, upload circle, and supported-formats line wrapped in a **dotted drop zone** that highlights + nudges on drag. **"Test Images" → "Sample Images."** The default view's bottom footer now holds three links — **Website / GitHub / Codeberg** (the latter two as `LargeButton`s, with an inline `CodebergIcon`) — hidden on the Blank Canvas panel                                                                                                                                                                                                                       | Complete |
 | 11  | **TopBar centering + Review header** — the four panel toggles are now truly centered on the bar via `grid-cols-[1fr_auto_1fr]` (the old `flex-1 justify-center` centered them only within leftover space, pushing them right). The Review panel header was restyled to match the Toolbar/Gallery headers (a `History` icon + the shared `text-xs font-semibold` heading)                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Complete |
 
-## v3.7 Change Summary — 2026-06-18
+## v3.7 Change Summary — 06-18-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Status   |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -251,7 +251,7 @@
 | 5   | **Oversized-upload guard** — `makeWorkingCopy` / `makeThumbnail` reject images above 100 MP (typed `ImageTooLargeError`) right after the `createImageBitmap` probe, before the full-res decode can OOM the tab; `handleAddPhotos` surfaces it as a toast                                                                                                                                                                                                                                                                                                                                        | Complete |
 | 6   | **Anonymous-edit cleanup cron hardened** — `expireSessionEdits` switched from a non-indexed `.filter().collect()` (a full table scan that silently fails past Convex's per-mutation read limit) to an indexed `by_updatedAt` range scan bounded by `.take(2000)`, so it keeps reclaiming abandoned storage blobs as the table grows                                                                                                                                                                                                                                                             | Complete |
 
-## v3.8 Change Summary — 2026-06-18
+## v3.8 Change Summary — 06-18-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Status   |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -263,7 +263,7 @@
 | 6   | **Configurable red-stamp angle** — the `−5°` rubber-stamp tilt is now an `angle_deg` parameter threaded through `render_stamp_label` → `commit_red_stamp` (JS passes `STAMP_ANGLE_DEG`, unchanged default), ready for a future UI control                                                                                                                                                                                                                                                                                                                             | Complete |
 | 7   | **Safe crop returns** — `constrain_crop_to_ratio` / `compute_aspect_crop` now return `Option<Vec<u32>>` (→ `undefined` in JS) instead of a silent empty array on invalid input; both JS callers guard explicitly so a malformed call can't quietly destructure a zero-size crop                                                                                                                                                                                                                                                                                       | Complete |
 
-## v3.9 Change Summary — 2026-06-23
+## v3.9 Change Summary — 06-23-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Status   |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -275,7 +275,7 @@
 | 6   | **Security hardening** — the Replicate webhook verifies its signature (Web Crypto HMAC) and fails closed, and allowlists the result host (SSRF guard); `generateUploadUrl` is gated behind `requireUser`; `subscriptions.upsert` is now an `internalMutation`; dead anonymous-session endpoints were removed; Clerk/convex bumped                                                                                                                                                                                                                                                                         | Complete |
 | 7   | **Stopped tracking build output** — `www-dist/` is now gitignored (was committed), so the deployed bundle is rebuilt by CI instead of living in git history                                                                                                                                                                                                                                                                                                                                                                                                                                               | Complete |
 
-## v4.0 Change Summary — 2026-06-23
+## v4.0 Change Summary — 06-23-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                    | Status   |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -283,7 +283,7 @@
 | 2   | **Alt+Delete always available** — the Diagnostics Window is no longer gated behind the dev-tools unlock: `setShowDiagnostics` is always wired in `useKeyboardShortcuts` and `<DiagnosticLogOverlay>` always mounts, so the shortcut works on every boot                                                                                   | Complete |
 | 3   | **Shortcut-menu sections** — "Toggle Diagnostics Window" now lives in an always-shown **Dev Tools** group; the **Secret Menu** group (the `Alt+L` User / Tier Selector) only appears — and only works — after the status-bar triple-click unlock                                                                                          | Complete |
 
-## v4.1 Change Summary — 2026-06-23
+## v4.1 Change Summary — 06-23-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Status   |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -292,7 +292,7 @@
 | 3   | **EXIF padlock on export** — a lock toggle below Quality in the Compress panel (reuses the aspect-lock button + Clone Stamp badge). **Locked = EXIF intact** (verbatim originals pass through; re-encoded JPEG/WebP get their original EXIF transplanted back); **Unlocked = EXIF stripped** (GPS / time / camera removed). Governs Export, Export All, and Export Selected, closing the gotcha where untouched originals shipped their GPS verbatim in the ZIP                                | Complete |
 | 4   | **EXIF muxer (`lib/exif.ts`)** — dependency-free, fail-safe metadata handling: JPEG (strip APP1/APP13 + inject EXIF after SOI), PNG (strip text / eXIf / tIME chunks), and WebP (strip / inject the EXIF chunk, upgrading simple files to VP8X and reading the VP8L alpha bit). PNG/AVIF stay clean since they can't carry standard EXIF; every op falls back to the input rather than emit a corrupt image. `useCloneStamp` gained `exportBlob()` so AppShell applies the policy pre-download | Complete |
 
-## v4.2 Change Summary — 2026-06-23
+## v4.2 Change Summary — 06-23-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                       | Status   |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -307,7 +307,7 @@
 | 9   | **Panel-gutter single source of truth (`lib/layout.ts`)** — TopBar padding, canvas `main-content` margin, and the gallery margin all read `PANEL_OPEN_GUTTER` (= 284), fixing a stale `320` (the old 296px toolbar) that left the canvas/checkerboard and gallery mis-aligned on the toolbar side when panels were open                                                                                                                      | Complete |
 | 10  | **Marketing** — hero image fixed (`June-2.webp` copied into `marketing/public`); Features cards updated (stabilizer, Pins numbers/letters, redaction, EXIF privacy); Trail Log gained a **sticky month-filter** pill toggle                                                                                                                                                                                                                  | Complete |
 
-## v4.3 Change Summary — 2026-06-24
+## v4.3 Change Summary — 06-24-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Status   |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
@@ -321,7 +321,7 @@
 | 8   | **Hardening / quality** — surfaced previously-silent failures to the Diagnostics log via `logDiagnostic("CONVEX_DB", …)` for cloud-edit save (`useEditPersistence`) and `users.upsert` (`useStoreUser`); fixed an `<img src="">` (empty string → full-page re-request) per gallery thumbnail in `GalleryBar`; removed debug `console.log`s from the `redo` path; replaced a triple `as any` namespace-dig in `ToolsSidebar` with a typed `StampSettingsPanel` import                                                                             | Complete |
 | 9   | **Marketing** — Features cards refreshed (pick-format-at-download, tunable undo history); Trail Log **v0.9.21**                                                                                                                                                                                                                                                                                                                                                                                                                                  | Complete |
 
-## v4.4 Change Summary — 2026-06-24
+## v4.4 Change Summary — 06-24-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Status   |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -331,7 +331,7 @@
 | 4   | **Design-token centralization** — `styles.css :root` is now the single source for a **z-index ladder** (`--z-canvas … --z-cursor`, replacing ad-hoc `z-*`), `--shadow-panel` (de-dups the Tools/Review panel shadow), **motion** (`--dur-*` + `--ease-standard`), **radius** (CSS literals → `--radius*`), and **layout heights** (`--statusbar-h` / `--panel-bottom`) — which also fixes a latent status-bar height mismatch (28 / 36 / 48 now derive from one value)                                                                                                                                                                                                                              | Complete |
 | 5   | **Docs & marketing** — README feature line + this summary; marketing **Features** gains a "Light, dark, or system" card; Trail Log **v0.9.23**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Complete |
 
-## v4.5 Change Summary — 2026-06-24
+## v4.5 Change Summary — 06-24-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Status   |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -341,7 +341,7 @@
 | 4   | **Alt+S → Open Settings** — the Alt+S shortcut (was Rotate 90° CW) now opens the Settings modal via an `image-horse:open-settings` window event the `SubscriptionButton` listens for; `ShortcutModal` updated. Rotate remains available in the UI. The Settings footer (UserMenu/account on the left, **Restore Settings** + **Apply**→toast on the right) is now consistent across the **General**, **Appearance**, **Rulers & Grids**, and **Super User** tabs                            | Complete |
 | 5   | **Docs & marketing** — README feature line + this summary; marketing **Features** card + Trail Log **v0.9.24**                                                                                                                                                                                                                                                                                                                                                                              | Complete |
 
-## v4.6 Change Summary — 2026-06-26
+## v4.6 Change Summary — 06-26-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Status   |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -353,7 +353,7 @@
 | 6   | **Settings → Dev Tests tab** — opens the Idle-screen and Welcome-back dialogs in isolation (black-backed boxes with header/footer; the Idle dialog's ✕ shakes) for design iteration without triggering their real conditions                                                                                                                                                                                                                                                                                                                                                                          | Complete |
 | 7   | **Docs & marketing** — README feature line + this summary; Trail Log **v0.9.28**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Complete |
 
-## v4.7 Change Summary — 2026-06-26
+## v4.7 Change Summary — 06-26-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Status   |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -366,7 +366,7 @@
 | 7   | **Super User "Apply" grants a real tier** — the tier toggle was client-only, so the footer prefs-Apply was dead on that tab (removed it there). New **public, admin-gated** `users.setMyTier` (gated to the `ADMIN_EMAIL` Convex env var) lets the admin patch their **real** Convex tier from the pane → AI actually unlocks. Also re-deployed the drifted `auth.config` to dev (`convex dev --once`), fixing the `Not authenticated` AI errors for signed-in users                                                                                                                                                                                                                        | Complete |
 | 8   | **Docs & marketing** — README this summary; Trail Log **v0.9.29**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Complete |
 
-## v4.8 Change Summary — 2026-06-27
+## v4.8 Change Summary — 06-27-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Status   |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -377,7 +377,7 @@
 | 5   | **Batch commit** — this commit also lands accumulated in-progress work from prior sessions (Batch-editor settings, the Subscription/Settings theme sweep, Arrow settings, Super-User / User-menu, the move-layer tool, `MediaTile`). Whole tree compiles: `tsc --noEmit` clean, Rust builds, 26 Rust tests pass                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Complete |
 | 6   | **Docs & marketing** — README this summary; Trail Log **v0.9.30**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Complete |
 
-## v4.9 Change Summary — 2026-06-27
+## v4.9 Change Summary — 06-27-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                              | Status   |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -387,7 +387,7 @@
 | 4   | **UI** — Layers panel: an Aperture button adds a mask / toggles Edit-mask mode (auto-selects the layer + switches to the Paint brush so strokes hit the mask); a control bar on the active masked layer gives a Hide/Reveal brush-value toggle plus Invert / Apply / Remove. Where a mask hides pixels, the transparency checkerboard shows through (matches the eraser)                                                            | Complete |
 | 5   | **Docs** — README this summary; Trail Log **v0.9.31**. Known gap: masks aren't persisted yet — `get_layer_png` serializes raw pixels only and the Convex archive is still single-layer, so masks survive undo/redo but not reload                                                                                                                                                                                                   | Complete |
 
-## v5.0 Change Summary — 2026-06-27
+## v5.0 Change Summary — 06-27-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Status   |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -398,7 +398,7 @@
 | 5   | **Ctrl+\ easter egg** — a confetti popper dialog celebrating the month's shipped features (67 in June, 90 lifetime, 24 releases) with highlighted feature icons                                                                                                                                                                                                                                                                                                                        | Complete |
 | 6   | **Docs** — README this summary; Trail Log **v0.9.32**                                                                                                                                                                                                                                                                                                                                                                                                                                  | Complete |
 
-## v5.1 Change Summary — 2026-06-28
+## v5.1 Change Summary — 06-28-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Status   |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -410,7 +410,7 @@
 | 6   | **Fixes** — Selection-marker cursor no longer shows the move icon; the backdrop checkerboard now extends exactly **10px** past the image and follows the theme; added a **WASM panic hook** (`console_error_panic_hook`) so Rust panics print a real message instead of "unreachable"                                                                                                                                                                                                                         | Complete |
 | 7   | **Docs** — README this summary; Trail Log **v0.9.33**                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Complete |
 
-## v5.2 Change Summary — 2026-06-28
+## v5.2 Change Summary — 06-28-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                   | Status   |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
@@ -419,7 +419,7 @@
 | 3   | **Cursor fix** — the brush-size ring is gated to the brush-family tools (`brush` + `effects`); `compress` (Resize), `arrow` (Layer Settings), and `ai` now keep the standard default arrow on the canvas and over the panels (no stray paint ring, including when the pointer is idle)                   | Complete |
 | 4   | **Docs** — README this summary; Trail Log **v0.9.35**                                                                                                                                                                                                                                                    | Complete |
 
-## v5.3 Change Summary — 2026-06-28
+## v5.3 Change Summary — 06-28-2026
 
 | #   | Change                                                                                                                                                                                                                                                                                                                                                                         | Status   |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
@@ -429,7 +429,7 @@
 | 4   | **`resize_pixels_filter`** — new stateless WASM export (nearest / bilinear / Catmull / Lanczos); used by the bench + as a general utility                                                                                                                                                                                                                                      | Complete |
 | 5   | **Docs** — README this summary; Trail Log **v0.9.36**; `SIMD_PLAN.md` annotated with status + measured speedups                                                                                                                                                                                                                                                                | Complete |
 
-## v5.4 Change Summary — 2026-06-28
+## v5.4 Change Summary — 06-28-2026
 
 | #   | Change | Status |
 | --- | ------ | ------ |
@@ -441,14 +441,14 @@
 | 6   | **Marketing deploy fix** — a repo-root `vercel.json` pins Vercel to `pnpm run build:marketing` → `marketing/dist`. The root `pnpm build` resolves to the app build (needs a WASM `pkg/` step Vercel doesn't run), so the root config overrides it to build only the marketing site | Complete |
 | 7   | **Docs sync** — README Tech Stack expanded (Zustand *coming soon*, Radix UI, Sonner, emoji-mart, JSZip, IndexedDB, Stripe, Replicate); File-Map adds `src/simd/` + `settings.rs`; the git-routine now tracks README + Change-summary + Trail | Complete |
 
-## v5.5 Change Summary — 2026-06-28
+## v5.5 Change Summary — 06-28-2026
 
 | #   | Change | Status |
 | --- | ------ | ------ |
 | 1   | **Gallery photo-switch race fix** — `handleSelectPhoto` ran three sequential awaits (save → loadPhotoEdit → loadFromSaved) with no concurrency guard, so overlapping selections could blit a stale photo to the canvas while the gallery highlighted another. A `selectSeqRef` latest-wins token, checked after every await (incl. inside `loadPhotoFromEntry`), now lets only the newest selection touch the canvas | Complete |
 | 2   | **PgUp/PgDn cycling fix** — `handleNext/PrevPhoto` computed the index from `activePhotoId` (React state, which lags the async image load), so repeated presses recomputed "next" from a stale current and stuck. A synchronous `activeIdRef` (advanced on every selection; kept in sync at select / add / delete / initial-load) now drives cycling | Complete |
 
-## v5.6 Change Summary — 2026-06-29
+## v5.6 Change Summary — 06-29-2026
 
 State-management foundation + storage investigation. All additive — the new
 Zustand stores are not yet consumed by AppShell, so this release changes no
@@ -465,7 +465,7 @@ builds on.
 | 6   | **Docs** — `State-Management.md`, `IndexedDB-Investigation.md`, `Service-Workers-Caching.md` (the SW one is investigation-only; no service worker ships yet). README docs index + Tech Stack updated | Complete |
 | 7   | **Deps** — `zustand@5` + `dexie@4` added to the `app` package (via the corepack `pnpm@11.7.0` workaround for the store-v11 lockfile) | Complete |
 
-## v5.7 Change Summary — 2026-06-29
+## v5.7 Change Summary — 06-29-2026
 
 Photo-switch performance fix (the user-reported bug) + a security/perf pass and
 planning docs. The performance fix and EXIF/share changes are user-visible; the
@@ -480,7 +480,7 @@ Zustand persistence + docs are groundwork.
 | 5   | **Zustand persistence + perf** — `useToolStore` now persists its pure sub-mode prefs (brush/effects/stamp/shapes mode); `useUIStore` persists only the master-bar tab (notice flags are session-scoped by design); the IndexedDB adapter de-dupes identical writes so dialog toggles don't churn the prefs blob. Performance playbook added to State-Management §7 | Complete |
 | 6   | **Docs** — `Architecture-Roadmap.md` (document-based-editor direction, prioritized, mapped onto the real repo — noting Rust already owns the document model), `docs/internal/Security-Hardening.md` (audit → repo), `OpenRaster-Export-Import.md` (grounded `.ora` plan) | Complete |
 
-## v5.8 Change Summary — 2026-06-29
+## v5.8 Change Summary — 06-29-2026
 
 The Zustand migration's payoff: `AppShell` now reads its UI / tool / gallery state
 from the stores instead of ~38 local `useState`s — plus a logged-in photo-switch
@@ -497,7 +497,7 @@ per-feature modules (see Architecture Roadmap).
 | 3   | **clippy CI fix** — the `if n > 0 { sum / n }` cell-average guards in `drawing.rs` (pixelate) + `filters.rs` (mosaic) tripped Rust 1.96's `manual_checked_ops`; folded into `checked_div` (behavior-identical, works on the older local clippy too — no `#[allow]`) | Complete |
 | 4   | **Docs** — README intro + a "state management" release note; `Architecture.md` "Client state (Zustand)" section; `Features.md` state bullet; `File-Map.md` `stores/` tree + `lib/` additions; marketing Hero copy | Complete |
 
-## v5.9 Change Summary — 2026-06-29
+## v5.9 Change Summary — 06-29-2026
 
 Two improvements to how an image session begins, plus the project's second
 committed subagent. The **Blank Canvas / New Document** panel is now organized by
@@ -519,7 +519,7 @@ tests), `tsc --noEmit`, and `vite build` (all green).
 > border. These are acceptable for the opt-in v1 and tracked for a follow-up alongside
 > multi-layer persistence.
 
-## v6.0 Change Summary — 2026-06-30
+## v6.0 Change Summary — 06-30-2026
 
 Image guides, a real canvas-size operation, and a UI-polish pass (skeletons + spinner).
 Verified by `cargo test` (30 lib tests incl. two new `resize_canvas` tests), `tsc --noEmit`,
@@ -541,7 +541,7 @@ non-destructive client-side overlay.
 > than risk a stale-delta resize. An artboard-on but single-layer doc has no solid
 > backing layer to repaint on a backing-color change.
 
-## v6.1 Change Summary — 2026-06-30
+## v6.1 Change Summary — 06-30-2026
 
 A polish release fixing the **import-canvas "jumbo" bug** from v6.0, plus spinner and
 reselect-list cleanups. Verified by `cargo test` (32 lib tests incl. two new
@@ -559,7 +559,7 @@ reselect-list cleanups. Verified by `cargo test` (32 lib tests incl. two new
 > called from the app (the artboard load now goes `load_image` + `set_artboard_border`) —
 > a harmless dead Rust path, prunable later.
 
-## v7.0 Change Summary — 2026-07-02
+## v7.0 Change Summary — 07-02-2026
 
 The biggest UI pass to date: every tool's settings panel was rebuilt around a shared
 `SectionHeader` (title + lightbulb tooltip) pattern, two tools swapped sub-features
@@ -588,7 +588,7 @@ paste-placement machinery for non-destructive per-layer scale/reposition. Verifi
 > "Transparent background" produces an actually-opaque white layer despite the
 > gallery thumbnail rendering it as transparent — not touched by this release.
 
-## v7.1 Change Summary — 2026-07-02
+## v7.1 Change Summary — 07-02-2026
 
 A crop bug fix plus the modal/button consolidation pass. Verified by `cargo test`
 (40 lib tests incl. the new crop regression test), `cargo clippy`/`cargo fmt`,
@@ -607,7 +607,7 @@ idle screens, and the migrated buttons (fresh load, zero console errors).
 > full-canvas (no content-bbox autofit yet); pre-existing: Blank Canvas
 > "Transparent background" produces an opaque white layer.
 
-## v7.2 Change Summary — 2026-07-02
+## v7.2 Change Summary — 07-02-2026
 
 A pricing-philosophy change (fundamental editing is free) plus a pen-tool fix.
 Verified by `cargo test` (40 lib tests), `cargo clippy`/`cargo fmt`, `tsc --noEmit`,
@@ -619,7 +619,7 @@ Verified by `cargo test` (40 lib tests), `cargo clippy`/`cargo fmt`, `tsc --noEm
 | 2   | **Pen Background fill applies to an already-drawn path** — the Bézier pen's Background fill was captured only at draw time (`add_bezier_annotation`), so reselecting a committed path and changing the Background did nothing (the fill mechanism itself works — verified: a fresh Solid path fills correctly). `update_bezier_annotation` (src/annotations.rs) extended from `(id, points)` to also take `(color_hex, stroke_width, fill_kind, fill_color_hex)` — mirroring `update_shape_annotation` — and `handlePenEditCommit` (AppShell) now passes the current Paint→Pen panel style on commit. So reselecting a pen path and adjusting the Background/stroke restyles it, including filling one drawn with Background: None. `stamp_tool.d.ts` shadow hand-synced; wasm rebuilt | Complete |
 | 3   | **Pricing sheets synced** — `marketing/src/sections/Pricing.tsx`: Demo plan card gains "3 layers / image"; the "Layers" row moved out of the "Projects & data (Convex)" category into "Editing tools (WASM — zero server cost)" as `demo=3 / free=3 / pro=unlimited` (client-side stack), reflecting that layers are free local editing, not a cloud feature | Complete |
 
-## v7.3 Change Summary — 2026-07-02
+## v7.3 Change Summary — 07-02-2026
 
 An internal refactor of the `AppShell` composition root — no user-visible behavior
 change. Verified by `tsc --noEmit`, `vite build`, and an in-browser QC pass (boot,
@@ -633,7 +633,7 @@ image load, text commit + undo, brightness/blur filters). Landed from the
 | 3   | **Window CustomEvents → store (Stage 4)** — the last two `window` events, `text-committed` and `text-annotations-changed`, replaced with store actions; `useTextTool` / `useDrawingTools` / `useCloneStamp` drive annotation sync through the store now. New `CustomEvent`s stay forbidden | Complete |
 | 4   | **Docs + housekeeping** — added `docs/LANGUAGE-TIER-ROADMAP.md` (advisory: which TS↔Rust tier moves are worth doing, and why); removed the standalone `bench.html` SIMD micro-bench (unused by the build; recoverable from git history) | Complete |
 
-## v7.4 Change Summary — 2026-07-02
+## v7.4 Change Summary — 07-02-2026
 
 The loading spinner no longer freezes under Reduced Motion, plus an animation
 SSOT tidy-up. Verified by `tsc --noEmit`, `vite build`, and an in-browser check —
@@ -645,7 +645,7 @@ the boot spinner's computed animation is `spin` / `running` even with the OS
 | 1   | **Spinner never freezes** — `components/ui/spinner.tsx` and the boot/canvas spinner now use a dedicated `.spinner-icon` class that keeps spinning under both OS `prefers-reduced-motion: reduce` and the in-app `.reduce-motion` toggle. Essential loading indicators are exempt from motion-reduction (WCAG 2.3.3) — a frozen spinner reads as a hung app. `ImageMetaPanel`'s pending icon moved onto the same class. *Decorative* `.animate-spin` still respects Reduced Motion | Complete |
 | 2   | **Animation SSOT — `settingsPanelMotion`** — the settings sub-panel enter/exit triple (`initial`/`animate`/`exit` with `quickSpring` + a 120 ms fade-up) had drifted into ~9 hand-copied inline copies (Paint ×4, Text ×2, Resize ×2, ImageMetaPanel). Now one `settingsPanelMotion` export in `lib/animations.ts`, spread at each site. Exact same values — no visual change | Complete |
 
-## v7.5 Change Summary — 2026-07-02
+## v7.5 Change Summary — 07-02-2026
 
 Originals storage cut over to a Dexie read-through adapter — invisible to users,
 reversible by design. Verified: `tsc --noEmit`, `vite build`, vitest (7/7 in the
@@ -660,7 +660,7 @@ legacy DB stays byte-identical.
 | 3   | **Kill switch + tests** — `USE_DEXIE_ORIGINALS` (`flags.ts`) reverts to legacy-only in one flag. vitest harness added (vitest + fake-indexeddb); 7 specs: copy-once, interrupt+retry, delete-both, union-dedupe, fresh-install, legacy-fixture round-trip, kill-switch routing. App `tsc` excludes specs (run via vitest) | Complete |
 | 4   | **ADR-001 (Draft)** — `docs/adr/001-originals-lazy-migration-to-dexie.md` with pre-mortem; legacy-DB deletion deferred to a separate future ADR ≥1 release out. `docs/adr/` + INDEX bootstrapped | Complete |
 
-## v7.6 Change Summary — 2026-07-02
+## v7.6 Change Summary — 07-02-2026
 
 CI-only maintenance — no app changes.
 
@@ -669,7 +669,7 @@ CI-only maintenance — no app changes.
 | 1   | **Node 22 → 24 in CI** — all four `actions/setup-node@v4` steps bumped to Node 24 (current LTS / runner default). The Node-20 deprecation warning in the logs comes from `rustsec/audit-check`'s own runtime, not our config — GitHub runs it on 24 regardless | Complete |
 | 2   | **`cargo-audit` job `checks: write`** — the job inherited the workflow's top-level `contents: read`, so `rustsec/audit-check` failed with "Resource not accessible by integration" when posting its check-run. Added job-level `checks: write` (kept `contents: read`) | Complete |
 
-## v7.7 Change Summary — 2026-07-02
+## v7.7 Change Summary — 07-02-2026
 
 Image encode + thumbnail moved to a Web Worker, with a mandatory main-thread
 fallback. Verified: `tsc --noEmit`, `vite build` (emits a `codec.worker` chunk),
@@ -683,7 +683,7 @@ full export-output check (dimensions/validity) is a follow-up.
 | 2   | **Call sites migrated + fallback** — the WebP/JPEG encode path (`exportImage.ts`, `useAutoCompress.ts`) and the thumbnail path (`workingCopy.ts` `makeThumbnailFromPixels`) route through the worker. **PNG export stays on Rust `encode_png_pixels`.** Every path keeps its main-thread function as a fallback; a warn-once guard logs `"codec worker unavailable, using main thread"` if the worker can't start | Complete |
 | 3   | **Safety** — the worker is probed with `ping()` before any pixel transfer (a broken worker never eats a caller's buffer); reuse sites copy-before-transfer; the worker is stateless per call, so concurrent gallery-import calls are safe without an explicit queue | Complete |
 
-## v7.8 Change Summary — 2026-07-08
+## v7.8 Change Summary — 07-08-2026
 
 Paste placement + history, SVG import, Compress panel reorder, ADR system.
 Verified: `cargo fmt/clippy/test` (40 passed), `tsc --noEmit`, `vite build`,
@@ -700,7 +700,7 @@ fixtures). WASM: 552,114 → 553,019 bytes (+905 B — two-step paste commit).
 | 4   | **Compress panel reorder** — bottom stack is now Apply Compression & Resize → Show A/B Compare → divider → Auto Compress (label + Compress Image / Compress All Images) | Complete |
 | 5   | **ADRs** — `docs/adr/` gains 002–007 (backfilled drafts imported from the adr-bundle, renumbered past the existing 001; INDEX carries a review note that 003/004/006 describe planned/unmerged architecture) and ADR-008 (SVG rasterize-at-import, with pre-mortem). INDEX.md updated | Complete |
 
-## v7.9 Change Summary — 2026-07-09
+## v7.9 Change Summary — 07-09-2026
 
 Docs-and-groundwork release, no user-visible change. Verified: `cargo
 test --all-features` (55 passed, incl. `tiles::`/`ops::` suites),
@@ -716,7 +716,7 @@ default/wasm32 build).
 | 3   | **`docs/Architecture.md` reconciled** — full rewrite describing what's actually live at v7.8/v7.9 (session-hook AppShell, Zustand stores, module-split WASM engine, SIMD128 kernels, codec worker + fallback, Dexie originals read-through, snapshot-based undo) with a separate "Planned" section for tiles/op-log, the tool registry, and a service worker. Also fixed a second stale claim: `useConvexHistory.recordAction()` no longer exists; replaced by `useEditPersistence.ts` + `convex/photoEdits.ts` | Complete |
 | 4   | **ADR-009 — COOP/COEP vs. Clerk spike** — timeboxed spike testing whether the cross-origin isolation headers needed for `wasm-bindgen-rayon` (parallel image processing) break Clerk sign-in. Empirically verified via live headless Chrome (raw DevTools Protocol, no new dependency) under both `require-corp` and `credentialless`: app boots, WASM loads, `crossOriginIsolated` is true, Clerk's sign-in UI and API calls are unaffected. Verdict: not blocked; recommends `credentialless`. Named gaps not yet tested: OAuth-popup sign-in, full authenticated session, post-auth Convex websocket behavior. `app/vite.config.ts` gained an **opt-in-only** `preview.headers` block gated behind a `SPIKE_COEP` env var — default `vite preview` behavior (the `imagehorse-qc` target) is unchanged unless that var is set | Complete |
 
-## v7.10 Change Summary — 2026-07-09
+## v7.10 Change Summary — 07-09-2026
 
 Four new Rust engine kernels + two real fixes + a marketing-content
 correction + one new finding from a full production QC pass. Verified:
@@ -739,7 +739,7 @@ values for each new Levels kernel.
 | 6   | **QC finding (not yet fixed): canvas border grows on compress→reload** — full browser QC pass (production preview, logged-out) found that a photo imported at 820×620 (default border) stays 820×620 through Apply Compression & Resize, but reopens at 840×640 with a visible black ring after a reload — a second, larger border baked on top of the first. Reproduces once per save cycle; same family as the v6.1 canvas-jumbo border bug, this time in the persistence/working-copy load path rather than import. Logged for a follow-up engine session; everything else in the QC pass (paint/undo pixel-exact, clone stamp, text, shapes, effects, compress, export, gallery persistence) passed clean with zero console errors | Open |
 | 7   | **Four new Levels kernels: Saturation, Shadows, Highlights, Sharpen** — new SIMD128+scalar kernels in `simd/color.rs`, delegated through `filters.rs`, exposed as `adjust_saturation`/`adjust_shadows`/`adjust_highlights`/`adjust_sharpen` on `ImageHorseTool` (each its own `self.snap(...)` undo entry), wired through `useCloneStamp.ts` → `ToolsSidebar.tsx` → `EffectsSettings.tsx`. **Saturation**: grayscale-lerp against pixel luminance (`out = L + (channel - L) * factor`), latching slider 0–300/100=neutral, same UX as Contrast. **Shadows/Highlights**: luminance-masked additive brightness — Shadows peaks at `(1-L)²` (dark tones), Highlights peaks at `L²` (bright tones), each tapering to ~0 outside its range; absolute sliders −100–100/0=neutral, reset-after-apply like Blur. **Sharpen**: standard unsharp mask (`out = original + amount*(original - blur(original))`) built on the existing separable Gaussian blur, fixed 2px radius, 0–100% slider mirroring Blur's UX. Verified via a headless-Chromium smoke test driving real slider input events against the production build and asserting exact pixel output (e.g. Saturation→0 on `(220,20,20)` → `(80,80,80)`); every new slider's undo reverts byte-for-byte and stays in sync after undo/redo. No filter-specific bench harness exists yet (only the gated `tiles` feature has one) — noted, not silently skipped. WASM: 553,016 → 556,102 bytes (+3,086 B / +0.56%) | Complete |
 
-## v7.11 Change Summary — 2026-07-09
+## v7.11 Change Summary — 07-09-2026
 
 OpenRaster (.ora) export/import + a Review-panel accessibility regression
 fix. Verified: `cargo fmt`/`clippy -D warnings`/`test` clean (71 tests),
@@ -760,7 +760,7 @@ rendered `[role="tooltip"]` content on hover), not just a visual check.
 | 5   | **Review panel toggle-row tooltips fixed** — `ReviewPanel.tsx`'s History/Layers/Reselect/Histogram section toggles lost their tooltip data in an earlier icon-only UI pass (commit `81d86f37`, `noIcons` → `compact`) and fell back to a bare native `title` attribute — not compact-view-specific, the same floating desktop Review panel has the identical row. `TOGGLES` now carries `tooltip: { label }` for each entry, correctly wired into `ToggleButtonGroup`'s existing (but previously unused-here) styled-`Tooltip` path | Complete |
 | 6   | **`ToggleButtonGroup` accessibility fix** — the shared button never set `aria-label` under any circumstance; in `compact` mode (icon-only, no visible `<span>{label}</span>`) this left every button with **no accessible name at all** for keyboard/screen-reader users, tooltip or not. Now always sets `aria-label={tooltip?.label ?? label}` — fixes every current and future `ToggleButtonGroup` caller, not just the Review panel row | Complete |
 
-## v7.12 Change Summary — 2026-07-09
+## v7.12 Change Summary — 07-09-2026
 
 Remove Canvas button, padlock icons on tier-gated AI buttons, and a merged
 Playwright e2e smoke suite. Verified: `tsc --noEmit` clean, production
@@ -772,7 +772,7 @@ build clean, 3/3 Playwright smoke tests passing.
 | 2   | **Padlock icons on tier-gated AI buttons** — `AISettings.tsx`'s three live-AI buttons (Remove Background, Extract Text, Remove Object) now render a `Lock` icon before the label whenever `!aiEnabled`, matching the padlock already used elsewhere for paid-tier gating. The gate itself (`aiEnabled` = signed-in + Paid, from `lib/tiers.ts`) was already correct — the buttons just went quietly `disabled:opacity-40` with no visual reason why | Complete |
 | 3   | **Playwright e2e smoke suite merged** — `e2e/smoke.spec.ts` + `e2e/fixtures/checker.png` + `playwright.config.ts` (self-contained `webServer`: builds and serves `vite preview` on port 4173). Covers boot, image load via file picker, and core tool interaction against the real production build. Brought in from the `test/playwright-smoke` worktree; one trivial `.gitignore` merge conflict (kept both the `*_PROMPT.md`/`runs-status.sh` block and the new Playwright-artifacts block) | Complete |
 
-## v7.13 Change Summary — 2026-07-09
+## v7.13 Change Summary — 07-09-2026
 
 Canvas background on export, relocated + finished: the setting moves from
 Settings → General to Settings → Layers and Canvas, and Remove Canvas now
@@ -791,7 +791,7 @@ on click, and the General tab no longer shows it (moved, not duplicated).
 | 3   | **`remove_layer` shrinks to content when the Background layer goes** — deleting the artboard's backing layer (bottom of the stack, named "Background") now also crops the document to its remaining content's tight bounding box via a new `shrink_to_content`, so the padded canvas that layer's fill occupied doesn't linger as excess transparent space in every export afterward. Ordinary (non-backing) layer deletions are untouched — verified by a dedicated test. `crop` refactored to share the same `crop_in_place` helper so this compound delete+shrink records as a single undo step | Complete |
 | 4   | **JS wiring: clipboard copy, download/export, and Share all read the preference** — `useCanvasActions.ts`'s `handleCopyToClipboard`/`handleExport` and `AppShell.tsx`'s `ShareButton` props all branch on `exportCanvasBackground`, using the new Rust exports' own reported width/height (not `stamp.state.width/height`) when it's off, since the excluded-background composite is a different, usually smaller, size | Complete |
 
-## v7.14 Change Summary — 2026-07-10
+## v7.14 Change Summary — 07-10-2026
 
 Privacy metadata scrubber, a real Diagnostics-window freeze fixed, a
 byte-exact replay-parity test harness for the tile engine, and a repo
@@ -826,7 +826,7 @@ post-merge (`fmt`/`clippy -D warnings`/`cargo test --features tiles` =
 92 passed, 3 correctly `#[ignore]`d / `cargo test` default = 60
 passed).
 
-## v7.15 Change Summary — 2026-07-10
+## v7.15 Change Summary — 07-10-2026
 
 The engine's first parallel kernel: rayon-parallelized Gaussian blur,
 composing with the existing SIMD128 row math, behind a new off-by-default
@@ -854,7 +854,7 @@ Rust toolchain + `-Z build-std` for a real wasm32+atomics build; (3)
 wiring `initThreadPool` into the app's actual init path once (1) and (2)
 exist. None of these three were started this session.
 
-## v7.16 Change Summary — 2026-07-11
+## v7.16 Change Summary — 07-11-2026
 
 The `ih-diag` diagnostics-overhaul worktree (open and referenced as
 "ongoing" since v7.14) is merged: the Alt+Delete Resources tab moves off
@@ -872,7 +872,7 @@ nothing on the Rust side moved).
 | 4   | **Reconciled with v7.15's `ThreadedBlurBenchRow`** — that component shipped independently onto the pre-rewrite `ResourceMonitor` while this branch was in flight (its own commit message flagged the eventual merge); carried over unchanged onto the new tiered props, since it never read `snap`/`diag` in the first place | Complete |
 | 5   | **`ih-diag`'s own copy of the FirstRunScreen z-index fix dropped as a no-op** — v7.14 had already shipped the identical fix (`BrandRevealScreen`'s `zIndexClass` prop, `FirstRunScreen` passing `z-panel`) to master while this branch was open; the two patches were byte-identical | Complete |
 
-## v7.17 Change Summary — 2026-07-11
+## v7.17 Change Summary — 07-11-2026
 
 The tile-wiring arc lands: the operation log goes from feature-gated
 scaffolding to a working undo engine with persistence, all behind
@@ -899,7 +899,7 @@ and most existing photos load as two-layer artboards — the activation
 gap is a known, logged decision for a future release. Full QC pass
 still owed before any switch defaults flip.
 
-## v7.18 Change Summary — 2026-07-12
+## v7.18 Change Summary — 07-12-2026
 
 Three tool fixes from the `ih-fixes` overnight run (branch
 `fix/bbox-copy-stamp-teardown-rename`, one commit each), all verified
@@ -914,7 +914,7 @@ every commit.
 | 2   | **Stamp state teardown on tool/sub-mode exit** — the last-selected stamp kept firing on every click after leaving stamp mode. Root cause in three places, worst being `useRedStampTool.pendingStamp`: set by event, never cleared, and routed into clicks even in Clone sub-mode. New `useStampTeardown` hook fires on tool deactivate + sub-mode switch and clears pending stamp, selected emoji, and the clone source (JS-side disarm in `useCloneStamp` — the engine has no `clear_source`; the disarm gates `begin_stroke` and aborts in-flight strokes; Alt+Click re-arms). Within-mode behavior untouched | Complete |
 | 3   | **"Clone Stamp" → "Stamps" (display label only)** — one string in `toolConfig.ts` feeds button text, tooltip, `title`, and `aria-label`, plus two ShortcutModal copies. Tool id `stamp`, shortcut 9, and persistence keys untouched. Marketing/docs mentions flagged for a separate pass, not edited | Complete |
 
-## v7.19 Change Summary — 2026-07-12
+## v7.19 Change Summary — 07-12-2026
 
 Session 2.0 of the tool-UI arc (branch `refactor/tool-mode-toggle`,
 overnight felix run) plus a marketing home-page truth pass. The
@@ -932,7 +932,7 @@ screenshots in `~/ai-repo/ih-toolui/qc-evidence-s20/`.
 | 3   | **Marketing home-page truth pass** — Hero: stale "v2.0" badge dropped, "No upload for demo" → "Free demo — nothing leaves your device", "~200KB WASM bundle" → real ~310 KB gzipped, "Real-time multi-device sync" → "Cloud edit sync when signed in". Features: AI card now says object removal + text extraction are live (card claimed "queued" for weeks), `.ora` interchange added to Format conversion, location-only GPS scrub added to Privacy. CTA: "no upload" → "nothing uploaded" | Complete |
 | 4   | **Engine-Roadmap pairing note** — Smart Brush + Magnetic Selection share one edge-detection core (build the gradient/edge map once in Rust, both features consume it); mirrored into the tool-arc plan (`ih-toolui/TOOL_ARC_PLAN.md`) under the Adjust & Select session | Complete |
 
-## v7.20 Change Summary — 2026-07-12
+## v7.20 Change Summary — 07-12-2026
 
 The command palette (WT3 of the three-worktrees plan, overnight felix
 run in `ih-cmd`), verified across multiple tools in a real browser
@@ -954,7 +954,7 @@ emoji font (`fc-list` = 0 matches) — the picker itself mounts fully
 | 3   | **Hot-toggle actions** (`313f71b`) — sub-mode jumps, live rulers/grid/theme via a `usePreferences` cross-instance broadcast (`lib/preferences.ts` — apply and the Convex pull now notify all hook instances), Settings-tab targeting via a `useUIStore.settingsRequest` signal, undo/redo through a `paletteActions` bridge registered from `useKeyboardShortcuts`. AppShell: zero lines changed; no new window CustomEvents | Complete |
 | 4   | **PARKING_LOT candidate logged** — the grandfathered `image-horse:open-settings` CustomEvent (Alt+S) can migrate to the new store signal | Complete |
 
-## v7.21 Change Summary — 2026-07-12
+## v7.21 Change Summary — 07-12-2026
 
 Stage 0 of the tile-wiring morning plan (paired desk session): the
 text-bubble-lands-wrong bug, root-caused by in-browser pixel
@@ -980,7 +980,7 @@ build clean.
 | 2   | **Symmetric ink-anchor mapping in `useTextTool`** — commit stores `engine(x,y) = overlayPos + cssPad − inkOffset`; `editAnnotation` applies the exact inverse so re-edit cycles are drift-free. Applied only for `background_kind 0` (plain text) — bubble/rect kinds anchor the tile, parked as a separate WYSIWYG item. Overlay CSS padding now flows from shared `TEXT_OVERLAY_PAD_X/Y` constants (`useTextTool` → CanvasArea) so the mapping can't silently desync from the box's real layout | Complete |
 | 3   | **Parked, found en route** — text box lingers (neither commits nor closes) when switching tools with it open; no-change re-edit commits push a redundant undo snapshot; bg-kind overlay WYSIWYG. All in PARKING_LOT.md | Complete |
 
-## v7.22 Change Summary — 2026-07-13
+## v7.22 Change Summary — 07-13-2026
 
 Four parallel changesets landing together: byte-budget compression +
 gallery range-select, the Align-grid repair + dark-mode elevation, the
@@ -1011,7 +1011,7 @@ Ctrl+Z after typing is a visual no-op. Small engine fix; in PARKING_LOT.
 `(x, y) = overlay ink − text_ink_offset_bg`) is now the contract across
 plain/rect/bubble text on both the commit and re-edit paths.
 
-## v7.23 Change Summary — 2026-07-13
+## v7.23 Change Summary — 07-13-2026
 
 Tool-arc session 2.6: **Edit and Transform → "Adjust & Select"**, the
 selection tools consolidated into it, and a shared Rust edge-detection
@@ -1053,7 +1053,7 @@ rehydrates to `{}`, so no migration is required. Verified: compress 12
 photos, badges appear (-93% … -98%), reload, all 12 come back identical.
 
 
-## v7.24 Change Summary — 2026-07-13
+## v7.24 Change Summary — 07-13-2026
 
 **Persistent undo (`ih_oplog_persist`, still OFF by default): two silent
 data-loss paths closed.**
@@ -1098,7 +1098,7 @@ premise nobody has verified on a real gallery. It carries a 5-step gallery check
 that gates Accepted — the layers-then-reload and AI-then-reload cases are the two
 that would have lost real work.
 
-## v7.25 Change Summary — 2026-07-13
+## v7.25 Change Summary — 07-13-2026
 
 Two features, each standing on something built earlier: v7.23's shared edge core,
 and v7.19's command-palette action registry.
@@ -1170,7 +1170,7 @@ stay **Draft** pending the human canvas checks — lasso feel, and back/forward.
 **ADR numbering note:** both features were built in parallel worktrees and both
 drafted an ADR-014. Routing was renumbered to **015** on landing.
 
-## v7.26 Change Summary — 2026-07-13
+## v7.26 Change Summary — 07-13-2026
 
 Decisions, not features. Two of them, plus the retirement of the project's
 longest-running open question.
@@ -1250,7 +1250,7 @@ one thing: the fill layer. Display label only — internal ids (`blankMode`,
 
 tsc clean · 122 tests · app + marketing builds green.
 
-## v7.27 Change Summary — 2026-07-13
+## v7.27 Change Summary — 07-13-2026
 
 **ADR-016 implemented: the op log activates on a DEFAULT document.** The
 structural blocker found in v7.26 is gone. Ships behind unchanged OFF flags —
@@ -1311,7 +1311,7 @@ plumbing.
 ADR-016 stays **Draft** pending the real-gallery dogfood check — which, for the
 first time, will actually exercise the op log on a normal photo.
 
-## v7.28 Change Summary — 2026-07-13
+## v7.28 Change Summary — 07-13-2026
 
 **The op-log/tile engine was never compiled into the shipped WASM.** This release
 puts it in the binary (ADR-017) and verifies the whole chain end-to-end in a real
@@ -1385,7 +1385,7 @@ has now executed in a browser exactly once, locally. The Phase-1 dogfood
 (`~/claude-runs/DOGFOOD_default-flip.md`) is now meaningful for the first time,
 and it is what earns the default.
 
-## v7.29 Change Summary — 2026-07-13
+## v7.29 Change Summary — 07-13-2026
 
 Bug-fix release. Four defects, three of them found by the user dogfooding, one of
 them shipped by me four releases ago.
@@ -1462,7 +1462,7 @@ below which it will not shrink a photo chasing the number.
 · tsc clean · wasm 731,595 B (unchanged — the new Rust is tests only) · app +
 marketing builds green.
 
-## v7.30 Change Summary — 2026-07-13
+## v7.30 Change Summary — 07-13-2026
 
 The dogfood's first finding, and it was a real one.
 
@@ -1536,7 +1536,7 @@ never reach the image. Paint with it closed, then open it to read the gauge.
 `cargo fmt --check` · `clippy -D warnings` · **142 Rust tests** · **123 TS tests**
 · tsc clean · app + marketing builds green. Flags unchanged, still OFF.
 
-## v7.31 Change Summary — 2026-07-13
+## v7.31 Change Summary — 07-13-2026
 
 Diagnostics, sharpened by the week's debugging. Three rows in the Alt+Delete panel,
 each one paid for in hours.
@@ -1602,7 +1602,7 @@ Document  2 layers · 1 content · on "Photo"
 `cargo fmt --check` · `clippy -D warnings` · **142 Rust tests** · **123 TS tests** ·
 tsc clean · app + marketing builds green. Flags unchanged, still OFF.
 
-## v7.32 Change Summary — 2026-07-13
+## v7.32 Change Summary — 07-13-2026
 
 **Edits were not being persisted.** The dogfood's real finding — and it is not the
 op log, which behaved exactly as designed throughout.
@@ -1683,7 +1683,7 @@ tsc clean · **123 TS tests** · **142 Rust tests** · app + marketing builds gr
 Op-log flags unchanged, still OFF — this fix is independent of them and helps every
 user today.
 
-## v7.33 Change Summary — 2026-07-14
+## v7.33 Change Summary — 07-14-2026
 
 **A second data-loss bug, caught before it shipped.** Before flipping the op-log
 undo/persistence flags to default ON, the same build was A/B'd: flags off vs. flags
@@ -1710,7 +1710,7 @@ and hands the user back an older image, silently."
 
 Note for the record: ADR-016's canvas-metadata field (pad, size, RGBA on the
 keyframe) was **not** missing, as first suspected — it shipped in `df5ee04` on
-2026-07-13. The bug was the stale base underneath it, not an absent field.
+07-13-2026. The bug was the stale base underneath it, not an absent field.
 
 ### The fix
 
@@ -1752,7 +1752,7 @@ Feature flags — `ih_tiles_flush` / `ih_oplog_undo` / `ih_oplog_persist` — re
 OFF by default. This fix removes one of the two known blockers on flipping them;
 the real-gallery check (ADR-016) is still outstanding.
 
-## v7.34 Change Summary — 2026-07-16
+## v7.34 Change Summary — 07-16-2026
 
 | #   | Change                                                        | Status                                  |
 | --- | ------------------------------------------------------------- | --------------------------------------- |
@@ -1778,7 +1778,7 @@ the real-gallery check (ADR-016) is still outstanding.
 
 ---
 
-## v7.35 — 2026-07-16
+## v7.35 — 07-16-2026
 
 **The new site is now the site.** The five-page build that shipped last version as
 `marketing-two/` is ported to React and has replaced `marketing/`. The staging
@@ -1828,7 +1828,7 @@ versions; the trail log knows 82.
 
 ---
 
-## v7.36 — 2026-07-17
+## v7.36 — 07-17-2026
 
 **The op log is on by default.** The four-check A/B passed and the three
 switches (`ih_tiles_flush`, `ih_oplog_undo`, `ih_oplog_persist`) flipped from
@@ -1864,7 +1864,7 @@ stroke → "recording · 1/1 ops · PERSISTED 1 chunk" → reload → "restored"
 2068×1243 with the Canvas layer intact → Ctrl+Z moves the op cursor to 0/1.
 Engine gates: fmt, clippy `-D warnings`, 169 tests incl. the new parity pin.
 
-## v7.37 — 2026-07-18
+## v7.37 — 07-18-2026
 
 **The Features page sidebar got redesigned.** The rail listing all 40 features
 was flat text with no icons, sitting flush against the page edge, and its two
@@ -1883,7 +1883,7 @@ icon per group and per feature, a badge-style count, and a filled active row.
 succeeds, manual pass in Chrome at desktop width plus 320/375/414/768px — no
 horizontal overflow, scrollspy and the collapse both hold up.
 
-## v7.38 — 2026-07-18
+## v7.38 — 07-18-2026
 
 **PatchMatch object removal merges to master, still off by default.** Day
 one of a multi-day arc: a scalar PatchMatch nearest-neighbor-field kernel
@@ -1903,7 +1903,7 @@ and a multi-resolution pyramid (day 3) are next.
 `vitest`, production build. Default (flag-off) wasm is byte-count-identical
 to the pre-merge baseline; flag-on grows the binary by 6,585 bytes (+0.90%).
 
-## v7.39 — 2026-07-18
+## v7.39 — 07-18-2026
 
 **The AI tool is relabeled Eraser, and its panel is consolidated.** Tool id
 stays `ai` internally (shortcuts, persistence, routing untouched) — only
@@ -1923,7 +1923,7 @@ in one panel.
 `cargo test` 96/96 passing (app-side `vitest` 164/164), production build
 succeeds against the default wasm.
 
-## v7.40 — 2026-07-18
+## v7.40 — 07-18-2026
 
 **The three persisted Zustand stores stopped trusting IndexedDB blindly.**
 An audit of `useToolStore` / `useUIStore` / `useGalleryStore` found that
@@ -1946,7 +1946,7 @@ through a real page reload via IndexedDB, and canvas routing
 (`useEffectiveTool`) keeps sending the brush eraser regardless of which
 panel tile is selected.
 
-## v7.41 — 2026-07-19
+## v7.41 — 07-19-2026
 
 **The app shell gets a precache-only service worker, merged dark.** Every
 visit re-downloaded the full shell — ~3.6 MB across 9 assets, including the
@@ -1977,7 +1977,7 @@ eliminated. Decision recorded in
 `serviceWorker` in the emitted bundle. `tsc --noEmit` clean, 184/184 vitest
 passing, production build succeeds.
 
-## v7.42 — 2026-07-22
+## v7.42 — 07-22-2026
 
 **The lint gate becomes real.** The definition of done in `CLAUDE.md` has
 listed `npx eslint app/src --max-warnings 0` for months. There was no
@@ -2034,7 +2034,7 @@ ESLint is the first checker to read them; 3 of the 26 errors were there.
 **Verified**: `pnpm lint` reports 0 errors / 62 warnings, `tsc --noEmit`
 clean, 184/184 vitest passing, app and marketing production builds succeed.
 
-## v7.43 — 2026-07-23
+## v7.43 — 07-23-2026
 
 **The Selection tool overhaul — magnetic lasso, "place on a new layer", and a
 panel that matches Paint.** The magnetic lasso (live-wire, shortest-path over
@@ -2071,7 +2071,7 @@ tiles / patchmatch, engine tests pass; `tsc --noEmit` clean, eslint 0 errors /
 WASM 735,865 B (+1,192 over the v7.42 baseline — the new `selection_to_new_layer`
 export, the mask-clear SIMD kernel, and the text-shadow fallback branch).
 
-## v7.44 — 2026-07-23
+## v7.44 — 07-23-2026
 
 **Select becomes a real tool — its own button, canvas-first, every step
 undoable.** Selection had lived inside "Adjust & Select" behind a
@@ -2106,7 +2106,7 @@ errors / 61 warnings, 198/198 vitest, production build succeeds. Shipped WASM
 743,834 B (+7,969 over v7.43 — marquee producers, selection-carrying
 snapshots, history labels).
 
-## v7.45 — 2026-07-24
+## v7.45 — 07-24-2026
 
 **See what a selection will grab before you commit to it.** Pick the Select
 tool, hover over the image, and hold a modifier: the region a click *would*
@@ -2134,7 +2134,7 @@ warnings, 198/198 vitest, app + marketing production builds succeed. Shipped
 WASM 745,691 B (+1,857 over v7.44 — the preview export and its shared mask
 core).
 
-## v7.46 — 2026-07-24
+## v7.46 — 07-24-2026
 
 **The Magic Eraser launches — and so, it turns out, does the engine.** Brush
 over an unwanted object with the Eraser tool's Magic mode (or select it and
@@ -2167,7 +2167,7 @@ errors / 61 warnings, 201/201 vitest; app + marketing production builds
 succeed. Shipped WASM 753,713 B (+7,995 over v7.45 — the PatchMatch kernel,
 in the binary users download for the first time).
 
-## v7.47 — 2026-07-25
+## v7.47 — 07-25-2026
 
 The Select tool's six modes become one mutually-exclusive list. Rectangle and
 Ellipse used to be a separate "drag shape" setting living beside the four click
@@ -2202,7 +2202,7 @@ is entirely app-side.
 Export confirmed by hand). Three findings parked, of which one — `ShortcutModal`
 listing ten tools and omitting Select — is resolved by Select going keyless.
 
-## v7.48 — 2026-07-25
+## v7.48 — 07-25-2026
 
 A repair-only pass: no features, nothing user-visible changes. Two of the four
 items turned out to be different problems than the brief described, and both are
@@ -2228,7 +2228,7 @@ ratchet were each tested in BOTH directions — passing at baseline and failing
 when they should. Engine **753,713 → 753,582 B (−131)**: the panic machinery the
 six unwraps were emitting.
 
-## v7.49 — 2026-07-25
+## v7.49 — 07-25-2026
 
 The clonestamp-split: `useCloneStamp.ts` (1,467 LOC, ~62 returned callbacks,
 17 importers, fallow's #3 refactoring target) decomposed into domain hooks.
@@ -2259,7 +2259,7 @@ warnings), 211/211 vitest, build:all.
 memoization with a render-count proof. Bigger than all five extractions
 combined and touches the files the toolbar arc is reshaping.
 
-## v7.50 — 2026-07-26
+## v7.50 — 07-26-2026
 
 | #   | Change | Status |
 | --- | -------- | -------- |
@@ -2277,7 +2277,7 @@ above baseline. The CI fix was verified the honest way — `pkg/` moved aside to
 reproduce the red, then `build:all` → `test` from that same state: 217 → 224
 passing.
 
-## v7.51 Change Summary — 2026-07-26
+## v7.51 Change Summary — 07-26-2026
 
 | #   | Change | Status |
 | --- | -------- | -------- |
@@ -2316,7 +2316,7 @@ routes ↔ palette ↔ dispatch contract test is likewise unwritten. Both are th
 next session's work, and both are logged in `docs/toolbar-migration-map.md`
 alongside the ORPHAN/AMBIGUOUS list.
 
-## v7.52 Change Summary — 2026-07-26
+## v7.52 Change Summary — 07-26-2026
 
 | #   | Change | Status |
 | --- | -------- | -------- |
@@ -2345,7 +2345,7 @@ vitest** (17 files, +8), production build succeeds.
 **Deferred**: ADR-023, and the approved `Ctrl+K`-then-letter chord for
 sub-tools (letter scoped to the active group).
 
-## v7.53 Change Summary — 2026-07-26
+## v7.53 Change Summary — 07-26-2026
 
 | #   | Change | Status |
 | --- | -------- | -------- |
@@ -2373,7 +2373,7 @@ and I can't is how you ship a second bug. Carried to the next session.
 
 **Deferred**: ADR-023, and the approved `Ctrl+K`-then-letter chord for sub-tools.
 
-## v7.54 Change Summary — 2026-07-27
+## v7.54 Change Summary — 07-27-2026
 
 | #   | Change | Status |
 | --- | -------- | -------- |
@@ -2392,7 +2392,7 @@ and I can't is how you ship a second bug. Carried to the next session.
 | 13  | Its feature chips missed the entire five-group toolbar arc. Refreshed newest-first, and kept app-facing only — the site's ⌘K feature search is the obvious trap, since the editor's own palette is `Alt+,` and a chip pointing at ⌘K would name something the user cannot find | Complete |
 | 14  | **Ctrl+`\` added to the shortcut modal.** It was bound in `useKeyboardShortcuts` and listed nowhere — a key combination nothing in the app admitted existed | Complete |
 
-| 15  | **The contribution squares are generated after the release commit, not before it.** `gen-trail-data.mjs` reads `git log`, so running it during doc-prep always leaves the shipping day blank — normally invisible, but 2026-07-27 was a Monday opening a fresh week column (`Trail.tsx` starts each column on the Sunday on or before), so the whole column read as a dead week. Regenerated post-commit: 277 commits, 52 active days, through 2026-07-27 | **FIXED** |
+| 15  | **The contribution squares are generated after the release commit, not before it.** `gen-trail-data.mjs` reads `git log`, so running it during doc-prep always leaves the shipping day blank — normally invisible, but 07-27-2026 was a Monday opening a fresh week column (`Trail.tsx` starts each column on the Sunday on or before), so the whole column read as a dead week. Regenerated post-commit: 277 commits, 52 active days, through 07-27-2026 | **FIXED** |
 | 16  | Consequence worth knowing: the celebration counts are derived from `releases.ts`, so any entry added at release time shifts them. July closed at **160 entries / 451 all-time** once this row's own trail entry landed | Recorded |
 
 **Verified**: marketing `tsc -b` clean and build succeeds; app `tsc --noEmit`
@@ -2407,7 +2407,7 @@ every `Ctrl`-chord at once rather than hand-adding rows one at a time.
 
 **Deferred**: ADR-023, and the approved `Ctrl+K`-then-letter chord for sub-tools.
 
-## v7.55 Change Summary — 2026-07-27
+## v7.55 Change Summary — 07-27-2026
 
 | #   | Change | Status |
 | --- | -------- | -------- |
@@ -2444,7 +2444,7 @@ release per the project's definition of done — and it was already outstanding.
 
 **Deferred**: ADR-023, and the approved `Ctrl+K`-then-letter chord for sub-tools.
 
-## v7.56 Change Summary — 2026-07-27
+## v7.56 Change Summary — 07-27-2026
 
 | #   | Change | Status |
 | --- | -------- | -------- |
@@ -2477,7 +2477,7 @@ decision, not a 2am one.
 **Gates**: app `tsc --noEmit` clean, eslint **0 errors / 59 warnings**,
 **233/233 vitest** across 17 files; marketing `tsc -b` clean + build.
 
-## v7.57 Change Summary — 2026-07-27
+## v7.57 Change Summary — 07-27-2026
 
 | #   | Change | Status |
 | --- | -------- | -------- |
@@ -2510,7 +2510,7 @@ edits or the canvas stopped showing them.
 **Gates**: app `tsc --noEmit` clean, eslint **0 errors / 59 warnings**,
 **233/233 vitest** across 17 files; marketing `tsc -b` clean + build.
 
-## v7.58 Change Summary — 2026-07-28
+## v7.58 Change Summary — 07-28-2026
 
 | #   | Change | Status |
 | --- | -------- | -------- |
@@ -2549,7 +2549,7 @@ edits or the canvas stopped showing them.
 | 33  | Which is why a collector must not be bolted on next: a mark-and-sweep would fix the leak while leaving the sharp edge. The audit computes the mark phase already, so the doc lays out the bounded decision (sweep vs refcount, fix the eager deletes first, whether `uploadKey` is a root) | Recorded |
 | 34  | Also surfaced by the run: the legacy `image-horse-originals` database **does not exist** on this profile — originals live in `image-horse-dexie/originals`, so `db.ts`'s "NEW, parallel database … does NOT touch the three live hand-rolled stores" header is now stale for originals (`photos`/`workingCopies` really are still empty). No UI surface added: `DiagnosticLogOverlay.tsx` is mid-change for the Dexie upgrade guard and this had no business touching it | Recorded |
 
-## v7.59 Change Summary — 2026-07-29
+## v7.59 Change Summary — 07-29-2026
 
 | #   | Change | Status |
 | --- | -------- | -------- |
@@ -2573,7 +2573,7 @@ edits or the canvas stopped showing them.
 | 18  | Residual gap, accepted and parked: if a block persists, the app still waits with only a Diagnostics entry the user has no reason to open. The fix is a timeout raising MultiTabScreen's shape, not a new modal — its own change | Recorded |
 | 19  | **OPEN-1 answered, diagnosis only — no `convex deploy` run.** The v7.56 issuer fix **did** reach production: probed the running `brave-ant-608` with an unsigned JWT, which needs no credentials, and read which failure came back. An unconfigured issuer returns `NoAuthProvider` **and enumerates the configured providers**; both `grateful-dingo-89` and `amazed-akita-72` are listed. Share links are fixed in prod | **VERIFIED** |
 | 20  | **The tier is still broken, for an unrelated reason.** `users.upsert` keys rows on `identity.subject`, the per-instance Clerk user id — so one human across two Clerk instances is two Convex rows. The live deployment holds a `pro` row under the local-dev subject and a `free` row under the production subject, same person, same address. The live site authenticates as the `free` one | **STILL BROKEN** |
-| 21  | So paid accounts ARE served free-tier caps in production (gallery 24 not 100, Replicate AI off) — not because the lookup fails but because it succeeds against the wrong row. No client gating bug remains; v7.50's `useRealTier` wiring is what makes this visible rather than silent. Both rows were last written 2026-07-27, which is itself evidence the issuer fix works | Recorded |
+| 21  | So paid accounts ARE served free-tier caps in production (gallery 24 not 100, Replicate AI off) — not because the lookup fails but because it succeeds against the wrong row. No client gating bug remains; v7.50's `useRealTier` wiring is what makes this visible rather than silent. Both rows were last written 07-27-2026, which is itself evidence the issuer fix works | Recorded |
 | 22  | **Also found: the real production deployment (`pastel-alligator-180`) has no auth providers configured at all** — same probe returns the short form with no provider list. That is a live trap for "point the live site at production": doing so without deploying `auth.config.ts` there first would go from "wrong user row" to "not authenticated at all", looking exactly like the original bug returning | Recorded |
 | 23  | Findings written to `docs/internal/share-links-auth-mismatch.md` under a dated heading, with the credential-free re-check command. Identifiers truncated and email addresses omitted deliberately — this repository is public | Complete |
 | 24  | **#14 — `exportFormat` and `quality` are remembered.** They were `useState` in AppShell, so every reload silently reset them to JPEG at 75 and the user re-picked their format on every visit. Now persisted in `useToolStore` beside the sub-mode prefs — same "remember what I picked" contract, no engine coupling, so nothing to sync into WASM on rehydrate | **FIXED** |
@@ -2587,7 +2587,7 @@ edits or the canvas stopped showing them.
 | 32  | Counted in the order the file's comment requires — the release being cut has to be IN `releases.ts` before the count runs, or the popper ships a release behind its own changelog. The trail entry for this refresh was added first, then the numbers re-derived to include it | Recorded |
 | 33  | The eight feature chips were left as they are: they are a curated list of July's headline **app-facing features**, and v7.58/v7.59 were mostly fixes and a data-loss repair. "Export format and quality are remembered" is the one plausible new chip — a curation call, not a derived number, so it is flagged rather than slipped in | Recorded |
 
-## v7.60 Change Summary — 2026-07-29
+## v7.60 Change Summary — 07-29-2026
 
 | #   | Change | Status |
 | --- | -------- | -------- |
@@ -2621,13 +2621,13 @@ edits or the canvas stopped showing them.
 | 28  | No third instance of the pattern: `subscriptions.fulfill` patches **both** the `subscriptions` row and `users.tier`, and the UI (`useRealTier` → `users.me`; `SubscriptionButton` → `users.me` + `subscriptions.getByUser`) reads exactly that field. Panel and server enforcement come from one place | Verified |
 | 29  | Also checked because it would have outranked the investigation: `setMyTier` is **properly gated** on the `ADMIN_EMAIL` env var and throws for everyone else *and* when the var is unset. Not a self-serve tier setter | Verified |
 | 30  | Not verified, and stated as such: the unused production deployment was not read (the Convex MCP marks it read-only and refuses `data`), and the **Clerk user count in `amazed-akita-72` is Chris's to check** — the verdict covers billing, not accounts, and switching instances does not migrate Clerk users | Recorded |
-| 31  | **Documentation audit — all 15 linked docs reviewed.** Six had gone untouched since 2026-06-28/29, i.e. roughly 25 releases. **Nothing was deleted**: every one still has a live purpose. Four were actively wrong and are fixed; one was missing the most urgent item in the repo | **FIXED** |
+| 31  | **Documentation audit — all 15 linked docs reviewed.** Six had gone untouched since 06-28-2026, i.e. roughly 25 releases. **Nothing was deleted**: every one still has a live purpose. Four were actively wrong and are fixed; one was missing the most urgent item in the repo | **FIXED** |
 | 32  | **`Keyboard-Shortcuts.md` was actively misleading** — it still documented the pre-restructure ten-tool digit row (`1`–`0`, "Resize→…→Clone→Emoji") when digits have selected the five GROUPS since the toolbar restructure and 6–0 are unbound. Three more rows were wrong: `Alt + U` (now `Alt + N`), `Alt + [` / `Alt + ]` (now `Ctrl + [` / `Ctrl + ]`), and `Alt + S` (now Open Settings, not Rotate). Rewritten against the real bindings, with the in-app modal named as the source of truth and the missing entries added (`Alt + ,`, `Ctrl + C`, `Ctrl + \`) | **FIXED** |
 | 33  | **`OpenRaster-Export-Import.md` said "planning only — not implemented ... the serializer does not exist yet".** It shipped: `lib/openraster/{export,import,stackXml,types}.ts`, wired into the Export tab via `exportOra` / `importOraAsNewPhoto`. Re-headed as SHIPPED, with the plan text kept because the reasoning is still the design | **FIXED** |
 | 34  | **`State-Management.md` §6 listed four persisted `useToolStore` keys.** It is eight — `textMode`/`batchMode` joined at the restructure and `exportFormat`/`quality` in #14. Corrected, with a pointer to the drift test that pins the set | **FIXED** |
 | 35  | **`IndexedDB-Investigation.md` described `image-horse-originals` as a live store.** The GC audit measured that database as **not present** — originals live in `image-horse-dexie/originals` because `USE_DEXIE_ORIGINALS` is on. Correction note added; the rest of the page holds (`photos`/`workingCopies` really are empty and the gallery list really is still the hand-rolled manifest) | **FIXED** |
 | 36  | **`Architecture-Roadmap.md` cited AppShell at ~3,245 lines.** Now 3,314, and the number is more interesting than the drift — it grew while being dismantled. Updated with a pointer to the entropy report | **FIXED** |
-| 37  | **🔴 URGENT, and it was not in the security doc at all: the Convex JWT signing key still needs rotating.** Exposed by `npx convex env list` on 2026-06-26 and tracked only in session notes since — the wrong place for the most urgent item on the list. Added as `docs/internal/Security-Hardening.md` 🔴 #0, with the "never run that command again, use `convex env get <NAME>`" warning and a pointer to fold it into the Clerk/Convex consolidation decision | **FIXED (documented)** |
+| 37  | **🔴 URGENT, and it was not in the security doc at all: the Convex JWT signing key still needs rotating.** Exposed by `npx convex env list` on 06-26-2026 and tracked only in session notes since — the wrong place for the most urgent item on the list. Added as `docs/internal/Security-Hardening.md` 🔴 #0, with the "never run that command again, use `convex env get <NAME>`" warning and a pointer to fold it into the Clerk/Convex consolidation decision | **FIXED (documented)** |
 | 38  | Re-checked rather than assumed: `validateUpload` and `sanitizeFilename` are both still **unwired**, so those security items remain open exactly as written. The README doc index gained the three investigation docs written this week (entropy, GC audit, auth mismatch), which existed but were unreachable from it | Verified |
 | 39  | **ADR backlog cleared — four records, no decisions.** ADR-023 (the toolbar is five groups), ADR-025 (focus is its own visual channel), ADR-026 (non-React module state reaches React via `useSyncExternalStore`), ADR-027 (collecting originals uses a derived reachable set, not a stored refcount). All written after the fact for calls already made and shipped; all land as **Draft** for a human to accept | **New** |
 | 40  | **024 was deliberately skipped, not missed** — it is claimed by the engine-in-a-worker draft on `spike/engine-worker`, which is not on master. Numbering it here would have collided on merge. The INDEX carries a reserved row saying so | Recorded |
@@ -2644,7 +2644,7 @@ edits or the canvas stopped showing them.
 | 51  | **OPEN — the same canvas coordinate mapping is still hand-written in eight more places** (`useColorPicker`, `useTextTool`, `useEngineCore`, `useEmojiTool`, `useDrawingTools`, `useRedStampTool`, `CanvasArea`, `useSelectionActions`). They vary just enough — `Math.floor`, `rect` vs `r` — to fall under fallow's clone threshold, which is why it only ever flagged three of eleven. One target per session; each is a one-line swap now | Recorded |
 | 52  | **OPEN — `npx tsc --noEmit` from the repo root checks nothing.** CLAUDE.md's Commands block and the Definition of Done both name it, but there is no root `tsconfig.json` — tsc finds no inputs and prints its help banner. The same shape as the dead eslint gate CLAUDE.md warns about at length. Not urgent: `.githooks/pre-push` runs `pnpm --filter stamp-tool exec tsc -b`, so the repo is guarded and only the documented command is wrong | Recorded |
 
-## v7.61 Change Summary — 2026-07-31
+## v7.61 Change Summary — 07-31-2026
 
 | #   | Feature                                                   | Status                                   |
 | --- | --------------------------------------------------------- | ---------------------------------------- |
@@ -2661,27 +2661,27 @@ edits or the canvas stopped showing them.
 | 11  | **Two hue-binning bugs, caught by the tests before release.** The 12 bin names were off by one against the 30° centers — "gold" had been slipped in at index 2, rotating the whole wheel — so pure blue came out `sky` and foliage came out `lime`. Fixed the table, not the tests | **FIXED** |
 | 12  | `subject == color` is reachable (a blue sky scores both the `sky` hue bin and the `sky` subject); the slug drops the duplicate rather than emitting `sky-sky` | Complete |
 | 13  | **The `portrait` subject over-fires on warm scenes.** Kovac's skin rule fires on any warm mid-tone, so beige stucco and sunlit stone read as skin — a white car against a beige wall came out `orange-portrait`. Guards added (`kind == "photo"`, `detail != "smooth"`, threshold 0.14 → 0.18) with a regression test pinning the flat-warm-wall case | Partial |
-| 14  | ~~OPEN — those tightened thresholds were never re-measured.~~ **RE-MEASURED 2026-08-01 against the same 12 bundled sample photos, and the tightening is very nearly inert.** Exactly ONE of the 12 changed: #10 `orange-portrait` → `orange-smooth`. Neither of the two images it was aimed at moved — #04 (white car / beige wall) and #06 (stone and tree) are still `orange-portrait`. The one true positive, #01, kept its tag, so the change does no harm; it just does almost nothing | **MEASURED** |
+| 14  | ~~OPEN — those tightened thresholds were never re-measured.~~ **RE-MEASURED 08-01-2026 against the same 12 bundled sample photos, and the tightening is very nearly inert.** Exactly ONE of the 12 changed: #10 `orange-portrait` → `orange-smooth`. Neither of the two images it was aimed at moved — #04 (white car / beige wall) and #06 (stone and tree) are still `orange-portrait`. The one true positive, #01, kept its tag, so the change does no harm; it just does almost nothing | **MEASURED** |
 | 14a | Why, from a diagnostic pass (pattern `{n}-kind-{kind}-subj-{subject}-det-{detail}` applied to the whole gallery so every classification is readable): **all 12 samples are `kind == "photo"`**, so that guard excluded nothing, and **`detail` is empty for 10 of the 12** — only #10 and #12 read `smooth`. So `detail != "smooth"` could only ever have affected #10, and it did. The 0.14 → 0.18 threshold raise moved **nothing at all**: #04, #06 and #09 all still clear 0.18 | Recorded |
 | 14b | **STOPPED HERE deliberately.** The instruction was to tune from evidence or not at all, and the evidence says a threshold is the wrong instrument: warm stone and beige stucco genuinely occupy the same RGB region as skin, so no scalar cut separates them. The next attempt should use a different signal — spatial clustering (is the skin-classified region contiguous and face-sized, or spread across the frame?) — not another number | Recorded |
 | 14c | **OPEN — `describe_image` exposes no raw ratios**, so diagnosing this needed a full rename pass to read tags indirectly. Returning `skin_frac` / `green_frac` / `sky_frac` / `edge` in the JSON (or behind a debug flag) would make the next measurement a single call instead of a gallery rewrite | Recorded |
-| 15  | ~~OPEN — the clipboard paste path was never exercised in a browser.~~ **VERIFIED 2026-08-01 against a real OS clipboard, 3 of 4 branches.** Chrome runs on Windows here, so `powershell.exe Set-Clipboard -Path` over a `\\wsl.localhost\…` UNC path put genuine CF_HDROP file lists on the real clipboard (confirmed each time with `Get-Clipboard -Format FileDropList`), and a CDP `ctrl+v` delivered real paste events carrying real `File` objects. No synthetic `ClipboardEvent` was used — that would test the mock, not the browser | **VERIFIED** |
+| 15  | ~~OPEN — the clipboard paste path was never exercised in a browser.~~ **VERIFIED 08-01-2026 against a real OS clipboard, 3 of 4 branches.** Chrome runs on Windows here, so `powershell.exe Set-Clipboard -Path` over a `\\wsl.localhost\…` UNC path put genuine CF_HDROP file lists on the real clipboard (confirmed each time with `Get-Clipboard -Format FileDropList`), and a CDP `ctrl+v` delivered real paste events carrying real `File` objects. No synthetic `ClipboardEvent` was used — that would test the mock, not the browser | **VERIFIED** |
 | 15a | One image → one paste event, `files: 1` → "Add this image" opens with all three tiles, gallery unchanged | **PASS** |
 | 15b | Three image FILES → one paste event, `files: 3`, gallery +3, no dialog, no "Add this image" in the DOM. Repeated in the same page session: +3 again, one event per press — the eager `getAsFile()` map holds and the handler does not accumulate listeners. (An earlier run appeared to add 6 for one press; that was a probe installed twice by a timed-out call, not the app. Re-run clean twice to be sure) | **PASS** |
 | 15c | Focus in a text `INPUT` with an **image** on the clipboard — the real hijack risk — paste fired and nothing happened: gallery unchanged, no dialog. With **text** on the clipboard it typed normally and the rename preview updated live | **PASS** |
 | 15d | **OPEN — the start-screen "Paste (Ctrl+V)" button is still unverified, and cannot be verified unattended.** It calls `navigator.clipboard.read()`, which requires a VISIBLE document; with a backgrounded window the promise **never settles** — it sat `pending` indefinitely rather than rejecting, so the button did nothing with no feedback at all. Needs a foreground window and a human to answer the `clipboard-read` permission prompt | Recorded |
 | 15e | **OPEN — both failure modes of that path are silent.** A rejected read is swallowed by a bare `catch {}` then `if (!source) return` with no toast; a never-settling read hangs the function. Found by attempting 15d rather than by reading | Recorded |
-| 15f | **OPEN (PRE-EXISTING, not from v7.61) — `NewActions.tsx:260-276` paste handler has no text-field guard**, unlike AppShell's. Landed `f1cbc7e` 2026-06-26, 193 commits earlier; v7.61 never touched the file. Only reachable via the old `Modal` primitive's missing focus trap, since the New dialog has no text inputs of its own | Recorded |
+| 15f | **OPEN (PRE-EXISTING, not from v7.61) — `NewActions.tsx:260-276` paste handler has no text-field guard**, unlike AppShell's. Landed `f1cbc7e` 06-26-2026, 193 commits earlier; v7.61 never touched the file. Only reachable via the old `Modal` primitive's missing focus trap, since the New dialog has no text inputs of its own | Recorded |
 | 16  | Engine size 753,582 → 758,946 bytes (+5,364, +0.71%) — the new module. No hot-path change, so no bench required | Verified |
 | 17  | Gates: `cargo fmt --check` clean · clippy `-D warnings` clean · 154 Rust tests (12 new) · `tsc --noEmit` clean · lint 0 errors (59 warnings, none new) · 309 vitest across 24 files (21 new) · production build succeeds | Verified |
 | 18  | Verified in a browser against the production build, on a fresh port per rebuild so no cached bundle could answer for the new one: a 3-image drop took the gallery 12 → 15 with no dialog and no prompt in the DOM · a single drop still opens the dialog with all three tiles · scan + rename of 15 photos produced correct names, with the synthetic controls landing as `red-graphic`, `blue-graphic` and `bright-white-screenshot` | Verified |
-| 19  | **The Export section of `imagehorse-qc`, blocked since 2026-07-24 because it writes real files to disk, is finally closed.** Run by hand against the current build as AI Rename → `Alt`+`Shift`+`E` → inspect the archive, so it doubled as proof that the rename → export filename chain holds. That QC run is now fully complete | Verified |
+| 19  | **The Export section of `imagehorse-qc`, blocked since 07-24-2026 because it writes real files to disk, is finally closed.** Run by hand against the current build as AI Rename → `Alt`+`Shift`+`E` → inspect the archive, so it doubled as proof that the rename → export filename chain holds. That QC run is now fully complete | Verified |
 | 20  | The July shipping popper refreshed **as part of this release rather than after it** — 205 entries across 61 July releases, 496 all-time, 41%, split fix 66 / ui 45 / feature 35 / infra 33 / rust 25 / perf 1. Counted after this release's own entries were in `releases.ts`, which is the order the file's comment requires | Complete |
 | 21  | **OPEN — a fresh `imagehorse-qc` is owed before the next release.** This touched both the engine and the tools | Recorded |
 | 22  | **OPEN — an ADR is owed** for the describer, the new wasm export, the fourth Batch sub-mode, and the local-describer-over-caption-model decision | Recorded |
-| 23  | **OPEN (pre-existing, not from this release) — a placed shape's color cannot be changed.** Two independent blockers in `commitEdit`: the reselect style snapshot outranks the live panel (`es.style?.strokeColor ?? s.strokeColor`), and `editDirtyRef` is only set by a handle drag, so a color-only edit early-returns without calling `update_shape_annotation`. Landed in `b6813b7` (2026-06-13) with reselect itself | Recorded |
+| 23  | **OPEN (pre-existing, not from this release) — a placed shape's color cannot be changed.** Two independent blockers in `commitEdit`: the reselect style snapshot outranks the live panel (`es.style?.strokeColor ?? s.strokeColor`), and `editDirtyRef` is only set by a handle drag, so a color-only edit early-returns without calling `update_shape_annotation`. Landed in `b6813b7` (06-13-2026) with reselect itself | Recorded |
 
-## v7.62 Change Summary — 2026-08-01
+## v7.62 Change Summary — 08-01-2026
 
 | #   | Feature                                                   | Status                                   |
 | --- | --------------------------------------------------------- | ---------------------------------------- |
@@ -2703,11 +2703,11 @@ edits or the canvas stopped showing them.
 | 16  | Gates: `cargo fmt --check` clean · clippy `-D warnings` clean · 163 Rust tests · `tsc --noEmit` clean · lint 0 errors (59 warnings, none new) · 309 vitest · production build succeeds | Verified |
 | 17  | **OPEN — not verified in a browser.** Automation could not get permission to drive the tab this session. The engine behavior is pinned by unit tests asserting the exact reported symptom, and the JS staleness was found by reading rather than running, so the end-to-end path deserves a human look | Recorded |
 
-## v7.63 Change Summary — 2026-08-04
+## v7.63 Change Summary — 08-04-2026
 
 | #   | Change | Status |
 | --- | ------ | ------ |
-| 1   | **A shape you have already placed can be recolored.** Click a committed square or circle (on canvas or via Review → Reselect), pick a color, and it changes. It previously did nothing — reported seven weeks running and reproduced on production 2026-08-03 | Complete |
+| 1   | **A shape you have already placed can be recolored.** Click a committed square or circle (on canvas or via Review → Reselect), pick a color, and it changes. It previously did nothing — reported seven weeks running and reproduced on production 08-03-2026 | Complete |
 | 2   | Stroke width, arrow style and the four fill controls (mode, color, second color, gradient angle, mosaic block) had the identical blocker and are fixed by the same change | Complete |
 | 3   | Root cause was entirely React-side, in `useDrawingTools`. `selectShape` snapshots the shape's own style into `editState.style` so reselecting a red square shows it red; that snapshot then outranked the live panel everywhere (`es.style?.strokeColor ?? s.strokeColor`), so a panel color could never reach the shape | Complete |
 | 4   | Second blocker in the same path: `editDirtyRef` was set only by a handle drag, so a color-only edit hit `commitEdit`'s no-op early exit and never called `update_shape_annotation` at all. Both had to go | Complete |
@@ -2728,7 +2728,7 @@ edits or the canvas stopped showing them.
 | 19  | **OPEN — `?v=` on the app URL is swallowed by the share route.** `http://host/?v=x#/create/shapes` renders "Shared image / This link is no longer available." instead of the editor. Found while cache-busting a rebuild; harmless in normal use, but it makes query params unusable for QC cache-busting | Recorded |
 | 20  | Housekeeping: `feat/vector-tool` confirmed already deleted on both remotes and preserved as the annotated tag `abandoned/vector-tool` (so commit `38275af` is not dangling and needs no rescue); the merged `night/job-iv` worktree removed; ADR-029 written | Complete |
 
-## v7.64 Change Summary — 2026-08-04
+## v7.64 Change Summary — 08-04-2026
 
 | #   | Change | Status |
 | --- | ------ | ------ |
@@ -2742,7 +2742,7 @@ edits or the canvas stopped showing them.
 | 8   | Engine untouched — wasm still **761,213 bytes**. No Rust change, so the 171 Rust tests are unaffected | Verified |
 | 9   | Gates: `tsc --noEmit` clean · lint 0 errors (59 warnings, none new) · 320 vitest · production build succeeds | Verified |
 
-## v7.65 Change Summary — 2026-08-04
+## v7.65 Change Summary — 08-04-2026
 
 | #   | Change | Status |
 | --- | ------ | ------ |
@@ -2756,7 +2756,7 @@ edits or the canvas stopped showing them.
 | 8   | Verified in a browser, all three branches, in the backgrounded tab that made this untestable before: blocked → error toast; no image → info toast; image present → imports with no toast. The rejection branch fired rather than the timeout because Chrome rejects with "Document is not focused" when `hasFocus()` is false — the timeout covers the parked case NIGHT JOB IV measured with focus true | Verified |
 | 9   | Engine untouched — wasm still **761,213 bytes**. Gates: `tsc --noEmit` clean · lint 0 errors (59 warnings, none new) · 320 vitest · app + marketing builds succeed | Verified |
 
-## v7.66 Change Summary — 2026-08-04
+## v7.66 Change Summary — 08-04-2026
 
 | #   | Change | Status |
 | --- | ------ | ------ |
@@ -2772,7 +2772,7 @@ edits or the canvas stopped showing them.
 | 10  | Tests: 12 in `deletePhotoOriginals.test.ts` (leak → collect → shared-blob survivor → provider registry → swallowed failures → pre-removal-gallery caller error). vitest 332 → 344 | Verified |
 | 11  | Gates: tsc clean · lint 0 errors (59 warnings, none new) · 344 vitest · production build succeeds · engine untouched at **761,213 B** | Verified |
 
-## v7.67 Change Summary — 2026-08-05
+## v7.67 Change Summary — 08-05-2026
 
 | #   | Change | Status |
 | --- | ------ | ------ |
@@ -2799,7 +2799,7 @@ edits or the canvas stopped showing them.
 | 21  | Engine untouched — no Rust change. Gates: `tsc --noEmit` clean · lint 0 errors (59 warnings, none new) · **369 vitest** (was 344) · production build succeeds | Verified |
 | 22  | ⚠️ `imagehorse-qc` NOT run for this release — flagged and shipped at the maintainer's explicit call. A full pass is owed, and was already owed from the AI-Rename session | Recorded |
 
-## v7.68 Change Summary — 2026-08-06
+## v7.68 Change Summary — 08-06-2026
 
 | #   | Change | Status |
 | --- | ------ | ------ |
@@ -2819,7 +2819,7 @@ edits or the canvas stopped showing them.
 | 14   | Engine: **761,213 → 761,838 B, +625 B (+0.082%)** — one `u8` on the struct and Snapshot plus four exported methods. No hot path touched, so no bench. Gates: `cargo fmt` clean · clippy `-D warnings` 0 on default AND tiles,patchmatch · **207 engine tests** (was 171) · tsc clean · **369 vitest** · eslint 0 errors (59 warnings) · production build succeeds | Verified |
 | 15  | ⚠️ `imagehorse-qc` sections 1, 2 and 4 passed against this candidate (boot, demo mode logged-out, core loop, close-tab persistence, cross-photo integrity). **Sections 3 and 5 were NOT formally run** — shipped at the maintainer's explicit call, as with v7.67. Still owed, now for two releases | Recorded |
 
-## v7.69 Change Summary — 2026-08-06
+## v7.69 Change Summary — 08-06-2026
 
 | # | Change | Status |
 |---|--------|--------|
@@ -2836,7 +2836,7 @@ edits or the canvas stopped showing them.
 
 **Not built:** real AVIF encoding. No encoder exists in the browser, in the app, or in the crate; adding one is a dependency decision (`@jsquash/avif` is 7.97 MB unpacked, or a `ravif` feature in the crate). AVIF stays in the format list and is now honest about what it produces.
 
-## v7.70 Change Summary — 2026-08-06
+## v7.70 Change Summary — 08-06-2026
 
 | # | Change | Status |
 |---|--------|--------|
@@ -2849,7 +2849,7 @@ edits or the canvas stopped showing them.
 
 **Note:** `Architecture.tsx` still claims the browser plane is "fully functional offline". That is not true as shipped and is left alone deliberately — it is a claim to decide on, not a typo to patch.
 
-## v7.71 Change Summary — 2026-08-06
+## v7.71 Change Summary — 08-06-2026
 
 | # | Change | Status |
 |---|--------|--------|
@@ -2860,7 +2860,7 @@ edits or the canvas stopped showing them.
 **How this happened, since it will happen again:** the claim was written when the service worker was designed, and it shipped dark. Nothing in the build fails when a marketing claim outruns the code, so the only guard is checking the served bundle. `VITE_ENABLE_SW=1` is the moment to restore the offline wording, and a comment in `Architecture.tsx` now says so at the point of edit.
 
 
-## v7.72 Change Summary — 2026-08-06
+## v7.72 Change Summary — 08-06-2026
 
 | # | Change | Status |
 |---|--------|--------|
@@ -2877,7 +2877,7 @@ Download all honour the setting; the archive is the one surface that does not.
 Download serves a stale value until some other dependency changes. Both are
 open.
 
-## v7.73 Change Summary — 2026-08-07
+## v7.73 Change Summary — 08-07-2026
 
 | # | Change | Status |
 |---|--------|--------|
@@ -2899,7 +2899,7 @@ A loses exactly the 15px border per side; B is unchanged either way, which is co
 
 **Two candidate bugs investigated and closed:** an early `URL.revokeObjectURL` after `a.click()` (6 sites) — real pattern, but 10/10 downloads landed on real user clicks, so it is hardening, not a defect; and `<button>` without `type="button"` — cannot fire, the app contains no `<form>` at all.
 
-## v7.74 Change Summary — 2026-08-08
+## v7.74 Change Summary — 08-08-2026
 
 | # | Change | Status |
 |---|--------|--------|
@@ -2945,7 +2945,7 @@ make the flag flippable. Three of them are read *during render* and cannot
 become Promises at all; they need a synchronous local answer. Recorded in
 ADR-024 rather than found later.
 
-## v7.75 Change Summary — 2026-08-08
+## v7.75 Change Summary — 08-08-2026
 
 | # | Change | Status |
 |---|--------|--------|
@@ -2967,7 +2967,7 @@ nothing" is exactly the kind of note a later reader trusts without re-testing.
 on this grid, the first of which was wrong. `grid-template-rows` at tablet
 width should be measured before it is trusted.
 
-## v7.76 Change Summary — 2026-08-08
+## v7.76 Change Summary — 08-08-2026
 
 | # | Change | Status |
 |---|--------|--------|
@@ -3017,7 +3017,7 @@ canvas element is re-created on ordinary tool switches, which in worker mode
 would leave the worker drawing into a detached surface with nothing thrown and
 a blank canvas shown.
 
-## v7.77 Change Summary — 2026-08-08
+## v7.77 Change Summary — 08-08-2026
 
 | # | Change | Status |
 |---|--------|--------|
@@ -3063,7 +3063,7 @@ Remaining Stage-4 blocker: **canvas element identity**. The element is
 re-created on ordinary tool switches, which in worker mode would leave the
 worker drawing into a detached surface — nothing thrown, blank canvas shown.
 
-## v7.78 Change Summary — 2026-08-08
+## v7.78 Change Summary — 08-08-2026
 
 Docs only. No code changed.
 
@@ -3081,7 +3081,7 @@ Found while checking why a 432 MP Wikimedia scan was rejected on import, which
 surfaced the 100 MP source ceiling (`MAX_SOURCE_MEGAPIXELS`) and the 2048
 working-copy downscale sitting behind it.
 
-## v7.79 Change Summary — 2026-08-08
+## v7.79 Change Summary — 08-08-2026
 
 Tooling only. No app code changed. ADR-024 Stage 3.5, step a1.
 
@@ -3135,7 +3135,7 @@ the message that names the invariant. QC independently re-ran all three.
 
 Suite 400 → **408 tests**, 33 → 34 files.
 
-## v7.80 Change Summary — 2026-08-09
+## v7.80 Change Summary — 08-09-2026
 
 ADR-024 Stage 3.5, step a2. Nothing user-visible.
 
@@ -3204,13 +3204,13 @@ with the cached ink offset `[6, 10]` being the value the commit used.
 
 Suite 408 → **417 tests**, 34 → 36 files.
 
-## v7.81 Change Summary — 2026-08-09
+## v7.81 Change Summary — 08-09-2026
 
 | # | Change | Status |
 |---|--------|--------|
 | 1 | Batch export (`Alt+Shift+E` → `photos.zip`) shipped the **original** files and silently discarded every edit, whenever the page had been reloaded since the edit was made | **Fixed** |
 
-**First reported v7.68 (2026-08-06). Reproduced and diagnosed 2026-08-09.** Two
+**First reported v7.68 (08-06-2026). Reproduced and diagnosed 08-09-2026.** Two
 earlier investigations narrowed it and both stopped at the wrong suspect.
 
 `exportPhotosToZip` decided whether a photo was worth looking up:
@@ -3237,9 +3237,9 @@ to spend one IndexedDB read. The presence of a saved edit is the real question
 and `loadPhotoEdit` answers it directly, from storage that outlives the session.
 One `get` per photo, against a composite and a re-encode.
 
-**The prime suspect carried since 2026-08-06 was wrong.** It held that
+**The prime suspect carried since 08-06-2026 was wrong.** It held that
 `savePhotoEdit` → `idbSave` returned false when the archive-ownership guard
-refused, so no edit existed to load. QC ruled that out on 2026-08-08 — the row
+refused, so no edit existed to load. QC ruled that out on 08-08-2026 — the row
 exists, `window.__ihSaveGuard()` reports `refused: 0` while holding that photo's
 key, and the edit reliably survives a reload. The save path is healthy end to
 end; the export simply never asked it anything.
@@ -3258,7 +3258,7 @@ page reload, which vitest cannot stage; it needs Playwright or an extracted
 quietly skipped — the bug survived two months and two investigations, and
 nothing in the suite would catch its return.
 
-## v7.82 Change Summary — 2026-08-09
+## v7.82 Change Summary — 08-09-2026
 
 ADR-024 Stage 3.5. Engine addition only; no JS consumes it yet, so nothing
 user-visible changes.
@@ -3332,7 +3332,7 @@ parse.
 the audit's un-awaited count by ~32 — is the next session. Recorded here so the
 method's presence without a consumer reads as deliberate rather than forgotten.
 
-## v7.83 Change Summary — 2026-08-09
+## v7.83 Change Summary — 08-09-2026
 
 Marketing site only. No app or engine code.
 
@@ -3384,7 +3384,7 @@ as "832×1106, 18,888 bytes" with captions in an older entry. That is a
 historical record of what shipped then, so it stays; this entry is the
 correction.
 
-## v7.84 Change Summary — 2026-08-09
+## v7.84 Change Summary — 08-09-2026
 
 ADR-024 Stage 3.5, step a3 — and it is the first entry in this arc that is
 real work rather than the measurement catching up.
@@ -3452,7 +3452,7 @@ disagreed, the test would be asserting against a fiction.
 | JS tests | **417** |
 | `cargo fmt` / tsc / eslint | clean, 0 errors |
 
-## v7.85 Change Summary — 2026-08-09
+## v7.85 Change Summary — 08-09-2026
 
 ADR-024 Stage 3.5. Nothing user-visible.
 
@@ -3511,7 +3511,7 @@ layers is not the same thing as the document:
 | tsc / eslint | clean, 0 errors |
 | Rust tests | 297 |
 
-## v7.86 Change Summary — 2026-08-09
+## v7.86 Change Summary — 08-09-2026
 
 Tooling only. No app or engine code.
 
@@ -3544,7 +3544,7 @@ budget history in `engineAsyncMigration.contract.test.ts` every time it has
 happened, because conflating the two is how the earlier 121/162/166/171 muddle
 started.
 
-## v7.87 Change Summary — 2026-08-09
+## v7.87 Change Summary — 08-09-2026
 
 Docs only. No code.
 
@@ -3571,7 +3571,7 @@ engine call returning data and dimensions together, the same shape as
 The table is in the ADR rather than a session note because the next person to
 open Stage 3.5 needs it before they touch a file, not after.
 
-## v7.88 Change Summary — 2026-08-09
+## v7.88 Change Summary — 08-09-2026
 
 | # | Change | Status |
 |---|--------|--------|
@@ -3629,7 +3629,7 @@ engine exactly. Save, restore and undo unchanged.
 **Gates.** `cargo fmt`/`clippy` clean, 190 Rust tests, 417 JS tests, `tsc` clean,
 eslint 0 errors, production build clean. Engine grew 1,397 bytes.
 
-## v7.89 Change Summary — 2026-08-09
+## v7.89 Change Summary — 08-09-2026
 
 No user-visible change. Test cover for a data-loss fix that shipped without it.
 
@@ -3676,7 +3676,7 @@ source, and carries 16,967 red px. The remaining 2.8% is JPEG edge softening.
 **Gates.** 427 JS tests (up from 417), `tsc` clean, eslint 0 errors, production
 build clean. Engine unchanged.
 
-## v7.90 Change Summary — 2026-08-09
+## v7.90 Change Summary — 08-09-2026
 
 Groundwork plus one measurable win on the share path. Nothing user-visible
 changes.
@@ -3771,7 +3771,7 @@ against `engine-call-audit.mjs` is what caught it, which is the practice to keep
 eslint 0 errors, app + marketing builds clean. Engine 767,555 → 772,336 bytes
 (+4,781) for two capture methods, one dimensions method and their structs.
 
-## v7.91 Change Summary — 2026-08-09
+## v7.91 Change Summary — 08-09-2026
 
 ADR-024 Stage 4, steps a11.1 and a11.2. No user-visible change. The flag is
 still off and the worker is still unimported.
@@ -3843,7 +3843,7 @@ Asserting the message pins the branch.
 **Gates.** 453 JS tests (up from 440), `tsc` clean, eslint 0 errors, app +
 marketing builds clean. Engine untouched.
 
-## v7.92 Change Summary — 2026-08-09
+## v7.92 Change Summary — 08-09-2026
 
 ADR-024 Stage 4, step a11.3. No user-visible change; the flag is still off.
 
@@ -3899,7 +3899,7 @@ given this repo's history with per-render costs.
 marketing builds clean. Engine untouched. Mutation-tested: 4 mutants on the key,
 all caught.
 
-## v7.93 Change Summary — 2026-08-10
+## v7.93 Change Summary — 08-10-2026
 
 ADR-024 Stage 4, step a11.0. No product code changed; the flag is still off.
 
@@ -3980,7 +3980,7 @@ on Stage 3.5 alone. Full record in
 clean. Stage 3.5 gate holds at 93. Engine untouched — no product code in this
 release.
 
-## v7.94 Change Summary — 2026-08-10
+## v7.94 Change Summary — 08-10-2026
 
 ADR-024 Stage 3.5, batch a7 — the hit-test capture. No user-visible change.
 
@@ -4069,7 +4069,7 @@ errors.
 errors, `cargo fmt --check` + `clippy -D warnings` clean, app + marketing builds
 clean. `build:wasm` run before the app build; wasm 753,713 → 773,763 B.
 
-## v7.95 Change Summary — 2026-08-10
+## v7.95 Change Summary — 08-10-2026
 
 ADR-024 Stage 3.5, batch a7 continued — the OpenRaster captures. No
 user-visible change.
@@ -4157,7 +4157,7 @@ active layer and undo count all unchanged). No console errors.
 errors, `cargo fmt --check` + `clippy -D warnings` clean, app + marketing builds
 clean. `build:wasm` run before the app build; wasm 773,763 → 775,209 B.
 
-## v7.96 Change Summary — 2026-08-10
+## v7.96 Change Summary — 08-10-2026
 
 The first user-facing win found by the ADR-024 migration that is not itself a
 migration step — same family as the 3.45x exclude-background fix (v7.88).
@@ -4196,7 +4196,7 @@ It is not per-frame — `usePaintTool` syncs at stroke END — so this was a ~30
 hitch when you lifted the brush, finished a layer operation or hit undo.
 
 **Nothing consumed it.** `CanvasArea` was its only reader and stopped gating on
-it in `5e46921` (2026-06-27), when the transparency checkerboard became
+it in `5e46921` (06-27-2026), when the transparency checkerboard became
 unconditional CSS. The reader was deleted; this producer was left computing a
 discarded boolean for six weeks. Confirmed three ways: no reference anywhere in
 `app/src`, zero call sites in `scripts/engine-call-audit.mjs`, and a control test
@@ -4232,7 +4232,7 @@ callable, the canvas renders, the checkerboard is intact, and the
 syncState → React loop still drives the UI (zoom click → engine 1.1 → React 1.1
 → label "110%"). No console errors.
 
-## v7.97 Change Summary — 2026-08-10
+## v7.97 Change Summary — 08-10-2026
 
 ADR-024 Stage 3.5, a8 scoping. **No product code changed** — this corrects the
 instrument, not the app. Gate 87 → 81, and none of that is work done.
@@ -4309,7 +4309,7 @@ regex. It is a scoping decision, not a bug fix.
 errors, app + marketing builds clean. Engine untouched, no `build:wasm` needed —
 no Rust changed and no product code changed.
 
-## v7.98 Change Summary — 2026-08-10
+## v7.98 Change Summary — 08-10-2026
 
 ADR-024 Stage 3.5, **a8 batch 1** — `useHistory.ts` fully converted, 5 → 0.
 Gate 81 → 76. No user-visible change.
@@ -4375,7 +4375,7 @@ Undo correctly grays out at the bottom of the stack and the status bar drops its
 **Gates.** 463 JS tests, 148 Rust tests, `tsc` clean, eslint 0 errors, app +
 marketing builds clean. Engine untouched — no Rust changed, so no `build:wasm`.
 
-## v7.99 Change Summary — 2026-08-10
+## v7.99 Change Summary — 08-10-2026
 
 ADR-024 Stage 3.5, **a8 batch 2 + the gate's reachability**. Gate 76 → 74, and
 the target is now **5, not 0**. No user-visible change.
@@ -4449,7 +4449,7 @@ genuinely different value through the converted read.
 **Gates.** 466 JS tests (up from 463), 148 Rust tests, `tsc` clean, eslint 0
 errors, app + marketing builds clean. Engine untouched — no `build:wasm`.
 
-## v8.0 Change Summary — 2026-08-10
+## v8.0 Change Summary — 08-10-2026
 
 ADR-024 Stage 3.5, **a8 scoping pass 2**. **No product code changed.**
 Gate 74 → **80**, hot-path 32 → **13**. The number goes UP, and that is the
@@ -4522,7 +4522,7 @@ errors, app + marketing builds clean. Engine untouched, no product code touched,
 so no `build:wasm` and no browser check — the only files changed are the audit
 script and its contract test.
 
-## v8.1 Change Summary — 2026-08-10
+## v8.1 Change Summary — 08-10-2026
 
 ADR-024 Stage 3.5, **a8 batch 3**. Gate 80 -> 77. No user-visible change.
 
@@ -4592,7 +4592,7 @@ false alarm looked exactly like a broken button.
 **Gates.** 467 JS tests, 148 Rust tests, `tsc` clean, eslint 0 errors, app +
 marketing builds clean. Engine untouched — no `build:wasm`.
 
-## v8.2 Change Summary — 2026-08-10
+## v8.2 Change Summary — 08-10-2026
 
 ADR-024 Stage 3.5, **a8 scoping pass 3**. **No product code changed.**
 Gate 77 -> 73, hot-path 13 -> 17.
@@ -4648,7 +4648,7 @@ widening the list with a discrete action.
 marketing builds clean. The only files changed are the audit script and its
 contract test, so no `build:wasm` and no browser check.
 
-## v8.3 Change Summary — 2026-08-10
+## v8.3 Change Summary — 08-10-2026
 
 ADR-024 Stage 3.5, **a8 batch 4** — the export layer. Gate 73 -> 67.
 No user-visible change.
@@ -4721,7 +4721,7 @@ Neither was a regression.
 **Gates.** 467 JS tests, 148 Rust tests, `tsc` clean, eslint 0 errors, app +
 marketing builds clean. Engine untouched — no `build:wasm`.
 
-## v8.4 Change Summary — 2026-08-11
+## v8.4 Change Summary — 08-11-2026
 
 ADR-024 Stage 3.5, **a8 batch 5**. Gate 67 -> 63. No user-visible change.
 
@@ -4771,7 +4771,7 @@ removing the `getHistogram` hot entry.
 **Gates.** 467 JS tests, 148 Rust tests, `tsc` clean, eslint 0 errors, app +
 marketing builds clean. Engine untouched — no `build:wasm`.
 
-## v8.5 Change Summary — 2026-08-11
+## v8.5 Change Summary — 08-11-2026
 
 ADR-024 Stage 3.5, **a8 batch 6**. Gate 63 -> 59. No user-visible change.
 
@@ -4822,7 +4822,7 @@ Mutation tested: **4 mutants, all 4 killed** — each `await` removed in turn.
 **Gates.** 467 JS tests, `tsc` clean, eslint 0 errors, production build clean.
 Engine untouched — no `build:wasm`.
 
-## v8.6 Change Summary — 2026-08-11
+## v8.6 Change Summary — 08-11-2026
 
 ADR-024 Stage 3.5, **a8 batch 7**. Gate 59 -> 56. No user-visible change.
 
@@ -4890,7 +4890,7 @@ Mutation tested: **3 mutants, all 3 killed** — including the truthy trap.
 **Gates.** 467 JS tests, `tsc` clean, eslint 0 errors, production build clean.
 Engine untouched — no `build:wasm`.
 
-## v8.7 Change Summary — 2026-08-11
+## v8.7 Change Summary — 08-11-2026
 
 ADR-024 Stage 3.5, **a8 batch 8**. Gate 56 -> 52. No user-visible change.
 
@@ -4954,7 +4954,7 @@ Mutation tested: **4 mutants, all 4 killed**, including both truthy traps.
 **Gates.** 467 JS tests, `tsc` clean, eslint 0 errors, production build clean.
 Engine untouched — no `build:wasm`.
 
-## v8.8 Change Summary — 2026-08-11
+## v8.8 Change Summary — 08-11-2026
 
 ADR-024 Stage 3.5, **a8 batch 9**. Gate 52 -> 39. No user-visible change.
 
@@ -5021,7 +5021,7 @@ Mutation tested: **13 mutants, all 13 killed** — including all five truthy tra
 **Gates.** 467 JS tests, `tsc` clean, eslint 0 errors, production build clean.
 Engine untouched — no `build:wasm`.
 
-## v8.9 Change Summary — 2026-08-11
+## v8.9 Change Summary — 08-11-2026
 
 ADR-024 Stage 3.5, **a8 batch 10**. Gate 39 -> 32. No user-visible change.
 
@@ -5082,7 +5082,7 @@ Mutation tested: **7 mutants, all 7 killed**.
 **Gates.** 467 JS tests (11 of them pin this file's behavior), `tsc` clean,
 eslint 0 errors, production build clean. Engine untouched — no `build:wasm`.
 
-## v8.10 Change Summary — 2026-08-11
+## v8.10 Change Summary — 08-11-2026
 
 **Docs only.** No app code changed. Gate unchanged at 32.
 
@@ -5150,7 +5150,7 @@ in this repo.
 Recorded in `textMetricsCache.ts` (the header, corrected in place), ADR-024, and
 `docs/PARKING_LOT.md`.
 
-## v8.11 Change Summary — 2026-08-11
+## v8.11 Change Summary — 08-11-2026
 
 **Docs only.** No app code changed. Gate unchanged at 32.
 
@@ -5221,7 +5221,7 @@ is not a reason to hold the batch.
 **Gates.** 467 JS tests, `tsc` clean, eslint 0 errors, builds clean. No code
 changed, so nothing to mutation-test.
 
-## v8.12 Change Summary — 2026-08-11
+## v8.12 Change Summary — 08-11-2026
 
 ADR-024 Stage 3.5, **a8 batch 11**. Gate 32 -> 26. No user-visible change.
 
@@ -5281,7 +5281,7 @@ be caught by neither.
 **Gates.** 467 JS tests, `tsc` clean, eslint 0 errors, production build clean.
 Engine untouched — no `build:wasm`.
 
-## v8.13 Change Summary — 2026-08-11
+## v8.13 Change Summary — 08-11-2026
 
 ADR-024 Stage 3.5, **a8 batch 12**. Gate 26 -> 21. No user-visible change.
 
@@ -5336,7 +5336,7 @@ the same caveat: a wrapped call is covered only while its result is *indexed*.
 **Gates.** 467 JS tests, `tsc` clean, eslint 0 errors, app + marketing builds
 clean. Engine untouched — no `build:wasm`.
 
-## v8.14 Change Summary — 2026-08-11
+## v8.14 Change Summary — 08-11-2026
 
 ADR-024 Stage 3.5, **a8 batch 13 — b1 COMPLETE**. Gate 21 -> 18. No user-visible
 change.
@@ -5399,7 +5399,7 @@ Engine untouched — no `build:wasm`.
 **Playwright** instead. Worth knowing there is a second browser path when the
 extension is unavailable.
 
-## v8.15 Change Summary — 2026-08-11
+## v8.15 Change Summary — 08-11-2026
 
 ADR-024 Stage 3.5, **a8 batch 14**. Gate 18 -> 12. No user-visible change.
 
@@ -5455,7 +5455,7 @@ Mutation tested: **6 mutants, 6 killed.**
 **Gates.** 468 JS tests, `tsc` clean, eslint 0 errors, app + marketing builds
 clean. Engine untouched — no `build:wasm`.
 
-## v8.16 Change Summary — 2026-08-11
+## v8.16 Change Summary — 08-11-2026
 
 ADR-024 Stage 3.5, **a8 batch 15**. Gate 12 -> 8. No user-visible change.
 
@@ -5522,7 +5522,7 @@ Mutation tested: **4 mutants, 4 killed.**
 **Gates.** 468 JS tests, `tsc` clean, eslint 0 errors, app + marketing builds
 clean. Engine untouched — no `build:wasm`.
 
-## v8.17 Change Summary — 2026-08-12
+## v8.17 Change Summary — 08-12-2026
 
 ADR-024 Stage 3.5, **a13**. Gate 8 -> 7. No user-visible change.
 
@@ -5638,7 +5638,7 @@ One action per tool call, reading state on the next call, works around it.
 **Gates.** 476 JS tests (7 new), `tsc` clean, eslint 0 errors, production build
 clean. Engine untouched — no `build:wasm`.
 
-## v8.18 Change Summary — 2026-08-12
+## v8.18 Change Summary — 08-12-2026
 
 **No behavior change. Four stale claims corrected, and the pen redesign
 designed.** A follow-up to v8.17 rather than a new step: the gate is unmoved at
@@ -5655,7 +5655,7 @@ three times.
 |---|---|---|
 | `lib/engine/port.ts` | "the **166** value-consumed reads are synchronous and Stage 3.5 has not converted them" | 96 value-consumed, **89 converted**, 7 left |
 | `lib/featureFlags.ts` | "the **166** synchronous engine reads have not been converted" — **user-visible**, under the Engine-in-a-Worker switch in Features | same |
-| `lib/engine/workerClient.ts` | "the **121** synchronous reads have not been converted" | 121 was itself the pre-2026-08-08 undercount |
+| `lib/engine/workerClient.ts` | "the **121** synchronous reads have not been converted" | 121 was itself the pre-08-08-2026 undercount |
 | `workers/engine.worker.ts` | "the **121** synchronous reads have not been converted yet" | same |
 
 `port.ts` was wrong for **ten releases** — it kept saying 166 while 89 of them
@@ -5696,7 +5696,7 @@ site is converted.
 **Gates.** 476 JS tests, `tsc` clean, eslint 0 errors, app + marketing builds
 clean. Engine untouched — no `build:wasm`.
 
-## v8.19 Change Summary — 2026-08-12
+## v8.19 Change Summary — 08-12-2026
 
 **The pen tool's last two engine calls, and the end of Stage 3.5.** Gate **7 → 5**,
 which is its floor: everything still counted is a per-frame blit read that
@@ -5777,7 +5777,7 @@ be dangerous in does not exist yet. Behind the worker it is a round trip. The
 safety argument (posted synchronously, FIFO port, nothing consumes the reply) is
 read from the source, never measured. That test belongs in a12 with the flag ON.
 
-## v8.20 Change Summary — 2026-08-12
+## v8.20 Change Summary — 08-12-2026
 
 **No code changed. a12 was opened, and it is blocked — this records why, with
 the evidence.** Found by checking the plan against the repo before starting,
@@ -5790,7 +5790,7 @@ which is the arc's own rule and the fourth time this week it has paid.
 | line 71, Stage 3.5 row | *101 fire-and-forget, 162 value-consumed, **27 hot-path**. Until **these** are done the Stage 3 flag can never be turned on* |
 | line 84 (written when a11 closed) | *the transfer is now gated on **Stage 3.5 alone*** |
 
-Both cannot hold. The second dropped the hot-path bucket, and the 2026-08-12
+Both cannot hold. The second dropped the hot-path bucket, and the 08-12-2026
 plan inherited it.
 
 ### The gate never counted category C
@@ -5856,7 +5856,7 @@ v8.2 finding, unchanged.
 **Gates.** 487 JS tests, `tsc` clean, eslint 0 errors, app + marketing builds
 clean. Engine untouched — no `build:wasm`.
 
-## v8.21 Change Summary — 2026-08-12
+## v8.21 Change Summary — 08-12-2026
 
 **THE NINTH BLIND SPOT, AND THE MOST EXPENSIVE: the audit's method list came
 from a hand-synced copy that had drifted by 31 methods.** Stage 3.5 is not
@@ -5927,7 +5927,7 @@ never hand-written.
 **Gates.** 490 JS tests, `tsc` clean, eslint 0 errors, app + marketing builds
 clean. Engine untouched — no `build:wasm`.
 
-## v8.22 Change Summary — 2026-08-12
+## v8.22 Change Summary — 08-12-2026
 
 **Both gates reach zero convertible — measured by the corrected instrument.**
 Stage 3.5's b-gate is 5, all of them the exempt `flushToCanvas` reads; the a10
@@ -6006,7 +6006,7 @@ worker. Recorded in PARKING_LOT.md rather than fixed here; the honest options
 (one `capture_oplog_stats()`, throttling, or only running while the panel is
 open) each change behavior.
 
-## v8.23 Change Summary — 2026-08-12
+## v8.23 Change Summary — 08-12-2026
 
 **a12 designed (`docs/engine-worker-a12-design.md`), a12.0 built.** No behavior
 change. Three things block a12 as ADR-024 states it, each verified against the
@@ -6089,7 +6089,7 @@ miss on every render.
 **Gates.** 498 JS tests, `tsc` clean, eslint 0 errors, app + marketing builds
 clean. Engine untouched — no `build:wasm`.
 
-## v8.24 Change Summary — 2026-08-12
+## v8.24 Change Summary — 08-12-2026
 
 **a12.1 — engine construction routed through `createLiveEngine()`.** Behind the
 flag; the local path is unchanged. No user-visible change.
@@ -6226,7 +6226,7 @@ a12.2 is where the flag goes ON for the first time: `transferControlToOffscreen`
 plus a `blit()` on both implementations. Nothing before it proves anything about
 the worker path.
 
-## v8.25 Change Summary — 2026-08-12
+## v8.25 Change Summary — 08-12-2026
 
 **a12.2 — the engine ran in the worker and painted the canvas, for the first
 time in the arc.** Flag still OFF by default.
@@ -6318,7 +6318,7 @@ photo; verified restored afterwards (undo 0, zero annotations).
 **Gates.** 512 JS tests, `tsc` clean, eslint 0 errors, app + marketing builds
 clean. Engine untouched — no `build:wasm`.
 
-## v8.26 Change Summary — 2026-08-12
+## v8.26 Change Summary — 08-12-2026
 
 **a12.3 gate 3 — RUN, AND IT PASSED.** The central assumption of the entire arc
 now has evidence behind it. No code changed.
@@ -6395,7 +6395,7 @@ Test data ran with `ih_oplog_persist=0`; photo verified restored afterwards
 
 **Gates.** 512 JS tests, `tsc` clean, eslint 0 errors, builds clean.
 
-## v8.27 Change Summary — 2026-08-12
+## v8.27 Change Summary — 08-12-2026
 
 **"Loading your workspace…" is SOLVED, and it was never an app bug.** Plus the
 worker's blit refusal now reports instead of returning silently.
@@ -6455,10 +6455,10 @@ invisible refusal and a refusal that never happens are indistinguishable.
 
 ---
 
-## v8.28 Change Summary — 2026-08-13
+## v8.28 Change Summary — 08-13-2026
 
 **The first end-to-end run of the worker path in a real browser.** ADR-024's
-a12 has been building since 2026-08-12: the engine constructed inside a Worker,
+a12 has been building since 08-12-2026: the engine constructed inside a Worker,
 the canvas transferred to it, the composite drawn from that thread. Gates 2 and
 3 had passed and gate 1 was blocked on needing a foregrounded window. This
 session got one, ran gate 1, and found two defects that four green gates, 512
@@ -6595,7 +6595,7 @@ build clean. Rust crate untouched.
 
 ---
 
-## v8.29 Change Summary — 2026-08-13
+## v8.29 Change Summary — 08-13-2026
 
 **No app code changed.** This release records a coverage run: the worker path
 driven across the app's real surface with `ih_engine_worker=1`, on the
@@ -6676,7 +6676,7 @@ code changed.
 
 ---
 
-## v8.30 Change Summary — 2026-08-13
+## v8.30 Change Summary — 08-13-2026
 
 **The mid-session kill-switch gap, closed — and it was worse than the parking
 lot said.** This is the last technical item under a14. `ih_engine_worker`
@@ -6777,7 +6777,7 @@ crate untouched.
 
 ---
 
-## v8.31 Change Summary — 2026-08-13
+## v8.31 Change Summary — 08-13-2026
 
 **Docs only — the ADR-024 close-out, plus the one number nobody had measured.**
 No app code changed.
@@ -6834,10 +6834,10 @@ code changed.
 
 ---
 
-## v8.32 Change Summary — 2026-08-13
+## v8.32 Change Summary — 08-13-2026
 
 **a14. The engine runs on a background thread by default.** ADR-024, open since
-2026-07-27, is complete. Taken on Chris's explicit go, on the rested morning the
+07-27-2026, is complete. Taken on Chris's explicit go, on the rested morning the
 pre-mortem asked for.
 
 ### The change
@@ -6885,13 +6885,13 @@ marshalling, the port, the restore path — is the same code every other path
 proved in v8.29. Open, deliberate, written down.
 
 **Gates.** 527 tests, `tsc` clean, eslint 0 errors, both builds clean. Rust
-crate untouched. The arc: 2026-07-27 → 2026-08-13, eighteen dark releases,
+crate untouched. The arc: 07-27-2026 → 08-13-2026, eighteen dark releases,
 five defects found by driving the real thing, zero found by the gates that
 were supposed to.
 
 ---
 
-## v8.33 Change Summary — 2026-08-13
+## v8.33 Change Summary — 08-13-2026
 
 **The signed-in brush regression, found by Chris within hours of a14, fixed the
 same day** — plus the stale-comment sweep that was already staged.
@@ -6953,7 +6953,7 @@ clean.
 
 ---
 
-## v8.34 Change Summary — 2026-08-13
+## v8.34 Change Summary — 08-13-2026
 
 **The real brush bug. v8.33 fixed a genuine mechanism and missed the dominant
 one; Chris's follow-up — "also slow logged out" — killed the signed-in theory
@@ -7017,7 +7017,7 @@ drives events at hardware speed, not automation speed.
 
 ---
 
-## v8.35 Change Summary — 2026-08-13
+## v8.35 Change Summary — 08-13-2026
 
 **Unrecorded edits survive a fast refresh.** Chris's tool-by-tool map made the
 diagnosis: paint / eraser / pens / resize survive reloads (op-recorded, log
@@ -7057,7 +7057,7 @@ their own sessions.
 
 ---
 
-## v8.36 Change Summary — 2026-08-13
+## v8.36 Change Summary — 08-13-2026
 
 **The refresh fix, finished — restore no longer prefers a log that is missing
 your edit.** v8.35 fixed the SAVE side (fast archive for unrecorded edits);
@@ -7101,7 +7101,7 @@ inlined at three sites).
 
 ---
 
-## v8.37 Change Summary — 2026-08-14
+## v8.37 Change Summary — 08-14-2026
 
 **Two overlay affordances corrected: the text box's handles, and the layer
 resize box.** Night session in worktree `night/2026-08-14-text-layers`.
@@ -7150,10 +7150,10 @@ clean. wasm 775,604 → 777,589 B (+1,985: alpha-bbox scan + crop copy).
 
 ---
 
-## v8.38 Change Summary — 2026-08-14
+## v8.38 Change Summary — 08-14-2026
 
 **The Layers tool: one selection, everything targets it.** Second half of the
-2026-08-14 night session (worktree `night/2026-08-14-text-layers`).
+08-14-2026 night session (worktree `night/2026-08-14-text-layers`).
 
 ### 3a first — the load-bearing probe (no engine work needed)
 
@@ -7187,7 +7187,7 @@ No engine change in this release (wasm byte-identical to v8.37).
 
 ---
 
-## v8.39 Change Summary — 2026-08-14
+## v8.39 Change Summary — 08-14-2026
 
 **Layers panel matched to the house button system — and the reachability bug
 that pass uncovered.** Follow-up to v8.38, same night.
@@ -7228,7 +7228,7 @@ change (wasm byte-identical to v8.37).
 
 ---
 
-## v8.40 Change Summary — 2026-08-14
+## v8.40 Change Summary — 08-14-2026
 
 **Text reflow: the six box handles.** Chris asked twice; v8.37 filed it as
 needing an ADR + a migration because the width has to be persisted. Built with
@@ -7293,7 +7293,7 @@ conversion) — updated deliberately rather than loosened.
 **ADR-024-F7** — the layer-JSON restore path doesn't carry the wrap width yet;
 the op-log path does.
 
-## v8.41 Change Summary — 2026-08-17
+## v8.41 Change Summary — 08-17-2026
 
 Three asks and a pre-session leftover: the brushes that still lagged on the
 live site, a text box that resized in one axis only, a shape that retyped
@@ -7419,9 +7419,9 @@ The QC pass is now a spec — `e2e/qc-v841.spec.ts` — rather than a checklist
 somebody has to remember to follow.
 
 **The finding.** `e2e/oplog-canvas-restore.spec.ts` — the permanent regression
-guard for the 2026-07-14 op-log data loss — selected the brush as
-`button "Paint"`. The five-group toolbar (v7.51, 2026-07-26) renamed it to
-`Create › Brush`, and the spec was last touched at v7.33 (2026-07-14). From
+guard for the 07-14-2026 op-log data loss — selected the brush as
+`button "Paint"`. The five-group toolbar (v7.51, 07-26-2026) renamed it to
+`Create › Brush`, and the spec was last touched at v7.33 (07-14-2026). From
 v7.51 on the locator matched nothing, so the test spent 120 s finding no button
 and died on the timeout without ever asserting anything. It had been dark for
 about 18 releases — including every release that has touched the op log, and
@@ -7451,7 +7451,7 @@ configuration reports on that configuration, not on the code.** The first was
 a spec whose selector had rotted; the second was a build configuration nobody
 ran. Neither was visible to the gates the session actually ran.
 
-## v8.42 Change Summary — 2026-08-17
+## v8.42 Change Summary — 08-17-2026
 
 **The paint brush joins the shared coalescer.** v8.41 fixed the clone stamp and
 blur by extracting the v8.34 backpressure into `app/src/lib/strokeCoalescer.ts`,
@@ -7498,7 +7498,7 @@ worktree. The portable form, exit 0 in both trees, is
 Which makes three in two releases, all one shape: **a gate verified in one
 environment is verified for that environment, not for the repo.**
 
-## v8.43 Change Summary — 2026-08-17
+## v8.43 Change Summary — 08-17-2026
 
 **Perspective**, filling the slot ADR-023 reserved as Coming Soon since the
 five-group restructure. One four-corner quad with three drag rules, surfaced as
@@ -7579,7 +7579,7 @@ unreachable.
   `#/edit/perspective`. The round-trip test caught it; the duplication itself
   is still there.
 
-## v8.44 Change Summary — 2026-08-17
+## v8.44 Change Summary — 08-17-2026
 
 **Perspective becomes one tool with a mode row, and the tile lights up.** Two
 things fixed together, because they turned out to be the same complaint: Chris,
@@ -7663,7 +7663,7 @@ shape is killed. A future reader must not mistake it for protection of the
 
 No Rust changed, so the engine is untouched at 806,967 B.
 
-## v8.45 Change Summary — 2026-08-17
+## v8.45 Change Summary — 08-17-2026
 
 **ADR-035, and `showModeRow` stops being a shim.** No behavior change: this
 release makes v8.44's UI decision the recorded, deliberate one instead of an
@@ -7720,7 +7720,7 @@ after.
 
 No Rust, no engine change — 806,967 B, untouched.
 
-## v8.46 Change Summary — 2026-08-17
+## v8.46 Change Summary — 08-17-2026
 
 **The three tiles come back, and this time they light.** ADR-036 supersedes
 ADR-035 entirely and restores ADR-034 decision 1. Chris: *"Actually let's do
@@ -7792,7 +7792,7 @@ releases and the comment was a lie about the code beneath it.
 
 No Rust; engine untouched at 806,967 B.
 
-## v8.47 Change Summary — 2026-08-18
+## v8.47 Change Summary — 08-18-2026
 
 **The icon library moves to 1.0, and the GitHub mark comes along by hand.**
 lucide-react 1.x removed every brand icon. `Github` was a real export through
@@ -7843,7 +7843,7 @@ No Rust; engine untouched at 806,967 B.
 
 ### Not fixed here, and not caused here
 
-GitHub CI has been red on master since 2026-08-07. Two jobs fail: the deploy
+GitHub CI has been red on master since 08-07-2026. Two jobs fail: the deploy
 sentinel (live wasm 813,546 B against its 800,000 B ceiling) and the static
 guardrails ratchet (`rust-panics` 108 against a baseline of 67; its `as-any`
 hit is a false positive — the pattern matches the words "as any" in an English
@@ -7852,10 +7852,10 @@ that runs on this machine: `guardrails.sh` needs ripgrep, which is not
 installed, and the sentinel reads the deployed bundle. Named here so the badge
 is not read as a verdict on this change.
 
-## v8.48 Change Summary — 2026-08-18
+## v8.48 Change Summary — 08-18-2026
 
 **The guardrails ratchet goes green by annotating, never by raising.** Static
-guardrails had failed on `rust-panics 108 > 67` since 2026-08-07 — roughly 25
+guardrails had failed on `rust-panics 108 > 67` since 08-07-2026 — roughly 25
 releases, every one of them shipped on a red badge nobody read, because the
 gate table run locally was green every night.
 
@@ -7970,7 +7970,7 @@ ceiling predates the perspective tools, which added 16,796 B deliberately. That
 is a decision about the size budget — EXIF and AVIF are both queued against the
 same headroom — not a cleanup, so it is untouched here.
 
-## v8.49 Change Summary — 2026-08-18
+## v8.49 Change Summary — 08-18-2026
 
 **The sentinel band moves to 780,000–850,000 B, and what it bounds turns out to
 be a toolchain-dependent number.** Deploy sentinel was the last of twelve CI
@@ -7984,8 +7984,8 @@ different compilers:
 
 | Build | rustc | Bytes |
 |---|---|---|
-| Local `build:wasm` | **1.92.0** (`ded5c06cf`, 2025-12-08) | 806,967 |
-| Live / CI, `stable` | **1.97.1** (`8bab26f4f`, 2026-07-14) | **813,546** |
+| Local `build:wasm` | **1.92.0** (`ded5c06cf`, 12-08-2025) | 806,967 |
+| Live / CI, `stable` | **1.97.1** (`8bab26f4f`, 07-14-2026) | **813,546** |
 
 Confirmed by reading the `/rustc/<hash>/` source paths embedded in both
 binaries and matching them against `rustup check`, which names exactly that
@@ -8073,7 +8073,7 @@ a naive pass misfiles as production code.
 No engine change: `pkg/stamp_tool_bg.wasm` is 806,967 B, byte-identical to
 v8.47 and v8.48.
 
-## v8.50 Change Summary — 2026-08-18
+## v8.50 Change Summary — 08-18-2026
 
 **Five of the eight open dependency PRs land; vite 6 → 8 is held back on
 evidence.** The queue had been open since 20 July.
@@ -8122,7 +8122,7 @@ Named rather than buried: two minor UI-library bumps cost 41 KB.
 ### Still open
 
 `#21` (`github/codeql-action` 3 → 4.37.4) and `#22` (`pnpm/action-setup` 4 →
-6.0.9). Their only failing check is **Static guardrails, run 2026-08-03** —
+6.0.9). Their only failing check is **Static guardrails, run 08-03-2026** —
 fifteen days before v8.48 fixed that ratchet. **That is a stale result, not a
 current verdict**, and their branches have not been rebuilt since. They need a
 fresh CI run before anyone can say whether they pass; rebasing them is a change
@@ -8141,7 +8141,7 @@ to a PR branch, so it is left for a human.
 | `./scripts/guardrails.sh` | exit 0 |
 | app + marketing builds | both succeed |
 
-## v8.51 Change Summary — 2026-08-18
+## v8.51 Change Summary — 08-18-2026
 
 **The last two dependency PRs, and why their red mark was not evidence.**
 
@@ -8153,7 +8153,7 @@ to a PR branch, so it is left for a human.
 ### The stale-verdict trap
 
 Both showed **Static guardrails** failing, so both read as broken. That check
-ran **2026-08-03** — fifteen days before v8.48 fixed the `rust-panics` ratchet,
+ran **08-03-2026** — fifteen days before v8.48 fixed the `rust-panics` ratchet,
 during the stretch when it failed on *every* branch including master. Their
 branches were never rebuilt, so the red mark persisted, describing a world that
 no longer existed.
@@ -8184,7 +8184,7 @@ All four workflow files re-parsed as YAML after the edit.
 | #21, #22 | **this release** |
 | #17 vite 6 → 8 | **still held** — see v8.50; bundler swap, +125.87 kB, its own decision |
 
-## v8.52 Change Summary — 2026-08-18
+## v8.52 Change Summary — 08-18-2026
 
 **Vite 6 → 8, which is a bundler swap wearing a version bump's clothing.**
 Dependabot #17, held back in v8.50 pending a decision, taken deliberately.
@@ -8248,7 +8248,7 @@ v8.47 and v8.50–v8.52. **Six of the eight were fine the whole time.** What
 actually blocked the queue was an unrelated red check that nobody had read for
 eleven days — see v8.48 and v8.51.
 
-## v8.53 Change Summary — 2026-08-18
+## v8.53 Change Summary — 08-18-2026
 
 Three things: a JPEG export defect found in the field, the A/B compare labels,
 and the toolchain pin that was already staged.
@@ -8298,7 +8298,7 @@ to the actual bug conditions and the pair re-run.
 
 ⚠️ **A second defect, found on the way: the Settings copy has been stating the
 wrong default for about a year.** "Photo only … the default" was written before
-ADR-016 reversed it in v7.36 (2026-07-13) and never updated. That is why a
+ADR-016 reversed it in v7.36 (07-13-2026) and never updated. That is why a
 padded artboard shipped in exports nobody had opted into — the UI said off, the
 code said on, and each looked right on its own. The copy is corrected; the
 default itself was deliberately NOT flipped, because reversing an accepted ADR
@@ -8424,7 +8424,7 @@ claiming it cannot happen.
 
 ---
 
-## v8.54 Change Summary — 2026-08-18
+## v8.54 Change Summary — 08-18-2026
 
 Six user-visible changes and one defect, all downstream of the same question:
 which surfaces write pixels?
@@ -8460,7 +8460,7 @@ pixels" are different questions, and v8.53 answered only the first.
 Supersedes ADR-016's export-default decision. The two-layer artboard on import
 is unchanged; only the export default flips back.
 
-| | ADR-016 (2026-07-13) | ADR-040 (2026-08-18) |
+| | ADR-016 (07-13-2026) | ADR-040 (08-18-2026) |
 |---|---|---|
 | Default | Include canvas | **Photo only** |
 | Rationale | What you see is what you export | Padding nobody asked for, on every import |
@@ -8562,7 +8562,7 @@ ADR-038 doing its job.
 
 ---
 
-## v8.55 Change Summary — 2026-08-19
+## v8.55 Change Summary — 08-19-2026
 
 Five changes, all TypeScript. **The Rust crate is deliberately untouched** —
 this release is what proves the `netlify.toml` pins work, and a source change
@@ -8704,7 +8704,7 @@ solely so the README's hero resolves on GitHub.
 The wasm number is the point: Rust was untouched and the pinned toolchain
 reproduced the same binary three releases running.
 
-## v8.56 Change Summary — 2026-08-28
+## v8.56 Change Summary — 08-28-2026
 
 Six commits. Four are UI and one is a test; the sixth removes dead code from
 both sides of the boundary and installs the checks that catch the next lot.
@@ -8884,7 +8884,7 @@ amount the dead exports were worth. It stays inside the 780,000–850,000 sentin
 band (ADR-037), and the pinned toolchain reproduced the figure in two separate
 checkouts.
 
-## v8.57 Change Summary — 2026-08-30
+## v8.57 Change Summary — 08-30-2026
 
 Two pieces of work, both proven by driving the production build rather than by
 green gates: a new layer style, and a round of user-testing on the shapes tool
@@ -8989,7 +8989,7 @@ Three `max-lines` pins are over — AppShell by 5, the async contract test by 9,
 `useDrawingTools` by 32. Warning-level only, deliberately **not raised**, filed
 in PARKING_LOT.
 
-## v8.58 Change Summary — 2026-08-30
+## v8.58 Change Summary — 08-30-2026
 
 A placement fix and the end of a hand-maintained number, both found by the
 v8.57 user-testing pass rather than by a gate.
@@ -9028,7 +9028,7 @@ Compress percent slider changes dimensions too, so it was reachable enabled.
 ### The celebration popper stopped being hand-typed
 
 `CelebrationDialog` (Ctrl/Cmd + `\`) counts the month's shipping. Its `STATS`
-object was hand-maintained, and on 2026-08-30 it was still showing July.
+object was hand-maintained, and on 08-30-2026 it was still showing July.
 
 | Stat | Was (July, thru v7.61) | Now (August, incl. this release) |
 |---|---|---|
@@ -9102,7 +9102,7 @@ TypeScript only, so the engine is byte-identical to v8.57.
 
 ---
 
-## v8.59 Change Summary — 2026-08-31
+## v8.59 Change Summary — 08-31-2026
 
 A broken lockfile that stopped every build, the config gap that produced it, and
 three small interface fixes found while testing v8.58.
@@ -9237,7 +9237,7 @@ TypeScript, config and docs only, so the engine is byte-identical to v8.57.
 
 ---
 
-## v8.60 Change Summary — 2026-08-31
+## v8.60 Change Summary — 08-31-2026
 
 `CelebrationDialog` only. The generated half was already current; this fixes the
 hand-written half beside it.
@@ -9292,7 +9292,7 @@ One file changed. The engine is byte-identical to v8.57.
 
 ---
 
-## v8.61 Change Summary — 2026-08-31
+## v8.61 Change Summary — 08-31-2026
 
 Export leaves the Tools panel's footer and becomes the fifth item in the app's
 main button run. One action, two bars, no sidebar row.
@@ -9379,7 +9379,7 @@ a button that works.
 
 TypeScript only. The engine is byte-identical to v8.57.
 
-## v8.62 Change Summary — 2026-09-01
+## v8.62 Change Summary — 09-01-2026
 
 The architecture doc caught up to the architecture. No app code changed; what
 changed is that the docs stopped describing a version of this project that
@@ -9387,7 +9387,7 @@ stopped existing around v7.8.
 
 ### Architecture.md was 53 releases behind
 
-Its status line said v7.8, verified 2026-07-09. Master was v8.61. Rather than
+Its status line said v7.8, verified 07-09-2026. Master was v8.61. Rather than
 bump the numbers, every claim was re-read against the tree at `7c166fc` and
 the sections that had drifted were rewritten from what was there.
 
@@ -9398,7 +9398,7 @@ the sections that had drifted were rewritten from what was there.
 | Registered tool modules | none | **5** — Paint, Resize, Adjust, Select, Perspective |
 | `features/tools/modules/` | absent | **still absent** — the doc was right about this one |
 | `AppShell.tsx` | 2,930 lines | **3,813 lines** |
-| Service worker | "investigated only, nothing wired… no ADR yet" | **ships dark** under ADR-019, Accepted 2026-07-19 |
+| Service worker | "investigated only, nothing wired… no ADR yet" | **ships dark** under ADR-019, Accepted 07-19-2026 |
 | Op format version | v4 | **5** |
 
 **The tool-registry section was wrong in both directions.** The doc said Stage
@@ -9467,7 +9467,7 @@ it actually resolves to.
 
 Both were in `app/src/lib/dexie/USAGE.md`, pointing at
 `docs/IndexedDB-Investigation.md` and `docs/State-Management.md` — files that
-moved into `docs/archive/` on 2026-08-04. The `docs/Architecture-Roadmap.md`
+moved into `docs/archive/` on 08-04-2026. The `docs/Architecture-Roadmap.md`
 404 that prompted this check no longer exists: nothing links it, and the two
 docs that mention the file already point at `archive/`.
 
@@ -9508,7 +9508,7 @@ docs that mention the file already point at `archive/`.
 
 Documentation only. No app code, no engine, no schema.
 
-## v8.63 Change Summary — 2026-09-02
+## v8.63 Change Summary — 09-02-2026
 
 The bar buttons line up, and the active layer says which one it is. Four
 changes, none of them large, all of them things that were quietly wrong.
@@ -9650,7 +9650,7 @@ CLAUDE.md's command list now.
 
 No engine change, so no `build:wasm` and no size-band movement.
 
-## v8.64 Change Summary — 2026-09-02
+## v8.64 Change Summary — 09-02-2026
 
 The status bar stops whispering, and undo stops moving your layer in silence.
 Two visible fixes, one invisible one, and a correction to this record.
@@ -9760,7 +9760,7 @@ on master, and merging its branch would have reverted `styles.css` by 15 lines.
 
 No engine change — no `build:wasm`, crate untouched, size band unmoved.
 
-## v8.65 Change Summary — 2026-09-03
+## v8.65 Change Summary — 09-03-2026
 
 Skewed is the rare case. One behavior change people will feel immediately, one
 visible bug gone, a redesigned New panel, and two investigations recorded.
@@ -9878,7 +9878,7 @@ does not describe its own contents. History was not rewritten.
 
 No engine change — no `build:wasm`, crate untouched, size band unmoved.
 
-## v8.66 Change Summary — 2026-09-04
+## v8.66 Change Summary — 09-04-2026
 
 The hole you erased stops coming back black. One user-visible fix that was
 blocked for five sessions, a panel that moved to where you actually use it, a
@@ -9994,10 +9994,10 @@ No engine change — no `build:wasm`, crate untouched, size band unmoved.
 
 ---
 
-## v8.67 Change Summary — 2026-09-05
+## v8.67 Change Summary — 09-05-2026
 
 **Shape z-order, and the undo bug the first version of it shipped.** Six commits
-since v8.66, four of them from the 2026-09-04 sessions.
+since v8.66, four of them from the 09-04-2026 sessions.
 
 ### Shape z-order (#62)
 
@@ -10099,7 +10099,7 @@ that defeated the old guard: `[1,2,3]` → reorder → `[2,1,3]` → undo →
 
 ---
 
-## v8.68 Change Summary — 2026-09-06
+## v8.68 Change Summary — 09-06-2026
 
 **Eleven commits, ten merged PRs, and one build finding that only existed
 because a new check went looking.** Two user-visible changes; the rest is the
@@ -10206,7 +10206,7 @@ a stale dependency completely.
 
 ---
 
-## v8.69 Change Summary — 2026-09-07
+## v8.69 Change Summary — 09-07-2026
 
 **Four UI corrections from a user-test pass.** No engine change — the crate is
 untouched, so the wasm is byte-identical to v8.68 and needs no rebuild.
@@ -10309,7 +10309,7 @@ in the Edit sub-tool row; the panel measured with zero clipped buttons; the
 status bar counted at three widths; and the layer summary read `Photo · 1 shape`
 after drawing one, with zero count chips left on the rows.
 
-## v8.70 Change Summary — 2026-09-08
+## v8.70 Change Summary — 09-08-2026
 
 **Security headers ship, the CSP watches, and the GPU blur finally has numbers.**
 
@@ -10385,7 +10385,7 @@ the size band is unmoved at 817,392 B.
 Not required: nothing under `src/`, `app/src/features/tools/`, the canvas or
 the engine changed since v8.69. The release is headers, docs and one new test.
 
-## v8.71 Change Summary — 2026-09-08
+## v8.71 Change Summary — 09-08-2026
 
 **Resize and Compress are one tile, and the side panels close from their corner again.**
 
@@ -10453,7 +10453,7 @@ The stubborn 7px under Compress was a bare inline `<label>` floating in a 24px l
 
 `imagehorse-qc` was **not run** for this cut; the tile, the Apply states, undo/redo, the compact bar, the three close buttons, the retirement clock, the hover pop and the spacing were each driven in the browser on the production build with zero page errors, but the full pass is owed.
 
-## v8.72 Change Summary — 2026-09-09
+## v8.72 Change Summary — 09-09-2026
 
 **Panel corner closes, flat compact bars, a workspace that makes room on three sides, and two decisions filed.**
 
@@ -10523,7 +10523,7 @@ This activates nothing. The service worker still ships dark.
 
 `imagehorse-qc` was **not run** for this cut. Every changed surface was driven in the browser on the production build — the corner close in six states across three panels, the 40 s retirement on a page clock, both compact bars, the three gutters, the field ring in light and dark, and six hover-pop surfaces — all with zero page errors. The full pass is owed.
 
-## v8.73 Change Summary — 2026-09-09
+## v8.73 Change Summary — 09-09-2026
 
 **The GPU blur is wired and byte-identical, the oracle that was checking it turned out never to have been, and A/B compare stops locking itself.**
 
@@ -10551,7 +10551,7 @@ This activates nothing. The service worker still ships dark.
 
 `imagehorse-qc` was **not run** for this cut, and it is owed more than usual — canvas, tools and the engine all changed. What *was* driven in a real browser on the production build: the A/B compare regression reproduced on master and the fix verified (fresh load → compress → leave the panel → return, enabled throughout, overlay rendering); GPU-vs-engine parity at four sizes on `intel/xe-lpg`, all maxDelta 0; and the rotated-text anchor confirmed rendering on canvas. The rest of the suite is owed.
 
-## v8.74 Change Summary — 2026-09-10
+## v8.74 Change Summary — 09-10-2026
 
 **Photos develop as they land, the gallery bar says what it will act on, and phone widths get a real mobile version.**
 
@@ -10577,7 +10577,7 @@ This activates nothing. The service worker still ships dark.
 
 `imagehorse-qc` **was run on v8.73**, the first full pass since the browser wall came down. Sections 1, 3 (partial), 4 pass. Two findings: **F-2** — four unlabelled Resize controls — is fixed in this cut (#11). **F-1 is open and pre-existing**: on a never-edited 800×600 import the status bar reads `Original: 800×600 | 820×620 | 100%`, and a resize to width 400 exports 396×298 — the gaps differ (−20, −4), so it is not one constant, and no `+20` exists in the engine or CanvasArea. Export of an untouched photo is a correct 800×600. Undo is healthy: two operations, one Ctrl+Z, exactly one step back. B7 (rotated text survives a reload) **closed** through the real UI. The service-worker harness passes 5/5 on this tree.
 
-## v8.75 Change Summary — 2026-09-11
+## v8.75 Change Summary — 09-11-2026
 
 **Shapes duplicate in any direction, the Stroke Stabilizer steadies every brush, and the lists stop disagreeing with each other.**
 
@@ -10602,7 +10602,7 @@ This activates nothing. The service worker still ships dark.
 
 wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 
-## v8.76 Change Summary — 2026-09-12
+## v8.76 Change Summary — 09-12-2026
 
 **The editor has its own address, and the front page is the front page again.**
 
@@ -10619,7 +10619,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine** | The wasm builds on Vercel unchanged — 823,479 B, `features tiles,patchmatch`, exports intact, served copy matching its own build record. The feature set now has one home, `scripts/build-wasm.sh`, instead of being duplicated in a host config. |
 | **Deploy check** | `scripts/deploy-sentinel.sh` follows production to `edit.imagehorse.app`, after a manual run against that host passed. Note its limit: it inspects the wasm binary, not whether the app mounts — it passed green while the editor rendered a blank screen. |
 
-## v8.77 Change Summary — 2026-09-14
+## v8.77 Change Summary — 09-14-2026
 
 **Other sites can't frame the editor, and A/B compare lines up.**
 
@@ -10630,7 +10630,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine** | Vercel's wasm is byte-identical to CI's: **823,503 B, `102e26d9…`**. Vercel's `CARGO_HOME` is `/rust`, which matched none of the `--remap-path-prefix` entries, so 27 registry paths were embedded and production ran 24 B off every other builder (823,479 B). One line in `.cargo/config.toml`, verified against the served preview asset, not only the build record (#145). |
 | **Docs** | Vacuous check #15 (the guardrails CI job never builds wasm) and why `netlify.toml` stays. Three findings parked: `history_max_bytes` has no caller; `cspInlineHash.test.ts` guards `netlify.toml` only; and the scheduled `cargo audit` has been red for eight weeks because the job lacks `issues: write`. It found no vulnerabilities. |
 
-## v8.78 Change Summary — 2026-09-15
+## v8.78 Change Summary — 09-15-2026
 
 **The Stroke Stabilizer steadies your line again, and a pasted picture saves as `pasted-revised`.**
 
@@ -10639,12 +10639,12 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Stroke Stabilizer** | Dead since v8.75. #122 moved the leash into `Stabilizer` and left `paint_move` reading `let leash = 0.0; if leash > 0.0 { … }`, so the stabilized branch never ran: moves painted the raw path, the tip stayed at the press point, and `paint_up`'s catch-up flush drew a straight line from the press point to the release point. Every level, in Paint, Eraser, mask paint and the Magic Eraser brush; clone stamp and blur wire their own stabilizer and were fine. Found in QC on v8.77. Fix: `if self.paint_stab.is_on()`. New `tests/paint_stabilized.rs` goes 4 of 6 red on the old engine, 6/6 on the fix; the same in-browser probe draws the closing diagonal on the served v8.77 build and not on the fix. Saved documents replay as drawn, no migration (#151). |
 | **Paste** | A pasted picture exports as `pasted-revised`. Browsers name pasted bitmaps `image.png`, so every paste exported as `image-revised`, and the three paste entry points had drifted to three names. One rule in `lib/pastedImageName.ts`: a generic `image.*` name, no name, or a bare Blob becomes `pasted.<ext>`; a real file from File Explorer keeps its name. Unit test and e2e spec, the spec red against the old call sites (#148). |
 | **Start screen** | Create AI Image is hidden behind `AI_IMAGE_READY` until a text-to-image job type exists, and the tile grid goes 2×2 while it's hidden (#150). The website icon opens `imagehorse.app` instead of `image-horse.vercel.app` (#137). |
-| **Netlify** | On `rust-wasm-photo-tool.netlify.app` and its deploy previews only, a toast says the editor moved and that the address forwards to `edit.imagehorse.app` on 2026-09-29, and tells signed-out users to export first, since their IndexedDB gallery is per origin. Checked on the real Netlify preview: one notice, wraps cleanly (#149). |
+| **Netlify** | On `rust-wasm-photo-tool.netlify.app` and its deploy previews only, a toast says the editor moved and that the address forwards to `edit.imagehorse.app` on 09-29-2026, and tells signed-out users to export first, since their IndexedDB gallery is per origin. Checked on the real Netlify preview: one notice, wraps cleanly (#149). |
 | **Tests** | `cspInlineHash.test.ts` checked the inline-script hash in `netlify.toml` only, while production serves `vercel.json`; it went 2/2 green with production's hash broken. It now reads both files and the hash out of each CSP header's `script-src`. Vacuous check #16 (#147). |
 | **Engine size** | 823,503 → **823,714 B** (+211 B). The only source change that compiles into the wasm is the stabilizer branch, which the optimizer had been dropping while `leash` was a constant 0. |
 | **QC** | Checklist rows 1–7 passed on a local production build of master + #137, #147–#149 (Export all keeps edits after reload, real screenshot paste, file paste, gallery reload, A/B compare, keyboard). That pass found the stabilizer bug and the stale link. |
 
-## v8.79 Change Summary — 2026-09-16
+## v8.79 Change Summary — 09-16-2026
 
 **Perspective reaches everything you drew, Enhance gets Presets, and every dialog shares one backdrop.**
 
@@ -10663,7 +10663,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Refactor** | `oplog_sync_annotations`' diff moved out of `lib.rs` to `ops::annotation_sync_ops`; the Perspective tool's canvas wiring moved out of `CanvasArea.tsx` to `features/canvas/PerspectiveLayer.tsx`. `src/lib.rs` is **4,808** lines against master's previous 4,902 — the guardrail floor moved down with it. |
 | **QC** | `imagehorse-qc` was **not run** for this cut. Verified in a real browser on the deployed build: both sites boot and mount, GA4 fires a `page_view` on each with the correct path and title, and a client-side route change on the marketing site sends a second one carrying the **new** page's title. |
 
-## v8.80 Change Summary — 2026-09-20
+## v8.80 Change Summary — 09-20-2026
 
 **The font menu picks real fonts, object removal is a brush on the canvas, and an undo no longer comes back after a reload.**
 
@@ -10684,7 +10684,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Sentinel** | The wasm ceiling is 860,000, and the script now says **why the floor is there, next to the floor** (#160, #184). |
 | **QC** | `imagehorse-qc` had **not** completed for this cut. The engine and the canvas both changed (#131 fonts, #178 object-removal masking), so a full pass is owed and is the first thing to run against this build. Preflight gates were green: tsc 0, eslint 0 errors / 57 warnings, guardrails OK, cargo fmt + clippy `-D warnings` + tests clean, vitest **892 tests across 77 files**, production build clean, and the rebuilt wasm is **byte-identical to what production was already serving** (814,202 B, sha256 `369b9bef42ac45f4…`). |
 
-## v8.81 Change Summary — 2026-09-21
+## v8.81 Change Summary — 09-21-2026
 
 **Twelve presets instead of six, H is the hand key, and the legal pages Google kept asking for are live.**
 
@@ -10700,7 +10700,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine size** | Unchanged at **814,202 B**. No Rust changed this release, so `pnpm run build:wasm` was a verify step only. |
 | **QC** | ⚠️ `imagehorse-qc` has **not** completed for this cut, and the canvas and tools both changed (#188 pan, #199 presets), so a full pass is owed against this build. What was verified: preflight gates green — tsc 0, eslint 0 errors / 57 warnings, `guardrails.sh` OK, vitest **912 passed across 77 files**, `inert-class-audit` 0, production and marketing builds clean. And in a real browser on the production build in logged-out demo mode: the app boots, the fixture loads, the preset grid is 12 buttons in 4 rows with no panel scroll at 1440×900, all twelve preview distinct pixels on hover, leaving the grid restores the photo exactly, and one Ctrl+Z takes a preset back whole (`playwright preset-hover-preview`, **3 passed**, "Running 3 tests" confirmed). |
 
-## v8.82 Change Summary — 2026-09-21
+## v8.82 Change Summary — 09-21-2026
 
 **Text keeps its typeface and its box through a reload, and the pricing page stops selling two things that don't exist.**
 
@@ -10719,7 +10719,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine size** | 814,202 → **814,432 B (+230)**, sha256 `d8afbefbdbacf868…`, 45,568 under the 860,000 ceiling. |
 | **QC** | ⚠️ `imagehorse-qc` has **not** completed for this cut and is owed — the engine and text persistence both changed. A manual browser repro of the reload bug was attempted against a local production build and was **inconclusive**: the text never committed (Escape and switching tools both discarded it), so there was nothing to compare after reload. The fix rests on the Rust replay tests against captured production bytes. Preflight gates were green: tsc 0, eslint 0 errors / 57 warnings, guardrails OK, cargo fmt + clippy `--all-targets -D warnings` + **539** Rust tests clean, vitest **927 across 78 files**, `inert-class-audit` 0, production and marketing builds clean (sitemap 10 URLs). |
 
-## v8.83 Change Summary — 2026-09-22
+## v8.83 Change Summary — 09-22-2026
 
 **Mono and Serif survive a reload for real this time, and the site paints in half the time.**
 
@@ -10736,7 +10736,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine size** | Unchanged at **814,432 B**, sha256 `d8afbefbdbacf868…`. No Rust changed. |
 | **QC** | `imagehorse-qc` ran against v8.82 on 09-21: the full e2e suite **26/26**; boot, file-picker and drag-drop import, H pan, export bytes, gallery reload and the preset focus ring passed; the text-reload row FAILED and is what this release fixes. §3 (button wiring) was being traced for this build at cut time. Preflight gates green: tsc 0, eslint 0 errors / 57 warnings, guardrails OK, cargo fmt + clippy `--all-targets -D warnings` + **539** Rust tests, vitest **933 across 79 files**, `inert-class-audit` 0, production and marketing builds clean (sitemap 11 URLs). |
 
-## v8.84 Change Summary — 2026-09-22
+## v8.84 Change Summary — 09-22-2026
 
 **Your settings follow you between devices, and "Everything in your browser" now turns off every tool that uploads.**
 
@@ -10752,7 +10752,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine size** | Unchanged at **814,432 B**, sha256 `d8afbefbdbacf868…`. No Rust changed. |
 | **QC** | Chris's user-test pass on 09-22 against the #213 preview (Settings panes, confirm dialogs, tooltips, New Canvas labels, dropdowns, Batch text, Perspective actions, palette tabs, Diagnostics, idle screen, compact mode, export) plus the Perspective, #212 and sync rows: "everything looks good". Screenshot diff, 53 surfaces. The e2e suite is 26 passed / 2 skipped. Its only failures were `pasted-export-name`, which fails **1 in 12 on master too** when runs alternate: a pre-existing flake, parked. Preflight gates green: tsc 0, eslint 0 errors / 57 warnings, guardrails OK, cargo fmt + clippy `--all-targets -D warnings` (with and without `tiles`) + **539** Rust tests, vitest **1026 across 90 files**, `inert-class-audit` 0, production and marketing builds clean (sitemap 11 URLs). Status board all green; Convex insights on the live deployment: no issues in 72 hours. |
 
-## v8.85 Change Summary — 2026-09-22
+## v8.85 Change Summary — 09-22-2026
 
 **Sync gets its own page in Settings, on your phone too, with an off switch and a button that sends this device's settings.**
 
@@ -10768,7 +10768,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Gates** | tsc 0, eslint 0 errors / 57 warnings (baseline), guardrails OK, vitest **1039 across 91 files** (13 new), production build + `inert-class-audit` 0, marketing build clean, PR #216 CI 16/16 Actions green. Mutations: dropping the ledger forget, the fresh-session clear, the legacy check, or the Send body each turn a test red. |
 | **QC** | Browser, local build: the desktop pane switches on → off → on and persists. At 390 px the phone sheet shows both buttons at 165×44 on one row with no horizontal scroll. The signed-in states ("Up to date", Send) need a real sign-in and are covered by the unit tests. The live check is the Send button on the PC, then the phone. |
 
-## v8.86 Change Summary — 2026-09-22
+## v8.86 Change Summary — 09-22-2026
 
 **On the phone, Sync on and Sync off wait for Apply, and the worker post's message-size chart fits a phone screen.**
 
@@ -10781,7 +10781,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Gates** | tsc 0, eslint 0 errors / 57 warnings (baseline), guardrails OK, vitest **1043 across 92 files** (4 new; with the sheet reverted to commit-on-tap, 3 go red), production build + `inert-class-audit` 0, marketing build clean. PR CI: #217 **16/16** and #218 **17/17** Actions green. |
 | **QC** | Browser at 390 px, local build: tapping Sync off lights Apply and stores nothing; Apply stores "off", closes the sheet and toasts "Sync is off for this device." FIG 3 measured before (live) and after (local build): 0 values clipped, 5 equal tracks. The React #418 seen in local `vite preview` reproduces on master's build and not on live, so it's a preview artifact. |
 
-## v8.87 Change Summary — 2026-09-22
+## v8.87 Change Summary — 09-22-2026
 
 **Settings › Shared shows every share link you've made and how often it was opened, a link can switch itself off after a number of views or on a date, and the blog has a second post.**
 
@@ -10801,7 +10801,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Gates** | tsc 0, eslint 0 errors / 57 warnings (baseline), guardrails OK, vitest **1080 across 94 files** in 5 consecutive full runs, production build + `inert-class-audit` 0, marketing build clean. PR CI: #219 **17/17** and #220 **17/17** Actions green. Features.md gains a share-links line, and the phone gear line now says Theme, Motion and Sync. |
 | **QC** | Browser, local build: the Shared tab renders in the rail after Sync, and the pane shows its signed-out / connecting state. The signed-in card layout is covered by the tests but has not been seen in a browser, because a local build cannot sign in. The first live look is Chris's. |
 
-## v8.88 Change Summary — 2026-09-22
+## v8.88 Change Summary — 09-22-2026
 
 **Settings › Beta lets you switch on unfinished features for your own browser, and hand someone else a link that does the same for theirs.**
 
@@ -10818,7 +10818,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Gates** | tsc 0, eslint 0 errors / 57 warnings (baseline), guardrails OK, vitest **1099 across 96 files** (19 new: 14 `beta.test.ts`, 5 `BetaPane.test.ts`), production build + `inert-class-audit` 0, marketing build clean. Mutations: **6 of 6 killed** — a kill switch entering the ring, the parameter left in the URL, `?beta=none` disabled, an unknown id not skipped, storage read instead of the module's predicate, and a beta id that is not URL-safe. PR CI: #221 **16/16** Actions green. |
 | **QC** | Browser, production build: `?beta=smart-brush` set `ih_smart_edge=1` and left the URL at `/`; the pane read On; toggling GPU blur wrote `ih_webgpu=1`; `?beta=none` cleared both. Features.md gains a Beta line (features.ts 55 → 56). |
 
-## v8.89 Change Summary — 2026-09-22
+## v8.89 Change Summary — 09-22-2026
 
 **"Everything in your browser" now stops photo uploads too, which is what that page always said it did.**
 
@@ -10835,7 +10835,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Gates** | tsc 0, eslint 0 errors / 57 warnings (baseline), guardrails OK, vitest **1104 across 97 files**, production build + `inert-class-audit` 0, marketing build clean. PR CI: #223 **17/17** Actions green. |
 | **Next** | This is stage 0 of a synced gallery (Chris, 09-22): the switch had to mean what it says before more photo data moves. Stage 1 is the gallery list and thumbnails, paid-gated, with an entitlement model where admin is a role rather than a fourth tier. |
 
-## v8.90 Change Summary — 2026-09-22
+## v8.90 Change Summary — 09-22-2026
 
 **Being an admin is a role now, not a higher price tier, and previewing another kind of account can only ever show you less.**
 
@@ -10853,7 +10853,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Gates** | tsc 0, eslint 0 errors / 57 warnings (baseline), guardrails OK, vitest **1125 across 98 files**. PR CI: #224 **16/16** Actions green. |
 | **Next** | Stage 1 of the synced gallery — the photo list and thumbnails, gated on this entitlement, with the server enforcing the real one. |
 
-## v8.91 Change Summary — 2026-09-23
+## v8.91 Change Summary — 09-23-2026
 
 **A/B Compare lives in the top bar now, between New and Export, and works over every tool.**
 
@@ -10869,7 +10869,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine size** | Unchanged at **814,432 B**. No Rust changed. |
 | **Gates** | PR #229 CI: **17** Actions checks green incl. Static guardrails, Frontend typecheck + build, SW e2e; Convex prod deploy skipped (no function change). The 4 Netlify rows are the lapsed free plan. |
 
-## v8.92 Change Summary — 2026-09-23
+## v8.92 Change Summary — 09-23-2026
 
 **A console snippet that hides everything but the photo and the A/B Compare divider, for screenshots at any zoom.**
 
@@ -10884,7 +10884,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine size** | Unchanged at **814,432 B**. No app code changed. |
 | **Gates** | tsc 0, eslint 0 errors / 57 warnings, guardrails OK. |
 
-## v8.93 Change Summary — 2026-09-24
+## v8.93 Change Summary — 09-24-2026
 
 **Layer mask brush stays on the Layers panel — Photoshop X key, adjustable size and feather. Marketing nav becomes a mega-menu.**
 
@@ -10899,7 +10899,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine size** | Unchanged at **814,432 B**. No Rust changed. |
 | **Gates** | tsc 0, eslint 0 errors, guardrails OK (two improvements: rust-panics 46 < 47, librs-lines 4763 < 4808). |
 
-## v8.94 Change Summary — 2026-09-24
+## v8.94 Change Summary — 09-24-2026
 
 **The ten tools in the new menu have pages now. Every one of those links was a dead end, and a dead end on this host is a blank white page.**
 
@@ -10917,7 +10917,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine size** | Unchanged at **814,432 B**. No Rust changed. |
 | **Gates** | tsc 0 (marketing + app), eslint 0 errors / 57 warnings, guardrails OK, 23/23 routes prerendered. |
 
-## v8.95 Change Summary — 2026-09-24
+## v8.95 Change Summary — 09-24-2026
 
 **The whole marketing site is redrawn — every page, in the new design, with the cream boards and the numbered callouts on the screenshots.**
 
@@ -10938,7 +10938,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine size** | Unchanged at **814,432 B**. No Rust changed. |
 | **Gates** | tsc 0 (marketing + app), eslint 0 errors / 57 warnings, guardrails OK, build 23/23 routes prerendered. |
 
-## v8.96 Change Summary — 2026-09-24
+## v8.96 Change Summary — 09-24-2026
 
 **Home is in the menu, the WEBGPU cubes are real 3D, and a horse trots in the footer.**
 
@@ -10957,7 +10957,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine size** | Unchanged at **814,432 B**. No Rust changed. |
 | **Gates** | tsc 0 (marketing + app), eslint 0 errors / 57 warnings, guardrails OK, build 23/23 routes prerendered. |
 
-## v8.97 Change Summary — 2026-09-24
+## v8.97 Change Summary — 09-24-2026
 
 **Open a .ora file in your browser, and see every layer.**
 
@@ -10975,7 +10975,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine size** | **816,594 B** (was 814,432; +2,162 B for #231's retune record and coverage query). |
 | **Gates** | tsc 0 (marketing + app), eslint 0 errors / 57 warnings, guardrails OK, build 24/24 routes prerendered, browser test: sample loads in 519 ms, layer toggle changes pixels, a deflated .ora opens, a non-.ora zip is refused with a reason, phone has no horizontal overflow. |
 
-## v8.98 Change Summary — 2026-09-24
+## v8.98 Change Summary — 09-24-2026
 
 **Refine a selection, then turn it into a mask.** The day half of the Select work; the morning half (#231) shipped in v8.97.
 
@@ -10994,7 +10994,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Gates** | cargo 393 / 578 (features), vitest 1,195, e2e `Running 36 tests` 34 passed / 2 skipped, tsc 0, eslint 0 errors, guardrails OK, 0 inert classes. |
 
 
-## v8.99 Change Summary — 2026-09-26
+## v8.99 Change Summary — 09-26-2026
 
 **Every page says where to go next, and the .ora viewer saves.** Eleven commits since v8.98, most of them the marketing site.
 
@@ -11017,7 +11017,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Verified in a browser** | Pagination stepped 1 → 2 → 17 (last page holds the final 6, Next disabled) → 16; picking September from page 17 reset to "1–15 of 37 releases · September 2026". Card rules checked against the prerendered HTML on 14 pages: 4 cards each, no page links to itself, /openraster leads with its three .ora siblings, each blog post leads with the other. |
 | **Not a bug** | React #418 fires on every page under `vite preview`, on master, including pages this release never touched; live throws none. Proven with a control worktree at `origin/master` served the same way. |
 
-## v9.0 Change Summary — 2026-09-26
+## v9.0 Change Summary — 09-26-2026
 
 **The cards at the foot of every page sit right.** One commit, following the grid that shipped hours earlier in v8.99.
 
@@ -11031,7 +11031,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Verified** | 1280 and 390. Every blurb ≤ 4 lines at both, nothing clipped (`scrollHeight` vs `clientHeight`), cards equal height, last card to footer **96px**, no horizontal scroll. The marketing site has no `prefers-color-scheme` and no `data-theme` — it is dark-only — so "both themes" does not apply here. |
 | **Gates** | tsc 0, build 27 URLs prerendered, eslint 0 errors, guardrails OK. |
 
-## v9.1 Change Summary — 2026-09-26
+## v9.1 Change Summary — 09-26-2026
 
 **The app tells you when a stroke will change a mask.** Three PRs: Night 3 (#242), Night 4 (#246) and the entropy refactor (#247).
 
@@ -11050,7 +11050,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Gates** | tsc 0, eslint **0 errors** / 54 warnings, vitest **111 files / 1242 tests**, `cargo clippy --all-targets` (no features) **0**, `cargo test` no-features 0, `cargo test --features tiles,patchmatch` **578 passed**, guardrails OK, app build 0. |
 | **Verified in a browser** | Sample photo → Edit → Layers → Add mask → Show entire layer on the **merged** build: tile reads "Painting mask", the chip reads "Editing mask · black hides, white reveals", the ring is `#000` with a `#fff` halo and `mix-blend-mode: normal`. The hand-repaired cursor survives the refactor. |
 
-## v9.2 Change Summary — 2026-09-27
+## v9.2 Change Summary — 09-27-2026
 
 **The Select panel's Refine section is readable, and Pro signups are closed.** Six PRs: Night 5 part 1 (#248), Vercel build skipping (#252), billing (#254), Refine tiles (#253), the AppShell refactor (#251) and the marketing design-system sync (#250).
 
@@ -11058,7 +11058,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | --- | --- |
 | **Refine, rebuilt** (#253) | One Clean Up tile plus five sliders two-across became a 3x2 tile grid — Clean Up, Islands, Holes, Smooth, Feather, Expand — with ONE slider under it editing whichever tile is open. Opens on Holes. Same operations, same ranges, same engine calls. |
 | **Why the six tiles are not one group** | Clean Up is an ACTION (it runs the preset); the other five are a CHOICE (what the slider edits). One `ToolButtonGroup` would announce Clean Up as "radio, not checked, 1 of 6" — a lie about what pressing it does. The five get their own radiogroup laid out with `display: contents`, built on the same `ToolButton` and `useRadioGroup`, so the look and the keyboard (one Tab stop, arrows) are the primitive's. |
-| **Remove Object folded in** (#253) | Now the sixth Selection tile, filling the cell empty since 2026-09-11; its section and full-width button are gone and its copy moved to the Selection lightbulb. Still gated on `ih_patchmatch` — switch off and there are five tiles and an empty cell, as before. |
+| **Remove Object folded in** (#253) | Now the sixth Selection tile, filling the cell empty since 09-11-2026; its section and full-width button are gone and its copy moved to the Selection lightbulb. Still gated on `ih_patchmatch` — switch off and there are five tiles and an empty cell, as before. |
 | **Paid signup closed** (#254) | Two gates. `convex/stripe.ts` refuses `createCheckoutSession` before it authenticates or reads a price; `app/src/lib/billing.ts` decides what the UI offers. The server one is the gate that holds — a disabled button is a suggestion, and any signed-in user can call a Convex action from the console. Defaults-OFF, the inverse of `ih_patchmatch`'s defaults-ON-with-a-kill shape, because a flag that failed open here would charge a card. |
 | **What stays on** | `createPortalSession` is deliberately ungated so an existing subscriber can still cancel, and a test pins that. The Super User tier toggle never involved Stripe. Marketing's /pricing said "Start Pro" and linked to the editor; it says "Not open yet". |
 | **Builds cut by path** (#252) | Both Vercel projects are git-linked to one repo, so every push built both. `scripts/vercel-ignore-build.sh` skips when every file changed since the branch's last real deployment is on that project's ignorable list; anything it cannot establish builds. `git.deploymentEnabled` blocks `dependabot/**` before a deployment exists — the `**` matters, minimatch's `*` does not cross `/`. |
@@ -11070,7 +11070,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Gates** | tsc 0, eslint **0 errors**, vitest **119 files / 1,309 tests**, guardrails at baseline, app + marketing builds 0. Engine untouched, so no cargo run and no size change. |
 | **QC** | Sections 1-2 on the production build: boots logged-out, image loads, Select panel opens, Refine tiles and the Remove tile render. Wand click 47.2% selected, Shift+click 94.4% (Add), Ctrl+Z back to 47.2%. |
 
-## v9.3 Change Summary — 2026-09-28
+## v9.3 Change Summary — 09-28-2026
 
 **A resize no longer makes a photo heavier, and a “Photo only” ZIP has no white line.** Five PRs since v9.2: UI Night 6 (#255), the shapes parking note (#256), resize quality (#259), photo-only originals (#260) and the entropy blog post (#258).
 
@@ -11091,7 +11091,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **QC** | Production build, logged out: boots, image loads, resize + Apply on JPEG and PNG, Auto Compress, reload and reopen, 0 page errors. Signed-in checks are listed for Chris to run. |
 
 
-## v9.4 Change Summary — 2026-09-29
+## v9.4 Change Summary — 09-29-2026
 
 **Batch › Crop: every photo the same shape for a carousel, and you pick what each one keeps.** Five PRs since v9.3: two parking notes (#262, #264), the multi-pane dialog and Download All formats (#263), Batch › Crop with its preview frame (#267), and the Netlify retirement (#265).
 
@@ -11109,7 +11109,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **QC** | Production build, logged out: boots, two photos load, Batch › Crop frame drags and resets, Crop All lands 1080×1350, the frame steps off after. Live editor after the merge: renders, 0 page errors, new code in the bundle. Signed-in checks are left for Chris. |
 
 
-## v9.5 Change Summary — 2026-09-30
+## v9.5 Change Summary — 09-30-2026
 
 **Switching photos fast no longer loses or mixes up your edits, SVGs come back out as SVGs, and AVIF is a real AVIF.** Eleven PRs since v9.4: the photo-switch fixes (#268, #270, #273, #272), SVG pass-through (#269), the Batch › Crop follow-up (#275), real AVIF (#274), Combine in Review (#276), the drop fix (#278), the Export dialog (#277), and the UI Night 7 ratchets (#266).
 
@@ -11131,7 +11131,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **QC** | No full `imagehorse-qc` pass on this cut; canvas, tools and the engine changed, so one is owed. On the production build, logged out: e2e `svg-passthrough` 3/3, `batch-crop-frame` 2/2, `review-combine` 1/1. Signed-in checks are left for Chris. |
 
 
-## v9.6 Change Summary — 2026-09-30
+## v9.6 Change Summary — 09-30-2026
 
 **A triangle, a star with as many points as you want, a handle to turn any shape, and a door for plugins.** Seven PRs since v9.5: shapes and op-log v9 (#187), the plugin system (#245), paste rotation (#279), the Batch/Edit control vocabulary (#280), the Dev Tests removal (#281), a plugin-tile fix (#282), and ADR-070 (#237).
 
@@ -11151,7 +11151,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Gates** | tsc 0 (app + marketing), eslint **0 errors**, vitest **139 files / 1,537 tests**, `cargo test` **603** (tiles) and **435** (featureless), fmt + clippy `-D warnings` 0 both ways, guardrails at baseline, inert-class audit 0, both builds 0. Engine **828,248 B** (820,341 at v9.5; +5,320 shapes, +2,587 paste rotation), **31,752 B under** the 860,000 sentinel ceiling. CI 17/17 on every PR. |
 | **QC** | No full `imagehorse-qc` pass; the engine and the saved format both changed, so one is owed. On the production build: e2e `shape-rotation-survives-reload` (a turned 8-point star and a triangle, pixel-identical after a reload, with the engine's stored rotation and point count read back both times — seen red with all three restore routes broken), `shapes-ux`, `plugins` (also run against the real PSD plugin), `svg-passthrough`, `resize-apply-placement`, `pasted-export-name`. Signed-in checks are left for Chris. |
 
-## v9.7 Change Summary — 2026-10-01
+## v9.7 Change Summary — 10-01-2026
 
 **The photo's name sits under its controls, History can be closed, and the Stroke Stabilizer is out where you can see it.** Two PRs since v9.6: the panel footer and controls (#283) and the marketing pages catching up with what shipped (#284). The release commit itself carries the October rollover.
 
@@ -11170,7 +11170,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **QC** | A full `imagehorse-qc` pass is **still owed from v9.6**, where the engine and the saved format both changed. v9.7 adds no engine or format change of its own, so the debt is unchanged, not deeper. |
 | **Found, not fixed** | The star's Points slider still stops at **12**. The oval is still unbuilt. The stray-button audit (40 sites, 11 missing primitives) is logged and untouched. Signed-in checks are left for a person. |
 
-## v9.8 Change Summary — 2026-10-01
+## v9.8 Change Summary — 10-01-2026
 
 **The star fills in, and the photo's name is the footer of the whole Tools card.** Two PRs since v9.7: polygon fill plus the card footer (#287) and Night 7's component tests, Button variant axis and on-photo token (#286). #286 was opened before #287 and merged after it, so its own panel-footer attempt is superseded rather than shipped — see the merge row below.
 
@@ -11195,7 +11195,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **QC** | The `imagehorse-qc` pass owed since v9.6 is now **deeper, not merely unchanged**: v9.8 touches the engine and the canvas. Fill on three new shapes, filled-polygon rotation and the Tools footer are all visual output a headless gate cannot judge. |
 | **Found, not fixed** | Test files are typechecked by **nothing** — `app/tsconfig.json` excludes `*.test.ts(x)` and vitest only typechecks `*-d.ts` by default, so a tsconfig without the exclude reports **47 pre-existing type errors**. `batch-crop-frame.spec.ts:87` is **flaky**: same commit, same machine, failed in one full-suite run and passed in the next. `/assets/*` has no `Cache-Control` in `vercel.json`, so production serves content-hashed bundles at `max-age=0, must-revalidate`; alongside it, `stamp_tool_bg.wasm` was measured fetched **5× per load** on `vite preview`, cause undiagnosed. The star's Points slider still stops at 12 and the oval is still unbuilt. |
 
-## v9.9 Change Summary — 2026-10-02
+## v9.9 Change Summary — 10-02-2026
 
 **A phone stops downloading the engine, and a build with no keys boots.** One PR since v9.8: Plan C §2 + §4 (#288). Plan C §1 shipped as #285 in v9.8, so `app/src/features/gallery/` is untouched here. The PR shipped marked "not for merge until the real-engine checks are done" — those checks are in the Gates row below, and one of them was red.
 
@@ -11218,7 +11218,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Found, not fixed** | Panes that call `convex/react` directly — `SyncPane`, `SharedPane`, `SubscriptionButton` — are unchanged. They only render on demand and were not part of the boot crash, but a keyless build that opens one still throws. The star's Points slider still stops at **12**, the oval is still unbuilt, and test files are still typechecked by nothing (47 pre-existing errors behind `app/tsconfig.json`'s exclude). |
 | **QC** | The `imagehorse-qc` pass owed since v9.6 is **unchanged in depth, not deeper** — v9.9 adds no engine or format change. What it does add that a headless gate cannot judge is the phone path on a real phone: thumbnails from the worker, and the moment a widened window hands the photo to the editor. |
 
-## v9.10 Change Summary — 2026-10-03
+## v9.10 Change Summary — 10-03-2026
 
 **Batch's first tile is now Bulk: hold a photo out of the pass, and the Command Palette moves down the right-click menu.** One PR since v9.9: #290.
 
@@ -11238,7 +11238,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **QC** | Bulk's picker, the held-state shading and frame suppression, and the moved Command Palette entry are all visual and interactive surfaces a headless gate can't judge — `imagehorse-qc` is owed before the next release. |
 | **Found, not fixed** | ADR-078 (draft) names the risk directly: the per-photo crop frame already served "give 2 and 5 their own" before this shipped, and if the hold-out count stays at zero for two more releases, the picker may be decoration worth deleting rather than keeping warm. The star's Points slider still stops at 12, the oval is still unbuilt, and test files remain typechecked by nothing. |
 
-## v9.11 Change Summary — 2026-10-04
+## v9.11 Change Summary — 10-04-2026
 
 **Batch gets Exceptions on every tool, Crop is called Crop again, and the shape menu stops opening on a line.** One PR since v9.10: #291.
 
@@ -11258,7 +11258,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **QC** | `imagehorse-qc` still owed — the Exception marks, the toggle and the per-group shading are visual. |
 | **Found, not fixed** | Ticking exceptions also lights the gallery's Delete Selected / Export bar, because it is the same selection. The Exceptions crop settings reset on reload (session-only store). |
 
-## v9.12 Change Summary — 2026-10-05
+## v9.12 Change Summary — 10-05-2026
 
 **Every photo in Batch's grid gets its own Exception checkbox, and one floating bar serves the canvas.** One PR since v9.11: #292.
 
@@ -11273,7 +11273,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine** | **829,721 bytes — unchanged.** No Rust in this release. |
 | **Not verified** | Paging was never clicked in a browser: the logged-out gallery caps at 12, so there is no second page without a paid tier. |
 
-## v9.13 Change Summary — 2026-10-05
+## v9.13 Change Summary — 10-05-2026
 
 **Switching photos says it's loading, a big import shows its tiles arriving, the app opens on a splash instead of a blank page, and nothing waits for ever.** Two PRs since v9.12: #293 (the night's Plan A / Plan C leftovers) and #294 (cleanup).
 
@@ -11297,7 +11297,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine** | **829,721 bytes — unchanged.** |
 | **Not done** | The edited dot on Levels / Resize / Layers; a real screen-reader pass; the backup chip unseen in a browser (needs a signed-in failing upload). |
 
-## v9.14 Change Summary — 2026-10-05
+## v9.14 Change Summary — 10-05-2026
 
 **Round corners on any shape, two new things to try in Beta, and Auto Compress stops making files bigger.** Four PRs since v9.13: #296, #297, #298, #299.
 
@@ -11315,7 +11315,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine** | **829,721 → 854,542 B** (+24,821): the EXIF module (+11,670), the old scorer kept for switch-off (+721), corner radius (+12,430). |
 | **Gates** | Per PR: tsc 0, lint 0 errors / 56 warnings, unit 1,672, guardrails OK, cargo test 620+, CI 17 pass on each of #296–#299 (45 e2e in the CI step). |
 
-## v9.15 Change Summary — 2026-10-05
+## v9.15 Change Summary — 10-05-2026
 
 **The contact form sends your message itself now.** Marketing and docs only — no app or engine change.
 
@@ -11326,7 +11326,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **pnpm** | Every live `npx` → `pnpm exec`: convex/README, Getting-Started, two open PARKING_LOT items, the CI codegen-drift error text, and comments in `convex/users.ts`, `eslint.config.compiler.mjs`, `playwright.config.ts`. History (this file, ADR-020), Convex's own error string in a test, and `convex/_generated` keep theirs. |
 | **Gates** | marketing tsc 0, lint 0 errors, guardrails OK, marketing build OK. |
 
-## v9.16 Change Summary — 2026-10-05
+## v9.16 Change Summary — 10-05-2026
 
 **Share links obey the online switch, cloud storage has a real limit, and everything underneath is up to date.** Four backend PRs from 09-24/25 (#234, #235, #236, #241), fitted to today's master, plus a package night. #205 (TypeScript 7) is not in it.
 
@@ -11346,7 +11346,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Workers** | Probed on production builds of this and master: engine worker and codec worker both start, no main-thread fallback, the AVIF encoder loads in the worker, and JPEG / WebP / AVIF exports are byte-identical between the two (9,511 / 6,526 / 11,075 B). |
 | **Gates** | tsc 0 (app, marketing), lint 0 errors / 56 warnings, unit 1,741/1,741, cargo test 634/634, clippy both ways, guardrails OK, SW e2e 5/5, main e2e 97/104 — the 5 failing also fail on master (parked), 2 skipped. |
 
-## v9.17 Change Summary — 2026-10-06
+## v9.17 Change Summary — 10-06-2026
 
 **Thirty diagram shapes, a bar that duplicates and connects them, and fast drags that always land.** #301, #302, #303, #304, #306, #307, #308.
 
@@ -11365,7 +11365,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine** | **858,808 → 868,393 B** (+9,585), the diagram shapes. |
 | **Gates** | tsc 0 (app, marketing), lint 0 errors / 56 warnings, unit 1,774/1,774, cargo test 643/643, clippy + fmt OK, guardrails OK. |
 
-## v9.18 Change Summary — 2026-10-06
+## v9.18 Change Summary — 10-06-2026
 
 **Connectors stay joined, circles stretch into ovals, and the gallery loads like the rest of the app.** #305, #309, #310, #311, #312, #313, #314, #315.
 
@@ -11382,7 +11382,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine** | **868,393 → 885,380 B** (+16,987): the oval, connector re-routing and history branches. |
 | **Gates** | tsc 0 (app, marketing), lint 0 errors / 56 warnings, unit 1,818/1,818, cargo test 674/674, clippy + fmt OK, guardrails OK. |
 
-## v9.19 Change Summary — 2026-10-07
+## v9.19 Change Summary — 10-07-2026
 
 **The brush keeps up again.** #320.
 
@@ -11397,7 +11397,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine** | Untouched, **885,380 B**. |
 | **Gates** | tsc 0, lint 0 errors / 57 warnings, unit 1,823/1,823, e2e 131 passed / 2 skipped, guardrails OK, CI 17 pass. |
 
-## v9.20 Change Summary — 2026-10-07
+## v9.20 Change Summary — 10-07-2026
 
 **Resize & Compress tells the truth, and the status bar shows when something is loading.** #321, #322.
 
@@ -11413,7 +11413,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine** | `resize_pixels_filter`, stateless, shares `resize_with_filter`'s kernel (pixel-identical on all four filters). **885,380 → 885,735 B** (+355). |
 | **Gates** | tsc 0, lint 0 errors / 55 warnings, unit 1,837/1,837, cargo test 500/500 + tiles 676/676, clippy both configs, guardrails OK, e2e 131 passed / 2 skipped, browser checks 21/21. |
 
-## v9.21 Change Summary — 2026-10-08
+## v9.21 Change Summary — 10-08-2026
 
 **Resize & Compress reads top to bottom, WebP first, and the AI buttons show for everyone.** #323.
 
@@ -11427,7 +11427,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Measured** | Test photo at 2048 px: WebP 118 KB, JPEG 202 KB, PNG 2.5 MB against a 459 KB limit. |
 | **Gates** | tsc 0, lint 0 errors / 55 warnings, unit 1,840/1,840, guardrails OK, browser checks 7/7. |
 
-## v9.22 Change Summary — 2026-10-08
+## v9.22 Change Summary — 10-08-2026
 
 **The histogram stays in view while you adjust, and Resize & Compress loses its box.** #324, #325.
 
@@ -11440,7 +11440,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Method dropdown** (#324) | `SelectField`, the same as Text › Font Family. Audit: Layer, Text, Batch and Create AI Image were the only dropdowns and all use it; Method makes five. |
 | **Known flake** | `gallery-loading-state` G1 fails about 1 run in 4 on master too (already parked); unrelated to either PR. |
 
-## v9.23 Change Summary — 2026-10-08
+## v9.23 Change Summary — 10-08-2026
 
 **Adjustments works again, every reset is exact, and the AI buttons are there for everyone.** #326, #327.
 
@@ -11455,7 +11455,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Engine** | **885,735 → 892,634 B** (+6,899): the adjustment session. |
 | **Gates** | cargo test 509/509 + tiles 685/685, clippy both, fmt; tsc 0, lint 0 errors / 55 warnings; unit 1,842/1,842; guardrails OK. |
 
-## v9.24 Change Summary — 2026-10-08
+## v9.24 Change Summary — 10-08-2026
 
 **The histogram is the size you'd expect, the phone menu lines up, and the site says what the app does.** #335, #336.
 
@@ -11466,7 +11466,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Marketing review** (#335) | Every page checked against v9.19–v9.23 and the app source. /image-compressor (toolPages, seo.ts) no longer claims a target-size search or "page-speed scores"; Features.md / featureCards / comingSoon describe Image weight, the preview row, the histogram footer, the Adjustments session, Levels' per-point resets and AI-for-everyone; remove-object says "on Pro". Architecture: as of v9.23, 893 KB engine, op log v11, 11 stores. |
 | **Gates** | CI 17/17 on both; photo-switch-cue + ui-night8-finish 15/15; unit 1,843/1,843; marketing tsc 0, build OK. No engine change (892,634 B). |
 
-## v9.25 Change Summary — 2026-10-08
+## v9.25 Change Summary — 10-08-2026
 
 **Create AI Image makes pictures now.** #337.
 
@@ -11478,7 +11478,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Client** (#337) | `useImageGeneration`: online-features gate, references downscaled and uploaded, job subscription with timeout; the result is added to the gallery as a File. The panel's "not connected" line is gone; the model dropdown is the shared `SelectField`. |
 | **Gates** | CI 17/17; tsc 0, convex tsc 0 (bar the existing `process` types), lint 0 errors; unit 1,843/1,843; guardrails OK. Signed-out check on a prod build: 6 models, Generate disabled empty / enabled with a prompt, pressing it says "needs sign-in and a Paid plan", 0 requests. No engine change (892,634 B). |
 
-## v9.26 Change Summary — 2026-10-08
+## v9.26 Change Summary — 10-08-2026
 
 **A generated picture actually arrives.** #338.
 
@@ -11488,7 +11488,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 | **Gates** | CI 17/17; convex tsc 0 (bar the existing `process` types). No client or engine change (892,634 B). |
 
 
-## v9.27 Change Summary — 2026-10-11
+## v9.27 Change Summary — 10-11-2026
 
 **The gallery loads steadily, Settings works from the keyboard, and a pen stroke selects on its ink.** UI Nights 9–15 (#339–#345), pen selection (#317), browser coverage (#319) and keyboard actions (#346), published together.
 
@@ -11507,7 +11507,7 @@ wasm: 818,925 B → 822,629 B. `src/lib.rs` 5,183 → 5,167 lines.
 
 The historical cached-restore timing concern remains recorded in the implementation report; passing runs do not establish a flake rate. Authenticated Shared actions have source and boundary-test coverage, not a live-account release test.
 
-## v9.28 Change Summary — 2026-10-12
+## v9.28 Change Summary — 10-12-2026
 
 **Things that load now hold their place instead of popping in.** UI Nights 16–18 (#349, #350, #353) and the Plan & Billing skeleton (#352), published together.
 
@@ -11524,7 +11524,7 @@ The historical cached-restore timing concern remains recorded in the implementat
 
 Not seen against a real signed-in session: the sign-in, AI Usage and Plan & Billing skeletons giving way to real data. Night 19 (import preview, image info, narrow menu bar) is still to do.
 
-## v9.29 Change Summary — 2026-10-14
+## v9.29 Change Summary — 10-14-2026
 
 **Paste stays out of your way, and undo takes back one thing at a time.** Everything merged since v9.28: the document-state pass (#348), the upload abort (#318), op-log undo on everywhere (#351) and per gesture (#356), UI Nights 19 and 20 (#354, #355), the blog rewrite (#364, #365), and the 10-14 batch (#368, #369, #370, #371, #372, #357, #359).
 
@@ -11544,7 +11544,7 @@ Not seen against a real signed-in session: the sign-in, AI Usage and Plan & Bill
 
 Not in this release: #367 (indexed storage-ref checks) is waiting on a token scope to push. No imagehorse-qc pass yet on #371, #368 or #372.
 
-## v9.30 Change Summary — 2026-10-15
+## v9.30 Change Summary — 10-15-2026
 
 **The freezes are gone.** Everything merged since v9.29: #373, #374, #375, #376, #377. Each one started from a freeze Chris hit on 10-14: adding an image, drawing a rectangle, or dragging a layer's opacity on big screenshots.
 
@@ -11562,7 +11562,7 @@ Not in this release: #367 (indexed storage-ref checks) is waiting on a token sco
 Not in this release: no imagehorse-qc pass yet on these engine and canvas changes.
 
 
-## v9.31 Change Summary — 2026-10-16
+## v9.31 Change Summary — 10-16-2026
 
 **Preset sliders respond to every arrow press.**
 
@@ -11575,7 +11575,7 @@ Not in this release: no imagehorse-qc pass yet on these engine and canvas change
 | **Scope** | SizeSlider and its keyboard tests; release documentation and generated marketing data. No Rust engine or WASM changes. |
 
 
-## v9.32 Change Summary — 2026-10-18
+## v9.32 Change Summary — 10-18-2026
 
 **Saves keep their files. AI reference uploads get cleaned up.**
 
@@ -11590,7 +11590,7 @@ Not in this release: no imagehorse-qc pass yet on these engine and canvas change
 | Scope | No engine, operation-log format, IndexedDB, authentication or billing change. WASM remains 901,221 bytes. The v14 Adjustments proposal is not part of this release. |
 
 
-## v9.33 Change Summary — 2026-10-19
+## v9.33 Change Summary — 10-19-2026
 
 **Adjustments undo survives a reload. The status bar trims itself near compact.**
 
@@ -11605,7 +11605,7 @@ Not in this release: no imagehorse-qc pass yet on the op-log change; the status 
 
 
 
-## v9.34 Change Summary — 2026-10-20
+## v9.34 Change Summary — 10-20-2026
 
 **Measure annotation rendering before changing the production path.**
 
@@ -11626,7 +11626,7 @@ production-build browser checks pass. TypeScript, lint (0 errors, 52 existing
 warnings), guardrails and both builds pass. [QC evidence](qc/release-v934.md).
 
 
-## v9.35 Change Summary — 2026-10-21
+## v9.35 Change Summary — 10-21-2026
 
 **Shape drags keep up, pins renumber themselves, and Smart Callouts.**
 
@@ -11643,7 +11643,7 @@ Not in this release: no imagehorse-qc pass yet on the engine API change. A
 Callout sub-tool of its own, and following a label moved by Align or Placement,
 are open in PARKING_LOT.
 
-## v9.36 Change Summary — 2026-10-22
+## v9.36 Change Summary — 10-22-2026
 
 **Pick several annotations and move them as one.**
 
@@ -11663,7 +11663,7 @@ Not in this release: the corner-radius dot drag and callout delete fix (#393),
 screenshot compare (#394) and three multi-select fixes (#395) are still open
 PRs.
 
-## v9.37 Change Summary — 2026-10-24
+## v9.37 Change Summary — 10-24-2026
 
 **Compare two screenshots and pin every change.**
 
@@ -11685,7 +11685,7 @@ Not in this release: undoing a text Placement with the Text tool open can
 break the op log; a JPEG re-save can show one false change; ADR-092 (line
 leaders reuse the Line shape) is still a draft. All three are in PARKING_LOT.
 
-## v9.38 Change Summary — 2026-10-25
+## v9.38 Change Summary — 10-25-2026
 
 **Undo stops losing your shapes.**
 
@@ -11706,7 +11706,7 @@ than one content layer, or a log broken before the save) still restores a
 flattened picture with the shapes baked in. Fixing that changes the saved-edit
 format; ADR-093 (proposed) lays out the options. ADR-092 is still a draft.
 
-## v9.39 Change Summary — 2026-10-26
+## v9.39 Change Summary — 10-26-2026
 
 **Five library updates, and the notes catch up.**
 
@@ -11720,7 +11720,7 @@ format; ADR-093 (proposed) lays out the options. ADR-092 is still a draft.
 Not in this release: the CodeQL action update (#404) edits a workflow file and
 is still open.
 
-## v9.40 Change Summary — 2026-10-27
+## v9.40 Change Summary — 10-27-2026
 
 **Shrinking a PNG makes it smaller now.**
 
@@ -11737,7 +11737,7 @@ skies), parked in `docs/PARKING_LOT.md`. imagehorse-qc is owed for the
 engine and Resize panel change.
 
 
-## v9.41 Change Summary — 2026-10-28
+## v9.41 Change Summary — 10-28-2026
 
 **Resize a whole gallery in one pass.**
 
@@ -11757,7 +11757,7 @@ three are in `docs/PARKING_LOT.md`. imagehorse-qc is owed for the Batch and
 Export changes.
 
 
-## v9.42 Change Summary — 2026-10-29
+## v9.42 Change Summary — 10-29-2026
 
 **A first look at connecting AI apps to your account.**
 
@@ -11775,7 +11775,7 @@ ADR-095. No engine, canvas or tool change, so imagehorse-qc is not owed for
 this one.
 
 
-## v9.43 Change Summary — 2026-10-30
+## v9.43 Change Summary — 10-30-2026
 
 **Housekeeping: the lint check now covers the Trail Log scripts.**
 
@@ -11790,7 +11790,7 @@ this one.
 No engine, canvas or tool change, so imagehorse-qc is not owed for this one.
 
 
-## v9.44 Change Summary — 2026-10-30
+## v9.44 Change Summary — 10-30-2026
 
 **Batch Crop keeps full size, paid plans stop looking free, and downloads get more time.**
 
@@ -11809,7 +11809,7 @@ the Storage pane still flashes "Sign in with a Pro account" while the plan
 loads. Both are in `docs/PARKING_LOT.md`.
 
 
-## v9.45 Change Summary — 2026-10-31
+## v9.45 Change Summary — 10-31-2026
 
 **Undo after a callout label move does what it says.**
 
@@ -11825,7 +11825,7 @@ log (cause unknown), and the reload wait in both specs is vacuous for Text,
 Pins and Shapes. Both are in `docs/PARKING_LOT.md`.
 
 
-## v9.46 Change Summary — 2026-10-31
+## v9.46 Change Summary — 10-31-2026
 
 **Text gets an outline, and the editor dresses up for Halloween.**
 
@@ -11844,7 +11844,7 @@ Still open: a new way for callout-leader's Align test to fail on master CI
 switch that can leave B's picture showing. Both are in `docs/PARKING_LOT.md`.
 
 
-## v9.47 Change Summary — 2026-10-31
+## v9.47 Change Summary — 10-31-2026
 
 **The Halloween flags got a lot bigger.**
 
@@ -11859,7 +11859,7 @@ No engine or saved-format change. imagehorse-qc is still owed from v9.46
 (the engine and the Text tool).
 
 
-## v9.48 Change Summary — 2026-10-31
+## v9.48 Change Summary — 10-31-2026
 
 **The gallery's buttons line up again.**
 
@@ -11873,7 +11873,7 @@ No engine or saved-format change. imagehorse-qc is still owed from v9.46
 (the engine and the Text tool).
 
 
-## v9.49 Change Summary — 2026-11-01
+## v9.49 Change Summary — 11-01-2026
 
 **Fall back, and the narrow-window gallery lines up.**
 
@@ -11886,7 +11886,7 @@ No engine or saved-format change. imagehorse-qc is still owed from v9.46
 No engine or saved-format change. imagehorse-qc is still owed from v9.46
 (the engine and the Text tool).
 
-## v9.50 Change Summary — 2026-11-01
+## v9.50 Change Summary — 11-01-2026
 
 **October takes over the front page.**
 
@@ -11899,7 +11899,7 @@ Marketing only. No app, engine or saved-format change. September's 800w and
 1200w files stay in `marketing/public/`, unreferenced now.
 
 
-## v9.51 Change Summary — 2026-11-02
+## v9.51 Change Summary — 11-02-2026
 
 **The Fall Back garland comes down.**
 
@@ -11923,7 +11923,7 @@ issues over 72 hours. The previously recorded intermittent callout and fast
 photo-switch issues remain in the parking lot; this release does not claim to
 fix them.
 
-## v9.52 Change Summary — 2026-11-03
+## v9.52 Change Summary — 11-03-2026
 
 **Copy a photo's look and paste it onto others.**
 
@@ -11947,7 +11947,7 @@ cause (an autosave between Align and the leader follow) was tested and ruled
 out: Align moves the pin, label and leader together. imagehorse-qc is owed for
 the engine and canvas changes in #434 and #435.
 
-## v9.53 Change Summary — 2026-11-04
+## v9.53 Change Summary — 11-04-2026
 
 **Storage that cleans up after itself, and a trash for share links.**
 
@@ -11967,7 +11967,7 @@ backend suite 60/60 (24 new, each mutation-checked); app 2,158 unit tests; edito
 marketing production builds pass. No engine change. Not yet looked at in a browser: the
 Trash in Settings › Shared.
 
-## v9.54 Change Summary — 2026-11-05
+## v9.54 Change Summary — 11-05-2026
 
 **Send photos from your phone to your computer.**
 
@@ -11987,7 +11987,7 @@ Verification: TypeScript clean; lint 0 errors; guardrails pass; backend 77/77 (1
 editor and marketing production builds pass. No engine change. Owed: a real round trip
 between a signed-in phone and computer. HEIC from an iPhone won't import in Chrome until #316.
 
-## v9.55 Change Summary — 2026-11-05
+## v9.55 Change Summary — 11-05-2026
 
 **A refresh can't quietly undo a redaction anymore.**
 
@@ -12008,7 +12008,7 @@ saved before this fix can't be checked at restore, so one already missing an edi
 until a later unrecorded edit retires it. Not run: `cargo bench`, and `imagehorse-qc`, which this
 engine change calls for.
 
-## v9.56 Change Summary — 2026-11-06
+## v9.56 Change Summary — 11-06-2026
 
 **Fill and Background stay out of the way until you need them.**
 
@@ -12025,7 +12025,7 @@ builds run after the trail data regen. The PR merged with E2E shard 1 still reru
 run failed one test outside this change, `callout-leader` at line 134, which also failed on
 earlier CI runs. Not looked at in a browser: the panels themselves.
 
-## v9.57 Change Summary — 2026-11-06
+## v9.57 Change Summary — 11-06-2026
 
 **Switching photos can't save one photo's edits under another anymore.**
 
@@ -12041,7 +12041,7 @@ Verification: TypeScript clean; lint 0 errors; guardrails pass; app 2,207 unit t
 the first 8 failing on the old code); 9 of 9 mutations caught; 13 browser specs on the production
 build; all 20 CI checks clean (18 pass, 2 skipped). Not run: `imagehorse-qc`, owed since v9.55.
 
-## v9.58 Change Summary — 2026-11-07
+## v9.58 Change Summary — 11-07-2026
 
 **Three more ways the editor could get your photo wrong, closed.**
 
@@ -12061,7 +12061,7 @@ limit is per layer, so a large multi-layer resize can still run out of wasm memo
 shows no message; the wasm SIMD path and the worker's drain aren't run directly in a test. Not run:
 `cargo bench` (the blur bench doesn't call this function) and `imagehorse-qc`, owed since v9.55.
 
-## v9.59 Change Summary — 2026-11-08
+## v9.59 Change Summary — 11-08-2026
 
 **Batch gets a Masonry view, and Compare picks its two photos right in the gallery.**
 
@@ -12076,7 +12076,7 @@ No engine change and no Dexie migration.
 
 Verification: TypeScript clean; lint 0 errors; guardrails pass; app unit tests and both production builds pass, all run after the trail data regen. PR #446 ran 2,231 app unit tests and 17 browser specs on the production build, and 6 of 6 mutations were caught. Not run: `imagehorse-qc`, owed since v9.55.
 
-## v9.60 Change Summary — 2026-11-11
+## v9.60 Change Summary — 11-11-2026
 
 **A text box you drag to size keeps that size, however the editor brings it back.**
 
@@ -12091,7 +12091,7 @@ No format change and no Dexie migration. Engine 957,511 → 956,874 B.
 
 Verification: TypeScript clean; lint 0 errors; guardrails pass; cargo fmt, clippy and tests with and without `tiles`; app unit tests and both production builds pass, all run after the trail data regen. PR #461 ran `e2e/text-box-survives.spec.ts` (9 of 9, three times; 8 of 9 failed before the fix) and the text, callout and op-log specs. Not run: `imagehorse-qc`, owed since v9.55.
 
-## v9.61 Change Summary — 2026-11-11
+## v9.61 Change Summary — 11-11-2026
 
 **The editor's design system has its own page.**
 
@@ -12108,7 +12108,7 @@ Marketing site only: no editor, engine, Convex or storage change, and no Dexie m
 
 Verification: TypeScript clean; lint 0 errors; guardrails pass; app unit tests and both production builds pass, all run after the trail data regen. PR #464 ran `marketing/e2e/design-system.spec.ts` (13 of 13) against a production build. Not run: `imagehorse-qc`, owed since v9.55; nothing in this release touches the canvas, tools or engine.
 
-## v9.62 Change Summary — 2026-11-12
+## v9.62 Change Summary — 11-12-2026
 
 **The Design System page covers the marketing site too.**
 
@@ -12126,7 +12126,7 @@ Marketing site only: no editor, engine, Convex or storage change, and no Dexie m
 
 Verification: TypeScript clean; lint 0 errors; guardrails pass; app unit tests and both production builds pass, all run after the trail data regen. PR #466 ran `marketing/e2e/design-system.spec.ts` (18 passed, 1 screenshot run skipped) against a production build. Not run: `imagehorse-qc`, owed since v9.55; nothing in this release touches the canvas, tools or engine.
 
-## v9.63 Change Summary — 2026-11-13
+## v9.63 Change Summary — 11-13-2026
 
 **Text lines up inside its box, top to bottom and side to side.**
 
@@ -12147,7 +12147,7 @@ No Dexie migration. Engine 956,874 → 960,152 B.
 
 Verification: TypeScript clean; lint 0 errors; guardrails pass; app unit tests and both production builds pass, all run after the trail data regen. PRs ran e2e text-align (9/9), text-commit-one-step, text-box-survives and export-matches-canvas (16/16), screenshot-compare, batch-layout and batch-exceptions (22/22), plus the text and callout specs. Not run: `imagehorse-qc`, owed since v9.55; this release changes the text tool, the engine and the gallery.
 
-## v9.64 Change Summary — 2026-11-15
+## v9.64 Change Summary — 11-15-2026
 
 **Find the duplicates, and let Auto give a photo a starting point.**
 
@@ -12167,7 +12167,7 @@ No Dexie migration and no op-log format change. Engine 960,152 → 967,840 B.
 
 Verification: TypeScript clean; lint 0 errors; guardrails pass; app unit tests (2,335) and both production builds pass, all run after the trail data regen. cargo fmt, clippy (plain and tiles) and cargo test (1,428) pass. e2e on the combined build: find-duplicates, auto-tone, screenshot-compare, text-align, copy-paste-look, oplog-adjustments-undo, bulk-night, batch-exceptions, ui-night2-controls and compare-photo-rect, 54/54. Not run: `imagehorse-qc` on this release; Find duplicates and Auto tone change the engine and gallery.
 
-## v9.65 Change Summary — 2026-11-19
+## v9.65 Change Summary — 11-19-2026
 
 **Pair a phone with a QR code, and the text you type is the text you get.**
 
@@ -12187,7 +12187,7 @@ No Dexie migration and no op-log format change. New Convex table `pair_sessions`
 
 Verification: TypeScript clean; lint 0 errors; guardrails pass; app unit tests (2,447) and both production builds pass, all run after the trail data regen. cargo fmt, clippy (plain and tiles) and cargo test pass on this engine source (run 11-18; no Rust change since). e2e on the release build: pair-connection, pair-send, phone-no-engine, text-preview-size, text-align, text-box-survives, export-matches-canvas, batch-masonry-open-tile, resize-apply-placement, resize-photo-size and beta-switches, 75/75. Not run: `imagehorse-qc` on this release; pairing and the text preview change the editor.
 
-## v9.66 Change Summary — 2026-11-19
+## v9.66 Change Summary — 11-19-2026
 
 **Shapes start filled, with no outline.**
 
@@ -12203,7 +12203,7 @@ No Dexie migration and no op-log format change. Engine 969,207 → 969,240 B.
 
 Verification: TypeScript clean; lint 0 errors; guardrails pass; app unit tests (2,464) and both production builds pass, all run after the trail data regen (the regen renamed the Fill feature, so its marketing card was rekeyed to Fill Color and Stroke). Engine rebuilt after the last Rust change: 969,240 B. e2e on master `1b863827`: shapes-fill-first, shapes-ux, shape-corner-radius and screenshot-compare 25/25, and the `imagehorse-qc` pass in `docs/qc/qc-1119.md` (99 suite specs, 7 QC tests, 0 broken marketing links).
 
-## v9.67 Change Summary — 2026-11-20
+## v9.67 Change Summary — 11-20-2026
 
 **The deploy check tells the truth again.**
 
@@ -12216,7 +12216,7 @@ Nothing in the editor or the engine changed. No Dexie migration and no op-log fo
 
 Verification: `scripts/convex-deploy-check.test.mjs` 18/18 (6 failed on the old check first); `pnpm test:convex` 234/234; guardrails pass; lint 0 errors. The first master run after the merge: 16/16 jobs green, deploy check 21/21.
 
-## v9.68 Change Summary — 2026-11-21
+## v9.68 Change Summary — 11-21-2026
 
 **Pick a Fill Color and press Enter, and the shape keeps it.**
 
@@ -12231,7 +12231,7 @@ Still open: the `callout-leader` §4 CI flake. It passed 20/20 at 4× CPU both o
 
 Verification: vitest 2,470/2,470 (6 new unit tests); eight shape and callout specs 41/41; tsc 0; lint 0 errors; guardrails pass; `e2e-coverage-check` 89/89 specs run. PR CI: 18 pass, 2 skipped.
 
-## v9.69 Change Summary — 2026-11-22
+## v9.69 Change Summary — 11-22-2026
 
 **Hide the same spot on every screenshot, and location leaves only when you say so.**
 
@@ -12251,7 +12251,7 @@ No Dexie migration, no op-log format change. Engine 969,240 → 971,432 B (+2,19
 Verification: run after the trail data regen. `cargo fmt --check`, `cargo clippy --all-targets -D warnings` and `cargo test --features tiles` pass; engine rebuilt after the last Rust change at 971,432 B. TypeScript clean; lint 0 errors (54 warnings); guardrails pass; vitest 2,507/2,507; app and marketing builds pass, with 0 broken internal links across 30 pages. e2e on master `a35705a4` against a production build: the full suite 328 passed, 11 skipped; the `imagehorse-qc` slice `e2e/archive/qc-1122.spec.ts` 4/4 (`docs/qc/qc-1122.md`).
 
 
-## v9.70 Change Summary — 2026-11-23
+## v9.70 Change Summary — 11-23-2026
 
 **Find duplicates spots a turned or mirrored copy, and PNG Compress shows the real size.**
 
@@ -12270,7 +12270,7 @@ No Dexie migration, no op-log format change. Engine 971,432 → 973,825 B (+2,39
 Verification: run after the trail data regen. `cargo fmt --check` and `cargo clippy --all-targets -D warnings` pass; engine rebuilt at 973,825 B. TypeScript clean; lint 0 errors (54 warnings); guardrails pass; vitest 2,515/2,515; app and marketing builds pass (29 URLs prerendered). e2e on a production build: png-compress-estimate, find-duplicates and callout-leader 10/10; the no-keys boot suite 4/4.
 
 
-## v9.71 Change Summary — 2026-11-23
+## v9.71 Change Summary — 11-23-2026
 
 **Paste SVG code and get a canvas, and the architecture chart comes as a PDF.**
 
@@ -12288,7 +12288,7 @@ No Dexie migration, no op-log format change, no engine change (973,825 B).
 
 Verification: run after the trail data regen. TypeScript clean; lint 0 errors (54 warnings); guardrails pass; vitest 2,529/2,529 (14 new for `lib/pastedSvg.ts`); `e2e-coverage-check` 93/93 specs run; app and marketing builds pass (29 URLs prerendered); marketing script tests 8/8. e2e on a production build of #507: the full suite 333 passed, 11 skipped, including the 4 new `paste-svg` tests (3 runs in a row), `pane-header-row` and `svg-passthrough`. #508: the PDF generator's checks pass on the shipped flowchart and fail on all 6 deliberately broken copies; /architecture checked at 1440 and 390 wide, the PDF served as `application/pdf`. No Rust changed, so no cargo gates.
 
-## v9.72 Change Summary — 2026-11-23
+## v9.72 Change Summary — 11-23-2026
 
 **Export is one screen, Alt+E opens it, and the docs read like a book.**
 
@@ -12304,7 +12304,7 @@ No Dexie migration, no op-log format change, no engine change (973,825 B).
 
 Verification: run after the trail data regen. TypeScript clean; lint 0 errors (54 warnings); guardrails pass; vitest 2,529/2,529; `e2e-coverage-check` 94/94 specs run; app and marketing builds pass (29 URLs prerendered); 0 broken relative links in the live docs. e2e on a production build: all 31 dialog-touching tests (the new `export-dialog` spec plus `export-file-name`, `camera-info`, `svg-passthrough`, `plugins`, `zip-export`, `bulk-night`, `beta-switches`, `batch-redact`, `pane-header-row`); `paste-svg` 5/5 with the late-autofocus regression test, seen red without the fix. No Rust changed, so no cargo gates.
 
-## v9.73 Change Summary — 2026-11-23
+## v9.73 Change Summary — 11-23-2026
 
 **Two new chapters: the engine worker, and accessibility.**
 
@@ -12319,7 +12319,7 @@ No app code change apart from three comments. No engine change (973,825 B).
 
 Verification: run after the trail data regen. 0 broken relative links across 167 .md files; TypeScript clean; lint 0 errors (54 warnings); guardrails pass; vitest 2,529/2,529; marketing build passes. Every row of the Accessibility chapter was checked against the code; two claims were narrowed to what the code shows. No Rust changed.
 
-## v9.74 Change Summary — 2026-11-23
+## v9.74 Change Summary — 11-23-2026
 
 **Stamps you can edit, color first in the tool panels, and V for Select Objects.**
 
@@ -12336,7 +12336,7 @@ Engine: **979,674 B** (was 973,825; +5,849 for the border). One fix on landing #
 
 Verification: run after the trail data regen. TypeScript clean; lint 0 errors (55 warnings); guardrails pass; vitest 2,545/2,545; marketing build passes. e2e on a production build, 15 specs touched by the three changes (`stamps`, `ui-night8-finish`, `annotation-multiselect`, `callout-leader`, `one-tile-per-subtool`, `text-box-survives`, `export-dialog`, `diagram-shapes`, `shapes-fill-first`, `ui-night3-panels`, `text-align`, `text-commit-one-step`, `text-placement-undo`, `text-preview-size`, `annotation-performance`): 108 passed, 9 skipped (opt-in), 0 failed. Rust gates run by the pre-push hook.
 
-## v9.75 Change Summary — 2026-11-24
+## v9.75 Change Summary — 11-24-2026
 
 **Export shows only what applies.**
 
@@ -12353,7 +12353,7 @@ No engine change (979,674 B). No Dexie or op-log change.
 
 Verification: run after the trail data regen. TypeScript clean; lint 0 errors (55 warnings); guardrails pass; vitest 2,548/2,548 (3 new in `DownloadDialog.adapts.test.tsx`); marketing build passes. e2e on a production build, 10 export specs (`export-dialog`, `camera-info`, `bulk-night`, `svg-passthrough`, `zip-export`, `pane-header-row`, `plugins`, `beta-switches`, `batch-redact`, `export-file-name`): 31 passed; one stale assertion updated, then `camera-info` 4/4.
 
-## v9.76 Change Summary — 2026-11-24
+## v9.76 Change Summary — 11-24-2026
 
 **Recipes work on one image too.**
 
@@ -12372,7 +12372,7 @@ No engine change (979,674 B). No Dexie or op-log change.
 
 Verification: run after the trail data regen. TypeScript clean; lint 0 errors (55 warnings); guardrails pass; vitest 2,549/2,549 (1 new); e2e on a production build, 10 export specs (`export-dialog`, `zip-export`, `camera-info`, `pasted-export-name`, `paste-svg`, `svg-passthrough`, `pane-header-row`, `bulk-night`, `stamps`, `oplog-preset-undo`): 36/36. PR CI: 19 pass, 1 skipped.
 
-## v9.77 Change Summary — 2026-11-24
+## v9.77 Change Summary — 11-24-2026
 
 **Make the Fill Color palette your own.**
 
@@ -12394,7 +12394,7 @@ Engine 980,281 B (+607). No Dexie or op-log change.
 Verification: run after the trail data regen. TypeScript clean; lint 0 errors (55 warnings); guardrails pass; vitest 2,561/2,561 (4 new in `ColorSwatchGrid.palette.test.tsx`); marketing build passes. Rust: fmt, clippy (both feature sets), 916 tests. e2e on a production build, 13 specs (`batch-redact`, `color-overlay`, `diagram-shapes`, `export-matches-canvas`, `guides-grid`, `oplog-undo-shapes`, `paste-svg`, `shapes-fill-first`, `shapes-ux`, `stamps`, `text-box-survives`, `ui-night3-panels`, `ui-night8-finish`): 54/54.
 
 
-## v9.78 Change Summary — 2026-11-25
+## v9.78 Change Summary — 11-25-2026
 
 **The website catches up with the editor.**
 
@@ -12414,7 +12414,7 @@ No app or engine change (980,281 B). No Dexie or op-log change.
 
 Verification: run after the trail data regen. TypeScript clean; lint 0 errors (55 warnings); guardrails pass; vitest 2,561/2,561; marketing build + prerender (29 URLs) passes, new text found in the built HTML. Chart PDF overlap check passed (26 boxes, 29 lines).
 
-## v9.79 Change Summary — 2026-11-25
+## v9.79 Change Summary — 11-25-2026
 
 **Hold Alt for the other half of a control.**
 
@@ -12435,7 +12435,7 @@ Engine 980,450 B (+169). No Dexie or op-log change.
 
 Verification: run after the trail data regen. TypeScript clean; lint 0 errors (55 warnings); guardrails pass; vitest 2,577/2,577 (5 new at landing, each fails with its fix reverted); marketing build passes. Rust: fmt, clippy (both feature sets), tests pass. e2e on a production build, 17 specs (`shapes-fill-first`, `shapes-ux`, `diagram-shapes`, `shape-corner-radius`, `oplog-undo-shapes`, `export-matches-canvas`, `color-overlay`, `stamps`, `text-box-survives`, `ui-night3-panels`, `ui-night8-finish`, `paste-svg`, `batch-redact`, `guides-grid`, `compare-photo-rect`, `screenshot-compare`, `pair-send`): 79 passed, 1 skipped.
 
-## v9.80 Change Summary — 2026-11-25
+## v9.80 Change Summary — 11-25-2026
 
 **Steady the Pen, and the editor opens faster.**
 
@@ -12459,7 +12459,7 @@ No engine change (980,450 B). No Dexie schema or op-log change.
 
 Verification: run after the trail data regen. TypeScript clean; lint 0 errors (56 warnings); guardrails pass; vitest 2,564/2,564; marketing build passes. e2e on a production build: `ui-night3-panels` (incl. the stabilizer row) and `emoji-picker-lazy`, 5 passed.
 
-## v9.81 Change Summary — 2026-11-25
+## v9.81 Change Summary — 11-25-2026
 
 **Edit your swatches in one place.**
 
@@ -12476,7 +12476,7 @@ No engine change (980,450 B). No Dexie or op-log change.
 
 Verification: run after the trail data regen. TypeScript clean; lint 0 errors (56 warnings); guardrails pass; vitest 2,572/2,572; marketing build passes. Production preview (Playwright): the row has the edit button; the dialog shows 12 swatches with 12 ×; × then OK leaves 11 on the row.
 
-## v9.82 Change Summary — 2026-11-26
+## v9.82 Change Summary — 11-26-2026
 
 **Happy Thanksgiving, plus a full checkup.**
 
@@ -12494,7 +12494,7 @@ No engine change (980,450 B). No Dexie schema or op-log change.
 
 Verification: run after the trail data regen. TypeScript clean; lint 0 errors (56 warnings); guardrails pass; vitest 2,597/2,597 (clean worktree, no env file); marketing build passes. Production preview (Playwright): the garland shows on the start screen and under the top bar, one "Happy Thanksgiving" image. e2e was not run on #523/#524 (cosmetic, by Chris's call); the full suite passed on #521/#522.
 
-## v9.83 Change Summary — 2026-11-27
+## v9.83 Change Summary — 11-27-2026
 
 **Black Friday.**
 
@@ -12507,7 +12507,7 @@ No engine change (980,450 B). No Dexie schema or op-log change.
 
 Verification: run after the trail data regen. TypeScript clean; lint 0 errors (56 warnings); guardrails pass; vitest 2,596/2,596 (clean worktree, no env file); marketing build passes. PR #525: 15 checks passed, 0 failed; e2e was not waited on (cosmetic, by Chris's call).
 
-## v9.84 Change Summary — 2026-11-28
+## v9.84 Change Summary — 11-28-2026
 
 **Red shapes, one Export row, and photos that remember.**
 
@@ -12523,7 +12523,7 @@ No engine change (980,450 B). No Dexie schema or op-log change. #527 (saved undo
 
 Verification: run after the trail data regen. TypeScript clean; lint 0 errors (56 warnings); guardrails pass; vitest 2,609/2,609 (clean worktree, no env file); marketing build passes. Each PR merged with its full CI green (#526, #529, #530: 18–19 pass, 0 fail; #528 after one rerun of an unrelated annotation-multiselect flake). #530 needed two fixes before it went green: the fixture hash placeholder plus one `.gitleaksignore` entry for the commit that first held it, and removing the unused `dumpIdb` export.
 
-## v9.85 Change Summary — 2026-12-01
+## v9.85 Change Summary — 12-01-2026
 
 **Undo that survives a reload, a bar for pasted images, and one-click resize.**
 
@@ -12542,7 +12542,7 @@ Engine 980,450 → **1,010,314 B** (+29,864: the layer-keeping undo and its idle
 
 Verification: run after the trail data regen. TypeScript clean; lint 0 errors; guardrails pass; the marketing-cards contract passes (87 features, 87 cards); marketing build passes (29 URLs prerendered). Each PR merged with its full CI green (#527, #544, #546, #547, #548: 18 pass, 0 fail each); master CI green on every merge commit checked (#527 16/16, #544, #546, #547). #527's two quick-win review Majors were fixed before merge; the cloud-overwrite case (needs a design decision) and rebuilt-step memory after a crop are in its PR thread. Live after #547: engine sentinel PASS at 1,010,314 B, and OCR and AI both open with online features off.
 
-## v9.86 Change Summary — 2026-12-01
+## v9.86 Change Summary — 12-01-2026
 
 **Right-click menus, Tints & Shades, and presets you can read at a glance.**
 
@@ -12558,7 +12558,7 @@ No engine change (1,010,314 B). No op-log or Dexie change.
 Verification: run after the trail data regen. Each PR merged with its full CI green (#549, #550, #551, #552: 18 pass, 0 fail). The three merged back to back were checked together on master before the release: TypeScript clean; lint 0 errors; guardrails pass; vitest 2,701 passed; e2e canvas-context-menu, shapes-fill-first, ui-night8-finish, stamps, ocr-opens-offline 26/26. #550's two review findings (Escape from outside the row, the Corner Radius readout) were fixed with tests that failed first; its new palette color was renamed `grey` → `gray`.
 
 
-## v9.87 Change Summary — 2026-12-02
+## v9.87 Change Summary — 12-02-2026
 
 **A right-click menu on every tool, one color row everywhere, and see-through text that stays see-through.**
 
@@ -12575,7 +12575,7 @@ Known gap: a see-through text with an outline shows the outline's inner half thr
 
 Verification: run after the trail data regen. Each PR merged with its full CI green. QC `docs/qc/qc-1202.md`: **PASS** against a production build of master `47d45727`, 96 of 97 touched-area e2e tests, the one red being the Clerk-loader timing in a "nothing leaves" menu test, 3/3 on re-run (parked). TypeScript clean; lint 0 errors; guardrails pass; vitest 2,775 passed (the one red is the main checkout's `.env.local`, green in CI); marketing build 29 URLs.
 
-## v9.88 Change Summary — 2026-12-02
+## v9.88 Change Summary — 12-02-2026
 
 **Mac shortcuts in Mac symbols, a cue when the tool panel has more below, and the top bar's buttons in every right-click menu.**
 
@@ -12590,7 +12590,7 @@ Engine: no Rust change; wasm stays **1,023,099 B**. Op log v18. No Dexie change.
 
 Verification: run after the trail data regen. #557 merged with its full CI green. #558's CI never started on its own (no `pull_request` run was created, even after a reopen), so CI was dispatched on the branch; the first run caught two guardrail violations (a raw `z-10` and an unregistered raw `<button>`), fixed on the branch in `93692931`, and the second run passed all 15 jobs, both e2e shards included. On master: TypeScript clean; lint 0 errors; guardrails pass; vitest 2,854 passed (the one red is the main checkout's `.env.local`, green in CI); marketing build 29 URLs.
 
-## v9.89 Change Summary — 2026-12-04
+## v9.89 Change Summary — 12-04-2026
 
 **Perspective that bends the whole layer, Blur and Pixelate that stop leaving brown smudges, and Undo and Zoom on opposite ends of the top bar.**
 
@@ -12611,7 +12611,7 @@ Known: Smart Brush strokes replay without their containment (no op-log field for
 Verification: run after the trail data regen. Each PR merged with its full CI green (#563 and #565 after a re-run of the Clerk-loader test, fixed in #567). QC `docs/qc/qc-1204.md`: **PASS** against a production build of master `af597ce3`, 101 of 102 touched-area e2e tests, the one red being the Clerk-loader timing, 10/10 after the #567 fix. On master: TypeScript clean; lint 0 errors; guardrails pass; vitest 2,888 passed.
 
 
-## v9.90 Change Summary — 2026-12-05
+## v9.90 Change Summary — 12-05-2026
 
 **Faster work behind the scenes: one command tests a change, a full CI run takes about 22 minutes instead of 50, and new tools start from a workshop.**
 
@@ -12639,7 +12639,7 @@ Measured: master CI on `127a1758` (run 47485954469) took **16 min 46 s** from st
 
 Verification: run after the trail data regen. #569 and #570 each merged with their full CI green. One earlier #569 run went red once on shard 4 (`text-box-survives.spec.ts:263`, "after an Align", archive path) and was green on the next; it is not reproduced and stays on watch. Master CI on `127a1758` green, deploy sentinel PASS. Two back-to-back `pnpm gate:full` runs on 3 workers were clean. On the release commit: `pnpm gate` L1 **PASS** in 48.9 s (TypeScript, ESLint, guardrails, affected unit tests, marketing build, smoke). The trail data was regenerated with #569 and #570's commits fetched over the REST API (`gh pr view` uses GraphQL, which this session can't reach), so all 52 count on the days they were written; none fell back to the merge day.
 
-## v9.91 Change Summary — 2026-12-05
+## v9.91 Change Summary — 12-05-2026
 
 **Voice commands, sketchy shapes that are hand-drawn all the way through, and saved undo history that reopens in less than half the memory.**
 
@@ -12658,7 +12658,7 @@ Engine: Rust changed (#566 fill clip, #576 history packing); wasm **1,037,939 B*
 
 Verification: every PR merged with its full CI green (#574's shard 4 needed one rerun; `voice-command.spec.ts` passed 20/20 locally at 3 workers). On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 57.7 s. Trail data: 12-04 = 37 commits, 12-05 = 41.
 
-## v9.92 Change Summary — 2026-12-06
+## v9.92 Change Summary — 12-06-2026
 
 **The voice pop-up and Settings now say which browser sends your speech where.**
 
@@ -12670,7 +12670,7 @@ Engine: no Rust change; wasm stays **1,037,939 B** (v9.91). Op log v18, no Dexie
 
 Verification: #578 merged with all 24 checks green and no CodeRabbit findings; its `pnpm gate` was L1 **PASS** in 1 min 32 s. On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 41.3 s. Trail data: 12-04 = 37 commits, 12-05 = 42, 12-06 = 3.
 
-## v9.93 Change Summary — 2026-12-07
+## v9.93 Change Summary — 12-07-2026
 
 **The mic is now Voice, a button with the panels it works beside.**
 
@@ -12684,7 +12684,7 @@ Engine: no Rust change; wasm stays **1,037,939 B** (v9.91). Op log v18, no Dexie
 
 Verification: #579 merged with CI green on its last commit (unit 794/794; focused e2e 43 + 9 passed, including `topbar-sides` and `voice-command`). CodeRabbit hit its free review limit and did not review; the diff was read by hand. On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 44.8 s. Trail data: 12-05 = 42, 12-06 = 5, 12-07 = 2.
 
-## v9.94 Change Summary — 2026-12-07
+## v9.94 Change Summary — 12-07-2026
 
 **A 1280 px laptop with a side panel open keeps its labeled top bar, and the panels keep their close buttons.**
 
@@ -12697,7 +12697,7 @@ Engine: no Rust change; wasm stays **1,037,939 B** (v9.91). Op log v18, no Dexie
 
 Verification: #581 merged with all 24 checks green (its gate L1 PASS in 1 m 39 s; the 6 specs + `topbar-sides` 23 passed locally). #580 merged with all 27 checks green after an update from master, including the full e2e suite. Neither got a CodeRabbit review (free limit); both diffs were read by hand. `PARKING_LOT.md`'s entry for the 6 specs is marked fixed. On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 39.8 s. Trail data: 12-05 = 42, 12-06 = 5, 12-07 = 6.
 
-## v9.95 Change Summary — 2026-12-07
+## v9.95 Change Summary — 12-07-2026
 
 **Voice is now Beta: Esc closes it whatever it's doing, it shows the words as you say them, and it can zoom to any size.**
 
@@ -12715,7 +12715,7 @@ Engine: no Rust source change; `Cargo.lock` moves one dev dependency. Op log v18
 
 Verification: #587 merged with 23 checks green (1 neutral CodeQL, 1 skipped), full e2e 4/4 shards and the timing specs included; its gate L1 **PASS** in 1 m 56 s. #588 merged with 22 checks green (CodeQL and CodeRabbit neutral, 1 skipped), full e2e 4/4 and the timing specs included; its gate L1 **PASS** in 17 m 55 s. The `serde_json` bump alone (#589) passed `pnpm gate` L3 in 36 m 55 s and every CI check, then was folded into both and closed. CodeRabbit found nothing on #587 and hit its free limit on #588; that diff was read by hand. Every new voice test was red first against a fake recognizer; no real recognizer has run yet (the by-hand check is in chapter 19). #582 and #583 closed as superseded. On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 1 m 1 s. Trail data: 12-06 = 6, 12-07 = 31.
 
-## v9.96 Change Summary — 2026-12-07
+## v9.96 Change Summary — 12-07-2026
 
 **Voice is harder to fool and does more: it sets the Brush and the Eraser apart, flips the photo, and picks a brush color.**
 
@@ -12734,7 +12734,7 @@ Verification: #590 merged with 16 CI checks green; CodeRabbit's own review error
 
 Verification: #594, #596 and #597 merged on 12-09 with CI green; master's run after #596 went red on one Batch test (a canvas read before the photo drew), fixed by #599, and master's full push CI on `0e8c2a98` passed all four E2E shards. #600 merged with 24 checks green (3 skipped), full E2E 4/4 and the timing specs included; CodeRabbit didn't review it, so the diff was read by hand (the dock row uses the top bar's own features and zoom limits, and the docked panel offset moved with the bar). #601 merged with 17 checks green (7 skipped) on `aaed3dd2`; its focused E2E ran 325 tests, all passing. Its two CodeRabbit findings were both confirmed and fixed; the fit-check fix has a test that fails without it. The first CI run on the fix failed two E2E tests. The Shapes one was a race in the test: pinned to one CPU core it failed 4 of 12 runs before the fix too, and 30 of 30 after the test waited for the fit check. The callout §4 Align test, a known flake, passed 8 of 8 locally on #600 and #601 merged together, and passed in that rerun. On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 44.0 s. Trail data: 12-08 = 1, 12-09 = 44, 12-10 = 1.
 
-## v9.97 Change Summary — 2026-12-10
+## v9.97 Change Summary — 12-10-2026
 
 **The Tools panels are tidier and fit the window: every chapter shares one compact layout that opens up when the window is tall, and a narrow window gets Undo, Redo and zoom buttons.**
 
@@ -12753,7 +12753,7 @@ Engine: no Rust change; wasm stays 1,037,939 B. Op log v18, no Dexie change.
 
 Verification: #596 gate L3 **PASS** (full suite); #600 gate L3 **PASS** in 33 m 37 s; #601 gate L1 **PASS** in 22 m 20 s (71 browser specs). Release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 44.0 s.
 
-## v9.98 Change Summary — 2026-12-11
+## v9.98 Change Summary — 12-11-2026
 
 **Presets sit right over their sliders when the window is tall and step aside on a laptop or anything shorter, and the Apply button waits at the bottom of the card.**
 
@@ -12773,7 +12773,7 @@ Engine: no Rust change; wasm stays 1,037,939 B. Op log v18, no Dexie change.
 
 Verification: #602 merged with CI green; its gate L1 **PASS** in 4 m 56 s. #605 merged on `e7a55877` with 15 checks and both Vercel previews green, 5 skipped by the change classifier, CodeQL neutral (the nightly config isn't on a PR) and CodeRabbit neutral (rate-limited, no review; the diff was read by hand). On the branch: app vitest 3739 passed (4 skipped); gate L1 **PASS** in 28 m 15 s after the merge with #602 (67 browser specs); marketing e2e 34 passed, 1 skipped; a 31-URL crawl of the marketing site with no broken links or images and no sideways overflow at 320, 390, 768 or 1024 px. Release commit, after the trail data regen: pnpm gate L1 **PASS** in 59.5 s. #604 and #608 merged by the owner; #604 with 14 checks green, 7 skipped by the change classifier and CodeRabbit neutral. #606 (tall-only presets, after the owner's laptop check) merged on `c4be2dbd` with every check green but CodeQL and CodeRabbit (neutral) and 5 skipped by the change classifier; the `ink-3` token was regenerated in `301283ee`, after a full unit run caught the drift. #607 merged with CI green. Release commit `4f1ae868`: `pnpm release:check` L3 **PASS** in 34 m 20 s from a clean build (full browser suite, timing specs, service worker, keyless boot), and full CI green on the same commit.
 
-## v9.99 Change Summary — 2026-12-12
+## v9.99 Change Summary — 12-12-2026
 
 **Escape in a Scale box puts back the width and the height you had, even when they weren't in proportion.**
 
@@ -12786,7 +12786,7 @@ Engine: no Rust change; wasm stays 1,037,939 B. Op log v18, no Dexie change.
 
 Verification: #609 (docs) merged with every check green that ran. #611 merged on `d912d877` with 16 checks green, 7 skipped by the change classifier and CodeRabbit pending (rate-limited, no review; the diff was read by hand). On its branch: gate L1 **PASS** in 3 m 34 s (54 unit files, 960 tests; 10 browser specs incl. smoke); the new `DimensionFields.scaleEscape` test failed 4 of 10 on master, both components at 500×500, and passes 10 of 10. On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 43.6 s. Trail data: 12-12 = 1 before this commit, 12-13 = 1 (#611's first commit carries a UTC time zone).
 
-## v10.0 Change Summary — 2026-12-13
+## v10.0 Change Summary — 12-13-2026
 
 **On a laptop, every slider sits on one line with its name and its number, the way Adjustments and Levels always did.**
 
@@ -12800,7 +12800,7 @@ Engine: no Rust change since v9.99 (#610 and its revert cancel out). Op log v18,
 
 Verification: #616 merged on `374ceffa` with every check green that ran (skipped jobs by the change classifier; CodeRabbit: no actionable comments). On its branch: gate L1 **PASS** (21 browser specs incl. smoke), and screenshots at 1440×900 (regular: one line) and 1440×1200 (comfortable: stacked with presets). On the release commit, after the trail data regen: `pnpm gate` L1 **PASS** in 1 m 1 s. Trail data: the 3 squash merges since v9.99 (#610, #612, #616) were cached through the REST API, so each is credited to its commits' days.
 
-## v10.1 Change Summary — 2026-12-15
+## v10.1 Change Summary — 12-15-2026
 
 **Export can keep a photo under a file size you type, show you that file beside your edit, and save its settings as a recipe. A photo can be saved as a project with its text and shapes still editable.**
 
@@ -12821,7 +12821,7 @@ Engine: #627 adds `get_layer_mask` and `restore_layer_mask` (`src/layer.rs`, `te
 
 Verification: #623 merged on `9badad1d` (master `b042dc31`) with `CI gate` green, 15 checks passing, 2 neutral and 5 skipped by the change classifier; its push CI on master passed. On its branch: gate L1 **PASS** in 6 m 48 s (24 browser specs). `pnpm release:check` on `416a031d` (#626): gate L3 **PASS** in 49 m 8 s and its own push CI passed; #628, #630 and #627 landed after it, so the release commit gets its own `release:check`. Trail data: the squash merges since v10.0 (#623, #625, #626, #627, #628, #630) were cached through the REST API.
 
-## v10.2 Change Summary — 2026-12-15
+## v10.2 Change Summary — 12-15-2026
 
 **A .ihorse project opens and saves from everywhere a photo goes, and imagehorse.app/ihorse opens one in your browser to look inside.**
 
@@ -12838,7 +12838,7 @@ Engine: no Rust change since v10.1. Op log v18, no Dexie change, prefs format 3.
 
 Verification: #629, #631, #632, #633, #634, #635 and #636 each merged with `CI gate` green; #633's gate L1 **PASS** in 1 m 10 s. Trail data: the squash merges since v10.1 were cached through the REST API.
 
-## v10.3 Change Summary — 2026-12-18
+## v10.3 Change Summary — 12-18-2026
 
 **Photoshop files open and save without a plugin, with their layer masks and Color Overlays. A .ora keeps them too, and a reload or a photo switch no longer loses them.**
 
@@ -12861,7 +12861,7 @@ Engine: capture v4 with the MASK trailer and `export_gray_png_fast` (#647); `get
 
 Verification: every PR above merged with `CI gate` green. Master's push CI passed on `4bb55f4c` (#661, after #654). Two earlier master runs each failed one browser test in a spec none of these changed, and both passed on the next run: `photo-switch-state.spec.ts:133` §0.2 on `4ca2993e` (#664) and `text-box-survives.spec.ts:263` "after an Align" on `7effcdd7` (#654). Trail data: the squash merges since v10.2 were cached through the REST API.
 
-## v10.4 Change Summary — 2026-12-19
+## v10.4 Change Summary — 12-19-2026
 
 **Remove leaves no static: a selection fills from the photo around it, coarse to fine, and a selected background turns white. The design system's full reference is back on imagehorse.app, with a PDF and a Figma file.**
 
@@ -12880,7 +12880,7 @@ Engine: the PatchMatch fill and the background rule (#672), in `src/patchmatch.r
 
 Verification: #667, #671, #672 and #676 each merged with `CI gate` green; #672's gate L2 **PASS**, #671's and #676's L1 **PASS**. Trail data: the squash merges since v10.3 were cached through the REST API.
 
-## v10.5 Change Summary — 2026-12-19
+## v10.5 Change Summary — 12-19-2026
 
 **A Smart Brush stroke comes back after a reload exactly as it was painted, iPhone photos (HEIC) open as a Beta, and the Gallery fits a short window.**
 

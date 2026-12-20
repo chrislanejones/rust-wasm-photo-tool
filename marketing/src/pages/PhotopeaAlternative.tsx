@@ -9,7 +9,7 @@ import { PRO_OPEN, PSD_IN_EDITOR } from "../site/flags";
  * was read. The Image Horse column follows flags.ts: nothing here may say the
  * editor opens or saves a PSD until it does. */
 
-const CHECKED = "15 Dec 2026";
+const CHECKED = "12-15-2026";
 
 const accent = "oklch(44% 0.17 45)";
 
