@@ -4,6 +4,26 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — HEIC import Beta (ADR-087): what the first pass left out (10-06-2026, carried over 12-17-2026)
+
+Found while porting #130 onto master (`feat/beta-heic-import`, #316), and
+still true after the rebase onto master (`claude/heic-beta-rebased`). None is
+a regression; each is HEIC-with-the-Beta-on only.
+
+| What | Where | Notes |
+| --- | --- | --- |
+| The Batch watermark LOGO picker does not take a HEIC | `features/tools/settings/BatchSettings.tsx` `handleFile` / `decodeImageFile` | The 09-11 branch converted there too. Left out to keep this PR to photo import; a logo is rarely an iPhone photo. Needs the converted file for both the bitmap and the `<img>` preview. |
+| Never run against a real iPhone file | e2e fixture is ImageMagick + libheif's own writer | Live Photos, 48 MP grid-tiled shots and HDR gain maps untested. One pass with a real phone photo (measured, not viewed) before the Beta graduates. |
+| Paste (Ctrl+V) of a HEIC with NO mime is dropped | `handlePasteFromClipboard` filters on `type.startsWith("image/")` | Same as master. A pasted `image/heic` does reach `openImportDialog` and is converted; only a typeless one is lost. |
+
+Fixed on this branch 12-19-2026, red test first: a HEIC dropped on an open
+photo and sent to "Add Image to Gallery" was decoded twice (the dialog's
+preview, then `handleAddPhotos` on the original); the gallery now takes the
+converted WebP (`heic-import.spec.ts`, 2 decodes → 1). And every decode kept
+its libheif context, a copy of the whole file, on the worker's heap for the
+rest of the session; it is freed now (`heicCodec.test.ts`, 517,248 B kept
+after 20 decodes → 0).
+
 ## FIXED 12-16-2026 (`claude/layered-open-switch-17974447186274`) — a layered open can lose its layers if another photo is picked mid-open (filed 12-16-2026)
 
 CodeRabbit on #648, a major finding, in the shared funnel
@@ -166,9 +186,26 @@ call. Pinned by `i8_a_replayed_smart_stroke_is_the_painted_stroke`
 (`src/paint_color_tests.rs`, `#[ignore]` with the reason). The Smart Brush is a
 Beta behind `ih_smart_edge`, so nobody without the flag can hit it.
 
-12-18-2026: the fix is ready on `claude/oplog-v19-smart-stroke` (the op-log
-bump to v19, `Op::Stroke` with its containment), waiting to merge alone, as
-its own release (v10.4 in the 12-18 plan).
+12-19-2026: merged as #659 (the op-log bump to v19, `Op::SmartStroke` with its
+containment). It landed after the v10.4 release, so it ships in the next one;
+rerun the rollback drill against that release's predecessor before tagging.
+One review finding left over is filed as OPEN below.
+
+## OPEN — a Smart stroke can replay over fallback-font text when a face misses the restore's wait (filed 12-19-2026)
+
+From CodeRabbit's review of #659 (op log v19), checked against the code; not fixed in #659.
+The op-log restore waits at most 4 s for the runtime faces (`RESTORE_FONT_WAIT_MS`,
+`engineFonts.ts`), then replays anyway. `Op::SmartStroke` replay (`apply_stroke`, `ops.rs`)
+rebuilds the edge map from `doc.composite_flat()`, which includes text. A text in a face that
+has not registered yet (Liberation Mono or Serif) is drawn in the embedded Sans, so the edge
+costs near its glyphs differ from the ones the live brush read, and a Smart stroke painted
+near that text can come back with different pixels. The composite check does not see it: it
+compares the rebuilt engine with the rebuilt log.
+
+Narrow: it needs the Smart Brush Beta (`ih_smart_edge`), a Smart stroke near text in a runtime
+face, and that face failing to load within 4 s on resume. Regular strokes are not affected.
+The review's suggested fix: refuse a log whose Smart strokes depend on text in a face that is
+not registered, so the resume uses the working copy, as it already does for a refused log.
 
 ## CAUSE FOUND 12-03-2026 — P0: Brush / Smart Brush leaves brown, coffee-like marks (filed 12-03-2026)
 
