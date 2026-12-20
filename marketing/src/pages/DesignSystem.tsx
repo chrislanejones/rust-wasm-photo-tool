@@ -438,7 +438,7 @@ function EditorTab() {
             ["Then demand", "What is left is shared equally, but no section takes more than its rows need. A long History cannot starve Layers, and a short list hands its slack on."],
             ["Empty", "An empty or locked section is its head and one line, and gives the rest away."],
             ["Short", "If the floors do not fit, the panel body scrolls. No section is closed or squeezed to nothing by a resize. History, Layers and Reselect fit at their floors in the shortest dock."],
-            ["Toggles", "Five icon-only toggles, each named and titled; an open one is raised, with a rule under its icon in both themes. At most three open, and a fourth closes Reselect, as before."],
+            ["Toggles", "Five icon-only toggles, each named and titled; an open one is raised, with a rule under its icon in both themes. At most three open. A fourth closes Reselect if it is open, otherwise the first open section in toggle order, as before."],
           ]}
         />
       </Section>

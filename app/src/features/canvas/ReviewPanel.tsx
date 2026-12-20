@@ -78,6 +78,10 @@ type SectionKey = "history" | "reselect" | "layers" | "histogram" | "combine";
 
 interface Props {
   history: HistoryEntry[];
+  /** Identity of the live history state (`stamp.state.historyNode`). At the
+   *  step limit a new edit drops the oldest step, so the list's length and
+   *  the current step's position stay the same: this is what changes. */
+  historyNode?: number;
   onJump: (index: number) => void;
   onDelete: (index: number) => void;
   onClose: () => void;
@@ -232,6 +236,7 @@ function combineRowTitle(mode: SelectionCombineMode, label: string): string {
 export function ReviewPanel({
   onClose,
   history,
+  historyNode,
   onJump,
   onDelete,
   onUndo,
@@ -292,7 +297,10 @@ export function ReviewPanel({
   // History's current step stays in view: an undo, a redo or a new step moves
   // it, and a resize that shortens the section can leave it below the rows you
   // can see. Only the list's own scroll moves (never the page or the body),
-  // and only when the step is not already whole in view.
+  // and only when the step is not already whole in view. A new step at the
+  // step limit moves neither the position nor the length (the oldest step
+  // goes), so the live state's identity is a dependency too; a re-render
+  // that changed none of them leaves a list the user scrolled where it is.
   const historyListRef = useRef<HTMLDivElement>(null);
   const currentStep = history.findIndex((e) => e.type === "current");
   useEffect(() => {
@@ -310,7 +318,7 @@ export function ReviewPanel({
     const ro = new ResizeObserver(reveal);
     ro.observe(list);
     return () => ro.disconnect();
-  }, [currentStep, history.length, open.history]);
+  }, [currentStep, history.length, historyNode, open.history]);
 
   // Inline-rename state for the Layers list (null = not renaming).
   // #57 — undo/redo restores the active layer from the SNAPSHOT, so a

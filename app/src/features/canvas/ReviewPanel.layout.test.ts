@@ -35,7 +35,7 @@ const layer = (id: number, active: boolean): LayerInfo =>
   ({ id, name: `Layer ${id}`, kind: "content", visible: true, opacity: 1, active, hasMask: false, shapeCount: 0, textCount: 0 }) as LayerInfo;
 const LAYERS = [layer(1, false), layer(2, true)];
 
-function render(over: { history?: HistoryEntry[]; objects?: ReselectObject[]; userMode?: "demo" | "paid" } = {}): void {
+function render(over: { history?: HistoryEntry[]; historyNode?: number; objects?: ReselectObject[]; userMode?: "demo" | "paid" } = {}): void {
   act(() => {
     root.render(
       React.createElement(
@@ -43,6 +43,7 @@ function render(over: { history?: HistoryEntry[]; objects?: ReselectObject[]; us
         null,
         React.createElement(ReviewPanel, {
           history: over.history ?? HISTORY,
+          historyNode: over.historyNode ?? 1,
           onJump: noop,
           onDelete: noop,
           onClose: noop,
@@ -165,5 +166,33 @@ describe("Review navigation", () => {
     // 131 − 80, and the list's 6px padding: the step's bottom is in view.
     expect(top).toBe(57);
     expect(window.scrollY).toBe(pageScroll);
+  });
+
+  it("at the step limit, a new step still brings the current one back into view", () => {
+    // At the limit a new edit drops the oldest step: same length, the current
+    // step in the same place. Only the live state's identity moves.
+    const AT_LIMIT: HistoryEntry[] = [
+      { type: "undo", label: "Brush", index: 0 },
+      { type: "undo", label: "Brush", index: 1 },
+      { type: "current", label: "Brush", index: 2 },
+    ];
+    render({ history: AT_LIMIT, historyNode: 7 });
+    const list = container.querySelector<HTMLElement>('section[data-section="history"] .history-list')!;
+    let top = 0;
+    Object.defineProperty(list, "scrollTop", { get: () => top, set: (v: number) => (top = v), configurable: true });
+    const rowRect = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      return this === list ? ({ top: 0, bottom: 80 } as DOMRect) : ({ top: 100, bottom: 131 } as DOMRect);
+    };
+    try {
+      // The user scrolled away; a re-render that changed nothing leaves it.
+      render({ history: AT_LIMIT.map((e) => ({ ...e })), historyNode: 7 });
+      expect(top).toBe(0);
+      // The same labels, length and position, but a new live state.
+      render({ history: AT_LIMIT.map((e) => ({ ...e })), historyNode: 8 });
+    } finally {
+      Element.prototype.getBoundingClientRect = rowRect;
+    }
+    expect(top).toBe(57);
   });
 });

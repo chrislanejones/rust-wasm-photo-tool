@@ -109,7 +109,13 @@ type Sec = {
   bottom: number;
   h: number;
   headBottom: number;
-  list: { h: number; content: number } | null;
+  /** The section's floor token, resolved to px. */
+  floor: number;
+  /** content: scrollHeight, so it says only whether the list overflows.
+   *  extent: how far its rows really reach (the last row's bottom, its margin
+   *  and the list's bottom padding), which is what shows slack in a list with
+   *  room. */
+  list: { h: number; content: number; extent: number } | null;
   rows: number;
   whole: number;
   currentWhole: boolean | null;
@@ -141,7 +147,30 @@ const measure = (page: Page) =>
         bottom: b.bottom,
         h: b.height,
         headBottom: s.querySelector(".review-section-head")!.getBoundingClientRect().bottom,
-        list: list ? { h: list.clientHeight, content: list.scrollHeight } : null,
+        floor: (() => {
+          // Out of the grid's flow (absolute), so it takes no track.
+          const probe = document.createElement("div");
+          probe.style.cssText = `position:absolute;visibility:hidden;height:var(--review-floor-${s.dataset.section})`;
+          body.appendChild(probe);
+          const f = probe.getBoundingClientRect().height;
+          probe.remove();
+          return f;
+        })(),
+        list: list
+          ? {
+              h: list.clientHeight,
+              content: list.scrollHeight,
+              extent: list.lastElementChild
+                ? Math.ceil(
+                    list.lastElementChild.getBoundingClientRect().bottom -
+                      lb!.top +
+                      list.scrollTop +
+                      parseFloat(getComputedStyle(list.lastElementChild).marginBottom) +
+                      parseFloat(getComputedStyle(list).paddingBottom),
+                  )
+                : 0,
+            }
+          : null,
         rows: rows.length,
         whole: rows.filter(inView).length,
         currentWhole: current ? inView(current) : null,
@@ -179,7 +208,11 @@ test("each open section keeps a usable floor, and the rest goes where the conten
     // another one is cut short.
     const cut = m.secs.some((s) => s.list && s.list.content > s.list.h + 1);
     for (const s of m.secs) {
-      if (cut && s.list) expect(s.list.h, `${at}: ${s.key} holds no slack while another scrolls`).toBeLessThanOrEqual(s.list.content + 1);
+      if (!s.list) continue;
+      if (cut) expect(s.list.h, `${at}: ${s.key} holds no slack while another scrolls`).toBeLessThanOrEqual(s.list.extent + 1);
+      // And with room to spare, a section above its floor is only as tall as
+      // its rows: the room left over stays below the last section.
+      else if (s.h > s.floor + 1) expect(s.list.h, `${at}: ${s.key} is stretched past its rows`).toBeLessThanOrEqual(s.list.extent + 1);
     }
     if (w >= 1080 && h >= 1200) expect(hist.whole, `${at}: all 11 steps`).toBe(11);
 

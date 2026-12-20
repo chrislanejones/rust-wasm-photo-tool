@@ -1160,6 +1160,10 @@ textarea:focus-visible {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-auto-rows: minmax(0, auto);
+  /* With room to spare, the rows stop at their content and the rest stays
+     below the last section. The default (normal, which stretches auto rows)
+     handed each of three sections 17px past its rows at 1440×1200. */
+  align-content: start;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
