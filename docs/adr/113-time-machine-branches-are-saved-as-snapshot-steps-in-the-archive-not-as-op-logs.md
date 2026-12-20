@@ -88,8 +88,14 @@ save over it writes v7 and drops them; branches are evicted first anyway
 All of these, in order:
 
 1. Branches survive a reload (this ADR), e2e on both resume paths.
-2. Measured on a 24 MP photo: save bytes and time with 12 branches, and
-   memory after a restore against the 512 MB budget.
+2. Measured: save bytes and time, and memory after a restore against the
+   512 MiB cap + 4 × D (ADR-120), with **the most branches the undo cap holds
+   at 24 MP (4, all forked at one step), and 12 at 2400 × 1600**, the size
+   that holds them beside 12 undo steps. Both are in the Measured tables
+   below (12-18-2026, and again after the restore-memory fix): every case
+   within budget. (Amended 12-19-2026: 12 branches on a 24 MP photo can't
+   exist under the cap, which holds five 24 MP steps in all.) If Chris picks
+   (b) or (c) on the ADR checklist, this commit is reverted.
 3. Four weeks in the Beta ring with no "the editor got heavy" report
    (ADR-086's pre-mortem sign) and no "Cloud archive could not be read" in
    Diagnostics.
