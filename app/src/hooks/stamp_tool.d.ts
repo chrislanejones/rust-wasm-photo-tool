@@ -316,6 +316,8 @@ declare module "stamp_tool" {
     branches_json: string;
     /** `history_node()`: identity of the live history state. */
     history_node: number;
+    /** `edit_revision()`: moves on every history change, never back. */
+    edit_revision: number;
   }
 
   /**
@@ -430,6 +432,10 @@ declare module "stamp_tool" {
      *  undo/redo leave and return to it, a new one for every new edit. Only
      *  comparable within one load of the document. */
     history_node(): number;
+    /** Moves on every history change (edit, undo, redo, branch, joined
+     *  step) and never back; runtime only. The autosave's dirty mark. Only
+     *  comparable within one load of the document. */
+    edit_revision(): number;
     /** Newest first: `[{"id":3,"label":"Crop","steps":4,"bytes":50331648,
      *  "nested":false}]`. Also on `capture_ui_state()` as `branches_json`,
      *  which is what the panel reads. */
@@ -1166,6 +1172,10 @@ declare module "stamp_tool" {
      *  is transparent, so the flattened layer's non-transparent box is still
      *  just the photo. Pinned by tests/photo_bounds.rs. */
     photo_bounds(): Uint32Array;
+    /** Where the saved picture sits: `[x, y, w, h]`, the exact crop
+     *  `capture_composite_excluding_background()` makes. The size to show,
+     *  resize from and weigh; `photo_bounds` is the bottom layer's. */
+    export_bounds(): Uint32Array;
     /** The ACTIVE layer's pixel box `[x, y, w, h]` (tightest non-transparent
      *  rect), or EMPTY for a layer with no pixels — a text-only or shapes-only
      *  layer. The Perspective tool's layer scope unions it with the layer's

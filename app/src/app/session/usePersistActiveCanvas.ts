@@ -14,7 +14,7 @@ import { setSaveFailed } from "@/lib/saveStatus";
 import { putOriginal } from "@/lib/dexie/originalsAdapter";
 import { deleteReplacedOriginal } from "@/lib/originalRefs";
 import { makeThumbnailFromPixels } from "@/lib/workingCopy";
-import { extFromMime } from "@/lib/exportImage";
+import { extFromMime, formatFromMime, hasTransparency } from "@/lib/exportImage";
 import { encodeForApply } from "@/lib/applyEncode";
 import type { ExportFormat } from "@/lib/exportImage";
 
@@ -52,6 +52,11 @@ export function usePersistActiveCanvas({
       const cap = await tool.capture_composite_excluding_background();
       const { rgba: pixels, width: tw, height: th } = cap;
       cap.free();
+      // JPEG cannot store see-through pixels: a photo whose background was cut
+      // away came back with a white one in its saved file (12-18-2026). Such a
+      // picture is saved as WebP at the same quality instead.
+      const own = opts?.format ?? (opts?.keepSourceEncoding ? formatFromMime(entry.mimeType ?? "") : null);
+      const seeThrough = own === "jpeg" && hasTransparency(pixels);
       // The encode is shared with the panel's measurement (lib/applyEncode),
       // so what the panel shows is what this writes.
       const { blob, storedQuality, format: encodeFormat, kept } = await encodeForApply(pixels, tw, th, {
@@ -59,10 +64,15 @@ export function usePersistActiveCanvas({
         exportFormat,
         quality,
         keepSourceEncoding: opts?.keepSourceEncoding,
-        format: opts?.format,
+        format: seeThrough ? "webp" : opts?.format,
       });
       const lossy = encodeFormat !== "png";
-      if (kept && !opts?.allowGrow) {
+      // "Bigger than the file it is now" only means something when that file
+      // holds THIS picture. A new canvas's blank page does not, and neither
+      // does a file of another size (a background cut away, a picture pasted
+      // past the edge): refusing there left the old picture stored (12-18).
+      const replacesAnotherPicture = !(entry.originalByteSize > 0) || tw !== entry.origWidth || th !== entry.origHeight;
+      if (kept && !opts?.allowGrow && !replacesAnotherPicture) {
         console.info(
           `[persist] ${entry.name}: re-encode would be ${blob.size} B against ` +
             `${entry.byteSize} B — keeping the stored original`,
@@ -143,6 +153,7 @@ export function usePersistActiveCanvas({
       }));
       // A save landed, so any earlier failure is no longer true.
       setSaveFailed(false, entry.id);
+      if (seeThrough) toast.info("Saved as WebP, because a JPEG can't keep a transparent background.");
       return { status: "saved", bytes: blob.size };
     } catch (err) {
       console.error("Persist canvas failed:", err);

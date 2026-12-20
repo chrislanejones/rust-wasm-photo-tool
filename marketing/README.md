@@ -67,5 +67,5 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v10.4 — 2026-12-19**, Remove leaves no static and a selected background turns
-white; the design system's full reference is back, with a PDF and a Figma file.
+Latest: **v10.6 — 2026-12-20**, the last of a quick run of edits is always saved, Export
+downloads the photos you ticked, and Resize & Compress measures the picture, not the page.

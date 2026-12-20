@@ -10,6 +10,7 @@
 // returned because the AppShell-resident handleDeleteSelected still uses them.
 import { useUndoHistoryStore } from "@/stores/useUndoHistoryStore";
 import { beginPendingImports, reportSwitchFailure, PhotoSaveError } from "./sessionFeedback";
+import { isBlankCanvas } from "@/lib/blankCanvas";
 import { dropSuperseded, isSuperseded } from "@/lib/engine/superseded";
 import { useCallback, useEffect, useRef } from "react";
 import type { useCloneStamp } from "@/hooks/useCloneStamp";
@@ -42,6 +43,7 @@ import type { OplogStats } from "@/lib/oplogStats";
 import { engineWanted, loadEngineIfWanted } from "@/lib/engineGate";
 import { useEngineWanted } from "./useEngineGate";
 import { writeEditArchive } from "./archiveSave";
+import { isUnsaved, movedSince, type DocMark } from "./autosaveMark";
 import { rememberFileDate } from "@/lib/photoNameFacts";
 import { fingerprintAtImport } from "@/features/gallery/photoFingerprints";
 import { addFilesWithProjects, pickProjectFile } from "@/lib/ihorse/addFiles";
@@ -75,39 +77,13 @@ import { isProjectFile } from "@/lib/projectFiles";
  * Exported for the unit test; the real fix — recording these edits in the op
  * log — is filed as ADR-024-F4.
  */
-/**
- * Does the in-memory document differ from what is on disk?
- *
- * ⚠️ THE OLD RULE WAS `undoCount > 0`, AND UNDOING BACK TO ZERO SILENTLY LOST
- * THE UNDO. Measured on production 2026-09-16: apply a preset (undo 0 → 1,
- * dirty, archive written), press Ctrl+Z (undo 1 → 0, **dirty false**), and the
- * autosave effect returned early. The archive kept the EDITED document, so a
- * reload put the undone change back — the user watched undo work, reloaded,
- * and got the edit they had just removed.
- *
- * The mistake is that `undoCount > 0` asks "has this document been edited",
- * when the question is "does it differ from the copy on disk". Those agree
- * until you undo back past every step you have saved, which is exactly when
- * the disk is most wrong: it holds an edit the user has explicitly discarded.
- *
- * So dirty is now a COMPARISON against the undo count at the last successful
- * write. `savedUndoCount` is `undefined` for a photo that has never been
- * saved, where `undoCount === 0` correctly means "nothing to write".
- *
- * Exported for the unit test, same as `autosaveDelayMs` below.
- */
-export function isDirty(
-  undoCount: number,
-  savedUndoCount: number | undefined,
-  hasBeenModified: boolean,
-  layerRevision: number,
-): boolean {
-  if (hasBeenModified || layerRevision > 0) return true;
-  // Never written: only a non-empty history is worth a save.
-  if (savedUndoCount === undefined) return undoCount > 0;
-  // Written before: ANY divergence from the saved point is dirty, including
-  // moving BACKWARDS past it.
-  return undoCount !== savedUndoCount;
+/** The count rule, kept for the unit test and as the fallback across a load
+ *  (see autosaveMark.ts, which decides by the edit revision where it can). */
+export { isDirty } from "./autosaveMark";
+
+/** The engine's edit revision, or undefined from an older wasm without it. */
+async function readEditRevision(tool: { edit_revision?: () => number | Promise<number> }): Promise<number | undefined> {
+  return typeof tool.edit_revision === "function" ? await tool.edit_revision() : undefined;
 }
 
 /**
@@ -282,20 +258,40 @@ export function useImageSession({
   const layerRevisionRef = useRef(layerRevision);
   layerRevisionRef.current = layerRevision;
   const savingRef = useRef<Promise<boolean> | null>(null);
-  /** photoId → the engine's undo count when its archive was last written.
-   *  Absent ≡ never written this session. Keyed per photo because gallery
-   *  cycling switches documents under one hook instance. */
-  const savedUndoRef = useRef(new Map<string, number>());
+  /** photoId → the document as its last landed write captured it (undo
+   *  count, edit revision, and which load of which engine). Absent ≡ never
+   *  written this session. Keyed per photo because gallery cycling switches
+   *  documents under one hook instance. */
+  const savedUndoRef = useRef(new Map<string, DocMark>());
+  /** Arms the idle debounce (defined with its timer, below the flush). */
+  const armDebounceRef = useRef<() => void>(() => {});
+  /** The newest engine mirror, for the callbacks below that outlive a render. */
+  const engineStateRef = useRef(stamp.state);
+  engineStateRef.current = stamp.state;
+  /** The document as it is now, for `id`: the mirror's count and revision, or
+   *  the engine's own (`live`) when a caller just read them. The revision is
+   *  tied to the load it came from, and dropped while the engine holds another
+   *  photo's document. */
+  const markNow = useCallback(
+    (id: string, live?: { undoCount: number; editRevision?: number | null }): DocMark => {
+      const gallery = useGalleryStore.getState();
+      const tool = stamp.toolRef.current;
+      const state = engineStateRef.current;
+      return {
+        undoCount: live ? live.undoCount : state.undoCount,
+        editRevision: (live ? live.editRevision : state.editRevision) ?? null,
+        load: tool && gallery.documentPhotoId === id ? { tool, documentRevision: gallery.documentRevision } : null,
+      };
+    },
+    [stamp.toolRef],
+  );
   /** The photo whose autosave is waiting on a typed number draft: deferred
    *  while the draft was open, or written while one began, so not marked
    *  saved. Saved once the draft is decided. See `draftState` in lib/strokeGate. */
   const resaveAfterDraftRef = useRef<string | null>(null);
-  dirtyRef.current = isDirty(
-    stamp.state.undoCount,
-    activePhotoId ? savedUndoRef.current.get(activePhotoId) : undefined,
-    hasBeenModified,
-    layerRevision,
-  );
+  dirtyRef.current = activePhotoId
+    ? isUnsaved(markNow(activePhotoId), savedUndoRef.current.get(activePhotoId), hasBeenModified, layerRevision)
+    : false;
 
   const flushEditArchive = useCallback(
     async (
@@ -309,6 +305,9 @@ export function useImageSession({
          *  before it. Passed only by the switch; the debounce and unload
          *  paths fire long after the mirror has caught up. */
         liveUndoCount?: number;
+        /** The engine's own edit revision, read with `liveUndoCount`. Absent
+         *  from an older wasm; the undo count then decides, as before. */
+        liveEditRevision?: number;
         /** An autosave (the debounce, the history build, the re-save): while
          *  a typed number draft is open, write nothing and save once it is
          *  decided. The switch and page teardown commit pending edits first
@@ -335,10 +334,12 @@ export function useImageSession({
       while (savingRef.current) {
         await savingRef.current;
       }
-      const dirty =
-        live === undefined
-          ? dirtyRef.current
-          : isDirty(live, savedUndoRef.current.get(id), hasBeenModifiedRef.current, layerRevisionRef.current);
+      // Decided NOW, not from the last render's `dirtyRef`: a write that
+      // landed since moved the saved mark, and nothing re-rendered after it.
+      // That stale read is how the teardown save found "nothing to write"
+      // with the last edit unsaved (PARKING_LOT 12-18-2026).
+      const before = markNow(id, live === undefined ? undefined : { undoCount: live, editRevision: opts?.liveEditRevision });
+      const dirty = isUnsaved(before, savedUndoRef.current.get(id), hasBeenModifiedRef.current, layerRevisionRef.current);
       if (!dirty) return true;
       // A typed number draft is on the canvas (previewed, not yet decided by
       // Enter, blur or Escape). Capturing now would put pixels the user may
@@ -352,7 +353,8 @@ export function useImageSession({
       // Read BEFORE the await: `savePhotoEdit` captures the engine's state at
       // its own moment, and an edit landing mid-write must leave the document
       // dirty rather than be marked saved by a write that predates it.
-      const writtenAtUndoCount = live ?? stamp.state.undoCount;
+      const written = before;
+      const flagsAtWrite = { layerRevision: layerRevisionRef.current, hasBeenModified: hasBeenModifiedRef.current };
       // A draft that began while this write was in flight. The local capture
       // refuses an open draft (lib/editPersistence, checked at the capture
       // call), and the cloud leg skips its second capture while one is open,
@@ -374,7 +376,14 @@ export function useImageSession({
         () => stamp.serialize(() => savePhotoEdit(id, stamp.toolRef, opts)),
         () => {
           if (resaveIfDraftOverlapped()) return;
-          savedUndoRef.current.set(id, writtenAtUndoCount);
+          savedUndoRef.current.set(id, written);
+          // THE MISSING RE-RUN. An edit that landed while this write was out
+          // had its render, and its debounce, while the photo still read as
+          // the previous save; nothing re-ran the debounce after this landed.
+          // Arm it again if the document moved since the capture.
+          if (id !== activeIdRef.current) return;
+          const now = { ...markNow(id), layerRevision: layerRevisionRef.current, hasBeenModified: hasBeenModifiedRef.current };
+          if (movedSince(now, { ...written, ...flagsAtWrite })) armDebounceRef.current();
         },
       );
       savingRef.current = write;
@@ -385,7 +394,7 @@ export function useImageSession({
       }
       finally { if (savingRef.current === write) savingRef.current = null; }
     },
-    [stamp, savePhotoEdit],
+    [stamp, savePhotoEdit, markNow],
   );
 
   // Always the newest flushEditArchive, without being a dependency of anything.
@@ -405,6 +414,25 @@ export function useImageSession({
   // changed", so the debounce measures idleness rather than render quiet.
   const flushRef = useRef(flushEditArchive);
   flushRef.current = flushEditArchive;
+
+  // The idle debounce's one timer. Armed by the effect below on an edit, and
+  // by a write that lands after the document moved under it.
+  const debounceTimerRef = useRef<number | null>(null);
+  const clearDebounce = useCallback(() => {
+    if (debounceTimerRef.current !== null) window.clearTimeout(debounceTimerRef.current);
+    debounceTimerRef.current = null;
+  }, []);
+  armDebounceRef.current = () => {
+    clearDebounce();
+    // No coverage reading exists at runtime (only the removed Diagnostics sampler
+    // ever produced one), so this is the fast lane: what every session got.
+    const delay = autosaveDelayMs(null, engineStateRef.current.undoCount);
+    debounceTimerRef.current = window.setTimeout(() => {
+      debounceTimerRef.current = null;
+      void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current(undefined, { deferForDraft: true }));
+    }, delay);
+  };
+  useEffect(() => clearDebounce, [clearDebounce]);
 
   // Idle debounce. Keyed on the engine's undo count + the modified flag, so it
   // re-arms on every recordable edit and fires once the user pauses.
@@ -431,19 +459,15 @@ export function useImageSession({
   // gate.
   useEffect(() => {
     if (!activePhotoId || !dirtyRef.current) return;
-    // No coverage reading exists at runtime (only the removed Diagnostics sampler
-    // ever produced one), so this is the fast lane: what every session got.
-    const delay = autosaveDelayMs(null, stamp.state.undoCount);
-    const t = window.setTimeout(
-      () => void whenStrokeQuiet(AUTOSAVE_QUIET_MS).then(() => flushRef.current(undefined, { deferForDraft: true })),
-      delay,
-    );
-    return () => window.clearTimeout(t);
+    armDebounceRef.current();
+    return clearDebounce;
     // `layerRevision` is in here for its CHANGE, not its value — it is what
     // re-runs this effect for a layer-panel edit. `hasBeenModified` is a
     // boolean and cannot re-trigger once true, which is exactly why hiding a
     // second layer never scheduled a save (#53).
-  }, [activePhotoId, stamp.state.undoCount, hasBeenModified, layerRevision]);
+    // `editRevision` is what re-runs it when the count lands back on a saved
+    // value (Undo, Undo, Warm): the revision moved, so it reads unsaved.
+  }, [activePhotoId, stamp.state.undoCount, stamp.state.editRevision, hasBeenModified, layerRevision]);
 
   // The idle undo-history build finished (feat/243-cost, ADR-112 §2). The save
   // the resume triggered may have run before it, writing no undo — what v9.84
@@ -499,7 +523,8 @@ export function useImageSession({
         await commitPendingEdits();
         const tool = stamp.toolRef.current;
         const liveUndoCount = tool ? await tool.undo_count() : undefined;
-        await flushRef.current(undefined, { liveUndoCount });
+        const liveEditRevision = tool ? await readEditRevision(tool) : undefined;
+        await flushRef.current(undefined, { liveUndoCount, liveEditRevision });
       })();
     };
     const onLeave = () => {
@@ -735,7 +760,7 @@ export function useImageSession({
             name: f.name.replace(/\.[^.]+$/, ""),
             mimeType: f.type || "application/octet-stream",
             byteSize: f.size,
-            originalByteSize: f.size,
+            originalByteSize: isBlankCanvas(f) ? 0 : f.size,
             origWidth: working.origWidth,
             origHeight: working.origHeight,
             workingWidth: working.width,
@@ -1018,19 +1043,25 @@ export function useImageSession({
       // an edit to save (CodeRabbit on #651). So wait the replacing load out
       // and ask the marker: an import names its new photo, a same-photo load
       // leaves it on the outgoing one, which is then read and saved as usual.
+      // The edit revision with it, so a count back on the saved one (Undo,
+      // Undo, Warm) still reads unsaved (PARKING_LOT 12-18-2026).
       const readOutgoing = async () => {
         await commitPendingEdits();
-        return stamp.toolRef.current ? await stamp.toolRef.current.undo_count() : 0;
+        const tool = stamp.toolRef.current;
+        if (!tool) return { undo: 0, revision: undefined };
+        const undo = await tool.undo_count();
+        return { undo, revision: await readEditRevision(tool) };
       };
       let liveUndo = 0;
+      let liveRevision: number | undefined;
       let outgoingGone = false;
       try {
-        liveUndo = await readOutgoing();
+        ({ undo: liveUndo, revision: liveRevision } = await readOutgoing());
       } catch (err) {
         if (!isSuperseded(err) || !isCurrent()) throw err;
         await stamp.serialize(async () => undefined);
         if (!isCurrent()) return;
-        if (getEngineDocument() === outgoing) liveUndo = await readOutgoing();
+        if (getEngineDocument() === outgoing) ({ undo: liveUndo, revision: liveRevision } = await readOutgoing());
         else outgoingGone = true;
       }
       if (
@@ -1063,7 +1094,7 @@ export function useImageSession({
           // the outgoing document while the UI has moved on. The archive bytes
           // are captured synchronously before the upload detaches, so the
           // upload cannot read a document that has since been replaced.
-          if (!(await flushEditArchive(outgoing, { detachCloudUpload: true, liveUndoCount: liveUndo }))) {
+          if (!(await flushEditArchive(outgoing, { detachCloudUpload: true, liveUndoCount: liveUndo, liveEditRevision: liveRevision }))) {
             const name = useGalleryStore.getState().photos.find((p) => p.id === outgoing)?.name ?? "current photo";
             throw new PhotoSaveError(`The outgoing edits couldn't be saved (${name}). They are still in the canvas; select that photo to continue editing or try again.`);
           }

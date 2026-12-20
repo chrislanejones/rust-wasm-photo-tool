@@ -4,6 +4,19 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — resize and compress user test leftovers (filed 12-18-2026)
+
+Found while testing 15 ways of resizing and compressing in the real app
+(`fix/resize-compress-night`). Measured, not fixed there.
+
+| What happens | Measured | Needs |
+| --- | --- | --- |
+| The gallery's **Compress Image** on an edited photo compresses the UPLOAD. The canvas keeps the edit; the thumbnail goes back to the old picture | JPEG with its background deleted: thumbnail shows the background again, stored file 1400×700, canvas 840×490 | Compress what is on the canvas, or say the edit is not included |
+| The panel weighs the lit FORMAT, Apply writes the photo's own format | JPEG resized to 600×400 with WebP lit: panel 22 KB, saved file 69 KB | Chris: keep "format is chosen at export" (10-07), or have Apply write the lit format |
+| A PNG with clear margins loses them on save and export | 800×600 file, 240×360 picture in it, exports 240×360 | Chris: is the margin part of the picture? |
+| An EMPTY clear canvas exports with the artboard's border | 500×500 canvas exports 520×520 | Small engine fix in `excluding_background_box` |
+| A photo flattened onto a clear canvas reads its trimmed size, which is what the file gets; #81 said the canvas counts | 820×620 document, 800×600 file | Follows the margin decision above |
+
 ## OPEN — HEIC import Beta (ADR-087): what the first pass left out (10-06-2026, carried over 12-17-2026)
 
 Found while porting #130 onto master (`feat/beta-heic-import`, #316), and
@@ -63,7 +76,18 @@ around them, and look like car photos laid over test-fixture screenshots:
 take the matching `tour-*` file and its alt text; the `shots.ts` entry needs its
 two callouts placed again.
 
-## OPEN — the autosave can miss the last edit when the undo count comes back to a saved one (filed 12-18-2026)
+## FIXED 12-19-2026 (`fix/autosave-edit-revision`, 507312af) — the autosave can miss the last edit when the undo count comes back to a saved one (filed 12-18-2026)
+
+> **Fixed on `fix/autosave-edit-revision` (507312af):** "unsaved" is decided
+> by the engine's edit revision (`edit_revision()`, on every
+> `capture_ui_state`), which only ever increases, compared with the revision
+> the landed write captured, within one load of one engine
+> (`app/session/autosaveMark.ts`). The flush decides dirty at call time, not
+> from the last render, and a write that lands after the document moved
+> re-arms the debounce. Red first: the hook test (4 of 8 on master) and
+> `e2e/autosave-fast-edits.spec.ts` (forks off, forks on, switch: red on
+> master; 80 of 80 with the fix). Forks off reproduced on master.
+
 
 Found writing `history-forks.spec.ts`'s reload tests (Time Machine part 3).
 Vivid, Noir, Undo, Undo, Warm, clicked as fast as the app answers: in 4 of 9

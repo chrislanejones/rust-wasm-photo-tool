@@ -133,27 +133,25 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.4 — 2026-12-19
+### v10.6 — 2026-12-20
 
-**Remove leaves no static: a selection fills from the photo around it, coarse to fine, and a selected background turns white. The design system's full reference is back on imagehorse.app, with a PDF and a Figma file.**
+**The last of a quick run of edits is always saved, Export downloads the photos you ticked, and Resize & Compress sizes and weighs the picture, not the page behind it.**
 
-Remove used to fill a selection with static: deep inside the hole every
-match scored the same, so each pixel kept a random one. Now the fill is
-built coarse to fine from the photo around the hole, so it carries on a
-sky, a gradient or a texture, and in an opaque photo it stays opaque.
-Removing a whole background turns it white in one undo step; Delete is
-still the way to make it see-through. The Magic Eraser shares the fill,
-and a large hole fills about three times faster.
+Edit fast after a save (a look, another look, Undo, Undo, a third
+look) and the app could keep the first look instead of the last: the
+undo count was back where it had been saved, so the photo looked
+saved. Now the app follows every edit, undo and redo, and the last
+one is what a reload or a switch to another photo brings back.
 
-The Select panel's button now reads Apply refine and shows only with a
-selection. Batch's Size box holds a four-digit width. On imagehorse.app,
-the design system's full reference is back, it downloads as a PDF, a
-Figma file holds both tabs, and its opening matches the Architecture
-page's.
+Tick two or more photos in the Gallery and Export opens on **Selected
+images (N)** and downloads a ZIP of exactly those, in any format or
+recipe. Resize & Compress reads the picture's own size and weight: a
+picture pasted on a new canvas no longer reads as the page around it,
+and the status bar's file size is the panel's Image weight while the
+panel is open.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).
-
 
 ## At the back
 

@@ -1159,7 +1159,7 @@ pub struct ExportDims {
     pub height: u32,
 }
 
-/// The eleven values `useEngineCore.ts`'s `syncState` publishes to React, out
+/// The twelve values `useEngineCore.ts`'s `syncState` publishes to React, out
 /// of one call. Returned by `capture_ui_state()`.
 ///
 /// Scalars plus two strings — no pixels anywhere, which is the whole difference
@@ -1219,6 +1219,12 @@ pub struct UiStateCapture {
     /// EVERY history move whether its crop is the live state, and the undo
     /// count alone cannot say (crop, undo, one new edit: same count).
     pub history_node: f64,
+    /// `edit_revision()`: moves on every history change, never back. The
+    /// autosave's dirty mark, which the undo count cannot be (it can come
+    /// back to a saved value on a different document). Rides here so the
+    /// mirror that schedules a save reads it from the same capture as the
+    /// count.
+    pub edit_revision: f64,
 }
 
 /// The layer stack and the canvas it sits on. Returned by
@@ -1393,12 +1399,20 @@ impl ImageHorseTool {
     /// describe one document state and the height another — and the label would
     /// state a size that no export ever had.
     pub fn export_dims_excluding_background(&self) -> ExportDims {
-        let (_pixels, w, h, bbox) = self.excluding_background_parts();
-        let (width, height) = match bbox {
-            Some((_, _, cw, ch)) => (cw, ch),
-            None => (w, h),
-        };
+        let (_, _, width, height) = self.excluding_background_box();
         ExportDims { width, height }
+    }
+
+    /// Where the saved picture sits in the document: `[x, y, w, h]`, the exact
+    /// crop `capture_composite_excluding_background()` makes.
+    ///
+    /// `photo_bounds()` answers a different question: where the BOTTOM content
+    /// layer is. On a clear canvas with a picture pasted over it that layer is
+    /// empty, so it said 520×520 while the file came out 311×452, and Resize &
+    /// Compress sized and weighed a picture nobody would get (12-18-2026).
+    pub fn export_bounds(&self) -> Vec<u32> {
+        let (x, y, w, h) = self.excluding_background_box();
+        vec![x, y, w, h]
     }
 
     /// Everything React renders from, in one call.
@@ -1437,6 +1451,7 @@ impl ImageHorseTool {
             export_quality: self.export_quality(),
             branches_json: self.history_branches_json(),
             history_node: self.history_node(),
+            edit_revision: self.edit_revision(),
         }
     }
 
