@@ -133,27 +133,25 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.4 — 2026-12-19
+### v10.5 — 2026-12-19
 
-**Remove leaves no static: a selection fills from the photo around it, coarse to fine, and a selected background turns white. The design system's full reference is back on imagehorse.app, with a PDF and a Figma file.**
+**A Smart Brush stroke comes back after a reload exactly as it was painted, iPhone photos (HEIC) open as a Beta, and the Gallery fits a short window.**
 
-Remove used to fill a selection with static: deep inside the hole every
-match scored the same, so each pixel kept a random one. Now the fill is
-built coarse to fine from the photo around the hole, so it carries on a
-sky, a gradient or a texture, and in an opaque photo it stays opaque.
-Removing a whole background turns it white in one undo step; Delete is
-still the way to make it see-through. The Magic Eraser shares the fill,
-and a large hole fills about three times faster.
+A Smart Brush stroke stops at the edges it finds. After a reload it
+used to come back without that containment, and one Smart stroke
+stopped the photo's edit log from being kept. Now the edit log records
+each Smart stroke with what it needs to replay it exactly (op log v19).
 
-The Select panel's button now reads Apply refine and shows only with a
-selection. Batch's Size box holds a four-digit width. On imagehorse.app,
-the design system's full reference is back, it downloads as a PDF, a
-Figma file holds both tabs, and its opening matches the Architecture
-page's.
+iPhone photos open as a Beta: turn on Settings › Beta › Open iPhone
+photos (HEIC), and a .heic opens like any other photo, camera info and
+all, saved as WebP. The Gallery fits the space it has: docked beside a
+narrow window its actions fold into a row of icons as the column gets
+shorter, a short window gets smaller tiles, and Delete sits last,
+behind a rule. The design system page on imagehorse.app draws its dark
+theme card in the editor's dark colours, and its tabs no longer jump.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).
-
 
 ## At the back
 
