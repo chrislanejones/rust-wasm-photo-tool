@@ -2319,6 +2319,33 @@ impl ImageHorseTool {
             })
     }
 
+    /// The runtime face this log's Smart strokes would replay without, or
+    /// `""`: see [`crate::ops::smart_stroke_missing_face`]. Asked by the
+    /// restore after its bounded font wait, before [`oplog_restore`]; a
+    /// non-empty answer refuses the log, so the resume uses the working copy.
+    /// Reads no engine state but the font registry. `""` on a decode error,
+    /// which the restore itself refuses.
+    #[cfg(feature = "tiles")]
+    pub fn oplog_smart_stroke_missing_face(
+        &self,
+        base_annotations: &[u8],
+        frames: &[u8],
+    ) -> String {
+        let Ok(ops) = crate::ops::decode_op_frames(frames) else {
+            return String::new();
+        };
+        let texts = if base_annotations.is_empty() {
+            Vec::new()
+        } else {
+            match crate::ops::decode_annotations(base_annotations) {
+                Ok((texts, _, _)) => texts,
+                Err(_) => return String::new(),
+            }
+        };
+        crate::ops::smart_stroke_missing_face(&texts, &ops, crate::fonts::is_registered)
+            .unwrap_or_default()
+    }
+
     /// [`oplog_restore`] with the base as PNG bytes — decoded by the
     /// engine's own codec, so the whole persist→restore pixel path stays
     /// inside proven byte-exact code. Returns false (changing nothing) on
