@@ -20,9 +20,9 @@ not check it.
 
 | File | What changes |
 | --- | --- |
-| **`README.md`** | Replace the `### vX.Y — YYYY-MM-DD` section: the latest release only |
-| **`docs/Change-summary.md`** | Add `## vX.Y Change Summary — YYYY-MM-DD` at the bottom |
-| **`marketing/README.md`** | The "Latest: **vX.Y — YYYY-MM-DD**" line near the top |
+| **`README.md`** | Replace the `### vX.Y — MM-DD-YYYY` section: the latest release only |
+| **`docs/Change-summary.md`** | Add `## vX.Y Change Summary — MM-DD-YYYY` at the bottom |
+| **`marketing/README.md`** | The "Latest: **vX.Y — MM-DD-YYYY**" line near the top |
 | `marketing/src/data/releases.ts` | A new entry at the top of `RELEASES` (`version`, `date`, `headline`, `tryIt`, `entries`) |
 | `marketing/src/data/commits.ts` | Never by hand: `node marketing/scripts/gen-trail-data.mjs` |
 | `docs/04-Features.md` | Only if a feature was added or changed |
@@ -36,7 +36,10 @@ when `git rev-parse --is-shallow-repository` says `true`), with the local
 from the REST API (`repos/{owner}/{repo}/pulls/N` and `…/commits`) rather than
 running `--offline`, which counts every new squash on its merge day.
 
-Dates in these files stay `YYYY-MM-DD`; a release is dated by its tag's day in
-Eastern time. After the merge, and only with Chris's approval: `pnpm
-release:check` on that exact commit, then tag it, push the tag to GitHub and
-Codeberg, and publish the GitHub Release.
+The first three files are read by people, so their dates are `MM-DD-YYYY`. The
+`date` in `releases.ts` and the generated data stay `YYYY-MM-DD`: code sorts and
+compares them. A release is dated by its tag's day in Eastern time.
+
+After the merge, and only with Chris's approval: `pnpm release:check` on that
+exact commit, then tag it, push the tag to GitHub and Codeberg, and publish the
+GitHub Release.

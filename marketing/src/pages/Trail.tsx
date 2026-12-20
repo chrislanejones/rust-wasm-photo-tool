@@ -34,10 +34,9 @@ const FULL = [
 // land a day early.
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const monthIdx = (key: string) => parseInt(key.slice(5, 7), 10) - 1;
-const dayOf = (iso: string) => parseInt(iso.slice(8, 10), 10);
 const monthName = (key: string) => `${FULL[monthIdx(key)]} ${key.slice(0, 4)}`;
-const shortDate = (iso: string) => `${dayOf(iso)} ${SHORT[monthIdx(iso)]}`;
-const longDate = (iso: string) => `${dayOf(iso)} ${FULL[monthIdx(iso)]}`;
+/** "2026-12-19" → "12-19-2026". */
+const usDate = (iso: string) => `${iso.slice(5, 10)}-${iso.slice(0, 4)}`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 // ── derived once, at module load ────────────────────────────
@@ -233,7 +232,7 @@ function ReleaseRow({ r, open, onToggle }: { r: Release; open: boolean; onToggle
           {r.headline}
         </span>
         <span className="tl-date">
-          <time dateTime={r.date}>{shortDate(r.date)}</time>
+          <time dateTime={r.date}>{usDate(r.date)}</time>
           <span aria-hidden="true">{open ? "−" : "+"}</span>
         </span>
         <span className="tl-k">{kinds(r)}</span>
@@ -414,7 +413,7 @@ export default function Trail() {
 
   let status: string;
   if (day) {
-    status = `Showing ${dayOf(day)} ${FULL[monthIdx(day)]} only · ${plural(rowsFor(day.slice(0, 7)).length, "release", "releases")}`;
+    status = `Showing ${usDate(day)} only · ${plural(rowsFor(day.slice(0, 7)).length, "release", "releases")}`;
   } else if (month) {
     status = monthRows.length
       ? `${start + 1}–${Math.min(start + PER_PAGE, monthRows.length)} of ${plural(monthRows.length, "release", "releases")} · ${monthName(month)}`
@@ -444,7 +443,7 @@ export default function Trail() {
           <div className="tl-note">
             <strong>
               Latest · <a href={`#${newest.version}`}>{newest.version}</a> ·{" "}
-              <time dateTime={newest.date}>{longDate(newest.date)}</time>
+              <time dateTime={newest.date}>{usDate(newest.date)}</time>
             </strong>
             <p>{newest.headline}</p>
           </div>

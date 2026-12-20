@@ -23,8 +23,8 @@ const PHONE_ROWS = 4;
 const JUST_SHIPPED = 6;
 const QUICK = ["crop", "blur", "text", "compress", "SVG", "undo", "batch", "share", "Beta"];
 
-const SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const shortDate = (iso: string) => `${parseInt(iso.slice(8, 10), 10)} ${SHORT[parseInt(iso.slice(5, 7), 10) - 1]}`;
+/** "2026-12-19" → "12-19-2026". */
+const usDate = (iso: string) => `${iso.slice(5, 10)}-${iso.slice(0, 4)}`;
 
 /** Numbered once, in page order, so a row keeps its number while searching. */
 const GROUPS = (() => {
@@ -238,7 +238,7 @@ export default function Features() {
           {SHIPPED.map((s, i) => (
             <li key={i}>
               <span className="ih-tab">
-                {s.version} · {shortDate(s.date)}
+                {s.version} · {usDate(s.date)}
               </span>
               <span className="fx-new__text">{s.text}</span>
             </li>

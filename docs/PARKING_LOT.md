@@ -53,6 +53,28 @@ under the switch's read of the outgoing photo, and the switch dropped that
 superseded error as if a newer switch had won. It now goes on to load the
 pick (`useImageSession`, "OUTGOING GONE").
 
+## OPEN — four browser specs that failed once on 12-19-2026, cause not proven (filed 12-19-2026)
+
+Three failed in one full `pnpm gate` run on a PC (540 passed) of #674, #677 and
+#679 together on `357622c7`. The full suite passed on GitHub for #677 and #679.
+The fourth failed on GitHub, on `357622c7` (#680), and passed on the next
+commit, `e188d0b3`. Each failed once. No test was changed, skipped or given a
+longer timeout.
+
+| Spec | What it saw | Where to look |
+| --- | --- | --- |
+| `photo-switch-state.spec.ts:119` §0.1 | After A→B→A the canvas print was not A's. The failure screenshot shows A selected and drawn | `settled()` calls three equal reads 300 ms apart "settled", so a switch that has not started yet passes as settled. It should wait for the photo it asked for |
+| `perspective-vector.spec.ts:429`, Skew | "engine not found in fiber tree" | `installEngineProbe` looks once. It should wait for the engine |
+| `text-preview-size.spec.ts:297`, Bottom right in a box | Over the 90 s limit | Its neighbors took 44 to 110 s in the same run, so the whole group runs near its limit |
+| `text-box-survives.spec.ts:263`, oplog path, after an Align | Waited 120 s for the Align button in `multi-select-bar` | The click at line 233 may not have selected the text |
+
+## OPEN — small decisions and leftovers (filed 12-19-2026)
+
+| What | Where | Needs |
+| --- | --- | --- |
+| A transparent canvas is hard to see: its checkers run into the workspace's checkers | The canvas area, dark theme | Chris: outline and shadow with the checkers kept, or a plain workspace with checkers only inside the canvas (recommended) |
+| Some `YYYY-MM-DD` dates remain in prose and headings | This file, `docs/adr/`, `docs/day-logs/`, the numbered docs | Switch them when a doc is next edited. ADR date lines, file names and anything code reads stay ISO |
+
 ## OPEN — the old tool screenshots are still on the tool pages and the timeline (filed 12-16-2026)
 
 The home tour has a new set (`images/tour-*.webp`). `toolPages.ts` still shows
