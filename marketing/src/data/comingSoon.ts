@@ -214,6 +214,23 @@ export const GROUPS: Group[] = [
           catch: "Branches live in memory only, and on large photos there is often no room to keep one.",
         },
       },
+      {
+        name: "Open iPhone photos",
+        body: "Open the .heic photos an iPhone takes. They open like any other photo, camera info and all. Already behind a flag.",
+        beta: "heic-import",
+        detail: {
+          where: "New › Browse Files, or a drop anywhere in the editor",
+          needs: "Nothing. It runs on your machine.",
+          blurb:
+            "Open the .heic photos an iPhone takes. They open like any other photo, camera info and all, and save as WebP.",
+          nodes: [
+            { title: "Pick or drop a .heic", text: "From Browse Files or a drag." },
+            { title: "Decoded on your machine", text: "A 2 MB decoder downloads the first time, and only then." },
+            { title: "Opens as a photo", text: "Saved as WebP, camera info kept." },
+          ],
+          catch: "Not yet tried on every kind of iPhone photo. Live Photos and 48 MP shots are untested.",
+        },
+      },
     ],
   },
   {
