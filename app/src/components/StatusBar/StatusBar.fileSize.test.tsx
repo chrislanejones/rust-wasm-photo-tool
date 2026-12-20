@@ -10,8 +10,10 @@ import { useGalleryStore } from "@/stores/useGalleryStore";
 import { StatusBar } from "./StatusBar";
 
 vi.mock("@/lib/encodeSupport", () => ({ canEncode: async () => true }));
+const WEIGHT = { projectedBytes: 90_000, limitBytes: 28_000, pass: false, gainPercent: 0 };
+const weigh = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/webPerf", () => ({
-  getImageWeight: async () => ({ projectedBytes: 90_000, limitBytes: 28_000, pass: false, gainPercent: 0 }),
+  getImageWeight: weigh,
   googleImageLimitBytes: () => 28_000,
 }));
 vi.mock("@/hooks/useLoadedDocument", () => ({ useLoadedDocument: () => ({ width: 311, height: 452 }) }));
@@ -43,6 +45,7 @@ const settle = (ms = 400) => act(async () => { await vi.advanceTimersByTimeAsync
 
 beforeEach(() => {
   vi.useFakeTimers();
+  weigh.mockReset().mockResolvedValue(WEIGHT);
   useGalleryStore.setState({ activePhotoId: "A" });
 });
 afterEach(() => vi.useRealTimers());
@@ -81,4 +84,25 @@ it("ignores a size published for another photo", async () => {
   render(<App panel photo="B" measure={async () => ({ bytes: 96_000, kept: false })} />);
   await settle();
   expect(bar()).toBe("15 KB");
+});
+
+it("waits with the panel before the first weight is in", async () => {
+  weigh.mockReturnValue(new Promise(() => {}));
+  render(<App panel format="webp" measure={() => new Promise(() => {})} />);
+  await settle();
+  expect(bar()).toBe("… KB");
+});
+
+it("drops the last photo's weight when the open photo changes", async () => {
+  const measure: Measure = () => new Promise(() => {});
+  const h = render(<App panel format="webp" measure={measure} />);
+  await settle();
+  expect(bar()).toMatch(/^≈ /);
+
+  // Photo B opens, and its own weight has not landed yet.
+  weigh.mockReturnValue(new Promise(() => {}));
+  act(() => useGalleryStore.setState({ activePhotoId: "B" }));
+  h.rerender(<App panel format="webp" measure={measure} photo="B" />);
+  await settle();
+  expect(bar()).toBe("… KB");
 });

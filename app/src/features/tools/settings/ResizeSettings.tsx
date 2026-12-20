@@ -271,7 +271,10 @@ export function ResizeSettings({
   // pending size and quality: MEASURED by encoding it (`measureApply`), with
   // the formula estimate shown as "≈" until the measurement lands.
   const relativeQuality = Math.round((quality * 100) / (currentEncodeQuality ?? 100));
-  const [weight, setWeight] = useState<ImageWeight | null>(null);
+  // Kept with its photo: until the new photo's weight lands after a switch, the
+  // old one must not be shown (or published to the status bar) as its size.
+  const [weighed, setWeighed] = useState<{ photoId: string | null; weight: ImageWeight } | null>(null);
+  const weight = weighed?.photoId === activePhotoId ? weighed.weight : null;
   useEffect(() => {
     let alive = true;
     void getImageWeight({
@@ -285,12 +288,12 @@ export function ResizeSettings({
       curMime: currentMime,
       newFormat: effectiveFormat,
     }).then((r) => {
-      if (alive) setWeight(r);
+      if (alive) setWeighed({ photoId: activePhotoId, weight: r });
     });
     return () => {
       alive = false;
     };
-  }, [imageWidth, imageHeight, currentByteSize, currentMime, originalByteSize, newW, newH, relativeQuality, effectiveFormat]);
+  }, [activePhotoId, imageWidth, imageHeight, currentByteSize, currentMime, originalByteSize, newW, newH, relativeQuality, effectiveFormat]);
 
   // With no quality change pending, the button is Apply Resize, which keeps
   // the photo's own format AT ITS OWN QUALITY. Measuring that case at the
@@ -351,8 +354,9 @@ export function ResizeSettings({
   const approx = isMeasured ? "" : "≈ ";
   const weightText = `${approx}${kb(bytes)}`;
   // The status bar prints this same text while the panel is open, so one photo
-  // never shows two sizes. A layout effect: both change in the same frame.
-  const publishWeight = !disabled && activePhotoId !== null && known;
+  // never shows two sizes: "… KB" until there is a number. A layout effect:
+  // both change in the same frame.
+  const publishWeight = !disabled && activePhotoId !== null && currentByteSize > 0;
   useLayoutEffect(() => {
     setPreviewedWeight(publishWeight ? { photoId: activePhotoId, text: shown ? weightText : null } : null);
   }, [publishWeight, activePhotoId, shown, weightText]);
