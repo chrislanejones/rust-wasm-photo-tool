@@ -17,9 +17,10 @@ import { PairButton } from "@/features/pair/PairButton";
 import { SendToPhoneButton } from "@/features/pair/SendToPhoneButton";
 import { PendingImportTile } from "./PendingImportTile";
 import { GalleryLoadingRegion } from "./GalleryLoadingRegion";
-import { FullscreenGalleryButton, useFullscreenGalleryShown } from "./FullscreenGalleryButton";
+import { FullscreenGalleryButton } from "./FullscreenGalleryButton";
 import { GalleryViewer } from "./GalleryViewer";
 import { useGalleryLoading } from "./useGalleryLoading";
+import { useScrollAnchor } from "./useScrollAnchor";
 import { useActivityWhile } from "@/lib/activity";
 import { useUIStore } from "@/stores/useUIStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
@@ -122,7 +123,7 @@ interface Props {
 
 
 /**
- * The gallery's right-hand action bar.
+ * The gallery's action bar.
  *
  * THREE ARRANGEMENTS, ONE FOR EACH SELECTION STATE, because the same button
  * means different things depending on what is selected and a label that says
@@ -130,18 +131,30 @@ interface Props {
  * thing. The scope is in the button text, always:
  *
  *   nothing selected   (i) [Compress Image] [Compress All]
- *                      │ [Delete All] [Export or Share Image]
+ *                      │ [Select ▾] │ [Export or Share Image] [⤢] │ [Delete All]
  *   one selected       (i) [Compress Selected]
- *                      │ [Unselect] [Delete Image] [Export or Share Image]
+ *                      │ [Select ▾] [Unselect] │ [Export or Share Image] [⤢] │ [Delete Image]
  *   many selected      (i) [Compress Selected]
- *                      │ [Unselect] [Delete Selected] [Export or Share Images]
+ *                      │ [Select ▾] [Unselect] │ [Export or Share Images] [⤢] │ [Delete Selected]
  *
- * Every arrangement ends with [⤢], the full-screen gallery (signed in only;
- * signed out it opens sign-in). Icon-only on the wide row, so it does not
- * push Export onto a second line; a labelled tile in compact.
+ * GROUPED BY INTENT (Adaptive Gallery, 12-19-2026): transfer (Inbox, Pair,
+ * Send to phone — each draws nothing unless its Beta is on), select and
+ * compare, output and the full-screen viewer, and Delete LAST, on its own
+ * behind a rule, with the destructive icon color. Before, Delete sat between
+ * Unselect and Export, one slip from the button people use most. Nothing
+ * else moved: every handler, title and eligibility test is the one it was.
  *
- * Nothing here is new behavior — every handler already existed. `onAutoCompress`
- * is the same one the Resize panel calls, so the two surfaces cannot drift.
+ * [⤢] is the full-screen gallery (signed in only; signed out it opens
+ * sign-in; a keyless build draws nothing).
+ *
+ * HOW MUCH OF EACH BUTTON SHOWS is CSS, never React, so a resize can never
+ * remount a button, drop focus or close the Select menu (styles.css,
+ * "ADAPTIVE GALLERY"):
+ *   · the bottom strip shows labels when its card is 58.5rem or wider and is
+ *     icon-only under that, with the label kept for screen readers and the
+ *     title as the tooltip;
+ *   · the docked column reads its OWN height: tall is icon-over-label tiles,
+ *     normal is icon-beside-label rows, short is one row of icons.
  */
 function GalleryActions({
   selectedCount,
@@ -173,107 +186,105 @@ function GalleryActions({
   const some = selectedCount > 0;
   const many = selectedCount > 1;
   // The WIDE row is a plain `Button size="default"` with nothing overridden
-  // (Chris, 09-30-2026: "fix if not the standard ui buttons"). It used to be
-  // size="large" with `px-2.5 py-1.5` pasted over it — a third size that is
-  // neither `default` (px-3 py-2) nor `large` (px-4 py-2.5), so these seven
-  // buttons were the only ones in the app at that measurement.
-
-  /**
-   * COMPACT USES THE SELECTION PANEL'S SHAPE: an equal-height grid of tiles,
-   * icon above label, three to a row — the same read as Select's
-   * All / Deselect / Delete / Copy / Cut. Wide keeps the single inline row,
-   * where there is space for icon-beside-label.
-   */
-  // How many tiles the compact grid holds right now, so it can pick its
-  // columns: four (Select, Compare, Delete All, Export) sit 2×2 rather than
-  // three and an orphan; three sit in a row; two side by side. Five (a
-  // selection adds Unselect) stay two wide, the last one across both columns,
-  // because a three-wide tile is too narrow for "Delete Selected".
-  const fullscreenShown = useFullscreenGalleryShown();
-  const tiles =
-    (totalCount > 1 ? (vertical ? 2 : 1) : 0) +
-    (some && onClearSelection ? 1 : 0) +
-    ((some ? onDeleteSelected : onDeleteAll) ? 1 : 0) +
-    (onExportSelected ? 1 : 0) +
-    (onOpenFullscreen && fullscreenShown ? 1 : 0);
-  const actionRow = vertical
-    ? `grid ${tiles === 3 ? "grid-cols-3" : tiles === 1 ? "grid-cols-1" : "grid-cols-2 [&>:last-child:nth-child(odd)]:col-span-2"} gap-2 [grid-auto-rows:1fr] [&>button]:h-full [&>button]:w-full [&>button]:flex-col [&>button]:gap-1`
-    : "flex flex-wrap items-center justify-end gap-1";
-  // COMPACT is the exception that stays: a 3-up tile grid in a narrow column,
-  // icon over label, where `default`'s horizontal padding would wrap every
-  // label. It overrides padding on purpose and says so.
-  const actionBtn = vertical ? "px-1.5 py-2 text-2xs" : undefined;
-  /** Compact stacks icon over label, so the label must not be hidden there. */
-  // sr-only, not hidden. `hidden` is display:none, which takes the text out of
-  // the ACCESSIBILITY tree as well as off the screen — so below 640px every one
-  // of these buttons was icon-only with a flaky `title` as its only name.
-  // sr-only looks identical (gone below sm, shown above) but a screen reader
-  // still reads the label. Seven buttons fixed by this one string.
+  // (Chris, 09-30-2026: "fix if not the standard ui buttons"). The docked
+  // column's tiles, rows and icons are drawn by `.gallery-dock-actions` in
+  // styles.css, by the column's height band; the tile count picks the columns
+  // there too (`:has()`), so a Beta button that appears is counted.
+  //
+  // Labels. Docked: `gallery-action-label`, which only the short band hides
+  // (visually; a screen reader still reads it). Wide: sr-only under a 58.5rem
+  // card and shown from 58.5rem. `hidden` would take the name out of the
+  // accessibility tree as well, which is why it is never used here.
   // WIDE LABELS NEVER WRAP. `not-sr-only` resets white-space to `normal`, so a
   // squeezed row broke "Delete All" and "Export or Share Image" onto two lines
   // and the buttons came out two different heights (Chris, 10-31-2026: "it
-  // looks terrible"). The header grid below gives this column its full width.
-  const label = vertical ? "inline" : "sr-only sm:not-sr-only sm:whitespace-nowrap";
+  // looks terrible").
+  const label = vertical
+    ? "gallery-action-label"
+    : "sr-only @min-[58.5rem]:not-sr-only @min-[58.5rem]:whitespace-nowrap";
+  // Destructive: the icon carries the color, not the button (DESIGN.md).
+  const trash = <Trash2 className="h-3.5 w-3.5 text-destructive-strong" aria-hidden="true" />;
 
-  const actions = (
+  const transfer = (
     <>
-      {/* ── selection / delete / export ── */}
-      <div className={actionRow}>
-        {/* Select ▾ — tick by a rule (lib/selectBy.ts). Needs two photos to
-            mean anything. */}
-        {/* Inbox — photos sent from the phone (features/transfer, Beta
-            `transfer`). Renders nothing unless some are waiting. */}
-        <InboxButton labelClassName={label} className={actionBtn} />
-        {/* Pair a phone — a QR code that connects a phone straight to this
-            browser (features/pair, Beta `pair`). */}
-        <PairButton labelClassName={label} className={actionBtn} />
-        {/* Send to phone — while a phone is paired: the selection's originals. */}
-        <SendToPhoneButton labelClassName={label} className={actionBtn} />
-        {totalCount > 1 && <SelectByMenu labelClassName={label} tile={vertical} />}
-        {/* Compare two photos — the compact layout's only way in; wide has
-            the top bar's button (CompareModeTile says why it lives here). */}
-        {vertical && totalCount > 1 && <CompareModeTile labelClassName={label} className={actionBtn} />}
-
-        {some && onClearSelection && (
-          <Button size="default" onClick={onClearSelection} title="Clear selection" className={actionBtn}>
-            <SquareX className="h-3.5 w-3.5" />
-            <span className={label}>Unselect</span>
-          </Button>
-        )}
-
-        {some
-          ? onDeleteSelected && (
-              <Button size="default" onClick={onDeleteSelected} title={many ? "Delete selected images" : "Delete this image"} className={actionBtn}>
-                <Trash2 className="h-3.5 w-3.5" />
-                <span className={label}>{many ? "Delete Selected" : vertical ? "Delete" : "Delete Image"}</span>
-              </Button>
-            )
-          : onDeleteAll && (
-              <Button size="default" onClick={onDeleteAll} title="Delete all images" className={actionBtn}>
-                <Trash2 className="h-3.5 w-3.5" />
-                <span className={label}>Delete All</span>
-              </Button>
-            )}
-
-        {onExportSelected && (
-          <Button size="default" onClick={onExportSelected} title={many ? "Export or share images" : "Export or share image"} className={actionBtn}>
-            <Download className="h-3.5 w-3.5" />
-            <span className={label}>
-              {vertical ? "Export" : many ? "Export or Share Images" : "Export or Share Image"}
-            </span>
-          </Button>
-        )}
-
-        {onOpenFullscreen && (
-          <FullscreenGalleryButton
-            onOpen={onOpenFullscreen}
-            tile={vertical}
-            className={actionBtn}
-            labelClassName={label}
-          />
-        )}
-      </div>
+      {/* Inbox — photos sent from the phone (features/transfer, Beta
+          `transfer`). Renders nothing unless some are waiting. */}
+      <InboxButton labelClassName={label} />
+      {/* Pair a phone — a QR code that connects a phone straight to this
+          browser (features/pair, Beta `pair`). */}
+      <PairButton labelClassName={label} />
+      {/* Send to phone — while a phone is paired: the selection's originals. */}
+      <SendToPhoneButton labelClassName={label} />
     </>
+  );
+
+  const selection = (
+    <>
+      {/* Select ▾ — tick by a rule (lib/selectBy.ts). Needs two photos to
+          mean anything. */}
+      {totalCount > 1 && <SelectByMenu labelClassName={label} tile={vertical} />}
+      {/* Compare two photos — the compact layout's only way in; wide has
+          the top bar's button (CompareModeTile says why it lives here). */}
+      {vertical && totalCount > 1 && <CompareModeTile labelClassName={label} />}
+      {some && onClearSelection && (
+        <Button size="default" onClick={onClearSelection} title="Clear selection">
+          <SquareX className="h-3.5 w-3.5" />
+          <span className={label}>Unselect</span>
+        </Button>
+      )}
+    </>
+  );
+
+  const output = (
+    <>
+      {onExportSelected && (
+        <Button size="default" onClick={onExportSelected} title={many ? "Export or share images" : "Export or share image"}>
+          <Download className="h-3.5 w-3.5" />
+          <span className={label}>
+            {vertical ? "Export" : many ? "Export or Share Images" : "Export or Share Image"}
+          </span>
+        </Button>
+      )}
+      {onOpenFullscreen && (
+        <FullscreenGalleryButton onOpen={onOpenFullscreen} tile={vertical} labelClassName={label} />
+      )}
+    </>
+  );
+
+  const remove = some
+    ? onDeleteSelected && (
+        <Button size="default" onClick={onDeleteSelected} title={many ? "Delete selected images" : "Delete this image"}>
+          {trash}
+          <span className={label}>{many ? "Delete Selected" : vertical ? "Delete" : "Delete Image"}</span>
+        </Button>
+      )
+    : onDeleteAll && (
+        <Button size="default" onClick={onDeleteAll} title="Delete all images">
+          {trash}
+          <span className={label}>Delete All</span>
+        </Button>
+      );
+
+  const actions = vertical ? (
+    // Docked: one tile grid in intent order, then Delete on its own row (or,
+    // in the short band, at the far end of the one icon row).
+    <div className="gallery-dock-actions">
+      <div className="gallery-dock-tiles" data-testid="gallery-action-tiles">
+        {transfer}
+        {selection}
+        {output}
+      </div>
+      {remove && <div className="gallery-dock-danger">{remove}</div>}
+    </div>
+  ) : (
+    // Wide: four groups in one row, a rule between each pair that both draw
+    // something (`.gallery-action-group` in styles.css).
+    <div className="gallery-strip-actions flex items-center justify-end gap-1">
+      <div className="gallery-action-group">{transfer}</div>
+      <div className="gallery-action-group">{selection}</div>
+      <div className="gallery-action-group">{output}</div>
+      <div className="gallery-action-group" data-group="danger">{remove}</div>
+    </div>
   );
 
   const compress = (
@@ -284,13 +295,7 @@ function GalleryActions({
           the no-permanent-paragraphs rule the tool panels already follow, and
           the button text says the scope so a title would only repeat it. */}
       {onAutoCompress && (
-        <div
-          className={
-            vertical
-              ? "flex flex-col gap-1.5 border-t border-theme-border pt-2.5"
-              : "flex items-center gap-1"
-          }
-        >
+        <div className={vertical ? "gallery-dock-compress" : "flex items-center gap-1"}>
           <InfoTooltip
             label="Compress"
             info={
@@ -311,26 +316,27 @@ function GalleryActions({
               `justify-center` centers the pair as a block. A flex row sized
               each button to its own text, so the two sat off-center and
               visibly mismatched.
-              COMPACT STACKS. One column, full-width buttons — the vertical
-              bar has no room to put two beside each other without clipping
-              the labels. */}
+              Docked, `.gallery-dock-compress-buttons` stacks them full width
+              in the tall and normal bands and sets them side by side in the
+              short one (styles.css). The compress labels are never hidden:
+              both buttons share an icon and differ only in scope. */}
           <div
             className={
               vertical
-                ? "grid grid-cols-1 gap-1.5 [&>button]:w-full"
+                ? "gallery-dock-compress-buttons"
                 : "grid grid-flow-col auto-cols-fr justify-center gap-1 [&>button]:w-full"
             }
           >
             {some ? (
               <Button size="default" onClick={() => onAutoCompress("selected")} title="Compress the selected photos">
                 <Shrink className="h-3.5 w-3.5" />
-                <span className={label}>Compress Selected</span>
+                <span className="whitespace-nowrap">Compress Selected</span>
               </Button>
             ) : (
               <>
                 <Button size="default" onClick={() => onAutoCompress("selected")} title="Compress the photo on the canvas">
                   <Shrink className="h-3.5 w-3.5" />
-                  <span className={label}>Compress Image</span>
+                  <span className="whitespace-nowrap">Compress Image</span>
                 </Button>
                 {/* Shrink, not the gallery icon. All three of these run the SAME
                     operation and differ only in scope, so the icon is the verb
@@ -340,7 +346,7 @@ function GalleryActions({
                 {totalCount > 1 && (
                   <Button size="default" onClick={() => onAutoCompress("all")} title="Compress every photo in the gallery">
                     <Shrink className="h-3.5 w-3.5" />
-                    <span className={label}>Compress All</span>
+                    <span className="whitespace-nowrap">Compress All</span>
                   </Button>
                 )}
               </>
@@ -355,20 +361,11 @@ function GalleryActions({
   if (only === "compress") return compress;
   if (only === "actions") return actions;
 
+  // Docked: the actions on top, the compress block under its rule.
   return (
-    <div
-      className={
-        vertical
-          ? "flex flex-col gap-3"
-          : "flex flex-wrap items-center justify-end gap-x-2 gap-y-1.5"
-      }
-    >
-      {/* COMPACT stacks the actions on top and the compress block underneath,
-          with a border instead of a rule. The horizontal arrangement is the
-          header's three-column grid (see GalleryBar), not this. */}
-      {vertical ? actions : compress}
-      {!vertical && <span aria-hidden className="status-divider shrink-0" />}
-      {vertical ? compress : actions}
+    <div className="flex flex-col gap-[var(--gallery-rule)]">
+      {actions}
+      {compress}
     </div>
   );
 }
@@ -445,24 +442,21 @@ export function GalleryBar({
     }
   }, [vertical]);
 
+  // Reduce Motion: the chevrons and the follow-the-open-photo scroll jump
+  // instead of gliding.
+  const scrollBehavior: ScrollBehavior = reduceMotion ? "auto" : "smooth";
+
   useEffect(() => {
     if (!activeId || !stripRef.current) return;
     const el = stripRef.current.querySelector<HTMLElement>(`[data-id="${activeId}"]`);
-    el?.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+    el?.scrollIntoView({ behavior: scrollBehavior, inline: "nearest", block: "nearest" });
+    // Not on a Reduce Motion change: only a new photo or a new count scrolls.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId, photos.length]);
 
-  useEffect(() => {
-    const el = stripRef.current;
-    if (!el) return;
-    updateScrollState();
-    el.addEventListener("scroll", updateScrollState, { passive: true });
-    const ro = new ResizeObserver(updateScrollState);
-    ro.observe(el);
-    return () => {
-      el.removeEventListener("scroll", updateScrollState);
-      ro.disconnect();
-    };
-  }, [updateScrollState, photos.length, showTools, showHistory]);
+  // SCROLL ANCHOR: the first photo in view survives a resize (useScrollAnchor).
+  const pendingCount = useGalleryStore((s) => s.pendingImports.length);
+  useScrollAnchor(stripRef, vertical, updateScrollState, `${photos.length}:${pendingCount}:${showTools}:${showHistory}`);
 
   // True from the click until the requested photo's pixels are in the engine.
   // The gallery is the one surface that can show the gap, because it lights the
@@ -534,7 +528,9 @@ export function GalleryBar({
         data-compare-keep=""
         className={
           vertical
-            ? "flex min-h-0 flex-1 flex-col overflow-hidden"
+            ? // `gallery-dock` is a SIZE container: the column's own height
+              // picks the tall / normal / short band (styles.css).
+              "gallery-dock flex min-h-0 flex-1 flex-col overflow-hidden"
             : "group/bar pointer-events-auto bg-bg-secondary/90 backdrop-blur-sm rounded-xl shadow-2xl border border-border"
         }
       >
@@ -546,15 +542,19 @@ export function GalleryBar({
             dragged over the app gets) round the gallery. What to do is said
             in the header, where Compress was (GalleryCompareStatus). */}
         {comparing && (vertical ? <ModeRing radius="inherit" /> : <ModeRing inset={4} radius={16} />)}
-        <GalleryLoadingRegion state={gallery} className={vertical ? "flex min-h-0 flex-1 flex-col p-3" : "@container p-4"}>
+        <GalleryLoadingRegion
+          state={gallery}
+          className={vertical ? "gallery-dock-card flex min-h-0 flex-1 flex-col" : "gallery-strip-card @container"}
+        >
           <div
             data-gallery-chrome=""
             data-skeleton-skip=""
             className={
               vertical
                 ? // Divider + padding so the photos never crowd the count/actions
-                  // (the header grows when a selection appears).
-                  "mb-3 flex flex-col gap-2 border-b border-border pb-3"
+                  // (the header grows when a selection appears). The space
+                  // round the rule is the band's (styles.css).
+                  "gallery-dock-chrome flex flex-col gap-2 border-b border-border"
                 : // THREE COLUMNS: count · compress · actions. `1fr auto 1fr`
                   // rather than `grid-cols-3` so the middle is centered on the
                   // BAR, not on whatever width the other two happened to leave
@@ -565,14 +565,20 @@ export function GalleryBar({
                   // less than three buttons need, so their labels wrapped.
                   // With room to spare the sides still split evenly and the
                   // middle stays centered on the bar.
-                  // TWO ROWS WHEN ONE WON'T FIT. All three groups need ~870px
-                  // on one line; the bar is narrower than that on a laptop
-                  // with History open, and the middle column then squeezed
-                  // the Compress pair on top of each other. A CONTAINER query,
-                  // not a viewport one, because the side panels change the
-                  // bar's width without the window changing: under 56rem the
-                  // count and actions share row 1 and Compress centers on row 2.
-                  "grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-x-3 mb-3 @max-[56rem]:grid-cols-[auto_minmax(0,1fr)] @max-[56rem]:gap-y-2"
+                  // ICONS BEFORE A SECOND ROW (Adaptive Gallery, 12-19-2026).
+                  // Measured in Chromium with 12 photos, inside the card's
+                  // padding (what a container query reads): the labelled row
+                  // needs 932px, the icon row 661px. So under 58.5rem (936px)
+                  // the actions drop their labels (kept for screen readers,
+                  // titles as tooltips) and the header stays ONE row: a
+                  // second row was 42px more card over the photo, at exactly
+                  // the widths with the least canvas. Only under 41.5rem
+                  // (664px), where even icons do not fit beside the count and
+                  // Compress, do the count and actions share row 1 and
+                  // Compress center on row 2. A CONTAINER query, not a
+                  // viewport one, because the side panels change the bar's
+                  // width without the window changing.
+                  "grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-x-3 @max-[41.5rem]:grid-cols-[auto_minmax(0,1fr)] @max-[41.5rem]:gap-y-2"
             }
           >
             {/* Horizontal: count far left. Vertical: it moves to a footer at
@@ -604,7 +610,7 @@ export function GalleryBar({
             {vertical && comparing && <GalleryCompareStatus vertical />}
             {!vertical && (
               <>
-                <div className="justify-self-center @max-[56rem]:col-span-2 @max-[56rem]:row-start-2">
+                <div className="justify-self-center @max-[41.5rem]:col-span-2 @max-[41.5rem]:row-start-2">
                   {/* Compare mode takes the Compress buttons' place. */}
                   {comparing ? (
                     <GalleryCompareStatus />
@@ -617,7 +623,7 @@ export function GalleryBar({
                     />
                   )}
                 </div>
-                <div className="justify-self-end @max-[56rem]:col-start-2 @max-[56rem]:row-start-1">
+                <div className="justify-self-end @max-[41.5rem]:col-start-2 @max-[41.5rem]:row-start-1">
                   <GalleryActions
                     only="actions"
                     selectedCount={selectedCount}
@@ -639,7 +645,9 @@ export function GalleryBar({
                 ? // minmax(0,1fr) lets the strip row shrink below its content so
                   //  it scrolls (instead of squashing the tiles) when the header
                   //  grows with selection actions.
-                  "grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] gap-2 justify-items-center"
+                  //  `gallery-dock-body`: in a very short column the whole card
+                  //  scrolls instead (styles.css).
+                  "gallery-dock-body grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)_auto] gap-2 justify-items-center"
                 : "grid grid-cols-[auto_1fr_auto] gap-2 items-center"
             }
           >
@@ -650,12 +658,12 @@ export function GalleryBar({
               onClick={() =>
                 stripRef.current?.scrollBy(
                   vertical
-                    ? { top: -220, behavior: "smooth" }
-                    : { left: -220, behavior: "smooth" },
+                    ? { top: -220, behavior: scrollBehavior }
+                    : { left: -220, behavior: scrollBehavior },
                 )
               }
               disabled={!canScrollLeft}
-              className="flex-shrink-0"
+              className="gallery-chevron flex-shrink-0"
               aria-label={vertical ? "Scroll up" : "Scroll left"}
             >
               {vertical ? (
@@ -728,8 +736,14 @@ export function GalleryBar({
                     // under 91px tiles, each row covering the one above)
                     // instead of overflowing into the scroll. max-content
                     // rows are sized by the tile and the grid scrolls.
-                    "grid w-full grid-cols-2 auto-rows-max content-start items-start gap-x-5 gap-y-5 overflow-y-auto px-3 pt-3 pb-3"
-                  : "flex gap-2 overflow-x-auto py-1.5 px-2"
+                    //
+                    // The gaps and padding are the band's, and a column too
+                    // narrow for two usable tiles falls back to one:
+                    // `.gallery-dock-grid` in styles.css (Adaptive Gallery).
+                    "gallery-dock-grid grid w-full auto-rows-max content-start items-start overflow-y-auto"
+                  : // Tile size and padding: `.gallery-strip-row` and the
+                    // `--gallery-thumb` token in styles.css.
+                    "gallery-strip-row flex gap-2 overflow-x-auto"
               }
               style={{ scrollbarWidth: "none" }}
             >
@@ -787,12 +801,12 @@ export function GalleryBar({
               onClick={() =>
                 stripRef.current?.scrollBy(
                   vertical
-                    ? { top: 220, behavior: "smooth" }
-                    : { left: 220, behavior: "smooth" },
+                    ? { top: 220, behavior: scrollBehavior }
+                    : { left: 220, behavior: scrollBehavior },
                 )
               }
               disabled={!canScrollRight}
-              className="flex-shrink-0"
+              className="gallery-chevron flex-shrink-0"
               aria-label={vertical ? "Scroll down" : "Scroll right"}
             >
               {vertical ? (
@@ -805,7 +819,7 @@ export function GalleryBar({
 
           {/* Vertical (master bar): the count readout is pinned to the bottom. */}
           {vertical && (
-            <div data-gallery-chrome="" data-skeleton-skip="" className="mt-3 flex justify-center border-t border-border pt-3">
+            <div data-gallery-chrome="" data-skeleton-skip="" className="gallery-dock-footer flex justify-center border-t border-border">
               <GalleryCount
                 selectionActive={selectionActive}
                 selectedCount={selectedCount}

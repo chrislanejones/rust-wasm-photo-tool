@@ -1393,12 +1393,20 @@ impl ImageHorseTool {
     /// describe one document state and the height another — and the label would
     /// state a size that no export ever had.
     pub fn export_dims_excluding_background(&self) -> ExportDims {
-        let (_pixels, w, h, bbox) = self.excluding_background_parts();
-        let (width, height) = match bbox {
-            Some((_, _, cw, ch)) => (cw, ch),
-            None => (w, h),
-        };
+        let (_, _, width, height) = self.excluding_background_box();
         ExportDims { width, height }
+    }
+
+    /// Where the saved picture sits in the document: `[x, y, w, h]`, the exact
+    /// crop `capture_composite_excluding_background()` makes.
+    ///
+    /// `photo_bounds()` answers a different question: where the BOTTOM content
+    /// layer is. On a clear canvas with a picture pasted over it that layer is
+    /// empty, so it said 520×520 while the file came out 311×452, and Resize &
+    /// Compress sized and weighed a picture nobody would get (12-18-2026).
+    pub fn export_bounds(&self) -> Vec<u32> {
+        let (x, y, w, h) = self.excluding_background_box();
+        vec![x, y, w, h]
     }
 
     /// Everything React renders from, in one call.

@@ -67,7 +67,7 @@ import { GridThumbnails } from "@/features/canvas/GridThumbnails";
 import { batchHeroStyle, batchHostStyle, batchScrollerStyle, useBatchZoom } from "@/features/canvas/batchLayout";
 import { ReviewPanel, type ReselectObject } from "@/features/canvas/ReviewPanel";
 import { GalleryBar, type PhotoEntry } from "@/features/gallery/GalleryBar";
-import { autoCompressedPatch } from "@/lib/sizeDelta";
+import { autoCompressedPatch, savedFileSize } from "@/lib/sizeDelta";
 import { UploadDialog } from "@/features/upload/UploadDialog";
 import { ImageDropOverlay } from "@/features/upload/ImageDropOverlay";
 import { ImportImageDialog } from "@/features/upload/ImportImageDialog";
@@ -1447,16 +1447,15 @@ export function AppShell() {
   // whole-image copies, which on a 24 MP photo is about two steps.
   const undoDepth = useUndoDepth(stamp, prefs.maxHistory, activePhotoId);
 
-  // #81 — the PHOTO's size, not the document's. Both the status bar and the
-  // Resize panel read THIS, so the number you are shown and the number an
-  // exact width is measured against cannot disagree. Re-asked on every pixel
-  // change (undoCount) and every layer-metadata change (layerRevision), since
-  // a resize, an undo and a flatten all move these bounds.
+  // #81 — the PHOTO's size, not the document's. The status bar and the Resize
+  // panel both read `fileBounds`, the box a save writes, so the size shown, the
+  // size resized from and the file cannot disagree. The Batch frames sit on the
+  // photo itself (`photoBounds`). Re-asked on every pixel (undoCount) and layer
+  // (layerRevision) change: a resize, an undo and a flatten all move these.
   const photoLayerRevision = useGalleryStore((s) => s.layerRevision);
-  const photoBounds = usePhotoBounds(
-    stamp.toolRef,
-    `${activePhotoId}:${stamp.state.width}x${stamp.state.height}:${stamp.state.undoCount}:${photoLayerRevision}`,
-  );
+  const boundsKey = `${activePhotoId}:${stamp.state.width}x${stamp.state.height}:${stamp.state.undoCount}:${photoLayerRevision}`;
+  const photoBounds = usePhotoBounds(stamp.toolRef, boundsKey);
+  const fileBounds = usePhotoBounds(stamp.toolRef, boundsKey, "file");
   // Mounted through CanvasArea's generic render-prop so CanvasArea stays
   // ignorant of the shape action bar and the Batch › Bulk frame (and inside its max-lines cap).
   const renderCanvasOverlays = useCallback(
@@ -1797,7 +1796,7 @@ export function AppShell() {
   const { applyCompression: handleApplyCompression, applyResizeOnly: handleApplyResizeOnly, measureApply } =
     useResizeCompress({
       stamp,
-      photoBounds,
+      photoBounds: fileBounds,
       quality,
       activePhotoId,
       persistActiveCanvas,
@@ -2534,8 +2533,8 @@ export function AppShell() {
             // The PHOTO, falling back to the document until the engine has
             // answered — which is what this showed before #81 anyway, so
             // nothing flickers.
-            imageWidth={photoBounds?.width ?? stamp.state.width}
-            imageHeight={photoBounds?.height ?? stamp.state.height}
+            imageWidth={fileBounds?.width ?? stamp.state.width}
+            imageHeight={fileBounds?.height ?? stamp.state.height}
             currentByteSize={activeEntry?.byteSize ?? 0}
             currentMime={activeEntry?.mimeType}
             originalByteSize={activeEntry?.originalByteSize ?? 0}
@@ -2932,10 +2931,10 @@ export function AppShell() {
       {photos.length > 0 && (
         <StatusBar
           undoDepth={undoDepth}
-          photoWidth={photoBounds?.width}
-          photoHeight={photoBounds?.height}
+          photoWidth={fileBounds?.width}
+          photoHeight={fileBounds?.height}
           state={stamp.state}
-          fileSize={photos.find((p) => p.id === activePhotoId)?.byteSize}
+          fileSize={savedFileSize(activeEntry, fileBounds, stamp.state.undoCount > 0 || (!!activePhotoId && modifiedPhotos.has(activePhotoId)))}
           activeToolHint={
             drawingTools.editState
               ? { keys: "Enter/Esc", label: "place / cancel" }
