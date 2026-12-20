@@ -145,7 +145,8 @@ import { CanvasContextMenu } from "@/features/canvas/canvasMenu/CanvasContextMen
 import type { CanvasMenuCommands } from "@/features/canvas/canvasMenu/CompactCanvasMenu";
 import { ShareButton } from "@/components/ShareButton";
 import { DownloadDialog } from "@/components/DownloadDialog";
-import { downloadActiveSvgWithToast, downloadSvgZip } from "./session/svgDownload";
+import { downloadActiveSvgWithToast } from "./session/svgDownload";
+import { useExportActions } from "./session/useExportActions";
 import { useSvgSourceStore } from "@/stores/useSvgSourceStore";
 import { textOverlaySettings } from "@/lib/textOverlaySettings";
 import { Trash2, ImagePlus } from "lucide-react";
@@ -771,7 +772,7 @@ export function AppShell() {
   // SVG export (lib/svgPassthrough): live for the open image when it was
   // uploaded as SVG, and for the zip when any image was.
   const svgSources = useSvgSourceStore((s) => s.sources);
-  const svgAll = photos.filter((p) => p.id in svgSources).length;
+  const svgPhotos = photos.filter((p) => p.id in svgSources);
   const activeIsSvg = !!activePhotoId && activePhotoId in svgSources;
   const svgSelectedDownload = isSvgDownload && activeIsSvg;
   // ADR-031, and the two values are NOT the same question.
@@ -2007,37 +2008,11 @@ export function AppShell() {
     savePhotoEdit,
   });
 
-  const handleExportAll = useCallback(
-    () => exportPhotosToZip(photos, "photos.zip"),
-    [exportPhotosToZip, photos],
-  );
-
-  const handleExportAllSvg = useCallback(async () => {
-    const { written, skipped } = await downloadSvgZip({
-      photos,
-      activePhotoId,
-      tool: stamp.toolRef.current,
-      loadPhotoEdit,
-      filename: "svgs.zip",
-    });
-    if (skipped > 0) {
-      toast.error(
-        written > 0
-          ? `${skipped} SVG${skipped === 1 ? " was" : "s were"} left out — changed beyond a crop.`
-          : "No SVG could be saved — each has been changed beyond a crop.",
-      );
-    }
-  }, [photos, activePhotoId, stamp.toolRef, loadPhotoEdit]);
-
-  // The single Download button always opens the chooser dialog (Canvas Image /
-  // All / Clipboard Copy). The "All" button is hidden when only one image is
-  // loaded. The plural label ("JPEGs") reflects the gallery count.
-  // Alt+E opens Export too (Chris, 11-23-2026), like the top bar button, the
-  // command palette and their "Alt + E" hints always said. It used to download
-  // straight away instead. Nothing open, nothing to export.
-  const handleExportClick = useCallback(() => {
-    if (photos.length > 0) setExportDialogOpen(true);
-  }, [photos.length]);
+  // Opens Export (Alt+E, the top bar, the gallery) and downloads its ZIPs: the
+  // ticked photos, or all of them.
+  const { openExport: handleExportClick, downloadZip, exportAll: handleExportAll } = useExportActions({
+    openPhoto: handleSelectPhoto, exportZip: exportPhotosToZip, toolRef: stamp.toolRef, loadPhotoEdit,
+  });
 
   // Ctrl+[ / Ctrl+] — resize the active brush. Routes to whichever brush the
   // current tool uses (paint / blur / clone+redaction stamp / emoji), each
@@ -2432,7 +2407,7 @@ export function AppShell() {
               ? layered.label
               : (plugin.label ?? `Download ${formatName(effectiveExportFormat)}`)
         }
-        svg={{ selected: activeIsSvg, all: svgAll }}
+        svg={{ selected: activeIsSvg, ticked: svgPhotos.filter((p) => selectedIds.has(p.id)).length, all: svgPhotos.length }}
         sizeLimit={sizeLimit}
         onDownload={downloadFromDialog}
         zipFormat={exportFormat}
@@ -2461,10 +2436,9 @@ export function AppShell() {
           setExportDialogOpen(false);
           void handleCopyToClipboard();
         }}
-        onDownloadAll={() => {
+        onDownloadZip={(list) => {
           setExportDialogOpen(false);
-          if (isSvgDownload && svgAll > 0) void handleExportAllSvg();
-          else handleExportAll();
+          void downloadZip(list, isSvgDownload);
         }}
       />
 

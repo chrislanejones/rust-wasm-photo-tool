@@ -101,7 +101,7 @@ interface PaletteContext {
     ) => void;
   };
   /** AppShell-scoped session handlers, bridged via useKeyboardShortcuts. */
-  actions?: { undo: () => void; redo: () => void } | null;
+  actions?: { undo: () => void; redo: () => void; openExport?: () => void } | null;
   /** Save / Open Project (.ihorse), bridged via useImageSession. */
   project?: ProjectActions | null;
   /** Turn the palette's own search field into a route jump box (prefills it
@@ -325,7 +325,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
       icon: Download,
       shortcut: "Alt+E",
       disabled: ctx.photoCount === 0,
-      run: () => ui().setExportDialogOpen(true),
+      run: () => (ctx.actions?.openExport ?? (() => ui().setExportDialogOpen(true)))(),
     },
     {
       id: "action.save-project",

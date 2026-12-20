@@ -139,7 +139,7 @@ async function exportedNames(page: Page): Promise<string[]> {
   await dialog.getByLabel("Name pattern").fill("{original}-{date:YYYY}");
   await dialog.getByRole("button", { name: "Save recipe" }).click();
   await expect(dialog.getByLabel("Recipe")).toHaveValue(/^r-/);
-  const button = dialog.getByRole("button", { name: "Download ZIP", exact: true });
+  const button = dialog.getByRole("button", { name: /^Download ZIP \(\d+\)$/ });
   const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 120_000 }), button.click()]);
   return readZip(readFileSync((await dl.path())!)).map((n) => n.replace(/\.\w+$/, ""));
 }

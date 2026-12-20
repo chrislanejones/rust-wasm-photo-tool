@@ -5,6 +5,8 @@
 //
 //   Selected image                     All images (N)
 //   1. What        Selected image | All images (N)
+//                  2+ ticked in the gallery: Selected images (N) | All images
+//                  (N), opening on the ticked ones, which adapt as All does
 //   2. File Name   name + its extension, one box,    Recipe: menu + Save recipe,
 //                  then Recipe (Raster): menu +       then Batch settings
 //                  Save recipe, the image's settings
@@ -41,12 +43,14 @@
 // State lives INSIDE DialogContent on purpose: Radix unmounts the content when
 // the dialog closes, so every open starts fresh with no reset effect.
 import type { ExportFormat } from "@/lib/exportImage";
+import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import * as React from "react";
 import {
   ClipboardCopy,
   Download,
   FolderArchive,
   Image as ImageIcon,
+  Images,
   Share2,
 } from "lucide-react";
 import {
@@ -84,13 +88,16 @@ import { useZipRecipe } from "@/stores/useZipRecipeStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { sizeDeltaPercent } from "@/lib/sizeDelta";
 import { CONFIRM_AFFIRMATIVE, PANEL_DIVIDER } from "@/lib/styles";
+import { useExportTicks } from "@/lib/exportTicks";
 import { cn } from "@/lib/utils";
 
 /** The format picker's ids: every real download format (PSD among them,
  *  built in since docs/22) and the formats the active plugins add (Settings →
  *  Plugins, lib/plugins — their manifest ids). */
 type FormatTileId = DownloadFormat;
-type Scope = "selected" | "all";
+/** What a download writes: the open photo; the 2+ photos ticked in the gallery,
+ *  as a ZIP; every photo, as a ZIP. */
+type Scope = "selected" | "ticked" | "all";
 type Kind = "raster" | "vector" | "layers";
 
 /** Files that hold every layer of the project rather than one picture. */
@@ -166,7 +173,8 @@ interface DownloadDialogProps {
   /** The Share link action, already wired (ShareButton). */
   shareAction: React.ReactNode;
   onCopy: () => void;
-  onDownloadAll: () => void;
+  /** The ZIP, of the photos the scope names: the ticked ones, or all. */
+  onDownloadZip: (photos: PhotoEntry[]) => void;
   /** The raster format the zip writes every image in — the store's export
    *  format, which an ORA pick on "Selected" leaves alone. Lights a tile. */
   zipFormat: ExportFormat;
@@ -174,8 +182,8 @@ interface DownloadDialogProps {
    *  cannot encode), so the button never promises a format it won't deliver. */
   zipLabel: string;
   /** Where the SVG tile is live: `selected` — the open image is an SVG;
-   *  `all` — how many of the open images are. */
-  svg: { selected: boolean; all: number };
+   *  `ticked` / `all` — how many of the ticked / of all the images are. */
+  svg: { selected: boolean; ticked?: number; all: number };
   /** Export › "Under N KB": the row's wiring. Shown on Selected image for a
    *  built-in raster format with no recipe; omitted, the row never shows. */
   sizeLimit?: ExportSizeLimitWiring;
@@ -207,7 +215,7 @@ function ExportBody({
   onDownload,
   shareAction,
   onCopy,
-  onDownloadAll,
+  onDownloadZip,
   zipFormat,
   zipLabel,
   svg,
@@ -218,9 +226,19 @@ function ExportBody({
   const photos = useGalleryStore((s) => s.photos);
   const activePhotoId = useGalleryStore((s) => s.activePhotoId);
   const imageSavings = useGalleryStore((s) => s.imageSavings);
-  const [picked, setPicked] = React.useState<Scope>("selected");
+  // The gallery's ticks decide the left tab (Chris, 12-18-2026): with two or
+  // more ticked it IS those photos. Every photo ticked is All images, alone.
+  // (One ticked is the open photo by now: useExportActions opens it.)
+  // In Batch a tick is an Exception, so it counts for nothing (exportTicks).
+  const ticks = useExportTicks();
+  const ticked = photos.filter((p) => ticks.has(p.id));
+  const leftScope: Scope = ticked.length < 2 ? "selected" : ticked.length === photos.length ? "all" : "ticked";
+  const [allPicked, setAllPicked] = React.useState(false);
   // An image deleted down to one while the dialog is open: back to Selected.
-  const scope: Scope = multi ? picked : "selected";
+  const scope: Scope = !multi ? "selected" : allPicked ? "all" : leftScope;
+  const zipPhotos = scope === "ticked" ? ticked : photos;
+  const scopeCount = scope === "ticked" ? ticked.length : photoCount;
+  const svgIn = (s: Scope) => (s === "selected" ? Number(svg.selected) : s === "ticked" ? (svg.ticked ?? 0) : svg.all);
 
   const pluginIds = new Set(pluginFormats.map((p) => p.format.id));
   const kindOfFormat = (f: DownloadFormat): Kind =>
@@ -230,7 +248,7 @@ function ExportBody({
         ? "layers"
         : "raster";
 
-  const vectorOn = scope === "selected" ? svg.selected : svg.all > 0;
+  const vectorOn = svgIn(scope) > 0;
   const layersOn = scope === "selected";
   // The kind the format already is, unless this scope cannot have it.
   const wanted = kindOfFormat(format);
@@ -247,15 +265,15 @@ function ExportBody({
   }, []);
 
   const pickScope = (next: Scope) => {
-    setPicked(next);
+    setAllPicked(next === "all");
     // Leaving a kind the new scope cannot have: the parent writes from
     // `format`, so it moves to the raster format too.
     // A plugin format is Selected only too: kept on All it would hide the
     // recipe while the ZIP still used it (camera info included).
     const k = kindOfFormat(format);
     if (
-      (next === "all" && (k === "layers" || pluginIds.has(format))) ||
-      (k === "vector" && !(next === "selected" ? svg.selected : svg.all > 0))
+      (next !== "selected" && (k === "layers" || pluginIds.has(format))) ||
+      (k === "vector" && svgIn(next) === 0)
     ) {
       onFormatChange(zipFormat);
     }
@@ -334,14 +352,14 @@ function ExportBody({
   ];
   const tileValue: FormatTileId = kind === "raster" ? (kindOfFormat(format) === "raster" ? format : zipFormat) : format;
   const pickedTile = tiles.find((t) => t.id === tileValue);
-  const allSvg = scope === "all" && kind === "vector";
+  const allSvg = scope !== "selected" && kind === "vector";
   // A recipe shapes a Raster download in a built-in format; a plugin format
   // writes its own file and takes none.
   const recipeFits = kind === "raster" && !pluginIds.has(tileValue);
   const recipe = recipeFits ? pickedRecipe : null;
 
   const zipAs = allSvg ? "SVG" : recipe ? recipe.name : zipLabel;
-  const zipCount = allSvg ? svg.all : photoCount;
+  const zipCount = allSvg ? svgIn(scope) : scopeCount;
   // "Under N KB" (ExportSizeLimit): one file, a built-in raster format, no
   // recipe (a recipe sets its own quality). While it is on, Download writes
   // the measured file or nothing: it waits for a measurement that fits.
@@ -397,7 +415,7 @@ function ExportBody({
     const d = active ? deltaOf(active) : 0;
     compressed = d > 0 ? `${d}% compressed` : d < 0 ? `${-d}% larger` : "Not compressed";
   } else if (!allSvg) {
-    compressed = `${photos.filter((p) => deltaOf(p) > 0).length} of ${photos.length} compressed`;
+    compressed = `${zipPhotos.filter((p) => deltaOf(p) > 0).length} of ${zipPhotos.length} compressed`;
   }
 
   return (
@@ -407,7 +425,7 @@ function ExportBody({
       </DialogHeader>
       <DialogBody className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
         <DialogDescription className="sr-only">
-          Download the selected image or all images, share a link, or copy to the clipboard.
+          Download the selected image, the images ticked in the gallery, or all images. One image can also be shared as a link or copied to the clipboard.
         </DialogDescription>
 
         {/* 1. What */}
@@ -416,13 +434,17 @@ function ExportBody({
           aria-label="What to export"
           fill
           items={[
-            {
-              key: "selected",
-              icon: ImageIcon,
-              label: "Selected image",
-              active: scope === "selected",
-              onToggle: () => pickScope("selected"),
-            },
+            ...(leftScope === "all"
+              ? []
+              : [
+                  {
+                    key: "selected",
+                    icon: leftScope === "ticked" ? Images : ImageIcon,
+                    label: leftScope === "ticked" ? `Selected images (${ticked.length})` : "Selected image",
+                    active: scope !== "all",
+                    onToggle: () => pickScope(leftScope),
+                  },
+                ]),
             {
               key: "all",
               icon: FolderArchive,
@@ -451,7 +473,7 @@ function ExportBody({
             {recipeFits && <ZipRecipePicker zipFormat={zipFormat} scope="selected" size={sizeLimit?.size} />}
           </>
         ) : (
-          recipeFits && <ZipRecipePicker zipFormat={zipFormat} />
+          recipeFits && <ZipRecipePicker zipFormat={zipFormat} scope="all" zipPhotos={zipPhotos} />
         )}
 
         {/* 3. Format — ONE row of the Shapes picker's tiles, named for the
@@ -473,9 +495,9 @@ function ExportBody({
           <p data-testid="export-format-says" className="text-2xs text-theme-muted-foreground">
             {pickedTile && !pickedTile.disabled ? `${pickedTile.label} — ${pickedTile.hint}` : ""}
           </p>
-          {allSvg && svg.all < photoCount && (
+          {allSvg && svgIn(scope) < scopeCount && (
             <p className="text-2xs text-theme-muted-foreground">
-              {`Only the ${svg.all} images uploaded as SVG go in the ZIP; the others are left out.`}
+              {`Only the ${svgIn(scope)} images uploaded as SVG go in the ZIP; the others are left out.`}
             </p>
           )}
         </div>
@@ -543,11 +565,11 @@ function ExportBody({
                 </PanelAction>
                 <PanelAction
                   icon={FolderArchive}
-                  onClick={onDownloadAll}
+                  onClick={() => onDownloadZip(zipPhotos)}
                   aria-describedby="export-summary"
                   className={cn("ml-auto", CONFIRM_AFFIRMATIVE)}
                 >
-                  Download ZIP
+                  {`Download ZIP (${zipCount})`}
                 </PanelAction>
               </>
             )}

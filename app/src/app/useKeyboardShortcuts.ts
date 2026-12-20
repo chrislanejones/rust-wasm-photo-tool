@@ -188,9 +188,10 @@ export function useKeyboardShortcuts({
       flipH: onFlipH,
       flipV: onFlipV,
       adjustBrushSize: onAdjustBrushSize,
+      openExport: onExport,
     });
     return () => setPaletteActions(null);
-  }, [onUndo, onRedo, onZoomIn, onZoomOut, onZoomReset, onRotateCw, onFlipH, onFlipV, onAdjustBrushSize]);
+  }, [onUndo, onRedo, onZoomIn, onZoomOut, onZoomReset, onRotateCw, onFlipH, onFlipV, onAdjustBrushSize, onExport]);
 
   useEffect(() => {
     const syncPan = () => {
