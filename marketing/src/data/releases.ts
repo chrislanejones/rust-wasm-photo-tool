@@ -36,6 +36,26 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.4",
+    date: "2026-12-19",
+    headline: "Remove leaves no static: a selection fills from the photo around it, coarse to fine, and a selected background turns white. The design system's full reference is back on imagehorse.app, with a PDF and a Figma file.",
+    tryIt: {
+      path: "Select an object or a background, for example with Select › Magic Wand, then press Remove in the Select panel. Create › Magic Eraser paints the same fill.",
+      limit: "A selection that covers most of the photo's edge counts as the background and turns white; Delete is the way to make it see-through.",
+    },
+    entries: [
+      { tag: "fix", text: "Remove no longer fills a selection with static. The fill is built coarse to fine from the photo around it, so it carries on skies, gradients and textures, and in an opaque photo it is opaque instead of partly see-through." },
+      { tag: "feature", text: "Removing a whole background, a selection that covers most of the photo's edge, turns it white in one undo step instead of copying the subject into it. Delete still makes it see-through, and Remove's tooltip says so." },
+      { tag: "perf", text: "Remove is faster too: filling a 1000 × 1000 px hole in a 12 MP photo went from about 11 seconds to under 4." },
+      { tag: "ui", text: "The Select panel's button reads Apply refine and shows only while something is selected. In its place it says that Delete, Cut and Remove happen right away, with no Apply." },
+      { tag: "fix", text: "Batch › Resize & Compress's Size box, and Crop's Output width, hold a four-digit width and its unit instead of scrolling." },
+      { tag: "feature", text: "imagehorse.app/design-system has its full reference again. The editor tab covers tokens, the type scale, the component catalog, states, panel anatomy, every panel family (Enhance, Select, Create, Edit and Batch), the top bar, accessibility, and the sources with their known gaps. The site tab covers its type scale, layout and corners, motion, and classes and access." },
+      { tag: "feature", text: "The design system downloads as a PDF with both tabs, and a Figma file holds both as frames. Both are in the page's Take it with you box, next to the doc each tab comes from." },
+      { tag: "ui", text: "The Architecture and Design System pages open the same way: their choices sit two across under the headline, with a Take it with you box beside them. On the Architecture page that box carries the .mermaid file, the PDF and the architecture doc." },
+      { tag: "fix", text: "A link straight to a section of the design system's site tab, such as #m-motion, opens that tab and scrolls to the section." },
+    ],
+  },
+  {
     version: "v10.3",
     date: "2026-12-18",
     headline: "Photoshop files open and save without a plugin, with their layer masks and Color Overlays. A .ora keeps them too, and a reload or a photo switch no longer loses them.",
