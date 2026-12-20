@@ -12895,3 +12895,18 @@ Verification: #667, #671, #672 and #676 each merged with `CI gate` green; #672's
 Engine: op log v19 (`Op::SmartStroke`, #659), in `src/ops.rs` and `src/paint.rs`. No Dexie change, prefs format 3. Edit archive writer v6. `.ihorse` stays version 1.
 
 Verification: #659, #660, #680, #681 and #682 each merged with `CI gate` green; #659's and #660's gates L3 **PASS** (37m 48s and 42m 21s), #680's L1 **PASS**. Trail data: the squash merges since v10.4 were cached through the REST API.
+
+## v10.6 Change Summary — 2026-12-20
+
+**The last of a quick run of edits is always saved, Export downloads the photos you ticked, and Resize & Compress sizes and weighs the picture, not the page behind it.**
+
+| Area | Change |
+| --- | --- |
+| Autosave by edit revision (#688) | The autosave decided "unsaved" by the undo count, so Vivid saved at undo 1, then Noir, Undo, Undo, Warm read clean (undo 1 again): the debounce cleared, the in-flight save of Noir landed with nothing to re-arm it, and the `pagehide` and photo-switch saves read the same count. A reload or a switch came back on Vivid, with History forks on **and off** (PARKING_LOT 12-18). The engine's `edit_revision()` (history generation plus joined steps; it only increases) rides every `capture_ui_state`, runtime only. `app/session/autosaveMark.ts`: within one load the revision decides; across a load or on an older wasm, the undo-count rule as before. The flush decides dirty when it runs, and a write that lands after the document moved re-arms the debounce ("moved since the capture", so the modified flag can't loop it). It changes when a save runs, never what is saved. `useImageSession.editRevision.test.ts`, `autosaveMark.test.ts`, `e2e/autosave-fast-edits.spec.ts` (80/80 over 20 repeats, 0 saves over 10 s idle) and Rust `history_node_tests`. |
+| Export of ticked photos (#677) | With 2 or more ticked, Export opens on **Selected images (N)** and **Download ZIP (N)** writes exactly those; one ticked photo that isn't open is opened first; every photo ticked is All images. Batch's Exceptions are ticks too, so Export ignores ticks while Batch is open. The toolbar, Alt+E, the command palette and voice go through `useExportActions`, moved out of AppShell (cap 2,999 → 2,973). QC 12-19 (`docs/qc/qc-1219.md`): JPEG, PNG, WebP and AVIF ZIPs of 3 hold exactly the 3. |
+| Resize & Compress measures the picture (#679) | `export_bounds()` is the exact crop a save and an export make; the panel, the status bar, Resize and Batch › Resize & Compress use it, so a picture pasted on a new clear canvas reads 311 × 452, not the 520 × 520 page, and its weight is never measured on stretched pixels. A new canvas shows `—` for Than upload (was 11879%). The status bar shows `— KB` when the saved file predates the edit. Apply no longer refuses a file for being bigger than one holding a different picture. A JPEG with its background cut away is saved as WebP. wasm +913 B. |
+| Status bar file size (#674) | While Resize & Compress is open the status bar prints the panel's Image weight (one photo showed 96 KB and 15 KB at once); closed, the stored file's size as before. The weight is kept with its photo, so the bar reads `… KB` until the new photo's number lands. |
+
+Engine: `edit_revision()` (#688, `src/history.rs`, `src/capture.rs`, runtime only) and `export_bounds()` (#679). Op log v19, no Dexie change, prefs format 3. Edit archive writer v6. `.ihorse` stays version 1.
+
+Verification: #674, #677, #679 and #688 each merged with `CI gate` green; #677's, #679's and #688's gates L3 **PASS** (#688 in 41m 15s), #674's L1 **PASS**. Trail data: the squash merges since v10.5's commit were cached through the REST API.
