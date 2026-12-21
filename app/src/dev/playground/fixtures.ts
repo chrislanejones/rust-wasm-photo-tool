@@ -130,6 +130,104 @@ export const VOICE_FIXTURES: Record<string, VoiceFixture> = {
   },
 };
 
+/** One generated picture in the Gallery Lab. */
+export interface GalleryPhotoSpec {
+  name: string;
+  w: number;
+  h: number;
+  hue: number;
+  /** Drawn on a clear background, stored as PNG. */
+  transparent?: boolean;
+  /** The full-size read answers nothing: the load-failure view. */
+  fails?: boolean;
+  /** The full-size read takes this long: the thumbnail stand-in. */
+  slowMs?: number;
+  /** Edited on the canvas: the header says the view is the stored image. */
+  edited?: boolean;
+}
+
+export interface GalleryFixture {
+  photos: GalleryPhotoSpec[];
+  /** Indexes ticked on arrival. */
+  ticked: number[];
+  /** The canvas photo's index. */
+  canvas: number;
+  mode?: "batch" | "compare";
+  note: string;
+}
+
+const NINE: GalleryPhotoSpec[] = [
+  ["Anastasia-shore.jpg", 190],
+  ["Lighthouse.jpg", 210],
+  ["Great-egret.jpg", 160],
+  ["Red-barn.jpg", 5],
+  ["Golden-hour.jpg", 28],
+  ["Live-oaks.jpg", 100],
+  ["Beach-patrol.jpg", 35],
+  ["Salt-marsh.jpg", 15],
+  ["Sailboat.jpg", 215],
+].map(([name, hue]) => ({ name: name as string, w: 3072, h: 2048, hue: hue as number }));
+
+export const GALLERY_FIXTURES: Record<string, GalleryFixture> = {
+  "nine photos": {
+    photos: NINE,
+    ticked: [],
+    canvas: 4,
+    note: "Open it, tick three, check one at 100%, then Export (3). Every full-size read is logged.",
+  },
+  "nine, three ticked": {
+    photos: NINE,
+    ticked: [1, 4, 7],
+    canvas: 4,
+    note: "The selection from the brief: Selected (3), Clear selection, Export (3).",
+  },
+  "edge cases": {
+    photos: [
+      { name: "Portrait-dunes.jpg", w: 2000, h: 3000, hue: 40 },
+      { name: "Transparent-logo.png", w: 1600, h: 1600, hue: 280, transparent: true },
+      {
+        name: "A-very-long-filename-from-a-camera-export-2026-12-20-golden-hour-final-final-v3.jpg",
+        w: 3000,
+        h: 2000,
+        hue: 120,
+      },
+      { name: "Missing-original.jpg", w: 3000, h: 2000, hue: 0, fails: true },
+      { name: "Tiny-icon.jpg", w: 320, h: 240, hue: 330 },
+      { name: "Slow-to-read.jpg", w: 3000, h: 2000, hue: 260, slowMs: 2500 },
+      { name: "Edited-and-compressed.jpg", w: 2400, h: 1600, hue: 60, edited: true },
+    ],
+    ticked: [],
+    canvas: 0,
+    note: "Portrait, transparent PNG, a long name, a load failure, a photo smaller than the stage, a slow read, an edited photo.",
+  },
+  "one photo": {
+    photos: [NINE[4]!],
+    ticked: [],
+    canvas: 0,
+    note: "One photo: no arrows, no filmstrip, no strip toggle.",
+  },
+  "long gallery (60)": {
+    photos: Array.from({ length: 60 }, (_, i) => ({ name: `IMG_${String(4100 + i)}.jpg`, w: 1800, h: 1200, hue: (i * 23) % 360 })),
+    ticked: [3, 4, 5, 40],
+    canvas: 30,
+    note: "Sixty photos, the canvas photo in the middle: the grid opens scrolled to it.",
+  },
+  "Batch open": {
+    photos: NINE,
+    ticked: [0, 2],
+    canvas: 4,
+    mode: "batch",
+    note: "The ticks are Batch's Exceptions: the viewer browses, and draws no selection controls.",
+  },
+  "Compare picking": {
+    photos: NINE,
+    ticked: [0, 2],
+    canvas: 4,
+    mode: "compare",
+    note: "Compare is picking: the viewer browses, and draws no selection controls.",
+  },
+};
+
 /** Back to a clean slate: empty in-memory storage and the tool store's own
  *  initial state (the menu's settings rows read and write that store). */
 export function resetPlaygroundState(): void {

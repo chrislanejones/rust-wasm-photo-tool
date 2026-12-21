@@ -4,6 +4,34 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — Export does not hold on to the photo it was handed (filed 12-21-2026)
+
+CodeRabbit on #694 (the full-screen Gallery), a Minor architecture finding,
+left for later by Chris 12-21-2026. Not reproduced in the app yet; traced in
+the code. Nothing leaves the browser without a second click (Download,
+Clipboard, Share), but the dialog can name one photo while acting on another.
+
+Export takes no photo IDs: `openExport` (`app/session/useExportActions.ts`)
+reads the ticks and the gallery's active photo when it runs, and the dialog's
+single-image actions (File Name, Clipboard, Share link, the layered formats)
+read the open document.
+
+| Case | What happens | Why |
+| --- | --- | --- |
+| One photo B ticked, A on the canvas, B fails to load | The first Export opens nothing (right). Export again opens the dialog named B; Clipboard copies A | The second time `only.id === activePhotoId`, so the `documentPhotoId` check is skipped: the gallery says B, the engine still holds A |
+| An import that was already pending finishes after Export opened | The one-tick layout's actions follow the new canvas, not the pick | The dialog reads the document live; Share waits for the switch, then uses whatever arrived |
+
+Applies to every way into Export (top bar, Alt+E, the dock, the full-screen
+viewer's Export (N)); the viewer made it visible because it promises
+"exactly the photos you picked".
+
+Needs: `openExport` checks `documentPhotoId === only.id` whatever the
+active ID says (the first case alone is about one line), and the dialog
+carries the accepted IDs and checks the document before each single-image
+action, or closes when the document changes under it. Red test first: a
+one-tick Export after a failed load, and an import landing while the dialog
+is open.
+
 ## OPEN — resize and compress user test leftovers (filed 12-18-2026)
 
 Found while testing 15 ways of resizing and compressing in the real app
@@ -162,8 +190,10 @@ suite first saw it on master. Not investigated further.
 the zoom %.** Below a 472 px compact bar (a 1040 px window with both panels
 docked) the bar leaves out its user button; the Settings footer holds the
 account and the cog's tooltip says so. Hiding the % was Chris's first pick
-(12-16) but would have changed nothing (below). Chris, is the folded button OK
-as the fix, or do you still want the zoom % rule as well?
+(12-16) but would have changed nothing (below).
+
+**12-19-2026: fixed by #662 (the user button folds into Settings below 1040 px).
+Chris to confirm on the ADR checklist.**
 
 **12-17-2026: Chris picked "hide the zoom % below 1040 px" (12-16), and it would
 change nothing.** In this state the bar is already compact, and compact already
@@ -213,9 +243,17 @@ Beta behind `ih_smart_edge`, so nobody without the flag can hit it.
 12-19-2026: merged as #659 (the op-log bump to v19, `Op::SmartStroke` with its
 containment). It landed after the v10.4 release, so it ships in the next one;
 rerun the rollback drill against that release's predecessor before tagging.
-One review finding left over is filed as OPEN below.
+One review finding left over is filed below.
 
-## OPEN — a Smart stroke can replay over fallback-font text when a face misses the restore's wait (filed 12-19-2026)
+## FIXED 12-20-2026 (#691) — a Smart stroke can replay over fallback-font text when a face misses the restore's wait (filed 12-19-2026)
+
+**12-20-2026: merged as #691.** Built as the
+review suggested. Before replaying a log with an `Op::SmartStroke`, the restore asks the
+engine for a text face (in the base or added by the log) that isn't registered. If it finds one,
+the log is refused, the resume uses the saved edit / working copy, and Diagnostics logs "op log
+refused: Smart stroke near text in a face that didn't load". Logs without Smart strokes replay as
+before. The Smart Brush is unchanged.
+
 
 From CodeRabbit's review of #659 (op log v19), checked against the code; not fixed in #659.
 The op-log restore waits at most 4 s for the runtime faces (`RESTORE_FONT_WAIT_MS`,

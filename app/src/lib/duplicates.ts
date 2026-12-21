@@ -5,7 +5,7 @@
 //
 // NOTHING HERE DELETES. A plan ticks photos, and the ticks are the gallery
 // selection (ADR-079), so the photos leave only through the gallery's own
-// Delete Selected and its confirmation.
+// Delete (N) and its confirmation.
 
 /** One 64-bit hash, split into two 32-bit halves. */
 export interface Hash64 {

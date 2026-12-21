@@ -382,7 +382,8 @@ test("docked: compare picks, ticks and the open photo survive every height band"
     expect(await card(page).locator("[data-gallery-strip] [data-id][aria-pressed=true]").getAttribute("data-id")).toBe(openId);
     // One photo ticked: the scoped labels and Unselect are there in every band.
     await expect(card(page).getByRole("button", { name: "Unselect" })).toBeVisible();
-    await expect(card(page).getByRole("button", { name: "Delete", exact: true })).toBeVisible();
+    await expect(card(page).getByRole("button", { name: "Export (1) selected image", exact: true })).toBeVisible();
+    await expect(card(page).getByRole("button", { name: "Delete (1) selected image", exact: true })).toBeVisible();
     await expect(card(page).getByRole("button", { name: "Compress Selected" })).toBeVisible();
     await expectArrowsTruthful(page, true);
   }
