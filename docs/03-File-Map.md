@@ -244,8 +244,8 @@ app/src/
 │   │                                 Combine start closed
 │   ├── gallery/
 │   │   ├── GalleryBar.tsx            Bottom photo strip with thumbnails; selection row adds a
-│   │   │                             Duplicate button (content-addressed copy) beside Export /
-│   │   │                             Delete Selected; header count reads "N of N — cap max" /
+│   │   │                             Duplicate button (content-addressed copy) beside Export (N) /
+│   │   │                             Delete (N); header count reads "N of N — cap max" /
 │   │   │                             "Selected: n of N" with an (i) tier-limit tooltip from TIERS
 │   ├── tools/
 │   │   ├── ToolsSidebar.tsx          Animated left sidebar with tool grid

@@ -20,6 +20,7 @@ import { BrushLab } from "./labs/BrushLab";
 import { PanelLab } from "./labs/PanelLab";
 import { MenuLab } from "./labs/MenuLab";
 import { VoiceLab } from "./labs/VoiceLab";
+import { GalleryLab } from "./labs/GalleryLab";
 
 function Select<T extends string | number>({
   label,
@@ -107,7 +108,7 @@ export function Playground({ initial = INITIAL }: { initial?: PlaygroundState })
 
         <main className="grid gap-6 p-6 md:grid-cols-[minmax(0,1fr)_20rem]">
           <section className="space-y-4" aria-label={`${s.lab} Lab`}>
-            {s.lab !== "Menu" && s.lab !== "Voice" && (
+            {s.lab !== "Menu" && s.lab !== "Voice" && s.lab !== "Gallery" && (
               <div className="flex flex-wrap gap-4">
                 {s.lab === "Panel" && (
                   <Select label="Panel" value={s.panel} options={PANELS} onChange={(panel) => set({ panel })} />
@@ -131,6 +132,7 @@ export function Playground({ initial = INITIAL }: { initial?: PlaygroundState })
               )}
               {s.lab === "Menu" && <MenuLab fixture={s.fixture} log={append} tile={s.tile} />}
               {s.lab === "Voice" && <VoiceLab fixture={s.fixture} log={append} />}
+              {s.lab === "Gallery" && <GalleryLab fixture={s.fixture} log={append} />}
             </div>
           </section>
 

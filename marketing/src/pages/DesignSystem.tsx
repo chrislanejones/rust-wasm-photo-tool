@@ -125,6 +125,16 @@ const GALLERY_STRIPS: { tab: string; tile: number; pad: number; tiles: number; t
   { tab: "Strip · common and tall, light", tile: 96, pad: 16, tiles: 8, theme: "light" },
 ];
 
+/** The full-screen gallery (GalleryViewer): its grid header once a photo is
+ *  ticked, and the three marks a tile can carry, each on its own channel. */
+const VIEWER_HEADER: string[][] = [["All", "Selected (3)"], ["S", "M", "L"], ["Clear selection", "Export (3)"], ["✕"]];
+const VIEWER_MARKS: { label: string; mark: "current" | "selected" | "both" | "focus" }[] = [
+  { label: "Current", mark: "current" },
+  { label: "Selected", mark: "selected" },
+  { label: "Both", mark: "both" },
+  { label: "Focus", mark: "focus" },
+];
+
 const DENSITIES: { tab: string; bars: string[]; text: string }[] = [
   { tab: "Compact · under 480 px", bars: ["100%"], text: "12 px rhythm. Label, track and value on one line. Rarely changed settings fold into one disclosure that names its value." },
   { tab: "Regular · from 480 px", bars: ["70%", "100%"], text: "16 px rhythm. Label and value stack over a full-width track." },
@@ -383,6 +393,64 @@ function EditorTab() {
             );
           })}
         </div>
+        <div className="dt-gal">
+          {(["dark", "light"] as const).map((theme) => {
+            const t = theme === "dark" ? DARK : LIGHT;
+            const inner = `inset 0 0 0 3px ${t.accent}`;
+            const outer = `0 0 0 2px ${t["bg-primary"]}, 0 0 0 4px ${t.accent}`;
+            return (
+              <div key={theme} className="dt-box">
+                <p className="ih-tab">Full screen · header and tile marks, {theme}</p>
+                <div className="dt-gal__card" style={{ background: t["bg-primary"], padding: 8 }}>
+                  <div className="dt-gal__head dt-view__head">
+                    {VIEWER_HEADER.map((group, k) => (
+                      <span key={k} className="dt-bar__group">
+                        {k > 0 && <i style={{ background: t.border }} aria-hidden="true" />}
+                        {group.map((b) => (
+                          <span
+                            key={b}
+                            style={
+                              b.startsWith("Export")
+                                ? { background: t.primary, color: t["primary-foreground"] }
+                                : { background: t["bg-elevated"], color: t["text-primary"] }
+                            }
+                          >
+                            {b}
+                          </span>
+                        ))}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="dt-view__marks">
+                    {VIEWER_MARKS.map(({ label, mark }) => {
+                      const ticked = mark === "selected" || mark === "both";
+                      return (
+                        <figure key={label} style={{ color: t["text-secondary"] }}>
+                          <span
+                            style={{
+                              background: t["bg-tertiary"],
+                              boxShadow:
+                                mark === "current" ? inner : mark === "selected" ? outer : mark === "both" ? `${inner}, ${outer}` : undefined,
+                              outline: mark === "focus" ? `2px dashed ${t["focus-ring"]}` : undefined,
+                              outlineOffset: 2,
+                            }}
+                          >
+                            {ticked && (
+                              <b style={{ background: t["primary-foreground"], border: `1px solid ${t.primary}`, color: "#fff" }} aria-hidden="true">
+                                ✓
+                              </b>
+                            )}
+                          </span>
+                          <figcaption>{label}</figcaption>
+                        </figure>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
         <Rules
           rows={[
             ["Short window", "At 700 px of window or less the strip’s tiles are 80 px, not 96, and its rhythm 12 px: the card is 154 px instead of 186, so less of the photo sits under it."],
@@ -390,6 +458,10 @@ function EditorTab() {
             ["Groups", "Select and compare, then Export and full screen, then Delete last, behind a rule, with the destructive icon color."],
             ["Docked", "The docked column reads its own height. From 800 px: icon over label. From 560 px: icon beside label, the two Compress buttons side by side. Under 560 px: one row of icons. Under 360 px (200% zoom): the whole card scrolls."],
             ["Never", "Bigger tiles in a tall window: the canvas does not make room for them. More width shows more photos instead."],
+            ["Full screen", "Opens on All, medium square previews (small and large, about 3:2, a click away). Each tile is two controls: the photo opens it in the viewer, its check ticks it and leaves the grid where it was. The first tick adds All and Selected (N), Clear selection and Export (N)."],
+            ["Marks", "Current is the inner ring, selected the outer ring with a tick, focus the dashed outline: one channel each, as in the strip. The canvas photo says Open. Becoming current never ticks a photo."],
+            ["Inspect", "Fit shows the whole photo, never upscaled; 100% is one image pixel per CSS pixel, with steps between. Drag or Shift+arrows pan; a swipe flips only at Fit, a pan never does. Hide filmstrip gives the photo the room."],
+            ["Not here", "Batch Exceptions and Compare picks: in those modes the viewer only browses."],
           ]}
         />
       </Section>
