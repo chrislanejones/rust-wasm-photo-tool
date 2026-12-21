@@ -4601,14 +4601,14 @@ mod layer_persistence_tests {
         let mut t = ImageHorseTool::new(2, 2);
         t.begin_layer_restore();
         let id0 = t.push_restored_layer(
-            &solid(2, 2, [10, 20, 30, 255]),
+            solid(2, 2, [10, 20, 30, 255]),
             2,
             2,
             "Background",
             true,
             1.0,
         );
-        let id1 = t.push_restored_layer(&solid(2, 2, [0, 0, 0, 0]), 2, 2, "Top", true, 0.5);
+        let id1 = t.push_restored_layer(solid(2, 2, [0, 0, 0, 0]), 2, 2, "Top", true, 0.5);
         t.finish_layer_restore(1);
         assert_eq!(t.layer_count(), 2);
         assert_eq!(t.active, 1);
@@ -5126,14 +5126,7 @@ mod layer_persistence_tests {
     fn restore_text_annotation_attaches_to_active_layer() {
         let mut t = ImageHorseTool::new(32, 32);
         t.begin_layer_restore();
-        t.push_restored_layer(
-            &solid(32, 32, [255, 255, 255, 255]),
-            32,
-            32,
-            "bg",
-            true,
-            1.0,
-        );
+        t.push_restored_layer(solid(32, 32, [255, 255, 255, 255]), 32, 32, "bg", true, 1.0);
         t.restore_text_annotation(
             "hi",
             16.0,

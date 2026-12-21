@@ -64,7 +64,11 @@ pub struct Snapshot {
     /// one paste, 4.1 s after five (10-14-2026). The two places that do edit a
     /// stored snapshot (`push_annotation_to_*_snapshot`, session restore) clear
     /// it. Empty for every freshly built snapshot.
-    pub png: std::cell::OnceCell<Vec<u8>>,
+    ///
+    /// Shared (`Arc`): a packed one-layer step whose composite IS its layer's
+    /// pixels points at that layer's PNG instead of holding a second encode
+    /// of the same pixels (see [`PackedLayers::of`]).
+    pub png: std::cell::OnceCell<std::sync::Arc<Vec<u8>>>,
     /// Each layer's pixel print, computed on first request and cached
     /// (ADR-112). The saved undo steps pool their layer PNGs by print, and a
     /// snapshot's pixels never change once pushed (the overlay writers above
@@ -110,7 +114,7 @@ impl Snapshot {
                 }
                 None => &self.layers,
             };
-            composite_png(layers, self.width, self.height)
+            std::sync::Arc::new(composite_png(layers, self.width, self.height))
         })
     }
 
@@ -162,11 +166,23 @@ impl Snapshot {
 /// The flattened PNG of `layers`: `encoded_png`'s, and `PackedLayers::of`'s.
 fn composite_png(layers: &[Layer], width: u32, height: u32) -> Vec<u8> {
     let data = composite_layers(layers, width, height, None, None);
-    codec::export_png_fast(&ImageBuffer {
+    held_png(&ImageBuffer {
         width,
         height,
         data,
     })
+}
+
+/// `export_png_fast` for a PNG that history HOLDS (a packed step's layers,
+/// a step's cached composite), trimmed to its length. The encoder's buffer
+/// grows by doubling, so a 40 MB PNG at 24 MP sat in up to 64 MB of capacity
+/// for as long as the step lived (ADR-113 "Measured", 12-18-2026). Same
+/// bytes; only the spare capacity goes. A save's own PNGs are short-lived
+/// and are not trimmed.
+fn held_png(buf: &ImageBuffer) -> Vec<u8> {
+    let mut png = codec::export_png_fast(buf);
+    png.shrink_to_fit();
+    png
 }
 
 /// A layer stack packed for a history step (see [`Snapshot::packed`]): the
@@ -178,7 +194,7 @@ pub(crate) struct PackedLayers {
     pub layers: Vec<Layer>,
     pub pngs: Vec<std::sync::Arc<Vec<u8>>>,
     pub prints: Vec<crate::capture::PixelPrint>,
-    pub composite: Vec<u8>,
+    pub composite: std::sync::Arc<Vec<u8>>,
 }
 
 impl PackedLayers {
@@ -187,13 +203,30 @@ impl PackedLayers {
             .iter()
             .map(|l| crate::capture::PixelPrint::of(&l.buf))
             .collect();
+        // When one layer's pixels ARE the composite (the compositor's
+        // straight copy: a one-layer photo, the common case), the composite
+        // PNG is that layer's PNG — same pixels, same encoder, same bytes —
+        // and is shared, not encoded and held a second time. Decided from
+        // the layers alone, so no composite-sized scratch is allocated
+        // beside the live stack: at 24 MP the second PNG was about 40 MB a
+        // step and the scratch made memory grow by a document each step
+        // (ADR-113 "Measured", 12-18-2026). Any other stack is flattened
+        // and encoded as before.
+        let n = (width as usize) * (height as usize) * 4;
+        let shared = crate::layer::layer_that_is_the_composite(layers, n)
+            .filter(|&i| (layers[i].buf.width, layers[i].buf.height) == (width, height));
+        let pngs: Vec<_> = layers
+            .iter()
+            .zip(&prints)
+            .map(|(l, p)| pool.png(*p, &l.buf))
+            .collect();
+        let composite = match shared {
+            Some(i) => pngs[i].clone(),
+            None => std::sync::Arc::new(composite_png(layers, width, height)),
+        };
         PackedLayers {
-            composite: composite_png(layers, width, height),
-            pngs: layers
-                .iter()
-                .zip(&prints)
-                .map(|(l, p)| pool.png(*p, &l.buf))
-                .collect(),
+            composite,
+            pngs,
             layers: layers.iter().map(|l| l.clone_without_pixels()).collect(),
             prints,
         }
@@ -247,7 +280,7 @@ impl PackPool {
         {
             return png;
         }
-        let png = std::sync::Arc::new(codec::export_png_fast(buf));
+        let png = std::sync::Arc::new(held_png(buf));
         self.0.push((print, std::sync::Arc::downgrade(&png)));
         png
     }
@@ -287,6 +320,82 @@ impl Branch {
     }
 }
 
+/// Where a saved branch hangs (ADR-113 §2): a POSITION in the saved record,
+/// because a [`Snapshot::node`] lives one session and is never saved.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ForkAt {
+    /// Undo step `i`, oldest first, as the record lists them.
+    Undo(usize),
+    /// Redo step `i`, in the redo stack's order (farthest first).
+    Redo(usize),
+    /// The live document.
+    Live,
+    /// Step `i` of the record's branches, counted through every branch's
+    /// steps in record order. Branches are kept in age order and taking a
+    /// branch archives the timeline it displaces as the NEWEST, so a parent
+    /// can come after its child: the count runs over all of them.
+    BranchStep(usize),
+}
+
+impl ForkAt {
+    /// `(fork_kind, fork_index)` as the record writes them.
+    pub fn to_parts(self) -> (u32, u32) {
+        match self {
+            ForkAt::Undo(i) => (0, i as u32),
+            ForkAt::Redo(i) => (1, i as u32),
+            ForkAt::Live => (2, 0),
+            ForkAt::BranchStep(i) => (3, i as u32),
+        }
+    }
+
+    /// The position a record's `(fork_kind, fork_index)` names; `None` for
+    /// a kind this build doesn't know (that branch is dropped).
+    pub fn from_parts(kind: u32, index: u32) -> Option<Self> {
+        let i = index as usize;
+        match kind {
+            0 => Some(ForkAt::Undo(i)),
+            1 => Some(ForkAt::Redo(i)),
+            2 => Some(ForkAt::Live),
+            3 => Some(ForkAt::BranchStep(i)),
+            _ => None,
+        }
+    }
+}
+
+/// A saved history coming back (ADR-113 §2). Each restored step's node is
+/// noted under its POSITION in the record as it goes in, so a branch is
+/// anchored to the state that position held when it was saved. Not to the
+/// state at that index NOW: the undo budget trims a restore oldest first,
+/// and the index of every kept step moves when it does.
+///
+/// Empty outside a restore. `History::clear` (every load) empties it, and
+/// `finish_branch_restore` consumes it.
+#[derive(Default)]
+pub struct RestoreAnchors {
+    undo: Vec<u64>,
+    redo: Vec<u64>,
+    branch_steps: Vec<u64>,
+    /// The steps of the branch being restored, oldest first.
+    steps: Vec<Snapshot>,
+    /// Branches read so far: label, fork, steps, and where their steps
+    /// start in `branch_steps` (a branch can't hang inside itself).
+    branches: Vec<(String, Option<ForkAt>, Vec<Snapshot>, usize)>,
+    /// The op-log resume's live document, moved aside while the record's
+    /// steps are built over it (`begin_log_history_restore`).
+    pub held_live: Option<HeldLive>,
+}
+
+/// The live document `begin_log_history_restore` moved aside: the layers
+/// themselves (moved, not copied) and what building a step changes.
+pub struct HeldLive {
+    pub layers: Vec<Layer>,
+    pub active: usize,
+    pub width: u32,
+    pub height: u32,
+    pub next_layer_id: u32,
+    pub export_quality: u8,
+}
+
 pub struct History {
     pub undo_stack: VecDeque<Snapshot>,
     pub redo_stack: Vec<Snapshot>,
@@ -323,6 +432,9 @@ pub struct History {
     /// The PNGs packed restored steps share (ADR-112 §3, 2c). Weak, so it
     /// holds nothing a step doesn't.
     pub pack_pool: PackPool,
+    /// A saved history coming back: where each restored step went
+    /// (ADR-113 §2). Empty outside a restore.
+    pub restoring: RestoreAnchors,
 }
 
 impl History {
@@ -339,6 +451,7 @@ impl History {
             next_node: 1,
             current_node: 0,
             next_branch_id: 1,
+            restoring: RestoreAnchors::default(),
         }
     }
 
@@ -613,6 +726,150 @@ impl History {
         // Clear means clear: a branch off a history that no longer exists is
         // a row that cannot be taken.
         self.branches.clear();
+        self.restoring = RestoreAnchors::default();
+    }
+
+    // ── Saved branches (ADR-113 §2) ─────────────────────────────────────────
+
+    /// Where `node` is, as a saved record names it, given that the record's
+    /// undo list starts with `log_undo` steps the op log holds and the
+    /// snapshot stacks don't (and its redo list with `log_redo`). `None`
+    /// for a node the record doesn't hold: that branch is not saved.
+    ///
+    /// `written` is the branches the record carries, in its order; a fork
+    /// inside one of them is a [`ForkAt::BranchStep`].
+    pub fn fork_position(
+        &self,
+        node: u64,
+        log_undo: usize,
+        log_redo: usize,
+        written: &[&Branch],
+    ) -> Option<ForkAt> {
+        if node == self.current_node {
+            return Some(ForkAt::Live);
+        }
+        if let Some(i) = self.undo_stack.iter().position(|s| s.node == node) {
+            return Some(ForkAt::Undo(log_undo + i));
+        }
+        if let Some(i) = self.redo_stack.iter().position(|s| s.node == node) {
+            return Some(ForkAt::Redo(log_redo + i));
+        }
+        let mut at = 0;
+        for b in written {
+            if let Some(i) = b.steps.iter().position(|s| s.node == node) {
+                return Some(ForkAt::BranchStep(at + i));
+            }
+            at += b.steps.len();
+        }
+        None
+    }
+
+    /// The branches a record can carry, in age order: each one whose fork is
+    /// on the timeline or inside another that can be carried. Prune keeps
+    /// that true of every held branch; this re-checks, so a record never
+    /// names a fork it doesn't hold.
+    pub fn saveable_branches(&self) -> Vec<&Branch> {
+        let mut keep: Vec<bool> = self
+            .branches
+            .iter()
+            .map(|b| self.on_timeline(b.fork_node))
+            .collect();
+        loop {
+            let mut moved = false;
+            for (i, b) in self.branches.iter().enumerate() {
+                if keep[i] {
+                    continue;
+                }
+                let inside_kept = self.branches.iter().enumerate().any(|(j, p)| {
+                    j != i && keep[j] && p.steps.iter().any(|s| s.node == b.fork_node)
+                });
+                if inside_kept {
+                    keep[i] = true;
+                    moved = true;
+                }
+            }
+            if !moved {
+                break;
+            }
+        }
+        self.branches
+            .iter()
+            .zip(keep)
+            .filter_map(|(b, k)| k.then_some(b))
+            .collect()
+    }
+
+    /// Note that the restored step at the top of `stack` (1 undo, 2 redo)
+    /// holds the record's next step of that stack.
+    pub fn note_restored(&mut self, stack: u8, node: u64) {
+        match stack {
+            1 => self.restoring.undo.push(node),
+            2 => self.restoring.redo.push(node),
+            _ => {}
+        }
+    }
+
+    /// One restored step of the branch being read, oldest first.
+    pub fn stash_branch_step(&mut self, snap: Snapshot) {
+        self.restoring.branch_steps.push(snap.node);
+        self.restoring.steps.push(snap);
+    }
+
+    /// The branch whose steps were just stashed, hanging at `kind`/`index`.
+    /// `false` (and the steps dropped) when there were none.
+    pub fn add_restored_branch(&mut self, label: &str, kind: u32, index: u32) -> bool {
+        let steps = std::mem::take(&mut self.restoring.steps);
+        if steps.is_empty() {
+            return false;
+        }
+        let first = self.restoring.branch_steps.len() - steps.len();
+        self.restoring.branches.push((
+            label.to_string(),
+            ForkAt::from_parts(kind, index),
+            steps,
+            first,
+        ));
+        true
+    }
+
+    /// Anchor every restored branch to the node its fork position held, in
+    /// record order (which is age order, so ids and eviction come back as
+    /// they were). A branch whose position names nothing restored, or a step
+    /// the budget trimmed away, is dropped, never grafted onto what is at
+    /// that index now. Then the budget, branches first, as on every push.
+    /// Returns how many branches are held.
+    pub fn finish_branch_restore(&mut self) -> usize {
+        let r = std::mem::take(&mut self.restoring);
+        if !self.forks {
+            return self.branches.len();
+        }
+        let mut added = false;
+        for (label, fork, steps, first) in r.branches {
+            let node = match fork {
+                Some(ForkAt::Undo(i)) => r.undo.get(i).copied(),
+                Some(ForkAt::Redo(i)) => r.redo.get(i).copied(),
+                Some(ForkAt::Live) => Some(self.current_node),
+                // Not inside itself: that is no fork at all.
+                Some(ForkAt::BranchStep(i)) if (first..first + steps.len()).contains(&i) => None,
+                Some(ForkAt::BranchStep(i)) => r.branch_steps.get(i).copied(),
+                None => None,
+            };
+            let Some(node) = node else {
+                continue;
+            };
+            self.archive_branch(node, steps);
+            if let Some(b) = self.branches.last_mut() {
+                b.label = label;
+            }
+            added = true;
+        }
+        if added {
+            self.generation += 1;
+            // A trimmed fork's node went with its step: this drops its branch.
+            self.prune_branches();
+            self.trim();
+        }
+        self.branches.len()
     }
 
     /// Number of branches currently held.
@@ -880,6 +1137,7 @@ impl ImageHorseTool {
         self.hist.generation += 1;
         // Injected states are states: they get an id like any other.
         let node = self.hist.mint_node();
+        self.hist.note_restored(1, node);
         self.hist.undo_stack.push_back(Snapshot {
             node,
             png: Default::default(),
@@ -904,6 +1162,7 @@ impl ImageHorseTool {
         let layer = Layer::from_snapshot_pixels(data, w, h);
         self.hist.generation += 1;
         let node = self.hist.mint_node();
+        self.hist.note_restored(2, node);
         self.hist.redo_stack.push(Snapshot {
             node,
             png: Default::default(),
@@ -934,7 +1193,10 @@ impl ImageHorseTool {
     /// holds no more than a live session could. Returns false, changing
     /// nothing, for any other `stack`.
     pub fn stash_live_as_snapshot(&mut self, stack: u8, label: &str) -> bool {
-        if stack != 1 && stack != 2 {
+        // 3: a step of a saved branch (ADR-113), held until
+        // `add_restored_history_branch`. Only while forks are on: a branch is
+        // never held with them off.
+        if !(1..=3).contains(&stack) || (stack == 3 && !self.hist.forks) {
             return false;
         }
         self.hist.generation += 1;
@@ -962,12 +1224,127 @@ impl ImageHorseTool {
             oplog_cursor: None,
             packed: Some(packed.pngs),
         };
-        if stack == 1 {
-            self.hist.undo_stack.push_back(snap);
-            self.hist.trim();
-        } else {
-            self.hist.redo_stack.push(snap);
+        match stack {
+            1 => {
+                self.hist.undo_stack.push_back(snap);
+                self.hist.note_restored(1, node);
+                self.hist.trim();
+            }
+            2 => {
+                self.hist.redo_stack.push(snap);
+                self.hist.note_restored(2, node);
+            }
+            _ => self.hist.stash_branch_step(snap),
         }
+        true
+    }
+
+    /// A saved branch (ADR-113 §2): the steps stashed with
+    /// `stash_live_as_snapshot(3, …)` since the last call, hanging at the
+    /// record's fork position (`fork_kind` 0 undo step, 1 redo step, 2 the
+    /// live document, 3 a step of the record's branches). Anchored by
+    /// `finish_history_branch_restore`, once every step is in. `false` when
+    /// no steps were stashed for it.
+    pub fn add_restored_history_branch(
+        &mut self,
+        label: &str,
+        fork_kind: u32,
+        fork_index: u32,
+    ) -> bool {
+        self.hist.add_restored_branch(label, fork_kind, fork_index)
+    }
+
+    /// Anchor the restored branches to the states their fork positions held
+    /// (fresh nodes, minted as each step went in) and apply the budget.
+    /// A branch whose fork isn't in the restored history is dropped. Returns
+    /// how many branches are held. Call it once the live document is built.
+    pub fn finish_history_branch_restore(&mut self) -> u32 {
+        // A live document still moved aside comes back first: finishing
+        // drops the rest of the restore state, and must never drop it.
+        self.end_log_history_restore();
+        self.hist.finish_branch_restore() as u32
+    }
+
+    /// The op-log resume with the Time Machine on (ADR-113 §3): the log has
+    /// restored the live document and undo; the saved record supplies the
+    /// branches, which hang off its steps. Its steps go in beside the log's
+    /// gestures (snapshot undo's lockstep, as in a live session), then its
+    /// branches, then `end_log_history_restore` puts the log's live document
+    /// back and `finish_history_branch_restore` anchors the branches.
+    ///
+    /// Moves the live layers aside and returns true only when the record
+    /// matches the log: forks on, a live log in scope, no history held yet,
+    /// the record's live composite (`canvas_png`) equal to the log's pixel
+    /// for pixel, and no more steps than the log has gestures on each side
+    /// of its cursor. Anything else returns false, changing nothing: a record
+    /// older than the log (a save in flight) gives no branches, never
+    /// guessed ones.
+    pub fn begin_log_history_restore(
+        &mut self,
+        canvas_png: &[u8],
+        undo_steps: u32,
+        redo_steps: u32,
+    ) -> bool {
+        #[cfg(feature = "tiles")]
+        {
+            if !self.hist.forks
+                || self.hist.restoring.held_live.is_some()
+                || self.hist.undo_count() != 0
+                || self.hist.redo_count() != 0
+                || self.hist.branch_count() != 0
+                || self.oplog_broken
+                || !self.oplog_in_scope()
+            {
+                return false;
+            }
+            let Some(log) = self.oplog.as_ref() else {
+                return false;
+            };
+            if undo_steps as usize > log.gestures_before_cursor()
+                || redo_steps as usize > log.gestures_after_cursor()
+            {
+                return false;
+            }
+            let Ok((rgba, w, h)) = crate::codec::decode_png(canvas_png) else {
+                return false;
+            };
+            if (w, h) != (self.width, self.height) || rgba != self.get_image_data() {
+                return false;
+            }
+            self.hist.restoring.held_live = Some(HeldLive {
+                layers: std::mem::take(&mut self.layers),
+                active: self.active,
+                width: self.width,
+                height: self.height,
+                next_layer_id: self.next_layer_id,
+                export_quality: self.export_quality,
+            });
+            true
+        }
+        #[cfg(not(feature = "tiles"))]
+        {
+            let _ = (canvas_png, undo_steps, redo_steps);
+            false
+        }
+    }
+
+    /// Put back the live document `begin_log_history_restore` moved aside.
+    /// False when nothing was moved.
+    pub fn end_log_history_restore(&mut self) -> bool {
+        let Some(held) = self.hist.restoring.held_live.take() else {
+            return false;
+        };
+        self.layers = held.layers;
+        self.active = held.active;
+        self.width = held.width;
+        self.height = held.height;
+        self.next_layer_id = held.next_layer_id;
+        self.export_quality = held.export_quality;
+        self.editing_shape_id = None;
+        self.editing_text_id = None;
+        self.text_restore_target = (0, 0);
+        self.restore_text_id = 0;
+        self.recomposite();
         true
     }
 
@@ -1308,7 +1685,7 @@ mod packed_restore_tests {
     fn build(t: &mut ImageHorseTool, step: usize) {
         t.begin_layer_restore_keep_history();
         for l in 0..4 {
-            t.push_restored_layer(&pixels(l, step), W, H, &format!("L{l}"), true, 1.0);
+            t.push_restored_layer(pixels(l, step), W, H, &format!("L{l}"), true, 1.0);
         }
         t.finish_layer_restore(3);
     }
@@ -1380,6 +1757,86 @@ mod packed_restore_tests {
                 "step {step}'s pixels on redo"
             );
         }
+    }
+
+    type Png = std::sync::Arc<Vec<u8>>;
+
+    /// The newest undo step, its layer PNGs and its composite PNG.
+    fn packed_step(t: &ImageHorseTool) -> (&super::Snapshot, &[Png], &Png) {
+        let snap = t.hist.undo_stack.back().expect("the step"); // allow: rust-panic
+        let pngs = snap.packed.as_deref().expect("a restored step is packed"); // allow: rust-panic
+        let composite = snap.png.get().expect("its composite is set when packed"); // allow: rust-panic
+        (snap, pngs, composite)
+    }
+
+    /// ADR-113 "Measured" (12-18-2026): a packed one-layer step held its
+    /// composite PNG beside its layer's PNG, the same pixels encoded twice
+    /// (about 40 MB a step at 24 MP). It now points at the layer's PNG, and
+    /// the bytes a save writes for it are the ones `composite_png` makes.
+    #[test]
+    fn a_one_layer_step_shares_its_layers_png_as_its_composite() {
+        let mut t = ImageHorseTool::new(W, H);
+        t.begin_layer_restore();
+        t.push_restored_layer(pixels(0, 0), W, H, "Photo", true, 1.0);
+        t.finish_layer_restore(0);
+        assert!(t.stash_live_as_snapshot(1, "one layer"));
+        let (snap, pngs, composite) = packed_step(&t);
+        assert!(
+            std::sync::Arc::ptr_eq(composite, &pngs[0]),
+            "the composite is the layer's PNG, not a second encode"
+        );
+        let decoded = super::unpacked_layers(&snap.layers, pngs);
+        assert_eq!(
+            snap.encoded_png(),
+            super::composite_png(&decoded, W, H).as_slice(),
+            "the bytes a save writes are composite_png's"
+        );
+    }
+
+    #[test]
+    fn a_step_of_several_layers_keeps_its_own_composite() {
+        let t = restored();
+        let (snap, pngs, composite) = packed_step(&t);
+        assert!(pngs.iter().all(|p| !std::sync::Arc::ptr_eq(composite, p)));
+        let decoded = super::unpacked_layers(&snap.layers, pngs);
+        assert_eq!(
+            snap.encoded_png(),
+            super::composite_png(&decoded, W, H).as_slice()
+        );
+    }
+
+    /// The rule is the compositor's: one VISIBLE layer whose pixels are the
+    /// composite shares its PNG even with hidden layers beside it.
+    #[test]
+    fn a_step_with_one_visible_opaque_layer_shares_that_layers_png() {
+        let mut t = ImageHorseTool::new(W, H);
+        t.begin_layer_restore();
+        t.push_restored_layer(pixels(0, 0), W, H, "Photo", true, 1.0);
+        t.push_restored_layer(pixels(1, 0), W, H, "Hidden", false, 1.0);
+        t.finish_layer_restore(0);
+        assert!(t.stash_live_as_snapshot(1, "one visible"));
+        let (snap, pngs, composite) = packed_step(&t);
+        assert!(std::sync::Arc::ptr_eq(composite, &pngs[0]));
+        let decoded = super::unpacked_layers(&snap.layers, pngs);
+        assert_eq!(
+            snap.encoded_png(),
+            super::composite_png(&decoded, W, H).as_slice()
+        );
+    }
+
+    /// `push_restored_layer` takes its pixels by value now (the layer keeps
+    /// wasm-bindgen's buffer); pixels of the wrong size still give a
+    /// transparent layer of the canvas's size, as before.
+    #[test]
+    fn a_restored_layer_keeps_its_pixels_and_a_wrong_size_gives_a_blank_one() {
+        let mut t = ImageHorseTool::new(W, H);
+        t.begin_layer_restore();
+        t.push_restored_layer(pixels(0, 3), W, H, "Photo", true, 1.0);
+        t.push_restored_layer(vec![9u8; 12], W, H, "Short", true, 1.0);
+        t.finish_layer_restore(0);
+        assert_eq!(t.layers[0].buf.data, pixels(0, 3));
+        assert_eq!(t.layers[1].buf.data, vec![0u8; (W * H * 4) as usize]);
+        assert_eq!((t.layers[1].buf.width, t.layers[1].buf.height), (W, H));
     }
 
     /// Review on #576: a layer whose decoded pixels pass the png crate's

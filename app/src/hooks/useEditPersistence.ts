@@ -196,7 +196,8 @@ export function useEditPersistence() {
           const annotationsJson = JSON.stringify(cap.annotations);
           const shapesJson = JSON.stringify(cap.shapes);
 
-          const archive = encodeArchive(canvasW, canvasH, canvasPng, undoStack, redoStack, annotationsJson, shapesJson, layers, activeLayerId, cap.exportQuality);
+          // `cap.branches`: the Time Machine (ADR-113), absent with the Beta off.
+          const archive = encodeArchive(canvasW, canvasH, canvasPng, undoStack, redoStack, annotationsJson, shapesJson, layers, activeLayerId, cap.exportQuality, cap.branches);
 
           // ── END OF THE SYNCHRONOUS CAPTURE ──────────────────────────────
           // Everything above reads the engine, and there is not a single

@@ -13,7 +13,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { decodeArchive, encodeArchive, readArchive } from "./editArchive";
 import { decodeArchive as decodeV984 } from "./__fixtures__/archive/masterV6Reader";
 import { archiveScenes } from "./__fixtures__/archive/scenes";
-import type { PersistedAnnotation, PersistedLayer, PersistedShape, SnapEntry } from "./editPersistence";
+import type { PersistedAnnotation, PersistedLayer, PersistedShape, SavedBranch, SnapEntry } from "./editPersistence";
+import { tmDoc } from "./__fixtures__/archive/timeMachineDoc";
 
 const png = (tag: number, n = 20) => {
   const out = new Uint8Array(n);
@@ -137,6 +138,20 @@ describe("the v6 trailer", () => {
     if (r.kind !== "ok") return;
     expect(r.edit.undoStack[1].layers).toBeUndefined();
     expect(r.edit.undoStack[1].png).toEqual(png(5));
+  });
+
+  it("v9.84 opens an archive with Time Machine branches: the edit, the steps, no throw (ADR-113, ADR-118)", () => {
+    const d = tmDoc();
+    const branches: SavedBranch[] = [
+      { label: "Crop", fork: { kind: 0, index: 1 }, steps: [d.undo[2], { label: "New", png: png(70, 300), layers: [layer(1, png(71, 400), [], [])], activeLayerId: 1 }] },
+    ];
+    const withBranches = encodeArchive(64, 48, d.canvas, d.undo, d.redo, "[]", "[]", d.live, 2, 75, branches);
+    const without = encodeArchive(64, 48, d.canvas, d.undo, d.redo, "[]", "[]", d.live, 2, 75);
+    // v9.84 stops after the v6 body: it reads the same edit from both.
+    expect(v6Fields(decodeV984(withBranches) as ReturnType<typeof decodeArchive>)).toEqual(v6Fields(decodeV984(without) as ReturnType<typeof decodeArchive>));
+    expect(decodeV984(withBranches).undoStack).toHaveLength(3);
+    // This build reads them back.
+    expect(decodeArchive(withBranches).branches?.[0].steps).toHaveLength(2);
   });
 
   it("an unknown section in the trailer (BRCH, Time Machine) is skipped; STEP still reads", () => {
