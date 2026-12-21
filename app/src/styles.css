@@ -1275,6 +1275,12 @@ textarea:focus-visible {
   min-width: 0;
 }
 
+/* RowModeButton's key ("Alt", "Ctrl", "⌥ Option"): drawn, not text, so the
+   button's text is its words alone (see row-mode.tsx). */
+[data-slot="row-mode"] kbd[data-key]::after {
+  content: attr(data-key);
+}
+
 /* ── Commit at the foot (UI Refinement closeout, 12-10-2026; ADR-056 amendment)
    A panel's ONE commit row says `data-panel-foot` (PanelActionBar `foot`,
    PanelFoot, BatchActionRow). Inside the Tools settings body that row takes

@@ -848,8 +848,13 @@ export function LayerSettings({
             </span>
             <div className="history-list max-h-40">
             {guides.map((g) => (
+              // `split`: the ✕ beside the row's button, not inside it (axe
+              // nested-interactive). `type="undo"`: full strength — the
+              // default "redo" fade put an unselected guide at 2.07:1.
               <ReselectBar
                 key={g.id}
+                split
+                type="undo"
                 label={`${g.axis === "h" ? "H" : "V"} · ${Math.round(g.pos)}px`}
                 selected={g.id === selectedGuideId}
                 onSelect={() => selectGuide(g.id)}
