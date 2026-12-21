@@ -448,7 +448,7 @@ const CARD_COPY: Record<string, CardCopy> = {
     plain:
       "Beta: undo a few steps, make a different edit, and the steps you undid stay as a branch you can click back to.",
     detail:
-      "A Time Machine list under History. Branches live in memory only, and they are the first thing dropped when the undo budget runs short (ADR-086).",
+      "A Time Machine list under History. Branches are saved with the photo and come back after a reload (ADR-113); they are the first thing dropped when the undo budget runs short (ADR-086).",
   },
   "Per-photo Edit Persistence": {
     group: "layers",
@@ -754,7 +754,7 @@ const CARD_COPY: Record<string, CardCopy> = {
     group: "hood",
     title: "Review panel",
     plain: "Up to three stacked sections sharing the right-hand panel.",
-    detail: "Alt+R; 1 full / 2 halves / 3 thirds, each scrollable. The arrow on Reselect picks several objects at once, the same as pressing V.",
+    detail: "Alt+R; each open section gets the room its rows need, never less than a couple of rows, and the panel scrolls when they don't all fit. The arrow on Reselect picks several objects at once, the same as pressing V.",
   },
   "Animated Panels": {
     group: "hood",

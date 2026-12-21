@@ -133,22 +133,23 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.6 — 2026-12-20
+### v10.7 — 2026-12-21
 
-**The last of a quick run of edits is always saved, Export downloads the photos you ticked, and Resize & Compress sizes and weighs the picture, not the page behind it.**
+**Time Machine branches come back after a reload (Beta), the full-screen Gallery is where you choose, inspect and export photos, and the Review panel gives each open section the room it needs.**
 
-Edit fast after a save (a look, another look, Undo, Undo, a third
-look) and the app could keep the first look instead of the last: the
-undo count was back where it had been saved, so the photo looked
-saved. Now the app follows every edit, undo and redo, and the last
-one is what a reload or a switch to another photo brings back.
+With **Keep the steps you undo** on (Settings › Beta), the steps you undo
+and then edit past are kept as branches in the Time Machine list under
+History. They used to live in memory only; now they are saved with the
+photo and come back after a reload or a switch to another photo, from the
+local save, the op log or the cloud copy alone. A branch that can't be
+rebuilt is left out, and the photo opens without it.
 
-Tick two or more photos in the Gallery and Export opens on **Selected
-images (N)** and downloads a ZIP of exactly those, in any format or
-recipe. Resize & Compress reads the picture's own size and weight: a
-picture pasted on a new canvas no longer reads as the page around it,
-and the status bar's file size is the panel's Image weight while the
-panel is open.
+The gallery's **Full Screen** is now where photos are chosen, inspected
+and exported: tick photos in a grid of small, medium or large previews,
+zoom to 100% and pan, browse just the ones you ticked, and **Export (N)**
+them. A single-photo Export always exports the photo it names, even after
+a load that failed. The Review panel shares its height by what each open
+section needs, so a long History no longer squeezes Layers.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).
