@@ -196,36 +196,22 @@ async function undoTo(page: Page, undo: number, redo: number) {
   await expect.poll(() => depth(page)).toEqual([undo, redo]);
 }
 
-/** Vivid, Noir, two undos, Warm: one branch of two steps. Each step waits
- *  for the autosave to write it, as a user who pauses would: the autosave's
- *  dirty check compares undo counts, so steps faster than a save can land
- *  back on a count already saved and read clean (PARKING_LOT, 12-18-2026). */
+/** Vivid, Noir, two undos, Warm: one branch of two steps, as fast as the app
+ *  answers. No step waits for its save: the autosave decides "unsaved" by the
+ *  engine's edit revision (fix/autosave-edit-revision), so a count that lands
+ *  back on a saved one is still written (PARKING_LOT, 12-18-2026). */
 async function forkTwoSteps(page: Page) {
   await boot(page, true);
   await installAnnotationProbe(page);
   await presetTo(page, "Vivid", 1);
-  await saved(page, 1, 0);
   await presetTo(page, "Noir", 2);
-  await saved(page, 2, 0);
   const abandonedTip = await hash(page);
   await undoTo(page, 1, 1);
-  await saved(page, 1, 1);
   await undoTo(page, 0, 2);
-  await saved(page, 0, 2);
   await presetTo(page, "Warm", 1);
   const otherTimeline = await hash(page);
   await expect(branchRows(page)).toHaveCount(1);
   return { abandonedTip, otherTimeline };
-}
-
-/** The local record is at this point of the history. */
-async function saved(page: Page, undo: number, redo: number) {
-  await expect
-    .poll(async () => (await localRecords(page)).map((r) => [r.undo, r.redo]), {
-      message: `the autosave wrote undo ${undo}, redo ${redo}`,
-      timeout: 30_000,
-    })
-    .toEqual([[undo, redo]]);
 }
 
 /** What the local store holds for the photo: one record, read whole. */
