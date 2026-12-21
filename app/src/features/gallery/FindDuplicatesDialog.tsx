@@ -5,7 +5,7 @@
 // the others start ticked (lib/duplicates.ts decides both, and never pre-ticks
 // an edited photo). "Tick in gallery" makes those ticks the gallery
 // selection, and that is all it does: deleting them is the gallery's own
-// Delete Selected, behind its own confirmation. This dialog deletes nothing.
+// Delete (N), behind its own confirmation. This dialog deletes nothing.
 //
 // The fingerprints are the engine's (src/dhash.rs), from each photo's stored
 // thumbnail, cached in memory per photo (photoFingerprints.ts).
@@ -100,11 +100,11 @@ export function FindDuplicatesDialog({ open, onOpenChange }: { open: boolean; on
 
   const apply = () => {
     // The ticks REPLACE the selection, as a Select ▾ rule does: a photo ticked
-    // before (maybe a Keep) must not ride along into Delete Selected.
+    // before (maybe a Keep) must not ride along into Delete (N).
     useGalleryStore.getState().setSelectedIds(new Set(ticked));
     onOpenChange(false);
     toast.success(
-      `Ticked ${ticked.length} look-alike${ticked.length === 1 ? "" : "s"}. Delete Selected removes ${ticked.length === 1 ? "it" : "them"}.`,
+      `Ticked ${ticked.length} look-alike${ticked.length === 1 ? "" : "s"}. Delete (${ticked.length}) removes ${ticked.length === 1 ? "it" : "them"}.`,
     );
   };
 

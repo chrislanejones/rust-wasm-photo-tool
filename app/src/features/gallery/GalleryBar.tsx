@@ -132,10 +132,13 @@ interface Props {
  *
  *   nothing selected   (i) [Compress Image] [Compress All]
  *                      │ [Select ▾] │ [Export or Share Image] [⤢] │ [Delete All]
- *   one selected       (i) [Compress Selected]
- *                      │ [Select ▾] [Unselect] │ [Export or Share Image] [⤢] │ [Delete Image]
- *   many selected      (i) [Compress Selected]
- *                      │ [Select ▾] [Unselect] │ [Export or Share Images] [⤢] │ [Delete Selected]
+ *   N selected         (i) [Compress Selected]
+ *                      │ [Select ▾] [Unselect] │ [Export (N)] [⤢] │ [Delete (N)]
+ *
+ * With a selection the count is the scope (Gallery picker, 12-21-2026): the
+ * same Export (3) and Delete (3) as the full-screen viewer's Export (3), on
+ * the strip and in the dock. Screen readers hear "Export (3) selected images"
+ * and the tooltip spells it out, so the short label loses no scope.
  *
  * GROUPED BY INTENT (Adaptive Gallery, 12-19-2026): transfer (Inbox, Pair,
  * Send to phone — each draws nothing unless its Beta is on), select and
@@ -204,6 +207,10 @@ function GalleryActions({
     : "sr-only @min-[58.5rem]:not-sr-only @min-[58.5rem]:whitespace-nowrap";
   // Destructive: the icon carries the color, not the button (DESIGN.md).
   const trash = <Trash2 className="h-3.5 w-3.5 text-destructive-strong" aria-hidden="true" />;
+  // "Export (3)" on screen, "Export (3) selected images" to a screen reader:
+  // the visible words start the name (label in name), the rest is the scope.
+  const scoped = (verb: string) => `${verb} (${selectedCount})`;
+  const scopedName = (verb: string) => `${scoped(verb)} selected ${many ? "images" : "image"}`;
 
   const transfer = (
     <>
@@ -238,11 +245,20 @@ function GalleryActions({
   const output = (
     <>
       {onExportSelected && (
-        <Button size="default" onClick={onExportSelected} title={many ? "Export or share images" : "Export or share image"}>
+        <Button
+          size="default"
+          onClick={onExportSelected}
+          aria-label={some ? scopedName("Export") : undefined}
+          title={
+            many
+              ? `Export or share the ${selectedCount} selected images`
+              : some
+                ? "Export or share the selected image"
+                : "Export or share image"
+          }
+        >
           <Download className="h-3.5 w-3.5" />
-          <span className={label}>
-            {vertical ? "Export" : many ? "Export or Share Images" : "Export or Share Image"}
-          </span>
+          <span className={label}>{some ? scoped("Export") : vertical ? "Export" : "Export or Share Image"}</span>
         </Button>
       )}
       {onOpenFullscreen && (
@@ -253,9 +269,14 @@ function GalleryActions({
 
   const remove = some
     ? onDeleteSelected && (
-        <Button size="default" onClick={onDeleteSelected} title={many ? "Delete selected images" : "Delete this image"}>
+        <Button
+          size="default"
+          onClick={onDeleteSelected}
+          aria-label={scopedName("Delete")}
+          title={many ? `Delete the ${selectedCount} selected images` : "Delete the selected image"}
+        >
           {trash}
-          <span className={label}>{many ? "Delete Selected" : vertical ? "Delete" : "Delete Image"}</span>
+          <span className={label}>{scoped("Delete")}</span>
         </Button>
       )
     : onDeleteAll && (
@@ -830,12 +851,22 @@ export function GalleryBar({
           )}
         </GalleryLoadingRegion>
       </motion.div>
+      {/* The same ticks and the same handlers as the dock, so a photo ticked
+          in either is ticked in both. In Compare mode the dock hides its
+          selection actions (selectionAction); the viewer hides its own. */}
       <GalleryViewer
         open={viewerOpen}
         onOpenChange={setViewerOpen}
         photos={photos}
         startId={activeId}
         onOpenInEditor={onSelect}
+        selectedIds={selectedIds}
+        onToggleSelect={onToggleSelect}
+        onSelectRange={onSelectRange}
+        onClearSelection={onClearSelection}
+        onExportSelected={onExportSelected}
+        modifiedPhotos={modifiedPhotos}
+        reduceMotion={reduceMotion}
       />
     </motion.div>
   );

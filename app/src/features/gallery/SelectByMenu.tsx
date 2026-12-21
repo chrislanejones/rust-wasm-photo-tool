@@ -38,9 +38,18 @@ export function SelectByMenu({
   className,
   labelClassName,
   tile = false,
+  placement,
+  lookActions = true,
 }: {
   className?: string;
   labelClassName?: string;
+  /** Which way the menu opens. Defaults to the dock's rule (down from a
+   *  tile, up from the bottom strip). The full-screen gallery's header is at
+   *  the top of the window, so it opens down from a row button. */
+  placement?: "up" | "down";
+  /** Copy look and Paste look to selected. They edit photos, so the
+   *  full-screen gallery, which only browses and ticks, leaves them out. */
+  lookActions?: boolean;
   /** Compact gallery: draw as one of the 3-up tiles (icon over label) and fill
    *  the grid cell. The tile grid styles its BUTTON children, but this one sits
    *  inside a span for its menu, so it has to be told — left alone it stayed a
@@ -53,6 +62,7 @@ export function SelectByMenu({
   // Outside the menu's `open` block: the dialog outlives the menu.
   const [dupesOpen, setDupesOpen] = useState(false);
   const menuId = useId();
+  const down = placement ? placement === "down" : tile;
   const root = useRef<HTMLSpanElement>(null);
   const menu = useRef<HTMLDivElement>(null);
 
@@ -87,14 +97,14 @@ export function SelectByMenu({
         bottom = Math.min(bottom, r.bottom);
       }
       const b = m.getBoundingClientRect();
-      const room = tile ? bottom - b.top : b.bottom - top;
+      const room = down ? bottom - b.top : b.bottom - top;
       // At least three rows, whatever the room: the very short card scrolls.
       if (b.height > room - 4) m.style.maxHeight = `${Math.max(MENU_MIN, room - 4)}px`;
     };
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
-  }, [open, larger, tile]);
+  }, [open, larger, down]);
 
   const run = (rule: SelectRule, add: boolean) => {
     const { photos, selectedIds, modifiedPhotos, setSelectedIds } = useGalleryStore.getState();
@@ -154,7 +164,7 @@ export function SelectByMenu({
           // at every docked height, measured on master 12-19-2026).
           className={cn(
             "absolute z-[var(--z-dialog)] min-w-48 overflow-y-auto overscroll-contain rounded-md border border-border bg-bg-elevated p-1 shadow-lg",
-            tile ? "top-full right-0 left-0 mt-1" : "bottom-full right-0 mb-1",
+            tile ? "top-full right-0 left-0 mt-1" : down ? "top-full right-0 mt-1" : "bottom-full right-0 mb-1",
           )}
         >
           {RULES.slice(0, 3).map(({ label, rule }) => (
@@ -203,32 +213,36 @@ export function SelectByMenu({
           </Button>
           {/* Copy look → Paste to selected (lib/look.ts): the look travels to
               the ticks, so it sits with them. */}
-          <div role="separator" className="my-1 border-t border-border" />
-          <Button
-            variant="ghost"
-            role="menuitem"
-            className={ITEM}
-            title={shortcutLabel("Copy the open photo's Adjustments, Preset and Levels (Ctrl+Alt+C)")}
-            onClick={() => {
-              setOpen(false);
-              copyLook();
-            }}
-          >
-            Copy look
-          </Button>
-          <Button
-            variant="ghost"
-            role="menuitem"
-            className={ITEM}
-            disabled={!hasLook}
-            title={hasLook ? shortcutLabel("Paste the copied look onto the ticked photos (Ctrl+Alt+V)") : "Copy a look first"}
-            onClick={() => {
-              setOpen(false);
-              useLookStore.getState().openPaste();
-            }}
-          >
-            Paste look to selected…
-          </Button>
+          {lookActions && (
+            <>
+              <div role="separator" className="my-1 border-t border-border" />
+              <Button
+                variant="ghost"
+                role="menuitem"
+                className={ITEM}
+                title={shortcutLabel("Copy the open photo's Adjustments, Preset and Levels (Ctrl+Alt+C)")}
+                onClick={() => {
+                  setOpen(false);
+                  copyLook();
+                }}
+              >
+                Copy look
+              </Button>
+              <Button
+                variant="ghost"
+                role="menuitem"
+                className={ITEM}
+                disabled={!hasLook}
+                title={hasLook ? shortcutLabel("Paste the copied look onto the ticked photos (Ctrl+Alt+V)") : "Copy a look first"}
+                onClick={() => {
+                  setOpen(false);
+                  useLookStore.getState().openPaste();
+                }}
+              >
+                Paste look to selected…
+              </Button>
+            </>
+          )}
         </div>
       )}
       <FindDuplicatesDialog open={dupesOpen} onOpenChange={setDupesOpen} />

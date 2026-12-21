@@ -1176,7 +1176,7 @@ textarea:focus-visible {
 }
 
 /* The section toggles are icon-only (five 43px buttons in 260px; the shortest
-   label pair would not fit, see 06.1 §12.16), so which sections are OPEN has
+   label pair would not fit, see 06.1 §12.17), so which sections are OPEN has
    to read from the button itself. The raised pill alone was #2b2b2b on #222
    in dark: a 2px accent rule under the glyph says it in both themes. */
 .review-toggles [aria-pressed="true"] {
