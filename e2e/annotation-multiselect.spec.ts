@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { join } from "node:path";
 import { installAnnotationProbe, screenPoint, stillScreenPoints } from "./annotation-benchmark-harness";
 import { findCallouts, type CalloutShape, type CalloutText } from "../app/src/lib/callouts";
+import { openReviewSections } from "./reviewSections";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Multi-select (Night 10-22, §2), through the real UI and a real mouse:
@@ -331,7 +332,7 @@ test("Shift-click rows in the Reselect list: checks, a screen-reader 'selected',
   await expect.poll(() => layer(page).then((l) => l.shapes[0].x0)).toBe(101);
   await key(page, "Escape");
   await expect(bar(page)).toHaveCount(0);
-  await page.getByRole("button", { name: "Review", exact: true }).first().click();
+  await openReviewSections(page, "Reselect");
   const row = (n: number) => page.getByTitle(`Reselect Square #${n}`, { exact: true });
   await expect(row(1)).toBeVisible();
   await row(1).click({ modifiers: ["Shift"] });
@@ -405,7 +406,7 @@ test("Shift-click a callout's pin row in Reselect: the whole callout, as on the 
   }).toBe(1);
   const l = await layer(page);
   const [callout] = findCallouts(l.shapes, l.texts);
-  await page.getByRole("button", { name: "Review", exact: true }).first().click();
+  await openReviewSections(page, "Reselect");
   const pinRow = page.getByTitle("Reselect Pin 1", { exact: true });
   await expect(pinRow).toBeVisible();
   await pinRow.click({ modifiers: ["Shift"] });

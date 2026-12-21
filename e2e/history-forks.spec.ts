@@ -1,6 +1,7 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { join } from "node:path";
+import { openReviewSections } from "./reviewSections";
 
 // Beta "history forks" (ADR-086, ported from the 09-24 Time Machine branch),
 // against the PRODUCTION build in logged-out demo mode. tests/history_branches.rs
@@ -47,9 +48,7 @@ async function undo(page: Page): Promise<void> {
 
 /** The Review panel holds the History section. */
 async function openReview(page: Page): Promise<void> {
-  if ((await page.getByText("History", { exact: true }).count()) === 0) {
-    await page.getByRole("button", { name: "Review", exact: true }).first().click();
-  }
+  await openReviewSections(page, "History");
   await expect(page.getByText("History", { exact: true }).first()).toBeVisible();
 }
 

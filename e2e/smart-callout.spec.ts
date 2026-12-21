@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { join } from "node:path";
 import { installAnnotationProbe, screenPoint, stillScreenPoints } from "./annotation-benchmark-harness";
 import { findCallouts, type CalloutShape, type CalloutText } from "../app/src/lib/callouts";
+import { openReviewSections } from "./reviewSections";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Smart Callout v1 (Night 10-21, §3), through the real UI: Create › Pins with
@@ -219,7 +220,7 @@ for (const part of ["Text #1", "Line #1"]) {
   test(`deleting the callout's ${part === "Text #1" ? "label" : "leader"} alone deletes all three — one undo puts them back`, async ({ page }) => {
     await open(page);
     await placeCallout(page, "Crack");
-    await page.getByRole("button", { name: "Review", exact: true }).first().click();
+    await openReviewSections(page, "Reselect");
     await page.getByRole("button", { name: `Delete ${part}`, exact: true }).click();
     await expect.poll(() => counts(page)).toEqual([0, 0]);
     await key(page, "Control+z");

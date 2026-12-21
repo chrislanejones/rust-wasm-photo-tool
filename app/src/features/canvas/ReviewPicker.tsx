@@ -1,0 +1,107 @@
+// The pending "Choose a section" slot at the end of Review's body.
+//
+// One component at every size. It is a CSS size container (`.review-picker`
+// in styles.css) and the container queries there pick the arrangement from
+// the slot's OWN allocated box, not the window:
+//   - tall enough  → three labeled tiles over two
+//   - short        → one row of five icon buttons, the hovered / focused
+//                    name as a caption underneath
+//   - narrow       → a labeled list that scrolls inside the slot
+// The same five native <button>s stay mounted through all three, so a resize
+// never drops keyboard focus. Each carries its name as `aria-label`, so the
+// compact row (visible label hidden) loses nothing for a screen reader.
+import { useState, type KeyboardEvent } from "react";
+import { Check, LayoutGrid, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  REVIEW_COPY,
+  SECTION_NAMES,
+  SECTION_ORDER,
+  type SectionKey,
+} from "./reviewLayout";
+import { PICKER_TITLE_ID, SECTION_ICONS } from "./reviewSectionIcons";
+
+
+interface Props {
+  /** Sections already open: shown checked and disabled, in place. */
+  open: readonly SectionKey[];
+  onChoose: (key: SectionKey) => void;
+  onCancel: () => void;
+}
+
+export function ReviewPicker({ open, onChoose, onCancel }: Props) {
+  // The compact row's caption: whichever choice the pointer or focus is on.
+  const [caption, setCaption] = useState<SectionKey | null>(null);
+
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key !== "Escape") return;
+    // Cancels THIS picker only. Stopped here so the same key does not also
+    // reach the window-level shortcuts (which would, say, drop a selection)
+    // — focus being inside the picker is the user saying which thing they
+    // meant.
+    e.preventDefault();
+    e.stopPropagation();
+    onCancel();
+  };
+
+  return (
+    <div className="review-picker" onKeyDown={onKeyDown}>
+      <div className="review-section-head">
+        <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
+        <h3 id={PICKER_TITLE_ID} className="review-section-name" tabIndex={-1}>
+          {REVIEW_COPY.pickerTitle}
+        </h3>
+        <div className="ml-auto flex items-center gap-1.5">
+          <Button
+            size="tiny"
+            className="review-close"
+            onClick={onCancel}
+            aria-label={REVIEW_COPY.pickerCancel}
+            title={REVIEW_COPY.pickerCancel}
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+      <div className="review-picker-body">
+        <div className="review-choices" role="group" aria-labelledby={PICKER_TITLE_ID}>
+          {SECTION_ORDER.map((key) => {
+            const name = SECTION_NAMES[key];
+            const isOpen = open.includes(key);
+            const Icon = SECTION_ICONS[key];
+            return (
+              <Button
+                key={key}
+                type="button"
+                variant="ghost"
+                className="review-choice"
+                data-choice={key}
+                disabled={isOpen}
+                aria-label={isOpen ? REVIEW_COPY.alreadyOpen(name) : name}
+                title={name}
+                onClick={() => onChoose(key)}
+                onFocus={() => setCaption(key)}
+                onBlur={() => setCaption((c) => (c === key ? null : c))}
+                onPointerEnter={() => setCaption(key)}
+                onPointerLeave={() => setCaption((c) => (c === key ? null : c))}
+              >
+                {isOpen && <Check className="review-choice-check" aria-hidden />}
+                <Icon className="review-choice-icon" aria-hidden />
+                {/* Hidden from AT: the button's aria-label is its name. */}
+                <span className="review-choice-label" aria-hidden>
+                  {name}
+                </span>
+              </Button>
+            );
+          })}
+        </div>
+        {/* Compact row only (CSS). Decorative: every button already says its
+            own name, so this must not announce it a second time. */}
+        <p className="review-choice-caption" aria-hidden>
+          {caption ? SECTION_NAMES[caption] : "\u00a0"}
+        </p>
+        {open.length > 0 && <p className="review-picker-hint">{REVIEW_COPY.pickerHint}</p>}
+      </div>
+    </div>
+  );
+}

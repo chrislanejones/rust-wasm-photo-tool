@@ -224,24 +224,25 @@ app/src/
 │   │   ├── CompareSlider.tsx         Squoosh-style A/B before/after slider; rAF-deduped box sync
 │   │   │                             driven by ResizeObserver + MutationObserver on canvas style
 │   │   │                             so the overlay tracks zoom and pan transforms
-│   │   └── ReviewPanel.tsx          Animated right-side "Review" panel (was HistoryPanel).
-│   │                                 Header toggle group of FIVE — History, Layers, Reselect,
-│   │                                 Histogram, Combine — of which up to three are open at once,
-│   │                                 splitting the body evenly
-│   │                                 (1 full / 2 halves / 3 thirds), each with its own header,
-│   │                                 count box, and scroll area. History = undo/redo timeline
-│   │                                 with an inline Undo button; Reselect = every live text +
-│   │                                 shape annotation as a click-to-select / delete row;
-│   │                                 Layers = working stack list (top→bottom): visibility toggle,
-│   │                                 inline rename, reorder, duplicate, merge-down, delete, and a
-│   │                                 per-layer opacity slider — tier-gated (locked for demo). Count
-│   │                                 box shows the live layer count; the per-tier limit is in its
-│   │                                 tooltip. Row controls use the xs TinyButton variant.
-│   │                                 Histogram = the live RGB / Luma scope (HistogramView);
-│   │                                 Combine = the New / Add / Subtract / Intersect strip that used
-│   │                                 to live on the Select panel, plus the same object list as one
-│   │                                 more selection producer (lib/objectSelection.ts). Histogram and
-│   │                                 Combine start closed
+│   │   ├── ReviewPanel.tsx          Animated right-side "Review" panel (was HistoryPanel).
+│   │   │                             ＋ Add section on top; the body is an ordered stack of up to
+│   │   │                             three slots the user builds (reviewLayout.ts) — sections in
+│   │   │                             the order chosen, then at most one pending picker — splitting
+│   │   │                             the body evenly (1 full / 2 halves / 3 thirds), each with its
+│   │   │                             own header, count, ✕ and scroll area. Nothing is ever closed
+│   │   │                             to make room. History = undo/redo timeline; Reselect = every
+│   │   │                             live text + shape annotation as a click-to-select / delete row;
+│   │   │                             Layers = working stack list (top→bottom): visibility toggle,
+│   │   │                             inline rename, reorder, duplicate, merge-down, delete, and a
+│   │   │                             per-layer opacity slider — tier-gated (locked for demo).
+│   │   │                             Histogram = the live RGB / Luma scope (HistogramView);
+│   │   │                             Combine = ReviewCombine.tsx, the New / Add / Subtract /
+│   │   │                             Intersect strip plus the object list as one more selection
+│   │   │                             producer (lib/objectSelection.ts)
+│   │   ├── ReviewPicker.tsx         "Choose a section": five choices, a CSS size container that
+│   │   │                             lays out as tiles, one compact row, or a list by its own box
+│   │   ├── reviewLayout.ts          Review's ordered-sections reducer + session-only store + copy
+│   │   └── reviewSectionIcons.ts    Section glyphs; Layers / Reselect come from the tool registry
 │   ├── gallery/
 │   │   ├── GalleryBar.tsx            Bottom photo strip with thumbnails; selection row adds a
 │   │   │                             Duplicate button (content-addressed copy) beside Export (N) /
