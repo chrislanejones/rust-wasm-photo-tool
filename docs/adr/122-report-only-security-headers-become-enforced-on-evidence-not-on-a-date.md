@@ -1,5 +1,5 @@
 # ADR-122: Report-only security headers become enforced on evidence, not on a date
-Date: 2026-12-17   Status: **Proposed**, Chris decides (one of the five ideas marked "write it" on 12-01)   Relates to: ADR-048 (headers ship, CSP report-only), ADR-115 (microphone for this origin), ADR-009 (COOP/COEP)
+Date: 2026-12-17   Status: **Accepted** 2026-12-20 (ADR checklist, recommended; revert this commit if Chris picks otherwise)   Relates to: ADR-048 (headers ship, CSP report-only), ADR-115 (microphone for this origin), ADR-009 (COOP/COEP)
 
 ## Context
 
@@ -66,3 +66,7 @@ name in `vercel.json`, reverted by a redeploy.
   policy change in the same PR.
 - Follow-up: the report endpoint PR (code, its own PR), then the window, then
   the flip PR. None of it is started by this ADR.
+
+## Accepted, 2026-12-20
+
+Checked against master `c5dd305d`: both `vercel.json` and `marketing/vercel.json` still send `Content-Security-Policy-Report-Only` with no `report-uri` / `report-to`, so the situation this records is unchanged and none of the three conditions is met yet. Accepting it changes no header.
