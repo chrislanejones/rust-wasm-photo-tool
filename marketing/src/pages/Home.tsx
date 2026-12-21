@@ -1021,20 +1021,27 @@ type OraLib = typeof import("../lib/ora");
 // The .ora and .psd readers and writers load on first use, not with the page.
 const loadOra = () => import("../lib/ora");
 const loadPsd = () => import("../lib/psd");
+const loadIhorse = () => import("../lib/ihorse");
 
-/** The file the panel opens by itself once it scrolls into view. Fetched
- *  then, never with the page: it is about 15 MB. */
-const SAMPLE = { url: "/samples/gifts-at-the-manger.psd", name: "Gifts-at-the-Manger.psd" };
+/** The sample, "Gifts at the Manger", in each format the tabs name. The .psd
+ *  opens by itself once the panel scrolls into view, never with the page (it
+ *  is about 15 MB); a tab opens the same scene in its own format. */
+const SAMPLES: Record<Fmt, { url: string; name: string }> = {
+  psd: { url: "/samples/gifts-at-the-manger.psd", name: "Gifts-at-the-Manger.psd" },
+  ora: { url: "/samples/gifts-at-the-manger.ora", name: "Gifts-at-the-Manger.ora" },
+  ihorse: { url: "/samples/gifts-at-the-manger.ihorse", name: "Gifts-at-the-Manger.ihorse" },
+};
 /** The loader stays up at least this long, so a fast open still shows it. */
 const MIN_LOADING_MS = 900;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** What a file is, from its first bytes rather than its name. */
-function sniffLayered(buf: ArrayBuffer): "psd" | "ora" {
+/** What a file is, from its first bytes rather than its name. A .ora and a
+ *  .ihorse are both ZIPs, so the name tells those two apart. */
+function sniffLayered(buf: ArrayBuffer, name: string): Fmt {
   const head = String.fromCharCode(...new Uint8Array(buf, 0, Math.min(4, buf.byteLength)));
   if (head === "8BPS") return "psd";
-  if (head.startsWith("PK")) return "ora";
-  throw new Error("That isn't a .psd or a .ora file.");
+  if (head.startsWith("PK")) return /\.ihorse$/i.test(name) ? "ihorse" : "ora";
+  throw new Error("That isn't a .psd, .ora or .ihorse file.");
 }
 
 const FMTS: Fmt[] = ["ora", "ihorse", "psd"];
@@ -1066,15 +1073,15 @@ const Chevron = ({ d }: { d: string }) => (
   </svg>
 );
 
-/** What each format is, and where it opens. .psd and .ora open in this panel. */
+/** What each format is, and where it opens. Each opens in this panel. */
 function FormatNote({ fmt }: { fmt: Fmt }) {
   if (fmt === "ora")
     return <>.ora is the open layered format shared by Krita, GIMP and MyPaint: a ZIP with one PNG per layer.</>;
   if (fmt === "ihorse")
     return (
       <>
-        .ihorse is Image Horse&rsquo;s own project file. Text, arrows and pins stay editable in it.{" "}
-        <Link to="/ihorse">Open one on the .ihorse page</Link>.
+        .ihorse is Image Horse&rsquo;s own project file. Text, arrows and pins stay editable in it; here they are drawn
+        into their layers. <Link to="/ihorse">Take one apart on the .ihorse page</Link>.
       </>
     );
   return PSD_IN_EDITOR ? (
@@ -1091,7 +1098,7 @@ function Files() {
   const [fmt, setFmt] = useState<Fmt>("psd");
   const [doc, setDocState] = useState<OraDoc | null>(null);
   /** The open file's format, for its note and the tab that lights up. */
-  const [kind, setKind] = useState<"psd" | "ora">("psd");
+  const [kind, setKind] = useState<Fmt>("psd");
   const [status, setStatus] = useState("");
   /** A file is being opened: the panel shows the loading bar. */
   const [opening, setOpening] = useState(false);
@@ -1107,6 +1114,8 @@ function Files() {
   const intro = useSampleIntro(panel);
   /** Set once anything has been opened, so the sample never replaces it. */
   const touched = useRef(false);
+  /** A file the visitor opened: the format tabs then only change the note. */
+  const userFile = useRef(false);
 
   const setDoc = (d: OraDoc | null) => {
     docRef.current = d;
@@ -1118,8 +1127,9 @@ function Files() {
   }, [doc, fmt]);
   useEffect(() => () => lib.current?.releaseOra(docRef.current), []);
 
-  /** Open a .psd or .ora. `file` may be a promise (the sample, still
-   *  downloading) so the loader is up from the first moment. */
+  /** Open a .psd, .ora or .ihorse. `file` may be a promise (the sample,
+   *  still downloading) so the loader is up from the first moment. A .ihorse
+   *  is shown as its layers, objects drawn into them (lib/ihorse.ts). */
   const open = async (file: Blob | Promise<Blob>, name: string) => {
     const id = ++loadId.current;
     touched.current = true;
@@ -1129,9 +1139,20 @@ function Files() {
     try {
       const blob = await file;
       const buf = await blob.arrayBuffer();
-      const type = sniffLayered(buf);
+      const type = sniffLayered(buf, name);
       const ora = (lib.current ??= await loadOra());
-      const next = type === "psd" ? await (await loadPsd()).parsePsd(buf, name, blob.size) : await ora.parseOra(buf, name, blob.size);
+      let next: OraDoc;
+      if (type === "psd") next = await (await loadPsd()).parsePsd(buf, name, blob.size);
+      else if (type === "ora") next = await ora.parseOra(buf, name, blob.size);
+      else {
+        const ih = await loadIhorse();
+        const project = await ih.parseIhorse(buf, name, blob.size);
+        try {
+          next = await ih.toOraDoc(project);
+        } finally {
+          ih.releaseIhorse(project);
+        }
+      }
       await shown;
       if (id !== loadId.current) return ora.releaseOra(next);
       ora.releaseOra(docRef.current);
@@ -1151,18 +1172,27 @@ function Files() {
     if (!file) return;
     intro.skip();
     const ext = file.name.split(".").pop()?.toLowerCase();
-    if (ext === "ora" || ext === "psd") return void open(file, file.name);
-    if (ext === "ihorse") setFmt(ext);
-    setStatus(`${file.name} was not opened: this panel opens .psd and .ora files.`);
+    if (ext === "ora" || ext === "psd" || ext === "ihorse") {
+      userFile.current = true;
+      return void open(file, file.name);
+    }
+    setStatus(`${file.name} was not opened: this panel opens .psd, .ora and .ihorse files.`);
   };
 
-  const sample = () =>
+  /** A format tab. While the panel shows the sample, it opens the same scene
+   *  in that format; over a visitor's own file it only changes the note. */
+  const pick = (f: Fmt) => {
+    setFmt(f);
+    if (!userFile.current && (kind !== f || !docRef.current)) void sample(f);
+  };
+
+  const sample = (f: Fmt = "psd") =>
     open(
-      fetch(SAMPLE.url).then((r) => {
+      fetch(SAMPLES[f].url).then((r) => {
         if (!r.ok) throw new Error("The sample couldn't be downloaded. Upload a file instead.");
         return r.blob();
       }),
-      SAMPLE.name,
+      SAMPLES[f].name,
     );
 
   // The sample opens by itself when the panel comes into view, unless a file
@@ -1212,7 +1242,7 @@ function Files() {
     setStatus("Writing…");
     try {
       const blob = await (ext === "png" ? ora.makePng(doc) : ext === "psd" ? ora.makePsd(doc) : ora.makeOra(doc));
-      const name = `${doc.fileName.replace(/\.(ora|psd)$/i, "")}.${ext}`;
+      const name = `${doc.fileName.replace(/\.(ora|psd|ihorse)$/i, "")}.${ext}`;
       ora.download(blob, name);
       setStatus(`Saved ${name}, ${ora.kb(blob.size)}`);
     } catch (e) {
@@ -1220,8 +1250,7 @@ function Files() {
     }
   };
 
-  // The .ihorse note stands in for an open file without closing it.
-  const shown = fmt === "ihorse" ? null : doc;
+  const shown = doc;
   const showing = shown ? shown.layers.filter((l) => l.visible).length : 0;
 
   return (
@@ -1229,7 +1258,7 @@ function Files() {
       <header className="board__head">
         <h2 className="board__title">Open a layered file, right here.</h2>
         <p className="board__deck">
-          Drop a .psd or .ora anywhere on this panel. It isn&rsquo;t uploaded. Hide, reorder and save the layers, then
+          Drop a .psd, .ora or .ihorse anywhere on this panel. It isn&rsquo;t uploaded. Hide, reorder and save the layers, then
           export as PNG, layered PSD or .ora. <Link to="/openraster">More about OpenRaster</Link>
         </p>
       </header>
@@ -1249,7 +1278,7 @@ function Files() {
       >
         <div className="pf-panel__head">
           {FMTS.map((f) => (
-            <button key={f} type="button" className="pf-seg" aria-pressed={fmt === f} onClick={() => setFmt(f)}>
+            <button key={f} type="button" className="pf-seg" aria-pressed={fmt === f} onClick={() => pick(f)}>
               .{f}
             </button>
           ))}
@@ -1270,7 +1299,7 @@ function Files() {
         <input
           ref={input}
           type="file"
-          accept=".psd,.ora,image/vnd.adobe.photoshop,image/openraster"
+          accept=".psd,.ora,.ihorse,image/vnd.adobe.photoshop,image/openraster"
           hidden
           onChange={(e) => {
             take(e.target.files?.[0]);
@@ -1354,25 +1383,17 @@ function Files() {
                 fillFrom={intro.playing ? intro.seenAt : null}
               />
             )}
-            {fmt !== "ihorse" ? (
-              <>
-                <p className="pf-dropzone__title">Drop a .psd or .ora file here</p>
-                <p className="pf-dropzone__sub">The file is opened here, in this tab.</p>
-                <div className="pf-actions">
-                  <button type="button" className="cta cta--ink" onClick={() => input.current?.click()}>
-                    <UploadIcon />
-                    Upload file
-                  </button>
-                  <button type="button" className="cta cta--ink-outline" onClick={() => void sample()}>
-                    Open the sample
-                  </button>
-                </div>
-              </>
-            ) : (
-              <p className="pf-dropzone__sub">
-                <FormatNote fmt={fmt} />
-              </p>
-            )}
+            <p className="pf-dropzone__title">Drop a .psd, .ora or .ihorse file here</p>
+            <p className="pf-dropzone__sub">The file is opened here, in this tab.</p>
+            <div className="pf-actions">
+              <button type="button" className="cta cta--ink" onClick={() => input.current?.click()}>
+                <UploadIcon />
+                Upload file
+              </button>
+              <button type="button" className="cta cta--ink-outline" onClick={() => void sample(fmt)}>
+                Open the sample
+              </button>
+            </div>
             <p aria-live="polite" className="pf-status">
               {status}
             </p>

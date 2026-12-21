@@ -133,21 +133,16 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.8 — 2026-12-21
+### v10.9 — 2026-12-21
 
-**Every layered-file viewer on the site opens Gifts at the Manger, the 15-layer nativity from the home page.**
+**The home page's .ihorse tab opens the nativity as a project, and every tab there switches the scene to its own format.**
 
-The .ora, .psd and .ihorse viewers on imagehorse.app opened two other
-samples: a sunset drawn in the tab and a landscape project. Now each one
-opens the nativity the home page shows. The PSD viewer opens the .psd
-itself, and the four OpenRaster pages open a .ora the editor exported from
-it. The .ihorse page opens a project the editor saved from the same scene,
-with a masked warm tone, editable text, an arrow, two numbered pins and a
-hidden layer to take apart.
-
-The samples are big (9 to 16 MB), so they wait until the page has finished
-loading and never slow it down. Whoever scrolls to a viewer sees its loading
-bar fill once, over 3 seconds, even if the sample arrived long before.
+On the home page's layered-file panel, the .ihorse tab used to swap the
+picture for one sentence pointing at another page. Now it opens Gifts at the
+Manger as the .ihorse project: 18 layers, the notes on top and Private notes
+hidden. The .ora and .psd tabs open the same scene in those formats, and the
+panel opens a .ihorse you drop on it, too. A file you opened yourself stays
+put when you change tabs.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

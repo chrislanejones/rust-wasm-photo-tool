@@ -12942,3 +12942,14 @@ Verification: every PR merged with `CI gate` green. #670's gate L3 **PASS** (40m
 
 No app, engine or format change. `.ihorse` stays version 1.
 
+## v10.9 Change Summary — 2026-12-21
+
+**The home page's .ihorse tab opens the nativity as a project, and every tab there switches the scene to its own format.**
+
+| Area | Change |
+| --- | --- |
+| Home › Open a layered file | The .ihorse tab hid the open file behind a note ("Open one on the .ihorse page"), so clicking it looked like nothing happened. Each tab now opens Gifts at the Manger in its format while the panel shows the sample: `.psd` (15 layers), `.ora` (15) and `.ihorse` (18, read with `parseIhorse` and shown through `toOraDoc`, objects drawn into their layers). Over a visitor's own file a tab changes only the note. The panel takes a dropped or uploaded `.ihorse` as well; a `.ora` and a `.ihorse` are told apart by name, both being ZIPs. |
+| Tests | `marketing/e2e/ihorse.spec.ts`: the home tabs open the scene as `.psd`, `.ihorse` (17 of 18 showing) and `.ora`. |
+
+Marketing only. No app, engine or format change.
+

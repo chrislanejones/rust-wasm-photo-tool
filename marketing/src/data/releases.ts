@@ -36,6 +36,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.9",
+    date: "2026-12-21",
+    headline: "The home page's .ihorse tab opens the nativity as a project, and every tab there switches the scene to its own format.",
+    entries: [
+      { tag: "fix", text: "The .ihorse tab on the home page opens Gifts at the Manger as a project, with its 18 layers, instead of hiding the picture behind a note. The .ora and .psd tabs open the same scene in their formats." },
+      { tag: "ui", text: "The home page's panel opens a .ihorse you drop on it, as well as a .psd or .ora. A file you opened yourself stays put when you change tabs." },
+    ],
+  },
+  {
     version: "v10.8",
     date: "2026-12-21",
     headline: "Every layered-file viewer on the site opens Gifts at the Manger, the 15-layer nativity from the home page.",

@@ -67,5 +67,5 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v10.8 — 2026-12-21**, every layered-file viewer on the site opens Gifts at the
-Manger, the 15-layer nativity from the home page.
+Latest: **v10.9 — 2026-12-21**, the home page's .ihorse tab opens the nativity as a project, and
+every tab there switches the scene to its own format.

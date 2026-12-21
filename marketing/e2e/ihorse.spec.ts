@@ -342,6 +342,26 @@ test("a file that is not a project says so", async ({ page }) => {
   );
 });
 
+test("the home panel's tabs open the nativity in each format, .ihorse included", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const panel = page.locator(".pf-panel");
+  await panel.scrollIntoViewIfNeeded();
+  const name = panel.locator(".pf-panel__name");
+  const count = panel.locator(".pf-layers .pf-label");
+  await expect(name).toHaveText("Gifts-at-the-Manger.psd", { timeout: 60_000 });
+  await expect(count).toContainText("15 of 15 showing");
+  const tab = (f: string) => panel.locator(".pf-panel__head").getByRole("button", { name: f, exact: true });
+  await tab(".ihorse").click();
+  await expect(name).toHaveText("Gifts-at-the-Manger.ihorse", { timeout: 60_000 });
+  // The project's own layers: Notes on top, Private notes hidden.
+  await expect(count).toContainText("17 of 18 showing");
+  await expect(panel.getByText("Private notes")).toBeVisible();
+  await tab(".ora").click();
+  await expect(name).toHaveText("Gifts-at-the-Manger.ora", { timeout: 60_000 });
+  await expect(count).toContainText("15 of 15 showing");
+});
+
 test("the Learn menu and the footer both lead to the page", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   // The panel fades in over 160 ms; a click that lands inside that window can
