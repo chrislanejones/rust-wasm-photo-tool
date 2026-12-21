@@ -12880,7 +12880,7 @@ Engine: the PatchMatch fill and the background rule (#672), in `src/patchmatch.r
 
 Verification: #667, #671, #672 and #676 each merged with `CI gate` green; #672's gate L2 **PASS**, #671's and #676's L1 **PASS**. Trail data: the squash merges since v10.3 were cached through the REST API.
 
-## v10.5 Change Summary — 2026-12-19
+## v10.5 Change Summary — 2026-12-20
 
 **A Smart Brush stroke comes back after a reload exactly as it was painted, iPhone photos (HEIC) open as a Beta, and the Gallery fits a short window.**
 
