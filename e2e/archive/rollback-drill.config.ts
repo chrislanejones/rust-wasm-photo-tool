@@ -13,14 +13,20 @@ const preview = (port: number) => `pnpm --filter stamp-tool exec vite preview --
 
 export default defineConfig({
   testDir: ".",
-  testMatch: "rollback-drill.spec.ts",
+  // The ADR-112 drill, and Time Machine's (ADR-113): name one on the command line.
+  testMatch: ["rollback-drill.spec.ts", "time-machine-rollback.spec.ts"],
   globalSetup: "../guard/global-setup.ts",
   workers: 1,
   retries: 0,
   reporter: [["list"]],
   timeout: 240_000,
   expect: { timeout: 15_000 },
-  use: { baseURL: `http://localhost:${NEW_PORT}`, ...devices["Desktop Chrome"] },
+  use: {
+    baseURL: `http://localhost:${NEW_PORT}`,
+    ...devices["Desktop Chrome"],
+    // A container whose Chromium isn't Playwright's own (playwright.config.ts does the same).
+    launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
+  },
   webServer: [
     { command: preview(NEW_PORT), cwd: "../..", url: `http://localhost:${NEW_PORT}`, reuseExistingServer: false, timeout: 60_000 },
     { command: preview(OLD_PORT), cwd: OLD_DIR, url: `http://localhost:${OLD_PORT}`, reuseExistingServer: false, timeout: 60_000 },

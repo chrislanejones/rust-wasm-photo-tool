@@ -45,7 +45,7 @@ fn index_of(t: &ImageHorseTool, id: u32) -> usize {
 #[test]
 fn a_fully_transparent_layer_is_empty() {
     let mut t = tool();
-    let id = t.push_restored_layer(&[0u8; PX * 4], W, H, "blank", true, 1.0);
+    let id = t.push_restored_layer(vec![0u8; PX * 4], W, H, "blank", true, 1.0);
     assert!(t.layer_is_empty(index_of(&t, id)));
 }
 
@@ -62,7 +62,7 @@ fn a_loaded_photo_layer_is_not_empty() {
 #[test]
 fn opaque_at_pixel_zero_is_not_empty() {
     let mut t = tool();
-    let id = t.push_restored_layer(&one_opaque_at(0), W, H, "first", true, 1.0);
+    let id = t.push_restored_layer(one_opaque_at(0), W, H, "first", true, 1.0);
     assert!(!t.layer_is_empty(index_of(&t, id)), "the early-exit case");
 }
 
@@ -71,7 +71,7 @@ fn opaque_at_pixel_zero_is_not_empty() {
 #[test]
 fn opaque_at_the_very_last_pixel_is_not_empty() {
     let mut t = tool();
-    let id = t.push_restored_layer(&one_opaque_at(PX - 1), W, H, "last", true, 1.0);
+    let id = t.push_restored_layer(one_opaque_at(PX - 1), W, H, "last", true, 1.0);
     assert!(
         !t.layer_is_empty(index_of(&t, id)),
         "the final pixel is in the 4-byte tail after 7 whole words — a scan \
@@ -83,7 +83,7 @@ fn opaque_at_the_very_last_pixel_is_not_empty() {
 #[test]
 fn opaque_at_the_last_word_aligned_pixel_is_not_empty() {
     let mut t = tool();
-    let id = t.push_restored_layer(&one_opaque_at(PX - 2), W, H, "penult", true, 1.0);
+    let id = t.push_restored_layer(one_opaque_at(PX - 2), W, H, "penult", true, 1.0);
     assert!(!t.layer_is_empty(index_of(&t, id)));
 }
 
@@ -92,7 +92,7 @@ fn opaque_at_the_last_word_aligned_pixel_is_not_empty() {
 fn a_single_opaque_pixel_is_found_at_every_position() {
     for i in 0..PX {
         let mut t = tool();
-        let id = t.push_restored_layer(&one_opaque_at(i), W, H, "one", true, 1.0);
+        let id = t.push_restored_layer(one_opaque_at(i), W, H, "one", true, 1.0);
         assert!(
             !t.layer_is_empty(index_of(&t, id)),
             "a lone opaque pixel at index {i} was reported as empty"
@@ -110,7 +110,7 @@ fn opaque_looking_colour_with_zero_alpha_is_still_empty() {
         px[1] = 200;
         px[2] = 50; // fully saturated RGB, alpha stays 0
     }
-    let id = t.push_restored_layer(&v, W, H, "ghost", true, 1.0);
+    let id = t.push_restored_layer(v.clone(), W, H, "ghost", true, 1.0);
     assert!(
         t.layer_is_empty(index_of(&t, id)),
         "RGB must not be mistaken for content"
@@ -122,7 +122,7 @@ fn opaque_looking_colour_with_zero_alpha_is_still_empty() {
 fn the_answer_is_per_layer_not_per_selection() {
     let mut t = tool();
     let photo = t.active_layer_id();
-    let blank = t.push_restored_layer(&[0u8; PX * 4], W, H, "blank", true, 1.0);
+    let blank = t.push_restored_layer(vec![0u8; PX * 4], W, H, "blank", true, 1.0);
 
     let (i_photo, i_blank) = (index_of(&t, photo), index_of(&t, blank));
     assert!(!t.layer_is_empty(i_photo), "photo");
@@ -167,7 +167,7 @@ fn an_index_past_the_end_is_empty() {
 #[test]
 fn it_does_not_mutate_the_document() {
     let mut t = tool();
-    t.push_restored_layer(&one_opaque_at(3), W, H, "x", true, 1.0);
+    t.push_restored_layer(one_opaque_at(3), W, H, "x", true, 1.0);
     // `get_image_data`, not `composite_hash_hex`: the hash is behind the
     // `tiles` feature, and this file must compile in the FEATURE-FREE config
     // too — that is the one `cargo clippy --all-targets` and the pre-push hook

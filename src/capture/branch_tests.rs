@@ -79,7 +79,7 @@ fn build(
     t.begin_layer_restore_keep_history();
     for (png, name, visible, opacity) in layers {
         let (px, w, h) = crate::codec::decode_png(png).unwrap(); // allow: rust-panic
-        t.push_restored_layer(&px, w, h, name, *visible, *opacity);
+        t.push_restored_layer(px.to_vec(), w, h, name, *visible, *opacity);
     }
     t.finish_layer_restore(active);
     for (i, (mask, overlay)) in styles.iter().enumerate() {
@@ -331,4 +331,257 @@ fn a_branch_step_the_frame_already_carries_adds_no_png() {
     );
     assert_eq!(b.composite_slots[1], body, "s2 is new: its one PNG");
     assert_eq!(rgba(&b.steps[0].composite), t.get_image_data());
+}
+
+// ── The op-log resume (ADR-113 §3): the main timeline from the log, the
+// branches from the record ─────────────────────────────────────────────────
+
+#[cfg(feature = "tiles")]
+fn paint(t: &mut ImageHorseTool, x: f64, color: &str) {
+    t.paint_down(x, 6.0, 3.0, color, 1.0, 1.0, "off");
+    t.paint_up();
+    t.recomposite();
+}
+
+/// One content layer, so the op log records it: three strokes, two undone,
+/// a new stroke (the fork) and one more, then an undo, leaving a redo step.
+#[cfg(feature = "tiles")]
+fn logged_forked_history() -> ImageHorseTool {
+    let mut t = ImageHorseTool::new(W, H);
+    t.set_history_forks(true);
+    t.set_oplog_undo(true);
+    t.load_image(&solid([100, 110, 120, 255]));
+    for x in [2.0, 6.0, 10.0] {
+        paint(&mut t, x, "#ff0000");
+    }
+    assert!(t.undo());
+    assert!(t.undo());
+    paint(&mut t, 12.0, "#00ff00"); // the fork: the two undone strokes
+    paint(&mut t, 4.0, "#0000ff");
+    assert!(t.undo());
+    assert_eq!(t.history_branch_count(), 1);
+    assert!(t.oplog_active(), "the scenario runs on the log");
+    t
+}
+
+/// The app's op-log resume: `oplog_restore` from the persisted log, then,
+/// when the record matches it, the record's steps and branches.
+#[cfg(feature = "tiles")]
+fn resume_from_log(t: &ImageHorseTool, f: &Frame3) -> (ImageHorseTool, bool) {
+    let mut r = log_only(t, true);
+    if !r.begin_log_history_restore(&f.canvas, f.undo.len() as u32, f.redo.len() as u32) {
+        return (r, false);
+    }
+    for s in &f.undo {
+        build_step(&mut r, s, &f.masks);
+        assert!(r.stash_live_as_snapshot(1, &s.label));
+    }
+    for s in &f.redo {
+        build_step(&mut r, s, &f.masks);
+        assert!(r.stash_live_as_snapshot(2, &s.label));
+    }
+    for b in &f.branches {
+        for s in &b.steps {
+            build_step(&mut r, s, &f.masks);
+            assert!(r.stash_live_as_snapshot(3, &s.label));
+        }
+        r.add_restored_history_branch(&b.label, b.fork_kind, b.fork_index);
+    }
+    assert!(r.end_log_history_restore());
+    r.finish_history_branch_restore();
+    (r, true)
+}
+
+/// Doc 23 step 3 on the op-log path: the live document and undo stay the
+/// log's, and the record's branch comes back, taking it gives the pixels it
+/// gives in the session that made it.
+#[cfg(feature = "tiles")]
+#[test]
+fn an_op_log_resume_brings_the_records_branches_back_over_the_logs_timeline() {
+    let mut t = logged_forked_history();
+    let f = read_frame(&t.capture_state());
+    let (mut r, took) = resume_from_log(&t, &f);
+    assert!(took, "a record saved with the log matches it");
+    assert_eq!(r.history_branch_count(), 1, "the branch came back");
+    assert_eq!(
+        r.composite_hash_hex(),
+        t.composite_hash_hex(),
+        "the log's live document"
+    );
+    assert!(r.oplog_active(), "the log still drives undo");
+    assert_eq!(
+        (r.undo_count(), r.redo_count()),
+        (t.undo_count(), t.redo_count())
+    );
+    assert_eq!(r.history_labels(), t.history_labels());
+
+    // Undo and redo still go through the log, in step with the snapshots.
+    assert!(t.undo() && r.undo());
+    assert_eq!(r.composite_hash_hex(), t.composite_hash_hex(), "undo");
+    assert!(r.oplog_active(), "undo did not break the log");
+    assert!(t.redo() && t.redo() && r.redo() && r.redo());
+    assert_eq!(r.composite_hash_hex(), t.composite_hash_hex(), "redo");
+
+    let (bt, br) = (branch_ids(&t)[0], branch_ids(&r)[0]);
+    assert!(t.restore_history_branch(bt) && r.restore_history_branch(br));
+    assert_eq!(
+        r.get_image_data(),
+        t.get_image_data(),
+        "the branch's pixels"
+    );
+}
+
+/// A record older than the log (a save still in flight, ADR-113 §3): its
+/// fork positions can't be trusted, so nothing of it is taken, and the
+/// resume is exactly today's.
+#[cfg(feature = "tiles")]
+#[test]
+fn an_op_log_resume_takes_nothing_from_a_record_older_than_the_log() {
+    let mut t = logged_forked_history();
+    let f = read_frame(&t.capture_state());
+    paint(&mut t, 8.0, "#ffffff"); // after the save
+    let (mut r, took) = resume_from_log(&t, &f);
+    assert!(!took, "the record's live document is not the log's");
+    assert_eq!(r.history_branch_count(), 0);
+    assert_eq!(r.composite_hash_hex(), t.composite_hash_hex());
+    assert_eq!(r.undo_count(), t.undo_count(), "undo is the log's");
+    assert!(r.oplog_active());
+
+    // Pixels equal, but more steps than the log holds: refused too.
+    let t = logged_forked_history();
+    let f = read_frame(&t.capture_state());
+    let mut r = log_only(&t, true);
+    let gestures = r.undo_count() as u32;
+    assert!(!r.begin_log_history_restore(&f.canvas, gestures + 1, 0));
+    assert!(
+        r.begin_log_history_restore(&f.canvas, gestures, 0),
+        "as many is fine"
+    );
+    assert!(r.end_log_history_restore());
+}
+
+/// `oplog_restore` alone: what the resume does today.
+#[cfg(feature = "tiles")]
+fn log_only(t: &ImageHorseTool, forks: bool) -> ImageHorseTool {
+    let (base, annotations) = (
+        t.oplog_keyframe_pixels_rgba(0),
+        t.oplog_keyframe_annotations(0),
+    );
+    let frames = t.oplog_encoded_ops(0, t.oplog_op_count() as u32);
+    let mut r = ImageHorseTool::new(1, 1);
+    r.set_history_forks(forks);
+    r.set_oplog_undo(true);
+    assert!(r.oplog_restore(&base, W, H, &annotations, &frames, t.oplog_cursor() as u32));
+    r
+}
+
+/// Forks off, or no log to restore over: nothing begins, nothing changes.
+#[cfg(feature = "tiles")]
+#[test]
+fn the_records_history_goes_over_the_log_only_with_forks_on_and_a_log() {
+    let mut t = logged_forked_history();
+    let f = read_frame(&t.capture_state());
+    let mut off = log_only(&t, false);
+    assert!(!off.begin_log_history_restore(&f.canvas, 0, 0), "forks off");
+    assert!(!off.end_log_history_restore(), "nothing began");
+    assert_eq!(off.composite_hash_hex(), t.composite_hash_hex());
+
+    let mut none = ImageHorseTool::new(1, 1);
+    none.set_history_forks(true);
+    assert!(!none.begin_log_history_restore(&f.canvas, 0, 0), "no log");
+}
+
+/// Rebuilding the record's steps must not write to the log. Each step is
+/// built as the live document for a moment, and every rebuild recomposites;
+/// with the log still recording, a step without the live text read as a
+/// `TextRemove`, and appending it cut the log's redo tail before the user
+/// touched anything (CodeRabbit on #670).
+#[cfg(feature = "tiles")]
+#[test]
+fn an_op_log_resume_leaves_the_log_and_its_redo_tail_as_they_were() {
+    let mut t = ImageHorseTool::new(W, H);
+    t.set_history_forks(true);
+    t.set_oplog_undo(true);
+    t.load_image(&solid([100, 110, 120, 255]));
+    t.add_text_annotation(
+        "Note", 6.0, 20, 20, 20, false, 1, 1, 0.0, 0, 0, 0, 0, 0, 0, 0, 0, "",
+    );
+    t.recomposite();
+    for x in [2.0, 6.0, 10.0] {
+        paint(&mut t, x, "#ff0000");
+    }
+    assert!(t.undo());
+    assert!(t.undo());
+    paint(&mut t, 12.0, "#00ff00"); // the fork
+    paint(&mut t, 4.0, "#0000ff");
+    assert!(t.undo()); // a redo step waiting
+    assert!(t.oplog_active(), "the scenario runs on the log");
+    let f = read_frame(&t.capture_state());
+
+    let (mut r, took) = resume_from_log(&t, &f);
+    assert!(took, "a record saved with the log matches it");
+    assert!(r.oplog_active(), "the log is not broken");
+    assert_eq!(
+        (r.oplog_op_count(), r.oplog_cursor()),
+        (t.oplog_op_count(), t.oplog_cursor()),
+        "the log holds the same ops, cursor in the same place"
+    );
+    assert_eq!(
+        (r.undo_count(), r.redo_count()),
+        (t.undo_count(), t.redo_count())
+    );
+    assert_eq!(r.composite_hash_hex(), t.composite_hash_hex());
+    assert!(t.redo() && r.redo(), "the redo step is still there");
+    assert_eq!(r.composite_hash_hex(), t.composite_hash_hex(), "redo");
+}
+
+/// CodeRabbit on #670: a saved branch that won't rebuild (a damaged PNG)
+/// must not fail the open. The app drops every branch read so far and opens
+/// the saved steps and the live document without them: nothing half-read is
+/// anchored later, and the steps stay as `restore` builds them.
+#[test]
+fn an_abandoned_branch_restore_keeps_the_steps_and_anchors_no_branch() {
+    let t = forked_history(true);
+    let f = read_frame(&t.capture_state());
+    assert_eq!(f.branches.len(), 1, "the frame carries the branch");
+    let whole = restore(&f, |_| {});
+
+    let mut r = ImageHorseTool::new(W, H);
+    r.set_history_forks(true);
+    for s in &f.undo {
+        build_step(&mut r, s, &f.masks);
+        assert!(r.stash_live_as_snapshot(1, &s.label));
+    }
+    for s in &f.redo {
+        build_step(&mut r, s, &f.masks);
+        assert!(r.stash_live_as_snapshot(2, &s.label));
+    }
+    // One branch read whole, then the next one fails after its first step.
+    let b = &f.branches[0];
+    for s in &b.steps {
+        build_step(&mut r, s, &f.masks);
+        assert!(r.stash_live_as_snapshot(3, &s.label));
+    }
+    assert!(r.add_restored_history_branch(&b.label, b.fork_kind, b.fork_index));
+    build_step(&mut r, &b.steps[0], &f.masks);
+    assert!(r.stash_live_as_snapshot(3, "half read"));
+
+    r.abandon_history_branch_restore();
+    let live: Vec<_> = f
+        .live_layer_pngs
+        .iter()
+        .enumerate()
+        .map(|(i, png)| (png.clone(), format!("L{i}"), true, 1.0))
+        .collect();
+    build(&mut r, &live, &f.live_styles, live.len() - 1, &f.masks);
+    r.finish_history_branch_restore();
+
+    assert_eq!(r.history_branch_count(), 0, "no branch came back");
+    assert_eq!(
+        r.get_image_data(),
+        whole.get_image_data(),
+        "same live document"
+    );
+    assert_eq!(r.undo_count(), whole.undo_count(), "the undo steps stay");
+    assert_eq!(r.redo_count(), whole.redo_count(), "the redo steps stay");
 }
