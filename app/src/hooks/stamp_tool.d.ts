@@ -1194,6 +1194,9 @@ declare module "stamp_tool" {
     /** Moves on every history change, recorded or not. Optional for the same
      *  reason as `oplog_is_broken`. */
     oplog_edit_revision?(): number;
+    /** The runtime face a log's Smart strokes would replay without, or
+     *  `""` (PARKING_LOT 12-19-2026). Asked before `oplog_restore_png`. */
+    oplog_smart_stroke_missing_face?(base_annotations: Uint8Array, frames: Uint8Array): string;
     /** 0 = an edit is missing from the log, 1 = covered, 2 = an edit is open.
      *  A full document compare: per save, never per frame. */
     oplog_coverage?(): number;

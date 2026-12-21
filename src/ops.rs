@@ -1564,6 +1564,65 @@ pub fn decode_op_frames(bytes: &[u8]) -> Result<Vec<Op>, OpError> {
     Ok(ops)
 }
 
+/// The first runtime face a log's Smart strokes would replay against without
+/// its bytes, or `None`. PARKING_LOT 12-19-2026 (CodeRabbit on #659).
+///
+/// `Op::SmartStroke` rebuilds its edge map from the composite, text included,
+/// and a text in a face that is not registered is drawn in the embedded Sans.
+/// So a Smart stroke painted near it can replay with other pixels than the
+/// live brush painted, and the composite check cannot see it: it compares the
+/// rebuilt engine with the rebuilt log. The restore asks this after its
+/// bounded font wait and refuses such a log, so the resume uses the working
+/// copy, as it does for any refused log.
+///
+/// Conservative on purpose: any text the log ever holds (the base keyframe's,
+/// then each `TextAdd` / `TextEdit` / `TextFont` in order, even a text removed
+/// later) in a face `registered` says is missing counts, with or without a
+/// Smart stroke near it. A log with no Smart stroke is never refused here.
+pub fn smart_stroke_missing_face(
+    base_texts: &[TextParams],
+    ops: &[Op],
+    registered: impl Fn(&str, bool) -> bool,
+) -> Option<String> {
+    if !ops.iter().any(|op| matches!(op, Op::SmartStroke { .. })) {
+        return None;
+    }
+    let missing = |font: &str, bold: bool| (!registered(font, bold)).then(|| font.to_string());
+    // text id → (face, bold), as replay would hold them.
+    let mut faces: std::collections::HashMap<u32, (String, bool)> =
+        std::collections::HashMap::new();
+    for t in base_texts {
+        if let Some(f) = missing(&t.font_id, t.bold) {
+            return Some(f);
+        }
+        faces.insert(t.id, (t.font_id.clone(), t.bold));
+    }
+    for op in ops {
+        let id = match op {
+            // `font_id` is not on the wire (`#[serde(skip)]`): an edit keeps
+            // the face it had, and a `TextFont` sets it.
+            Op::TextAdd(p) | Op::TextEdit(p) => {
+                faces
+                    .entry(p.id)
+                    .or_insert_with(|| (String::new(), p.bold))
+                    .1 = p.bold;
+                p.id
+            }
+            Op::TextFont { id, font_id } => {
+                faces.entry(*id).or_insert_with(|| (String::new(), false)).0 = font_id.clone();
+                *id
+            }
+            _ => continue,
+        };
+        if let Some((font, bold)) = faces.get(&id) {
+            if let Some(f) = missing(font, *bold) {
+                return Some(f);
+            }
+        }
+    }
+    None
+}
+
 /// Serialize the parts of a base/keyframe snapshot that flat pixels can't
 /// carry: the annotation lists AND the Canvas metadata (postcard,
 /// version-prefixed).
