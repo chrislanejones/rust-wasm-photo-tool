@@ -490,3 +490,47 @@ fn the_records_history_goes_over_the_log_only_with_forks_on_and_a_log() {
     none.set_history_forks(true);
     assert!(!none.begin_log_history_restore(&f.canvas, 0, 0), "no log");
 }
+
+/// Rebuilding the record's steps must not write to the log. Each step is
+/// built as the live document for a moment, and every rebuild recomposites;
+/// with the log still recording, a step without the live text read as a
+/// `TextRemove`, and appending it cut the log's redo tail before the user
+/// touched anything (CodeRabbit on #670).
+#[cfg(feature = "tiles")]
+#[test]
+fn an_op_log_resume_leaves_the_log_and_its_redo_tail_as_they_were() {
+    let mut t = ImageHorseTool::new(W, H);
+    t.set_history_forks(true);
+    t.set_oplog_undo(true);
+    t.load_image(&solid([100, 110, 120, 255]));
+    t.add_text_annotation(
+        "Note", 6.0, 20, 20, 20, false, 1, 1, 0.0, 0, 0, 0, 0, 0, 0, 0, 0, "",
+    );
+    t.recomposite();
+    for x in [2.0, 6.0, 10.0] {
+        paint(&mut t, x, "#ff0000");
+    }
+    assert!(t.undo());
+    assert!(t.undo());
+    paint(&mut t, 12.0, "#00ff00"); // the fork
+    paint(&mut t, 4.0, "#0000ff");
+    assert!(t.undo()); // a redo step waiting
+    assert!(t.oplog_active(), "the scenario runs on the log");
+    let f = read_frame(&t.capture_state());
+
+    let (mut r, took) = resume_from_log(&t, &f);
+    assert!(took, "a record saved with the log matches it");
+    assert!(r.oplog_active(), "the log is not broken");
+    assert_eq!(
+        (r.oplog_op_count(), r.oplog_cursor()),
+        (t.oplog_op_count(), t.oplog_cursor()),
+        "the log holds the same ops, cursor in the same place"
+    );
+    assert_eq!(
+        (r.undo_count(), r.redo_count()),
+        (t.undo_count(), t.redo_count())
+    );
+    assert_eq!(r.composite_hash_hex(), t.composite_hash_hex());
+    assert!(t.redo() && r.redo(), "the redo step is still there");
+    assert_eq!(r.composite_hash_hex(), t.composite_hash_hex(), "redo");
+}

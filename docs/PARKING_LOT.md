@@ -4,6 +4,23 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — Time Machine restore: CodeRabbit's minor findings on #670 (filed 12-21-2026)
+
+CodeRabbit's first full review of #670 (TM 3/3, head `e743e275`). Its three
+major findings were fixed in #670 before the merge: the op log no longer
+records while the record's steps are rebuilt (it cut the redo tail), a
+branch that won't build opens the photo on the log alone, and with the
+Beta off no branch is decoded. Parked 12-21-2026 when Chris chose to fix
+those three first; all Beta-only (History forks on):
+
+| Finding | Where | Needs |
+| --- | --- | --- |
+| A record capped shorter than the log hides the older log steps' labels in History after the branches come in: `history_labels()` stops synthesizing the log timeline once a snapshot stack is non-empty, while `undo_count()` still counts them. Undo still reaches them | `restoreLayerStack.ts` `restoreSavedSteps` over the log; `src/lib.rs` `history_labels` | Merge the log-only labels around the imported suffix |
+| A record saved just before a pixel-neutral stroke (same color inside an opaque area) passes `begin_log_history_restore`: counts fit and the canvas matches, but its steps are one gesture behind the log | `src/history.rs` `begin_log_history_restore` | Check the record's log position (cursor or op count), not only counts and pixels |
+| A failed gallery switch can leave the incoming log's document in the engine under the outgoing photo's save marker | `useEngineCore.ts` op-log resume | Narrowed by the fix above (an optional branch can no longer fail the load); a load that fails after `restoreOplog` still needs the marker and the document kept together |
+| `editArchive.budget.test.ts` reuses one wasm instance across cases (`initSync` returns the first), so later cases' memory is cumulative | the opt-in 24 MP benchmark | A distinct module tag per case, or one process per case |
+| `time-machine-rollback.spec.ts` step 4 can reopen the injected archive instead of a record v10.3 wrote | `e2e/archive/time-machine-rollback.spec.ts:299` | A distinguishing edit in v10.3, then wait for it in IndexedDB |
+
 ## OPEN — Export does not hold on to the photo it was handed (filed 12-21-2026)
 
 CodeRabbit on #694 (the full-screen Gallery), a Minor architecture finding,

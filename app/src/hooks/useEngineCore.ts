@@ -23,6 +23,7 @@ import type { ImageHorseTool, UiStateCapture } from "stamp_tool";
 import { loadPhotoEdit, type SavedEdit } from "@/lib/editPersistence";
 import { onOplogFlush } from "@/lib/oplogPersistence";
 import { checkBuildSkew } from "@/lib/pwa/skew";
+import { logDiagnostic } from "@/lib/diagnosticsLog";
 import { isV7Saved, restoreBranchesOverLog, restoreLayerStack, restoreSavedBranches, restoreSavedSteps, restoreStoredText } from "@/lib/restoreLayerStack";
 import {
   blitLiveEngine,
@@ -678,9 +679,15 @@ export function useEngineCore(
       if ((await restoreOplog(tool, photoId)) !== "restored") return false;
       // The Time Machine (ADR-113 §3): the log is the main timeline, the saved
       // record the branches. Beta off, or no branches saved: nothing read.
+      // Optional: a failed read opens the photo on the log alone, as with the
+      // Beta off (`restoreBranchesOverLog` handles a branch that won't build).
       if (isHistoryForksEnabled()) {
-        const saved = await loadPhotoEdit(opts?.photoId ?? photoId);
-        if (saved?.branches?.length) await restoreBranchesOverLog(tool, saved, decodePngToRgba);
+        try {
+          const saved = await loadPhotoEdit(opts?.photoId ?? photoId);
+          if (saved?.branches?.length) await restoreBranchesOverLog(tool, saved, decodePngToRgba);
+        } catch (err) {
+          logDiagnostic("WASM_ENGINE", `Time Machine: the saved branches could not be read (${err instanceof Error ? err.message : String(err)}); opening without them.`);
+        }
       }
       toolRef.current = tool;
       setEngineDocument(opts?.photoId ?? photoId);
