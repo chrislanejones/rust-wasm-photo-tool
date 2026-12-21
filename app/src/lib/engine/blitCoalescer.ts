@@ -21,6 +21,7 @@
 export const BLIT_CAN_WAIT_FOR: ReadonlySet<string> = new Set([
   "capture_ui_state",
   "photo_bounds",
+  "export_bounds",
   "oplog_is_broken",
   "content_layer_count",
   "get_shape_annotations",

@@ -1,6 +1,6 @@
 // What document size makes the PHOTO land on the size the user typed.
 //
-// The Resize field shows the photo's dimensions (`photo_bounds`), but
+// The Resize field shows the photo's dimensions (`export_bounds`), but
 // `resize_with_filter` scales the whole DOCUMENT — artboard border included —
 // and maps each layer's opaque rect through the same scale. Passing the typed
 // size straight through therefore shrank the photo by the border's share:
@@ -13,7 +13,7 @@
 // photo is exactly the typed size. The border scales with the photo; the
 // saved file excludes it either way.
 
-import { KB } from "@/lib/format";
+import { formatBytes } from "@/lib/format";
 
 export interface Rect {
   x: number;
@@ -64,6 +64,8 @@ export function documentSizeForPhoto(
 
 /** Why an Apply did not change the stored file, in one sentence. */
 export function keptOriginalMessage(newBytes: number, oldBytes: number): string {
-  const kb = (b: number) => `${Math.max(1, Math.round(b / KB))} KB`;
-  return `Not applied: the new file would be ${kb(newBytes)}, bigger than the ${kb(oldBytes)} it is now.`;
+  const [a, b] = [formatBytes(newBytes) ?? "0 B", formatBytes(oldBytes) ?? "0 B"];
+  // Two sizes that round alike ("1 KB, bigger than the 1 KB") say nothing.
+  const [next, now] = a === b ? [`${newBytes.toLocaleString("en-US")} B`, `${oldBytes.toLocaleString("en-US")} B`] : [a, b];
+  return `Not applied: the new file would be ${next}, bigger than the ${now} it is now.`;
 }

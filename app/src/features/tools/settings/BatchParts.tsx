@@ -248,6 +248,10 @@ export function KeepOrWidthSlider({
       unit="px"
       presets={[0, ...widths]}
       variant="numbers"
+      // A width is four or five digits beside "px": the 48px box cut a
+      // four-digit one (1600 read "160", 12-18-2026). Every caller has the
+      // row alone in its cluster.
+      wideValue
       renderPreset={(w) => (
         <span className="font-mono text-2xs text-theme-foreground">{w === 0 ? "Keep" : w}</span>
       )}

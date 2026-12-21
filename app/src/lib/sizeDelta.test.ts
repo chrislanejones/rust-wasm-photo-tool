@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoCompressedPatch, sizeDeltaPercent } from "./sizeDelta";
+import { autoCompressedPatch, savedFileSize, sizeDeltaPercent } from "./sizeDelta";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 
 describe("sizeDeltaPercent", () => {
@@ -44,5 +44,28 @@ describe("autoCompressedPatch", () => {
     expect(
       autoCompressedPatch(photo, file, "k", thumb, { width: 1, height: 1, quality: 70 }).encodeQuality,
     ).toBeUndefined();
+  });
+});
+
+describe("savedFileSize", () => {
+  const photo = { byteSize: 15_000, originalByteSize: 20_000, originalKey: "k", uploadKey: "k", workingWidth: 600, workingHeight: 400 };
+  const same = { width: 600, height: 400 };
+
+  it("is the saved file while that file is the picture", () => {
+    expect(savedFileSize(photo, same, false)).toBe(15_000);
+    expect(savedFileSize(photo, same, true)).toBe(15_000);
+    // A PNG with clear margins measures smaller than its file from the start.
+    expect(savedFileSize(photo, { width: 500, height: 300 }, false)).toBe(15_000);
+  });
+
+  it("is unknown once the picture has another size: a cut, a crop, an undone resize", () => {
+    expect(savedFileSize(photo, { width: 1200, height: 800 }, true)).toBeNull();
+  });
+
+  it("is never a new canvas's blank page, until the drawing is saved", () => {
+    const canvas = { ...photo, byteSize: 349, originalByteSize: 0 };
+    expect(savedFileSize(canvas, same, false)).toBe(349);
+    expect(savedFileSize(canvas, same, true)).toBeNull();
+    expect(savedFileSize({ ...canvas, byteSize: 2_000, originalKey: "saved" }, same, true)).toBe(2_000);
   });
 });

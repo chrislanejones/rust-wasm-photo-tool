@@ -310,7 +310,31 @@ use serde::{Deserialize, Serialize};
 ///     (text alphas, shape alphas), read as a tail after v17's, so an empty
 ///     tail is a v17-or-older blob: all opaque. Sixteen is serde's tuple
 ///     limit; a nineteenth version that needs room nests its tail.
-pub const OP_FORMAT_VERSION: u8 = 18;
+///
+/// **19** — the SMART BRUSH's containment (ADR-116). A Smart Brush stroke used
+/// to record as a plain [`Op::Stroke`], so replay (op-log undo past it, or a
+/// reload) redrew it as a Regular Brush stroke that spilled past the edges it
+/// had stopped at.
+///
+///   * One APPENDED variant, [`Op::SmartStroke`] (index 30): `Stroke`'s
+///     points and brush, plus the strength and the Canvas it was painted
+///     over. The edge map is RECOMPUTED on replay from the document as it
+///     stood before the op, through the same `paint::smart_edge_cost` and
+///     `paint::smart_dab_coverage` the live brush calls.
+///   * No existing variant changes or moves; `Op::Stroke` still records
+///     every Regular Brush stroke, byte for byte as v18 wrote it; the
+///     annotation tuple gains no element (the nesting rule above is not
+///     needed yet).
+///   * A new number, not an append to 18, for the reason given at 13: a
+///     shipped v18 build that meets a v19 log fails as
+///     `UnsupportedVersion(19)`, rejects the log and falls back to the
+///     archive, which opens with the edit (the rollback drill in
+///     `e2e/archive/rollback-drill-v19.spec.ts`).
+///
+/// A v18-or-older log has no `SmartStroke`; its Smart strokes, if any, were
+/// recorded as `Stroke` and still replay as one (what those bytes say).
+/// Pinned by `tests/oplog_v19_smart_stroke.rs` on real v18 bytes.
+pub const OP_FORMAT_VERSION: u8 = 19;
 
 /// Number of ops between keyframe snapshots. Replay restores the nearest
 /// keyframe at or before the target, then applies the remainder.
@@ -1298,6 +1322,23 @@ pub enum Op {
     /// [`ShapeParams::a`] means `ShapeAdd`/`ShapeEdit` cannot carry it.
     /// Appended after [`Op::TextColorAlpha`] (index 29).
     ShapeStrokeAlpha { id: u32, a: u8 },
+    /// v19 (ADR-116) — a SMART BRUSH stroke (paint or erase): everything
+    /// [`Op::Stroke`] carries, plus what contained it. `strength` is the edge
+    /// threshold the Smart Brush ran at; the edge map itself is NOT stored but
+    /// recomputed on replay from the document's composite as it stood before
+    /// this op (the same input the live brush read, `paint_begin`), through
+    /// the same `paint::smart_edge_cost`. `canvas` is the Canvas fill it was
+    /// painted over: the log keeps the Canvas as unversioned metadata
+    /// (ADR-016), so without it a later recolor would move the edges replay
+    /// reads at the photo's border. Appended after [`Op::ShapeStrokeAlpha`]
+    /// (index 30); `Op::Stroke` is unchanged and still records every Regular
+    /// Brush stroke.
+    SmartStroke {
+        points: Vec<(f64, f64)>,
+        brush: Brush,
+        strength: u8,
+        canvas: Option<CanvasParams>,
+    },
 }
 
 impl Op {
@@ -1306,8 +1347,8 @@ impl Op {
     /// whichever undo engine is live.
     pub fn label(&self) -> &'static str {
         match self {
-            Op::Stroke { brush, .. } if brush.erase => "Erase",
-            Op::Stroke { .. } => "Paint",
+            Op::Stroke { brush, .. } | Op::SmartStroke { brush, .. } if brush.erase => "Erase",
+            Op::Stroke { .. } | Op::SmartStroke { .. } => "Paint",
             Op::FillRegion { .. } => "Fill",
             Op::Blur { .. } => "Blur",
             Op::Levels(_) => "Levels",
@@ -1521,6 +1562,65 @@ pub fn decode_op_frames(bytes: &[u8]) -> Result<Vec<Op>, OpError> {
         at += len;
     }
     Ok(ops)
+}
+
+/// The first runtime face a log's Smart strokes would replay against without
+/// its bytes, or `None`. PARKING_LOT 12-19-2026 (CodeRabbit on #659).
+///
+/// `Op::SmartStroke` rebuilds its edge map from the composite, text included,
+/// and a text in a face that is not registered is drawn in the embedded Sans.
+/// So a Smart stroke painted near it can replay with other pixels than the
+/// live brush painted, and the composite check cannot see it: it compares the
+/// rebuilt engine with the rebuilt log. The restore asks this after its
+/// bounded font wait and refuses such a log, so the resume uses the working
+/// copy, as it does for any refused log.
+///
+/// Conservative on purpose: any text the log ever holds (the base keyframe's,
+/// then each `TextAdd` / `TextEdit` / `TextFont` in order, even a text removed
+/// later) in a face `registered` says is missing counts, with or without a
+/// Smart stroke near it. A log with no Smart stroke is never refused here.
+pub fn smart_stroke_missing_face(
+    base_texts: &[TextParams],
+    ops: &[Op],
+    registered: impl Fn(&str, bool) -> bool,
+) -> Option<String> {
+    if !ops.iter().any(|op| matches!(op, Op::SmartStroke { .. })) {
+        return None;
+    }
+    let missing = |font: &str, bold: bool| (!registered(font, bold)).then(|| font.to_string());
+    // text id → (face, bold), as replay would hold them.
+    let mut faces: std::collections::HashMap<u32, (String, bool)> =
+        std::collections::HashMap::new();
+    for t in base_texts {
+        if let Some(f) = missing(&t.font_id, t.bold) {
+            return Some(f);
+        }
+        faces.insert(t.id, (t.font_id.clone(), t.bold));
+    }
+    for op in ops {
+        let id = match op {
+            // `font_id` is not on the wire (`#[serde(skip)]`): an edit keeps
+            // the face it had, and a `TextFont` sets it.
+            Op::TextAdd(p) | Op::TextEdit(p) => {
+                faces
+                    .entry(p.id)
+                    .or_insert_with(|| (String::new(), p.bold))
+                    .1 = p.bold;
+                p.id
+            }
+            Op::TextFont { id, font_id } => {
+                faces.entry(*id).or_insert_with(|| (String::new(), false)).0 = font_id.clone();
+                *id
+            }
+            _ => continue,
+        };
+        if let Some((font, bold)) = faces.get(&id) {
+            if let Some(f) = missing(font, *bold) {
+                return Some(f);
+            }
+        }
+    }
+    None
 }
 
 /// Serialize the parts of a base/keyframe snapshot that flat pixels can't
@@ -2092,6 +2192,100 @@ fn build_text_tile(t: &TextParams) -> (Vec<u8>, u32, u32, i32, i32) {
 
 // ── Applying ops ─────────────────────────────────────────────────────────────
 
+/// A brush stroke, Regular (`smart: None`, [`Op::Stroke`]) or Smart
+/// (`Some((strength, canvas))`, [`Op::SmartStroke`]), through the live brush's
+/// own kernels: `segment_dab_centers` for placement, `dab_coverage` or
+/// `smart_dab_coverage` per dab, `composite_stroke_bbox` once at the end.
+fn apply_stroke(
+    doc: &mut Document,
+    points: &[(f64, f64)],
+    brush: &Brush,
+    smart: Option<(u8, Option<CanvasParams>)>,
+) {
+    let w = doc.width();
+    let h = doc.height();
+    if w == 0 || h == 0 || points.is_empty() {
+        return;
+    }
+    let wi = w as i32;
+    let hi = h as i32;
+    let n = (w as usize) * (h as usize);
+    // Smart: the edges the live brush read in `paint_begin` — the composite
+    // as it stood before this stroke — through the same cost-map function.
+    // The document here IS that state (replay is in order); only the Canvas
+    // is taken from the op, because the log keeps the Canvas as unversioned
+    // metadata (ADR-016) and today's fill need not be the one painted over.
+    let mut smart = smart.map(|(strength, canvas)| {
+        let today = std::mem::replace(&mut doc.canvas, canvas);
+        let before = doc.composite_flat();
+        doc.canvas = today;
+        let cost = crate::paint::smart_edge_cost(&before, w as usize, h as usize);
+        (strength, cost, Vec::new(), vec![false; n], Vec::new())
+    });
+    // Whole-stroke coverage, then ONE composite over the union bbox —
+    // provably identical to the live brush's incremental recomposites: the
+    // composite is a pure function of (base, final coverage) at every pixel.
+    // Plain coverage also max-combines (order/duplicate insensitive); Smart
+    // coverage does not (each dab rolls back to the coverage before it), so
+    // dabs go in the live stroke's own order either way.
+    let mut cov = vec![0u8; n];
+    let mut bbox: Option<(i32, i32, i32, i32)> = None;
+    let mut dab = |cx: f64, cy: f64, cov: &mut [u8]| match smart.as_mut() {
+        None => crate::paint::dab_coverage(cov, wi, hi, cx, cy, brush.radius, brush.hardness),
+        Some((strength, cost, prev, reach, stack)) => crate::paint::smart_dab_coverage(
+            cov,
+            wi,
+            hi,
+            cx,
+            cy,
+            brush.radius,
+            brush.hardness,
+            cost,
+            *strength,
+            crate::paint::SmartScratch { prev, reach, stack },
+        ),
+    };
+    let merge = |bb: (i32, i32, i32, i32), bbox: &mut Option<(i32, i32, i32, i32)>| {
+        *bbox = Some(match *bbox {
+            None => bb,
+            Some(a) => (a.0.min(bb.0), a.1.min(bb.1), a.2.max(bb.2), a.3.max(bb.3)),
+        });
+    };
+    // The down-point dab, then each painted segment — the same call sequence
+    // as paint_down + paint_move (stabilizer already resolved: `points` is the
+    // painted polyline).
+    if let Some(bb) = dab(points[0].0, points[0].1, &mut cov) {
+        merge(bb, &mut bbox);
+    }
+    for k in 1..points.len() {
+        let (x0, y0) = points[k - 1];
+        let (x1, y1) = points[k];
+        for (cx, cy) in crate::paint::segment_dab_centers(x0, y0, x1, y1, brush.radius) {
+            if let Some(bb) = dab(cx, cy, &mut cov) {
+                merge(bb, &mut bbox);
+            }
+        }
+    }
+    if let Some((min_x, min_y, max_x, max_y)) = bbox {
+        let mut flat = doc.pixels_flat();
+        let base = flat.clone();
+        crate::paint::composite_stroke_bbox(
+            &mut flat,
+            &base,
+            &cov,
+            wi,
+            min_x,
+            min_y,
+            max_x,
+            max_y,
+            (brush.r, brush.g, brush.b),
+            brush.opacity,
+            brush.erase,
+        );
+        doc.pixels.blit_from_flat(&flat, w, h);
+    }
+}
+
 /// Apply a single op to a document. Pixel ops route through the engine's own
 /// kernels (see the module doc, "Apply fidelity").
 pub fn apply(op: &Op, doc: &mut Document) {
@@ -2149,77 +2343,13 @@ pub fn apply(op: &Op, doc: &mut Document) {
                 }
             });
         }
-        Op::Stroke { points, brush } => {
-            let w = doc.width();
-            let h = doc.height();
-            if w == 0 || h == 0 || points.is_empty() {
-                return;
-            }
-            let wi = w as i32;
-            let hi = h as i32;
-            // Whole-stroke coverage, then ONE composite over the union bbox —
-            // provably identical to the live brush's incremental
-            // recomposites: coverage max-combines (order/duplicate
-            // insensitive) and the composite is a pure function of
-            // (base, final coverage) at every pixel.
-            let mut cov = vec![0u8; (w as usize) * (h as usize)];
-            let mut bbox: Option<(i32, i32, i32, i32)> = None;
-            let merge = |bb: (i32, i32, i32, i32), bbox: &mut Option<(i32, i32, i32, i32)>| {
-                *bbox = Some(match *bbox {
-                    None => bb,
-                    Some(a) => (a.0.min(bb.0), a.1.min(bb.1), a.2.max(bb.2), a.3.max(bb.3)),
-                });
-            };
-            // The down-point dab, then each painted segment — the same call
-            // sequence as paint_down + paint_move (stabilizer already
-            // resolved: `points` is the painted polyline).
-            if let Some(bb) = crate::paint::dab_coverage(
-                &mut cov,
-                wi,
-                hi,
-                points[0].0,
-                points[0].1,
-                brush.radius,
-                brush.hardness,
-            ) {
-                merge(bb, &mut bbox);
-            }
-            for k in 1..points.len() {
-                let (x0, y0) = points[k - 1];
-                let (x1, y1) = points[k];
-                for (cx, cy) in crate::paint::segment_dab_centers(x0, y0, x1, y1, brush.radius) {
-                    if let Some(bb) = crate::paint::dab_coverage(
-                        &mut cov,
-                        wi,
-                        hi,
-                        cx,
-                        cy,
-                        brush.radius,
-                        brush.hardness,
-                    ) {
-                        merge(bb, &mut bbox);
-                    }
-                }
-            }
-            if let Some((min_x, min_y, max_x, max_y)) = bbox {
-                let mut flat = doc.pixels_flat();
-                let base = flat.clone();
-                crate::paint::composite_stroke_bbox(
-                    &mut flat,
-                    &base,
-                    &cov,
-                    wi,
-                    min_x,
-                    min_y,
-                    max_x,
-                    max_y,
-                    (brush.r, brush.g, brush.b),
-                    brush.opacity,
-                    brush.erase,
-                );
-                doc.pixels.blit_from_flat(&flat, w, h);
-            }
-        }
+        Op::Stroke { points, brush } => apply_stroke(doc, points, brush, None),
+        Op::SmartStroke {
+            points,
+            brush,
+            strength,
+            canvas,
+        } => apply_stroke(doc, points, brush, Some((*strength, *canvas))),
         Op::Blur {
             points,
             radius,
@@ -2957,6 +3087,25 @@ mod tests {
             Op::Stroke {
                 points: vec![(1.0, 2.0), (3.5, 4.5)],
                 brush: test_brush(),
+            },
+            Op::SmartStroke {
+                points: vec![(1.0, 2.0), (3.5, 4.5)],
+                brush: test_brush(),
+                strength: 128,
+                canvas: Some(CanvasParams {
+                    r: 1,
+                    g: 2,
+                    b: 3,
+                    a: 255,
+                    visible: true,
+                    opacity: 0.5,
+                }),
+            },
+            Op::SmartStroke {
+                points: vec![(0.0, 0.0)],
+                brush: test_brush(),
+                strength: 0,
+                canvas: None,
             },
             Op::FillRegion {
                 rect: Rect {
@@ -4982,8 +5131,8 @@ mod v2_migration_tests {
         let blob = encode_annotations(&[], &[a_styled_star(2), a_shape(3)], None);
         assert_eq!(blob[0], OP_FORMAT_VERSION, "writes the current version");
         assert_eq!(
-            OP_FORMAT_VERSION, 18,
-            "18 adds text fill and shape stroke alpha (ADR-114); earlier op indices stay fixed"
+            OP_FORMAT_VERSION, 19,
+            "19 adds Op::SmartStroke (ADR-116); earlier op indices stay fixed"
         );
         let (_, shapes, _) = decode_annotations(&blob).unwrap(); // allow: rust-panic
         assert_eq!(
@@ -5169,6 +5318,24 @@ mod v2_migration_tests {
             idx(&Op::ShapeStrokeAlpha { id: 1, a: 0 }),
             29,
             "ShapeStrokeAlpha (v18)"
+        );
+        assert_eq!(
+            idx(&Op::SmartStroke {
+                points: vec![],
+                brush: Brush {
+                    r: 0,
+                    g: 0,
+                    b: 0,
+                    radius: 1.0,
+                    hardness: 1.0,
+                    opacity: 1.0,
+                    erase: false,
+                },
+                strength: 0,
+                canvas: None,
+            }),
+            30,
+            "SmartStroke (v19)"
         );
     }
 

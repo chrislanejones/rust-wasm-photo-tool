@@ -65,6 +65,12 @@ export function formatCarriesAlpha(format: ExportFormat): boolean {
   return ALPHA_CAPABLE_FORMATS.has(format);
 }
 
+/** Whether any pixel of straight-alpha RGBA is see-through. */
+export function hasTransparency(pixels: Uint8Array | Uint8ClampedArray): boolean {
+  for (let i = 3; i < pixels.length; i += 4) if (pixels[i] !== 255) return true;
+  return false;
+}
+
 /** The color a transparent pixel becomes in a format that cannot store one.
  *
  *  WHITE, deliberately. The browser's own answer is opaque BLACK — measured,

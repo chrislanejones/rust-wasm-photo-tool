@@ -270,7 +270,7 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
         const l = lookOf(active.id);
         const base = { id: active.id, name: active.name, before: active.byteSize, after: null, limit: underBytes(l) };
         try {
-          const b = await tool.photo_bounds();
+          const b = await tool.export_bounds();
           const docW = await tool.width();
           const docH = await tool.height();
           const bounds =

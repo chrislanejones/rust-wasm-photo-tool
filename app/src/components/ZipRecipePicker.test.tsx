@@ -3,7 +3,7 @@
 // Export › Recipe (Night 3, export recipes): the examples, Edit — a copy of a
 // built-in, a saved one updated in place — and the rows that say what a
 // recipe changes before anything is written. A recipe is settings only.
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterAll, afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
@@ -75,6 +75,10 @@ it("on All images: the rule, and how many photos an exact size crops", () => {
   expect(rows("Batch settings").slice(0, 3)).toEqual(["Format: JPEG → WebP", "Size: 1200 px wide", "Quality: 75 → 80"]);
   fireEvent.change(screen.getByLabelText("Recipe"), { target: { value: "r-portrait" } });
   expect(rows("Batch settings").slice(0, 3)).toEqual(["Format: JPEG", "Size: 1080×1350", "Crop: 2 of 2, from the center"]);
+  // Some ticked: the count is of the photos in the ZIP, not the gallery.
+  cleanup();
+  render(<ZipRecipePicker zipFormat="jpeg" zipPhotos={[photo("b", 800, 600)]} />, { wrapper: TooltipProvider });
+  expect(rows("Batch settings")[2]).toBe("Crop: 1 of 1, from the center");
 });
 
 it("Edit on an example saves an edited copy under Saved; the example stays as it was", () => {
