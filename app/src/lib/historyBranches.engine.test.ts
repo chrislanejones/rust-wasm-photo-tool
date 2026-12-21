@@ -6,7 +6,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
-import { decodeCapture } from "./editPersistence";
+import { decodeArchive, encodeArchive } from "./editArchive";
+import { decodeCapture, type CapturedState } from "./editPersistence";
 
 const WASM = path.resolve(__dirname, "../../..", "pkg/stamp_tool_bg.wasm");
 
@@ -97,6 +98,39 @@ describe("the capture carries the Time Machine branches", () => {
     const t = forked(false);
     const cap = decodeCapture(t.capture_state());
     expect("branches" in cap).toBe(false);
+    t.free();
+  });
+});
+
+/** The cloud leg's archive for a capture, as `useEditPersistence` writes it. */
+const archive = (cap: CapturedState) =>
+  encodeArchive(
+    cap.canvasW, cap.canvasH, cap.canvasPng, cap.undoStack, cap.redoStack,
+    JSON.stringify(cap.annotations), JSON.stringify(cap.shapes), cap.layers, cap.activeLayerId, cap.exportQuality,
+    cap.branches,
+  );
+
+describe("the archive carries the Time Machine branches (doc 23 step 2)", () => {
+  it("the cloud archive gives back the branches the capture had, pixels shared with the steps", () => {
+    const t = forked(true);
+    const cap = decodeCapture(t.capture_state());
+    const e = decodeArchive(archive(cap));
+    expect(e.branches).toEqual(cap.branches);
+    // The branch's masked layer is the live mask's object, as in the capture.
+    expect(e.branches![0].steps[0].layers![1].mask).toBe(e.layers![1].mask);
+    t.free();
+  });
+
+  it("with the Beta off the archive is the one this capture always made: no BRCH", () => {
+    const t = forked(false);
+    const cap = decodeCapture(t.capture_state());
+    expect(cap.branches).toBeUndefined();
+    const a = archive(cap);
+    expect(decodeArchive(a).branches).toBeUndefined();
+    expect(a).toEqual(encodeArchive(
+      cap.canvasW, cap.canvasH, cap.canvasPng, cap.undoStack, cap.redoStack,
+      JSON.stringify(cap.annotations), JSON.stringify(cap.shapes), cap.layers, cap.activeLayerId, cap.exportQuality,
+    ));
     t.free();
   });
 });

@@ -76,12 +76,23 @@ export function hasLayerStyles(live: PersistedLayer[], steps: SnapEntry[]): bool
   return live.some(styled) || steps.some((s) => (s.layers ?? []).some(styled));
 }
 
+/** Masks listed once by identity: each one's slot in a MASK block's list. A
+ *  BRCH section after the block continues the same list (ADR-113). */
+export interface MaskList {
+  masks: Uint8Array[];
+  at: Map<Uint8Array, number>;
+}
+
 /** The MASK block for `live` and the steps' layers, `readLayerStyles`'
  *  layout. Masks are listed once by identity, the way the capture and the
- *  reader hand them out. */
-export function writeLayerStyles(live: PersistedLayer[], steps: SnapEntry[]): Uint8Array {
-  const masks: Uint8Array[] = [];
-  const at = new Map<Uint8Array, number>();
+ *  reader hand them out. `list`, when given, is filled with the block's
+ *  masks, for a branch section to name. */
+export function writeLayerStyles(
+  live: PersistedLayer[],
+  steps: SnapEntry[],
+  list: MaskList = { masks: [], at: new Map() },
+): Uint8Array {
+  const { masks, at } = list;
   const parts: Uint8Array[] = [];
   const u32 = (v: number) => {
     const b = new Uint8Array(4);
