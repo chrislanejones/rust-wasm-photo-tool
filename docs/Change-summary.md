@@ -12927,3 +12927,18 @@ Verification: #674, #677, #679 and #688 each merged with `CI gate` green; #677's
 Engine: `capture_state` carries branches (#668); `begin_log_history_restore`, `end_log_history_restore`, `abandon_history_branch_restore`, `stash_live_as_snapshot(3, …)`, `add_restored_history_branch`, `finish_history_branch_restore` (#670); `oplog_smart_stroke_missing_face` (#691). Op log v19, no Dexie change, prefs format 3. Edit archive writer v6 with the optional BRCH section. `.ihorse` stays version 1.
 
 Verification: every PR merged with `CI gate` green. #670's gate L3 **PASS** (40m 6s, after the re-review fixes), #689's and #705's L1 **PASS**. Trail data: the squash merges since v10.6's commit were cached through the REST API.
+
+## v10.8 Change Summary — 2026-12-21
+
+**Every layered-file viewer on the site opens Gifts at the Manger, the 15-layer nativity from the home page.**
+
+| Area | Change |
+| --- | --- |
+| .ora pages and the PSD viewer | `/openraster`, `/what-is-ora`, `/ora-to-png` and `/ora-to-psd` fetch `samples/gifts-at-the-manger.ora` (8.8 MB, the editor's own Export as .ora of the .psd, 15 layers). `/psd-viewer` fetches `gifts-at-the-manger.psd`, the home page's file. The sunset drawn in the tab (`makeSample` in `marketing/src/lib/ora.ts`) is gone. |
+| `/ihorse` | Opens `samples/gifts-at-the-manger.ihorse` (12.2 MB, 1536 × 1024, 18 layers, 6 objects): the 15 scene layers, Warm tone (a copy of the night sky with an orange overlay, softly masked away over the riders), Notes (2 texts, an arrow, 2 pins) and the hidden Private notes. Download the sample names it `Gifts-at-the-Manger.ihorse`. |
+| Sample script | `pnpm sample:ihorse nativity` opens the .psd in the production editor, clicks Export as .ora, adds the project layers through the engine and clicks Save project. `pnpm sample:ihorse` still writes the landscape project behind the editor's Settings › Explore a sample project; that file is unchanged. |
+| Page speed and the loader | The .ora, .psd and .ihorse viewers fetch their sample after the page's `load` event and an idle moment (`marketing/src/lib/afterLoad.ts`), never with the page; the home page's panel still fetches when it scrolls into view. Measured on a 20 Mbps line, `load` and LCP are the same with the sample allowed as with it blocked (about 0.2 s). Each viewer's loader plays for 3 s from when it comes on screen (`useSampleIntro`), its bar filling once (`ViewerLoading` `fillFrom`, `.vl--fill`), however fast the sample came; a file the visitor opens skips it. |
+| Tests | `app/src/lib/ihorse/sample.test.ts` checks the nativity project's shape. `marketing/e2e/ihorse.spec.ts` follows the new sample; its "drawn here matches As saved" bound is 3 levels, not 2, because 18 stacked layers each round once (measured: 289 of 535,680 values off by 3, none by more). Two new cases: the viewers ask for their sample only after the page has loaded, and a viewer scrolled into view plays its loader for 3 s. |
+
+No app, engine or format change. `.ihorse` stays version 1.
+

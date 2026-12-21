@@ -6,7 +6,6 @@ import {
   makeOra,
   makePng,
   makePsd,
-  makeSample,
   parseOra,
   releaseOra,
   safeName,
@@ -15,6 +14,8 @@ import {
   type OraLayer,
 } from "../lib/ora";
 import { parsePsd } from "../lib/psd";
+import { afterPageLoad } from "../lib/afterLoad";
+import { useSampleIntro } from "../lib/useSampleIntro";
 import ViewerLoading from "./ViewerLoading";
 
 /* The layered-file viewer on /openraster, /what-is-ora, /ora-to-png,
@@ -27,10 +28,12 @@ import ViewerLoading from "./ViewerLoading";
  * file in the other format, written and read back in the tab, so the page
  * shows what survives the trip. Nothing is uploaded.
  *
- * The sample is generated on mount, not fetched (lib/ora.ts, `makeSample`).
- * The prerender writes the loader into the HTML; the sample replaces it once
- * the page hydrates. The mock-up's sample, a 15-layer "Gifts at the Manger",
- * exists only as a flattened picture, so it is not used here.
+ * The sample is "Gifts at the Manger", the 15-layer nativity the home page
+ * opens too, fetched on mount: the .psd on a page that opens it as a .psd, and
+ * the .ora the editor exported from it everywhere else (`pnpm sample:ihorse
+ * nativity` writes the .ora). The prerender writes the loader into the HTML;
+ * the download starts once the page has finished loading (lib/afterLoad.ts),
+ * so it never slows the page itself.
  *
  * The stage draws each layer as an <img> with CSS opacity and blend mode, so
  * the stack can be lifted apart. Every export composites on a canvas
@@ -43,6 +46,11 @@ type View = "layers" | "apart" | "saved";
 export type SaveTarget = "ora" | "psd" | "png" | "zip";
 
 const KINDS: Kind[] = ["ora", "psd"];
+/** The sample in each format, as the site serves it. */
+const SAMPLES: Record<Kind, { url: string; name: string }> = {
+  ora: { url: "/samples/gifts-at-the-manger.ora", name: "Gifts-at-the-Manger.ora" },
+  psd: { url: "/samples/gifts-at-the-manger.psd", name: "Gifts-at-the-Manger.psd" },
+};
 const VIEWS: { id: View; label: string }[] = [
   { id: "layers", label: "Layers" },
   { id: "apart", label: "Pulled apart" },
@@ -153,6 +161,11 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
   const busyRef = useRef(false);
   /** Bumped per load so a slow file can't land after a faster one. */
   const loadId = useRef(0);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  /** The sample's loader plays for 3 s once the viewer is on screen. */
+  const intro = useSampleIntro(stageRef);
+  /** A file the visitor opened; the sample never replaces it. */
+  const userFile = useRef(false);
 
   const load = useCallback(async (blob: Blob, name: string, after?: string) => {
     const id = ++loadId.current;
@@ -186,30 +199,32 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
   }, []);
 
   const openSample = useCallback(async () => {
-    // A file opened while the sample is being drawn wins; so does unmounting.
+    // A file opened while the sample downloads wins; so does unmounting.
     const id = loadId.current;
-    setBusy("Drawing the sample…");
+    const sample = SAMPLES[sampleAs];
+    setBusy("Fetching the sample…");
     setOpening(true);
     try {
-      let blob = await makeSample();
-      if (sampleAs === "psd") {
-        const ora = await parseOra(await blob.arrayBuffer(), "sample.ora", blob.size);
-        blob = await makePsd(ora);
-        releaseOra(ora);
-      }
-      if (id === loadId.current) await load(blob, `sample.${sampleAs}`);
+      const res = await fetch(sample.url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      if (id === loadId.current) await load(blob, sample.name);
     } catch {
       if (id === loadId.current) {
         setBusy(null);
         setOpening(false);
-        setError("The sample couldn't be drawn in this browser. Drop a .ora or .psd instead.");
+        setError("Couldn't load the sample. Check your connection, or drop a .ora or .psd here.");
       }
     }
   }, [load, sampleAs]);
 
   useEffect(() => {
-    void openSample();
+    // After the page has loaded, never with it; a file opened first wins.
+    const cancel = afterPageLoad(() => {
+      if (!userFile.current) void openSample();
+    });
     return () => {
+      cancel();
       loadId.current++;
       releaseOra(docRef.current);
       docRef.current = null;
@@ -289,8 +304,11 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
   const onDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     const f = e.dataTransfer.files?.[0];
-    if (f) void load(f, f.name);
-    else setDrag(false);
+    if (f) {
+      userFile.current = true;
+      intro.skip();
+      void load(f, f.name);
+    } else setDrag(false);
   };
 
   const n = doc?.layers.length ?? 0;
@@ -320,7 +338,7 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
       }}
       onDrop={onDrop}
     >
-      <p className="ih-tab">{doc ? `${doc.fileName} · not uploaded` : `sample.${sampleAs} · not loaded yet`}</p>
+      <p className="ih-tab">{doc ? `${doc.fileName} · not uploaded` : `${SAMPLES[sampleAs].name} · not loaded yet`}</p>
 
       <div className="lf-bar">
         <span className="lf-label">Opened as</span>
@@ -352,7 +370,11 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
           hidden
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) void load(f, f.name);
+            if (f) {
+              userFile.current = true;
+              intro.skip();
+              void load(f, f.name);
+            }
             e.target.value = "";
           }}
         />
@@ -380,8 +402,10 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
       )}
 
       <div className="lf-body">
-        <div className="lf-stagewrap">
-          {opening && <ViewerLoading detail={busy} />}
+        <div className="lf-stagewrap" ref={stageRef}>
+          {(opening || intro.playing) && (
+            <ViewerLoading key={intro.seenAt === null ? "unseen" : "seen"} detail={busy} fillFrom={intro.playing ? intro.seenAt : null} />
+          )}
           <div
             className={`lf-stage${apart ? " lf-apart" : ""}`}
             role="img"
@@ -434,7 +458,7 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
             <div className="lf-load">
               <p>
                 <strong>The sample</strong>
-                <span>A sunset with a horse at a trot · drawn in this tab · stays on your computer</span>
+                <span>A nativity in 15 layers · opened in this tab · stays on your computer</span>
               </p>
               <button type="button" className="lf-loadbtn" disabled={!!busy} onClick={() => void openSample()}>
                 Load the layers

@@ -36,6 +36,18 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.8",
+    date: "2026-12-21",
+    headline: "Every layered-file viewer on the site opens Gifts at the Manger, the 15-layer nativity from the home page.",
+    entries: [
+      { tag: "ui", text: "The .ora pages and the PSD viewer open the nativity from the home page instead of a sunset drawn in the tab: the .psd itself on the PSD viewer, and a .ora the editor exported from it everywhere else." },
+      { tag: "ui", text: "The .ihorse page's sample is the same scene saved as a project: its 15 layers, a warm tone masked over the stable's side, text, an arrow, two numbered pins and a hidden layer." },
+      { tag: "perf", text: "The samples are 9 to 16 MB, so the viewers fetch them only after the page has finished loading: the page itself loads just as fast as with no sample at all." },
+      { tag: "ui", text: "Whoever scrolls to a viewer sees its loading bar fill once, over 3 seconds, even when the sample arrived long before. A file you open yourself skips it." },
+      { tag: "infra", text: "pnpm sample:ihorse nativity has the editor itself open the .psd, export the .ora and save the project, so every sample is exactly what Image Horse writes." },
+    ],
+  },
+  {
     version: "v10.7",
     date: "2026-12-21",
     headline: "Time Machine branches come back after a reload (Beta), the full-screen Gallery is where you choose, inspect and export photos, and the Review panel gives each open section the room it needs.",

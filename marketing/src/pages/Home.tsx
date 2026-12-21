@@ -10,6 +10,7 @@ import { PSD_IN_EDITOR } from "../site/flags";
 import { FOOTER_FORMATS } from "../site/nav";
 import { NETWORK_PATHS } from "../../../shared/networkPaths";
 import ViewerLoading from "../components/ViewerLoading";
+import { useSampleIntro } from "../lib/useSampleIntro";
 
 /* The home page: a board of loose prints, the developing tray of five jobs,
  * the dark tool rail, the where-it-runs table, a layered-file panel that
@@ -1101,6 +1102,9 @@ function Files() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const section = useRef<HTMLElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  /** The sample's loader plays for 3 s once the panel is on screen. */
+  const intro = useSampleIntro(panel);
   /** Set once anything has been opened, so the sample never replaces it. */
   const touched = useRef(false);
 
@@ -1145,6 +1149,7 @@ function Files() {
 
   const take = (file: File | undefined) => {
     if (!file) return;
+    intro.skip();
     const ext = file.name.split(".").pop()?.toLowerCase();
     if (ext === "ora" || ext === "psd") return void open(file, file.name);
     if (ext === "ihorse") setFmt(ext);
@@ -1180,6 +1185,7 @@ function Files() {
   }, []);
 
   const close = () => {
+    intro.skip();
     loadId.current++;
     touched.current = true;
     lib.current?.releaseOra(docRef.current);
@@ -1228,6 +1234,7 @@ function Files() {
         </p>
       </header>
       <div
+        ref={panel}
         className={over ? "pf-panel pf-panel--over" : "pf-panel"}
         onDragOver={(e) => {
           e.preventDefault();
@@ -1279,7 +1286,14 @@ function Files() {
                 className="pf-preview"
               >
                 <canvas ref={canvas} />
-                {opening && <ViewerLoading tone="light" detail={status} />}
+                {(opening || intro.playing) && (
+                  <ViewerLoading
+                    key={intro.seenAt === null ? "unseen" : "seen"}
+                    tone="light"
+                    detail={status}
+                    fillFrom={intro.playing ? intro.seenAt : null}
+                  />
+                )}
               </div>
               <div className="pf-layers">
                 <p className="pf-label">
@@ -1332,7 +1346,14 @@ function Files() {
           </>
         ) : (
           <div className="pf-dropzone">
-            {opening && <ViewerLoading tone="light" detail={status} />}
+            {(opening || intro.playing) && (
+              <ViewerLoading
+                key={intro.seenAt === null ? "unseen" : "seen"}
+                tone="light"
+                detail={status}
+                fillFrom={intro.playing ? intro.seenAt : null}
+              />
+            )}
             {fmt !== "ihorse" ? (
               <>
                 <p className="pf-dropzone__title">Drop a .psd or .ora file here</p>

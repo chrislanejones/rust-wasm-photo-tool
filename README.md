@@ -133,23 +133,21 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.7 — 2026-12-21
+### v10.8 — 2026-12-21
 
-**Time Machine branches come back after a reload (Beta), the full-screen Gallery is where you choose, inspect and export photos, and the Review panel gives each open section the room it needs.**
+**Every layered-file viewer on the site opens Gifts at the Manger, the 15-layer nativity from the home page.**
 
-With **Keep the steps you undo** on (Settings › Beta), the steps you undo
-and then edit past are kept as branches in the Time Machine list under
-History. They used to live in memory only; now they are saved with the
-photo and come back after a reload or a switch to another photo, from the
-local save, the op log or the cloud copy alone. A branch that can't be
-rebuilt is left out, and the photo opens without it.
+The .ora, .psd and .ihorse viewers on imagehorse.app opened two other
+samples: a sunset drawn in the tab and a landscape project. Now each one
+opens the nativity the home page shows. The PSD viewer opens the .psd
+itself, and the four OpenRaster pages open a .ora the editor exported from
+it. The .ihorse page opens a project the editor saved from the same scene,
+with a masked warm tone, editable text, an arrow, two numbered pins and a
+hidden layer to take apart.
 
-The gallery's **Full Screen** is now where photos are chosen, inspected
-and exported: tick photos in a grid of small, medium or large previews,
-zoom to 100% and pan, browse just the ones you ticked, and **Export (N)**
-them. A single-photo Export always exports the photo it names, even after
-a load that failed. The Review panel shares its height by what each open
-section needs, so a long History no longer squeezes Layers.
+The samples are big (9 to 16 MB), so they wait until the page has finished
+loading and never slow it down. Whoever scrolls to a viewer sees its loading
+bar fill once, over 3 seconds, even if the sample arrived long before.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).
