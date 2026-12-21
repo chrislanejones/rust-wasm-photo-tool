@@ -12,7 +12,7 @@ import { join } from "node:path";
 //
 // Find duplicates must find two groups, mark the largest (then heaviest) photo
 // Keep, tick the rest, and leave the pier shots alone. Ticking only selects:
-// nothing is deleted until the gallery's own Delete Selected is confirmed.
+// nothing is deleted until the gallery's own Delete (N) is confirmed.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const DIR = join(__dirname, "fixtures/dupes");
@@ -77,7 +77,7 @@ async function findDuplicates(page: Page) {
   return { dialog, ms };
 }
 
-test("Find duplicates groups look-alikes, ticks the extras, and deletes only through Delete Selected", async ({ page }) => {
+test("Find duplicates groups look-alikes, ticks the extras, and deletes only through Delete (N)", async ({ page }) => {
   await open(page);
   expect(await ticked(page)).toEqual([]);
 
@@ -129,7 +129,7 @@ test("Find duplicates groups look-alikes, ticks the extras, and deletes only thr
   expect(await ticked(page)).toEqual(EXTRAS);
 
   // Delete goes through the gallery's confirmation. Cancel deletes nothing.
-  await page.getByRole("button", { name: "Delete Selected", exact: true }).click();
+  await page.getByRole("button", { name: `Delete (${EXTRAS.length}) selected images`, exact: true }).click();
   const confirm = page.getByRole("dialog", { name: "Delete selected images?" });
   await expect(confirm).toBeVisible();
   await expect(confirm).toContainText(`removes the ${EXTRAS.length} selected images`);
@@ -137,7 +137,7 @@ test("Find duplicates groups look-alikes, ticks the extras, and deletes only thr
   await expect(confirm).toBeHidden();
   expect(await photosLeft(page)).toHaveLength(NAMES.length);
 
-  await page.getByRole("button", { name: "Delete Selected", exact: true }).click();
+  await page.getByRole("button", { name: `Delete (${EXTRAS.length}) selected images`, exact: true }).click();
   await confirm.getByRole("button", { name: "Delete selected", exact: true }).click();
   await expect(page.locator('[aria-label^="Select photo"]')).toHaveCount(KEPT.length, { timeout: 30_000 });
   expect(await photosLeft(page)).toEqual(KEPT);

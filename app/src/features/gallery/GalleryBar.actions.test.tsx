@@ -52,7 +52,7 @@ function renderBar(over: { vertical?: boolean; selected?: string[] } = {}) {
     onAutoCompress: vi.fn(),
     onClearSelection: vi.fn(),
   };
-  render(
+  const { unmount } = render(
     <TooltipProvider>
       <GalleryBar
         photos={PHOTOS}
@@ -74,7 +74,7 @@ function renderBar(over: { vertical?: boolean; selected?: string[] } = {}) {
   const names = within(chrome)
     .getAllByRole("button")
     .map((b) => b.getAttribute("aria-label") || b.textContent?.trim());
-  return { handlers, chrome, names };
+  return { handlers, chrome, names, unmount };
 }
 
 describe("GalleryBar actions, grouped by intent", () => {
@@ -100,12 +100,39 @@ describe("GalleryBar actions, grouped by intent", () => {
   it("strip with a selection: Unselect joins Select, and the scope stays in the words", () => {
     const { names, handlers } = renderBar({ selected: ["b", "c"] });
     const actions = names.filter((n) => !/^Compress|info$/.test(n ?? ""));
-    expect(actions).toEqual(["Select by", "Unselect", "Export or Share Images", "Full-screen gallery", "Delete Selected"]);
-    fireEvent.click(screen.getByRole("button", { name: "Delete Selected" }));
+    expect(actions).toEqual([
+      "Select by",
+      "Unselect",
+      "Export (2) selected images",
+      "Full-screen gallery",
+      "Delete (2) selected images",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Delete (2) selected images" }));
     expect(handlers.onDeleteSelected).toHaveBeenCalledOnce();
     expect(handlers.onDeleteAll).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Compress Selected" }));
     expect(handlers.onAutoCompress).toHaveBeenCalledWith("selected");
+  });
+
+  it("a selection shortens Export and Delete to the count; the scope stays in the name and the tooltip", () => {
+    for (const vertical of [false, true]) {
+      const { chrome, unmount } = renderBar({ selected: ["a", "b", "c"], vertical });
+      const exp = within(chrome).getByRole("button", { name: "Export (3) selected images" });
+      const del = within(chrome).getByRole("button", { name: "Delete (3) selected images" });
+      // What a sighted user reads is the short label; the name adds the scope.
+      expect(exp.textContent).toBe("Export (3)");
+      expect(del.textContent).toBe("Delete (3)");
+      expect(exp.getAttribute("title")).toBe("Export or share the 3 selected images");
+      expect(del.getAttribute("title")).toBe("Delete the 3 selected images");
+      unmount();
+    }
+    const { chrome } = renderBar({ selected: ["b"] });
+    expect(within(chrome).getByRole("button", { name: "Export (1) selected image" }).getAttribute("title")).toBe(
+      "Export or share the selected image",
+    );
+    expect(within(chrome).getByRole("button", { name: "Delete (1) selected image" }).getAttribute("title")).toBe(
+      "Delete the selected image",
+    );
   });
 
   it("dock: tiles in intent order, Delete outside the tile grid, compress after", () => {
