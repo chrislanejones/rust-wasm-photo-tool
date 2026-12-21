@@ -36,6 +36,23 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.7",
+    date: "2026-12-21",
+    headline: "Time Machine branches come back after a reload (Beta), the full-screen Gallery is where you choose, inspect and export photos, and the Review panel gives each open section the room it needs.",
+    tryIt: {
+      path: "Settings › Beta › Keep the steps you undo. Undo a step, make a different edit, then reload: the branch is still in the Time Machine list under History.",
+      limit: "Off by default. On large photos there is often no room in the undo budget to keep a branch, and a branch that can't be rebuilt is left out.",
+    },
+    entries: [
+      { tag: "feature", text: "Time Machine branches are saved with the photo. With Keep the steps you undo on, a branch comes back after a reload or a switch to another photo, from the local save, the op log or the cloud copy alone, and clicking it still takes you back." },
+      { tag: "feature", text: "The gallery's Full Screen is where photos are chosen, inspected and exported: tick them in a grid of small, medium or large previews, zoom to 100% and pan, browse just the ticked ones, and Export (N) them." },
+      { tag: "fix", text: "A single-photo Export always exports the photo it names. After a load that failed it opens that photo first, and a switch while Export is open closes it instead of exporting the wrong one." },
+      { tag: "ui", text: "The Review panel shares its height by what each open section needs: every section keeps room for a couple of rows, a long History no longer squeezes Layers, and when space runs out the panel scrolls." },
+      { tag: "fix", text: "A Smart Brush stroke painted near text is never replayed over a fallback font: if the text's face hasn't loaded, the saved edit opens instead of the op log." },
+      { tag: "rust", text: "Restoring a branch step costs about half the photo's size in memory, down from almost twice, and the op log is left exactly as it was while the saved steps are rebuilt over it." },
+    ],
+  },
+  {
     version: "v10.6",
     date: "2026-12-20",
     headline: "The last of a quick run of edits is always saved, Export downloads the photos you ticked, and Resize & Compress sizes and weighs the picture, not the page behind it.",

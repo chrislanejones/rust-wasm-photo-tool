@@ -67,5 +67,5 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v10.6 — 2026-12-20**, the last of a quick run of edits is always saved, Export
-downloads the photos you ticked, and Resize & Compress measures the picture, not the page.
+Latest: **v10.7 — 2026-12-21**, Time Machine branches come back after a reload (Beta), the
+full-screen Gallery chooses, inspects and exports, and the Review panel shares its height by need.
