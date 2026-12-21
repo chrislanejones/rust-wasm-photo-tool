@@ -148,9 +148,9 @@ test("ON: forgetting a timeline removes its row and leaves the photo alone", asy
   const showing = await pixels(page);
 
   await row.hover();
-  // Scoped to the ✕ itself: the row's own accessible name CONTAINS its
-  // actions' labels, so a loose match finds the row and travels instead.
-  await branchList(page).getByRole("button", { name: "Forget this timeline", exact: true }).first().click();
+  // Scoped to the ✕ itself, by its exact name: a loose match could find the
+  // row and travel instead.
+  await branchList(page).getByRole("button", { name: "Forget Branch 1", exact: true }).first().click();
 
   await expect(branchList(page)).toHaveCount(0);
   expect(await pixels(page), "forgetting a branch is not an edit").toBe(showing);

@@ -94,6 +94,20 @@ under the switch's read of the outgoing photo, and the switch dropped that
 superseded error as if a newer switch had won. It now goes on to load the
 pick (`useImageSession`, "OUTGOING GONE").
 
+## OPEN — the linear History list fails two axe rules (filed 12-20-2026)
+
+Found running axe (4.14.1) on the History section for the Time Machine list
+(`feat/tm-list-a11y`, `e2e/archive/tm-list-a11y.spec.ts`). The Time Machine
+list itself is clean in light and dark. The list above it, master's, is not:
+
+| Rule | Where | Notes |
+| --- | --- | --- |
+| `nested-interactive` | every undo row: a `role="button"` with its ✕ ("Delete entry") inside | `ReselectBar`'s `split` (the Time Machine's fix) would do it; the row's name loses "Delete entry", so check the specs that find rows by name first |
+| `color-contrast` | the "Current State" row's accent label: 2.73:1 in light (`#c98f3f` on `#fcfcfc`) | In dark axe read 1.27:1 on one run and nothing on the next. The row was half under the Time Machine block at 1440 × 900, so the dark reading is suspect; the light one matches the colors |
+
+Not fixed with the Time Machine list: different rows, and the accent is a
+token decision.
+
 ## OPEN — the old tool screenshots are still on the tool pages and the timeline (filed 12-16-2026)
 
 The home tour has a new set (`images/tour-*.webp`). `toolPages.ts` still shows

@@ -1213,6 +1213,23 @@ textarea:focus-visible {
   padding-top: 0;
 }
 
+/* A branch is a place you can go, under its own heading, not a step ahead
+   you can redo: full strength, not the linear list's 0.45 redo fade, which
+   puts its text under 4.5:1 (axe: 2.07:1 light, 2.73:1 dark). */
+.history-branches .full-width-badge.type-redo {
+  opacity: 1;
+}
+
+/* ReselectBar `split`: the button is the index and label, the ✕ beside it
+   (no button inside a button). Laid out as the row itself would lay them. */
+.reselect-bar-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 /* ── Commit at the foot (UI Refinement closeout, 12-10-2026; ADR-056 amendment)
    A panel's ONE commit row says `data-panel-foot` (PanelActionBar `foot`,
    PanelFoot, BatchActionRow). Inside the Tools settings body that row takes
