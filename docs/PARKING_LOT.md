@@ -4,7 +4,18 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
-## OPEN — Export does not hold on to the photo it was handed (filed 12-21-2026)
+## FIXED 12-21-2026 (`claude/trusting-brahmagupta-e8nhhf`) — Export does not hold on to the photo it was handed (filed 12-21-2026)
+
+Fixed, red tests first (`useExportActions.test.tsx`, 4 fail on the old code):
+a single-image Export now opens only when the gallery AND the engine hold its
+photo. If they differ (a failed or unfinished load), Export opens that photo
+first, which retries a failed load, and stays shut if it fails again. While a
+single-image Export is open, a change of either one closes it with "The open
+photo changed, so Export closed. Choose Export again to export it." A ZIP of
+ticked photos reads each photo itself and stays open. Verified in unit tests
+only: no E2E harness can fail a photo load or land an import under an open
+dialog on cue. What follows is the report as filed.
+
 
 CodeRabbit on #694 (the full-screen Gallery), a Minor architecture finding,
 left for later by Chris 12-21-2026. Not reproduced in the app yet; traced in
