@@ -105,19 +105,25 @@ under the switch's read of the outgoing photo, and the switch dropped that
 superseded error as if a newer switch had won. It now goes on to load the
 pick (`useImageSession`, "OUTGOING GONE").
 
-## OPEN — the linear History list fails two axe rules (filed 12-20-2026)
+## FIXED 12-21-2026 (`feat/tm-list-a11y`) — the linear History list fails two axe rules (filed 12-20-2026)
 
-Found running axe (4.14.1) on the History section for the Time Machine list
-(`feat/tm-list-a11y`, `e2e/archive/tm-list-a11y.spec.ts`). The Time Machine
-list itself is clean in light and dark. The list above it, master's, is not:
+Found running axe (4.14.1) on the History section for the Time Machine list.
+The Time Machine list was clean; master's linear list above it was not:
 
-| Rule | Where | Notes |
+| Rule | Where | Fix |
 | --- | --- | --- |
-| `nested-interactive` | every undo row: a `role="button"` with its ✕ ("Delete entry") inside | `ReselectBar`'s `split` (the Time Machine's fix) would do it; the row's name loses "Delete entry", so check the specs that find rows by name first |
-| `color-contrast` | the "Current State" row's accent label: 2.73:1 in light (`#c98f3f` on `#fcfcfc`) | In dark axe read 1.27:1 on one run and nothing on the next. The row was half under the Time Machine block at 1440 × 900, so the dark reading is suspect; the light one matches the colors |
+| `nested-interactive` | every undo row: a `role="button"` with its ✕ ("Delete entry") inside | The History rows use `ReselectBar`'s `split`, as the Time Machine does: the ✕ sits beside the row's button. No spec found rows by the old combined name |
+| `color-contrast` | the "Current State" label: `--accent` as text, 2.8:1 on the light row (`#c98f3f` on `#ffffff`) | `--primary-strong` (`#7d5927`, 6.3:1; dark unchanged, `#fcdfc2`, 11.1:1) |
 
-Not fixed with the Time Machine list: different rows, and the accent is a
-token decision.
+The odd dark reading (1.27:1 once, nothing the next run) was the check, not
+the app: rows fade their colors (`transition: all 0.12s`), and axe ran mid-fade
+right after the theme switch. Both checks now wait until the section has no
+running animation. Guarded by `e2e/history-list-a11y.spec.ts` (no nested
+button; ≥ 4.5:1 in both themes), and the hand-run
+`e2e/archive/tm-list-a11y.spec.ts` now expects zero on the whole section.
+
+Left as they were: `TransformCropSettings` and `LayerSettings` reuse the
+`history-list` class with their own rows; axe was not run on them.
 
 ## OPEN — the old tool screenshots are still on the tool pages and the timeline (filed 12-16-2026)
 

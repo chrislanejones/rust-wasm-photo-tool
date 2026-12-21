@@ -1807,7 +1807,8 @@ textarea:focus-visible {
 }
 
 .full-width-badge.type-current .large-badge {
-  color: var(--accent);
+  /* Text, so the text-safe accent: --accent is 2.7:1 on the light row. */
+  color: var(--primary-strong);
   font-weight: 600;
 }
 
@@ -1850,7 +1851,8 @@ textarea:focus-visible {
 }
 
 .full-width-badge.type-current .large-badge {
-  color: var(--accent);
+  /* Text, so the text-safe accent: --accent is 2.7:1 on the light row. */
+  color: var(--primary-strong);
   font-weight: 600;
 }
 

@@ -9,9 +9,8 @@ import { join } from "node:path";
 //     pnpm exec playwright test --config <a config with testIgnore: []> e2e/archive/tm-list-a11y.spec.ts
 //
 // Three branches, History forks on, light and dark: axe on the Time Machine
-// list (expected: none) and on the whole History section (reported: the
-// linear list above it has its own, from before this list was looked at),
-// and a screenshot of the section.
+// list and on the whole History section, the linear list above it included
+// (expected: none in either), and a screenshot of the section.
 
 test.setTimeout(180_000);
 const AXE_PATH = process.env.AXE_PATH;
@@ -70,6 +69,8 @@ test("Time Machine list, 3 branches: axe on the History section, light and dark"
   for (const theme of ["light", "dark"] as const) {
     await page.evaluate((t) => document.documentElement.classList.toggle("dark", t === "dark"), theme);
     await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(theme === "dark");
+    // Rows fade their colors (`transition: all`); axe reads them settled.
+    await expect.poll(() => section.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
     const axeOn = (loc: typeof section) => loc.evaluate(async (el) => {
       const axe = (window as unknown as { axe: { run(n: Element): Promise<{ violations: Array<{ id: string; impact: string; nodes: unknown[] }> }> } }).axe;
       const r = await axe.run(el);
@@ -80,6 +81,8 @@ test("Time Machine list, 3 branches: axe on the History section, light and dark"
   }
   console.log("axe", JSON.stringify(report));
   for (const theme of ["light", "dark"] as const) {
-    expect((report[theme] as { timeMachine: unknown[] }).timeMachine, `${theme}: the Time Machine list`).toEqual([]);
+    const r = report[theme] as { timeMachine: unknown[]; historySection: unknown[] };
+    expect(r.timeMachine, `${theme}: the Time Machine list`).toEqual([]);
+    expect(r.historySection, `${theme}: the whole History section`).toEqual([]);
   }
 });

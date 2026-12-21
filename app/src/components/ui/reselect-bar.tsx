@@ -78,8 +78,8 @@ export interface ReselectBarProps {
   /** The button is the index and label only, and the trailing actions sit
    *  BESIDE it in the row rather than inside it: no button inside a button
    *  (axe `nested-interactive`), and the row's name is just its own text.
-   *  Same look; `ref` and the keys go to that inner button. The Time Machine
-   *  list uses it; every other list is as before. */
+   *  Same look; `ref` and the keys go to that inner button. The History and
+   *  Time Machine lists use it; every other list is as before. */
   split?: boolean;
   /** aria-label for the ✕ button. Default "Delete". */
   deleteLabel?: string;
