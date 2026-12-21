@@ -347,6 +347,28 @@ test("Shift-click rows in the Reselect list: checks, a screen-reader 'selected',
   await expect(row(1).locator('input[type="checkbox"]')).toHaveCount(0);
 });
 
+test("Escape in the Review chooser closes the chooser and keeps the picked objects", async ({ page }) => {
+  await open(page);
+  await seed(page, [{ rect: [100, 100, 80, 80] }, { rect: [300, 100, 80, 80] }]);
+  await createTool(page, "Select objects");
+  await key(page, "Control+a");
+  await expect(bar(page)).toContainText("2 selected");
+  await openReviewSections(page);
+  const review = page.getByRole("complementary", { name: "Review" });
+  await review.getByRole("button", { name: "Add section", exact: true }).click();
+  const chooser = review.locator(".review-picker");
+  await expect(chooser.getByRole("button", { name: "History", exact: true })).toBeFocused();
+  // One Escape: the chooser goes, focus returns to Add section, the
+  // selection stays. The canvas's own capture-phase Escape yields to it.
+  await page.keyboard.press("Escape");
+  await expect(chooser).toHaveCount(0);
+  await expect(review.getByRole("button", { name: "Add section", exact: true })).toBeFocused();
+  await expect(bar(page)).toContainText("2 selected");
+  // The next Escape, outside the chooser, is the canvas's again.
+  await key(page, "Escape");
+  await expect(bar(page)).toHaveCount(0);
+});
+
 // ── Night 10-23: the three leftovers from #392 a person hits ────────────────
 
 test("Shift-click a second shape while one is open in the edit box: both picked, the box closes", async ({ page }) => {

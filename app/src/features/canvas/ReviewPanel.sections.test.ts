@@ -308,7 +308,8 @@ describe("section glyphs", () => {
   it("the History current step carries a check, not color alone", () => {
     render();
     add("history");
-    const current = q('[aria-current="step"]');
-    expect(current?.querySelector(".history-current-check")).not.toBeNull();
+    // Both must exist: the current row, and the check inside it.
+    expect(q('[aria-current="step"]')).not.toBeNull();
+    expect(q('[aria-current="step"] .history-current-check')).not.toBeNull();
   });
 });

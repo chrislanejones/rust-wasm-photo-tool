@@ -26,6 +26,7 @@ import {
   type SelText,
 } from "@/lib/annotationSelection";
 import { inModal } from "@/lib/inModal";
+import { ownsEscape } from "@/lib/ownsEscape";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { useToolStore } from "@/stores/useToolStore";
 
@@ -226,7 +227,11 @@ export function useAnnotationSelection({ toolRef, flushToCanvas, syncState, acti
       let handled = true;
       if (mod && !e.altKey && e.key.toLowerCase() === "a" && annotationToolActive()) void a.selectAll();
       else if (!has || mod || e.altKey) handled = false;
-      else if (e.key === "Escape") a.setPicked(NONE);
+      else if (e.key === "Escape") {
+        // The Review chooser's Escape cancels the chooser, not the selection.
+        if (ownsEscape(e.target)) handled = false;
+        else a.setPicked(NONE);
+      }
       else if (e.key === "Delete" || e.key === "Backspace") void a.remove();
       else if (e.key.startsWith("Arrow")) {
         const step = e.shiftKey ? 10 : 1;

@@ -12,6 +12,7 @@ import { normalizeDeg } from "@/lib/shapeRotation";
 import { drawArrowPreview, drawCropPreview, drawShapePreview } from "@/lib/drawPreview";
 import { constrainCropFallback, freeCropRect } from "@/lib/cropRatioFallback";
 import { inModal } from "@/lib/inModal";
+import { ownsEscape } from "@/lib/ownsEscape";
 import { PressQueue } from "@/lib/pressQueue";
 import { removeCalloutOf, usePinSteps } from "@/hooks/usePinSteps";
 import { liveDragActive, takeLiveEdit, takeLiveRadii } from "@/lib/liveEditGeometry";
@@ -600,6 +601,8 @@ export function useDrawingTools({
         // a Promise. Marked rather than ignored — same as the pointerdown below.
         void commitEdit();
       } else if (e.key === "Escape") {
+        // The Review chooser's Escape cancels the chooser, not the edit.
+        if (ownsEscape(t)) return;
         e.preventDefault();
         cancelEdit();
       } else if (e.key === "Delete" || e.key === "Backspace") {

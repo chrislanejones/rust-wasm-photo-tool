@@ -13,6 +13,7 @@
 import { useState, type KeyboardEvent } from "react";
 import { Check, LayoutGrid, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { OWNS_ESCAPE_ATTR } from "@/lib/ownsEscape";
 import {
   REVIEW_COPY,
   SECTION_NAMES,
@@ -38,14 +39,15 @@ export function ReviewPicker({ open, onChoose, onCancel }: Props) {
     // Cancels THIS picker only. Stopped here so the same key does not also
     // reach the window-level shortcuts (which would, say, drop a selection)
     // — focus being inside the picker is the user saying which thing they
-    // meant.
+    // meant. The canvas's capture-phase listeners run before this one, so
+    // they skip it by OWNS_ESCAPE_ATTR (lib/ownsEscape.ts).
     e.preventDefault();
     e.stopPropagation();
     onCancel();
   };
 
   return (
-    <div className="review-picker" onKeyDown={onKeyDown}>
+    <div className="review-picker" onKeyDown={onKeyDown} {...{ [OWNS_ESCAPE_ATTR]: "" }}>
       <div className="review-section-head">
         <LayoutGrid className="h-3.5 w-3.5" aria-hidden />
         <h3 id={PICKER_TITLE_ID} className="review-section-name" tabIndex={-1}>
