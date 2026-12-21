@@ -143,3 +143,32 @@ So §4 becomes:
 
 §1's record layout, §2's fork positions, §3 (no op-log change) and §5 (when
 the Beta comes off) are unchanged.
+
+## Implementation notes, 2026-12-18 (doc 23 step 1, `feat/tm-1-engine`)
+
+Nothing here changes a decision above. Three things the code had to settle:
+
+- **The capture frame stays v4.** MASK already took v4, so §1's "frame v4"
+  holds as written: the branches are a tagged `BRCH` tail after the MASK
+  trailer, written only with forks on and a branch held. Nothing before the
+  tail moves when it is there (`forks_on_writes_the_forks_off_frame_then_only_the_branch_tail`),
+  and with forks off the frame is master's byte for byte (pinned against
+  master `4112c7ae`'s bytes, `forks_off_capture_state_is_byte_for_byte_masters`).
+  A branch step names pixels the frame already carries (the canvas, an
+  undo or redo step's composite, a STEP pool slot) instead of sending them.
+- **§2, `fork_kind` 3, counts through every branch's steps in the section,
+  not only earlier ones.** Branches are kept in age order, and taking a
+  branch archives the timeline it displaces as the newest, so a parent can
+  be newer than its child (test: `a_branch_off_a_branch_comes_back_hanging_off_the_same_state`).
+  Writing parents first would change the order the branches come back in,
+  and with it their ids, which goes first under the budget, and the panel.
+  The reader resolves every anchor once all branches are read. **Chris:
+  this reads "an earlier branch" as "a branch"; say if you want it the
+  other way.**
+- **Re-anchoring is by the node each restored step was given, by
+  position.** The restore notes the node it mints for undo step *i*, redo
+  step *i* and branch step *i*; a branch then hangs off that node. A fork
+  the undo budget trimmed during the restore has no live node, so its
+  branch is dropped. Looking the index up in the restored stack would have
+  grafted it onto whichever step is at that index now
+  (`a_branch_whose_fork_was_trimmed_is_dropped_not_misanchored`).
