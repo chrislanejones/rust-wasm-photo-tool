@@ -164,8 +164,11 @@ async function drag(page: Page, pts: [number, number][]) {
   await expect.poll(() => undoCount(page), { message: "the stroke landed as an undo step" }).toBe(before + 1);
 }
 
-/** Pixels whose bytes differ. */
+/** Pixels whose bytes differ. A layer of another size, an empty one included,
+ *  differs everywhere: `active_layer_rgba` answers `[]` with no active layer,
+ *  and a loop over the shorter array alone would call that a match. */
 const changed = (a: number[], b: number[]) => {
+  if (a.length !== b.length || a.length === 0) return Math.max(a.length, b.length, 4) / 4;
   let n = 0;
   for (let i = 0; i < a.length; i += 4) {
     if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2] || a[i + 3] !== b[i + 3]) n++;
