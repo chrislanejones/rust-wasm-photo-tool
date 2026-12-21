@@ -53,7 +53,7 @@ export const RELEASES: Release[] = [
   },
   {
     version: "v10.5",
-    date: "2026-12-19",
+    date: "2026-12-20",
     headline: "A Smart Brush stroke comes back after a reload exactly as it was painted, iPhone photos (HEIC) open as a Beta, and the Gallery fits a short window.",
     tryIt: {
       path: "Settings › Beta › Open iPhone photos (HEIC), then drop a .heic on the window or pick it in Browse Files.",
