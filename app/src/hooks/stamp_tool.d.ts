@@ -971,6 +971,10 @@ declare module "stamp_tool" {
      *  record older than the log), apply the budget. Returns how many
      *  branches are held. Once, after the live document is built. */
     finish_history_branch_restore(): number;
+    /** ADR-113 §2: a saved branch that won't rebuild. Drops every branch
+     *  read so far and the steps of the one being read, so the open goes on
+     *  with the record's steps and live document and no branches. */
+    abandon_history_branch_restore(): void;
     /** ADR-113 §3, the op-log resume: move the log's live document aside so
      *  the saved record's steps and branches can be built over it. True only
      *  when the record matches the log (forks on, live log, no history yet,

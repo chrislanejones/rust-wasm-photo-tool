@@ -1512,12 +1512,17 @@ impl ImageHorseTool {
         // each), so a cheap engine-vs-log diff here records TextAdd/Edit/Remove
         // and ShapeAdd/Edit/Remove for EVERY mutator — align, pins, shadows,
         // bezier edits included — without per-method hooks.
+        // While `begin_log_history_restore` holds the live document aside,
+        // the layers here are a saved step being rebuilt, not the document
+        // the log describes: syncing them would record their difference from
+        // the log as edits (and cut its redo tail). The log waits until
+        // `end_log_history_restore` puts the live document back.
         #[cfg(feature = "tiles")]
-        self.oplog_rebase_stale_empty();
-        #[cfg(feature = "tiles")]
-        self.oplog_sync_annotations();
-        #[cfg(feature = "tiles")]
-        self.oplog_sync_canvas();
+        if self.hist.restoring.held_live.is_none() {
+            self.oplog_rebase_stale_empty();
+            self.oplog_sync_annotations();
+            self.oplog_sync_canvas();
+        }
     }
 
     pub fn data_ptr(&self) -> *const u8 {
@@ -1705,7 +1710,9 @@ impl ImageHorseTool {
     /// document left single-CONTENT-layer scope).
     #[cfg(feature = "tiles")]
     pub(crate) fn oplog_record(&mut self, op: crate::ops::Op) {
-        if self.oplog_broken {
+        // A saved step rebuilt during an op-log resume is not an edit
+        // (see `recomposite`).
+        if self.oplog_broken || self.hist.restoring.held_live.is_some() {
             return;
         }
         if !self.oplog_in_scope() {

@@ -12880,7 +12880,7 @@ Engine: the PatchMatch fill and the background rule (#672), in `src/patchmatch.r
 
 Verification: #667, #671, #672 and #676 each merged with `CI gate` green; #672's gate L2 **PASS**, #671's and #676's L1 **PASS**. Trail data: the squash merges since v10.3 were cached through the REST API.
 
-## v10.5 Change Summary — 2026-12-19
+## v10.5 Change Summary — 2026-12-20
 
 **A Smart Brush stroke comes back after a reload exactly as it was painted, iPhone photos (HEIC) open as a Beta, and the Gallery fits a short window.**
 
@@ -12894,7 +12894,7 @@ Verification: #667, #671, #672 and #676 each merged with `CI gate` green; #672's
 
 Engine: op log v19 (`Op::SmartStroke`, #659), in `src/ops.rs` and `src/paint.rs`. No Dexie change, prefs format 3. Edit archive writer v6. `.ihorse` stays version 1.
 
-Verification: #659, #660, #680, #681 and #682 each merged with `CI gate` green; #659's and #660's gates L3 **PASS** (37m 48s and 42m 21s), #680's L1 **PASS**. Trail data: the squash merges since v10.4 were cached through the REST API.
+Verification: #659, #660, #680, #681 and #682 each merged with `CI gate` green; #659's and #660's gates L3 **PASS** (37m 48s and 42m 21s), #680's L1 **PASS**. Rollback drill (`e2e/archive/rollback-drill-v19`, by hand) against **v10.4** (`0f9f8b5f`, the last op log v18 release), both production builds on one origin: **PASS** (1 test, 43 s), run 12-20-2026 on 357622c7 (v10.5's code, before its release commit). Trail data: the squash merges since v10.4 were cached through the REST API.
 
 ## v10.6 Change Summary — 2026-12-20
 

@@ -333,6 +333,10 @@ export async function restoreSavedBranches(
 ): Promise<number> {
   const branches = saved.branches ?? [];
   if (branches.length === 0) return 0;
+  // Forks off: the engine would refuse the first stash, but only after its
+  // step was decoded and built. Ask first, so a record saved with the Beta on
+  // costs nothing to open with it off, and a bad branch PNG can't stop it.
+  if (!(await tool.history_forks())) return 0;
   if (!branchesRestorable(saved)) {
     logDiagnostic("WASM_ENGINE", "Time Machine: a saved branch step has no layers; opening without the branches.");
     return 0;
@@ -348,6 +352,29 @@ export async function restoreSavedBranches(
     if (await tool.add_restored_history_branch(b.label, b.fork.kind, b.fork.index)) handed++;
   }
   return handed;
+}
+
+/**
+ * `restoreSavedBranches` for the saved-edit road, where the branches are
+ * optional and the open must not depend on them. A branch that won't build
+ * (a damaged PNG) drops every branch read so far
+ * (`abandon_history_branch_restore`), says why in Diagnostics, and returns 0:
+ * the caller goes on to build the live stack over the record's steps, which
+ * stay as they came in. (The op-log road has its own fallback.)
+ */
+export async function restoreSavedBranchesOrNone(
+  tool: ImageHorseTool,
+  saved: SavedEdit,
+  decodePng: PngDecoder,
+): Promise<number> {
+  try {
+    return await restoreSavedBranches(tool, saved, decodePng);
+  } catch (err) {
+    await tool.abandon_history_branch_restore();
+    const why = err instanceof Error ? err.message : String(err);
+    logDiagnostic("WASM_ENGINE", `Time Machine: a saved branch could not be rebuilt (${why}); opening without the branches.`);
+    return 0;
+  }
 }
 
 /**
@@ -368,7 +395,11 @@ export async function restoreBranchesOverLog(
   saved: SavedEdit,
   decodePng: PngDecoder,
 ): Promise<number> {
-  if (!saved.branches?.length || !isV7Saved(saved) || !branchesRestorable(saved)) return 0;
+  if (!saved.branches?.length || !isV7Saved(saved)) return 0;
+  if (!branchesRestorable(saved)) {
+    logDiagnostic("WASM_ENGINE", "Time Machine: a saved branch step has no layers; opening without the branches.");
+    return 0;
+  }
   const began = await tool.begin_log_history_restore(
     saved.canvasPng,
     saved.undoStack.length,
@@ -378,12 +409,24 @@ export async function restoreBranchesOverLog(
     logDiagnostic("WASM_ENGINE", "Time Machine: the saved record is not the op log's state (a save in flight?); opening without its branches.");
     return 0;
   }
+  let failure: unknown = null;
   try {
     await restoreSavedSteps(tool, saved, decodePng);
     await restoreSavedBranches(tool, saved, decodePng);
+  } catch (err) {
+    failure = err ?? new Error("unknown");
   } finally {
     // Whatever happened above, the log's live document comes back.
     await tool.end_log_history_restore();
+  }
+  if (failure !== null) {
+    // The branches are optional and the log's resume already worked: drop
+    // the steps and branches that came in (after the live document is back,
+    // since clearing also forgets the held one) and open on the log alone.
+    await tool.clear_history();
+    const why = failure instanceof Error ? failure.message : String(failure);
+    logDiagnostic("WASM_ENGINE", `Time Machine: a saved branch could not be rebuilt (${why}); opening without the branches.`);
+    return 0;
   }
   return await tool.finish_history_branch_restore();
 }
