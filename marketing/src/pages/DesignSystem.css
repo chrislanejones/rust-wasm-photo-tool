@@ -338,6 +338,48 @@
   font-size: 10px;
   line-height: 1;
 }
+/* Four narrow specimens side by side: the panel is tall and thin. */
+.dt-rev {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  align-items: start;
+}
+.dt-rev__card {
+  width: 130px;
+  border: 1px solid;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.dt-rev__toggles {
+  display: flex;
+  gap: 2px;
+  margin: 4px;
+  padding: 2px;
+  border-radius: 4px;
+}
+.dt-rev__toggles span {
+  flex: 1;
+  height: 10px;
+  border-radius: 3px;
+}
+.dt-rev__section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px 4px;
+  border-top: 1px solid;
+  overflow: hidden;
+}
+.dt-rev__section b {
+  font: 600 8px var(--font-mono, monospace);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.dt-rev__section i {
+  flex: none;
+  height: 7px;
+  border-radius: 2px;
+}
 .dt-cmp {
   width: 100%;
   border-collapse: separate;
