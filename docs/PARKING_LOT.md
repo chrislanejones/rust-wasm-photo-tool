@@ -4,7 +4,18 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
-## OPEN — Export does not hold on to the photo it was handed (filed 12-21-2026)
+## FIXED 12-21-2026 (`claude/trusting-brahmagupta-e8nhhf`) — Export does not hold on to the photo it was handed (filed 12-21-2026)
+
+Fixed, red tests first (`useExportActions.test.tsx`, 4 fail on the old code):
+a single-image Export now opens only when the gallery AND the engine hold its
+photo. If they differ (a failed or unfinished load), Export opens that photo
+first, which retries a failed load, and stays shut if it fails again. While a
+single-image Export is open, a change of either one closes it with "The open
+photo changed, so Export closed. Choose Export again to export it." A ZIP of
+ticked photos reads each photo itself and stays open. Verified in unit tests
+only: no E2E harness can fail a photo load or land an import under an open
+dialog on cue. What follows is the report as filed.
+
 
 CodeRabbit on #694 (the full-screen Gallery), a Minor architecture finding,
 left for later by Chris 12-21-2026. Not reproduced in the app yet; traced in
@@ -257,6 +268,8 @@ Beta behind `ih_smart_edge`, so nobody without the flag can hit it.
 12-19-2026: merged as #659 (the op-log bump to v19, `Op::SmartStroke` with its
 containment). It landed after the v10.4 release, so it ships in the next one;
 rerun the rollback drill against that release's predecessor before tagging.
+12-20-2026: rerun against v10.4 (`0f9f8b5f`) on 357622c7, the code v10.5 shipped: PASS (1 test, 43 s). v10.4 opens a photo edited
+by v19 with the Smart stroke flattened in, writes no byte of the v19 log, and rolling forward opens the edit.
 One review finding left over is filed below.
 
 ## FIXED 12-20-2026 (#691) — a Smart stroke can replay over fallback-font text when a face misses the restore's wait (filed 12-19-2026)

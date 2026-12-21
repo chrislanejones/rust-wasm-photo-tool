@@ -10,6 +10,11 @@ import { useExportActions } from "./useExportActions";
 
 const svgZip = vi.hoisted(() => vi.fn(async () => ({ written: 1, skipped: 0 })));
 vi.mock("./svgDownload", () => ({ downloadSvgZip: svgZip }));
+const toastInfo = vi.hoisted(() => vi.fn());
+vi.mock("@/components/ui/sonner", async (orig) => {
+  const real = await orig<typeof import("@/components/ui/sonner")>();
+  return { ...real, toast: Object.assign((...a: unknown[]) => toastInfo(...a), real.toast, { info: toastInfo }) };
+});
 
 const photos = ["a", "b", "c"].map((id) => ({ id, name: id }) as unknown as PhotoEntry);
 const setup = (openPhoto = vi.fn(async (p: PhotoEntry) => {
@@ -24,6 +29,7 @@ const isOpen = () => useUIStore.getState().exportDialogOpen;
 
 beforeEach(() => {
   svgZip.mockClear();
+  toastInfo.mockClear();
   useToolStore.setState({ activeTool: "stamp" });
   useUIStore.setState({ exportDialogOpen: false });
   useSvgSourceStore.setState({ sources: {} });
@@ -91,4 +97,80 @@ it("zips the list it is given; as SVG only when one of them is an SVG; exportAll
   tick("a", "b");
   await exportAll();
   expect(exportZip).toHaveBeenLastCalledWith(photos, "photos.zip");
+});
+
+// ── The dialog names the photo the gallery says is open, and its single-image
+// actions (Download, Clipboard, Share, layered formats) read the engine. The
+// two must be the same photo, when Export opens and for as long as it is open.
+
+it("Export again after the ticked photo failed to load retries it; still failing, Export stays shut", async () => {
+  tick("c");
+  // The failed switch: the gallery says c, the engine still holds a.
+  useGalleryStore.setState({ activePhotoId: "c", documentPhotoId: "a" });
+  const failing = setup(vi.fn(async () => {}));
+  await act(() => failing.openExport());
+  expect(failing.openPhoto).toHaveBeenCalledWith(photos[2]);
+  expect(isOpen()).toBe(false);
+  // The retry lands: now Export opens on c.
+  const landing = setup();
+  await act(() => landing.openExport());
+  expect(landing.openPhoto).toHaveBeenCalledWith(photos[2]);
+  expect(isOpen()).toBe(true);
+});
+
+it("nothing ticked during a failed switch: the open photo is retried, not exported under the other's name", async () => {
+  useGalleryStore.setState({ activePhotoId: "b", documentPhotoId: "a" });
+  const failing = setup(vi.fn(async () => {}));
+  await act(() => failing.openExport());
+  expect(failing.openPhoto).toHaveBeenCalledWith(photos[1]);
+  expect(isOpen()).toBe(false);
+  const landing = setup();
+  await act(() => landing.openExport());
+  expect(isOpen()).toBe(true);
+});
+
+it("a single-image Export closes, and says why, when another photo replaces the open one", async () => {
+  const { openExport } = setup();
+  await act(() => openExport());
+  expect(isOpen()).toBe(true);
+  // An import that was already pending lands and becomes the open photo.
+  act(() => {
+    useGalleryStore.setState({ activePhotoId: "b" });
+  });
+  expect(isOpen()).toBe(false);
+  expect(toastInfo).toHaveBeenCalledWith(expect.stringMatching(/open photo changed/i));
+});
+
+it("a ticked photo's Export closes when the canvas moves to another photo, even before it has loaded", async () => {
+  tick("c");
+  const { openExport } = setup();
+  await act(() => openExport());
+  expect(isOpen()).toBe(true);
+  act(() => {
+    useGalleryStore.setState({ documentPhotoId: "a" });
+  });
+  expect(isOpen()).toBe(false);
+});
+
+it("a ZIP of ticked photos does not depend on the open photo, so a switch leaves it open", async () => {
+  tick("b", "c");
+  const { openExport } = setup();
+  await act(() => openExport());
+  act(() => {
+    useGalleryStore.setState({ activePhotoId: "b", documentPhotoId: "b" });
+  });
+  expect(isOpen()).toBe(true);
+});
+
+it("closing Export ends the watch: a later switch does not touch the dialog or toast", async () => {
+  const { openExport } = setup();
+  await act(() => openExport());
+  act(() => {
+    useUIStore.getState().setExportDialogOpen(false);
+  });
+  toastInfo.mockClear();
+  act(() => {
+    useGalleryStore.setState({ activePhotoId: "b", documentPhotoId: "b" });
+  });
+  expect(toastInfo).not.toHaveBeenCalled();
 });
