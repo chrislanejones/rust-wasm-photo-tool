@@ -1,8 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Aperture,
-  ChartArea,
+  ChartColumn,
   ChevronDown,
   ChevronUp,
   Eye,
@@ -78,6 +78,10 @@ type SectionKey = "history" | "reselect" | "layers" | "histogram" | "combine";
 
 interface Props {
   history: HistoryEntry[];
+  /** Identity of the live history state (`stamp.state.historyNode`). At the
+   *  step limit a new edit drops the oldest step, so the list's length and
+   *  the current step's position stay the same: this is what changes. */
+  historyNode?: number;
   onJump: (index: number) => void;
   onDelete: (index: number) => void;
   onClose: () => void;
@@ -142,10 +146,35 @@ const TOGGLES: {
     label: "Reselect",
     tooltip: { label: "Reselect" },
   },
-  { key: "histogram", icon: ChartArea, label: "Histogram", tooltip: { label: "Histogram" } },
+  // Bars, not an area: a histogram is a bar chart, and the area glyph read as
+  // "a graph of something". Same glyph in the section head below.
+  { key: "histogram", icon: ChartColumn, label: "Histogram", tooltip: { label: "Histogram" } },
   // Last, after Histogram, and closed on first open like it — see `open` below.
   { key: "combine", icon: SquaresUnite, label: "Combine", tooltip: { label: "Combine" } },
 ];
+
+/** The sections in the order the body stacks them (not the toggle order:
+ *  Reselect sits above Layers in the body, beside it in the toggles). */
+const BODY_ORDER: readonly SectionKey[] = ["history", "reselect", "layers", "histogram", "combine"];
+
+/** One grid row per open section (Adaptive Review, 12-19-2026). A section with
+ *  something to show gets `minmax(floor, auto)`: its floor (styles.css, the
+ *  `--review-floor-*` tokens: its head and about two readable rows, or the
+ *  histogram's 9rem chart) and then an EQUAL share of what is left, but never
+ *  more than its own content. So a long History cannot starve Layers, and a
+ *  short list stops at its last row and hands the rest on. An empty or locked
+ *  section is `min-content`: its head and its one-line message, and it is not
+ *  stretched. If the floors add up to more than the panel, the body scrolls
+ *  (styles.css); nothing is hidden and nothing is closed. Pure CSS from here:
+ *  no row is measured, and a resize reflows the same elements. */
+function reviewTracks(
+  open: Record<SectionKey, boolean>,
+  filled: Record<SectionKey, boolean>,
+): string {
+  return BODY_ORDER.filter((k) => open[k])
+    .map((k) => (filled[k] ? `minmax(var(--review-floor-${k}), auto)` : "min-content"))
+    .join(" ");
+}
 
 /* ── Combine ───────────────────────────────────────────────────────────────
    MOVED HERE FROM THE SELECT PANEL (SelectSettings.tsx, where it was the
@@ -207,6 +236,7 @@ function combineRowTitle(mode: SelectionCombineMode, label: string): string {
 export function ReviewPanel({
   onClose,
   history,
+  historyNode,
   onJump,
   onDelete,
   onUndo,
@@ -235,9 +265,9 @@ export function ReviewPanel({
   embedded = false,
   closable = false,
 }: Props) {
-  // Which body sections are open. The body splits its height evenly among the
-  // open sections (1 → full, 2 → halves, 3 → thirds), each with its own header
-  // and scroll area. All three start open.
+  // Which body sections are open. Each has its own header and scroll area;
+  // the body shares its height by demand (see `reviewTracks`). History,
+  // Layers and Reselect start open.
   const [open, setOpen] = useState<Record<SectionKey, boolean>>({
     history: true,
     layers: true,
@@ -263,6 +293,32 @@ export function ReviewPanel({
       return { ...prev, [victim]: false, [k]: true };
     });
   const openCount = TOGGLES.filter((t) => open[t.key]).length;
+
+  // History's current step stays in view: an undo, a redo or a new step moves
+  // it, and a resize that shortens the section can leave it below the rows you
+  // can see. Only the list's own scroll moves (never the page or the body),
+  // and only when the step is not already whole in view. A new step at the
+  // step limit moves neither the position nor the length (the oldest step
+  // goes), so the live state's identity is a dependency too; a re-render
+  // that changed none of them leaves a list the user scrolled where it is.
+  const historyListRef = useRef<HTMLDivElement>(null);
+  const currentStep = history.findIndex((e) => e.type === "current");
+  useEffect(() => {
+    const list = historyListRef.current;
+    if (!list) return;
+    const reveal = () => {
+      const row = list.querySelector<HTMLElement>('[aria-current="step"]');
+      if (!row) return;
+      const l = list.getBoundingClientRect();
+      const r = row.getBoundingClientRect();
+      if (r.top < l.top) list.scrollTop -= l.top - r.top + 6;
+      else if (r.bottom > l.bottom) list.scrollTop += r.bottom - l.bottom + 6;
+    };
+    reveal();
+    const ro = new ResizeObserver(reveal);
+    ro.observe(list);
+    return () => ro.disconnect();
+  }, [currentStep, history.length, historyNode, open.history]);
 
   // Inline-rename state for the Layers list (null = not renaming).
   // #57 — undo/redo restores the active layer from the SNAPSHOT, so a
@@ -359,8 +415,24 @@ export function ReviewPanel({
         />
       </div>
 
-      {/* ── Body: open sections share the height; each scrolls ──────────── */}
-      <div className="review-body">
+      {/* ── Body: open sections share the height by demand; each scrolls ── */}
+      <div
+        className="review-body"
+        data-review-body=""
+        style={
+          openCount > 0
+            ? {
+                gridTemplateRows: reviewTracks(open, {
+                  history: history.length > 0,
+                  reselect: objects.length > 0,
+                  layers: layersUnlocked,
+                  histogram: true,
+                  combine: objects.length > 0,
+                }),
+              }
+            : undefined
+        }
+      >
         {openCount === 0 && (
           <div className="review-empty">
             <span className="large-badge">Toggle a section above</span>
@@ -368,7 +440,7 @@ export function ReviewPanel({
         )}
 
         {open.history && (
-          <section className="review-section">
+          <section className="review-section" data-section="history">
             <div className="review-section-head">
               <History className="h-3.5 w-3.5" />
               <span className="review-section-name">History</span>
@@ -396,7 +468,7 @@ export function ReviewPanel({
                 </Button>
               </div>
             </div>
-            <div className="history-list">
+            <div className="history-list" ref={historyListRef}>
               {history.length === 0 && (
                 <div className="history-empty">
                   <span className="large-badge">No history yet</span>
@@ -436,7 +508,7 @@ export function ReviewPanel({
             Click a row to load it back into the canvas edit overlay (move /
             resize / re-angle); hover the X to delete it. */}
         {open.reselect && (
-          <section className="review-section">
+          <section className="review-section" data-section="reselect">
             <div className="review-section-head">
               <MousePointerSquareDashed className="h-3.5 w-3.5" />
               <span className="review-section-name">Reselect</span>
@@ -514,7 +586,7 @@ export function ReviewPanel({
 
         {/* ── Layers: Photoshop-style stack (top → bottom). ───────────────── */}
         {open.layers && (
-          <section className="review-section">
+          <section className="review-section" data-section="layers">
             <div className="review-section-head">
               <Layers className="h-3.5 w-3.5" />
               <span className="review-section-name">Layers</span>
@@ -791,9 +863,9 @@ export function ReviewPanel({
             The chart itself is the standalone, self-styled HistogramView; this
             section just gives it a height-constrained flex slot. ──────────── */}
         {open.histogram && (
-          <section className="review-section">
+          <section className="review-section" data-section="histogram">
             <div className="review-section-head">
-              <ChartArea className="h-3.5 w-3.5" />
+              <ChartColumn className="h-3.5 w-3.5" />
               <span className="review-section-name">Histogram</span>
               <div className="ml-auto flex items-center gap-1.5">
                 <Button size="tiny"
@@ -818,7 +890,7 @@ export function ReviewPanel({
             objects as regions. Moved here from the Select panel — see the
             COMBINE_OPTIONS block above for why. ──────────────────────────── */}
         {open.combine && (
-          <section className="review-section">
+          <section className="review-section" data-section="combine">
             <div className="review-section-head">
               <SquaresUnite className="h-3.5 w-3.5" />
               <span className="review-section-name">Combine</span>
