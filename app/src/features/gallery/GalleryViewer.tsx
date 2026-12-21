@@ -345,6 +345,9 @@ function ViewerContent({
           onExport={onExport ? exportPicked : undefined}
           focusReq={focusReq}
           onOpen={(i) => {
+            // A focus request is for the grid it was made in. Coming back
+            // from the photo view, the arrival focus decides, not an old one.
+            setFocusReq(null);
             goto(i);
             setView("photo");
           }}

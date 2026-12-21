@@ -93,6 +93,9 @@ describe("useViewerZoom", () => {
     stage = { w: 3000, h: 600 };
     rerender();
     expect(result.current.pan.x).toBe(500);
+    // The next pan starts from where the photo is shown, not the stored 1500.
+    act(() => result.current.panBy(-80, 0));
+    expect(result.current.pan.x).toBe(420);
   });
 
   it("starts the next photo at Fit", () => {
@@ -100,6 +103,11 @@ describe("useViewerZoom", () => {
     const { result, rerender } = renderHook(() => useViewerZoom(key, IMG, STAGE));
     act(() => result.current.toActual());
     key = "b";
+    rerender();
+    expect(result.current.atFit).toBe(true);
+    expect(result.current.pan).toEqual({ x: 0, y: 0 });
+    // And back: the first photo starts at Fit too, not at its old 100%.
+    key = "a";
     rerender();
     expect(result.current.atFit).toBe(true);
     expect(result.current.pan).toEqual({ x: 0, y: 0 });

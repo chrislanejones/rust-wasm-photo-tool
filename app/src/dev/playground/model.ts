@@ -121,5 +121,5 @@ export function initialFromUrl(search: string): PlaygroundState {
   const lab = (LABS as readonly string[]).includes(q.get("lab") ?? "") ? (q.get("lab") as LabName) : INITIAL.lab;
   const theme = q.get("theme") === "light" ? "light" : "dark";
   const fixture = q.get("fixture") ?? "";
-  return { ...INITIAL, lab, theme, fixture: fixture in fixturesFor(lab) ? fixture : firstFixture(lab) };
+  return { ...INITIAL, lab, theme, fixture: Object.prototype.hasOwnProperty.call(fixturesFor(lab), fixture) ? fixture : firstFixture(lab) };
 }

@@ -83,6 +83,13 @@ it("Reset is deterministic: same view, empty log, clean storage, every time", ()
   }
 });
 
+it("a link names a fixture only by the fixture table's own names", () => {
+  expect(pg.initialFromUrl("?lab=Gallery&fixture=one+photo").fixture).toBe("one photo");
+  for (const bad of ["constructor", "toString", "__proto__", "nope"]) {
+    expect(pg.initialFromUrl(`?lab=Gallery&fixture=${bad}`).fixture).toBe(pg.firstFixture("Gallery"));
+  }
+});
+
 it("never touched the developer's real storage", () => {
   expect(realLocal.getItem("ih-sentinel")).toBe("untouched");
   expect(Object.keys(realLocal).sort()).toEqual(realKeysBefore);

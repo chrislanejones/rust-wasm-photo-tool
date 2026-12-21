@@ -156,10 +156,12 @@ describe("GalleryViewer — ticking on the grid", () => {
 
   it("a new preview size keeps the focused tile focused", () => {
     render(<Harness />);
-    check("d").focus();
+    const before = check("d");
+    before.focus();
     fireEvent.click(screen.getByRole("radio", { name: "Large previews" }));
-    check("d").focus();
-    expect(document.activeElement).toBe(check("d"));
+    // The same element, still focused: nothing remounted under the keyboard.
+    expect(check("d")).toBe(before);
+    expect(document.activeElement).toBe(before);
     expect(screen.getByRole("group", { name: "All photos" }).getAttribute("data-density")).toBe("large");
   });
 });
@@ -190,6 +192,16 @@ describe("GalleryViewer — Selected (N)", () => {
     fireEvent.click(check("c"));
     expect(ticked()).toEqual(["b", "d"]);
     expect(document.activeElement).toBe(check("d"));
+  });
+
+  it("that focus request is used once: back from a photo, focus is on the photo you left", () => {
+    render(<Harness initial={["b", "c", "d"]} />);
+    showSelected();
+    fireEvent.click(check("c"));
+    fireEvent.click(tileOpen("d", 2, 2));
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "ArrowLeft" });
+    fireEvent.click(screen.getByRole("button", { name: "Selected Photos" }));
+    expect(document.activeElement).toBe(tileOpen("b", 1, 2));
   });
 
   it("the last untick goes back to All, focused on that photo", () => {

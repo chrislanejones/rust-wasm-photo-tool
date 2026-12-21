@@ -115,8 +115,10 @@ export interface ViewerZoom {
  */
 export function useViewerZoom(key: string | null, img: Size | null, stage: Size | null): ViewerZoom {
   const [raw, setRaw] = useState<ZoomState>({ key, zoom: "fit", pan: { x: 0, y: 0 } });
-  // Another photo: Fit, without waiting for an effect.
+  // Another photo: Fit, at once (this render) and stored, so coming back to
+  // the previous photo does not bring back its zoom.
   const state: ZoomState = raw.key === key ? raw : { key, zoom: "fit", pan: { x: 0, y: 0 } };
+  if (raw !== state) setRaw(state);
   const ready = known(img) && known(stage);
   const fit = fitScale(img, stage);
   const scale = !ready || state.zoom === "fit" ? fit : state.zoom;
@@ -169,7 +171,11 @@ export function useViewerZoom(key: string | null, img: Size | null, stage: Size 
     },
     panBy: (dx, dy) => {
       if (!pannable) return;
-      write((s) => ({ ...s, pan: { x: s.pan.x + dx, y: s.pan.y + dy } }));
+      // From where the photo is shown: a resize may have clamped the stored pan.
+      write((s, from) => {
+        const at = clampPan(s.pan, img, from, stage);
+        return { ...s, pan: { x: at.x + dx, y: at.y + dy } };
+      });
     },
   };
 }
