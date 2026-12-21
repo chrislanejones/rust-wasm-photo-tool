@@ -4,6 +4,34 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — Export does not hold on to the photo it was handed (filed 12-21-2026)
+
+CodeRabbit on #694 (the full-screen Gallery), a Minor architecture finding,
+left for later by Chris 12-21-2026. Not reproduced in the app yet; traced in
+the code. Nothing leaves the browser without a second click (Download,
+Clipboard, Share), but the dialog can name one photo while acting on another.
+
+Export takes no photo IDs: `openExport` (`app/session/useExportActions.ts`)
+reads the ticks and the gallery's active photo when it runs, and the dialog's
+single-image actions (File Name, Clipboard, Share link, the layered formats)
+read the open document.
+
+| Case | What happens | Why |
+| --- | --- | --- |
+| One photo B ticked, A on the canvas, B fails to load | The first Export opens nothing (right). Export again opens the dialog named B; Clipboard copies A | The second time `only.id === activePhotoId`, so the `documentPhotoId` check is skipped: the gallery says B, the engine still holds A |
+| An import that was already pending finishes after Export opened | The one-tick layout's actions follow the new canvas, not the pick | The dialog reads the document live; Share waits for the switch, then uses whatever arrived |
+
+Applies to every way into Export (top bar, Alt+E, the dock, the full-screen
+viewer's Export (N)); the viewer made it visible because it promises
+"exactly the photos you picked".
+
+Needs: `openExport` checks `documentPhotoId === only.id` whatever the
+active ID says (the first case alone is about one line), and the dialog
+carries the accepted IDs and checks the document before each single-image
+action, or closes when the document changes under it. Red test first: a
+one-tick Export after a failed load, and an import landing while the dialog
+is open.
+
 ## OPEN — resize and compress user test leftovers (filed 12-18-2026)
 
 Found while testing 15 ways of resizing and compressing in the real app
