@@ -20,7 +20,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { encodeArchive, readArchive } from "./editArchive";
 import { decodeCapture } from "./editPersistence";
-import { restoreLayerStack, restoreSavedSteps } from "./restoreLayerStack";
+import { restoreLayerStack, restoreSavedBranches, restoreSavedSteps } from "./restoreLayerStack";
 import { decodePng } from "./__fixtures__/nodePng";
 
 const PKG = resolve(process.env.BENCH_PKG ?? join(__dirname, "../../..", "pkg"));
@@ -220,5 +220,152 @@ describe.skipIf(!process.env.BENCH_BUDGET)("2c: a 4-layer v7 restore (2078², 20
     // The same pixels at every step, undo and redo, as the document had
     // before it was saved.
     expect(stepPrints(t), "each step's composite").toEqual(want);
+  });
+});
+
+// ── Time Machine (ADR-113 §5.2, ADR-120): a 24 MP photo with 12 branches ────
+//
+// The measurement ADR-113 §5 asks for before the Beta comes off: save bytes and
+// time with 12 branches, and wasm memory after a restore against the 512 MB
+// undo cap and 4 × D. Numbers go to the bench's results file (BENCH_OUT) for
+// ADR-113's "Measured"; the only assertions are that what was saved comes
+// back. Over budget is a finding, reported, not a failure here.
+//
+// Branches share the undo cap and go first (ADR-086), and a 24 MP step is
+// 96 MB, so the cap holds five steps in all. The plan's case (12 forks along
+// the timeline) is measured as asked, and so are the two that say what it
+// means: the most branches 24 MP can hold (forks at one point, one undo step),
+// and 12 branches at the largest size that holds them. Each runs again with
+// forks off, the same edits, as its baseline.
+
+/** A photo-like image: smooth fields plus grain (the bench's recipe). */
+function photoOf(w: number, h: number): Uint8Array {
+  const px = new Uint8Array(w * h * 4);
+  let s = 0x2545f491;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
+      const g = (s & 7) - 4, i = (y * w + x) * 4;
+      px[i] = 120 + 80 * Math.sin(x / 610) + g;
+      px[i + 1] = 110 + 70 * Math.cos(y / 490) + g;
+      px[i + 2] = 100 + 60 * Math.sin((x + y) / 870) + g;
+      px[i + 3] = 255;
+    }
+  }
+  return px;
+}
+
+type TmCase = {
+  mode: string;
+  w: number;
+  h: number;
+  forks: boolean;
+  /** "along": stroke, undo, shape, twelve times: the undone stroke is a branch
+   *  off each step. "atOne": stroke, undo, twelve times, then a shape: every
+   *  stroke is a branch off the photo, and the timeline is one step. */
+  pattern: "along" | "atOne";
+};
+
+const TM_CASES: TmCase[] = [
+  { mode: "24mp-12-forks-along", w: 6000, h: 4000, forks: true, pattern: "along" },
+  { mode: "24mp-12-forks-along", w: 6000, h: 4000, forks: false, pattern: "along" },
+  { mode: "24mp-12-forks-at-one-step", w: 6000, h: 4000, forks: true, pattern: "atOne" },
+  { mode: "24mp-12-forks-at-one-step", w: 6000, h: 4000, forks: false, pattern: "atOne" },
+  { mode: "3.84mp-12-forks-along", w: 2400, h: 1600, forks: true, pattern: "along" },
+  { mode: "3.84mp-12-forks-along", w: 2400, h: 1600, forks: false, pattern: "along" },
+];
+
+function stroke(t: Tool, w: number, y: number) {
+  call(t, "paint_down", w * 0.03, y, 60, "#00ff00", 1, 0.8, "");
+  for (let x = w * 0.03; x < w * 0.97; x += w / 60) call(t, "paint_move", x, y + Math.sin(x / 300) * 80);
+  call(t, "paint_up");
+  call(t, "recomposite");
+}
+
+function shape(t: Tool, w: number, h: number, i: number) {
+  const x = w * 0.03 + (i % 6) * (w * 0.16), y = h * 0.075 + i * (h * 0.075);
+  call(t, "add_shape_annotation", 0, x, y, x + w * 0.12, y + h * 0.06, "#ff0000", 8, 0, 1, "#ff0000", "#ff0000", 0, 0, 0, 0, 0, new Uint16Array(4));
+  call(t, "recomposite");
+}
+
+describe.skipIf(!process.env.BENCH_BUDGET)("Time Machine: a 24 MP photo with 12 branches (ADR-113 §5.2)", () => {
+  it.each(TM_CASES)("$mode, forks $forks: what was saved comes back; the numbers go to ADR-113's Measured", { timeout: 1_800_000 }, async (c) => {
+    const D = c.w * c.h * 4; // one layer: load_image makes no Canvas here
+    const maker = await instance("tm-maker");
+    const a = new maker.glue.ImageHorseTool(c.w, c.h);
+    call(a, "set_history_forks", c.forks);
+    call(a, "load_image", photoOf(c.w, c.h));
+    for (let i = 0; i < 12; i++) {
+      stroke(a, c.w, c.h * 0.075 + i * (c.h * 0.075));
+      call(a, "undo");
+      if (c.pattern === "along") shape(a, c.w, c.h, i);
+    }
+    if (c.pattern === "atOne") shape(a, c.w, c.h, 0);
+    const madeBranches = call(a, "history_branch_count") as number;
+    const madeUndo = call(a, "undo_count") as number;
+    const makerMB = Math.round(maker.memory.buffer.byteLength / MB);
+
+    // The save: capture_state (the engine's half), then the archive.
+    const captured = ms(() => decodeCapture(call(a, "capture_state") as Uint8Array));
+    const cap = captured.r;
+    const args = [cap.canvasW, cap.canvasH, cap.canvasPng, cap.undoStack, cap.redoStack,
+      JSON.stringify(cap.annotations), JSON.stringify(cap.shapes), cap.layers, cap.activeLayerId, cap.exportQuality] as const;
+    const encoded = ms(() => encodeArchive(...args, cap.branches));
+    const without = encodeArchive(...args);
+    const savedBranches = cap.branches?.length ?? 0;
+    expect(savedBranches, "the save carries every branch the engine held").toBe(madeBranches);
+
+    const read = readArchive(encoded.r);
+    if (read.kind !== "ok") throw new Error("the archive did not read");
+    const saved = read.edit;
+    expect(saved.branches?.length ?? 0, "the archive gives them back").toBe(savedBranches);
+
+    // The restore as useEngineCore runs it for a v7 record, in a fresh
+    // instance: its memory is the measure.
+    const { glue, memory } = await instance("tm-restored");
+    const t = new glue.ImageHorseTool(saved.canvasW, saved.canvasH);
+    call(t, "set_history_forks", c.forks);
+    const { rgba } = await decodePng(saved.canvasPng);
+    call(t, "load_image", new Uint8Array(rgba.buffer));
+    const t0 = performance.now();
+    await restoreSavedSteps(t as never, saved, decodePng);
+    const handed = await restoreSavedBranches(t as never, saved, decodePng);
+    await restoreLayerStack(t as never, saved.layers, saved.activeLayerId, decodePng, { keepHistory: true, keepTextIds: true });
+    const held = handed > 0 ? (call(t, "finish_history_branch_restore") as number) : 0;
+    const restoreMs = Math.round(performance.now() - t0);
+    const afterRestore = memory.buffer.byteLength;
+    const firstSave = ms(() => call(t, "capture_state") as Uint8Array);
+
+    const row = {
+      at: new Date().toISOString(),
+      mode: c.mode,
+      historyForks: c.forks,
+      pkg: PKG,
+      side: `${c.w}x${c.h}`,
+      D_bytes: D,
+      D_MiB: Math.round(D / MB),
+      forks: 12,
+      branchesHeldAfterEditing: madeBranches,
+      undoAfterEditing: madeUndo,
+      makerWasmMiB: makerMB,
+      captureMs: Math.round(captured.ms),
+      encodeMs: Math.round(encoded.ms),
+      archiveBytes: encoded.r.length,
+      archiveBytesWithoutBranches: without.length,
+      branchBytes: encoded.r.length - without.length,
+      savedUndo: saved.undoStack.length,
+      savedBranches,
+      branchStepsSaved: (saved.branches ?? []).reduce((n, b) => n + b.steps.length, 0),
+      restoreMs,
+      branchesHeldAfterRestore: held,
+      wasmAfterRestoreMiB: Math.round(afterRestore / MB),
+      wasmAfterRestoreOverD: +(afterRestore / D).toFixed(2),
+      undoCapMiB: 512,
+      firstSaveAfterRestoreMs: Math.round(firstSave.ms),
+    };
+    const out = process.env.BENCH_OUT ?? "/tmp/ih-archive-bench";
+    mkdirSync(out, { recursive: true });
+    appendFileSync(join(out, "results.jsonl"), `${JSON.stringify(row)}\n`);
+    expect(held, "every saved branch is held again after the restore").toBe(savedBranches);
   });
 });

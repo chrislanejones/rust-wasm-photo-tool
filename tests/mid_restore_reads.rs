@@ -45,7 +45,7 @@ fn pixel_reads_answer_empty_mid_restore() {
 #[test]
 fn the_rebuilt_stack_reads_normally_after_finish() {
     let mut t = mid_restore();
-    t.push_restored_layer(&[10u8; 4 * 4 * 4], 4, 4, "Photo", true, 1.0);
+    t.push_restored_layer(vec![10u8; 4 * 4 * 4], 4, 4, "Photo", true, 1.0);
     t.finish_layer_restore(0);
     assert_eq!(t.get_pixel(1, 1), vec![10, 10, 10, 10]);
     assert_eq!(t.get_text_annotations(), "[]");

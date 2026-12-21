@@ -46,6 +46,7 @@ import { MASTER_BAR_CONTENT_BOX } from "@/components/master-bar/constants";
 import {
   canAddSection,
   REVIEW_COPY,
+  reviewTracks,
   SECTION_NAMES,
   slotsUsed,
   useReviewLayoutStore,
@@ -53,6 +54,7 @@ import {
   type SectionKey,
 } from "./reviewLayout";
 import { ReviewPicker } from "./ReviewPicker";
+import { useCurrentStepInView } from "./useCurrentStepInView";
 import { PICKER_TITLE_ID, SECTION_ICONS } from "./reviewSectionIcons";
 import { CombineActions, CombineBody } from "./ReviewCombine";
 
@@ -72,6 +74,10 @@ export interface ReselectObject {
 
 interface Props {
   history: HistoryEntry[];
+  /** Identity of the live history state (`stamp.state.historyNode`). At the
+   *  step limit a new edit drops the oldest step, so the list's length and
+   *  the current step's position stay the same: this is what changes. */
+  historyNode?: number;
   onJump: (index: number) => void;
   onDelete: (index: number) => void;
   onClose: () => void;
@@ -136,6 +142,7 @@ type FocusTarget =
   | { kind: "heading"; key: SectionKey }
   | { kind: "add" };
 
+
 /** After closing `key`: the section that took its place, else the one above
  *  it, else the picker if one is pending, else the add button. */
 function focusAfterClose(layout: ReviewLayout, key: SectionKey): FocusTarget {
@@ -149,6 +156,7 @@ function focusAfterClose(layout: ReviewLayout, key: SectionKey): FocusTarget {
 export function ReviewPanel({
   onClose,
   history,
+  historyNode,
   onJump,
   onDelete,
   onUndo,
@@ -179,8 +187,8 @@ export function ReviewPanel({
 }: Props) {
   // ── Section layout ───────────────────────────────────────────────────────
   // One ordered list of open sections plus an optional pending picker
-  // (reviewLayout.ts). The body gives each slot an equal share — 1 → full,
-  // 2 → halves, 3 → thirds — and nothing is ever closed to make room: at three
+  // (reviewLayout.ts). The body shares its height by demand (`reviewTracks`),
+  // and nothing is ever closed to make room: at three
   // slots ＋ is disabled and says why. The store outlives this component, so
   // hiding and reopening Review brings the same sections back.
   const layout = useReviewLayoutStore((s) => s.layout);
@@ -238,6 +246,13 @@ export function ReviewPanel({
     }
     dispatch({ type: "close", key });
   };
+
+  // History's current step stays in view (useCurrentStepInView).
+  const historyListRef = useCurrentStepInView(
+    history,
+    historyNode,
+    layout.sections.includes("history"),
+  );
 
   // Inline-rename state for the Layers list (null = not renaming).
   // #57 — undo/redo restores the active layer from the SNAPSHOT, so a
@@ -301,7 +316,7 @@ export function ReviewPanel({
       ),
       body: (
         <>
-          <div className="history-list">
+          <div className="history-list" ref={historyListRef}>
             {history.length === 0 && (
               <div className="history-empty">
                 <span className="large-badge">No history yet</span>
@@ -784,11 +799,29 @@ export function ReviewPanel({
         )}
       </div>
 
-      {/* ── Body: one grid row per slot, equal shares; each section scrolls
-          on its own. Keys are the section ids (and one fixed key for the
+      {/* ── Body: one grid row per slot, shared by demand (`reviewTracks`);
+          each section scrolls on its own. Keys are the section ids (and one fixed key for the
           picker), so closing a section never remounts the survivors: their
           scroll, a half-typed layer name and a focused field all stay. ── */}
-      <div ref={bodyRef} className="review-body" data-slots={slots}>
+      <div
+        ref={bodyRef}
+        className="review-body"
+        data-review-body=""
+        data-slots={slots}
+        style={
+          slots > 0
+            ? {
+                gridTemplateRows: reviewTracks(layout, {
+                  history: history.length > 0,
+                  reselect: objects.length > 0,
+                  layers: layersUnlocked,
+                  histogram: true,
+                  combine: objects.length > 0,
+                }),
+              }
+            : undefined
+        }
+      >
         {slots === 0 && (
           <div className="review-empty">
             <p className="review-empty-hint">{REVIEW_COPY.emptyHint}</p>

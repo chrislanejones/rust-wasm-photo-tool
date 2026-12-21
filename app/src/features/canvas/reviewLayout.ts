@@ -63,6 +63,27 @@ export function canAddSection(layout: ReviewLayout): boolean {
   return !layout.picking && layout.sections.length < MAX_SECTIONS;
 }
 
+/** One grid row per slot (Adaptive Review, 12-19-2026), in the order the
+ *  sections were added. A section with something to show gets
+ *  `minmax(floor, auto)`: its floor (styles.css, the `--review-floor-*`
+ *  tokens: its head and about two readable rows, or the histogram's 9rem
+ *  chart) and then an EQUAL share of what is left, but never more than its
+ *  own content. So a long History cannot starve Layers, and a short list stops
+ *  at its last row and hands the rest on. An empty or locked section is
+ *  `min-content`: its head and its one-line message, and it is not stretched.
+ *  A pending chooser comes last and takes what the sections leave (`1fr`, at
+ *  least its compact row), so it has tiles when there is room. If the floors
+ *  add up to more than the panel, the body scrolls (styles.css); nothing is
+ *  hidden and nothing is closed. Pure CSS from here: no row is measured, and
+ *  a resize reflows the same elements. */
+export function reviewTracks(layout: ReviewLayout, filled: Record<SectionKey, boolean>): string {
+  const rows = layout.sections.map((k) =>
+    filled[k] ? `minmax(var(--review-floor-${k}), auto)` : "min-content",
+  );
+  if (layout.picking) rows.push("minmax(var(--review-floor-picker), 1fr)");
+  return rows.join(" ");
+}
+
 export function reviewLayoutReducer(
   layout: ReviewLayout,
   action: ReviewLayoutAction,

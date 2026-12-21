@@ -232,7 +232,7 @@ export const FEATURE_FLAGS: FeatureFlag[] = [
       id: "history-forks",
       label: "Keep the steps you undo",
       blurb:
-        "Undo a few steps and then make a different edit, and the steps you undid are kept as a branch under History instead of thrown away. Click one to go back to it. Branches live in memory only, and on large photos there is often no room to keep one.",
+        "Undo a few steps and then make a different edit, and the steps you undid are kept as a branch under History instead of thrown away. Click one to go back to it. Branches are saved with the photo and come back after a reload; on large photos there is often no room to keep one.",
     },
   },
   {

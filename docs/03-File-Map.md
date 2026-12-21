@@ -227,9 +227,10 @@ app/src/
 │   │   ├── ReviewPanel.tsx          Animated right-side "Review" panel (was HistoryPanel).
 │   │   │                             ＋ Add section on top; the body is an ordered stack of up to
 │   │   │                             three slots the user builds (reviewLayout.ts) — sections in
-│   │   │                             the order chosen, then at most one pending picker — splitting
-│   │   │                             the body evenly (1 full / 2 halves / 3 thirds), each with its
-│   │   │                             own header, count, ✕ and scroll area. Nothing is ever closed
+│   │   │                             the order chosen, then at most one pending picker — sharing
+│   │   │                             the body by demand (each a floor, then up to its content; the
+│   │   │                             picker takes the rest), each with its own header, count, ✕
+│   │   │                             and scroll area. Nothing is ever closed
 │   │   │                             to make room. History = undo/redo timeline; Reselect = every
 │   │   │                             live text + shape annotation as a click-to-select / delete row;
 │   │   │                             Layers = working stack list (top→bottom): visibility toggle,
@@ -241,8 +242,10 @@ app/src/
 │   │   │                             producer (lib/objectSelection.ts)
 │   │   ├── ReviewPicker.tsx         "Choose a section": five choices, a CSS size container that
 │   │   │                             lays out as tiles, one compact row, or a list by its own box
-│   │   ├── reviewLayout.ts          Review's ordered-sections reducer + session-only store + copy
-│   │   └── reviewSectionIcons.ts    Section glyphs; Layers / Reselect come from the tool registry
+│   │   ├── reviewLayout.ts          Review's ordered-sections reducer + session-only store + copy,
+│   │   │                             and `reviewTracks` (the adaptive grid rows: floor, then demand)
+│   │   ├── reviewSectionIcons.ts    Section glyphs; Layers / Reselect come from the tool registry
+│   │   └── useCurrentStepInView.ts  Keeps History's current step scrolled into view in its own list
 │   ├── gallery/
 │   │   ├── GalleryBar.tsx            Bottom photo strip with thumbnails; selection row adds a
 │   │   │                             Duplicate button (content-addressed copy) beside Export (N) /

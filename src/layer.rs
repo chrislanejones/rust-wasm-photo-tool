@@ -320,6 +320,32 @@ pub(crate) fn layer_has_no_overlays(layer: &Layer) -> bool {
     layer.text_annotations.is_empty() && layer.shape_annotations.is_empty()
 }
 
+/// The index of the one layer whose pixels ARE the composite, byte for byte:
+/// the only visible layer, opaque (opacity ≥ 0.999), with no mask, no Color
+/// Overlay, no texts or shapes, and a buffer of the canvas's size. The
+/// compositor's straight-copy fast path, and the history pack's test for a
+/// composite it can share instead of encoding (`PackedLayers::of`), so the
+/// two can never disagree. `n` is the canvas's RGBA byte length.
+pub(crate) fn layer_that_is_the_composite(layers: &[Layer], n: usize) -> Option<usize> {
+    let mut visible = layers.iter().enumerate().filter(|(_, l)| l.visible);
+    match (visible.next(), visible.next()) {
+        // A masked or color-overlaid layer isn't a straight copy — it must go
+        // through render_layer so the mask scales its alpha and the overlay
+        // tints it. (Missing the overlay guard would make the style invisible
+        // on exactly the common single-layer document.)
+        (Some((i, only)), None)
+            if only.opacity >= 0.999
+                && only.mask.is_none()
+                && only.overlay.is_none()
+                && layer_has_no_overlays(only)
+                && only.buf.data.len() == n =>
+        {
+            Some(i)
+        }
+        _ => None,
+    }
+}
+
 /// Composite an entire layer stack into `out` (reused across frames to avoid a
 /// per-flush allocation), bottom → top. Hidden layers are skipped; each visible
 /// layer is blended source-over scaled by its opacity. Includes a fast path for
@@ -354,22 +380,12 @@ pub(crate) fn composite_layers_into(
     // preview (so the shift actually applies) or a layer-resize preview (so
     // the hidden layer doesn't show through).
     if move_preview.is_none() && hide_layer.is_none() {
+        if let Some(i) = layer_that_is_the_composite(layers, n) {
+            out.copy_from_slice(&layers[i].buf.data);
+            return;
+        }
         let mut visible = layers.iter().filter(|l| l.visible);
         if let (Some(only), None) = (visible.next(), visible.next()) {
-            // A masked or color-overlaid layer isn't a straight copy — it must
-            // go through render_layer so the mask scales its alpha and the
-            // overlay tints it; so opt both out here. (Missing the overlay
-            // guard would make the style invisible on exactly the common
-            // single-layer document.)
-            if only.opacity >= 0.999
-                && only.mask.is_none()
-                && only.overlay.is_none()
-                && layer_has_no_overlays(only)
-                && only.buf.data.len() == n
-            {
-                out.copy_from_slice(&only.buf.data);
-                return;
-            }
             // Live shapes used to force a full source-over blend over an empty
             // output even when every source pixel is opaque. On a 12 MP photo
             // that costs more than the pin/path itself. Keep translucent,
@@ -2333,9 +2349,16 @@ impl ImageHorseTool {
     /// make it active so subsequent `restore_text_annotation` /
     /// `restore_shape_annotation` calls attach to it. The first restored layer
     /// establishes the canvas dimensions. No history. Returns the layer id.
+    ///
+    /// `pixels` is taken by value: wasm-bindgen has already copied the JS
+    /// array into wasm memory, and that buffer becomes the layer's. Borrowed,
+    /// the pixels were in wasm twice at the peak (that copy, then the layer's
+    /// own), and a restore of many steps grew memory by one extra document
+    /// per step (ADR-113 "Measured", 12-18-2026). Pixels of the wrong size
+    /// still give a transparent layer of the canvas's size.
     pub fn push_restored_layer(
         &mut self,
-        pixels: &[u8],
+        pixels: Vec<u8>,
         w: u32,
         h: u32,
         name: &str,
@@ -2348,10 +2371,16 @@ impl ImageHorseTool {
         }
         let id = self.next_layer_id;
         self.next_layer_id = self.next_layer_id.wrapping_add(1).max(1);
-        let mut buf = ImageBuffer::new(self.width, self.height);
-        if pixels.len() == buf.data.len() {
-            buf.data.copy_from_slice(pixels);
-        }
+        let len = (self.width as usize) * (self.height as usize) * 4;
+        let buf = if pixels.len() == len {
+            ImageBuffer {
+                width: self.width,
+                height: self.height,
+                data: pixels,
+            }
+        } else {
+            ImageBuffer::new(self.width, self.height)
+        };
         self.layers.push(Layer {
             id,
             name: if name.is_empty() {

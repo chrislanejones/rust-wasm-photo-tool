@@ -12894,7 +12894,7 @@ Verification: #667, #671, #672 and #676 each merged with `CI gate` green; #672's
 
 Engine: op log v19 (`Op::SmartStroke`, #659), in `src/ops.rs` and `src/paint.rs`. No Dexie change, prefs format 3. Edit archive writer v6. `.ihorse` stays version 1.
 
-Verification: #659, #660, #680, #681 and #682 each merged with `CI gate` green; #659's and #660's gates L3 **PASS** (37m 48s and 42m 21s), #680's L1 **PASS**. Trail data: the squash merges since v10.4 were cached through the REST API.
+Verification: #659, #660, #680, #681 and #682 each merged with `CI gate` green; #659's and #660's gates L3 **PASS** (37m 48s and 42m 21s), #680's L1 **PASS**. Rollback drill (`e2e/archive/rollback-drill-v19`, by hand) against **v10.4** (`0f9f8b5f`, the last op log v18 release), both production builds on one origin: **PASS** (1 test, 43 s), run 12-20-2026 on 357622c7 (v10.5's code, before its release commit). Trail data: the squash merges since v10.4 were cached through the REST API.
 
 ## v10.6 Change Summary — 2026-12-20
 
@@ -12910,3 +12910,20 @@ Verification: #659, #660, #680, #681 and #682 each merged with `CI gate` green; 
 Engine: `edit_revision()` (#688, `src/history.rs`, `src/capture.rs`, runtime only) and `export_bounds()` (#679). Op log v19, no Dexie change, prefs format 3. Edit archive writer v6. `.ihorse` stays version 1.
 
 Verification: #674, #677, #679 and #688 each merged with `CI gate` green; #677's, #679's and #688's gates L3 **PASS** (#688 in 41m 15s), #674's L1 **PASS**. Trail data: the squash merges since v10.5's commit were cached through the REST API.
+
+## v10.7 Change Summary — 2026-12-21
+
+**Time Machine branches come back after a reload (Beta), the full-screen Gallery is where you choose, inspect and export photos, and the Review panel gives each open section the room it needs.**
+
+| Area | Change |
+| --- | --- |
+| Time Machine branches are saved (#668, #669, #670, #689, #705; ADR-113, Beta) | **Engine (#668):** `capture_state` exports the branches, and a restore re-anchors each one to the state its fork position held when it was saved; a branch whose fork was trimmed is dropped, never grafted. **Archive (#669):** branches ride in a BRCH trailer section beside STEP and MASK, sharing their PNG pool; archive still v6 (an older reader skips BRCH), `SavedEdit.branches?` optional and unindexed. **Restore (#670):** branches come back on the saved-edit road and on the op-log road, where `begin_log_history_restore` takes them only from a record that is the log's own state (same pixels, no more steps than the log). While that record is rebuilt the op log records nothing, so its redo tail survives. A branch that won't build is dropped, on either road, and the photo opens without it (Diagnostics says why); with the Beta off nothing of them is read. Restore memory per branch step fell from 1.91 × to 0.45 × the document. Rollback drill and 24 MP measurement in ADR-113. **#689:** the reload tests no longer wait for each step's save. **#705:** the Beta's description (Settings › Beta › Keep the steps you undo) no longer says branches live in memory only. Open findings parked (PARKING_LOT 12-21). |
+| Full-screen Gallery (#694) | Choose, inspect and export without touching the canvas: tiles with a photo and a check, All / Selected (N), Clear selection, Export (N); small, medium and large previews; Shift+check ticks a range. A photo view with Fit, 100% and steps between, double-click zoom, pan, ← → Home End, swipe at Fit, a filmstrip you can hide, and Open in Editor as the only control that changes the canvas. |
+| Export holds its photo (#701) | A single-image Export opens only when the gallery and the engine hold the same photo; otherwise it opens that photo first (retrying a failed load) and stays shut if it fails again. A switch while it is open closes it with "The open photo changed, so Export closed." A ZIP of ticked photos stays open. |
+| Review panel height by demand (#683) | Each open section is a grid row with a measured floor (History 122 px, Reselect 116, Layers 173, Histogram 184, Combine 140, empty sections their head); above the floors room is shared with no section taking more than its rows need, and when the floors don't fit the body scrolls. CSS only. |
+| Smart stroke near a missing face (#691) | An op log whose Smart Brush stroke ran near text in a face that didn't load in time is refused, and the saved edit opens instead, so the stroke is never replayed over fallback-font text. |
+| Docs and tooling (#684, #692, #695, #696, #697, #702) | QC 12-19 (#677 with #683), v10.5 dated by its tag, the v19 rollback drill recorded against v10.4, the shell scripts made executable, a v10.4 typo. |
+
+Engine: `capture_state` carries branches (#668); `begin_log_history_restore`, `end_log_history_restore`, `abandon_history_branch_restore`, `stash_live_as_snapshot(3, …)`, `add_restored_history_branch`, `finish_history_branch_restore` (#670); `oplog_smart_stroke_missing_face` (#691). Op log v19, no Dexie change, prefs format 3. Edit archive writer v6 with the optional BRCH section. `.ihorse` stays version 1.
+
+Verification: every PR merged with `CI gate` green. #670's gate L3 **PASS** (40m 6s, after the re-review fixes), #689's and #705's L1 **PASS**. Trail data: the squash merges since v10.6's commit were cached through the REST API.

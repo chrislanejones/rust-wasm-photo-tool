@@ -971,6 +971,20 @@ declare module "stamp_tool" {
      *  record older than the log), apply the budget. Returns how many
      *  branches are held. Once, after the live document is built. */
     finish_history_branch_restore(): number;
+    /** ADR-113 §2: a saved branch that won't rebuild. Drops every branch
+     *  read so far and the steps of the one being read, so the open goes on
+     *  with the record's steps and live document and no branches. */
+    abandon_history_branch_restore(): void;
+    /** ADR-113 §3, the op-log resume: move the log's live document aside so
+     *  the saved record's steps and branches can be built over it. True only
+     *  when the record matches the log (forks on, live log, no history yet,
+     *  `canvas_png` the log's composite pixel for pixel, no more steps than
+     *  the log has gestures each side of its cursor); false changes nothing. */
+    begin_log_history_restore(canvas_png: Uint8Array, undo_steps: number, redo_steps: number): boolean;
+    /** Put the live document `begin_log_history_restore` moved aside back.
+     *  False when nothing was moved. `finish_history_branch_restore` calls it
+     *  first, so a finish never loses the live document. */
+    end_log_history_restore(): boolean;
     /** ADR-112: the next `restore_text_annotation` uses `id` (one-shot), so a
      *  v7 restore keeps each text's saved id. 0 clears it. */
     set_text_restore_id(id: number): void;
