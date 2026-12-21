@@ -53,9 +53,13 @@ byte-for-byte ADR-112's.
 ### 2. A branch names its fork by position in this archive
 
 `fork_kind` 0 = undo step `fork_index`, 1 = redo step `fork_index`, 2 = the
-live document, 3 = step `fork_index` of an earlier branch in this section (the
-DAG case `take_branch` already walks). The writer maps `fork_node` to that
-position at save time; a branch whose fork isn't in the saved history (it was
+live document, 3 = step `fork_index` of **any branch** in this section,
+written before or after this one (the DAG case `take_branch` already walks);
+the reader resolves anchors once all branches are read. Not only an earlier
+one, because a parent can be newer than its child: take a branch and the
+timeline you left becomes a new branch, while a branch that forked off that
+timeline earlier now hangs from it. (Amended 12-19-2026 to say what is
+built.) The writer maps `fork_node` to that position at save time; a branch whose fork isn't in the saved history (it was
 trimmed) is not saved. On restore, nodes are minted fresh and the branch is
 re-anchored to the restored step's node.
 
@@ -88,8 +92,14 @@ save over it writes v7 and drops them; branches are evicted first anyway
 All of these, in order:
 
 1. Branches survive a reload (this ADR), e2e on both resume paths.
-2. Measured on a 24 MP photo: save bytes and time with 12 branches, and
-   memory after a restore against the 512 MB budget.
+2. Measured: save bytes and time, and memory after a restore against the
+   512 MiB cap + 4 × D (ADR-120), with **the most branches the undo cap holds
+   at 24 MP (4, all forked at one step), and 12 at 2400 × 1600**, the size
+   that holds them beside 12 undo steps. Both are in the Measured tables
+   below (12-18-2026, and again after the restore-memory fix): every case
+   within budget. (Amended 12-19-2026: 12 branches on a 24 MP photo can't
+   exist under the cap, which holds five 24 MP steps in all.) If Chris picks
+   (b) or (c) on the ADR checklist, this commit is reverted.
 3. Four weeks in the Beta ring with no "the editor got heavy" report
    (ADR-086's pre-mortem sign) and no "Cloud archive could not be read" in
    Diagnostics.

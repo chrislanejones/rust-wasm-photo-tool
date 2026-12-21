@@ -663,7 +663,7 @@ pub struct ImageHorseTool {
     selection_retune: Option<crate::selection::SelectionRetune>,
     /// The Refine sliders' preview copy — only feeds the readout.
     refine_preview: Option<Vec<bool>>,
-    /// Monotonic counter feeding `patchmatch::compute_nnf`'s seed, one
+    /// Monotonic counter feeding `patchmatch::inpaint`'s seed, one
     /// `remove_object` call at a time (post-increment). Keeps the kernel's own
     /// RNG seeded and deterministic (never reads system time/entropy) while
     /// still giving successive Remove Object calls in the same session a
@@ -686,6 +686,12 @@ pub struct ImageHorseTool {
     /// Edge cost map for the current stroke, built once at `paint_begin` — a
     /// Sobel pass per dab would be unusable. Empty when the Smart Brush is off.
     smart_cost: Vec<u16>,
+    /// The Canvas `smart_cost` was built over, captured with it at
+    /// `paint_begin`. A Smart stroke records THIS Canvas, not the one at
+    /// `paint_up`: a recolor mid-drag (another tab's preference) must not
+    /// change the edges replay reads (ADR-116).
+    #[cfg(feature = "tiles")]
+    smart_cost_canvas: Option<crate::ops::CanvasParams>,
     /// Per-dab scratch for the containment region-grow: reachability plane
     /// (`w*h`), the flood's stack, and the bbox-local snapshot of the coverage
     /// each dab is about to overwrite. Persistent so a 60-dab/s stroke
@@ -1088,6 +1094,28 @@ impl ImageHorseTool {
         };
         (full, w, h, bbox)
     }
+
+    /// The box a save or an export crops to, as `(x, y, w, h)` in document px:
+    /// `excluding_background_parts`' answer, without building the composite
+    /// when one plain layer is all there is to see (the ordinary photo, which
+    /// asks after every edit). Nothing visible means the whole document.
+    pub(crate) fn excluding_background_box(&self) -> (u32, u32, u32, u32) {
+        let (w, h) = (self.width, self.height);
+        let skip = usize::from(self.canvas_idx() == Some(0) && self.layers.len() > 1);
+        let mut visible = self.layers[skip..].iter().filter(|l| l.visible);
+        let bbox = match (visible.next(), visible.next()) {
+            (Some(only), None)
+                if only.opacity >= 0.999
+                    && only.mask.is_none()
+                    && only.overlay.is_none()
+                    && layer::layer_has_no_overlays(only) =>
+            {
+                tight_bbox(&only.buf.data, w, h)
+            }
+            _ => self.excluding_background_parts().3,
+        };
+        bbox.unwrap_or((0, 0, w, h))
+    }
 }
 
 /// `Some((x, y, w, h))` when the layer is exactly one solid rectangle — every
@@ -1181,6 +1209,8 @@ impl ImageHorseTool {
             smart_brush: false,
             smart_strength: 128,
             smart_cost: Vec::new(),
+            #[cfg(feature = "tiles")]
+            smart_cost_canvas: None,
             smart_reach: Vec::new(),
             smart_stack: Vec::new(),
             smart_prev: Vec::new(),
@@ -2309,6 +2339,33 @@ impl ImageHorseTool {
                     data: flat,
                 })
             })
+    }
+
+    /// The runtime face this log's Smart strokes would replay without, or
+    /// `""`: see [`crate::ops::smart_stroke_missing_face`]. Asked by the
+    /// restore after its bounded font wait, before [`oplog_restore`]; a
+    /// non-empty answer refuses the log, so the resume uses the working copy.
+    /// Reads no engine state but the font registry. `""` on a decode error,
+    /// which the restore itself refuses.
+    #[cfg(feature = "tiles")]
+    pub fn oplog_smart_stroke_missing_face(
+        &self,
+        base_annotations: &[u8],
+        frames: &[u8],
+    ) -> String {
+        let Ok(ops) = crate::ops::decode_op_frames(frames) else {
+            return String::new();
+        };
+        let texts = if base_annotations.is_empty() {
+            Vec::new()
+        } else {
+            match crate::ops::decode_annotations(base_annotations) {
+                Ok((texts, _, _)) => texts,
+                Err(_) => return String::new(),
+            }
+        };
+        crate::ops::smart_stroke_missing_face(&texts, &ops, crate::fonts::is_registered)
+            .unwrap_or_default()
     }
 
     /// [`oplog_restore`] with the base as PNG bytes — decoded by the

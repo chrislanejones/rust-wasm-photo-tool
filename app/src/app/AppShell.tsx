@@ -67,7 +67,7 @@ import { GridThumbnails } from "@/features/canvas/GridThumbnails";
 import { batchHeroStyle, batchHostStyle, batchScrollerStyle, useBatchZoom } from "@/features/canvas/batchLayout";
 import { ReviewPanel, type ReselectObject } from "@/features/canvas/ReviewPanel";
 import { GalleryBar, type PhotoEntry } from "@/features/gallery/GalleryBar";
-import { autoCompressedPatch } from "@/lib/sizeDelta";
+import { autoCompressedPatch, savedFileSize } from "@/lib/sizeDelta";
 import { UploadDialog } from "@/features/upload/UploadDialog";
 import { ImageDropOverlay } from "@/features/upload/ImageDropOverlay";
 import { ImportImageDialog } from "@/features/upload/ImportImageDialog";
@@ -83,8 +83,9 @@ import {
 } from "@/lib/galleryManifest";
 import { loadEngineIfWanted } from "@/lib/engineGate";
 import { usePhotoLimit } from "./session/useEngineGate";
-import { isSvgFile, rasterizeSvgToPng } from "@/lib/rasterizeSvg";
 import { isProjectFile } from "@/lib/projectFiles";
+import { isImportableFile, needsConversion, toDecodableFile } from "@/lib/importBoundary";
+import { isSvgFile } from "@/lib/rasterizeSvg";
 import { hasReplicateAI, TIERS } from "@/lib/tiers";
 import { useUserMode } from "./session/useUserMode";
 import { capMessage, decideGalleryCap } from "./session/tierPending";
@@ -144,7 +145,8 @@ import { CanvasContextMenu } from "@/features/canvas/canvasMenu/CanvasContextMen
 import type { CanvasMenuCommands } from "@/features/canvas/canvasMenu/CompactCanvasMenu";
 import { ShareButton } from "@/components/ShareButton";
 import { DownloadDialog } from "@/components/DownloadDialog";
-import { downloadActiveSvgWithToast, downloadSvgZip } from "./session/svgDownload";
+import { downloadActiveSvgWithToast } from "./session/svgDownload";
+import { useExportActions } from "./session/useExportActions";
 import { useSvgSourceStore } from "@/stores/useSvgSourceStore";
 import { textOverlaySettings } from "@/lib/textOverlaySettings";
 import { Trash2, ImagePlus } from "lucide-react";
@@ -770,7 +772,7 @@ export function AppShell() {
   // SVG export (lib/svgPassthrough): live for the open image when it was
   // uploaded as SVG, and for the zip when any image was.
   const svgSources = useSvgSourceStore((s) => s.sources);
-  const svgAll = photos.filter((p) => p.id in svgSources).length;
+  const svgPhotos = photos.filter((p) => p.id in svgSources);
   const activeIsSvg = !!activePhotoId && activePhotoId in svgSources;
   const svgSelectedDownload = isSvgDownload && activeIsSvg;
   // ADR-031, and the two values are NOT the same question.
@@ -1445,16 +1447,15 @@ export function AppShell() {
   // whole-image copies, which on a 24 MP photo is about two steps.
   const undoDepth = useUndoDepth(stamp, prefs.maxHistory, activePhotoId);
 
-  // #81 — the PHOTO's size, not the document's. Both the status bar and the
-  // Resize panel read THIS, so the number you are shown and the number an
-  // exact width is measured against cannot disagree. Re-asked on every pixel
-  // change (undoCount) and every layer-metadata change (layerRevision), since
-  // a resize, an undo and a flatten all move these bounds.
+  // #81 — the PHOTO's size, not the document's. The status bar and the Resize
+  // panel both read `fileBounds`, the box a save writes, so the size shown, the
+  // size resized from and the file cannot disagree. The Batch frames sit on the
+  // photo itself (`photoBounds`). Re-asked on every pixel (undoCount) and layer
+  // (layerRevision) change: a resize, an undo and a flatten all move these.
   const photoLayerRevision = useGalleryStore((s) => s.layerRevision);
-  const photoBounds = usePhotoBounds(
-    stamp.toolRef,
-    `${activePhotoId}:${stamp.state.width}x${stamp.state.height}:${stamp.state.undoCount}:${photoLayerRevision}`,
-  );
+  const boundsKey = `${activePhotoId}:${stamp.state.width}x${stamp.state.height}:${stamp.state.undoCount}:${photoLayerRevision}`;
+  const photoBounds = usePhotoBounds(stamp.toolRef, boundsKey);
+  const fileBounds = usePhotoBounds(stamp.toolRef, boundsKey, "file");
   // Mounted through CanvasArea's generic render-prop so CanvasArea stays
   // ignorant of the shape action bar and the Batch › Bulk frame (and inside its max-lines cap).
   const renderCanvasOverlays = useCallback(
@@ -1522,14 +1523,16 @@ export function AppShell() {
 
   const openImportDialog = useCallback(async (source: Blob, file: File) => {
     try {
-      // SVGs are rasterized to PNG at the boundary (createImageBitmap can't
-      // decode them, and raw SVG never enters the pipeline — lib/rasterizeSvg).
-      // The gallery route gets the SVG itself: `handleAddPhotos` rasterizes it
-      // too, and keeps the markup for SVG export on the way.
-      const galleryFile = file;
-      if (isSvgFile(file)) {
-        file = await rasterizeSvgToPng(file);
+      // SVGs (and, Beta, HEICs) are converted at the boundary — createImageBitmap
+      // can't decode them and neither enters the pipeline (lib/importBoundary).
+      // The gallery route gets an SVG itself, so `handleAddPhotos` keeps its
+      // markup for SVG export; a HEIC's WebP is complete (EXIF and all), so the
+      // gallery takes that, and the ~1 s libheif decode runs once, not twice.
+      let galleryFile = file;
+      if (needsConversion(file)) {
+        file = await toDecodableFile(file);
         source = file;
+        if (!isSvgFile(galleryFile)) galleryFile = file;
       }
 
       // AN EMPTY WORKSPACE NEVER ASKS — the same rule a multi-image paste
@@ -1688,9 +1691,9 @@ export function AppShell() {
       setIsDraggingImage(false);
       if (e.defaultPrevented) return; // a drop zone took it
       e.preventDefault(); // stop the browser from navigating to the image
-      // .svg, .ihorse (ADR-117), .psd and .ora drops can arrive with no mime.
+      // .svg, .ihorse (ADR-117), .psd, .ora and (Beta) .heic drops can come with no mime.
       const files = Array.from(e.dataTransfer?.files ?? []).filter(
-        (f) => f.type.startsWith("image/") || isSvgFile(f) || isProjectFile(f),
+        (f) => isImportableFile(f) || isProjectFile(f),
       );
       if (files.length === 0) {
         toast.error("That doesn't look like an image");
@@ -1793,7 +1796,7 @@ export function AppShell() {
   const { applyCompression: handleApplyCompression, applyResizeOnly: handleApplyResizeOnly, measureApply } =
     useResizeCompress({
       stamp,
-      photoBounds,
+      photoBounds: fileBounds,
       quality,
       activePhotoId,
       persistActiveCanvas,
@@ -2005,37 +2008,11 @@ export function AppShell() {
     savePhotoEdit,
   });
 
-  const handleExportAll = useCallback(
-    () => exportPhotosToZip(photos, "photos.zip"),
-    [exportPhotosToZip, photos],
-  );
-
-  const handleExportAllSvg = useCallback(async () => {
-    const { written, skipped } = await downloadSvgZip({
-      photos,
-      activePhotoId,
-      tool: stamp.toolRef.current,
-      loadPhotoEdit,
-      filename: "svgs.zip",
-    });
-    if (skipped > 0) {
-      toast.error(
-        written > 0
-          ? `${skipped} SVG${skipped === 1 ? " was" : "s were"} left out — changed beyond a crop.`
-          : "No SVG could be saved — each has been changed beyond a crop.",
-      );
-    }
-  }, [photos, activePhotoId, stamp.toolRef, loadPhotoEdit]);
-
-  // The single Download button always opens the chooser dialog (Canvas Image /
-  // All / Clipboard Copy). The "All" button is hidden when only one image is
-  // loaded. The plural label ("JPEGs") reflects the gallery count.
-  // Alt+E opens Export too (Chris, 11-23-2026), like the top bar button, the
-  // command palette and their "Alt + E" hints always said. It used to download
-  // straight away instead. Nothing open, nothing to export.
-  const handleExportClick = useCallback(() => {
-    if (photos.length > 0) setExportDialogOpen(true);
-  }, [photos.length]);
+  // Opens Export (Alt+E, the top bar, the gallery) and downloads its ZIPs: the
+  // ticked photos, or all of them.
+  const { openExport: handleExportClick, downloadZip, exportAll: handleExportAll } = useExportActions({
+    openPhoto: handleSelectPhoto, exportZip: exportPhotosToZip, toolRef: stamp.toolRef, loadPhotoEdit,
+  });
 
   // Ctrl+[ / Ctrl+] — resize the active brush. Routes to whichever brush the
   // current tool uses (paint / blur / clone+redaction stamp / emoji), each
@@ -2430,7 +2407,7 @@ export function AppShell() {
               ? layered.label
               : (plugin.label ?? `Download ${formatName(effectiveExportFormat)}`)
         }
-        svg={{ selected: activeIsSvg, all: svgAll }}
+        svg={{ selected: activeIsSvg, ticked: svgPhotos.filter((p) => selectedIds.has(p.id)).length, all: svgPhotos.length }}
         sizeLimit={sizeLimit}
         onDownload={downloadFromDialog}
         zipFormat={exportFormat}
@@ -2459,10 +2436,9 @@ export function AppShell() {
           setExportDialogOpen(false);
           void handleCopyToClipboard();
         }}
-        onDownloadAll={() => {
+        onDownloadZip={(list) => {
           setExportDialogOpen(false);
-          if (isSvgDownload && svgAll > 0) void handleExportAllSvg();
-          else handleExportAll();
+          void downloadZip(list, isSvgDownload);
         }}
       />
 
@@ -2557,8 +2533,8 @@ export function AppShell() {
             // The PHOTO, falling back to the document until the engine has
             // answered — which is what this showed before #81 anyway, so
             // nothing flickers.
-            imageWidth={photoBounds?.width ?? stamp.state.width}
-            imageHeight={photoBounds?.height ?? stamp.state.height}
+            imageWidth={fileBounds?.width ?? stamp.state.width}
+            imageHeight={fileBounds?.height ?? stamp.state.height}
             currentByteSize={activeEntry?.byteSize ?? 0}
             currentMime={activeEntry?.mimeType}
             originalByteSize={activeEntry?.originalByteSize ?? 0}
@@ -2955,10 +2931,10 @@ export function AppShell() {
       {photos.length > 0 && (
         <StatusBar
           undoDepth={undoDepth}
-          photoWidth={photoBounds?.width}
-          photoHeight={photoBounds?.height}
+          photoWidth={fileBounds?.width}
+          photoHeight={fileBounds?.height}
           state={stamp.state}
-          fileSize={photos.find((p) => p.id === activePhotoId)?.byteSize}
+          fileSize={savedFileSize(activeEntry, fileBounds, stamp.state.undoCount > 0 || (!!activePhotoId && modifiedPhotos.has(activePhotoId)))}
           activeToolHint={
             drawingTools.editState
               ? { keys: "Enter/Esc", label: "place / cancel" }

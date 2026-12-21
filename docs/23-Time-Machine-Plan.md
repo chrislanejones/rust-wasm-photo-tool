@@ -1,6 +1,6 @@
 # 23. Time Machine (plan)
 
-[← Native PSD Support (plan)](22-Native-PSD-Plan.md) · [Contents](README.md)
+[← Native PSD Support (plan)](22-Native-PSD-Plan.md) · [Contents](README.md) · [Remove Without the Static (plan) →](24-Remove-Fill-Plan.md)
 
 > **Status: built, in review** (2026-12-18; planned 12-17). Steps 1–3 are three
 > stacked PRs (`feat/tm-1-engine` → `feat/tm-2-archive` → `feat/tm-3-restore`);
@@ -75,4 +75,4 @@ own UI PR.
 
 ---
 
-[← Native PSD Support (plan)](22-Native-PSD-Plan.md) · [Contents](README.md)
+[← Native PSD Support (plan)](22-Native-PSD-Plan.md) · [Contents](README.md) · [Remove Without the Static (plan) →](24-Remove-Fill-Plan.md)

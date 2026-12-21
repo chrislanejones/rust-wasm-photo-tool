@@ -4,6 +4,39 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — resize and compress user test leftovers (filed 12-18-2026)
+
+Found while testing 15 ways of resizing and compressing in the real app
+(`fix/resize-compress-night`). Measured, not fixed there.
+
+| What happens | Measured | Needs |
+| --- | --- | --- |
+| The gallery's **Compress Image** on an edited photo compresses the UPLOAD. The canvas keeps the edit; the thumbnail goes back to the old picture | JPEG with its background deleted: thumbnail shows the background again, stored file 1400×700, canvas 840×490 | Compress what is on the canvas, or say the edit is not included |
+| The panel weighs the lit FORMAT, Apply writes the photo's own format | JPEG resized to 600×400 with WebP lit: panel 22 KB, saved file 69 KB | Chris: keep "format is chosen at export" (10-07), or have Apply write the lit format |
+| A PNG with clear margins loses them on save and export | 800×600 file, 240×360 picture in it, exports 240×360 | Chris: is the margin part of the picture? |
+| An EMPTY clear canvas exports with the artboard's border | 500×500 canvas exports 520×520 | Small engine fix in `excluding_background_box` |
+| A photo flattened onto a clear canvas reads its trimmed size, which is what the file gets; #81 said the canvas counts | 820×620 document, 800×600 file | Follows the margin decision above |
+
+## OPEN — HEIC import Beta (ADR-087): what the first pass left out (10-06-2026, carried over 12-17-2026)
+
+Found while porting #130 onto master (`feat/beta-heic-import`, #316), and
+still true after the rebase onto master (`claude/heic-beta-rebased`). None is
+a regression; each is HEIC-with-the-Beta-on only.
+
+| What | Where | Notes |
+| --- | --- | --- |
+| The Batch watermark LOGO picker does not take a HEIC | `features/tools/settings/BatchSettings.tsx` `handleFile` / `decodeImageFile` | The 09-11 branch converted there too. Left out to keep this PR to photo import; a logo is rarely an iPhone photo. Needs the converted file for both the bitmap and the `<img>` preview. |
+| Never run against a real iPhone file | e2e fixture is ImageMagick + libheif's own writer | Live Photos, 48 MP grid-tiled shots and HDR gain maps untested. One pass with a real phone photo (measured, not viewed) before the Beta graduates. |
+| Paste (Ctrl+V) of a HEIC with NO mime is dropped | `handlePasteFromClipboard` filters on `type.startsWith("image/")` | Same as master. A pasted `image/heic` does reach `openImportDialog` and is converted; only a typeless one is lost. |
+
+Fixed on this branch 12-19-2026, red test first: a HEIC dropped on an open
+photo and sent to "Add Image to Gallery" was decoded twice (the dialog's
+preview, then `handleAddPhotos` on the original); the gallery now takes the
+converted WebP (`heic-import.spec.ts`, 2 decodes → 1). And every decode kept
+its libheif context, a copy of the whole file, on the worker's heap for the
+rest of the session; it is freed now (`heicCodec.test.ts`, 517,248 B kept
+after 20 decodes → 0).
+
 ## FIXED 12-16-2026 (`claude/layered-open-switch-17974447186274`) — a layered open can lose its layers if another photo is picked mid-open (filed 12-16-2026)
 
 CodeRabbit on #648, a major finding, in the shared funnel
@@ -43,11 +76,48 @@ around them, and look like car photos laid over test-fixture screenshots:
 take the matching `tour-*` file and its alt text; the `shots.ts` entry needs its
 two callouts placed again.
 
-## OPEN — Batch › Resize & Compress cuts a four-digit Size (filed 12-16-2026)
+## FIXED 12-19-2026 (`fix/autosave-edit-revision`, 507312af) — the autosave can miss the last edit when the undo count comes back to a saved one (filed 12-18-2026)
+
+> **Fixed on `fix/autosave-edit-revision` (507312af):** "unsaved" is decided
+> by the engine's edit revision (`edit_revision()`, on every
+> `capture_ui_state`), which only ever increases, compared with the revision
+> the landed write captured, within one load of one engine
+> (`app/session/autosaveMark.ts`). The flush decides dirty at call time, not
+> from the last render, and a write that lands after the document moved
+> re-arms the debounce. Red first: the hook test (4 of 8 on master) and
+> `e2e/autosave-fast-edits.spec.ts` (forks off, forks on, switch: red on
+> master; 80 of 80 with the fix). Forks off reproduced on master.
+
+
+Found writing `history-forks.spec.ts`'s reload tests (Time Machine part 3).
+Vivid, Noir, Undo, Undo, Warm, clicked as fast as the app answers: in 4 of 9
+runs the saved record stayed at "undo 2, no branch" for 30 s while the engine
+was at undo 1 with a branch. The tests now wait for each step's save, as a
+user who pauses would.
+
+The cause, read from `useImageSession.ts`: `isDirty` compares the undo count
+with the last saved one. Vivid is saved at 1; the save of Noir (2) is still in
+flight when Undo, Undo, Warm bring the count back to 1. That render reads
+clean (1 = 1), so the debounce effect bails and clears its timer; when the
+save of 2 lands, nothing re-runs the effect. The page's teardown save uses the
+same check. So a reload, or a switch, can come back without the last edit.
+By the same reading (not run), forks off too: a save at 1, then a step, two
+undos and an edit before that step's save lands, ends back on 1. Not fixed
+today (persistence code, L3, its own PR): one way is to mark dirty on the
+engine's edit revision, not the undo count.
+
+## FIXED 12-18-2026 (`fix/1218-small`) — Batch › Resize & Compress cuts a four-digit Size (filed 12-16-2026)
 
 In a 1600 × 873 viewport on the live v10.2 the Size box reads "160 px" when the
 value is 1600; the button below says "Resize All Images to 1600". The reset
 arrow takes the room. Three digits fit.
+
+12-18-2026: the inline value box is 48 px (`size-slider.tsx`), sized for "-100",
+"100%" and "5.00". `KeepOrWidthSlider` (Resize's Size, Crop's Output width) now
+asks for a 64 px box (`wideValue`): four or five digits beside "px". Both rows
+are alone in their cluster, so no other track moves. Pinned by
+`e2e/batch-resize-size-fits.spec.ts`: 4096 typed, the input does not scroll and
+the unit stays in the box, at 1600, 1280, 1100, 1024 and 900 px windows.
 
 ## FIXED 12-12-2026 (`fix/scale-escape-both-sides`, not merged) — Escape in a Scale box restores one side, not both (filed 12-11-2026)
 
@@ -86,7 +156,14 @@ All six wait on a panel (`[data-paste-yields="tools"]` after `Alt+KeyT`, or the
 "Close Gallery" button) that never shows. #579 ran L1 (8 specs), so the full
 suite first saw it on master. Not investigated further.
 
-## OPEN — signed in, the compact top bar overflows at 1001–~1031 px with both panels docked (filed 12-03-2026)
+## FIXED 12-17-2026 (#662) — signed in, the compact top bar overflows at 1001–~1031 px with both panels docked (filed 12-03-2026)
+
+**Fixed by #662 (merged 12-17), the fold-the-user-button route, not by hiding
+the zoom %.** Below a 472 px compact bar (a 1040 px window with both panels
+docked) the bar leaves out its user button; the Settings footer holds the
+account and the cog's tooltip says so. Hiding the % was Chris's first pick
+(12-16) but would have changed nothing (below). Chris, is the folded button OK
+as the fix, or do you still want the zoom % rule as well?
 
 **12-17-2026: Chris picked "hide the zoom % below 1040 px" (12-16), and it would
 change nothing.** In this state the bar is already compact, and compact already
@@ -110,7 +187,19 @@ right edge by up to ~31 px. Same on master before #565 (CodeRabbit measured it
 there); #565's compact pills take no extra room. Fitting it needs a layout call,
 not a padding tweak: drop or fold a button at that width, or float the panels as
 drawers a little above BP_NARROW. Chris's call.
-## OPEN — Smart Brush strokes replay without their containment (found 12-03-2026)
+## FIXED (ADR-116, accepted by Chris 12-16) — Smart Brush strokes replay without their containment (found 12-03-2026)
+
+**12-12-2026, `feat/smart-stroke-replay`:** a Smart Brush stroke records as an
+appended `Op::SmartStroke` (op log v19) and replay recomputes its edges through
+the live brush's own code; the `#[ignore]` is gone and the test is green, with
+`tests/oplog_v19_smart_stroke.rs` and `e2e/smart-stroke-survives-reload.spec.ts`
+beside it. Worse on master than written below: one Smart stroke retired the
+photo's op log at the next save. Merged as #610 on 12-13, reverted the same
+night until ADR-116 was decided; Chris accepted it 12-16 and it was re-applied
+for its own release (ADR-070). The
+rollback drill is green; it found that v9.98 retires (does not rewrite) a v19
+log, written up in ADR-116.
+
 
 `Op::Stroke` records color, radius, hardness and opacity, but not that the Smart
 Brush was on, its strength, or the edges it read. Replay (`ops.rs`, `Op::Stroke`)
@@ -120,6 +209,27 @@ needs `Op::Stroke` to carry the containment: an op-log bump (v18 → v19), Chris
 call. Pinned by `i8_a_replayed_smart_stroke_is_the_painted_stroke`
 (`src/paint_color_tests.rs`, `#[ignore]` with the reason). The Smart Brush is a
 Beta behind `ih_smart_edge`, so nobody without the flag can hit it.
+
+12-19-2026: merged as #659 (the op-log bump to v19, `Op::SmartStroke` with its
+containment). It landed after the v10.4 release, so it ships in the next one;
+rerun the rollback drill against that release's predecessor before tagging.
+One review finding left over is filed as OPEN below.
+
+## OPEN — a Smart stroke can replay over fallback-font text when a face misses the restore's wait (filed 12-19-2026)
+
+From CodeRabbit's review of #659 (op log v19), checked against the code; not fixed in #659.
+The op-log restore waits at most 4 s for the runtime faces (`RESTORE_FONT_WAIT_MS`,
+`engineFonts.ts`), then replays anyway. `Op::SmartStroke` replay (`apply_stroke`, `ops.rs`)
+rebuilds the edge map from `doc.composite_flat()`, which includes text. A text in a face that
+has not registered yet (Liberation Mono or Serif) is drawn in the embedded Sans, so the edge
+costs near its glyphs differ from the ones the live brush read, and a Smart stroke painted
+near that text can come back with different pixels. The composite check does not see it: it
+compares the rebuilt engine with the rebuilt log.
+
+Narrow: it needs the Smart Brush Beta (`ih_smart_edge`), a Smart stroke near text in a runtime
+face, and that face failing to load within 4 s on resume. Regular strokes are not affected.
+The review's suggested fix: refuse a log whose Smart strokes depend on text in a face that is
+not registered, so the resume uses the working copy, as it already does for a refused log.
 
 ## CAUSE FOUND 12-03-2026 — P0: Brush / Smart Brush leaves brown, coffee-like marks (filed 12-03-2026)
 

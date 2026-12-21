@@ -264,6 +264,59 @@ pub(crate) fn mask_coverage(mask: Option<&[bool]>, w: u32, h: u32) -> (u32, u32)
     (selected, total)
 }
 
+/// How far from an edge position a selected pixel may sit and still count as
+/// covering it. The wand can stop a pixel or two short of the photo's edge
+/// and leave a thin unselected rim; a rim must not hide a background.
+#[cfg(feature = "patchmatch")]
+const EDGE_REACH: usize = 4;
+
+/// At or above this share of the photo's edge, Remove treats the selection as
+/// the background and turns it white instead of filling it from the rest of
+/// the photo (docs/24-Remove-Fill-Plan.md). Measured selections sit at 100%
+/// (wand or edge-aware wand on a card's background) and 0% (an object).
+#[cfg(feature = "patchmatch")]
+const BACKGROUND_EDGE_SHARE: f64 = 0.6;
+
+/// The share of the photo's edge, `0.0..=1.0`, that `mask` covers. `bounds`
+/// is `[x, y, w, h]`, the photo inside the document (`photo_bounds`), never
+/// the document: an artboard's transparent margin is not the photo's edge.
+/// An edge position counts as covered when any selected pixel inside the
+/// photo lies within `EDGE_REACH` of it (Chebyshev distance). Each perimeter
+/// pixel is counted once; `0.0` for an empty photo or a malformed mask.
+#[cfg(feature = "patchmatch")]
+pub(crate) fn photo_edge_coverage(mask: &[bool], w: usize, h: usize, bounds: [usize; 4]) -> f64 {
+    let [bx, by, bw, bh] = bounds;
+    if mask.len() != w * h || bw == 0 || bh == 0 || bx + bw > w || by + bh > h {
+        return 0.0;
+    }
+    let covered = |ex: usize, ey: usize| {
+        let (x0, x1) = (
+            ex.saturating_sub(EDGE_REACH).max(bx),
+            (ex + EDGE_REACH).min(bx + bw - 1),
+        );
+        let (y0, y1) = (
+            ey.saturating_sub(EDGE_REACH).max(by),
+            (ey + EDGE_REACH).min(by + bh - 1),
+        );
+        (y0..=y1).any(|y| mask[y * w + x0..=y * w + x1].iter().any(|&b| b))
+    };
+    let mut edge: Vec<(usize, usize)> = Vec::with_capacity(2 * (bw + bh));
+    for x in bx..bx + bw {
+        edge.push((x, by));
+        if bh > 1 {
+            edge.push((x, by + bh - 1));
+        }
+    }
+    for y in by + 1..(by + bh).saturating_sub(1) {
+        edge.push((bx, y));
+        if bw > 1 {
+            edge.push((bx + bw - 1, y));
+        }
+    }
+    let hits = edge.iter().filter(|&&(x, y)| covered(x, y)).count();
+    hits as f64 / edge.len() as f64
+}
+
 impl ImageHorseTool {
     /// Validate a canvas click and turn it into a composite-buffer pixel index.
     /// `None` when the image is empty, the click is out of bounds, or the
@@ -772,7 +825,12 @@ impl ImageHorseTool {
 
     /// Remove Object (PatchMatch, feature `patchmatch`): reconstructs the
     /// selected region from the surrounding image and writes the result into
-    /// the active layer, then deselects. Snaps history like every other
+    /// the active layer, then deselects.
+    ///
+    /// A selection covering 60% or more of the PHOTO's edge
+    /// (`photo_edge_coverage`) is the background: it turns opaque white
+    /// instead, inside the photo only, as one "Remove Background" step. No
+    /// fill can be right there, since the subject is all that is left to copy. Snaps history like every other
     /// selection action, but deliberately does NOT record an op-log entry —
     /// this kernel's random init/search makes it effectively nondeterministic
     /// in real use (a fresh seed every call — see `patchmatch_seed_counter`),
@@ -820,6 +878,37 @@ impl ImageHorseTool {
         // index past the end below.
         if self.composite_cache.len() < w * h * 4 {
             return false;
+        }
+        // A selection that runs along most of the photo's edge is the
+        // background. No fill can be right there: the only source left is the
+        // subject, so even a perfect fill paints the background with bits of
+        // it. The background turns white instead (docs/24-Remove-Fill-Plan.md);
+        // Delete is still the way to make it see-through.
+        let pb = self.photo_bounds();
+        let bounds = [pb[0], pb[1], pb[2], pb[3]].map(|v| v as usize);
+        let is_background = self
+            .selection
+            .as_deref()
+            .is_some_and(|m| photo_edge_coverage(m, w, h, bounds) >= BACKGROUND_EDGE_SHARE);
+        if is_background {
+            self.snap("Remove Background");
+            let Some(mask) = self.selection.take() else {
+                return false; // unreachable — the match above proved Some
+            };
+            let [bx, by, bw, bh] = bounds;
+            let data = &mut self.layers[self.active].buf.data;
+            // Inside the photo only: white must not spill into the artboard's
+            // transparent margin.
+            for y in by..(by + bh).min(h) {
+                for x in bx..(bx + bw).min(w) {
+                    let i = y * w + x;
+                    if mask[i] && i * 4 + 3 < data.len() {
+                        data[i * 4..i * 4 + 4].copy_from_slice(&[255; 4]);
+                    }
+                }
+            }
+            self.recomposite();
+            return true;
         }
         self.snap("Remove Object");
         let Some(mask) = self.selection.take() else {
@@ -1227,5 +1316,58 @@ mod lasso_oplog_restore_tests {
             !t.lasso_active(),
             "oplog_restore must not inherit the previous document's lasso session"
         );
+    }
+}
+
+#[cfg(all(test, feature = "patchmatch"))]
+mod photo_edge_coverage_tests {
+    use super::photo_edge_coverage;
+
+    fn mask(w: usize, h: usize, f: impl Fn(usize, usize) -> bool) -> Vec<bool> {
+        (0..w * h).map(|i| f(i % w, i / w)).collect()
+    }
+
+    #[test]
+    fn an_object_in_the_middle_touches_no_edge() {
+        let m = mask(40, 30, |x, y| {
+            (15..25).contains(&x) && (10..20).contains(&y)
+        });
+        assert_eq!(photo_edge_coverage(&m, 40, 30, [0, 0, 40, 30]), 0.0);
+    }
+
+    #[test]
+    fn a_background_with_a_thin_unselected_rim_still_covers_every_edge() {
+        // Everything but the subject and a 2 px rim the wand stopped short of.
+        let m = mask(40, 30, |x, y| {
+            let rim = x < 2 || y < 2 || x >= 38 || y >= 28;
+            let subject = (15..25).contains(&x) && (10..20).contains(&y);
+            !rim && !subject
+        });
+        assert_eq!(photo_edge_coverage(&m, 40, 30, [0, 0, 40, 30]), 1.0);
+    }
+
+    #[test]
+    fn the_photo_edge_is_measured_not_the_document_edge() {
+        // A 10 px margin around a 20 x 10 photo; the photo's own edge is
+        // selected, the margin is not.
+        let (w, h) = (40, 30);
+        let m = mask(w, h, |x, y| (10..30).contains(&x) && (10..20).contains(&y));
+        assert_eq!(photo_edge_coverage(&m, w, h, [10, 10, 20, 10]), 1.0);
+        assert_eq!(photo_edge_coverage(&m, w, h, [0, 0, w, h]), 0.0);
+    }
+
+    #[test]
+    fn a_strip_along_one_side_is_about_a_quarter() {
+        let m = mask(40, 40, |x, _| x < 3);
+        let c = photo_edge_coverage(&m, 40, 40, [0, 0, 40, 40]);
+        assert!((0.25..0.4).contains(&c), "{c}");
+    }
+
+    #[test]
+    fn malformed_input_is_zero_not_a_panic() {
+        assert_eq!(photo_edge_coverage(&[true; 4], 3, 3, [0, 0, 3, 3]), 0.0);
+        assert_eq!(photo_edge_coverage(&[true; 9], 3, 3, [2, 2, 3, 3]), 0.0);
+        assert_eq!(photo_edge_coverage(&[true; 9], 3, 3, [0, 0, 0, 3]), 0.0);
+        assert_eq!(photo_edge_coverage(&[true; 1], 1, 1, [0, 0, 1, 1]), 1.0);
     }
 }

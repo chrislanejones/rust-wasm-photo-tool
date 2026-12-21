@@ -40,6 +40,7 @@ import {
   type RecipeSize,
 } from "@/lib/exportRecipes";
 import type { ExportFormat } from "@/lib/exportImage";
+import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import { NAME_TOKENS } from "@/lib/nameTokens";
 import { useZipRecipeStore } from "@/stores/useZipRecipeStore";
 import { useToolStore } from "@/stores/useToolStore";
@@ -66,6 +67,7 @@ export function ZipRecipePicker({
   zipFormat,
   scope = "all",
   size,
+  zipPhotos,
 }: {
   zipFormat: ExportFormat;
   /** `selected` — one file, named by the field above. `all` — the ZIP. */
@@ -74,6 +76,8 @@ export function ZipRecipePicker({
    *  it, the open photo's gallery size (which an unsaved crop has not reached
    *  yet). */
   size?: { width: number; height: number };
+  /** The photos in the ZIP; every photo without it. */
+  zipPhotos?: PhotoEntry[];
 }) {
   const [prefs, applyPrefs] = usePreferences();
   const recipeId = useZipRecipeStore((s) => s.recipeId);
@@ -182,7 +186,7 @@ export function ZipRecipePicker({
         recipe,
         scope === "selected"
           ? { format: zipFormat, quality, photo: selectedSize }
-          : { format: zipFormat, quality, shapes: photos.map(dims) },
+          : { format: zipFormat, quality, shapes: (zipPhotos ?? photos).map(dims) },
       )
     : null;
 
