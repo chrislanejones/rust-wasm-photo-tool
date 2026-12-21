@@ -870,3 +870,63 @@ describe("restore registers the runtime faces BEFORE it replays", () => {
     expect(reader.restoreArgs, "and ran once they were in").not.toBeNull();
   });
 });
+
+describe("a Smart stroke over a face that missed the wait refuses the log", () => {
+  // PARKING_LOT 12-19-2026 (CodeRabbit on #659): `Op::SmartStroke` replay
+  // rebuilds its edges from the composite, text included, and a text whose
+  // face isn't registered is drawn in the embedded Sans. Asked after the
+  // bounded font wait: a face named means the resume uses the working copy.
+  class SmartTool extends FakeTool {
+    constructor(private readonly face: string) { super(); }
+    asked: unknown[] | null = null;
+    oplog_smart_stroke_missing_face(annotations: Uint8Array, frames: Uint8Array): string {
+      this.asked = [annotations, frames];
+      return this.face;
+    }
+  }
+
+  it("a missing face: refused, nothing replayed, Diagnostics says why", async () => {
+    await seedPhoto("p1");
+    const writer = new FakeTool();
+    writer.push(10, 11);
+    await saveOplogNow(writer, "p1");
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      const reader = new SmartTool("liberation-mono");
+      expect(await restoreOplog(reader, "p1")).toBe("failed");
+      expect(reader.asked, "asked with the log's annotations and frames").not.toBeNull();
+      expect(reader.restoreArgs, "the log was not replayed").toBeNull();
+      expect(info.mock.calls.flat().join("\n")).toContain(
+        "op log refused: Smart stroke near text in a face that didn't load (liberation-mono",
+      );
+    } finally {
+      info.mockRestore();
+    }
+  });
+
+  it("every face in (or no Smart stroke): replays as before", async () => {
+    await seedPhoto("p1");
+    const writer = new FakeTool();
+    writer.push(10, 11);
+    await saveOplogNow(writer, "p1");
+    const reader = new SmartTool("");
+    expect(await restoreOplog(reader, "p1")).toBe("restored");
+    expect(reader.restoreArgs).not.toBeNull();
+  });
+
+  it("asks after the font wait, never before", async () => {
+    await seedPhoto("p1");
+    const writer = new FakeTool();
+    writer.push(10, 11);
+    await saveOplogNow(writer, "p1");
+    let release!: () => void;
+    fontsForRestore.mockImplementationOnce(() => new Promise<void>((r) => { release = r; }));
+    const reader = new SmartTool("");
+    const pending = restoreOplog(reader, "p1");
+    await vi.waitFor(() => expect(fontsForRestore).toHaveBeenCalledWith(reader));
+    expect(reader.asked, "a face may still register during the wait").toBeNull();
+    release();
+    expect(await pending).toBe("restored");
+    expect(reader.asked).not.toBeNull();
+  });
+});

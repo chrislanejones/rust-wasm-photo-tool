@@ -300,17 +300,22 @@ describe("Selection actions", () => {
 
 describe("Refine", () => {
 
-  it("with nothing selected: every control disabled, and it says why", () => {
+  it("with nothing selected: every control disabled, no Apply, and it says why", () => {
     render("wand", false);
     expect(button("Clean Up").disabled).toBe(true);
-    expect(button("Apply").disabled).toBe(true);
+    // Apply is Refine's alone; with nothing to refine it is not shown, so it
+    // can't sit gray after Remove as if the panel needed it (docs/24).
+    expect(() => button("Apply refine")).toThrow();
+    expect(() => button("Apply")).toThrow();
     // Clean Up and the five operation segments — only the picked one has a
     // row.
     for (const name of ["Clean Up", "Islands", "Holes", "Smooth", "Feather", "Expand"]) {
       expect(button(name).disabled, name).toBe(true);
     }
     expect(openSlider().disabled).toBe(true);
-    expect(text()).toContain("Select something to refine it.");
+    expect(text()).toContain(
+      "Select something to refine it. Delete, Cut and Remove above happen right away, no Apply.",
+    );
   });
 
   it("starts on Holes, and every tile opens its own operation at the Clean Up value", () => {
@@ -363,14 +368,17 @@ describe("Refine", () => {
     render("wand", true);
     act(() => button("Clean Up").click());
     expect(useToolStore.getState().refineRequest).toEqual({ kind: "cleanUp", n: 1 });
-    act(() => button("Apply").click());
+    act(() => button("Apply refine").click());
     expect(useToolStore.getState().refineRequest).toEqual({ kind: "apply", n: 2 });
   });
 
   it("Apply is disabled when every selection op is off (feather alone does nothing)", () => {
     useToolStore.setState({ selectionRefine: { islands: 0, holes: 0, smooth: 0, feather: 3, expand: 0 } });
     render("wand", true);
-    expect(button("Apply").disabled).toBe(true);
+    expect(button("Apply refine").disabled).toBe(true);
+    // …and says why, in words under it rather than a tooltip a disabled
+    // button never shows.
+    expect(text()).toContain("Set Islands, Holes, Smooth or Expand above 0 to refine.");
   });
 
   it("works in every mode — refine is about the selection, not how it was made", () => {
@@ -392,10 +400,21 @@ describe("Refine", () => {
     expect(calls).toEqual(["all", "deselect", "delete", "copy", "cut", "remove"]);
   });
 
-  it("the Apply label says when a preview is what it will apply", () => {
-    useToolStore.setState({ refinePreviewing: true });
+  it("Apply always names what it applies, preview or not", () => {
+    for (const refinePreviewing of [false, true]) {
+      act(() => root.render(React.createElement("div")));
+      useToolStore.setState({ refinePreviewing });
+      render("wand", true);
+      expect(button("Apply refine").disabled, `previewing=${refinePreviewing}`).toBe(false);
+      expect(() => button("Apply"), `previewing=${refinePreviewing}`).toThrow();
+    }
+  });
+
+  it("Remove's tooltip says what a background does and where see-through lives", () => {
     render("wand", true);
-    expect(() => button("Apply refine")).not.toThrow();
+    expect(button("Remove").title).toBe(
+      "Remove: erase the selection and fill it from the rest of the photo. A whole background turns white; use Delete to make it see-through.",
+    );
   });
 });
 

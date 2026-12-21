@@ -111,7 +111,7 @@ test("one step: the rows, and how each scope adapts", async ({ page }) => {
   await expect(dialog.getByTestId("export-compressed")).toHaveText(/^\d+ of 2 compressed$/);
   await expect(dialog.getByLabel("File Name")).toHaveCount(0);
   await expect(dialog.locator("#export-summary")).toContainText("2 images");
-  await expect(dialog.getByRole("button", { name: "Download ZIP", exact: true })).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: /^Download ZIP \(\d+\)$/ })).toBeEnabled();
   await expect(dialog.getByRole("button", { name: /^Share All/ })).toBeDisabled();
 });
 

@@ -35,4 +35,9 @@ describe("keptOriginalMessage", () => {
     // Decimal KB (#204): 90 KiB is 92 KB.
     expect(keptOriginalMessage(90 * 1024, 40 * 1024)).toBe("Not applied: the new file would be 92 KB, bigger than the 41 KB it is now.");
   });
+
+  it("never prints the same size twice", () => {
+    expect(keptOriginalMessage(1_320, 1_204)).toBe("Not applied: the new file would be 1,320 B, bigger than the 1,204 B it is now.");
+    expect(keptOriginalMessage(1_204, 349)).toBe("Not applied: the new file would be 1 KB, bigger than the 349 B it is now.");
+  });
 });

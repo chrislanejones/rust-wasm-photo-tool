@@ -4,6 +4,8 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useUIStore } from "@/stores/useUIStore";
 import { useResizeCompress } from "./useResizeCompress";
+const resizePixels = vi.hoisted(() => vi.fn((_p: Uint8Array, _w: number, _h: number, w: number, h: number) => new Uint8Array(w * h * 4)));
+vi.mock('stamp_tool', () => ({ default: async () => {}, resize_pixels_filter: resizePixels, encode_png_pixels_quality: (_p: Uint8Array, w: number, h: number) => new Uint8Array(w * h) }));
 vi.mock('@/components/ui/sonner', () => ({ toast: { info: vi.fn() } }));
 beforeEach(() => {
   useGalleryStore.setState({ activePhotoId: 'A', documentPhotoId: 'A', documentRevision: 1, photos: [{ id: 'A', mimeType: 'image/png' }] as ReturnType<typeof useGalleryStore.getState>['photos'] });
@@ -45,4 +47,14 @@ it('a save finishing after a switch cannot change the incoming document quality'
   resolve({ status: 'saved' });
   expect(await pending).toBe(false);
   expect(h.tool.set_export_quality).not.toHaveBeenCalled();
+});
+
+it('weighs the picture itself, never one stretched to the page, until a new size is typed', async () => {
+  const h = setup();
+  Object.assign(h.tool, { capture_composite_excluding_background: async () => ({ rgba: new Uint8Array(40 * 20 * 4), width: 40, height: 20, free: () => {} }) });
+  const req = { filter: 3, exportFormat: 'png' as const, quality: 60, keepSourceEncoding: false, format: 'png' as const };
+  // The panel still shows the 256×256 page; the picture on it is 40×20.
+  expect((await h.result.current.measureApply({ w: 256, h: 256, ...req }))?.bytes).toBe(40 * 20);
+  expect(resizePixels).not.toHaveBeenCalled();
+  expect((await h.result.current.measureApply({ w: 128, h: 128, ...req }))?.bytes).toBe(128 * 128);
 });

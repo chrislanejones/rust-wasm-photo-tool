@@ -75,7 +75,7 @@ function renderDialog(over: Partial<ComponentProps<typeof DownloadDialog>> = {})
     onDownload: vi.fn(),
     shareAction: <button type="button">Share link</button>,
     onCopy: vi.fn(),
-    onDownloadAll: vi.fn(),
+    onDownloadZip: vi.fn(),
     zipFormat: "webp",
     zipLabel: "WebP",
     svg: { selected: false, all: 0 },

@@ -1,6 +1,24 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { COMPONENTS, REPO_BLOB } from "../data/designSystem";
+import { COMPONENTS, FIGMA_FILE, REPO_BLOB } from "../data/designSystem";
+import { PageOpening, TakeAway } from "../components/site/PageOpening";
+import { AMBER, Rules, Section, eyebrow } from "../components/designSystem/kit";
+import {
+  A11yCards,
+  BatchChapter,
+  CreateChapter,
+  EditChapter,
+  EditorAnatomy,
+  EditorCatalog,
+  EditorScale,
+  EditorSource,
+  EditorStates,
+  EditorTokens,
+  EnhanceChapter,
+  SelectChapter,
+  TopBarFits,
+} from "../components/designSystem/EditorReference";
+import { SiteLayout, SiteMotion, SiteParts, SiteScale } from "../components/designSystem/SiteReference";
 import { EDITOR_TOKENS } from "../data/editorTokens";
 import { SITE_BOARD_TOKENS, SITE_TOKENS } from "../data/siteTokens";
 import { POSTS } from "../data/posts";
@@ -15,63 +33,40 @@ import { external } from "../config";
  * app/src/lib/editorTokens.drift.test.ts, so every value printed here is the
  * value in use.
  *
- * `#site` opens the second tab (`#marketing`, its old name, still does). The
- * prerender cannot see a hash, so the first render is always the editor and
- * the hash is read after hydration. */
+ * `#site` opens the second tab (`#marketing`, its old name, still does), and
+ * so does a link to one of its sections (`#m-type`). The prerender cannot see
+ * a hash, so the first render is always the editor and the hash is read after
+ * hydration; a section link then scrolls once its tab has rendered. `#site`
+ * itself is not an anchor (the panels are `dt-panel-…`), and switching tabs
+ * keeps the scroll where it is. */
 
 type Tab = "editor" | "site";
-const TABS: { id: Tab; label: string }[] = [
-  { id: "editor", label: "The editor" },
-  { id: "site", label: "This site" },
+const TABS: { id: Tab; label: string; sub: string }[] = [
+  { id: "editor", label: "The editor", sub: "the app you edit in" },
+  { id: "site", label: "This site", sub: "the pages you read" },
 ];
-const tabForHash = (hash: string): Tab => (hash === "#site" || hash === "#marketing" ? "site" : "editor");
 
-/* ── shared pieces ─────────────────────────────────────────── */
+/* Each tab's opening: the same shape, its own words and take-away. */
+const OPENINGS: Record<Tab, { kicker: string; title: string; lede: string; doc: { label: string; path: string }; foot: string }> = {
+  editor: {
+    kicker: "Design theory · the editor",
+    title: "Built to be operated, not read.",
+    lede: "The marketing site is read once. The editor is used for hours, so it has its own type, its own colors and stricter rules. Everything here comes from the repo: DESIGN.md, PRODUCT.md and the editor’s stylesheet.",
+    doc: { label: "Read the UI consistency doc", path: "docs/06.1-UI-Consistency.md" },
+    foot: `${Object.keys(EDITOR_TOKENS.light).length} color tokens · ${COMPONENTS.length} components · 2 themes · the PDF has both tabs`,
+  },
+  site: {
+    kicker: "Design theory · how these pages are built",
+    title: "Paper, ink, and a line you can trust.",
+    lede: "Every page in this set uses the same few ideas. This page writes them down with the real pieces, so the next page can be built from it without guessing.",
+    doc: { label: "Read tokens.css", path: "marketing/src/tokens.css" },
+    foot: `${Object.keys(SITE_TOKENS).length} tokens · 2 typefaces · 1 theme · the PDF has both tabs`,
+  },
+};
+/** `#site`, the old `#marketing`, and every section on the site tab (`#m-…`). */
+const tabForHash = (hash: string): Tab => (hash === "#site" || hash === "#marketing" || hash.startsWith("#m-") ? "site" : "editor");
 
-const AMBER = "oklch(44% 0.17 45)";
-const eyebrow: CSSProperties = { font: "500 var(--text-xs) var(--font-outlier)", letterSpacing: ".08em", textTransform: "uppercase", color: AMBER };
-
-function Opening({ kicker, title, lede }: { kicker: string; title: string; lede: ReactNode }) {
-  return (
-    <header className="ih-opening dt-opening">
-      <div className="dt-opening__lead">
-        <p style={eyebrow}>{kicker}</p>
-        <h1 className="ih-h1">{title}</h1>
-      </div>
-      <p className="dt-opening__lede">{lede}</p>
-    </header>
-  );
-}
-
-function Section({ n, kicker, title, intro, children }: { n: number; kicker: string; title: string; intro: string; children: ReactNode }) {
-  const id = `dt-h-${kicker.toLowerCase().replace(/\W+/g, "-")}`;
-  return (
-    <section className="ih-pad-2xl dt-sec" aria-labelledby={id}>
-      <div className="dt-sec__side">
-        <p style={eyebrow}>
-          {String(n).padStart(2, "0")} · {kicker}
-        </p>
-        <h2 id={id}>{title}</h2>
-        <p>{intro}</p>
-      </div>
-      <div className="dt-sec__main">{children}</div>
-    </section>
-  );
-}
-
-/** Label-and-line rows: the mono amber word on the left says what the rule is about. */
-function Rules({ rows }: { rows: [string, ReactNode][] }) {
-  return (
-    <ul className="dt-rules">
-      {rows.map(([k, v], i) => (
-        <li key={i}>
-          <b>{k}</b>
-          <span>{v}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
+/* ── shared pieces (Section, Rules: components/designSystem/kit) ── */
 
 /** The first family in a font stack: "\"DM Sans\", sans-serif" → "DM Sans". */
 const family = (stack: string) => stack.split(",")[0].replace(/"/g, "").trim();
@@ -119,6 +114,17 @@ const TOP_BAR: string[][] = [
   ["Settings", "Account"],
 ];
 
+/** The Gallery's action groups, left to right (GalleryBar), and its bands
+ *  (styles.css "ADAPTIVE GALLERY"). Tile sizes are the real CSS pixels, drawn
+ *  at half size. */
+const GALLERY_GROUPS: string[][] = [["Select ▾"], ["Export", "⤢"], ["Delete"]];
+const GALLERY_STRIPS: { tab: string; tile: number; pad: number; tiles: number; theme: "light" | "dark" }[] = [
+  { tab: "Strip · short window, light", tile: 80, pad: 12, tiles: 9, theme: "light" },
+  { tab: "Strip · common and tall, dark", tile: 96, pad: 16, tiles: 8, theme: "dark" },
+  { tab: "Strip · short window, dark", tile: 80, pad: 12, tiles: 9, theme: "dark" },
+  { tab: "Strip · common and tall, light", tile: 96, pad: 16, tiles: 8, theme: "light" },
+];
+
 const DENSITIES: { tab: string; bars: string[]; text: string }[] = [
   { tab: "Compact · under 480 px", bars: ["100%"], text: "12 px rhythm. Label, track and value on one line. Rarely changed settings fold into one disclosure that names its value." },
   { tab: "Regular · from 480 px", bars: ["70%", "100%"], text: "16 px rhythm. Label and value stack over a full-width track." },
@@ -134,9 +140,21 @@ const SITE_VS_EDITOR: [string, string, string][] = [
   ["Numbers", MONO, MONO],
 ];
 
+/** The dark box is drawn in the editor's own dark tokens: its workspace behind,
+ *  each chip on its card colour with its text and input-line colours. The ink
+ *  border stays, so the tab sits on it as on every other box. */
 function ThemeBox({ label, theme, dark }: { label: string; theme: typeof LIGHT | typeof DARK; dark?: boolean }) {
+  const earth = dark
+    ? ({
+        "--dt-bg": theme["bg-primary"],
+        "--dt-card": theme.card,
+        "--dt-fg": theme["card-foreground"],
+        "--dt-muted": theme["text-secondary"],
+        "--dt-line": theme.input,
+      } as CSSProperties)
+    : undefined;
   return (
-    <div className="dt-box" style={dark ? { background: theme["bg-secondary"], borderColor: theme["bg-secondary"] } : undefined}>
+    <div className={dark ? "dt-box dt-box--earth" : "dt-box"} style={earth}>
       <p className="ih-tab">{label}</p>
       <div className="dt-chips">
         {SWATCHES.map((s) => (
@@ -155,11 +173,6 @@ function EditorTab() {
   let n = 0;
   return (
     <>
-      <Opening
-        kicker="Design theory · the editor"
-        title="Built to be operated, not read."
-        lede="The marketing site is read once. The editor is used for hours, so it has its own type, its own colors and stricter rules. Everything here comes from the repo: DESIGN.md, PRODUCT.md and the editor’s stylesheet."
-      />
 
       <Section n={++n} kicker="Principles" title="Five ideas" intro="Direct, practical and trustworthy. A control explains the state of the picture you have open.">
         <ol className="dt-five">
@@ -197,6 +210,8 @@ function EditorTab() {
         />
       </Section>
 
+      <EditorTokens n={++n} />
+
       <Section n={++n} kicker="Type" title="Two typefaces, three sizes" intro={`${SANS} for the interface. ${MONO} wherever a number or a code-like value is read out.`}>
         <div className="dt-pair">
           <div className="dt-box">
@@ -217,6 +232,8 @@ function EditorTab() {
           ]}
         />
       </Section>
+
+      <EditorScale n={++n} />
 
       <Section n={++n} kicker="Spacing and corners" title="A short ladder" intro={`${inWords(STEPS.length)} spacing steps and ${inWords(CORNERS.length + 1).toLowerCase()} corner sizes. If a value is not on the ladder, it is a mistake or a recorded exception.`}>
         <div className="dt-box">
@@ -277,6 +294,10 @@ function EditorTab() {
         </div>
       </Section>
 
+      <EditorCatalog n={++n} />
+
+      <EditorStates n={++n} />
+
       <Section n={++n} kicker="Panel density" title="Three densities, chosen by the room" intro="A Tools panel reads the height it actually gets, after the rail and the histogram, and never the size of the screen or the device.">
         <div className="dt-den">
           {DENSITIES.map((d) => (
@@ -297,6 +318,8 @@ function EditorTab() {
           ]}
         />
       </Section>
+
+      <EditorAnatomy n={++n} />
 
       <Section n={++n} kicker="The top bar" title="One order, three sizes" intro="Left to right, grouped by what each button acts on.">
         <div className="dt-box">
@@ -327,7 +350,55 @@ function EditorTab() {
             ["No rule", "Undo, Redo and Zoom sit together with no divider, because all of them act on the whole document."],
           ]}
         />
+        <TopBarFits />
       </Section>
+
+      <Section n={++n} kicker="The gallery" title="Fits the room it gets" intro="Tiles, gaps and labels follow the space the Gallery actually has. A resize changes layout only: the same photos, selection, focus and first photo in view.">
+        <div className="dt-gal">
+          {GALLERY_STRIPS.map((g) => {
+            const t = g.theme === "dark" ? DARK : LIGHT;
+            return (
+              <div key={g.tab} className="dt-box">
+                <p className="ih-tab">{g.tab}</p>
+                <div className="dt-gal__card" style={{ background: t["bg-secondary"], padding: g.pad / 2 }}>
+                  <div className="dt-gal__head">
+                    {GALLERY_GROUPS.map((group, k) => (
+                      <span key={k} className="dt-bar__group">
+                        {k > 0 && <i style={{ background: t.border }} aria-hidden="true" />}
+                        {group.map((b) => (
+                          <span key={b} style={{ background: t["bg-elevated"], color: b === "Delete" ? t.destructive : t["text-primary"] }}>
+                            {b}
+                          </span>
+                        ))}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="dt-gal__row">
+                    {Array.from({ length: g.tiles }, (_, k) => (
+                      <u key={k} style={{ width: g.tile / 2, height: g.tile / 2, background: t["bg-tertiary"], outline: k === 0 ? `2px solid ${t.accent}` : undefined }} />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <Rules
+          rows={[
+            ["Short window", "At 700 px of window or less the strip’s tiles are 80 px, not 96, and its rhythm 12 px: the card is 154 px instead of 186, so less of the photo sits under it."],
+            ["One row", "Always one row of photos. Under 936 px inside the card the actions go icon-only, named for screen readers and titled; the header splits in two only under 664 px."],
+            ["Groups", "Select and compare, then Export and full screen, then Delete last, behind a rule, with the destructive icon color."],
+            ["Docked", "The docked column reads its own height. From 800 px: icon over label. From 560 px: icon beside label, the two Compress buttons side by side. Under 560 px: one row of icons. Under 360 px (200% zoom): the whole card scrolls."],
+            ["Never", "Bigger tiles in a tall window: the canvas does not make room for them. More width shows more photos instead."],
+          ]}
+        />
+      </Section>
+
+      <EnhanceChapter n={++n} />
+      <SelectChapter n={++n} />
+      <CreateChapter n={++n} />
+      <EditChapter n={++n} />
+      <BatchChapter n={++n} />
 
       <Section n={++n} kicker="Height" title="Budgeted, not guessed" intro="Only one part of a panel is allowed to scroll, and only one part is allowed to give way.">
         <Rules
@@ -350,7 +421,10 @@ function EditorTab() {
             ["Motion", "Reduced motion is respected. No decorative motion to begin with."],
           ]}
         />
+        <A11yCards />
       </Section>
+
+      <EditorSource n={++n} />
 
       <Section n={n + 1} kicker="Site and editor" title="Same brand, two jobs" intro="Where the two differ, and why.">
         <table className="dt-cmp">
@@ -425,11 +499,6 @@ function SiteTab() {
   let n = 0;
   return (
     <>
-      <Opening
-        kicker="Design theory · how these pages are built"
-        title="Paper, ink, and a line you can trust."
-        lede="Every page in this set uses the same few ideas. This page writes them down with the real pieces, so the next page can be built from it without guessing."
-      />
 
       <Section n={++n} kicker="Principles" title="Five ideas" intro="Everything else on this page follows from these.">
         <div className="dt-boxes">
@@ -545,6 +614,8 @@ function SiteTab() {
         />
       </Section>
 
+      <SiteScale n={++n} />
+
       <Section n={++n} kicker="Lines" title="What an outline means" intro="Three outlines and one cut. Colour is never part of the meaning, so the rule still reads in black and white.">
         <div>
           {[
@@ -584,6 +655,8 @@ function SiteTab() {
           ]}
         />
       </Section>
+
+      <SiteLayout n={++n} />
 
       <Section n={++n} kicker="Sheets" title="Drawings on grid paper" intro="When something has parts and a direction, draw it: boxes, wires, and a title block along the bottom.">
         <div className="dt-sheet">
@@ -653,28 +726,32 @@ function SiteTab() {
           <span className="dt-seg">Not chosen</span>
           <span className="dt-seg">.psd</span>
         </div>
-        <div className="dt-tiles">
-          <div className="dt-tile dt-on">
-            <strong>All</strong>
-            <span>3 tiers</span>
-          </div>
-          <div className="dt-tile">
-            <strong>Logged out</strong>
-            <span>Demo</span>
-          </div>
-          <div className="dt-tile">
-            <strong>Logged in</strong>
-            <span>Free</span>
-          </div>
+        {/* The tiles under /architecture's and this page's headline: .ih-tile. */}
+        <div className="ih-tiles dt-tiles-specimen">
+          {[
+            ["Full architecture", "every plane"],
+            ["Logged out", "browser only"],
+            ["Logged in", "+ sync & shares"],
+            ["Paid", "+ AI passes"],
+          ].map(([name, sub], k) => (
+            <div key={name} className={k === 0 ? "ih-tile ih-on" : "ih-tile"}>
+              <strong>{name}</strong>
+              <span>{sub}</span>
+            </div>
+          ))}
         </div>
         <Rules
           rows={[
-            ["Choose", "A chosen pill, tile or row fills with ink. Nothing else on the page uses a solid ink fill except tabs and the footer."],
+            ["Choose", "A chosen pill, tile or row fills with ink. Tiles sit two across under a page’s headline, as on Architecture and here. Nothing else on the page uses a solid ink fill except tabs and the footer."],
             ["Cycle", "A list may advance on its own with a thin amber progress line, and must have Pause. It stops for good once clicked."],
             ["Motion", "Short fades and lifts only. With reduced motion on, nothing moves by itself."],
           ]}
         />
       </Section>
+
+      <SiteMotion n={++n} />
+
+      <SiteParts n={++n} />
 
       <Section n={n + 1} kicker="In use" title="Where to see each piece" intro="Every board in this set, and the piece it shows best.">
         <div className="dt-boxes">
@@ -699,10 +776,20 @@ export default function DesignSystem() {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const tab: Tab = hydrated ? tabForHash(hash) : "editor";
+  // App's ScrollBehaviour looks for the target one frame after the route
+  // mounts, before hydration has picked the tab, so a section on the site tab
+  // isn't there yet. Look again once this render has the right tab.
+  useEffect(() => {
+    if (!hydrated || !hash || hash === "#site" || hash === "#marketing") return;
+    const id = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView());
+    return () => cancelAnimationFrame(id);
+  }, [hydrated, hash]);
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
 
   const select = (next: Tab) => {
-    if (next !== tab) navigate({ hash: next === "site" ? "#site" : "" }, { replace: true, preventScrollReset: true });
+    // A tab switch keeps the scroll where it is: `keepScroll` tells App's
+    // ScrollBehaviour not to jump to the top (editor) or to an anchor (site).
+    if (next !== tab) navigate({ hash: next === "site" ? "#site" : "" }, { replace: true, preventScrollReset: true, state: { keepScroll: true } });
   };
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     const at = TABS.findIndex((t) => t.id === tab);
@@ -718,32 +805,49 @@ export default function DesignSystem() {
     tabRefs.current[TABS[to].id]?.focus();
   };
 
+  const o = OPENINGS[tab];
   return (
     <>
-      <div className="dt-tabbar">
-        <div role="tablist" aria-label="Design theory for" className="dt-tablist">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              ref={(el) => {
-                tabRefs.current[t.id] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`dt-tab-${t.id}`}
-              aria-selected={t.id === tab}
-              aria-controls={t.id === tab ? t.id : undefined}
-              tabIndex={t.id === tab ? 0 : -1}
-              className={t.id === tab ? "dt-seg dt-on" : "dt-seg"}
-              onClick={() => select(t.id)}
-              onKeyDown={onKey}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div role="tabpanel" id={tab} aria-labelledby={`dt-tab-${tab}`} className="dt-panel">
+      <PageOpening
+        eyebrow={o.kicker}
+        title={o.title}
+        lede={o.lede}
+        tiles={
+          <div role="tablist" aria-label="Design theory for" className="ih-tiles">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                ref={(el) => {
+                  tabRefs.current[t.id] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`dt-tab-${t.id}`}
+                aria-selected={t.id === tab}
+                aria-controls={t.id === tab ? `dt-panel-${t.id}` : undefined}
+                tabIndex={t.id === tab ? 0 : -1}
+                className={t.id === tab ? "ih-tile ih-on" : "ih-tile"}
+                onClick={() => select(t.id)}
+                onKeyDown={onKey}
+              >
+                <strong>{t.label}</strong>
+                <span>{t.sub}</span>
+              </button>
+            ))}
+          </div>
+        }
+        take={
+          <TakeAway
+            links={[
+              ...(FIGMA_FILE ? [{ label: "Open the Figma file", href: FIGMA_FILE, away: true }] : []),
+              { label: "Download it as a PDF", href: "/design-system.pdf", download: "image-horse-design-system.pdf", type: "application/pdf" },
+              { label: o.doc.label, href: REPO_BLOB + o.doc.path, away: true },
+            ]}
+            foot={o.foot}
+          />
+        }
+      />
+      <div role="tabpanel" id={`dt-panel-${tab}`} aria-labelledby={`dt-tab-${tab}`} className="dt-panel">
         {tab === "editor" ? <EditorTab /> : <SiteTab />}
       </div>
     </>
