@@ -28,6 +28,8 @@ interface PaletteActions {
   /** Ctrl+] / Ctrl+['s road: one step of the active brush's size, clamped
    *  to its slider. Voice's "make the brush bigger" (docs/19 Day 2). */
   adjustBrushSize?: (direction: -1 | 1) => void;
+  /** Alt+E's road: Export, for the photos ticked in the gallery. */
+  openExport?: () => void;
 }
 
 /** Save / Open Project (.ihorse, ADR-117), and the same pair for Photoshop

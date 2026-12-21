@@ -1,0 +1,81 @@
+// Fixture generator (ADR-116): Regular Brush and Eraser strokes as op log v18
+// wrote them, on master 4f1ae868 (v9.98), before Op::SmartStroke existed. Not
+// part of the suite: copy to tests/zz_capture.rs and run with
+// OUT=<dir> cargo test --features tiles --test zz_capture -- --ignored
+use stamp_tool::ImageHorseTool;
+
+/// A "photo": warm gradients with grain and a hard dark disc.
+fn photo(w: u32, h: u32) -> Vec<u8> {
+    let mut v = Vec::with_capacity((w * h * 4) as usize);
+    let mut seed: u32 = 0x1234_5678;
+    for y in 0..h {
+        for x in 0..w {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let n = (seed >> 27) as i32 - 16;
+            let (dx, dy) = (x as i32 - 100, y as i32 - 60);
+            let (r, g, b) = if dx * dx + dy * dy < 30 * 30 {
+                (40, 50, 60)
+            } else {
+                (90 + (x as i32) / 2, 80 + (y as i32), 70 + ((x + y) as i32) / 3)
+            };
+            v.extend_from_slice(&[
+                (r + n).clamp(0, 255) as u8,
+                (g + n).clamp(0, 255) as u8,
+                (b + n).clamp(0, 255) as u8,
+                255,
+            ]);
+        }
+    }
+    v
+}
+
+#[test]
+#[ignore]
+fn capture() {
+    let out = std::env::var("OUT").expect("OUT"); // allow: rust-panic
+    let (w, h) = (160u32, 120u32);
+    let mut t = ImageHorseTool::new(w, h);
+    t.load_image(&photo(w, h));
+    t.set_oplog_undo(true);
+    t.recomposite();
+    // A red Regular Brush stroke straight across the disc's edge.
+    t.paint_down(20.0, 60.0, 14.0, "#ef4444", 1.0, 0.8, "off");
+    for &(x, y) in &[(60.0, 55.0), (100.0, 62.0), (140.0, 58.0)] {
+        t.paint_move(x, y);
+    }
+    t.paint_up();
+    t.recomposite();
+    // A soft half-opacity blue stroke, stabilized.
+    t.paint_down(30.0, 20.0, 20.0, "#3b82f6", 0.5, 0.3, "medium");
+    for &(x, y) in &[(50.0, 30.0), (80.0, 24.0), (110.0, 40.0), (130.0, 100.0)] {
+        t.paint_move(x, y);
+    }
+    t.paint_up();
+    t.recomposite();
+    // An Eraser stroke through both.
+    t.erase_down(80.0, 10.0, 12.0, 1.0, 1.0, "off");
+    for &(x, y) in &[(82.0, 60.0), (78.0, 110.0)] {
+        t.erase_move(x, y);
+    }
+    t.erase_up();
+    t.recomposite();
+    let n = t.oplog_op_count() as u32;
+    std::fs::write(format!("{out}/frames.bin"), t.oplog_encoded_ops(0, n)).unwrap(); // allow: rust-panic
+    std::fs::write(format!("{out}/annotations.bin"), t.oplog_keyframe_annotations(0)).unwrap(); // allow: rust-panic
+    std::fs::write(format!("{out}/base.png"), t.oplog_keyframe_png(0)).unwrap(); // allow: rust-panic
+    let px = t.get_image_data();
+    let fnv = px.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &b| {
+        (h ^ b as u64).wrapping_mul(0x0000_0100_0000_01b3)
+    });
+    std::fs::write(
+        format!("{out}/meta.txt"),
+        format!(
+            "ops {n} cursor {} broken {} coverage {} undo {} fnv {fnv:#018x}",
+            t.oplog_cursor(),
+            t.oplog_is_broken(),
+            t.oplog_coverage(),
+            t.undo_count(),
+        ),
+    )
+    .unwrap(); // allow: rust-panic
+}

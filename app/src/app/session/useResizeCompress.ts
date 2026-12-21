@@ -1,7 +1,7 @@
 // The Resize & Compress panel's two Apply handlers. Moved out of AppShell
 // (being dismantled — CLAUDE.md) on 10-07, when both had to change:
 //
-// 1. The panel shows the PHOTO's size (`photo_bounds`), but the handlers
+// 1. The panel shows the PHOTO's size (`export_bounds`), but the handlers
 //    compared it with the DOCUMENT's (`stamp.state.width`), which includes the
 //    artboard border. On a bordered photo every Apply therefore looked like a
 //    resize — a quality-only Apply on 256×256 resized the 276 document to 256
@@ -164,16 +164,21 @@ export function useResizeCompress({
         capRef.current = cap;
       }
       let pixels = cap.pixels;
-      if (req.w !== cap.w || req.h !== cap.h) {
+      let { w, h } = req;
+      // No size change asked for: weigh the picture as it is. Stretching it to
+      // `req` would weigh a file nobody gets while the panel's size is still
+      // catching up with an edit.
+      if (w === photoW && h === photoH) ({ w, h } = cap);
+      if (w !== cap.w || h !== cap.h) {
         const mod = await import("stamp_tool");
         await mod.default();
-        pixels = mod.resize_pixels_filter(cap.pixels, cap.w, cap.h, req.w, req.h, req.filter);
-        if (pixels.length !== req.w * req.h * 4) return null;
+        pixels = mod.resize_pixels_filter(cap.pixels, cap.w, cap.h, w, h, req.filter);
+        if (pixels.length !== w * h * 4) return null;
       }
       // Previewing a non-PNG photo as PNG is an export preview, and export
       // writes PNG lossless; only a PNG photo's own Compress reduces colors.
       const exportOnlyPng = req.format === "png" && formatFromMime(entry.mimeType ?? "") !== "png";
-      const r = await encodeForApply(pixels, req.w, req.h, {
+      const r = await encodeForApply(pixels, w, h, {
         entry,
         exportFormat: req.exportFormat,
         quality: exportOnlyPng ? 100 : req.quality,

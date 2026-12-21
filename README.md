@@ -101,6 +101,7 @@ local describer that needs no account and has no per-image cost.
 - **Sonner** — Toast notifications
 - **emoji-mart** — Emoji picker (stamp tool)
 - **JSZip** — Client-side ZIP (batch export)
+- **libheif-js** — HEIC/HEIF decoding for the HEIC import Beta (LGPL-3.0, WASM). Loaded inside the codec worker only when a HEIC is opened; notice in [docs/THIRD-PARTY-NOTICES.md](docs/THIRD-PARTY-NOTICES.md)
 - **IndexedDB** — Local-first storage (originals, edits, gallery); **Dexie** content layer + Zustand persist adapter
 - **Convex** — Real-time database + auth + serverless functions
 - **Clerk** — Authentication, wired to Convex through `ConvexProviderWithClerk` (`convex/react-clerk`)
@@ -132,28 +133,25 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.3 — 2026-12-18
+### v10.6 — 2026-12-20
 
-**Photoshop files open and save without a plugin, with their layer masks and Color Overlays. A .ora keeps them too, and a reload or a photo switch no longer loses them.**
+**The last of a quick run of edits is always saved, Export downloads the photos you ticked, and Resize & Compress sizes and weighs the picture, not the page behind it.**
 
-Drop a .psd or .psb on the window, or pick it in Browse Files or the
-New dialog, and it opens with its layers, each layer's mask and a Color
-Overlay. The Export dialog's PSD tile saves one, and saving no longer
-flattens the text and shapes of the photo you have open. When a file
-uses something the editor doesn't draw, such as a blend mode or a layer
-style, the toast says so and offers Photoshop's own picture. 32-bit and
-CMYK files are refused with what to do instead. A .ora now keeps masks
-and overlays the same way, and opens from a drop.
+Edit fast after a save (a look, another look, Undo, Undo, a third
+look) and the app could keep the first look instead of the last: the
+undo count was back where it had been saved, so the photo looked
+saved. Now the app follows every edit, undo and redo, and the last
+one is what a reload or a switch to another photo brings back.
 
-Masks and Color Overlays used to last only while a photo stayed open.
-Now they survive a reload, a switch to another photo and back, and
-every undo step. File sizes count KB and MB as 1,000 and 1,000,000
-everywhere. imagehorse.app is rebuilt from a new design, with a PSD
-viewer that opens a Photoshop file right in the page.
+Tick two or more photos in the Gallery and Export opens on **Selected
+images (N)** and downloads a ZIP of exactly those, in any format or
+recipe. Resize & Compress reads the picture's own size and weight: a
+picture pasted on a new canvas no longer reads as the page around it,
+and the status bar's file size is the panel's Image weight while the
+panel is open.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).
-
 
 ## At the back
 

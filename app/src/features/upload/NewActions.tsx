@@ -5,6 +5,7 @@
 //   • compact modal (UploadDialog) mid-session (Alt+N)
 // The wrappers own the logo/title header, sign-in, close button, and any shake.
 import { useRef, useState, useEffect, useCallback } from "react";
+import { markBlankCanvas } from "@/lib/blankCanvas";
 import { isNetworkPathAllowed } from "@/lib/networkPaths";
 import {
   Upload,
@@ -34,8 +35,10 @@ import { fetchTestImages, TEST_IMAGE_COUNT } from "@/lib/testImages";
 import { DEFAULT_IMAGE_MODEL_ID } from "./aiImageDraft";
 import { CreateAIImagePanel } from "./CreateAIImagePanel";
 import { PasteSvgPanel } from "./PasteSvgPanel";
-import { isSvgFile } from "@/lib/rasterizeSvg";
 import { isProjectFile } from "@/lib/projectFiles";
+import { isImportableFile } from "@/lib/importBoundary";
+import { HEIC_ACCEPT } from "@/lib/heicImport";
+import { useBetaOn } from "@/hooks/useBetaOn";
 import { namePastedImage } from "@/lib/pastedImageName";
 import { ControlRow } from "@/components/ui/control-row";
 import { shortcutLabel } from "@/lib/platform";
@@ -194,6 +197,7 @@ export function NewActions({
   showLinks = true,
   onBlankModeChange,
 }: Props) {
+  const heicOn = useBetaOn("heic-import");
   // No image-load bar here. The gallery thumbnails ARE the progress: they
   // appear one per decoded photo, which is real per-item feedback rather than
   // an aggregate. `useUIStore`'s isImageLoading still drives the
@@ -259,13 +263,12 @@ export function NewActions({
 
   const processFiles = useCallback(
     (files: File[]) => {
-      // isSvgFile catches .svg files whose source hands over an empty mime;
-      // the session's handleAddPhotos rasterizes them to PNG at the boundary.
-      // A .ihorse project, a .psd or a .ora rides along too, by extension:
+      // isImportableFile also catches .svg (and, Beta, .heic) files whose
+      // source hands over an empty mime; the session's handleAddPhotos
+      // converts them at the boundary (lib/importBoundary). A .ihorse
+      // project, a .psd or a .ora rides along too, by extension:
       // handleAddPhotos opens each as a layered photo.
-      const images = files.filter(
-        (f) => f.type.startsWith("image/") || isSvgFile(f) || isProjectFile(f),
-      );
+      const images = files.filter((f) => isImportableFile(f) || isProjectFile(f));
       if (images.length) {
         onFiles(images);
         onFilesAdded?.();
@@ -330,9 +333,7 @@ export function NewActions({
     await mod.default(); // idempotent: returns the existing wasm if loaded
     const png = mod.blank_png(w, h, r, g, b, a);
     processFiles([
-      new File([new Uint8Array(png)], "blank-canvas.png", {
-        type: "image/png",
-      }),
+      markBlankCanvas(new File([new Uint8Array(png)], "blank-canvas.png", { type: "image/png" })),
     ]);
   }, [blankW, blankH, bgColor, transparent, processFiles]);
 
@@ -696,7 +697,9 @@ export function NewActions({
                     <Upload className="h-7 w-7 text-text-muted" />
                   </div>
                   <p className="text-xs text-text-secondary">
-                    Supports PNG, JPG, GIF, WebP, AVIF, SVG
+                    {heicOn
+                      ? "Supports PNG, JPG, GIF, WebP, AVIF, HEIC, SVG"
+                      : "Supports PNG, JPG, GIF, WebP, AVIF, SVG"}
                   </p>
                 </div>
               </>
@@ -708,7 +711,11 @@ export function NewActions({
       <input
         ref={inputRef}
         type="file"
-        accept="image/*,.svg,.ihorse,.psd,image/vnd.adobe.photoshop,.ora"
+        accept={
+          heicOn
+            ? `image/*,.svg,${HEIC_ACCEPT},.ihorse,.psd,image/vnd.adobe.photoshop,.ora`
+            : "image/*,.svg,.ihorse,.psd,image/vnd.adobe.photoshop,.ora"
+        }
         multiple
         className="hidden"
         onChange={(e) => {

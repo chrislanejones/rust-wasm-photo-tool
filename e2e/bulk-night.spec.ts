@@ -409,7 +409,7 @@ test("a saved exact-size recipe: 1080×1350 JPEGs cropped from the center, named
   await expect(dialog.getByLabel("Recipe")).toHaveValue(/^r-/);
   await expect(dialog.getByLabel("Batch settings")).toContainText(/Crop\s*3 of 3, from the center/);
   await expect(dialog.locator("#export-summary")).toHaveText("3 images · Portrait 1080×1350 · ZIP");
-  const button = dialog.getByRole("button", { name: "Download ZIP", exact: true });
+  const button = dialog.getByRole("button", { name: /^Download ZIP \(\d+\)$/ });
   const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 120_000 }), button.click()]);
   const zip = readZip(readFileSync((await dl.path())!));
   expect([...zip.keys()].sort()).toEqual(specs.map((s) => `${s.name}-portrait.jpg`).sort());
@@ -435,7 +435,7 @@ test("a recipe file name fills the shared rename tokens (ticket 237)", async ({ 
   await expect(dialog.getByLabel("Recipe")).toHaveValue(/^r-/);
 
   await expect(dialog.locator("#export-summary")).toHaveText("2 images · Dated · ZIP");
-  const button = dialog.getByRole("button", { name: "Download ZIP", exact: true });
+  const button = dialog.getByRole("button", { name: /^Download ZIP \(\d+\)$/ });
   const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 120_000 }), button.click()]);
   const names = [...readZip(readFileSync((await dl.path())!)).keys()].sort();
   // The drawn JPEGs carry no EXIF, so {date} is the file's date: this year.
@@ -510,7 +510,7 @@ test("an edited example recipe: what it changes, saved, after a reload it applie
   dialog = await openDownloadAll(page);
   await dialog.getByLabel("Recipe").selectOption({ label: "Article 1000" });
   await expect(dialog.locator("#export-summary")).toHaveText("2 images · Article 1000 · ZIP");
-  const button = dialog.getByRole("button", { name: "Download ZIP", exact: true });
+  const button = dialog.getByRole("button", { name: /^Download ZIP \(\d+\)$/ });
   const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 120_000 }), button.click()]);
   const zip = readZip(readFileSync((await dl.path())!));
   expect([...zip.keys()].sort()).toEqual(specs.map((s) => `${s.name}-article.webp`).sort());

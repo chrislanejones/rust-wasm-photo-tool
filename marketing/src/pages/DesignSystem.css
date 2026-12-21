@@ -2,59 +2,14 @@
  * (design-theory-editor.html and design-theory.html). One prefix, `dt-`, for
  * both tabs. */
 
-/* ── the tabs ──────────────────────────────────────────────── */
-.dt-tabbar {
-  padding: var(--space-lg) var(--page-gutter) 0;
-}
-.dt-tablist {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
-}
-.dt-tablist .dt-seg {
-  min-height: 44px;
-  padding: 8px 18px;
-  font-family: var(--font-body);
-  cursor: pointer;
-}
-.dt-tablist .dt-seg:focus-visible {
-  outline: 2px solid var(--b-ink);
-  outline-offset: 3px;
-}
+/* The opening, its tab tiles and the take-away box are PageOpening
+ * (components/site/PageOpening.tsx, styled in site.css). */
 .dt-panel {
   /* A #site jump lands under the tabs, not over them. */
   scroll-margin-top: 5rem;
 }
 
-/* ── the page's two shapes: an opening, then numbered sections ─ */
-.dt-opening {
-  padding: var(--space-xl) var(--page-gutter) var(--space-lg);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-md) var(--space-2xl);
-}
-.dt-opening__lead {
-  flex: 1 1 30rem;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-}
-.dt-opening h1 {
-  font-size: clamp(2.4rem, 4vw + 1rem, 4.2rem);
-  line-height: 1.02;
-  letter-spacing: -0.04em;
-  text-wrap: balance;
-}
-.dt-opening__lede {
-  flex: 0 1 26rem;
-  font-size: var(--text-lg);
-  line-height: 1.5;
-  color: var(--b-ink-2);
-  text-wrap: pretty;
-}
+/* ── numbered sections ───────────────────────────────────── */
 .dt-sec {
   padding: var(--space-2xl) var(--page-gutter);
   border-top: 1px solid var(--b-rule-soft);
@@ -179,6 +134,23 @@
   font: 500 var(--text-2xs) var(--font-outlier);
   color: var(--b-ink-2);
 }
+/* The dark theme box, in the editor's dark tokens (set inline by ThemeBox). */
+.dt-box--earth {
+  background: var(--dt-bg);
+}
+.dt-box--earth .dt-chip {
+  border-color: var(--dt-line);
+  background: var(--dt-card);
+}
+.dt-box--earth .dt-chip i {
+  border-bottom-color: var(--dt-line);
+}
+.dt-box--earth .dt-chip b {
+  color: var(--dt-fg);
+}
+.dt-box--earth .dt-chip span {
+  color: var(--dt-muted);
+}
 .dt-steps {
   display: flex;
   flex-wrap: wrap;
@@ -288,6 +260,44 @@
   padding: 0 4px;
   font: 500 var(--text-xs) var(--font-outlier);
   font-style: normal;
+}
+/* The Gallery specimens (editor tokens set inline), drawn at half size. */
+.dt-gal {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-lg) var(--space-md);
+  margin-bottom: var(--space-md);
+}
+.dt-gal__card {
+  border-radius: 6px;
+  overflow: hidden;
+}
+.dt-gal__head {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.dt-gal__head span:not(.dt-bar__group) {
+  padding: 3px 6px;
+  border-radius: 4px;
+  font: 500 var(--text-2xs, 10px) var(--font-body);
+}
+.dt-gal__head i {
+  align-self: stretch;
+  width: 1px;
+  margin: 0 2px;
+}
+.dt-gal__row {
+  display: flex;
+  gap: 4px;
+  overflow: hidden;
+}
+.dt-gal__row u {
+  flex-shrink: 0;
+  border-radius: 4px;
+  outline-offset: -2px;
 }
 .dt-cmp {
   width: 100%;
@@ -681,32 +691,100 @@
   background: var(--b-ink);
   color: oklch(96% 0.01 80);
 }
-.dt-tiles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
+.dt-tiles-specimen .ih-tile {
+  cursor: default;
 }
-.dt-tile {
-  flex: 1 1 9rem;
+
+/* ── the reference sections (components/designSystem) ─────── */
+.dt-sub {
+  margin-top: var(--space-sm);
+  font: 700 var(--text-xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--b-ink);
+}
+.dt-stack {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: var(--space-sm) var(--space-md);
-  border: 1.5px solid var(--b-rule);
-  border-radius: var(--radius-md);
-  background: var(--b-card);
+  gap: var(--space-sm);
 }
-.dt-tile span {
-  font: 500 var(--text-xs) var(--font-outlier);
+/* A wide table scrolls in its own box on a phone, not the page. */
+.dt-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.dt-scroll .dt-cmp {
+  min-width: 30rem;
+}
+.dt-cmp caption {
+  caption-side: top;
+}
+.dt-cmp code {
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+.dt-tok {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.dt-tok i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  border: 1px solid var(--b-rule);
+}
+.dt-ref {
+  flex-basis: 16rem;
+  padding-top: var(--space-lg);
+}
+.dt-ref h4 {
+  font-size: var(--text-md);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.dt-ref h4 a {
+  color: inherit;
+}
+.dt-ul {
+  margin: 0;
+  padding-left: 1.1em;
+  font-size: var(--text-sm);
+  line-height: 1.45;
   color: var(--b-ink-2);
 }
-.dt-tile.dt-on {
-  background: var(--b-ink);
-  border-color: var(--b-ink);
-  color: oklch(96% 0.01 80);
+.dt-ul li + li {
+  margin-top: 3px;
 }
-.dt-tile.dt-on span {
-  color: oklch(96% 0.01 80 / 0.75);
+.dt-dl {
+  margin: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+}
+.dt-dl > div {
+  padding: 6px 0;
+  border-top: 1px solid var(--b-rule-soft);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.dt-dl dt {
+  font: 700 var(--text-2xs) var(--font-outlier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: oklch(44% 0.17 45);
+}
+.dt-dl dd {
+  margin: 0;
+  color: var(--b-ink-2);
+}
+.dt-rad--site span {
+  min-width: 4.5rem;
+}
+/* Reference cards line up in columns, so a lone last card keeps its width. */
+.dt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
 }
 
 /* ── narrow screens ────────────────────────────────────────── */

@@ -111,7 +111,7 @@ test("All Images zips just the SVGs", async ({ page }) => {
   await dialog.getByRole("radio", { name: /^All images/ }).click();
   await svgTile(dialog).click();
   await expect(dialog.locator("#export-summary")).toHaveText("2 images · SVG · ZIP");
-  const button = dialog.getByRole("button", { name: "Download ZIP", exact: true });
+  const button = dialog.getByRole("button", { name: /^Download ZIP \(\d+\)$/ });
   await expect(button).toBeVisible();
   await expect(dialog.getByText(/the others are left out/)).toBeVisible();
   const dl = await downloadText(page, () => button.click());

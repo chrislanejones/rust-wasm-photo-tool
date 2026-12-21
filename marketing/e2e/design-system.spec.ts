@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { EDITOR_TOKENS } from "../src/data/editorTokens";
 import { SITE_BOARD_TOKENS, SITE_TOKENS } from "../src/data/siteTokens";
+import { FIGMA_FILE } from "../src/data/designSystem";
 
 // /design-system: two design theories, one per tab. "The editor" is the
 // default; "This site" opens from /design-system#site (and the old
@@ -49,6 +50,27 @@ test("clicking a tab switches the page and the hash, both ways", async ({ page }
   await expect(page).toHaveURL(/\/design-system$/);
 });
 
+test("switching tabs keeps the tabs where they are on screen: no jump to an anchor or the top", async ({ page }) => {
+  await page.goto("/design-system");
+  await expectEditor(page);
+  await page.evaluate(() => window.scrollTo(0, 120));
+  await page.waitForFunction(() => Math.round(window.scrollY) === 120);
+  const tabsTop = () => page.getByRole("tablist").evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  const before = await tabsTop();
+  // dispatchEvent, not click(): click() would scroll the tab into view first.
+  // The openings differ in height, so scrollY may shift by that much while the
+  // browser holds the tabs in place; what must not happen is a jump.
+  await page.getByRole("tab", { name: /This site/ }).dispatchEvent("click");
+  await expectSite(page);
+  await expect(page).toHaveURL(/#site$/);
+  await page.waitForTimeout(150);
+  expect(await tabsTop()).toBe(before);
+  await page.getByRole("tab", { name: /The editor/ }).dispatchEvent("click");
+  await expectEditor(page);
+  await page.waitForTimeout(150);
+  expect(await tabsTop()).toBe(before);
+});
+
 for (const hash of ["#site", "#marketing"]) {
   test(`/design-system${hash} opens the site tab, and a refresh keeps it`, async ({ page }) => {
     await page.goto(`/design-system${hash}`);
@@ -86,6 +108,56 @@ test("the tabs work from the keyboard: arrows, Home and End, with one tab stop",
   await expect(siteTab(page)).toBeFocused();
   await expect(siteTab(page)).toHaveAttribute("tabindex", "0");
 });
+
+test("the tabs sit under the headline, beside a take-away box with the PDF", async ({ page }) => {
+  await page.goto("/design-system");
+  await expectEditor(page);
+  // One opening for both tabs: the tiles are in it, under the h1, not above it.
+  const opening = page.locator("header.ih-open");
+  await expect(opening.getByRole("tablist", { name: "Design theory for" })).toBeVisible();
+  const h1 = await page.locator("h1").boundingBox();
+  const tiles = await tabs(page).boundingBox();
+  expect(tiles!.y, "tiles below the headline").toBeGreaterThan(h1!.y + h1!.height - 1);
+
+  const take = opening.locator(".ih-take");
+  await expect(take.locator(".ih-tab")).toHaveText("Take it with you");
+  const pdf = take.getByRole("link", { name: "Download it as a PDF" });
+  await expect(pdf).toHaveAttribute("href", "/design-system.pdf");
+  const res = await page.request.get("/design-system.pdf");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("pdf");
+  // The Figma button, first and filled, only while a file is named.
+  const figma = take.getByRole("link", { name: /Open the Figma file/ });
+  if (FIGMA_FILE) await expect(figma).toHaveAttribute("href", FIGMA_FILE);
+  else await expect(figma).toHaveCount(0);
+
+  // The box follows the tab: its doc link is the tab's own source.
+  await expect(take.getByRole("link", { name: /UI consistency doc/ })).toBeVisible();
+  await siteTab(page).click();
+  await expectSite(page);
+  await expect(take.getByRole("link", { name: /tokens\.css/ })).toBeVisible();
+});
+
+test("the restored reference sections are on each tab, with their anchors", async ({ page }) => {
+  await page.goto("/design-system");
+  await expectEditor(page);
+  for (const id of ["tokens", "components", "states", "number-fields", "panel-anatomy", "enhance-panels", "select-panels", "create-panels", "edit-panels", "batch-panels", "known-gaps"]) {
+    await expect(page.locator(`#${id}`), id).toHaveCount(1);
+  }
+  await siteTab(page).click();
+  await expectSite(page);
+  for (const id of ["m-type", "m-space", "m-motion", "m-a11y"]) {
+    await expect(page.locator(`#${id}`), id).toHaveCount(1);
+  }
+});
+
+for (const id of ["m-type", "m-space", "m-motion", "m-a11y"]) {
+  test(`a direct link to /design-system#${id} opens the site tab at that section`, async ({ page }) => {
+    await page.goto(`/design-system#${id}`);
+    await expectSite(page);
+    await expect(page.locator(`#${id}`)).toBeInViewport();
+  });
+}
 
 test("the editor swatches show the editor's token values, light and dark", async ({ page }) => {
   await page.goto("/design-system");

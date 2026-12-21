@@ -36,6 +36,60 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.6",
+    date: "2026-12-20",
+    headline: "The last of a quick run of edits is always saved, Export downloads the photos you ticked, and Resize & Compress sizes and weighs the picture, not the page behind it.",
+    tryIt: {
+      path: "Tick two or more photos in the Gallery, then Export (or Alt+E): it opens on Selected images and downloads them as a ZIP.",
+      limit: "Under N KB is for one file: it isn't offered for a ZIP. While Batch is open a tick is an Exception, so Export ignores ticks there.",
+    },
+    entries: [
+      { tag: "fix", text: "A quick run of edits after a save (a look, another look, Undo, Undo, a third look) could leave the first look saved: a reload or a switch to another photo brought it back instead of the last. The app now follows every edit, undo and redo, so the last one is what's kept, with History forks on or off." },
+      { tag: "feature", text: "Export follows the Gallery's ticks: with two or more photos ticked it opens on Selected images (3) and downloads a ZIP of exactly those, in any format or recipe. One ticked photo is opened and exported; every photo ticked is All images." },
+      { tag: "fix", text: "Resize & Compress sizes and weighs the picture itself. A picture pasted on a new clear canvas read as the empty page around it (520 × 520 for a 311 × 452 picture), and its weight was measured stretched to that size." },
+      { tag: "fix", text: "While Resize & Compress is open, the status bar's file size is the panel's Image weight, so one photo no longer shows 96 KB and 15 KB at once. It waits for the new photo's number after a switch instead of showing the last one's." },
+      { tag: "fix", text: "A new canvas has no upload, so Than upload shows a dash instead of 11879%, and a JPEG with its background cut away is saved as WebP, so it stays see-through." },
+    ],
+  },
+  {
+    version: "v10.5",
+    date: "2026-12-19",
+    headline: "A Smart Brush stroke comes back after a reload exactly as it was painted, iPhone photos (HEIC) open as a Beta, and the Gallery fits a short window.",
+    tryIt: {
+      path: "Settings › Beta › Open iPhone photos (HEIC), then drop a .heic on the window or pick it in Browse Files.",
+      limit: "Off by default. It hasn't yet been tried on a real iPhone photo, so Live Photos, 48 MP shots and HDR photos are untested, and Batch's watermark logo picker doesn't take a HEIC.",
+    },
+    entries: [
+      { tag: "fix", text: "A Smart Brush stroke comes back after a reload exactly as it was painted, still held inside the edges it found, through undo and redo too. Before, a reload redrew it without that containment, and one Smart stroke stopped the photo's edit log from being kept at the next save." },
+      { tag: "feature", text: "iPhone photos (.heic, .heif) open like any other photo, with their camera info, as a Beta in Settings › Beta. They save as WebP. Safari opens them itself; other browsers download a 2 MB decoder the first time, and never otherwise." },
+      { tag: "ui", text: "The Gallery fits the space it has. Docked beside a narrow window, its actions shrink to one row of icons as the column gets shorter, so short windows show whole photos again: four at 1000 × 640, where there were none." },
+      { tag: "ui", text: "In a window 700 px tall or less, the Gallery strip uses 80 px tiles and keeps its header on one row, leaving more of the photo above it." },
+      { tag: "ui", text: "The Gallery's actions are grouped by what they do: select and compare, then Export and full screen, then Delete last, behind a rule and in red." },
+      { tag: "fix", text: "In the docked Gallery, the Select menu opened off the top of the window, out of reach. It now opens downward across the column and scrolls inside itself when the column is short." },
+      { tag: "fix", text: "imagehorse.app/design-system: the dark theme card is drawn in the editor's own dark colours, and switching between The editor and This site no longer jumps the page." },
+    ],
+  },
+  {
+    version: "v10.4",
+    date: "2026-12-19",
+    headline: "Remove leaves no static: a selection fills from the photo around it, coarse to fine, and a selected background turns white. The design system's full reference is back on imagehorse.app, with a PDF and a Figma file.",
+    tryIt: {
+      path: "Select an object or a background, for example with Select › Magic Wand, then press Remove in the Select panel. Create › Magic Eraser paints the same fill.",
+      limit: "A selection that covers most of the photo's edge counts as the background and turns white; Delete is the way to make it see-through.",
+    },
+    entries: [
+      { tag: "fix", text: "Remove no longer fills a selection with static. The fill is built coarse to fine from the photo around it, so it carries on skies, gradients and textures, and in an opaque photo it is opaque instead of partly see-through." },
+      { tag: "feature", text: "Removing a whole background, a selection that covers most of the photo's edge, turns it white in one undo step instead of copying the subject into it. Delete still makes it see-through, and Remove's tooltip says so." },
+      { tag: "perf", text: "Remove is faster too: filling a 1000 × 1000 px hole in a 12 MP photo went from about 11 seconds to under 4." },
+      { tag: "ui", text: "The Select panel's button reads Apply refine and shows only while something is selected. In its place it says that Delete, Cut and Remove happen right away, with no Apply." },
+      { tag: "fix", text: "Batch › Resize & Compress's Size box, and Crop's Output width, hold a four-digit width and its unit instead of scrolling." },
+      { tag: "feature", text: "imagehorse.app/design-system has its full reference again. The editor tab covers tokens, the type scale, the component catalog, states, panel anatomy, every panel family (Enhance, Select, Create, Edit and Batch), the top bar, accessibility, and the sources with their known gaps. The site tab covers its type scale, layout and corners, motion, and classes and access." },
+      { tag: "feature", text: "The design system downloads as a PDF with both tabs, and a Figma file holds both as frames. Both are in the page's Take it with you box, next to the doc each tab comes from." },
+      { tag: "ui", text: "The Architecture and Design System pages open the same way: their choices sit two across under the headline, with a Take it with you box beside them. On the Architecture page that box carries the .mermaid file, the PDF and the architecture doc." },
+      { tag: "fix", text: "A link straight to a section of the design system's site tab, such as #m-motion, opens that tab and scrolls to the section." },
+    ],
+  },
+  {
     version: "v10.3",
     date: "2026-12-18",
     headline: "Photoshop files open and save without a plugin, with their layer masks and Color Overlays. A .ora keeps them too, and a reload or a photo switch no longer loses them.",

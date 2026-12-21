@@ -12,6 +12,21 @@ export function sizeDeltaPercent(
   return Math.round((1 - entry.byteSize / entry.originalByteSize) * 100);
 }
 
+/** The stored file's size for the status bar, or `null` when that file is not
+ *  the picture on the canvas: a new canvas's blank page under what was drawn on
+ *  it ("349 B"), or a file of another size after a cut, a crop or an undone
+ *  resize. No number beats one that belongs to something else (12-18-2026). */
+export function savedFileSize(
+  entry: Pick<PhotoEntry, "byteSize" | "originalByteSize" | "originalKey" | "uploadKey" | "workingWidth" | "workingHeight"> | null,
+  picture: { width: number; height: number } | null,
+  edited: boolean,
+): number | null | undefined {
+  if (!entry) return undefined;
+  const blankPage = !(entry.originalByteSize > 0) && entry.originalKey === entry.uploadKey;
+  const otherSize = picture !== null && (picture.width !== entry.workingWidth || picture.height !== entry.workingHeight);
+  return edited && (blankPage || otherSize) ? null : entry.byteSize;
+}
+
 /**
  * The PhotoEntry fields Auto Compress rewrites. Every one of these used to be
  * left at its pre-compress value except byteSize, so the Resize & Compress

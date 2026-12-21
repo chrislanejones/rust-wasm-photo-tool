@@ -1005,6 +1005,25 @@ impl ImageHorseTool {
         self.hist.branch_count()
     }
 
+    /// The document's edit revision: it moves on every history change (an
+    /// edit, an undo, a redo, a branch taken or deleted, a step joined through
+    /// `continue_step`) and never goes back. Runtime only, never saved.
+    ///
+    /// The autosave compares it with the revision its last write captured
+    /// (PARKING_LOT 12-18-2026). The undo count can come back to a value
+    /// already saved on a different document (Vivid saved at 1, then Noir,
+    /// Undo, Undo, Warm: 1 again), and read clean; this cannot. A photo load
+    /// may start a new engine, so like [`Self::history_node`] it is only
+    /// compared within one load. Joined steps are counted with the `tiles`
+    /// feature, the shipped build. `f64` so it crosses to JS as a number.
+    pub fn edit_revision(&self) -> f64 {
+        #[cfg(feature = "tiles")]
+        let joined = u64::from(self.oplog_joined_steps);
+        #[cfg(not(feature = "tiles"))]
+        let joined = 0u64;
+        self.hist.generation.wrapping_add(joined) as f64
+    }
+
     /// Identity of the LIVE document state ([`Snapshot::node`]): the same
     /// number however many times undo and redo leave and come back to it, and
     /// a new one for every new edit. Undo depth cannot tell "crop, undo, paint"
@@ -1567,6 +1586,55 @@ mod history_node_tests {
             before,
             "…and not the pre-crop state either"
         );
+    }
+
+    /// The autosave's dirty mark (PARKING_LOT 12-18-2026): the undo count
+    /// comes back to a saved value on a different document; the revision
+    /// does not, and no history move takes it backwards.
+    #[test]
+    fn the_edit_revision_only_ever_increases() {
+        let mut t = tool();
+        let mut last = t.edit_revision();
+        let mut moved = |t: &ImageHorseTool, what: &str| {
+            let now = t.edit_revision();
+            assert!(now > last, "{what} moves the revision ({last} -> {now})");
+            last = now;
+        };
+        t.crop(0, 0, 30, 15);
+        moved(&t, "an edit");
+        let saved_depth = t.undo_count();
+        t.resize(20, 10);
+        moved(&t, "a second edit");
+        assert!(t.undo());
+        moved(&t, "undo");
+        assert!(t.undo());
+        moved(&t, "a second undo");
+        assert!(t.redo());
+        moved(&t, "redo");
+        t.resize(10, 10);
+        moved(&t, "an edit after undo");
+        assert_eq!(t.undo_count(), saved_depth + 1);
+        assert!(t.undo());
+        assert_eq!(
+            t.undo_count(),
+            saved_depth,
+            "setup: the count is back on the saved one"
+        );
+        moved(&t, "…and the revision is not");
+    }
+
+    /// A step joined into the open one changes the document without a new
+    /// undo entry: the count stays, the revision moves.
+    #[cfg(feature = "tiles")]
+    #[test]
+    fn a_joined_step_moves_the_edit_revision() {
+        let mut t = tool();
+        t.crop(0, 0, 30, 15);
+        let (depth, rev) = (t.undo_count(), t.edit_revision());
+        t.continue_step();
+        t.resize(20, 10);
+        assert_eq!(t.undo_count(), depth, "setup: joined, no new step");
+        assert!(t.edit_revision() > rev);
     }
 
     /// The case re-apply must still recognize: leaving the crop's state and
