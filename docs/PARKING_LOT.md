@@ -193,9 +193,9 @@ containment). It landed after the v10.4 release, so it ships in the next one;
 rerun the rollback drill against that release's predecessor before tagging.
 One review finding left over is filed below.
 
-## FIX ON `fix/smart-stroke-font-refuse` — a Smart stroke can replay over fallback-font text when a face misses the restore's wait (filed 12-19-2026)
+## FIXED 12-20-2026 (#691) — a Smart stroke can replay over fallback-font text when a face misses the restore's wait (filed 12-19-2026)
 
-**12-19-2026: fix on `fix/smart-stroke-font-refuse` (not merged).** Built as the
+**12-20-2026: merged as #691.** Built as the
 review suggested. Before replaying a log with an `Op::SmartStroke`, the restore asks the
 engine for a text face (in the base or added by the log) that isn't registered. If it finds one,
 the log is refused, the resume uses the saved edit / working copy, and Diagnostics logs "op log
