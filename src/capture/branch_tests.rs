@@ -534,3 +534,54 @@ fn an_op_log_resume_leaves_the_log_and_its_redo_tail_as_they_were() {
     assert!(t.redo() && r.redo(), "the redo step is still there");
     assert_eq!(r.composite_hash_hex(), t.composite_hash_hex(), "redo");
 }
+
+/// CodeRabbit on #670: a saved branch that won't rebuild (a damaged PNG)
+/// must not fail the open. The app drops every branch read so far and opens
+/// the saved steps and the live document without them: nothing half-read is
+/// anchored later, and the steps stay as `restore` builds them.
+#[test]
+fn an_abandoned_branch_restore_keeps_the_steps_and_anchors_no_branch() {
+    let t = forked_history(true);
+    let f = read_frame(&t.capture_state());
+    assert_eq!(f.branches.len(), 1, "the frame carries the branch");
+    let whole = restore(&f, |_| {});
+
+    let mut r = ImageHorseTool::new(W, H);
+    r.set_history_forks(true);
+    for s in &f.undo {
+        build_step(&mut r, s, &f.masks);
+        assert!(r.stash_live_as_snapshot(1, &s.label));
+    }
+    for s in &f.redo {
+        build_step(&mut r, s, &f.masks);
+        assert!(r.stash_live_as_snapshot(2, &s.label));
+    }
+    // One branch read whole, then the next one fails after its first step.
+    let b = &f.branches[0];
+    for s in &b.steps {
+        build_step(&mut r, s, &f.masks);
+        assert!(r.stash_live_as_snapshot(3, &s.label));
+    }
+    assert!(r.add_restored_history_branch(&b.label, b.fork_kind, b.fork_index));
+    build_step(&mut r, &b.steps[0], &f.masks);
+    assert!(r.stash_live_as_snapshot(3, "half read"));
+
+    r.abandon_history_branch_restore();
+    let live: Vec<_> = f
+        .live_layer_pngs
+        .iter()
+        .enumerate()
+        .map(|(i, png)| (png.clone(), format!("L{i}"), true, 1.0))
+        .collect();
+    build(&mut r, &live, &f.live_styles, live.len() - 1, &f.masks);
+    r.finish_history_branch_restore();
+
+    assert_eq!(r.history_branch_count(), 0, "no branch came back");
+    assert_eq!(
+        r.get_image_data(),
+        whole.get_image_data(),
+        "same live document"
+    );
+    assert_eq!(r.undo_count(), whole.undo_count(), "the undo steps stay");
+    assert_eq!(r.redo_count(), whole.redo_count(), "the redo steps stay");
+}

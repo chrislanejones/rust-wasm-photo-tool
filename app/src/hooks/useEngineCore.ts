@@ -24,7 +24,7 @@ import { loadPhotoEdit, type SavedEdit } from "@/lib/editPersistence";
 import { onOplogFlush } from "@/lib/oplogPersistence";
 import { checkBuildSkew } from "@/lib/pwa/skew";
 import { logDiagnostic } from "@/lib/diagnosticsLog";
-import { isV7Saved, restoreBranchesOverLog, restoreLayerStack, restoreSavedBranches, restoreSavedSteps, restoreStoredText } from "@/lib/restoreLayerStack";
+import { isV7Saved, restoreBranchesOverLog, restoreLayerStack, restoreSavedBranchesOrNone, restoreSavedSteps, restoreStoredText } from "@/lib/restoreLayerStack";
 import {
   blitLiveEngine,
   clearLiveCanvas,
@@ -761,8 +761,9 @@ export function useEngineCore(
         await restoreSavedSteps(tool, saved, decodePngToRgba);
         // ADR-113 §2: the Time Machine branches hang off those steps, so they
         // go in after them and are anchored once the live stack is built.
-        // None saved, or the Beta off: nothing changes here.
-        const branches = await restoreSavedBranches(tool, saved, decodePngToRgba);
+        // None saved, or the Beta off: nothing changes here. A branch that
+        // won't build is dropped with the rest, never the open.
+        const branches = await restoreSavedBranchesOrNone(tool, saved, decodePngToRgba);
         usedLayers = await restoreLayerStack(
           tool,
           saved.layers,

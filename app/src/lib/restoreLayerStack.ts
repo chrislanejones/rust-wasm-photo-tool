@@ -355,6 +355,29 @@ export async function restoreSavedBranches(
 }
 
 /**
+ * `restoreSavedBranches` for the saved-edit road, where the branches are
+ * optional and the open must not depend on them. A branch that won't build
+ * (a damaged PNG) drops every branch read so far
+ * (`abandon_history_branch_restore`), says why in Diagnostics, and returns 0:
+ * the caller goes on to build the live stack over the record's steps, which
+ * stay as they came in. (The op-log road has its own fallback.)
+ */
+export async function restoreSavedBranchesOrNone(
+  tool: ImageHorseTool,
+  saved: SavedEdit,
+  decodePng: PngDecoder,
+): Promise<number> {
+  try {
+    return await restoreSavedBranches(tool, saved, decodePng);
+  } catch (err) {
+    await tool.abandon_history_branch_restore();
+    const why = err instanceof Error ? err.message : String(err);
+    logDiagnostic("WASM_ENGINE", `Time Machine: a saved branch could not be rebuilt (${why}); opening without the branches.`);
+    return 0;
+  }
+}
+
+/**
  * The op-log resume with the Time Machine (ADR-113 §3): the log has already
  * restored the live document and its undo; the saved record supplies the
  * branches. Its steps go in beside the log's gestures (snapshot undo's
@@ -372,7 +395,11 @@ export async function restoreBranchesOverLog(
   saved: SavedEdit,
   decodePng: PngDecoder,
 ): Promise<number> {
-  if (!saved.branches?.length || !isV7Saved(saved) || !branchesRestorable(saved)) return 0;
+  if (!saved.branches?.length || !isV7Saved(saved)) return 0;
+  if (!branchesRestorable(saved)) {
+    logDiagnostic("WASM_ENGINE", "Time Machine: a saved branch step has no layers; opening without the branches.");
+    return 0;
+  }
   const began = await tool.begin_log_history_restore(
     saved.canvasPng,
     saved.undoStack.length,

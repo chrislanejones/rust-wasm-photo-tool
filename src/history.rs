@@ -832,6 +832,14 @@ impl History {
         true
     }
 
+    /// Drop the branches read so far and the steps of the one being read; the
+    /// record's undo and redo anchors (and `held_live`) stay.
+    pub fn abandon_branch_restore(&mut self) {
+        self.restoring.branches.clear();
+        self.restoring.steps.clear();
+        self.restoring.branch_steps.clear();
+    }
+
     /// Anchor every restored branch to the node its fork position held, in
     /// record order (which is age order, so ids and eviction come back as
     /// they were). A branch whose position names nothing restored, or a step
@@ -1252,6 +1260,14 @@ impl ImageHorseTool {
         fork_index: u32,
     ) -> bool {
         self.hist.add_restored_branch(label, fork_kind, fork_index)
+    }
+
+    /// A saved branch that won't rebuild (ADR-113 §2): drop every branch
+    /// read so far, and the steps of the one being read, so the open goes on
+    /// with the record's steps and live document and no branches. The steps'
+    /// anchors and a live document held aside stay as they were.
+    pub fn abandon_history_branch_restore(&mut self) {
+        self.hist.abandon_branch_restore();
     }
 
     /// Anchor the restored branches to the states their fork positions held
