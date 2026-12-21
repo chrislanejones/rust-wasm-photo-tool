@@ -21,7 +21,18 @@ those three first; all Beta-only (History forks on):
 | `editArchive.budget.test.ts` reuses one wasm instance across cases (`initSync` returns the first), so later cases' memory is cumulative | the opt-in 24 MP benchmark | A distinct module tag per case, or one process per case |
 | `time-machine-rollback.spec.ts` step 4 can reopen the injected archive instead of a record v10.3 wrote | `e2e/archive/time-machine-rollback.spec.ts:299` | A distinguishing edit in v10.3, then wait for it in IndexedDB |
 
-## OPEN — Export does not hold on to the photo it was handed (filed 12-21-2026)
+## FIXED 12-21-2026 (`claude/trusting-brahmagupta-e8nhhf`) — Export does not hold on to the photo it was handed (filed 12-21-2026)
+
+Fixed, red tests first (`useExportActions.test.tsx`, 4 fail on the old code):
+a single-image Export now opens only when the gallery AND the engine hold its
+photo. If they differ (a failed or unfinished load), Export opens that photo
+first, which retries a failed load, and stays shut if it fails again. While a
+single-image Export is open, a change of either one closes it with "The open
+photo changed, so Export closed. Choose Export again to export it." A ZIP of
+ticked photos reads each photo itself and stays open. Verified in unit tests
+only: no E2E harness can fail a photo load or land an import under an open
+dialog on cue. What follows is the report as filed.
+
 
 CodeRabbit on #694 (the full-screen Gallery), a Minor architecture finding,
 left for later by Chris 12-21-2026. Not reproduced in the app yet; traced in
