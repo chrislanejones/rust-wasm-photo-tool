@@ -325,7 +325,10 @@ export function ReviewPanel({
             {history.map((entry, listIdx) => (
               // FIX: compound key so identical entry.index values across
               // re-renders never collide (seen when redo stack rebuilds).
+              // `split`: the ✕ sits beside the row's button, not inside it
+              // (axe `nested-interactive`).
               <ReselectBar
+                split
                 key={`${entry.type}-${entry.index}-${listIdx}`}
                 type={entry.type}
                 selected={entry.type === "current"}

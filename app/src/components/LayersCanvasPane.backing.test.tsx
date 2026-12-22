@@ -28,7 +28,7 @@ describe("Backing canvas", () => {
     mount();
     expect(screen.getByRole("radiogroup", { name: "Backing canvas" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Backing canvas opacity/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Backing canvas tints and shades" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Backing canvas Tints & Shades" })).toBeNull();
   });
 
   it("has the + for any other color", () => {

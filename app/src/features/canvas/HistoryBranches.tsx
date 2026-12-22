@@ -1,7 +1,16 @@
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { GitBranch } from "lucide-react";
 import { ReselectBar } from "@/components/ui/reselect-bar";
 import { TinyNumberBox } from "@/components/ui/tiny-number-box";
 import { useHistoryBranchStore } from "@/stores/useHistoryBranchStore";
+import type { HistoryBranch } from "@/lib/historyForks";
+
+/** What a screen reader says for a row: "Branch 2, Noir, 3 steps". Not where
+ *  it forks: the engine's branch list doesn't carry that (12-20-2026). */
+function branchName(b: HistoryBranch, i: number): string {
+  const steps = `${b.steps} step${b.steps === 1 ? "" : "s"}`;
+  return `Branch ${i + 1}, ${b.label}, ${steps}${b.nested ? ", branched off another timeline" : ""}`;
+}
 
 /**
  * Beta "history forks" (ADR-086): the timelines you undid and then edited
@@ -11,14 +20,59 @@ import { useHistoryBranchStore } from "@/stores/useHistoryBranchStore";
  * off and most of the time with it on. Not a fifth panel section, because it
  * is not a fifth kind of thing: it is history, on a path you walked away from.
  *
- * Keyboard: every row is a ReselectBar — Tab to reach it, Enter/Space to go
- * there, Delete/Backspace to forget it; its ✕ is revealed on focus as well as
- * hover. The list is a labeled group so a screen reader hears what it is.
+ * Keyboard (ADR-113 §5.4): the list is ONE tab stop. Arrow Up/Down move
+ * through the branches, Home/End go to the ends (no wrap), Enter/Space open
+ * one, Delete/Backspace forget it, Escape leaves for the canvas. Each row is
+ * named "Branch N, <last thing done>, K steps", and opening one is said in a
+ * polite live region. Opening swaps the rows (the branch becomes the live
+ * timeline, the one left becomes a branch), so focus goes back to the same
+ * place in the list rather than to the page.
  */
 export function HistoryBranches() {
   const branches = useHistoryBranchStore((s) => s.branches);
   const actions = useHistoryBranchStore((s) => s.actions);
+  const [active, setActive] = useState(0);
+  const [said, setSaid] = useState("");
+  const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const refocus = useRef(false);
+
+  const stop = Math.min(active, Math.max(branches.length - 1, 0));
+
+  // After an open (or a forget) from the keyboard the row under focus is gone:
+  // put focus back on the row now at the same place.
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    rowRefs.current[stop]?.focus();
+  }, [branches, stop]);
+
   if (branches.length === 0 || !actions) return null;
+
+  const focusRow = (i: number) => {
+    const to = Math.max(0, Math.min(i, branches.length - 1));
+    setActive(to);
+    rowRefs.current[to]?.focus();
+  };
+
+  const open = (b: HistoryBranch, i: number) => {
+    setSaid(`Opened ${branchName(b, i)}. Where you were is kept as a timeline.`);
+    refocus.current = rowRefs.current.includes(document.activeElement as HTMLDivElement);
+    void actions.restore(b.id);
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const i = rowRefs.current.indexOf(e.target as HTMLDivElement);
+    if (i < 0) return; // a key on a row's ✕ is the ✕'s own
+    const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: branches.length - 1 }[e.key];
+    if (to !== undefined) {
+      e.preventDefault();
+      focusRow(to);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById("main-canvas")?.focus();
+    }
+  };
 
   return (
     <div className="history-branches flex min-h-0 flex-col border-t border-border" data-testid="history-branches">
@@ -33,18 +87,45 @@ export function HistoryBranches() {
       </div>
       {/* Height-capped in styles.css (`.history-branches .history-list`) so
           the linear list above is never pushed off screen. */}
-      <div className="history-list" role="group" aria-label="Alternative history timelines">
-        {branches.map((b) => {
+      <div
+        className="history-list"
+        role="group"
+        aria-label="Alternative history timelines"
+        onKeyDown={onKeyDown}
+        onFocus={(e) => {
+          const i = rowRefs.current.indexOf(e.target as HTMLDivElement);
+          if (i >= 0 && i !== active) setActive(i);
+        }}
+      >
+        {branches.map((b, i) => {
           const steps = `${b.steps} step${b.steps === 1 ? "" : "s"}`;
           return (
             <ReselectBar
               key={b.id}
+              ref={(el) => {
+                rowRefs.current[i] = el;
+              }}
               type="redo"
-              index={b.steps}
-              label={b.label}
-              onSelect={() => void actions.restore(b.id)}
-              onDelete={() => void actions.forget(b.id)}
-              deleteLabel="Forget this timeline"
+              split
+              // The visible step count says "N steps" in the name instead.
+              index={<span aria-hidden="true">{b.steps}</span>}
+              // Named by its text, one hidden span: "Branch 2, Noir, 3 steps".
+              // One span, because a browser puts a space at each hidden
+              // span's edge ("Noir , 3 steps"). The visible label is in the
+              // name, so what a voice user reads is what they can say.
+              label={
+                <>
+                  <span aria-hidden="true">{b.label}</span>
+                  <span className="sr-only">{branchName(b, i)}</span>
+                </>
+              }
+              tabIndex={i === stop ? 0 : -1}
+              onSelect={() => open(b, i)}
+              onDelete={() => {
+                refocus.current = rowRefs.current.includes(document.activeElement as HTMLDivElement);
+                void actions.forget(b.id);
+              }}
+              deleteLabel={`Forget Branch ${i + 1}`}
               title={`Go to: ${b.label}, ${steps}${
                 b.nested ? ", branched off another timeline" : ""
               }. Where you are now is kept as a timeline too.`}
@@ -52,6 +133,9 @@ export function HistoryBranches() {
           );
         })}
       </div>
+      <span className="sr-only" role="status" aria-live="polite" data-testid="history-branches-status">
+        {said}
+      </span>
     </div>
   );
 }
