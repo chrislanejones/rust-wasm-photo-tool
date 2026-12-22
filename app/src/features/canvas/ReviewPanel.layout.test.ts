@@ -5,8 +5,9 @@
 // (styles.css, the `--review-floor-*` tokens). jsdom does no layout, so this
 // pins what the component decides — which rows exist, in which order, which
 // keep a floor and which are only as tall as their message — and that the
-// toggle rules did not move: History, Layers and Reselect open first, at most
-// three, and a fourth evicts Reselect. The geometry itself is a browser's job:
+// section rules hold with it: rows follow the order sections were added, at
+// most three, none is closed to make room, and a pending chooser comes last
+// and takes what is left. The geometry itself is a browser's job:
 // e2e/review-adaptive.spec.ts.
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import * as React from "react";
@@ -14,6 +15,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { ReviewPanel, type ReselectObject } from "./ReviewPanel";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { EMPTY_LAYOUT, REVIEW_COPY, useReviewLayoutStore, type SectionKey } from "./reviewLayout";
 import type { HistoryEntry, LayerInfo } from "@/hooks/useEngineCore";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -75,16 +77,27 @@ function render(over: { history?: HistoryEntry[]; historyNode?: number; objects?
   });
 }
 
-const toggle = (name: string): HTMLButtonElement => {
-  const b = container.querySelector<HTMLButtonElement>(`.review-toggles button[aria-label="${name}"]`);
-  if (!b) throw new Error(`no ${name} toggle`);
-  return b;
+/** Open sections the way a user does: ＋ Add section, then the choice. */
+const add = (name: string): void => {
+  act(() => container.querySelector<HTMLButtonElement>(".review-add")!.click());
+  const c = container.querySelector<HTMLButtonElement>(`.review-choice[title="${name}"]`);
+  if (!c) throw new Error(`no ${name} choice`);
+  act(() => c.click());
 };
+const close = (name: string): void => {
+  const b = container.querySelector<HTMLButtonElement>(`button[aria-label="${REVIEW_COPY.close(name)}"]`);
+  if (!b) throw new Error(`no close for ${name}`);
+  act(() => b.click());
+};
+/** Start with these sections already open (the store outlives the panel). */
+const seed = (...sections: SectionKey[]): void =>
+  useReviewLayoutStore.setState({ layout: { sections, picking: false } });
 const body = () => container.querySelector<HTMLElement>("[data-review-body]")!;
 const sections = () => [...container.querySelectorAll<HTMLElement>("section.review-section")].map((s) => s.dataset.section);
 const floor = (k: string) => `minmax(var(--review-floor-${k}), auto)`;
 
 beforeEach(() => {
+  useReviewLayoutStore.setState({ layout: EMPTY_LAYOUT });
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -95,55 +108,76 @@ afterEach(() => {
 });
 
 describe("Review sections share the body by demand", () => {
-  it("opens History, Reselect and Layers, one grid row each, every one with a floor", () => {
+  it("gives each open section one grid row, in the order added, every one with a floor", () => {
     render();
+    add("History");
+    add("Reselect");
+    add("Layers");
     expect(sections()).toEqual(["history", "reselect", "layers"]);
     expect(body().style.gridTemplateRows).toBe([floor("history"), floor("reselect"), floor("layers")].join(" "));
   });
 
   it("gives an empty section only its own height, never a floor or a stretched share", () => {
+    seed("history", "reselect", "layers");
     render({ history: [], objects: [] });
     expect(body().style.gridTemplateRows).toBe(["min-content", "min-content", floor("layers")].join(" "));
     // Combine with no objects keeps its mode strip, at its own height too.
-    act(() => toggle("Combine").click());
+    close("Reselect");
+    add("Combine");
     expect(sections()).toEqual(["history", "layers", "combine"]);
     expect(body().style.gridTemplateRows).toBe(["min-content", floor("layers"), "min-content"].join(" "));
   });
 
-  it("keeps the toggle rules: a fourth section evicts Reselect, and closing frees the slot", () => {
+  it("puts a pending chooser last, at its floor and then whatever the sections leave", () => {
+    seed("history", "layers");
     render();
-    act(() => toggle("Histogram").click());
+    act(() => container.querySelector<HTMLButtonElement>(".review-add")!.click());
+    expect(body().style.gridTemplateRows).toBe(
+      [floor("history"), floor("layers"), "minmax(var(--review-floor-picker), 1fr)"].join(" "),
+    );
+    act(() => container.querySelector<HTMLButtonElement>('.review-choice[title="Histogram"]')!.click());
     expect(sections()).toEqual(["history", "layers", "histogram"]);
-    expect(toggle("Reselect").getAttribute("aria-pressed")).toBe("false");
     expect(body().style.gridTemplateRows).toBe([floor("history"), floor("layers"), floor("histogram")].join(" "));
-    act(() => toggle("History").click());
-    act(() => toggle("Combine").click());
+  });
+
+  it("at three, closes nothing to make room; closing one frees its row", () => {
+    seed("history", "layers", "histogram");
+    render();
+    const addBtn = container.querySelector<HTMLButtonElement>(".review-add")!;
+    expect(addBtn.getAttribute("aria-disabled")).toBe("true");
+    act(() => addBtn.click());
+    expect(container.querySelector(".review-picker")).toBeNull();
+    expect(sections()).toEqual(["history", "layers", "histogram"]);
+    close("History");
+    add("Combine");
     expect(sections()).toEqual(["layers", "histogram", "combine"]);
     expect(body().style.gridTemplateRows).toBe([floor("layers"), floor("histogram"), floor("combine")].join(" "));
   });
 
   it("with nothing open, has no rows and says so", () => {
     render();
-    for (const n of ["History", "Layers", "Reselect"]) act(() => toggle(n).click());
     expect(sections()).toEqual([]);
     expect(body().style.gridTemplateRows).toBe("");
-    expect(container.textContent).toContain("Toggle a section above");
+    expect(container.textContent).toContain(REVIEW_COPY.emptyHint);
   });
 });
 
 describe("Review navigation", () => {
-  it("draws Histogram as bars, in the toggle and its section head, and names every icon-only toggle", () => {
+  it("draws Histogram as bars, in the chooser and its section head, and names every choice", () => {
     render();
-    expect(toggle("Histogram").querySelector("svg")?.getAttribute("class")).toContain("lucide-chart-column");
-    act(() => toggle("Histogram").click());
+    act(() => container.querySelector<HTMLButtonElement>(".review-add")!.click());
+    const choice = (n: string) => container.querySelector<HTMLButtonElement>(`.review-choice[title="${n}"]`);
+    expect(choice("Histogram")?.querySelector("svg.review-choice-icon")?.getAttribute("class")).toContain("lucide-chart-column");
+    for (const n of ["History", "Layers", "Reselect", "Histogram", "Combine"]) {
+      expect(choice(n)?.getAttribute("aria-label")).toBe(n);
+    }
+    act(() => choice("Histogram")!.click());
     const head = container.querySelector('section[data-section="histogram"] .review-section-head svg');
     expect(head?.getAttribute("class")).toContain("lucide-chart-column");
-    for (const n of ["History", "Layers", "Reselect", "Histogram", "Combine"]) {
-      expect(toggle(n).getAttribute("aria-pressed")).toMatch(/^(true|false)$/);
-    }
   });
 
   it("scrolls History's own list, not the page, to keep the current step in view", () => {
+    seed("history");
     render();
     const list = container.querySelector<HTMLElement>('section[data-section="history"] .history-list')!;
     // jsdom has no layout: give the list an 80px viewport, put every row
@@ -176,6 +210,7 @@ describe("Review navigation", () => {
       { type: "undo", label: "Brush", index: 1 },
       { type: "current", label: "Brush", index: 2 },
     ];
+    seed("history");
     render({ history: AT_LIMIT, historyNode: 7 });
     const list = container.querySelector<HTMLElement>('section[data-section="history"] .history-list')!;
     let top = 0;

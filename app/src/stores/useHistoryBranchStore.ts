@@ -15,10 +15,12 @@ import { create } from "zustand";
 import { parseBranches, type HistoryBranch } from "@/lib/historyForks";
 
 interface HistoryBranchActions {
-  /** Travel to a branch's tip; the timeline being left becomes a branch. */
-  restore: (id: number) => void | Promise<void>;
-  /** Forget one branch. */
-  forget: (id: number) => void | Promise<void>;
+  /** Travel to a branch's tip; the timeline being left becomes a branch.
+   *  False: nothing moved (the branch is gone, a photo is loading, or the
+   *  press was spent closing an open text's editor). */
+  restore: (id: number) => Promise<boolean>;
+  /** Forget one branch. False: the list is unchanged. */
+  forget: (id: number) => Promise<boolean>;
 }
 
 interface HistoryBranchState {

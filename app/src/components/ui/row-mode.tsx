@@ -91,15 +91,18 @@ export function RowModeButton({
           )}
         >
           <span>{children}</span>
+          {/* The key is drawn from `data-key` by CSS (styles.css), not
+              written as text: axe reads even aria-hidden text as the
+              button's visible words, and they must be in its name
+              (label-content-name-mismatch, 12-21-2026). */}
           <kbd
             aria-hidden
+            data-key={key}
             className={cn(
               "rounded-sm border px-1 py-px font-sans leading-none",
               active ? "border-theme-primary/60" : "border-theme-border",
             )}
-          >
-            {key}
-          </kbd>
+          />
         </button>
       </TooltipTrigger>
       <TooltipContent side="bottom" className="max-w-56 text-2xs leading-relaxed">

@@ -336,7 +336,7 @@ export function ColorSwatchGrid({
           active={tintsMode}
           onClick={toggleTints}
           disabled={disabled}
-          aria-label={`${label} tints and shades`}
+          aria-label={`${label} Tints & Shades`}
         >
           Tints &amp; Shades
         </RowModeButton>

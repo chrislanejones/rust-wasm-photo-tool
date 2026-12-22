@@ -1,6 +1,7 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { join } from "node:path";
+import { openReviewSections } from "./reviewSections";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // One tile per tool (Night 10-28, §1). Chris saw two Create tiles that opened
@@ -91,6 +92,7 @@ test("Select objects: the Reselect arrow and the right-click menu both open it",
   await createTool(page, "Shapes");
   const review = page.getByRole("complementary", { name: "Review" });
   if (!(await review.isVisible())) await page.keyboard.press("Alt+r");
+  await openReviewSections(page, "Reselect");
   const arrow = review.getByRole("button", { name: "Select objects", exact: true });
   await expect(arrow).toHaveAttribute("aria-pressed", "false");
   await arrow.click();

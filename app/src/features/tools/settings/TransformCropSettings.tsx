@@ -389,8 +389,12 @@ export function TransformCropSettings({
               </div>
               <div className="history-list max-h-40">
                 {pickedColorHistory.map((hex) => (
+                  // `split` and `type="undo"`, as the Guides list: the ✕
+                  // beside the row's button, and no "redo" fade (2.07:1).
                   <ReselectBar
                     key={hex}
+                    split
+                    type="undo"
                     label={
                       <span className="inline-flex items-center gap-2">
                         <span

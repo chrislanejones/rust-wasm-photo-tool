@@ -2,6 +2,7 @@ import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { openReviewSections } from "./reviewSections";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The smoke suite (Night 12-04): the ten workflows every L1+ gate runs, one
@@ -154,7 +155,7 @@ test("Add layer adds a layer", async ({ page }) => {
   await openFixture(page);
   const count = () => engine<number>(page, "return await t.layer_count();");
   const before = await count();
-  await page.getByRole("button", { name: "Review", exact: true }).first().click();
+  await openReviewSections(page, "Layers");
   await page.getByRole("button", { name: "Add layer" }).first().click();
   await expect.poll(count).toBe(before + 1);
 });

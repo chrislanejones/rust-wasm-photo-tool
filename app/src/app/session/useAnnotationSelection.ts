@@ -26,6 +26,7 @@ import {
   type SelText,
 } from "@/lib/annotationSelection";
 import { inModal } from "@/lib/inModal";
+import { ownsEscape, ownsListKey } from "@/lib/ownsKeys";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { useToolStore } from "@/stores/useToolStore";
 
@@ -219,14 +220,18 @@ export function useAnnotationSelection({ toolRef, flushToCanvas, syncState, acti
   keyActions.current = { moveBy, remove, selectAll, setPicked };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (typing(e.target) || inModal(e.target) || e.defaultPrevented) return;
+      if (typing(e.target) || inModal(e.target) || ownsListKey(e) || e.defaultPrevented) return;
       const a = keyActions.current;
       const has = pickedCount(useAnnotationStore.getState().picked) > 0;
       const mod = e.ctrlKey || e.metaKey;
       let handled = true;
       if (mod && !e.altKey && e.key.toLowerCase() === "a" && annotationToolActive()) void a.selectAll();
       else if (!has || mod || e.altKey) handled = false;
-      else if (e.key === "Escape") a.setPicked(NONE);
+      else if (e.key === "Escape") {
+        // The Review chooser's Escape cancels the chooser, not the selection.
+        if (ownsEscape(e.target)) handled = false;
+        else a.setPicked(NONE);
+      }
       else if (e.key === "Delete" || e.key === "Backspace") void a.remove();
       else if (e.key.startsWith("Arrow")) {
         const step = e.shiftKey ? 10 : 1;

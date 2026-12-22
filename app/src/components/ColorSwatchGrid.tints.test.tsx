@@ -84,7 +84,7 @@ it("tap Ctrl over the row: tints & shades of the color, until Ctrl again", () =>
   expect(steps[6]).toBe("#3b82f6"); // the top row ends on the color itself
   expect(radios()).toEqual(steps.map((c, i) => `${i < 7 ? "Tint" : "Shade"} ${c}${i === 6 ? " (original)" : ""}`));
   expect(screen.queryByRole("button", { name: "Pick a custom color" })).toBeNull();
-  expect(screen.getByRole("button", { name: "Fill Color tints and shades" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: "Fill Color Tints & Shades" }).getAttribute("aria-pressed")).toBe("true");
   // A pick stays in the mode, and the steps don't move round the pick.
   fireEvent.click(screen.getByRole("radio", { name: `Shade ${steps[9]}` }));
   expect(onChange).toHaveBeenLastCalledWith(steps[9]);
@@ -106,8 +106,11 @@ it("Ctrl with another key (Ctrl+Z), or with the pointer elsewhere, does nothing"
 
 it("the words under the row do the same for a mouse, touch or keyboard; Escape leaves", () => {
   renderGrid({ transparent: false, colors: TEXT_COLORS, value: "#ef4444" });
-  const words = screen.getByRole("button", { name: "Fill Color tints and shades" });
-  expect(words.textContent).toBe("Tints & ShadesCtrl");
+  const words = screen.getByRole("button", { name: "Fill Color Tints & Shades" });
+  // The name holds the words as shown, "&" included (axe
+  // label-content-name-mismatch); the key is `data-key`, not text.
+  expect(words.textContent).toBe("Tints & Shades");
+  expect(words.querySelector("kbd")?.getAttribute("data-key")).toBe("Ctrl");
   fireEvent.click(words);
   expect(radios()[6]).toBe("Tint #ef4444 (original)");
   fireEvent.keyDown(screen.getAllByRole("radio")[0], { key: "Escape" });
@@ -116,7 +119,7 @@ it("the words under the row do the same for a mouse, touch or keyboard; Escape l
 
 it("Escape leaves Tints & Shades even when focus is outside the row (CodeRabbit, #550)", () => {
   renderGrid({ transparent: false, colors: TEXT_COLORS, value: "#ef4444" });
-  fireEvent.click(screen.getByRole("button", { name: "Fill Color tints and shades" }));
+  fireEvent.click(screen.getByRole("button", { name: "Fill Color Tints & Shades" }));
   expect(radios()[6]).toBe("Tint #ef4444 (original)");
   (document.activeElement as HTMLElement | null)?.blur();
   fireEvent.keyDown(document.body, { key: "Escape" });
@@ -125,7 +128,7 @@ it("Escape leaves Tints & Shades even when focus is outside the row (CodeRabbit,
 
 it("a translucent fill keeps its opacity on a tint picked", () => {
   const { onChange } = renderGrid({ opacity: true, value: "#3b82f699" });
-  fireEvent.click(screen.getByRole("button", { name: "Fill Color tints and shades" }));
+  fireEvent.click(screen.getByRole("button", { name: "Fill Color Tints & Shades" }));
   const steps = tintsAndShades("#3b82f6");
   fireEvent.click(screen.getByRole("radio", { name: `Tint ${steps[0]}` }));
   expect(onChange).toHaveBeenLastCalledWith(`${steps[0]}99`);

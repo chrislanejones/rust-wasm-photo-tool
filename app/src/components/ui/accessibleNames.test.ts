@@ -45,16 +45,16 @@ describe("icon-only controls carry a real name", () => {
     expect(elementWithTitle(review, title)).toContain(`aria-label="${name}"`);
   });
 
-  it("every ReviewPanel 'Close section' button", () => {
-    // One per closable section: Reselect, Layers, Histogram, Combine (which
-    // moved here out of the Select panel) and History. History was the
-    // exception while its header slot was spent on Undo / Redo / the step
-    // count; Chris asked for the ✕ there too on 09-30-2026, so every section
-    // closes from its own head now.
-    // A number, not a floor, so a section that ships WITHOUT the ✕ (or with an
-    // unnamed one) is the failure this catches.
-    const n = review.split('aria-label="Close section"').length - 1;
-    expect(n).toBe(5);
+  it("every ReviewPanel section ✕ names the section it closes", () => {
+    // One shared ✕ in the section head, named "Close <section>" (History,
+    // Layers, Reselect, Histogram, Combine), not a generic "Close section":
+    // with three sections open, three identical names would not say which
+    // one each button removes. The picker's own ✕ cancels the pending choice
+    // and says so.
+    expect(review).toMatch(/aria-label=\{REVIEW_COPY\.close\(name\)\}/);
+    expect(review).not.toContain('aria-label="Close section"');
+    const picker = read("features/canvas/ReviewPicker.tsx");
+    expect(picker).toMatch(/aria-label=\{REVIEW_COPY\.pickerCancel\}/);
   });
 
   it("Add layer is named for what it does, not for why it is disabled", () => {
