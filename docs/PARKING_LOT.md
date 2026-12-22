@@ -127,15 +127,19 @@ under the switch's read of the outgoing photo, and the switch dropped that
 superseded error as if a newer switch had won. It now goes on to load the
 pick (`useImageSession`, "OUTGOING GONE").
 
-## OPEN — the layer rename box runs under the row's buttons (filed 12-22-2026)
+## FIXED 12-22-2026 (`fix/settings-lists-a11y`) — the layer rename box runs under the row's buttons (filed 12-22-2026)
 
 Seen in the screenshots for the Layers list fix below, and the same before
-it (`docs/day-logs/2026-12-22/layers-list-a11y-renaming.png`). Double-click
-or F2 on a layer name: the rename box's outline reaches past the name and
-under the eye, arrows and merge buttons, which sit on top of it.
-`.layer-rename-input` has `flex: 1`, but its parent `.history-index` isn't a
-flex container, so the input keeps its default width. Layout only. axe finds
-nothing mid-rename, and the box works.
+it. Double-click or F2 on a layer name, and the rename box's outline reached
+past the name and under the eye, arrows and merge buttons, which sat on top
+of it: its right edge was 81 px past the first button's left at 1440 × 900.
+`.layer-rename-input` had `flex: 1`, but its parent `.history-index` isn't a
+flex container, so the input kept its default width. It is now
+`width: 100%` with `box-sizing: border-box`: it fills the name's space and
+stops there (`docs/day-logs/2026-12-22/layers-list-a11y-renaming.png`).
+Guarded in `e2e/layers-list-a11y.spec.ts`: the box's right edge is at or
+before the first button's left, and the box is wider than 60 px. Red before
+the fix.
 
 ## FIXED 12-22-2026 (`fix/settings-lists-a11y`) — the Layers list fails axe (filed 12-22-2026)
 

@@ -115,3 +115,20 @@ test("Layers: renaming puts the text box in no button, and Enter brings focus ba
   // Focus is back on the row's own button, so the keyboard keeps its place.
   await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute("title"))).toBe("Select Sky");
 });
+
+// The rename box stays in the name's space: it used to keep the input's
+// default width and run under the eye, arrows and merge buttons, which sat
+// on top of it (12-22-2026). Measured at the row's real width.
+test("Layers: the rename box ends before the row's buttons", async ({ page }) => {
+  const list = await threeLayers(page);
+  const row = list.locator(":scope > .layer-row").nth(1);
+  await row.locator(".layer-name").dblclick();
+  const box = list.getByRole("textbox", { name: /^Rename / });
+  await expect(box).toBeFocused();
+  const boxRight = await box.evaluate((el) => el.getBoundingClientRect().right);
+  const firstButtonLeft = await row.locator(".row-actions button").first().evaluate((el) => el.getBoundingClientRect().left);
+  expect(boxRight, "the rename box's right edge, against the first button's left").toBeLessThanOrEqual(firstButtonLeft);
+  // And it still holds the name, wide enough to read.
+  await expect(box).toHaveValue("Layer 2");
+  expect(await box.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(60);
+});

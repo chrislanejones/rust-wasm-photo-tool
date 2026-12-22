@@ -1438,7 +1438,12 @@ textarea:focus-visible {
 }
 
 .layer-rename-input {
-  flex: 1;
+  /* Its parent, the name slot (.history-index), is not a flex box, so
+     `flex: 1` did nothing and the input kept its default width, running under
+     the row's buttons. Fill the name's space instead, border included
+     (12-22-2026). */
+  box-sizing: border-box;
+  width: 100%;
   min-width: 0;
   font: inherit;
   padding: 1px 4px;
