@@ -36,6 +36,8 @@ export function HistoryBranches() {
   const [said, setSaid] = useState("");
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const refocus = useRef(false);
+  // An action changed the list and the engine's new list hasn't arrived yet.
+  const listOwed = useRef(false);
 
   const stop = Math.min(active, Math.max(branches.length - 1, 0));
 
@@ -46,6 +48,9 @@ export function HistoryBranches() {
     refocus.current = false;
     rowRefs.current[stop]?.focus();
   }, [branches, stop]);
+  useEffect(() => {
+    listOwed.current = false;
+  }, [branches]);
 
   if (branches.length === 0 || !actions) return null;
 
@@ -56,14 +61,17 @@ export function HistoryBranches() {
   };
 
   /** Run a row's action. True when it changed the list; when it did not (an
-   *  open text's typing was what the press closed), no focus move is owed. */
+   *  open text's typing was what the press closed), no focus move is owed,
+   *  unless an earlier press changed the list and its new rows are still to
+   *  come (a second Enter before they land finds the branch already gone). */
   const act = async (action: Promise<boolean>) => {
     let changed = false;
     refocus.current = rowRefs.current.includes(document.activeElement as HTMLDivElement);
     try {
       changed = await action;
     } finally {
-      if (!changed) refocus.current = false;
+      if (changed) listOwed.current = true;
+      else if (!listOwed.current) refocus.current = false;
     }
     return changed;
   };
@@ -75,16 +83,20 @@ export function HistoryBranches() {
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    // Escape from anywhere in the list, a ✕ included: the list owns Escape,
+    // so the canvas's handlers stand back and nothing else would answer it.
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById("main-canvas")?.focus();
+      return;
+    }
     const i = rowRefs.current.indexOf(e.target as HTMLDivElement);
-    if (i < 0) return; // a key on a row's ✕ is the ✕'s own
+    if (i < 0) return; // any other key on a row's ✕ is the ✕'s own
     const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: branches.length - 1 }[e.key];
     if (to !== undefined) {
       e.preventDefault();
       focusRow(to);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      document.getElementById("main-canvas")?.focus();
     }
   };
 

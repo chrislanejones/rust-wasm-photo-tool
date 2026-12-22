@@ -129,6 +129,13 @@ test("with an annotation selected, the list's keys are the list's: arrows, Delet
   await page.keyboard.press("Escape");
   await expect.poll(() => focusedName(page)).toBe("main-canvas");
   await expect(bar, "still selected").toContainText("1 selected");
+  // Escape on a row's Forget button is the list's too: back to the canvas,
+  // nothing forgotten and the annotation still picked.
+  await list(page).getByRole("button", { name: "Forget Branch 1" }).focus();
+  await page.keyboard.press("Escape");
+  await expect.poll(() => focusedName(page)).toBe("main-canvas");
+  await expect(rows(page)).toHaveCount(2);
+  await expect(bar, "still selected").toContainText("1 selected");
   expect(await shapes(), "neither moved nor deleted").toEqual(before);
 
   // Outside the list the same keys are the canvas's again.

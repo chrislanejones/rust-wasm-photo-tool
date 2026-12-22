@@ -103,6 +103,17 @@ describe("the Time Machine list from the keyboard", () => {
     expect(document.activeElement).toBe(document.getElementById("main-canvas"));
   });
 
+  // The ✕ is in the list, which owns Escape, so the canvas's own Escape
+  // handlers stand back for it: the list has to answer it there too.
+  it("Escape on a Forget button leaves the list for the canvas, and forgets nothing", () => {
+    setup();
+    const x = screen.getByRole("button", { name: "Forget Branch 2" });
+    act(() => x.focus());
+    fireEvent.keyDown(x, { key: "Escape" });
+    expect(document.activeElement).toBe(document.getElementById("main-canvas"));
+    expect(forget).not.toHaveBeenCalled();
+  });
+
   it("Delete still forgets the focused branch", () => {
     setup();
     act(() => rows()[2].focus());
@@ -146,6 +157,19 @@ describe("opening a branch is announced", () => {
     );
     expect(document.activeElement).toBe(rows()[1]);
     expect(rows().map((x) => x.tabIndex)).toEqual([-1, 0, -1]);
+  });
+
+  // A second Enter before the engine's list comes back finds the branch already
+  // gone (false). It must not cancel the focus move the first one is owed.
+  it("a second Enter that changes nothing keeps the first one's focus move", async () => {
+    setup();
+    restore.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    act(() => rows()[1].focus());
+    await act(async () => void fireEvent.keyDown(rows()[1], { key: "Enter" }));
+    await act(async () => void fireEvent.keyDown(rows()[1], { key: "Enter" }));
+    expect(restore).toHaveBeenCalledTimes(2);
+    act(() => useHistoryBranchStore.setState({ branches: [THREE[0], THREE[2], branch(13, "Warm", 2)] }));
+    expect(document.activeElement).toBe(rows()[1]);
   });
 
   // A text being typed is what the press closes, and the engine can say the
