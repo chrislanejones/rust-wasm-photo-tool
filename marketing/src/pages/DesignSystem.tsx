@@ -151,7 +151,10 @@ const REVIEW_SPECIMENS: {
   { tab: "1440×1200 · light", theme: "light", sections: [["History 11", 483, 11], ["Reselect 6", 292, 6], ["Layers 5", 310, 5]] },
   { tab: "1000×640 · light", theme: "light", sections: [["History 11", 123, 2], ["Reselect 6", 117, 2], ["Layers 5", 174, 2]] },
   { tab: "1440×1200 · dark", theme: "dark", sections: [["History 11", 483, 11], ["Reselect 6", 292, 6], ["Layers 5", 310, 5]] },
-  { tab: "1000×640 · adding", theme: "light", sections: [["History 11", 123, 2], ["Layers 5", 174, 2]], picker: 116 },
+  // The 1000×640 dock with a chooser adding a third section: 116 px is left,
+  // so it is the compact row.
+  { tab: "Adding · light", theme: "light", sections: [["History 11", 123, 2], ["Layers 5", 174, 2]], picker: 116 },
+  { tab: "Adding · dark", theme: "dark", sections: [["History 11", 123, 2], ["Layers 5", 174, 2]], picker: 116 },
 ];
 
 const DENSITIES: { tab: string; bars: string[]; text: string }[] = [
@@ -519,8 +522,10 @@ function EditorTab() {
                           <span
                             key={k}
                             style={
+                              // Already open: an outline only (the real choice is disabled
+                              // and checked). The border token alone vanished in dark.
                               open
-                                ? { borderColor: t.border }
+                                ? { borderColor: t["text-muted"] }
                                 : { background: t["bg-tertiary"], borderColor: t["bg-tertiary"] }
                             }
                           />
