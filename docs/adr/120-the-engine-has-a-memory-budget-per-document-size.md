@@ -80,4 +80,4 @@ boundary's job, and a follow-up ADR may set it.
 
 ## Accepted, 2026-12-20
 
-Checked against master `c5dd305d`: Time Machine is the first feature to spend the budget, and its rows are in `editArchive.budget.test.ts` as decision 3 asks. ADR-113's Measured tables (12-18, after the restore-memory fix, and re-run 12-20 on `feat/time-machine`) put every case within the 512 MiB cap + 4 × D, including master's own 5-step 24 MP restore. The 4 stays as written.
+Checked 2026-12-20. Time Machine is the first feature to spend the budget. Its rows were not on master `c5dd305d` (v10.6), whose `editArchive.budget.test.ts` has none; they were on the feature branches, and reached master with #670 (12-21), as decision 3 asks. ADR-113's Measured tables were all taken on those branches, not on `c5dd305d`: `feat/tm-3-restore` (12-18) put the plain 5-step 24 MP restore 39 MiB over; `feat/tm-4-restore-memory` (12-18, the restore-memory fix) put every case within the 512 MiB cap + 4 × D, that restore included; `feat/time-machine` (12-20, the stack merged onto `c5dd305d`) re-ran the 2400 × 1600 row with the same memory. The fix reached master with #670. The 4 stays as written.
