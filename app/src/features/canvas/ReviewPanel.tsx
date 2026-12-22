@@ -27,7 +27,10 @@ import {
   useActiveSubTool,
 } from "@/features/tools/activateSubTool";
 import { subToolByKey } from "@/features/tools/toolGroups";
-import { slideFromRight, springStandard } from "@/lib/animations";
+import { hoverPop, slideFromRight, springStandard } from "@/lib/animations";
+import { OWNS_ENTER_ATTR } from "@/lib/ownsKeys";
+import { HOVER_RING, TILE_IDLE } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 // The ✕ lives in row-actions now — it was defined identically here and in
 // reselect-bar.tsx, so a change to one never reached the other.
@@ -134,6 +137,15 @@ interface Props {
 const SelectObjectsIcon =
   (subToolByKey(SELECT_OBJECTS_KEY)?.subTool.icon as typeof MousePointer2 | undefined) ??
   MousePointer2;
+
+/** ＋ Add section is a Tools tile in the shape of a full-width action: the same
+ *  surface, halo, press and icon pop. Two departures, both for its size and
+ *  its words: the label takes the readable ink (muted is 3:1 in light), and a
+ *  236px bar presses by 2%, since the tiles' 6% would pull each end in 7px. */
+const ADD_IDLE = cn(TILE_IDLE, HOVER_RING, "text-text-secondary active:scale-[0.98]");
+/** At the cap it still takes focus and reads its reason, so it dims by color:
+ *  TILE_DISABLED's opacity would fade its focus ring too. */
+const ADD_OFF = "cursor-not-allowed border-2 border-transparent bg-bg-tertiary/40 text-text-muted";
 
 /** Where focus goes after the layout changes — set by the handler that
  *  changed it, applied once the new DOM exists. */
@@ -420,6 +432,7 @@ export function ReviewPanel({
           <Button size="tiny"
             onClick={onFlattenAll}
             disabled={!layersUnlocked || layers.length < 2}
+            aria-label="Flatten all layers"
             title="Flatten all layers"
           >
             <Layers2 className="h-3.5 w-3.5" />
@@ -657,7 +670,6 @@ export function ReviewPanel({
             aria-pressed={selectObjectsOn}
             aria-label="Select objects"
             title="Select objects (V) — click, Shift-click or drag a box on the canvas"
-            className={selectObjectsOn ? "border-border-active text-theme-foreground" : undefined}
           >
             <SelectObjectsIcon className="h-3.5 w-3.5" />
           </Button>
@@ -751,6 +763,7 @@ export function ReviewPanel({
       animate={embedded ? undefined : "visible"}
       exit={embedded ? undefined : "exit"}
       aria-label="Review"
+      {...{ [OWNS_ENTER_ATTR]: "" }}
       // While it can be closed, a pasted image dragged into it closes it.
       data-paste-yields={closable ? "review" : undefined}
       className={
@@ -776,11 +789,11 @@ export function ReviewPanel({
           place in the tab order and its description says WHY it does
           nothing, instead of vanishing from a keyboard user's path. */}
       <div className="review-head">
-        <Button
+        <motion.button
           ref={addRef}
           type="button"
-          variant="ghost"
-          className="review-add"
+          whileHover={canAdd ? "hover" : undefined}
+          className={cn("review-add transition-all duration-200 ease-out", canAdd ? ADD_IDLE : ADD_OFF)}
           onClick={addSection}
           aria-disabled={!canAdd || undefined}
           aria-describedby={canAdd ? undefined : limitId}
@@ -792,9 +805,11 @@ export function ReviewPanel({
                 : REVIEW_COPY.limitFull
           }
         >
-          <Plus className="review-add-glyph" aria-hidden />
+          <motion.span variants={hoverPop} className="flex shrink-0">
+            <Plus className="review-add-glyph" aria-hidden />
+          </motion.span>
           <span>{REVIEW_COPY.add}</span>
-        </Button>
+        </motion.button>
         {!canAdd && (
           <span id={limitId} className="sr-only">
             {layout.picking ? REVIEW_COPY.limitPicking : REVIEW_COPY.limitFull}
@@ -854,12 +869,13 @@ export function ReviewPanel({
                   id={headingId}
                   className="review-section-name"
                   data-section-heading={key}
+                  title={name}
                   tabIndex={-1}
                 >
                   {name}
                 </h3>
                 {count}
-                <div className="ml-auto flex items-center gap-1.5">
+                <div className="review-section-actions">
                   {actions}
                   <Button
                     size="tiny"

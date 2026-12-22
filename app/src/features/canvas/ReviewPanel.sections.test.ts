@@ -15,6 +15,8 @@ import { groupById, subToolByKey } from "@/features/tools/toolGroups";
 import { useToolStore } from "@/stores/useToolStore";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { LayerInfo } from "@/hooks/useCloneStamp";
+import { HOVER_RING, TILE_IDLE, TILE_SELECTED } from "@/lib/styles";
+import { ownsEnter } from "@/lib/ownsKeys";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -311,5 +313,48 @@ describe("section glyphs", () => {
     // Both must exist: the current row, and the check inside it.
     expect(q('[aria-current="step"]')).not.toBeNull();
     expect(q('[aria-current="step"] .history-current-check')).not.toBeNull();
+  });
+});
+
+describe("the buttons are Tools tiles", () => {
+  const wears = (el: Element, cls: string) => cls.split(" ").every((c) => el.classList.contains(c));
+
+  it("an available choice wears the rail's idle tile and halo; an open one its selected border and check", () => {
+    render();
+    add("layers");
+    act(() => addButton().click());
+    expect(wears(choice("history"), TILE_IDLE)).toBe(true);
+    expect(wears(choice("history"), HOVER_RING)).toBe(true);
+    const open = choice("layers");
+    // Its ink is quieter than a lit tool's: it is unavailable, not current.
+    expect(wears(open, TILE_SELECTED.replace("text-text-primary", "text-text-muted"))).toBe(true);
+    expect(open.className).not.toMatch(/hover:|active:/);
+    expect(open.title).toBe("Layers, already open");
+  });
+
+  it("＋ is an idle tile while it can add, and has no hover or press at the cap", () => {
+    render();
+    expect(wears(addButton(), "border-2 bg-bg-tertiary hover:bg-bg-elevated")).toBe(true);
+    expect(wears(addButton(), HOVER_RING)).toBe(true);
+    act(() => addButton().click());
+    expect(addButton().className).not.toMatch(/hover:|active:/);
+    // Dimmed by color: an opacity would fade its focus outline as well.
+    expect(addButton().className).not.toMatch(/opacity/);
+  });
+
+  it("Enter on ＋, a choice and a ✕ is theirs; on a section heading it is the canvas's", () => {
+    render();
+    add("layers");
+    expect(ownsEnter(heading("layers"))).toBe(false);
+    expect(ownsEnter(closeBtn("Layers"))).toBe(true);
+    act(() => addButton().click());
+    expect(ownsEnter(addButton())).toBe(true);
+    expect(ownsEnter(choice("history"))).toBe(true);
+  });
+
+  it("names the Flatten all layers icon button", () => {
+    render();
+    add("layers");
+    expect(q('button[aria-label="Flatten all layers"]')).not.toBeNull();
   });
 });

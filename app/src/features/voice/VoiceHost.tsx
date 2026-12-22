@@ -32,6 +32,7 @@ import { useUIStore } from "@/stores/useUIStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { usePreferences } from "@/lib/preferences";
 import { useBreakpoint } from "@/lib/useBreakpoint";
+import { ownsEscape } from "@/lib/ownsKeys";
 import { holdsTabClaim, subscribeTabClaim } from "@/lib/sync/leader";
 import {
   matchVoiceCommand,
@@ -535,6 +536,9 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || useVoiceStore.getState().helpOpen) return;
+      // Pressed inside the Review chooser, it closes the chooser; the bubble
+      // stays for the next one.
+      if (ownsEscape(e.target)) return;
       e.preventDefault();
       e.stopPropagation();
       closeVoice();

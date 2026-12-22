@@ -500,8 +500,8 @@ function EditorTab() {
                     className="dt-rev__add"
                     style={
                       r.picker || r.sections.length >= 3
-                        ? { background: t["bg-tertiary"], color: t["text-muted"] }
-                        : { background: t["accent-dim"], color: t["text-primary"] }
+                        ? { background: `color-mix(in srgb, ${t["bg-tertiary"]} 40%, transparent)`, color: t["text-muted"] }
+                        : { background: t["bg-tertiary"], color: t["text-secondary"] }
                     }
                   >
                     ＋ Add section
@@ -522,10 +522,10 @@ function EditorTab() {
                           <span
                             key={k}
                             style={
-                              // Already open: an outline only (the real choice is disabled
-                              // and checked). The border token alone vanished in dark.
+                              // Already open: the selected tile, accent border all the way
+                              // round (the real choice is disabled and checked).
                               open
-                                ? { borderColor: t["text-muted"] }
+                                ? { background: t["bg-elevated"], borderColor: t.accent }
                                 : { background: t["bg-tertiary"], borderColor: t["bg-tertiary"] }
                             }
                           />
@@ -546,6 +546,7 @@ function EditorTab() {
             ["Short", "If the floors do not fit, the panel body scrolls. No section is closed or squeezed to nothing by a resize. History, Layers and Reselect fit at their floors in the shortest dock."],
             ["Sections", "The panel starts empty. Add section opens a chooser in the next slot; sections stack in the order added, and each closes from the × in its head. At most three: at the cap Add section is disabled and says why, and nothing is closed to make room."],
             ["Chooser", "It takes the room the sections leave and picks its shape from its own box: three labeled tiles over two from 184 px tall, one row of five icons with the focused name under it below that, a labeled list under 232 px wide. Open sections are checked and disabled. Escape or its × cancels it."],
+            ["Buttons", "Add section and the choices are the Tools tiles: the same idle surface, hover halo, press and icon pop. An open section wears the selected tile, its border all the way round, with a check. Never an underline or a bar beneath."],
           ]}
         />
       </Section>
