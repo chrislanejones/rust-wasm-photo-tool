@@ -139,13 +139,20 @@ const VIEWER_MARKS: { label: string; mark: "current" | "selected" | "both" | "fo
  *  that open first, as measured with 11 steps, 6 objects and 5 layers. Heights
  *  are the real CSS pixels drawn at a third; `rows` is how many rows are whole
  *  in view. */
-const REVIEW_SPECIMENS: { tab: string; theme: "light" | "dark"; sections: [string, number, number][] }[] = [
+const REVIEW_SPECIMENS: {
+  tab: string;
+  theme: "light" | "dark";
+  sections: [string, number, number][];
+  /** A pending chooser in the last slot: its own height in CSS px. Under
+   *  184 px it is one row of five icons (ReviewPicker). */
+  picker?: number;
+}[] = [
   { tab: "1000×640 · dark", theme: "dark", sections: [["History 11", 123, 2], ["Reselect 6", 117, 2], ["Layers 5", 174, 2]] },
   { tab: "1440×1200 · light", theme: "light", sections: [["History 11", 483, 11], ["Reselect 6", 292, 6], ["Layers 5", 310, 5]] },
   { tab: "1000×640 · light", theme: "light", sections: [["History 11", 123, 2], ["Reselect 6", 117, 2], ["Layers 5", 174, 2]] },
   { tab: "1440×1200 · dark", theme: "dark", sections: [["History 11", 483, 11], ["Reselect 6", 292, 6], ["Layers 5", 310, 5]] },
+  { tab: "1000×640 · adding", theme: "light", sections: [["History 11", 123, 2], ["Layers 5", 174, 2]], picker: 116 },
 ];
-const REVIEW_TOGGLES = [true, true, true, false, false];
 
 const DENSITIES: { tab: string; bars: string[]; text: string }[] = [
   { tab: "Compact · under 480 px", bars: ["100%"], text: "12 px rhythm. Label, track and value on one line. Rarely changed settings fold into one disclosure that names its value." },
@@ -478,7 +485,7 @@ function EditorTab() {
         />
       </Section>
 
-      <Section n={++n} kicker="The review panel" title="Room by what is in it" intro="Every open section keeps a floor it can be used at, and the rest of the height goes where the rows are. Drawn from the shortest dock (1000×640) and a tall window (1440×1200), with 11 steps, 6 objects and 5 layers. A resize changes layout only: the same sections open, the same layer selected, focus and the histogram's channel kept.">
+      <Section n={++n} kicker="The review panel" title="Room by what is in it" intro="Every open section keeps a floor it can be used at, and the rest of the height goes where the rows are. Drawn from the shortest dock (1000×640) and a tall window (1440×1200), with 11 steps, 6 objects and 5 layers, and a chooser adding a third section. A resize changes layout only: the same sections open, the same layer selected, focus and the histogram's channel kept.">
         <div className="dt-gal dt-rev">
           {REVIEW_SPECIMENS.map((r) => {
             const t = r.theme === "dark" ? DARK : LIGHT;
@@ -486,10 +493,15 @@ function EditorTab() {
               <div key={r.tab} className="dt-box">
                 <p className="ih-tab">{r.tab}</p>
                 <div className="dt-rev__card" style={{ background: t["bg-secondary"], borderColor: t.border }}>
-                  <div className="dt-rev__toggles" style={{ background: t["bg-tertiary"] }}>
-                    {REVIEW_TOGGLES.map((on, k) => (
-                      <span key={k} style={on ? { background: t["bg-elevated"], boxShadow: `inset 0 -2px 0 ${t.accent}` } : undefined} />
-                    ))}
+                  <div
+                    className="dt-rev__add"
+                    style={
+                      r.picker || r.sections.length >= 3
+                        ? { background: t["bg-tertiary"], color: t["text-muted"] }
+                        : { background: t["accent-dim"], color: t["text-primary"] }
+                    }
+                  >
+                    ＋ Add section
                   </div>
                   {r.sections.map(([name, h, rows]) => (
                     <div key={name} className="dt-rev__section" style={{ height: h / 3, borderColor: t.border }}>
@@ -499,6 +511,23 @@ function EditorTab() {
                       ))}
                     </div>
                   ))}
+                  {r.picker ? (
+                    <div className="dt-rev__section" style={{ height: r.picker / 3, borderColor: t.border }}>
+                      <b style={{ color: t["text-muted"] }}>Choose a section</b>
+                      <div className="dt-rev__choices">
+                        {[true, false, true, false, false].map((open, k) => (
+                          <span
+                            key={k}
+                            style={
+                              open
+                                ? { borderColor: t.border }
+                                : { background: t["bg-tertiary"], borderColor: t["bg-tertiary"] }
+                            }
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
               </div>
             );
@@ -510,7 +539,8 @@ function EditorTab() {
             ["Then demand", "What is left is shared equally, but no section takes more than its rows need. A long History cannot starve Layers, and a short list hands its slack on."],
             ["Empty", "An empty or locked section is its head and one line, and gives the rest away."],
             ["Short", "If the floors do not fit, the panel body scrolls. No section is closed or squeezed to nothing by a resize. History, Layers and Reselect fit at their floors in the shortest dock."],
-            ["Toggles", "Five icon-only toggles, each named and titled; an open one is raised, with a rule under its icon in both themes. At most three open. A fourth closes Reselect if it is open, otherwise the first open section in toggle order, as before."],
+            ["Sections", "The panel starts empty. Add section opens a chooser in the next slot; sections stack in the order added, and each closes from the × in its head. At most three: at the cap Add section is disabled and says why, and nothing is closed to make room."],
+            ["Chooser", "It takes the room the sections leave and picks its shape from its own box: three labeled tiles over two from 184 px tall, one row of five icons with the focused name under it below that, a labeled list under 232 px wide. Open sections are checked and disabled. Escape or its × cancels it."],
           ]}
         />
       </Section>

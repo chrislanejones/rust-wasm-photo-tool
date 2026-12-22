@@ -349,16 +349,24 @@
   border-radius: 6px;
   overflow: hidden;
 }
-.dt-rev__toggles {
+.dt-rev__add {
   display: flex;
-  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  height: 11px;
   margin: 4px;
-  padding: 2px;
   border-radius: 4px;
+  font: 600 6px var(--font-sans, sans-serif);
 }
-.dt-rev__toggles span {
+.dt-rev__choices {
+  display: flex;
+  flex: none;
+  gap: 2px;
+}
+.dt-rev__choices span {
   flex: 1;
-  height: 10px;
+  height: 14px;
+  border: 1px solid;
   border-radius: 3px;
 }
 .dt-rev__section {
