@@ -35,6 +35,14 @@ when Chris chose to fix those first. All but the benchmark row are Beta-only
 | `editArchive.budget.test.ts` reuses one wasm instance across cases (`initSync` returns the first), so later cases' memory is cumulative | the opt-in 24 MP benchmark | A distinct module tag per case, or one process per case |
 | `time-machine-rollback.spec.ts` step 4 can reopen the injected archive instead of a record v10.3 wrote | `e2e/archive/time-machine-rollback.spec.ts:299` | A distinguishing edit in v10.3, then wait for it in IndexedDB |
 
+## OPEN — four specs drop a file without checking anyone is listening (filed 12-21-2026)
+
+The cause of the `heic-import.spec.ts` "decoded once" flake, fixed on `test/heic-decoded-once-wait`:
+a synthetic drop sent before the editor's drop listener is up goes nowhere. `ihorse-night2`,
+`layered-open-switch`, `ora-layers` and `psd` send their drops the same way. None has been seen to
+fail for it. Needs: move that spec's `windowTakesFileDrops()` to a shared helper and call it before
+each drop.
+
 ## FIXED 12-21-2026 (`claude/trusting-brahmagupta-e8nhhf`) — Export does not hold on to the photo it was handed (filed 12-21-2026)
 
 Fixed, red tests first (`useExportActions.test.tsx`, 4 fail on the old code):
