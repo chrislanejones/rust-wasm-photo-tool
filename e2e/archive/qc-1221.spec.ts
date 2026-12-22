@@ -87,7 +87,12 @@ async function engineReady(page: Page) {
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 60_000 });
 }
 
+/** Opens the photo in the editor. Returns every error the page throws from
+ *  here on, reloads included: read it at the end of the test. */
 async function boot(page: Page, forksOn: boolean, file: Parameters<ReturnType<Page["locator"]>["setInputFiles"]>[0] = fx("checker.png")) {
+  const errors: string[] = [];
+  // Sign-in's script cannot load with the outside network blocked. Only that.
+  page.on("pageerror", (e) => { if (!e.message.startsWith("Clerk: Failed to load Clerk")) errors.push(e.message); });
   if (forksOn) await page.addInitScript(() => localStorage.setItem("ih_history_forks", "1"));
   await blockExternalNetwork(page);
   await page.goto("/");
@@ -97,6 +102,7 @@ async function boot(page: Page, forksOn: boolean, file: Parameters<ReturnType<Pa
   await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 60_000 });
   await engineReady(page);
   await openReview(page);
+  return errors;
 }
 
 async function presets(page: Page) {
@@ -181,14 +187,11 @@ function retireOplog(page: Page) {
 }
 
 async function reloadAndResume(page: Page) {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
   await page.reload();
   await page.getByRole("button", { name: /Resume editing/i }).click();
   await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 60_000 });
   await engineReady(page);
   await openReview(page);
-  return errors;
 }
 
 /** The local store is gone; what the upload would have sent is all there is. */
@@ -239,7 +242,7 @@ async function onlyTheCloudCopy(page: Page) {
 
 for (const road of ["the usual road", "the cloud copy alone"] as const) {
   test(`T1 forks on, ${road}: undo 3 and draw, reload, open the branch, reload again: both timelines`, async ({ page }) => {
-    await boot(page, true);
+    const errors = await boot(page, true);
     await presets(page);
     await presetTo(page, "Vivid", 1);
     await presetTo(page, "Noir", 2);
@@ -255,7 +258,7 @@ for (const road of ["the usual road", "the cloud copy alone"] as const) {
     await recordSaved(page, { undo: 1, redo: 0, branches: [3] });
     if (road === "the cloud copy alone") await onlyTheCloudCopy(page);
 
-    const errors = await reloadAndResume(page);
+    await reloadAndResume(page);
     expect(await hash(page), "the drawing is there").toBe(drawn);
     await expect(branchRows(page), "the branch is in History").toHaveCount(1);
     await expect(branchRows(page).first().locator(".history-index")).toHaveText("3");
@@ -267,7 +270,7 @@ for (const road of ["the usual road", "the cloud copy alone"] as const) {
     await expect(branchRows(page).first().locator(".history-index")).toHaveText("1");
     await recordSaved(page, { undo: 3, redo: 0, branches: [1] });
 
-    errors.push(...(await reloadAndResume(page)));
+    await reloadAndResume(page);
     expect(await hash(page), "second reload: the opened timeline").toBe(abandoned);
     expect(await depth(page)).toEqual([3, 0]);
     await expect(branchRows(page), "and the drawing's branch").toHaveCount(1);
@@ -278,7 +281,7 @@ for (const road of ["the usual road", "the cloud copy alone"] as const) {
 }
 
 test("T2 forks off: no branch UI, and a reload as before", async ({ page }) => {
-  await boot(page, false);
+  const errors = await boot(page, false);
   await presets(page);
   await presetTo(page, "Vivid", 1);
   await presetTo(page, "Noir", 2);
@@ -288,7 +291,7 @@ test("T2 forks off: no branch UI, and a reload as before", async ({ page }) => {
   const drawn = await hash(page);
   await expect(page.getByText("Time Machine")).toHaveCount(0);
   await recordSaved(page, { undo: 1, redo: 0, branches: [] });
-  const errors = await reloadAndResume(page);
+  await reloadAndResume(page);
   expect(await hash(page)).toBe(drawn);
   expect(await depth(page)).toEqual([1, 0]);
   await expect(branchList(page)).toHaveCount(0);
@@ -297,7 +300,7 @@ test("T2 forks off: no branch UI, and a reload as before", async ({ page }) => {
 });
 
 test("T3 the fast sequence (#688), forks on: reload gives Warm and its branch", async ({ page }) => {
-  await boot(page, true);
+  const errors = await boot(page, true);
   await presets(page);
   await presetTo(page, "Vivid", 1);
   // The first save lands at one undo step: the count Warm comes back to.
@@ -309,7 +312,7 @@ test("T3 the fast sequence (#688), forks on: reload gives Warm and its branch", 
   await presetTo(page, "Warm", 1);
   const warm = await hash(page);
   await recordSaved(page, { undo: 1, redo: 0, branches: [2] });
-  const errors = await reloadAndResume(page);
+  await reloadAndResume(page);
   expect(await hash(page), "Warm").toBe(warm);
   await expect(branchRows(page), "and its branch").toHaveCount(1);
   await branchRows(page).first().click();
@@ -338,10 +341,10 @@ async function photo24mp(page: Page): Promise<Buffer> {
 test("T4 a 24 MP photo: 4 forks at one step survive a reload, and a 5th raises no error", async ({ page }) => {
   await page.goto("about:blank");
   const buffer = await photo24mp(page);
-  await boot(page, true, { name: "big-24mp.jpg", mimeType: "image/jpeg", buffer });
+  const errors = await boot(page, true, { name: "big-24mp.jpg", mimeType: "image/jpeg", buffer });
   await presets(page);
   const tips: string[] = [];
-  const names = ["Vivid", "Noir", "Warm", "Cool", "Vivid", "Noir"];
+  const names = ["Vivid", "Noir", "Warm", "Cool", "Enhance", "Noir"];
   for (let i = 0; i < 4; i++) {
     await presetTo(page, names[i]!, 1);
     tips.push(await hash(page));
@@ -351,9 +354,19 @@ test("T4 a 24 MP photo: 4 forks at one step survive a reload, and a 5th raises n
   await expect(branchRows(page), "four forks at the photo").toHaveCount(4);
   const live = await hash(page);
   await recordSaved(page, { undo: 1, redo: 0, branches: [1, 1, 1, 1] });
-  const errors = await reloadAndResume(page);
+  await reloadAndResume(page);
   expect(await hash(page)).toBe(live);
   await expect(branchRows(page), "all four are back").toHaveCount(4);
+  // And each still holds its own photo. The timeline left goes to the
+  // front of the list, so opening the last row four times visits the four saved.
+  const opened: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    const was = await hash(page);
+    await branchRows(page).last().click();
+    await expect.poll(() => hash(page), { message: `branch ${i + 1} opens` }).not.toBe(was);
+    opened.push(await hash(page));
+  }
+  expect([...opened].sort(), "the four photos saved").toEqual([...tips].sort());
   const size = await page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>("canvas.main-canvas")!; return `${c.width}×${c.height}`; });
 
   await presets(page);
