@@ -320,3 +320,20 @@ because this session's machine was slower than the first table's.
 
 The §5.2 question above is still Chris's: 24 MP holds at most 4 branches
 under the cap. The recommendation (a) no longer waits on point 2.
+
+## Re-run on today's master, 2026-12-20 (`feat/time-machine`, on v10.6)
+
+The 2400 × 1600 / 12-branch row, again, on the merge of the Time Machine
+stack onto master `c5dd305d` (v10.6, with #688's edit-revision autosave).
+Same command, one process per row; the release wasm of this branch is
+1,094,836 B (master's: 1,082,459 B).
+
+| Case | Forks | Branches | Wasm after restore | Archive bytes (branches) | Restore | Save (capture + encode) |
+|---|---|---|---|---|---|---|
+| 2400 × 1600, 12 forks along | on | 12 | **382 MiB** (26.0 × D), same | 248,422,857 (150,043,381), same | 8.7 s | 3.6 s + 0.17 s |
+| same edits | off | — | **147 MiB**, same | 98,379,476, same | 4.1 s | 1.4 s + 0.05 s |
+
+Memory and bytes are identical to the table above. The times are 20–30 %
+faster than the fix's run and within 10 % of the first table's; that run
+noted its machine was slower, so this is the machine, not the code. Nothing
+in the table above changes.
