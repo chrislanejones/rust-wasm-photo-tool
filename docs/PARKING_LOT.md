@@ -127,14 +127,19 @@ under the switch's read of the outgoing photo, and the switch dropped that
 superseded error as if a newer switch had won. It now goes on to load the
 pick (`useImageSession`, "OUTGOING GONE").
 
-## OPEN — Corner Radius: once a corner is picked, its button's name doesn't say which (filed 12-21-2026)
+## FIXED 12-22-2026 (`fix/settings-lists-a11y`) — Corner Radius: once a corner is picked, its button's name doesn't say which (filed 12-21-2026)
 
-Found fixing the swatch-row buttons below (same `RowModeButton`). Pick a
-corner and the small print under the Corner Radius track reads "Top Right ·
-Alt", but its name stays "Corner Radius: one corner at a time. …", so the
-visible words aren't in it (axe `label-content-name-mismatch`; not run on the
-Shape panel, read from `CornerRadiusControl.tsx`). Its unit test finds the
-button by that name, so the fix is a name and a test together.
+Found fixing the swatch-row buttons below (same `RowModeButton`). Once a
+corner was picked, the small print under the Corner Radius track read "Top
+Right · Alt", but its name stayed "Corner Radius: one corner at a time. …",
+so the visible words weren't in it (axe `label-content-name-mismatch`,
+confirmed in the browser on the picked state only). The name is now
+"Corner Radius: Top Right, one corner at a time. …" once a corner is picked,
+and unchanged before. Every spec that finds the button before a pick still
+does. Guarded by a unit test (the name holds the words, before and after a
+pick; red before the fix) and the hand-run
+`e2e/archive/settings-lists-a11y.spec.ts`: zero on the button, both states,
+light and dark, and nothing on the Shapes panel either.
 
 ## FIXED 12-21-2026 (`fix/settings-lists-a11y`) — the Guides and Recent Colors lists fail axe (filed 12-21-2026)
 
