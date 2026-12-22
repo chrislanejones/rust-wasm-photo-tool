@@ -26,7 +26,7 @@ import {
   type SelText,
 } from "@/lib/annotationSelection";
 import { inModal } from "@/lib/inModal";
-import { ownsEscape } from "@/lib/ownsKeys";
+import { ownsEscape, ownsListKey } from "@/lib/ownsKeys";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { useToolStore } from "@/stores/useToolStore";
 
@@ -220,7 +220,7 @@ export function useAnnotationSelection({ toolRef, flushToCanvas, syncState, acti
   keyActions.current = { moveBy, remove, selectAll, setPicked };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (typing(e.target) || inModal(e.target) || e.defaultPrevented) return;
+      if (typing(e.target) || inModal(e.target) || ownsListKey(e) || e.defaultPrevented) return;
       const a = keyActions.current;
       const has = pickedCount(useAnnotationStore.getState().picked) > 0;
       const mod = e.ctrlKey || e.metaKey;

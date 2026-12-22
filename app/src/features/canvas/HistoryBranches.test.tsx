@@ -24,8 +24,8 @@ let restore: ReturnType<typeof vi.fn>;
 let forget: ReturnType<typeof vi.fn>;
 
 function setup(branches: HistoryBranch[] = THREE) {
-  restore = vi.fn();
-  forget = vi.fn();
+  restore = vi.fn(async () => true);
+  forget = vi.fn(async () => true);
   useHistoryBranchStore.setState({ branches, actions: { restore, forget } });
   return render(
     <>
@@ -112,19 +112,19 @@ describe("the Time Machine list from the keyboard", () => {
 });
 
 describe("opening a branch is announced", () => {
-  it("in a polite live region, by the branch's name", () => {
+  it("in a polite live region, by the branch's name", async () => {
     setup();
     const live = screen.getByTestId("history-branches-status");
     expect(live.getAttribute("aria-live")).toBe("polite");
     expect(live.textContent).toBe("");
     act(() => rows()[1].focus());
-    fireEvent.keyDown(rows()[1], { key: "Enter" });
+    await act(async () => void fireEvent.keyDown(rows()[1], { key: "Enter" }));
     expect(live.textContent).toBe("Opened Branch 2, Noir, 3 steps. Where you were is kept as a timeline.");
   });
 
-  it("from a click too", () => {
+  it("from a click too", async () => {
     setup();
-    fireEvent.click(rows()[0]);
+    await act(async () => void fireEvent.click(rows()[0]));
     expect(restore).toHaveBeenCalledWith(7);
     expect(screen.getByTestId("history-branches-status").textContent).toBe(
       "Opened Branch 1, Vivid, 1 step. Where you were is kept as a timeline.",
@@ -146,5 +146,21 @@ describe("opening a branch is announced", () => {
     );
     expect(document.activeElement).toBe(rows()[1]);
     expect(rows().map((x) => x.tabIndex)).toEqual([-1, 0, -1]);
+  });
+
+  // A text being typed is what the press closes, and the engine can say the
+  // branch is gone: either way nothing was opened (or forgotten).
+  it.each(["Enter", "Delete"])("%s that changes nothing says nothing, and takes no focus later", async (key) => {
+    setup();
+    restore.mockResolvedValue(false);
+    forget.mockResolvedValue(false);
+    act(() => rows()[0].focus());
+    await act(async () => void fireEvent.keyDown(rows()[0], { key }));
+    expect(key === "Enter" ? restore : forget).toHaveBeenCalledWith(7);
+    expect(screen.getByTestId("history-branches-status").textContent).toBe("");
+    const canvas = document.getElementById("main-canvas")!;
+    act(() => canvas.focus());
+    act(() => useHistoryBranchStore.setState({ branches: [...THREE, branch(13, "Warm", 2)] }));
+    expect(document.activeElement, "a later change of the list leaves focus alone").toBe(canvas);
   });
 });

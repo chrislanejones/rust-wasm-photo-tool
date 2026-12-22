@@ -12,7 +12,7 @@ import { normalizeDeg } from "@/lib/shapeRotation";
 import { drawArrowPreview, drawCropPreview, drawShapePreview } from "@/lib/drawPreview";
 import { constrainCropFallback, freeCropRect } from "@/lib/cropRatioFallback";
 import { inModal } from "@/lib/inModal";
-import { layoutOnly, ownsEnter, ownsEscape } from "@/lib/ownsKeys";
+import { layoutOnly, ownsEnter, ownsEscape, ownsListKey } from "@/lib/ownsKeys";
 import { PressQueue } from "@/lib/pressQueue";
 import { removeCalloutOf, usePinSteps } from "@/hooks/usePinSteps";
 import { liveDragActive, takeLiveEdit, takeLiveRadii } from "@/lib/liveEditGeometry";
@@ -592,7 +592,7 @@ export function useDrawingTools({
     if (!editState) return;
     const onKey = (e: KeyboardEvent) => {
       const t = e.target;
-      if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || inModal(t) || (e.key === "Enter" && ownsEnter(t))) return;
+      if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || inModal(t) || (e.key === "Enter" && ownsEnter(t)) || ownsListKey(e)) return;
       const es = editStateRef.current;
       if (!es) return;
       if (e.key === "Enter") {

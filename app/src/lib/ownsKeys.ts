@@ -35,3 +35,13 @@ export const LAYOUT_ONLY_ATTR = "data-layout-only";
 
 export const layoutOnly = (el: EventTarget | null): boolean =>
   el instanceof Element && el.closest(`[${LAYOUT_ONLY_ATTR}]`) !== null;
+
+/** A list that arrow keys move through (the Time Machine list). The canvas
+ *  reads the same keys as "nudge", "delete" and "deselect" for a picked shape,
+ *  from the window, so with one picked the list never heard them. */
+export const OWNS_LIST_KEYS_ATTR = "data-owns-list-keys";
+
+const LIST_KEYS = new Set(["ArrowUp", "ArrowDown", "Home", "End", "Delete", "Backspace"]);
+
+export const ownsListKey = (e: Pick<KeyboardEvent, "key" | "target">): boolean =>
+  LIST_KEYS.has(e.key) && e.target instanceof Element && e.target.closest(`[${OWNS_LIST_KEYS_ATTR}]`) !== null;
