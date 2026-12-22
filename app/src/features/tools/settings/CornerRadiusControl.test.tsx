@@ -111,7 +111,8 @@ it("the slider's description carries the Alt hint", () => {
 it("'One corner · Alt' under the track opens the corners without the key; a pick closes them", () => {
   renderControl("rect");
   const one = screen.getByRole("button", { name: /^Corner Radius: one corner at a time/ });
-  expect(one.textContent).toBe("One cornerAlt");
+  expect(one.textContent).toBe("One corner");
+  expect(one.querySelector("kbd")?.getAttribute("data-key")).toBe("Alt");
   expect(one.getAttribute("aria-pressed")).toBe("false");
   fireEvent.click(one);
   expect(screen.getByRole("radiogroup", { name: "Corner" })).toBeTruthy();
@@ -119,7 +120,8 @@ it("'One corner · Alt' under the track opens the corners without the key; a pic
   expect(screen.queryByRole("radiogroup", { name: "Corner" })).toBeNull();
   // The small print now names the corner being edited, lit.
   const lit = screen.getByRole("button", { name: /^Corner Radius: one corner at a time/ });
-  expect(lit.textContent).toBe("Top RightAlt");
+  expect(lit.textContent).toBe("Top Right");
+  expect(lit.querySelector("kbd")?.getAttribute("data-key")).toBe("Alt");
   expect(lit.getAttribute("aria-pressed")).toBe("true");
 });
 

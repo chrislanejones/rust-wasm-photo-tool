@@ -48,9 +48,12 @@ it("the helpers: 8-digit hex carries the opacity, 0% is transparent, 100% plain 
 it("shows 'Opacity 100%' under the swatches, with its key, and no lightbulb", () => {
   renderGrid("#3b82f6");
   // Small print that is also a button (Chris, 12-01-2026): the words + the key.
-  expect(screen.getByRole("button", { name: /Fill Color opacity 100%/ }).textContent).toBe(
-    "Opacity 100%Alt",
-  );
+  // The key is drawn from `data-key` (CSS), not text, so the button's text is
+  // its words alone and its name can contain them (axe
+  // label-content-name-mismatch, 12-21-2026).
+  const words = screen.getByRole("button", { name: /Fill Color opacity 100%/ });
+  expect(words.textContent).toBe("Opacity 100%");
+  expect(words.querySelector("kbd")?.getAttribute("data-key")).toBe("Alt");
   expect(screen.queryByRole("button", { name: /info/ })).toBeNull();
 });
 
