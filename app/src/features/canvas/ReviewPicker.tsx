@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { hoverPop } from "@/lib/animations";
 import { HOVER_RING, TILE_IDLE, TILE_SELECTED } from "@/lib/styles";
 import { cn } from "@/lib/utils";
-import { OWNS_ESCAPE_ATTR } from "@/lib/ownsKeys";
+import { LAYOUT_ONLY_ATTR, OWNS_ESCAPE_ATTR } from "@/lib/ownsKeys";
 import {
   REVIEW_COPY,
   SECTION_NAMES,
@@ -59,7 +59,7 @@ export function ReviewPicker({ open, onChoose, onCancel }: Props) {
   };
 
   return (
-    <div className="review-picker" onKeyDown={onKeyDown} {...{ [OWNS_ESCAPE_ATTR]: "" }}>
+    <div className="review-picker" onKeyDown={onKeyDown} {...{ [OWNS_ESCAPE_ATTR]: "", [LAYOUT_ONLY_ATTR]: "" }}>
       <div className="review-section-head">
         <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <h3 id={PICKER_TITLE_ID} className="review-section-name" tabIndex={-1}>

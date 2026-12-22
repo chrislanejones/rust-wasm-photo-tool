@@ -25,3 +25,13 @@ export const ownsEnter = (el: EventTarget | null): boolean =>
   el instanceof Element &&
   el.closest(CONTROL) !== null &&
   el.closest(`[${OWNS_ENTER_ATTR}]`) !== null;
+
+/** A control that only arranges panels (Review's Add section, its chooser and
+ *  each section's close). Shape, text, pen and paste all commit on a press
+ *  outside themselves; a press here changes nothing in the picture, so each
+ *  of those listeners lets it pass and what is pending stays pending. Not for
+ *  a whole panel: a press on a row or a Combine mode does act on the picture. */
+export const LAYOUT_ONLY_ATTR = "data-layout-only";
+
+export const layoutOnly = (el: EventTarget | null): boolean =>
+  el instanceof Element && el.closest(`[${LAYOUT_ONLY_ATTR}]`) !== null;

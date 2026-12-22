@@ -3,7 +3,7 @@ import { StrokeLeash, getStrokeLeash, NO_LEASH } from "@/lib/strokeLeash";
 import { useToolStore } from "@/stores/useToolStore";
 import { alphaOf } from "@/lib/colors";
 import { inModal } from "@/lib/inModal";
-import { ownsEnter } from "@/lib/ownsKeys";
+import { layoutOnly, ownsEnter } from "@/lib/ownsKeys";
 import { usePenSession } from "./penSession";
 import type { Anchor, Pt } from "./penPath";
 import { serialize, deserialize, runExclusive, resolveHit } from "./penPath";
@@ -483,7 +483,7 @@ export function PenOverlay({
     const onDown = (e: PointerEvent) => {
       if (!canvasEl) return;
       const target = e.target as Element | null;
-      if (target?.closest?.("[data-pen-keep-selection]")) return;
+      if (target?.closest?.("[data-pen-keep-selection]") || layoutOnly(target)) return;
       const r = canvasEl.getBoundingClientRect();
       const inside =
         e.clientX >= r.left &&

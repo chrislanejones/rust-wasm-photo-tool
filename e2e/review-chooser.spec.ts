@@ -212,6 +212,52 @@ test("Enter on Review's controls is theirs: a pending shape stays pending; on th
   expect(JSON.parse(after.shapes)).toHaveLength(1);
 });
 
+/** Add History, cancel a chooser, close History: every layout press there is. */
+async function clickThroughLayout(page: Page, still: (what: string) => Promise<void>) {
+  await addButton(page).click();
+  await expect(chooser(page)).toBeVisible();
+  await still("Add section");
+  await choice(page, "history").click();
+  await still("a choice");
+  await addButton(page).click();
+  await chooser(page).getByRole("button", { name: "Cancel adding a section" }).click();
+  await expect(chooser(page)).toHaveCount(0);
+  await still("cancel");
+  await review(page).getByRole("button", { name: "Close History", exact: true }).click();
+  await expect(review(page).locator('[data-section="history"]')).toHaveCount(0);
+  await still("close");
+}
+
+test("a click on Review's layout controls leaves a pending shape pending; a click elsewhere commits it", async ({ page }) => {
+  await open(page);
+  await pendingSquare(page);
+  const before = await engine(page);
+  await clickThroughLayout(page, async (what) => {
+    await expect(pending(page), what).toBeVisible();
+    expect(await engine(page), what).toEqual(before);
+  });
+  await review(page).locator(".review-empty").click();
+  await expect(pending(page)).toHaveCount(0);
+  await expect.poll(async () => (await engine(page)).undo).toBe(before.undo + 1);
+});
+
+test("a click on Review's layout controls leaves open text open", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Create", exact: true }).first().click();
+  await page.getByRole("button", { name: "Text", exact: true }).first().click();
+  await page.waitForTimeout(900); // the panel slide moves the canvas
+  const at = await screenPoint(page, 300, 300);
+  await page.mouse.click(at.x, at.y);
+  const box = page.locator("[data-text-overlay] textarea, textarea[data-text-overlay]").first();
+  await expect(box).toBeVisible();
+  await page.keyboard.type("hold");
+  const before = await engine(page);
+  await clickThroughLayout(page, async (what) => {
+    await expect(box, what).toHaveValue("hold");
+    expect(await engine(page), what).toEqual(before);
+  });
+});
+
 test("Escape in the chooser closes it, not Voice; the next Escape closes Voice", async ({ page }) => {
   await open(page);
   await page.locator("body").press("Alt+m");

@@ -4,7 +4,7 @@
 // pending shape edit) runs before the Review chooser hears the key. An Escape
 // from inside the chooser must be the chooser's alone.
 import { describe, expect, it } from "vitest";
-import { OWNS_ENTER_ATTR, OWNS_ESCAPE_ATTR, ownsEnter, ownsEscape } from "./ownsKeys";
+import { LAYOUT_ONLY_ATTR, layoutOnly, OWNS_ENTER_ATTR, OWNS_ESCAPE_ATTR, ownsEnter, ownsEscape } from "./ownsKeys";
 
 describe("ownsEscape", () => {
   it("is true for a key from inside an element that owns Escape, at any depth", () => {
@@ -39,5 +39,15 @@ describe("ownsEnter", () => {
     expect(ownsEnter(at("c"))).toBe(false);
     expect(ownsEnter(window)).toBe(false);
     expect(ownsEnter(null)).toBe(false);
+  });
+});
+
+describe("layoutOnly", () => {
+  it("is true on and inside a marked control only", () => {
+    document.body.innerHTML = `<aside><button id="add" ${LAYOUT_ONLY_ATTR}><span id="g"></span></button><button id="row"></button></aside>`;
+    expect(layoutOnly(at("add"))).toBe(true);
+    expect(layoutOnly(at("g"))).toBe(true);
+    expect(layoutOnly(at("row"))).toBe(false);
+    expect(layoutOnly(null)).toBe(false);
   });
 });

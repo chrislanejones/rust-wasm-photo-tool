@@ -28,7 +28,7 @@ import {
 } from "@/features/tools/activateSubTool";
 import { subToolByKey } from "@/features/tools/toolGroups";
 import { hoverPop, slideFromRight, springStandard } from "@/lib/animations";
-import { OWNS_ENTER_ATTR } from "@/lib/ownsKeys";
+import { LAYOUT_ONLY_ATTR, OWNS_ENTER_ATTR } from "@/lib/ownsKeys";
 import { HOVER_RING, TILE_IDLE } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -788,7 +788,7 @@ export function ReviewPanel({
           pending, it is aria-disabled rather than disabled: it keeps its
           place in the tab order and its description says WHY it does
           nothing, instead of vanishing from a keyboard user's path. */}
-      <div className="review-head">
+      <div className="review-head" {...{ [LAYOUT_ONLY_ATTR]: "" }}>
         <motion.button
           ref={addRef}
           type="button"
@@ -880,6 +880,7 @@ export function ReviewPanel({
                   <Button
                     size="tiny"
                     className="review-close"
+                    {...{ [LAYOUT_ONLY_ATTR]: "" }}
                     onClick={() => closeSection(key)}
                     aria-label={REVIEW_COPY.close(name)}
                     title={REVIEW_COPY.close(name)}

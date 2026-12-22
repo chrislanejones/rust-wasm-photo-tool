@@ -12,7 +12,7 @@ import { normalizeDeg } from "@/lib/shapeRotation";
 import { drawArrowPreview, drawCropPreview, drawShapePreview } from "@/lib/drawPreview";
 import { constrainCropFallback, freeCropRect } from "@/lib/cropRatioFallback";
 import { inModal } from "@/lib/inModal";
-import { ownsEnter, ownsEscape } from "@/lib/ownsKeys";
+import { layoutOnly, ownsEnter, ownsEscape } from "@/lib/ownsKeys";
 import { PressQueue } from "@/lib/pressQueue";
 import { removeCalloutOf, usePinSteps } from "@/hooks/usePinSteps";
 import { liveDragActive, takeLiveEdit, takeLiveRadii } from "@/lib/liveEditGeometry";
@@ -691,7 +691,7 @@ export function useDrawingTools({
       if (!(target instanceof Element)) return;
       if (target === canvasRef.current) return;
       if (target.closest("[data-draw-overlay]")) return;
-      if (target.closest("[data-draw-panel]")) return;
+      if (target.closest("[data-draw-panel]") || layoutOnly(target)) return;
       void commitEdit();
     };
     document.addEventListener("pointerdown", onDown);

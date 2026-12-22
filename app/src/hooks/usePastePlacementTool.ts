@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ImageHorseTool } from "stamp_tool";
 import { importEngine } from "@/lib/engineGate";
-import { ownsEnter } from "@/lib/ownsKeys";
+import { layoutOnly, ownsEnter } from "@/lib/ownsKeys";
 import type { ToolType } from "@/lib/types";
 
 export interface PastePlacementRect {
@@ -255,7 +255,7 @@ export function usePastePlacementTool({
       const target = e.target;
       if (!(target instanceof Element)) return;
       if (target === canvasRef.current) return;
-      if (target.closest("[data-paste-overlay]")) return;
+      if (target.closest("[data-paste-overlay]") || layoutOnly(target)) return;
       void commit();
     };
     document.addEventListener("pointerdown", onDown);
