@@ -506,6 +506,10 @@ export function ReviewPanel({
                           onBlur={() => commitRename(layer.id)}
                           onKeyDown={(e) => {
                             e.stopPropagation();
+                            // An Enter/Escape that confirms an IME conversion
+                            // is the IME's (Chromium: isComposing; Safari:
+                            // keyCode 229 after compositionend).
+                            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                             if (e.key === "Enter") commitRename(layer.id);
                             else if (e.key === "Escape") setRenamingId(null);
                             else return;
