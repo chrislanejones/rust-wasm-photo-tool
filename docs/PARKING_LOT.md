@@ -127,6 +127,34 @@ under the switch's read of the outgoing photo, and the switch dropped that
 superseded error as if a newer switch had won. It now goes on to load the
 pick (`useImageSession`, "OUTGOING GONE").
 
+## OPEN — the layer rename box runs under the row's buttons (filed 12-22-2026)
+
+Seen in the screenshots for the Layers list fix below, and the same before
+it (`docs/day-logs/2026-12-22/layers-list-a11y-renaming.png`). Double-click
+or F2 on a layer name: the rename box's outline reaches past the name and
+under the eye, arrows and merge buttons, which sit on top of it.
+`.layer-rename-input` has `flex: 1`, but its parent `.history-index` isn't a
+flex container, so the input keeps its default width. Layout only. axe finds
+nothing mid-rename, and the box works.
+
+## FIXED 12-22-2026 (`fix/settings-lists-a11y`) — the Layers list fails axe (filed 12-22-2026)
+
+axe 4.14.1 on the Review panel's Layers list, three layers, light and dark
+(`e2e/archive/layers-list-a11y.spec.ts`):
+
+| Rule | Where | Fix |
+| --- | --- | --- |
+| `nested-interactive` | every row: eye, up, down, merge down, duplicate, delete, and the active row's opacity slider, all inside the row's button | `ReselectBar` `split`: they sit beside the row's button |
+| `color-contrast` | every inactive layer's name: 2.07:1 light, 2.73:1 dark | Inactive layers were typed `"redo"`, a deliberate dim. They are now `"undo"`, full strength. The active layer keeps its accent outline and its slider |
+| (rename) | the rename box sat inside the row's button | New `ReselectBar` `editing`: while a row is renamed, its inner part is not a button (no role, tab stop or keys). Focus returns to it on Enter or Escape as before |
+
+Guarded by `e2e/layers-list-a11y.spec.ts` (no control inside a row's button;
+the faintest layer name ≥ 4.5:1 in both themes; the rename box in no button,
+and focus back on the renamed row's button after Enter) and
+`reselect-bar.split.test.tsx`. All red before the fix except the focus
+check, which guards behavior that already worked. The archive spec expects
+zero on the list and the section, in both themes and mid-rename.
+
 ## FIXED 12-22-2026 (`fix/settings-lists-a11y`) — Corner Radius: once a corner is picked, its button's name doesn't say which (filed 12-21-2026)
 
 Found fixing the swatch-row buttons below (same `RowModeButton`). Once a

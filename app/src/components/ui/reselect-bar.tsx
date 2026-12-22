@@ -79,9 +79,15 @@ export interface ReselectBarProps {
    *  BESIDE it in the row rather than inside it: no button inside a button
    *  (axe `nested-interactive`), and the row's name is just its own text.
    *  Same look; `ref` and the keys go to that inner button. The History, Time
-   *  Machine, Guides and Recent Colors lists use it; every other list is as
-   *  before. */
+   *  Machine, Layers, Guides and Recent Colors lists use it; every other list
+   *  is as before. */
   split?: boolean;
+  /** With `split`: the row's name is being edited in place (a text box in
+   *  `index` or `label`). The inner part is then not a button — no role, no
+   *  tab stop, no keys — so the box sits inside no button (axe
+   *  nested-interactive). Focus returns to it through `ref` once editing
+   *  ends. The Layers list renames this way. */
+  editing?: boolean;
   /** aria-label for the ✕ button. Default "Delete". */
   deleteLabel?: string;
   /** Restack controls (▲ / ▼), shown only when provided — shape rows have a
@@ -118,6 +124,7 @@ export const ReselectBar = forwardRef<HTMLDivElement, ReselectBarProps>(
       title,
       tabIndex = 0,
       split = false,
+      editing = false,
       deleteLabel = "Delete",
       duplicateLabel = "Duplicate",
       onRename,
@@ -233,7 +240,7 @@ export const ReselectBar = forwardRef<HTMLDivElement, ReselectBarProps>(
       const { onClick, ...keyboard } = buttonProps;
       return (
         <div className={rowClass} onClick={onClick}>
-          <div ref={ref} {...keyboard} className="reselect-bar-main">
+          <div ref={ref} {...(editing ? {} : keyboard)} className="reselect-bar-main">
             {content}
           </div>
           {rowActions}
