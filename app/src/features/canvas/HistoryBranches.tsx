@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { GitBranch } from "lucide-react";
 import { ReselectBar } from "@/components/ui/reselect-bar";
+import { OWNS_ESCAPE_ATTR, OWNS_LIST_KEYS_ATTR } from "@/lib/ownsKeys";
 import { TinyNumberBox } from "@/components/ui/tiny-number-box";
 import { useHistoryBranchStore } from "@/stores/useHistoryBranchStore";
 import type { HistoryBranch } from "@/lib/historyForks";
@@ -35,6 +36,8 @@ export function HistoryBranches() {
   const [said, setSaid] = useState("");
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const refocus = useRef(false);
+  // An action changed the list and the engine's new list hasn't arrived yet.
+  const listOwed = useRef(false);
 
   const stop = Math.min(active, Math.max(branches.length - 1, 0));
 
@@ -45,6 +48,9 @@ export function HistoryBranches() {
     refocus.current = false;
     rowRefs.current[stop]?.focus();
   }, [branches, stop]);
+  useEffect(() => {
+    listOwed.current = false;
+  }, [branches]);
 
   if (branches.length === 0 || !actions) return null;
 
@@ -54,23 +60,43 @@ export function HistoryBranches() {
     rowRefs.current[to]?.focus();
   };
 
-  const open = (b: HistoryBranch, i: number) => {
-    setSaid(`Opened ${branchName(b, i)}. Where you were is kept as a timeline.`);
+  /** Run a row's action. True when it changed the list; when it did not (an
+   *  open text's typing was what the press closed), no focus move is owed,
+   *  unless an earlier press changed the list and its new rows are still to
+   *  come (a second Enter before they land finds the branch already gone). */
+  const act = async (action: Promise<boolean>) => {
+    let changed = false;
     refocus.current = rowRefs.current.includes(document.activeElement as HTMLDivElement);
-    void actions.restore(b.id);
+    try {
+      changed = await action;
+    } finally {
+      if (changed) listOwed.current = true;
+      else if (!listOwed.current) refocus.current = false;
+    }
+    return changed;
+  };
+
+  const open = async (b: HistoryBranch, i: number) => {
+    if (await act(actions.restore(b.id))) {
+      setSaid(`Opened ${branchName(b, i)}. Where you were is kept as a timeline.`);
+    }
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    // Escape from anywhere in the list, a ✕ included: the list owns Escape,
+    // so the canvas's handlers stand back and nothing else would answer it.
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById("main-canvas")?.focus();
+      return;
+    }
     const i = rowRefs.current.indexOf(e.target as HTMLDivElement);
-    if (i < 0) return; // a key on a row's ✕ is the ✕'s own
+    if (i < 0) return; // any other key on a row's ✕ is the ✕'s own
     const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: branches.length - 1 }[e.key];
     if (to !== undefined) {
       e.preventDefault();
       focusRow(to);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      document.getElementById("main-canvas")?.focus();
     }
   };
 
@@ -91,6 +117,9 @@ export function HistoryBranches() {
         className="history-list"
         role="group"
         aria-label="Alternative history timelines"
+        // The list's, not the canvas's: its capture-phase keys run first, and
+        // would move, delete or drop a picked shape. (Enter: Review owns it.)
+        {...{ [OWNS_LIST_KEYS_ATTR]: "", [OWNS_ESCAPE_ATTR]: "" }}
         onKeyDown={onKeyDown}
         onFocus={(e) => {
           const i = rowRefs.current.indexOf(e.target as HTMLDivElement);
@@ -120,11 +149,8 @@ export function HistoryBranches() {
                 </>
               }
               tabIndex={i === stop ? 0 : -1}
-              onSelect={() => open(b, i)}
-              onDelete={() => {
-                refocus.current = rowRefs.current.includes(document.activeElement as HTMLDivElement);
-                void actions.forget(b.id);
-              }}
+              onSelect={() => void open(b, i)}
+              onDelete={() => void act(actions.forget(b.id))}
               deleteLabel={`Forget Branch ${i + 1}`}
               title={`Go to: ${b.label}, ${steps}${
                 b.nested ? ", branched off another timeline" : ""

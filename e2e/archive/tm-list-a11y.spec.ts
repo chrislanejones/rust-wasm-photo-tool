@@ -1,5 +1,6 @@
 import { test, expect } from "../guard/test";
 import type { Page } from "@playwright/test";
+import { openReviewSections } from "../reviewSections";
 import { join } from "node:path";
 
 // The Time Machine list, axe and screenshots (ADR-113 §5.4), by hand only:
@@ -45,9 +46,7 @@ test("Time Machine list, 3 branches: axe on the History section, light and dark"
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await page.getByRole("button", { name: "Enhance", exact: true }).first().click();
   await page.getByRole("button", { name: "Presets", exact: true }).first().click();
-  if ((await page.getByText("History", { exact: true }).count()) === 0) {
-    await page.getByRole("button", { name: "Review", exact: true }).first().click();
-  }
+  await openReviewSections(page, "History");
   await preset(page, "Vivid");
   for (const [n, next] of [[1, "Noir"], [2, "Warm"], [3, "Cool"]] as const) {
     await undoButton(page).click();

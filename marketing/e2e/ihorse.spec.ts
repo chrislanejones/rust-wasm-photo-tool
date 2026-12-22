@@ -7,13 +7,32 @@ import { join } from "node:path";
 //   pnpm -C marketing run build && pnpm -C marketing exec playwright test e2e/ihorse.spec.ts
 // SHOTS=<dir> also writes screenshots at 1440 and 390 wide.
 
+// The sample is "Gifts at the Manger": the nativity's 15 layers, as the
+// home page's .psd has them, plus what `pnpm sample:ihorse nativity` adds.
+const SCENE_TOP_FIRST = [
+  "Gilded corners",
+  "First snowfall",
+  "Holly and fir",
+  "Lambs and their lantern",
+  "Gold - rider in red",
+  "Myrrh - rider in blue",
+  "Holy Family in the stable",
+  "Lantern light on snow",
+  "Blue evening shadows",
+  "Hoofprints in the snow",
+  "Cypress grove",
+  "Star of Bethlehem",
+  "Starlight over the roof",
+  "Winter constellations",
+];
 const LAYERS_TOP_FIRST = [
   "Private notes",
   "Notes",
+  ...SCENE_TOP_FIRST,
   "Warm tone",
-  "Photo",
-  "Canvas",
+  "Bethlehem at midnight",
 ];
+const META = "1536 × 1024 · 18 layers · 6 objects";
 
 async function open(page: Page) {
   await page.goto("/ihorse");
@@ -24,10 +43,7 @@ async function open(page: Page) {
     }),
   ).toBeVisible();
   // The sample opens on its own.
-  await expect(page.locator(".ihv-meta")).toHaveText(
-    "1220 × 820 · 5 layers · 6 objects",
-    { timeout: 20_000 },
-  );
+  await expect(page.locator(".ihv-meta")).toHaveText(META, { timeout: 30_000 });
 }
 
 const layerNames = (page: Page) =>
@@ -58,7 +74,7 @@ test("direct load opens the sample, with every part of a project to look at", as
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Download the sample" }),
-  ).toHaveAttribute("href", "/samples/sample-project.ihorse");
+  ).toHaveAttribute("href", "/samples/gifts-at-the-manger.ihorse");
   // The first object is picked, so the panel shows one.
   await expect(page.getByTestId("ih-object")).toContainText(
     "Every word here stays editable",
@@ -96,10 +112,11 @@ test("the layers panel hides, fades and reorders, and the privacy note follows",
   await page.getByRole("button", { name: "Move Notes down" }).click();
   expect(await layerNames(page)).toEqual([
     "Private notes",
-    "Warm tone",
+    SCENE_TOP_FIRST[0],
     "Notes",
-    "Photo",
-    "Canvas",
+    ...SCENE_TOP_FIRST.slice(1),
+    "Warm tone",
+    "Bethlehem at midnight",
   ]);
   await page.getByRole("button", { name: /^Private notes/ }).click();
   await expect(
@@ -119,25 +136,27 @@ test("a mask can be inspected, and an object picked out", async ({ page }) => {
   await expect(page.getByTestId("ih-note")).toContainText(
     "hidden, not deleted",
   );
-  // The sample's mask hides the left half: black there, white on the right.
-  const mask = await page
+  // The sample's mask keeps the warmth on the stable's side: white on the
+  // left, black over the riders, with a soft edge between.
+  const [left, right] = await page
     .locator("canvas.ihv-canvas")
     .evaluate((c: HTMLCanvasElement) => {
       const g = c.getContext("2d")!;
       return [
-        g.getImageData(100, 400, 1, 1).data[0],
-        g.getImageData(1100, 400, 1, 1).data[0],
+        g.getImageData(100, 500, 1, 1).data[0],
+        g.getImageData(1300, 500, 1, 1).data[0],
       ];
     });
-  expect(mask).toEqual([0, 255]);
+  expect(left).toBe(255);
+  expect(right).toBeLessThanOrEqual(5);
 
   await page.getByRole("button", { name: /^Notes/ }).click();
-  await page.getByRole("button", { name: "Sunset" }).click();
+  await page.getByRole("button", { name: "Star of Bethlehem", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Layers", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   const facts = page.getByTestId("ih-object");
-  await expect(facts).toContainText("Sunset");
+  await expect(facts).toContainText("Star of Bethlehem");
   await expect(facts).toContainText("32 px, bold");
   await expect(facts).toContainText("turned -4°");
   await page.getByRole("button", { name: "Pin 2" }).click();
@@ -159,13 +178,13 @@ test("the layers drawn here match the picture the editor saved", async ({
   expect(drawn.length).toBe(saved.length);
   // Pixels, overlay, mask and opacity are the engine's own math: away from
   // the text and shapes (drawn by this page, close but not exact), the two
-  // agree to within rounding. Rows 680–800 are water, with no objects.
-  const W = 1220;
+  // agree to within rounding. Rows 780–900 are snow, with no objects.
+  const W = 1536;
   let worst = 0;
   let total = 0;
   let n = 0;
-  for (let y = 680; y < 800; y++) {
-    for (let x = 20; x < 1200; x++) {
+  for (let y = 780; y < 900; y++) {
+    for (let x = 20; x < 1516; x++) {
       for (let k = 0; k < 3; k++) {
         const i = (y * W + x) * 4 + k;
         const d = Math.abs(drawn[i] - saved[i]);
@@ -175,7 +194,10 @@ test("the layers drawn here match the picture the editor saved", async ({
       }
     }
   }
-  expect(worst, "no pixel off by more than rounding").toBeLessThanOrEqual(2);
+  // Each layer drawn rounds once, and the nativity stacks up to 18 of them
+  // here, so rounding can add up to 3 (it was 2 with the old 5-layer sample;
+  // measured 12-21-2026: 289 of 535,680 values off by 3, none by more).
+  expect(worst, "no pixel off by more than rounding").toBeLessThanOrEqual(3);
   // Over the whole picture, objects included, the mean stays small.
   let all = 0;
   for (let i = 0; i < drawn.length; i += 4)
@@ -220,14 +242,14 @@ test("the layers pull apart, and the project converts to .ora, PSD and PNG", asy
     page.getByRole("button", { name: "Pulled apart" }),
   ).toHaveAttribute("aria-pressed", "true");
   // One canvas per layer; the hidden one is drawn faint.
-  await expect(page.locator(".ihv-layer canvas")).toHaveCount(5);
+  await expect(page.locator(".ihv-layer canvas")).toHaveCount(18);
   await expect(page.locator(".ihv-layer.is-off")).toHaveCount(1);
 
   const convert = page.getByRole("group", { name: "Convert to" });
   for (const [label, file, magic] of [
-    [".ora", "Sample-project.ora", "PK"],
-    [".psd", "Sample-project.psd", "8BPS"],
-    ["PNG", "Sample-project-view.png", "\x89PNG"],
+    [".ora", "Gifts-at-the-Manger.ora", "PK"],
+    [".psd", "Gifts-at-the-Manger.psd", "8BPS"],
+    ["PNG", "Gifts-at-the-Manger-view.png", "\x89PNG"],
   ] as const) {
     await convert.getByRole("button", { name: label, exact: true }).click();
     const [dl] = await Promise.all([
@@ -251,7 +273,7 @@ test("the stage says Loading until the sample is in, from the first paint", asyn
   // Hold the sample back, so the bar is on screen long enough to read.
   let release!: () => void;
   const held = new Promise<void>((r) => (release = r));
-  await page.route("**/samples/sample-project.ihorse", async (route) => {
+  await page.route("**/samples/gifts-at-the-manger.ihorse", async (route) => {
     await held;
     await route.continue();
   });
@@ -260,8 +282,52 @@ test("the stage says Loading until the sample is in, from the first paint", asyn
   await expect(bar).toContainText("Loading");
   await expect(bar).toContainText("Fetching the sample");
   release();
-  await expect(page.locator(".ihv-meta")).toHaveText("1220 × 820 · 5 layers · 6 objects", { timeout: 20_000 });
-  await expect(bar).toHaveCount(0);
+  await expect(page.locator(".ihv-meta")).toHaveText(META, { timeout: 30_000 });
+  await page.locator(".ihv-stick").scrollIntoViewIfNeeded();
+  await expect(bar).toHaveCount(0, { timeout: 10_000 });
+});
+
+test("whoever scrolls to a viewer sees its loader run for 3 seconds, however fast the sample came", async ({ page }) => {
+  for (const [path, stage, ready] of [
+    ["/ihorse", ".ihv-stick", ".ihv-meta"],
+    ["/openraster", ".lf-stagewrap", ".lf-viewnote"],
+  ] as const) {
+    // A short window, so the viewer starts below the fold.
+    await page.setViewportSize({ width: 1440, height: 420 });
+    await page.goto(path);
+    // The sample is in long before the visitor gets there, and the loader
+    // waits for them, its bar not yet filling.
+    await expect(page.locator(ready).first()).toBeAttached({ timeout: 30_000 });
+    const bar = page.locator(stage).getByRole("status");
+    await expect(bar).toHaveCount(1);
+    await expect(bar).not.toHaveClass(/vl--fill/);
+    await page.locator(stage).evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 80));
+    const seen = Date.now();
+    await expect(bar, `${path}: the loader plays once the viewer is on screen`).toHaveClass(/vl--fill/);
+    await page.waitForTimeout(2000);
+    await expect(bar, `${path}: still loading 2 s in`).toHaveCount(1);
+    await expect(bar).toHaveCount(0, { timeout: 5_000 });
+    expect(Date.now() - seen, `${path}: the loader ran its 3 s`).toBeGreaterThanOrEqual(2900);
+  }
+});
+
+test("the viewers fetch their sample only after the page has loaded", async ({ page }) => {
+  // The samples are 9 to 16 MB: they must never compete with the page's own
+  // files. Every viewer page waits for the load event, then a quiet moment.
+  for (const [path, file] of [
+    ["/ihorse", "gifts-at-the-manger.ihorse"],
+    ["/openraster", "gifts-at-the-manger.ora"],
+    ["/psd-viewer", "gifts-at-the-manger.psd"],
+  ] as const) {
+    await page.goto(path);
+    const timing = await page.waitForFunction((f) => {
+      const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+      const sample = performance.getEntriesByType("resource").find((r) => r.name.endsWith(`/samples/${f}`));
+      return nav && nav.loadEventEnd > 0 && sample ? { load: nav.loadEventEnd, sample: sample.startTime } : null;
+    }, file, { timeout: 30_000 });
+    const { load, sample } = (await timing.jsonValue())!;
+    expect(sample, `${path} asked for ${file} before the page finished loading`).toBeGreaterThanOrEqual(load);
+  }
 });
 
 test("a file that is not a project says so", async ({ page }) => {
@@ -274,6 +340,26 @@ test("a file that is not a project says so", async ({ page }) => {
   await expect(page.getByRole("alert")).toHaveText(
     "This isn't a ZIP archive, so it can't be a .ihorse project.",
   );
+});
+
+test("the home panel's tabs open the nativity in each format, .ihorse included", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const panel = page.locator(".pf-panel");
+  await panel.scrollIntoViewIfNeeded();
+  const name = panel.locator(".pf-panel__name");
+  const count = panel.locator(".pf-layers .pf-label");
+  await expect(name).toHaveText("Gifts-at-the-Manger.psd", { timeout: 60_000 });
+  await expect(count).toContainText("15 of 15 showing");
+  const tab = (f: string) => panel.locator(".pf-panel__head").getByRole("button", { name: f, exact: true });
+  await tab(".ihorse").click();
+  await expect(name).toHaveText("Gifts-at-the-Manger.ihorse", { timeout: 60_000 });
+  // The project's own layers: Notes on top, Private notes hidden.
+  await expect(count).toContainText("17 of 18 showing");
+  await expect(panel.getByText("Private notes")).toBeVisible();
+  await tab(".ora").click();
+  await expect(name).toHaveText("Gifts-at-the-Manger.ora", { timeout: 60_000 });
+  await expect(count).toContainText("15 of 15 showing");
 });
 
 test("the Learn menu and the footer both lead to the page", async ({ page }) => {

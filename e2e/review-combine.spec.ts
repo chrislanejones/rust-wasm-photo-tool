@@ -1,6 +1,7 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { join } from "node:path";
+import { openReviewSections } from "./reviewSections";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Review › Combine — a placed object as a selection producer (ADR-075).
@@ -216,9 +217,7 @@ test("Review › Combine: an object row makes a real selection, and the mode dri
   // ── Open Review, then its fifth section. The SHAPES tool is still the active
   // one — which is the point of the move: the Select panel is not even on
   // screen, and Combine works anyway.
-  await page.getByRole("button", { name: "Review", exact: true }).first().click();
-  await page.waitForTimeout(400);
-  await page.getByRole("button", { name: "Combine", exact: true }).first().click();
+  await openReviewSections(page, "Combine");
   await page.waitForTimeout(300);
   await expect(readout(page), "readout before any combine").toHaveText("Nothing selected");
 

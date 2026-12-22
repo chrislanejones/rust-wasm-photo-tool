@@ -16,6 +16,10 @@ import { installAnnotationProbe } from "./annotation-benchmark-harness";
 // list 36px and the Histogram chart 97px; at 1440×1200 History showed 8 of 11
 // steps beside a Reselect with 100px to spare.
 //
+// Sections are opened the way a user does, with ＋ Add section; the rows
+// follow the order they were added (reviewLayout.ts), so each case adds them
+// in the order it measures them.
+//
 // Geometry is asserted, not classes. And a resize is LAYOUT ONLY: the same
 // section and row elements, no section opened or closed, the same layer
 // selected, a rename and the opacity slider keep focus, the histogram keeps
@@ -38,8 +42,27 @@ async function dismiss(page: Page): Promise<void> {
 }
 
 const panel = (page: Page) => page.locator('aside[aria-label="Review"]');
-const toggle = (page: Page, name: string) =>
-  panel(page).locator(".review-toggles").getByRole("button", { name, exact: true });
+const NAMES = ["History", "Layers", "Reselect", "Histogram", "Combine"] as const;
+type Name = (typeof NAMES)[number];
+const heading = (page: Page, name: string) => panel(page).getByRole("heading", { name, exact: true });
+const addButton = (page: Page) => panel(page).getByRole("button", { name: "Add section", exact: true });
+
+/** Open `name` through ＋ Add section and the chooser. */
+async function add(page: Page, name: Name): Promise<void> {
+  await addButton(page).click();
+  await panel(page).locator(".review-picker").getByRole("button", { name, exact: true }).click();
+  await expect(heading(page, name)).toBeVisible();
+}
+
+/** Close `name` with its section's own ×. */
+async function close(page: Page, name: Name): Promise<void> {
+  await panel(page).getByRole("button", { name: `Close ${name}`, exact: true }).click();
+  await expect(heading(page, name)).toHaveCount(0);
+}
+
+async function expectOpen(page: Page, name: Name, open: boolean, msg?: string): Promise<void> {
+  await expect(heading(page, name), msg ?? name).toHaveCount(open ? 1 : 0);
+}
 
 /** Resize; in the dock, Review is a master-bar tab, so open it if needed. */
 async function resize(page: Page, width: number, height: number): Promise<void> {
@@ -55,11 +78,15 @@ async function resize(page: Page, width: number, height: number): Promise<void> 
   await page.waitForTimeout(300);
 }
 
-async function sections(page: Page, want: string[]): Promise<void> {
-  for (const n of ["History", "Layers", "Reselect", "Histogram", "Combine"]) {
-    if ((await toggle(page, n).getAttribute("aria-pressed")) === "true") await toggle(page, n).click();
-  }
-  for (const n of want) await toggle(page, n).click();
+/** Exactly these sections, in this order: close the rest, then add. */
+async function sections(page: Page, want: Name[]): Promise<void> {
+  const open = await panel(page).locator("section.review-section[data-section]").evaluateAll((els) =>
+    els.map((e) => (e as HTMLElement).dataset.section),
+  );
+  const keys = want.map((n) => n.toLowerCase());
+  if (open.join() === keys.join()) return;
+  for (const n of NAMES) if (open.includes(n.toLowerCase())) await close(page, n);
+  for (const n of want) await add(page, n);
   await page.waitForTimeout(250);
 }
 
@@ -74,6 +101,7 @@ async function setup(page: Page, opts: { objects: boolean } = { objects: true })
   await expect.poll(() => page.locator("canvas.main-canvas").getAttribute("width"), { timeout: 60_000 }).toBe("1200");
   await resize(page, 1440, 900);
   await installAnnotationProbe(page);
+  await sections(page, ["History", "Reselect", "Layers"]);
   for (let i = 0; i < 4; i++) {
     await panel(page).getByRole("button", { name: "Add layer", exact: true }).click();
     await page.waitForTimeout(250);
@@ -193,9 +221,9 @@ test("each open section keeps a usable floor, and the rest goes where the conten
     await resize(page, w, h);
     const at = `${w}×${h}`;
 
-    // ── History, Reselect, Layers: the three that open first. They fit at
+    // ── History, Reselect, Layers: the three most asked for. They fit at
     // every size, the shortest dock included: no body scroll.
-    await sections(page, ["History", "Layers", "Reselect"]);
+    await sections(page, ["History", "Reselect", "Layers"]);
     let m = await measure(page);
     expect(m.secs.map((s) => s.key), at).toEqual(["history", "reselect", "layers"]);
     expect(m.overflow, `${at}: the default three fit`).toBeLessThanOrEqual(1);
@@ -238,18 +266,31 @@ test("each open section keeps a usable floor, and the rest goes where the conten
       expect(last.bottom, `${at}: the last section scrolls into view`).toBeLessThanOrEqual(end.bodyTop + end.bodyH + 1);
       await panel(page).locator("[data-review-body]").evaluate((b) => (b.scrollTop = 0));
     }
-    for (const n of ["History", "Layers", "Combine"]) await expect(toggle(page, n), `${at}: ${n} still open`).toHaveAttribute("aria-pressed", "true");
-  }
+    for (const n of ["History", "Layers", "Combine"] as const) await expectOpen(page, n, true, `${at}: ${n} still open`);
 
-  // The open toggles read as open in both themes: the raised pill and a rule
-  // under the glyph.
-  await sections(page, ["History", "Layers", "Reselect"]);
-  for (const dark of [true, false]) {
-    await page.evaluate((d) => document.documentElement.classList.toggle("dark", d), dark);
-    const shadow = await toggle(page, "Layers").evaluate((b) => getComputedStyle(b).boxShadow);
-    const off = await toggle(page, "Histogram").evaluate((b) => getComputedStyle(b).boxShadow);
-    expect(shadow, dark ? "dark" : "light").toContain("inset");
-    expect(off).not.toContain("inset");
+    // ── A pending chooser under two sections takes what they leave, at least
+    // its floor, and the body still fits.
+    await close(page, "Combine");
+    await addButton(page).click();
+    const pick = await panel(page).locator(".review-picker-slot").evaluate((el) => {
+      const probe = document.createElement("div");
+      probe.style.cssText = "position:absolute;visibility:hidden;height:var(--review-floor-picker)";
+      el.parentElement!.appendChild(probe);
+      const floor = probe.getBoundingClientRect().height;
+      probe.remove();
+      const body = el.parentElement!;
+      return { h: el.getBoundingClientRect().height, floor, overflow: body.scrollHeight - body.clientHeight };
+    });
+    expect(pick.h, `${at}: the chooser keeps its floor`).toBeGreaterThanOrEqual(pick.floor - 1);
+    if (pick.overflow <= 1) {
+      // It fills the rest: the slot ends at the body's bottom.
+      const gap = await panel(page).locator(".review-picker-slot").evaluate((el) =>
+        el.parentElement!.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom,
+      );
+      expect(gap, `${at}: the chooser takes what is left`).toBeLessThanOrEqual(1);
+    }
+    await page.keyboard.press("Escape");
+    await expect(panel(page).locator(".review-picker")).toHaveCount(0);
   }
 });
 
@@ -302,8 +343,8 @@ test("a resize is layout only: same elements, same open sections, focus and stat
   await page.keyboard.press("Escape"); // cancel: the rename was the probe, not the point
 
   expect(await untagged(), "no section, row or chart remounted").toBe(0);
-  for (const n of ["History", "Layers", "Histogram"]) await expect(toggle(page, n)).toHaveAttribute("aria-pressed", "true");
-  for (const n of ["Reselect", "Combine"]) await expect(toggle(page, n)).toHaveAttribute("aria-pressed", "false");
+  for (const n of ["History", "Layers", "Histogram"] as const) await expectOpen(page, n, true);
+  for (const n of ["Reselect", "Combine"] as const) await expectOpen(page, n, false);
   await expect(panel(page).getByRole("radio", { name: "Luma" })).toHaveAttribute("aria-checked", "true");
   expect(await activeName()).toBe(active);
   expect(await engine(), "no Undo step, no layer or shape change").toEqual(before);
@@ -317,10 +358,10 @@ test("a resize is layout only: same elements, same open sections, focus and stat
   }
 });
 
-test("empty sections take only their message, and the toggle rules are unchanged", async ({ page }) => {
+test("empty sections take only their message, and the section rules hold", async ({ page }) => {
   await setup(page, { objects: false });
   await resize(page, 1000, 640);
-  await sections(page, ["History", "Layers", "Reselect"]);
+  await sections(page, ["History", "Reselect", "Layers"]);
   const m = await measure(page);
   const rese = m.secs.find((s) => s.key === "reselect")!;
   // Head (40) and its one-line message, and the space went to the others.
@@ -330,15 +371,22 @@ test("empty sections take only their message, and the toggle rules are unchanged
   const lay = m.secs.find((s) => s.key === "layers")!;
   expect(lay.h, "Layers over its floor").toBeGreaterThan(174);
 
-  // A fourth toggle evicts Reselect; closing one frees a slot.
-  await toggle(page, "Histogram").click();
-  await expect(toggle(page, "Reselect")).toHaveAttribute("aria-pressed", "false");
-  await toggle(page, "Layers").click();
-  await toggle(page, "Combine").click();
-  for (const [n, on] of [["History", "true"], ["Histogram", "true"], ["Combine", "true"], ["Layers", "false"], ["Reselect", "false"]] as const) {
-    await expect(toggle(page, n), n).toHaveAttribute("aria-pressed", on);
+  // At three, ＋ says why and closes nothing; closing one frees a slot.
+  await expect(addButton(page)).toHaveAttribute("aria-disabled", "true");
+  // aria-disabled keeps it focusable (it reads its reason), so press it the
+  // way a keyboard user can; Playwright will not click an aria-disabled control.
+  await addButton(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(panel(page).locator(".review-picker")).toHaveCount(0);
+  for (const n of ["History", "Reselect", "Layers"] as const) await expectOpen(page, n, true);
+  await close(page, "Reselect");
+  await add(page, "Histogram");
+  await close(page, "Layers");
+  await add(page, "Combine");
+  for (const [n, on] of [["History", true], ["Histogram", true], ["Combine", true], ["Layers", false], ["Reselect", false]] as const) {
+    await expectOpen(page, n, on);
   }
   // Nothing open: the message, no section.
   await sections(page, []);
-  await expect(panel(page).getByText("Toggle a section above")).toBeVisible();
+  await expect(panel(page).getByText("Add a section to see history, layers, objects and more.")).toBeVisible();
 });

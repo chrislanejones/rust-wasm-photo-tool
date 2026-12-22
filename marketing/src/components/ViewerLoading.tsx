@@ -7,20 +7,32 @@
  * prerendered HTML already shows it and the page itself paints at once.
  *
  * It fades in after a short delay (site.css, .vl), so a file that opens
- * quickly never flashes it. With reduced motion the bar holds still.
+ * quickly never flashes it. With `fillFrom`, for a sample's intro
+ * (lib/useSampleIntro.ts), it shows at once and the bar fills once over the
+ * intro's 3 seconds, timed from `fillFrom` (a `performance.now()`), instead of
+ * running. With reduced motion the bar holds
+ * still.
  */
+import { useState } from "react";
+
 export default function ViewerLoading({
   detail,
   tone = "dark",
+  fillFrom = null,
 }: {
   detail?: string | null;
   tone?: "dark" | "light";
+  fillFrom?: number | null;
 }) {
+  // How far into the fill this loader starts, read once: a loader that mounts
+  // mid-intro picks the bar up where it was.
+  const [into] = useState(() => (fillFrom == null ? 0 : Math.max(0, performance.now() - fillFrom)));
+  const fill = fillFrom != null;
   return (
-    <div className={`vl vl--${tone}`} role="status" aria-live="polite">
+    <div className={`vl vl--${tone}${fill ? " vl--fill" : ""}`} role="status" aria-live="polite">
       <p className="vl__word">Loading</p>
       <span className="vl__bar" aria-hidden="true">
-        <span />
+        <span style={fill ? { animationDelay: `${-into}ms` } : undefined} />
       </span>
       {detail && <p className="vl__detail">{detail}</p>}
     </div>

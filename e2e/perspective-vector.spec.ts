@@ -1,6 +1,7 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { join } from "node:path";
+import { openReviewSections } from "./reviewSections";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Perspective on VECTOR objects — the 2026-09-11 report, driven through the
@@ -333,7 +334,7 @@ test.describe("Perspective reaches the objects the app draws", () => {
     await snapshotComposite(page);
 
     // ── pick the square from Review's list, not from the canvas ────────────
-    await page.getByRole("button", { name: "Review", exact: true }).first().click();
+    await openReviewSections(page, "Reselect");
     const row = page.getByTitle("Reselect Square #1", { exact: true });
     await expect(row, "the Reselect list shows the square").toBeVisible();
     await row.click();
@@ -507,7 +508,7 @@ test("Object scope never falls back to the pixels: no pick, no box, no Apply", a
 
 test("a hidden layer is not transformed", async ({ page }) => {
   await layerWithTextAndSquare(page);
-  await page.getByRole("button", { name: "Review", exact: true }).first().click();
+  await openReviewSections(page, "Layers");
   await page.getByRole("button", { name: /^Hide / }).first().click();
   await page.waitForTimeout(300);
   await pickTool(page, "Edit", "Perspective");
@@ -584,7 +585,7 @@ test("a text-only layer warps its words and leaves the photo below alone", async
   await page.goto("/");
   await importFixture(page);
   // A new, empty layer on top — it becomes the active one.
-  await page.getByRole("button", { name: "Review", exact: true }).first().click();
+  await openReviewSections(page, "Layers");
   await page.getByRole("button", { name: "Add layer" }).first().click();
   await page.waitForTimeout(500);
   const textId = await engine<number>(

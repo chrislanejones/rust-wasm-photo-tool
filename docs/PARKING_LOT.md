@@ -4,6 +4,15 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — the site's copy of the landscape sample is no longer shown (filed 12-21-2026)
+
+v10.8 points `/ihorse` at `gifts-at-the-manger.ihorse`. `marketing/public/samples/sample-project.ihorse`
+(129 KB) now ships with the site but no page opens it; only `app/src/lib/ihorse/sample.test.ts`
+("is one file, in the editor and on the site") and `pnpm sample:ihorse` still write or read it.
+Drop the site copy and that test case together, or keep it as a second download. The editor's copy
+(`app/public/samples/`) is still Settings › Explore a sample project; whether that should become the
+nativity too is Chris's call.
+
 ## OPEN — Time Machine restore: CodeRabbit's findings on #670 still open (filed 12-21-2026)
 
 CodeRabbit's first full review of #670 (TM 3/3, head `e743e275`). Its three
@@ -25,6 +34,14 @@ when Chris chose to fix those first. All but the benchmark row are Beta-only
 | A failed gallery switch can leave the incoming log's document in the engine under the outgoing photo's save marker | `useEngineCore.ts` op-log resume | Narrowed by the fix above (an optional branch can no longer fail the load); a load that fails after `restoreOplog` still needs the marker and the document kept together |
 | `editArchive.budget.test.ts` reuses one wasm instance across cases (`initSync` returns the first), so later cases' memory is cumulative | the opt-in 24 MP benchmark | A distinct module tag per case, or one process per case |
 | `time-machine-rollback.spec.ts` step 4 can reopen the injected archive instead of a record v10.3 wrote | `e2e/archive/time-machine-rollback.spec.ts:299` | A distinguishing edit in v10.3, then wait for it in IndexedDB |
+
+## OPEN — four specs drop a file without checking anyone is listening (filed 12-21-2026)
+
+The cause of the `heic-import.spec.ts` "decoded once" flake, fixed on `test/heic-decoded-once-wait`:
+a synthetic drop sent before the editor's drop listener is up goes nowhere. `ihorse-night2`,
+`layered-open-switch`, `ora-layers` and `psd` send their drops the same way. None has been seen to
+fail for it. Needs: move that spec's `windowTakesFileDrops()` to a shared helper and call it before
+each drop.
 
 ## FIXED 12-21-2026 (`claude/trusting-brahmagupta-e8nhhf`) — Export does not hold on to the photo it was handed (filed 12-21-2026)
 

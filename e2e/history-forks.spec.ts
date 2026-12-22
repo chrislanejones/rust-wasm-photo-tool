@@ -1,6 +1,7 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { join } from "node:path";
+import { openReviewSections } from "./reviewSections";
 import { installAnnotationProbe } from "./annotation-benchmark-harness";
 import { decodeCapture, type SavedEdit } from "../app/src/lib/editPersistence";
 import { decodeArchive, encodeArchive } from "../app/src/lib/editArchive";
@@ -50,9 +51,7 @@ async function undo(page: Page): Promise<void> {
 
 /** The Review panel holds the History section. */
 async function openReview(page: Page): Promise<void> {
-  if ((await page.getByText("History", { exact: true }).count()) === 0) {
-    await page.getByRole("button", { name: "Review", exact: true }).first().click();
-  }
+  await openReviewSections(page, "History");
   await expect(page.getByText("History", { exact: true }).first()).toBeVisible();
 }
 

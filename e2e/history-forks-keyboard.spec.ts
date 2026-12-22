@@ -1,6 +1,8 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
+import { openReviewSections } from "./reviewSections";
 import { join } from "node:path";
+import { installAnnotationProbe } from "./annotation-benchmark-harness";
 
 // The Time Machine list from the keyboard and a screen reader (ADR-113 §5.4),
 // against the PRODUCTION build in logged-out demo mode, History forks on.
@@ -63,9 +65,7 @@ async function threeBranches(page: Page): Promise<void> {
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await page.getByRole("button", { name: "Enhance", exact: true }).first().click();
   await page.getByRole("button", { name: "Presets", exact: true }).first().click();
-  if ((await page.getByText("History", { exact: true }).count()) === 0) {
-    await page.getByRole("button", { name: "Review", exact: true }).first().click();
-  }
+  await openReviewSections(page, "History");
   await preset(page, "Vivid");
   for (const [n, next] of [[1, "Noir"], [2, "Warm"], [3, "Cool"]] as const) {
     await undoAll(page);
@@ -101,4 +101,77 @@ test("the Time Machine list: one tab stop, arrows, Enter opens and says so, Esca
 
   await page.keyboard.press("Escape");
   await expect.poll(() => focusedName(page)).toBe("main-canvas");
+});
+
+test("with an annotation selected, the list's keys are the list's: arrows, Delete and Escape leave the annotation alone", async ({ page }) => {
+  await threeBranches(page);
+  await installAnnotationProbe(page);
+  await page.evaluate(async () => {
+    const t = window.__annotationTool;
+    await t.add_shape_annotation(0, 4, 4, 20, 20, "#e02020", 4, 0, 0, "#000000", "#000000", 0, 0, 0, 0, 0, new Uint16Array(4));
+    await t.recomposite();
+  });
+  const shapes = () => page.evaluate(async () => JSON.parse(await window.__annotationTool.get_shape_annotations()));
+  const before = await shapes();
+  expect(before).toHaveLength(1);
+  await page.getByRole("button", { name: "Create", exact: true }).first().click();
+  await page.keyboard.press("v");
+  await page.keyboard.press("Control+a");
+  const bar = page.getByTestId("multi-select-bar");
+  await expect(bar).toContainText("1 selected");
+
+  await rows(page).first().focus();
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(() => focusedName(page)).toBe("Branch 2, Preset, 1 step");
+  await page.keyboard.press("Delete");
+  await expect(rows(page), "Delete forgot the branch").toHaveCount(2);
+  await expect.poll(() => focusedName(page)).toBe("Branch 2, Preset, 1 step");
+  await page.keyboard.press("Escape");
+  await expect.poll(() => focusedName(page)).toBe("main-canvas");
+  await expect(bar, "still selected").toContainText("1 selected");
+  // Escape on a row's Forget button is the list's too: back to the canvas,
+  // nothing forgotten and the annotation still picked.
+  await list(page).getByRole("button", { name: "Forget Branch 1" }).focus();
+  await page.keyboard.press("Escape");
+  await expect.poll(() => focusedName(page)).toBe("main-canvas");
+  await expect(rows(page)).toHaveCount(2);
+  await expect(bar, "still selected").toContainText("1 selected");
+  expect(await shapes(), "neither moved nor deleted").toEqual(before);
+
+  // Outside the list the same keys are the canvas's again.
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(async () => (await shapes())[0].y0).toBe(before[0].y0 + 1);
+  await page.keyboard.press("Escape");
+  await expect(bar).toHaveCount(0);
+});
+
+test("Enter on a branch with a placed text being retyped closes the text and does not say a branch was opened", async ({ page }) => {
+  await threeBranches(page);
+  await page.getByRole("button", { name: "Create", exact: true }).first().click();
+  await page.getByRole("button", { name: "Text", exact: true }).first().click();
+  const editor = page.locator("textarea[data-text-overlay]");
+  await expect(async () => {
+    await page.locator("canvas.main-canvas").click({ position: { x: 10, y: 10 } });
+    await expect(editor).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  // Placed, then opened again: only an edit to a placed text is what a history
+  // move closes first (useTextEditEnd). A new one is left open.
+  await editor.fill("placed");
+  await page.keyboard.press("Enter");
+  await expect(editor).toHaveCount(0);
+  await expect(async () => {
+    await page.locator("canvas.main-canvas").click({ position: { x: 25, y: 25 } });
+    await expect(editor).toHaveValue("placed", { timeout: 1000 });
+  }).toPass();
+  await editor.fill("retyped");
+  await rows(page).first().focus();
+  const status = list(page).locator("..").getByRole("status");
+  await page.keyboard.press("Enter");
+  await expect(editor).toHaveCount(0);
+  await expect(rows(page)).toHaveCount(3);
+  await expect(status, "nothing was opened").toHaveText("");
+  // The next Enter opens it, and says so.
+  await rows(page).first().focus();
+  await page.keyboard.press("Enter");
+  await expect(status).toHaveText(/^Opened Branch 1,/);
 });

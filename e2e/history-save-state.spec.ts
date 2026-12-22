@@ -1,5 +1,6 @@
 import { test, expect } from "./guard/test";
 import { join } from "node:path";
+import { openReviewSections } from "./reviewSections";
 
 test("a failed archive remains visible, preserves edits, and clears only after retry succeeds", async ({ page }) => {
   await page.route("**/*", route => /^(?:https?:\/\/(?:localhost|127\.0\.0\.1)[:/]|blob:|data:)/.test(route.request().url()) ? route.continue() : route.abort());
@@ -30,7 +31,7 @@ test("a failed archive remains visible, preserves edits, and clears only after r
   await expect(page.locator('[data-document-locked="true"]')).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Undo", exact: true }).first()).toBeEnabled();
   await expect(page.getByTestId("status-save-failed")).toBeVisible();
-  await page.getByRole("button", { name: "Review", exact: true }).first().click();
+  await openReviewSections(page, "History");
   await expect(page.locator('[aria-current="step"]')).toHaveCount(1);
   await page.screenshot({ path: "test-results/state-v4-night5-save.png" });
   await page.evaluate(() => { (window as unknown as { failArchive: boolean }).failArchive = false; });

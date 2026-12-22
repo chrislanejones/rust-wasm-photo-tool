@@ -12910,3 +12910,46 @@ Verification: #659, #660, #680, #681 and #682 each merged with `CI gate` green; 
 Engine: `edit_revision()` (#688, `src/history.rs`, `src/capture.rs`, runtime only) and `export_bounds()` (#679). Op log v19, no Dexie change, prefs format 3. Edit archive writer v6. `.ihorse` stays version 1.
 
 Verification: #674, #677, #679 and #688 each merged with `CI gate` green; #677's, #679's and #688's gates L3 **PASS** (#688 in 41m 15s), #674's L1 **PASS**. Trail data: the squash merges since v10.5's commit were cached through the REST API.
+
+## v10.7 Change Summary — 2026-12-21
+
+**Time Machine branches come back after a reload (Beta), the full-screen Gallery is where you choose, inspect and export photos, and the Review panel gives each open section the room it needs.**
+
+| Area | Change |
+| --- | --- |
+| Time Machine branches are saved (#668, #669, #670, #689, #705; ADR-113, Beta) | **Engine (#668):** `capture_state` exports the branches, and a restore re-anchors each one to the state its fork position held when it was saved; a branch whose fork was trimmed is dropped, never grafted. **Archive (#669):** branches ride in a BRCH trailer section beside STEP and MASK, sharing their PNG pool; archive still v6 (an older reader skips BRCH), `SavedEdit.branches?` optional and unindexed. **Restore (#670):** branches come back on the saved-edit road and on the op-log road, where `begin_log_history_restore` takes them only from a record that is the log's own state (same pixels, no more steps than the log). While that record is rebuilt the op log records nothing, so its redo tail survives. A branch that won't build is dropped, on either road, and the photo opens without it (Diagnostics says why); with the Beta off nothing of them is read. Restore memory per branch step fell from 1.91 × to 0.45 × the document. Rollback drill and 24 MP measurement in ADR-113. **#689:** the reload tests no longer wait for each step's save. **#705:** the Beta's description (Settings › Beta › Keep the steps you undo) no longer says branches live in memory only. Open findings parked (PARKING_LOT 12-21). |
+| Full-screen Gallery (#694) | Choose, inspect and export without touching the canvas: tiles with a photo and a check, All / Selected (N), Clear selection, Export (N); small, medium and large previews; Shift+check ticks a range. A photo view with Fit, 100% and steps between, double-click zoom, pan, ← → Home End, swipe at Fit, a filmstrip you can hide, and Open in Editor as the only control that changes the canvas. |
+| Export holds its photo (#701) | A single-image Export opens only when the gallery and the engine hold the same photo; otherwise it opens that photo first (retrying a failed load) and stays shut if it fails again. A switch while it is open closes it with "The open photo changed, so Export closed." A ZIP of ticked photos stays open. |
+| Review panel height by demand (#683) | Each open section is a grid row with a measured floor (History 122 px, Reselect 116, Layers 173, Histogram 184, Combine 140, empty sections their head); above the floors room is shared with no section taking more than its rows need, and when the floors don't fit the body scrolls. CSS only. |
+| Smart stroke near a missing face (#691) | An op log whose Smart Brush stroke ran near text in a face that didn't load in time is refused, and the saved edit opens instead, so the stroke is never replayed over fallback-font text. |
+| Docs and tooling (#684, #692, #695, #696, #697, #702) | QC 12-19 (#677 with #683), v10.5 dated by its tag, the v19 rollback drill recorded against v10.4, the shell scripts made executable, a v10.4 typo. |
+
+Engine: `capture_state` carries branches (#668); `begin_log_history_restore`, `end_log_history_restore`, `abandon_history_branch_restore`, `stash_live_as_snapshot(3, …)`, `add_restored_history_branch`, `finish_history_branch_restore` (#670); `oplog_smart_stroke_missing_face` (#691). Op log v19, no Dexie change, prefs format 3. Edit archive writer v6 with the optional BRCH section. `.ihorse` stays version 1.
+
+Verification: every PR merged with `CI gate` green. #670's gate L3 **PASS** (40m 6s, after the re-review fixes), #689's and #705's L1 **PASS**. Trail data: the squash merges since v10.6's commit were cached through the REST API.
+
+## v10.8 Change Summary — 2026-12-21
+
+**Every layered-file viewer on the site opens Gifts at the Manger, the 15-layer nativity from the home page.**
+
+| Area | Change |
+| --- | --- |
+| .ora pages and the PSD viewer | `/openraster`, `/what-is-ora`, `/ora-to-png` and `/ora-to-psd` fetch `samples/gifts-at-the-manger.ora` (8.8 MB, the editor's own Export as .ora of the .psd, 15 layers). `/psd-viewer` fetches `gifts-at-the-manger.psd`, the home page's file. The sunset drawn in the tab (`makeSample` in `marketing/src/lib/ora.ts`) is gone. |
+| `/ihorse` | Opens `samples/gifts-at-the-manger.ihorse` (12.2 MB, 1536 × 1024, 18 layers, 6 objects): the 15 scene layers, Warm tone (a copy of the night sky with an orange overlay, softly masked away over the riders), Notes (2 texts, an arrow, 2 pins) and the hidden Private notes. Download the sample names it `Gifts-at-the-Manger.ihorse`. |
+| Sample script | `pnpm sample:ihorse nativity` opens the .psd in the production editor, clicks Export as .ora, adds the project layers through the engine and clicks Save project. `pnpm sample:ihorse` still writes the landscape project behind the editor's Settings › Explore a sample project; that file is unchanged. |
+| Page speed and the loader | The .ora, .psd and .ihorse viewers fetch their sample after the page's `load` event and an idle moment (`marketing/src/lib/afterLoad.ts`), never with the page; the home page's panel still fetches when it scrolls into view. Measured on a 20 Mbps line, `load` and LCP are the same with the sample allowed as with it blocked (about 0.2 s). Each viewer's loader plays for 3 s from when it comes on screen (`useSampleIntro`), its bar filling once (`ViewerLoading` `fillFrom`, `.vl--fill`), however fast the sample came; a file the visitor opens skips it. |
+| Tests | `app/src/lib/ihorse/sample.test.ts` checks the nativity project's shape. `marketing/e2e/ihorse.spec.ts` follows the new sample; its "drawn here matches As saved" bound is 3 levels, not 2, because 18 stacked layers each round once (measured: 289 of 535,680 values off by 3, none by more). Two new cases: the viewers ask for their sample only after the page has loaded, and a viewer scrolled into view plays its loader for 3 s. |
+
+No app, engine or format change. `.ihorse` stays version 1.
+
+## v10.9 Change Summary — 2026-12-21
+
+**The home page's .ihorse tab opens the nativity as a project, and every tab there switches the scene to its own format.**
+
+| Area | Change |
+| --- | --- |
+| Home › Open a layered file | The .ihorse tab hid the open file behind a note ("Open one on the .ihorse page"), so clicking it looked like nothing happened. Each tab now opens Gifts at the Manger in its format while the panel shows the sample: `.psd` (15 layers), `.ora` (15) and `.ihorse` (18, read with `parseIhorse` and shown through `toOraDoc`, objects drawn into their layers). Over a visitor's own file a tab changes only the note. The panel takes a dropped or uploaded `.ihorse` as well; a `.ora` and a `.ihorse` are told apart by name, both being ZIPs. |
+| Tests | `marketing/e2e/ihorse.spec.ts`: the home tabs open the scene as `.psd`, `.ihorse` (17 of 18 showing) and `.ora`. |
+
+Marketing only. No app, engine or format change.
+

@@ -29,6 +29,8 @@ import {
   type IhPick,
   type IhView,
 } from "../lib/ihorse";
+import { afterPageLoad } from "../lib/afterLoad";
+import { useSampleIntro } from "../lib/useSampleIntro";
 import ViewerLoading from "./ViewerLoading";
 
 /* The project viewer on /ihorse, drawn as the layered viewer of the format
@@ -42,13 +44,15 @@ import ViewerLoading from "./ViewerLoading";
  * be picked out on the picture; the whole thing can be written out as a .ora,
  * a PSD or a PNG. Nothing is uploaded.
  *
- * The sample is a real project the editor saved (`pnpm sample:ihorse` in the
- * repo writes it here and into the editor). It is fetched on mount, so the
- * prerender writes the empty state and the sample replaces it once the page
- * hydrates.
+ * The sample is "Gifts at the Manger", the nativity the home page opens as a
+ * .psd, saved as a project by the editor itself (`pnpm sample:ihorse nativity`
+ * in the repo writes it). It is fetched once the page has finished loading
+ * (lib/afterLoad.ts), so the prerender writes the empty state and the sample
+ * replaces it without slowing the page itself.
  */
 
-export const IHORSE_SAMPLE_URL = "/samples/sample-project.ihorse";
+export const IHORSE_SAMPLE_URL = "/samples/gifts-at-the-manger.ihorse";
+const IHORSE_SAMPLE_NAME = "Gifts-at-the-Manger.ihorse";
 
 /** The stage's views. "apart" lifts the layers off each other in 3D. */
 type View = IhView | "apart";
@@ -132,6 +136,11 @@ export default function IhorseViewer({
   /** A project is being fetched or unzipped: the stage shows the loading bar.
    *  True from the start when the sample opens on mount. */
   const [opening, setOpening] = useState(autoSample);
+  const stickRef = useRef<HTMLDivElement | null>(null);
+  /** The sample's loader plays for 3 s once the viewer is on screen. */
+  const intro = useSampleIntro(stickRef, autoSample);
+  /** A file the visitor opened; the sample never replaces it. */
+  const userFile = useRef(false);
   const [drag, setDrag] = useState(false);
   const [view, setView] = useState<View>("layers");
   const [maskLayer, setMaskLayer] = useState<number | null>(null);
@@ -203,7 +212,7 @@ export default function IhorseViewer({
       const res = await fetch(IHORSE_SAMPLE_URL);
       if (!res.ok) throw new Error(String(res.status));
       const blob = await res.blob();
-      if (id === loadId.current) await load(blob, "sample-project.ihorse");
+      if (id === loadId.current) await load(blob, IHORSE_SAMPLE_NAME);
     } catch {
       if (id !== loadId.current) return;
       setBusy(null);
@@ -215,8 +224,14 @@ export default function IhorseViewer({
   }, [load]);
 
   useEffect(() => {
-    if (autoSample) void openSample();
+    // After the page has loaded, never with it; a file opened first wins.
+    const cancel = autoSample
+      ? afterPageLoad(() => {
+          if (!userFile.current) void openSample();
+        })
+      : () => {};
     return () => {
+      cancel();
       loadId.current++;
       releaseIhorse(docRef.current);
       docRef.current = null;
@@ -339,8 +354,11 @@ export default function IhorseViewer({
   const onDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     const f = e.dataTransfer.files?.[0];
-    if (f) void load(f, f.name);
-    else setDrag(false);
+    if (f) {
+      userFile.current = true;
+      intro.skip();
+      void load(f, f.name);
+    } else setDrag(false);
   };
 
   const n = doc ? doc.layers.length : 0;
@@ -408,7 +426,11 @@ export default function IhorseViewer({
                 className="ihv-input"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
-                  if (f) void load(f, f.name);
+                  if (f) {
+                    userFile.current = true;
+                    intro.skip();
+                    void load(f, f.name);
+                  }
                   e.target.value = "";
                 }}
               />
@@ -423,7 +445,7 @@ export default function IhorseViewer({
             <a
               className="ihv-seg"
               href={IHORSE_SAMPLE_URL}
-              download="sample-project.ihorse"
+              download={IHORSE_SAMPLE_NAME}
             >
               Download the sample
             </a>
@@ -466,8 +488,10 @@ export default function IhorseViewer({
 
       <div className="ihv-body">
         <div className="ihv-stagewrap">
-          <div className="ihv-stick">
-            {opening && <ViewerLoading detail={busy} />}
+          <div className="ihv-stick" ref={stickRef}>
+            {(opening || intro.playing) && (
+              <ViewerLoading key={intro.seenAt === null ? "unseen" : "seen"} detail={busy} fillFrom={intro.playing ? intro.seenAt : null} />
+            )}
             {!doc ? (
               <div className="ihv-drop">
                 <p className="ihv-drop__title">

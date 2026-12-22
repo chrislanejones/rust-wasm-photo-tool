@@ -1,5 +1,6 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
+import { openReviewSections } from "./reviewSections";
 import { join } from "node:path";
 
 // The linear History list against the two axe rules it failed (12-20-2026,
@@ -24,9 +25,7 @@ async function boot(page: Page) {
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await page.getByRole("button", { name: "Enhance", exact: true }).first().click();
   await page.getByRole("button", { name: "Presets", exact: true }).first().click();
-  if ((await page.getByText("History", { exact: true }).count()) === 0) {
-    await page.getByRole("button", { name: "Review", exact: true }).first().click();
-  }
+  await openReviewSections(page, "History");
   for (const name of ["Vivid", "Noir"]) {
     await page.getByRole("button", { name: new RegExp(`^Apply ${name} —`) }).first().click();
     await page.locator("canvas.main-canvas").hover({ position: { x: 5, y: 5 } });

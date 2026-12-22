@@ -36,6 +36,44 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.9",
+    date: "2026-12-21",
+    headline: "The home page's .ihorse tab opens the nativity as a project, and every tab there switches the scene to its own format.",
+    entries: [
+      { tag: "fix", text: "The .ihorse tab on the home page opens Gifts at the Manger as a project, with its 18 layers, instead of hiding the picture behind a note. The .ora and .psd tabs open the same scene in their formats." },
+      { tag: "ui", text: "The home page's panel opens a .ihorse you drop on it, as well as a .psd or .ora. A file you opened yourself stays put when you change tabs." },
+    ],
+  },
+  {
+    version: "v10.8",
+    date: "2026-12-21",
+    headline: "Every layered-file viewer on the site opens Gifts at the Manger, the 15-layer nativity from the home page.",
+    entries: [
+      { tag: "ui", text: "The .ora pages and the PSD viewer open the nativity from the home page instead of a sunset drawn in the tab: the .psd itself on the PSD viewer, and a .ora the editor exported from it everywhere else." },
+      { tag: "ui", text: "The .ihorse page's sample is the same scene saved as a project: its 15 layers, a warm tone masked over the stable's side, text, an arrow, two numbered pins and a hidden layer." },
+      { tag: "perf", text: "The samples are 9 to 16 MB, so the viewers fetch them only after the page has finished loading: the page itself loads just as fast as with no sample at all." },
+      { tag: "ui", text: "Whoever scrolls to a viewer sees its loading bar fill once, over 3 seconds, even when the sample arrived long before. A file you open yourself skips it." },
+      { tag: "infra", text: "pnpm sample:ihorse nativity has the editor itself open the .psd, export the .ora and save the project, so every sample is exactly what Image Horse writes." },
+    ],
+  },
+  {
+    version: "v10.7",
+    date: "2026-12-21",
+    headline: "Time Machine branches come back after a reload (Beta), the full-screen Gallery is where you choose, inspect and export photos, and the Review panel gives each open section the room it needs.",
+    tryIt: {
+      path: "Settings › Beta › Keep the steps you undo. Undo a step, make a different edit, then reload: the branch is still in the Time Machine list under History.",
+      limit: "Off by default. On large photos there is often no room in the undo budget to keep a branch, and a branch that can't be rebuilt is left out.",
+    },
+    entries: [
+      { tag: "feature", text: "Time Machine branches are saved with the photo. With Keep the steps you undo on, a branch comes back after a reload or a switch to another photo, from the local save, the op log or the cloud copy alone, and clicking it still takes you back." },
+      { tag: "feature", text: "The gallery's Full Screen is where photos are chosen, inspected and exported: tick them in a grid of small, medium or large previews, zoom to 100% and pan, browse just the ticked ones, and Export (N) them." },
+      { tag: "fix", text: "A single-photo Export always exports the photo it names. After a load that failed it opens that photo first, and a switch while Export is open closes it instead of exporting the wrong one." },
+      { tag: "ui", text: "The Review panel shares its height by what each open section needs: every section keeps room for a couple of rows, a long History no longer squeezes Layers, and when space runs out the panel scrolls." },
+      { tag: "fix", text: "A Smart Brush stroke painted near text is never replayed over a fallback font: if the text's face hasn't loaded, the saved edit opens instead of the op log." },
+      { tag: "rust", text: "Restoring a branch step costs about half the photo's size in memory, down from almost twice, and the op log is left exactly as it was while the saved steps are rebuilt over it." },
+    ],
+  },
+  {
     version: "v10.6",
     date: "2026-12-20",
     headline: "The last of a quick run of edits is always saved, Export downloads the photos you ticked, and Resize & Compress sizes and weighs the picture, not the page behind it.",

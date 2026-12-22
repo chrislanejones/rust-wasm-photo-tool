@@ -73,9 +73,10 @@ async function recentColorsList(page: Page): Promise<Locator> {
 const nested = (list: Locator) =>
   list.evaluate((el) => [...el.querySelectorAll('[role="button"]')].filter((b) => b.querySelector('button, [role="button"], a[href], [tabindex]')).length);
 
-/** The lowest contrast of a row label's text against what is painted behind
- *  it, with every ancestor's opacity applied to the text (a faded row). */
-const worstLabelContrast = (list: Locator) =>
+/** Every row label's contrast, unrounded: a label's text against what is
+ *  painted behind it, with every ancestor's opacity applied to the text (a
+ *  faded row). */
+const labelContrasts = (list: Locator) =>
   list.evaluate((el) => {
     const rgba = (c: string) => {
       const cv = document.createElement("canvas");
@@ -111,7 +112,7 @@ const worstLabelContrast = (list: Locator) =>
       const [hi, lo] = [lum(seen), lum(bg)].sort((x, y) => y - x);
       ratios.push((hi + 0.05) / (lo + 0.05));
     }
-    return +Math.min(...ratios).toFixed(2);
+    return ratios;
   });
 
 async function inTheme(page: Page, theme: "light" | "dark") {
@@ -132,7 +133,9 @@ for (const [name, build, del] of [
     await expect.soft(list.getByRole("button", { name: del, exact: true })).toHaveCount(2);
     for (const theme of ["light", "dark"] as const) {
       await inTheme(page, theme);
-      expect.soft(await worstLabelContrast(list), `${name}, ${theme}: the faintest row label`).toBeGreaterThanOrEqual(4.5);
+      const ratios = await labelContrasts(list);
+      expect.soft(ratios, `${name}, ${theme}: one label per row was measured`).toHaveLength(2);
+      expect.soft(Math.min(...ratios), `${name}, ${theme}: the faintest row label`).toBeGreaterThanOrEqual(4.5);
     }
   });
 }
