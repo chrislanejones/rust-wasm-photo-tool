@@ -36,6 +36,23 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.10",
+    date: "2026-12-22",
+    headline: "The Review panel is made of the sections you add, up to three, each closed with its own ×, and every tool has a new icon.",
+    tryIt: {
+      path: "Review › Add section, then pick Layers, History and Reselect. Add section stops at three until you close one with the × in its head.",
+      limit: "The sections you open last for this session: a reload starts the panel empty.",
+    },
+    entries: [
+      { tag: "feature", text: "Review starts empty. Add section opens a chooser of History, Reselect, Layers, Histogram and Combine that fits the room it has: labeled tiles, one row of icons when it's short, a list when it's narrow. Each section closes from its ×, and at most three are open, with nothing pushed out to make room." },
+      { tag: "ui", text: "Every tool and sub-tool, all 48, has a new icon, and the Review chooser uses the same ones." },
+      { tag: "ui", text: "History keeps its current step in view as the panel's sections change size." },
+      { tag: "fix", text: "Enter and Escape inside the Review panel stay there: Escape in the chooser no longer drops a selection or closes Voice, and Enter or a click on a Review control no longer commits a shape, path or paste you were still placing." },
+      { tag: "ui", text: "The Time Machine branch list works from the keyboard (arrows, Enter, Delete, Escape back to the canvas), and a screen reader names each branch and hears when one opens." },
+      { tag: "fix", text: "The Layers, Guides and Recent Colors lists pass an accessibility check in light and dark: each row's buttons sit beside it rather than inside it, and inactive rows are no longer too faint to read. The layer rename box no longer runs under the row's buttons, and confirming a Japanese, Chinese or Korean word with Enter no longer ends the rename." },
+    ],
+  },
+  {
     version: "v10.9",
     date: "2026-12-21",
     headline: "The home page's .ihorse tab opens the nativity as a project, and every tab there switches the scene to its own format.",

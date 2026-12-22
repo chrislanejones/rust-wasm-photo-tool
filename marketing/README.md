@@ -67,5 +67,5 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v10.9 — 2026-12-21**, the home page's .ihorse tab opens the nativity as a project, and
-every tab there switches the scene to its own format.
+Latest: **v10.10 — 2026-12-22**, the Review panel is made of the sections you add, up to three,
+each closed with its own ×, and every tool has a new icon.
