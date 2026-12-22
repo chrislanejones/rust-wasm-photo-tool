@@ -407,7 +407,8 @@ weight** — it is a live harness (`pnpm run test:e2e:sw`, spec at
 `e2e/sw/sw-lifecycle.spec.ts`) that is separate from the default Playwright
 config on purpose: the SW is opt-in at *build* time, so these specs need a
 `VITE_ENABLE_SW=1` build while the default harness must keep building without
-it, since its own spec pins the dark default. It is not run in CI.
+it, since its own spec pins the dark default. CI runs it in the "Service
+worker + keyless boot e2e" job.
 
 **WebGPU — a correctness harness, Phase 0.** The engine's blur has a WGSL
 counterpart under `app/src/lib/webgpu/`, and
@@ -547,7 +548,9 @@ they can be described accurately.
   `tool-module-migration` skill.
 - **Service worker Phase 3 (installable PWA)** — genuinely unstarted. Phases
   1 and 2 are written and ship dark; see above for what that means and how
-  to build with them on.
+  to build with them on. The plan for Phase 3 is
+  [ADR-123](adr/123-image-horse-installs-as-an-app-with-a-small-shell-and-the-engine-only-where-it-is-used.md)
+  (Proposed).
 - **WebGPU on a pixel path** — the blur has a WGSL counterpart and a
   self-test that says it agrees with the CPU reference. Nothing consumes it.
   [ADR-030](adr/030-webgpu-runs-in-js-not-in-the-crate.md) is still **draft**,
