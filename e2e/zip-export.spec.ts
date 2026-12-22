@@ -63,7 +63,7 @@ test("ticked photos: two are zipped without the third, one is opened and exporte
     await thumb.hover();
     await thumb.locator("xpath=ancestor-or-self::*[.//*[@aria-label='Select image']][1]").getByLabel("Select image").click();
   };
-  const openExport = () => page.getByRole("button", { name: /^Export or Share Image/ }).click();
+  const openExport = () => page.getByRole("button", { name: /^Export \(\d+\) selected image/ }).click();
   const dialog = page.getByRole("dialog");
 
   // One ticked, another open: the ticked one is exported.

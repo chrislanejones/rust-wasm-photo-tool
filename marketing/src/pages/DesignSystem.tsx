@@ -125,6 +125,28 @@ const GALLERY_STRIPS: { tab: string; tile: number; pad: number; tiles: number; t
   { tab: "Strip · common and tall, light", tile: 96, pad: 16, tiles: 8, theme: "light" },
 ];
 
+/** The full-screen gallery (GalleryViewer): its grid header once a photo is
+ *  ticked, and the three marks a tile can carry, each on its own channel. */
+const VIEWER_HEADER: string[][] = [["All", "Selected (3)"], ["S", "M", "L"], ["Clear selection", "Export (3)"], ["✕"]];
+const VIEWER_MARKS: { label: string; mark: "current" | "selected" | "both" | "focus" }[] = [
+  { label: "Current", mark: "current" },
+  { label: "Selected", mark: "selected" },
+  { label: "Both", mark: "both" },
+  { label: "Focus", mark: "focus" },
+];
+
+/** The Review panel's body (styles.css "ADAPTIVE REVIEW"), the three sections
+ *  that open first, as measured with 11 steps, 6 objects and 5 layers. Heights
+ *  are the real CSS pixels drawn at a third; `rows` is how many rows are whole
+ *  in view. */
+const REVIEW_SPECIMENS: { tab: string; theme: "light" | "dark"; sections: [string, number, number][] }[] = [
+  { tab: "1000×640 · dark", theme: "dark", sections: [["History 11", 123, 2], ["Reselect 6", 117, 2], ["Layers 5", 174, 2]] },
+  { tab: "1440×1200 · light", theme: "light", sections: [["History 11", 483, 11], ["Reselect 6", 292, 6], ["Layers 5", 310, 5]] },
+  { tab: "1000×640 · light", theme: "light", sections: [["History 11", 123, 2], ["Reselect 6", 117, 2], ["Layers 5", 174, 2]] },
+  { tab: "1440×1200 · dark", theme: "dark", sections: [["History 11", 483, 11], ["Reselect 6", 292, 6], ["Layers 5", 310, 5]] },
+];
+const REVIEW_TOGGLES = [true, true, true, false, false];
+
 const DENSITIES: { tab: string; bars: string[]; text: string }[] = [
   { tab: "Compact · under 480 px", bars: ["100%"], text: "12 px rhythm. Label, track and value on one line. Rarely changed settings fold into one disclosure that names its value." },
   { tab: "Regular · from 480 px", bars: ["70%", "100%"], text: "16 px rhythm. Label and value stack over a full-width track." },
@@ -383,6 +405,64 @@ function EditorTab() {
             );
           })}
         </div>
+        <div className="dt-gal">
+          {(["dark", "light"] as const).map((theme) => {
+            const t = theme === "dark" ? DARK : LIGHT;
+            const inner = `inset 0 0 0 3px ${t.accent}`;
+            const outer = `0 0 0 2px ${t["bg-primary"]}, 0 0 0 4px ${t.accent}`;
+            return (
+              <div key={theme} className="dt-box">
+                <p className="ih-tab">Full screen · header and tile marks, {theme}</p>
+                <div className="dt-gal__card" style={{ background: t["bg-primary"], padding: 8 }}>
+                  <div className="dt-gal__head dt-view__head">
+                    {VIEWER_HEADER.map((group, k) => (
+                      <span key={k} className="dt-bar__group">
+                        {k > 0 && <i style={{ background: t.border }} aria-hidden="true" />}
+                        {group.map((b) => (
+                          <span
+                            key={b}
+                            style={
+                              b.startsWith("Export")
+                                ? { background: t.primary, color: t["primary-foreground"] }
+                                : { background: t["bg-elevated"], color: t["text-primary"] }
+                            }
+                          >
+                            {b}
+                          </span>
+                        ))}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="dt-view__marks">
+                    {VIEWER_MARKS.map(({ label, mark }) => {
+                      const ticked = mark === "selected" || mark === "both";
+                      return (
+                        <figure key={label} style={{ color: t["text-secondary"] }}>
+                          <span
+                            style={{
+                              background: t["bg-tertiary"],
+                              boxShadow:
+                                mark === "current" ? inner : mark === "selected" ? outer : mark === "both" ? `${inner}, ${outer}` : undefined,
+                              outline: mark === "focus" ? `2px dashed ${t["focus-ring"]}` : undefined,
+                              outlineOffset: 2,
+                            }}
+                          >
+                            {ticked && (
+                              <b style={{ background: t["primary-foreground"], border: `1px solid ${t.primary}`, color: "#fff" }} aria-hidden="true">
+                                ✓
+                              </b>
+                            )}
+                          </span>
+                          <figcaption>{label}</figcaption>
+                        </figure>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
         <Rules
           rows={[
             ["Short window", "At 700 px of window or less the strip’s tiles are 80 px, not 96, and its rhythm 12 px: the card is 154 px instead of 186, so less of the photo sits under it."],
@@ -390,6 +470,47 @@ function EditorTab() {
             ["Groups", "Select and compare, then Export and full screen, then Delete last, behind a rule, with the destructive icon color."],
             ["Docked", "The docked column reads its own height. From 800 px: icon over label. From 560 px: icon beside label, the two Compress buttons side by side. Under 560 px: one row of icons. Under 360 px (200% zoom): the whole card scrolls."],
             ["Never", "Bigger tiles in a tall window: the canvas does not make room for them. More width shows more photos instead."],
+            ["Full screen", "Opens on All, medium square previews (small and large, about 3:2, a click away). Each tile is two controls: the photo opens it in the viewer, its check ticks it and leaves the grid where it was. The first tick adds All and Selected (N), Clear selection and Export (N)."],
+            ["Marks", "Current is the inner ring, selected the outer ring with a tick, focus the dashed outline: one channel each, as in the strip. The canvas photo says Open. Becoming current never ticks a photo."],
+            ["Inspect", "Fit shows the whole photo, never upscaled; 100% is one image pixel per CSS pixel, with steps between. Drag or Shift+arrows pan; a swipe flips only at Fit, a pan never does. Hide filmstrip gives the photo the room."],
+            ["Not here", "Batch Exceptions and Compare picks: in those modes the viewer only browses."],
+          ]}
+        />
+      </Section>
+
+      <Section n={++n} kicker="The review panel" title="Room by what is in it" intro="Every open section keeps a floor it can be used at, and the rest of the height goes where the rows are. Drawn from the shortest dock (1000×640) and a tall window (1440×1200), with 11 steps, 6 objects and 5 layers. A resize changes layout only: the same sections open, the same layer selected, focus and the histogram's channel kept.">
+        <div className="dt-gal dt-rev">
+          {REVIEW_SPECIMENS.map((r) => {
+            const t = r.theme === "dark" ? DARK : LIGHT;
+            return (
+              <div key={r.tab} className="dt-box">
+                <p className="ih-tab">{r.tab}</p>
+                <div className="dt-rev__card" style={{ background: t["bg-secondary"], borderColor: t.border }}>
+                  <div className="dt-rev__toggles" style={{ background: t["bg-tertiary"] }}>
+                    {REVIEW_TOGGLES.map((on, k) => (
+                      <span key={k} style={on ? { background: t["bg-elevated"], boxShadow: `inset 0 -2px 0 ${t.accent}` } : undefined} />
+                    ))}
+                  </div>
+                  {r.sections.map(([name, h, rows]) => (
+                    <div key={name} className="dt-rev__section" style={{ height: h / 3, borderColor: t.border }}>
+                      <b style={{ color: t["text-muted"] }}>{name}</b>
+                      {Array.from({ length: rows }, (_, k) => (
+                        <i key={k} style={{ background: t["bg-elevated"] }} />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <Rules
+          rows={[
+            ["Floors", "Each open section keeps its head and about two readable rows. The selected layer counts as one, with its opacity. The histogram keeps 9rem, and Combine its mode strip, readout and a row."],
+            ["Then demand", "What is left is shared equally, but no section takes more than its rows need. A long History cannot starve Layers, and a short list hands its slack on."],
+            ["Empty", "An empty or locked section is its head and one line, and gives the rest away."],
+            ["Short", "If the floors do not fit, the panel body scrolls. No section is closed or squeezed to nothing by a resize. History, Layers and Reselect fit at their floors in the shortest dock."],
+            ["Toggles", "Five icon-only toggles, each named and titled; an open one is raised, with a rule under its icon in both themes. At most three open. A fourth closes Reselect if it is open, otherwise the first open section in toggle order, as before."],
           ]}
         />
       </Section>

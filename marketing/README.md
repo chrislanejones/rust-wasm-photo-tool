@@ -67,5 +67,5 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v10.6 — 2026-12-20**, the last of a quick run of edits is always saved, Export
-downloads the photos you ticked, and Resize & Compress measures the picture, not the page.
+Latest: **v10.9 — 2026-12-21**, the home page's .ihorse tab opens the nativity as a project, and
+every tab there switches the scene to its own format.

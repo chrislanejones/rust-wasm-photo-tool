@@ -2897,6 +2897,7 @@ export function AppShell() {
           <ReviewPanel
             embedded={bp.dock}
             history={stamp.state.history}
+            historyNode={stamp.state.historyNode}
             onJump={stamp.jumpToHistory}
             onDelete={stamp.deleteHistoryEntry}
             onClose={() => setShowHistory(false)}

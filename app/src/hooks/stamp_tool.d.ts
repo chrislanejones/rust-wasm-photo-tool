@@ -957,8 +957,34 @@ declare module "stamp_tool" {
     /** ADR-112: move the LIVE document into history as a step (1 = undo top,
      *  2 = redo top), keeping its layers, shapes and text ids. The v7 restore
      *  builds each saved step live, then stashes it here, oldest first. The
-     *  undo stack is trimmed to the budget after. False for any other stack. */
+     *  undo stack is trimmed to the budget after. 3 (ADR-113) = the next step
+     *  of a saved Time Machine branch, held for `add_restored_history_branch`;
+     *  false while history forks are off. False for any other stack. */
     stash_live_as_snapshot(stack: number, label: string): boolean;
+    /** ADR-113 §2: a saved branch, from the steps stashed with stack 3 since
+     *  the last call, hanging at the record's fork position (`fork_kind` 0
+     *  undo step, 1 redo step, 2 the live document, 3 a step counted through
+     *  the record's branches). False when no steps were stashed for it. */
+    add_restored_history_branch(label: string, fork_kind: number, fork_index: number): boolean;
+    /** ADR-113 §2: anchor the restored branches to the states their fork
+     *  positions held, drop any whose fork wasn't restored (trimmed, or a
+     *  record older than the log), apply the budget. Returns how many
+     *  branches are held. Once, after the live document is built. */
+    finish_history_branch_restore(): number;
+    /** ADR-113 §2: a saved branch that won't rebuild. Drops every branch
+     *  read so far and the steps of the one being read, so the open goes on
+     *  with the record's steps and live document and no branches. */
+    abandon_history_branch_restore(): void;
+    /** ADR-113 §3, the op-log resume: move the log's live document aside so
+     *  the saved record's steps and branches can be built over it. True only
+     *  when the record matches the log (forks on, live log, no history yet,
+     *  `canvas_png` the log's composite pixel for pixel, no more steps than
+     *  the log has gestures each side of its cursor); false changes nothing. */
+    begin_log_history_restore(canvas_png: Uint8Array, undo_steps: number, redo_steps: number): boolean;
+    /** Put the live document `begin_log_history_restore` moved aside back.
+     *  False when nothing was moved. `finish_history_branch_restore` calls it
+     *  first, so a finish never loses the live document. */
+    end_log_history_restore(): boolean;
     /** ADR-112: the next `restore_text_annotation` uses `id` (one-shot), so a
      *  v7 restore keeps each text's saved id. 0 clears it. */
     set_text_restore_id(id: number): void;
@@ -1194,6 +1220,9 @@ declare module "stamp_tool" {
     /** Moves on every history change, recorded or not. Optional for the same
      *  reason as `oplog_is_broken`. */
     oplog_edit_revision?(): number;
+    /** The runtime face a log's Smart strokes would replay without, or
+     *  `""` (PARKING_LOT 12-19-2026). Asked before `oplog_restore_png`. */
+    oplog_smart_stroke_missing_face?(base_annotations: Uint8Array, frames: Uint8Array): string;
     /** 0 = an edit is missing from the log, 1 = covered, 2 = an edit is open.
      *  A full document compare: per save, never per frame. */
     oplog_coverage?(): number;

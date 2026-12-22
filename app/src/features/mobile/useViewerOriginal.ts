@@ -8,6 +8,11 @@ export const VIEWER_ORIGINAL_TIMEOUT_MS = 15_000;
 export interface ViewerOriginal {
   /** Decoded and safe to paint. Null until then. */
   src: string | null;
+  /** The decoded image's own size, read off the probe that decoded it (no
+   *  second decode). 0 until `src` is set. The full-screen gallery's zoom
+   *  measures against these, not the entry's recorded dimensions. */
+  width: number;
+  height: number;
   /** Missing from IndexedDB, undecodable, or past the timeout. */
   failed: boolean;
   /** Nothing to paint and no failure yet. */
@@ -20,6 +25,8 @@ interface Settled {
   key: string;
   src: string | null;
   failed: boolean;
+  width: number;
+  height: number;
 }
 
 /**
@@ -36,7 +43,13 @@ interface Settled {
  *     paired the NEW name with the OLD picture until the effect cleared it.
  *     Here a result counts only for the key it was read for.
  */
-export function useViewerOriginal(key: string | null): ViewerOriginal {
+export function useViewerOriginal(
+  key: string | null,
+  /** Where the bytes come from. The stored original, always, in the app; the
+   *  playground's Gallery lab hands in generated fixtures, because it never
+   *  opens IndexedDB. Keep it a stable function: a new one re-reads. */
+  read: (key: string) => Promise<string | null> = getOriginalAsBlobUrl,
+): ViewerOriginal {
   const [settled, setSettled] = useState<Settled | null>(null);
 
   // Created and revoked in this ONE effect: a split between a memo and an
@@ -46,16 +59,16 @@ export function useViewerOriginal(key: string | null): ViewerOriginal {
     let live = true;
     let done = false;
     let created: string | null = null;
-    const finish = (src: string | null, failed: boolean) => {
+    const finish = (src: string | null, failed: boolean, width = 0, height = 0) => {
       if (!live || done) return;
       done = true;
       window.clearTimeout(timeout);
-      setSettled({ key, src, failed });
+      setSettled({ key, src, failed, width, height });
     };
     const timeout = window.setTimeout(() => finish(null, true), VIEWER_ORIGINAL_TIMEOUT_MS);
     void (async () => {
       try {
-        const url = await getOriginalAsBlobUrl(key);
+        const url = await read(key);
         if (!url) return finish(null, true);
         if (!live) {
           URL.revokeObjectURL(url);
@@ -66,7 +79,7 @@ export function useViewerOriginal(key: string | null): ViewerOriginal {
         probe.decoding = "async";
         probe.src = url;
         await probe.decode();
-        finish(url, false);
+        finish(url, false, probe.naturalWidth, probe.naturalHeight);
       } catch {
         finish(null, true);
       }
@@ -80,13 +93,15 @@ export function useViewerOriginal(key: string | null): ViewerOriginal {
       // next one has loaded would otherwise paint a revoked URL.
       setSettled((s) => (s?.src === created ? null : s));
     };
-  }, [key]);
+  }, [key, read]);
 
   const current = key && settled?.key === key ? settled : null;
   const pending = key !== null && current === null;
   const graceOver = useDelayedFlag(pending);
   return {
     src: current?.src ?? null,
+    width: current?.src ? current.width : 0,
+    height: current?.src ? current.height : 0,
     failed: current?.failed ?? false,
     pending,
     showSkeleton: pending && graceOver,

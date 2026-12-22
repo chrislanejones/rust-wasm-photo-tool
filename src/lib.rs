@@ -1512,12 +1512,17 @@ impl ImageHorseTool {
         // each), so a cheap engine-vs-log diff here records TextAdd/Edit/Remove
         // and ShapeAdd/Edit/Remove for EVERY mutator — align, pins, shadows,
         // bezier edits included — without per-method hooks.
+        // While `begin_log_history_restore` holds the live document aside,
+        // the layers here are a saved step being rebuilt, not the document
+        // the log describes: syncing them would record their difference from
+        // the log as edits (and cut its redo tail). The log waits until
+        // `end_log_history_restore` puts the live document back.
         #[cfg(feature = "tiles")]
-        self.oplog_rebase_stale_empty();
-        #[cfg(feature = "tiles")]
-        self.oplog_sync_annotations();
-        #[cfg(feature = "tiles")]
-        self.oplog_sync_canvas();
+        if self.hist.restoring.held_live.is_none() {
+            self.oplog_rebase_stale_empty();
+            self.oplog_sync_annotations();
+            self.oplog_sync_canvas();
+        }
     }
 
     pub fn data_ptr(&self) -> *const u8 {
@@ -1705,7 +1710,9 @@ impl ImageHorseTool {
     /// document left single-CONTENT-layer scope).
     #[cfg(feature = "tiles")]
     pub(crate) fn oplog_record(&mut self, op: crate::ops::Op) {
-        if self.oplog_broken {
+        // A saved step rebuilt during an op-log resume is not an edit
+        // (see `recomposite`).
+        if self.oplog_broken || self.hist.restoring.held_live.is_some() {
             return;
         }
         if !self.oplog_in_scope() {
@@ -2339,6 +2346,33 @@ impl ImageHorseTool {
                     data: flat,
                 })
             })
+    }
+
+    /// The runtime face this log's Smart strokes would replay without, or
+    /// `""`: see [`crate::ops::smart_stroke_missing_face`]. Asked by the
+    /// restore after its bounded font wait, before [`oplog_restore`]; a
+    /// non-empty answer refuses the log, so the resume uses the working copy.
+    /// Reads no engine state but the font registry. `""` on a decode error,
+    /// which the restore itself refuses.
+    #[cfg(feature = "tiles")]
+    pub fn oplog_smart_stroke_missing_face(
+        &self,
+        base_annotations: &[u8],
+        frames: &[u8],
+    ) -> String {
+        let Ok(ops) = crate::ops::decode_op_frames(frames) else {
+            return String::new();
+        };
+        let texts = if base_annotations.is_empty() {
+            Vec::new()
+        } else {
+            match crate::ops::decode_annotations(base_annotations) {
+                Ok((texts, _, _)) => texts,
+                Err(_) => return String::new(),
+            }
+        };
+        crate::ops::smart_stroke_missing_face(&texts, &ops, crate::fonts::is_registered)
+            .unwrap_or_default()
     }
 
     /// [`oplog_restore`] with the base as PNG bytes — decoded by the
@@ -4601,14 +4635,14 @@ mod layer_persistence_tests {
         let mut t = ImageHorseTool::new(2, 2);
         t.begin_layer_restore();
         let id0 = t.push_restored_layer(
-            &solid(2, 2, [10, 20, 30, 255]),
+            solid(2, 2, [10, 20, 30, 255]),
             2,
             2,
             "Background",
             true,
             1.0,
         );
-        let id1 = t.push_restored_layer(&solid(2, 2, [0, 0, 0, 0]), 2, 2, "Top", true, 0.5);
+        let id1 = t.push_restored_layer(solid(2, 2, [0, 0, 0, 0]), 2, 2, "Top", true, 0.5);
         t.finish_layer_restore(1);
         assert_eq!(t.layer_count(), 2);
         assert_eq!(t.active, 1);
@@ -5126,14 +5160,7 @@ mod layer_persistence_tests {
     fn restore_text_annotation_attaches_to_active_layer() {
         let mut t = ImageHorseTool::new(32, 32);
         t.begin_layer_restore();
-        t.push_restored_layer(
-            &solid(32, 32, [255, 255, 255, 255]),
-            32,
-            32,
-            "bg",
-            true,
-            1.0,
-        );
+        t.push_restored_layer(solid(32, 32, [255, 255, 255, 255]), 32, 32, "bg", true, 1.0);
         t.restore_text_annotation(
             "hi",
             16.0,

@@ -133,22 +133,16 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.6 — 2026-12-20
+### v10.9 — 2026-12-21
 
-**The last of a quick run of edits is always saved, Export downloads the photos you ticked, and Resize & Compress sizes and weighs the picture, not the page behind it.**
+**The home page's .ihorse tab opens the nativity as a project, and every tab there switches the scene to its own format.**
 
-Edit fast after a save (a look, another look, Undo, Undo, a third
-look) and the app could keep the first look instead of the last: the
-undo count was back where it had been saved, so the photo looked
-saved. Now the app follows every edit, undo and redo, and the last
-one is what a reload or a switch to another photo brings back.
-
-Tick two or more photos in the Gallery and Export opens on **Selected
-images (N)** and downloads a ZIP of exactly those, in any format or
-recipe. Resize & Compress reads the picture's own size and weight: a
-picture pasted on a new canvas no longer reads as the page around it,
-and the status bar's file size is the panel's Image weight while the
-panel is open.
+On the home page's layered-file panel, the .ihorse tab used to swap the
+picture for one sentence pointing at another page. Now it opens Gifts at the
+Manger as the .ihorse project: 18 layers, the notes on top and Private notes
+hidden. The .ora and .psd tabs open the same scene in those formats, and the
+panel opens a .ihorse you drop on it, too. A file you opened yourself stays
+put when you change tabs.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

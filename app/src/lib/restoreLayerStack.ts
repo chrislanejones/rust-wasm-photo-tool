@@ -304,3 +304,129 @@ export async function restoreSavedSteps(
   for (const snap of saved.undoStack) await one(snap, 1);
   for (const snap of saved.redoStack) await one(snap, 2);
 }
+
+/** Whether every step of every saved branch carries its layers, so each can
+ *  be built as a real document. Branch steps always do (capture writes them
+ *  that way); a record that says otherwise restores no branches at all, since
+ *  skipping one would move the step count later branches hang off (fork kind
+ *  3 counts through every branch's steps). */
+function branchesRestorable(saved: SavedEdit): boolean {
+  return (saved.branches ?? []).every(
+    (b) => b.steps.length > 0 && b.steps.every((s) => (s.layers?.length ?? 0) > 0),
+  );
+}
+
+/**
+ * The Time Machine branches of a saved edit (ADR-113 §2): each branch's steps
+ * built live and stashed (stack 3), then the branch named by its fork
+ * position. Runs AFTER `restoreSavedSteps` (a fork names an undo or redo step
+ * by its index there) and BEFORE the live stack; the caller then calls
+ * `finish_history_branch_restore` once the live document is built.
+ *
+ * Nothing happens while history forks are off (the engine refuses stack 3)
+ * or when the record holds no branches. Returns how many were handed over.
+ */
+export async function restoreSavedBranches(
+  tool: ImageHorseTool,
+  saved: SavedEdit,
+  decodePng: PngDecoder,
+): Promise<number> {
+  const branches = saved.branches ?? [];
+  if (branches.length === 0) return 0;
+  // Forks off: the engine would refuse the first stash, but only after its
+  // step was decoded and built. Ask first, so a record saved with the Beta on
+  // costs nothing to open with it off, and a bad branch PNG can't stop it.
+  if (!(await tool.history_forks())) return 0;
+  if (!branchesRestorable(saved)) {
+    logDiagnostic("WASM_ENGINE", "Time Machine: a saved branch step has no layers; opening without the branches.");
+    return 0;
+  }
+  let handed = 0;
+  for (const b of branches) {
+    for (const snap of b.steps) {
+      await tool.set_export_quality(snap.exportQuality ?? 75);
+      await restoreLayerStack(tool, snap.layers, snap.activeLayerId, decodePng, { keepHistory: true, keepTextIds: true });
+      // Forks off: refused, nothing stashed, and the rest is refused too.
+      if (!(await tool.stash_live_as_snapshot(3, snap.label))) return handed;
+    }
+    if (await tool.add_restored_history_branch(b.label, b.fork.kind, b.fork.index)) handed++;
+  }
+  return handed;
+}
+
+/**
+ * `restoreSavedBranches` for the saved-edit road, where the branches are
+ * optional and the open must not depend on them. A branch that won't build
+ * (a damaged PNG) drops every branch read so far
+ * (`abandon_history_branch_restore`), says why in Diagnostics, and returns 0:
+ * the caller goes on to build the live stack over the record's steps, which
+ * stay as they came in. (The op-log road has its own fallback.)
+ */
+export async function restoreSavedBranchesOrNone(
+  tool: ImageHorseTool,
+  saved: SavedEdit,
+  decodePng: PngDecoder,
+): Promise<number> {
+  try {
+    return await restoreSavedBranches(tool, saved, decodePng);
+  } catch (err) {
+    await tool.abandon_history_branch_restore();
+    const why = err instanceof Error ? err.message : String(err);
+    logDiagnostic("WASM_ENGINE", `Time Machine: a saved branch could not be rebuilt (${why}); opening without the branches.`);
+    return 0;
+  }
+}
+
+/**
+ * The op-log resume with the Time Machine (ADR-113 §3): the log has already
+ * restored the live document and its undo; the saved record supplies the
+ * branches. Its steps go in beside the log's gestures (snapshot undo's
+ * lockstep, exactly a live session's shape), then its branches, then the
+ * log's live document comes back and the branches are anchored.
+ *
+ * Only when the record matches the log, which the engine checks
+ * (`begin_log_history_restore`: same live pixels, no more steps than the log
+ * has). A record older than the log gives no branches, never guessed ones,
+ * and the resume is exactly what it was without this. Returns how many
+ * branches are held, or 0.
+ */
+export async function restoreBranchesOverLog(
+  tool: ImageHorseTool,
+  saved: SavedEdit,
+  decodePng: PngDecoder,
+): Promise<number> {
+  if (!saved.branches?.length || !isV7Saved(saved)) return 0;
+  if (!branchesRestorable(saved)) {
+    logDiagnostic("WASM_ENGINE", "Time Machine: a saved branch step has no layers; opening without the branches.");
+    return 0;
+  }
+  const began = await tool.begin_log_history_restore(
+    saved.canvasPng,
+    saved.undoStack.length,
+    saved.redoStack.length,
+  );
+  if (!began) {
+    logDiagnostic("WASM_ENGINE", "Time Machine: the saved record is not the op log's state (a save in flight?); opening without its branches.");
+    return 0;
+  }
+  let failure: unknown = null;
+  try {
+    await restoreSavedSteps(tool, saved, decodePng);
+    await restoreSavedBranches(tool, saved, decodePng);
+  } catch (err) {
+    failure = err ?? new Error("unknown");
+  } finally {
+    // Whatever happened above, the log's live document comes back.
+    await tool.end_log_history_restore();
+  }
+  if (failure !== null) {
+    // The branches are optional and the log's resume already worked: drop
+    // the steps and branches that came in (after the live document is back,
+    // since clearing also forgets the held one) and open on the log alone.
+    await tool.clear_history();
+    const why = failure instanceof Error ? failure.message : String(failure);
+    logDiagnostic("WASM_ENGINE", `Time Machine: a saved branch could not be rebuilt (${why}); opening without the branches.`);
+    return 0;
+  }
+  return await tool.finish_history_branch_restore();
+}

@@ -45,6 +45,7 @@ import {
 import { USE_OPLOG_PERSISTENCE } from "@/lib/dexie/flags";
 import { engineHolds } from "@/lib/engineDocument";
 import { ensureEngineFontsForRestore } from "@/lib/engineFonts";
+import { logDiagnostic } from "@/lib/diagnosticsLog";
 import { whenStrokeQuiet } from "@/lib/strokeGate";
 
 const BRANCH = "main";
@@ -65,6 +66,9 @@ export interface OplogPersistWasm {
   oplog_edit_revision?(): number;
   /** Full document compare, so per save only. See `readCoverage`. */
   oplog_coverage?(): number;
+  /** The runtime face this log's Smart strokes would replay without, or "".
+   *  Absent from an older wasm. See `restoreOplog`. */
+  oplog_smart_stroke_missing_face?(baseAnnotations: Uint8Array, frames: Uint8Array): string;
   oplog_generation(): number;
   oplog_encoded_ops(from: number, to: number): Uint8Array;
   oplog_mem_keyframe_ops(): Uint32Array;
@@ -824,6 +828,20 @@ export async function restoreOplog(tool: object, photoId: string): Promise<Oplog
     await ensureEngineFontsForRestore(
       tool as unknown as Parameters<typeof ensureEngineFontsForRestore>[0],
     );
+    // A FACE THAT MISSED THE WAIT, UNDER A SMART STROKE (PARKING_LOT
+    // 12-19-2026). `Op::SmartStroke` replay rebuilds its edges from the
+    // composite, text included, and a text whose face isn't registered is
+    // drawn in the embedded Sans: the stroke could come back with other
+    // pixels than were painted, and no check after the replay can see it.
+    // Refuse the log, so the resume uses the working copy, as for any
+    // refused log. A log with no Smart stroke replays as before.
+    if (typeof tool.oplog_smart_stroke_missing_face === "function") {
+      const face = await tool.oplog_smart_stroke_missing_face(annotations, frames);
+      if (face) {
+        logDiagnostic("WASM_ENGINE", `op log refused: Smart stroke near text in a face that didn't load (${face}, ${photoId})`);
+        return "failed";
+      }
+    }
     let ok: boolean;
     if (typeof tool.oplog_restore_png === "function") {
       const png = new Uint8Array(await base.blob.arrayBuffer());

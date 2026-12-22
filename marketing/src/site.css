@@ -886,9 +886,25 @@ p.ih-num.ih-num {
   font-size: var(--text-sm);
   opacity: 0.8;
 }
+/* A sample's intro (lib/useSampleIntro.ts): on screen at once, and the bar
+   fills once over the intro's 3 s. Keep the duration in step with
+   SAMPLE_INTRO_MS. */
+.vl--fill {
+  animation-delay: 0s;
+}
+.vl--fill .vl__bar > span {
+  width: 100%;
+  transform-origin: left;
+  animation: vl-fill 3s cubic-bezier(0.3, 0, 0.25, 1) both;
+}
 @keyframes vl-in {
   from {
     opacity: 0;
+  }
+}
+@keyframes vl-fill {
+  from {
+    transform: scaleX(0);
   }
 }
 @keyframes vl-run {

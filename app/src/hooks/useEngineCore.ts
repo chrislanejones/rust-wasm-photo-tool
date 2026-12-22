@@ -20,10 +20,11 @@ import { dropSuperseded } from "@/lib/engine/superseded";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject, MouseEvent } from "react";
 import type { ImageHorseTool, UiStateCapture } from "stamp_tool";
-import type { SavedEdit } from "@/lib/editPersistence";
+import { loadPhotoEdit, type SavedEdit } from "@/lib/editPersistence";
 import { onOplogFlush } from "@/lib/oplogPersistence";
 import { checkBuildSkew } from "@/lib/pwa/skew";
-import { isV7Saved, restoreLayerStack, restoreSavedSteps, restoreStoredText } from "@/lib/restoreLayerStack";
+import { logDiagnostic } from "@/lib/diagnosticsLog";
+import { isV7Saved, restoreBranchesOverLog, restoreLayerStack, restoreSavedBranchesOrNone, restoreSavedSteps, restoreStoredText } from "@/lib/restoreLayerStack";
 import {
   blitLiveEngine,
   clearLiveCanvas,
@@ -35,7 +36,7 @@ import {
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { setEngineDocument } from "@/lib/engineDocument";
-import { parseBranches, withHistoryForks } from "@/lib/historyForks";
+import { isHistoryForksEnabled, parseBranches, withHistoryForks } from "@/lib/historyForks";
 import { withOplogUndo } from "@/lib/tilesFlush";
 import { useHistoryBranchStore } from "@/stores/useHistoryBranchStore";
 import { makeLoadQueue, isStale, claimEngineDocument, type LoadOpts } from "./engineLoadQueue";
@@ -676,6 +677,18 @@ export function useEngineCore(
         toolRef.current ??
         (await withOplogUndo(await withHistoryForks(await createLiveEngine({ Tool, width: 1, height: 1 }))));
       if ((await restoreOplog(tool, photoId)) !== "restored") return false;
+      // The Time Machine (ADR-113 §3): the log is the main timeline, the saved
+      // record the branches. Beta off, or no branches saved: nothing read.
+      // Optional: a failed read opens the photo on the log alone, as with the
+      // Beta off (`restoreBranchesOverLog` handles a branch that won't build).
+      if (isHistoryForksEnabled()) {
+        try {
+          const saved = await loadPhotoEdit(opts?.photoId ?? photoId);
+          if (saved?.branches?.length) await restoreBranchesOverLog(tool, saved, decodePngToRgba);
+        } catch (err) {
+          logDiagnostic("WASM_ENGINE", `Time Machine: the saved branches could not be read (${err instanceof Error ? err.message : String(err)}); opening without them.`);
+        }
+      }
       toolRef.current = tool;
       setEngineDocument(opts?.photoId ?? photoId);
       sourcePosRef.current = null;
@@ -746,6 +759,11 @@ export function useEngineCore(
       let usedLayers: boolean;
       if (isV7Saved(saved)) {
         await restoreSavedSteps(tool, saved, decodePngToRgba);
+        // ADR-113 §2: the Time Machine branches hang off those steps, so they
+        // go in after them and are anchored once the live stack is built.
+        // None saved, or the Beta off: nothing changes here. A branch that
+        // won't build is dropped with the rest, never the open.
+        const branches = await restoreSavedBranchesOrNone(tool, saved, decodePngToRgba);
         usedLayers = await restoreLayerStack(
           tool,
           saved.layers,
@@ -753,6 +771,7 @@ export function useEngineCore(
           decodePngToRgba,
           { keepHistory: true, keepTextIds: true },
         );
+        if (branches > 0) await tool.finish_history_branch_restore();
       } else {
         usedLayers = await restoreLayerStack(
           tool,

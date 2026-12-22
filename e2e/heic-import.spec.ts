@@ -48,6 +48,22 @@ async function boot(page: Page, heicOn: boolean): Promise<void> {
   await page.locator('input[type="file"]').first().waitFor({ state: "attached", timeout: 30_000 });
 }
 
+/** The editor is listening for a dropped file: it takes the `dragover`, which
+ *  is what the browser itself asks before it will deliver a drop. */
+async function windowTakesFileDrops(page: Page): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const dt = new DataTransfer();
+          dt.items.add(new File(["x"], "probe.png", { type: "image/png" }));
+          return !window.dispatchEvent(new DragEvent("dragover", { dataTransfer: dt, bubbles: true, cancelable: true }));
+        }),
+      { message: "the window takes a file drag", timeout: 60_000 },
+    )
+    .toBe(true);
+}
+
 /** The stored originals, read straight out of IndexedDB. */
 async function storedOriginals(page: Page) {
   return page.evaluate(
@@ -145,6 +161,10 @@ test("HEIC import ON, a photo open: a .heic dropped and added to the gallery is 
   await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 60_000 });
   await expect.poll(() => storedOriginals(page).then((r) => r.length), { timeout: 60_000 }).toBe(1);
 
+  // The photo is stored before the start surface lets go of drops, so a drop
+  // sent now can land with nobody listening and the dialog never opens.
+  await windowTakesFileDrops(page);
+
   // A typeless File, as Chrome hands a .heic over on Windows and Linux.
   const b64 = readFileSync(HEIC).toString("base64");
   await page.evaluate((b64) => {
@@ -161,8 +181,8 @@ test("HEIC import ON, a photo open: a .heic dropped and added to the gallery is 
   expect(heic.mimeType).toBe("image/webp");
   expect([heic.width, heic.height]).toEqual([600, 400]);
   expect(heic.make).toBe(true); // the EXIF still rode along
-  // Let a second conversion, if one is coming, reach the worker.
-  await page.waitForTimeout(1500);
+  // A second conversion would have happened by now: the gallery converts a
+  // HEIC before it stores the photo, and the photo is stored.
   expect(await page.evaluate(() => (window as unknown as { __heicDecodes: number }).__heicDecodes)).toBe(1);
   await expect(page.getByText(/Couldn't open|Couldn't read/)).toHaveCount(0);
 });

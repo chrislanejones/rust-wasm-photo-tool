@@ -663,8 +663,8 @@ fn multi_layer_archive_restore_reads_inactive_not_broken() {
     // read must not mistake it for a Canvas.)
     let paste = vec![0u8; 64 * 48 * 4];
     t2.begin_layer_restore();
-    t2.push_restored_layer(&px2, 64, 48, "Background", true, 1.0);
-    t2.push_restored_layer(&paste, 64, 48, "Pasted", true, 1.0);
+    t2.push_restored_layer(px2.to_vec(), 64, 48, "Background", true, 1.0);
+    t2.push_restored_layer(paste.to_vec(), 64, 48, "Pasted", true, 1.0);
     t2.finish_layer_restore(1);
     assert_eq!(t2.content_layer_count(), 2, "genuinely multi-layer");
     assert!(t2.oplog.is_some(), "the stale EMPTY log is still attached");
@@ -1022,8 +1022,8 @@ fn legacy_restore_recovers_the_canvas_from_a_uniform_background_layer() {
 
     let mut t = ImageHorseTool::new(w, h);
     t.begin_layer_restore();
-    t.push_restored_layer(&fill, w, h, "Background", true, 1.0);
-    t.push_restored_layer(&photo, w, h, "Photo", true, 1.0);
+    t.push_restored_layer(fill.to_vec(), w, h, "Background", true, 1.0);
+    t.push_restored_layer(photo.to_vec(), w, h, "Photo", true, 1.0);
     t.finish_layer_restore(1);
 
     assert!(
@@ -1055,8 +1055,8 @@ fn legacy_restore_does_not_mistake_a_photo_named_background_for_the_canvas() {
 
     let mut t = ImageHorseTool::new(w, h);
     t.begin_layer_restore();
-    t.push_restored_layer(&photo, w, h, "Background", true, 1.0);
-    t.push_restored_layer(&paste, w, h, "Layer 2", true, 1.0);
+    t.push_restored_layer(photo.to_vec(), w, h, "Background", true, 1.0);
+    t.push_restored_layer(paste.to_vec(), w, h, "Layer 2", true, 1.0);
     t.finish_layer_restore(1);
 
     assert!(

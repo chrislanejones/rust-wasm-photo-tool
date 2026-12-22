@@ -9,7 +9,18 @@
 //
 // The gallery said "Export or Share Images" over three ticks and the dialog
 // then offered the open photo or all 14.
-import { useCallback, useRef } from "react";
+//
+// ONE PHOTO, BOTH SIDES (12-21-2026). The dialog names the photo the gallery
+// says is open (`activePhotoId`) while Download, Clipboard, Share and the
+// layered formats read the engine (`documentPhotoId`). They must be the same
+// photo, so a single-image Export:
+//   · opens only once both are its photo. After a failed load the gallery
+//     already says B while the engine still holds A, so "B is active" is not
+//     enough: the load is retried, and Export stays shut if it fails again;
+//   · closes, and says why, if either moves while it is open (an import that
+//     was already pending lands, another photo is picked).
+// A ZIP of ticked photos reads each photo itself, so a switch leaves it open.
+import { useCallback, useEffect, useRef } from "react";
 import { toast } from "@/components/ui/sonner";
 import type { useEditPersistence } from "@/hooks/useEditPersistence";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
@@ -30,23 +41,50 @@ interface Deps {
 export function useExportActions(deps: Deps) {
   const depsRef = useRef(deps);
   depsRef.current = deps;
+  // The photo an open single-image Export is for (null: none is open);
+  // undefined while no such Export is open.
+  const exportingFor = useRef<string | null | undefined>(undefined);
+
+  useEffect(
+    () =>
+      useGalleryStore.subscribe((g) => {
+        const id = exportingFor.current;
+        if (id === undefined) return;
+        const ui = useUIStore.getState();
+        if (!ui.exportDialogOpen) {
+          exportingFor.current = undefined;
+          return;
+        }
+        if (g.activePhotoId === id && g.documentPhotoId === id) return;
+        exportingFor.current = undefined;
+        ui.setExportDialogOpen(false);
+        toast.info("The open photo changed, so Export closed. Choose Export again to export it.");
+      }),
+    [],
+  );
 
   /** Every way into the Export dialog: the top bar, Alt+E, the gallery, the
    *  command palette. Nothing open, nothing to export. */
   const openExport = useCallback(async () => {
-    const { photos, activePhotoId } = useGalleryStore.getState();
+    const { photos, activePhotoId, documentPhotoId } = useGalleryStore.getState();
     if (photos.length === 0) return;
     const ticks = exportTicks();
     const ticked = photos.filter((p) => ticks.has(p.id));
-    const only = ticked.length === 1 ? ticked[0]! : null;
-    if (only && only.id !== activePhotoId) {
-      await depsRef.current.openPhoto(only);
+    const zip = ticked.length > 1;
+    // The one photo a single-image Export is for: the ticked one, else the
+    // one the gallery says is open.
+    const target = zip ? null : (ticked[0] ?? photos.find((p) => p.id === activePhotoId) ?? null);
+    if (target && (target.id !== activePhotoId || target.id !== documentPhotoId)) {
+      // Not open, or open in the gallery only (a failed or unfinished load):
+      // open it, which retries a failed load.
+      await depsRef.current.openPhoto(target);
       // It failed to load (its own toast says so), or another photo was
-      // picked meanwhile: the document isn't the ticked photo, so don't offer
-      // to export it as if it were.
+      // picked meanwhile: the document isn't that photo, so don't offer to
+      // export it as if it were.
       const now = useGalleryStore.getState();
-      if (now.activePhotoId !== only.id || now.documentPhotoId !== only.id) return;
+      if (now.activePhotoId !== target.id || now.documentPhotoId !== target.id) return;
     }
+    exportingFor.current = zip ? undefined : (target?.id ?? null);
     useUIStore.getState().setExportDialogOpen(true);
   }, []);
 
