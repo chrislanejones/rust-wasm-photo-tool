@@ -1,6 +1,7 @@
 import { test, expect } from "../guard/test";
 import type { Locator, Page } from "@playwright/test";
 import { join } from "node:path";
+import { openReviewSections } from "../reviewSections";
 
 // Hand-run, like tm-list-a11y.spec.ts (archive/ is outside the suite):
 //   AXE_PATH=<…/node_modules/axe-core/axe.min.js> SHOTS=<dir> \
@@ -46,9 +47,8 @@ test("Layers list, 3 layers: axe, light and dark", async ({ page }) => {
     .toBe(1200);
 
   const add = page.getByRole("button", { name: "Add layer", exact: true }).first();
-  if (!(await add.isVisible().catch(() => false))) {
-    await page.getByRole("button", { name: "Review", exact: true }).first().click();
-  }
+  // Review starts with no sections (#707): Layers is added, as a user would.
+  await openReviewSections(page, "Layers");
   const list = page.locator("ul.layers-list");
   const rows = list.locator(":scope > .layer-row");
   for (const n of [2, 3]) {

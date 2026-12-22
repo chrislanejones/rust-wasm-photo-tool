@@ -1,6 +1,7 @@
 import { test, expect } from "./guard/test";
 import type { Locator, Page } from "@playwright/test";
 import { join } from "node:path";
+import { openReviewSections } from "./reviewSections";
 
 // The Review panel's Layers list against the axe rules it failed on
 // 12-22-2026: the row's controls (eye, up, down, merge, duplicate, delete, and
@@ -28,9 +29,8 @@ async function threeLayers(page: Page): Promise<Locator> {
     .poll(() => page.evaluate(() => document.querySelector<HTMLCanvasElement>("canvas.main-canvas")?.width ?? 0), { timeout: 30_000 })
     .toBe(1200);
   const add = page.getByRole("button", { name: "Add layer", exact: true }).first();
-  if (!(await add.isVisible().catch(() => false))) {
-    await page.getByRole("button", { name: "Review", exact: true }).first().click();
-  }
+  // Review starts with no sections (#707): Layers is added, as a user would.
+  await openReviewSections(page, "Layers");
   const list = page.locator("ul.layers-list");
   for (const n of [2, 3]) {
     await add.click();
