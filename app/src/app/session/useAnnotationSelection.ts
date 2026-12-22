@@ -26,7 +26,7 @@ import {
   type SelText,
 } from "@/lib/annotationSelection";
 import { inModal } from "@/lib/inModal";
-import { ownsEscape } from "@/lib/ownsEscape";
+import { ownsEscape } from "@/lib/ownsKeys";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { useToolStore } from "@/stores/useToolStore";
 

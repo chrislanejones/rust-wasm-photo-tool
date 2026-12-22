@@ -9,6 +9,7 @@
 // with it closed Escape still reaches the canvas and menus underneath.
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { OWNS_ESCAPE_ATTR } from "@/lib/ownsKeys";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { setPaletteActions } from "@/features/commandPalette";
 import { HOLD_MS, VoiceController } from "./VoiceHost";
@@ -247,5 +248,28 @@ describe("Escape with the voice tool closed", () => {
     act(() => void fireEvent.keyDown(document.body, { key: "Escape" }));
     window.removeEventListener("keydown", under);
     expect(seen).toHaveBeenCalledWith(false);
+  });
+});
+
+describe("Escape inside something that owns it (the Review chooser)", () => {
+  it("is left to that element: the bubble stays up, focus stays put, and the next Escape outside closes Voice", () => {
+    mount();
+    act(() => toggleVoice());
+    last().say("make it pop");
+    expect(bubble()).not.toBeNull();
+    const chooser = document.createElement("div");
+    chooser.setAttribute(OWNS_ESCAPE_ATTR, "");
+    const choice = chooser.appendChild(document.createElement("button"));
+    document.body.appendChild(chooser);
+    const heard = vi.fn();
+    choice.addEventListener("keydown", (e) => heard(e.defaultPrevented));
+    choice.focus();
+    escape();
+    expect(heard).toHaveBeenCalledWith(false);
+    expect(bubble()).not.toBeNull();
+    expect(document.activeElement).toBe(choice);
+    chooser.remove();
+    escape();
+    expectClosed();
   });
 });

@@ -241,7 +241,8 @@ app/src/
 │   │   │                             Intersect strip plus the object list as one more selection
 │   │   │                             producer (lib/objectSelection.ts)
 │   │   ├── ReviewPicker.tsx         "Choose a section": five choices, a CSS size container that
-│   │   │                             lays out as tiles, one compact row, or a list by its own box
+│   │   │                             lays out as tiles, one compact row, or a list by its own box;
+│   │   │                             its buttons are the Tools tiles (lib/styles.ts)
 │   │   ├── reviewLayout.ts          Review's ordered-sections reducer + session-only store + copy,
 │   │   │                             and `reviewTracks` (the adaptive grid rows: floor, then demand)
 │   │   ├── reviewSectionIcons.ts    Section glyphs; Layers / Reselect come from the tool registry

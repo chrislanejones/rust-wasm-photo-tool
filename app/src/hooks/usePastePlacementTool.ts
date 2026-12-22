@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ImageHorseTool } from "stamp_tool";
 import { importEngine } from "@/lib/engineGate";
+import { ownsEnter } from "@/lib/ownsKeys";
 import type { ToolType } from "@/lib/types";
 
 export interface PastePlacementRect {
@@ -230,6 +231,7 @@ export function usePastePlacementTool({
         // delete, not place. Every other control keeps Enter = Place, so
         // Enter after clicking Resize & Compress or Fill still places.
         if (e.target instanceof Element && e.target.closest(`[${PASTE_OWN_ENTER}]`)) return;
+        if (ownsEnter(e.target)) return; // Add section must open the chooser, not place
         e.preventDefault();
         // `void` on all three commit() calls below: a DOM listener and an
         // effect cannot await, and since Stage 3.5 this returns a Promise.
