@@ -112,3 +112,33 @@ test("Recent Colors list: axe, light and dark", async ({ page }) => {
   await page.mouse.move(5, 5);
   await eachTheme(page, list, "recent-colors-list");
 });
+
+// The same RowModeButton under Corner Radius (Create › Shapes): once a corner
+// is picked its small print reads that corner ("Top Right · Alt"), and its
+// name must hold those words too (12-22-2026). axe on the button before and
+// after a pick; the rest of the Shapes panel is reported, not asserted.
+test("Corner Radius small print: axe before and after a corner is picked, light and dark", async ({ page }) => {
+  await page.getByRole("button", { name: "Create", exact: true }).first().click();
+  await page.getByRole("toolbar", { name: "Create sub-tools" }).getByRole("button", { name: "Shapes", exact: true }).click();
+  const small = options(page).getByRole("button", { name: /^Corner Radius: / });
+  await expect(small).toHaveText("One corner");
+  const out: Record<string, Finding[]> = {};
+  const check = async (state: string) => {
+    for (const theme of ["light", "dark"] as const) {
+      await page.evaluate((t) => document.documentElement.classList.toggle("dark", t === "dark"), theme);
+      await expect.poll(() => options(page).evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+      out[`${state} ${theme} button`] = await axeOn(small);
+      out[`${state} ${theme} panel`] = await axeOn(options(page));
+    }
+  };
+  await check("before");
+  await small.click();
+  const corners = options(page).getByRole("radiogroup", { name: "Corner", exact: true });
+  await corners.getByRole("radio", { name: /^Top Right/ }).click();
+  await expect(corners).toHaveCount(0);
+  await expect(small).toHaveText("Top Right");
+  await check("picked");
+  if (SHOTS) await small.locator("..").screenshot({ path: `${SHOTS}/corner-radius-picked.png` });
+  console.log("axe corner-radius", JSON.stringify(out, null, 1));
+  for (const [k, v] of Object.entries(out)) if (k.endsWith("button")) expect(v, k).toEqual([]);
+});

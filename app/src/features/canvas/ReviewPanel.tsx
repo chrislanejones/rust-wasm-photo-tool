@@ -477,7 +477,16 @@ export function ReviewPanel({
                       setRenamingId(layer.id);
                     }}
                     size="lg"
-                    type={layer.active ? "current" : "redo"}
+                    // `split`: the eye, arrows, merge, duplicate, ✕ and the
+                    // opacity slider sit beside the row's button, not inside
+                    // it (axe nested-interactive); `editing` while renaming,
+                    // so the text box is in no button either. An inactive
+                    // layer is "undo", full strength: the "redo" fade put
+                    // its name at 2.07:1 (12-22-2026). The active one keeps
+                    // its accent outline and slider.
+                    split
+                    editing={renamingId === layer.id}
+                    type={layer.active ? "current" : "undo"}
                     selected={layer.active}
                     className={`layer-row ${layer.active ? "layer-active" : ""} ${
                       layer.id === flashingId ? "layer-swapped" : ""

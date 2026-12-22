@@ -144,14 +144,51 @@ under the switch's read of the outgoing photo, and the switch dropped that
 superseded error as if a newer switch had won. It now goes on to load the
 pick (`useImageSession`, "OUTGOING GONE").
 
-## OPEN — Corner Radius: once a corner is picked, its button's name doesn't say which (filed 12-21-2026)
+## FIXED 12-22-2026 (`fix/settings-lists-a11y`) — the layer rename box runs under the row's buttons (filed 12-22-2026)
 
-Found fixing the swatch-row buttons below (same `RowModeButton`). Pick a
-corner and the small print under the Corner Radius track reads "Top Right ·
-Alt", but its name stays "Corner Radius: one corner at a time. …", so the
-visible words aren't in it (axe `label-content-name-mismatch`; not run on the
-Shape panel, read from `CornerRadiusControl.tsx`). Its unit test finds the
-button by that name, so the fix is a name and a test together.
+Seen in the screenshots for the Layers list fix below, and the same before
+it. Double-click or F2 on a layer name, and the rename box's outline reached
+past the name and under the eye, arrows and merge buttons, which sat on top
+of it: its right edge was 81 px past the first button's left at 1440 × 900.
+`.layer-rename-input` had `flex: 1`, but its parent `.history-index` isn't a
+flex container, so the input kept its default width. It is now
+`width: 100%` with `box-sizing: border-box`: it fills the name's space and
+stops there (`docs/day-logs/2026-12-22/layers-list-a11y-renaming.png`).
+Guarded in `e2e/layers-list-a11y.spec.ts`: the box's right edge is at or
+before the first button's left, and the box is wider than 60 px. Red before
+the fix.
+
+## FIXED 12-22-2026 (`fix/settings-lists-a11y`) — the Layers list fails axe (filed 12-22-2026)
+
+axe 4.14.1 on the Review panel's Layers list, three layers, light and dark
+(`e2e/archive/layers-list-a11y.spec.ts`):
+
+| Rule | Where | Fix |
+| --- | --- | --- |
+| `nested-interactive` | every row: eye, up, down, merge down, duplicate, delete, and the active row's opacity slider, all inside the row's button | `ReselectBar` `split`: they sit beside the row's button |
+| `color-contrast` | every inactive layer's name: 2.07:1 light, 2.73:1 dark | Inactive layers were typed `"redo"`, a deliberate dim. They are now `"undo"`, full strength. The active layer keeps its accent outline and its slider |
+| (rename) | the rename box sat inside the row's button | New `ReselectBar` `editing`: while a row is renamed, its inner part is not a button (no role, tab stop or keys). Focus returns to it on Enter or Escape as before |
+
+Guarded by `e2e/layers-list-a11y.spec.ts` (no control inside a row's button;
+the faintest layer name ≥ 4.5:1 in both themes; the rename box in no button,
+and focus back on the renamed row's button after Enter) and
+`reselect-bar.split.test.tsx`. All red before the fix except the focus
+check, which guards behavior that already worked. The archive spec expects
+zero on the list and the section, in both themes and mid-rename.
+
+## FIXED 12-22-2026 (`fix/settings-lists-a11y`) — Corner Radius: once a corner is picked, its button's name doesn't say which (filed 12-21-2026)
+
+Found fixing the swatch-row buttons below (same `RowModeButton`). Once a
+corner was picked, the small print under the Corner Radius track read "Top
+Right · Alt", but its name stayed "Corner Radius: one corner at a time. …",
+so the visible words weren't in it (axe `label-content-name-mismatch`,
+confirmed in the browser on the picked state only). The name is now
+"Corner Radius: Top Right, one corner at a time. …" once a corner is picked,
+and unchanged before. Every spec that finds the button before a pick still
+does. Guarded by a unit test (the name holds the words, before and after a
+pick; red before the fix) and the hand-run
+`e2e/archive/settings-lists-a11y.spec.ts`: zero on the button, both states,
+light and dark, and nothing on the Shapes panel either.
 
 ## FIXED 12-21-2026 (`fix/settings-lists-a11y`) — the Guides and Recent Colors lists fail axe (filed 12-21-2026)
 
