@@ -132,3 +132,31 @@ test("Layers: the rename box ends before the row's buttons", async ({ page }) =>
   await expect(box).toHaveValue("Layer 2");
   expect(await box.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(60);
 });
+
+// An Enter or Escape that only confirms an input-method conversion (Japanese,
+// Chinese, Korean) belongs to the IME, not the rename: it must not save or
+// cancel. Browsers send it two ways: Chromium with `isComposing` set, Safari
+// after compositionend with keyCode 229. Both are dispatched as the browser
+// would; a real Enter afterwards still saves (12-22-2026).
+test("Layers: Enter or Escape that confirms an IME conversion keeps the rename open", async ({ page }) => {
+  const list = await threeLayers(page);
+  const row = list.locator(":scope > .layer-row").nth(1);
+  await row.locator(".layer-name").dblclick();
+  const box = list.getByRole("textbox", { name: /^Rename / });
+  await expect(box).toBeFocused();
+  await box.fill("空");
+  for (const key of ["Enter", "Escape"]) {
+    for (const ime of [{ isComposing: true }, { keyCode: 229 }]) {
+      await box.evaluate((el, [k, init]) => {
+        const e = new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...(init as KeyboardEventInit) });
+        if ("keyCode" in (init as object)) Object.defineProperty(e, "keyCode", { get: () => 229 });
+        el.dispatchEvent(e);
+      }, [key, ime] as const);
+      await expect(box, `${key} ${JSON.stringify(ime)} ended the rename`).toBeFocused();
+      await expect(box).toHaveValue("空");
+    }
+  }
+  await page.keyboard.press("Enter");
+  await expect(box).toHaveCount(0);
+  await expect(row.locator(".layer-name")).toHaveText("空");
+});
