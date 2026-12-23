@@ -48,12 +48,26 @@ const texts = (page: Page): Promise<Text[]> =>
   page.evaluate(async () => JSON.parse(await window.__annotationTool.get_text_annotations()));
 const undoCount = (page: Page): Promise<number> =>
   page.evaluate(async () => await window.__annotationTool.undo_count());
-const composite = (page: Page): Promise<number[]> =>
-  page.evaluate(async () => Array.from(await window.__annotationTool.get_image_data()));
+/** Every byte of the composite. Sent as base64: as a JSON list, its 4.3 M
+ *  numbers took ~45 s a call without a GPU, and three calls hit the test's
+ *  own time limit (12-23). */
+const composite = async (page: Page): Promise<Uint8Array> => {
+  const base64 = await page.evaluate(async () => {
+    const data = await window.__annotationTool.get_image_data();
+    const url = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(new Blob([new Uint8Array(data)]));
+    });
+    return url.slice(url.indexOf(",") + 1);
+  });
+  return new Uint8Array(Buffer.from(base64, "base64"));
+};
 
 /** Ink columns per line inside the text's tile: the pixels that changed from
  *  `blank`, split into bands at the empty rows between the lines. */
-async function lineInk(page: Page, blank: number[], t: Text) {
+async function lineInk(page: Page, blank: Uint8Array, t: Text) {
   const now = await composite(page);
   const W = 1200;
   const x0 = t.x + t.tile_offset_x;
@@ -160,7 +174,7 @@ async function pickCell(page: Page, cell: string) {
   await expect(grid.getByRole("radio", { name: cell, exact: true })).toBeChecked();
 }
 
-async function placeCentered(page: Page): Promise<{ blank: number[]; steps: number }> {
+async function placeCentered(page: Page): Promise<{ blank: Uint8Array; steps: number }> {
   const blank = await composite(page);
   const steps = await undoCount(page);
   await page.getByRole("button", { name: "Create", exact: true }).first().click();
@@ -195,7 +209,7 @@ async function placeCentered(page: Page): Promise<{ blank: number[]; steps: numb
   return { blank, steps };
 }
 
-async function expectCentered(page: Page, blank: number[]) {
+async function expectCentered(page: Page, blank: Uint8Array) {
   const [t] = await texts(page);
   expect(t.align, "stored as center").toBe(1);
   expect(Math.abs(t.wrap_width - BOX_W), `box ${t.wrap_width}`).toBeLessThanOrEqual(4);
