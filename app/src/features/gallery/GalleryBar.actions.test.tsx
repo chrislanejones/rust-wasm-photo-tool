@@ -77,11 +77,15 @@ function renderBar(over: { vertical?: boolean; selected?: string[] } = {}) {
   return { handlers, chrome, names, unmount };
 }
 
+// No stage here to hold them, so the photo arrows sit in the count area
+// (PhotoNav.tsx), ahead of every action.
+const ARROWS = ["Previous photo", "Next photo"];
+
 describe("GalleryBar actions, grouped by intent", () => {
   it("strip: select, then export and full screen, then Delete last in its own group", () => {
     const { names, chrome } = renderBar();
     const actions = names.filter((n) => !/^Compress|info$/.test(n ?? ""));
-    expect(actions).toEqual(["Select by", "Export or Share Image", "Full-screen gallery", "Delete All"]);
+    expect(actions).toEqual([...ARROWS, "Select by", "Export or Share Image", "Full-screen gallery", "Delete All"]);
     const danger = chrome.querySelector('[data-group="danger"]')!;
     expect(within(danger as HTMLElement).getByRole("button").textContent).toBe("Delete All");
     // Delete's icon carries the destructive color (DESIGN.md), the button no fill.
@@ -101,6 +105,7 @@ describe("GalleryBar actions, grouped by intent", () => {
     const { names, handlers } = renderBar({ selected: ["b", "c"] });
     const actions = names.filter((n) => !/^Compress|info$/.test(n ?? ""));
     expect(actions).toEqual([
+      ...ARROWS,
       "Select by",
       "Unselect",
       "Export (2) selected images",
