@@ -374,6 +374,10 @@ test("empty sections take a share too, and the section rules hold", async ({ pag
   const m = await measure(page);
   const rese = m.secs.find((s) => s.key === "reselect")!;
   expect(m.overflow).toBeLessThanOrEqual(1);
+  // The empty section's sentence wraps; none of it is cut off.
+  const cut = () =>
+    panel(page).locator(".history-empty .large-badge").evaluateAll((els) => els.map((e) => e.scrollWidth - e.clientWidth));
+  expect(await cut(), "the Reselect message is whole").toEqual([0]);
   // Layers' floor (173) is over a third of this short body, so it keeps the
   // floor; the other two split the rest evenly, the empty one included.
   const lay = m.secs.find((s) => s.key === "layers")!;
@@ -393,6 +397,7 @@ test("empty sections take a share too, and the section rules hold", async ({ pag
   await add(page, "Histogram");
   await close(page, "Layers");
   await add(page, "Combine");
+  expect(await cut(), "the Combine message is whole").toEqual([0]);
   for (const [n, on] of [["History", true], ["Histogram", true], ["Combine", true], ["Layers", false], ["Reselect", false]] as const) {
     await expectOpen(page, n, on);
   }

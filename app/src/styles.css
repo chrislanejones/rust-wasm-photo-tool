@@ -3621,6 +3621,14 @@ input[type="range"]:focus::-webkit-slider-thumb {
   opacity: 0.6;
 }
 
+/* The message wraps: `.large-badge` is a row's one-line label, and cut the
+   Reselect and Combine sentences off in a 260px panel. */
+.history-empty .large-badge {
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    CLERK OVERRIDES
    ═══════════════════════════════════════════════════════════════════════════ */
