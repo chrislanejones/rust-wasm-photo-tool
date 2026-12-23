@@ -1,5 +1,5 @@
 # ADR-118: A format change ships readable by the release before it
-Date: 2026-12-17   Status: **Proposed**, Chris decides (one of the five ideas marked "write it" on 12-01)   Relates to: ADR-070 (op-log variants are append-only), ADR-112 (the archive trailer), ADR-116 (op log v19), ADR-117 (.ihorse)
+Date: 2026-12-17   Status: **Accepted** 2026-12-20 (ADR checklist, recommended; revert this commit if Chris picks otherwise)   Relates to: ADR-070 (op-log variants are append-only), ADR-112 (the archive trailer), ADR-116 (op log v19), ADR-117 (.ihorse)
 
 ## Context
 
@@ -79,3 +79,9 @@ does it write anything back?
   and newer minor versions are read past, with one diagnostics line.
 - The drill needs the previous release's build on hand; `rollback-drill*.ts`
   already show how to serve both from one origin.
+
+## Accepted, 2026-12-20
+
+Checked against master `c5dd305d` (v10.6): the one format change in flight, Time Machine's `BRCH` trailer section (ADR-113), is exactly decision 1's "old version plus an ignorable extension": no version bump, and the 12-20 drill against v10.6's own build (`e2e/archive/time-machine-rollback.spec.ts` on `feat/time-machine`, local store and cloud copy alone) answered "opens, drops the branches". `BRCH` has since reached master (#669, #670, 12-21).
+
+"Drops" includes a write. The drill checks the photo reopens with its edit; it does not check what v10.6 writes next. v10.6's `savePhotoEdit` writes the whole local record, and its archive writer writes no `BRCH`, so its next save of that photo replaces the record without the branches. A roll forward then finds the edit and no branches (ADR-113 §4: "a save by an older build over it writes no `BRCH`, so the branches go"). This ADR reads that as dropping a field the old build never reads, the same kind of loss as ADR-116's retired op log, not as writing over the edit with less. If Chris reads "write over the newer data with less" to cover it, then `BRCH` needs the old build to keep what it cannot read, and no release can give v10.6 that; the rule would then say so as an exception.

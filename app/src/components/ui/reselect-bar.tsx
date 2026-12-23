@@ -1,4 +1,4 @@
-import { forwardRef, type KeyboardEvent, type ReactNode } from "react";
+import { forwardRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ChevronGlyph, DeleteGlyph, RowAction } from "@/components/ui/row-actions";
@@ -72,6 +72,22 @@ export interface ReselectBarProps {
   disabled?: boolean;
   /** Title/tooltip for the row. */
   title?: string;
+  /** For a list with ONE tab stop that arrow keys move (roving tabindex):
+   *  the list sets 0 on one row and -1 on the rest. Default 0. */
+  tabIndex?: number;
+  /** The button is the index and label only, and the trailing actions sit
+   *  BESIDE it in the row rather than inside it: no button inside a button
+   *  (axe `nested-interactive`), and the row's name is just its own text.
+   *  Same look; `ref` and the keys go to that inner button. The History, Time
+   *  Machine, Layers, Guides and Recent Colors lists use it; every other list
+   *  is as before. */
+  split?: boolean;
+  /** With `split`: the row's name is being edited in place (a text box in
+   *  `index` or `label`). The inner part is then not a button — no role, no
+   *  tab stop, no keys — so the box sits inside no button (axe
+   *  nested-interactive). Focus returns to it through `ref` once editing
+   *  ends. The Layers list renames this way. */
+  editing?: boolean;
   /** aria-label for the ✕ button. Default "Delete". */
   deleteLabel?: string;
   /** Restack controls (▲ / ▼), shown only when provided — shape rows have a
@@ -106,6 +122,9 @@ export const ReselectBar = forwardRef<HTMLDivElement, ReselectBarProps>(
       onDuplicate,
       disabled = false,
       title,
+      tabIndex = 0,
+      split = false,
+      editing = false,
       deleteLabel = "Delete",
       duplicateLabel = "Duplicate",
       onRename,
@@ -139,26 +158,28 @@ export const ReselectBar = forwardRef<HTMLDivElement, ReselectBarProps>(
       }
     };
 
-    return (
-      <div
-        ref={ref}
-        role="button"
-        tabIndex={disabled ? -1 : 0}
-        aria-pressed={selected}
-        aria-current={current ? "step" : undefined}
-        aria-disabled={disabled || undefined}
-        aria-keyshortcuts={onRename ? "F2" : undefined}
-        title={title}
-        onClick={disabled ? undefined : (e) => (e.shiftKey && onShiftSelect ? onShiftSelect() : onSelect())}
-        onKeyDown={onKeyDown}
-        className={cn(
-          `full-width-badge type-${type}`,
-          size === "lg" && "full-width-badge-lg",
-          (selected || checked) && "is-selected",
-          disabled && "is-disabled",
-          className,
-        )}
-      >
+    const buttonProps = {
+      role: "button" as const,
+      tabIndex: disabled ? -1 : tabIndex,
+      "aria-pressed": selected,
+      "aria-current": current ? ("step" as const) : undefined,
+      "aria-disabled": disabled || undefined,
+      "aria-keyshortcuts": onRename ? "F2" : undefined,
+      title,
+      onClick: disabled
+        ? undefined
+        : (e: MouseEvent<HTMLDivElement>) => (e.shiftKey && onShiftSelect ? onShiftSelect() : onSelect()),
+      onKeyDown,
+    };
+    const rowClass = cn(
+      `full-width-badge type-${type}`,
+      size === "lg" && "full-width-badge-lg",
+      (selected || checked) && "is-selected",
+      disabled && "is-disabled",
+      className,
+    );
+    const content = (
+      <>
         {checked !== undefined && (
           <input type="checkbox" checked={checked} readOnly tabIndex={-1} aria-hidden className="pointer-events-none" />
         )}
@@ -167,47 +188,70 @@ export const ReselectBar = forwardRef<HTMLDivElement, ReselectBarProps>(
           {label}
           {checked && <span className="sr-only">, selected</span>}
         </span>
-        <div className="row-actions">
-          {actions}
-          {onMoveUp && (
-            <RowAction
-              label={`${moveUpLabel} (Shift: to front)`}
-              disabled={disabled || !canMoveUp}
-              onClick={(e) => onMoveUp(e.shiftKey)}
-            >
-              <ChevronGlyph up />
-            </RowAction>
-          )}
-          {onMoveDown && (
-            <RowAction
-              label={`${moveDownLabel} (Shift: to back)`}
-              disabled={disabled || !canMoveDown}
-              onClick={(e) => onMoveDown(e.shiftKey)}
-            >
-              <ChevronGlyph up={false} />
-            </RowAction>
-          )}
-          {/* Duplicate then delete; delete stays rightmost, where it has
-              always been. Reselect rows dropped both the d-pad and Duplicate
-              for the canvas action bar (ShapeActionsOverlay); Layers keeps
-              its Duplicate. */}
-          {onDuplicate && (
-            <RowAction
-              icon={Copy}
-              label={duplicateLabel}
-              disabled={disabled}
-              onClick={onDuplicate}
-            />
-          )}
-          {onDelete && (
-            <RowAction
-              icon={DeleteGlyph}
-              label={deleteLabel}
-              disabled={disabled}
-              onClick={onDelete}
-            />
-          )}
+      </>
+    );
+    const rowActions = (
+      <div className="row-actions">
+        {actions}
+        {onMoveUp && (
+          <RowAction
+            label={`${moveUpLabel} (Shift: to front)`}
+            disabled={disabled || !canMoveUp}
+            onClick={(e) => onMoveUp(e.shiftKey)}
+          >
+            <ChevronGlyph up />
+          </RowAction>
+        )}
+        {onMoveDown && (
+          <RowAction
+            label={`${moveDownLabel} (Shift: to back)`}
+            disabled={disabled || !canMoveDown}
+            onClick={(e) => onMoveDown(e.shiftKey)}
+          >
+            <ChevronGlyph up={false} />
+          </RowAction>
+        )}
+        {/* Duplicate then delete; delete stays rightmost, where it has
+            always been. Reselect rows dropped both the d-pad and Duplicate
+            for the canvas action bar (ShapeActionsOverlay); Layers keeps
+            its Duplicate. */}
+        {onDuplicate && (
+          <RowAction
+            icon={Copy}
+            label={duplicateLabel}
+            disabled={disabled}
+            onClick={onDuplicate}
+          />
+        )}
+        {onDelete && (
+          <RowAction
+            icon={DeleteGlyph}
+            label={deleteLabel}
+            disabled={disabled}
+            onClick={onDelete}
+          />
+        )}
+      </div>
+    );
+
+    if (split) {
+      // The click stays on the row, so its padding opens it as before; a
+      // click on the button bubbles here once, and the ✕ stops its own.
+      const { onClick, ...keyboard } = buttonProps;
+      return (
+        <div className={rowClass} onClick={onClick}>
+          <div ref={ref} {...(editing ? {} : keyboard)} className="reselect-bar-main">
+            {content}
+          </div>
+          {rowActions}
+          {children}
         </div>
+      );
+    }
+    return (
+      <div ref={ref} {...buttonProps} className={rowClass}>
+        {content}
+        {rowActions}
         {children}
       </div>
     );

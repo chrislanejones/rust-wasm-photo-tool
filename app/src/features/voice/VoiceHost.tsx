@@ -32,6 +32,7 @@ import { useUIStore } from "@/stores/useUIStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { usePreferences } from "@/lib/preferences";
 import { useBreakpoint } from "@/lib/useBreakpoint";
+import { ownsEnter, ownsEscape } from "@/lib/ownsKeys";
 import { holdsTabClaim, subscribeTabClaim } from "@/lib/sync/leader";
 import {
   matchVoiceCommand,
@@ -375,7 +376,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       // Enter is the yes. Escape is the tool's own close (closeVoice), which
       // is a no in this state too.
       const onKey = (e: KeyboardEvent) => {
-        if (e.key !== "Enter") return;
+        // On a Review control Enter is that control's press, never this yes.
+        if (e.key !== "Enter" || ownsEnter(e.target)) return;
         e.preventDefault();
         e.stopPropagation();
         finishConfirm(true);
@@ -535,6 +537,9 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || useVoiceStore.getState().helpOpen) return;
+      // Pressed inside the Review chooser, it closes the chooser; the bubble
+      // stays for the next one.
+      if (ownsEscape(e.target)) return;
       e.preventDefault();
       e.stopPropagation();
       closeVoice();

@@ -287,7 +287,13 @@ function ShapeCornerRadius({ shape, settings, onChange }: ShapeProps) {
             how="hold"
             active={alt || corner !== null}
             onClick={() => setPinned((p) => !p)}
-            aria-label={`Corner Radius: one corner at a time. ${corner !== null ? ALT_HINT_ONE : ALT_HINT_ALL}, or click here.`}
+            // The name holds the words shown: "One corner", or once a corner is
+            // picked, its name (axe label-content-name-mismatch).
+            aria-label={
+              corner !== null
+                ? `Corner Radius: ${names[corner]}, one corner at a time. ${ALT_HINT_ONE}, or click here.`
+                : `Corner Radius: one corner at a time. ${ALT_HINT_ALL}, or click here.`
+            }
           >
             {corner !== null ? names[corner] : "One corner"}
           </RowModeButton>

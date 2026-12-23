@@ -116,13 +116,13 @@ export function useHistory(engine: EngineCore) {
   // moved, and an un-awaited Promise would be a truthy trap.
   const restoreBranch = useCallback(
     async (id: number) => {
-      if (isPhotoSwitching() || textEditSpent()) return;
-      if (await toolRef.current?.restore_history_branch(id)) {
-        flushToCanvas();
-        syncState();
-        broadcastAnnotationsChanged();
-        await refreshSelectionMask();
-      }
+      if (isPhotoSwitching() || textEditSpent()) return false;
+      if (!(await toolRef.current?.restore_history_branch(id))) return false;
+      flushToCanvas();
+      syncState();
+      broadcastAnnotationsChanged();
+      await refreshSelectionMask();
+      return true;
     },
     [toolRef, flushToCanvas, syncState, broadcastAnnotationsChanged, refreshSelectionMask],
   );
@@ -130,8 +130,10 @@ export function useHistory(engine: EngineCore) {
   /** Forget one branch. Only the list changes, so this syncs and stops. */
   const deleteBranch = useCallback(
     async (id: number) => {
-      if (isPhotoSwitching()) return;
-      if (await toolRef.current?.delete_history_branch(id)) syncState();
+      if (isPhotoSwitching()) return false;
+      if (!(await toolRef.current?.delete_history_branch(id))) return false;
+      syncState();
+      return true;
     },
     [toolRef, syncState],
   );

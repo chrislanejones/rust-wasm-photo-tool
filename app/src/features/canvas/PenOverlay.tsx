@@ -3,6 +3,7 @@ import { StrokeLeash, getStrokeLeash, NO_LEASH } from "@/lib/strokeLeash";
 import { useToolStore } from "@/stores/useToolStore";
 import { alphaOf } from "@/lib/colors";
 import { inModal } from "@/lib/inModal";
+import { layoutOnly, ownsEnter } from "@/lib/ownsKeys";
 import { usePenSession } from "./penSession";
 import type { Anchor, Pt } from "./penPath";
 import { serialize, deserialize, runExclusive, resolveHit } from "./penPath";
@@ -396,6 +397,7 @@ export function PenOverlay({
       // follows the same rule.
       if (e.defaultPrevented) return;
       if (e.key === "Enter") {
+        if (ownsEnter(e.target)) return; // a Review control's own Enter
         // Closes the loop AND keeps it selected, so the panel's color and
         // Background controls are pointing at the path you just drew.
         e.preventDefault();
@@ -481,7 +483,7 @@ export function PenOverlay({
     const onDown = (e: PointerEvent) => {
       if (!canvasEl) return;
       const target = e.target as Element | null;
-      if (target?.closest?.("[data-pen-keep-selection]")) return;
+      if (target?.closest?.("[data-pen-keep-selection]") || layoutOnly(target)) return;
       const r = canvasEl.getBoundingClientRect();
       const inside =
         e.clientX >= r.left &&

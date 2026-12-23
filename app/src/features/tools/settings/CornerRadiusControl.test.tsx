@@ -111,16 +111,37 @@ it("the slider's description carries the Alt hint", () => {
 it("'One corner · Alt' under the track opens the corners without the key; a pick closes them", () => {
   renderControl("rect");
   const one = screen.getByRole("button", { name: /^Corner Radius: one corner at a time/ });
-  expect(one.textContent).toBe("One cornerAlt");
+  expect(one.textContent).toBe("One corner");
+  expect(one.querySelector("kbd")?.getAttribute("data-key")).toBe("Alt");
   expect(one.getAttribute("aria-pressed")).toBe("false");
   fireEvent.click(one);
   expect(screen.getByRole("radiogroup", { name: "Corner" })).toBeTruthy();
   fireEvent.click(screen.getByRole("radio", { name: "Top Right, 24 px" }));
   expect(screen.queryByRole("radiogroup", { name: "Corner" })).toBeNull();
-  // The small print now names the corner being edited, lit.
-  const lit = screen.getByRole("button", { name: /^Corner Radius: one corner at a time/ });
-  expect(lit.textContent).toBe("Top RightAlt");
+  // The small print now names the corner being edited, lit, and so does its name.
+  const lit = screen.getByRole("button", { name: /^Corner Radius: Top Right, one corner at a time/ });
+  expect(lit.textContent).toBe("Top Right");
+  expect(lit.querySelector("kbd")?.getAttribute("data-key")).toBe("Alt");
   expect(lit.getAttribute("aria-pressed")).toBe("true");
+});
+
+// Its name holds the words it shows, picked or not (axe
+// label-content-name-mismatch, 12-22-2026): once a corner is picked the small
+// print reads "Top Right", and the name used to stay "one corner at a time".
+it("the small print's name holds its words, before and after a corner is picked", () => {
+  renderControl("rect");
+  const small = () => screen.getByRole("button", { name: /^Corner Radius: / });
+  const holdsWords = () => {
+    const b = small();
+    return (b.getAttribute("aria-label") ?? "").toLowerCase().includes((b.textContent ?? "").toLowerCase());
+  };
+  expect(small().textContent).toBe("One corner");
+  expect(holdsWords()).toBe(true);
+  fireEvent.click(small());
+  fireEvent.click(screen.getByRole("radio", { name: "Top Right, 24 px" }));
+  expect(small().textContent).toBe("Top Right");
+  expect(small().getAttribute("aria-label")).toMatch(/^Corner Radius: Top Right, one corner at a time\. /);
+  expect(holdsWords()).toBe(true);
 });
 
 it("Escape closes corners opened by a click", () => {

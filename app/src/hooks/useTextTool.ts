@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTextBoxStore } from "@/stores/useTextBoxStore";
 import { registerAnnotationCommit } from "@/lib/annotationEdits";
+import { layoutOnly } from "@/lib/ownsKeys";
 import type { ImageHorseTool } from "stamp_tool";
 import type { ToolSettings } from "@/lib/types";
 import { parseColorSync, warmColorParser } from "@/lib/colorParser";
@@ -984,7 +985,7 @@ export function useTextTool({
       // 1. The textarea itself.
       if (textareaRef.current && textareaRef.current.contains(target)) return;
       // 2. The right-side TextSettings panel.
-      if (target.closest("[data-text-panel]")) return;
+      if (target.closest("[data-text-panel]") || layoutOnly(target)) return;
       // 3. The text-input overlay (handles, dashed border, etc).
       if (target.closest("[data-text-overlay]")) return;
       // `void`: a DOM pointerdown listener cannot await.

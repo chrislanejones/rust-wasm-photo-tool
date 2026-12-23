@@ -9,8 +9,9 @@
 // so a click has to reach the session hook with the right object, and the row
 // has to say what the CURRENT mode will do to it.
 //
-// The section starts CLOSED, so every case opens it first — which is itself the
-// assertion that the fifth toggle exists and is wired.
+// Review starts with no sections, so every case adds Combine through the
+// picker first — which is itself the assertion that the fifth choice exists
+// and is wired.
 //
 // jsdom + zustand: a store change does not re-render a mounted component here,
 // so each case sets the store BEFORE a fresh render.
@@ -22,6 +23,7 @@ import { ReviewPanel, type ReselectObject } from "./ReviewPanel";
 import { useToolStore } from "@/stores/useToolStore";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CLEAN_UP } from "@/lib/selectionRefine";
+import { useReviewLayoutStore } from "./reviewLayout";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -87,8 +89,11 @@ function named(name: string): HTMLButtonElement {
   return b as HTMLButtonElement;
 }
 
-/** Open the Combine section (it starts closed) and return the panel text. */
+/** ＋ Add section → Combine, unless it is already open: the layout is kept
+ *  for the session, so a remount finds Combine where it was left. */
 function openCombine(): void {
+  if (container.querySelector('[data-section="combine"]')) return;
+  act(() => named("Add section").click());
   act(() => named("Combine").click());
 }
 
@@ -104,6 +109,7 @@ function row(label: string): HTMLElement {
 const text = () => container.textContent ?? "";
 
 beforeEach(() => {
+  useReviewLayoutStore.getState().reset();
   useToolStore.setState({
     selectionCombine: 0,
     selectionCoverage: null,
@@ -121,37 +127,39 @@ afterEach(() => {
   container.remove();
 });
 
-describe("the Combine toggle", () => {
-  it("is the fifth section and starts closed", () => {
+describe("the Combine choice", () => {
+  const FIVE = ["History", "Layers", "Reselect", "Histogram", "Combine"];
+
+  it("is the last of the five choices, and nothing is open on first use", () => {
     render();
-    // All five toggles exist…
-    for (const n of ["History", "Layers", "Reselect", "Histogram", "Combine"]) {
-      expect(() => named(n), n).not.toThrow();
-    }
-    // …and Combine is LAST, after Histogram. Order is the ask ("another toggle
-    // after the histogram icon"), and a toggle row is the one place where the
-    // order is the whole affordance.
-    const labels = [...container.querySelectorAll("button")]
-      .map((b) => b.getAttribute("aria-label"))
-      .filter((l): l is string =>
-        ["History", "Layers", "Reselect", "Histogram", "Combine"].includes(l ?? ""),
-      );
-    expect(labels).toEqual(["History", "Layers", "Reselect", "Histogram", "Combine"]);
-    // Closed: the toggle is not pressed and the strip is not rendered.
-    expect(named("Combine").getAttribute("aria-pressed")).toBe("false");
+    // Empty start: no section, so no strip.
     expect(() => named("New selection")).toThrow();
+    act(() => named("Add section").click());
+    // Combine is LAST, after Histogram, in the picker's fixed order.
+    const labels = [...container.querySelectorAll<HTMLButtonElement>(".review-choice")].map(
+      (b) => b.getAttribute("aria-label"),
+    );
+    expect(labels).toEqual(FIVE);
+    act(() => named("Combine").click());
+    expect(() => named("New selection")).not.toThrow();
   });
 
-  it("opens the section — and the three-open cap evicts Reselect, not Combine", () => {
-    // History / Layers / Reselect are open on first render, which is the cap.
-    // Reselect is the designated victim, so Combine actually opens rather than
-    // being refused — the behaviour the existing eviction rule already had for
-    // Histogram, now with a fifth toggle asking for the slot.
+  it("never evicts: with three sections open, Combine cannot be added at all", () => {
+    useReviewLayoutStore.setState({
+      layout: { sections: ["history", "layers", "reselect"], picking: false },
+    });
     render();
-    openCombine();
-    expect(named("Combine").getAttribute("aria-pressed")).toBe("true");
-    expect(named("Reselect").getAttribute("aria-pressed")).toBe("false");
-    expect(() => named("New selection")).not.toThrow();
+    const add = named("Add section");
+    expect(add.getAttribute("aria-disabled")).toBe("true");
+    act(() => add.click());
+    // No picker, no Combine, and all three are still there.
+    expect(container.querySelector(".review-choice")).toBeNull();
+    expect(() => named("New selection")).toThrow();
+    expect(useReviewLayoutStore.getState().layout.sections).toEqual([
+      "history",
+      "layers",
+      "reselect",
+    ]);
   });
 });
 

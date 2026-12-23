@@ -35,6 +35,14 @@ when Chris chose to fix those first. All but the benchmark row are Beta-only
 | `editArchive.budget.test.ts` reuses one wasm instance across cases (`initSync` returns the first), so later cases' memory is cumulative | the opt-in 24 MP benchmark | A distinct module tag per case, or one process per case |
 | `time-machine-rollback.spec.ts` step 4 can reopen the injected archive instead of a record v10.3 wrote | `e2e/archive/time-machine-rollback.spec.ts:299` | A distinguishing edit in v10.3, then wait for it in IndexedDB |
 
+## OPEN — four specs drop a file without checking anyone is listening (filed 12-21-2026)
+
+The cause of the `heic-import.spec.ts` "decoded once" flake, fixed on `test/heic-decoded-once-wait`:
+a synthetic drop sent before the editor's drop listener is up goes nowhere. `ihorse-night2`,
+`layered-open-switch`, `ora-layers` and `psd` send their drops the same way. None has been seen to
+fail for it. Needs: move that spec's `windowTakesFileDrops()` to a shared helper and call it before
+each drop.
+
 ## FIXED 12-21-2026 (`claude/trusting-brahmagupta-e8nhhf`) — Export does not hold on to the photo it was handed (filed 12-21-2026)
 
 Fixed, red tests first (`useExportActions.test.tsx`, 4 fail on the old code):
@@ -107,6 +115,20 @@ its libheif context, a copy of the whole file, on the worker's heap for the
 rest of the session; it is freed now (`heicCodec.test.ts`, 517,248 B kept
 after 20 decodes → 0).
 
+## OPEN — `heic-import.spec.ts` "decoded once" can drop its drop under full-suite load (filed 12-20-2026)
+
+Seen once, in the L3 gate on `feat/time-machine` (#698): 549 of 550 passed, and
+`heic-import.spec.ts:128` timed out after 60 s waiting for "Add Image to Gallery"
+after its synthetic drop. The dialog never opened. The same spec passed 3 of 3 on
+its own on that branch, and once in the v10.6 QC (`qc/1220`). Nothing in #698
+touches import or drop.
+
+The likely cause is the test, not the app. It dispatches `dragenter`/`dragover`/`drop`
+on `window` as soon as the first photo is stored, with no wait on anything that
+shows the drop listener is ready. Under load the drop can land before it is.
+Needs: a wait on state that says the listener is ready, then a red-first
+reproduction under CPU load (ADR-121). No retries, no longer timeout.
+
 ## FIXED 12-16-2026 (`claude/layered-open-switch-17974447186274`) — a layered open can lose its layers if another photo is picked mid-open (filed 12-16-2026)
 
 CodeRabbit on #648, a major finding, in the shared funnel
@@ -135,6 +157,89 @@ showed "Loading" for good. The open's load replaced the engine's document
 under the switch's read of the outgoing photo, and the switch dropped that
 superseded error as if a newer switch had won. It now goes on to load the
 pick (`useImageSession`, "OUTGOING GONE").
+
+## FIXED 12-22-2026 (`fix/settings-lists-a11y`) — the layer rename box runs under the row's buttons (filed 12-22-2026)
+
+Seen in the screenshots for the Layers list fix below, and the same before
+it. Double-click or F2 on a layer name, and the rename box's outline reached
+past the name and under the eye, arrows and merge buttons, which sat on top
+of it: its right edge was 81 px past the first button's left at 1440 × 900.
+`.layer-rename-input` had `flex: 1`, but its parent `.history-index` isn't a
+flex container, so the input kept its default width. It is now
+`width: 100%` with `box-sizing: border-box`: it fills the name's space and
+stops there (`docs/day-logs/2026-12-22/layers-list-a11y-renaming.png`).
+Guarded in `e2e/layers-list-a11y.spec.ts`: the box's right edge is at or
+before the first button's left, and the box is wider than 60 px. Red before
+the fix.
+
+## FIXED 12-22-2026 (`fix/settings-lists-a11y`) — the Layers list fails axe (filed 12-22-2026)
+
+axe 4.14.1 on the Review panel's Layers list, three layers, light and dark
+(`e2e/archive/layers-list-a11y.spec.ts`):
+
+| Rule | Where | Fix |
+| --- | --- | --- |
+| `nested-interactive` | every row: eye, up, down, merge down, duplicate, delete, and the active row's opacity slider, all inside the row's button | `ReselectBar` `split`: they sit beside the row's button |
+| `color-contrast` | every inactive layer's name: 2.07:1 light, 2.73:1 dark | Inactive layers were typed `"redo"`, a deliberate dim. They are now `"undo"`, full strength. The active layer keeps its accent outline and its slider |
+| (rename) | the rename box sat inside the row's button | New `ReselectBar` `editing`: while a row is renamed, its inner part is not a button (no role, tab stop or keys). Focus returns to it on Enter or Escape as before |
+
+Guarded by `e2e/layers-list-a11y.spec.ts` (no control inside a row's button;
+the faintest layer name ≥ 4.5:1 in both themes; the rename box in no button,
+and focus back on the renamed row's button after Enter) and
+`reselect-bar.split.test.tsx`. All red before the fix except the focus
+check, which guards behavior that already worked. The archive spec expects
+zero on the list and the section, in both themes and mid-rename.
+
+## FIXED 12-22-2026 (`fix/settings-lists-a11y`) — Corner Radius: once a corner is picked, its button's name doesn't say which (filed 12-21-2026)
+
+Found fixing the swatch-row buttons below (same `RowModeButton`). Once a
+corner was picked, the small print under the Corner Radius track read "Top
+Right · Alt", but its name stayed "Corner Radius: one corner at a time. …",
+so the visible words weren't in it (axe `label-content-name-mismatch`,
+confirmed in the browser on the picked state only). The name is now
+"Corner Radius: Top Right, one corner at a time. …" once a corner is picked,
+and unchanged before. Every spec that finds the button before a pick still
+does. Guarded by a unit test (the name holds the words, before and after a
+pick; red before the fix) and the hand-run
+`e2e/archive/settings-lists-a11y.spec.ts`: zero on the button, both states,
+light and dark, and nothing on the Shapes panel either.
+
+## FIXED 12-21-2026 (`fix/settings-lists-a11y`) — the Guides and Recent Colors lists fail axe (filed 12-21-2026)
+
+axe 4.14.1 (`e2e/archive/settings-lists-a11y.spec.ts`), two rows in each, light
+and dark. Both lists failed the same two rules as the History list did:
+
+| Rule | Where | Fix |
+| --- | --- | --- |
+| `nested-interactive` | every row: the ✕ ("Delete guide", "Forget this color") inside the row's button | `ReselectBar` `split`, as History and the Time Machine |
+| `color-contrast` | every unselected row: 2.07:1 light, 2.73:1 dark | Neither list set `type`, so every row got the "redo" default and its 0.45 fade. Both now pass `type="undo"`: full strength. The selected row still has its accent ring and raised fill |
+| `label-content-name-mismatch` | the Guides panel's "Opacity 100% · Alt" and "Tints & Shades · Ctrl" (every swatch row's, `ColorSwatchGrid`) | axe counts the `aria-hidden` key hint as visible words. `RowModeButton` now draws the key from `data-key` in CSS, and Tints & Shades is named "<row> Tints & Shades" (it was "tints and shades") |
+
+Guarded by `e2e/settings-lists-a11y.spec.ts` (no nested button; the faintest
+row label ≥ 4.5:1 in both themes, read as painted with the row's opacity) and
+the unit tests for the swatch rows and Corner Radius. The archive spec now
+expects zero on both lists and both panels. Screenshots:
+`docs/day-logs/2026-12-21/settings-lists-a11y-*.png`.
+
+## FIXED 12-21-2026 (`feat/tm-list-a11y`) — the linear History list fails two axe rules (filed 12-20-2026)
+
+Found running axe (4.14.1) on the History section for the Time Machine list.
+The Time Machine list was clean; master's linear list above it was not:
+
+| Rule | Where | Fix |
+| --- | --- | --- |
+| `nested-interactive` | every undo row: a `role="button"` with its ✕ ("Delete entry") inside | The History rows use `ReselectBar`'s `split`, as the Time Machine does: the ✕ sits beside the row's button. No spec found rows by the old combined name |
+| `color-contrast` | the "Current State" label: `--accent` as text, 2.8:1 on the light row (`#c98f3f` on `#ffffff`) | `--primary-strong` (`#7d5927`, 6.3:1; dark unchanged, `#fcdfc2`, 11.1:1) |
+
+The odd dark reading (1.27:1 once, nothing the next run) was the check, not
+the app: rows fade their colors (`transition: all 0.12s`), and axe ran mid-fade
+right after the theme switch. Both checks now wait until the section has no
+running animation. Guarded by `e2e/history-list-a11y.spec.ts` (no nested
+button; ≥ 4.5:1 in both themes), and the hand-run
+`e2e/archive/tm-list-a11y.spec.ts` now expects zero on the whole section.
+
+Left as they were: `TransformCropSettings` and `LayerSettings` reuse the
+`history-list` class with their own rows; axe was not run on them.
 
 ## OPEN — the old tool screenshots are still on the tool pages and the timeline (filed 12-16-2026)
 

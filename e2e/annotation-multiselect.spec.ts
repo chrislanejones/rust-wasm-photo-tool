@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { join } from "node:path";
 import { installAnnotationProbe, screenPoint, stillScreenPoints } from "./annotation-benchmark-harness";
 import { findCallouts, type CalloutShape, type CalloutText } from "../app/src/lib/callouts";
+import { openReviewSections } from "./reviewSections";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Multi-select (Night 10-22, §2), through the real UI and a real mouse:
@@ -92,9 +93,24 @@ async function createTool(page: Page, name: string) {
   await page.getByRole("button", { name, exact: true }).first().click();
 }
 
+/** Wait until the app itself has read the seeded objects. `seed` puts them in
+ *  the engine behind the app's back, and the app only reads them, async, once
+ *  an annotation tool opens. A canvas press that beat that read hit nothing,
+ *  and the bar never came (the likely red on master CI, 12-22-2026). Ctrl+A picks what
+ *  the app has read, so the bar counting every object says it is ready;
+ *  Escape lets them go. Call it with an annotation tool open, nothing picked. */
+async function appHasObjects(page: Page) {
+  const { shapes, texts } = await layer(page);
+  await key(page, "Control+a");
+  await expect(bar(page)).toContainText(`${shapes.length + texts.length} selected`);
+  await key(page, "Escape");
+  await expect(bar(page)).toHaveCount(0);
+}
+
 /** Drag a marquee over canvas rect (x0,y0)-(x1,y1) with Select objects. */
 async function marquee(page: Page, x0: number, y0: number, x1: number, y1: number) {
   await createTool(page, "Select objects");
+  await appHasObjects(page);
   const a = await screenPoint(page, x0, y0);
   const b = await screenPoint(page, x1, y1);
   await page.mouse.move(a.x, a.y);
@@ -162,6 +178,7 @@ test("Shift-click three shapes, drag one: all three move, one Ctrl+Z puts them b
   await open(page);
   const ids = await seed(page, [{ rect: [100, 100, 120, 80] }, { rect: [400, 120, 100, 100] }, { rect: [700, 300, 80, 120] }]);
   await createTool(page, "Shapes");
+  await appHasObjects(page);
   for (const at of [{ x: 100, y: 140 }, { x: 400, y: 170 }, { x: 700, y: 360 }]) {
     const p = await screenPoint(page, at.x, at.y);
     await page.keyboard.down("Shift");
@@ -331,7 +348,7 @@ test("Shift-click rows in the Reselect list: checks, a screen-reader 'selected',
   await expect.poll(() => layer(page).then((l) => l.shapes[0].x0)).toBe(101);
   await key(page, "Escape");
   await expect(bar(page)).toHaveCount(0);
-  await page.getByRole("button", { name: "Review", exact: true }).first().click();
+  await openReviewSections(page, "Reselect");
   const row = (n: number) => page.getByTitle(`Reselect Square #${n}`, { exact: true });
   await expect(row(1)).toBeVisible();
   await row(1).click({ modifiers: ["Shift"] });
@@ -346,12 +363,35 @@ test("Shift-click rows in the Reselect list: checks, a screen-reader 'selected',
   await expect(row(1).locator('input[type="checkbox"]')).toHaveCount(0);
 });
 
+test("Escape in the Review chooser closes the chooser and keeps the picked objects", async ({ page }) => {
+  await open(page);
+  await seed(page, [{ rect: [100, 100, 80, 80] }, { rect: [300, 100, 80, 80] }]);
+  await createTool(page, "Select objects");
+  await key(page, "Control+a");
+  await expect(bar(page)).toContainText("2 selected");
+  await openReviewSections(page);
+  const review = page.getByRole("complementary", { name: "Review" });
+  await review.getByRole("button", { name: "Add section", exact: true }).click();
+  const chooser = review.locator(".review-picker");
+  await expect(chooser.getByRole("button", { name: "History", exact: true })).toBeFocused();
+  // One Escape: the chooser goes, focus returns to Add section, the
+  // selection stays. The canvas's own capture-phase Escape yields to it.
+  await page.keyboard.press("Escape");
+  await expect(chooser).toHaveCount(0);
+  await expect(review.getByRole("button", { name: "Add section", exact: true })).toBeFocused();
+  await expect(bar(page)).toContainText("2 selected");
+  // The next Escape, outside the chooser, is the canvas's again.
+  await key(page, "Escape");
+  await expect(bar(page)).toHaveCount(0);
+});
+
 // ── Night 10-23: the three leftovers from #392 a person hits ────────────────
 
 test("Shift-click a second shape while one is open in the edit box: both picked, the box closes", async ({ page }) => {
   await open(page);
   const ids = await seed(page, [{ rect: [100, 100, 120, 80] }, { rect: [400, 120, 100, 100] }]);
   await createTool(page, "Shapes");
+  await appHasObjects(page);
   // Read each point once the canvas holds still: see the outline test below.
   const [a] = await stillScreenPoints(page, [{ x: 100, y: 140 }]); // the first frame's left edge
   await page.mouse.click(a.x, a.y);
@@ -369,6 +409,7 @@ test("an unfilled shape is picked by its outline, not its empty middle", async (
   await open(page);
   const [frame, inner] = await seed(page, [{ rect: [100, 100, 500, 400] }, { rect: [500, 380, 60, 60] }]);
   await createTool(page, "Select objects");
+  await appHasObjects(page);
   // Opening Create slides the canvas about 150 px over about 800 ms. A point
   // read mid-slide misses a 4 px outline, so this test went red on master CI
   // (11-29-2026). Read every point once the canvas has held still.
@@ -405,7 +446,7 @@ test("Shift-click a callout's pin row in Reselect: the whole callout, as on the 
   }).toBe(1);
   const l = await layer(page);
   const [callout] = findCallouts(l.shapes, l.texts);
-  await page.getByRole("button", { name: "Review", exact: true }).first().click();
+  await openReviewSections(page, "Reselect");
   const pinRow = page.getByTitle("Reselect Pin 1", { exact: true });
   await expect(pinRow).toBeVisible();
   await pinRow.click({ modifiers: ["Shift"] });

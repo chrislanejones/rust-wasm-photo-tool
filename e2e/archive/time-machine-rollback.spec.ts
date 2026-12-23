@@ -70,6 +70,14 @@ async function openReview(page: Page) {
   if ((await page.getByText("History", { exact: true }).count()) === 0) {
     await page.getByRole("button", { name: "Review", exact: true }).first().click();
   }
+  // Builds with add-and-close Review sections start empty: add History the
+  // way a user does. Older builds open it by default and have no such button.
+  const review = page.getByRole("complementary", { name: "Review" });
+  const add = review.getByRole("button", { name: "Add section", exact: true });
+  if ((await add.count()) > 0 && (await review.getByRole("heading", { name: "History", exact: true }).count()) === 0) {
+    await add.click();
+    await review.locator(".review-picker").getByRole("button", { name: "History", exact: true }).click();
+  }
   await expect(page.getByText("History", { exact: true }).first()).toBeVisible();
 }
 

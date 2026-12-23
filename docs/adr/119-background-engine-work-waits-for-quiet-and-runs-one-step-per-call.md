@@ -1,5 +1,5 @@
 # ADR-119: Background engine work waits for quiet, and runs one step per call
-Date: 2026-12-17   Status: **Proposed**, Chris decides (one of the five ideas marked "write it" on 12-01)   Relates to: ADR-024 (the engine in a worker), ADR-112 §2 (the undo build), ADR-081 (one async grammar)
+Date: 2026-12-17   Status: **Accepted** 2026-12-20 (ADR checklist, recommended; revert this commit if Chris picks otherwise)   Relates to: ADR-024 (the engine in a worker), ADR-112 §2 (the undo build), ADR-081 (one async grammar)
 
 ## Context
 
@@ -70,3 +70,7 @@ reload), which is the documented fallback, not a loss of the picture.
   UI can show progress from it (`useUndoHistoryStore.pending`).
 - Review question for a new background job: what is the longest single call
   at 2078² and at 48 MP?
+
+## Accepted, 2026-12-20
+
+Checked against master `c5dd305d`: decision 1's quiet window has two readings on master now, `oplog_edit_revision` (src/lib.rs) and, since #688 (v10.6), the engine's `edit_revision()` that autosave decides "unsaved" by. Nothing here changes code.

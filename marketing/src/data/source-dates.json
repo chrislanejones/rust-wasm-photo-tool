@@ -10,7 +10,7 @@
     "app/src/lib/perspectiveLayer.ts": "2026-12-05",
     "app/src/lib/useBreakpoint.ts": "2026-12-03",
     "app/src/stores/useUIStore.ts": "2026-10-30",
-    "docs/02-Architecture.md": "2026-11-23",
+    "docs/02-Architecture.md": "2026-12-22",
     "docs/15.1-Engine-Worker-Feasibility.md": "2026-11-23",
     "docs/21-Ihorse-Project-Format.md": "2026-12-15",
     "docs/adr/019-opt-in-precache-service-worker.md": "2026-07-19",
@@ -19,7 +19,7 @@
     "docs/adr/117-ihorse-is-the-native-project-file-a-zip-of-pngs-and-the-engines-own-json-without-history.md": "2026-12-18",
     "e2e/ihorse-roundtrip.spec.ts": "2026-12-15",
     "e2e/master-bar-appwide-row.spec.ts": "2026-12-09",
-    "e2e/perspective-vector.spec.ts": "2026-12-05",
+    "e2e/perspective-vector.spec.ts": "2026-12-22",
     "eslint.config.mjs": "2026-12-19",
     "marketing/src/components/FormatPage.tsx": "2026-12-16",
     "marketing/src/components/IhorseViewer.tsx": "2026-12-21",
@@ -43,7 +43,7 @@
     "marketing/src/pages/Blog.tsx": "2026-12-16",
     "marketing/src/pages/ComingSoon.tsx": "2026-12-16",
     "marketing/src/pages/Contact.tsx": "2026-12-16",
-    "marketing/src/pages/DesignSystem.tsx": "2026-12-21",
+    "marketing/src/pages/DesignSystem.tsx": "2026-12-22",
     "marketing/src/pages/Features.tsx": "2026-12-16",
     "marketing/src/pages/Home.tsx": "2026-12-21",
     "marketing/src/pages/Ihorse.tsx": "2026-12-16",
@@ -67,6 +67,6 @@
     "marketing/src/posts/save-the-work-not-the-picture.tsx": "2026-12-15",
     "marketing/src/posts/warp-the-layer-keep-the-words.tsx": "2026-12-05",
     "marketing/src/site/nav.ts": "2026-12-17",
-    "scripts/guardrails.sh": "2026-12-05"
+    "scripts/guardrails.sh": "2026-12-22"
   }
 }

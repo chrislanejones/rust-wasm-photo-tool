@@ -1,6 +1,7 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { join } from "node:path";
+import { openReviewSections } from "./reviewSections";
 import { installAnnotationProbe } from "./annotation-benchmark-harness";
 import { decodeCapture, type SavedEdit } from "../app/src/lib/editPersistence";
 import { decodeArchive, encodeArchive } from "../app/src/lib/editArchive";
@@ -50,9 +51,7 @@ async function undo(page: Page): Promise<void> {
 
 /** The Review panel holds the History section. */
 async function openReview(page: Page): Promise<void> {
-  if ((await page.getByText("History", { exact: true }).count()) === 0) {
-    await page.getByRole("button", { name: "Review", exact: true }).first().click();
-  }
+  await openReviewSections(page, "History");
   await expect(page.getByText("History", { exact: true }).first()).toBeVisible();
 }
 
@@ -151,9 +150,9 @@ test("ON: forgetting a timeline removes its row and leaves the photo alone", asy
   const showing = await pixels(page);
 
   await row.hover();
-  // Scoped to the ✕ itself: the row's own accessible name CONTAINS its
-  // actions' labels, so a loose match finds the row and travels instead.
-  await branchList(page).getByRole("button", { name: "Forget this timeline", exact: true }).first().click();
+  // Scoped to the ✕ itself, by its exact name: a loose match could find the
+  // row and travel instead.
+  await branchList(page).getByRole("button", { name: "Forget Branch 1", exact: true }).first().click();
 
   await expect(branchList(page)).toHaveCount(0);
   expect(await pixels(page), "forgetting a branch is not an edit").toBe(showing);
