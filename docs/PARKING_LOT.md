@@ -115,6 +115,20 @@ its libheif context, a copy of the whole file, on the worker's heap for the
 rest of the session; it is freed now (`heicCodec.test.ts`, 517,248 B kept
 after 20 decodes → 0).
 
+## OPEN — `heic-import.spec.ts` "decoded once" can drop its drop under full-suite load (filed 12-20-2026)
+
+Seen once, in the L3 gate on `feat/time-machine` (#698): 549 of 550 passed, and
+`heic-import.spec.ts:128` timed out after 60 s waiting for "Add Image to Gallery"
+after its synthetic drop. The dialog never opened. The same spec passed 3 of 3 on
+its own on that branch, and once in the v10.6 QC (`qc/1220`). Nothing in #698
+touches import or drop.
+
+The likely cause is the test, not the app. It dispatches `dragenter`/`dragover`/`drop`
+on `window` as soon as the first photo is stored, with no wait on anything that
+shows the drop listener is ready. Under load the drop can land before it is.
+Needs: a wait on state that says the listener is ready, then a red-first
+reproduction under CPU load (ADR-121). No retries, no longer timeout.
+
 ## FIXED 12-16-2026 (`claude/layered-open-switch-17974447186274`) — a layered open can lose its layers if another photo is picked mid-open (filed 12-16-2026)
 
 CodeRabbit on #648, a major finding, in the shared funnel
