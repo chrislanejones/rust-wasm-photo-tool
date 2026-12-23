@@ -1,4 +1,5 @@
 import { test, expect } from "./guard/test";
+import { dropFilesOnWindow } from "./fileDrops";
 import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -177,17 +178,7 @@ async function pickWhileOpening(page: Page, resize: boolean): Promise<void> {
     });
     observer.observe(gallery, { childList: true, subtree: true });
   });
-  const bytes = threeLayerOra();
-  await page.evaluate(
-    ({ b64 }) => {
-      const dt = new DataTransfer();
-      dt.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], "stack.ora"));
-      for (const type of ["dragenter", "dragover", "drop"]) {
-        window.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
-      }
-    },
-    { b64: Buffer.from(bytes).toString("base64") },
-  );
+  await dropFilesOnWindow(page, [{ name: "stack.ora", bytes: threeLayerOra() }]);
   if (resize) {
     await page.setViewportSize({ width: 1280, height: 650 });
     await page.waitForTimeout(150);
