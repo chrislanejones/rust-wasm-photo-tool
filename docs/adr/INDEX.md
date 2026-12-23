@@ -11,6 +11,10 @@ Numbers are sequential and permanent — a superseded ADR keeps its number
 and gains a `Superseded by ADR-NNN` status; it is never renumbered or
 deleted.
 
+> **Status audit (2026-12-23, against v10.10 / `7e42378b`):** the Drafts from
+> 080 to 104, each compared with the code, in groups Chris can accept in one
+> go: [AUDIT-2026-12-23.md](AUDIT-2026-12-23.md). No status was changed.
+
 > **Status audit (2026-07-09, against v7.8 / `d9960f6`):** every ADR
 > below was checked against actual git history and code (grep, not
 > assumption) — see each file's added status line for the evidence,
