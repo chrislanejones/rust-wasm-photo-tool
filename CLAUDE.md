@@ -27,6 +27,7 @@ not check it.
 | `marketing/src/data/commits.ts` | Never by hand: `node marketing/scripts/gen-trail-data.mjs` |
 | `docs/04-Features.md` | Only if a feature was added or changed |
 | `docs/PARKING_LOT.md` | Only if something was parked or finished |
+| `docs/day-logs/YYYY-MM-DD.md` | Every release: one file for each day since the last log that had master commits, by each commit's author time in Eastern time (not the Trail Log squares, which count a PR's own commits on their own days). Work up to midnight goes in that evening's file; work after midnight goes in the new day's. Add `-night` to the name when that day's file exists or an open PR edits it |
 
 `gen-trail-data.mjs` also rewrites `squash-prs.json`, `features.ts`,
 `source-dates.json` and `app/src/lib/celebrationStats.ts`: commit whichever
