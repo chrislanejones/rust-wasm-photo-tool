@@ -51,6 +51,22 @@ async function browserOffers(page: Page): Promise<void> {
   });
 }
 
+const offered = (page: Page) => page.evaluate(() => localStorage.getItem("ih_install_offered"));
+
+/** Longer than the note takes to look again (InstallHost, RETRY_MS). */
+const lookAgain = (page: Page) => page.waitForTimeout(2500);
+
+/** A device that has been here before and saved an edit. */
+const returning = (context: BrowserContext) => context.addInitScript(() => {
+  localStorage.setItem("ih_install_visits", "2");
+  localStorage.setItem("ih_install_edit_saved", "1");
+});
+
+const openPhoto = async (page: Page) => {
+  await page.locator('input[type="file"]').first().setInputFiles([join(__dirname, "fixtures", "checker.png")]);
+  await page.locator("canvas.main-canvas").waitFor({ state: "visible" });
+};
+
 const editSaved = (page: Page) => page.evaluate(() => localStorage.getItem("ih_install_edit_saved"));
 
 /** Open a photo, paint on it, and wait until the edit is on disk. */
@@ -88,12 +104,16 @@ test("the note comes once: not on a first visit, on the second with a saved edit
   const second = await visit(context);
   await second.getByRole("button", { name: /Resume editing/i }).click();
   await expect(second.getByText(NOTE)).toBeVisible();
+  expect(await offered(second), "showing it is what spends it").toBe("1");
   await second.getByRole("button", { name: "Not now" }).click();
   await expect(second.getByText(NOTE)).toHaveCount(0);
   await second.reload();
   await started(second);
   await browserOffers(second);
   await second.getByRole("button", { name: /Resume editing/i }).click();
+  await second.locator("canvas.main-canvas").waitFor({ state: "visible" });
+  await lookAgain(second);
+  await expect(second.getByText(NOTE), "a photo open, the browser willing, and no note").toHaveCount(0);
 
   // The Install row says the page heard the offer; the note still stays away.
   await second.getByRole("button", { name: /^Settings/ }).first().click();
@@ -108,10 +128,7 @@ test("the note comes once: not on a first visit, on the second with a saved edit
 });
 
 test("Install on the note opens the browser's own dialog", async ({ context }) => {
-  await context.addInitScript(() => {
-    localStorage.setItem("ih_install_visits", "2");
-    localStorage.setItem("ih_install_edit_saved", "1");
-  });
+  await returning(context);
   const page = await visit(context);
   await expect(page.getByText(NOTE), "nothing over the start surface").toHaveCount(0);
   await page.locator('input[type="file"]').first().setInputFiles([join(__dirname, "fixtures", "checker.png")]);
@@ -120,10 +137,7 @@ test("Install on the note opens the browser's own dialog", async ({ context }) =
 });
 
 test("a phone's width gets no note and no engine", async ({ context }) => {
-  await context.addInitScript(() => {
-    localStorage.setItem("ih_install_visits", "2");
-    localStorage.setItem("ih_install_edit_saved", "1");
-  });
+  await returning(context);
   const page = await context.newPage();
   const engine: string[] = [];
   page.on("request", (r) => { if (/stamp_tool|\.wasm(\?|$)/.test(r.url())) engine.push(r.url()); });
@@ -132,9 +146,28 @@ test("a phone's width gets no note and no engine", async ({ context }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Got it" }).click();
   await browserOffers(page);
-  // Longer than the note takes to look again (InstallHost, RETRY_MS).
-  await page.waitForTimeout(2500);
+  await lookAgain(page);
   await expect(page.getByText(NOTE)).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem("ih_install_offered")), "the one offer is not spent").toBeNull();
+  expect(await offered(page), "the one offer is not spent").toBeNull();
   expect(engine).toEqual([]);
+});
+
+test("with a photo open, only the width keeps the note away; a dialog takes it down", async ({ context }) => {
+  await returning(context);
+  const page = await context.newPage();
+  await offline(page);
+  await page.goto("/");
+  await started(page);
+  await openPhoto(page);
+  await page.setViewportSize({ width: 500, height: 800 });
+  await browserOffers(page);
+  await lookAgain(page);
+  await expect(page.getByText(NOTE)).toHaveCount(0);
+  expect(await offered(page), "the one offer is not spent").toBeNull();
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(page.getByText(NOTE), "nothing else was in the way").toBeVisible();
+  await page.getByRole("button", { name: /^Settings/ }).first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByText(NOTE), "never over a dialog").toHaveCount(0);
 });

@@ -70,6 +70,30 @@ describe("the install note", () => {
     expect(m.canInstall()).toBe(false);
   });
 
+  it("a tab this one opened is a visit of its own, and its reload is not another", async () => {
+    await visit();
+    // window.open copies the opener's session storage into the new tab.
+    const nav = vi.spyOn(performance, "getEntriesByType");
+    const as = (type: string) => nav.mockReturnValue([{ type } as unknown as PerformanceEntry]);
+    vi.stubGlobal("opener", {});
+    as("reload");
+    await load();
+    expect(localStorage.getItem("ih_install_visits"), "a reload").toBe("1");
+    as("navigate");
+    await load();
+    expect(localStorage.getItem("ih_install_visits"), "the new tab").toBe("2");
+    vi.unstubAllGlobals();
+    nav.mockRestore();
+  });
+
+  it("says whether the one offer could be marked as spent", async () => {
+    const m = await visit();
+    expect(m.noteOffered()).toBe(true);
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("QuotaExceededError"); });
+    expect(m.noteOffered()).toBe(false);
+    full.mockRestore();
+  });
+
   it("an installed app is not offered again", async () => {
     const m = await visit();
     offer();

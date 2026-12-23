@@ -32,13 +32,21 @@ const emit = () => listeners.forEach((l) => l());
 const read = (key: string): string | null => {
   try { return localStorage.getItem(key); } catch { return null; }
 };
-const write = (key: string, value: string): void => {
-  try { localStorage.setItem(key, value); } catch { /* not kept: see read */ }
+/** Whether it was kept. */
+const write = (key: string, value: string): boolean => {
+  try { localStorage.setItem(key, value); return true; } catch { return false; }
 };
+
+/** A tab another page opened starts with a COPY of that page's session storage,
+ *  the "counted" mark included. Its first load is still a visit; a reload isn't. */
+function openedByAPage(): boolean {
+  const nav = performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined;
+  return !!window.opener && nav?.type === "navigate";
+}
 
 function countVisit(): void {
   try {
-    if (sessionStorage.getItem(COUNTED)) return;
+    if (sessionStorage.getItem(COUNTED) && !openedByAPage()) return;
     sessionStorage.setItem(COUNTED, "1");
   } catch { return; }
   write(VISITS, String(Math.min(2, Number(read(VISITS) ?? 0) + 1)));
@@ -74,8 +82,9 @@ export function noteEditSaved(): void {
   emit();
 }
 
-/** The one note was shown (or is not needed any more). */
-export const noteOffered = (): void => write(OFFERED, "1");
+/** The one note is about to be shown (or is not needed any more). False when
+ *  that can't be kept: the note must then stay away, or it would come back. */
+export const noteOffered = (): boolean => write(OFFERED, "1");
 
 export const mayOfferInstall = (): boolean =>
   canInstall() && Number(read(VISITS) ?? 0) >= 2 && read(EDITED) !== null && read(OFFERED) === null;
