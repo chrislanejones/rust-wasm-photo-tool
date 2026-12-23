@@ -676,21 +676,30 @@ export function useEngineCore(
       const tool =
         toolRef.current ??
         (await withOplogUndo(await withHistoryForks(await createLiveEngine({ Tool, width: 1, height: 1 }))));
-      if ((await restoreOplog(tool, photoId)) !== "restored") return false;
+      // The marker moves the moment the document does, not after the branches:
+      // whatever fails below, no save writes this photo as the outgoing one.
+      const owned = () => {
+        toolRef.current = tool;
+        setEngineDocument(opts?.photoId ?? photoId);
+      };
+      if ((await restoreOplog(tool, photoId, owned)) !== "restored") return false;
       // The Time Machine (ADR-113 §3): the log is the main timeline, the saved
       // record the branches. Beta off, or no branches saved: nothing read.
       // Optional: a failed read opens the photo on the log alone, as with the
       // Beta off (`restoreBranchesOverLog` handles a branch that won't build).
       if (isHistoryForksEnabled()) {
+        let building = false;
         try {
           const saved = await loadPhotoEdit(opts?.photoId ?? photoId);
-          if (saved?.branches?.length) await restoreBranchesOverLog(tool, saved, decodePngToRgba);
+          building = Boolean(saved?.branches?.length);
+          if (saved && building) await restoreBranchesOverLog(tool, saved, decodePngToRgba);
         } catch (err) {
           logDiagnostic("WASM_ENGINE", `Time Machine: the saved branches could not be read (${err instanceof Error ? err.message : String(err)}); opening without them.`);
+          // It threw mid-build, so the live document may still be one of the
+          // record's steps: put the log's back, or let the saved edit open.
+          if (building && (await restoreOplog(tool, photoId, owned)) !== "restored") return false;
         }
       }
-      toolRef.current = tool;
-      setEngineDocument(opts?.photoId ?? photoId);
       sourcePosRef.current = null;
       flushToCanvas(); // resizes the canvas to the restored dimensions
       await syncState();

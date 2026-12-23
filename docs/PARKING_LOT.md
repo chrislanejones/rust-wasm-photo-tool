@@ -13,7 +13,32 @@ Drop the site copy and that test case together, or keep it as a second download.
 (`app/public/samples/`) is still Settings › Explore a sample project; whether that should become the
 nativity too is Chris's call.
 
-## OPEN — Time Machine restore: CodeRabbit's findings on #670 still open (filed 12-21-2026)
+## FIXED 12-23-2026 (`fix/tm-restore-review`) — Time Machine restore: CodeRabbit's findings on #670 (filed 12-21-2026)
+
+All seven, red tests first. The first four had one cause: the saved steps did
+not know which of the log's gestures they were. The engine now finds that out
+when it opens the photo, by comparing each step with the log's own replay
+(`src/log_history.rs`), so the record carries nothing new. Steps that are not
+the log's states give no branches, and the photo opens on the log alone.
+
+Left as it is: when the undo budget itself is full, the log's older states are
+not held as a branch is taken. Holding them would push out a branch or a step
+the user can see. That is what a live session past its budget does too.
+
+Seen on the way and NOT changed, because with the Beta off everything stays
+byte for byte master's. Read in the code, not reproduced:
+
+- With history forks off, after an op-log resume and one new edit, the History
+  list shows only the new row while Undo still counts the older steps, and a
+  click on a row counts from the wrong end (`history_labels`, `jump_to_history`).
+- With forks off and more gestures than snapshots, undo past the oldest
+  snapshot and then redo can skip states (`try_oplog_redo`).
+- With forks on, an edit made while undone past the oldest snapshot can hang
+  the abandoned steps on the wrong state.
+- `loadFromSaved` names the document's owner only at its end, the same kind of
+  window finding five closed for the op-log road.
+
+What follows is the report as filed.
 
 CodeRabbit's first full review of #670 (TM 3/3, head `e743e275`). Its three
 major findings were fixed in #670 before the merge: the op log no longer

@@ -585,3 +585,167 @@ fn an_abandoned_branch_restore_keeps_the_steps_and_anchors_no_branch() {
     assert_eq!(r.undo_count(), whole.undo_count(), "the undo steps stay");
     assert_eq!(r.redo_count(), whole.redo_count(), "the redo steps stay");
 }
+
+// ── A record that doesn't line up with the log (CodeRabbit on #670) ──────
+
+/// Every state a history can reach by undo, oldest first, live one last.
+#[cfg(feature = "tiles")]
+fn walk_down(t: &mut ImageHorseTool) -> Vec<Vec<u8>> {
+    let mut states = vec![t.get_image_data()];
+    while t.undo() {
+        states.push(t.get_image_data());
+    }
+    states.reverse();
+    states
+}
+
+/// Twelve strokes, the last one undone and painted again in another color:
+/// twelve steps of undo, and one branch off the eleventh state.
+#[cfg(feature = "tiles")]
+fn twelve_steps_and_a_branch() -> ImageHorseTool {
+    let mut t = ImageHorseTool::new(W, H);
+    t.set_history_forks(true);
+    t.set_oplog_undo(true);
+    t.load_image(&solid([100, 110, 120, 255]));
+    for i in 0..12 {
+        paint(
+            &mut t,
+            f64::from(i) + 2.0,
+            &format!("#{:02x}4020", 20 * i + 10),
+        );
+    }
+    assert!(t.undo());
+    paint(&mut t, 13.0, "#00ff00");
+    assert_eq!((t.undo_count(), t.history_branch_count()), (12, 1));
+    t
+}
+
+/// `f` as a record that kept only its newest `keep` undo steps, its branches
+/// still naming the steps they hang off.
+#[cfg(feature = "tiles")]
+fn capped(mut f: Frame3, keep: usize) -> Frame3 {
+    let dropped = f.undo.len() - keep;
+    f.undo.drain(..dropped);
+    for b in &mut f.branches {
+        if b.fork_kind == 0 {
+            b.fork_index -= dropped as u32;
+        }
+    }
+    f
+}
+
+/// A record saved just before a stroke that changes no pixel: the counts
+/// fit and the canvas matches, but its steps are one gesture behind the log.
+#[cfg(feature = "tiles")]
+#[test]
+fn a_record_from_before_a_pixel_neutral_stroke_is_not_taken_for_the_logs() {
+    let mut t = logged_forked_history();
+    assert!(t.redo());
+    let f = read_frame(&t.capture_state());
+    let before = t.get_image_data();
+    paint(&mut t, 4.0, "#0000ff"); // the last stroke again, over itself
+    assert_eq!(t.get_image_data(), before, "it changed no pixel");
+    assert_eq!(t.undo_count(), f.undo.len() + 1, "but it is a gesture");
+
+    let (mut r, _) = resume_from_log(&t, &f);
+    assert_eq!(r.history_labels(), log_only(&t, true).history_labels());
+    // The steps the next save writes are the log's, one for each gesture.
+    r.build_log_steps(u32::MAX);
+    let saved: Vec<_> = read_frame(&r.capture_state())
+        .undo
+        .iter()
+        .map(|s| rgba(&s.composite))
+        .collect();
+    let mut want = walk_down(&mut t);
+    want.pop();
+    assert!(saved == want, "each saved step is the log's state there");
+    // And one undo goes back exactly one gesture, on both.
+    assert!(r.undo());
+    assert_eq!(r.get_image_data(), before);
+    assert_eq!(r.undo_count(), want.len() - 1);
+}
+
+/// The History list names every step undo can reach, not only those the
+/// record kept.
+#[cfg(feature = "tiles")]
+#[test]
+fn a_capped_record_leaves_every_step_in_the_history_list() {
+    let mut t = twelve_steps_and_a_branch();
+    let f = capped(read_frame(&t.capture_state()), 5);
+    let (mut r, took) = resume_from_log(&t, &f);
+    assert!(took);
+    assert_eq!(r.history_branch_count(), 1);
+    assert_eq!(r.undo_count(), 12);
+    assert_eq!(r.history_labels(), t.history_labels());
+
+    // Past the record's steps and back: every state, none skipped, and the
+    // log still drives it.
+    let want = walk_down(&mut t);
+    assert!(walk_down(&mut r) == want, "undo reaches every state");
+    assert_eq!(r.history_labels(), t.history_labels(), "all of them redo");
+    for state in &want[1..] {
+        assert!(r.redo());
+        assert!(r.get_image_data() == *state, "redo skips none");
+    }
+    assert!(r.oplog_active());
+    // A row of the list is where its jump lands.
+    assert!(r.jump_to_history(2));
+    assert!(r.get_image_data() == want[2]);
+    assert!(r.jump_to_history(9));
+    assert!(r.get_image_data() == want[9]);
+}
+
+/// The save after the resume carries the older steps too.
+#[cfg(feature = "tiles")]
+#[test]
+fn the_save_after_a_capped_resume_carries_the_logs_older_steps() {
+    let t = twelve_steps_and_a_branch();
+    let full = read_frame(&t.capture_state());
+    let (r, _) = resume_from_log(&t, &capped(read_frame(&t.capture_state()), 5));
+    assert_eq!(r.log_steps_pending(), 7, "seven for the idle build");
+    r.build_log_steps(u32::MAX);
+    let f = read_frame(&r.capture_state());
+    assert_eq!(f.undo.len(), 12);
+    for (a, b) in f.undo.iter().zip(&full.undo) {
+        assert_eq!(rgba(&a.composite), rgba(&b.composite));
+    }
+    let fork = |f: &Frame3| (f.branches[0].fork_kind, f.branches[0].fork_index);
+    assert_eq!(fork(&f), fork(&full), "the branch hangs off the same step");
+}
+
+/// Taking a restored branch keeps the states only the log had: the
+/// timeline you left still has all of them after another reload.
+#[cfg(feature = "tiles")]
+#[test]
+fn taking_a_branch_after_a_capped_resume_keeps_the_logs_older_states() {
+    let t = twelve_steps_and_a_branch();
+    let f = capped(read_frame(&t.capture_state()), 5);
+    let want = walk_down(&mut log_only(&t, true));
+    let (mut r, _) = resume_from_log(&t, &f);
+    let id = branch_ids(&r)[0];
+    assert!(r.restore_history_branch(id));
+    // The reload: no log now, so everything comes from the record.
+    let mut back = restore(&read_frame(&r.capture_state()), |_| {});
+    let left = branch_ids(&back)[0];
+    assert!(back.restore_history_branch(left));
+    assert!(
+        walk_down(&mut back) == want,
+        "all twelve states and the live one"
+    );
+}
+
+/// With no room in the undo budget the older states are left behind, and
+/// nothing already held is pushed out for them.
+#[cfg(feature = "tiles")]
+#[test]
+fn older_states_never_push_a_branch_or_a_step_out_of_the_budget() {
+    let t = twelve_steps_and_a_branch();
+    let f = capped(read_frame(&t.capture_state()), 5);
+    let (mut r, _) = resume_from_log(&t, &f);
+    // Five steps, the branch, and room for two more.
+    r.hist.max_bytes = (W * H * 4) as usize * 8;
+    let id = branch_ids(&r)[0];
+    assert!(r.restore_history_branch(id));
+    assert_eq!(r.history_branch_count(), 1, "the timeline we left is held");
+    assert_eq!(r.undo_snapshot_count(), 7, "the five, and the two that fit");
+}

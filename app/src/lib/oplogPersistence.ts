@@ -772,7 +772,13 @@ let warnedRestoreFailure = false;
  *  op log. "none" = nothing persisted (or flag off) — use the working-copy
  *  path as always. "failed" = data present but invalid — ALSO fall back
  *  (the op log is new truth, the old path is the safety net; ADR-006). */
-export async function restoreOplog(tool: object, photoId: string): Promise<OplogRestoreResult> {
+export async function restoreOplog(
+  tool: object,
+  photoId: string,
+  /** Called the moment the engine's document is `photoId`'s, before anything
+   *  else that can fail. */
+  onReplaced?: () => void,
+): Promise<OplogRestoreResult> {
   if (!isOplogPersistenceEnabled() || !hasPersistExports(tool)) return "none";
   try {
     const m = await db.oplogManifests.get(photoId);
@@ -851,6 +857,7 @@ export async function restoreOplog(tool: object, photoId: string): Promise<Oplog
       ok = await tool.oplog_restore(baseRgba, base.width, base.height, annotations, frames, cursor);
     }
     if (!ok) throw new Error("engine rejected the persisted log");
+    onReplaced?.();
     // The engine now holds exactly the persisted log ⇒ bind it, so the next
     // save appends its delta. The generation is read back from the ENGINE
     // (a rebuilt log restarts at 0 — see ops.rs `with_base`), not from the
