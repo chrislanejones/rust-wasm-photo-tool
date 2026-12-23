@@ -50,6 +50,13 @@ describe("placePhotoNav", () => {
     expect(placePhotoNav(stage({ blocked })).mode).not.toBe("gutter");
   });
 
+  it("the rulers belong to the photo: their strip is kept clear, whichever photo is open", () => {
+    // 3:2 leaves 62px on the left, and the 20px ruler would run under the arrow.
+    const at = [LANDSCAPE, PORTRAIT].map(({ w, h }) => placePhotoNav(stage({ rulers: 20, canvas: drawn(w, h) })));
+    expect(at).toEqual([{ mode: "bar" }, { mode: "bar" }]);
+    expect(placePhotoNav(stage({ rulers: 20, photos: [PORTRAIT], canvas: drawn(2000, 3000) })).mode).toBe("gutter");
+  });
+
   it("a small photo is never enlarged, and a stage with no room uses the bar", () => {
     expect(placePhotoNav(stage({ photos: [{ w: 100, h: 80 }] })).mode).toBe("gutter");
     expect(placePhotoNav(stage({ fit: { l: 0, t: 0, r: 0, b: 0 } }))).toEqual({ mode: "bar" });

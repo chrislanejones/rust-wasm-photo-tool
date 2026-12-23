@@ -3,10 +3,12 @@
 // canvas, its Fit and every panel are left exactly as they are.
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { PhotoEntry } from "./GalleryBar";
-import { NAV_SIZE, placePhotoNav, type NavBox, type NavPlacement } from "./photoNavPlacement";
+import { placePhotoNav, type NavBox, type NavPlacement } from "./photoNavPlacement";
 
 /** Long enough for a panel's slide to settle. */
 const FOLLOW_MS = 700;
+/** Closer together than the smallest edit handle (9px) is wide. */
+const PROBE_GAP = 8;
 const BAR: NavPlacement = { mode: "bar" };
 
 const boxOf = (el: Element): NavBox => {
@@ -17,10 +19,14 @@ const boxOf = (el: Element): NavBox => {
 /** Does anything on the stage but its empty backdrop take a press in `box`? */
 function stageTakes(main: Element, wrapper: Element, box: NavBox): boolean {
   if (typeof document.elementsFromPoint !== "function") return false;
-  const xs = box.r - box.l > 2 * NAV_SIZE ? [0.02, 0.2, 0.35, 0.5, 0.65, 0.8, 0.98] : [0.02, 0.5, 0.98];
-  for (const fx of xs) {
-    for (const fy of [0.02, 0.5, 0.98]) {
-      const at = document.elementsFromPoint(box.l + fx * (box.r - box.l), box.t + fy * (box.b - box.t));
+  const along = (from: number, to: number) => {
+    const steps = Math.ceil((to - from - 2) / PROBE_GAP);
+    return Array.from({ length: steps + 1 }, (_, i) => from + 1 + (i * (to - from - 2)) / steps);
+  };
+  const ys = along(box.t, box.b);
+  for (const x of along(box.l, box.r)) {
+    for (const y of ys) {
+      const at = document.elementsFromPoint(x, y);
       // The loading veil covers the whole stage for a moment: not an obstacle.
       if (at.some((el) => main.contains(el) && !el.contains(wrapper) && !el.closest('[data-testid="switch-loading-veil"]')))
         return true;
@@ -57,6 +63,8 @@ function measure(photos: readonly PhotoEntry[], strip: HTMLElement | null): NavP
     fit,
     photos: photos.map((p) => ({ w: p.workingWidth || p.origWidth, h: p.workingHeight || p.origHeight })),
     canvas: canvas ? boxOf(canvas) : null,
+    // They take no press, so the hit test below can't see them.
+    rulers: Number(main.querySelector<SVGElement>("[data-canvas-rulers]")?.dataset.canvasRulers ?? 0),
     blocked: (box) => stageTakes(main, wrapper, box),
   });
 }
@@ -79,6 +87,24 @@ export function usePhotoNavPlacement(
   latest.current = { photos, onMove, placement };
   const sizes = photos.map((p) => `${p.workingWidth || p.origWidth}x${p.workingHeight || p.origHeight}`).join();
 
+  // A press in progress (a handle drag, a pan) never moves the arrows; the
+  // release measures again. Kept out of the effect below, which starts over
+  // when a photo's size changes and would forget the press.
+  const held = useRef(false);
+  const remeasure = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    const down = () => { held.current = true; };
+    const up = () => { held.current = false; remeasure.current?.(); };
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("pointerup", up, true);
+    window.addEventListener("pointercancel", up, true);
+    return () => {
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("pointerup", up, true);
+      window.removeEventListener("pointercancel", up, true);
+    };
+  }, []);
+
   useLayoutEffect(() => {
     const apply = (next: NavPlacement) => {
       const now = latest.current;
@@ -94,9 +120,6 @@ export function usePhotoNavPlacement(
     }
     let raf = 0;
     let until = 0;
-    // A press in progress (a handle drag, a pan) never moves the arrows; the
-    // release measures again.
-    let held = false;
     let canvas: Element | null = null;
     const watch = () => {
       const el = main.querySelector("canvas.main-canvas");
@@ -111,7 +134,7 @@ export function usePhotoNavPlacement(
     };
     const read = () => {
       watch();
-      if (!held) apply(measure(latest.current.photos, vertical ? null : stripRef.current));
+      if (!held.current) apply(measure(latest.current.photos, vertical ? null : stripRef.current));
     };
     const tick = () => {
       read();
@@ -124,8 +147,7 @@ export function usePhotoNavPlacement(
       until = performance.now() + FOLLOW_MS;
       soon();
     };
-    const down = () => { held = true; };
-    const up = () => { held = false; soon(); };
+    remeasure.current = soon;
     const ro = new ResizeObserver(soon);
     const canvasMo = new MutationObserver(soon);
     // An edit box, an action bar or the rulers coming or going.
@@ -136,18 +158,13 @@ export function usePhotoNavPlacement(
     if (stripRef.current) ro.observe(stripRef.current);
     stageMo.observe(main, { childList: true, subtree: true });
     window.addEventListener("resize", follow);
-    window.addEventListener("pointerdown", down, true);
-    window.addEventListener("pointerup", up, true);
-    window.addEventListener("pointercancel", up, true);
     return () => {
+      remeasure.current = null;
       cancelAnimationFrame(raf);
       ro.disconnect();
       canvasMo.disconnect();
       stageMo.disconnect();
       window.removeEventListener("resize", follow);
-      window.removeEventListener("pointerdown", down, true);
-      window.removeEventListener("pointerup", up, true);
-      window.removeEventListener("pointercancel", up, true);
     };
   }, [active, vertical, stripRef, sizes]);
 

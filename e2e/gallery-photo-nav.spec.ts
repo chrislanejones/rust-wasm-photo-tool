@@ -56,9 +56,9 @@ const tick = async (page: Page, i: number) => {
 };
 const undo = (page: Page) => page.evaluate(() => window.__annotationTool.undo_count());
 
-async function open(page: Page, sizes: Size[], viewport = { width: 1440, height: 900 }, reduced = false) {
+async function open(page: Page, sizes: Size[], viewport = { width: 1440, height: 900 }, reduced = false, prefs = {}) {
   if (reduced) await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.addInitScript(() => localStorage.setItem("image-horse-prefs", JSON.stringify({ canvasArtboard: false })));
+  await page.addInitScript((p) => localStorage.setItem("image-horse-prefs", JSON.stringify({ canvasArtboard: false, ...p })), prefs);
   await blockExternalNetwork(page);
   await page.setViewportSize(viewport);
   await page.goto("/");
@@ -174,20 +174,23 @@ test("nine photos, three ticked: every step opens the right photo, both ends sto
 test("the pair fits every window and never covers the photo, the panels or the header", async ({ page }) => {
   await open(page, NINE);
   const check = async (what: string, mode?: string) => {
-    await page.waitForTimeout(900);
-    const m = await layout(page);
-    expect(m.arrows, `${what}: one pair`).toBe(2);
-    if (mode) expect(m.mode, what).toBe(mode);
-    for (const arrow of [m.prev!, m.next!]) {
-      expect(m.mode === "bar" ? false : overlap(arrow, m.canvas), `${what}: off the picture`).toBe(false);
-      if (m.mode !== "bar") {
+    let m!: Awaited<ReturnType<typeof layout>>;
+    await expect(async () => {
+      m = await settled(page);
+      expect(m.arrows, `${what}: one pair`).toBe(2);
+      if (mode) expect(m.mode, what).toBe(mode);
+      for (const arrow of [m.prev!, m.next!]) {
+        const inside = (box: Box) => arrow.l >= box.l && arrow.r <= box.r && arrow.t >= box.t && arrow.b <= box.b;
+        if (m.mode === "bar") {
+          expect(inside(m.card!), `${what}: in the card`).toBe(true);
+          continue;
+        }
+        expect(overlap(arrow, m.canvas), `${what}: off the picture`).toBe(false);
         expect(overlap(arrow, m.card), `${what}: off the strip`).toBe(false);
         expect(arrow.r - arrow.l, `${what}: 44px`).toBe(44);
-        expect(arrow.l >= m.stage!.l && arrow.r <= m.stage!.r, `${what}: on the stage`).toBe(true);
-      } else {
-        expect(arrow.l >= m.card!.l && arrow.r <= m.card!.r && arrow.t >= m.card!.t && arrow.b <= m.card!.b, `${what}: in the card`).toBe(true);
+        expect(inside(m.stage!), `${what}: on the stage`).toBe(true);
       }
-    }
+    }).toPass({ timeout: 10_000 });
     return m;
   };
   /** The header's columns never run into each other. */
@@ -249,7 +252,7 @@ test("a half-drawn shape: Enter on an arrow leaves it alone; a click places it o
   await open(page, NINE.slice(0, 3));
   await page.getByRole("button", { name: "Create", exact: true }).first().click();
   await page.getByRole("button", { name: "Shapes", exact: true }).first().click();
-  await page.waitForTimeout(900); // the panel slide moves the canvas
+  await settled(page); // the panel slide moves the canvas
   const a = await screenPoint(page, 300, 300);
   const b = await screenPoint(page, 500, 450);
   await page.mouse.move(a.x, a.y);
@@ -377,4 +380,16 @@ test("wide photos: the pair sits under the picture around its place, clear of it
   await shows(page, WIDE, 1);
   await expect(stage.getByTestId("photo-nav-position")).toHaveText(/2\s*of\s*3/);
   expect((await layout(page)).next).toEqual(before.next);
+});
+
+test("rulers on: the pair keeps off them", async ({ page }) => {
+  // These 3:2 photos leave the arrows room, but not the 20px ruler as well.
+  await open(page, NINE.slice(0, 3), undefined, false, { rulers: true });
+  const strips = page.locator("[data-canvas-rulers] > rect");
+  await expect(strips).toHaveCount(3);
+  for (const i of [0, 1]) {
+    if (i) await next(page).click();
+    await shows(page, NINE, i);
+    expect((await settled(page)).mode, "the same place for each photo").toBe("bar");
+  }
 });

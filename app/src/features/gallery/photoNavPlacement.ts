@@ -41,15 +41,17 @@ export interface NavStage {
   photos: readonly { w: number; h: number }[];
   /** The canvas as drawn right now, zoom and pan included. */
   canvas: NavBox | null;
+  /** Thickness of the rulers along the photo's left and top edges; 0 when off. */
+  rulers?: number;
   /** Something else on the stage that takes a press there: edit handles, an
-   *  action bar, the rulers. */
+   *  action bar. */
   blocked?: (box: NavBox) => boolean;
 }
 
 const hits = (a: NavBox, b: NavBox) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
 const grow = (b: NavBox, by: number): NavBox => ({ l: b.l - by, t: b.t - by, r: b.r + by, b: b.b + by });
 
-export function placePhotoNav({ free, fit, photos, canvas, blocked }: NavStage): NavPlacement {
+export function placePhotoNav({ free, fit, photos, canvas, rulers = 0, blocked }: NavStage): NavPlacement {
   const fitW = fit.r - fit.l;
   const fitH = fit.b - fit.t;
   if (fitW <= 0 || fitH <= 0) return { mode: "bar" };
@@ -63,13 +65,16 @@ export function placePhotoNav({ free, fit, photos, canvas, blocked }: NavStage):
     halfW = Math.max(halfW, (w * s) / 2);
     halfH = Math.max(halfH, (h * s) / 2);
   }
-  const everyPhoto: NavBox = { l: cx - halfW, r: cx + halfW, t: cy - halfH, b: cy + halfH };
+  // The rulers are part of the photo here, for every photo alike.
+  const ruled = (b: NavBox): NavBox => ({ ...b, l: b.l - rulers, t: b.t - rulers });
+  const everyPhoto = ruled({ l: cx - halfW, r: cx + halfW, t: cy - halfH, b: cy + halfH });
+  const drawn = canvas && ruled(canvas);
   const clear = (box: NavBox) => {
     const room = grow(box, CLEAR);
     return (
       box.l >= free.l && box.r <= free.r && box.t >= free.t && box.b <= free.b &&
       !hits(room, everyPhoto) &&
-      !(canvas && hits(room, canvas)) &&
+      !(drawn && hits(room, drawn)) &&
       !blocked?.(box)
     );
   };
