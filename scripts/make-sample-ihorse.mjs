@@ -3,9 +3,7 @@
 //
 //   pnpm sample:ihorse            the landscape: app/public/samples/sample-project.ihorse,
 //                                 which Settings › Import / Export › "Explore a sample
-//                                 project" opens (ADR-117, Night 2). The same bytes go to
-//                                 marketing/public/samples/ too, because the editor and
-//                                 the site deploy apart.
+//                                 project" opens (ADR-117, Night 2).
 //   pnpm sample:ihorse nativity   "Gifts at the Manger", the 15-layer scene the home page
 //                                 opens as a .psd. Writes the site's viewer samples:
 //                                 marketing/public/samples/gifts-at-the-manger.ihorse
@@ -42,7 +40,7 @@ const NATIVITY_PSD = join(SAMPLES, "gifts-at-the-manger.psd");
 /** Where each file the app hands over goes. */
 const OUTPUTS =
   WHICH === "landscape"
-    ? { project: [join(ROOT, "app/public/samples/sample-project.ihorse"), join(SAMPLES, "sample-project.ihorse")] }
+    ? { project: [join(ROOT, "app/public/samples/sample-project.ihorse")] }
     : { project: [join(SAMPLES, "gifts-at-the-manger.ihorse")], ora: [join(SAMPLES, "gifts-at-the-manger.ora")] };
 const PORT = Number(process.env.PW_PORT ?? 4319);
 const BASE = `http://localhost:${PORT}`;

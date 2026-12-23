@@ -4,21 +4,15 @@ import { describe, expect, it } from "vitest";
 import { readIhorse } from "./read";
 import { projectPrivacyNotes } from "./format";
 
-// The committed sample project (`pnpm sample:ihorse` writes it). Settings ›
-// "Explore a sample project" opens the app's copy; the /ihorse page on the
-// marketing site opens its own. They are the same file, and a project this
-// version of the format still reads.
+// The committed sample project (`pnpm sample:ihorse` writes it), which Settings ›
+// "Explore a sample project" opens: a project this version of the format still
+// reads.
 const ROOT = join(__dirname, "..", "..", "..", "..");
 const APP_SAMPLE = join(ROOT, "app", "public", "samples", "sample-project.ihorse");
-const SITE_SAMPLE = join(ROOT, "marketing", "public", "samples", "sample-project.ihorse");
 // The site's viewers open the nativity instead (`pnpm sample:ihorse nativity`).
 const NATIVITY = join(ROOT, "marketing", "public", "samples", "gifts-at-the-manger.ihorse");
 
 describe("the sample project", () => {
-  it("is one file, in the editor and on the site", () => {
-    expect(readFileSync(SITE_SAMPLE).equals(readFileSync(APP_SAMPLE)), "rerun pnpm sample:ihorse").toBe(true);
-  });
-
   it("is a current project with something of each kind to show", async () => {
     const p = await readIhorse(new Blob([readFileSync(APP_SAMPLE)]));
     const m = p.manifest;
