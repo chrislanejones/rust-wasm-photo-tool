@@ -48,9 +48,20 @@ function getSaveStatus(): SaveStatus {
   return status;
 }
 
+const savedListeners = new Set<() => void>();
+
+/** Called each time an edit's archive reaches the disk. */
+export function onEditSaved(cb: () => void): () => void {
+  savedListeners.add(cb);
+  return () => {
+    savedListeners.delete(cb);
+  };
+}
+
 /** Record the outcome of a save. A no-op when nothing moved, so the steady
  *  state of "every save works" wakes no subscriber. */
 export function setSaveFailed(failed: boolean, photoId?: string, kind = "canvas"): void {
+  if (!failed && kind === "archive") for (const l of savedListeners) l();
   failed = recordFailure(localFailures, failed, photoId, kind);
   if (status.failed === failed) return;
   status = Object.freeze({ ...status, failed });

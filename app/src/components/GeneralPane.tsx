@@ -1,5 +1,5 @@
-import { useId } from "react";
-import { Clock, History } from "lucide-react";
+import { useId, useSyncExternalStore } from "react";
+import { Clock, Download, History } from "lucide-react";
 import { SizeSlider } from "@/components/ui/size-slider";
 import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
 import {
@@ -8,6 +8,8 @@ import {
   type Preferences,
 } from "@/lib/preferences";
 import { PaneHeading } from "@/components/ui/pane-heading";
+import { Button } from "@/components/ui/button";
+import { canInstall, install, subscribeInstall } from "@/lib/pwa/installPrompt";
 
 /**
  * Settings → General pane. App-wide preferences, persisted via
@@ -68,6 +70,7 @@ const IDLE_OPTIONS: { min: number; label: string }[] = [
 export function GeneralPane({ value, onChange }: GeneralPaneProps) {
   const idleId = useId();
   const returnId = useId();
+  const installable = useSyncExternalStore(subscribeInstall, canInstall);
   return (
     <div className="space-y-6">
       <section className="space-y-3">
@@ -136,6 +139,19 @@ export function GeneralPane({ value, onChange }: GeneralPaneProps) {
           ]}
         />
       </section>
+
+      {installable && (
+        <section className="space-y-3">
+          <PaneHeading title="Install">
+            Put Image Horse on this computer as an app, with its own window and
+            icon. It still needs a connection to start.
+          </PaneHeading>
+          <Button size="large" onClick={install}>
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Install Image Horse
+          </Button>
+        </section>
+      )}
     </div>
   );
 }
