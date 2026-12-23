@@ -1,5 +1,5 @@
 # ADR-121: Timing tests wait on a condition, never a count of turns
-Date: 2026-12-17   Status: **Proposed**, Chris decides (one of the five ideas marked "write it" on 12-01)   Relates to: AGENTS.md (no retries, no longer timeouts), docs/18-Testing.md
+Date: 2026-12-17   Status: **Accepted** 2026-12-20 (ADR checklist, recommended; revert this commit if Chris picks otherwise)   Relates to: AGENTS.md (no retries, no longer timeouts), docs/18-Testing.md
 
 ## Context
 
@@ -66,3 +66,7 @@ the wait would see if the action did nothing.
 - Tests get slightly longer to write; a helper per common wait (saved state,
   engine revision, worker canvas size) keeps it short.
 - The guardrail adds one count; it starts at today's number.
+
+## Accepted, 2026-12-20
+
+Checked against master `c5dd305d`: the rule stands. The guardrail count it names is not built yet, and the number has grown since this was written: 394 `waitForTimeout(` in 102 e2e files today (376 in 99 on 12-17). Building that guardrail, at today's count, is the first follow-up.

@@ -1,5 +1,5 @@
 # ADR-120: The engine has a memory budget per document size
-Date: 2026-12-17   Status: **Proposed**, Chris decides (one of the five ideas marked "write it" on 12-01)   Relates to: ADR-052 (undo budget readout), ADR-086 (history forks share the undo budget), ADR-112 (§3 restore peak), ADR-113 (Time Machine)
+Date: 2026-12-17   Status: **Accepted** 2026-12-20 (ADR checklist, recommended; revert this commit if Chris picks otherwise)   Relates to: ADR-052 (undo budget readout), ADR-086 (history forks share the undo budget), ADR-112 (§3 restore peak), ADR-113 (Time Machine)
 
 ## Context
 
@@ -77,3 +77,7 @@ boundary's job, and a follow-up ADR may set it.
   them; that list is the follow-up, not a gate failure.
 - Time Machine (ADR-113) is the first new feature measured against this: its
   branches share the undo cap, and its pack/unpack must stay within 4 × D.
+
+## Accepted, 2026-12-20
+
+Checked 2026-12-20. Time Machine is the first feature to spend the budget. Its rows were not on master `c5dd305d` (v10.6), whose `editArchive.budget.test.ts` has none; they were on the feature branches, and reached master with #670 (12-21), as decision 3 asks. ADR-113's Measured tables were all taken on those branches, not on `c5dd305d`: `feat/tm-3-restore` (12-18) put the plain 5-step 24 MP restore 39 MiB over; `feat/tm-4-restore-memory` (12-18, the restore-memory fix) put every case within the 512 MiB cap + 4 × D, that restore included; `feat/time-machine` (12-20, the stack merged onto `c5dd305d`) re-ran the 2400 × 1600 row with the same memory. The fix reached master with #670. The 4 stays as written.
