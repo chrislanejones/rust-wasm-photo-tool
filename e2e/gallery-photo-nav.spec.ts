@@ -89,6 +89,18 @@ const layout = (page: Page) =>
       arrows: document.querySelectorAll("[data-photo-nav]").length,
     };
   });
+/** The layout once nothing moves: the Gallery card springs in beside the
+ *  Tools panel, and its last pixel can land after the first photo is ready. */
+async function settled(page: Page) {
+  let last = "";
+  await expect.poll(async () => {
+    const now = JSON.stringify(await layout(page));
+    const still = now === last;
+    last = now;
+    return still;
+  }, { intervals: [200] }).toBe(true);
+  return layout(page);
+}
 type Box = { l: number; t: number; r: number; b: number };
 const overlap = (a: Box | null, b: Box | null) => !!a && !!b && a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
 
@@ -102,7 +114,7 @@ test("nine photos, three ticked: every step opens the right photo, both ends sto
   for (const i of [0, 2, 7]) await tick(page, i);
   await thumbs(page).nth(4).click();
   await shows(page, NINE, 4);
-  const spot = await layout(page);
+  const spot = await settled(page);
   expect(spot.mode).toBe("gutter");
 
   const order = [5, 6, 7, 8];
@@ -219,7 +231,7 @@ test("the pair fits every window and never covers the photo, the panels or the h
 test("zoomed over the gutters, the pair moves to the count area and keeps focus; Fit brings it back", async ({ page }) => {
   await open(page, NINE, { width: 1440, height: 900 }, true);
   await expect(page.getByTestId("photo-nav-stage")).toHaveAttribute("data-placement", "gutter");
-  const before = await layout(page);
+  const before = await settled(page);
   await next(page).focus();
   // The top bar's own button, without taking focus off the arrow.
   const zoomIn = page.getByRole("button", { name: "Zoom in", exact: true }).filter({ visible: true }).first();
@@ -229,7 +241,7 @@ test("zoomed over the gutters, the pair moves to the count area and keeps focus;
   await expect(next(page)).toHaveCount(1);
   await page.keyboard.press("Alt+0"); // back to Fit
   await expect(page.getByTestId("photo-nav-stage")).toHaveAttribute("data-placement", "gutter");
-  expect(await layout(page)).toEqual(before);
+  expect(await settled(page)).toEqual(before);
   expect(await undo(page)).toBe(0);
 });
 
@@ -356,7 +368,7 @@ test("wide photos: the pair sits under the picture around its place, clear of it
   const stage = page.getByTestId("photo-nav-stage");
   await expect(stage).toHaveAttribute("data-placement", "below");
   await expect(stage.getByTestId("photo-nav-position")).toHaveText(/1\s*of\s*3/);
-  const before = await layout(page);
+  const before = await settled(page);
   for (const arrow of [before.prev, before.next]) {
     expect(arrow!.t).toBeGreaterThanOrEqual(before.canvas!.b);
     expect(arrow!.b).toBeLessThanOrEqual(before.card!.t);
