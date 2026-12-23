@@ -228,8 +228,8 @@ app/src/
 │   │   │                             ＋ Add section on top; the body is an ordered stack of up to
 │   │   │                             three slots the user builds (reviewLayout.ts) — sections in
 │   │   │                             the order chosen, then at most one pending picker — sharing
-│   │   │                             the body by demand (each a floor, then up to its content; the
-│   │   │                             picker takes the rest), each with its own header, count, ✕
+│   │   │                             the body evenly (whole, halves, thirds, never under a floor),
+│   │   │                             each with its own header, count, ✕
 │   │   │                             and scroll area. Nothing is ever closed
 │   │   │                             to make room. History = undo/redo timeline; Reselect = every
 │   │   │                             live text + shape annotation as a click-to-select / delete row;
@@ -243,8 +243,9 @@ app/src/
 │   │   ├── ReviewPicker.tsx         "Choose a section": five choices, a CSS size container that
 │   │   │                             lays out as tiles, one compact row, or a list by its own box;
 │   │   │                             its buttons are the Tools tiles (lib/styles.ts)
-│   │   ├── reviewLayout.ts          Review's ordered-sections reducer + session-only store + copy,
-│   │   │                             and `reviewTracks` (the adaptive grid rows: floor, then demand)
+│   │   ├── reviewLayout.ts          Review's ordered-sections reducer + session-only store (it starts
+│   │   │                             from the `reviewSections` preference) + copy, and
+│   │   │                             `reviewTracks` (the grid rows: a floor, then an equal share)
 │   │   ├── reviewSectionIcons.ts    Section glyphs; Layers / Reselect come from the tool registry
 │   │   └── useCurrentStepInView.ts  Keeps History's current step scrolled into view in its own list
 │   ├── gallery/

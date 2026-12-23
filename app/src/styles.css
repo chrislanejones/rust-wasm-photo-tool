@@ -1150,22 +1150,22 @@ textarea:focus-visible {
   block-size: 14px;
 }
 
-/* ── ADAPTIVE REVIEW (12-19-2026) ──────────────────────────────────────────
-   The body shared its height EVENLY (1 → full, 2 → halves, 3 → thirds), so a
-   six-row Reselect got as much as an eleven-step History, and at 1000×640 the
-   Layers third showed one whole row of five and the Histogram chart 97px.
+/* ── REVIEW FILLS ITS HEIGHT (12-23-2026) ──────────────────────────────────
+   Each open section is a grid row (reviewLayout `reviewTracks`): an equal
+   share of the body (all of it, halves, thirds), and never under a FLOOR. The
+   demand-sized rows of 12-19 stopped at their content and left an empty band
+   under the last section; a short list has its room inside its own section
+   now, and a long one scrolls there.
 
-   Now each open section is a grid row (ReviewPanel `reviewTracks`): a FLOOR,
-   then an equal share of what is left up to its own content. The floor is the
-   section's head and about two readable rows of what it lists; the Histogram's
-   is the 9rem chart the Tools footer also keeps; Combine's keeps its mode strip
-   and readout whole plus a row. Empty and locked sections take only their head
-   and message. History, Layers and Reselect, the three that open first, fit
-   at their floors in the shortest dock (1000×640: 411 of 413px). When the
-   floors do not fit (Histogram or Combine open in a short window) the body
-   scrolls and every section stays whole at its floor: none is closed or
-   squeezed to nothing by a resize. Row pitches are the rows as measured,
-   height plus their 2px bottom margin. */
+   The floor is the section's head and about two readable rows of what it
+   lists; the Histogram's is the 9rem chart the Tools footer also keeps;
+   Combine's keeps its mode strip and readout whole plus a row. Empty and
+   locked sections need only their head and message. History, Layers and
+   Reselect, the default three, fit at their floors in the shortest dock
+   (1000×640: 411 of 413px). When the floors do not fit (Histogram or Combine
+   open in a short window) the body scrolls and every section stays whole at
+   its floor: none is closed or squeezed to nothing by a resize. Row pitches
+   are the rows as measured, height plus their 2px bottom margin. */
 .review-body {
   --review-head: 40px;
   --review-row: 38px; /* a History or Reselect row: 36 + 2 */
@@ -1184,8 +1184,8 @@ textarea:focus-visible {
   /* The mode strip and its readout (61) stay whole, and one object row. */
   --review-floor-combine: calc(var(--review-head) + 61px + var(--review-row-combine) + 6px);
   /* A pending chooser: its head and the compact row of five with the
-     focused choice's name under it (ReviewPicker). It takes what the open
-     sections leave (a 1fr track), so with room it grows into tiles. */
+     focused choice's name under it (ReviewPicker). It takes a share like any
+     section, so with room it grows into tiles. */
   --review-floor-picker: calc(var(--review-head) + 76px);
   flex: 1;
   min-height: 0;
@@ -1194,10 +1194,6 @@ textarea:focus-visible {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-auto-rows: minmax(0, auto);
-  /* With room to spare, the rows stop at their content and the rest stays
-     below the last section. The default (normal, which stretches auto rows)
-     handed each of three sections 17px past its rows at 1440×1200. */
-  align-content: start;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -1300,12 +1296,6 @@ textarea:focus-visible {
   align-items: center;
   justify-content: center;
   color: var(--text-muted);
-}
-
-/* No slots: the one implicit row stretches, so the hint sits centered in the
-   body rather than at the top where the adaptive rows start. */
-.review-body[data-slots="0"] {
-  align-content: stretch;
 }
 
 .review-empty {
@@ -3629,6 +3619,14 @@ input[type="range"]:focus::-webkit-slider-thumb {
   font-family: var(--font-mono);
   font-style: italic;
   opacity: 0.6;
+}
+
+/* The message wraps: `.large-badge` is a row's one-line label, and cut the
+   Reselect and Combine sentences off in a 260px panel. */
+.history-empty .large-badge {
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

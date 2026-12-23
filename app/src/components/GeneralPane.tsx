@@ -8,11 +8,16 @@ import {
   type Preferences,
 } from "@/lib/preferences";
 import { PaneHeading } from "@/components/ui/pane-heading";
+import { BadgeField } from "@/components/ui/badge-field";
+import { MAX_SECTIONS, SECTION_ORDER } from "@/lib/reviewSections";
+import { SECTION_NAMES } from "@/features/canvas/reviewLayout";
+import { SECTION_ICONS } from "@/features/canvas/reviewSectionIcons";
 
 /**
  * Settings → General pane. App-wide preferences, persisted via
  * `lib/preferences.ts` (`usePreferences`, localStorage key `image-horse-prefs`):
  * - Undo history depth (50–1000), applied to the WASM engine via Apply & Save.
+ * - Review: the sections the panel opens with, in order.
  * - Idle screen timeout (drives the "Continue with Image Horse" overlay).
  *
  * ── Roadmap (each = add a field on `Preferences` + a control below) ───────────
@@ -65,9 +70,16 @@ const IDLE_OPTIONS: { min: number; label: string }[] = [
   { min: 0, label: "Never" },
 ];
 
+const REVIEW_OPTIONS = SECTION_ORDER.map((key) => ({
+  key,
+  label: SECTION_NAMES[key],
+  icon: SECTION_ICONS[key],
+}));
+
 export function GeneralPane({ value, onChange }: GeneralPaneProps) {
   const idleId = useId();
   const returnId = useId();
+  const reviewId = useId();
   return (
     <div className="space-y-6">
       <section className="space-y-3">
@@ -84,6 +96,21 @@ export function GeneralPane({ value, onChange }: GeneralPaneProps) {
           max={MAX_HISTORY_MAX}
           step={50}
           unit=" steps"
+        />
+      </section>
+
+      <section className="space-y-3">
+        <PaneHeading id={reviewId} title="Review">
+          The sections the Review panel opens with, up to three. You can still
+          add and close sections in the panel; this is only where it starts.
+        </PaneHeading>
+        <BadgeField
+          aria-labelledby={reviewId}
+          options={REVIEW_OPTIONS}
+          value={value.reviewSections}
+          onChange={(reviewSections) => onChange({ reviewSections })}
+          max={MAX_SECTIONS}
+          emptyHint="Drag a section here. Empty, Review opens with nothing."
         />
       </section>
 

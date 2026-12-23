@@ -13,6 +13,7 @@ import {
   type ReviewLayout,
   type ReviewLayoutAction,
 } from "./reviewLayout";
+import { commitPreferences, readPreferences, type Preferences } from "@/lib/preferences";
 
 const run = (actions: ReviewLayoutAction[], from: ReviewLayout = EMPTY_LAYOUT) =>
   actions.reduce(reduce, from);
@@ -132,7 +133,7 @@ describe("reviewLayoutReducer", () => {
 });
 
 describe("useReviewLayoutStore", () => {
-  beforeEach(() => useReviewLayoutStore.getState().reset());
+  beforeEach(() => useReviewLayoutStore.setState({ layout: EMPTY_LAYOUT, arranged: false }));
 
   it("a no-op action does not notify subscribers", () => {
     let calls = 0;
@@ -143,5 +144,44 @@ describe("useReviewLayoutStore", () => {
     useReviewLayoutStore.getState().dispatch({ type: "add" });
     expect(calls).toBe(1);
     off();
+  });
+});
+
+describe("the sections chosen in Settings", () => {
+  const store = () => useReviewLayoutStore.getState();
+  const prefer = (reviewSections: Preferences["reviewSections"]) =>
+    commitPreferences({ ...readPreferences(), reviewSections });
+  beforeEach(() => {
+    prefer(["history", "reselect", "layers"]);
+    store().reset();
+  });
+
+  it("are what the panel starts with", () => {
+    expect(store().layout).toEqual({ sections: ["history", "reselect", "layers"], picking: false });
+  });
+
+  it("closing and adding in the panel never writes the default", () => {
+    store().dispatch({ type: "close", key: "reselect" });
+    expect(store().layout.sections).toEqual(["history", "layers"]);
+    expect(readPreferences().reviewSections).toEqual(["history", "reselect", "layers"]);
+    store().reset();
+    expect(store().layout.sections).toEqual(["history", "reselect", "layers"]);
+  });
+
+  it("a default from another tab or device shows at once, unless the user arranged the panel", () => {
+    prefer(["combine"]);
+    expect(store().layout.sections).toEqual(["combine"]);
+    store().dispatch({ type: "close", key: "combine" });
+    prefer(["histogram", "layers"]);
+    expect(store().layout.sections).toEqual([]);
+    store().reset();
+    expect(store().layout.sections).toEqual(["histogram", "layers"]);
+  });
+
+  it("another preference changing leaves an open chooser alone", () => {
+    prefer(["history"]);
+    store().dispatch({ type: "add" });
+    commitPreferences({ ...readPreferences(), rulers: true });
+    expect(store().layout).toEqual({ sections: ["history"], picking: true });
   });
 });
