@@ -93,9 +93,24 @@ async function createTool(page: Page, name: string) {
   await page.getByRole("button", { name, exact: true }).first().click();
 }
 
+/** Wait until the app itself has read the seeded objects. `seed` puts them in
+ *  the engine behind the app's back, and the app only reads them, async, once
+ *  an annotation tool opens. A canvas press that beat that read hit nothing,
+ *  and the bar never came (the likely red on master CI, 12-22-2026). Ctrl+A picks what
+ *  the app has read, so the bar counting every object says it is ready;
+ *  Escape lets them go. Call it with an annotation tool open, nothing picked. */
+async function appHasObjects(page: Page) {
+  const { shapes, texts } = await layer(page);
+  await key(page, "Control+a");
+  await expect(bar(page)).toContainText(`${shapes.length + texts.length} selected`);
+  await key(page, "Escape");
+  await expect(bar(page)).toHaveCount(0);
+}
+
 /** Drag a marquee over canvas rect (x0,y0)-(x1,y1) with Select objects. */
 async function marquee(page: Page, x0: number, y0: number, x1: number, y1: number) {
   await createTool(page, "Select objects");
+  await appHasObjects(page);
   const a = await screenPoint(page, x0, y0);
   const b = await screenPoint(page, x1, y1);
   await page.mouse.move(a.x, a.y);
@@ -163,6 +178,7 @@ test("Shift-click three shapes, drag one: all three move, one Ctrl+Z puts them b
   await open(page);
   const ids = await seed(page, [{ rect: [100, 100, 120, 80] }, { rect: [400, 120, 100, 100] }, { rect: [700, 300, 80, 120] }]);
   await createTool(page, "Shapes");
+  await appHasObjects(page);
   for (const at of [{ x: 100, y: 140 }, { x: 400, y: 170 }, { x: 700, y: 360 }]) {
     const p = await screenPoint(page, at.x, at.y);
     await page.keyboard.down("Shift");
@@ -375,6 +391,7 @@ test("Shift-click a second shape while one is open in the edit box: both picked,
   await open(page);
   const ids = await seed(page, [{ rect: [100, 100, 120, 80] }, { rect: [400, 120, 100, 100] }]);
   await createTool(page, "Shapes");
+  await appHasObjects(page);
   // Read each point once the canvas holds still: see the outline test below.
   const [a] = await stillScreenPoints(page, [{ x: 100, y: 140 }]); // the first frame's left edge
   await page.mouse.click(a.x, a.y);
@@ -392,6 +409,7 @@ test("an unfilled shape is picked by its outline, not its empty middle", async (
   await open(page);
   const [frame, inner] = await seed(page, [{ rect: [100, 100, 500, 400] }, { rect: [500, 380, 60, 60] }]);
   await createTool(page, "Select objects");
+  await appHasObjects(page);
   // Opening Create slides the canvas about 150 px over about 800 ms. A point
   // read mid-slide misses a 4 px outline, so this test went red on master CI
   // (11-29-2026). Read every point once the canvas has held still.
