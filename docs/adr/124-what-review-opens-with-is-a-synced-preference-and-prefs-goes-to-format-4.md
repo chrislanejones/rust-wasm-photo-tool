@@ -1,5 +1,5 @@
 # ADR-124: What Review opens with is a synced preference, and prefs go to format 4
-Date: 2026-12-23   Status: **Proposed** (Chris asked for the setting; the format bump follows ADR-097)   Relates to: ADR-061, ADR-097, ADR-118
+Date: 2026-12-23   Status: **Accepted** 2026-12-23 (Chris)   Relates to: ADR-061, ADR-097, ADR-118
 
 ## Context
 
