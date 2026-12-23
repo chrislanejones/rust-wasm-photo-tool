@@ -133,16 +133,17 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.9 — 2026-12-21
+### v10.10 — 2026-12-22
 
-**The home page's .ihorse tab opens the nativity as a project, and every tab there switches the scene to its own format.**
+**The Review panel is made of the sections you add, up to three, each closed with its own ×, and every tool has a new icon.**
 
-On the home page's layered-file panel, the .ihorse tab used to swap the
-picture for one sentence pointing at another page. Now it opens Gifts at the
-Manger as the .ihorse project: 18 layers, the notes on top and Private notes
-hidden. The .ora and .psd tabs open the same scene in those formats, and the
-panel opens a .ihorse you drop on it, too. A file you opened yourself stays
-put when you change tabs.
+Review used to open with five fixed toggles. It now starts empty: Add
+section opens a chooser of History, Reselect, Layers, Histogram and Combine,
+shaped to the room it has, and each open section closes from the × in its
+head. At most three are open, and nothing is pushed out to make room. All 48
+tool and sub-tool icons come from the new icon set. The Time Machine branch
+list works from the keyboard and a screen reader, and the Layers, Guides and
+Recent Colors lists pass axe in light and dark.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).
