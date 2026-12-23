@@ -8,6 +8,8 @@ wait their turn.
 
 The site's copy is gone (`marketing/public/samples/sample-project.ihorse`,
 129 KB), with the test that kept it the same as the editor's. No page opened it.
+The editor opens Gifts at the Manger now too. The landscape stays as the small
+project the end-to-end tests drop (`e2e/fixtures/`).
 
 ## OPEN — Time Machine restore: CodeRabbit's findings on #670 still open (filed 12-21-2026)
 

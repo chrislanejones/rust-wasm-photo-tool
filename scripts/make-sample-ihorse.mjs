@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 // Build the sample projects. Two of them:
 //
-//   pnpm sample:ihorse            the landscape: app/public/samples/sample-project.ihorse,
-//                                 which Settings › Import / Export › "Explore a sample
-//                                 project" opens (ADR-117, Night 2).
+//   pnpm sample:ihorse            the landscape, small enough for the end-to-end tests
+//                                 to drop on the window: e2e/fixtures/sample-project.ihorse
 //   pnpm sample:ihorse nativity   "Gifts at the Manger", the 15-layer scene the home page
-//                                 opens as a .psd. Writes the site's viewer samples:
-//                                 marketing/public/samples/gifts-at-the-manger.ihorse
-//                                 (the /ihorse page) and gifts-at-the-manger.ora (the .ora
-//                                 pages). The .psd is the source, never rewritten.
+//                                 opens as a .psd. Writes gifts-at-the-manger.ihorse twice,
+//                                 because the editor and the site deploy apart:
+//                                 app/public/samples/ (Settings › Import / Export ›
+//                                 "Explore a sample project", ADR-117) and
+//                                 marketing/public/samples/ (the /ihorse page). Also the
+//                                 site's gifts-at-the-manger.ora (the .ora pages). The
+//                                 .psd is the source, never rewritten.
 //
 // They are made BY THE APP, not written by hand: the script serves the production
 // build (the e2e server), opens a picture that is not anybody's photo, builds the
@@ -40,8 +42,8 @@ const NATIVITY_PSD = join(SAMPLES, "gifts-at-the-manger.psd");
 /** Where each file the app hands over goes. */
 const OUTPUTS =
   WHICH === "landscape"
-    ? { project: [join(ROOT, "app/public/samples/sample-project.ihorse")] }
-    : { project: [join(SAMPLES, "gifts-at-the-manger.ihorse")], ora: [join(SAMPLES, "gifts-at-the-manger.ora")] };
+    ? { project: [join(ROOT, "e2e/fixtures/sample-project.ihorse")] }
+    : { project: [join(ROOT, "app/public/samples/gifts-at-the-manger.ihorse"), join(SAMPLES, "gifts-at-the-manger.ihorse")], ora: [join(SAMPLES, "gifts-at-the-manger.ora")] };
 const PORT = Number(process.env.PW_PORT ?? 4319);
 const BASE = `http://localhost:${PORT}`;
 
