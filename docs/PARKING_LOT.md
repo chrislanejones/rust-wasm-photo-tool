@@ -43,7 +43,7 @@ with the editor's drop listeners attached late and the wait taken out:
 `heic-import`, `layered-open-switch`, `ora-layers` and `psd` fail at 500 ms.
 `ihorse-night2` drops later than that and fails at 3 s. With the wait, 60 of 60
 at 500 ms (six drop tests, 10 each, 3 workers). `e2e/file-drops.spec.ts` keeps
-it pinned with `delayDropListeners`.
+it pinned with `holdDropListeners`.
 
 ## FIXED 12-21-2026 (`claude/trusting-brahmagupta-e8nhhf`) — Export does not hold on to the photo it was handed (filed 12-21-2026)
 

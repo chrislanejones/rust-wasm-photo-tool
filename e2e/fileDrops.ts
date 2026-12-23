@@ -45,24 +45,45 @@ export async function dropFilesOnWindow(page: Page, files: DroppedFile[]): Promi
   );
 }
 
-/** Attach the window's file-drag listeners `ms` late, as a loaded machine
- *  does: what a drop that didn't wait would have hit. Before `goto`. */
-export async function delayDropListeners(page: Page, ms: number): Promise<void> {
-  await page.addInitScript((ms) => {
-    const late = new Set(["dragenter", "dragover", "dragleave", "drop"]);
-    const pending = new Map<unknown, ReturnType<typeof setTimeout>[]>();
+interface HeldDrops {
+  /** File drags the window was asked about while nobody was listening. */
+  asked: number;
+  release: () => void;
+}
+
+/** Hold back the window's file-drag listeners, as a loaded machine does, until
+ *  `release()`. `asked()` resolves once a drag has met a window that wasn't
+ *  listening. Before `goto`. */
+export async function holdDropListeners(page: Page): Promise<{ asked: () => Promise<void>; release: () => Promise<void> }> {
+  await page.addInitScript(() => {
+    const fileDrags = new Set(["dragenter", "dragover", "dragleave", "drop"]);
     const add = window.addEventListener.bind(window);
     const remove = window.removeEventListener.bind(window);
+    let waiting: { type: string; fn: EventListener; opts?: AddEventListenerOptions }[] = [];
+    let holding = true;
+    const held: HeldDrops = {
+      asked: 0,
+      release: () => {
+        holding = false;
+        for (const { type, fn, opts } of waiting) add(type, fn, opts);
+        waiting = [];
+      },
+    };
+    add("dragover", () => { if (holding) held.asked++; });
+    (window as unknown as { __heldDrops: HeldDrops }).__heldDrops = held;
     window.addEventListener = ((type: string, fn: EventListener, opts?: AddEventListenerOptions) => {
-      if (!late.has(type)) return add(type, fn, opts);
-      pending.set(fn, [...(pending.get(fn) ?? []), setTimeout(() => add(type, fn, opts), ms)]);
+      if (holding && fileDrags.has(type)) waiting.push({ type, fn, opts });
+      else add(type, fn, opts);
     }) as typeof window.addEventListener;
     window.removeEventListener = ((type: string, fn: EventListener, opts?: EventListenerOptions) => {
-      if (late.has(type)) {
-        for (const t of pending.get(fn) ?? []) clearTimeout(t);
-        pending.delete(fn);
-      }
+      waiting = waiting.filter((w) => w.type !== type || w.fn !== fn);
       remove(type, fn, opts);
     }) as typeof window.removeEventListener;
-  }, ms);
+  });
+  return {
+    asked: async () => {
+      await page.waitForFunction(() => (window as unknown as { __heldDrops: HeldDrops }).__heldDrops.asked > 0);
+    },
+    release: () => page.evaluate(() => (window as unknown as { __heldDrops: HeldDrops }).__heldDrops.release()),
+  };
 }
