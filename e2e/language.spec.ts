@@ -1,13 +1,10 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
+import { openGeneralSettings as openSettings } from "./settings-harness";
 
 // The interface language (ADR-124): Settings › General › Language. A real
 // browser, because `navigator.languages` and <html lang> are what's on trial.
 
-const openSettings = async (page: Page) => {
-  await page.goto("/#/settings/general");
-  await expect(page.getByRole("radiogroup", { name: "Language" })).toBeVisible();
-};
 const choice = (page: Page, name: string) => page.getByRole("radio", { name, exact: true });
 const lang = (page: Page) => page.evaluate(() => document.documentElement.lang);
 const saved = (page: Page) =>
@@ -15,6 +12,7 @@ const saved = (page: Page) =>
 
 test("a language is applied on Apply, and is still there after a reload", async ({ page }) => {
   await openSettings(page);
+  await expect(page.getByRole("radiogroup", { name: "Language" })).toBeVisible();
   await expect(choice(page, "Match browser")).toBeChecked();
   expect(await lang(page)).toBe("en-US");
 
@@ -27,7 +25,7 @@ test("a language is applied on Apply, and is still there after a reload", async 
   await expect.poll(() => lang(page)).toBe("en-GB");
   expect(await saved(page)).toBe("en-GB");
 
-  await page.reload();
+  await openSettings(page);
   await expect(choice(page, "English (UK)")).toBeChecked();
   expect(await lang(page)).toBe("en-GB");
 });

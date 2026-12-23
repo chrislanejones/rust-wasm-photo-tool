@@ -41,7 +41,8 @@ document is at `PREFS_FORMAT` 3.
 
 ### What the release before does with it (ADR-118)
 
-Read from the code; the drill in the implementing PR has to confirm it.
+The first row is confirmed by the drill (`e2e/archive/rollback-drill-prefs4.spec.ts`);
+the other two are read from the code and its unit tests.
 
 | Where | A format-3 build after a rollback |
 | --- | --- |

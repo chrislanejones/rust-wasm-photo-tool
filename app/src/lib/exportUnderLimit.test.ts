@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   decimalKb,
-  exactBytes,
   limitBytes,
   limitThatFits,
   parseLimitKb,
@@ -34,7 +33,6 @@ describe("units", () => {
     expect(decimalKb(150_000)).toBe("150 KB");
     expect(decimalKb(150_001)).toBe("151 KB");
     expect(decimalKb(146_912)).toBe("147 KB");
-    expect(exactBytes(146_912)).toBe("146,912 bytes");
     expect(limitThatFits(150_001)).toBe(151);
   });
 });

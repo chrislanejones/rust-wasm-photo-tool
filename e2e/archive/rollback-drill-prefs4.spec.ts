@@ -1,5 +1,6 @@
 import { test, expect } from "../guard/test";
 import type { Page } from "@playwright/test";
+import { openGeneralSettings } from "../settings-harness";
 
 // ADR-118's question for prefs format 4 (`language`, ADR-124): if this release
 // is rolled back, what does the build before do with these preferences?
@@ -15,9 +16,7 @@ const saved = (page: Page) =>
 
 async function serve(page: Page, build: "old" | "new") {
   await page.request.get(`/__drill/root?to=${build}`);
-  await page.goto("/#/settings/general");
-  await page.reload();
-  await expect(page.getByRole("radio", { name: "Start fresh" })).toBeVisible();
+  await openGeneralSettings(page);
 }
 const apply = (page: Page) => page.getByRole("button", { name: "Apply", exact: true }).click();
 

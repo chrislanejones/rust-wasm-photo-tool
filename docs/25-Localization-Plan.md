@@ -2,9 +2,9 @@
 
 [← Remove Without the Static (plan)](24-Remove-Fill-Plan.md) · [Contents](README.md)
 
-> **Status: proposed, not started** (2026-12-23). Night 1 writes no code until
+> **Status: Night 1 built** (2026-12-23), Nights 2 and 3 not started.
 > [ADR-124](adr/124-interface-language-is-a-synced-preference-and-marketing-language-is-the-url.md)
-> is accepted, because it adds a persisted field to `Preferences`.
+> is accepted. See [Night 1, as built](#night-1-as-built).
 
 ## Goal
 
@@ -71,6 +71,30 @@ Locales: `en-US` (source, default) · `en-GB` · `es` · `fr`.
 - Stop condition: `pnpm gate` green with the editor fully working in en-US
   and en-GB; es/fr can show English fallbacks.
 
+### Night 1, as built
+
+- The dictionaries are `shared/i18n/editor/en-US/*.ts` (four files, one per
+  area), so the website never loads the editor's words. `en-GB.ts` has 17
+  entries. The test finds American spellings by itself: a new "color" in en-US
+  is red until en-GB has its line.
+- `FINISHED_LOCALES` in `locales.ts` is the switch. Adding `"es"` offers it in
+  Settings and makes the parity test demand every key.
+- Moved to Night 2: loading es/fr with `import()`. Moved to Night 3: the
+  `ih_lang` cookie, since nothing writes it before then.
+- The rollback drill (`e2e/archive/rollback-drill-prefs4.spec.ts`) against the
+  build before: it opens the preferences and drops only `language`.
+
+Still English after Night 1, for Night 2 besides its own list below:
+
+- Labels from registries: `*.feature.ts`, Beta features, feature flags, plugin
+  manifests, tiers, recipe names and `describeRecipe`, shape names,
+  `LOOK_KIND_LABEL`, `CAMERA_INFO_LABEL`.
+- Text built in `lib/`: `removesIn`, `formatBytes` and the KB/MB helpers, the
+  .psd/.ora/.ihorse error messages (they appear inside translated toasts).
+- The "Settings › …" page name (`routeState.ts`), "… info" on the light bulbs
+  (`info-tooltip.tsx`), the Sync pane's clock time, the network path rows in
+  Security (`shared/networkPaths.ts`).
+
 ## Night 2: the rest of the editor + es/fr
 
 - Extract tool panels (Enhance, Select, Create, Edit, Batch and their
@@ -136,7 +160,7 @@ to en-US or en-GB, and the Language row should offer only those two.
 3. OK for blog posts and legal text to stay English in v1?
 4. Who does the native review for es / fr before launch?
 
-ADR-124 asks two more, about the saved preference and the cookie.
+Questions 1 and 3 can wait for Nights 2 and 3. Question 2 is answered: Apply.
 
 ---
 
