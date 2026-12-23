@@ -68,6 +68,7 @@ import {
   type Preferences,
 } from "@/lib/preferences";
 import { useUIStore } from "@/stores/useUIStore";
+import { SECTION_NAMES, useReviewLayoutStore } from "@/features/canvas/reviewLayout";
 import { SETTINGS_TAB_LABELS } from "@/features/routing";
 
 const PRO_FEATURES = [
@@ -123,6 +124,10 @@ function describeChanges(prev: Preferences, next: Preferences): string[] {
   if (prev.canvasBgColor !== next.canvasBgColor)
     out.push(
       `Backing canvas → ${next.canvasBgColor === "transparent" ? "Transparent" : next.canvasBgColor}`,
+    );
+  if (prev.reviewSections.join() !== next.reviewSections.join())
+    out.push(
+      `Review → ${next.reviewSections.map((k) => SECTION_NAMES[k]).join(", ") || "Nothing open"}`,
     );
   return out;
 }
@@ -236,7 +241,10 @@ export function SubscriptionButton({
     serializePreferences(draft) === serializePreferences(DEFAULT_PREFERENCES);
   const handleApplySettings = () => {
     const changes = describeChanges(general.current, draft);
+    const newReview = draft.reviewSections.join() !== general.current.reviewSections.join();
     general.onApply(draft);
+    // A new default shows at once, over whatever was open (reviewLayout.ts).
+    if (newReview) useReviewLayoutStore.getState().reset();
     toast.success(
       "Settings applied",
       changes.length ? { description: changes.join(" · ") } : undefined,

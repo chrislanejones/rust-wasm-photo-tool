@@ -12972,3 +12972,19 @@ Marketing only. No app, engine or format change.
 | Docs | `DESIGN.md`, `06.1-UI-Consistency.md` §12.17, `06.3-UI-Exceptions.md` and the design-system page and PDF describe add-and-close sections. QC 12-21 (#711), an ADR-113 re-run row (#712), and ADR-123, Image Horse as an installable app, Proposed (#714) |
 
 No engine, format or save change. The Review layout is session-only.
+
+## v10.11 Change Summary — 2026-12-23
+
+**Review opens with the sections you choose in Settings, History, Reselect and Layers to start, and they fill the panel.**
+
+| Area | Change |
+| --- | --- |
+| Settings › General › Review | The sections Review opens with, up to three, in order: History, Reselect and Layers until changed. All five are badges on top (`ui/badge`), with a field below (`ui/badge-field`): drag in, drag to reorder, drag back up or press × to remove. Enter adds, the arrows, Home and End move, Delete removes, and Escape puts a dragged badge back. Apply shows the new default at once; an empty field opens Review with nothing (#719) |
+| Review › Opening | The panel no longer starts empty. What is added or closed in the panel is still session-only and never changes the default. A default that arrives from another tab or device shows only if the panel has not been arranged by hand in this session (#719) |
+| Review › Heights | Open sections share the panel evenly: one takes all of it, two halves, three thirds, and a pending chooser counts as one. This replaces the sharing by need from v10.7, which left an empty band under short lists. Each keeps its floor, a long list scrolls inside its share, and the body scrolls when the floors don't fit (#719) |
+| Review › Empty messages | The Reselect and Combine messages wrap; the 260 px panel used to cut them off (#719) |
+| Synced settings | New preference `reviewSections`; `PREFS_FORMAT` 3 → 4 (ADR-124, Accepted). v10.10's preferences reader keeps every other setting and drops only this one. A signed-in device still on an older build holds back its own setting changes until it updates (#719) |
+| Tests | New: `review-default.spec.ts`, `badge-field.test.tsx`, `preferences.reviewSections.test.ts`. `review-adaptive.spec.ts` checks equal shares and no gap. The multiselect specs wait until the app has read the seeded shapes (#717) |
+| Docs | ADR-118 to ADR-122 accepted (#699), QC 12-20 (#700), the day logs for 12-20 to 12-22 (#710), and the design-system page's Review section |
+
+No engine or photo format change.
