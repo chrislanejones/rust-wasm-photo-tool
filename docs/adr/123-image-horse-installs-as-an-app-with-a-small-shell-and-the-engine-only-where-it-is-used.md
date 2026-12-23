@@ -5,6 +5,8 @@ Date: 2026-12-22   Status: **Proposed**, Chris decides (docs only; nothing here 
 
 The rest of this ADR is written as if the recommended answer is chosen.
 
+> Q1 (a) built on `feat/pwa-manifest` (recommended; revert if Chris picks otherwise).
+
 - [ ] **1. What ships first?**
   - (a) **Manifest only** (recommended): the app can be installed, gets its own window and icon, and still needs a connection to start. No service worker, so nothing to evict if it goes wrong.
   - (b) Manifest and service worker together: installs and works offline on day one, with the whole of ADR-049's risk in one release.

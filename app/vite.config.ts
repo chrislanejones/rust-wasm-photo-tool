@@ -124,7 +124,8 @@ const swPlugins = (): PluginOption[] => {
       // Registration is owned by src/lib/pwa/swBoot.ts (needs the sonner
       // toast + skew guard); the plugin must not inject its own.
       injectRegister: false,
-      // Precache-only app shell, NOT an installable PWA — no webmanifest.
+      // The plugin makes no manifest: the app's own is a static file,
+      // public/manifest.webmanifest (ADR-123), and works with no worker.
       manifest: false,
       // Never in dev: HMR + a precache SW is stale-module misery, and the
       // brief forbids it. (false is the plugin default; pinned for clarity.)
