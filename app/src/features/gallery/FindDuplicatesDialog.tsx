@@ -22,6 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { DecodedImage } from "@/components/ui/decoded-image";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { planDuplicates, type GroupPlan, type Prints } from "@/lib/duplicates";
 import { formatBytes } from "@/lib/format";
 import { photoDims } from "@/lib/selectBy";
@@ -103,9 +104,7 @@ export function FindDuplicatesDialog({ open, onOpenChange }: { open: boolean; on
     // before (maybe a Keep) must not ride along into Delete (N).
     useGalleryStore.getState().setSelectedIds(new Set(ticked));
     onOpenChange(false);
-    toast.success(
-      `Ticked ${ticked.length} look-alike${ticked.length === 1 ? "" : "s"}. Delete (${ticked.length}) removes ${ticked.length === 1 ? "it" : "them"}.`,
-    );
+    toast.success(t("toast.duplicates.ticked", { count: ticked.length }));
   };
 
   let summary: string;

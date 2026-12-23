@@ -24,7 +24,7 @@ import { toast } from "@/components/ui/sonner";
 import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
 import { PlacementGrid } from "@/components/PlacementGrid";
 import { TEXT_COLORS } from "@/lib/colors";
-import { batchOutcome } from "@/lib/batchOutcome";
+import { batchFailed, batchOutcome } from "@/lib/batchOutcome";
 import {
   BLOCK_MAX,
   BLOCK_MIN,
@@ -123,12 +123,12 @@ export function RedactBatchPanel({ photos, activePhotoId, stampToolRef, flushToC
       }
       const done = out.filter((r) => r.status === "redacted").length;
       const tried = out.filter((r) => r.status !== "skipped").length;
-      const outcome = batchOutcome("Redacted", done, tried);
+      const outcome = batchOutcome("redact", done, tried);
       (outcome.ok ? toast.success : toast.warning)(outcome.text);
     } catch (err) {
       console.error("Batch redact: fatal error", err);
       setErrorMsg("Something went wrong.");
-      toast.error("Couldn't redact the photos.");
+      toast.error(batchFailed("redact"));
     } finally {
       runningRef.current = false;
       setRunning(false);

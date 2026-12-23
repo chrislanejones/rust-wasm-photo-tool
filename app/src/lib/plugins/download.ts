@@ -5,6 +5,7 @@
 import type { MutableRefObject } from "react";
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 import { captureLayeredDocument } from "@/lib/layered/bridge";
 import type { FormatSpec } from "./types";
 import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
@@ -46,13 +47,13 @@ export async function downloadPluginFormatWithToast(
   const ext = opts.format.extension;
   try {
     const { drewAnnotations } = await downloadPluginFormat(opts);
-    toast.success(`Exported ${ext}`, {
+    toast.success(t("toast.layered.exported", { ext }), {
       description: drewAnnotations
-        ? "Text and shapes are pixels in the file. Here they stay editable."
+        ? t("toast.layered.drewAnnotations")
         : undefined,
     });
   } catch (err) {
     console.error(`Export ${ext} failed:`, err);
-    toast.error(err instanceof Error ? err.message : `Couldn't export the ${ext} file.`);
+    toast.error(err instanceof Error ? err.message : t("toast.layered.exportFailed", { ext }));
   }
 }

@@ -9,34 +9,36 @@ import { Server, UploadCloud, Cloud, Lock } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PaneHeading } from "@/components/ui/pane-heading";
 import { Button } from "@/components/ui/button";
+import { RichText } from "@/components/ui/rich-text";
+import { useT, type MessageKey } from "@/lib/i18n";
 
 interface Provider {
   id: string;
   name: string;
-  blurb: string;
+  blurb: MessageKey;
   icon: typeof Server;
 }
 
-const PROVIDERS: Provider[] = [
+const PROVIDERS = [
   {
     id: "s3",
     name: "Amazon S3",
-    blurb: "Your AWS bucket — your bytes never touch our infra.",
+    blurb: "account.storage.provider.s3",
     icon: Server,
   },
   {
     id: "uploadthing",
     name: "UploadThing",
-    blurb: "Managed hosting — zero setup, 5 GB included.",
+    blurb: "account.storage.provider.uploadthing",
     icon: UploadCloud,
   },
   {
     id: "r2",
     name: "Cloudflare R2",
-    blurb: "S3-compatible storage with zero egress fees.",
+    blurb: "account.storage.provider.r2",
     icon: Cloud,
   },
-];
+] as const satisfies readonly Provider[];
 
 interface Props {
   /** tier === "pro" | "team". Gates the whole pane. */
@@ -50,11 +52,12 @@ interface Props {
 }
 
 export function StoragePane({ isPaid, tier, planLoading = false }: Props) {
+  const t = useT();
   if (planLoading) {
     return (
       <Shell>
         <div role="status" aria-busy="true" data-testid="storage-plan-loading" className="space-y-2">
-          <span className="sr-only">Loading your plan…</span>
+          <span className="sr-only">{t("account.storage.loading")}</span>
           <Skeleton decorative variant="line" className="w-3/4" />
           <Skeleton decorative variant="line" className="w-1/2" />
         </div>
@@ -66,8 +69,7 @@ export function StoragePane({ isPaid, tier, planLoading = false }: Props) {
     return (
       <Shell>
         <p className="text-sm text-text-secondary">
-          Sign in with a Pro account to connect cloud storage for your original
-          uploads.
+          {t("account.storage.signIn")}
         </p>
       </Shell>
     );
@@ -78,14 +80,13 @@ export function StoragePane({ isPaid, tier, planLoading = false }: Props) {
       <Shell>
         <div className="rounded-lg border border-violet-500/40 bg-violet-500/5 p-4">
           <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-violet-400">
-            <Lock className="h-4 w-4" /> Pro feature
+            <Lock className="h-4 w-4" /> {t("account.storage.pro.title")}
           </div>
           <p className="text-xs leading-relaxed text-text-secondary">
-            Connecting cloud storage for original, full-res uploads is part of
-            Pro. On the Free plan your edits sync, but originals stay on your
-            device. Upgrade from{" "}
-            <span className="font-medium text-text-primary">Plan &amp; Billing</span>{" "}
-            to connect a provider.
+            <RichText
+              text={t("account.storage.pro.body")}
+              tags={{ b: (place) => <span className="font-medium text-text-primary">{place}</span> }}
+            />
           </p>
         </div>
       </Shell>
@@ -100,14 +101,14 @@ export function StoragePane({ isPaid, tier, planLoading = false }: Props) {
         ))}
       </div>
       <p className="text-2xs leading-relaxed text-text-muted">
-        Connections are coming soon — once the upload pipeline lands, connecting a
-        provider here will store every original you upload to your chosen host.
+        {t("account.storage.note")}
       </p>
     </Shell>
   );
 }
 
-function ProviderRow({ provider }: { provider: Provider }) {
+function ProviderRow({ provider }: { provider: (typeof PROVIDERS)[number] }) {
+  const t = useT();
   const { name, blurb, icon: Icon } = provider;
   return (
     <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-bg-elevated px-3 py-2.5">
@@ -115,23 +116,21 @@ function ProviderRow({ provider }: { provider: Provider }) {
         <Icon className="h-5 w-5 shrink-0 text-text-muted" />
         <div className="min-w-0">
           <div className="text-sm font-medium text-text-primary">{name}</div>
-          <div className="truncate text-2xs text-text-muted">{blurb}</div>
+          <div className="truncate text-2xs text-text-muted">{t(blurb)}</div>
         </div>
       </div>
-      <Button variant="secondary" disabled title="Coming soon" className="shrink-0">
-        Connect
+      <Button variant="secondary" disabled title={t("account.storage.comingSoon")} className="shrink-0">
+        {t("account.storage.connect")}
       </Button>
     </div>
   );
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
+  const t = useT();
   return (
     <div className="space-y-4">
-      <PaneHeading title="S3 / Image Hosting" compact>
-        Connect where your original full-res uploads are stored. Pro only —
-        Free and demo keep originals on-device.
-      </PaneHeading>
+      <PaneHeading title={t("account.storage.title")} compact>{t("account.storage.body")}</PaneHeading>
       {children}
     </div>
   );

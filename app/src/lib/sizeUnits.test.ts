@@ -5,6 +5,7 @@ import { decimalKb, limitBytes, limitThatFits } from "@/lib/exportUnderLimit";
 import { kb, underBytes } from "@/lib/batchResize";
 import { decimalSize } from "@/lib/fileSavings";
 import { formatBytes } from "@/lib/format";
+import { chrome } from "../../../shared/i18n/editor/en-US/chrome";
 
 // One rule for file sizes (#204, Chris 12-16): KB and MB mean 1,000 and
 // 1,000,000, everywhere. Export's "Under N KB" already counted that way; Batch ›
@@ -39,7 +40,8 @@ describe("size units: one rule everywhere", () => {
   it("Batch's box says KB, and Export's box names its byte count", () => {
     const root = resolve(__dirname, "../..");
     expect(read(resolve(root, "src/features/tools/settings/ResizeBatchPanel.tsx"))).toContain('label="Under (KB, optional)"');
-    expect(read(resolve(root, "src/components/ExportSizeLimit.tsx"))).toContain("(1 KB = 1,000 bytes)");
+    expect(read(resolve(root, "src/components/ExportSizeLimit.tsx"))).toContain('t("exportLimit.unit.note")');
+    expect(chrome["exportLimit.unit.note"]).toBe("(1 KB = 1,000 bytes)");
   });
 
   it("nothing the app renders says KiB or MiB", () => {

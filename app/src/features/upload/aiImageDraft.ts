@@ -8,6 +8,7 @@
 // sentence a testable function of what is attached, not a string in JSX.
 
 import { MB } from "@/lib/format";
+import { t } from "@/lib/i18n";
 
 /** Attachment ceiling. Three is the model's practical limit and also as many as
  *  fit the dialog without it becoming a file manager. */
@@ -190,14 +191,14 @@ export function consentSentence(attachmentCount: number): string {
 /** Why a file was refused, or null when it is fine. */
 export function rejectReason(file: File, currentCount: number): string | null {
   if (currentCount >= MAX_ATTACHMENTS) {
-    return `Up to ${MAX_ATTACHMENTS} reference images.`;
+    return t("toast.generate.tooManyReferences", { max: MAX_ATTACHMENTS });
   }
   if (!file.type.startsWith("image/")) {
-    return `${file.name} is not an image.`;
+    return t("toast.generate.notAnImage", { name: file.name });
   }
   if (file.size > MAX_ATTACHMENT_BYTES) {
     const mb = Math.round(MAX_ATTACHMENT_BYTES / MB);
-    return `${file.name} is larger than ${mb} MB.`;
+    return t("toast.generate.tooLarge", { name: file.name, mb });
   }
   return null;
 }

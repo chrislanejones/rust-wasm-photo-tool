@@ -5,6 +5,7 @@
 // dialog and Settings → Import / Export all land here.
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 import type { AddPhotoOutcome } from "@/lib/addPhotosResult";
 import { isSuperseded } from "@/lib/engine/superseded";
 import { decodePng } from "@/lib/layered/bridge";
@@ -57,7 +58,7 @@ export async function openOraWithToast(file: File, deps: OraOpenDeps): Promise<A
     const r = await openOraAsNewPhoto(file, deps.stampToolRef, deps.addImages);
     deps.flushToCanvas();
     deps.syncState();
-    toast.success(`Opened ${r.name}: ${r.layers} layer${r.layers === 1 ? "" : "s"}`, {
+    toast.success(t("toast.layered.opened", { name: r.name, count: r.layers }), {
       description: r.notes.length ? r.notes.join(" ") : undefined,
       duration: r.notes.length ? 10000 : undefined,
     });
@@ -65,7 +66,7 @@ export async function openOraWithToast(file: File, deps: OraOpenDeps): Promise<A
   } catch (err) {
     const message = oraOpenErrorMessage(err, file);
     console.error("Open .ora failed:", err);
-    toast.error(`Couldn't open that .ora file. ${message}`);
+    toast.error(t("toast.ora.openFailed", { message }));
     return { status: "failed", message };
   }
 }

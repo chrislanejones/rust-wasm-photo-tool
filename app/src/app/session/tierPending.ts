@@ -2,6 +2,7 @@
 // is decided while waiting. The hook that sets the flag is useUserMode.ts;
 // this half is separate so a handler can use it without importing Clerk.
 import type { RefObject } from "react";
+import { t } from "@/lib/i18n";
 import { TIERS, type UserMode } from "@/lib/tiers";
 
 /** A tier that has not answered by now never will (Convex auth refused, the
@@ -18,10 +19,10 @@ export type TierRef = RefObject<{ mode: UserMode; pending: boolean }>;
  *  for a DECIDED tier — see `decideGalleryCap`. */
 export function capMessage(mode: UserMode, max: number): string {
   if (mode === "demo")
-    return `Demo galleries hold ${max} photos. Sign in to load up to 24.`;
+    return t("toast.galleryFull.demo", { max });
   if (mode === "loggedIn")
-    return `Free accounts hold ${max} photos. Pro (100) is coming soon.`;
-  return `Gallery is limited to ${max} photos.`;
+    return t("toast.galleryFull.free", { max });
+  return t("toast.galleryFull.paid", { max });
 }
 
 /**

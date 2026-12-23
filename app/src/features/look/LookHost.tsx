@@ -19,7 +19,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
-import { batchOutcome } from "@/lib/batchOutcome";
+import { t } from "@/lib/i18n";
+import { batchFailed, batchOutcome } from "@/lib/batchOutcome";
 import {
   decodeLook,
   describeKind,
@@ -42,7 +43,7 @@ export function LookHost(engine: LiveEngine) {
     const { activePhotoId, photos } = useGalleryStore.getState();
     const photo = photos.find((p) => p.id === activePhotoId);
     if (!tool || !photo) {
-      toast.info("Open a photo to copy its look.");
+      toast.info(t("toast.look.noPhoto"));
       return;
     }
     // Optional: `oplog_look` exists only in builds with the op log (tiles).
@@ -50,11 +51,11 @@ export function LookHost(engine: LiveEngine) {
     const wire = await tool.oplog_look?.();
     const steps = wire ? decodeLook(wire) : [];
     if (steps.length === 0) {
-      toast.info("This photo has no Adjustments, Preset or Levels to copy.");
+      toast.info(t("toast.look.nothingToCopy"));
       return;
     }
     useLookStore.getState().setCopied({ steps, fromId: photo.id, fromName: photo.name });
-    toast.success(`Copied the look of ${photo.name}: ${kindsIn(steps).map((k) => LOOK_KIND_LABEL[k]).join(", ")}.`);
+    toast.success(t("toast.look.copied", { name: photo.name, kinds: kindsIn(steps).map((k) => LOOK_KIND_LABEL[k]).join(", ") }));
   }, [stampToolRef]);
 
   useEffect(() => {
@@ -103,12 +104,12 @@ function PasteLookDialog({ engine }: { engine: LiveEngine }) {
         setRows([...out]);
       });
       const pasted = out.filter((r) => r.status === "pasted").length;
-      const outcome = batchOutcome("Pasted the look on", pasted, targets.length);
+      const outcome = batchOutcome("look", pasted, targets.length);
       (outcome.ok ? toast.success : toast.warning)(outcome.text);
       if (outcome.ok) close();
     } catch (err) {
       console.error("Paste look: fatal error", err);
-      toast.error("Couldn't paste the look.");
+      toast.error(batchFailed("look"));
     } finally {
       setRunning(false);
     }

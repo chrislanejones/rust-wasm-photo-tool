@@ -124,10 +124,8 @@ import { useRecentTexts } from "@/hooks/useRecentTexts";
 import { putOriginal, getOriginal, getOriginalAsBlobUrl } from "@/lib/dexie/originalsAdapter";
 import { collectDeletedPhotoOriginals, deleteReplacedOriginal } from "@/lib/originalRefs";
 import { collectExtraRoots } from "@/lib/extraRoots";
-import {
-  encodeRgba,
-  EXT,
-  includeCanvasInExport, formatName } from "@/lib/exportImage";
+import { encodeRgba, EXT, includeCanvasInExport, formatName } from "@/lib/exportImage";
+import { t as translate, useT, type MessageKey } from "@/lib/i18n";
 import { useZipExport } from "./session/useZipExport";
 import { useExportFileName } from "@/hooks/useExportFileName";
 import { pinLabelText } from "@/lib/pinLabel";
@@ -177,11 +175,11 @@ import { Trash2, ImagePlus } from "lucide-react";
 /** The current tool's own distinctive action shortcut (not every tool has
  *  one) — mirrors the actual bindings in useKeyboardShortcuts.ts. Tools
  *  without an entry just leave that status-bar slot to the cycling pool. */
-const TOOL_ACTION_SHORTCUT: Partial<Record<ToolType, ShortcutHint>> = {
-  crop: { keys: "Alt+F", label: "flip" },
-  brush: { keys: "Ctrl+]/[", label: "brush size" },
-  arrow: { keys: "Ctrl+M", label: "move" },
-  stamp: { keys: "Ctrl+]/[", label: "brush size" },
+const TOOL_ACTION_SHORTCUT: Partial<Record<ToolType, { keys: string; label: Extract<MessageKey, `shell.hint.${string}`> }>> = {
+  crop: { keys: "Alt+F", label: "shell.hint.flip" },
+  brush: { keys: "Ctrl+]/[", label: "shell.hint.brushSize" },
+  arrow: { keys: "Ctrl+M", label: "shell.hint.move" },
+  stamp: { keys: "Ctrl+]/[", label: "shell.hint.brushSize" },
 };
 
 
@@ -208,6 +206,7 @@ async function decodeImageSource(
 const BOOT_MIN_SPLASH_MS = 900;
 
 export function AppShell() {
+  const t = useT();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // ADR-024 a11.1 — canvas element identity, owned HERE on purpose.
@@ -634,9 +633,7 @@ export function AppShell() {
       return out;
     });
     clearSelection();
-    toast.success(
-      `Duplicated ${dups.length} image${dups.length === 1 ? "" : "s"}`,
-    );
+    toast.success(translate("shell.toast.duplicated", { count: dups.length }));
   }, [
     selectedIds,
     photos,
@@ -729,6 +726,7 @@ export function AppShell() {
   const setExportDialogOpen = useUIStore((s) => s.setExportDialogOpen);
 
   const activeTool = useToolStore((s) => s.activeTool);
+  const actionHint = TOOL_ACTION_SHORTCUT[activeTool];
   // Batch › Bulk's pass while its panel is mounted — Enter runs it.
   const batchCropApply = useBatchCropStore((s) => s.applyAll);
   const setActiveTool = useToolStore((s) => s.setActiveTool);
@@ -1335,7 +1333,7 @@ export function AppShell() {
   const reselectObjects = useMemo<ReselectObject[]>(() => {
     const items: ReselectObject[] = [];
     textTool.annotations.forEach((a, i) => {
-      items.push({ key: `t${a.id}`, type: "text", id: a.id, label: `Text #${i + 1}` });
+      items.push({ key: `t${a.id}`, type: "text", id: a.id, label: t("shell.object.text", { number: i + 1 }) });
     });
     const counters: Record<number, number> = {};
     drawingTools.shapes.forEach((s) => {
@@ -1344,12 +1342,12 @@ export function AppShell() {
       // gets an ordinal.
       const label =
         s.kind === 5
-          ? `Pin ${pinLabelText(s.number, s.label_kind)}`
+          ? t("shell.object.pin", { label: pinLabelText(s.number, s.label_kind) })
           : `${shapeKindLabel(s.kind)} #${counters[s.kind]}`;
       items.push({ key: `s${s.id}`, type: "shape", id: s.id, label, kind: s.kind });
     });
     return items;
-  }, [textTool.annotations, drawingTools.shapes]);
+  }, [textTool.annotations, drawingTools.shapes, t]);
 
   // Right-click stacking. Reads the shape under the CURSOR rather than the
   // selected one, so it restacks what you aimed at -- the row buttons in
@@ -1557,8 +1555,8 @@ export function AppShell() {
         return { pixels, w, h, file: galleryFile, previewUrl };
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Unknown error";
-      toast.error(`Couldn't read image: ${msg}`);
+      const msg = err instanceof Error ? err.message : translate("shell.toast.unknownError");
+      toast.error(translate("shell.toast.unreadable", { error: msg }));
     }
   }, [activePhotoId, handleAddPhotos]);
 
@@ -1589,9 +1587,9 @@ export function AppShell() {
         try {
           const read = await navigator.clipboard.read();
           for (const clip of read) {
-            const t = clip.types.find((x) => x.startsWith("image/"));
-            if (t) {
-              source = await clip.getType(t);
+            const type = clip.types.find((x) => x.startsWith("image/"));
+            if (type) {
+              source = await clip.getType(type);
               break;
             }
           }
@@ -1696,7 +1694,7 @@ export function AppShell() {
         (f) => isImportableFile(f) || isProjectFile(f),
       );
       if (files.length === 0) {
-        toast.error("That doesn't look like an image");
+        toast.error(translate("shell.toast.notAnImage"));
         return;
       }
       // A STACK OF IMAGES NEVER ASKS, and neither does a project. "Add this
@@ -1748,7 +1746,7 @@ export function AppShell() {
     // at 1:1 and permanently clipping at the layer edges. Escape aborts the
     // paste and removes the layer it would have landed on.
     const placed = pastePlacement.begin(img.pixels, img.w, img.h, x, y, () => void stamp.removeLayer(layerId), img.file);
-    toast.success("Pasted on a new layer — Enter places it, Esc cancels");
+    toast.success(translate("shell.toast.pasted"));
     closeImportDialog();
     offerActions(placed);
   }, [importImage, importDest, stamp, pastePlacement, closeImportDialog, offerActions]);
@@ -1960,7 +1958,7 @@ export function AppShell() {
       const node = (
         <div className="flex w-full min-w-[220px] flex-col gap-2">
           <div className="flex items-baseline justify-between gap-3 pr-6 text-sm font-semibold">
-            <span>{resizing ? "Compressing & resizing…" : "Compressing…"}</span>
+            <span>{translate(resizing ? "shell.toast.compressingResizing" : "shell.toast.compressing")}</span>
             <span className="font-mono text-xs tabular-nums text-theme-muted-foreground">
               {completed}/{total} · {pct}%
             </span>
@@ -1988,9 +1986,7 @@ export function AppShell() {
       // toast so it gets its own auto-dismiss timer (updating the loading toast
       // in place keeps its Infinity duration and never expires).
       toast.dismiss(compressToastRef.current);
-      toast.success(`Compressed ${n} image${n === 1 ? "" : "s"}`, {
-        duration: 3000,
-      });
+      toast.success(translate("shell.toast.compressed", { count: n }), { duration: 3000 });
       compressToastRef.current = null;
     }
   }, [compressProgress]);
@@ -2186,8 +2182,8 @@ export function AppShell() {
     // than `!png` alone, which is the only reason that would have degraded
     // safely instead of hashing a zero-byte buffer.
     getCanvasPng: async () => {
-      const t = stamp.toolRef.current;
-      return t ? new Uint8Array(await t.export_png()) : null;
+      const tool = stamp.toolRef.current;
+      return tool ? new Uint8Array(await tool.export_png()) : null;
     },
   };
 
@@ -2200,7 +2196,7 @@ export function AppShell() {
         href="#main-canvas"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[var(--z-progress)] focus:rounded-lg focus:bg-[var(--accent)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--accent-foreground)] focus:shadow-2xl focus:outline-none focus:ring-2 focus:ring-white/60"
       >
-        Skip to canvas
+        {t("shell.skipToCanvas")}
       </a>
       <ImageLoadingBar />
 
@@ -2333,23 +2329,23 @@ export function AppShell() {
       <ConfirmDialog
         open={deleteAllOpen}
         onOpenChange={setDeleteAllOpen}
-        title="Delete all images?"
-        cancelLabel="Cancel"
-        confirmLabel="Delete all"
+        title={t("deleteAll.title")}
+        cancelLabel={t("dialog.cancel")}
+        confirmLabel={t("deleteAll.confirm")}
         confirmIcon={Trash2}
         tone="destructive"
         onConfirm={confirmDeleteAll}
       >
-        This will remove all {photos.length} image{photos.length !== 1 ? "s" : ""} and their edit history. This cannot be undone.
+        {t("deleteAll.body", { count: photos.length })}
       </ConfirmDialog>
 
       {/* Single-image delete confirm — per-image trashcan + right-click "Delete image". */}
       <ConfirmDialog
         open={deletePhotoId !== null}
         onOpenChange={(o) => !o && setDeletePhotoId(null)}
-        title="Delete this image?"
-        cancelLabel="Cancel"
-        confirmLabel="Delete image"
+        title={t("deleteImage.title")}
+        cancelLabel={t("dialog.cancel")}
+        confirmLabel={t("deleteImage.confirm")}
         confirmIcon={Trash2}
         tone="destructive"
         onConfirm={() => {
@@ -2358,16 +2354,16 @@ export function AppShell() {
           if (id) handleRemovePhoto(id);
         }}
       >
-        This removes the image and its edit history. This cannot be undone.
+        {t("deleteImage.body")}
       </ConfirmDialog>
 
       {/* Delete-selected confirm. */}
       <ConfirmDialog
         open={deleteSelectedOpen}
         onOpenChange={setDeleteSelectedOpen}
-        title={selectedIds.size === 1 ? "Delete this image?" : "Delete selected images?"}
-        cancelLabel="Cancel"
-        confirmLabel={selectedIds.size === 1 ? "Delete image" : "Delete selected"}
+        title={t(selectedIds.size === 1 ? "deleteImage.title" : "deleteSelected.title")}
+        cancelLabel={t("dialog.cancel")}
+        confirmLabel={t(selectedIds.size === 1 ? "deleteImage.confirm" : "deleteSelected.confirm")}
         confirmIcon={Trash2}
         tone="destructive"
         onConfirm={() => {
@@ -2375,9 +2371,7 @@ export function AppShell() {
           handleDeleteSelected();
         }}
       >
-        {selectedIds.size === 1
-          ? "This removes the selected image and its edit history. This cannot be undone."
-          : `This removes the ${selectedIds.size} selected images and their edit history. This cannot be undone.`}
+        {t("deleteSelected.body", { count: selectedIds.size })}
       </ConfirmDialog>
 
       <DownloadDialog
@@ -2632,7 +2626,7 @@ export function AppShell() {
       >
           <motion.main
             id="main-canvas"
-            aria-label="Image canvas"
+            aria-label={t("shell.canvas")}
             tabIndex={-1}
             animate={{
               // Compact mode: clear the master bar (left). Wide: two-sided push.
@@ -2750,13 +2744,13 @@ export function AppShell() {
                       {(!activePhotoId || photos.length === 0) && (
                         <div className="absolute inset-0 z-[var(--z-canvas-overlay)] flex flex-col items-center justify-center gap-3 bg-background/95 text-center text-theme-muted-foreground">
                           <ImagePlus className="h-10 w-10 opacity-60" />
-                          <p className="text-sm font-semibold">No photos loaded</p>
-                          <p className="text-xs">Upload images to start batch editing</p>
+                          <p className="text-sm font-semibold">{t("shell.batch.empty")}</p>
+                          <p className="text-xs">{t("shell.batch.empty.body")}</p>
                         </div>
                       )}
                       {activePhotoId && photos.length > 0 && (
                         <div className="absolute top-2 left-2 z-[var(--z-compare)] rounded-full bg-orange-500 px-2.5 py-0.5 text-2xs font-semibold uppercase tracking-wider text-white shadow-md">
-                          Selected
+                          {t("shell.batch.selected")}
                         </div>
                       )}
                     </div>
@@ -2938,11 +2932,11 @@ export function AppShell() {
           fileSize={savedFileSize(activeEntry, fileBounds, stamp.state.undoCount > 0 || (!!activePhotoId && modifiedPhotos.has(activePhotoId)))}
           activeToolHint={
             drawingTools.editState
-              ? { keys: "Enter/Esc", label: "place / cancel" }
+              ? { keys: "Enter/Esc", label: t("shell.hint.place") }
               : subToolHint
           }
           activeToolHint2={
-            drawingTools.editState ? undefined : TOOL_ACTION_SHORTCUT[activeTool]
+            drawingTools.editState || !actionHint ? undefined : { ...actionHint, label: t(actionHint.label) }
           }
         />
       )}

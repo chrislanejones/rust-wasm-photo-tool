@@ -6,6 +6,7 @@ import { LIVE_SUB_TOOLS } from "@/features/tools/toolGroups";
 import { SWITCHED_PATHS, UNSWITCHED_PATHS, type NetworkPath } from "@/lib/networkPaths";
 import { setVoiceEnabled, setVoiceLocalOnly, useVoiceStore } from "@/features/voice";
 import { BetaBadge } from "@/components/ui/beta-badge";
+import { useT } from "@/lib/i18n";
 
 /** The sub-tools behind the registry's `ai_processing` entry — each carries
  *  `requiresNetwork` in toolGroups.ts. Not a second list: it is how that one
@@ -66,6 +67,7 @@ export function SecurityPane({
   onOnlineFeaturesChange,
   onlineFeaturesLocked,
 }: SecurityPaneProps) {
+  const t = useT();
   const onlineId = useId();
   const exifId = useId();
   const scopeId = useId();
@@ -77,14 +79,10 @@ export function SecurityPane({
       <section className="space-y-3">
         <div>
           <h3 id={onlineId} className="text-sm font-semibold text-text-primary">
-            Everything in your browser
+            {t("settings.security.online.title")}
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-text-muted">
-            Off (the default): your photos stay in this tab. Editing and
-            exporting run on your machine, and your photos and edits save in
-            this browser. On adds the features that need a server. Settings
-            sync and saved colors have their own rules, listed below. The New
-            dialog has the same switch.
+            {t("settings.security.online.body")}
           </p>
         </div>
         <ToggleButtonGroup
@@ -95,7 +93,7 @@ export function SecurityPane({
             {
               key: "local",
               icon: Laptop,
-              label: "In your browser",
+              label: t("settings.security.online.local"),
               active: !onlineFeatures,
               disabled: onlineFeaturesLocked,
               onToggle: () => onOnlineFeaturesChange(false),
@@ -103,7 +101,7 @@ export function SecurityPane({
             {
               key: "online",
               icon: Cloud,
-              label: "Online features",
+              label: t("settings.security.online.online"),
               active: onlineFeatures,
               disabled: onlineFeaturesLocked,
               onToggle: () => onOnlineFeaturesChange(true),
@@ -112,13 +110,12 @@ export function SecurityPane({
         />
         {onlineFeaturesLocked && (
           <p className="pl-1 text-2xs leading-relaxed text-text-muted">
-            Locked while the New dialog is writing an AI prompt — switching now
-            would close that step and lose the prompt. Hit Back there first.
+            {t("settings.security.online.locked")}
           </p>
         )}
         <div className="pl-1">
           <h4 className="text-xs font-semibold text-text-secondary">
-            What "on" turns on
+            {t("settings.security.covers.title")}
           </h4>
           {/* Rendered from shared/networkPaths.ts — the one list of what
               reaches a server, which the switch itself asks. There is no
@@ -147,12 +144,10 @@ export function SecurityPane({
             )}
           </ul>
           <p className="mt-1 text-2xs leading-relaxed text-text-muted">
-            Off, those are grayed out and nothing uploads. On-device tools like
-            Magic Eraser work either way, and deleting something you already
-            uploaded still works.
+            {t("settings.security.covers.note")}
           </p>
           <h4 className="mt-2 text-xs font-semibold text-text-secondary">
-            What it does not cover
+            {t("settings.security.notCovered.title")}
           </h4>
           {/* Everything in the registry that runs whatever this switch says.
               Listed rather than summarized, so "off" can never be read as
@@ -174,18 +169,11 @@ export function SecurityPane({
       <section className="space-y-3" data-testid="security-voice">
         <div>
           <h3 id={voiceId} className="flex items-center gap-2 text-sm font-semibold text-text-primary">
-            Voice commands
+            {t("settings.security.voice.title")}
             <BetaBadge />
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-text-muted">
-            Press the mic, or Alt+M, and say a command. Commands are matched
-            in this tab by fixed rules — no AI, whatever the switch above
-            says. To turn speech into text, Chrome sends the audio of what you
-            say to Google and Edge sends it to Microsoft; Safari can do it on
-            your device or send it to Apple. Choose This device only below
-            and, where the browser can do it, the audio goes nowhere. Your
-            photos never leave the tab, and nothing goes to our server. Off
-            hides the mic and turns Alt+M off, on this device.
+            {t("settings.security.voice.body")}
           </p>
         </div>
         <ToggleButtonGroup
@@ -196,14 +184,14 @@ export function SecurityPane({
             {
               key: "voice-on",
               icon: Mic,
-              label: "On",
+              label: t("settings.security.voice.on"),
               active: voiceOn,
               onToggle: () => setVoiceEnabled(true),
             },
             {
               key: "voice-off",
               icon: MicOff,
-              label: "Off",
+              label: t("settings.security.voice.off"),
               active: !voiceOn,
               onToggle: () => setVoiceEnabled(false),
             },
@@ -214,13 +202,10 @@ export function SecurityPane({
       <section className="space-y-3">
         <div>
           <h3 id={exifId} className="text-sm font-semibold text-text-primary">
-            Export metadata (EXIF)
+            {t("settings.security.exif.title")}
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-text-muted">
-            Keep your camera metadata — GPS, capture time, lens — embedded in
-            exported JPEG / WebP files, or strip it for privacy before an image
-            ever leaves the tab. Applies to Export, Export All, and Export
-            Selected.
+            {t("settings.security.exif.body")}
           </p>
         </div>
         <ToggleButtonGroup
@@ -231,14 +216,14 @@ export function SecurityPane({
             {
               key: "keep",
               icon: Tag,
-              label: "Keep EXIF",
+              label: t("settings.security.exif.keep"),
               active: value,
               onToggle: () => onChange(true),
             },
             {
               key: "strip",
               icon: Eraser,
-              label: "Strip EXIF",
+              label: t("settings.security.exif.strip"),
               active: !value,
               onToggle: () => onChange(false),
             },
@@ -247,11 +232,10 @@ export function SecurityPane({
         {!value && (
           <div className="pl-1">
             <h4 id={scopeId} className="text-xs font-semibold text-text-secondary">
-              Strip scope
+              {t("settings.security.exif.scope.title")}
             </h4>
             <p className="mt-0.5 text-2xs leading-relaxed text-text-muted">
-              "All" removes EXIF, GPS, maker notes, and XMP/IPTC. "Location only"
-              removes just GPS — camera, lens, and timestamp survive.
+              {t("settings.security.exif.scope.body")}
             </p>
             <div className="mt-2">
               <ToggleButtonGroup
@@ -262,14 +246,14 @@ export function SecurityPane({
                   {
                     key: "location",
                     icon: MapPinOff,
-                    label: "Location only",
+                    label: t("settings.security.exif.scope.location"),
                     active: stripMode === "location",
                     onToggle: () => onStripModeChange("location"),
                   },
                   {
                     key: "all",
                     icon: Eraser,
-                    label: "All metadata",
+                    label: t("settings.security.exif.scope.all"),
                     active: stripMode === "all",
                     onToggle: () => onStripModeChange("all"),
                   },
@@ -288,6 +272,7 @@ export function SecurityPane({
  *  pack if it needs one, and from then on voice never uses the browser's
  *  service. Nothing about it runs before the click. */
 function VoiceWhere({ labelId }: { labelId: string }) {
+  const t = useT();
   const onDevice = useVoiceStore((s) => s.onDevice);
   const localOnly = useVoiceStore((s) => s.localOnly);
   const install = useVoiceStore((s) => s.install.state);
@@ -299,17 +284,17 @@ function VoiceWhere({ labelId }: { labelId: string }) {
     if (!cannot && !busy && !localOnly) void enableOnDevice?.();
   };
   const status = (() => {
-    if (install === "checking") return "Asking your browser…";
-    if (install === "downloading") return "Downloading the English speech pack…";
-    if (install === "failed") return "Couldn't download the speech pack. Try again, or keep your browser's service.";
-    if (localOnly) return "In use: on this device. The audio goes nowhere.";
-    if (cannot) return "This browser can't turn speech into text on the device.";
-    return "In use: your browser's speech service. This device only asks your browser first, and downloads an English speech pack if it needs one.";
+    if (install === "checking") return t("settings.security.voice.status.checking");
+    if (install === "downloading") return t("settings.security.voice.status.downloading");
+    if (install === "failed") return t("settings.security.voice.status.failed");
+    if (localOnly) return t("settings.security.voice.status.local");
+    if (cannot) return t("settings.security.voice.status.cannot");
+    return t("settings.security.voice.status.cloud");
   })();
   return (
     <div className="space-y-2">
       <p id={labelId} className="text-xs font-semibold text-text-primary">
-        Use on this device only
+        {t("settings.security.voice.where.title")}
       </p>
       <ToggleButtonGroup
         fill
@@ -319,14 +304,14 @@ function VoiceWhere({ labelId }: { labelId: string }) {
           {
             key: "voice-cloud",
             icon: Cloud,
-            label: "Browser's choice",
+            label: t("settings.security.voice.where.browser"),
             active: !localOnly,
             onToggle: () => setVoiceLocalOnly(false),
           },
           {
             key: "voice-device",
             icon: Laptop,
-            label: "This device only",
+            label: t("settings.security.voice.where.device"),
             active: localOnly,
             unavailable: cannot && !localOnly,
             onToggle: chooseDevice,

@@ -27,6 +27,7 @@ import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useScreenshotCompareStore } from "@/stores/useScreenshotCompareStore";
 import { COMPARE_PICKS, toggleComparePick } from "@/features/canvas/comparePick";
 import { CompareModeTile } from "./CompareModeTile";
+import { useT } from "@/lib/i18n";
 import { PANEL_OPEN_GUTTER } from "@/lib/layout";
 import { MASTER_BAR_CONTENT_BOX } from "@/components/master-bar/constants";
 
@@ -186,6 +187,7 @@ function GalleryActions({
    *  compact renders both and stacks them. */
   only?: "compress" | "actions";
 }) {
+  const t = useT();
   const some = selectedCount > 0;
   const many = selectedCount > 1;
   // The WIDE row is a plain `Button size="default"` with nothing overridden
@@ -280,9 +282,9 @@ function GalleryActions({
         </Button>
       )
     : onDeleteAll && (
-        <Button size="default" onClick={onDeleteAll} title="Delete all images">
+        <Button size="default" onClick={onDeleteAll} title={t("deleteAll.button.tooltip")}>
           {trash}
-          <span className={label}>Delete All</span>
+          <span className={label}>{t("deleteAll.button")}</span>
         </Button>
       );
 

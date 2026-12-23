@@ -9,7 +9,7 @@
 // Drag the frame on the preview (BatchCropOverlay) and, on release, that
 // framing becomes the one every photo IN THE SAME GROUP follows; frame another
 // photo to give it its own. Shift-drag breaks the ratio. Enter runs the pass.
-import { batchOutcome } from "@/lib/batchOutcome";
+import { batchFailed, batchOutcome } from "@/lib/batchOutcome";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PanelAction } from "@/components/ui/panel-action-bar";
@@ -20,6 +20,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { PlacementGrid } from "@/components/PlacementGrid";
 import { ErrorNote, SuccessCallout } from "@/components/ui/status-note";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { getOriginal, putOriginal } from "@/lib/dexie/originalsAdapter";
 import { deleteReplacedOriginal } from "@/lib/originalRefs";
 import { registerExtraRootProvider } from "@/lib/extraRoots";
@@ -394,18 +395,26 @@ export function CropBatchPanel({
       setAppliedCount(succeeded);
       const mainLabel = ratioLabel(cropRatioOf(crops.looks.main));
       const exceptionsLabel = ratioLabel(cropRatioOf(crops.looks.exceptions));
-      const outcome = batchOutcome("Cropped", succeeded, photos.length);
+      const outcome = batchOutcome("crop", succeeded, photos.length);
       (outcome.ok ? toast.success : toast.warning)(
         hasExceptions
-          ? `${outcome.text} — Main to ${mainLabel}, Exceptions to ${exceptionsLabel}`
+          ? outcome.ok
+            ? t("toast.batch.cropGroups", { count: succeeded, main: mainLabel, exceptions: exceptionsLabel })
+            : t("toast.batch.cropGroupsSome", {
+                done: succeeded,
+                total: photos.length,
+                count: photos.length - succeeded,
+                main: mainLabel,
+                exceptions: exceptionsLabel,
+              })
           : outcome.ok
-            ? `${outcome.text} to ${mainLabel}`
+            ? t("toast.batch.cropTo", { count: succeeded, ratio: mainLabel })
             : outcome.text,
       );
     } catch (err) {
       console.error("Bulk-crop: fatal error", err);
       setErrorMsg("Something went wrong.");
-      toast.error("Couldn't crop the photos.");
+      toast.error(batchFailed("crop"));
     } finally {
       runningRef.current = false;
       setRunning(false);

@@ -5,6 +5,7 @@ import { PanelDensityBoundary } from "@/components/ui/panel-density"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
 
+import { useT } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { DIALOG_OVERLAY } from "@/lib/styles"
@@ -161,7 +162,9 @@ const DialogHeader = ({
   className,
   children,
   ...props
-}: React.HTMLAttributes<HTMLDivElement>) => (
+}: React.HTMLAttributes<HTMLDivElement>) => {
+  const t = useT()
+  return (
   <div
     className={cn(
       "flex items-center justify-between gap-3 border-b border-border px-5 py-3",
@@ -171,12 +174,13 @@ const DialogHeader = ({
   >
     <div className="flex min-w-0 flex-col gap-1 text-left">{children}</div>
     <DialogPrimitive.Close asChild>
-      <Button size="tiny" className="shrink-0" aria-label="Close" data-slot="dialog-close">
+      <Button size="tiny" className="shrink-0" aria-label={t("dialog.close")} data-slot="dialog-close">
         <X className="h-4 w-4" />
       </Button>
     </DialogPrimitive.Close>
   </div>
-)
+  )
+}
 DialogHeader.displayName = "DialogHeader"
 
 // Middle content (description, form controls). Sits between the header and the

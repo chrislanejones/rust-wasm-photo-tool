@@ -10,6 +10,7 @@ import { useCallback } from "react";
 import type { useCloneStamp } from "@/hooks/useCloneStamp";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { setSaveFailed } from "@/lib/saveStatus";
 import { putOriginal } from "@/lib/dexie/originalsAdapter";
 import { deleteReplacedOriginal } from "@/lib/originalRefs";
@@ -153,11 +154,11 @@ export function usePersistActiveCanvas({
       }));
       // A save landed, so any earlier failure is no longer true.
       setSaveFailed(false, entry.id);
-      if (seeThrough) toast.info("Saved as WebP, because a JPEG can't keep a transparent background.");
+      if (seeThrough) toast.info(t("toast.canvas.savedAsWebp"));
       return { status: "saved", bytes: blob.size };
     } catch (err) {
       console.error("Persist canvas failed:", err);
-      toast.error("Couldn't save canvas changes");
+      toast.error(t("toast.canvas.saveFailed"));
       // The toast is the moment; this is what stays true after it has gone —
       // the status bar holds it until a later save succeeds.
       setSaveFailed(true, entry.id);

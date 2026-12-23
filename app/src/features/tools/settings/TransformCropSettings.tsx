@@ -1,4 +1,5 @@
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { usePublishPanelActions } from "@/features/tools/panelActions";
 import {
   RotateCcw,
@@ -191,12 +192,12 @@ export function TransformCropSettings({
         // No clipboard API (an insecure context, an old browser): say so,
         // rather than a press that does nothing (CodeRabbit, #554).
         if (!navigator.clipboard?.writeText) {
-          toast.error("Couldn't copy the color.");
+          toast.error(t("toast.color.copyFailed"));
           return;
         }
         void navigator.clipboard.writeText(hex).then(
-          () => toast.success(`Copied ${hex}`),
-          () => toast.error("Couldn't copy the color."),
+          () => toast.success(t("toast.color.copied", { hex })),
+          () => toast.error(t("toast.color.copyFailed")),
         );
       },
     },

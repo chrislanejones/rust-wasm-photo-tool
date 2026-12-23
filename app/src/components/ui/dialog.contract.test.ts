@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { chrome } from "../../../../shared/i18n/editor/en-US/chrome";
 
 /* Night 5 §7 — the dialog contract, read from source.
  *
@@ -125,7 +126,8 @@ describe("rule 3 — UploadDialog is a real dialog", () => {
   });
 
   it("names its close button", () => {
-    expect(upload.code).toMatch(/aria-label="Close"/);
+    expect(upload.code).toMatch(/aria-label=\{t\("dialog\.close"\)\}/);
+    expect(chrome["dialog.close"]).toBe("Close");
   });
 
   it("routes every way out through handleTryClose, keeping the blocked-close shake", () => {

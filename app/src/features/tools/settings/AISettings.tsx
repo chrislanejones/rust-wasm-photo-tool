@@ -14,6 +14,7 @@
 // the surface moved. This panel keeps the controls (brush size, undo, clear,
 // cancel, confirm) and the store holds the paint.
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { Scissors, Eraser, BroomSparkles, Trash2, Undo2 } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
@@ -181,13 +182,13 @@ export function AISettings({
     if (!aiEnabled) {
       toast.info(
         tierPending
-          ? "Checking your plan. Try again in a moment."
-          : "Remove Background and Remove Object need sign-in and a Paid plan.",
+          ? t("toast.checkingPlan")
+          : t("toast.ai.needsPaid"),
       );
       return;
     }
     if (!onlineFeaturesEnabled) {
-      toast.info("Online features are off. Turn them on in Settings to send the image to the AI server.");
+      toast.info(t("toast.ai.onlineOff"));
       return;
     }
     if (!canRun) return;

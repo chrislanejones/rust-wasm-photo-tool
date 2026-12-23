@@ -22,6 +22,7 @@ import { collectDeletedPhotoOriginals } from "@/lib/originalRefs";
 import { collectExtraRoots } from "@/lib/extraRoots";
 import { useUIStore } from "@/stores/useUIStore";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { capMessage, decideGalleryCap, type TierRef } from "./tierPending";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import { putOriginal, getOriginal } from "@/lib/dexie/originalsAdapter";
@@ -198,7 +199,7 @@ export function useImageSession({
       // to whatever is open now, it replaced that photo and marked it
       // modified, so the next autosave wrote it into the wrong archive.
       if (r.photoKey && r.photoKey !== activeIdRef.current) {
-        toast.info("That AI result was for another photo, so it wasn't applied. Open that photo and run it again.");
+        toast.info(t("toast.ai.otherPhoto"));
         return;
       }
       // AI result replaces the doc — re-normalize to the artboard (border +
@@ -690,8 +691,7 @@ export function useImageSession({
           stop = !retry.ok || retry.draft;
         }
         if (stop) {
-          const message =
-            "Your edits to the current photo aren't saved yet, so nothing was added. Finish the number you're typing, then add the photos again.";
+          const message = t("toast.import.editsNotSaved");
           toast.error(message);
           accepted.forEach((_, i) => { outcomes[i] = { status: "failed", message }; });
           return { outcomes };
@@ -838,8 +838,8 @@ export function useImageSession({
             err instanceof ImageTooLargeError || err instanceof HeicDecodeError
               ? `${raw.name}: ${err.message}`
               : insecureOrigin
-                ? `Can't save images on an insecure page. ${location.protocol}//${location.host} isn't a secure context, so the browser withholds the crypto API used to store originals. Use https, or localhost.`
-                : `Couldn't open ${raw.name}.`;
+                ? t("toast.import.insecurePage", { origin: `${location.protocol}//${location.host}` })
+                : t("toast.import.openFailed", { name: raw.name });
           toast.error(message);
           outcomes[index] = { status: "failed", message };
         }

@@ -22,6 +22,7 @@
 // A ZIP of ticked photos reads each photo itself, so a switch leaves it open.
 import { useCallback, useEffect, useRef } from "react";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import type { useEditPersistence } from "@/hooks/useEditPersistence";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import { useGalleryStore } from "@/stores/useGalleryStore";
@@ -58,7 +59,7 @@ export function useExportActions(deps: Deps) {
         if (g.activePhotoId === id && g.documentPhotoId === id) return;
         exportingFor.current = undefined;
         ui.setExportDialogOpen(false);
-        toast.info("The open photo changed, so Export closed. Choose Export again to export it.");
+        toast.info(t("toast.export.photoChanged"));
       }),
     [],
   );
@@ -103,8 +104,8 @@ export function useExportActions(deps: Deps) {
     if (skipped > 0) {
       toast.error(
         written > 0
-          ? `${skipped} SVG${skipped === 1 ? " was" : "s were"} left out — changed beyond a crop.`
-          : "No SVG could be saved — each has been changed beyond a crop.",
+          ? t("toast.svg.leftOut", { count: skipped })
+          : t("toast.svg.noneSaved"),
       );
     }
   }, []);

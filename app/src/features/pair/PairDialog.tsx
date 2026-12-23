@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { useCloudAuth } from "@/lib/cloud";
 import { useTransferBeta } from "@/features/transfer/useTransfer";
 import { useTransferStore } from "@/features/transfer/transferStore";
@@ -67,9 +68,9 @@ export function PairDialog({ signaling }: { signaling: PairSignaling | null }) {
     if (!link) return;
     try {
       await navigator.clipboard.writeText(link);
-      toast.success("Link copied. Open it on your phone.");
+      toast.success(t("toast.pair.linkCopied"));
     } catch {
-      toast.error("Couldn't copy the link. Scan the code instead.");
+      toast.error(t("toast.pair.linkCopyFailed"));
     }
   };
 
