@@ -19,6 +19,8 @@ import { PendingImportTile } from "./PendingImportTile";
 import { GalleryLoadingRegion } from "./GalleryLoadingRegion";
 import { FullscreenGalleryButton } from "./FullscreenGalleryButton";
 import { GalleryViewer } from "./GalleryViewer";
+import { PhotoNavStage } from "./PhotoNav";
+import { usePhotoNav } from "./usePhotoNav";
 import { useGalleryLoading } from "./useGalleryLoading";
 import { useScrollAnchor } from "./useScrollAnchor";
 import { useActivityWhile } from "@/lib/activity";
@@ -516,10 +518,17 @@ export function GalleryBar({
     [setRoot],
   );
 
+  // Previous / Next photo: on the stage, or in the count area (PhotoNav.tsx).
+  const rootRef = useRef<HTMLDivElement>(null);
+  const nav = usePhotoNav(photos, activeId, onSelect, rootRef, vertical);
+
   if (photos.length === 0) return null;
 
   return (
+    <>
+    <PhotoNavStage nav={nav} />
     <motion.div
+      ref={rootRef}
       variants={vertical ? slideFromLeft : slideFromBottom}
       initial="hidden"
       animate="visible"
@@ -611,6 +620,7 @@ export function GalleryBar({
                   selectedCount={selectedCount}
                   total={photos.length}
                   maxPhotos={maxPhotos}
+                  nav={nav}
                 />
               </div>
             )}
@@ -846,6 +856,7 @@ export function GalleryBar({
                 selectedCount={selectedCount}
                 total={photos.length}
                 maxPhotos={maxPhotos}
+                nav={nav}
               />
             </div>
           )}
@@ -869,5 +880,6 @@ export function GalleryBar({
         reduceMotion={reduceMotion}
       />
     </motion.div>
+    </>
   );
 }

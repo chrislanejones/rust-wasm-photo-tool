@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { COMPONENTS, FIGMA_FILE, REPO_BLOB } from "../data/designSystem";
 import { PageOpening, TakeAway } from "../components/site/PageOpening";
@@ -123,6 +123,13 @@ const GALLERY_STRIPS: { tab: string; tile: number; pad: number; tiles: number; t
   { tab: "Strip · common and tall, dark", tile: 96, pad: 16, tiles: 8, theme: "dark" },
   { tab: "Strip · short window, dark", tile: 80, pad: 12, tiles: 9, theme: "dark" },
   { tab: "Strip · common and tall, light", tile: 96, pad: 16, tiles: 8, theme: "light" },
+];
+
+/** Previous / Next photo (PhotoNav.tsx) at its real sizes: 44px on the stage,
+ *  32px in the count area. At the first photo Previous is spent. */
+const PHOTO_NAV = [
+  { size: 44, readout: "1 of 9", spent: true },
+  { size: 32, readout: "5 of 9 · 3 selected", spent: false },
 ];
 
 /** The full-screen gallery (GalleryViewer): its grid header once a photo is
@@ -410,6 +417,37 @@ function EditorTab() {
                       <u key={k} style={{ width: g.tile / 2, height: g.tile / 2, background: t["bg-tertiary"], outline: k === 0 ? `2px solid ${t.accent}` : undefined }} />
                     ))}
                   </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="dt-gal">
+          {(["light", "dark"] as const).map((theme) => {
+            const t = theme === "dark" ? DARK : LIGHT;
+            return (
+              <div key={theme} className="dt-box">
+                <p className="ih-tab">Previous / Next photo, {theme}</p>
+                <div className="dt-gal__card" style={{ background: t["bg-secondary"], padding: 12 }}>
+                  {PHOTO_NAV.map(({ size, readout, spent }) => (
+                    <div key={size} className="dt-gal__head" style={{ justifyContent: "center", gap: 8 }}>
+                      {["‹", "›"].map((arrow, k) => (
+                        <Fragment key={arrow}>
+                          {k === 1 && <span style={{ color: t["text-muted"] }}>{readout}</span>}
+                          <span
+                            style={{
+                              width: size, height: size, padding: 0, borderRadius: "50%", display: "grid", placeItems: "center",
+                              background: k === 0 && spent ? t["bg-tertiary"] : t["bg-elevated"],
+                              color: k === 0 && spent ? t["text-muted"] : t["text-primary"],
+                              border: `1px solid ${k === 0 && spent ? "transparent" : t.border}`,
+                            }}
+                          >
+                            {arrow}
+                          </span>
+                        </Fragment>
+                      ))}
+                    </div>
+                  ))}
                 </div>
               </div>
             );
