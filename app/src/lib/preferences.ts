@@ -20,6 +20,11 @@ import { useCallback, useSyncExternalStore } from "react";
 import type { MetadataStripMode } from "@/lib/exif";
 import { normalizeRecipes, type ExportRecipe } from "@/lib/exportRecipes";
 import type { TextAlign } from "@/lib/types";
+import {
+  DEFAULT_REVIEW_SECTIONS,
+  normalizeReviewSections,
+  type SectionKey,
+} from "@/lib/reviewSections";
 
 export type ThemeChoice = "system" | "dark" | "light";
 
@@ -103,6 +108,10 @@ export interface Preferences {
    *  (ADR-104). Kept once chosen, and synced to a signed-in user's other
    *  devices like every preference. Top-left is what every text was. */
   textAlign: TextAlign;
+  /** The sections Review opens with, top to bottom (at most three). Only the
+   *  start: adding or closing one in the panel is for that session and never
+   *  writes here. */
+  reviewSections: SectionKey[];
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -144,6 +153,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   exportCanvasBackground: false,
   exportRecipes: [],
   textAlign: "top-left",
+  reviewSections: [...DEFAULT_REVIEW_SECTIONS],
 };
 
 const THEME_CHOICES: ThemeChoice[] = ["system", "dark", "light"];
@@ -228,6 +238,7 @@ function normalize(p: Partial<Preferences> | null | undefined): Preferences {
     textAlign: TEXT_ALIGN_CELLS.includes(p?.textAlign as TextAlign)
       ? (p?.textAlign as TextAlign)
       : DEFAULT_PREFERENCES.textAlign,
+    reviewSections: normalizeReviewSections(p?.reviewSections),
   };
 }
 
@@ -308,6 +319,8 @@ export function serializePreferences(p: Preferences): string {
     exportRecipes: p.exportRecipes,
     // Appended last again: prefs format 3 (11-10-2026).
     textAlign: p.textAlign,
+    // Appended last again: prefs format 4 (12-23-2026).
+    reviewSections: p.reviewSections,
   });
 }
 

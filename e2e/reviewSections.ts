@@ -7,10 +7,10 @@ export type ReviewSectionName = "History" | "Layers" | "Reselect" | "Histogram" 
  * Open Review (if it is not already showing) and make sure each named section
  * is open, adding the missing ones through ＋ Add section in the order given.
  *
- * Review starts with no sections, so a spec that needs one has to ask for it,
- * the way a user would. Sections already open are left alone: the layout is
- * kept for the page's session, so calling this twice is harmless. At most
- * three can be open; asking for a fourth fails at the disabled ＋.
+ * Review starts with the sections in Settings › General (History, Reselect,
+ * Layers unless a spec seeds `reviewSections`). Sections already open are left
+ * alone, so calling this twice is harmless. At most three can be open: at three,
+ * one that was not asked for is closed to make room, the way a user would.
  */
 export async function openReviewSections(
   page: Page,
@@ -24,6 +24,10 @@ export async function openReviewSections(
   for (const name of names) {
     const heading = review.getByRole("heading", { name, exact: true });
     if (await heading.count()) continue;
+    const open = await review.locator("section[data-section] [data-section-heading]").allTextContents();
+    const spare = open.find((n) => !names.includes(n as ReviewSectionName));
+    if (open.length >= 3 && spare)
+      await review.getByRole("button", { name: `Close ${spare}`, exact: true }).click();
     await review.getByRole("button", { name: "Add section", exact: true }).click();
     await review.locator(".review-picker").getByRole("button", { name, exact: true }).click();
     await heading.waitFor({ state: "visible" });

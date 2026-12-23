@@ -13,15 +13,18 @@
 // section already in the list, and a "close" for a section that is not open
 // all return the SAME object (no re-render, no state change).
 //
-// Session-only on purpose. It lives in a module store, not in component state,
-// so hiding Review (which unmounts the panel) and reopening it brings the same
-// sections back. It is NOT persisted and NOT in useUIStore: that store is
-// written to IndexedDB and synced, and a panel arrangement is not something
-// that should follow a user to another device or survive a reload. Nothing
-// here touches the document, the engine, the undo stack or the selection.
+// The panel STARTS with the sections chosen in Settings › General (the
+// `reviewSections` preference; History, Reselect, Layers until changed). What
+// the user then adds or closes is session-only on purpose: it lives in a module
+// store, so hiding Review (which unmounts the panel) and reopening it brings
+// the same sections back, and a reload goes back to the default. Nothing here
+// writes the preference, or touches the document, the engine, the undo stack
+// or the selection.
 import { create } from "zustand";
+import { readPreferences, subscribePreferences } from "@/lib/preferences";
+import { MAX_SECTIONS, SECTION_ORDER, type SectionKey } from "@/lib/reviewSections";
 
-export type SectionKey = "history" | "layers" | "reselect" | "histogram" | "combine";
+export { MAX_SECTIONS, SECTION_ORDER, type SectionKey };
 
 export interface ReviewLayout {
   /** Open sections, top to bottom, unique. */
@@ -30,20 +33,7 @@ export interface ReviewLayout {
   picking: boolean;
 }
 
-/** Slots in the body, the picker included. Three is what stays readable at
- *  260px wide; the panel never closes one to make room. */
-export const MAX_SECTIONS = 3;
-
-/** The picker's choices, always in this order and at every size. */
-export const SECTION_ORDER: readonly SectionKey[] = [
-  "history",
-  "layers",
-  "reselect",
-  "histogram",
-  "combine",
-];
-
-/** First use: nothing open. The ＋ and a one-line hint are the whole panel. */
+/** Nothing open. The ＋ and a one-line hint are the whole panel. */
 export const EMPTY_LAYOUT: ReviewLayout = { sections: [], picking: false };
 
 export type ReviewLayoutAction =
@@ -63,22 +53,23 @@ export function canAddSection(layout: ReviewLayout): boolean {
   return !layout.picking && layout.sections.length < MAX_SECTIONS;
 }
 
-/** One grid row per slot (Adaptive Review, 12-19-2026), in the order the
- *  sections were added. A section with something to show gets
- *  `minmax(floor, auto)`: its floor (styles.css, the `--review-floor-*`
- *  tokens: its head and about two readable rows, or the histogram's 9rem
- *  chart) and then an EQUAL share of what is left, but never more than its
- *  own content. So a long History cannot starve Layers, and a short list stops
- *  at its last row and hands the rest on. An empty or locked section is
- *  `min-content`: its head and its one-line message, and it is not stretched.
- *  A pending chooser comes last and takes what the sections leave (`1fr`, at
- *  least its compact row), so it has tiles when there is room. If the floors
- *  add up to more than the panel, the body scrolls (styles.css); nothing is
- *  hidden and nothing is closed. Pure CSS from here: no row is measured, and
- *  a resize reflows the same elements. */
+/** One grid row per slot, in the order the sections were added. Together they
+ *  FILL the panel (12-23-2026): one section takes all of it, two take halves,
+ *  three take thirds, and a pending chooser counts as one. A short list has
+ *  room under it and a long one scrolls inside its share; there is no empty
+ *  band below the last section.
+ *
+ *  Each share has a minimum, so a short window never squeezes a section to
+ *  nothing: its floor (styles.css, the `--review-floor-*` tokens: its head and
+ *  about two readable rows, or the histogram's 9rem chart), or for an empty or
+ *  locked section its head and one-line message. A section whose floor is over
+ *  its share keeps the floor and the others split the rest. If the floors add
+ *  up to more than the panel, the body scrolls (styles.css); nothing is hidden
+ *  and nothing is closed. Pure CSS from here: no row is measured, and a resize
+ *  reflows the same elements. */
 export function reviewTracks(layout: ReviewLayout, filled: Record<SectionKey, boolean>): string {
-  const rows = layout.sections.map((k) =>
-    filled[k] ? `minmax(var(--review-floor-${k}), auto)` : "min-content",
+  const rows = layout.sections.map(
+    (k) => `minmax(${filled[k] ? `var(--review-floor-${k})` : "min-content"}, 1fr)`,
   );
   if (layout.picking) rows.push("minmax(var(--review-floor-picker), 1fr)");
   return rows.join(" ");
@@ -104,20 +95,38 @@ export function reviewLayoutReducer(
 
 interface ReviewLayoutStore {
   layout: ReviewLayout;
+  /** The user added or closed a section since the default was last applied. */
+  arranged: boolean;
   dispatch: (action: ReviewLayoutAction) => void;
-  /** Test seam and "start over": back to the empty first-use layout. */
+  /** Back to the sections chosen in Settings. */
   reset: () => void;
 }
 
+const defaultLayout = (): ReviewLayout => ({
+  sections: [...readPreferences().reviewSections],
+  picking: false,
+});
+
 export const useReviewLayoutStore = create<ReviewLayoutStore>()((set) => ({
-  layout: EMPTY_LAYOUT,
+  layout: defaultLayout(),
+  arranged: false,
   dispatch: (action) =>
     set((s) => {
       const next = reviewLayoutReducer(s.layout, action);
-      return next === s.layout ? s : { layout: next };
+      if (next === s.layout) return s;
+      return { layout: next, arranged: s.arranged || next.sections !== s.layout.sections };
     }),
-  reset: () => set({ layout: EMPTY_LAYOUT }),
+  reset: () => set({ layout: defaultLayout(), arranged: false }),
 }));
+
+// A default that arrives while the app is running (the account's, on a device
+// that just signed in, or another tab's) shows up only if the user has not
+// arranged the panel here: their sections are never swapped under them.
+// Settings' own Apply calls `reset`, because there they just asked for it.
+subscribePreferences((p) => {
+  const { arranged, layout, reset } = useReviewLayoutStore.getState();
+  if (!arranged && p.reviewSections.join() !== layout.sections.join()) reset();
+});
 
 /* ── Copy ────────────────────────────────────────────────────────────────────
    The app has no message catalog yet: every string is inline English. The

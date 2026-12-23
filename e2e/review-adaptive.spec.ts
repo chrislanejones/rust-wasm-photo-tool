@@ -4,17 +4,12 @@ import { join } from "node:path";
 import { blockExternalNetwork } from "./gallery-skeleton-harness";
 import { installAnnotationProbe } from "./annotation-benchmark-harness";
 
-// Adaptive Review (12-19-2026). The Review body shares its height by DEMAND
-// (styles.css "ADAPTIVE REVIEW"; ReviewPanel `reviewTracks`): every open
-// section keeps a floor (its head and about two readable rows; the Histogram
-// its 9rem chart; Combine its mode strip, readout and a row), then takes an
-// equal share of what is left, up to its own content. Empty sections take only
-// their message. When the floors do not fit, the body scrolls.
-//
-// Baseline on master 0f9f8b5f, same document (11 steps, 6 shapes, 5 layers):
-// equal thirds, so at 1000×640 Layers showed one whole row of five, Combine's
-// list 36px and the Histogram chart 97px; at 1440×1200 History showed 8 of 11
-// steps beside a Reselect with 100px to spare.
+// Review fills its height (12-23-2026; styles.css "REVIEW FILLS ITS HEIGHT",
+// reviewLayout `reviewTracks`). The open sections share the body EVENLY (all of
+// it, halves, thirds) with no empty band under the last one, and none goes
+// under its floor (its head and about two readable rows; the Histogram its 9rem
+// chart; Combine its mode strip, readout and a row). When the floors do not
+// fit, the body scrolls.
 //
 // Sections are opened the way a user does, with ＋ Add section; the rows
 // follow the order they were added (reviewLayout.ts), so each case adds them
@@ -210,7 +205,18 @@ const measure = (page: Page) =>
     return { secs, bodyH: body.clientHeight, overflow: body.scrollHeight - body.clientHeight, bodyTop: body.getBoundingClientRect().top };
   });
 
-test("each open section keeps a usable floor, and the rest goes where the content is", async ({ page }) => {
+/** The slots fill the body to its bottom edge, and share it evenly except
+ *  where a floor is bigger than the share. */
+function expectShared(m: Awaited<ReturnType<typeof measure>>, at: string): void {
+  if (m.overflow > 1) return; // the floors alone are over the body: it scrolls
+  const gap = m.bodyTop + m.bodyH - m.secs.at(-1)!.bottom;
+  expect(Math.abs(gap), `${at}: no gap under the last section`).toBeLessThanOrEqual(1.5);
+  const free = m.secs.filter((s) => s.h > s.floor + 1);
+  const hs = free.map((s) => s.h);
+  if (hs.length > 1) expect(Math.max(...hs) - Math.min(...hs), `${at}: equal shares`).toBeLessThanOrEqual(1.5);
+}
+
+test("the open sections fill the panel in equal shares, and each keeps a usable floor", async ({ page }) => {
   await setup(page);
   // [w, h, dock?]
   const SIZES: [number, number][] = [
@@ -232,21 +238,12 @@ test("each open section keeps a usable floor, and the rest goes where the conten
     expect(hist.currentWhole, `${at}: the current step is whole in view`).toBe(true);
     expect(rese.whole, `${at}: two whole Reselect rows`).toBeGreaterThanOrEqual(2);
     expect(lay.whole, `${at}: the selected layer and one more`).toBeGreaterThanOrEqual(2);
-    // Demand, not thirds: a section never holds more than its content while
-    // another one is cut short.
-    const cut = m.secs.some((s) => s.list && s.list.content > s.list.h + 1);
-    for (const s of m.secs) {
-      if (!s.list) continue;
-      if (cut) expect(s.list.h, `${at}: ${s.key} holds no slack while another scrolls`).toBeLessThanOrEqual(s.list.extent + 1);
-      // And with room to spare, a section above its floor is only as tall as
-      // its rows: the room left over stays below the last section.
-      else if (s.h > s.floor + 1) expect(s.list.h, `${at}: ${s.key} is stretched past its rows`).toBeLessThanOrEqual(s.list.extent + 1);
-    }
-    if (w >= 1080 && h >= 1200) expect(hist.whole, `${at}: all 11 steps`).toBe(11);
+    expectShared(m, at);
 
     // ── Histogram for Reselect: the chart keeps its 9rem.
     await sections(page, ["History", "Layers", "Histogram"]);
     m = await measure(page);
+    expectShared(m, at);
     const chart = m.secs.find((s) => s.key === "histogram")!;
     expect(chart.chart!, `${at}: the chart keeps 9rem`).toBeGreaterThanOrEqual(143);
 
@@ -268,8 +265,8 @@ test("each open section keeps a usable floor, and the rest goes where the conten
     }
     for (const n of ["History", "Layers", "Combine"] as const) await expectOpen(page, n, true, `${at}: ${n} still open`);
 
-    // ── A pending chooser under two sections takes what they leave, at least
-    // its floor, and the body still fits.
+    // ── A pending chooser under two sections takes a share like theirs, at
+    // least its floor, and the body still fits.
     await close(page, "Combine");
     await addButton(page).click();
     const pick = await panel(page).locator(".review-picker-slot").evaluate((el) => {
@@ -287,7 +284,7 @@ test("each open section keeps a usable floor, and the rest goes where the conten
       const gap = await panel(page).locator(".review-picker-slot").evaluate((el) =>
         el.parentElement!.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom,
       );
-      expect(gap, `${at}: the chooser takes what is left`).toBeLessThanOrEqual(1);
+      expect(gap, `${at}: the chooser reaches the bottom`).toBeLessThanOrEqual(1);
     }
     await page.keyboard.press("Escape");
     await expect(panel(page).locator(".review-picker")).toHaveCount(0);
@@ -358,18 +355,31 @@ test("a resize is layout only: same elements, same open sections, focus and stat
   }
 });
 
-test("empty sections take only their message, and the section rules hold", async ({ page }) => {
+test("one section takes the whole panel and two take halves", async ({ page }) => {
+  await setup(page, { objects: false });
+  for (const [w, h] of [[1440, 900], [1000, 768]] as const) {
+    await resize(page, w, h);
+    for (const set of [["Layers"], ["Layers", "Reselect"]] as Name[][]) {
+      await sections(page, set);
+      const m = await measure(page);
+      for (const s of m.secs) expect(Math.abs(s.h - m.bodyH / set.length), `${w}×${h}: ${s.key} of ${set.length}`).toBeLessThanOrEqual(1.5);
+    }
+  }
+});
+
+test("empty sections take a share too, and the section rules hold", async ({ page }) => {
   await setup(page, { objects: false });
   await resize(page, 1000, 640);
   await sections(page, ["History", "Reselect", "Layers"]);
   const m = await measure(page);
   const rese = m.secs.find((s) => s.key === "reselect")!;
-  // Head (40) and its one-line message, and the space went to the others.
-  expect(rese.h, "the empty Reselect").toBeLessThan(120);
   expect(m.overflow).toBeLessThanOrEqual(1);
-  // Layers takes what Reselect did not need: more than its floor (173).
+  // Layers' floor (173) is over a third of this short body, so it keeps the
+  // floor; the other two split the rest evenly, the empty one included.
   const lay = m.secs.find((s) => s.key === "layers")!;
-  expect(lay.h, "Layers over its floor").toBeGreaterThan(174);
+  expect(lay.h, "Layers at its floor").toBeGreaterThanOrEqual(lay.floor - 1);
+  const hist = m.secs.find((s) => s.key === "history")!;
+  expect(Math.abs(rese.h - hist.h), "the empty Reselect beside History").toBeLessThanOrEqual(8);
 
   // At three, ＋ says why and closes nothing; closing one frees a slot.
   await expect(addButton(page)).toHaveAttribute("aria-disabled", "true");
