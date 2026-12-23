@@ -36,6 +36,20 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.11",
+    date: "2026-12-23",
+    headline: "Review opens with the sections you choose in Settings, History, Reselect and Layers to start, and they fill the panel.",
+    tryIt: {
+      path: "Settings › General › Review: drag a badge into the field, drag to reorder, then Apply.",
+      limit: "Three at most. Sections you add or close in the panel itself last for the session.",
+    },
+    entries: [
+      { tag: "feature", text: "Review opens with History, Reselect and Layers instead of nothing, and Settings › General › Review lets you pick your own: drag up to three badges into a field, put them in order, and remove one with its ×. It works from the keyboard, and follows you to your other devices when you're signed in." },
+      { tag: "ui", text: "Open sections fill the Review panel evenly, all of it, halves or thirds, with no empty band at the bottom. A long list scrolls inside its share." },
+      { tag: "fix", text: "The messages in an empty Reselect or Combine section wrap instead of being cut off." },
+    ],
+  },
+  {
     version: "v10.10",
     date: "2026-12-22",
     headline: "The Review panel is made of the sections you add, up to three, each closed with its own ×, and every tool has a new icon.",

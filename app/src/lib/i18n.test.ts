@@ -28,7 +28,7 @@ describe("which language a person gets", () => {
   });
 });
 
-describe("the saved choice (ADR-124)", () => {
+describe("the saved choice (ADR-125)", () => {
   it("defaults to auto, for a new user and for a blob from before it existed", () => {
     expect(DEFAULT_PREFERENCES.language).toBe("auto");
     expect(parsePreferences('{"theme":"light"}')?.language).toBe("auto");

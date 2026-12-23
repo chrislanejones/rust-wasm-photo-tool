@@ -1,4 +1,4 @@
-// The editor's active language (ADR-124). Follows `Preferences.language`; on
+// The editor's active language (ADR-125). Follows `Preferences.language`; on
 // "auto" it follows the browser, live.
 //
 //   In a component:  const t = useT();  t("settings.general.idle.title")

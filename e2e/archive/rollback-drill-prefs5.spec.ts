@@ -2,13 +2,13 @@ import { test, expect } from "../guard/test";
 import type { Page } from "@playwright/test";
 import { openGeneralSettings } from "../settings-harness";
 
-// ADR-118's question for prefs format 4 (`language`, ADR-124): if this release
+// ADR-118's question for prefs format 5 (`language`, ADR-125): if this release
 // is rolled back, what does the build before do with these preferences?
 // Answer pinned here: "opens, drops `language`". Every other setting survives
-// both ways. How to run: rollback-drill-prefs4.config.ts.
+// both ways. How to run: rollback-drill-prefs5.config.ts.
 //
 // This is the device's own copy. The account's copy is guarded by the server,
-// which never lets format 3 write over format 4 (lib/sync/server.test.ts).
+// which never lets format 4 write over format 5 (lib/sync/server.test.ts).
 
 type Saved = Record<string, unknown>;
 const saved = (page: Page) =>
@@ -20,7 +20,7 @@ async function serve(page: Page, build: "old" | "new") {
 }
 const apply = (page: Page) => page.getByRole("button", { name: "Apply", exact: true }).click();
 
-test("a format-4 device rolled back, changed, and rolled forward", async ({ page }) => {
+test("a format-5 device rolled back, changed, and rolled forward", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
 

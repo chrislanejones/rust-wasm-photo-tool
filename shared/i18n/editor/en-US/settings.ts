@@ -7,6 +7,19 @@ export const settings = {
     "How many undo steps the editor keeps. Higher = more undo, but more memory. Applied to the WASM engine on Apply (trims immediately if lowered).",
   "settings.general.history.depth": "History depth",
   "settings.general.history.steps": " steps",
+  "settings.general.review.title": "Review",
+  "settings.general.review.body":
+    "The sections the Review panel opens with, up to three. You can still add and close sections in the panel; this is only where it starts.",
+  "settings.general.review.empty": "Drag a section here. Empty, Review opens with nothing.",
+  // The badge field: pick some, put them in order (ui/badge-field).
+  "badgeField.available": "Available",
+  "badgeField.add": "Add {label}",
+  "badgeField.added": "{label}, already added",
+  "badgeField.remove": "Remove {label}",
+  "badgeField.help": "Drag to reorder, or use the arrow keys. The first one is on top.",
+  "badgeField.full": "{max} is the most: remove one to add another.",
+  "badgeField.said.placed": "{label}, {place} of {total}",
+  "badgeField.said.removed": "{label} removed",
   "settings.general.idle.title": "Idle screen",
   "settings.general.idle.body":
     "After this long with no activity, Image Horse dims to a “Continue” screen and pauses background work to save CPU. Your edits are kept.",
@@ -54,6 +67,8 @@ export const settings = {
 
   // The toast after Apply: a title, then one short line per change.
   "settings.applied": "Settings applied",
+  "settings.changes.review": "Review → {sections}",
+  "settings.changes.review.none": "Review → Nothing open",
   "settings.changes.language": "Language → {language}",
   "settings.changes.history": "Undo history → {steps}",
   "settings.changes.idle.never": "Idle screen → Never",

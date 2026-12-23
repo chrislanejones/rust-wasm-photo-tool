@@ -11,11 +11,16 @@ import { PaneHeading } from "@/components/ui/pane-heading";
 import { FlagUK, FlagUS } from "@/components/icons/flags";
 import { useT } from "@/lib/i18n";
 import { FINISHED_LOCALES, LOCALE_NAMES } from "../../../shared/i18n/locales";
+import { BadgeField } from "@/components/ui/badge-field";
+import { MAX_SECTIONS, SECTION_ORDER } from "@/lib/reviewSections";
+import { SECTION_NAMES } from "@/features/canvas/reviewLayout";
+import { SECTION_ICONS } from "@/features/canvas/reviewSectionIcons";
 
 /**
  * Settings → General pane. App-wide preferences, persisted via
  * `lib/preferences.ts` (`usePreferences`, localStorage key `image-horse-prefs`):
  * - Undo history depth (50–1000), applied to the WASM engine via Apply & Save.
+ * - Review: the sections the panel opens with, in order.
  * - Idle screen timeout (drives the "Continue with Image Horse" overlay).
  *
  * ── Roadmap (each = add a field on `Preferences` + a control below) ───────────
@@ -67,11 +72,18 @@ const IDLE_MINUTES = [15, 30, 60, 0];
 /** Decoration beside the language's own name. es and fr get theirs on Night 2. */
 const FLAGS = { "en-US": FlagUS, "en-GB": FlagUK, es: Languages, fr: Languages };
 
+const REVIEW_OPTIONS = SECTION_ORDER.map((key) => ({
+  key,
+  label: SECTION_NAMES[key],
+  icon: SECTION_ICONS[key],
+}));
+
 export function GeneralPane({ value, onChange }: GeneralPaneProps) {
   const t = useT();
   const idleId = useId();
   const returnId = useId();
   const languageId = useId();
+  const reviewId = useId();
   return (
     <div className="space-y-6">
       <section className="space-y-3">
@@ -111,6 +123,20 @@ export function GeneralPane({ value, onChange }: GeneralPaneProps) {
           max={MAX_HISTORY_MAX}
           step={50}
           unit={t("settings.general.history.steps")}
+        />
+      </section>
+
+      <section className="space-y-3">
+        <PaneHeading id={reviewId} title={t("settings.general.review.title")}>
+          {t("settings.general.review.body")}
+        </PaneHeading>
+        <BadgeField
+          aria-labelledby={reviewId}
+          options={REVIEW_OPTIONS}
+          value={value.reviewSections}
+          onChange={(reviewSections) => onChange({ reviewSections })}
+          max={MAX_SECTIONS}
+          emptyHint={t("settings.general.review.empty")}
         />
       </section>
 

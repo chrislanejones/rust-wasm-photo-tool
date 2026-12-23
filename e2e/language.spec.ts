@@ -2,7 +2,7 @@ import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { openGeneralSettings as openSettings } from "./settings-harness";
 
-// The interface language (ADR-124): Settings › General › Language. A real
+// The interface language (ADR-125): Settings › General › Language. A real
 // browser, because `navigator.languages` and <html lang> are what's on trial.
 
 const choice = (page: Page, name: string) => page.getByRole("radio", { name, exact: true });

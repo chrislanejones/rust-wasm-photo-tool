@@ -199,7 +199,7 @@ export function ReviewPanel({
 }: Props) {
   // ── Section layout ───────────────────────────────────────────────────────
   // One ordered list of open sections plus an optional pending picker
-  // (reviewLayout.ts). The body shares its height by demand (`reviewTracks`),
+  // (reviewLayout.ts). The slots share the body evenly (`reviewTracks`),
   // and nothing is ever closed to make room: at three
   // slots ＋ is disabled and says why. The store outlives this component, so
   // hiding and reopening Review brings the same sections back.
@@ -830,7 +830,7 @@ export function ReviewPanel({
         )}
       </div>
 
-      {/* ── Body: one grid row per slot, shared by demand (`reviewTracks`);
+      {/* ── Body: one grid row per slot, sharing the height evenly (`reviewTracks`);
           each section scrolls on its own. Keys are the section ids (and one fixed key for the
           picker), so closing a section never remounts the survivors: their
           scroll, a half-typed layer name and a focused field all stay. ── */}

@@ -1,5 +1,5 @@
-# ADR-124: Interface language is a synced preference; marketing language is the URL
-Date: 2026-12-23   Status: **Accepted** 2026-12-23 (Chris: recommended answers, start Night 1)   Relates to: ADR-118 (a format change its predecessor can still open), ADR-115 (voice), [25 Localization Plan](../25-Localization-Plan.md)
+# ADR-125: Interface language is a synced preference; marketing language is the URL
+Date: 2026-12-23   Status: **Accepted** 2026-12-23 (Chris: recommended answers, start Night 1)   Relates to: ADR-118 (a format change its predecessor can still open), ADR-115 (voice), ADR-124 (format 4), [25 Localization Plan](../25-Localization-Plan.md)
 
 ## Questions for Chris
 
@@ -20,7 +20,7 @@ synced when signed in), the website is static files with no account.
 
 Preferences are a saved format. `serializePreferences` writes an explicit,
 append-only field list; a field missing from it is not persisted. The synced
-document is at `PREFS_FORMAT` 3.
+document is at `PREFS_FORMAT` 4 (`reviewSections`, ADR-124).
 
 ## Decision
 
@@ -36,25 +36,25 @@ document is at `PREFS_FORMAT` 3.
    codes and nothing else, for one year, `SameSite=Lax; Secure`. It is written
    only when a person picks a language. It is a hint, never the record. On a
    preview host that domain is refused, so the bridge does nothing there.
-5. **Format:** `language` is appended last, and `PREFS_FORMAT` goes 3 → 4 in a
+5. **Format:** `language` is appended last, and `PREFS_FORMAT` goes 4 → 5 in a
    release with no other format bump.
 
 ### What the release before does with it (ADR-118)
 
-The first row is confirmed by the drill (`e2e/archive/rollback-drill-prefs4.spec.ts`);
+The first row is confirmed by the drill (`e2e/archive/rollback-drill-prefs5.spec.ts`);
 the other two are read from the code and its unit tests.
 
-| Where | A format-3 build after a rollback |
+| Where | A format-4 build after a rollback |
 | --- | --- |
 | This device | Opens the blob, ignores `language`, and drops it at the next settings change. The language falls back to `auto` after rolling forward. Nothing else is lost. |
-| The account | Reads the format-4 row, but never writes over it: the server refuses and the client holds its change. Settings changes stop syncing until the newer build is back. |
+| The account | Reads the format-5 row, but never writes over it: the server refuses and the client holds its change. Settings changes stop syncing until the newer build is back. |
 | Another open tab | Ignores messages from the other format. |
 
 That is "opens, drops `language`", which ADR-118 allows.
 
 ## Alternatives considered
 
-- **Keep format 3 and just append the field.** Rejected: a second device on an
+- **Keep format 4 and just append the field.** Rejected: a second device on an
   older build would adopt the blob, drop `language` and push the result back
   over it. The same reason moved the format for `exportRecipes` and `textAlign`.
 - **Store the language outside `Preferences`.** Rejected: no format bump, but

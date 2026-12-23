@@ -14,9 +14,9 @@ describe("the Text in Box preference", () => {
     expect(parsePreferences(blob)?.textAlign).toBe("bottom-right");
   });
 
-  it("keeps its place in the wire order: after exportRecipes, before language", () => {
+  it("keeps its place: after exportRecipes, before what came later, so no other field's position moves", () => {
     const keys = Object.keys(JSON.parse(serializePreferences(DEFAULT_PREFERENCES)));
-    expect(keys.slice(-3)).toEqual(["exportRecipes", "textAlign", "language"]);
+    expect(keys.slice(-4)).toEqual(["exportRecipes", "textAlign", "reviewSections", "language"]);
   });
 
   it("reads anything off the grid (and #462's old left/right) as top-left", () => {

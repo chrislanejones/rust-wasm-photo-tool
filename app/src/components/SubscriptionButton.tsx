@@ -71,6 +71,7 @@ import {
 import { useUIStore } from "@/stores/useUIStore";
 import { t as tNow, useT } from "@/lib/i18n";
 import { LOCALE_NAMES } from "../../../shared/i18n/locales";
+import { SECTION_NAMES, useReviewLayoutStore } from "@/features/canvas/reviewLayout";
 
 const PRO_FEATURES = [
   "settings.billing.pro.aiTools",
@@ -133,6 +134,12 @@ function describeChanges(prev: Preferences, next: Preferences): string[] {
       next.canvasBgColor === "transparent"
         ? tNow("settings.changes.backing.transparent")
         : tNow("settings.changes.backing.solid", { hex: next.canvasBgColor }),
+    );
+  if (prev.reviewSections.join() !== next.reviewSections.join())
+    out.push(
+      next.reviewSections.length
+        ? tNow("settings.changes.review", { sections: next.reviewSections.map((k) => SECTION_NAMES[k]).join(", ") })
+        : tNow("settings.changes.review.none"),
     );
   return out;
 }
@@ -247,7 +254,10 @@ export function SubscriptionButton({
   const atDefaults =
     serializePreferences(draft) === serializePreferences(DEFAULT_PREFERENCES);
   const handleApplySettings = () => {
+    const newReview = draft.reviewSections.join() !== general.current.reviewSections.join();
     general.onApply(draft);
+    // A new default shows at once, over whatever was open (reviewLayout.ts).
+    if (newReview) useReviewLayoutStore.getState().reset();
     // After the commit, through the live `t`: a new language is already the
     // one the toast speaks.
     const changes = describeChanges(general.current, draft);

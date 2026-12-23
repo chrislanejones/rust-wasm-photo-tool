@@ -3,7 +3,7 @@
 [← Remove Without the Static (plan)](24-Remove-Fill-Plan.md) · [Contents](README.md)
 
 > **Status: Night 1 built** (2026-12-23), Nights 2 and 3 not started.
-> [ADR-124](adr/124-interface-language-is-a-synced-preference-and-marketing-language-is-the-url.md)
+> [ADR-125](adr/125-interface-language-is-a-synced-preference-and-marketing-language-is-the-url.md)
 > is accepted. See [Night 1, as built](#night-1-as-built).
 
 ## Goal
@@ -56,7 +56,7 @@ Locales: `en-US` (source, default) · `en-GB` · `es` · `fr`.
 
 ## Night 1: foundation + Settings › General (editor)
 
-- ADR-124 accepted.
+- ADR-125 accepted.
 - `shared/i18n/`: `locales.ts`, `t.ts`, `format.ts` (bytes, numbers, dates),
   `en-US.ts`, `en-GB.ts` overlay, empty-but-typed `es.ts`/`fr.ts`.
 - `Preferences.language` (default `"auto"` → detection order above) with a
@@ -81,7 +81,7 @@ Locales: `en-US` (source, default) · `en-GB` · `es` · `fr`.
   Settings and makes the parity test demand every key.
 - Moved to Night 2: loading es/fr with `import()`. Moved to Night 3: the
   `ih_lang` cookie, since nothing writes it before then.
-- The rollback drill (`e2e/archive/rollback-drill-prefs4.spec.ts`) against the
+- The rollback drill (`e2e/archive/rollback-drill-prefs5.spec.ts`) against the
   build before: it opens the preferences and drops only `language`.
 
 Still English after Night 1, for Night 2 besides its own list below:
@@ -136,7 +136,7 @@ What the plan above meets when it lands, read from the source, nothing built.
 
 | | Found | What it means for the plan |
 | --- | --- | --- |
-| **A** | A field missing from `serializePreferences` is neither saved nor synced. `rulerUnit` shipped that way once. Synced prefs are at format 3 (`lib/sync/docs.ts`). | Night 1 touches four places: the interface, `normalize`, the **end** of `serializePreferences`, and `PREFS_FORMAT` 3 → 4. ADR-118 also asks for a rollback drill. ADR-124 has the details. |
+| **A** | A field missing from `serializePreferences` is neither saved nor synced. `rulerUnit` shipped that way once. Synced prefs are at format 4 (`lib/sync/docs.ts`). | Night 1 touches four places: the interface, `normalize`, the **end** of `serializePreferences`, and `PREFS_FORMAT` 4 → 5. ADR-118 also asks for a rollback drill. ADR-125 has the details. |
 | **B** | Every `toLocale*` / `Intl` call in `app/src` is pinned to `"en-US"` (26 matching lines, one a comment). Share-page dates are pinned **on purpose** (`ShareViewer.tsx`): the visitor is usually not the person who made the link. | Night 2 can't swap them all blindly. Default: leave the share page's date alone and list it as an exception. |
 | **C** | `networkPaths.ts` says "no imports" so marketing never pulls the editor in. | `shared/i18n/` may import only from inside itself. |
 | **D** | Default layer names ("Background", "Photo", "Layer 3") come from the Rust engine and are saved in the document. | Add them to "stays English": they are the user's data, and an engine change is L3. |

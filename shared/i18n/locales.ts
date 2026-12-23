@@ -1,5 +1,5 @@
 // The languages Image Horse speaks, and how a person's choice becomes one.
-// ADR-124; the plan is docs/25-Localization-Plan.md.
+// ADR-125; the plan is docs/25-Localization-Plan.md.
 //
 // Rule for shared/i18n/: import only from inside shared/i18n/. The website
 // reads this folder too, and must not pull the editor in with it.
