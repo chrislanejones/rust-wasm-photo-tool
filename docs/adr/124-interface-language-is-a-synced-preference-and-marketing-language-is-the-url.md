@@ -1,14 +1,14 @@
 # ADR-124: Interface language is a synced preference; marketing language is the URL
-Date: 2026-12-23   Status: **Proposed**, Chris decides (docs only; nothing here is built)   Relates to: ADR-118 (a format change its predecessor can still open), ADR-115 (voice), [25 Localization Plan](../25-Localization-Plan.md)
+Date: 2026-12-23   Status: **Accepted** 2026-12-23 (Chris: recommended answers, start Night 1)   Relates to: ADR-118 (a format change its predecessor can still open), ADR-115 (voice), [25 Localization Plan](../25-Localization-Plan.md)
 
 ## Questions for Chris
 
 The rest of this ADR is written as if the recommended answer is chosen.
 
-- [ ] **1. What do existing users get on the day this ships?**
+- [x] **1. What do existing users get on the day this ships?**
   - (a) **`"auto"`, same as new users** (recommended): a browser set to British English starts reading "colour". Settings changes it back.
   - (b) Existing users stay on en-US until they choose; only new users get `auto`.
-- [ ] **2. When someone picks a language on the website, does an editor they already use follow it?**
+- [x] **2. When someone picks a language on the website, does an editor they already use follow it?**
   - (a) **Only while the editor is on `auto`** (recommended): an explicit choice in Settings always wins.
   - (b) The latest choice on either side wins.
 

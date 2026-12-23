@@ -16,6 +16,7 @@
 // into a synced document. The dependency runs ONE WAY — sync imports
 // preferences, never the reverse — so this module stays importable by anything
 // (including the marketing prerender) without dragging a Convex client in.
+import { LANGUAGE_CHOICES, type LanguageChoice } from "../../../shared/i18n/locales";
 import { useCallback, useSyncExternalStore } from "react";
 import type { MetadataStripMode } from "@/lib/exif";
 import { normalizeRecipes, type ExportRecipe } from "@/lib/exportRecipes";
@@ -103,6 +104,9 @@ export interface Preferences {
    *  (ADR-104). Kept once chosen, and synced to a signed-in user's other
    *  devices like every preference. Top-left is what every text was. */
   textAlign: TextAlign;
+  /** The editor's language, as CHOSEN (ADR-124): "auto" follows each
+   *  device's own browser, so it is never stored as what it came out as. */
+  language: LanguageChoice;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -144,6 +148,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   exportCanvasBackground: false,
   exportRecipes: [],
   textAlign: "top-left",
+  language: "auto",
 };
 
 const THEME_CHOICES: ThemeChoice[] = ["system", "dark", "light"];
@@ -228,6 +233,9 @@ function normalize(p: Partial<Preferences> | null | undefined): Preferences {
     textAlign: TEXT_ALIGN_CELLS.includes(p?.textAlign as TextAlign)
       ? (p?.textAlign as TextAlign)
       : DEFAULT_PREFERENCES.textAlign,
+    language: LANGUAGE_CHOICES.includes(p?.language as LanguageChoice)
+      ? (p?.language as LanguageChoice)
+      : DEFAULT_PREFERENCES.language,
   };
 }
 
@@ -308,6 +316,8 @@ export function serializePreferences(p: Preferences): string {
     exportRecipes: p.exportRecipes,
     // Appended last again: prefs format 3 (11-10-2026).
     textAlign: p.textAlign,
+    // Appended last again: prefs format 4 (ADR-124, 12-23-2026).
+    language: p.language,
   });
 }
 
