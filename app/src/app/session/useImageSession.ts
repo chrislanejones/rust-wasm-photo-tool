@@ -29,7 +29,7 @@ import { putOriginal, getOriginal } from "@/lib/dexie/originalsAdapter";
 import { makeWorkingCopy, makeThumbnailFromPixels, ImageTooLargeError } from "@/lib/workingCopy";
 import { getWorkingCopy, putWorkingCopy } from "@/lib/workingCopyCache";
 import { logDiagnostic } from "@/lib/diagnosticsLog";
-import { clearGalleryManifest } from "@/lib/galleryManifest";
+import { clearGalleryManifest, withSavedPhotos } from "@/lib/galleryManifest";
 import type { AddPhotoOutcome, AddPhotosResult } from "@/lib/addPhotosResult";
 import { isSvgFile } from "@/lib/rasterizeSvg";
 import { HeicDecodeError, toDecodableFile } from "@/lib/importBoundary";
@@ -1219,7 +1219,7 @@ export function useImageSession({
   const handleResumeSession = useCallback(() => {
     const m = resumeManifest;
     setResumeManifest(null);
-    if (m) setPhotos(m.photos); // 0 → N reveals the chrome + auto-selects photo 0
+    if (m) setPhotos((prev) => withSavedPhotos(m.photos, prev)); // 0 → N reveals the chrome + auto-selects photo 0
   }, [resumeManifest]);
 
   const handleStartFresh = useCallback(() => {

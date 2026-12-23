@@ -80,6 +80,7 @@ import {
   loadGalleryManifest,
   saveGalleryManifest,
   clearGalleryManifest,
+  withSavedPhotos,
 } from "@/lib/galleryManifest";
 import { loadEngineIfWanted } from "@/lib/engineGate";
 import { usePhotoLimit } from "./session/useEngineGate";
@@ -918,7 +919,7 @@ export function AppShell() {
         if (mode === "demo") {
           setResumeManifest(m); // anonymous → Resume prompt
         } else if (prefs.reopenLastSession) {
-          setPhotos(m.photos); // signed in → auto-reopen (auto-select loads photo 0)
+          setPhotos((prev) => withSavedPhotos(m.photos, prev)); // signed in → auto-reopen (auto-select loads photo 0)
         } else {
           setShowUpload(true); // signed in + "Start fresh" pref → New dialog
         }
