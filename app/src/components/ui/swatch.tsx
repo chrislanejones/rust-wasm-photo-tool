@@ -5,6 +5,7 @@
 import type * as React from "react";
 import { X } from "lucide-react";
 import type { RadioItemProps } from "@/components/ui/use-radio-group";
+import { useT } from "@/lib/i18n";
 import { swatchInk } from "@/lib/swatchInk";
 import { useSwatchBackdrops } from "@/lib/useSwatchBackdrops";
 
@@ -52,6 +53,7 @@ export function Swatch({
   title,
   radio,
 }: SwatchProps) {
+  const t = useT();
   // The "transparent" entry is the transparent backing canvas: render the same
   // transparency checkerboard the canvas itself shows (`.checkerboard-canvas`,
   // styles.css — also used by CanvasArea) instead of a flat panel-colored
@@ -97,7 +99,7 @@ export function Swatch({
           .filter(Boolean)
           .join(" ")}
         style={dashInk ? { ...fill, borderColor: dashInk } : fill}
-        aria-label={label ?? (color === "transparent" ? "Transparent (checkerboard)" : `Color ${color}`)}
+        aria-label={label ?? (color === "transparent" ? t("commands.ui.swatch.transparent") : t("commands.ui.swatch.color", { color }))}
         title={title}
       >
         {isTranslucent && (
@@ -124,7 +126,7 @@ export function Swatch({
             "absolute -top-1 -right-1 items-center justify-center w-3.5 h-3.5 rounded-full bg-theme-sidebar text-theme-muted-foreground border border-theme-border hover:text-theme-foreground",
             removeAlwaysVisible ? "flex" : "hidden group-hover/swatch:flex group-focus-within/swatch:flex",
           ].join(" ")}
-          aria-label={removeLabel ?? `Remove ${color}`}
+          aria-label={removeLabel ?? t("commands.ui.swatch.remove", { color })}
         >
           <X className="h-2 w-2" />
         </button>

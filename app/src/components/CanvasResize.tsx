@@ -5,6 +5,7 @@ import {
 } from "@/components/ui/panel-action-bar";
 import { DimensionFields } from "@/components/DimensionFields";
 import { useScaleBaseline } from "@/hooks/useScaleBaseline";
+import { useT } from "@/lib/i18n";
 
 interface Props {
   /** Current canvas (image) dimensions. */
@@ -37,6 +38,7 @@ export function CanvasResize({
   onRemove,
   canRemove,
 }: Props) {
+  const t = useT();
   const [w, setW] = useState(String(width));
   const [h, setH] = useState(String(height));
   const [lockAspect, setLockAspect] = useState(true);
@@ -137,16 +139,16 @@ export function CanvasResize({
           tone="destructive"
           disabled={disabled || !canRemove}
           onClick={onRemove}
-          aria-label="Remove canvas"
+          aria-label={t("tools.canvas.remove.name")}
         >
-          Remove
+          {t("tools.canvas.remove")}
         </PanelAction>
         <PanelAction
           disabled={disabled || !changed}
           onClick={() => onApply(targetW, targetH)}
-          aria-label={changed ? `Resize canvas to ${targetW}×${targetH}` : "Resize canvas"}
+          aria-label={changed ? t("tools.canvas.resize.nameTo", { width: targetW, height: targetH }) : t("tools.canvas.resize.name")}
         >
-          Resize
+          {t("tools.canvas.resize")}
         </PanelAction>
       </PanelActionBar>
     </div>

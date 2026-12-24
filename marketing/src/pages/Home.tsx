@@ -1,13 +1,18 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { Link } from "react-router";
-import { EDITOR_URL } from "../config";
-import { GROUPS } from "../data/comingSoon";
+import { GROUPS, nameOf } from "../data/comingSoon";
 import { POSTS, postPath } from "../data/posts";
 import { SHOTS, type Shot } from "../data/shots";
 import type { OraDoc } from "../lib/ora";
 import { CHRISTMAS } from "../site/season";
 import { PSD_IN_EDITOR } from "../site/flags";
 import { FOOTER_FORMATS } from "../site/nav";
+import { home } from "../i18n/en-US/home";
+import { site } from "../i18n/en-US/site";
+import { Link, editorUrl } from "../i18n/Link";
+import { locale } from "../i18n/locale";
+import Rich from "../i18n/Rich";
+import { words } from "../i18n/words";
+import { formatDate } from "../../../shared/i18n/format";
 import { NETWORK_PATHS } from "../../../shared/networkPaths";
 import ViewerLoading from "../components/ViewerLoading";
 import { useSampleIntro } from "../lib/useSampleIntro";
@@ -16,22 +21,17 @@ import { useSampleIntro } from "../lib/useSampleIntro";
  * the dark tool rail, the where-it-runs table, a layered-file panel that
  * really opens a .ora, Naji, the history rail and the closing cards. */
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-/** "2026-12-15" → "Dec 15, 2026" (US order), from the string so server and client agree. */
-const dayMonthYear = (iso: string) => {
-  const [y, m, d] = iso.split("-");
-  return `${MONTHS[parseInt(m, 10) - 1]} ${parseInt(d, 10)}, ${y}`;
-};
-/** "2026-12-15" → "December 15, 2026". */
-const longDate = (iso: string) => {
-  const [y, m, d] = iso.split("-");
-  return `${MONTH_NAMES[parseInt(m, 10) - 1]} ${parseInt(d, 10)}, ${y}`;
-};
-const monthYear = (iso: string) => {
-  const [y, m] = iso.split("-");
-  return `${MONTHS[parseInt(m, 10) - 1]} ${y}`;
-};
+type Say = ReturnType<typeof words<typeof home.messages>>;
+
+/** An ISO day in the reader's own form, read at noon UTC so server and client
+ *  agree: "Dec 15, 2026", "December 15, 2026", "Dec 2026". */
+const DAY = { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" } as const;
+const LONG_DAY = { ...DAY, month: "long" } as const;
+const MONTH = { month: "short", year: "numeric", timeZone: "UTC" } as const;
+const dated = (iso: string, form: Intl.DateTimeFormatOptions) => formatDate(locale(), new Date(`${iso}T12:00:00Z`), form);
+
+/** `lang` for text that is in English on every page. */
+const inEnglish = () => (locale().startsWith("en") ? undefined : "en");
 
 /** A run of panels that advances on its own every `seconds`, with a Pause.
  *  It starts paused for anyone who asked for reduced motion. `run` changes on
@@ -68,14 +68,17 @@ function useAutoplay(count: number, seconds: number) {
 
 const Arrow = () => <span aria-hidden="true">&rarr;</span>;
 
-function Tags({ items }: { items: readonly string[] }) {
+/** A line of a list that may lag its translation carries its `lang` (i18n/words.ts `line`). */
+function Tags({ items }: { items: readonly (string | { text: string; lang?: "en" })[] }) {
   return (
     <div className="made__tags">
-      {items.map((t) => (
-        <span className="made__tag" key={t}>
-          {t}
-        </span>
-      ))}
+      {items
+        .map((x) => (typeof x === "string" ? { text: x, lang: undefined } : x))
+        .map(({ text, lang }) => (
+          <span className="made__tag" key={text} lang={lang}>
+            {text}
+          </span>
+        ))}
     </div>
   );
 }
@@ -228,6 +231,7 @@ interface PieceProps {
 function Piece({ id, name, left, top, width, tilt, board, wideOnly, children }: PieceProps) {
   const [x, y] = board.offsets[id];
   const held = board.held === id;
+  const t = words(home);
   const style = {
     left,
     top,
@@ -242,7 +246,7 @@ function Piece({ id, name, left, top, width, tilt, board, wideOnly, children }: 
       className={held ? `${cls} pf-held` : cls}
       tabIndex={0}
       role="group"
-      aria-label={`${name} Movable: drag it, or use the arrow keys.`}
+      aria-label={t("hero.movable", { name })}
       style={style}
       {...board.handlers(id)}
     >
@@ -286,81 +290,79 @@ function Print({ n, title, line, src, alt, w, h, children }: PrintProps) {
 const CORNERS = ["tl", "tr", "bl", "br"] as const;
 
 function Hero() {
+  const t = words(home);
   const board = useLooseBoard();
-  const loose = CHRISTMAS
-    ? "The prints, the note, the horse and the barn are loose."
-    : "The prints and the note are loose.";
   return (
     <section className="pf-hero">
       <div className="pf-board" ref={board.boardRef}>
         <div className="pf-mid">
-          <p className="pf-eye">Browser-based image annotation and photo editing</p>
+          <p className="pf-eye">{t("hero.eyebrow")}</p>
           <h1 className="pf-h1">
             <span className="pf-h1__line">
               <span className="pf-word">
-                Circle it.
+                {t("hero.circle")}
                 <svg aria-hidden="true" className="pf-loop" viewBox="0 0 200 80" preserveAspectRatio="none" fill="none" strokeWidth="4" strokeLinecap="round">
                   <path d="M172 12 C120 -4 28 0 10 30 C-6 58 60 80 122 76 C176 72 204 50 190 26 C180 10 150 4 112 6" />
                 </svg>
               </span>{" "}
               <span className="pf-word pf-word--crop">
-                Crop it.
+                {t("hero.crop")}
                 <span aria-hidden="true" className="pf-crop pf-crop--tl" />
                 <span aria-hidden="true" className="pf-crop pf-crop--br" />
               </span>
             </span>
             <span className="pf-h1__line">
               <span className="pf-word">
-                <mark className="mark">Shrink it.</mark>
+                <mark className="mark">{t("hero.shrink")}</mark>
               </span>{" "}
-              <span className="pf-word">Send it.</span>
+              <span className="pf-word">{t("hero.send")}</span>
             </span>
           </h1>
           <ul className="pf-trust">
-            <li>$0, forever</li>
-            <li>No signup</li>
-            <li>Keeps working if the network drops</li>
-            <li>No upload to edit</li>
+            <li>{t("hero.trust.free")}</li>
+            <li>{t("hero.trust.signup")}</li>
+            <li>{t("hero.trust.network")}</li>
+            <li>{t("hero.trust.upload")}</li>
           </ul>
           <div className="pf-actions">
-            <a className="cta cta--ink cta--lg" href={EDITOR_URL}>
-              Open the editor
+            <a className="cta cta--ink cta--lg" href={editorUrl()}>
+              {words(site)("editor.open")}
             </a>
             <a className="cta cta--ink-outline cta--lg" href="#made-for">
-              See annotation tools
+              {t("link.annotate")}
             </a>
           </div>
           <p className="pf-quiet">
-            <a href="#runs">How local editing works</a>
+            <a href="#runs">{t("hero.local")}</a>
           </p>
           <p className="pf-hint" style={{ visibility: board.canMove ? "visible" : "hidden" }}>
-            {loose} Drag them.
+            {t(CHRISTMAS ? "hero.loose.christmas" : "hero.loose")}
             {board.moved && (
               <button type="button" className="pf-reset" onClick={board.reset}>
-                Put them back
+                {t("hero.reset")}
               </button>
             )}
           </p>
         </div>
 
-        <Piece id="a" name="Print one, Circle it." left="3%" top="1%" width="clamp(150px, 16.1cqw, 232px)" tilt={-5} board={board}>
+        <Piece id="a" name={t("print.circle.name")} left="3%" top="1%" width="clamp(150px, 16.1cqw, 232px)" tilt={-5} board={board}>
           <Print
             n="01"
-            title="Circle it."
-            line="Loop the problem and label it."
+            title={t("hero.circle")}
+            line={t("print.circle.line")}
             src="/images/fiat.webp"
-            alt="A white Fiat 500 parked on a stone street, with a red loop drawn around its windscreen and a yellow label reading Window Repair."
+            alt={t("print.circle.alt")}
             w={498}
             h={584}
           />
         </Piece>
-        <Piece id="b" name="Print two, Crop it." left="12%" top="49%" width="clamp(140px, 14.9cqw, 214px)" tilt={4} board={board}>
+        <Piece id="b" name={t("print.crop.name")} left="12%" top="49%" width="clamp(140px, 14.9cqw, 214px)" tilt={4} board={board}>
           <Print
             n="02"
-            title="Crop it."
-            line="Drag to the shape you need."
+            title={t("hero.crop")}
+            line={t("print.crop.line")}
             src="/images/naji.webp"
-            alt="Naji, a chestnut horse, with a 4 by 5 crop frame over his head and shoulders."
+            alt={t("print.crop.alt")}
             w={578}
             h={778}
           >
@@ -372,33 +374,30 @@ function Hero() {
             </div>
           </Print>
         </Piece>
-        <Piece id="c" name="Print three, Shrink it." left="75%" top="4%" width="clamp(190px, 20.8cqw, 300px)" tilt={3} board={board}>
+        <Piece id="c" name={t("print.shrink.name")} left="75%" top="4%" width="clamp(190px, 20.8cqw, 300px)" tilt={3} board={board}>
           <Print
             n="03"
-            title="Shrink it."
-            line={<>1168 &times; 784 down to 866 &times; 570, and 92% lighter.</>}
+            title={t("hero.shrink")}
+            line={t("print.shrink.line")}
             src="/images/viper.webp"
-            alt="A red sports car by the beach, split down the middle between Original and Edited."
+            alt={t("print.shrink.alt")}
             w={993}
             h={651}
           >
             <span aria-hidden="true" className="pf-chip">
-              &minus;92% &middot; 21 KB
+              {t("print.shrink.chip")}
             </span>
           </Print>
         </Piece>
-        <Piece id="n" name="Sticky note." left="73.5%" top="55%" width="clamp(180px, 17.9cqw, 258px)" tilt={-3} board={board} wideOnly>
+        <Piece id="n" name={t("print.note.name")} left="73.5%" top="55%" width="clamp(180px, 17.9cqw, 258px)" tilt={-3} board={board} wideOnly>
           <div className="pf-note">
-            <p>
-              Point out a problem with an arrow, number the steps in a screenshot or resize a whole set of photos. Edit
-              right in your browser without uploading your images or creating an account.
-            </p>
+            <p>{t("hero.note")}</p>
           </div>
         </Piece>
         {CHRISTMAS && (
           <Piece
             id="h"
-            name="Sticker, the Image Horse horse holding a candy cane."
+            name={t("print.horse.name")}
             left="24%"
             top="6%"
             width="clamp(64px, 6.2cqw, 90px)"
@@ -410,14 +409,14 @@ function Hero() {
               src="/images/candyhorse.webp"
               width="480"
               height="467"
-              alt="A cartoon horse head holding a red and white candy cane in its mouth."
+              alt={t("print.horse.alt")}
             />
           </Piece>
         )}
         {CHRISTMAS && (
           <Piece
             id="s"
-            name="Sticker, a red barn with Christmas lights and a horse in the doorway."
+            name={t("print.barn.name")}
             left="31%"
             top="79%"
             width="clamp(76px, 7.6cqw, 110px)"
@@ -429,16 +428,16 @@ function Hero() {
               src="/images/barn.webp"
               width="344"
               height="360"
-              alt="A red barn with snow on the roof and Christmas lights along the eaves, doors open on a chestnut horse inside."
+              alt={t("print.barn.alt")}
             />
           </Piece>
         )}
       </div>
       <div className="pf-send">
         <span className="pf-eye">04</span>
-        <span className="pf-paper__verb">Send it.</span>
-        <span className="pf-send__line">Export it, or copy a share link.</span>
-        <Tags items={["PNG", "JPEG", "WebP", "AVIF", "Share link"]} />
+        <span className="pf-paper__verb">{t("hero.send")}</span>
+        <span className="pf-send__line">{t("send.line")}</span>
+        <Tags items={["PNG", "JPEG", "WebP", "AVIF", t("tag.share")]} />
       </div>
     </section>
   );
@@ -466,26 +465,25 @@ const BATCH = [
 ];
 
 interface Job {
-  who: string;
-  title: string;
-  body: string;
-  tags: string[];
-  link: { to: string; label: string };
+  /** Its words: `job.<id>.who`, `.title`, `.body`. */
+  id: "steps" | "note" | "cleanup" | "redact" | "batch";
+  tags: (t: Say) => string[];
+  to: string;
+  link: "link.annotate" | "link.photo" | "link.blur" | "link.batch";
   tilt: number;
-  picture: ReactNode;
+  picture: (t: Say) => ReactNode;
 }
 
 const JOBS: Job[] = [
   {
-    who: "Support walkthrough",
-    title: "Number the steps on a screenshot.",
-    body: "Drop an arrow on the button to press, a numbered pin on each step and a short label beside it. Blur the email address in the corner, then export it straight into the help article.",
-    tags: ["Arrows", "Numbered pins", "Text labels", "Blur"],
-    link: { to: "/annotate-image", label: "See annotation tools" },
+    id: "steps",
+    tags: (t) => [t("tag.arrows"), t("tag.pins"), t("tag.labels"), t("tag.blur")],
+    to: "/annotate-image",
+    link: "link.annotate",
     tilt: -1.2,
-    picture: (
+    picture: (t) => (
       <>
-        <img className="pf-dev" src="/images/app.webp" alt="The Image Horse editor with three numbered pins on it and the address bar blurred." />
+        <img className="pf-dev" src="/images/app.webp" alt={t("job.steps.alt")} />
         <span aria-hidden="true" className="pf-pop pf-blur" style={{ left: "11.5%", top: "4.4%", width: "11.5%", height: "3.8%", animationDelay: "2.2s" }} />
         {pin(1, 44, 12.6, 2.4)}
         {pin(2, 8.3, 39, 2.65)}
@@ -494,49 +492,46 @@ const JOBS: Job[] = [
     ),
   },
   {
-    who: "Photo note",
-    title: "Say it right on the photo.",
-    body: "Drop a text bubble, pick one of three typefaces and draw straight on the picture. Add an emoji if the moment calls for it.",
-    tags: ["Text bubbles", "Freehand", "Emoji"],
-    link: { to: "/annotate-image", label: "See annotation tools" },
+    id: "note",
+    tags: (t) => [t("tag.bubbles"), t("tag.freehand"), t("tag.emoji")],
+    to: "/annotate-image",
+    link: "link.annotate",
     tilt: 1,
-    picture: (
+    picture: (t) => (
       <img
         className="pf-dev"
         src="/images/home-note.webp"
-        alt="Naji, a chestnut horse, under a tree in his pasture, with a text bubble reading Meet Naji!, a red arrow drawn to his face and a heart emoji."
+        alt={t("job.note.alt")}
       />
     ),
   },
   {
-    who: "Photo cleanup",
-    title: "Crop it, brighten it, erase the stray sign.",
-    body: "Crop to the shape you need, press Auto for a starting point, then paint over the bin in the background and the Magic Eraser fills it in from the pixels around it.",
-    tags: ["Crop", "Auto tone", "Magic Eraser", "Presets"],
-    link: { to: "/photo-editor", label: "See the photo editor" },
+    id: "cleanup",
+    tags: (t) => [t("tag.crop"), t("tag.autoTone"), t("tag.eraser"), t("tag.presets")],
+    to: "/photo-editor",
+    link: "link.photo",
     tilt: -0.8,
-    picture: (
+    picture: (t) => (
       <>
-        <img className="pf-dev" src="/images/home-cleanup.webp" alt="A green Porsche under palm trees, split between Original on the left and Edited on the right." />
+        <img className="pf-dev" src="/images/home-cleanup.webp" alt={t("job.cleanup.alt")} />
         <span aria-hidden="true" className="pf-pop pf-chip" style={{ animationDelay: "2.5s" }}>
-          Preset: Warm
+          {t("job.cleanup.chip")}
         </span>
       </>
     ),
   },
   {
-    who: "Redaction",
-    title: "Hide what shouldn’t be seen.",
-    body: "Blur a face, pixelate a number plate or put a black box over an address. Then keep the camera data, strip it, or drop just the GPS.",
-    tags: ["Blur", "Pixelate", "Black box", "Strip GPS"],
-    link: { to: "/blur-image", label: "See blur and redaction" },
+    id: "redact",
+    tags: (t) => [t("tag.blur"), t("tag.pixelate"), t("tag.blackBox"), t("tag.gps")],
+    to: "/blur-image",
+    link: "link.blur",
     tilt: 1.3,
-    picture: (
+    picture: (t) => (
       <>
         <img
           className="pf-dev"
           src="/images/home-redact.webp"
-          alt="A grey SUV in a car park, with its number plate covered by a black box and the building behind it blurred."
+          alt={t("job.redact.alt")}
         />
         <span aria-hidden="true" className="pf-pop pf-blur" style={{ left: "70%", top: "3%", width: "30%", height: "16%", animationDelay: "2.4s" }} />
         <span aria-hidden="true" className="pf-pop pf-box" style={{ left: "11.5%", top: "63.5%", width: "12%", height: "11%", animationDelay: "2.75s" }} />
@@ -544,21 +539,20 @@ const JOBS: Job[] = [
     ),
   },
   {
-    who: "Batch resize",
-    title: "Forty product photos, one pass.",
-    body: "Resize and compress a whole folder at once, crop them all to one shape, stamp your logo on every frame and export to WebP or AVIF for a faster page.",
-    tags: ["Batch resize", "Logo stamp", "WebP · AVIF"],
-    link: { to: "/batch-image-editor", label: "See the batch editor" },
+    id: "batch",
+    tags: (t) => [t("tag.batch"), t("tag.logo"), "WebP · AVIF"],
+    to: "/batch-image-editor",
+    link: "link.batch",
     tilt: -1,
-    picture: (
+    picture: (t) => (
       <>
-        <div role="img" aria-label="Six car photos in a grid" className="pf-grid6">
+        <div role="img" aria-label={t("job.batch.alt")} className="pf-grid6">
           {BATCH.map((src, i) => (
             <img key={src} className="pf-dev" src={src} alt="" style={{ animationDelay: `${0.76 + i * 0.16}s` }} />
           ))}
         </div>
         <span aria-hidden="true" className="pf-pop pf-chip" style={{ animationDelay: "2.6s" }}>
-          6 photos &middot; one pass
+          {t("job.batch.chip")}
         </span>
       </>
     ),
@@ -566,24 +560,22 @@ const JOBS: Job[] = [
 ];
 
 function Jobs() {
+  const t = words(home);
   const { index: job, paused, run, pick, toggle } = useAutoplay(JOBS.length, CYCLE_S);
   const j = JOBS[job];
 
   return (
     <section className="ih-pad-3xl pf-band pf-band--rule" id="made-for">
       <header className="board__head">
-        <h2 className="board__title">Made for the jobs in between.</h2>
-        <p className="board__deck">
-          Not a darkroom. Not a design suite. Image Horse is for the five-minute picture job that keeps landing on your
-          desk. Here are five, start to finish.
-        </p>
+        <h2 className="board__title">{t("jobs.title")}</h2>
+        <p className="board__deck">{t("jobs.deck")}</p>
       </header>
       <div className="pf-jobs">
-        <div role="group" aria-label="Five jobs" className="pf-jobs__list">
+        <div role="group" aria-label={t("jobs.label")} className="pf-jobs__list">
           {JOBS.map((x, i) => (
-            <button key={x.who} type="button" className="pf-row" aria-pressed={i === job} onClick={() => pick(i)}>
+            <button key={x.id} type="button" className="pf-row" aria-pressed={i === job} onClick={() => pick(i)}>
               <span className="pf-row__n">{String(i + 1).padStart(2, "0")}</span>
-              <span className="pf-row__who">{x.who}</span>
+              <span className="pf-row__who">{t(`job.${x.id}.who`)}</span>
               {i === job && (
                 <span
                   key={run}
@@ -596,23 +588,23 @@ function Jobs() {
           ))}
           <div className="pf-jobs__foot">
             <button type="button" className="cta cta--ink-outline" aria-pressed={paused} onClick={toggle}>
-              {paused ? "Play" : "Pause"}
+              {t(paused ? "play" : "pause")}
             </button>
             <span className="pf-label">
-              {job + 1} of {JOBS.length}
+              {t("of", { n: job + 1, total: JOBS.length })}
             </span>
           </div>
         </div>
         <div className="pf-jobs__show">
           <div className="pf-tray">
             <span aria-hidden="true" className="pf-tray__name">
-              DEVELOPER
+              {t("jobs.tray")}
             </span>
             <div className="pf-bath">
               <Fragment key={job}>
                 <div className="pf-frame" style={{ transform: `rotate(${j.tilt}deg)` }}>
                   <div className="pf-drop pf-frame__paper">
-                    <div className="pf-frame__pic">{j.picture}</div>
+                    <div className="pf-frame__pic">{j.picture(t)}</div>
                   </div>
                 </div>
                 <span aria-hidden="true" className="pf-rip" style={{ animationDelay: ".5s" }} />
@@ -623,12 +615,12 @@ function Jobs() {
           </div>
           <div className="pf-caption">
             <div key={job} className="pf-cap">
-              <h3 className="made__title">{j.title}</h3>
-              <p className="made__body">{j.body}</p>
+              <h3 className="made__title">{t(`job.${j.id}.title`)}</h3>
+              <p className="made__body">{t(`job.${j.id}.body`)}</p>
               <div className="pf-cap__row">
-                <Tags items={j.tags} />
-                <Link to={j.link.to} className="pf-more">
-                  {j.link.label} <Arrow />
+                <Tags items={j.tags(t)} />
+                <Link to={j.to} className="pf-more">
+                  {t(j.link)} <Arrow />
                 </Link>
               </div>
             </div>
@@ -643,12 +635,15 @@ function Jobs() {
 
 const ICON = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
+type ToolId = "presets" | "wand" | "brush" | "shapes" | "pins" | "layers" | "resize" | "batch";
+
 /* One set: the live editor in a real Chrome window, 1600×960 at 2×, the same
  * eight photos in the gallery each time with a different one open. Saved at
- * 2000×1200, the 5:3 of .pf-shots. Replace them all together, never one. */
-const TOOLS: { name: string; icon: ReactNode; src: string; alt: string; text: string }[] = [
+ * 2000×1200, the 5:3 of .pf-shots. Replace them all together, never one.
+ * Their words are `tool.<id>.name`, `.text` and `.alt`. */
+const TOOLS: { id: ToolId; icon: ReactNode; src: string }[] = [
   {
-    name: "Presets",
+    id: "presets",
     icon: (
       <>
         <path d="M11 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" />
@@ -656,11 +651,9 @@ const TOOLS: { name: string; icon: ReactNode; src: string; alt: string; text: st
       </>
     ),
     src: "/images/tour-presets.webp",
-    alt: "The editor in a Chrome window, open to Presets: a red Viper split between the original and a Mono preview.",
-    text: "Twelve looks. Preview one on the photo before you keep it.",
   },
   {
-    name: "Magic wand",
+    id: "wand",
     icon: (
       <>
         <path d="M4 20L15 9" />
@@ -669,11 +662,9 @@ const TOOLS: { name: string; icon: ReactNode; src: string; alt: string; text: st
       </>
     ),
     src: "/images/tour-wand.webp",
-    alt: "The editor open to Magic Wand, with the sky selected right up to the roof and hood of a white Grand Wagoneer.",
-    text: "One click and the selection hugs the edge. Everything you do next stays inside it.",
   },
   {
-    name: "Brush",
+    id: "brush",
     icon: (
       <>
         <path d="M18.4 2.6a2.1 2.1 0 0 1 3 3L11 16l-3-3z" />
@@ -681,11 +672,9 @@ const TOOLS: { name: string; icon: ReactNode; src: string; alt: string; text: st
       </>
     ),
     src: "/images/tour-brush.webp",
-    alt: "The editor open to Brush, with a red circle and arrow painted around the headlight of a silver Porsche 911.",
-    text: "Paint on the photo. Stroke Stabilizer smooths a shaky hand or a trackpad.",
   },
   {
-    name: "Shapes",
+    id: "shapes",
     icon: (
       <>
         <circle cx="9" cy="9" r="6" />
@@ -693,11 +682,9 @@ const TOOLS: { name: string; icon: ReactNode; src: string; alt: string; text: st
       </>
     ),
     src: "/images/tour-shapes.webp",
-    alt: "The editor open to Shapes, with an orange rounded box around the front of a black Rivian and a circle around its back wheel.",
-    text: "Boxes and callouts, with a corner radius and a sloppiness slider.",
   },
   {
-    name: "Pins",
+    id: "pins",
     icon: (
       <>
         <path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" />
@@ -705,11 +692,9 @@ const TOOLS: { name: string; icon: ReactNode; src: string; alt: string; text: st
       </>
     ),
     src: "/images/tour-pins.webp",
-    alt: "The editor open to Pins, with pins 1, 2 and 3 on the headlight, grille and wheel of a blue Buick Envision.",
-    text: "Numbered or lettered pins, one on each step.",
   },
   {
-    name: "Layers",
+    id: "layers",
     icon: (
       <>
         <path d="M12 3l9 5-9 5-9-5z" />
@@ -718,11 +703,9 @@ const TOOLS: { name: string; icon: ReactNode; src: string; alt: string; text: st
       </>
     ),
     src: "/images/tour-layers.webp",
-    alt: "The editor open to Layers, with the words Grand Wagoneer on their own layer over a photo of a black one, and the layer list on the right.",
-    text: "Move, resize or mask a layer. Real layers, so you can undo any of it.",
   },
   {
-    name: "Resize & Compress",
+    id: "resize",
     icon: (
       <>
         <rect x="7.5" y="5" width="9" height="14" rx="1.5" />
@@ -731,11 +714,9 @@ const TOOLS: { name: string; icon: ReactNode; src: string; alt: string; text: st
       </>
     ),
     src: "/images/tour-resize.webp",
-    alt: "The editor open to Resize and Compress, with a gray Buick Envision scaled to 80 percent and its weight passing Google’s PageSpeed limit.",
-    text: "One click to resize, one to compress, with the image weight shown against Google’s PageSpeed limit.",
   },
   {
-    name: "Batch",
+    id: "batch",
     icon: (
       <>
         <rect x="2" y="4" width="9" height="7" rx="1" transform="rotate(-12 6.5 7.5)" />
@@ -744,28 +725,24 @@ const TOOLS: { name: string; icon: ReactNode; src: string; alt: string; text: st
       </>
     ),
     src: "/images/tour-batch.webp",
-    alt: "The editor open to Batch Resize and Compress, with all eight car photos in the run, set to 800 pixels wide and WebP.",
-    text: "Resize and compress a whole folder in one pass.",
   },
 ];
 
 function Tools() {
+  const t = words(home);
   const { index: tool, paused, run, pick, toggle } = useAutoplay(TOOLS.length, TOOL_S);
-  const t = TOOLS[tool];
+  const { id } = TOOLS[tool];
   return (
     <section className="ih-pad-3xl pf-dark" id="editor">
       <div className="pf-split">
-        <h2 className="pf-h2 pf-split__title">Every tool you&rsquo;d reach for. None you&rsquo;d have to learn.</h2>
-        <p className="pf-split__deck">
-          All of it is free, and with a photo open it keeps working if the network drops. Your edits are kept in this
-          browser between visits; sign in only if you want them on another machine, a share link, or the AI tools.
-        </p>
+        <h2 className="pf-h2 pf-split__title">{t("tools.title")}</h2>
+        <p className="pf-split__deck">{t("tools.deck")}</p>
       </div>
       <div className="pf-toolrow">
-        <div className="pf-rail" role="group" aria-label={`${TOOLS.length} tools`}>
+        <div className="pf-rail" role="group" aria-label={t("tools.label", { total: TOOLS.length })}>
           {TOOLS.map((x, i) => (
             <button
-              key={x.name}
+              key={x.id}
               type="button"
               className="pf-tile"
               aria-pressed={i === tool}
@@ -774,7 +751,7 @@ function Tools() {
               <svg aria-hidden="true" {...ICON} width="26" height="26">
                 {x.icon}
               </svg>
-              <span>{x.name}</span>
+              <span>{t(`tool.${x.id}.name`)}</span>
               {i === tool && (
                 <i key={run} aria-hidden="true" className={paused ? "pf-bar" : "pf-bar pf-run"} style={{ animationDuration: `${TOOL_S}s` }} />
               )}
@@ -788,7 +765,7 @@ function Tools() {
               className={i === tool ? "pf-shot pf-timg pf-on" : "pf-shot pf-timg"}
               aria-hidden={i !== tool}
               src={x.src}
-              alt={x.alt}
+              alt={t(`tool.${x.id}.alt`)}
               loading="lazy"
             />
           ))}
@@ -796,11 +773,11 @@ function Tools() {
       </div>
       <div className="pf-toolfoot">
         <p className="pf-toolfoot__text">
-          <strong>{t.name}.</strong> {t.text}
+          <strong>{t(`tool.${id}.name`)}.</strong> {t(`tool.${id}.text`)}
         </p>
         <div className="pf-toolfoot__ctl">
           <span className="pf-label">
-            {tool + 1} of {TOOLS.length}
+            {t("of", { n: tool + 1, total: TOOLS.length })}
           </span>
           <button
             type="button"
@@ -809,7 +786,7 @@ function Tools() {
             style={{ background: "transparent" }}
             onClick={toggle}
           >
-            {paused ? "Play" : "Pause"}
+            {t(paused ? "play" : "pause")}
           </button>
         </div>
       </div>
@@ -822,29 +799,36 @@ function Tools() {
 type Where = "local" | "server";
 type Filter = Where | "all";
 
-/* The two server rows' copy, in the page's own voice. WHICH server rows exist
- * comes from the registry (shared/networkPaths.ts), so a new network path
- * cannot ship without a row; one with no entry here carries the registry's own
- * `sends` line rather than going missing. */
-const SERVER_ROW_DETAIL: Record<string, string> = {
-  "Remove background, remove object, read text": "AI models that don’t fit in a browser. Sign in first",
-  "Sync and share links": "Optional. Local editing needs no upload",
+type OpId = "adjust" | "annotate" | "shrink" | "history" | "camera" | "ai" | "sync";
+/** A row's words are `op.<id>.op` and `.detail`. */
+type Op = { where: Where; id: OpId } | { where: Where; id?: undefined; op: string; detail: string };
+
+/* The two server rows' words, by the registry's name for them. WHICH server
+ * rows exist comes from the registry (shared/networkPaths.ts), so a new network
+ * path cannot ship without a row; one with no entry here carries the registry's
+ * own English and `sends` line rather than going missing. */
+const SERVER_ROW: Record<string, OpId> = {
+  "Remove background, remove object, read text": "ai",
+  "Sync and share links": "sync",
 };
 
-const serverRows = () => {
+const serverRows = (): Op[] => {
   const seen = new Map<string, string>();
   for (const p of NETWORK_PATHS) if (p.homeRow && !seen.has(p.homeRow)) seen.set(p.homeRow, p.sends);
-  return [...seen].map(([op, sends]) => ({ op, where: "server" as const, detail: SERVER_ROW_DETAIL[op] ?? sends }));
+  return [...seen].map(([op, detail]) => {
+    const id = SERVER_ROW[op];
+    return id ? { where: "server", id } : { where: "server", op, detail };
+  });
 };
 
 /* The claim, row by row. The server rows stay in it: a list of only the
  * flattering half would be an advertisement. */
-const OPS: { op: string; where: Where; detail: string }[] = [
-  { op: "Crop, resize, filters, presets", where: "local", detail: "Your processor does the maths, in the page" },
-  { op: "Arrows, pins, text, blur and redaction", where: "local", detail: "Real layers, so you can move or undo any of it" },
-  { op: "Shrinking to PNG · JPEG · WebP · AVIF", where: "local", detail: "One click to resize, one to compress" },
-  { op: "Your originals and edit history", where: "local", detail: "Kept in this browser, undo to 1000 steps" },
-  { op: "Camera data (location, device)", where: "local", detail: "Keep it, strip it, or drop just the GPS" },
+const OPS: Op[] = [
+  { id: "adjust", where: "local" },
+  { id: "annotate", where: "local" },
+  { id: "shrink", where: "local" },
+  { id: "history", where: "local" },
+  { id: "camera", where: "local" },
   ...serverRows(),
 ];
 
@@ -861,26 +845,7 @@ const CLOUD = (
   </svg>
 );
 
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: "all", label: "Everything" },
-  { key: "local", label: "On your computer" },
-  { key: "server", label: "On a server" },
-];
-
-const RUNS_COPY = {
-  off: {
-    cap: "Browser only · No sign-in",
-    title: ["Your photos stay", "on your computer."],
-    lead: "Most online editors upload your picture the moment you open it. Image Horse crops, annotates and exports it inside this tab instead, with no upload and no account.",
-    hint: "Switch on to see what reaches a server.",
-  },
-  on: {
-    cap: "Online features · Only if you use them",
-    title: ["You choose what", "goes online."],
-    lead: "Everyday edits still run in your browser. The AI tools, sync and share links send images to a server, and only once you sign in and use them.",
-    hint: "Switch off for editing that never leaves the tab.",
-  },
-} as const;
+const FILTERS: Filter[] = ["all", "local", "server"];
 
 /* The live text, with the other state's text laid invisibly in the same cell,
  * so a box is always as tall and as wide as the longer of the two and flipping
@@ -896,39 +861,48 @@ function Steady({ now, other }: { now: ReactNode; other: ReactNode }) {
   );
 }
 
-function IntroText({ copy, live }: { copy: (typeof RUNS_COPY)["on" | "off"]; live: boolean }) {
+function IntroText({ copy, live }: { copy: "on" | "off"; live: boolean }) {
+  const t = words(home);
   return (
     <div aria-hidden={live ? undefined : true} className={live ? undefined : "pf-sw__ghost"}>
-      <p className="pf-sw__cap">{copy.cap}</p>
+      <p className="pf-sw__cap">{t(`runs.${copy}.cap`)}</p>
       <h2 className="pf-sw__title" id={live ? "runs-title" : undefined} aria-live={live ? "polite" : undefined}>
-        {copy.title[0]}
-        <br />
-        {copy.title[1]}
+        {t(`runs.${copy}.title`)
+          .split("\n")
+          .map((part, i) => (
+            <Fragment key={i}>
+              {i > 0 && <br />}
+              {part}
+            </Fragment>
+          ))}
       </h2>
-      <p className="pf-sw__lead">{copy.lead}</p>
+      <p className="pf-sw__lead">{t(`runs.${copy}.lead`)}</p>
     </div>
   );
 }
 
 function RunsTable({ rows, online, sizer = false }: { rows: typeof OPS; online: boolean; sizer?: boolean }) {
+  const t = words(home);
   const r = (role: string) => (sizer ? undefined : role);
   return (
     <div
       role={r("table")}
-      aria-label={sizer ? undefined : "Every operation, and where it runs"}
+      aria-label={sizer ? undefined : t("runs.table")}
       aria-hidden={sizer || undefined}
       inert={sizer || undefined}
       className={sizer ? "pf-sw__table pf-sw__sizer" : "pf-sw__table"}
     >
       {rows.map((o) => (
-        <div role={r("row")} className={o.where === "server" ? "pf-sw__row pf-sw__row--srv" : "pf-sw__row"} key={o.op}>
-          <strong role={r("rowheader")}>{o.op}</strong>
-          <p role={r("cell")}>{o.detail}</p>
+        <div role={r("row")} className={o.where === "server" ? "pf-sw__row pf-sw__row--srv" : "pf-sw__row"} key={o.id ?? o.op}>
+          <strong role={r("rowheader")} lang={o.id ? undefined : inEnglish()}>{o.id ? t(`op.${o.id}.op`) : o.op}</strong>
+          <p role={r("cell")} lang={o.id ? undefined : inEnglish()}>
+            {o.id ? t(`op.${o.id}.detail`) : o.detail}
+          </p>
           <span role={r("cell")} className="pf-sw__tag">
             {o.where === "local" ? (
-              "In your browser"
+              t("runs.tag.local")
             ) : (
-              <Steady now={online ? "Online · optional" : "Online · off"} other={online ? "Online · off" : "Online · optional"} />
+              <Steady now={t(online ? "runs.tag.optional" : "runs.tag.off")} other={t(online ? "runs.tag.off" : "runs.tag.optional")} />
             )}
           </span>
         </div>
@@ -938,11 +912,12 @@ function RunsTable({ rows, online, sizer = false }: { rows: typeof OPS; online: 
 }
 
 function Runs() {
+  const t = words(home);
   const [online, setOnline] = useState(false);
   const [where, setWhere] = useState<Filter>("all");
   const shown = OPS.filter((o) => where === "all" || o.where === where);
-  const copy = online ? RUNS_COPY.on : RUNS_COPY.off;
-  const otherCopy = online ? RUNS_COPY.off : RUNS_COPY.on;
+  const copy = online ? "on" : "off";
+  const otherCopy = online ? "off" : "on";
 
   return (
     <section className={online ? "pf-sw pf-sw--on" : "pf-sw"} id="runs" aria-labelledby="runs-title">
@@ -953,11 +928,11 @@ function Runs() {
             <IntroText copy={otherCopy} live={false} />
           </div>
           <div className="pf-sw__action">
-            <b id="runs-switch">Online features</b>
+            <b id="runs-switch">{t("runs.switch")}</b>
             <div className="pf-sw__ends">
               <button type="button" className="pf-sw__end" aria-pressed={!online} onClick={() => setOnline(false)}>
                 {LAPTOP}
-                Browser only
+                {t("runs.switch.off")}
               </button>
               <button
                 type="button"
@@ -969,28 +944,28 @@ function Runs() {
                 onClick={() => setOnline(!online)}
               >
                 <span className="pf-sw__word" aria-hidden="true">
-                  {online ? "ON" : "OFF"}
+                  {t(online ? "runs.word.on" : "runs.word.off")}
                 </span>
                 <i aria-hidden="true" />
               </button>
               <button type="button" className="pf-sw__end" aria-pressed={online} onClick={() => setOnline(true)}>
                 {CLOUD}
-                Online tools
+                {t("runs.switch.on")}
               </button>
             </div>
             <p className="pf-sw__hint">
-              <Steady now={<span id="runs-hint">{copy.hint}</span>} other={otherCopy.hint} />
+              <Steady now={<span id="runs-hint">{t(`runs.${copy}.hint`)}</span>} other={t(`runs.${otherCopy}.hint`)} />
             </p>
-            <p className="pf-sw__disclaim">Preview only · Your settings won&rsquo;t change</p>
+            <p className="pf-sw__disclaim">{t("runs.disclaim")}</p>
           </div>
         </div>
 
         <div className="pf-sw__dir">
-          <div role="group" aria-label="Filter by where it runs" className="pf-sw__tags">
+          <div role="group" aria-label={t("runs.filter")} className="pf-sw__tags">
             {FILTERS.map((f) => (
-              <button key={f.key} type="button" aria-pressed={where === f.key} onClick={() => setWhere(f.key)}>
-                {f.label}
-                <span className="pf-sw__count">{OPS.filter((o) => f.key === "all" || o.where === f.key).length}</span>
+              <button key={f} type="button" aria-pressed={where === f} onClick={() => setWhere(f)}>
+                {t(`runs.filter.${f}`)}
+                <span className="pf-sw__count">{OPS.filter((o) => f === "all" || o.where === f).length}</span>
               </button>
             ))}
           </div>
@@ -1001,12 +976,10 @@ function Runs() {
             <RunsTable rows={shown} online={online} />
           </div>
           <p className="pf-sw__note">
-            <strong>1&nbsp;MB</strong> is the whole editor to download, smaller than most photos you&rsquo;ll open in
-            it. After that, your computer does the work.
+            <Rich text={t("runs.weight")} tags={{ b: (x) => <strong>{x}</strong> }} />
           </p>
           <p className="pf-sw__note">
-            One more, with no sign-in: <strong>Voice commands</strong> (Beta). Your browser sends what you say to its
-            maker to turn it into text. Never a photo, and nothing to us.
+            <Rich text={t("runs.voice")} tags={{ b: (x) => <strong>{x}</strong> }} />
           </p>
         </div>
       </div>
@@ -1035,20 +1008,39 @@ const SAMPLES: Record<Fmt, { url: string; name: string }> = {
 const MIN_LOADING_MS = 900;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+const loadPanelWords = async () => {
+  const say = await import("../lib/panelWords");
+  await say.ready();
+  return say;
+};
+
+/** An error already in the reader's language. */
+class Told extends Error {}
+
+/** What went wrong, for a person: ours, the readers' own reason, or `otherwise`. */
+async function problem(e: unknown, otherwise: string) {
+  if (e instanceof Told) return e.message;
+  try {
+    return (await loadPanelWords()).reason(e) ?? otherwise;
+  } catch {
+    return otherwise;
+  }
+}
+
 /** What a file is, from its first bytes rather than its name. A .ora and a
  *  .ihorse are both ZIPs, so the name tells those two apart. */
-function sniffLayered(buf: ArrayBuffer, name: string): Fmt {
+function sniffLayered(buf: ArrayBuffer, name: string, t: Say): Fmt {
   const head = String.fromCharCode(...new Uint8Array(buf, 0, Math.min(4, buf.byteLength)));
   if (head === "8BPS") return "psd";
   if (head.startsWith("PK")) return /\.ihorse$/i.test(name) ? "ihorse" : "ora";
-  throw new Error("That isn't a .psd, .ora or .ihorse file.");
+  throw new Told(t("files.error.type"));
 }
 
 const FMTS: Fmt[] = ["ora", "ihorse", "psd"];
 const EXPORTS = [
-  { ext: "png", label: "PNG" },
-  { ext: "psd", label: "Layered PSD" },
-  { ext: "ora", label: ".ora" },
+  { ext: "png", label: () => "PNG" },
+  { ext: "psd", label: (t: Say) => t("files.export.psd") },
+  { ext: "ora", label: () => ".ora" },
 ] as const;
 
 const EyeIcon = () => (
@@ -1075,26 +1067,19 @@ const Chevron = ({ d }: { d: string }) => (
 
 /** What each format is, and where it opens. Each opens in this panel. */
 function FormatNote({ fmt }: { fmt: Fmt }) {
-  if (fmt === "ora")
-    return <>.ora is the open layered format shared by Krita, GIMP and MyPaint: a ZIP with one PNG per layer.</>;
+  const t = words(home);
+  if (fmt === "ora") return <>{t("files.note.ora")}</>;
   if (fmt === "ihorse")
-    return (
-      <>
-        .ihorse is Image Horse&rsquo;s own project file. Text, arrows and pins stay editable in it; here they are drawn
-        into their layers. <Link to="/ihorse">Take one apart on the .ihorse page</Link>.
-      </>
-    );
+    return <Rich text={t("files.note.ihorse")} tags={{ a: (x) => <Link to="/ihorse">{x}</Link> }} />;
   return PSD_IN_EDITOR ? (
-    <>.psd is Photoshop&rsquo;s layered file. Image Horse opens and saves it without Photoshop.</>
+    <>{t("files.note.psd.editor")}</>
   ) : (
-    <>
-      .psd is Photoshop&rsquo;s layered file. It opens here, no Photoshop needed, and saves as PNG, layered PSD or .ora.
-      PSD in the editor is being built; see <Link to="/in-the-works">What&rsquo;s coming</Link>.
-    </>
+    <Rich text={t("files.note.psd")} tags={{ a: (x) => <Link to="/in-the-works">{x}</Link> }} />
   );
 }
 
 function Files() {
+  const t = words(home);
   const [fmt, setFmt] = useState<Fmt>("psd");
   const [doc, setDocState] = useState<OraDoc | null>(null);
   /** The open file's format, for its note and the tab that lights up. */
@@ -1133,26 +1118,28 @@ function Files() {
   const open = async (file: Blob | Promise<Blob>, name: string) => {
     const id = ++loadId.current;
     touched.current = true;
-    setStatus(`Opening ${name}…`);
+    setStatus(t("files.status.opening", { file: name }));
     setOpening(true);
     const shown = wait(MIN_LOADING_MS);
     try {
       const blob = await file;
       const buf = await blob.arrayBuffer();
-      const type = sniffLayered(buf, name);
+      const type = sniffLayered(buf, name, t);
+      const say = await loadPanelWords();
       const ora = (lib.current ??= await loadOra());
       let next: OraDoc;
       if (type === "psd") next = await (await loadPsd()).parsePsd(buf, name, blob.size);
       else if (type === "ora") next = await ora.parseOra(buf, name, blob.size);
       else {
         const ih = await loadIhorse();
-        const project = await ih.parseIhorse(buf, name, blob.size);
+        const project = await ih.parseIhorse(buf, name, blob.size, say.layerName);
         try {
           next = await ih.toOraDoc(project);
         } finally {
           ih.releaseIhorse(project);
         }
       }
+      say.nameLayers(next);
       await shown;
       if (id !== loadId.current) return ora.releaseOra(next);
       ora.releaseOra(docRef.current);
@@ -1161,8 +1148,9 @@ function Files() {
       setFmt(type);
       setStatus("");
     } catch (e) {
+      const why = await problem(e, t("files.error.read"));
       await shown;
-      if (id === loadId.current) setStatus(e instanceof Error ? e.message : "That file could not be read.");
+      if (id === loadId.current) setStatus(why);
     } finally {
       if (id === loadId.current) setOpening(false);
     }
@@ -1176,7 +1164,7 @@ function Files() {
       userFile.current = true;
       return void open(file, file.name);
     }
-    setStatus(`${file.name} was not opened: this panel opens .psd, .ora and .ihorse files.`);
+    setStatus(t("files.status.other", { file: file.name }));
   };
 
   /** A format tab. While the panel shows the sample, it opens the same scene
@@ -1189,7 +1177,7 @@ function Files() {
   const sample = (f: Fmt = "psd") =>
     open(
       fetch(SAMPLES[f].url).then((r) => {
-        if (!r.ok) throw new Error("The sample couldn't be downloaded. Upload a file instead.");
+        if (!r.ok) throw new Told(t("files.error.sample"));
         return r.blob();
       }),
       SAMPLES[f].name,
@@ -1239,14 +1227,14 @@ function Files() {
   const save = async (ext: (typeof EXPORTS)[number]["ext"]) => {
     const ora = lib.current;
     if (!doc || !ora) return;
-    setStatus("Writing…");
+    setStatus(t("files.status.writing"));
     try {
       const blob = await (ext === "png" ? ora.makePng(doc) : ext === "psd" ? ora.makePsd(doc) : ora.makeOra(doc));
       const name = `${doc.fileName.replace(/\.(ora|psd|ihorse)$/i, "")}.${ext}`;
       ora.download(blob, name);
-      setStatus(`Saved ${name}, ${ora.kb(blob.size)}`);
+      setStatus(t("files.status.saved", { file: name, size: (await loadPanelWords()).fileSize(blob.size) }));
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : "That file could not be written.");
+      setStatus(await problem(e, t("files.error.write")));
     }
   };
 
@@ -1256,10 +1244,9 @@ function Files() {
   return (
     <section ref={section} className="ih-pad-3xl pf-band pf-band--rule" id="files">
       <header className="board__head">
-        <h2 className="board__title">Open a layered file, right here.</h2>
+        <h2 className="board__title">{t("files.title")}</h2>
         <p className="board__deck">
-          Drop a .psd, .ora or .ihorse anywhere on this panel. It isn&rsquo;t uploaded. Hide, reorder and save the layers, then
-          export as PNG, layered PSD or .ora. <Link to="/openraster">More about OpenRaster</Link>
+          <Rich text={t("files.deck")} tags={{ a: (x) => <Link to="/openraster">{x}</Link> }} />
         </p>
       </header>
       <div
@@ -1287,11 +1274,11 @@ function Files() {
             <>
               <button type="button" className="cta cta--ink-outline" onClick={close}>
                 <CloseIcon />
-                Close file
+                {t("files.close")}
               </button>
               <button type="button" className="cta cta--ink" onClick={() => input.current?.click()}>
                 <UploadIcon />
-                Upload file
+                {t("files.upload")}
               </button>
             </>
           )}
@@ -1311,12 +1298,13 @@ function Files() {
             <div className="pf-panel__body">
               <div
                 role="img"
-                aria-label={`Preview of ${shown.fileName}: ${showing} of ${shown.layers.length} layers showing.`}
+                aria-label={t("files.preview", { file: shown.fileName, showing, total: shown.layers.length })}
                 className="pf-preview"
               >
                 <canvas ref={canvas} />
                 {(opening || intro.playing) && (
                   <ViewerLoading
+                    word={t("files.loading")}
                     key={intro.seenAt === null ? "unseen" : "seen"}
                     tone="light"
                     detail={status}
@@ -1326,9 +1314,9 @@ function Files() {
               </div>
               <div className="pf-layers">
                 <p className="pf-label">
-                  Layers, top first &middot; {showing} of {shown.layers.length} showing
+                  {t("files.layers.showing", { showing, total: shown.layers.length })}
                 </p>
-                <ul tabIndex={0} aria-label="Layers, top first">
+                <ul tabIndex={0} aria-label={t("files.layers")}>
                   {shown.layers.map((l, i) => (
                     <li key={l.id}>
                       <span>{l.name}</span>
@@ -1336,18 +1324,18 @@ function Files() {
                         type="button"
                         className="pf-ib"
                         aria-pressed={l.visible}
-                        aria-label={`${l.visible ? "Hide" : "Show"} ${l.name}`}
+                        aria-label={t(l.visible ? "files.layer.hide" : "files.layer.show", { name: l.name })}
                         onClick={() => edit(shown.layers.map((x) => (x === l ? { ...x, visible: !x.visible } : x)))}
                       >
                         <EyeIcon />
                       </button>
-                      <button type="button" className="pf-ib" aria-label={`Move ${l.name} up`} disabled={i === 0} onClick={() => move(i, -1)}>
+                      <button type="button" className="pf-ib" aria-label={t("files.layer.up", { name: l.name })} disabled={i === 0} onClick={() => move(i, -1)}>
                         <Chevron d="M6 14l6-6 6 6" />
                       </button>
                       <button
                         type="button"
                         className="pf-ib"
-                        aria-label={`Move ${l.name} down`}
+                        aria-label={t("files.layer.down", { name: l.name })}
                         disabled={i === shown.layers.length - 1}
                         onClick={() => move(i, 1)}
                       >
@@ -1362,10 +1350,10 @@ function Files() {
               </div>
             </div>
             <div className="pf-panel__foot">
-              <span className="pf-label">Export</span>
+              <span className="pf-label">{t("files.export")}</span>
               {EXPORTS.map((x, i) => (
                 <button key={x.ext} type="button" className={i === 0 ? "cta cta--ink" : "cta cta--ink-outline"} onClick={() => save(x.ext)}>
-                  {x.label}
+                  {x.label(t)}
                 </button>
               ))}
               <span aria-live="polite" className="pf-status">
@@ -1377,21 +1365,22 @@ function Files() {
           <div className="pf-dropzone">
             {(opening || intro.playing) && (
               <ViewerLoading
+                    word={t("files.loading")}
                 key={intro.seenAt === null ? "unseen" : "seen"}
                 tone="light"
                 detail={status}
                 fillFrom={intro.playing ? intro.seenAt : null}
               />
             )}
-            <p className="pf-dropzone__title">Drop a .psd, .ora or .ihorse file here</p>
-            <p className="pf-dropzone__sub">The file is opened here, in this tab.</p>
+            <p className="pf-dropzone__title">{t("files.drop.title")}</p>
+            <p className="pf-dropzone__sub">{t("files.drop.sub")}</p>
             <div className="pf-actions">
               <button type="button" className="cta cta--ink" onClick={() => input.current?.click()}>
                 <UploadIcon />
-                Upload file
+                {t("files.upload")}
               </button>
               <button type="button" className="cta cta--ink-outline" onClick={() => void sample(fmt)}>
-                Open the sample
+                {t("files.sample")}
               </button>
             </div>
             <p aria-live="polite" className="pf-status">
@@ -1401,8 +1390,8 @@ function Files() {
         )}
       </div>
       {/* Every format page, one click from home. */}
-      <nav aria-label="File format pages" className="pf-links">
-        <p className="pf-label">File formats</p>
+      <nav aria-label={t("files.formats.label")} className="pf-links">
+        <p className="pf-label">{t("files.formats")}</p>
         <ul>
           {FOOTER_FORMATS.map((x) => (
             <li key={x.to}>
@@ -1418,30 +1407,25 @@ function Files() {
 /* ── Naji ────────────────────────────────────────────────────────────────── */
 
 function Naji() {
+  const t = words(home);
   return (
     <section className="ih-pad-3xl pf-band--rule pf-naji" id="naji">
       <figure className="pf-print">
         <img
           src="/images/naji.webp"
-          alt="Naji, a chestnut horse in a blue and patterned halter, standing under a tree in a fenced green pasture and looking straight at the camera."
+          alt={t("naji.alt")}
           width="578"
           height="778"
           loading="lazy"
         />
       </figure>
       <div className="pf-naji__text">
-        <p className="pf-eye">The horse</p>
-        <h2 className="pf-h2">Named after Naji.</h2>
-        <p className="pf-deck">
-          Naji &mdash; Arabic for &ldquo;survivor&rdquo; &mdash; is an Arabian horse. He is the only horse of his herd who
-          survived, which is what the name means.
-        </p>
-        <p className="pf-deck">
-          He is why the editor is named after a horse. A workhorse is a tool that does the job and does not fuss. Image
-          Horse.
-        </p>
+        <p className="pf-eye">{t("naji.eyebrow")}</p>
+        <h2 className="pf-h2">{t("naji.title")}</h2>
+        <p className="pf-deck">{t("naji.1")}</p>
+        <p className="pf-deck">{t("naji.2")}</p>
         <Link className="cta cta--ink-outline" to="/about#naji">
-          Read his story
+          {t("naji.more")}
         </Link>
       </div>
     </section>
@@ -1470,6 +1454,7 @@ function fitTo({ width, height }: Shot) {
  * it, and the frame's date and note under the rail. Nothing moves on its own:
  * the rail is the only control. */
 function History() {
+  const t = words(home);
   const last = SHOTS.length - 1;
   const [cur, setCur] = useState(last);
   // Only frames someone has reached for are downloaded.
@@ -1481,17 +1466,15 @@ function History() {
   };
 
   const s = SHOTS[cur];
+  const note = t(`shot.${s.id}.note`);
   const map = fitTo(s);
   const notes = s.annotations ?? [];
 
   return (
     <section className="ih-pad-2xl pf-band pf-band--rule" id="history">
       <header className="board__head">
-        <h2 className="board__title">How it got here.</h2>
-        <p className="board__deck">
-          Every frame is a real capture, linked back to the commit it came from. Drag the rail to walk the editor back
-          through its own releases.
-        </p>
+        <h2 className="board__title">{t("history.title")}</h2>
+        <p className="board__deck">{t("history.deck")}</p>
       </header>
       <div className="pf-hist">
         <figure className="pf-hist__frame">
@@ -1504,7 +1487,7 @@ function History() {
                 src={x.src}
                 srcSet={x.srcSet}
                 sizes={x.srcSet ? "(min-width: 1400px) 1200px, 92vw" : undefined}
-                alt={x.alt}
+                alt={t(`shot.${x.id}.alt`)}
                 width={x.width}
                 height={x.height}
                 loading="lazy"
@@ -1513,19 +1496,19 @@ function History() {
           )}
           <div className="pf-co" aria-hidden="true">
             {notes.map((a) => {
-              const [l, t] = map(a.x, a.y);
+              const [l, top] = map(a.x, a.y);
               const [r, b] = map(a.x + a.w, a.y + a.h);
               const [lx, ly] = map(a.lx, a.ly);
               return (
                 <Fragment key={a.n}>
                   <span
                     className={`pf-co-mark pf-co-${a.shape}`}
-                    style={{ left: pct(l), top: pct(t), width: pct(r - l), height: pct(b - t) }}
+                    style={{ left: pct(l), top: pct(top), width: pct(r - l), height: pct(b - top) }}
                   />
                   <span className={a.up ? "pf-co-label pf-co-up" : "pf-co-label"} style={{ left: pct(lx), top: pct(ly), maxWidth: pct(Math.min(0.42, 0.985 - lx)) }}>
                     <span className="pf-pin">{a.n}</span>
                     <span className="pf-co-text">
-                      <strong>{a.title}</strong> {a.text}
+                      <Rich text={t(a.say)} tags={{ b: (x) => <strong>{x}</strong> }} />
                     </span>
                   </span>
                 </Fragment>
@@ -1534,7 +1517,7 @@ function History() {
           </div>
         </figure>
         <div className="pf-hist__ctl">
-          <span className="pf-label">{monthYear(SHOTS[0].date)}</span>
+          <span className="pf-label">{dated(SHOTS[0].date, MONTH)}</span>
           <input
             type="range"
             className="pf-range"
@@ -1543,17 +1526,17 @@ function History() {
             step={1}
             value={cur}
             onChange={(e) => go(Number(e.target.value))}
-            aria-label="Show the editor as it looked at an earlier release"
-            aria-valuetext={`${longDate(s.date)} — ${s.note}`}
+            aria-label={t("history.rail")}
+            aria-valuetext={t("history.stop", { date: dated(s.date, LONG_DAY), note })}
           />
-          <span className="pf-label">{monthYear(SHOTS[last].date)}</span>
+          <span className="pf-label">{dated(SHOTS[last].date, MONTH)}</span>
         </div>
         <div className="pf-hist__side">
           <div className="pf-hist__when">
             <p className="pf-label">
-              {cur + 1} of {SHOTS.length}
+              {t("of", { n: cur + 1, total: SHOTS.length })}
             </p>
-            <p className="pf-hist__stamp">{longDate(s.date)}</p>
+            <p className="pf-hist__stamp">{dated(s.date, LONG_DAY)}</p>
             <p>
               <a className="pf-hist__src" href={s.href}>
                 {s.sourceLabel} ↗
@@ -1561,16 +1544,16 @@ function History() {
             </p>
           </div>
           <div className="pf-hist__what">
-            <p className="pf-hist__note">{s.note}</p>
+            <p className="pf-hist__note">{note}</p>
             {notes.length > 0 && (
-              <ol className="pf-keys" aria-label="What this screenshot points out">
+              <ol className="pf-keys" aria-label={t("history.callouts")}>
                 {notes.map((a) => (
                   <li className="pf-key" key={a.n}>
                     <span aria-hidden="true" className="pf-pin">
                       {a.n}
                     </span>
                     <span>
-                      <strong>{a.title}</strong> {a.text}
+                      <Rich text={t(a.say)} tags={{ b: (x) => <strong>{x}</strong> }} />
                     </span>
                   </li>
                 ))}
@@ -1589,11 +1572,13 @@ function History() {
 const BETA = (GROUPS.find((g) => g.key === "building")?.items ?? []).filter((f) => f.beta);
 const LATEST = [...POSTS].sort((a, b) => b.published.localeCompare(a.published))[0];
 
-function Card({ tab, title, children, link }: { tab: string; title: string; children: ReactNode; link: ReactNode }) {
+function Card({ tab, title, lang, children, link }: { tab: string; title: string; lang?: string; children: ReactNode; link: ReactNode }) {
   return (
     <article className="pf-card">
       <p className="ih-tab">{tab}</p>
-      <h3 className="pf-card__title">{title}</h3>
+      <h3 className="pf-card__title" lang={lang}>
+        {title}
+      </h3>
       {children}
       <p className="pf-card__more">{link}</p>
     </article>
@@ -1604,62 +1589,62 @@ function Card({ tab, title, children, link }: { tab: string; title: string; chil
  * band between the dark tool rail and the switch band, so the two dark bands
  * never run together. */
 function MoreToRead() {
+  const t = words(home);
   return (
-    <section className="pf-cards" aria-label="More to read">
+    <section className="pf-cards" aria-label={t("more.label")}>
       <Card
-        tab="Beta · behind a flag"
-        title="Try what’s still being built."
+        tab={t("more.beta.tab")}
+        title={t("more.beta.title")}
         link={
           <Link to="/in-the-works">
-            See what&rsquo;s coming <Arrow />
+            {t("more.beta.link")} <Arrow />
           </Link>
         }
       >
-        <p className="pf-card__body">
-          Some features are finished enough to use but not switched on yet. Turn one on and it opens in the editor.
-        </p>
-        <Tags items={BETA.slice(0, 3).map((f) => f.name)} />
+        <p className="pf-card__body">{t("more.beta.body")}</p>
+        <Tags items={BETA.slice(0, 3).map(nameOf)} />
       </Card>
       {LATEST && (
         <Card
-          tab={`Latest post · ${dayMonthYear(LATEST.published)}`}
+          tab={t("more.post.tab", { date: dated(LATEST.published, DAY) })}
           title={LATEST.headline}
+          lang={inEnglish()}
           link={
             <Link to={postPath(LATEST)}>
-              Read the post <Arrow />
+              {t("more.post.link")} <Arrow />
             </Link>
           }
         >
-          <p className="pf-card__body">{LATEST.deck}</p>
+          <p className="pf-card__body" lang={inEnglish()}>
+            {LATEST.deck}
+          </p>
         </Card>
       )}
       <Card
-        tab="Learn · Architecture"
-        title="One plane is the editor. The other is optional."
+        tab={t("more.learn.tab")}
+        title={t("more.learn.title")}
         link={
           <Link to="/architecture">
-            Read how it&rsquo;s built <Arrow />
+            {t("more.learn.link")} <Arrow />
           </Link>
         }
       >
-        <p className="pf-card__body">
-          The editor is Rust compiled to WebAssembly, running on your machine. The server handles sign-in, sync and
-          share links, and the editor works with it switched off.
-        </p>
+        <p className="pf-card__body">{t("more.learn.body")}</p>
       </Card>
     </section>
   );
 }
 
 function Closing() {
+  const t = words(home);
   return (
     <section className="pf-band--rule pf-close">
-      <h2 className="pf-h2 pf-close__title">Open an image. That&rsquo;s the whole signup.</h2>
+      <h2 className="pf-h2 pf-close__title">{t("close.title")}</h2>
       <div className="pf-close__act">
-        <a className="cta cta--ink cta--lg" href={EDITOR_URL}>
-          Open the editor
+        <a className="cta cta--ink cta--lg" href={editorUrl()}>
+          {words(site)("editor.open")}
         </a>
-        <p className="pf-label">MIT licensed &middot; open source</p>
+        <p className="pf-label">{t("close.license")}</p>
       </div>
     </section>
   );

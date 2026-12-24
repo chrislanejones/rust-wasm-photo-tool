@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isNetworkPathAllowed } from "@/lib/networkPaths";
 import type { PairStatus } from "./connection";
-import { ONLINE_OFF_LINE, computerLine, countdown, isEnded, pairAvailability, phoneLine } from "./messages";
+import { computerLine, countdown, isEnded, onlineOffLine, pairAvailability, phoneLine } from "./messages";
 
 const ALL: (PairStatus | "idle")[] = [
   "idle",
@@ -33,8 +33,8 @@ describe("the online switch turns pairing off", () => {
   });
 
   it("the line says why: a server introduces the devices, and photos leave the tab", () => {
-    expect(ONLINE_OFF_LINE).toMatch(/server/);
-    expect(ONLINE_OFF_LINE).toMatch(/leave this tab/);
+    expect(onlineOffLine()).toMatch(/server/);
+    expect(onlineOffLine()).toMatch(/leave this tab/);
   });
 });
 

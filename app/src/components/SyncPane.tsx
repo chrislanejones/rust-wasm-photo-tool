@@ -54,81 +54,39 @@ import {
   useSyncStatus,
   type SyncState,
 } from "@/lib/sync";
+import { formatDate, useT } from "@/lib/i18n";
 
 /** Coarse on purpose — "3m ago" is the reassurance; a ticking second hand
  *  invites staring at it. Mirrors AIUsagePane's `untilText`. */
-function agoText(at: number, now: number): string {
+function lastMatched(t: ReturnType<typeof useT>, at: number, now: number): string {
   const ms = Math.max(0, now - at);
-  if (ms < 60_000) return "just now";
-  const mins = Math.floor(ms / 60_000);
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
+  if (ms < 60_000) return t("settings.sync.lastMatched.now");
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes < 60) return t("settings.sync.lastMatched.minutes", { minutes });
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return t("settings.sync.lastMatched.hours", { hours });
+  return t("settings.sync.lastMatched.days", { days: Math.floor(hours / 24) });
 }
 
 // Each state wears a StatusMark (UI Night 6 §4) — the app's one status
 // vocabulary — instead of a lucide icon picked per state. Standby is `localOnly`,
 // not `working`: THIS tab is not doing anything, another one is, and a spinner
 // here would say the opposite.
-const COPY: Record<SyncState, { mark: StatusKind; title: string; body: string }> = {
-  disabled: {
-    mark: "localOnly",
-    title: "Tabs only",
-    body: "This build has no cloud deployment configured, so your settings stay on this device. Every Image Horse tab here still shows the same thing.",
-  },
-  local: {
-    mark: "localOnly",
-    title: "This device only",
-    body: "Your settings are kept on this device and shared between its tabs. Sign in to have them follow you to your phone and your other computers.",
-  },
-  off: {
-    mark: "localOnly",
-    title: "Sync is off on this device",
-    body: "Nothing is fetched from your account or sent to it. Your settings stay here, and every Image Horse tab on this device still shows the same thing.",
-  },
-  connecting: {
-    mark: "working",
-    title: "Connecting",
-    body: "Fetching what your other devices last saved.",
-  },
-  standby: {
-    mark: "localOnly",
-    title: "Syncing in another tab",
-    body: "Image Horse is open in another tab here, and that tab sends and fetches for this device. This one follows along.",
-  },
-  syncing: {
-    mark: "working",
-    title: "Syncing",
-    body: "Sending this device's changes.",
-  },
-  synced: {
-    mark: "complete",
-    title: "Up to date",
-    body: "Your settings, remembered panels and tool modes match on every device you are signed in on.",
-  },
-  error: {
-    mark: "attention",
-    title: "Could not reach the server",
-    body: "Nothing is lost. Your settings are saved on this device, and so is the list of changes still to send. It will keep trying.",
-  },
+const MARKS: Record<SyncState, StatusKind> = {
+  disabled: "localOnly",
+  local: "localOnly",
+  off: "localOnly",
+  connecting: "working",
+  standby: "localOnly",
+  syncing: "working",
+  synced: "complete",
+  error: "attention",
 };
 
-/** The error copy when the server turned a change down outright. "Could not
- *  reach the server" and "It will keep trying" would both be false there:
- *  nothing retries a permanent refusal on a timer (useCloudSync), only a new
- *  change or a reload does. */
-const REFUSED = {
-  title: "The server turned a change down",
-  body: "Nothing is lost. Your settings are saved on this device. It will not keep retrying this one — it tries again the next time you change something.",
-};
-
-/** "5:02 pm" — the clock time of the last match. US English, lowercase
- *  meridiem, as the plan writes it. */
-function clockTime(t: number): string {
-  return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true })
-    .format(t)
-    .toLowerCase();
+/** "5:02 pm" — the clock time of the last match, as the reader's language
+ *  writes it, with a lowercase meridiem, as the plan writes it. */
+function clockTime(at: number): string {
+  return formatDate(at, { hour: "numeric", minute: "2-digit" }).toLowerCase();
 }
 
 /** States with no "last matched" time worth showing: nothing is matched. */
@@ -143,6 +101,7 @@ interface SyncPaneProps {
 }
 
 export function SyncPane({ draftEnabled, onDraftEnabledChange }: SyncPaneProps = {}) {
+  const t = useT();
   const status = useSyncStatus();
   // What the device is actually doing — the status line, and whether Send can
   // be heard, follow this, never the draft.
@@ -167,8 +126,12 @@ export function SyncPane({ draftEnabled, onDraftEnabledChange }: SyncPaneProps =
   }, []);
 
   const refused = status.state === "error" && !status.willRetry;
-  const copy = refused ? { ...COPY.error, ...REFUSED } : COPY[status.state];
-  const mark = copy.mark;
+  // The error copy when the server turned a change down outright. "Could not
+  // reach the server" and "It will keep trying" would both be false there:
+  // nothing retries a permanent refusal on a timer (useCloudSync), only a new
+  // change or a reload does.
+  const copyKey = refused ? "refused" : status.state;
+  const mark = MARKS[status.state];
   const spinning = status.state === "syncing" || status.state === "connecting";
   // Send applies while the account is empty and this device syncs. It can
   // only be HEARD from the tab doing the talking: a standby tab's send would
@@ -190,18 +153,15 @@ export function SyncPane({ draftEnabled, onDraftEnabledChange }: SyncPaneProps =
       }}
     >
       <Upload aria-hidden className="size-3.5" />
-      {sending ? "Sending…" : "Send current settings"}
+      {sending ? t("settings.sync.send.busy") : t("settings.sync.send.action")}
     </Button>
   );
 
   return (
     <div className="space-y-6">
       <section className="space-y-3">
-        <PaneHeading id={syncHeadingId} title="Sync">
-          Settings, the panels you left open and the tool modes you were in,
-          kept the same on every device you sign in on. Your photos are not
-          included — they stay in this browser, on this device, as they always
-          have.
+        <PaneHeading id={syncHeadingId} title={t("settings.sync.title")}>
+          {t("settings.sync.body")}
         </PaneHeading>
 
         {/* Hidden in a build with no cloud half: there is nothing to switch. */}
@@ -215,14 +175,14 @@ export function SyncPane({ draftEnabled, onDraftEnabledChange }: SyncPaneProps =
                 {
                   key: "on",
                   icon: RefreshCw,
-                  label: "Sync on",
+                  label: t("settings.sync.on"),
                   active: shown,
                   onToggle: () => choose(true),
                 },
                 {
                   key: "off",
                   icon: CloudOff,
-                  label: "Sync off",
+                  label: t("settings.sync.off"),
                   active: !shown,
                   onToggle: () => choose(false),
                 },
@@ -230,14 +190,11 @@ export function SyncPane({ draftEnabled, onDraftEnabledChange }: SyncPaneProps =
             />
             {shown !== enabled && (
               <p className="pl-1 text-2xs font-semibold text-text-secondary">
-                Press Apply to turn sync {shown ? "on" : "off"}.
+                {shown ? t("settings.sync.draft.on") : t("settings.sync.draft.off")}
               </p>
             )}
             <p className="pl-1 text-2xs leading-relaxed text-text-muted">
-              Just this device — your other devices keep syncing. Off, nothing
-              is fetched or sent, and tabs here still match each other. Turning
-              it back on starts fresh: this device takes your account&rsquo;s
-              copy.
+              {t("settings.sync.note")}
             </p>
           </>
         )}
@@ -249,17 +206,16 @@ export function SyncPane({ draftEnabled, onDraftEnabledChange }: SyncPaneProps =
           />
           <div className="min-w-0 space-y-1">
             <p data-testid="sync-title" className="text-xs font-semibold text-text-primary">
-              {copy.title}
-              {status.state === "synced" && status.lastSyncedAt !== null && (
-                <> · matched {clockTime(status.lastSyncedAt)}</>
-              )}
+              {status.state === "synced" && status.lastSyncedAt !== null
+                ? t("settings.sync.state.syncedAt.title", { time: clockTime(status.lastSyncedAt) })
+                : t(`settings.sync.state.${copyKey}.title`)}
             </p>
-            <p className="text-xs leading-relaxed text-text-muted">{copy.body}</p>
+            <p className="text-xs leading-relaxed text-text-muted">{t(`settings.sync.state.${copyKey}.body`)}</p>
             {status.lastSyncedAt !== null &&
               !UNMATCHED.includes(status.state) &&
               status.state !== "synced" && (
               <p className="text-xs text-text-muted">
-                Last matched {agoText(status.lastSyncedAt, now)}.
+                {lastMatched(t, status.lastSyncedAt, now)}
               </p>
             )}
             {status.state === "error" && status.lastError && (
@@ -271,17 +227,14 @@ export function SyncPane({ draftEnabled, onDraftEnabledChange }: SyncPaneProps =
         {showSend && (
           <div className="space-y-2">
             <p data-testid="sync-account-empty" className="text-xs font-semibold text-text-primary">
-              Your account is empty
+              {t("settings.sync.send.title")}
             </p>
             <p className="text-xs leading-relaxed text-text-muted">
-              Nothing is sent until you change a setting. Send what this device
-              has now, and your other signed-in devices take it.
+              {t("settings.sync.send.body")}
             </p>
             {standby && (
               <p id={sendWhyId} className="text-xs leading-relaxed text-text-muted">
-                Another Image Horse tab on this device is the one that syncs, so
-                a send from here would not be heard. Use here makes this tab the
-                one that syncs, and the other tab pauses.
+                {t("settings.sync.send.standby")}
               </p>
             )}
             {standby ? (
@@ -290,7 +243,7 @@ export function SyncPane({ draftEnabled, onDraftEnabledChange }: SyncPaneProps =
               <div className="flex flex-wrap gap-2">
                 {sendButton}
                 <Button size="large" onClick={claimTabHere}>
-                  Use here
+                  {t("settings.sync.send.here")}
                 </Button>
               </div>
             ) : (
@@ -302,12 +255,8 @@ export function SyncPane({ draftEnabled, onDraftEnabledChange }: SyncPaneProps =
 
       {isAuthenticated && (
         <section className="space-y-3">
-          <PaneHeading title="Forget the synced copy">
-            Deletes the settings stored in your account. Every device keeps what
-            it has, and nothing goes back up until you change something that
-            syncs — a setting, the open panel, a tool mode or the command
-            palette&rsquo;s recent list — or press Send on a device where you
-            are signed in.
+          <PaneHeading title={t("settings.sync.forget.title")}>
+            {t("settings.sync.forget.body")}
           </PaneHeading>
           <Button
             size="large"
@@ -321,7 +270,7 @@ export function SyncPane({ draftEnabled, onDraftEnabledChange }: SyncPaneProps =
                 .finally(() => setForgetting(false));
             }}
           >
-            {forgetting ? "Forgetting…" : "Forget the synced copy"}
+            {forgetting ? t("settings.sync.forget.busy") : t("settings.sync.forget.title")}
           </Button>
         </section>
       )}

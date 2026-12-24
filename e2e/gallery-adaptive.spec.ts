@@ -424,7 +424,9 @@ test("docked, very short (200% zoom of 1440×900): the whole card scrolls and ev
   expect(m.whole, "a whole row of photos in view").toBeGreaterThanOrEqual(2);
   expect(m.chevrons, "no chevrons with nothing to scroll").toBe(0);
   // The count at the bottom and the last photo are reached by scrolling.
-  const count = card(page).getByText(/photos/).last();
+  // No room on the stage here, so the count carries the photo arrows too.
+  const count = card(page).getByTestId("photo-nav-bar");
+  await expect(count).toContainText(/1\s*of\s*12\s*·\s*12\s*max/);
   await count.scrollIntoViewIfNeeded();
   await expect(count).toBeInViewport();
   const last = card(page).locator("[data-gallery-strip] [data-id]").last();

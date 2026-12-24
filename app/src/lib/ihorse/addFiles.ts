@@ -6,6 +6,8 @@
 import type { MutableRefObject } from "react";
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
+import { errorText } from "@/lib/fileText";
+import { t } from "@/lib/i18n";
 import type { AddPhotoOutcome, AddPhotosResult } from "@/lib/addPhotosResult";
 import { isSuperseded } from "@/lib/engine/superseded";
 import { isOraFile } from "@/lib/openraster/format";
@@ -34,11 +36,11 @@ async function openIhorseWithToast(file: File, deps: ProjectOpenDeps): Promise<A
     deps.flushToCanvas();
     deps.syncState();
     const objects = r.texts + r.shapes;
-    toast.success(`Opened ${r.name}`, {
+    toast.success(t("toast.project.opened", { name: r.name }), {
       description: [
-        `${r.layers} layer${r.layers === 1 ? "" : "s"}`,
-        objects ? `${objects} editable object${objects === 1 ? "" : "s"}` : "",
-        r.masks ? `${r.masks} mask${r.masks === 1 ? "" : "s"}` : "",
+        t("toast.project.layers", { count: r.layers }),
+        objects ? t("toast.project.objects", { count: objects }) : "",
+        r.masks ? t("toast.project.masks", { count: r.masks }) : "",
       ]
         .filter(Boolean)
         .join(" · "),
@@ -47,12 +49,12 @@ async function openIhorseWithToast(file: File, deps: ProjectOpenDeps): Promise<A
   } catch (err) {
     const message =
       err instanceof IhorseError
-        ? err.message
+        ? errorText(err)
         : isSuperseded(err)
-          ? "Another photo was loading at the same time."
-          : `Couldn't open ${file.name}.`;
+          ? t("files.open.busy")
+          : t("toast.import.openFailed", { name: file.name });
     console.error("Open .ihorse failed:", err);
-    toast.error(`Couldn't open that project. ${message}`);
+    toast.error(t("toast.project.openFailed", { message }));
     return { status: "failed", message };
   }
 }

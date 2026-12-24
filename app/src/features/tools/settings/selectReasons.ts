@@ -16,6 +16,7 @@
 // and the tests can import it.
 import type { SelectionKind } from "@/stores/useToolStore";
 import { isMarqueeKind } from "@/stores/useToolStore";
+import { t } from "@/lib/i18n";
 
 export interface SelectApplicability {
   /** Tolerance (0–120): how close a color must be to the clicked one. */
@@ -31,17 +32,14 @@ export function selectApplicability(kind: SelectionKind): SelectApplicability {
     return {
       tolerance: false,
       edge: false,
-      hint: "Click to drop anchors; the wire follows the edge between them. Double-click closes, Esc cancels.",
+      hint: t("selectHint.lasso"),
     };
   }
   if (isMarqueeKind(kind)) {
     return {
       tolerance: false,
       edge: false,
-      hint:
-        kind === "ellipse"
-          ? "Press, drag and release: the ellipse fills the box you drag. A click alone selects nothing."
-          : "Press, drag and release to draw the rectangle. A click alone selects nothing.",
+      hint: kind === "ellipse" ? t("selectHint.ellipse") : t("selectHint.rectangle"),
     };
   }
   return { tolerance: true, edge: kind === "edge", hint: null };

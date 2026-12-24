@@ -1,7 +1,9 @@
 import { Toaster as SonnerToaster, toast } from "sonner";
+import { useT } from "@/lib/i18n";
 import { useResolvedTheme } from "@/lib/useTheme";
 
 export function Toaster(props: React.ComponentProps<typeof SonnerToaster>) {
+  const t = useT();
   const theme = useResolvedTheme();
   return (
     <SonnerToaster
@@ -26,9 +28,11 @@ export function Toaster(props: React.ComponentProps<typeof SonnerToaster>) {
       // no dialog open it overlays the pill for four seconds.
       offset={12}
       closeButton
+      containerAriaLabel={t("commands.ui.toasts")}
       duration={4000}
       toastOptions={{
         unstyled: true,
+        closeButtonAriaLabel: t("commands.ui.toasts.close"),
         duration: 4000,
         classNames: {
           // High-contrast surface so toasts pop off the near-black canvas:

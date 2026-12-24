@@ -49,6 +49,7 @@ import * as React from "react";
 import { RotateCcw, type LucideIcon } from "lucide-react";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { ReasonNote } from "@/components/ui/status-note";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 interface ControlRowIds {
@@ -104,6 +105,7 @@ const ROW_ICON_BUTTON =
   "flex size-4 items-center justify-center rounded-sm text-theme-muted-foreground hover:text-theme-foreground disabled:opacity-40";
 
 export function ControlRow({ label, info, value, reason, edited, action, children, className, variant = "row", layout = "stacked" }: ControlRowProps) {
+  const t = useT();
   const baseId = React.useId();
   const labelId = `${baseId}-label`;
   const reasonId = reason ? `${baseId}-reason` : undefined;
@@ -111,8 +113,8 @@ export function ControlRow({ label, info, value, reason, edited, action, childre
     <span
       data-slot="edited"
       role="img"
-      aria-label={`${label} changed on this photo`}
-      title="Changed on this photo"
+      aria-label={t("commands.ui.changed.name", { label })}
+      title={t("commands.ui.changed")}
       className="size-1.5 shrink-0 rounded-full bg-theme-primary"
     />
   );
@@ -122,8 +124,8 @@ export function ControlRow({ label, info, value, reason, edited, action, childre
       data-slot="reset"
       onClick={edited.onReset}
       disabled={edited.disabled}
-      aria-label={`Reset ${label}`}
-      title={`Reset ${label}`}
+      aria-label={t("commands.ui.reset", { label })}
+      title={t("commands.ui.reset", { label })}
       className={ROW_ICON_BUTTON}
     >
       <RotateCcw aria-hidden className="size-3" />

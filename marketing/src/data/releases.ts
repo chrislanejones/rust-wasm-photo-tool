@@ -36,6 +36,20 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.12",
+    date: "2026-12-24",
+    headline: "Pick the app's language in Settings, step through the gallery with Previous and Next, and a photo added during start-up no longer wipes the saved gallery.",
+    tryIt: {
+      path: "Settings › General › Language, then Apply. For the arrows, open two photos or more on a desktop-sized window.",
+      limit: "English (US) and English (UK) only so far, and the tool panels are still English.",
+    },
+    entries: [
+      { tag: "feature", text: "Settings › General has a Language setting: Match browser, English (US) or English (UK). The top bar, Settings, the main dialogs and the messages follow it, and it syncs to your other devices when you're signed in." },
+      { tag: "ui", text: "The desktop Gallery always shows Previous and Next photo buttons when you have two photos or more, in a spot that stays put as you step. The full-screen button moves to the far right." },
+      { tag: "fix", text: "A photo imported while the app was still starting up could replace the saved gallery, so the last session's photos were gone after a reload. They stay now." },
+    ],
+  },
+  {
     version: "v10.11",
     date: "2026-12-23",
     headline: "Review opens with the sections you choose in Settings, History, Reselect and Layers to start, and they fill the panel.",

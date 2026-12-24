@@ -54,17 +54,19 @@ export const UNKNOWN_DESCRIPTION: ImageDescription = {
  *  panel's help text. The drift guard in `describeImage.test.ts` asserts this
  *  list and the substitution tables cannot disagree; before v8.56 they did, and
  *  `{palette}` / `{contrast}` worked while being documented nowhere. The shared
- *  tokens are spread in from `NAME_TOKENS`, not restated. */
+ *  tokens are spread in from `NAME_TOKENS`, not restated. `hint` is a dictionary
+ *  key; `words` are the words the token turns into, English in every language
+ *  because they go into the file name. */
 export const DESCRIBE_TOKENS = [
-  { token: "{desc}", hint: "what the engine saw, e.g. dark-blue-portrait" },
-  { token: "{color}", hint: "dominant color" },
-  { token: "{subject}", hint: "portrait / nature / sky / screenshot" },
-  { token: "{kind}", hint: "photo / graphic / screenshot" },
-  { token: "{tone}", hint: "dark / bright" },
-  { token: "{palette}", hint: "muted / vivid" },
-  { token: "{contrast}", hint: "flat / punchy" },
-  { token: "{orientation}", hint: "landscape / portrait / square" },
-  { token: "{detail}", hint: "busy / smooth" },
+  { token: "{desc}", hint: "nameToken.desc" },
+  { token: "{color}", hint: "nameToken.color" },
+  { token: "{subject}", words: "portrait / nature / sky / screenshot" },
+  { token: "{kind}", words: "photo / graphic / screenshot" },
+  { token: "{tone}", words: "dark / bright" },
+  { token: "{palette}", words: "muted / vivid" },
+  { token: "{contrast}", hint: "nameToken.contrast" },
+  { token: "{orientation}", words: "landscape / portrait / square" },
+  { token: "{detail}", words: "busy / smooth" },
   ...NAME_TOKENS,
 ] as const;
 

@@ -8,6 +8,7 @@ import { api } from "../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { Toaster, toast } from "@/components/ui/sonner";
+import { useT } from "@/lib/i18n";
 import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
 
 const horseLogo = "/Image-Horse-Logo.svg";
@@ -27,6 +28,7 @@ const formatShareDate = (ms: number) => shareDate.format(new Date(ms)).replace(/
  *  snapshot with download / copy-link / open-editor actions. Works for anonymous
  *  visitors — `shares.get` and `shares.recordView` are public Convex functions. */
 export function ShareViewer({ token }: { token: string }) {
+  const t = useT();
   const share = useQuery(api.shares.get, { token });
   const recordView = useMutation(api.shares.recordView);
   const counted = useRef(false);
@@ -58,12 +60,12 @@ export function ShareViewer({ token }: { token: string }) {
           />
           <h1 className="text-lg font-bold tracking-wide">Image Horse</h1>
         </a>
-        <p className="text-xs text-text-muted mt-1">Shared image</p>
+        <p className="text-xs text-text-muted mt-1">{t("files.share.heading")}</p>
       </header>
 
       <main className="flex w-full max-w-3xl flex-1 flex-col items-center px-4 pb-10">
         {share === undefined && querySkeleton && (
-          <div className="flex w-full flex-col items-center gap-4" role="status" aria-busy="true" aria-label="Loading shared image">
+          <div className="flex w-full flex-col items-center gap-4" role="status" aria-busy="true" aria-label={t("files.share.loading")}>
             <Skeleton decorative className="h-[60vh] w-full rounded-xl" />
             <SkeletonText role={undefined} aria-live={undefined} aria-busy={undefined} aria-hidden="true" noOfLines={1} className="max-w-[16rem] items-center" lineClassName="h-3" />
           </div>
@@ -71,14 +73,14 @@ export function ShareViewer({ token }: { token: string }) {
 
         {share === null && (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-            <p className="text-sm font-semibold">This link is no longer available.</p>
+            <p className="text-sm font-semibold">{t("files.share.gone.title")}</p>
             <p className="text-xs text-text-muted">
-              The share may have been deleted, or the link is incorrect.
+              {t("files.share.gone.body")}
             </p>
             <a href={editorUrl}>
               <Button size="large">
                 <Pencil className="h-4 w-4" />
-                Open the editor
+                {t("files.share.openEditor")}
               </Button>
             </a>
           </div>
@@ -91,19 +93,20 @@ export function ShareViewer({ token }: { token: string }) {
           <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
             <p className="text-sm font-semibold">
               {share.reason === "expired"
-                ? "This link has expired."
+                ? t("files.share.expired")
                 : share.reason === "views"
-                  ? "This link has reached its view limit."
-                  : "The owner has turned this link off."}
+                  ? t("files.share.viewLimit")
+                  : t("files.share.turnedOff")}
             </p>
             <p className="text-xs text-text-muted">
-              {share.title ? `“${share.title}”, ` : ""}shared {formatShareDate(share.createdAt)}. Ask
-              whoever sent it to turn it back on.
+              {share.title
+                ? t("files.share.unavailable.titled", { title: share.title, date: formatShareDate(share.createdAt) })
+                : t("files.share.unavailable", { date: formatShareDate(share.createdAt) })}
             </p>
             <a href={editorUrl}>
               <Button size="large">
                 <Pencil className="h-4 w-4" />
-                Open the editor
+                {t("files.share.openEditor")}
               </Button>
             </a>
           </div>
@@ -127,6 +130,7 @@ interface ShareData {
 }
 
 function ShareReady({ share, editorUrl, loadingShown = false }: { share: ShareData; editorUrl: string; loadingShown?: boolean }) {
+  const t = useT();
   const [attempt, setAttempt] = useState(0);
   const [downloading, setDownloading] = useState(false);
 
@@ -155,7 +159,7 @@ function ShareReady({ share, editorUrl, loadingShown = false }: { share: ShareDa
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      toast.success("Link copied to clipboard");
+      toast.success(t("toast.link.shareCopied"));
     } catch {
       toast.info(window.location.href);
     }
@@ -167,14 +171,14 @@ function ShareReady({ share, editorUrl, loadingShown = false }: { share: ShareDa
         className="overflow-hidden rounded-xl border border-border bg-bg-secondary shadow-2xl"
         style={{ width: `min(100%, ${70 * share.canvasW / Math.max(1, share.canvasH)}vh)`, aspectRatio: `${share.canvasW} / ${Math.max(1, share.canvasH)}` }}
       >
-        <ShareImage key={attempt} src={share.imageUrl} alt={share.title ?? "Shared image"} loadingShown={loadingShown} onRetry={() => setAttempt((n) => n + 1)} />
+        <ShareImage key={attempt} src={share.imageUrl} alt={share.title ?? t("files.share.heading")} loadingShown={loadingShown} onRetry={() => setAttempt((n) => n + 1)} />
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-text-muted">
         {share.title && <span className="font-medium text-text-primary">{share.title}</span>}
         <span>{share.canvasW}×{share.canvasH}</span>
         <span>·</span>
-        <span>{share.views} {share.views === 1 ? "view" : "views"}</span>
+        <span>{t("files.share.views", { count: share.views })}</span>
         <span>·</span>
         <span>{formatShareDate(share.createdAt)}</span>
       </div>
@@ -186,16 +190,16 @@ function ShareReady({ share, editorUrl, loadingShown = false }: { share: ShareDa
           ) : (
             <Download className="h-4 w-4" />
           )}
-          Download
+          {t("files.share.download")}
         </Button>
         <Button size="large" className="flex-1" onClick={handleCopyLink}>
           <Link2 className="h-4 w-4" />
-          Copy link
+          {t("files.share.copyLink")}
         </Button>
         <a href={editorUrl} className="flex-1">
           <Button size="large" className="w-full">
             <Pencil className="h-4 w-4" />
-            Open the editor
+            {t("files.share.openEditor")}
           </Button>
         </a>
       </div>
@@ -204,10 +208,11 @@ function ShareReady({ share, editorUrl, loadingShown = false }: { share: ShareDa
 }
 
 function ShareImage({ src, alt, loadingShown, onRetry }: { src: string; alt: string; loadingShown: boolean; onRetry: () => void }) {
+  const t = useT();
   return <DecodedImage source={src} alt={alt} className="block size-full object-contain" loadingShown={loadingShown} fallback={
     <div className="flex size-full flex-col items-center justify-center gap-3 p-4">
-      <p role="status" className="text-sm">This image could not be loaded.</p>
-      <Button onClick={onRetry}>Try again</Button>
+      <p role="status" className="text-sm">{t("files.share.imageFailed")}</p>
+      <Button onClick={onRetry}>{t("files.share.retry")}</Button>
     </div>
   } />;
 }

@@ -6,7 +6,8 @@
 import { StaticRouter } from "react-router";
 import { renderToString } from "react-dom/server";
 import App from "./App";
-import { preloadRoute, pageRouteFor } from "./routes";
+import { readPath, setLocale } from "./i18n/locale";
+import { preloadRoute, pageRouteFor, wordsFor } from "./routes";
 
 /* The build-time half of the site.
  *
@@ -31,6 +32,7 @@ import { preloadRoute, pageRouteFor } from "./routes";
  * it already resolved. */
 export async function render(url: string): Promise<string> {
   await preloadRoute(url);
+  setLocale(readPath(url).locale);
   return renderToString(
     <StaticRouter location={url}>
       <App />
@@ -40,7 +42,18 @@ export async function render(url: string): Promise<string> {
 
 /** The source file of the page a URL renders. prerender.mjs looks it up in
  *  the client build's manifest to find the chunk it should modulepreload. */
-export const pageSourceFor = (url: string) => pageRouteFor(url).source;
+export const pageSourceFor = (url: string) => pageRouteFor(readPath(url).path).source;
+
+/** The dictionaries it reads, the same way. English is inside the page. */
+export const wordSourcesFor = (url: string) => {
+  const { locale, path } = readPath(url);
+  return locale === "en-US" ? [] : wordsFor(path).map((name) => `src/i18n/${locale}/${name}.ts`);
+};
+
+export { LOCALES } from "../../shared/i18n/locales";
+export { HTML_LANG, isTranslated, pathIn, readPath, setLocale } from "./i18n/locale";
+export { preloadRoute } from "./routes";
+export { checkWords } from "./i18n/check";
 
 /* Re-exported so the prerender script has exactly one copy of the route table
  * and the <head> builders — the same module the browser bundle uses. Importing

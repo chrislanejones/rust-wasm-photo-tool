@@ -1,0 +1,147 @@
+import { test, expect, type Page } from "@playwright/test";
+
+// The site in four languages: the address says which (src/i18n/locale.ts).
+//   pnpm -C marketing run build && pnpm -C marketing exec playwright test e2e/languages.spec.ts
+
+const SITE = "https://imagehorse.app";
+const LANGS = [
+  { lang: "en", prefix: "", heading: "Named after a horse. The horse is real." },
+  { lang: "en-GB", prefix: "/en-gb", heading: "Named after a horse. The horse is real." },
+  { lang: "es", prefix: "/es", heading: "Lleva el nombre de un caballo. El caballo es real." },
+  { lang: "fr", prefix: "/fr", heading: "Il porte le nom d’un cheval. Le cheval existe." },
+];
+const flag = (page: Page) => page.locator(".ih-lang > button");
+
+/** React says so in the console when the page it draws is not the one it was
+ *  sent: a wrong language on either side. */
+function pageErrors(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error" && /hydrat|Minified React/i.test(m.text())) errors.push(m.text());
+  });
+  return errors;
+}
+
+for (const { lang, prefix, heading } of LANGS) {
+  test(`${lang}: the page, its head and its links are in that language`, async ({ page, request }) => {
+    const errors = pageErrors(page);
+    // As sent, before any script runs: what a crawler reads.
+    const html = await (await request.get(`${prefix}/about`)).text();
+    expect(html).toContain(`<html lang="${lang}">`);
+    expect(html).toContain(heading);
+
+    await page.goto(`${prefix}/about`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${SITE}${prefix}/about`);
+    // Every language names all of them, itself included.
+    const alternates = page.locator('link[rel="alternate"][hreflang]');
+    await expect(alternates).toHaveCount(5);
+    for (const other of LANGS) {
+      await expect(page.locator(`link[hreflang="${other.lang}"]`)).toHaveAttribute("href", `${SITE}${other.prefix}/about`);
+    }
+    await expect(page.locator('link[hreflang="x-default"]')).toHaveAttribute("href", `${SITE}/about`);
+
+    // Moving inside the site keeps the language, without a page load.
+    await page.locator(`.ih-mainnav a[href="${prefix}/pricing"]`).click();
+    await expect(page).toHaveURL(new RegExp(`${prefix}/pricing$`));
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${SITE}${prefix}/pricing`);
+    expect(errors).toEqual([]);
+  });
+}
+
+test("the flag opens a list from the keyboard, and a pick opens this page in that language", async ({ page }) => {
+  await page.goto("/pricing");
+  await flag(page).focus();
+  await expect(flag(page)).toHaveAccessibleName("Language: English (US)");
+  await page.keyboard.press("Enter");
+  const list = page.getByRole("navigation", { name: "Language" }).first();
+  // Focus lands on the language in use; Escape gives it back to the flag.
+  await expect(list.getByRole("link", { name: "English (US)" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(flag(page)).toBeFocused();
+  await expect(flag(page)).toHaveAttribute("aria-expanded", "false");
+
+  await page.keyboard.press("Enter");
+  await list.getByRole("link", { name: "Español" }).click();
+  await expect(page).toHaveURL(/\/es\/pricing$/);
+  await expect(flag(page)).toHaveAccessibleName("Idioma: Español");
+  // The editor opens in it too.
+  await expect(page.locator(".ih-header > .cta")).toHaveAttribute("href", /\/\?lang=es$/);
+});
+
+test("the footer has the four languages, without the scripts", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  const page = await context.newPage();
+  await page.goto("/fr/contact");
+  await page.locator(".ih-langs").getByRole("link", { name: "English (UK)" }).click();
+  await expect(page).toHaveURL(/\/en-gb\/contact$/);
+  await context.close();
+});
+
+test("a page only in English is linked at its plain address, and says so", async ({ page }) => {
+  await page.goto("/es/about");
+  const link = page.locator('.ih-footer a[href="/trail-log"]');
+  await expect(link).toHaveAttribute("hreflang", "en");
+  await link.click();
+  await expect(page).toHaveURL(/\/trail-log$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+});
+
+test("a wrong address is a 404 in its own language, also for a page that has no translation", async ({ page }) => {
+  const errors = pageErrors(page);
+  for (const path of ["/es/nada", "/es/trail-log"]) {
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ese sendero no lleva a ninguna parte.");
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  }
+  expect(errors).toEqual([]);
+});
+
+test.describe("a reader whose browser is in Spanish", () => {
+  test.use({ locale: "es-MX" });
+
+  test("is asked once, never sent there", async ({ page }) => {
+    await page.goto("/about");
+    const offer = page.locator(".ih-offer");
+    await expect(offer).toContainText("¿Ver esta página en español?");
+    await expect(page).toHaveURL(/\/about$/);
+    await offer.getByRole("button", { name: "No, gracias" }).click();
+    await expect(offer).toHaveCount(0);
+    await page.goto("/pricing");
+    await expect(page.locator(".ih-footer")).toBeVisible();
+    await expect(offer).toHaveCount(0);
+  });
+
+  test("a yes opens the same page in Spanish, which does not ask", async ({ page }) => {
+    await page.goto("/about");
+    await page.locator(".ih-offer").getByRole("link", { name: "Ver en español" }).click();
+    await expect(page).toHaveURL(/\/es\/about$/);
+    await expect(page.locator(".ih-offer")).toHaveCount(0);
+  });
+});
+
+test("the sitemap lists every translated page in every language", async ({ request }) => {
+  const xml = await (await request.get("/sitemap.xml")).text();
+  const entries = new Map(
+    [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, body]) => [
+      body!.match(/<loc>(.*?)<\/loc>/)![1]!,
+      new Map([...body!.matchAll(/hreflang="(.*?)" href="(.*?)"/g)].map((m) => [m[1]!, m[2]!])),
+    ]),
+  );
+  const translated = [...entries].filter(([, alternates]) => alternates.size);
+  expect(translated.length).toBe(18 * 4);
+  for (const [loc, alternates] of translated) {
+    expect([...alternates.keys()].sort()).toEqual(["en", "en-GB", "es", "fr", "x-default"]);
+    expect([...alternates.values()]).toContain(loc);
+    // Each page it names lists the same set back, and exists.
+    for (const href of new Set(alternates.values())) {
+      expect(Object.fromEntries(entries.get(href)!)).toEqual(Object.fromEntries(alternates));
+    }
+    expect((await request.get(loc.replace(SITE, "") || "/")).status(), loc).toBe(200);
+  }
+});

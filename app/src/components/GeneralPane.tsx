@@ -8,6 +8,8 @@ import {
   type Preferences,
 } from "@/lib/preferences";
 import { PaneHeading } from "@/components/ui/pane-heading";
+import { LanguageField } from "@/components/LanguageField";
+import { useT } from "@/lib/i18n";
 import { BadgeField } from "@/components/ui/badge-field";
 import { MAX_SECTIONS, SECTION_ORDER } from "@/lib/reviewSections";
 import { SECTION_NAMES } from "@/features/canvas/reviewLayout";
@@ -63,46 +65,44 @@ interface GeneralPaneProps {
   onChange: (patch: Partial<Preferences>) => void;
 }
 
-const IDLE_OPTIONS: { min: number; label: string }[] = [
-  { min: 15, label: "15 min" },
-  { min: 30, label: "30 min" },
-  { min: 60, label: "60 min" },
-  { min: 0, label: "Never" },
-];
+/** 0 = never. */
+const IDLE_MINUTES = [15, 30, 60, 0];
 
 const REVIEW_OPTIONS = SECTION_ORDER.map((key) => ({
   key,
-  label: SECTION_NAMES[key],
+  get label() {
+    return SECTION_NAMES[key];
+  },
   icon: SECTION_ICONS[key],
 }));
 
 export function GeneralPane({ value, onChange }: GeneralPaneProps) {
+  const t = useT();
   const idleId = useId();
   const returnId = useId();
   const reviewId = useId();
   return (
     <div className="space-y-6">
       <section className="space-y-3">
-        <PaneHeading title="Undo history">
-          How many undo steps the editor keeps. Higher = more undo, but more
-          memory. Applied to the WASM engine on Apply (trims immediately if
-          lowered).
-        </PaneHeading>
+        <LanguageField value={value.language} onChange={(language) => onChange({ language })} />
+      </section>
+
+      <section className="space-y-3">
+        <PaneHeading title={t("settings.general.history.title")}>{t("settings.general.history.body")}</PaneHeading>
         <SizeSlider
-          label="History depth"
+          label={t("settings.general.history.depth")}
           value={value.maxHistory}
           onChange={(n) => onChange({ maxHistory: n })}
           min={MAX_HISTORY_MIN}
           max={MAX_HISTORY_MAX}
           step={50}
-          unit=" steps"
+          unit={t("settings.general.history.steps")}
         />
       </section>
 
       <section className="space-y-3">
-        <PaneHeading id={reviewId} title="Review">
-          The sections the Review panel opens with, up to three. You can still
-          add and close sections in the panel; this is only where it starts.
+        <PaneHeading id={reviewId} title={t("settings.general.review.title")}>
+          {t("settings.general.review.body")}
         </PaneHeading>
         <BadgeField
           aria-labelledby={reviewId}
@@ -110,35 +110,32 @@ export function GeneralPane({ value, onChange }: GeneralPaneProps) {
           value={value.reviewSections}
           onChange={(reviewSections) => onChange({ reviewSections })}
           max={MAX_SECTIONS}
-          emptyHint="Drag a section here. Empty, Review opens with nothing."
+          emptyHint={t("settings.general.review.empty")}
         />
       </section>
 
       <section className="space-y-3">
-        <PaneHeading id={idleId} title="Idle screen">
-          After this long with no activity, Image Horse dims to a “Continue”
-          screen and pauses background work to save CPU. Your edits are kept.
+        <PaneHeading id={idleId} title={t("settings.general.idle.title")}>
+          {t("settings.general.idle.body")}
         </PaneHeading>
         <ToggleButtonGroup
           fill
           noIcons
           mode="select"
           aria-labelledby={idleId}
-          items={IDLE_OPTIONS.map(({ min, label }) => ({
-            key: String(min),
+          items={IDLE_MINUTES.map((minutes) => ({
+            key: String(minutes),
             icon: Clock,
-            label,
-            active: value.idleTimeoutMin === min,
-            onToggle: () => onChange({ idleTimeoutMin: min }),
+            label: minutes === 0 ? t("settings.general.idle.never") : t("settings.general.idle.minutes", { minutes }),
+            active: value.idleTimeoutMin === minutes,
+            onToggle: () => onChange({ idleTimeoutMin: minutes }),
           }))}
         />
       </section>
 
       <section className="space-y-3">
-        <PaneHeading id={returnId} title="When you return">
-          After you close the tab and come back, reopen your last gallery right
-          where you left off — or start with a clean upload. Either way your
-          edits stay saved.
+        <PaneHeading id={returnId} title={t("settings.general.return.title")}>
+          {t("settings.general.return.body")}
         </PaneHeading>
         <ToggleButtonGroup
           fill
@@ -149,14 +146,14 @@ export function GeneralPane({ value, onChange }: GeneralPaneProps) {
             {
               key: "reopen",
               icon: History,
-              label: "Reopen last session",
+              label: t("settings.general.return.reopen"),
               active: value.reopenLastSession,
               onToggle: () => onChange({ reopenLastSession: true }),
             },
             {
               key: "fresh",
               icon: History,
-              label: "Start fresh",
+              label: t("settings.general.return.fresh"),
               active: !value.reopenLastSession,
               onToggle: () => onChange({ reopenLastSession: false }),
             },

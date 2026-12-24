@@ -10,6 +10,7 @@
 // Anything that fails at any step stays in the inbox with its reason. A
 // photo the limit left out stays too, and is counted.
 import type { AddPhotosResult } from "@/lib/addPhotosResult";
+import { t } from "@/lib/i18n";
 
 export interface InboxEntry {
   id: string;
@@ -35,28 +36,25 @@ export interface AddReport {
   overLimit: string[];
 }
 
-export const NOT_CONFIRMED =
-  "Added to the gallery, but the save could not be confirmed, so it stays here too. Delete it once you see it in the gallery.";
-
 export async function addToGallery(items: readonly InboxEntry[], deps: AddDeps): Promise<AddReport> {
   const report: AddReport = { added: [], errors: {}, overLimit: [] };
   const ready: { item: InboxEntry; file: File }[] = [];
   for (const item of items) {
     if (!item.url) {
-      report.errors[item.id] = "This photo is no longer on the server.";
+      report.errors[item.id] = t("files.transfer.inbox.gone");
       continue;
     }
     try {
       ready.push({ item, file: await deps.download(item) });
     } catch {
-      report.errors[item.id] = "Couldn't download it. Try again.";
+      report.errors[item.id] = t("files.transfer.inbox.downloadFailed");
     }
   }
   if (ready.length === 0) return report;
 
   const result = await deps.addPhotos(ready.map((r) => r.file));
   if (!result) {
-    for (const { item } of ready) report.errors[item.id] = NOT_CONFIRMED;
+    for (const { item } of ready) report.errors[item.id] = t("files.transfer.inbox.notConfirmed");
     return report;
   }
 
@@ -70,7 +68,7 @@ export async function addToGallery(items: readonly InboxEntry[], deps: AddDeps):
   if (landed.length === 0) return report;
 
   if (!(await deps.confirmSaved(landed.map((l) => l.photoId)))) {
-    for (const { item } of landed) report.errors[item.id] = NOT_CONFIRMED;
+    for (const { item } of landed) report.errors[item.id] = t("files.transfer.inbox.notConfirmed");
     return report;
   }
   for (const { item } of landed) {
@@ -78,7 +76,7 @@ export async function addToGallery(items: readonly InboxEntry[], deps: AddDeps):
       await deps.receive(item.id);
       report.added.push(item.id);
     } catch {
-      report.errors[item.id] = "Added to the gallery, but it couldn't be cleared from the inbox. Delete it here.";
+      report.errors[item.id] = t("files.transfer.inbox.notCleared");
     }
   }
   return report;
@@ -111,9 +109,9 @@ export async function waitForManifest(
 /** "Expires in 6 days" / "Expires today" / "Expired, removed soon". */
 export function expiresIn(expiresAt: number, now: number): string {
   const ms = expiresAt - now;
-  if (ms <= 0) return "Expired, removed soon";
-  if (ms < 86_400_000) return "Expires today";
+  if (ms <= 0) return t("files.transfer.inbox.expired");
+  if (ms < 86_400_000) return t("files.transfer.inbox.expiresToday");
   // Rounded up: a photo sent a minute ago reads "7 days", as the phone said.
   const days = Math.ceil(ms / 86_400_000);
-  return `Expires in ${days} days`;
+  return t("files.transfer.inbox.expiresIn", { count: days });
 }

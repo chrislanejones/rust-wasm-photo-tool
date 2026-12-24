@@ -10,6 +10,7 @@
 // `data-skeleton-skip`: the buttons are real from the first frame and never
 // wait for a photo (Chris, 12-01-2026). Nothing is made inert.
 import { useMemo, type ReactNode } from "react";
+import { useT } from "@/lib/i18n";
 import { GalleryRevealContext, type GalleryLoading } from "./useGalleryLoading";
 
 export function GalleryLoadingRegion({
@@ -21,6 +22,7 @@ export function GalleryLoadingRegion({
   className?: string;
   children: ReactNode;
 }) {
+  const t = useT();
   const { loading, holdReveal, capped, announceCount } = state;
   const reveal = useMemo(() => ({ regionLoading: loading, holdReveal, capped }), [loading, holdReveal, capped]);
   return (
@@ -30,7 +32,7 @@ export function GalleryLoadingRegion({
             aria-busy stays the only busy flag; this says how many, once. */}
         {loading && (
           <span role="status" className="sr-only">
-            {`Loading ${announceCount} ${announceCount === 1 ? "photo" : "photos"}…`}
+            {t("gallery.bar.loading", { count: announceCount })}
           </span>
         )}
         {children}

@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import { BrandRevealScreen } from "@/components/BrandRevealScreen";
 import { BlackFridayBanner } from "@/features/black-friday";
+import { useT } from "@/lib/i18n";
 
 export function FirstRunScreen({
   show,
@@ -18,6 +19,7 @@ export function FirstRunScreen({
   /** The revealed content (New actions / Welcome-back), shown once ready. */
   children?: ReactNode;
 }) {
+  const t = useT();
   const ready = phase === "ready";
   return (
     <>
@@ -26,7 +28,7 @@ export function FirstRunScreen({
         showContent={ready}
         loading={!ready}
         reduceMotion={reduceMotion}
-        ariaLabel={ready ? "Get started" : "Loading Image Horse"}
+        ariaLabel={ready ? t("upload.start.ready") : t("upload.start.loading")}
         // Below z-dialog (unlike the real IdleScreen): this is just the app's
         // empty state, so dialogs opened over it (e.g. Alt+Delete Diagnostics)
         // must render visibly on top instead of getting trapped underneath.

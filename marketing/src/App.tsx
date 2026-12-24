@@ -3,7 +3,11 @@ import { Routes, Route, useLocation } from "react-router";
 import SiteHeader from "./components/site/SiteHeader";
 import SiteFooter from "./components/site/SiteFooter";
 import NajiBanner from "./components/site/NajiBanner";
+import LanguageOffer from "./components/site/LanguageOffer";
 import { MiniPlayer, NarrationProvider } from "./components/Narration";
+import { site } from "./i18n/en-US/site";
+import { locale, readPath } from "./i18n/locale";
+import { loadWords, words } from "./i18n/words";
 import useHead from "./useHead";
 import { trackPageView } from "./lib/analytics";
 import { PAGE_ROUTES } from "./routes";
@@ -12,7 +16,13 @@ import { PAGE_ROUTES } from "./routes";
  * first open still fades in). Rendering it into every prerendered page would put
  * its ~150 results in each page's HTML and its data in the entry bundle. A ⌘K
  * pressed before then mounts it straight away. */
-const loadPalette = () => import("./components/CommandPalette");
+const loadPalette = async () => {
+  const [palette] = await Promise.all([
+    import("./components/CommandPalette"),
+    loadWords(locale(), ["palette", "featureCards"]),
+  ]);
+  return palette;
+};
 const CommandPalette = lazy(loadPalette);
 
 /** Client-side routing keeps the scroll position across pages, which is the
@@ -58,7 +68,11 @@ export default function App() {
   // only thing that counts a page — including the first. It sits AFTER
   // `useHead()` on purpose: effects in one component run in declaration order,
   // so the title is already the new route's by the time this reads it.
-  const { pathname: analyticsPath, search: analyticsSearch } = useLocation();
+  const location = useLocation();
+  const { pathname: analyticsPath, search: analyticsSearch } = location;
+  // The page behind the address, whatever its language: /es/pricing is
+  // /pricing. Pages see this one from useLocation().
+  const { path } = readPath(analyticsPath);
   useEffect(() => {
     trackPageView(analyticsPath + analyticsSearch);
   }, [analyticsPath, analyticsSearch]);
@@ -105,11 +119,11 @@ export default function App() {
     <NarrationProvider>
       <div className="board--cream ih-site">
         <a className="skip" href="#main">
-          Skip to content
+          {words(site)("skip")}
         </a>
         <ScrollBehaviour />
         {/* After the skip link, so that stays the first Tab stop. */}
-        {analyticsPath === "/" && <NajiBanner />}
+        {path === "/" && <NajiBanner />}
         <SiteHeader onOpenSearch={toggleSearch} searchOpen={searchOpen} />
         <main id="main">
           {/* Pages are separate chunks (see routes.ts). The fallback never shows
@@ -117,7 +131,7 @@ export default function App() {
               later navigation runs in a transition, which keeps the old page up
               until the new one is ready. It is here because lazy() requires it. */}
           <Suspense fallback={null}>
-            <Routes>
+            <Routes location={{ ...location, pathname: path }}>
               {PAGE_ROUTES.map(({ path, page: { Component } }) => (
                 <Route key={path} path={path} element={<Component />} />
               ))}
@@ -126,6 +140,7 @@ export default function App() {
         </main>
         <SiteFooter />
         <MiniPlayer />
+        <LanguageOffer />
         {paletteMounted && (
           <Suspense fallback={null}>
             <CommandPalette open={searchOpen} onClose={closeSearch} />

@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Spinner } from "@/components/ui/spinner";
 import { springReveal } from "@/lib/animations";
+import { useT } from "@/lib/i18n";
 
 const horseLogo = "/Image-Horse-Logo.svg";
 
@@ -43,6 +44,7 @@ export function BrandRevealScreen({
    *  FirstRunScreen that should yield to dialogs opened over them. */
   zIndexClass?: string;
 }) {
+  const t = useT();
   return (
     <AnimatePresence>
       {show && (
@@ -99,7 +101,7 @@ export function BrandRevealScreen({
                       (a frozen boot spinner reads as a hung app). */}
                   <Spinner size={24} />
                   <p className="text-xs text-text-muted" aria-hidden="true">
-                    Loading your workspace…
+                    {t("files.boot.loading")}
                   </p>
                 </motion.div>
               )}

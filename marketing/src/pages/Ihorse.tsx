@@ -1,9 +1,13 @@
 import { Fragment, type ReactNode } from "react";
-import { Link } from "react-router";
 import IhorseViewer from "../components/IhorseViewer";
 import OraFaq from "../components/OraFaq";
-import { EDITOR_URL, external } from "../config";
+import { external } from "../config";
 import { IHORSE_FAQ } from "../data/ihorse";
+import { ihorse } from "../i18n/en-US/ihorse";
+import { Link, editorUrl } from "../i18n/Link";
+import { locale } from "../i18n/locale";
+import Rich from "../i18n/Rich";
+import { words } from "../i18n/words";
 import { PSD_IN_EDITOR } from "../site/flags";
 
 /* /ihorse — Learn · File formats. The Image Horse project file (.ihorse).
@@ -20,98 +24,103 @@ import { PSD_IN_EDITOR } from "../site/flags";
  * mergedimage.png (export_png) shows them. Matches docs/21's table.
  */
 
+type Key = keyof (typeof ihorse)["messages"];
+
 const FORMATS = [
-  {
-    to: "/openraster",
-    ext: ".ora",
-    line: "OpenRaster. The open one Krita and GIMP share.",
-  },
-  {
-    to: "/ihorse",
-    ext: ".ihorse",
-    line: "Ours. Text and arrows stay editable.",
-  },
-  { to: "/ora-to-psd", ext: ".psd", line: "Photoshop’s. Layers in and out." },
-];
+  { to: "/openraster", ext: ".ora", line: "formats.ora" },
+  { to: "/ihorse", ext: ".ihorse", line: "formats.ihorse" },
+  { to: "/ora-to-psd", ext: ".psd", line: "formats.psd" },
+] as const;
 
+type Row = Extract<Key, `row.${string}`>;
 /** ✓ with a note, or just a note. */
-type Cell = { ok?: boolean; note?: string };
+type Cell = { ok?: boolean; note?: Extract<Key, `cell.${string}`> };
 const COLUMNS = [".ihorse", ".ora", "PNG"] as const;
-const COMPARE: { row: string; cells: [Cell, Cell, Cell] }[] = [
-  { row: "Layers", cells: [{ ok: true }, { ok: true }, { note: "Flattened" }] },
+const COMPARE: { row: Row; cells: [Cell, Cell, Cell] }[] = [
   {
-    row: "Hidden layers kept",
-    cells: [{ ok: true }, { ok: true }, { note: "Dropped" }],
+    row: "row.layers",
+    cells: [{ ok: true }, { ok: true }, { note: "cell.flattened" }],
   },
   {
-    row: "Text you can still retype",
+    row: "row.hidden",
+    cells: [{ ok: true }, { ok: true }, { note: "cell.dropped" }],
+  },
+  {
+    row: "row.text",
     cells: [
       { ok: true },
-      { note: "Painted into its layer" },
-      { note: "Painted in" },
+      { note: "cell.paintedLayer" },
+      { note: "cell.painted" },
     ],
   },
   {
-    row: "Arrows and pins you can still move",
+    row: "row.arrows",
     cells: [
       { ok: true },
-      { note: "Painted into its layer" },
-      { note: "Painted in" },
+      { note: "cell.paintedLayer" },
+      { note: "cell.painted" },
     ],
   },
   {
-    row: "Masks",
+    row: "row.masks",
     cells: [
-      { ok: true, note: "kept as masks" },
-      { note: "Left out, only in the preview" },
-      { note: "Applied" },
+      { ok: true, note: "cell.asMasks" },
+      { note: "cell.leftOut" },
+      { note: "cell.applied" },
     ],
   },
   {
-    row: "Color overlays",
+    row: "row.overlays",
     cells: [
-      { ok: true, note: "kept as overlays" },
-      { note: "Left out, only in the preview" },
-      { note: "Applied" },
+      { ok: true, note: "cell.asOverlays" },
+      { note: "cell.leftOut" },
+      { note: "cell.applied" },
     ],
   },
   {
-    row: "Opens in other editors",
+    row: "row.others",
     cells: [
-      { note: "Image Horse only" },
-      { ok: true, note: "Krita, GIMP, MyPaint" },
-      { ok: true, note: "everything" },
+      { note: "cell.onlyUs" },
+      { ok: true, note: "cell.oraEditors" },
+      { ok: true, note: "cell.everything" },
     ],
   },
   {
-    row: "Good for sharing a finished picture",
-    cells: [
-      { note: "Holds a preview, but send a PNG" },
-      { note: "Holds a preview, but send a PNG" },
-      { ok: true },
-    ],
+    row: "row.sharing",
+    cells: [{ note: "cell.preview" }, { note: "cell.preview" }, { ok: true }],
   },
   {
-    row: "Undo history",
+    row: "row.undo",
     cells: [
-      { note: "Not saved" },
-      { note: "Not saved" },
-      { note: "Not saved" },
+      { note: "cell.notSaved" },
+      { note: "cell.notSaved" },
+      { note: "cell.notSaved" },
     ],
   },
 ];
 
-/** The ZIP's entries, as `unzip -l` would list them, with what each holds. */
-const ENTRIES: [string, string][] = [
-  ["mimetype", "application/vnd.imagehorse.project"],
-  ["project.json", "layers, objects, masks, overlays"],
-  ["layers/0.png", "one PNG per layer"],
-  ["layers/1.png", ""],
-  ["masks/1.png", "a layer’s mask, white shows"],
-  ["mergedimage.png", "the whole picture, as saved"],
-  ["Thumbnails/thumbnail.png", "≤ 256 px preview"],
+/** The ZIP's entries, as `unzip -l` would list them, with what each holds:
+ *  a line of the dictionary, or the entry's own contents. */
+const ENTRIES: { file: string; what?: Extract<Key, `inside.${string}`>; holds?: string }[] = [
+  { file: "mimetype", holds: "application/vnd.imagehorse.project" },
+  { file: "project.json", what: "inside.manifest" },
+  { file: "layers/0.png", what: "inside.layers" },
+  { file: "layers/1.png" },
+  { file: "masks/1.png", what: "inside.masks" },
+  { file: "mergedimage.png", what: "inside.merged" },
+  { file: "Thumbnails/thumbnail.png", what: "inside.thumbnail" },
 ];
-const PAD = Math.max(...ENTRIES.map(([f]) => f.length)) + 4;
+const PAD = Math.max(...ENTRIES.map(({ file }) => file.length)) + 4;
+
+/** Markup in this page's sentences. An <em> is a layer of the sample file,
+ *  named in English whatever the page's language. */
+const TAGS = {
+  b: (s: string) => <strong>{s}</strong>,
+  code: (s: string) => <code>{s}</code>,
+  em: (s: string) => (
+    <em lang={locale() === "en-US" ? undefined : "en"}>{s}</em>
+  ),
+};
 
 /** A section with its heading on the left and its text on the right. */
 function Split({ title, children }: { title: ReactNode; children: ReactNode }) {
@@ -126,32 +135,30 @@ function Split({ title, children }: { title: ReactNode; children: ReactNode }) {
 }
 
 export default function Ihorse() {
+  const t = words(ihorse);
   return (
     <>
       <header className="ih-opening ihp-opening">
         <div className="ihp-opening__lead">
-          <p className="ihp-eyebrow">Learn · File formats · .ihorse</p>
-          <h1 className="ih-h1 ihp-h1">A photo you can keep editing.</h1>
+          <p className="ihp-eyebrow">{t("eyebrow")}</p>
+          <h1 className="ih-h1 ihp-h1">{t("heading")}</h1>
         </div>
         <div className="ihp-opening__side">
           <p className="ihp-lede">
-            A .ihorse is an Image Horse project: every layer, mask and color
-            overlay, and the text, arrows and pins you added, still as objects.
-            Save it on one device and pick it up on another. The sample below is
-            a project &mdash; take it apart, all in this tab, nothing uploaded.
+            {t("lede")}
           </p>
           <div className="ihp-actions">
             <a className="cta cta--ink cta--lg" href="#viewer">
-              Explore the sample
+              {t("explore")}
             </a>
             <a className="cta cta--ink-outline cta--lg" href="#compare">
-              How it compares
+              {t("compare.link")}
             </a>
           </div>
         </div>
       </header>
 
-      <nav className="ih-pad-b2xl ihp-formats" aria-label="File formats">
+      <nav className="ih-pad-b2xl ihp-formats" aria-label={t("formats")}>
         {FORMATS.map((f) => (
           <Link
             key={f.to}
@@ -160,7 +167,7 @@ export default function Ihorse() {
             aria-current={f.to === "/ihorse" ? "page" : undefined}
           >
             <strong>{f.ext}</strong>
-            <span>{f.line}</span>
+            <span>{t(f.line)}</span>
           </Link>
         ))}
       </nav>
@@ -168,55 +175,47 @@ export default function Ihorse() {
       <section
         id="viewer"
         className="ih-pad-b2xl ihp-viewer"
-        aria-label="Image Horse project viewer"
+        aria-label={t("viewer")}
       >
         <IhorseViewer />
       </section>
 
-      <Split title="What is a .ihorse file?">
+      <Split title={t("what.title")}>
         <p className="ihp-p">
-          It is the editor&rsquo;s own save file. A PNG keeps the picture; a
-          .ihorse keeps the work: the layers apart, the masks still masks, and
-          every caption, arrow and numbered pin still an object you can select
-          and change. Open it again and you are where you left off.
+          {t("what.1")}
         </p>
         <p className="ihp-p">
-          Like a .ora, it is a ZIP of PNGs, so nothing about it is secret. What
-          it adds is the editor&rsquo;s own description of each object, written
-          by the same engine that reads it back.
+          {t("what.2")}
         </p>
       </Split>
 
-      <Split title="What’s inside">
+      <Split title={t("inside.title")}>
         <p className="ihp-p">
-          Rename one to .zip and look. <code>mimetype</code> comes first and
-          uncompressed, as in a .ora, so a file browser can tell what it is from
-          the first bytes. <code>project.json</code> lists the layers bottom
-          first, and the objects on each.
+          <Rich text={t("inside.1")} tags={TAGS} />
         </p>
         <div className="ihp-sheet">
-          <p className="ih-tab">sample.ihorse · unzipped</p>
+          <p className="ih-tab">{t("inside.tab")}</p>
           <pre className="ihp-pre">
-            {ENTRIES.map(([file, what], i) => (
+            {ENTRIES.map(({ file, what, holds }, i) => (
               <Fragment key={file}>
                 {i > 0 && "\n"}
                 {file.padEnd(PAD)}
-                <span>{what}</span>
+                <span>{what ? t(what) : holds}</span>
               </Fragment>
             ))}
           </pre>
           <div className="ihp-tb">
             <span>
-              Container<b>ZIP</b>
+              {t("inside.box.container")}<b>ZIP</b>
             </span>
             <span>
-              Layers<b>PNG</b>
+              {t("inside.box.layers")}<b>PNG</b>
             </span>
             <span>
-              Manifest<b>JSON</b>
+              {t("inside.box.manifest")}<b>JSON</b>
             </span>
             <span>
-              Format version<b>1</b>
+              {t("inside.box.version")}<b>1</b>
             </span>
           </div>
         </div>
@@ -224,20 +223,19 @@ export default function Ihorse() {
 
       <section className="ih-pad-2xl ihp-section">
         <header id="compare" className="ihp-head">
-          <h2 className="ihp-h2">How the formats differ</h2>
+          <h2 className="ihp-h2">{t("compare.title")}</h2>
           <p className="ihp-small">
-            Three files for three jobs: a project to keep working, a .ora to
-            move layers to another editor, a PNG to share the finished picture.
+            {t("compare.sub")}
           </p>
         </header>
         <div
           role="table"
-          aria-label="How .ihorse, .ora and PNG differ"
+          aria-label={t("compare.label")}
           className="ihp-table"
         >
           <div role="row" className="ihp-row ihp-row--head">
             <span role="columnheader">
-              <span className="visually-hidden">What</span>
+              <span className="visually-hidden">{t("compare.what")}</span>
             </span>
             {COLUMNS.map((c, i) => (
               <span
@@ -251,7 +249,7 @@ export default function Ihorse() {
           </div>
           {COMPARE.map(({ row, cells }) => (
             <div role="row" className="ihp-row" key={row}>
-              <strong role="rowheader">{row}</strong>
+              <strong role="rowheader">{t(row)}</strong>
               {cells.map((c, i) => (
                 <span
                   role="cell"
@@ -260,116 +258,87 @@ export default function Ihorse() {
                 >
                   {c.ok && <b className="ihp-yes">✓</b>}
                   {c.ok && !c.note && (
-                    <span className="visually-hidden">Yes</span>
+                    <span className="visually-hidden">{t("compare.yes")}</span>
                   )}
                   {c.ok && c.note && " "}
-                  {c.note}
+                  {c.note && t(c.note)}
                 </span>
               ))}
             </div>
           ))}
         </div>
         <p className="ihp-small">
-          As of version 1 of the format and the editor&rsquo;s current release.
+          {t("compare.foot")}
         </p>
       </section>
 
-      <Split title="What a project keeps that a picture doesn’t">
+      <Split title={t("keeps.title")}>
         <p className="ihp-p">
-          A project is for picking the work up again, so it keeps everything:{" "}
-          <strong>hidden layers</strong>, <strong>layers faded to 0%</strong>,
-          and the <strong>pixels a mask hides</strong>. The sample above has a
-          layer called <em>Private notes</em> that its picture doesn&rsquo;t
-          show: press its eye. Inspect the <em>Warm tone</em> mask and the
-          viewer tells you how much of that layer is hidden &mdash; hidden, not
-          deleted.
+          <Rich text={t("keeps.1")} tags={TAGS} />
         </p>
-        <p className="ihp-p">
-          The editor says so when you save: it names what the file holds that
-          the picture does not show. Send a PNG when you mean to send only the
-          picture. Undo history is not saved, so nothing you took back travels
-          with the file.
-        </p>
+        <p className="ihp-p">{t("keeps.2")}</p>
       </Split>
 
-      <Split title="Save a project">
+      <Split title={t("steps.title")}>
         <ol className="ihp-steps">
-          <li>
-            <span className="ihp-steps__n">1</span>
-            <span>
-              <strong>Open Settings &rarr; Import / Export</strong> and press{" "}
-              <strong>Save project</strong>. Or pick the <strong>IHORSE</strong>{" "}
-              tile in the Export dialog, or Save Project in the command palette.
-            </span>
-          </li>
-          <li>
-            <span className="ihp-steps__n">2</span>
-            <span>
-              <strong>Read the note.</strong> If the file holds hidden layers or
-              masked pixels, the editor lists them.
-            </span>
-          </li>
-          <li>
-            <span className="ihp-steps__n">3</span>
-            <span>
-              <strong>Keep the .ihorse.</strong> It takes your photo&rsquo;s
-              name. Put it anywhere you keep files.
-            </span>
-          </li>
+          {(["steps.1", "steps.2", "steps.3"] as const).map((step, i) => (
+            <li key={step}>
+              <span className="ihp-steps__n">{i + 1}</span>
+              <span>
+                <Rich text={t(step)} tags={TAGS} />
+              </span>
+            </li>
+          ))}
         </ol>
-        <p className="ihp-p">
-          To open one, drop it on the editor. It opens as a new photo in your
-          gallery and never replaces the one you are working on. An opened
-          project starts with a clean undo history.
-        </p>
+        <p className="ihp-p">{t("steps.open")}</p>
       </Split>
 
       <section className="ih-pad-2xl ihp-section">
-        <h2 className="ihp-h2">Questions</h2>
+        <h2 className="ihp-h2">{t("questions")}</h2>
         <OraFaq faq={IHORSE_FAQ} />
       </section>
 
       <section className="ih-pad-2xl ihp-section">
         <div className="ihp-head ihp-head--baseline">
-          <h2 className="ihp-h2 ihp-h2--sm">The other two formats</h2>
+          <h2 className="ihp-h2 ihp-h2--sm">{t("others.title")}</h2>
           <p className="ihp-small">
-            Each has its own page, with a viewer that works in this tab.
+            {t("others.sub")}
           </p>
         </div>
         <div className="ihp-cards">
           <Link to="/openraster" className="ihp-card">
-            <span className="ih-tab">.ora · OpenRaster</span>
-            <strong>Move layers to another editor.</strong>
+            <span className="ih-tab">{t("others.ora.tab")}</span>
+            <strong>{t("others.ora.title")}</strong>
             <span>
-              The open layered format Krita, GIMP and MyPaint share. Text
-              arrives as paint.
+              {t("others.ora.body")}
             </span>
-            <em>Open that page &rarr;</em>
+            <em>{t("others.open")}</em>
           </Link>
           <Link to="/ora-to-psd" className="ihp-card">
-            <span className="ih-tab">.psd · Photoshop</span>
-            <strong>Hand it to someone on Photoshop.</strong>
+            <span className="ih-tab">{t("others.psd.tab")}</span>
+            <strong>{t("others.psd.title")}</strong>
             <span>
-              Names, order, opacity, hidden layers, blend modes and positions
-              kept.
+              {t("others.psd.body")}
             </span>
-            <em>Open that page &rarr;</em>
+            <em>{t("others.open")}</em>
           </Link>
-          <a href={EDITOR_URL} {...external} className="ihp-card ihp-card--ink">
-            <span className="ih-tab">The editor</span>
-            <strong>Or just open the editor.</strong>
+          <a href={editorUrl()} {...external} className="ihp-card ihp-card--ink">
+            <span className="ih-tab">{t("others.editor.tab")}</span>
+            <strong>{t("others.editor.title")}</strong>
             <span>
               {PSD_IN_EDITOR
-                ? "It reads and writes all three, on your machine."
-                : "It reads and writes .ihorse and .ora, on your machine. PSD in the editor is still being built."}
+                ? t("others.editor.body")
+                : t("others.editor.body.noPsd")}
             </span>
-            <em>Open the editor &rarr;</em>
+            <em>{t("others.editor.open")}</em>
           </a>
         </div>
         {!PSD_IN_EDITOR && (
           <p className="ihp-small">
-            Native PSD in the editor is on{" "}
-            <Link to="/in-the-works">What&rsquo;s coming</Link>.
+            <Rich
+              text={t("others.psd.coming")}
+              tags={{ a: (s) => <Link to="/in-the-works">{s}</Link> }}
+            />
           </p>
         )}
       </section>

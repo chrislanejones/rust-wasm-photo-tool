@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { TOOL_GROUPS, type ToolGroupId } from "./toolGroups";
 import { activateGroup, useActiveGroup } from "./activateSubTool";
 import { ToolButton } from "./ToolButton";
+import { useT } from "@/lib/i18n";
 import { Kbd } from "@/components/ui/kbd";
 
 interface Props {
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function ToolGrid({ disabledGroups }: Props) {
+  const t = useT();
   const activeGroup = useActiveGroup();
 
   return (
@@ -25,7 +27,7 @@ export function ToolGrid({ disabledGroups }: Props) {
     // MATCH SubtoolRow's column count: the two grids share a tile size, so the
     // header grows in exact one-tile steps as the sub-tool row changes height.
     // Change one, change both.
-    <div className="grid grid-cols-5 gap-2" role="toolbar" aria-label="Select tool group">
+    <div className="grid grid-cols-5 gap-2" role="toolbar" aria-label={t("commands.toolbar.groups")}>
       {TOOL_GROUPS.map((group) => {
         const disabledEntry = disabledGroups?.[group.id];
         const isDisabled = Boolean(disabledEntry);

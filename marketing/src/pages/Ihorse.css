@@ -812,4 +812,15 @@
     padding: 10px var(--space-sm);
     font-size: var(--text-xs);
   }
+  /* Longer labels wrap to one more row, where the pulled-apart layers would
+     lie over the View buttons. */
+  .ihv-bar:is(:lang(es), :lang(fr)) {
+    position: relative;
+    z-index: 1;
+  }
+  /* "superposiciones" is wider than a phone's column. */
+  .ihp-row:is(:lang(es), :lang(fr)) {
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
 }

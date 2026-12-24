@@ -31,6 +31,7 @@ import { ToolButton } from "@/components/ui/tool-button";
 import type { PresetControls, PresetStack } from "@/hooks/useTransforms";
 import { ToolPanel } from "@/components/ui/tool-panel";
 import { shortcutLabel } from "@/lib/platform";
+import { useT, type MessageKey } from "@/lib/i18n";
 
 /** The presets, in the engine's own units — brightness is a -1..1 fraction,
  *  contrast and saturation are factors (1 = as-is), and shadows/highlights are
@@ -47,17 +48,21 @@ import { shortcutLabel } from "@/lib/platform";
  *  needs a filter the engine does not have. So the twelve spread out over the
  *  axes that DO exist: how bright, how hard the curve, how much color, and
  *  which end of the range gets recovered. */
-interface Preset extends PresetStack {
-  label: string;
+interface PresetRow extends PresetStack {
+  /** Never shown and never translated: the canvas menu's action id. */
+  id: string;
+  /** Dictionary keys. */
+  label: MessageKey;
   Icon: typeof Flame;
-  blurb: string;
+  blurb: MessageKey;
 }
 
-const PRESETS: Preset[] = [
+const PRESETS = [
   {
-    label: "Enhance",
+    id: "Enhance",
+    label: "presets.enhance",
     Icon: Wand2,
-    blurb: "Lifts contrast a little and opens the shadows",
+    blurb: "presets.enhance.info",
     brightness: 0.08,
     contrast: 1.25,
     saturation: 1.05,
@@ -65,9 +70,10 @@ const PRESETS: Preset[] = [
     highlights: 6,
   },
   {
-    label: "Vivid",
+    id: "Vivid",
+    label: "presets.vivid",
     Icon: Flame,
-    blurb: "Pushes contrast and color hard",
+    blurb: "presets.vivid.info",
     brightness: 0,
     contrast: 1.5,
     saturation: 1.35,
@@ -75,9 +81,10 @@ const PRESETS: Preset[] = [
     highlights: 10,
   },
   {
-    label: "Fade",
+    id: "Fade",
+    label: "presets.fade",
     Icon: Cloud,
-    blurb: "Flattens contrast for a soft, matte look",
+    blurb: "presets.fade.info",
     brightness: 0.06,
     contrast: 0.72,
     saturation: 0.85,
@@ -85,9 +92,10 @@ const PRESETS: Preset[] = [
     highlights: 0,
   },
   {
-    label: "Dark",
+    id: "Dark",
+    label: "presets.dark",
     Icon: Moon,
-    blurb: "Deepens the shadows and holds the highlights",
+    blurb: "presets.dark.info",
     brightness: -0.12,
     contrast: 1.1,
     saturation: 1,
@@ -95,9 +103,10 @@ const PRESETS: Preset[] = [
     highlights: 14,
   },
   {
-    label: "Warm",
+    id: "Warm",
+    label: "presets.warm",
     Icon: Sun,
-    blurb: "Brighter and more saturated, with softer highlights",
+    blurb: "presets.warm.info",
     brightness: 0.05,
     contrast: 1.12,
     saturation: 1.22,
@@ -105,9 +114,10 @@ const PRESETS: Preset[] = [
     highlights: 12,
   },
   {
-    label: "Cool",
+    id: "Cool",
+    label: "presets.cool",
     Icon: Snowflake,
-    blurb: "Pulls color back for a cleaner, cooler picture",
+    blurb: "presets.cool.info",
     brightness: 0.02,
     contrast: 1.18,
     saturation: 0.78,
@@ -115,9 +125,10 @@ const PRESETS: Preset[] = [
     highlights: 8,
   },
   {
-    label: "Mono",
+    id: "Mono",
+    label: "presets.mono",
     Icon: Contrast,
-    blurb: "Black and white, with the tones left where they were",
+    blurb: "presets.mono.info",
     brightness: 0.02,
     contrast: 1.2,
     saturation: 0,
@@ -125,9 +136,10 @@ const PRESETS: Preset[] = [
     highlights: 8,
   },
   {
-    label: "Noir",
+    id: "Noir",
+    label: "presets.noir",
     Icon: Clapperboard,
-    blurb: "Black and white with hard contrast and heavy blacks",
+    blurb: "presets.noir.info",
     brightness: -0.05,
     contrast: 1.6,
     saturation: 0,
@@ -135,9 +147,10 @@ const PRESETS: Preset[] = [
     highlights: 18,
   },
   {
-    label: "Airy",
+    id: "Airy",
+    label: "presets.airy",
     Icon: Feather,
-    blurb: "Opens the picture up bright and light",
+    blurb: "presets.airy.info",
     brightness: 0.16,
     contrast: 0.9,
     saturation: 0.95,
@@ -145,9 +158,10 @@ const PRESETS: Preset[] = [
     highlights: -8,
   },
   {
-    label: "Moody",
+    id: "Moody",
+    label: "presets.moody",
     Icon: CloudRain,
-    blurb: "Dark and saturated, with the shadows closed down",
+    blurb: "presets.moody.info",
     brightness: -0.1,
     contrast: 1.35,
     saturation: 1.15,
@@ -155,9 +169,10 @@ const PRESETS: Preset[] = [
     highlights: 20,
   },
   {
-    label: "Recover",
+    id: "Recover",
+    label: "presets.recover",
     Icon: Eclipse,
-    blurb: "Pulls detail back out of a blown-out sky",
+    blurb: "presets.recover.info",
     brightness: 0,
     contrast: 1.05,
     saturation: 1.05,
@@ -165,16 +180,18 @@ const PRESETS: Preset[] = [
     highlights: 45,
   },
   {
-    label: "Lift",
+    id: "Lift",
+    label: "presets.lift",
     Icon: Sunrise,
-    blurb: "Opens deep shadows on a dark or backlit photo",
+    blurb: "presets.lift.info",
     brightness: 0.1,
     contrast: 1.05,
     saturation: 1.05,
     shadows: 48,
     highlights: 6,
   },
-];
+] as const satisfies readonly PresetRow[];
+type Preset = (typeof PRESETS)[number];
 
 function stackOf(p: Preset): PresetStack {
   return {
@@ -192,8 +209,9 @@ interface PresetsSettingsProps {
 }
 
 export function PresetsSettings({ presets, imageReady }: PresetsSettingsProps) {
-  const [hovered, setHovered] = useState<string | null>(null);
-  const [applied, setApplied] = useState<string | null>(null);
+  const t = useT();
+  const [hovered, setHovered] = useState<Preset | null>(null);
+  const [applied, setApplied] = useState<Preset | null>(null);
 
   // The preview is opened lazily on the first hover rather than on mount: the
   // slot is shared with Levels, and a panel that grabbed it just by being open
@@ -216,7 +234,7 @@ export function PresetsSettings({ presets, imageReady }: PresetsSettingsProps) {
 
   const enter = async (p: Preset) => {
     if (!imageReady || !presets) return;
-    setHovered(p.label);
+    setHovered(p);
     if (!openedRef.current) {
       openedRef.current = true;
       await presets.begin();
@@ -237,7 +255,7 @@ export function PresetsSettings({ presets, imageReady }: PresetsSettingsProps) {
     setHovered(null);
     const changed = await presets.apply(stackOf(p));
     if (changed) {
-      setApplied(p.label);
+      setApplied(p);
       window.setTimeout(() => setApplied(null), 1400);
     }
   };
@@ -247,9 +265,9 @@ export function PresetsSettings({ presets, imageReady }: PresetsSettingsProps) {
   usePublishPanelActions(
     "enhance/presets",
     PRESETS.map((p) => ({
-      id: `preset-${p.label}`,
-      label: p.label,
-      disabledReason: imageReady ? undefined : "No image",
+      id: `preset-${p.id}`,
+      label: t(p.label),
+      disabledReason: imageReady ? undefined : t("panelAction.noImage"),
       run: () => void commit(p),
     })),
   );
@@ -261,8 +279,8 @@ export function PresetsSettings({ presets, imageReady }: PresetsSettingsProps) {
   return (
     <ToolPanel density="adaptive">
       <SectionHeader
-        title="Presets"
-        info="Hover a preset to see it on your photo; click to keep it. Each one is a single undo-able step, and they stack if you apply more than one."
+        title={t("presets.title")}
+        info={t("presets.info")}
       />
 
       <div
@@ -271,30 +289,30 @@ export function PresetsSettings({ presets, imageReady }: PresetsSettingsProps) {
       >
         {PRESETS.map((p) => (
           <ToolButton
-            key={p.label}
+            key={p.id}
             stacked
             compact
             disabled={!imageReady}
-            title={p.blurb}
-            aria-label={`Apply ${p.label} — ${p.blurb}`}
+            title={t(p.blurb)}
+            aria-label={t("presets.apply", { preset: t(p.label), info: t(p.blurb) })}
             onMouseEnter={() => void enter(p)}
             onFocus={() => void enter(p)}
             onBlur={() => void leave()}
             onClick={() => void commit(p)}
           >
-            <p.Icon /> {p.label}
+            <p.Icon /> {t(p.label)}
           </ToolButton>
         ))}
       </div>
 
       <p className="text-xs text-muted-foreground" aria-live="polite">
         {applied
-          ? `${applied} applied — ${shortcutLabel("Ctrl+Z")} puts it back.`
+          ? t("presets.status.applied", { preset: t(applied.label), shortcut: shortcutLabel("Ctrl+Z") })
           : hovered
-            ? `Previewing ${hovered}. Click to keep it.`
+            ? t("presets.status.previewing", { preset: t(hovered.label) })
             : imageReady
-              ? "Hover a preset to try it on your photo."
-              : "Load a photo to use presets."}
+              ? t("presets.status.ready")
+              : t("presets.status.noPhoto")}
       </p>
     </ToolPanel>
   );

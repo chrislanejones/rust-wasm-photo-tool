@@ -8,6 +8,7 @@
 //   dist/features/index.html
 //   dist/pricing/index.html
 //   dist/trail-log/index.html
+//   dist/es/…, dist/fr/…, dist/en-gb/…   the translated pages (src/i18n)
 //   dist/404.html              ← the catch-all route, for a real 404 status
 //   dist/sitemap.xml
 //   dist/robots.txt
@@ -61,6 +62,15 @@ const {
   sitemapXml,
   NOT_FOUND_HEAD,
   pageSourceFor,
+  wordSourcesFor,
+  checkWords,
+  LOCALES,
+  HTML_LANG,
+  isTranslated,
+  pathIn,
+  readPath,
+  setLocale,
+  preloadRoute,
 } = await import(join(marketing, "dist-ssr", "entry-server.js"));
 
 // ── each page's own chunk ─────────────────────────────────────────────────
@@ -79,9 +89,10 @@ const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 rmSync(join(dist, ".vite"), { recursive: true, force: true });
 
 function pageAssetTags(url) {
-  const source = pageSourceFor(url);
-  if (!manifest[source]) {
-    throw new Error(`prerender: no chunk for ${source} in the build manifest.`);
+  // The page, and its words when it is not in English.
+  const sources = [pageSourceFor(url), ...wordSourcesFor(url)];
+  for (const source of sources) {
+    if (!manifest[source]) throw new Error(`prerender: no chunk for ${source} in the build manifest.`);
   }
   const js = new Set();
   const css = new Set();
@@ -93,7 +104,7 @@ function pageAssetTags(url) {
     for (const c of chunk.css ?? []) css.add(c);
     for (const i of chunk.imports ?? []) walk(i);
   };
-  walk(source);
+  sources.forEach(walk);
   return [
     ...[...css].map((f) => `<link rel="stylesheet" crossorigin href="/${f}">`),
     ...[...js].map((f) => `<link rel="modulepreload" crossorigin href="/${f}">`),
@@ -110,13 +121,14 @@ const template = readFileSync(join(dist, "index.html"), "utf8");
 const SEO_START = "<!-- seo:start -->";
 const SEO_END = "<!-- seo:end -->";
 const ROOT_DIV = '<div id="root"></div>';
+const HTML_TAG = '<html lang="en">';
 
 // Fail loudly on a template that can't be filled, rather than quietly shipping
 // five copies of the same unedited shell. Both of these have gone missing before
 // in other projects for dull reasons — a formatter reflowing the div onto two
 // lines is enough — and the failure is otherwise invisible until a crawler sees
 // it weeks later.
-for (const marker of [SEO_START, SEO_END, ROOT_DIV]) {
+for (const marker of [SEO_START, SEO_END, ROOT_DIV, HTML_TAG]) {
   if (!template.includes(marker)) {
     throw new Error(
       `prerender: index.html is missing ${JSON.stringify(marker)}. ` +
@@ -137,6 +149,7 @@ const headEnd = template.indexOf(SEO_END) + SEO_END.length;
 async function documentFor(to, head) {
   const body = await render(to);
   return (template.slice(0, headStart) + head + template.slice(headEnd))
+    .replace(HTML_TAG, `<html lang="${HTML_LANG[readPath(to).locale]}">`)
     .replace("</head>", `  ${pageAssetTags(to)}\n  </head>`)
     .replace(ROOT_DIV, `<div id="root">${body}</div>`);
 }
@@ -231,13 +244,27 @@ function lastCommitDate(paths) {
   return dates.sort().at(-1);
 }
 
+// ── the translations ──────────────────────────────────────────────────────
+// A missing key is already a type error. This finds what a type can't: a lost
+// {variable} or <link>, and a line nobody translated.
+const problems = await checkWords();
+if (problems.length) {
+  throw new Error(`prerender: ${problems.length} problems in src/i18n:\n  ${problems.join("\n  ")}`);
+}
+
 // ── write ─────────────────────────────────────────────────────────────────
 const lastmod = {};
 
 for (const route of ROUTES) {
   lastmod[route.to] = lastCommitDate(route.sources);
-  await emit(route.to, headTagsFor(route), lastmod[route.to]);
+  for (const locale of isTranslated(route.to) ? LOCALES : ["en-US"]) {
+    const to = pathIn(locale, route.to);
+    await preloadRoute(to);
+    setLocale(locale);
+    await emit(to, headTagsFor(route), lastmod[route.to]);
+  }
 }
+setLocale("en-US");
 
 // The posts. Same shell, same renderer, same lastmod rule — a post's `sources`
 // list its body file and the decision records it cites, so a post whose
@@ -266,7 +293,7 @@ console.log("  404            → dist/404.html (noindex)");
 writeFileSync(join(dist, "sitemap.xml"), sitemapXml(lastmod));
 writeFileSync(join(dist, "robots.txt"), robotsTxt());
 console.log(
-  `  sitemap.xml                  → ${ROUTES.length + POSTS.length} URLs ` +
-    `(${ROUTES.length} pages, ${POSTS.length} ${POSTS.length === 1 ? "post" : "posts"})`,
+  `  sitemap.xml                  → ${ROUTES.length} pages (${ROUTES.filter((r) => isTranslated(r.to)).length} in ` +
+    `${LOCALES.length} languages), ${POSTS.length} ${POSTS.length === 1 ? "post" : "posts"}`,
 );
 console.log("  robots.txt                   → written");

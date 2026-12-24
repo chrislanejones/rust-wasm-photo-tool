@@ -22,6 +22,7 @@ import {
 } from "@/lib/perspectiveLayer";
 import type { PerspectiveScope } from "@/stores/usePerspectiveStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
+import { useT } from "@/lib/i18n";
 
 /**
  * The Perspective tool's state and its commit paths (v8.42, vector-wide v8.76,
@@ -510,13 +511,14 @@ export function usePerspectiveTool({
   /** What the commit will move, as the panel and the action bar name it: the
    *  layer's name in layer scope, the object's kind in object scope. */
   const targetLabel = scope === "layer" ? layerName : (target?.label ?? null);
+  const translate = useT();
   /** Why Apply cannot run however the corners sit, or null. */
   const blocked = !layerVisible
-    ? "The layer is hidden"
+    ? translate("tools.perspective.blocked.hidden")
     : scope === "layer" && layerEmpty
-      ? "Nothing on this layer"
+      ? translate("tools.perspective.blocked.empty")
       : scope === "object" && !target
-        ? "Pick an object on this layer"
+        ? translate("tools.perspective.blocked.noObject")
         : null;
   /** True when Apply leaves everything editable (no pixels resampled). */
   const vector = scope === "object" ? target !== null : !layerHasPixels;

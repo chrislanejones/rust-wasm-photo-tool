@@ -35,6 +35,7 @@ import type { useCloneStamp } from "@/hooks/useCloneStamp";
 import type { CropSelection, DrawEditState } from "@/hooks/useDrawingTools";
 import type { ToolType } from "@/lib/types";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { encodeRgba } from "@/lib/exportImage";
 
 export function useCopyRegionAction({
@@ -142,11 +143,11 @@ export function useCopyRegionAction({
       await navigator.clipboard.write([
         new ClipboardItem({ "image/png": blob }),
       ]);
-      toast.success("Selection copied to clipboard");
+      toast.success(t("toast.copy.selectionDone"));
     } catch (err) {
       console.error("Copy selection failed:", err);
-      const msg = err instanceof Error ? err.message : "Unknown error";
-      toast.error(`Couldn't copy selection: ${msg}`);
+      const msg = err instanceof Error ? err.message : t("toast.unknownError");
+      toast.error(t("toast.copy.selectionFailed", { reason: msg }));
     }
   }, [stamp, resolveRegion, copyFullCanvas, exportCanvasBackground]);
 

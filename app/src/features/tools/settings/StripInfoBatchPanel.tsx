@@ -11,12 +11,13 @@ import { useCallback, useRef, useState } from "react";
 import { MapPinOff } from "lucide-react";
 import { PanelAction } from "@/components/ui/panel-action-bar";
 import { BatchActionRow, BatchResultList, BatchWarning } from "./BatchParts";
-import { summarizeRows } from "@/lib/batchScope";
+import { rowCounts } from "@/lib/batchScope";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { SectionHeader } from "@/components/ui/section-header";
 import { ControlRow } from "@/components/ui/control-row";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/sonner";
+import { useT } from "@/lib/i18n";
 import { getOriginal, putOriginal } from "@/lib/dexie/originalsAdapter";
 import { deleteReplacedOriginal } from "@/lib/originalRefs";
 import { collectExtraRoots } from "@/lib/extraRoots";
@@ -35,22 +36,29 @@ interface Props {
 
 type Row = { id: string; name: string; status: "stripped" | "clean" | "skipped" | "failed"; note?: string };
 
-/** The summary over the rows, once a run has ended. */
-const ROW_SUMMARY: Record<Row["status"], string> = {
-  stripped: "removed",
-  clean: "had nothing to remove",
-  skipped: "skipped",
-  failed: "failed",
-};
+/** The summary over the rows, once a run has ended, in this order. */
+const ROW_COUNT = {
+  stripped: "batch.strip.count.stripped",
+  clean: "batch.strip.count.clean",
+  skipped: "batch.strip.count.skipped",
+  failed: "batch.strip.count.failed",
+} as const;
 
-const ROW_TEXT: Record<Row["status"], string> = {
-  stripped: "removed",
-  clean: "nothing to remove",
-  skipped: "skipped",
-  failed: "failed",
-};
+const ROW_TEXT = {
+  stripped: "batch.strip.row.stripped",
+  clean: "batch.strip.row.clean",
+  skipped: "batch.strip.row.skipped",
+  failed: "batch.strip.row.failed",
+} as const;
+
+const APPLY_ALL = {
+  location: "batch.strip.applyAll.location",
+  all: "batch.strip.applyAll.all",
+  keep: "batch.strip.applyAll.keep",
+} as const;
 
 export function StripInfoBatchPanel({ photos, activePhotoId, setPhotos }: Props) {
+  const t = useT();
   const { exceptionIds, groups, hasExceptions, group: editing } = useBatchGroups(photos, activePhotoId);
   const choices = useBatchStripInfoStore((s) => s.choices);
   const setChoice = useBatchStripInfoStore((s) => s.setChoice);
@@ -102,56 +110,51 @@ export function StripInfoBatchPanel({ photos, activePhotoId, setPhotos }: Props)
       const failed = out.filter((r) => r.status === "failed").length;
       (failed > 0 ? toast.warning : toast.success)(
         failed > 0
-          ? `Camera info removed from ${stripped} — ${failed} couldn't be read`
-          : `Camera info removed from ${stripped} photo${stripped === 1 ? "" : "s"}`,
+          ? t("toast.batch.strippedSome", { done: stripped, count: failed })
+          : t("toast.batch.stripped", { count: stripped }),
       );
     } finally {
       runningRef.current = false;
       setRunning(false);
     }
-  }, [photos, choiceOf, setPhotos]);
+  }, [photos, choiceOf, setPhotos, t]);
 
-  const label = (c: StripChoice) => STRIP_CHOICES.find((o) => o.id === c)!.label;
+  const label = (c: StripChoice) => t(STRIP_CHOICES.find((o) => o.id === c)!.label);
   const buttonLabel = running
-    ? `Removing ${Math.min(rows.length + 1, photos.length)} of ${photos.length}…`
+    ? t("batch.strip.running", { photo: Math.min(rows.length + 1, photos.length), total: photos.length })
     : hasExceptions
       ? (["main", "exceptions"] as const)
           .filter((g) => groups[g].length > 0)
-          .map((g) => `${label(choices[g])}: ${groups[g].length}`)
+          .map((g) => t("batch.strip.applyGroup", { choice: label(choices[g]), photos: groups[g].length }))
           .join(" · ")
-      : `${label(choice)} from All Images`;
+      : t(APPLY_ALL[choice]);
   // A group on "Leave as is" is part of the pass and skipped by its own
   // choice: said beside the action, so the run never surprises.
   const leftAlone = hasExceptions
     ? (["main", "exceptions"] as const).filter((g) => groups[g].length > 0 && choices[g] === "keep")
     : [];
-  const detail = leftAlone.length
-    ? `${leftAlone.map((g) => (g === "main" ? "Main" : "Exceptions")).join(" and ")} ${leftAlone.length === 1 ? "is" : "are"} on Leave as is.`
-    : null;
+  const detail =
+    leftAlone.length === 0
+      ? null
+      : leftAlone.length === 2
+        ? t("batch.strip.keeps.both")
+        : leftAlone[0] === "main"
+          ? t("batch.strip.keeps.main")
+          : t("batch.strip.keeps.exceptions");
 
   // A fragment in ToolModeToggle's compact ToolPanel (12px between parts).
   return (
     <>
       <SectionHeader
-        title="Strip info"
-        info={
-          <>
-            Removes camera info from every photo&rsquo;s stored file, so every
-            later download, phone save and pairing send carries the stripped
-            copy. The picture itself is not changed. A turned photo keeps the
-            one tag that shows it the right way up. Copies you already
-            downloaded or sent are not touched. Tick photos in the gallery to
-            give them their own choice as Exceptions; Main and Exceptions run
-            in one pass.
-          </>
-        }
+        title={t("batch.strip.title")}
+        info={t("batch.strip.info")}
       />
 
-      <ControlRow label="Camera info">
+      <ControlRow label={t("batch.strip.choice")}>
         {({ labelId }) => (
           <ToolButtonGroup
             aria-labelledby={labelId}
-            options={STRIP_CHOICES}
+            options={STRIP_CHOICES.map((o) => ({ ...o, label: t(o.label) }))}
             value={choice}
             onChange={(c) => setChoice(editing, c)}
             columns={3}
@@ -159,14 +162,12 @@ export function StripInfoBatchPanel({ photos, activePhotoId, setPhotos }: Props)
         )}
       </ControlRow>
 
-      <BatchWarning>
-        Replaces the stored files, with no undo. Asks before it removes anything.
-      </BatchWarning>
+      <BatchWarning>{t("batch.strip.warning")}</BatchWarning>
 
       <BatchActionRow
         scope="both"
         detail={detail}
-        reason={touched === 0 && !running ? "Nothing to remove: every photo is on Leave as is." : undefined}
+        reason={touched === 0 && !running ? t("batch.strip.nothing") : undefined}
       >
         <PanelAction onClick={() => setAsking(true)} disabled={running || touched === 0}>
           {buttonLabel}
@@ -176,31 +177,29 @@ export function StripInfoBatchPanel({ photos, activePhotoId, setPhotos }: Props)
       <ConfirmDialog
         open={asking}
         onOpenChange={setAsking}
-        title="Remove camera info?"
+        title={t("batch.strip.confirm.title")}
         titleIcon={MapPinOff}
-        confirmLabel="Remove"
+        confirmLabel={t("batch.strip.confirm.yes")}
         confirmIcon={MapPinOff}
         tone="destructive"
-        cancelLabel="Cancel"
+        cancelLabel={t("dialog.cancel")}
         onConfirm={() => {
           setAsking(false);
           void run();
         }}
       >
-        {confirmText(counts)}{" "}
-        The stored files are replaced; the pictures do not change, and a
-        turned photo keeps its orientation tag.
+        {confirmText(counts)} {t("batch.strip.confirm.body")}
       </ConfirmDialog>
 
       <BatchResultList
-        label="Strip info results"
-        summary={running ? null : summarizeRows(rows, ROW_SUMMARY)}
+        label={t("batch.strip.results")}
+        summary={running ? null : rowCounts(rows, ROW_COUNT)}
         rows={rows.map((r) => ({
           id: r.id,
           name: r.name,
           status: r.status,
           value: (
-            <span className="text-theme-muted-foreground">{r.note && r.status !== "clean" ? r.note : ROW_TEXT[r.status]}</span>
+            <span className="text-theme-muted-foreground">{r.note && r.status !== "clean" ? r.note : t(ROW_TEXT[r.status])}</span>
           ),
         }))}
       />

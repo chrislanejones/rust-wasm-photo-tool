@@ -3,6 +3,7 @@ import { api } from "../../../convex/_generated/api";
 import { useCloudMutation as useMutation, useCloudQuery as useQuery } from "@/lib/cloud";
 import { toast } from "@/components/ui/sonner";
 import { TrashView, type TrashItem } from "@/features/gallery/TrashView";
+import { useT } from "@/lib/i18n";
 
 /**
  * The share-link trash, under the list in Settings › Shared (the `trash` Beta,
@@ -15,6 +16,7 @@ import { TrashView, type TrashItem } from "@/features/gallery/TrashView";
  * ones the purge uses (convex/entitlement.ts).
  */
 export function ShareTrash({ now }: { now: number }) {
+  const t = useT();
   const trash = useQuery(api.trash.listMine, {});
   const restore = useMutation(api.trash.restore);
   const deleteNow = useMutation(api.trash.deleteNow);
@@ -38,7 +40,7 @@ export function ShareTrash({ now }: { now: number }) {
 
   const items: TrashItem[] = trash.items.map((i) => ({
     id: i.token,
-    name: i.title ?? "Untitled",
+    name: i.title ?? t("account.shared.untitled"),
     thumbnailUrl: i.imageUrl ?? undefined,
     bytes: i.bytes,
     deletedAt: i.deletedAt,
@@ -52,8 +54,8 @@ export function ShareTrash({ now }: { now: number }) {
       quota={trash.quota}
       signedIn
       overModal
-      onRestore={(token) => void run(() => restore({ token }), "Share link restored")}
-      onDeleteNow={(token) => void run(() => deleteNow({ token }), "Share link deleted")}
+      onRestore={(token) => void run(() => restore({ token }), t("account.shared.trash.restored"))}
+      onDeleteNow={(token) => void run(() => deleteNow({ token }), t("account.shared.toast.deleted"))}
       onEmpty={() =>
         void run(async () => {
           // A batch per call; keep going while the server says there is more.
@@ -61,7 +63,7 @@ export function ShareTrash({ now }: { now: number }) {
             const r = await empty({});
             if (!r.more) break;
           }
-        }, "Trash emptied")
+        }, t("account.shared.trash.emptied"))
       }
     />
   );

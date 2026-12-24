@@ -4,6 +4,7 @@
 //
 // Pure functions only — no engine, no DOM — so the math is pinned by
 // batchCrop.test.ts without a wasm build.
+import { formatNumber } from "@/lib/i18n";
 import type { PlacementCell } from "@/components/PlacementGrid";
 
 export type BatchCropRatioId = "1:1" | "4:5" | "3:4" | "4:3" | "3:2" | "16:9" | "9:16";
@@ -253,5 +254,7 @@ export function ratioLabel(dims: [number, number]): string {
   );
   if (preset) return preset.label;
   const r = dims[0] / dims[1];
-  return r >= 1 ? `${r.toFixed(2)}:1` : `1:${(1 / r).toFixed(2)}`;
+  const two = (n: number) =>
+    formatNumber(n, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
+  return r >= 1 ? `${two(r)}:1` : `1:${two(1 / r)}`;
 }

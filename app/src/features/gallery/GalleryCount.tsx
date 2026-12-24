@@ -1,13 +1,22 @@
 // The gallery count readout — "Selected: # of #" while selecting, otherwise
 // "# photos · # max 💡". Its own file because GalleryBar is under the max-lines
 // ratchet and this is the one piece of it that is genuinely self-contained:
-// four props in, no handlers, one store read (is the tier decided?).
+// props in, no handlers of its own, one store read (is the tier decided?).
+//
+// With no room for Previous / Next photo on the stage, the pair sits round
+// this readout and "5 of 9" (the open photo's place) stands in for the total:
+//   ‹ 5 of 9 · 24 max 💡 ›   ·   ‹ 5 of 9 · 3 selected ›
+import { SquareCheck } from "lucide-react";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TinyNumberBox } from "@/components/ui/tiny-number-box";
 import { useDelayedFlag } from "@/hooks/usePhotoSwitching";
+import { useT } from "@/lib/i18n";
 import { TIERS } from "@/lib/tiers";
 import { useUIStore } from "@/stores/useUIStore";
+import { splitTags } from "../../../../shared/i18n/t";
+import { PhotoNavArrow, PhotoNavPosition } from "./PhotoNav";
+import type { PhotoNavState } from "./usePhotoNav";
 import { THUMB_SKELETON_DELAY_MS } from "./useThumbImage";
 
 // The widest max any tier can show, as blanks a digit wide (U+2007, FIGURE
@@ -36,65 +45,84 @@ function PendingMax() {
   );
 }
 
+/** A count sentence: its numbers in boxes, its words in spans. The row's gap is
+ *  the space between them. */
+function Counted({ text, pending = false }: { text: string; pending?: boolean }) {
+  return splitTags(text).map((part, i) =>
+    part.tag === null ? (
+      <span key={i}>{part.text.trim()}</span>
+    ) : pending ? (
+      <PendingMax key={i} />
+    ) : (
+      <TinyNumberBox key={i}>{part.text}</TinyNumberBox>
+    ),
+  );
+}
+
 export function GalleryCount({
   selectionActive,
   selectedCount,
   total,
   maxPhotos,
+  nav = null,
 }: {
   selectionActive: boolean;
   selectedCount: number;
   total: number;
   maxPhotos?: number;
+  nav?: PhotoNavState | null;
 }) {
+  const t = useT();
   // Not decided yet → do not say "24 max" to someone who may hold 100.
   const tierPending = useUIStore((s) => s.tierPending);
-  return (
+  const inBar = nav?.placement.mode === "bar" ? nav : null;
+  const readout = (
     <h2 className="flex items-center gap-2 text-xs font-semibold">
       <span className="flex items-center gap-1 text-xs font-normal text-text-muted">
-        {selectionActive ? (
-          <>
-            <span>Selected:</span>
+        {inBar && <PhotoNavPosition nav={inBar} />}
+        {selectionActive && inBar ? (
+          <span className="flex items-center gap-1 whitespace-nowrap" data-testid="photo-nav-ticked">
+            <span aria-hidden="true">·</span>
+            <SquareCheck className="gallery-nav-ticks-icon h-3.5 w-3.5" aria-hidden="true" />
             <TinyNumberBox>{selectedCount}</TinyNumberBox>
-            <span>of</span>
-            <TinyNumberBox>{total}</TinyNumberBox>
-          </>
+            <span className="gallery-nav-ticks-word">{t("gallery.nav.ticked", { count: selectedCount })}</span>
+          </span>
+        ) : selectionActive ? (
+          <Counted text={t("gallery.count.selected", { selected: selectedCount, total })} />
         ) : (
           <>
-            <TinyNumberBox>{total}</TinyNumberBox>
-            <span>{total === 1 ? "photo" : "photos"}</span>
+            {!inBar && <Counted text={t("gallery.count.photos", { count: total })} />}
             {maxPhotos != null && (
-              <>
+              <span className={inBar ? "gallery-nav-max flex items-center gap-1" : "contents"}>
                 <span>·</span>
-                {tierPending ? <PendingMax /> : <TinyNumberBox>{maxPhotos}</TinyNumberBox>}
-                <span>max</span>
+                <Counted text={t("gallery.count.max", { max: maxPhotos })} pending={tierPending} />
                 {/* Lightbulb, not (i). Every other explanation in the app
                     hides behind a lightbulb (`InfoTooltip`, SectionHeader,
                     the compress block right here) — this was the one (i)
                     left, so it read as a different KIND of affordance. Now
                     it is the same primitive, not a copy of it (Night 8). */}
                 <InfoTooltip
-                  label="Gallery limit"
+                  label={t("gallery.count.limit")}
                   info={
                     <>
                       <p className="font-semibold mb-1.5">
-                        Gallery photos per session
+                        {t("gallery.count.limit.title")}
                       </p>
                       <ul className="space-y-1 text-xs">
                         <li className="flex items-center justify-between gap-6">
-                          <span>Logged out</span>
+                          <span>{t("gallery.count.limit.loggedOut")}</span>
                           <span className="font-mono tabular-nums">
                             {TIERS.demo.galleryLimit}
                           </span>
                         </li>
                         <li className="flex items-center justify-between gap-6">
-                          <span>Logged in</span>
+                          <span>{t("gallery.count.limit.loggedIn")}</span>
                           <span className="font-mono tabular-nums">
                             {TIERS.loggedIn.galleryLimit}
                           </span>
                         </li>
                         <li className="flex items-center justify-between gap-6">
-                          <span>Paid · {TIERS.paid.tag}</span>
+                          <span>{t("gallery.count.limit.paid", { price: TIERS.paid.tag })}</span>
                           <span className="font-mono tabular-nums">
                             {TIERS.paid.galleryLimit}
                           </span>
@@ -103,11 +131,19 @@ export function GalleryCount({
                     </>
                   }
                 />
-              </>
+              </span>
             )}
           </>
         )}
       </span>
     </h2>
+  );
+  if (!inBar) return readout;
+  return (
+    <div className="flex items-center gap-1" role="group" aria-label="Photo navigation" data-testid="photo-nav-bar">
+      <PhotoNavArrow nav={inBar} dir={-1} bar />
+      {readout}
+      <PhotoNavArrow nav={inBar} dir={1} bar />
+    </div>
   );
 }

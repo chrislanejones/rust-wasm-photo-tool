@@ -25,11 +25,11 @@ import * as React from "react";
 import { Switch } from "@/components/ui/switch";
 import { NumberField } from "@/components/ui/number-field";
 import { PanelAction } from "@/components/ui/panel-action-bar";
+import { formatNumber, useT } from "@/lib/i18n";
 import { usePreferences } from "@/lib/preferences";
 import { cameraInfoOf, type CameraInfo } from "@/lib/exif/cameraInfo";
 import {
   decimalKb,
-  exactBytes,
   limitBytes,
   limitThatFits,
   parseLimitKb,
@@ -51,8 +51,10 @@ const ERROR = "text-2xs text-destructive leading-relaxed";
 const NAME: Record<ExportFormat, string> = { jpeg: "JPEG", png: "PNG", webp: "WebP", avif: "AVIF" };
 
 /** "149 KB · WebP · Quality 19" — the result line, and Compare's summary. */
-function resultHead(outcome: LimitOutcome): string {
-  return `${decimalKb(outcome.bytes)} · ${NAME[outcome.format]}${outcome.lossless ? "" : ` · Quality ${outcome.quality}`}`;
+function resultHead(t: ReturnType<typeof useT>, outcome: LimitOutcome): string {
+  const size = decimalKb(outcome.bytes);
+  const format = NAME[outcome.format];
+  return outcome.lossless ? `${size} · ${format}` : t("exportLimit.result", { size, format, quality: outcome.quality });
 }
 
 type PrepareLimitedExport = (choice: CameraInfo) => Promise<{
@@ -94,6 +96,7 @@ export type ExportSizeLimitWiring = ExportSizeLimitProps & {
 let chain: Promise<unknown> = Promise.resolve();
 
 export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize }: ExportSizeLimitProps) {
+  const t = useT();
   const enabled = useExportLimitStore((s) => s.enabled);
   const text = useExportLimitStore((s) => s.text);
   const status = useExportLimitStore((s) => s.status);
@@ -171,17 +174,17 @@ export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize 
       <div className="flex items-center gap-2">
         <Switch id={switchId} checked={enabled} onCheckedChange={setEnabled} aria-describedby={enabled ? statusId : undefined} />
         <label htmlFor={switchId} className="text-xs text-text-primary">
-          Limit file size
+          {t("exportLimit.label")}
         </label>
         <span data-testid="export-limit-max-quality" className="ml-auto text-2xs tabular-nums text-theme-muted-foreground">
-          {`Quality ${maxQuality} max`}
+          {t("exportLimit.maxQuality", { quality: maxQuality })}
         </span>
       </div>
       {enabled && (
         <div className="space-y-1">
           <div className="flex items-center gap-1.5">
             <NumberField
-              label="Under"
+              label={t("exportLimit.under")}
               labelPlacement="start"
               className="flex-none"
               inputClassName="w-20 flex-none text-right"
@@ -195,13 +198,13 @@ export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize 
               onChange={(e) => setText(e.target.value)}
             />
             <span id={unitId}>
-              <span className="text-xs text-text-secondary">KB</span>{" "}
-              <span className="text-2xs text-theme-muted-foreground">(1 KB = 1,000 bytes)</span>
+              <span className="text-xs text-text-secondary">{t("exportLimit.unit")}</span>{" "}
+              <span className="text-2xs text-theme-muted-foreground">{t("exportLimit.unit.note")}</span>
             </span>
           </div>
           <div id={statusId} role="status" aria-live="polite" data-testid="export-limit-status">
             {kb === null ? (
-              <p className={ERROR}>Type a whole number of KB, 1 or more.</p>
+              <p className={ERROR}>{t("exportLimit.invalid")}</p>
             ) : (
               <LimitStatusLine
                 status={status}
@@ -221,7 +224,7 @@ export function ExportSizeLimit({ format, maxQuality, docKey, prepare, onResize 
           open
           onOpenChange={setComparing}
           asked={format}
-          summary={outcome ? resultHead(outcome) : "being measured"}
+          summary={outcome ? resultHead(t, outcome) : null}
         />
       )}
     </div>
@@ -245,24 +248,25 @@ function LimitStatusLine({
   onResize: () => void;
   onCompare: () => void;
 }) {
+  const t = useT();
   const muted = "text-2xs leading-relaxed text-theme-muted-foreground";
-  if (status === "error") return <p className={ERROR}>{"Couldn't measure the export. Change a setting to try again."}</p>;
-  if (status !== "done" || !outcome) return <p className={muted}>{`Finding the highest quality under ${kb} KB…`}</p>;
+  if (status === "error") return <p className={ERROR}>{t("exportLimit.error")}</p>;
+  if (status !== "done" || !outcome) return <p className={muted}>{t("exportLimit.searching", { limit: kb })}</p>;
 
   const limit = limitBytes(kb);
-  const head = resultHead(outcome);
-  const bytes = `${outcome.bytes.toLocaleString("en-US")} of ${exactBytes(limit)}`;
+  const result = resultHead(t, outcome);
+  const bytes = t("exportLimit.bytes", { size: formatNumber(outcome.bytes), limit: formatNumber(limit) });
   const fallback = outcome.fellBack ? (
-    <p className={muted}>{`This browser can't write ${NAME[asked]}; it saves ${NAME[outcome.format]}.`}</p>
+    <p className={muted}>{t("exportLimit.fellBack", { asked: NAME[asked], actual: NAME[outcome.format] })}</p>
   ) : null;
 
-  const compare = <PanelAction onClick={onCompare}>Compare…</PanelAction>;
+  const compare = <PanelAction onClick={onCompare}>{t("exportLimit.compare")}</PanelAction>;
 
   if (outcome.fits) {
     return (
       <>
         <p data-testid="export-limit-result" className="text-2xs leading-relaxed text-text-primary tabular-nums">
-          {`${head} · Under limit`}
+          {t("exportLimit.fits", { result })}
         </p>
         <p className={`${muted} tabular-nums`}>{bytes}</p>
         {fallback}
@@ -273,18 +277,18 @@ function LimitStatusLine({
   return (
     <>
       <p data-testid="export-limit-result" className="text-2xs leading-relaxed text-destructive tabular-nums">
-        {`${head} · Over by ${decimalKb(outcome.bytes - limit)}`}
+        {t("exportLimit.over", { result, size: decimalKb(outcome.bytes - limit) })}
       </p>
       <p className={`${muted} tabular-nums`}>{bytes}</p>
       {fallback}
       <p className={muted}>
         {outcome.lossless
-          ? "PNG is lossless, so Quality doesn't change its size. Pick WebP or JPEG, make the image smaller, or raise the limit."
-          : "Even the lowest quality is over. Make the image smaller, or raise the limit."}
+          ? t("exportLimit.advice.lossless")
+          : t("exportLimit.advice.lowest")}
       </p>
       <div className="flex flex-wrap gap-2 pt-0.5">
-        <PanelAction onClick={() => onRaise(limitThatFits(outcome.bytes))}>{`Use ${limitThatFits(outcome.bytes)} KB`}</PanelAction>
-        <PanelAction onClick={onResize}>Resize…</PanelAction>
+        <PanelAction onClick={() => onRaise(limitThatFits(outcome.bytes))}>{t("exportLimit.raise", { limit: limitThatFits(outcome.bytes) })}</PanelAction>
+        <PanelAction onClick={onResize}>{t("exportLimit.resize")}</PanelAction>
         {compare}
       </div>
     </>

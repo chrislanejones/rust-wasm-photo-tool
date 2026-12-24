@@ -27,6 +27,7 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
+import { inEnglish, t } from "@/lib/i18n";
 import { buildPaletteCommands, usePaletteActionsStore } from "@/features/commandPalette";
 import { useUIStore } from "@/stores/useUIStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
@@ -85,6 +86,10 @@ const isYes = (alts: readonly string[]) => alts.some((a) => YES.has(normalizeTra
  *  this one: an aborted session's end must not close the next one's bubble. */
 let liveSession = 0;
 
+/** The palette with its English names, whatever the interface says: phrases are
+ *  matched against them, and the bubble shows them. */
+const englishCommands: typeof buildPaletteCommands = (ctx) => inEnglish(() => buildPaletteCommands(ctx));
+
 function setBubble(bubble: VoiceBubble) {
   useVoiceStore.setState({ bubble });
 }
@@ -95,10 +100,10 @@ function setBubble(bubble: VoiceBubble) {
 function explainLocalOnly() {
   setBubble({ kind: "error", message: "Voice is set to this device only, and on-device speech isn't ready" });
   const enable = useVoiceStore.getState().enableOnDevice;
-  toast.info("On-device speech isn't ready", {
+  toast.info(t("toast.voice.notReady"), {
     description:
-      "Set it up again, or choose Browser's choice in Settings › Security to use your browser's speech service.",
-    action: enable ? { label: "Set up", onClick: () => void enable() } : undefined,
+      t("toast.voice.notReady.body"),
+    action: enable ? { label: t("toast.voice.notReady.setUp"), onClick: () => void enable() } : undefined,
   });
 }
 
@@ -141,9 +146,9 @@ function showOnlineNoteOnce() {
   } catch {
     // Storage blocked: show it every time rather than never.
   }
-  toast.info("Voice uses your browser's speech service", {
+  toast.info(t("toast.voice.onlineNote"), {
     description:
-      "To turn speech into text, Chrome sends the audio of what you say to Google and Edge sends it to Microsoft. Safari can do it on your device or send it to Apple. Only the spoken command goes — your photos never leave the tab.",
+      t("toast.voice.onlineNote.body"),
     duration: 9000,
   });
 }
@@ -250,7 +255,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     if (m.kind === "number") return runNumber(m, l);
     if (m.kind === "color") return runColor(m);
     const ui = useUIStore.getState();
-    const palette = buildPaletteCommands({
+    const palette = englishCommands({
       photoCount: l.photoCount,
       onlineFeatures: l.onlineFeatures,
       prefs: {
@@ -436,7 +441,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   const handlePhrase = useCallback(
     (alts: string[], typed: boolean, unconfirmed = false) => {
       const heard = (alts[0] ?? "").trim();
-      const palette = buildPaletteCommands({
+      const palette = englishCommands({
         photoCount: live.current.photoCount,
         onlineFeatures: live.current.onlineFeatures,
         actions: live.current.actions,
@@ -561,8 +566,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
 
   const start = useCallback((): number | null => {
     if (!Ctor) {
-      toast.info("Voice commands aren't supported in this browser", {
-        description: "Try Chrome, Edge or Safari — or type the command in the field.",
+      toast.info(t("toast.voice.unsupported"), {
+        description: t("toast.voice.unsupported.orType"),
       });
       editText("", "No speech recognition here — type a command");
       return null;
@@ -597,7 +602,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       isComplete: (alts) =>
         matchVoiceCommand(
           alts,
-          buildPaletteCommands({
+          englishCommands({
             photoCount: live.current.photoCount,
             onlineFeatures: live.current.onlineFeatures,
             actions: live.current.actions,
@@ -638,9 +643,9 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
           // Day 1: the field stays, so a typed command still works.
           setBubble({ kind: "error", message: voiceErrorMessage(kind, false) });
           hideLater(FIELD_IDLE_MS);
-          toast.error("Microphone blocked", {
+          toast.error(t("toast.voice.micBlocked"), {
             description:
-              "Allow the microphone from the lock icon in the address bar, then press the mic again.",
+              t("toast.voice.micBlocked.body"),
           });
           return;
         }
@@ -673,7 +678,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       startTimeout: micGranted.current,
       // The app's own words, boosted where the browser supports it (docs/19 1c).
       phrases: voiceVocabulary(
-        buildPaletteCommands({
+        englishCommands({
           photoCount: live.current.photoCount,
           onlineFeatures: live.current.onlineFeatures,
           actions: live.current.actions,

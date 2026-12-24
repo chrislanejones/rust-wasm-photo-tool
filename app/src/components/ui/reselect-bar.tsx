@@ -1,5 +1,6 @@
 import { forwardRef, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { Copy } from "lucide-react";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { ChevronGlyph, DeleteGlyph, RowAction } from "@/components/ui/row-actions";
 
@@ -125,19 +126,20 @@ export const ReselectBar = forwardRef<HTMLDivElement, ReselectBarProps>(
       tabIndex = 0,
       split = false,
       editing = false,
-      deleteLabel = "Delete",
-      duplicateLabel = "Duplicate",
+      deleteLabel,
+      duplicateLabel,
       onRename,
       onMoveUp,
       onMoveDown,
       canMoveUp = true,
       canMoveDown = true,
-      moveUpLabel = "Bring forward",
-      moveDownLabel = "Send backward",
+      moveUpLabel,
+      moveDownLabel,
       className,
     },
     ref,
   ) => {
+    const t = useT();
     const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
       if (disabled) return;
       if (e.key === "Enter" || e.key === " ") {
@@ -186,7 +188,7 @@ export const ReselectBar = forwardRef<HTMLDivElement, ReselectBarProps>(
         {index !== undefined && <span className="history-index">{index}</span>}
         <span className="large-badge">
           {label}
-          {checked && <span className="sr-only">, selected</span>}
+          {checked && <span className="sr-only">{t("commands.ui.row.selected")}</span>}
         </span>
       </>
     );
@@ -195,7 +197,7 @@ export const ReselectBar = forwardRef<HTMLDivElement, ReselectBarProps>(
         {actions}
         {onMoveUp && (
           <RowAction
-            label={`${moveUpLabel} (Shift: to front)`}
+            label={t("commands.ui.row.toFront", { move: moveUpLabel ?? t("commands.ui.row.forward") })}
             disabled={disabled || !canMoveUp}
             onClick={(e) => onMoveUp(e.shiftKey)}
           >
@@ -204,7 +206,7 @@ export const ReselectBar = forwardRef<HTMLDivElement, ReselectBarProps>(
         )}
         {onMoveDown && (
           <RowAction
-            label={`${moveDownLabel} (Shift: to back)`}
+            label={t("commands.ui.row.toBack", { move: moveDownLabel ?? t("commands.ui.row.backward") })}
             disabled={disabled || !canMoveDown}
             onClick={(e) => onMoveDown(e.shiftKey)}
           >
@@ -218,7 +220,7 @@ export const ReselectBar = forwardRef<HTMLDivElement, ReselectBarProps>(
         {onDuplicate && (
           <RowAction
             icon={Copy}
-            label={duplicateLabel}
+            label={duplicateLabel ?? t("commands.ui.row.duplicate")}
             disabled={disabled}
             onClick={onDuplicate}
           />
@@ -226,7 +228,7 @@ export const ReselectBar = forwardRef<HTMLDivElement, ReselectBarProps>(
         {onDelete && (
           <RowAction
             icon={DeleteGlyph}
-            label={deleteLabel}
+            label={deleteLabel ?? t("commands.ui.row.delete")}
             disabled={disabled}
             onClick={onDelete}
           />

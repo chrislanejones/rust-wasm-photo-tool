@@ -12988,3 +12988,19 @@ No engine, format or save change. The Review layout is session-only.
 | Docs | ADR-118 to ADR-122 accepted (#699), QC 12-20 (#700), the day logs for 12-20 to 12-22 (#710), and the design-system page's Review section |
 
 No engine or photo format change.
+
+## v10.12 Change Summary — 2026-12-24
+
+**Pick the app's language in Settings, step through the gallery with Previous and Next, and a photo added during start-up no longer wipes the saved gallery.**
+
+| Area | Change |
+| --- | --- |
+| Settings › General › Language | Match browser, English (US) or English (UK). It takes effect on Apply, sets `<html lang>`, and syncs with the account. The top bar, every Settings pane, the main dialogs and the toasts read their text from typed dictionaries (`shared/i18n`); the English wording is unchanged. Tool panels and errors built in `lib/` are still English only. Spanish and French are not offered yet (#726, ADR-125, `docs/25-Localization-Plan.md`) |
+| Synced settings | New preference `language`; `PREFS_FORMAT` 4 → 5. A rollback drill against a v10.11 build keeps every other preference and drops only `language` (#726) |
+| Gallery › Previous / Next | With two photos or more the desktop Gallery always shows a round Previous / Next pair. It takes the first place every photo in the set leaves room for (either side of the photo, under it around "5 of 9", or the count area), so stepping never moves it. A press goes through the same path as a thumbnail click; both ends stop and keep focus, and PgUp / PgDn still wrap (#724) |
+| Gallery › Full screen | The full-screen button moves to the far right of the wide Gallery, past Delete, with a four-corner icon. The docked column keeps its order (#724) |
+| Gallery › Saved list | Fixed a P0 from QC 12-23: a photo imported and saved before start-up had read the saved gallery replaced it, so the earlier session's photos were gone after a reload. A save now keeps the earlier photos, in the same transaction, until the page has reopened them or you choose Start fresh or Delete all (#732). Reopening the saved gallery also no longer replaces photos already open (#726) |
+| Tests | New: `language.spec.ts`, `gallery-photo-nav.spec.ts`, `gallery-startup-import.spec.ts`, `PhotoNav.test.tsx`, `photoNavPlacement.test.ts`, `usePhotoNavPlacement.test.tsx`, and dictionary checks that fail on a missing key, a mismatched placeholder or an American spelling with no en-GB line. `photo-switch-state` waits for the photo to paint, and `text-align` reads pixels faster (#726) |
+| Docs | ADR-125, the localization plan, 06.1 §12.15, `DESIGN.md` and the design-system page's gallery specimen |
+
+No engine or photo format change. The saved gallery's format is unchanged.

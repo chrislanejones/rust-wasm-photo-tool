@@ -25,6 +25,7 @@ import { DecodedImage } from "@/components/ui/decoded-image";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useBatchViewStore, type BatchLayout } from "@/stores/useBatchViewStore";
 import { masonryTileStyle } from "./batchLayout";
+import { t as tNow, useT } from "@/lib/i18n";
 
 interface Props {
   photos: PhotoEntry[];
@@ -51,8 +52,18 @@ const TILE_AREAS: string[] = [
 // The open photo big with tiles beside it, and staggered heights: the two
 // icons have to read apart at 16px (four equal squares did not).
 const LAYOUTS: { layout: BatchLayout; label: string; name: string; Icon: typeof LayoutDashboard }[] = [
-  { layout: "grid", label: "Grid view", name: "Grid", Icon: LayoutPanelLeft },
-  { layout: "masonry", label: "Masonry view", name: "Masonry", Icon: LayoutDashboard },
+  { layout: "grid", get label() {
+      return tNow("canvas.batch.layout.grid.title");
+    },
+    get name() {
+      return tNow("canvas.batch.layout.grid");
+    }, Icon: LayoutPanelLeft },
+  { layout: "masonry", get label() {
+      return tNow("canvas.batch.layout.masonry.title");
+    },
+    get name() {
+      return tNow("canvas.batch.layout.masonry");
+    }, Icon: LayoutDashboard },
 ];
 
 export function GridThumbnails({
@@ -60,6 +71,7 @@ export function GridThumbnails({
   activePhotoId,
   onSelectPhoto,
 }: Props) {
+  const t = useT();
   const exceptionCount = useGalleryStore(
     (s) => photos.filter((p) => s.selectedIds.has(p.id)).length,
   );
@@ -119,7 +131,7 @@ export function GridThumbnails({
         className="flex h-full w-full items-center justify-center"
         aria-label={p.name}
       >
-        <DecodedImage source={p.thumbBlob} alt={p.name} className="size-full object-contain" fallback={<span role="img" aria-label={`${p.name} could not be displayed. Select the photo to open it.`}><ImageOff aria-hidden className="size-4 text-text-muted" /></span>} />
+        <DecodedImage source={p.thumbBlob} alt={p.name} className="size-full object-contain" fallback={<span role="img" aria-label={t("canvas.batch.broken", { name: p.name })}><ImageOff aria-hidden className="size-4 text-text-muted" /></span>} />
       </button>
       <BatchCropThumbShade entry={p} isActive={false} cover={false} />
       <BatchExceptionCheckbox photoId={p.id} name={p.name} />
@@ -145,8 +157,8 @@ export function GridThumbnails({
             return tile(p, { gridArea: area });
           })}
       {anchor && photos.length > 0 && (
-        <CanvasActionBar x={anchor.x} y={anchor.y} label="Batch photos" data-testid="batch-grid-bar">
-          <div role="group" aria-label="Layout" className="flex items-center gap-0.5">
+        <CanvasActionBar x={anchor.x} y={anchor.y} label={t("canvas.batch.bar")} data-testid="batch-grid-bar">
+          <div role="group" aria-label={t("canvas.batch.layout")} className="flex items-center gap-0.5">
             {LAYOUTS.map(({ layout: l, label, name, Icon }) => (
               <CanvasActionBarButton key={l} onClick={() => setLayout(l)} pressed={layout === l} title={label}>
                 <Icon aria-hidden className="size-4" />
@@ -161,22 +173,22 @@ export function GridThumbnails({
             <CanvasActionBarButton
               onClick={() => setPage(current - 1)}
               disabled={current === 0}
-              title="Previous photos"
+              title={t("canvas.batch.previous")}
             >
               <ChevronLeft aria-hidden className="size-4" />
             </CanvasActionBarButton>
           )}
           <CanvasActionBarText>
             {pages > 1
-              ? `Page ${current + 1} of ${pages} · ${photos.length} photos`
-              : `${photos.length} photo${photos.length === 1 ? "" : "s"}`}
-            {exceptionCount > 0 ? ` · ${exceptionCount} exception${exceptionCount === 1 ? "" : "s"}` : ""}
+              ? t("canvas.batch.page", { page: current + 1, pages, count: photos.length })
+              : t("canvas.batch.photos", { count: photos.length })}
+            {exceptionCount > 0 ? ` · ${t("canvas.batch.exceptions", { count: exceptionCount })}` : ""}
           </CanvasActionBarText>
           {!masonry && (
             <CanvasActionBarButton
               onClick={() => setPage(current + 1)}
               disabled={current >= pages - 1}
-              title="Next photos"
+              title={t("canvas.batch.next")}
             >
               <ChevronRight aria-hidden className="size-4" />
             </CanvasActionBarButton>

@@ -8,8 +8,10 @@ import { useUIStore } from "@/stores/useUIStore";
 import { StatusMark } from "@/components/ui/status-mark";
 import { useDelayedFlag, usePhotoSwitching } from "@/hooks/usePhotoSwitching";
 import { useGalleryStore } from "@/stores/useGalleryStore";
+import { useT } from "@/lib/i18n";
 
 export function SwitchLoadingVeil() {
+  const t = useT();
   const show = useDelayedFlag(usePhotoSwitching(), 150);
   const error = useUIStore((s) => s.photoSwitchError);
   const name = useGalleryStore(
@@ -30,7 +32,7 @@ export function SwitchLoadingVeil() {
         className="flex items-center gap-2 rounded-md border border-border bg-bg-elevated px-3 py-1.5 text-xs text-text-primary shadow-lg"
       >
         <StatusMark kind={error ? "failed" : "working"} />
-        {error ?? `Loading ${name}`}
+        {error ?? t("canvas.switch.loading", { name })}
       </span>
     </div>
   );

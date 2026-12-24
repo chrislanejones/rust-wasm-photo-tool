@@ -17,6 +17,8 @@ import type { SelectionCombineMode } from "@/lib/selectionBool";
 import { describeCoverage } from "@/lib/selectionCoverage";
 import { useToolStore } from "@/stores/useToolStore";
 import type { ReselectObject } from "./ReviewPanel";
+import { t, useT } from "@/lib/i18n";
+import { RichText } from "@/components/ui/rich-text";
 
 /* ── Combine ───────────────────────────────────────────────────────────────
    MOVED HERE FROM THE SELECT PANEL (SelectSettings.tsx, where it was the
@@ -42,19 +44,45 @@ const COMBINE_OPTIONS = [
   // "New selection", not "New": the top bar already has a "New" (a new
   // image), and two buttons with one name that do unrelated things is what a
   // screen reader user would hear side by side.
-  { id: "new", label: "New selection", icon: Square, title: "Each selection replaces the last" },
-  { id: "add", label: "Add", icon: SquaresUnite, title: "Add to the selection (or hold Shift)" },
+  {
+    id: "new",
+    get label() {
+      return t("canvas.combine.new");
+    },
+    icon: Square,
+    get title() {
+      return t("canvas.combine.new.title");
+    },
+  },
+  {
+    id: "add",
+    get label() {
+      return t("canvas.combine.add");
+    },
+    icon: SquaresUnite,
+    get title() {
+      return t("canvas.combine.add.title");
+    },
+  },
   {
     id: "subtract",
-    label: "Subtract",
+    get label() {
+      return t("canvas.combine.subtract");
+    },
     icon: SquaresSubtract,
-    title: "Take away from the selection (or hold Alt)",
+    get title() {
+      return t("canvas.combine.subtract.title");
+    },
   },
   {
     id: "intersect",
-    label: "Intersect",
+    get label() {
+      return t("canvas.combine.intersect");
+    },
     icon: SquaresIntersect,
-    title: "Keep only where the two overlap",
+    get title() {
+      return t("canvas.combine.intersect.title");
+    },
   },
 ] as const;
 
@@ -62,21 +90,22 @@ const COMBINE_OPTIONS = [
  *  The mode names the CONTROL ("Subtract"); a row has to name the OUTCOME for
  *  this object, because the row is the thing being clicked and the strip is
  *  four icons away. */
-function combineRowTitle(mode: SelectionCombineMode, label: string): string {
+function combineRowTitle(mode: SelectionCombineMode, object: string): string {
   switch (mode) {
     case 1:
-      return `Add ${label} to the selection`;
+      return t("canvas.combine.row.add", { object });
     case 2:
-      return `Subtract ${label} from the selection`;
+      return t("canvas.combine.row.subtract", { object });
     case 3:
-      return `Keep only where the selection overlaps ${label}`;
+      return t("canvas.combine.row.intersect", { object });
     default:
-      return `Select ${label} — replacing the current selection`;
+      return t("canvas.combine.row.new", { object });
   }
 }
 
 /** The section head's extras: the chosen mode's name and the explainer. */
 export function CombineActions() {
+  const t = useT();
   const combine = useToolStore((s) => s.selectionCombine);
   return (
     <>
@@ -86,20 +115,12 @@ export function CombineActions() {
           mode is to decode four near-identical square glyphs. */}
       <span className="combine-active">{COMBINE_OPTIONS[combine]?.label}</span>
       <InfoTooltip
-        label="Combine"
+        label={t("canvas.combine.title")}
         info={
-          <>
-            How the next region meets the selection you have. It
-            applies to every selection gesture — wand, lasso, marquee
-            — and to the objects listed below: click one to combine
-            the area it covers. Holding <Kbd>{shortcutLabel("Shift")}</Kbd> adds and{" "}
-            <Kbd>{shortcutLabel("Alt")}</Kbd> subtracts for one gesture, whatever is
-            chosen here. An object contributes its box, or its
-            ellipse for a circle, not its outline. The marching ants show
-            the result on the canvas whatever tool you hold, and what
-            you build here is what Select → Delete / Copy / Cut and
-            Layer Settings → Add mask all act on.
-          </>
+          <RichText
+            text={t("canvas.combine.info", { shift: shortcutLabel("Shift"), alt: shortcutLabel("Alt") })}
+            tags={{ kbd: (key) => <Kbd>{key}</Kbd> }}
+          />
         }
       />
     </>
@@ -108,6 +129,7 @@ export function CombineActions() {
 
 /** The mode strip, its coverage readout and the object rows. */
 export function CombineBody({ objects }: { objects: readonly ReselectObject[] }) {
+  const t = useT();
   // Read straight from the store rather than threaded as props: the field is
   // the same one every gesture path already reads (`selectionCombine`), and
   // routing it through AppShell would add two props and a second copy of the
@@ -125,7 +147,7 @@ export function CombineBody({ objects }: { objects: readonly ReselectObject[] })
       <div className="combine-mode">
         <ToolButtonGroup<CombineId>
           segmented
-          aria-label="Combine mode"
+          aria-label={t("canvas.combine.mode")}
           value={COMBINE_IDS[combine]}
           onChange={(id) => setCombine(COMBINE_IDS.indexOf(id) as SelectionCombineMode)}
           options={COMBINE_OPTIONS}
@@ -151,7 +173,7 @@ export function CombineBody({ objects }: { objects: readonly ReselectObject[] })
           aria-live="polite"
           data-testid="combine-coverage"
         >
-          {coverage ? describeCoverage(coverage) : "Nothing selected"}
+          {coverage ? describeCoverage(coverage) : t("canvas.combine.nothing")}
         </p>
       </div>
       {/* The same rows as Reselect, with one job instead of five: a click
@@ -166,12 +188,12 @@ export function CombineBody({ objects }: { objects: readonly ReselectObject[] })
       <div
         className="history-list reselect-list"
         role="group"
-        aria-label="Combine an object into the selection"
+        aria-label={t("canvas.combine.objects")}
       >
         {objects.length === 0 && (
           <div className="history-empty">
             <span className="large-badge">
-              Add text or a shape to combine the area it covers
+              {t("canvas.combine.empty")}
             </span>
           </div>
         )}

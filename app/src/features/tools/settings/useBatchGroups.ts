@@ -24,10 +24,3 @@ export function useBatchGroups(photos: PhotoEntry[], activePhotoId: string | nul
   const group: BatchGroup = hasExceptions ? stored : "main";
   return { exceptionIds, groups, hasExceptions, group, stored, setGroup, activeGroup };
 }
-
-/** "All Images" while a group is the whole gallery, else the count — so a
- *  Batch button never claims All while the Exceptions are left out. */
-export function useWhoLabel() {
-  const total = useGalleryStore((s) => s.photos.length);
-  return (n: number) => (n === total ? "All Images" : `${n} Image${n === 1 ? "" : "s"}`);
-}

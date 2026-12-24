@@ -41,12 +41,14 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { NumberField } from "@/components/ui/number-field";
 import { PaneHeading } from "@/components/ui/pane-heading";
 import { RowAction } from "@/components/ui/row-actions";
+import { RichText } from "@/components/ui/rich-text";
 import { ErrorNote } from "@/components/ui/status-note";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/sonner";
 import { shareUrlFor } from "@/hooks/useShare";
 import { useShareTrash } from "@/hooks/useShareTrash";
 import { ShareTrash } from "@/components/ShareTrash";
+import { formatDate, formatNumber, t, useT, type MessageKey } from "@/lib/i18n";
 import { FIELD_NUMERIC } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
@@ -54,18 +56,17 @@ type SharedLink = FunctionReturnType<typeof api.shares.listMine>[number];
 type Status = SharedLink["status"];
 
 /** Dates a person reads are MM-DD-YYYY (house rule). */
-const dateFmt = new Intl.DateTimeFormat("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
-const formatDate = (ms: number) => dateFmt.format(new Date(ms));
+const shortDate = (ms: number) => formatDate(ms, { month: "2-digit", day: "2-digit", year: "numeric" });
 
 /** Coarse, like SyncPane's — "3m ago" is the reassurance. */
-function agoText(at: number, now: number): string {
+function openedText(at: number, now: number): string {
   const ms = Math.max(0, now - at);
-  if (ms < 60_000) return "just now";
-  const mins = Math.floor(ms / 60_000);
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
+  if (ms < 60_000) return t("account.shared.link.openedNow");
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes < 60) return t("account.shared.link.openedMinutes", { minutes });
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return t("account.shared.link.openedHours", { hours });
+  return t("account.shared.link.openedDays", { days: Math.floor(hours / 24) });
 }
 
 /** `<input type="date">` speaks ISO (a spec date); this turns a local ms into
@@ -83,23 +84,25 @@ function fromDateInput(value: string): number | null {
   return new Date(y, m - 1, d).getTime();
 }
 
-const STATUS: Record<Status, { label: string; className: string }> = {
-  live: { label: "Live", className: "border-success/20 bg-success/10 text-success" },
-  paused: { label: "Paused", className: "border-border bg-bg-elevated text-text-muted" },
-  views: { label: "Hit its view limit", className: "border-warning/20 bg-warning/10 text-warning" },
-  expired: { label: "Expired", className: "border-warning/20 bg-warning/10 text-warning" },
-};
+const STATUS = {
+  live: { label: "account.shared.status.live", className: "border-success/20 bg-success/10 text-success" },
+  paused: { label: "account.shared.status.paused", className: "border-border bg-bg-elevated text-text-muted" },
+  views: { label: "account.shared.status.views", className: "border-warning/20 bg-warning/10 text-warning" },
+  expired: { label: "account.shared.status.expired", className: "border-warning/20 bg-warning/10 text-warning" },
+} as const satisfies Record<Status, { label: MessageKey; className: string }>;
 
 function StatusBadge({ status }: { status: Status }) {
+  const t = useT();
   const s = STATUS[status];
   return (
     <span className={cn("rounded-full border px-2 py-0.5 text-2xs font-semibold", s.className)}>
-      {s.label}
+      {t(s.label)}
     </span>
   );
 }
 
 function LinkCard({ link, now }: { link: SharedLink; now: number }) {
+  const t = useT();
   const setLimits = useMutation(api.shares.setLimits);
   const pause = useMutation(api.shares.pause);
   const resume = useMutation(api.shares.resume);
@@ -143,13 +146,13 @@ function LinkCard({ link, now }: { link: SharedLink; now: number }) {
     const url = shareUrlFor(link.token);
     try {
       await navigator.clipboard.writeText(url);
-      toast.success("Share link copied to clipboard");
+      toast.success(t("account.shared.toast.copied"));
     } catch {
       toast.info(url);
     }
   };
 
-  const title = link.title ?? "Untitled";
+  const title = link.title ?? t("account.shared.untitled");
   const paused = link.pausedAt !== null;
   const hasImage = link.imageUrl !== null;
 
@@ -161,10 +164,10 @@ function LinkCard({ link, now }: { link: SharedLink; now: number }) {
             box says so with an icon; an empty box read as a stray square. */}
         <div
           className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-bg-primary"
-          title={hasImage ? undefined : "Preview unavailable"}
+          title={hasImage ? undefined : t("account.shared.link.noPreview")}
         >
           {hasImage ? (
-            <DecodedImage source={link.imageUrl!} alt="" loading="lazy" fallback={<span role="img" aria-label="Preview unavailable. Open the shared link to try the image."><ImageOff aria-hidden className="size-4 text-text-muted" /></span>} />
+            <DecodedImage source={link.imageUrl!} alt="" loading="lazy" fallback={<span role="img" aria-label={t("account.shared.link.noPreviewHint")}><ImageOff aria-hidden className="size-4 text-text-muted" /></span>} />
           ) : (
             <ImageOff aria-hidden className="size-4 text-text-muted" />
           )}
@@ -175,40 +178,50 @@ function LinkCard({ link, now }: { link: SharedLink; now: number }) {
             <StatusBadge status={link.status} />
           </div>
           <p className="truncate text-2xs text-text-muted">
-            <span className="font-semibold tabular-nums text-text-secondary">
-              {link.views.toLocaleString("en-US")}
-            </span>
-            {link.maxViews !== null && ` of ${link.maxViews.toLocaleString("en-US")}`}{" "}
-            {link.views === 1 && link.maxViews === null ? "view" : "views"}
-            {link.lastViewedAt !== null && ` · last opened ${agoText(link.lastViewedAt, now)}`}
+            <RichText
+              text={
+                link.maxViews === null
+                  ? t("account.shared.link.views", { count: link.views, shown: formatNumber(link.views) })
+                  : t("account.shared.link.viewsOfMax", {
+                      shown: formatNumber(link.views),
+                      max: formatNumber(link.maxViews),
+                    })
+              }
+              tags={{
+                b: (views) => <span className="font-semibold tabular-nums text-text-secondary">{views}</span>,
+              }}
+            />
+            {link.lastViewedAt !== null && ` · ${openedText(link.lastViewedAt, now)}`}
             {link.expiresAt !== null &&
-              ` · ${link.status === "expired" ? "expired" : "stops"} ${formatDate(link.expiresAt)}`}
-            {` · made ${formatDate(link.createdAt)}`}
+              ` · ${t(link.status === "expired" ? "account.shared.link.expired" : "account.shared.link.stops", {
+                date: shortDate(link.expiresAt),
+              })}`}
+            {` · ${t("account.shared.link.made", { date: shortDate(link.createdAt) })}`}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <RowAction icon={Link2} label={`Copy link to ${title}`} onClick={() => void copy()} />
+          <RowAction icon={Link2} label={t("account.shared.link.copy", { name: title })} onClick={() => void copy()} />
           <RowAction
             icon={paused ? Play : Pause}
-            label={paused ? `Resume ${title}` : `Pause ${title}`}
+            label={t(paused ? "account.shared.link.resume" : "account.shared.link.pause", { name: title })}
             disabled={busy !== null}
             onClick={() =>
               void run(
                 "pause",
                 () => (paused ? resume({ token: link.token }) : pause({ token: link.token })),
-                paused ? "Link is live again" : "Link paused",
+                t(paused ? "account.shared.toast.resumed" : "account.shared.toast.paused"),
               )
             }
           />
           <RowAction
             icon={Timer}
-            label={`Limits for ${title}`}
+            label={t("account.shared.link.limits", { name: title })}
             pressed={limitsOpen}
             onClick={() => setLimitsOpen((o) => !o)}
           />
           <RowAction
             icon={Trash2}
-            label={`Delete ${title}`}
+            label={t("account.shared.link.delete", { name: title })}
             disabled={busy !== null}
             onClick={() => setConfirmDelete(true)}
           />
@@ -219,16 +232,16 @@ function LinkCard({ link, now }: { link: SharedLink; now: number }) {
         <div className="mt-2.5 space-y-1.5 border-t border-border pt-2.5">
           <div className="flex flex-wrap items-end gap-2">
             <NumberField
-              label="Stop after views"
+              label={t("account.shared.limits.views")}
               min={1}
               step={1}
-              placeholder="No limit"
+              placeholder={t("account.shared.limits.none")}
               value={maxViews}
               onChange={(e) => setMaxViews(e.target.value)}
               className="max-w-[9rem]"
             />
             <label className="flex flex-1 flex-col gap-0.5">
-              <span className="text-xs text-text-secondary">Stop on</span>
+              <span className="text-xs text-text-secondary">{t("account.shared.limits.date")}</span>
               <input
                 type="date"
                 className={FIELD_NUMERIC}
@@ -242,16 +255,16 @@ function LinkCard({ link, now }: { link: SharedLink; now: number }) {
                 void run(
                   "limits",
                   () => setLimits({ token: link.token, maxViews: draftMax, expiresAt: draftExpires }),
-                  "Limits saved",
+                  t("account.shared.toast.limitsSaved"),
                 )
               }
             >
-              {busy === "limits" ? "Saving…" : "Save limits"}
+              {t(busy === "limits" ? "account.shared.limits.saving" : "account.shared.limits.save")}
             </Button>
           </div>
-          {!draftValid && <ErrorNote polite>The view limit has to be a whole number, 1 or more.</ErrorNote>}
+          {!draftValid && <ErrorNote polite>{t("account.shared.limits.invalid")}</ErrorNote>}
           <p className="text-2xs text-text-muted">
-            Reaching either limit pauses the link. Raise it and the link works again.
+            {t("account.shared.limits.hint")}
           </p>
         </div>
       )}
@@ -259,27 +272,26 @@ function LinkCard({ link, now }: { link: SharedLink; now: number }) {
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title={trashOn ? "Move this share link to the trash?" : "Delete this share link?"}
-        cancelLabel="Cancel"
-        confirmLabel={trashOn ? "Move to trash" : "Delete"}
+        title={t(trashOn ? "account.shared.confirm.trashTitle" : "account.shared.confirm.deleteTitle")}
+        cancelLabel={t("account.shared.confirm.cancel")}
+        confirmLabel={t(trashOn ? "account.shared.confirm.trash" : "account.shared.confirm.delete")}
         confirmIcon={Trash2}
         tone="destructive"
         overModal
         onConfirm={() => {
           setConfirmDelete(false);
-          if (trashOn) void run("delete", () => moveToTrash({ token: link.token }), "Moved to the trash");
-          else void run("delete", () => remove({ token: link.token }), "Share link deleted");
+          if (trashOn) void run("delete", () => moveToTrash({ token: link.token }), t("account.shared.toast.trashed"));
+          else void run("delete", () => remove({ token: link.token }), t("account.shared.toast.deleted"));
         }}
       >
-        {trashOn
-          ? "The link stops working for everyone right away. You can restore it from the Trash below until it is removed for good; until then it still counts toward your storage. Your own copy in the editor is not touched."
-          : "The link stops working for everyone and the shared image is deleted. Your own copy in the editor is not touched. This cannot be undone."}
+        {t(trashOn ? "account.shared.confirm.trashBody" : "account.shared.confirm.deleteBody")}
       </ConfirmDialog>
     </li>
   );
 }
 
 export function SharedPane() {
+  const t = useT();
   const { isAuthenticated, isLoading } = useConvexAuth();
   const trashOn = useShareTrash();
   const links = useQuery(api.shares.listMine, isAuthenticated ? {} : "skip");
@@ -300,15 +312,11 @@ export function SharedPane() {
 
   return (
     <div className="space-y-4">
-      <PaneHeading title="Shared">
-        Every share link you have made, and how often each has been opened. A link can stop by
-        itself after a number of views or on a date. Stopping keeps the image, so you can turn the
-        link back on. Deleting does not.
-      </PaneHeading>
+      <PaneHeading title={t("account.shared.title")}>{t("account.shared.body")}</PaneHeading>
 
       {!isAuthenticated ? (
         <p className="text-xs text-text-muted">
-          {isLoading ? "Connecting to your account…" : "Sign in to see your share links."}
+          {t(isLoading ? "account.shared.connecting" : "account.shared.signIn")}
         </p>
       ) : links === undefined ? (
         // Rows in the list's own frame while Convex answers, so the pane does
@@ -316,7 +324,7 @@ export function SharedPane() {
         // the bars inside are decorative.
         <ul
           aria-busy="true"
-          aria-label="Loading your share links"
+          aria-label={t("account.shared.loading")}
           className="divide-y divide-border rounded-lg border border-border bg-bg-elevated"
         >
           {[0, 1, 2].map((i) => (
@@ -328,15 +336,18 @@ export function SharedPane() {
         </ul>
       ) : links.length === 0 ? (
         <p className="text-xs text-text-muted">
-          No share links yet. Export › Share link makes one and copies it.
+          {t("account.shared.empty")}
         </p>
       ) : (
         <>
           <p className="text-xs text-text-muted">
-            {links.length.toLocaleString("en-US")} {links.length === 1 ? "link" : "links"} ·{" "}
-            {totalViews.toLocaleString("en-US")} {totalViews === 1 ? "view" : "views"} in all
+            {t("account.shared.total.links", { count: links.length, shown: formatNumber(links.length) })} ·{" "}
+            {t("account.shared.total.views", { count: totalViews, shown: formatNumber(totalViews) })}
             {mostViewed && mostViewed.views > 0 && links.length > 1 && (
-              <> · most opened: {mostViewed.title ?? "Untitled"}</>
+              <>
+                {" · "}
+                {t("account.shared.total.mostOpened", { name: mostViewed.title ?? t("account.shared.untitled") })}
+              </>
             )}
           </p>
           <ul className="divide-y divide-border rounded-lg border border-border bg-bg-elevated">

@@ -1,9 +1,12 @@
-import type { ReactNode } from "react";
-import { Link } from "react-router";
 import ClosingAsk from "../components/ClosingAsk";
 import NajiArabic from "../components/NajiArabic";
 import { PEOPLE, type Person } from "../data/people";
-import { EDITOR_URL, external } from "../config";
+import { external } from "../config";
+import { about } from "../i18n/en-US/about";
+import { site } from "../i18n/en-US/site";
+import { Link, editorUrl } from "../i18n/Link";
+import Rich from "../i18n/Rich";
+import { words } from "../i18n/words";
 
 /* /about — who builds this, and the horse it is named after.
  *
@@ -17,22 +20,6 @@ import { EDITOR_URL, external } from "../config";
 
 /** Each print leans a little, alternating, like snapshots pinned to a board. */
 const TILT = ["-3deg", "2.5deg"];
-
-/** Turn each `inlineLinks` phrase in a paragraph into an off-site anchor. */
-function withLinks(text: string, links: Person["inlineLinks"]): ReactNode {
-  const link = links?.find((l) => text.includes(l.text));
-  if (!link) return text;
-  const at = text.indexOf(link.text);
-  return (
-    <>
-      {text.slice(0, at)}
-      <a href={link.href} {...external}>
-        {link.text}
-      </a>
-      {text.slice(at + link.text.length)}
-    </>
-  );
-}
 
 function Name({ person }: { person: Person }) {
   return (
@@ -77,7 +64,18 @@ function PersonSection({ person, index }: { person: Person; index: number }) {
           <Name person={person} />
         </h2>
         {person.bio.map((para) => (
-          <p key={para}>{withLinks(para, person.inlineLinks)}</p>
+          <p key={para}>
+            <Rich
+              text={para}
+              tags={{
+                a: (s) => (
+                  <a href={person.bioLink} {...external}>
+                    {s}
+                  </a>
+                ),
+              }}
+            />
+          </p>
         ))}
         {person.links && (
           <ul className="ab-links">
@@ -102,6 +100,7 @@ function PersonSection({ person, index }: { person: Person; index: number }) {
 }
 
 export default function About() {
+  const t = words(about);
   return (
     <>
       <header
@@ -116,15 +115,11 @@ export default function About() {
         }}
       >
         <div style={{ flex: "1 1 30rem", minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--space-sm)" }}>
-          <p className="ab-eyebrow">About &middot; one person, one horse</p>
-          <h1 className="ih-h1 ab-h1">Named after a horse. The horse is real.</h1>
+          <p className="ab-eyebrow">{t("eyebrow")}</p>
+          <h1 className="ih-h1 ab-h1">{t("heading")}</h1>
         </div>
         <p className="ab-lede">
-          Image Horse is one person&rsquo;s project. It started as a way to crop and compress a photo
-          without handing it to somebody else&rsquo;s server, and the browser turned out to be capable
-          of far more than that. The idea hasn&rsquo;t changed: editing that is simple enough to start in
-          a tab and private enough to keep your pictures on your own device while you work.{" "}
-          <a href={EDITOR_URL}>Try it in the editor</a>
+          <Rich text={t("lede")} tags={{ a: (s) => <a href={editorUrl()}>{s}</a> }} />
         </p>
       </header>
 
@@ -133,11 +128,11 @@ export default function About() {
       ))}
 
       <ClosingAsk
-        line="The editor is free and needs no account."
-        sub="It runs on your own machine. Nothing you open is uploaded to edit it."
+        line={t("closing.line")}
+        sub={t("closing.sub")}
       >
-        <a className="cta cta--ink cta--lg" href={EDITOR_URL}>
-          Open the editor
+        <a className="cta cta--ink cta--lg" href={editorUrl()}>
+          {words(site)("editor.open")}
         </a>
       </ClosingAsk>
     </>

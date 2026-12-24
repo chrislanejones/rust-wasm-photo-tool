@@ -1,3 +1,4 @@
+import { useT } from "@/lib/i18n";
 import { FIELD_BASE_GROUP } from "@/lib/styles";
 
 interface Props {
@@ -16,10 +17,11 @@ interface Props {
  *  Selected image: on All images each file keeps its own name, and the
  *  recipe's Naming line says so (Chris, 11-24-2026: no grayed-out field). */
 export function ExportFileNameField({ value, defaultStem, onChange, ext, onSubmit }: Props) {
+  const t = useT();
   return (
     <div className="space-y-2">
       <label htmlFor="export-file-name" className="text-xs font-semibold text-text-muted">
-        File Name
+        {t("download.fileName")}
       </label>
       {/* One box: the name, then its extension as a fixed suffix inside the
           same border, so the two read as one file name. */}

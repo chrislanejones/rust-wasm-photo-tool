@@ -43,7 +43,9 @@ export const DIAGRAM_SHAPE_GROUPS = (["Flowchart", "Basic", "Block arrows"] as c
     group,
     options: DIAGRAM_SHAPES.filter((d) => d.group === group).map((d) => ({
       id: d.id,
-      label: d.label,
+      get label() {
+        return d.label;
+      },
       icon: iconFor(d.id, d.kind),
     })),
   }),

@@ -42,17 +42,20 @@ import { usePanelFrame } from "@/components/ui/panel-density";
 import { useCornerFocusStore } from "@/stores/useCornerFocusStore";
 import { canonicalCornerRadii, cornerCount } from "@/lib/shapeSloppiness";
 import type { ToolSettings } from "@/lib/types";
+import { t, useT } from "@/lib/i18n";
 
 /** Corner radius presets, px — numbers variant like Points. Square, a soft
  *  round, a card, and a pill on most shapes (the engine clamps to what fits). */
 const CORNER_RADIUS_PRESETS = [0, 8, 24, 64] as const;
 
 /** Each shape's corners, in `cornerRadii` order (shapeSloppiness.ts). */
-const CORNER_NAMES: Record<string, readonly string[]> = {
-  rect: ["Top Left", "Top Right", "Bottom Right", "Bottom Left"],
-  diamond: ["Top", "Right", "Bottom", "Left"],
-  triangle: ["Top", "Bottom Right", "Bottom Left"],
-};
+const CORNER_NAMES = {
+  rect: ["tools.corner.topLeft", "tools.corner.topRight", "tools.corner.bottomRight", "tools.corner.bottomLeft"],
+  diamond: ["tools.corner.top", "tools.corner.right", "tools.corner.bottom", "tools.corner.left"],
+  triangle: ["tools.corner.top", "tools.corner.bottomRight", "tools.corner.bottomLeft"],
+} as const;
+const cornerNames = (shape: string): string[] =>
+  shape in CORNER_NAMES ? CORNER_NAMES[shape as keyof typeof CORNER_NAMES].map((key) => t(key)) : [];
 
 /** A 16 px outline of the shape with a dot on each of `lit` vertices. */
 const VERTICES: Record<string, readonly [number, number][]> = {
@@ -79,9 +82,6 @@ function CornerGlyph({ shape, lit }: { shape: string; lit: readonly number[] }) 
     </svg>
   );
 }
-
-const ALT_HINT_ALL = "Hold Alt (⌥) to round one corner at a time";
-const ALT_HINT_ONE = "Hold Alt (⌥) and pick All to round every corner again";
 
 interface ShapeProps {
   variant?: "shape";
@@ -111,15 +111,18 @@ export function CornerRadiusControl(props: CornerRadiusControlProps) {
 const BOX_CORNER_RADII = [0, 16, 64, 999] as const;
 /** The Pill sentinel (the engine clamps it to half the shorter side). */
 const PILL = 999;
-const boxName = (r: number) => (r <= 0 ? "Square" : r >= PILL ? "Pill" : r <= 16 ? "Rounded" : "Round");
+const boxName = (r: number) =>
+  t(r <= 0 ? "tools.corner.square" : r >= PILL ? "tools.corner.pill" : r <= 16 ? "tools.corner.rounded" : "tools.corner.round");
 
-function BoxCornerRadius({ value, onChange, label = "Corner Radius" }: BoxProps) {
+function BoxCornerRadius({ value, onChange, label: ownLabel }: BoxProps) {
+  const t = useT();
+  const label = ownLabel ?? t("tools.corner.label");
   const pill = value >= PILL;
   return (
     <SizeSlider
       layout="inline"
       // The label names the pill; the range keeps one name throughout.
-      label={pill ? `${label} · Pill` : label}
+      label={pill ? t("tools.corner.labelPill", { label }) : label}
       name={label}
       value={Math.max(0, value)}
       min={0}
@@ -130,7 +133,7 @@ function BoxCornerRadius({ value, onChange, label = "Corner Radius" }: BoxProps)
       unit="px"
       renderPreset={(r) => (
         <span className="font-mono text-xs text-theme-foreground" title={boxName(r)}>
-          {r === 999 ? "Pill" : r}
+          {r === 999 ? t("tools.corner.pill") : r}
         </span>
       )}
       edited={{ isEdited: value > 0, onReset: () => onChange(0), dot: false }}
@@ -139,9 +142,10 @@ function BoxCornerRadius({ value, onChange, label = "Corner Radius" }: BoxProps)
 }
 
 function ShapeCornerRadius({ shape, settings, onChange }: ShapeProps) {
+  const t = useT();
   const radii = canonicalCornerRadii(shape, settings.cornerRadii);
   const cornersUsed = cornerCount(shape);
-  const names = CORNER_NAMES[shape] ?? [];
+  const names = cornerNames(shape);
   const perCorner = cornersUsed > 1 && names.length === cornersUsed;
 
   const stored = useCornerFocusStore((s) => s.corner);
@@ -180,7 +184,7 @@ function ShapeCornerRadius({ shape, settings, onChange }: ShapeProps) {
   const frame = usePanelFrame();
   const framed = frame != null;
   const oneLine = framed && frame !== "comfortable";
-  const fullLabel = corner !== null ? `Corner Radius · ${names[corner]}` : "Corner Radius";
+  const fullLabel = corner !== null ? t("tools.corner.labelOne", { corner: names[corner] }) : t("tools.corner.label");
 
   const used = radii.slice(0, cornersUsed);
   const mixed = used.some((r) => r !== used[0]);
@@ -205,19 +209,23 @@ function ShapeCornerRadius({ shape, settings, onChange }: ShapeProps) {
   const tiles = alt ? (
     <div
       {...radio.groupProps}
-      aria-label="Corner"
+      aria-label={t("tools.corner.group")}
       className={`grid gap-1.5 ${cornersUsed === 4 ? "grid-cols-5" : "grid-cols-4"}`}
     >
       {ids.map((id, i) => {
         const all = id === "all";
-        const name = all ? "All corners" : names[i - 1];
-        const shown = all ? (mixed ? "Mixed" : String(used[0])) : String(radii[i - 1]);
+        const name = all ? t("tools.corner.allCorners") : names[i - 1];
+        const radius = all ? used[0] : radii[i - 1];
         return (
           <ToolButton
             key={id}
             {...radio.itemProps(i)}
             active={all ? corner === null : corner === i - 1}
-            aria-label={`${name}, ${shown === "Mixed" ? "mixed" : `${shown} px`}`}
+            aria-label={
+              all && mixed
+                ? t("tools.corner.tileMixed", { corner: name })
+                : t("tools.corner.tile", { corner: name, radius })
+            }
             title={name}
             onClick={() => pick(all ? null : i - 1)}
             className="flex-col gap-1 px-0 py-1.5"
@@ -226,7 +234,7 @@ function ShapeCornerRadius({ shape, settings, onChange }: ShapeProps) {
               shape={shape}
               lit={all ? names.map((_, k) => k) : [i - 1]}
             />
-            <span className="font-mono text-2xs font-normal">{all ? "All" : shown}</span>
+            <span className="font-mono text-2xs font-normal">{all ? t("tools.corner.all") : radius}</span>
           </ToolButton>
         );
       })}
@@ -249,11 +257,11 @@ function ShapeCornerRadius({ shape, settings, onChange }: ShapeProps) {
       {(alt || corner !== null) && <ModeRing inset={6} radius={10} thickness={2} />}
       <SizeSlider
         layout={framed ? "inline" : "stacked"}
-        label={oneLine ? "Corner Radius" : fullLabel}
+        label={oneLine ? t("tools.corner.label") : fullLabel}
         name={fullLabel}
         value={value}
-        valueDisplay={corner === null && mixed ? "Mixed" : undefined}
-        valueHint={perCorner ? (corner !== null ? ALT_HINT_ONE : ALT_HINT_ALL) : undefined}
+        valueDisplay={corner === null && mixed ? t("tools.corner.mixed") : undefined}
+        valueHint={perCorner ? (corner !== null ? t("tools.corner.hintOne") : t("tools.corner.hintAll")) : undefined}
         onChange={set}
         presets={CORNER_RADIUS_PRESETS}
         presetsSlot={oneLine ? undefined : tiles}
@@ -291,11 +299,11 @@ function ShapeCornerRadius({ shape, settings, onChange }: ShapeProps) {
             // picked, its name (axe label-content-name-mismatch).
             aria-label={
               corner !== null
-                ? `Corner Radius: ${names[corner]}, one corner at a time. ${ALT_HINT_ONE}, or click here.`
-                : `Corner Radius: one corner at a time. ${ALT_HINT_ALL}, or click here.`
+                ? t("tools.corner.pickedName", { corner: names[corner] })
+                : t("tools.corner.oneName")
             }
           >
-            {corner !== null ? names[corner] : "One corner"}
+            {corner !== null ? names[corner] : t("tools.corner.one")}
           </RowModeButton>
         </RowModes>
       )}

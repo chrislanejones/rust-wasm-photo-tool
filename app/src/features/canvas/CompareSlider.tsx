@@ -10,6 +10,7 @@ import { usePhotoBounds } from "@/hooks/usePhotoBounds";
 import { COMPARE_LABEL_ROOM, comparePhotoRect } from "@/lib/comparePhotoRect";
 import { CompareDividerChrome } from "./CompareDividerChrome";
 import type { ImageHorseTool } from "stamp_tool";
+import { useT } from "@/lib/i18n";
 
 interface CompareSliderProps {
   /** The canvas element rendering the current edited image — we mirror its bounding box. */
@@ -39,6 +40,7 @@ const NO_TOOL: MutableRefObject<ImageHorseTool | null> = { current: null };
  * read twice — see the label block.
  */
 export function CompareSlider({ canvasEl, toolRef, revision, source }: CompareSliderProps) {
+  const t = useT();
   // The "before" original URL + whether compare is on now come from the UI store
   // (were prop-drilled AppShell → CanvasArea → here before stage 1).
   const storeUrl = useUIStore((s) => s.originalUrl);
@@ -162,7 +164,7 @@ export function CompareSlider({ canvasEl, toolRef, revision, source }: CompareSl
             style={{ opacity: originalRoom ? 1 : 0 }}
           >
             <ImageOff className="size-4" aria-hidden />
-            Original unavailable
+            {t("canvas.compare.unavailable")}
           </p>
         </div>
       ) : (
@@ -174,7 +176,7 @@ export function CompareSlider({ canvasEl, toolRef, revision, source }: CompareSl
             style={{ clipPath: `inset(0 ${100 - clipPercent}% 0 0)` }}
           />
           <span role="status" className="sr-only">
-            Loading the original photo
+            {t("canvas.compare.loading")}
           </span>
         </>
       )}
@@ -182,8 +184,8 @@ export function CompareSlider({ canvasEl, toolRef, revision, source }: CompareSl
       <CompareDividerChrome
         position={position}
         width={rect.width}
-        left={source?.left ?? "Original"}
-        right={source?.right ?? "Edited"}
+        left={source?.left ?? t("canvas.compare.original")}
+        right={source?.right ?? t("canvas.compare.edited")}
       />
     </div>
   );

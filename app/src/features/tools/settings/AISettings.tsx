@@ -14,8 +14,10 @@
 // the surface moved. This panel keeps the controls (brush size, undo, clear,
 // cancel, confirm) and the store holds the paint.
 import { toast } from "@/components/ui/sonner";
+import { useT, type MessageKey } from "@/lib/i18n";
+import { RichText } from "@/components/ui/rich-text";
 import { useEffect, useRef, useState } from "react";
-import { Scissors, Eraser, BroomSparkles, Trash2, Undo2 } from "lucide-react";
+import { Scissors, Eraser, BroomSparkles, Undo2 } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import { StabilizerRow } from "./StabilizerRow";
@@ -58,45 +60,14 @@ type LiveType = "rembg" | "inpaint";
 // This array outlived the hoist: the TILES it fed now render in the header
 // (SubtoolRow, via toolModes.ts LEGACY_SUBMODES.ai), but the per-mode
 // title/info below is still resolved from here.
-const ERASER_MODES: {
-  id: EraserMode;
-  label: string;
-  icon: typeof Eraser;
-  title: string;
-  info: string;
-}[] = [
-  {
-    id: "brush",
-    label: "Eraser",
-    icon: Eraser,
-    // Header reads "Eraser", matching the sub-tool tile. It said "Brush",
-    // which named the implement rather than the tool and sat directly above
-    // a "Brush Size" field, so the panel opened on the same word twice.
-    title: "Eraser",
-    info: "Drag on the canvas to scrub the active layer to transparent — revealing whatever's beneath it. Lower opacity erases gradually. Stroke Stabilizer smooths shaky drags. Local, free, no sign-in.",
-  },
-  {
-    id: "magic",
-    label: "Magic Eraser",
-    icon: BroomSparkles,
-    title: "Magic Eraser",
-    info: "Local object removal (PatchMatch) — free, runs on your device, no sign-in required. Coming soon.",
-  },
-  {
-    id: "rembg",
-    label: "Background Removal",
-    icon: Scissors,
-    title: "Background Removal",
-    info: "Cuts the subject out from its background in one pass (Replicate-backed).",
-  },
-  {
-    id: "inpaint",
-    label: "Object Removal",
-    icon: Trash2,
-    title: "Object Removal",
-    info: "Paint a mask over an unwanted object and it's removed and filled in (Replicate-backed).",
-  },
-];
+/** `title` and `info` are dictionary keys. */
+const ERASER_MODES = [
+  // Header reads "Eraser", matching the sub-tool tile. It said "Brush",
+  // which named the implement rather than the tool and sat directly above
+  // a "Brush Size" field, so the panel opened on the same word twice.
+  { id: "brush", title: "aiTool.eraser", info: "aiTool.eraser.info" },
+  { id: "magic", title: "aiTool.magic", info: "aiTool.magic.soon.info" },
+] as const satisfies readonly { id: EraserMode; title: MessageKey; info: MessageKey }[];
 
 interface AISettingsProps {
   aiEnabled?: boolean;
@@ -125,6 +96,7 @@ export function AISettings({
   settings,
   onChange,
 }: AISettingsProps) {
+  const t = useT();
   const { run, retry, phase, busy, error } = useAIJob(onAIResult);
   const [lastType, setLastType] = useState<LiveType | null>(null);
   // Object Removal's mask lives in the tool store, because the surface it is
@@ -141,7 +113,8 @@ export function AISettings({
   // (useEffectiveTool) can see which sub-mode is selected — the prerequisite
   // for Magic Eraser to receive paint strokes once that routing lands.
   const mode = useToolStore((s) => s.eraserMode);
-  const activeModeInfo = ERASER_MODES.find((m) => m.id === mode)!;
+  // The two Replicate modes have no row: they share the "AI" header below.
+  const activeModeInfo = ERASER_MODES.find((m) => m.id === mode) ?? ERASER_MODES[0];
   // Magic Eraser — SHIPPED ON since v7.46; `ih_patchmatch` is a "0" kill
   // switch (see lib/patchmatch.ts), and this mode calls the same
   // remove_object that SelectSettings' Remove Object button does, on
@@ -150,8 +123,8 @@ export function AISettings({
   const patchmatchEnabled = isPatchmatchEnabled();
   const headerInfo =
     mode === "magic" && patchmatchEnabled
-      ? "Brush over the whole unwanted object and release — it's selected and filled from the rest of the photo in one stroke, on your device, no sign-in. Cover all of it: a partial stroke lets the fill rebuild the object from its own leftovers. A stroke along most of the photo's edge is a background, and turns white."
-      : activeModeInfo.info;
+      ? t("aiTool.magic.info")
+      : t(activeModeInfo.info);
 
   /** The two Replicate-backed actions. They are ONE sub-tool (Enhance › AI)
    *  and both render together.
@@ -181,13 +154,13 @@ export function AISettings({
     if (!aiEnabled) {
       toast.info(
         tierPending
-          ? "Checking your plan. Try again in a moment."
-          : "Remove Background and Remove Object need sign-in and a Paid plan.",
+          ? t("toast.checkingPlan")
+          : t("toast.ai.needsPaid"),
       );
       return;
     }
     if (!onlineFeaturesEnabled) {
-      toast.info("Online features are off. Turn them on in Settings to send the image to the AI server.");
+      toast.info(t("toast.ai.onlineOff"));
       return;
     }
     if (!canRun) return;
@@ -279,10 +252,10 @@ export function AISettings({
   // the tiles' own handler, the same gold key, the same "pressable whatever
   // the account" rule. Off only where the tiles are off. Not while a mask is
   // being painted — the panel replaces the tiles then, and so does the menu.
-  const aiOff = busy ? "Working…" : !activePhotoId ? "No image" : undefined;
+  const aiOff = busy ? t("panelAction.working") : !activePhotoId ? t("panelAction.noImage") : undefined;
   usePublishPanelActions(isReplicate && !masking ? "enhance/ai" : null, [
-    { id: "rembg", label: "Remove Background", pro: true, disabledReason: aiOff, run: () => pressAi("rembg") },
-    { id: "inpaint", label: "Remove Object", pro: true, disabledReason: aiOff, run: () => pressAi("inpaint") },
+    { id: "rembg", label: t("aiTool.removeBackground"), pro: true, disabledReason: aiOff, run: () => pressAi("rembg") },
+    { id: "inpaint", label: t("aiTool.removeObject"), pro: true, disabledReason: aiOff, run: () => pressAi("inpaint") },
   ]);
 
   return (
@@ -297,11 +270,11 @@ export function AISettings({
           Magic Eraser are their own Create sub-tools and keep their own. */}
       {isReplicate ? (
         <SectionHeader
-          title="AI"
-          info="Runs on Replicate, so it needs sign-in and a Paid plan. Background Removal cuts the subject out; Object Removal hands the canvas a brush, you paint over what should go, and the model fills it back in."
+          title={t("aiTool.title")}
+          info={t("aiTool.info")}
         />
       ) : (
-        <SectionHeader title={activeModeInfo.title} info={headerInfo} />
+        <SectionHeader title={t(activeModeInfo.title)} info={headerInfo} />
       )}
 
       {mode === "brush" && (
@@ -312,7 +285,7 @@ export function AISettings({
           <ControlCluster>
             <SizeSlider
               layout="inline"
-              label="Eraser Size"
+              label={t("aiTool.eraser.size")}
               value={settings.eraserSize}
               min={1}
               max={100}
@@ -324,7 +297,7 @@ export function AISettings({
             />
             <SizeSlider
               layout="inline"
-              label="Opacity"
+              label={t("aiTool.opacity")}
               min={1}
               max={100}
               value={settings.eraserOpacity}
@@ -335,7 +308,7 @@ export function AISettings({
             />
             <SizeSlider
               layout="inline"
-              label="Hardness"
+              label={t("aiTool.hardness")}
               min={0}
               max={100}
               value={settings.eraserHardness}
@@ -372,7 +345,7 @@ export function AISettings({
             <ControlCluster>
               <SizeSlider
                 layout="inline"
-                label="Brush Size"
+                label={t("aiTool.brushSize")}
                 value={settings.eraserSize}
                 min={1}
                 max={100}
@@ -381,7 +354,7 @@ export function AISettings({
               />
               <SizeSlider
                 layout="inline"
-                label="Hardness"
+                label={t("aiTool.hardness")}
                 min={0}
                 max={100}
                 value={settings.eraserHardness}
@@ -402,7 +375,7 @@ export function AISettings({
         ) : (
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-theme-muted/40 px-2 py-0.5 text-2xs font-bold uppercase tracking-wider text-theme-foreground/70">
-              Coming Soon
+              {t("aiTool.magic.soon")}
             </span>
           </div>
         ))}
@@ -428,23 +401,27 @@ export function AISettings({
             /* No card round it (12-09-2026): the bordered box was the only
                nested card in the sidebar. The mode is said in words — the
                lead-in names it — and the canvas shows the mask itself. */
-            <div className="space-y-3" role="group" aria-label="Remove Object mask" data-slot="mask-controls">
+            <div className="space-y-3" role="group" aria-label={t("aiTool.mask")} data-slot="mask-controls">
               <p className="text-2xs leading-relaxed text-text-secondary">
-                <span className="font-semibold text-text-primary">Remove Object · </span>
-                Paint over the object on the canvas, then choose Remove Object.
-                Press <Kbd>Esc</Kbd> to cancel.
+                <RichText
+                  text={t("aiTool.mask.help")}
+                  tags={{
+                    lead: (text) => <span className="font-semibold text-text-primary">{text}</span>,
+                    key: (text) => <Kbd>{text}</Kbd>,
+                  }}
+                />
               </p>
               <ControlCluster>
                 <SizeSlider
                   layout="inline"
-                  label="Brush Size"
+                  label={t("aiTool.brushSize")}
                   value={maskBrush}
                   min={8}
                   max={120}
                   onChange={setMaskBrush}
                   presets={MASK_BRUSH_PRESETS}
                   disabled={inpaintBusy}
-                  reason={inpaintBusy ? "Locked while the object is being removed." : undefined}
+                  reason={inpaintBusy ? t("aiTool.mask.locked") : undefined}
                 />
               </ControlCluster>
               <div className="flex items-center gap-2">
@@ -452,21 +429,21 @@ export function AISettings({
                   className="flex-1"
                   onClick={undoStroke}
                   disabled={!painted || inpaintBusy}
-                  title="Undo the last brush stroke"
+                  title={t("aiTool.mask.undo.title")}
                 >
                   {/* "Undo Stroke", not "Undo": the top bar already has an
                       Undo, and two controls with the same accessible name
                       doing different things is exactly what a screen-reader
                       user cannot disambiguate. Same reason for Clear Mask. */}
-                  <Undo2 /> Undo Stroke
+                  <Undo2 /> {t("aiTool.mask.undo")}
                 </Button>
                 <Button
                   className="flex-1"
                   onClick={clearStrokes}
                   disabled={!painted || inpaintBusy}
-                  title="Clear the whole mask"
+                  title={t("aiTool.mask.clear.title")}
                 >
-                  <Eraser /> Clear Mask
+                  <Eraser /> {t("aiTool.mask.clear")}
                 </Button>
               </div>
               <div className="flex items-center gap-2">
@@ -477,7 +454,7 @@ export function AISettings({
                     every canvas click until a job that may never settle does.
                     Escape is the keyboard twin and is never gated. */}
                 <Button className="flex-1" onClick={cancelMasking}>
-                  {inpaintBusy ? "Hide Mask" : "Cancel"}
+                  {inpaintBusy ? t("aiTool.mask.hide") : t("aiTool.mask.cancel")}
                 </Button>
                 <Button
                   size="large"
@@ -488,9 +465,9 @@ export function AISettings({
                   {inpaintBusy ? <Spinner size={14} /> : <BroomSparkles />}
                   {inpaintBusy
                     ? phase === "uploading"
-                      ? "Uploading..."
-                      : "Removing..."
-                    : "Remove Object"}
+                      ? t("aiTool.uploading")
+                      : t("aiTool.removing")
+                    : t("aiTool.removeObject")}
                 </Button>
               </div>
             </div>
@@ -515,31 +492,31 @@ export function AISettings({
                 id: "rembg",
                 label:
                   lastType === "rembg" && phase === "uploading"
-                    ? "Uploading..."
+                    ? t("aiTool.uploading")
                     : lastType === "rembg" && phase === "running"
-                      ? "Removing..."
-                      : "Remove Background",
+                      ? t("aiTool.removing")
+                      : t("aiTool.removeBackground"),
                 icon:
                   busy && lastType === "rembg"
                     ? () => <Spinner size={14} />
                     : Scissors,
                 pro: true,
-                title: "Remove the background (Pro)",
+                title: t("aiTool.removeBackground.title"),
               },
               {
                 id: "inpaint",
                 label:
                   lastType === "inpaint" && phase === "uploading"
-                    ? "Uploading..."
+                    ? t("aiTool.uploading")
                     : lastType === "inpaint" && phase === "running"
-                      ? "Removing..."
-                      : "Remove Object",
+                      ? t("aiTool.removing")
+                      : t("aiTool.removeObject"),
                 icon:
                   busy && lastType === "inpaint"
                     ? () => <Spinner size={14} />
                     : BroomSparkles,
                 pro: true,
-                title: "Remove an object (Pro)",
+                title: t("aiTool.removeObject.title"),
               },
             ]}
           />
@@ -550,13 +527,13 @@ export function AISettings({
             <div className="space-y-2">
               <ErrorNote>{error}</ErrorNote>
               <Button size="xs" variant="secondary" onClick={retry} disabled={busy}>
-                Try again
+                {t("aiTool.retry")}
               </Button>
             </div>
           )}
           {lastType === "rembg" && phase === "done" && !error && (
             <p role="status" className="text-2xs text-success">
-              Background removed - applied to canvas.
+              {t("aiTool.removeBackground.done")}
             </p>
           )}
 
@@ -566,13 +543,13 @@ export function AISettings({
             <div className="space-y-2">
               <ErrorNote>{error}</ErrorNote>
               <Button size="xs" variant="secondary" onClick={retry} disabled={busy}>
-                Try again
+                {t("aiTool.retry")}
               </Button>
             </div>
           )}
           {lastType === "inpaint" && phase === "done" && !error && (
             <p role="status" className="text-2xs text-success">
-              Object removed - applied to canvas.
+              {t("aiTool.removeObject.done")}
             </p>
           )}
         </>

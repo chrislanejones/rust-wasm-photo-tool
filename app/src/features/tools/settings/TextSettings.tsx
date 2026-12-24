@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { MutableRefObject } from "react";
-import { Type, Bold, PaintBucket, ScanText, Copy, Stamp } from "lucide-react";
+import { Type, Bold, ScanText, Copy } from "lucide-react";
 import type { ImageHorseTool } from "stamp_tool";
 import type { ToolSettings } from "@/lib/types";
 import { TEXT_COLORS } from "@/lib/colors";
@@ -9,7 +9,6 @@ import { ControlCluster } from "@/components/ui/tool-panel";
 import { CornerRadiusControl } from "./CornerRadiusControl";
 import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
-import type { ToolMode } from "@/components/ui/tool-mode-toggle";
 import { SectionHeader } from "@/components/ui/section-header";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { PlacementGrid, type PlacementCell } from "@/components/PlacementGrid";
@@ -27,6 +26,7 @@ import { ErrorNote } from "@/components/ui/status-note";
 import { Button } from "@/components/ui/button";
 import { ActionTile } from "@/components/ui/action-tile";
 import { toast } from "@/components/ui/sonner";
+import { useT, type MessageKey } from "@/lib/i18n";
 import { ControlRow } from "@/components/ui/control-row";
 import { ToolPanel } from "@/components/ui/tool-panel";
 import { StampsSettings } from "./StampsSettings";
@@ -55,17 +55,18 @@ import { useOcrSession } from "../ocrSession";
 
 const FONT_SIZE_PRESETS = [16, 32, 48, 72] as const;
 
-const TEXT_IN_BOX_LABEL: Record<PlacementCell, string> = {
-  "top-left": "Top left", "top-center": "Top center", "top-right": "Top right",
-  "middle-left": "Middle left", center: "Center", "middle-right": "Middle right",
-  "bottom-left": "Bottom left", "bottom-center": "Bottom center", "bottom-right": "Bottom right",
-};
+// In this and the tables below, `label` and `info` are dictionary keys.
+const TEXT_IN_BOX_LABEL = {
+  "top-left": "textTool.inBox.topLeft", "top-center": "textTool.inBox.topCenter", "top-right": "textTool.inBox.topRight",
+  "middle-left": "textTool.inBox.middleLeft", center: "textTool.inBox.center", "middle-right": "textTool.inBox.middleRight",
+  "bottom-left": "textTool.inBox.bottomLeft", "bottom-center": "textTool.inBox.bottomCenter", "bottom-right": "textTool.inBox.bottomRight",
+} as const satisfies Record<PlacementCell, MessageKey>;
 
 const SHADOW_MODE_OPTIONS = [
-  { id: "off", label: "Off" },
-  { id: "box", label: "Box" },
-  { id: "text", label: "Text" },
-  { id: "both", label: "Both" },
+  { id: "off", label: "textTool.shadow.off" },
+  { id: "box", label: "textTool.shadow.box" },
+  { id: "text", label: "textTool.shadow.text" },
+  { id: "both", label: "textTool.shadow.both" },
 ] as const;
 
 // Text stroke width, px. The engine clamps to the same 20
@@ -80,9 +81,9 @@ const TEXT_STROKE_MAX = 20;
 const TEXT_STROKE_PRESETS = [0, 2, 6, TEXT_STROKE_MAX] as const;
 
 const BG_KIND_OPTIONS = [
-  { id: "none", label: "None" },
-  { id: "rect", label: "Text BG" },
-  { id: "bubble", label: "Bubble" },
+  { id: "none", label: "textTool.bg.none" },
+  { id: "rect", label: "textTool.bg.rect" },
+  { id: "bubble", label: "textTool.bg.bubble" },
 ] as const;
 
 export interface TextMemory {
@@ -94,36 +95,15 @@ export interface TextMemory {
   textColor: string;
 }
 
-/** The mode tiles the hoisted SubtoolRow renders for this tool. Kept here (not
- *  moved to toolModes.ts) because the `info` strings are this panel's
- *  lightbulb copy; toolModes.ts LEGACY_SUBMODES carries the palette's own
- *  thin projection of the same three ids. */
-const MODE_OPTIONS: readonly ToolMode<TextMode>[] = [
-  {
-    id: "text",
-    label: "Text",
-    icon: Type,
-    info: "Font, weight and color for the text itself.",
-  },
-  {
-    id: "background",
-    label: "Background",
-    icon: PaintBucket,
-    info: "A fill behind the text — plain box or speech bubble, with padding and corners — plus a stroke around the letters and a drop shadow.",
-  },
-  {
-    id: "ocr",
-    label: "OCR",
-    icon: ScanText,
-    info: "Read the text out of the photo (Replicate-backed) — extract, then copy it.",
-  },
-  {
-    id: "stamps",
-    label: "Stamps",
-    icon: Stamp,
-    info: "Pick a stamp or type any word, then click the photo to place it. A stamp is a text: click it to retype it, drag it to move it, or turn it with the rotate handle.",
-  },
-];
+/** The header of each mode. Kept here (not moved to toolModes.ts) because the
+ *  `info` strings are this panel's lightbulb copy; toolModes.ts LEGACY_SUBMODES
+ *  carries the tiles' and the palette's own thin projection of the same ids. */
+const MODE_OPTIONS = [
+  { id: "text", label: "textTool.mode.text", info: "textTool.mode.text.info" },
+  { id: "background", label: "textTool.mode.background", info: "textTool.mode.background.info" },
+  { id: "ocr", label: "textTool.mode.ocr", info: "textTool.mode.ocr.info" },
+  { id: "stamps", label: "textTool.mode.stamps", info: "textTool.mode.stamps.info" },
+] as const satisfies readonly { id: TextMode; label: MessageKey; info: MessageKey }[];
 
 interface TextSettingsProps {
   settings: ToolSettings;
@@ -149,6 +129,7 @@ export function TextSettings({
   activePhotoId,
   stampToolRef,
 }: TextSettingsProps) {
+  const t = useT();
   // Only faces the ENGINE reports it can render — never `ENGINE_FACES`
   // directly. `useEngineFaces` has the two reasons why.
   const faces = useEngineFaces(stampToolRef);
@@ -189,18 +170,18 @@ export function TextSettings({
   const onExtractText = () => {
     if (!aiEnabled) {
       toast.info(
-        tierPending ? "Checking your plan. Try again in a moment." : "OCR needs sign-in and a Paid plan.",
+        tierPending ? t("toast.checkingPlan") : t("toast.ocr.needsPaid"),
       );
       return;
     }
     if (!onlineFeaturesEnabled) {
-      toast.info("Online features are off. Turn them on in Settings to send the image to the OCR server.");
+      toast.info(t("toast.ocr.onlineOff"));
       return;
     }
     // The engine ref is set once createLiveEngine resolves; a press before
     // then says so rather than nothing (CodeRabbit, #548).
     if (!stampToolRef.current) {
-      toast.info("The editor is still loading. Try again in a moment.");
+      toast.info(t("toast.ocr.editorLoading"));
       return;
     }
     if (!canRunOcr) return;
@@ -235,6 +216,8 @@ export function TextSettings({
   };
 
   const activeModeInfo = MODE_OPTIONS.find((opt) => opt.id === mode);
+  const bgKindOptions = BG_KIND_OPTIONS.map((o) => ({ ...o, label: t(o.label) }));
+  const shadowModeOptions = SHADOW_MODE_OPTIONS.map((o) => ({ ...o, label: t(o.label) }));
   const shadowMode =
     settings.shadowBox && settings.shadowText
       ? "both"
@@ -250,7 +233,7 @@ export function TextSettings({
     // padding, and without it the title would ride too high.
     <ToolPanel data-text-panel density="adaptive">
     {activeModeInfo && (
-      <SectionHeader title={activeModeInfo.label} info={activeModeInfo.info} />
+      <SectionHeader title={t(activeModeInfo.label)} info={t(activeModeInfo.info)} />
     )}
     {(() => {
       const m = mode;
@@ -263,7 +246,7 @@ export function TextSettings({
             {/* Text Color first (ADR-107; named, Chris 11-23-2026): the
                 palette, then Font Size. */}
             <ColorSwatchGrid
-              label="Text Color"
+              label={t("textTool.color")}
               colors={TEXT_COLORS}
               transparent={false}
               // Real opacity, in the color (`#rrggbbaa`): the engine applies
@@ -278,7 +261,7 @@ export function TextSettings({
             <ControlCluster>
               <SizeSlider
                 layout="inline"
-                label="Font Size"
+                label={t("textTool.fontSize")}
                 value={settings.fontSize}
                 min={8}
                 max={120}
@@ -290,16 +273,8 @@ export function TextSettings({
 
             {/* Font Family — real, and only as long as the list is. See above. */}
             <ControlRow
-              label="Font Family"
-              info={
-                <>
-                  Text is drawn by the engine, not the browser. These faces
-                  ship with the app and are handed to the engine as font
-                  files, so what you type is what gets committed — the
-                  preview, the box it sits in and the exported pixels are
-                  all the same typeface. Nothing is fetched from Google.
-                </>
-              }
+              label={t("textTool.fontFamily")}
+              info={t("textTool.fontFamily.info")}
             >
               {({ labelId }) => (
                 // The weight sits BESIDE the face (Chris, 12-01-2026: "a
@@ -332,11 +307,11 @@ export function TextSettings({
                 </div>
                 <ToolButtonGroup
                   segmented
-                  aria-label="Font Weight"
+                  aria-label={t("textTool.fontWeight")}
                   className="shrink-0"
                   options={[
-                    { id: "normal", label: "Normal", icon: Type },
-                    { id: "bold", label: "Bold", icon: Bold },
+                    { id: "normal", label: t("textTool.fontWeight.normal"), icon: Type },
+                    { id: "bold", label: t("textTool.fontWeight.bold"), icon: Bold },
                   ] as const}
                   value={settings.fontWeight ?? "normal"}
                   onChange={(id) => onChange({ ...settings, fontWeight: id })}
@@ -364,17 +339,17 @@ export function TextSettings({
             <CollapsibleSection
               key={`bg-${m}`}
               density="compact"
-              label="Background"
+              label={t("textTool.bg")}
               defaultOpen={m === "background"}
-              summary={BG_KIND_OPTIONS.find((o) => o.id === settings.bgKind)?.label}
-              info="A fill behind the text — a plain box or a speech bubble, with its own color, padding, corners and opacity."
+              summary={bgKindOptions.find((o) => o.id === settings.bgKind)?.label}
+              info={t("textTool.bg.info")}
             >
               {/* Style toggle */}
-              <ControlRow label="Style">
+              <ControlRow label={t("textTool.bg.style")}>
                 {({ labelId }) => (
                   <ToolButtonGroup
                     aria-labelledby={labelId}
-                    options={BG_KIND_OPTIONS}
+                    options={bgKindOptions}
                     value={settings.bgKind}
                     onChange={(id) => onChange({ ...settings, bgKind: id })}
                     columns={3}
@@ -386,7 +361,7 @@ export function TextSettings({
                 <>
                   {/* Background color */}
                   <ColorSwatchGrid
-                    label="Background Color"
+                    label={t("textTool.bg.color")}
                     colors={TEXT_COLORS}
                     value={settings.bgColor}
                     opacity={{ value: settings.bgOpacity, onChange: (v) => onChange({ ...settings, bgOpacity: v }) }}
@@ -396,7 +371,7 @@ export function TextSettings({
                   <ControlCluster>
                     <SizeSlider
                       layout="inline"
-                      label="Padding"
+                      label={t("textTool.bg.padding")}
                       value={settings.bgPadding}
                       min={0}
                       max={40}
@@ -420,7 +395,7 @@ export function TextSettings({
                     {settings.bgKind === "bubble" && (
                       <SizeSlider
                         layout="inline"
-                        label="Tail Direction"
+                        label={t("textTool.bg.tail")}
                         value={settings.bgTail}
                         min={0}
                         max={359}
@@ -430,9 +405,9 @@ export function TextSettings({
                     )}
                     <SizeSlider
                       layout="inline"
-                      label="Opacity"
+                      label={t("textTool.bg.opacity")}
                       // "Opacity" alone is ambiguous beside Border Opacity.
-                      name="Background opacity"
+                      name={t("textTool.bg.opacity.name")}
                       value={settings.bgOpacity}
                       min={0}
                       max={100}
@@ -445,7 +420,7 @@ export function TextSettings({
                         text with one (ADR-109). Width 0 is off. */}
                     <SizeSlider
                       layout="inline"
-                      label="Border"
+                      label={t("textTool.border")}
                       value={settings.textBorderWidth}
                       min={0}
                       max={TEXT_STROKE_MAX}
@@ -456,7 +431,7 @@ export function TextSettings({
                   {settings.textBorderWidth > 0 && (
                     <>
                       <ColorSwatchGrid
-                        label="Border Color"
+                        label={t("textTool.border.color")}
                         colors={TEXT_COLORS}
                         transparent={false}
                         value={settings.textBorderColor}
@@ -466,7 +441,7 @@ export function TextSettings({
                       <ControlCluster>
                         <SizeSlider
                           layout="inline"
-                          label="Border Opacity"
+                          label={t("textTool.border.opacity")}
                           value={settings.textBorderOpacity}
                           min={0}
                           max={100}
@@ -487,15 +462,15 @@ export function TextSettings({
             <CollapsibleSection
               key={`stroke-${m}`}
               density="compact"
-              label="Stroke"
+              label={t("textTool.stroke")}
               defaultOpen={m === "background"}
-              summary={settings.textStrokeWidth > 0 ? `${settings.textStrokeWidth} px` : "Off"}
-              info="An outline around the letters themselves. Drawn outside the glyphs, so a thick stroke never makes the type thinner."
+              summary={settings.textStrokeWidth > 0 ? `${settings.textStrokeWidth} px` : t("textTool.stroke.off")}
+              info={t("textTool.stroke.info")}
             >
               <ControlCluster>
                 <SizeSlider
                   layout="inline"
-                  label="Stroke Width"
+                  label={t("textTool.stroke.width")}
                   value={settings.textStrokeWidth}
                   unit="px"
                   onChange={(v) => onChange({ ...settings, textStrokeWidth: v })}
@@ -506,7 +481,7 @@ export function TextSettings({
               {settings.textStrokeWidth > 0 && (
                 <>
                   <ColorSwatchGrid
-                    label="Stroke Color"
+                    label={t("textTool.stroke.color")}
                     colors={TEXT_COLORS}
                     transparent={false}
                     value={settings.textStrokeColor}
@@ -516,7 +491,7 @@ export function TextSettings({
                   <ControlCluster>
                     <SizeSlider
                       layout="inline"
-                      label="Stroke Opacity"
+                      label={t("textTool.stroke.opacity")}
                       value={settings.textStrokeOpacity}
                       min={0}
                       max={100}
@@ -535,16 +510,16 @@ export function TextSettings({
             <CollapsibleSection
               key={`shadow-${m}`}
               density="compact"
-              label="Drop Shadow"
+              label={t("textTool.shadow")}
               defaultOpen={m === "background"}
-              summary={SHADOW_MODE_OPTIONS.find((o) => o.id === shadowMode)?.label}
-              info="A soft shadow cast from the box, the text, or both — with its own color, opacity, offset and blur."
+              summary={shadowModeOptions.find((o) => o.id === shadowMode)?.label}
+              info={t("textTool.shadow.info")}
             >
-              <ControlRow label="Cast From">
+              <ControlRow label={t("textTool.shadow.from")}>
                 {({ labelId }) => (
                   <ToolButtonGroup
                     aria-labelledby={labelId}
-                    options={SHADOW_MODE_OPTIONS}
+                    options={shadowModeOptions}
                     value={shadowMode}
                     onChange={(id) =>
                       onChange({
@@ -561,7 +536,7 @@ export function TextSettings({
               {(settings.shadowBox || settings.shadowText) && (
                 <>
                   <ColorSwatchGrid
-                    label="Shadow Color"
+                    label={t("textTool.shadow.color")}
                     colors={TEXT_COLORS}
                     transparent={false}
                     value={settings.shadowColor}
@@ -573,7 +548,7 @@ export function TextSettings({
                   <ControlCluster>
                   <SizeSlider
                     layout="inline"
-                    label="Shadow Opacity"
+                    label={t("textTool.shadow.opacity")}
                     value={settings.shadowOpacity}
                     min={0}
                     max={100}
@@ -582,7 +557,7 @@ export function TextSettings({
                   />
                   <SizeSlider
                     layout="inline"
-                    label="Offset X"
+                    label={t("textTool.shadow.offsetX")}
                     value={settings.shadowOffsetX}
                     min={-20}
                     max={20}
@@ -591,7 +566,7 @@ export function TextSettings({
                   />
                   <SizeSlider
                     layout="inline"
-                    label="Offset Y"
+                    label={t("textTool.shadow.offsetY")}
                     value={settings.shadowOffsetY}
                     min={-20}
                     max={20}
@@ -600,7 +575,7 @@ export function TextSettings({
                   />
                   <SizeSlider
                     layout="inline"
-                    label="Blur"
+                    label={t("textTool.shadow.blur")}
                     value={settings.shadowBlur}
                     min={0}
                     max={30}
@@ -617,7 +592,7 @@ export function TextSettings({
         {m === "ocr" && (
           <div className="space-y-3">
             {!onlineFeaturesEnabled && (
-              <OnlineFeaturesOffNotice what="OCR sends the image to a server to read the text." />
+              <OnlineFeaturesOffNotice what={t("textTool.ocr.offline")} />
             )}
             {/* The key-icon design (Chris, 12-01-2026), the same as Enhance ›
                 AI's Remove Background: the gold key badge says it's a Paid
@@ -630,12 +605,12 @@ export function TextSettings({
               icon={ocrBusy ? () => <Spinner size={24} /> : ScanText}
               label={
                 ocrPhase === "uploading"
-                  ? "Uploading..."
+                  ? t("textTool.ocr.uploading")
                   : ocrPhase === "running"
-                    ? "Reading text..."
-                    : "Extract Text"
+                    ? t("textTool.ocr.reading")
+                    : t("textTool.ocr.extract")
               }
-              title="Read the text out of the image (Pro)"
+              title={t("textTool.ocr.extract.title")}
               onClick={onExtractText}
               disabled={ocrBusy || !activePhotoId}
               className="w-full"
@@ -649,7 +624,7 @@ export function TextSettings({
                   <>
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-2xs text-theme-muted-foreground">
-                        Extracted text
+                        {t("textTool.ocr.result")}
                       </span>
                       <Button
                         variant="ghost"
@@ -657,12 +632,12 @@ export function TextSettings({
                         className="gap-1 px-1 py-0 text-2xs"
                       >
                         <Copy className="h-3 w-3" />
-                        {copied ? "Copied" : "Copy"}
+                        {copied ? t("textTool.ocr.copied") : t("textTool.ocr.copy")}
                       </Button>
                       {/* Always mounted, so the change is what gets announced:
                           the label flip alone is not heard after the click. */}
                       <span role="status" className="sr-only">
-                        {copied ? "Copied to clipboard" : ""}
+                        {copied ? t("textTool.ocr.copied.said") : ""}
                       </span>
                     </div>
                     <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-black/20 border border-theme-sidebar-border p-2 text-2xs text-theme-foreground leading-relaxed">
@@ -670,7 +645,7 @@ export function TextSettings({
                     </pre>
                   </>
                 ) : (
-                  <p className="text-2xs text-theme-muted-foreground">No text detected.</p>
+                  <p className="text-2xs text-theme-muted-foreground">{t("textTool.ocr.none")}</p>
                 )}
               </div>
             )}
@@ -687,13 +662,13 @@ export function TextSettings({
         the next text, like the font. */}
     {mode === "text" && (
       <CollapsibleSection
-        label="Text in Box"
+        label={t("textTool.inBox")}
         density="compact"
-        summary={TEXT_IN_BOX_LABEL[settings.textAlign ?? "top-left"]}
-        info="Where the text sits inside its box. Left, center or right lines up the lines; top, middle or bottom shows in a box dragged taller than the text."
+        summary={t(TEXT_IN_BOX_LABEL[settings.textAlign ?? "top-left"])}
+        info={t("textTool.inBox.info")}
       >
         <PlacementGrid
-          name="Text in Box"
+          name={t("textTool.inBox")}
           icons="text"
           value={settings.textAlign ?? "top-left"}
           onChange={(cell) => {
@@ -712,12 +687,12 @@ export function TextSettings({
         since 09-30-2026; see the note in ShapeSettings. */}
     {(mode === "text" || mode === "stamps") && onPlace && (
       <CollapsibleSection
-        label="Placement"
+        label={t("textTool.placement")}
         density="compact"
         info={
             canPlace
-              ? "Numpad 1-9 also work, spatially matched to the grid."
-              : "Select a text to place it on the canvas."
+              ? t("textTool.placement.info")
+              : t("textTool.placement.selectFirst")
         }
       >
         <PlacementGrid

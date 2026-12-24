@@ -19,14 +19,15 @@ import { applyRule, parseSize, type SelectRule } from "@/lib/selectBy";
 import { cn } from "@/lib/utils";
 import { FindDuplicatesDialog } from "./FindDuplicatesDialog";
 import { shortcutLabel } from "@/lib/platform";
+import { useT, type MessageKey } from "@/lib/i18n";
 
-const RULES: { label: string; rule: SelectRule }[] = [
-  { label: "Portrait", rule: { kind: "portrait" } },
-  { label: "Landscape", rule: { kind: "landscape" } },
-  { label: "Square", rule: { kind: "square" } },
-  { label: "Edited", rule: { kind: "edited" } },
-  { label: "Unedited", rule: { kind: "unedited" } },
-  { label: "Invert", rule: { kind: "invert" } },
+const RULES: { labelKey: Extract<MessageKey, `gallery.selectBy.${string}`>; rule: SelectRule }[] = [
+  { labelKey: "gallery.selectBy.portrait", rule: { kind: "portrait" } },
+  { labelKey: "gallery.selectBy.landscape", rule: { kind: "landscape" } },
+  { labelKey: "gallery.selectBy.square", rule: { kind: "square" } },
+  { labelKey: "gallery.selectBy.edited", rule: { kind: "edited" } },
+  { labelKey: "gallery.selectBy.unedited", rule: { kind: "unedited" } },
+  { labelKey: "gallery.selectBy.invert", rule: { kind: "invert" } },
 ];
 
 /** Ghost buttons, full width and left-aligned: a list, not a row of tiles. */
@@ -56,6 +57,7 @@ export function SelectByMenu({
    *  wide row and covered Delete All beside it (Chris, 11-01-2026). */
   tile?: boolean;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [larger, setLarger] = useState(false);
   const [sizeText, setSizeText] = useState("500 KB");
@@ -126,18 +128,18 @@ export function SelectByMenu({
         className={tile ? "h-full w-full flex-col gap-1 px-1.5 py-2 text-2xs" : undefined}
         // "Select by" contains the visible "Select" (label-in-name), and
         // keeps it apart from the rail's Select tool.
-        aria-label="Select by"
+        aria-label={t("gallery.selectBy.name")}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        title="Tick photos by a rule — Shift adds to the ticks"
+        title={t("gallery.selectBy.tooltip")}
         onClick={() => setOpen((o) => !o)}
       >
         <ListChecks className="h-3.5 w-3.5" />
         {/* Label and chevron stay on one line, so a tile reads "Select ▾"
             under its icon instead of stacking three rows. */}
         <span className="inline-flex items-center gap-1">
-          <span className={labelClassName}>Select</span>
+          <span className={labelClassName}>{t("gallery.selectBy")}</span>
           <ChevronDown className="h-3 w-3" />
         </span>
       </Button>
@@ -146,7 +148,7 @@ export function SelectByMenu({
           id={menuId}
           ref={menu}
           role="menu"
-          aria-label="Select by"
+          aria-label={t("gallery.selectBy.name")}
           onKeyDown={(e) => {
             if (e.key === "Escape") {
               e.stopPropagation();
@@ -167,13 +169,13 @@ export function SelectByMenu({
             tile ? "top-full right-0 left-0 mt-1" : down ? "top-full right-0 mt-1" : "bottom-full right-0 mb-1",
           )}
         >
-          {RULES.slice(0, 3).map(({ label, rule }) => (
-            <Button key={label} variant="ghost" role="menuitem" className={ITEM} onClick={(e) => run(rule, e.shiftKey)}>
-              {label}
+          {RULES.slice(0, 3).map(({ labelKey, rule }) => (
+            <Button key={labelKey} variant="ghost" role="menuitem" className={ITEM} onClick={(e) => run(rule, e.shiftKey)}>
+              {t(labelKey)}
             </Button>
           ))}
           <Button variant="ghost" role="menuitem" aria-expanded={larger} className={ITEM} onClick={() => setLarger((v) => !v)}>
-            Larger than…
+            {t("gallery.selectBy.larger")}
           </Button>
           {larger && (
             <form
@@ -184,32 +186,32 @@ export function SelectByMenu({
               }}
             >
               <input
-                aria-label="File size"
+                aria-label={t("gallery.selectBy.larger.size")}
                 value={sizeText}
                 onChange={(e) => setSizeText(e.target.value)}
                 className="h-8 w-24 rounded-sm border border-border bg-bg-primary px-2 text-xs text-theme-foreground"
               />
               <Button size="default" type="submit" disabled={bytes === null}>
-                Tick
+                {t("gallery.selectBy.larger.apply")}
               </Button>
             </form>
           )}
-          {RULES.slice(3).map(({ label, rule }) => (
-            <Button key={label} variant="ghost" role="menuitem" className={ITEM} onClick={(e) => run(rule, e.shiftKey)}>
-              {label}
+          {RULES.slice(3).map(({ labelKey, rule }) => (
+            <Button key={labelKey} variant="ghost" role="menuitem" className={ITEM} onClick={(e) => run(rule, e.shiftKey)}>
+              {t(labelKey)}
             </Button>
           ))}
           <Button
             variant="ghost"
             role="menuitem"
             className={ITEM}
-            title="Group photos that look the same and tick the extra copies"
+            title={t("gallery.selectBy.duplicates.tooltip")}
             onClick={() => {
               setOpen(false);
               setDupesOpen(true);
             }}
           >
-            Find duplicates…
+            {t("gallery.selectBy.duplicates")}
           </Button>
           {/* Copy look → Paste to selected (lib/look.ts): the look travels to
               the ticks, so it sits with them. */}
@@ -220,26 +222,26 @@ export function SelectByMenu({
                 variant="ghost"
                 role="menuitem"
                 className={ITEM}
-                title={shortcutLabel("Copy the open photo's Adjustments, Preset and Levels (Ctrl+Alt+C)")}
+                title={shortcutLabel(t("gallery.look.copy.tooltip"))}
                 onClick={() => {
                   setOpen(false);
                   copyLook();
                 }}
               >
-                Copy look
+                {t("gallery.look.copy")}
               </Button>
               <Button
                 variant="ghost"
                 role="menuitem"
                 className={ITEM}
                 disabled={!hasLook}
-                title={hasLook ? shortcutLabel("Paste the copied look onto the ticked photos (Ctrl+Alt+V)") : "Copy a look first"}
+                title={hasLook ? shortcutLabel(t("gallery.look.paste.tooltip")) : t("gallery.look.paste.tooltip.empty")}
                 onClick={() => {
                   setOpen(false);
                   useLookStore.getState().openPaste();
                 }}
               >
-                Paste look to selected…
+                {t("gallery.look.paste")}
               </Button>
             </>
           )}
