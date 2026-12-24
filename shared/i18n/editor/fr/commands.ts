@@ -250,7 +250,7 @@ export const commands = {
   "commands.shortcuts.dev.toggleDiagnosticsWindow": "Afficher/masquer Diagnostics",
   "commands.shortcuts.dev.celebration": "Fête des nouveautés",
   // Keycaps that are words. Ctrl, Alt, Shift, PgUp and Delete stay as printed on the key.
-  "commands.shortcuts.key.space": "Space",
+  "commands.shortcuts.key.space": "Espace",
   "commands.shortcuts.key.click": "Clic",
   "commands.shortcuts.key.scroll": "Molette",
   "commands.shortcuts.toggle": "Appuyez sur <keys>{keys}</keys> pour afficher ou masquer cette fenêtre",

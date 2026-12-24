@@ -449,7 +449,7 @@ export const tools = {
   "tools.layers.texts": "texte : {count}",
   "tools.layers.move": "Déplacer",
   "tools.layers.move.on": "Déplacer : oui",
-  "tools.layers.resize": "Redimensionner",
+  "tools.layers.resize": "Taille",
   "tools.layers.resize.menu": "Redimensionner le calque",
   "tools.layers.resize.off": "Non disponible",
 

@@ -216,6 +216,9 @@ export function ToggleButtonGroup({
               // icon buttons — one hover vocabulary across every button group.
               HOVER_RING,
               fill && "flex-1",
+              // A counted pair fills the panel: the padding gives way before the
+              // count runs out of the pill ("Excepciones 0").
+              fill && count !== undefined && "gap-1.5 px-1",
               // Active = raised elevated pill. In dark, --accent-ui and
               // --bg-elevated are both #2b2b2b (unchanged); in light, bg-elevated
               // is #fff so the active toggle separates from the #e9e3d8 container

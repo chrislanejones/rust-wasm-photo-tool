@@ -25,6 +25,8 @@ export function LanguageField({ value, onChange }: LanguageFieldProps) {
       </PaneHeading>
       <ToggleButtonGroup
         fill
+        // As many to a row as fit: five languages outgrow one row everywhere.
+        className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]"
         mode="select"
         aria-labelledby={id}
         items={(["auto", ...FINISHED_LOCALES] as const).map((choice) => ({

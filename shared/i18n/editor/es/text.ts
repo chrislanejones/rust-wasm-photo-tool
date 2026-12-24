@@ -432,10 +432,10 @@ export const text = {
   "batch.resize.size": "Tamaño",
   "batch.resize.size.name": "Tamaño final",
   "batch.resize.format": "Formato",
-  "batch.resize.format.keep": "Original",
+  "batch.resize.format.keep": "Igual",
   "batch.resize.quality": "Calidad",
   "batch.resize.under": "Menos de (KB, opcional)",
-  "batch.resize.under.none": "Sin límite",
+  "batch.resize.under.none": "Libre",
   // `look` is what the photos become: "1600 WEBP", "2048 long edge", "same size JPEG".
   "batch.resize.applyAll": "Cambiar todas las imágenes: {look}",
   "batch.resize.applyGroups": "Cambiar {groups}",

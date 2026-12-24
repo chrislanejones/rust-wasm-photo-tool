@@ -368,7 +368,7 @@ export const canvas = {
   "canvas.menu.appWide": "Application",
   "canvas.menu.history": "Historique",
   "canvas.menu.zoom": "Zoom",
-  "canvas.menu.copy": "Copier dans le presse-papiers",
+  "canvas.menu.copy": "Copier l'image",
   "canvas.menu.selectObjects": "Sélectionner des objets",
   // `{format}` is a file format: "Export PNG".
   "canvas.menu.export": "Exporter en {format}",

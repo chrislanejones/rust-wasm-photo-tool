@@ -443,10 +443,10 @@ export const text = {
   "batch.resize.size": "Taille",
   "batch.resize.size.name": "Taille finale",
   "batch.resize.format": "Format",
-  "batch.resize.format.keep": "Garder",
+  "batch.resize.format.keep": "Idem",
   "batch.resize.quality": "Qualité",
   "batch.resize.under": "Moins de (Ko, facultatif)",
-  "batch.resize.under.none": "Sans objectif",
+  "batch.resize.under.none": "Aucun",
   // `look` is what the photos become: "1600 WEBP", "2048 long edge", "same size JPEG".
   "batch.resize.applyAll": "Redimensionner toutes les images : {look}",
   "batch.resize.applyGroups": "Redimensionner {groups}",
@@ -640,7 +640,7 @@ export const text = {
   "batch.aiRename.rescan": { one: "Réanalyser {count} image", other: "Réanalyser {count} images" },
   "batch.aiRename.scanning": "Analyse {done}/{total}…",
   // A small mark on the button: it runs on this device.
-  "batch.aiRename.local": "Sur l'appareil",
+  "batch.aiRename.local": "Local",
   "batch.aiRename.scanFailed": "Impossible de lire les images.",
   "batch.aiRename.added": {
     one: "{count} image ajoutée depuis l'analyse — relancez-la pour la nommer aussi",

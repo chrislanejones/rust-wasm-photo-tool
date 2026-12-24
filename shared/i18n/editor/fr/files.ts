@@ -255,7 +255,7 @@ export const files = {
   // After a key: "Ctrl+Z undo", "H or Space pan"
   "files.status.hint.undo": "annuler",
   "files.status.hint.redo": "rétablir",
-  "files.status.hint.pan.keys": "H ou Space",
+  "files.status.hint.pan.keys": "H ou Espace",
   "files.status.hint.pan": "déplacer",
   "files.status.hint.photos": "photos",
   "files.status.hint.zoom": "zoom",

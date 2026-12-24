@@ -171,7 +171,7 @@ const MAY_MATCH_ENGLISH: Readonly<Record<"es" | "fr", readonly string[]>> = {
     "commands.palette.actions",
     "commands.command.plugins",
     "commands.shortcuts.nav",
-    "commands.shortcuts.key.space",
+    "batch.aiRename.local",
     "commands.ui.mode",
     "commands.ui.beta",
     "commands.ui.beta.name",
