@@ -82,9 +82,12 @@ export function line(name: CopyName, key: string, english: string): { text: stri
 export const formatNumber = (value: number, options?: Intl.NumberFormatOptions) => numberIn(locale(), value, options);
 
 /** An ISO day (2026-12-23), said in words or numbers. */
-export const formatDate = (iso: string, options: Intl.DateTimeFormatOptions) =>
+export function formatDate(iso: string, options: Intl.DateTimeFormatOptions): string {
   // Noon UTC, formatted in UTC: the same day wherever it is built or read.
-  dateIn(locale(), new Date(`${iso}T12:00:00Z`), { ...options, timeZone: "UTC" });
+  const said = dateIn(locale(), new Date(`${iso}T12:00:00Z`), { ...options, timeZone: "UTC" });
+  // French says "1er octobre"; Intl leaves the "er" out.
+  return locale() === "fr" ? said.replace(/(^|\s)1(?=\s\p{L})/u, "$11er") : said;
+}
 
 /** The same as a short number: MM-DD-YYYY in US English, like the rest of the
  *  site; the reader's own order elsewhere. */

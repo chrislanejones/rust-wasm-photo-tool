@@ -54,6 +54,9 @@ export const site = defineCopy("site", {
   "footer.github": "Source on GitHub",
   "footer.designSystem": "Design System",
 
+  "take.title": "Take it with you",
+  "take.newTab": "(opens in a new tab)",
+
   "404.title": "Page not found — Image Horse",
   "404.eye": "Error 404 · page missing",
   "404.heading": "That trail doesn’t go <mark>anywhere.</mark>",

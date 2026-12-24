@@ -27,7 +27,7 @@ design rules are on the site itself, at `/design-system#site`.
   footer columns. The header, the phone menu, the footer, `/tools` and
   `/sitemap` all read it. A new page also needs its entry in `src/seo.ts`
   (title, description, sitemap, prerender) and `src/routes.ts`.
-- `src/i18n/` holds the text of the 18 pages that exist in four languages
+- `src/i18n/` holds the text of the 33 pages that exist in four languages
   (`/`, `/en-gb`, `/es`, `/fr`): `en-US/<page>.ts` is the source, and a new key
   does not build until `es/` and `fr/` have it. Links use `src/i18n/Link.tsx`.
   `docs/25-Localization-Plan.md` (Night 3, as built) says how to add a page.

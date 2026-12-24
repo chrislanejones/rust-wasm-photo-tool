@@ -51,6 +51,9 @@ export default {
   "footer.github": "Código en GitHub",
   "footer.designSystem": "Sistema de diseño",
 
+  "take.title": "Llévatelo",
+  "take.newTab": "(se abre en una pestaña nueva)",
+
   "404.title": "Página no encontrada — Image Horse",
   "404.eye": "Error 404 · falta la página",
   "404.heading": "Ese sendero no lleva <mark>a ninguna parte.</mark>",

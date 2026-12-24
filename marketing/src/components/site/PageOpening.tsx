@@ -1,6 +1,8 @@
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { DownloadIcon } from "../Icons";
 import { external } from "../../config";
+import { site } from "../../i18n/en-US/site";
+import { words } from "../../i18n/words";
 
 /* The opening that /architecture and /design-system share: eyebrow and
  * headline on the left with the page's tiles under them, the lede on the
@@ -50,9 +52,10 @@ export type TakeLink = {
 
 /** The tabbed box of files to take away. The first link is the filled one. */
 export function TakeAway({ links, foot }: { links: TakeLink[]; foot?: ReactNode }) {
+  const t = words(site);
   return (
     <div className="ih-take">
-      <p className="ih-tab">Take it with you</p>
+      <p className="ih-tab">{t("take.title")}</p>
       {links.map((l, i) => {
         const attrs: AnchorHTMLAttributes<HTMLAnchorElement> = l.download
           ? { download: l.download, type: l.type }
@@ -62,7 +65,7 @@ export function TakeAway({ links, foot }: { links: TakeLink[]; foot?: ReactNode 
         return (
           <a key={l.href} className={i === 0 ? "cta cta--ink" : "cta cta--ink-outline"} href={l.href} {...attrs}>
             {l.download && <DownloadIcon size={16} />} {l.label}
-            {l.away && <span className="visually-hidden"> (opens in a new tab)</span>}
+            {l.away && <span className="visually-hidden"> {t("take.newTab")}</span>}
           </a>
         );
       })}

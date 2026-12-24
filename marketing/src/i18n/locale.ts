@@ -21,8 +21,8 @@ export const HTML_LANG: Record<Locale, string> = { "en-US": "en", "en-GB": "en-G
 export const OG_LOCALE: Record<Locale, string> = { "en-US": "en_US", "en-GB": "en_GB", es: "es_ES", fr: "fr_FR" };
 
 /** The pages that exist in every language. The rest are English only and live
- *  at their plain address: the tool pages, the posts, Architecture, the Trail
- *  Log and the Design System (docs/25-Localization-Plan.md, finding G). */
+ *  at their plain address: the posts and the Design System
+ *  (docs/25-Localization-Plan.md, finding G). */
 const TRANSLATED = [
   "/",
   "/features",
@@ -42,6 +42,21 @@ const TRANSLATED = [
   "/blog",
   "/privacy-policy",
   "/terms-of-service",
+  "/architecture",
+  "/trail-log",
+  "/photo-editor",
+  "/image-compressor",
+  "/crop-image",
+  "/resize-image",
+  "/background-remover",
+  "/remove-object-from-photo",
+  "/annotate-image",
+  "/clone-stamp",
+  "/pixelate-image",
+  "/blur-image",
+  "/batch-image-editor",
+  "/image-editor-no-upload",
+  "/offline-photo-editor",
 ] as const;
 export type TranslatedPath = (typeof TRANSLATED)[number];
 

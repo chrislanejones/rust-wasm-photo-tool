@@ -162,9 +162,12 @@ card, share-page dates, and errors from the server.
   `words.ts` gives a page its text, `en-US/<page>.ts` is the source and
   `es/`, `fr/`, `en-GB/` sit beside it. A page downloads its own words, in its
   own language only.
-- 18 pages in four languages, 72 files. The other pages are English only and
-  keep their plain address; a link to one from a Spanish or French page carries
-  a small "EN". Finding G's list stands.
+- 18 pages in four languages first; the 13 tool pages, Architecture and the
+  Trail Log followed, so 33 of 34 now. The Design System is English only and
+  keeps its plain address; a link to it from a Spanish or French page carries a
+  small "EN".
+- A tool page's label, summary and opening paragraph are the menu's (`site.ts`);
+  the rest is `toolPages.ts`. `data/toolPages.ts` holds only its shape.
 - One document speaks one language. Changing it is a page load, so nothing on
   the site has to re-render in another language, and every choice in the picker
   is a plain link that works without scripts.
@@ -186,8 +189,9 @@ card, share-page dates, and errors from the server.
 - Spanish and French legal pages are summaries that link to the English, which
   is the version that applies.
 
-Stays English: the feature list's engineering lines, "Just shipped", the blog,
-the pictures shown when a page is shared, and the 16 pages with no translation.
+Stays English: release notes (the Trail Log's entries, "Just shipped", the
+feature list's engineering lines), blog posts, the Design System, screenshots,
+and the pictures shown when a page is shared.
 No native speaker has read the Spanish or the French.
 
 To add a page: write its text with `defineCopy`, add its path to `TRANSLATED`

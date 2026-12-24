@@ -51,6 +51,9 @@ export default {
   "footer.github": "Code sur GitHub",
   "footer.designSystem": "Design system",
 
+  "take.title": "À emporter",
+  "take.newTab": "(s’ouvre dans un nouvel onglet)",
+
   "404.title": "Page introuvable — Image Horse",
   "404.eye": "Erreur 404 · page manquante",
   "404.heading": "Ce sentier ne mène <mark>nulle part.</mark>",

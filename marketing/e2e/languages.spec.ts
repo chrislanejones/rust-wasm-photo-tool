@@ -82,17 +82,17 @@ test("the footer has the four languages, without the scripts", async ({ browser,
 
 test("a page only in English is linked at its plain address, and says so", async ({ page }) => {
   await page.goto("/es/about");
-  const link = page.locator('.ih-footer a[href="/trail-log"]');
+  const link = page.locator('.ih-footer a[href="/design-system"]');
   await expect(link).toHaveAttribute("hreflang", "en");
   await link.click();
-  await expect(page).toHaveURL(/\/trail-log$/);
+  await expect(page).toHaveURL(/\/design-system$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
 });
 
 test("a wrong address is a 404 in its own language, also for a page that has no translation", async ({ page }) => {
   const errors = pageErrors(page);
-  for (const path of ["/es/nada", "/es/trail-log"]) {
+  for (const path of ["/es/nada", "/es/design-system"]) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ese sendero no lleva a ninguna parte.");
@@ -134,7 +134,7 @@ test("the sitemap lists every translated page in every language", async ({ reque
     ]),
   );
   const translated = [...entries].filter(([, alternates]) => alternates.size);
-  expect(translated.length).toBe(18 * 4);
+  expect(translated.length).toBe(33 * 4);
   for (const [loc, alternates] of translated) {
     expect([...alternates.keys()].sort()).toEqual(["en", "en-GB", "es", "fr", "x-default"]);
     expect([...alternates.values()]).toContain(loc);
