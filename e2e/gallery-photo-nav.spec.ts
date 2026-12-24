@@ -248,7 +248,8 @@ test("zoomed over the gutters, the pair moves to the count area and keeps focus;
   expect(await undo(page)).toBe(0);
 });
 
-test("a half-drawn shape: Enter on an arrow leaves it alone; a click places it on its own photo, then moves", async ({ page }) => {
+// From the keyboard: shape-on-photo-switch.spec.ts.
+test("a half-drawn shape: a click on an arrow places it on its own photo, then moves", async ({ page }) => {
   await open(page, NINE.slice(0, 3));
   await page.getByRole("button", { name: "Create", exact: true }).first().click();
   await page.getByRole("button", { name: "Shapes", exact: true }).first().click();
@@ -261,14 +262,6 @@ test("a half-drawn shape: Enter on an arrow leaves it alone; a click places it o
   await page.mouse.up();
   const pending = page.locator("svg[data-draw-overlay]");
   await expect(pending).toBeVisible();
-  for (const key of ["Enter", "Space"]) {
-    await next(page).focus();
-    await page.keyboard.press(key);
-    await expect(page.getByText("Place or cancel what you're editing first")).toBeVisible();
-    await expect(pending).toBeVisible();
-    await shows(page, NINE, 0);
-    expect(await undo(page)).toBe(0);
-  }
   await next(page).click();
   await shows(page, NINE, 1);
   await expect(pending).toHaveCount(0);

@@ -16,7 +16,7 @@ import { layoutOnly, ownsEnter, ownsEscape, ownsListKey } from "@/lib/ownsKeys";
 import { PressQueue } from "@/lib/pressQueue";
 import { removeCalloutOf, usePinSteps } from "@/hooks/usePinSteps";
 import { liveDragActive, takeLiveEdit, takeLiveRadii } from "@/lib/liveEditGeometry";
-import { registerAnnotationCommit } from "@/lib/annotationEdits";
+import { noteCommit, registerAnnotationCommit } from "@/lib/annotationEdits";
 import {
   drawnShapeFor,
   editStateFromShape,
@@ -545,7 +545,7 @@ export function useDrawingTools({
   const picked = useAnnotationStore((st) => st.picked);
   useEffect(() => {
     if (editingId != null && picked.shapes.length + picked.texts.length > 1 && picked.shapes.includes(editingId)) {
-      void commitEdit();
+      noteCommit(commitEdit());
     }
   }, [picked, editingId, commitEdit]);
 
@@ -597,9 +597,9 @@ export function useDrawingTools({
       if (!es) return;
       if (e.key === "Enter") {
         e.preventDefault();
-        // `void`: a DOM listener cannot await, and since Stage 3.5 this returns
-        // a Promise. Marked rather than ignored — same as the pointerdown below.
-        void commitEdit();
+        // A DOM listener cannot await, and since Stage 3.5 this returns a
+        // Promise. Noted rather than ignored — same as the pointerdown below.
+        noteCommit(commitEdit());
       } else if (e.key === "Escape") {
         // The Review chooser's Escape cancels the chooser, not the edit.
         if (ownsEscape(t)) return;
@@ -692,7 +692,7 @@ export function useDrawingTools({
       if (target === canvasRef.current) return;
       if (target.closest("[data-draw-overlay]")) return;
       if (target.closest("[data-draw-panel]") || layoutOnly(target)) return;
-      void commitEdit();
+      noteCommit(commitEdit());
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
@@ -704,7 +704,7 @@ export function useDrawingTools({
   useEffect(() => {
     if (prevToolRef.current !== activeTool) {
       prevToolRef.current = activeTool;
-      commitEdit(); // no-op when nothing is pending
+      noteCommit(commitEdit()); // no-op when nothing is pending
     }
   }, [activeTool, commitEdit]);
 
