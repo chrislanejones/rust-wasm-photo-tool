@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { matchLocale, resolveLocale } from "../../../shared/i18n/locales";
 import { createTranslate, splitTags } from "../../../shared/i18n/t";
-import { formatNumber, t } from "./i18n";
+import { formatNumber, inEnglish, t } from "./i18n";
 import { commitPreferences, DEFAULT_PREFERENCES, parsePreferences, serializePreferences } from "./preferences";
 
 describe("which language a person gets", () => {
@@ -68,6 +68,14 @@ describe("the active language", () => {
     vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-NZ"]);
     window.dispatchEvent(new Event("languagechange"));
     expect(document.documentElement.lang).toBe("en-GB");
+  });
+
+  it("reads English inside inEnglish, and the chosen language again after it", () => {
+    commitPreferences({ ...DEFAULT_PREFERENCES, language: "en-GB" });
+    expect(t("account.trash.title")).toBe("Bin");
+    expect(inEnglish(() => t("account.trash.title"))).toBe("Trash");
+    expect(() => inEnglish(() => { throw new Error("x"); })).toThrow("x");
+    expect(t("account.trash.title")).toBe("Bin");
   });
 
   it("fills in variables and groups thousands", () => {

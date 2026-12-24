@@ -2,11 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { translationProblems } from "../../../shared/i18n/check";
 import { editorEnGB } from "../../../shared/i18n/editor/en-GB";
-import { editorEnUS } from "../../../shared/i18n/editor/en-US";
-import { account } from "../../../shared/i18n/editor/en-US/account";
-import { chrome } from "../../../shared/i18n/editor/en-US/chrome";
-import { settings } from "../../../shared/i18n/editor/en-US/settings";
-import { toasts } from "../../../shared/i18n/editor/en-US/toasts";
+import { editorEnUS, editorParts } from "../../../shared/i18n/editor/en-US";
 import { editorES } from "../../../shared/i18n/editor/es";
 import { editorFR } from "../../../shared/i18n/editor/fr";
 import { FINISHED_LOCALES } from "../../../shared/i18n/locales";
@@ -28,7 +24,7 @@ const british = (message: Dictionary[string]) =>
 
 describe("the editor's dictionaries", () => {
   it("has no key in two files (the later one would win in silence)", () => {
-    const keys = [settings, account, chrome, toasts].flatMap((part) => Object.keys(part));
+    const keys = Object.values(editorParts).flatMap((part) => Object.keys(part));
     expect(keys.filter((key, i) => keys.indexOf(key) !== i)).toEqual([]);
   });
 
