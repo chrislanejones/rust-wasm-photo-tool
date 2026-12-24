@@ -1,4 +1,5 @@
-// The way into the full-screen gallery, beside Export or Share.
+// The way into the full-screen gallery: the far right of the wide Gallery, and
+// beside Export in the dock.
 //
 // SIGNED IN ONLY, free or paid. Signed out, the button is still there (so it
 // can be found) and opens sign-in instead, with the title saying why. A

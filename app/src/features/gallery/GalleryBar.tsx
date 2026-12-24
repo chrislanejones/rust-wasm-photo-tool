@@ -20,6 +20,8 @@ import { PendingImportTile } from "./PendingImportTile";
 import { GalleryLoadingRegion } from "./GalleryLoadingRegion";
 import { FullscreenGalleryButton } from "./FullscreenGalleryButton";
 import { GalleryViewer } from "./GalleryViewer";
+import { PhotoNavStage } from "./PhotoNav";
+import { usePhotoNav } from "./usePhotoNav";
 import { useGalleryLoading } from "./useGalleryLoading";
 import { useScrollAnchor } from "./useScrollAnchor";
 import { useActivityWhile } from "@/lib/activity";
@@ -258,10 +260,11 @@ function GalleryActions({
           </span>
         </Button>
       )}
-      {onOpenFullscreen && (
-        <FullscreenGalleryButton onOpen={onOpenFullscreen} tile={vertical} labelClassName={label} />
-      )}
     </>
+  );
+
+  const maximize = onOpenFullscreen && (
+    <FullscreenGalleryButton onOpen={onOpenFullscreen} tile={vertical} labelClassName={label} />
   );
 
   const remove = some
@@ -291,17 +294,21 @@ function GalleryActions({
         {transfer}
         {selection}
         {output}
+        {maximize}
       </div>
       {remove && <div className="gallery-dock-danger">{remove}</div>}
     </div>
   ) : (
-    // Wide: four groups in one row, a rule between each pair that both draw
+    // Wide: five groups in one row, a rule between each pair that both draw
     // something (`.gallery-action-group` in styles.css).
     <div className="gallery-strip-actions flex items-center justify-end gap-1">
       <div className="gallery-action-group">{transfer}</div>
       <div className="gallery-action-group">{selection}</div>
       <div className="gallery-action-group">{output}</div>
       <div className="gallery-action-group" data-group="danger">{remove}</div>
+      {/* It acts on the Gallery, not on photos, so it takes the corner a
+          window's maximize button does. */}
+      <div className="gallery-action-group" data-group="maximize">{maximize}</div>
     </div>
   );
 
@@ -510,10 +517,17 @@ export function GalleryBar({
     [setRoot],
   );
 
+  // Previous / Next photo: on the stage, or in the count area (PhotoNav.tsx).
+  const rootRef = useRef<HTMLDivElement>(null);
+  const nav = usePhotoNav(photos, activeId, onSelect, rootRef, vertical);
+
   if (photos.length === 0) return null;
 
   return (
+    <>
+    <PhotoNavStage nav={nav} />
     <motion.div
+      ref={rootRef}
       variants={vertical ? slideFromLeft : slideFromBottom}
       initial="hidden"
       animate="visible"
@@ -605,6 +619,7 @@ export function GalleryBar({
                   selectedCount={selectedCount}
                   total={photos.length}
                   maxPhotos={maxPhotos}
+                  nav={nav}
                 />
               </div>
             )}
@@ -840,6 +855,7 @@ export function GalleryBar({
                 selectedCount={selectedCount}
                 total={photos.length}
                 maxPhotos={maxPhotos}
+                nav={nav}
               />
             </div>
           )}
@@ -863,5 +879,6 @@ export function GalleryBar({
         reduceMotion={reduceMotion}
       />
     </motion.div>
+    </>
   );
 }

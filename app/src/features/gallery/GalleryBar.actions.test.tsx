@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // Adaptive Gallery (12-19-2026): the gallery's actions are grouped by intent,
-// with Delete last and apart, and every handler and label unchanged. The
+// with Delete apart, and every handler and label unchanged. The
 // layout bands themselves are CSS and are measured in a browser
 // (e2e/gallery-adaptive.spec.ts); this pins the ORDER, the groups and the
 // names, which a resize can never change.
@@ -77,11 +77,15 @@ function renderBar(over: { vertical?: boolean; selected?: string[] } = {}) {
   return { handlers, chrome, names, unmount };
 }
 
+// No stage here to hold them, so the photo arrows sit in the count area
+// (PhotoNav.tsx), ahead of every action.
+const ARROWS = ["Previous photo", "Next photo"];
+
 describe("GalleryBar actions, grouped by intent", () => {
-  it("strip: select, then export and full screen, then Delete last in its own group", () => {
+  it("strip: select, export, Delete in its own group, then full screen at the far right", () => {
     const { names, chrome } = renderBar();
     const actions = names.filter((n) => !/^Compress|info$/.test(n ?? ""));
-    expect(actions).toEqual(["Select by", "Export or Share Image", "Full-screen gallery", "Delete All"]);
+    expect(actions).toEqual([...ARROWS, "Select by", "Export or Share Image", "Delete All", "Full-screen gallery"]);
     const danger = chrome.querySelector('[data-group="danger"]')!;
     expect(within(danger as HTMLElement).getByRole("button").textContent).toBe("Delete All");
     // Delete's icon carries the destructive color (DESIGN.md), the button no fill.
@@ -101,11 +105,12 @@ describe("GalleryBar actions, grouped by intent", () => {
     const { names, handlers } = renderBar({ selected: ["b", "c"] });
     const actions = names.filter((n) => !/^Compress|info$/.test(n ?? ""));
     expect(actions).toEqual([
+      ...ARROWS,
       "Select by",
       "Unselect",
       "Export (2) selected images",
-      "Full-screen gallery",
       "Delete (2) selected images",
+      "Full-screen gallery",
     ]);
     fireEvent.click(screen.getByRole("button", { name: "Delete (2) selected images" }));
     expect(handlers.onDeleteSelected).toHaveBeenCalledOnce();

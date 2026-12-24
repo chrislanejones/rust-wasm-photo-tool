@@ -133,6 +133,7 @@ const MAY_MATCH_ENGLISH: Readonly<Record<"es" | "fr", readonly string[]>> = {
     "canvas.batch.photos",
     "canvas.batch.exceptions",
     "canvas.batch.exception",
+    "gallery.nav.photo",
     "gallery.count.photos",
     "gallery.count.max",
     "gallery.selectBy.portrait",

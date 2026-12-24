@@ -30,6 +30,16 @@ export const gallery = {
   "gallery.count.limit.loggedIn": "Con sesión",
   "gallery.count.limit.paid": "De pago · {price}",
 
+  // Previous / Next photo: "5 of 9", and "3 selected" beside it.
+  "gallery.nav.photo": "Foto",
+  "gallery.nav.position": "<n>{place}</n> de <n>{total}</n>",
+  "gallery.nav.ticked": { one: "marcada", other: "marcadas" },
+  "gallery.nav.first": "Esta es la primera foto",
+  "gallery.nav.last": "Esta es la última foto",
+  "gallery.nav.comparing": "Termina de comparar para cambiar de foto",
+  "gallery.nav.finishEdit": "Primero coloca o cancela lo que estás editando",
+  "gallery.nav.group": "Navegación entre fotos",
+
   // The bar's buttons. "({count})" is how many photos are ticked; the `.name`
   // is what a screen reader hears, and starts with the words on the button.
   "gallery.action.unselect": "Desmarcar",
