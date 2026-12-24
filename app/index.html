@@ -31,6 +31,13 @@
       })();
     </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Installs as an app (ADR-123): its own window and icon. No service
+         worker comes with it, so it still needs a connection to start. The
+         manifest has one theme color (dark); the tag above follows the theme.
+         iOS reads the touch icon, not the manifest's. Drawn by
+         `pnpm icons:app`. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <!-- The editor is a single page behind a canvas: there is no text here for a
          crawler to rank, and the marketing site at imagehorse.app is what should

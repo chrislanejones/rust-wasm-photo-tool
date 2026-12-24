@@ -97,7 +97,7 @@ export function restoreOpenedPhoto<T>(
 export function settleOpenedSave(photoId: string | undefined, saved: boolean, notKept: () => Error): void {
   const onScreen = !photoId || useGalleryStore.getState().activePhotoId === photoId;
   if (!saved && !onScreen) throw notKept();
-  if (!saved) useGalleryStore.getState().setHasBeenModified(true);
+  if (!saved) useGalleryStore.getState().markOpenedUnsaved();
 }
 
 /** Whether `photoId` is still both the photo asked for and the one loaded,
@@ -196,7 +196,7 @@ export async function importLayeredAsNewPhoto(
   // Asked again HERE, not before the second restore: a person can pick
   // another photo while it runs (CodeRabbit on #651).
   if (!photoId || useGalleryStore.getState().activePhotoId === photoId) {
-    useGalleryStore.getState().setHasBeenModified(true);
+    useGalleryStore.getState().markOpenedUnsaved();
   }
   return { photoId, layers, notes: doc.notes.map(fileText) };
 }

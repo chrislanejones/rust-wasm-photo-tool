@@ -34,6 +34,10 @@ export const settings = {
   "settings.general.language.body":
     "The language of the editor’s buttons and messages. Match browser follows this device’s own setting.",
   "settings.general.language.auto": "Match browser",
+  "settings.general.install.title": "Install",
+  "settings.general.install.body":
+    "Put Image Horse on this computer as an app, with its own window and icon. It still needs a connection to start.",
+  "settings.general.install.button": "Install Image Horse",
 
   // The Settings window. `tab.*` name the panes, in the rail and the page title.
   "settings.title": "Settings",

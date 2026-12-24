@@ -36,6 +36,10 @@ export const settings = {
   "settings.general.language.body":
     "El idioma de los botones y mensajes del editor. “Igual que el navegador” sigue el ajuste de este dispositivo.",
   "settings.general.language.auto": "Igual que el navegador",
+  "settings.general.install.title": "Instalar",
+  "settings.general.install.body":
+    "Instala Image Horse en esta computadora como una aplicación, con su propia ventana y su ícono. Sigue necesitando conexión para iniciarse.",
+  "settings.general.install.button": "Instalar Image Horse",
 
   // The Settings window. `tab.*` name the panes, in the rail and the page title.
   "settings.title": "Configuración",
