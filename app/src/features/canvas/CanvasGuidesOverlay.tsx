@@ -134,7 +134,7 @@ export function CanvasGuidesOverlay({
     }
 
     return (
-      <g shapeRendering="crispEdges">
+      <g shapeRendering="crispEdges" data-canvas-rulers={RULER}>
         {/* Strips behind the ticks so labels read over the image. */}
         <rect
           x={left}
