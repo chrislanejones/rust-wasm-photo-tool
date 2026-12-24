@@ -64,10 +64,11 @@ const asked = (page: Page) => page.waitForFunction(() => window.__qcGate.asked);
 const readNow = (page: Page) => page.evaluate(() => window.__qcGate.read());
 const answer = (page: Page) => page.evaluate(() => window.__qcGate.answer());
 
+// `fallback`, not `continue`: the backend guard still has the last word.
 async function offline(page: Page) {
   await page.route("**/*", (route) => {
     const u = new URL(route.request().url());
-    return ["localhost", "127.0.0.1"].includes(u.hostname) || ["blob:", "data:"].includes(u.protocol) ? route.continue() : route.abort();
+    return ["localhost", "127.0.0.1"].includes(u.hostname) || ["blob:", "data:"].includes(u.protocol) ? route.fallback() : route.abort();
   });
 }
 const pick = async (page: Page, files: Parameters<ReturnType<Page["locator"]>["setInputFiles"]>[0]) => {
@@ -227,8 +228,11 @@ for (const height of [720, 800, 1080]) {
     expect(m.overflow).toBeLessThanOrEqual(1);
     expect(Math.max(...m.heights) - Math.min(...m.heights)).toBeLessThanOrEqual(2);
 
-    await review(page).locator("section[data-section]").first().getByRole("button").first().focus();
-    const seen: string[] = ["history"];
+    // The first button that can take focus: Undo is disabled on a fresh photo.
+    await review(page).locator("section[data-section]").first().locator("button:enabled").first().focus();
+    const first = await page.evaluate(() => (document.activeElement?.closest("section[data-section]") as HTMLElement | null)?.dataset.section);
+    expect(first, "focus starts in History").toBe("history");
+    const seen: string[] = [first!];
     for (let i = 0; i < 60; i++) {
       const at = await page.evaluate(() => (document.activeElement?.closest("section[data-section]") as HTMLElement | null)?.dataset.section ?? null);
       if (at && seen.at(-1) !== at) seen.push(at);
@@ -245,10 +249,14 @@ test("I1 every tool tile has its own painted icon and a name, light and dark", a
   const COUNTS = { Enhance: 5, Select: 6, Create: 13, Edit: 10, Batch: 8 };
   const tiles = (bar: Locator) => bar.getByRole("button").evaluateAll((bs) => bs.map((b) => {
     const svg = b.querySelector("svg");
+    let opacity = 1;
+    for (let e: Element | null = svg; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
     return {
       name: b.getAttribute("aria-label") ?? "",
       art: svg?.innerHTML ?? "",
       px: Math.round(svg?.getBoundingClientRect().width ?? 0),
+      painted: !!svg && opacity > 0 && getComputedStyle(svg).visibility === "visible" &&
+        [...svg.querySelectorAll("path")].some((p) => { const c = getComputedStyle(p); return c.fill !== "none" || c.stroke !== "none"; }),
       hidden: !!svg?.closest('[aria-hidden="true"]'),
     };
   }));
@@ -264,7 +272,7 @@ test("I1 every tool tile has its own painted icon and a name, light and dark", a
       all.push(...own);
       await page.screenshot({ path: info.outputPath(`tools-${group}-${theme}.png`), animations: "disabled", clip: { x: 0, y: 0, width: 285, height: 290 } });
     }
-    for (const t of all) expect(t, `${theme} ${t.name}`).toEqual({ name: expect.stringMatching(/\S/), art: expect.stringMatching(/<path/), px: expect.any(Number), hidden: true });
+    for (const t of all) expect(t, `${theme} ${t.name}`).toEqual({ name: expect.stringMatching(/\S/), art: expect.stringMatching(/<path/), px: expect.any(Number), painted: true, hidden: true });
     expect(Math.min(...all.map((t) => t.px)), `${theme}: no tile is empty`).toBeGreaterThan(12);
     expect(new Set(all.map((t) => t.art)).size, `${theme}: no two tiles share a drawing`).toBe(all.length);
     console.log(theme, all.length, "tiles");
