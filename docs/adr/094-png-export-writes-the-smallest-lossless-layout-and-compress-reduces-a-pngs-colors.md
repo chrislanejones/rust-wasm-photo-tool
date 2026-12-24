@@ -1,5 +1,5 @@
 # ADR-094: PNG export writes the smallest lossless layout, and Compress reduces a PNG's colors
-Date: 2026-10-27   Status: draft (`fix/png-export-size`)   Relates to: ADR-031
+Date: 2026-10-27   Status: **Accepted** 2026-12-23 (ADR checklist, audit group 2, recommended) (`fix/png-export-size`)   Relates to: ADR-031
 
 ## Context
 
@@ -63,3 +63,7 @@ Adding dithering then costs bytes, which works against the reason this exists.
 Early warning sign to watch for: a banding or "posterized" report on a PNG
 with `encodeQuality` set, or a PNG whose Compress result equals its lossless
 size (min() chose lossless, so the reduction bought nothing).
+
+## As shipped
+
+From the [2026-12-23 audit](AUDIT-2026-12-23.md): Since v9.70 the readout waits for the measured size. Export recipes and Batch Resize & Compress also reduce a PNG's colors. The one-click Compress Image button still only resizes a PNG.

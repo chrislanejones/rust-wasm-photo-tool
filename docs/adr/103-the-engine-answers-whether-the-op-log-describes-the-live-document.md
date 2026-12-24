@@ -1,5 +1,5 @@
 # ADR-103: The engine answers whether the op log describes the live document, by comparing the two
-Date: 2026-11-05   Status: draft (proposed)   Relates to: ADR-024, ADR-088
+Date: 2026-11-05   Status: **Accepted** 2026-12-23 (ADR checklist, audit group 1, recommended)   Relates to: ADR-024, ADR-088
 
 ## Context
 

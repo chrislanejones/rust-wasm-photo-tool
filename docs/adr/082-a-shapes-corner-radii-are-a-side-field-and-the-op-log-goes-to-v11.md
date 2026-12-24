@@ -1,5 +1,5 @@
 # ADR-082: A shape's corner radii are a side field, and the op log goes to v11
-Date: 2026-10-05   Status: draft   Relates to: ADR-059, ADR-070
+Date: 2026-10-05   Status: **Accepted** 2026-12-23 (ADR checklist, audit group 2, recommended)   Relates to: ADR-059, ADR-070
 
 ## Context
 
@@ -104,3 +104,7 @@ without reading this, so its `Brightness` lands on index 21 and decodes every
 `ShapeCornerRadii` frame as a brightness change. Early warning sign:
 `op_variant_indices_are_append_only` failing on that branch, or a tonal branch
 showing `OP_FORMAT_VERSION: u8 = 10`.
+
+## As shipped
+
+From the [2026-12-23 audit](AUDIT-2026-12-23.md): Since then the slider can also set one corner, a dot drag uses a live store and reaches the panel on release, and ADR-088 closed the two-press undo.

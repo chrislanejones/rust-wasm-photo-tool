@@ -1,5 +1,5 @@
 # ADR-104: Text aligns left, center or right in its box, and the op log goes to v16
-Date: 2026-11-09   Status: draft (`night/1109-text-align`, Night 11-09 PR 2)   Relates to: ADR-060, ADR-099, ADR-088
+Date: 2026-11-09   Status: **Accepted** 2026-12-23 (ADR checklist, audit group 2, recommended) (`night/1109-text-align`, Night 11-09 PR 2)   Relates to: ADR-060, ADR-099, ADR-088
 
 ## Context
 
@@ -129,3 +129,7 @@ now starts at Center (cell 4, middle center) whatever that cell is
 and a two-line one reads best centered. It can be set to anything afterwards
 with the Text tool; callouts placed before this keep the cell they were saved
 with. Still one undo step with the pin. No format change.
+
+## As shipped
+
+From the [2026-12-23 audit](AUDIT-2026-12-23.md): Where the addenda differ from the Decision, the addenda are the decision: a 3 × 3 Text in Box grid, callout labels start centered, and editing a text again keeps its own cell.

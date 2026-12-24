@@ -1,5 +1,5 @@
 # ADR-090: A preset is recorded as one tonal-stack op, and the op log goes to v13
-Date: 2026-10-14   Status: draft   Relates to: ADR-052, ADR-055, ADR-070, ADR-088
+Date: 2026-10-14   Status: **Accepted** 2026-12-23 (ADR checklist, audit group 1, recommended)   Relates to: ADR-052, ADR-055, ADR-070, ADR-088
 
 ## Context
 

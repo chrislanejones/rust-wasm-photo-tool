@@ -1,5 +1,5 @@
 # ADR-088: An undo is a gesture, and the op log marks which ops share one
-Date: 2026-10-13   Status: draft   Relates to: ADR-052, ADR-059, ADR-070, ADR-082
+Date: 2026-10-13   Status: **Accepted** 2026-12-23 (ADR checklist, audit group 2, recommended)   Relates to: ADR-052, ADR-059, ADR-070, ADR-082
 
 ## Context
 
@@ -108,3 +108,7 @@ right, because the snapshot cursor carries it, and the bug only shows after a
 reload, where nobody tests. Early warning sign: a `log.append(` in `src/lib.rs`
 other than `oplog_record` and `oplog_restore`, or an undo that is correct
 before a reload and one step off after.
+
+## As shipped
+
+From the [2026-12-23 audit](AUDIT-2026-12-23.md): `reroute_connector` has stayed on the op-log path since #392. `move_shape_annotation` still breaks the log because a reorder records no op.
