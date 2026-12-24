@@ -1,5 +1,5 @@
 # ADR-100: Copy look reads the op log, and Paste look lands as one joined step
-Date: 2026-11-02   Status: draft (`feat/copy-paste-look`, night 11-02)   Relates to: ADR-091, ADR-092
+Date: 2026-11-02   Status: **Accepted** 2026-12-23 (ADR checklist, audit group 1, recommended) (`feat/copy-paste-look`, night 11-02)   Relates to: ADR-091, ADR-092
 
 ## Context
 
