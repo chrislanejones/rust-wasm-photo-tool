@@ -1,7 +1,7 @@
 import LegalDoc, { type LegalSection } from "../components/LegalDoc";
 import LegalSummary, { readsSummary, type Summary } from "../components/LegalSummary";
 import { EDITOR_URL, GITHUB_URL, external } from "../config";
-import { Link, editorUrl } from "../i18n/Link";
+import { Link } from "../i18n/Link";
 
 /* /terms-of-service — the terms, in the same plain register as the rest of the
  * site.
@@ -25,7 +25,7 @@ const SECTIONS: LegalSection[] = [
       <>
         <p>
           Image Horse is a photo editor that runs in your browser at{" "}
-          <a href={editorUrl()} {...external}>
+          <a href={EDITOR_URL} {...external}>
             {new URL(EDITOR_URL).host}
           </a>
           . Using it means you accept these terms. If you do not, do not use it.
