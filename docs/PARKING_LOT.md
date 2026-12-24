@@ -4,6 +4,13 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## FIXED 12-24-2026 (#732, v10.12) — P0: an import before start-up has read the saved gallery replaces it (filed 12-23-2026)
+
+Every import saved its own list over the saved gallery. One saved before start-up had read that list
+lost an earlier session's photos. A save now keeps them until the gallery is reopened or let go.
+Guarded by `e2e/gallery-startup-import.spec.ts`; found by `docs/qc/qc-1223.md` (G3). Untested signed
+in, and with a photo arriving from a paired device during start-up.
+
 ## OPEN — a half-drawn shape stays on screen when the photo changes (filed 12-24-2026)
 
 Found in #724 and not fixed there; already on master before it. With a shape or annotation half
