@@ -1,5 +1,5 @@
 # ADR-096: Tier pending is not a tier, and gates wait instead of answering with the lower tier
-Date: 2026-10-27   Status: draft (`fix/tier-pending`, PR #415)
+Date: 2026-10-27   Status: **Accepted** 2026-12-23 (ADR checklist, audit group 2, recommended) (`fix/tier-pending`, PR #415)
 
 ## Context
 
@@ -62,3 +62,7 @@ level; a boolean breaks them silently.
 Early warning sign to watch for: a new `TIERS[` or upgrade-prompt read in
 `app/src` without a `tierPending` read beside it, or the "users.me did not
 answer in 10000 ms" diagnostic showing up in real sessions.
+
+## As shipped
+
+From the [2026-12-23 audit](AUDIT-2026-12-23.md): Since v9.85 Extract Text can be pressed while the plan loads and says it is checking. The Storage pane flash was fixed in v9.52.

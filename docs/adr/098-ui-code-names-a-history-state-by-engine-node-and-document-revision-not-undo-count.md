@@ -1,5 +1,5 @@
 # ADR-098: UI code names a history state by engine node + document revision, not by undo count
-Date: 2026-10-27   Status: draft (#413, `fix/batch-crop-full-res`, night 10-27)   Relates to: ADR-086
+Date: 2026-10-27   Status: **Accepted** 2026-12-23 (ADR checklist, audit group 2, recommended) (#413, `fix/batch-crop-full-res`, night 10-27)   Relates to: ADR-086
 
 ## Context
 
@@ -52,3 +52,7 @@ switch. Or someone pairs the node with a revision that is not bumped by every
 history rebuild, and a stale id matches a fresh one (both start at 0).
 Early warning sign to watch for: a new `history_node()` caller that does not
 also read `documentRevision`.
+
+## As shipped
+
+From the [2026-12-23 audit](AUDIT-2026-12-23.md): Applied to Batch › Crop. SVG crop tracking still goes by undo count and `PerspectiveLayer` leaves out `documentRevision`; both are follow-ups.
