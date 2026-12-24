@@ -4,6 +4,19 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — P0: an import before start-up has read the saved gallery replaces it (filed 12-23-2026)
+
+**Fixed on `fix/gallery-import-before-read`; close this when it merges.** Start-up reads the saved
+gallery list once, and every import saves its own list over the saved one. If a photo is imported
+and saved **before** that read, an earlier session's photos are gone from the gallery after a
+reload. Reproduced on v10.11 (`3b542c9d`) and on master with #726 (`4807933b`), 3 of 3 each, with
+the read held: G3 in `e2e/archive/qc-1223.spec.ts` (`docs/qc/qc-1223.md`). #726 fixed the other
+order (list read, then import).
+
+Seen on the phone layout only, whose file picker is mounted from the first render. Not known: how a
+person would reach it, since the start screen covers the Add button; a photo arriving from a paired
+device is one candidate, untested. Signed in is untested too.
+
 ## OPEN — the site's copy of the landscape sample is no longer shown (filed 12-21-2026)
 
 v10.8 points `/ihorse` at `gifts-at-the-manger.ihorse`. `marketing/public/samples/sample-project.ihorse`
