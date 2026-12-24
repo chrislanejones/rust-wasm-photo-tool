@@ -265,10 +265,11 @@ function GalleryActions({
           <span className={label}>{some ? scoped("Export") : vertical ? "Export" : "Export or Share Image"}</span>
         </Button>
       )}
-      {onOpenFullscreen && (
-        <FullscreenGalleryButton onOpen={onOpenFullscreen} tile={vertical} labelClassName={label} />
-      )}
     </>
+  );
+
+  const maximize = onOpenFullscreen && (
+    <FullscreenGalleryButton onOpen={onOpenFullscreen} tile={vertical} labelClassName={label} />
   );
 
   const remove = some
@@ -298,17 +299,21 @@ function GalleryActions({
         {transfer}
         {selection}
         {output}
+        {maximize}
       </div>
       {remove && <div className="gallery-dock-danger">{remove}</div>}
     </div>
   ) : (
-    // Wide: four groups in one row, a rule between each pair that both draw
+    // Wide: five groups in one row, a rule between each pair that both draw
     // something (`.gallery-action-group` in styles.css).
     <div className="gallery-strip-actions flex items-center justify-end gap-1">
       <div className="gallery-action-group">{transfer}</div>
       <div className="gallery-action-group">{selection}</div>
       <div className="gallery-action-group">{output}</div>
       <div className="gallery-action-group" data-group="danger">{remove}</div>
+      {/* It acts on the Gallery, not on photos, so it takes the corner a
+          window's maximize button does. */}
+      <div className="gallery-action-group" data-group="maximize">{maximize}</div>
     </div>
   );
 

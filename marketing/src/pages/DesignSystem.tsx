@@ -117,7 +117,7 @@ const TOP_BAR: string[][] = [
 /** The Gallery's action groups, left to right (GalleryBar), and its bands
  *  (styles.css "ADAPTIVE GALLERY"). Tile sizes are the real CSS pixels, drawn
  *  at half size. */
-const GALLERY_GROUPS: string[][] = [["Select ▾"], ["Export", "⤢"], ["Delete"]];
+const GALLERY_GROUPS: string[][] = [["Select ▾"], ["Export"], ["Delete"], ["⛶"]];
 const GALLERY_STRIPS: { tab: string; tile: number; pad: number; tiles: number; theme: "light" | "dark" }[] = [
   { tab: "Strip · short window, light", tile: 80, pad: 12, tiles: 9, theme: "light" },
   { tab: "Strip · common and tall, dark", tile: 96, pad: 16, tiles: 8, theme: "dark" },
@@ -515,7 +515,7 @@ function EditorTab() {
           rows={[
             ["Short window", "At 700 px of window or less the strip’s tiles are 80 px, not 96, and its rhythm 12 px: the card is 154 px instead of 186, so less of the photo sits under it."],
             ["One row", "Always one row of photos. Under 936 px inside the card the actions go icon-only, named for screen readers and titled; the header splits in two only under 664 px."],
-            ["Groups", "Select and compare, then Export and full screen, then Delete last, behind a rule, with the destructive icon color."],
+            ["Groups", "Select and compare, then Export, then Delete behind a rule with the destructive icon color, then full screen at the far right."],
             ["Docked", "The docked column reads its own height. From 800 px: icon over label. From 560 px: icon beside label, the two Compress buttons side by side. Under 560 px: one row of icons. Under 360 px (200% zoom): the whole card scrolls."],
             ["Never", "Bigger tiles in a tall window: the canvas does not make room for them. More width shows more photos instead."],
             ["Full screen", "Opens on All, medium square previews (small and large, about 3:2, a click away). Each tile is two controls: the photo opens it in the viewer, its check ticks it and leaves the grid where it was. The first tick adds All and Selected (N), Clear selection and Export (N)."],
