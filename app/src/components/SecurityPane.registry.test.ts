@@ -83,6 +83,21 @@ describe("Security renders the network registry", () => {
     }
   });
 
+  it("every row has a dictionary key, and its English is the registry's", () => {
+    render();
+    const rows = [...items("security-switched"), ...items("security-unswitched")];
+    for (const p of NETWORK_PATHS) {
+      const why = p.gate === "own-toggle" ? ` Own switch: ${p.toggle}.` : p.gate === "signed-in" ? " Signed in only." : "";
+      const mine = rows.filter((li) => li.dataset.path === p.id);
+      expect(mine.length, p.id).toBeGreaterThan(0);
+      for (const li of mine) {
+        const label = p.id === "ai_processing" ? li.querySelector("strong")!.textContent! : p.label;
+        expect(li.querySelector("strong")!.textContent, p.id).toBe(label);
+        expect(li.textContent, p.id).toBe(`${label} — ${p.sends}.${why}`);
+      }
+    }
+  });
+
   it("share links are listed under what the switch turns on (QC F2)", () => {
     // A share link uploads a flattened photo. Since QC F2 (#234) it obeys the
     // switch, so it belongs in the switched list and not the unswitched one.

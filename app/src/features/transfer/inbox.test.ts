@@ -2,7 +2,8 @@
 // inbox ONLY after its own import landed and the gallery manifest has it.
 import { describe, expect, it, vi } from "vitest";
 import type { AddPhotosResult } from "@/lib/addPhotosResult";
-import { addToGallery, expiresIn, NOT_CONFIRMED, waitForManifest, type AddDeps, type InboxEntry } from "./inbox";
+import { t } from "@/lib/i18n";
+import { addToGallery, expiresIn, waitForManifest, type AddDeps, type InboxEntry } from "./inbox";
 
 const item = (id: string, url: string | null = `https://files.invalid/${id}`): InboxEntry => ({
   id,
@@ -62,14 +63,14 @@ describe("addToGallery", () => {
     const d = deps(allAdded, { confirmSaved: vi.fn(async () => false) });
     const report = await addToGallery([item("a")], d);
     expect(d.receive).not.toHaveBeenCalled();
-    expect(report.errors).toEqual({ a: NOT_CONFIRMED });
+    expect(report.errors).toEqual({ a: t("files.transfer.inbox.notConfirmed") });
   });
 
   it("a funnel that reports nothing is treated as unconfirmed", async () => {
     const d = deps(() => undefined);
     const report = await addToGallery([item("a")], d);
     expect(d.receive).not.toHaveBeenCalled();
-    expect(report.errors.a).toBe(NOT_CONFIRMED);
+    expect(report.errors.a).toBe(t("files.transfer.inbox.notConfirmed"));
   });
 
   it("a download that fails, or a file already gone, never reaches the import", async () => {

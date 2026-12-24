@@ -6,6 +6,7 @@ import * as React from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { setSaveFailed, useSaveStatus } from "@/lib/saveStatus";
+import { files } from "../../../shared/i18n/editor/en-US/files";
 import { toasts } from "../../../shared/i18n/editor/en-US/toasts";
 
 /* Night 5 §3 — the feedback hierarchy.
@@ -139,7 +140,8 @@ describe("the status bar carries both errors", () => {
   it("the failure line says the changes are safe, and offers Retry only when it can work", () => {
     const at = bar.indexOf('data-testid="status-sync-failed"');
     const line = bar.slice(at, at + 1400);
-    expect(line).toContain("Sync failed. Your changes are still saved on this device.");
+    expect(line).toContain('t("files.status.syncFailed")');
+    expect(files["files.status.syncFailed"]).toBe("Sync failed. Your changes are still saved on this device.");
     expect(line).toMatch(/sync\.willRetry && \(/);
     expect(line).toMatch(/retrySync\(\)/);
   });

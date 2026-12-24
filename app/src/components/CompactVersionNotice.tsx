@@ -1,5 +1,6 @@
 import { PanelLeft } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useT } from "@/lib/i18n";
 
 interface Props {
   open: boolean;
@@ -17,19 +18,17 @@ interface Props {
  * dismissed flag).
  */
 export function CompactVersionNotice({ open, onOpenChange }: Props) {
+  const t = useT();
   return (
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Compact version"
+      title={t("notice.compact.title")}
       titleIcon={PanelLeft}
-      confirmLabel="Continue"
+      confirmLabel={t("notice.compact.confirm")}
       onConfirm={() => onOpenChange(false)}
     >
-      At this width Image Horse switches to its compact version — the full
-      editor, laid out for a window snapped to half the screen (Win+←/→)
-      or split-screen. Widen the window any time for the full desktop
-      workspace.
+      {t("notice.compact.body")}
     </ConfirmDialog>
   );
 }

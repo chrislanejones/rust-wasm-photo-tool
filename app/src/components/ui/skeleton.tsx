@@ -1,5 +1,6 @@
 import { forwardRef, type HTMLAttributes } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { SKELETON_BASE } from "@/lib/styles";
 
@@ -58,6 +59,7 @@ interface SkeletonProps
 
 export const Skeleton = forwardRef<HTMLDivElement, SkeletonProps>(
   ({ className, variant, loading = true, decorative = false, children, ...props }, ref) => {
+    const t = useT();
     if (!loading) return <>{children}</>;
     if (decorative) {
       return (
@@ -78,7 +80,7 @@ export const Skeleton = forwardRef<HTMLDivElement, SkeletonProps>(
         className={cn(skeletonVariants({ variant }), className)}
         {...props}
       >
-        <span className="sr-only">Loading…</span>
+        <span className="sr-only">{t("commands.ui.loading")}</span>
       </div>
     );
   },
@@ -109,6 +111,7 @@ export const SkeletonText = forwardRef<HTMLDivElement, SkeletonTextProps>(
     },
     ref,
   ) => {
+    const t = useT();
     if (!loading) return <>{children}</>;
     const count = noOfLines ?? lines ?? 3;
     return (
@@ -120,7 +123,7 @@ export const SkeletonText = forwardRef<HTMLDivElement, SkeletonTextProps>(
         className={cn("flex w-full flex-col gap-2", className)}
         {...props}
       >
-        <span className="sr-only">Loading…</span>
+        <span className="sr-only">{t("commands.ui.loading")}</span>
         {Array.from({ length: count }).map((_, i) => (
           <div
             key={i}

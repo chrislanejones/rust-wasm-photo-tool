@@ -2,9 +2,9 @@
 
 [← Remove Without the Static (plan)](24-Remove-Fill-Plan.md) · [Contents](README.md)
 
-> **Status: Night 1 built** (2026-12-23), Nights 2 and 3 not started.
+> **Status: Nights 1 and 2 built** (2026-12-23), Night 3 not started.
 > [ADR-125](adr/125-interface-language-is-a-synced-preference-and-marketing-language-is-the-url.md)
-> is accepted. See [Night 1, as built](#night-1-as-built).
+> is accepted. See [Night 1](#night-1-as-built) and [Night 2, as built](#night-2-as-built).
 
 ## Goal
 
@@ -108,6 +108,31 @@ Still English after Night 1, for Night 2 besides its own list below:
 - Mobile uploader + phone Settings (Appearance, Sync) get the Language row.
 - Stop condition: gate green; no visible English in es/fr outside the
   "stays English" list.
+
+### Night 2, as built
+
+- Ten files in `shared/i18n/editor/en-US/`, about 3,200 messages. Spanish and
+  French are complete and offered in Settings, on the desktop and the phone.
+  Each is fetched only by a person who reads it. Both say `reviewed = false`:
+  no native speaker has read them yet.
+- `lib/i18n.ts` imports nothing from the app; `lib/language.ts` ties it to the
+  preference. Preferences reach files that need `t`, so one module doing both
+  was an import loop that broke startup.
+- Workers never call `t`. A file reader's refusal crosses as a key and its
+  variables (`lib/fileMessage.ts`) and becomes words on the main thread
+  (`lib/fileText.ts`).
+- History steps are translated for display only (`features/history/stepName.ts`);
+  a test reads the engine's step names out of the Rust source.
+- The palette answers to a command's English name in every language.
+- Layout, not smaller type: the Language row wraps, a panel's full-width button
+  wraps, and a counted pair gives up padding. Checked by a sweep of every tool,
+  Settings tab and dialog at 1040 px, the top bar up to 1920 px, and the phone at
+  390 and 320 px.
+
+Stays English, besides decision 5: Voice's own bubble and help sheet, layer
+names, stamp words (APPROVED), describe-tokens that end up in file names, the
+emoji picker, the developer notes under Settings › Diagnostics, the Super User
+card, share-page dates, and errors from the server.
 
 ## Night 3: marketing site + flag picker
 

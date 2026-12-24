@@ -33,6 +33,7 @@
 // store tracks the active one. See docs/archive/toolbar-migration-map.md § Design note.
 import type { ToolType } from "@/lib/types";
 import * as ToolIcons from "./toolIconsSelected";
+import { t } from "@/lib/i18n";
 import { shortcutLabel } from "@/lib/platform";
 
 export type ToolGroupId = "enhance" | "select" | "create" | "edit" | "batch";
@@ -52,6 +53,8 @@ interface SubToolBase {
   /** Stable id, unique WITHIN its group. This is the URL segment:
    *  `#/tool/create/clone-stamp`. Never rename — links and bookmarks. */
   id: string;
+  /** `label` and `description` are getters below: read when shown, in the
+   *  person's language. Spreading or copying a row freezes them. */
   label: string;
   /** Second tooltip line — what this sub-tool actually does. The rail tiles
    *  have carried a description since before the restructure; the sub-tool
@@ -150,9 +153,9 @@ export interface ToolGroupDefinition {
 // place a panel's own mode toggle crosses a group boundary (AMBIGUOUS-3).
 const enhanceGroup: ToolGroupDefinition = {
   id: "enhance",
-  label: "Enhance",
+  get label() { return t("commands.tool.enhance"); },
   icon: ToolIcons.EnhanceIcon,
-  description: "Shrink it, resize it, adjust the pixels, or hand it to a model",
+  get description() { return t("commands.tool.enhance.body"); },
   shortcutKey: "1",
   subTools: [
     {
@@ -165,8 +168,8 @@ const enhanceGroup: ToolGroupDefinition = {
       // and the Compress icon; the label leads with Resize because that is the
       // order the pixels go through, and the panel is ordered to match.
       id: "compress",
-      label: "Resize & Compress",
-      description: "Set new dimensions and shrink the file — one panel, both scores",
+      get label() { return t("commands.tool.enhance.compress"); },
+      get description() { return t("commands.tool.enhance.compress.body"); },
       icon: ToolIcons.EnhanceCompressIcon,
       tool: "compress",
       keywords: [
@@ -176,8 +179,8 @@ const enhanceGroup: ToolGroupDefinition = {
     },
     {
       id: "adjustments",
-      label: "Adjustments",
-      description: "Brightness, contrast, saturation, shadows and sharpen",
+      get label() { return t("commands.tool.enhance.adjustments"); },
+      get description() { return t("commands.tool.enhance.adjustments.body"); },
       icon: ToolIcons.EnhanceAdjustmentsIcon,
       tool: "effects",
       // Adjustments and Levels share the `effects` tool id, so each carries a
@@ -194,8 +197,8 @@ const enhanceGroup: ToolGroupDefinition = {
       // as you drag. It also records into the op log as `Op::Levels`, which the
       // Adjustments sliders do not (ADR-052).
       id: "levels",
-      label: "Levels",
-      description: "Set the black point, white point and midtones, with a live preview",
+      get label() { return t("commands.tool.enhance.levels"); },
+      get description() { return t("commands.tool.enhance.levels.body"); },
       icon: ToolIcons.EnhanceLevelsIcon,
       tool: "effects",
       mode: "levels",
@@ -210,8 +213,8 @@ const enhanceGroup: ToolGroupDefinition = {
       // Adjustments filters (src/presets.rs) and commits as ONE undo step —
       // the four-button Quick Adjust grid inside Adjustments cost two.
       id: "presets",
-      label: "Presets",
-      description: "One-click color looks, previewed on your photo before you commit",
+      get label() { return t("commands.tool.enhance.presets"); },
+      get description() { return t("commands.tool.enhance.presets.body"); },
       icon: ToolIcons.EnhancePresetsIcon,
       tool: "effects",
       mode: "presets",
@@ -229,8 +232,8 @@ const enhanceGroup: ToolGroupDefinition = {
       // AISettings' own toggle reaches `inpaint`. The 33-sub-tool count in the
       // brief is what confirms this is one tile and not three.
       id: "ai",
-      label: "AI",
-      description: "Background removal and object removal, run on a model",
+      get label() { return t("commands.tool.enhance.ai"); },
+      get description() { return t("commands.tool.enhance.ai.body"); },
       icon: ToolIcons.EnhanceAIIcon,
       tool: "ai",
       mode: "rembg",
@@ -252,15 +255,15 @@ const enhanceGroup: ToolGroupDefinition = {
 // behavior change, zero new state.
 const selectGroup: ToolGroupDefinition = {
   id: "select",
-  label: "Select",
+  get label() { return t("commands.tool.select"); },
   icon: ToolIcons.SelectIcon,
-  description: "Wand, edge-aware, lasso, color range or marquee",
+  get description() { return t("commands.tool.select.body"); },
   shortcutKey: "2",
   subTools: [
     {
       id: "magic-wand",
-      label: "Magic Wand",
-      description: "Flood-fill a region within a color tolerance",
+      get label() { return t("commands.tool.select.magicWand"); },
+      get description() { return t("commands.tool.select.magicWand.body"); },
       icon: ToolIcons.SelectMagicWandIcon,
       tool: "select",
       mode: "wand",
@@ -269,8 +272,8 @@ const selectGroup: ToolGroupDefinition = {
     },
     {
       id: "edge-aware",
-      label: "Edge-aware",
-      description: "Same fill, walled in by the edge map so it stops at the outline",
+      get label() { return t("commands.tool.select.edgeAware"); },
+      get description() { return t("commands.tool.select.edgeAware.body"); },
       icon: ToolIcons.SelectEdgeAwareIcon,
       tool: "select",
       mode: "edge",
@@ -279,8 +282,8 @@ const selectGroup: ToolGroupDefinition = {
     },
     {
       id: "magnetic-lasso",
-      label: "Magnetic Lasso",
-      description: "Click anchors and the wire path-finds along the edges",
+      get label() { return t("commands.tool.select.magneticLasso"); },
+      get description() { return t("commands.tool.select.magneticLasso.body"); },
       icon: ToolIcons.SelectMagneticLassoIcon,
       tool: "select",
       mode: "lasso",
@@ -289,8 +292,8 @@ const selectGroup: ToolGroupDefinition = {
     },
     {
       id: "color-range",
-      label: "Color Range",
-      description: "Every pixel near the clicked color, anywhere in the image",
+      get label() { return t("commands.tool.select.colorRange"); },
+      get description() { return t("commands.tool.select.colorRange.body"); },
       icon: ToolIcons.SelectColorRangeIcon,
       tool: "select",
       mode: "colorRange",
@@ -299,8 +302,8 @@ const selectGroup: ToolGroupDefinition = {
     },
     {
       id: "rectangle",
-      label: "Rectangle",
-      description: "Drag out a rectangular marquee",
+      get label() { return t("commands.tool.select.rectangle"); },
+      get description() { return t("commands.tool.select.rectangle.body"); },
       icon: ToolIcons.SelectRectangleIcon,
       tool: "select",
       mode: "rect",
@@ -309,8 +312,8 @@ const selectGroup: ToolGroupDefinition = {
     },
     {
       id: "ellipse",
-      label: "Ellipse",
-      description: "Drag out the ellipse inscribed in that rectangle",
+      get label() { return t("commands.tool.select.ellipse"); },
+      get description() { return t("commands.tool.select.ellipse.body"); },
       icon: ToolIcons.SelectEllipseIcon,
       tool: "select",
       mode: "ellipse",
@@ -326,15 +329,15 @@ const selectGroup: ToolGroupDefinition = {
 // tool id — five different `ToolType`s feed this one group.
 const createGroup: ToolGroupDefinition = {
   id: "create",
-  label: "Create",
+  get label() { return t("commands.tool.create"); },
   icon: ToolIcons.CreateIcon,
-  description: "Paint, draw, stamp, annotate and type onto the image",
+  get description() { return t("commands.tool.create.body"); },
   shortcutKey: "3",
   subTools: [
     {
       id: "brush",
-      label: "Brush",
-      description: "Freehand paint straight onto the canvas",
+      get label() { return t("commands.tool.create.brush"); },
+      get description() { return t("commands.tool.create.brush.body"); },
       icon: ToolIcons.CreateBrushIcon,
       tool: "brush",
       mode: "paint",
@@ -343,8 +346,8 @@ const createGroup: ToolGroupDefinition = {
     },
     {
       id: "pen",
-      label: "Pen",
-      description: "Bézier paths — click anchors, drag to curve",
+      get label() { return t("commands.tool.create.pen"); },
+      get description() { return t("commands.tool.create.pen.body"); },
       icon: ToolIcons.CreatePenIcon,
       tool: "brush",
       mode: "pen",
@@ -353,8 +356,8 @@ const createGroup: ToolGroupDefinition = {
     },
     {
       id: "clone-stamp",
-      label: "Clone Stamp",
-      description: shortcutLabel("Alt+click a source point, then paint pixels from it"),
+      get label() { return t("commands.tool.create.cloneStamp"); },
+      get description() { return shortcutLabel(t("commands.tool.create.cloneStamp.body")); },
       icon: ToolIcons.CreateCloneStampIcon,
       tool: "stamp",
       mode: "clone",
@@ -363,8 +366,8 @@ const createGroup: ToolGroupDefinition = {
     },
     {
       id: "blur-brush",
-      label: "Blur Brush",
-      description: "Soften whatever you drag across",
+      get label() { return t("commands.tool.create.blurBrush"); },
+      get description() { return t("commands.tool.create.blurBrush.body"); },
       icon: ToolIcons.CreateBlurBrushIcon,
       tool: "brush",
       mode: "blur",
@@ -381,8 +384,8 @@ const createGroup: ToolGroupDefinition = {
       // A stored "erase" now falls back to "paint" through the validator that
       // exists for exactly that, so the name is unambiguous again.
       id: "eraser",
-      label: "Eraser",
-      description: "Rub pixels out by hand",
+      get label() { return t("commands.tool.create.eraser"); },
+      get description() { return t("commands.tool.create.eraser.body"); },
       icon: ToolIcons.CreateEraserIcon,
       tool: "ai",
       mode: "brush",
@@ -391,8 +394,8 @@ const createGroup: ToolGroupDefinition = {
     },
     {
       id: "magic-eraser",
-      label: "Magic Eraser",
-      description: "Paint over something and let PatchMatch fill it in",
+      get label() { return t("commands.tool.create.magicEraser"); },
+      get description() { return t("commands.tool.create.magicEraser.body"); },
       // NOT `Wand2` — that is the SELECT group's Magic Wand, still on it a
       // hundred lines up. Two different tools sharing one glyph read as the
       // same feature in two places.
@@ -406,8 +409,8 @@ const createGroup: ToolGroupDefinition = {
       // Text's `background` and `ocr` modes stay reachable inside TextSettings'
       // own toggle — ORPHAN O-2/O-3, no sub-tool tile in the brief.
       id: "text",
-      label: "Text",
-      description: "Add a caption, with an optional plate or bubble behind it",
+      get label() { return t("commands.tool.create.text"); },
+      get description() { return t("commands.tool.create.text.body"); },
       icon: ToolIcons.CreateTextIcon,
       tool: "text",
       mode: "text",
@@ -419,8 +422,8 @@ const createGroup: ToolGroupDefinition = {
       // from the rail rather than only from inside the Text panel. Reads text
       // out of the image; no canvas gesture, so no cursor and it idles.
       id: "ocr",
-      label: "OCR",
-      description: "Read the text out of the image",
+      get label() { return t("commands.tool.create.ocr"); },
+      get description() { return t("commands.tool.create.ocr.body"); },
       icon: ToolIcons.CreateOCRIcon,
       tool: "text",
       mode: "ocr",
@@ -436,8 +439,8 @@ const createGroup: ToolGroupDefinition = {
     },
     {
       id: "shapes",
-      label: "Shapes",
-      description: "Rectangles, circles, hand-drawn outlines and lines",
+      get label() { return t("commands.tool.create.shapes"); },
+      get description() { return t("commands.tool.create.shapes.body"); },
       icon: ToolIcons.CreateShapesIcon,
       tool: "shapes",
       mode: "shapes",
@@ -450,8 +453,8 @@ const createGroup: ToolGroupDefinition = {
       // pin-drop feature, not the Bézier pen. The brief separates the two
       // correctly; the stale label is what made them look like one thing.
       id: "pins",
-      label: "Pins",
-      description: "Drop numbered or lettered markers for callouts",
+      get label() { return t("commands.tool.create.pins"); },
+      get description() { return t("commands.tool.create.pins.body"); },
       icon: ToolIcons.CreatePinsIcon,
       tool: "shapes",
       mode: "pens",
@@ -465,8 +468,8 @@ const createGroup: ToolGroupDefinition = {
       // the Shapes tool and carries NO mode, like the Edit tiles that share
       // `crop`: it lives on the stored key (routeState.test.ts).
       id: "select-objects",
-      label: "Select objects",
-      description: "Pick several annotations — click, Shift-click or drag a box — then move, align or delete them together",
+      get label() { return t("commands.tool.create.selectObjects"); },
+      get description() { return t("commands.tool.create.selectObjects.body"); },
       icon: ToolIcons.CreateSelectObjectsIcon,
       tool: "shapes",
       hiddenFromRail: true,
@@ -477,8 +480,8 @@ const createGroup: ToolGroupDefinition = {
       // palette and docs/04-Features.md. "Arrows & Shapes" sat next to the
       // Shapes tile and read as the same tool. The id stays `arrow` — URLs.
       id: "arrow",
-      label: "Arrows & Diagram Shapes",
-      description: "Arrows, plus 30 flowchart, basic and block-arrow diagram shapes",
+      get label() { return t("commands.tool.create.arrow"); },
+      get description() { return t("commands.tool.create.arrow.body"); },
       icon: ToolIcons.CreateArrowIcon,
       tool: "shapes",
       mode: "arrows",
@@ -491,8 +494,8 @@ const createGroup: ToolGroupDefinition = {
     },
     {
       id: "emoji",
-      label: "Emoji",
-      description: "Drop an emoji sticker anywhere on the image",
+      get label() { return t("commands.tool.create.emoji"); },
+      get description() { return t("commands.tool.create.emoji.body"); },
       icon: ToolIcons.CreateEmojiIcon,
       tool: "stamp",
       mode: "emojis",
@@ -501,11 +504,11 @@ const createGroup: ToolGroupDefinition = {
     },
     {
       id: "stamps",
-      label: "Stamps",
+      get label() { return t("commands.tool.create.stamps"); },
       // A Text mode since v17 (ADR-109), like OCR: a stamp is a text, so the
       // Text tool's click, re-edit, move and rotate all apply to it. The id
       // stays `stamps` — URLs.
-      description: "Approved, rejected or any word — a bordered stamp you can move, retype and recolor",
+      get description() { return t("commands.tool.create.stamps.body"); },
       icon: ToolIcons.CreateStampsIcon,
       tool: "text",
       mode: "stamps",
@@ -524,15 +527,15 @@ const createGroup: ToolGroupDefinition = {
 // therefore why sub-tool identity is a field rather than a derivation.
 const editGroup: ToolGroupDefinition = {
   id: "edit",
-  label: "Edit",
+  get label() { return t("commands.tool.edit"); },
   icon: ToolIcons.EditIcon,
-  description: "Crop, transform, pick colors, and size the layer or canvas",
+  get description() { return t("commands.tool.edit.body"); },
   shortcutKey: "4",
   subTools: [
     {
       id: "crop",
-      label: "Crop",
-      description: "Pick a ratio, drag the box, then apply",
+      get label() { return t("commands.tool.edit.crop"); },
+      get description() { return t("commands.tool.edit.crop.body"); },
       icon: ToolIcons.EditCropIcon,
       tool: "crop",
       cursor: "crosshair",
@@ -540,8 +543,8 @@ const editGroup: ToolGroupDefinition = {
     },
     {
       id: "transform",
-      label: "Transform",
-      description: "Flip or rotate the active layer in place",
+      get label() { return t("commands.tool.edit.transform"); },
+      get description() { return t("commands.tool.edit.transform.body"); },
       icon: ToolIcons.EditTransformIcon,
       tool: "crop",
       keywords: ["transform", "flip", "rotate", "mirror"],
@@ -577,8 +580,8 @@ const editGroup: ToolGroupDefinition = {
       // what makes the RIGHT one of the three light rather than all or none.
     {
       id: "perspective",
-      label: "Perspective",
-      description: "Keystone — drag a corner and its neighbour mirrors it",
+      get label() { return t("commands.tool.edit.perspective"); },
+      get description() { return t("commands.tool.edit.perspective.body"); },
       icon: ToolIcons.EditPerspectiveIcon,
       tool: "perspective",
       mode: "perspective",
@@ -589,8 +592,8 @@ const editGroup: ToolGroupDefinition = {
     },
     {
       id: "distort",
-      label: "Distort",
-      description: "Drag any corner freely — full four-point projective warp",
+      get label() { return t("commands.tool.edit.distort"); },
+      get description() { return t("commands.tool.edit.distort.body"); },
       icon: ToolIcons.EditDistortIcon,
       tool: "perspective",
       mode: "distort",
@@ -602,8 +605,8 @@ const editGroup: ToolGroupDefinition = {
     },
     {
       id: "skew",
-      label: "Skew",
-      description: "Shear — slide a whole edge along its own axis",
+      get label() { return t("commands.tool.edit.skew"); },
+      get description() { return t("commands.tool.edit.skew.body"); },
       icon: ToolIcons.EditSkewIcon,
       tool: "perspective",
       mode: "skew",
@@ -615,8 +618,8 @@ const editGroup: ToolGroupDefinition = {
       // exactly what clicking that toggle does today, so this is a shortcut to
       // an existing state rather than a new activation path.
       id: "color-picker",
-      label: "Color Picker",
-      description: "Eyedropper — sample a pixel into the brush and text color",
+      get label() { return t("commands.tool.edit.colorPicker"); },
+      get description() { return t("commands.tool.edit.colorPicker.body"); },
       icon: ToolIcons.EditColorPickerIcon,
       tool: "crop",
       preselect: { colorPicker: true },
@@ -630,16 +633,16 @@ const editGroup: ToolGroupDefinition = {
       // `resize-layer` on purpose: ids get renamed during the registry
       // migration only (CLAUDE.md known-debt rule).
       id: "resize-layer",
-      label: "Layers",
-      description: "Pick a layer, then move, scale or mask it",
+      get label() { return t("commands.tool.edit.resizeLayer"); },
+      get description() { return t("commands.tool.edit.resizeLayer.body"); },
       icon: ToolIcons.EditResizeLayerIcon,
       tool: "arrow",
       keywords: ["layers", "resize layer", "move layer", "scale layer", "reposition", "layer mask"],
     },
     {
       id: "canvas-size",
-      label: "Canvas Size",
-      description: "Grow or shrink the background canvas without resampling",
+      get label() { return t("commands.tool.edit.canvasSize"); },
+      get description() { return t("commands.tool.edit.canvasSize.body"); },
       icon: ToolIcons.EditCanvasSizeIcon,
       tool: "arrow",
       keywords: ["canvas size", "background", "artboard", "extend", "pad"],
@@ -651,8 +654,8 @@ const editGroup: ToolGroupDefinition = {
       // a ruler. No canvas gesture of its own (guides are added from the
       // panel, then dragged on the existing overlay), so no cursor.
       id: "guides",
-      label: "Guides",
-      description: "Draggable horizontal and vertical alignment lines",
+      get label() { return t("commands.tool.edit.guides"); },
+      get description() { return t("commands.tool.edit.guides.body"); },
       icon: ToolIcons.EditGuidesIcon,
       tool: "arrow",
       keywords: ["guides", "horizontal", "vertical", "snap", "alignment"],
@@ -663,8 +666,8 @@ const editGroup: ToolGroupDefinition = {
       // mid-edit). Shares `tool: "arrow"` with Guides and Layers — the same
       // pattern those two already use — and picks its panel by `section`.
       id: "rulers",
-      label: "Rulers and Grid",
-      description: "Top and left rulers, plus a grid overlay for composition",
+      get label() { return t("commands.tool.edit.rulers"); },
+      get description() { return t("commands.tool.edit.rulers.body"); },
       icon: ToolIcons.EditRulersIcon,
       tool: "arrow",
       keywords: ["rulers", "ruler", "grid", "guides", "units", "inches", "cm", "golden ratio"],
@@ -677,15 +680,15 @@ const editGroup: ToolGroupDefinition = {
 // `#/tool/batch` slug. Gated on 2+ photos, same as today.
 const batchGroup: ToolGroupDefinition = {
   id: "batch",
-  label: "Batch",
+  get label() { return t("commands.tool.batch"); },
   icon: ToolIcons.BatchIcon,
-  description: "Stamp a logo, add text, crop or rename every loaded photo at once — tick exceptions to treat a few differently",
+  get description() { return t("commands.tool.batch.body"); },
   shortcutKey: "5",
   subTools: [
     {
       id: "logo",
-      label: "Logo",
-      description: "Stamp a logo onto every loaded photo at once",
+      get label() { return t("commands.tool.batch.logo"); },
+      get description() { return t("commands.tool.batch.logo.body"); },
       icon: ToolIcons.BatchLogoIcon,
       tool: "emoji",
       mode: "logo",
@@ -693,8 +696,8 @@ const batchGroup: ToolGroupDefinition = {
     },
     {
       id: "text",
-      label: "Text",
-      description: "Add the same caption to every loaded photo",
+      get label() { return t("commands.tool.batch.text"); },
+      get description() { return t("commands.tool.batch.text.body"); },
       icon: ToolIcons.BatchTextIcon,
       tool: "emoji",
       mode: "text",
@@ -704,9 +707,8 @@ const batchGroup: ToolGroupDefinition = {
       // `toolModes.ts`'s legacy emoji row and `BATCH_TOOL_MODES` in
       // BatchSettings carry the same label; all three move together.
       id: "crop",
-      label: "Crop",
-      description:
-        "Crop every loaded photo to the same ratio and size — exceptions get their own crop",
+      get label() { return t("commands.tool.batch.crop"); },
+      get description() { return t("commands.tool.batch.crop.body"); },
       icon: ToolIcons.BatchCropIcon,
       tool: "emoji",
       mode: "crop",
@@ -727,8 +729,8 @@ const batchGroup: ToolGroupDefinition = {
     },
     {
       id: "rename",
-      label: "Rename",
-      description: "Rename the whole gallery from a pattern",
+      get label() { return t("commands.tool.batch.rename"); },
+      get description() { return t("commands.tool.batch.rename.body"); },
       icon: ToolIcons.BatchRenameIcon,
       tool: "emoji",
       mode: "rename",
@@ -736,8 +738,8 @@ const batchGroup: ToolGroupDefinition = {
     },
     {
       id: "ai-rename",
-      label: "AI Rename",
-      description: "Name every photo from what the engine sees in it",
+      get label() { return t("commands.tool.batch.aiRename"); },
+      get description() { return t("commands.tool.batch.aiRename.body"); },
       icon: ToolIcons.BatchAIRenameIcon,
       tool: "emoji",
       mode: "airename",
@@ -754,8 +756,8 @@ const batchGroup: ToolGroupDefinition = {
       // Night 11-21 (231, ADR-108): remove location (or all camera info) from
       // every photo's stored file. Main | Exceptions like the others.
       id: "stripinfo",
-      label: "Strip info",
-      description: "Remove the location, or all camera info, from every photo's stored file",
+      get label() { return t("commands.tool.batch.stripinfo"); },
+      get description() { return t("commands.tool.batch.stripinfo.body"); },
       icon: ToolIcons.BatchStripinfoIcon,
       tool: "emoji",
       mode: "stripinfo",
@@ -765,8 +767,8 @@ const batchGroup: ToolGroupDefinition = {
       // Night 10-28 (227): one size, format and quality for the whole
       // gallery, from each stored original. Main | Exceptions like Crop.
       id: "resize",
-      label: "Resize & Compress",
-      description: "Resize and re-encode every photo at once, never making a file bigger",
+      get label() { return t("commands.tool.batch.resize"); },
+      get description() { return t("commands.tool.batch.resize.body"); },
       icon: ToolIcons.BatchResizeIcon,
       tool: "emoji",
       mode: "resize",
@@ -776,8 +778,8 @@ const batchGroup: ToolGroupDefinition = {
       // Night 11-21 (230, ADR-108): boxes drawn once, pixelated / blurred /
       // filled on every photo in the same place. Main | Exceptions.
       id: "redact",
-      label: "Redact",
-      description: "Hide the same spot on every photo — an email, an account number, a face",
+      get label() { return t("commands.tool.batch.redact"); },
+      get description() { return t("commands.tool.batch.redact.body"); },
       icon: ToolIcons.BatchRedactIcon,
       tool: "emoji",
       mode: "redact",

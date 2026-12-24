@@ -24,6 +24,7 @@ import { useRadioGroup } from "@/components/ui/use-radio-group";
 import { useAltOverRow } from "@/hooks/useAltOverRow";
 import { useKeepFocusOnSwap } from "@/hooks/useKeepFocusOnSwap";
 import { ModeRing } from "@/components/ui/mode-ring";
+import { useT } from "@/lib/i18n";
 
 interface Props {
   colors: readonly string[];
@@ -101,8 +102,6 @@ interface Entry {
   title?: string;
 }
 
-const OPACITY_HINT = "Hold Alt (⌥ Option on a Mac) over the swatches to change the opacity";
-
 /**
  * SEVEN ACROSS, TWO ROWS BY DEFAULT (Chris, 12-01-2026): the presets are
  * fitted (`fitSwatchRows`) so presets + checkerboard + "+" fill 14 slots,
@@ -123,7 +122,7 @@ export function ColorSwatchGrid({
   colors,
   value,
   onChange,
-  label = "Color",
+  label: ownLabel,
   allowCustom = true,
   selected = true,
   disabled = false,
@@ -132,6 +131,8 @@ export function ColorSwatchGrid({
   opacity = false,
   tints = true,
 }: Props) {
+  const t = useT();
+  const label = ownLabel ?? t("tools.color");
   const { userColors } = useUserColors();
   // With the checkerboard swatch on, "transparent" lives in ITS slot (last
   // before the "+"), never among the presets or the saved colors.
@@ -167,7 +168,7 @@ export function ColorSwatchGrid({
   const [tintBase, setTintBase] = useState<string | null>(null);
   const toggleTints = () => {
     setPinned(false);
-    setTintBase((t) => (t !== null ? null : base));
+    setTintBase((from) => (from !== null ? null : base));
   };
   // `true`: the alpha lives in the color (`#rrggbbaa`, a shape's fill). An
   // OpacityBinding: it lives in its own setting and the color stays opaque.
@@ -219,13 +220,17 @@ export function ColorSwatchGrid({
     entries = (steps.length ? steps : tintsAndShades(presets[0] ?? "#000000")).map((c, i) => {
       const active = !lit && selected && !isTransparent(value) && rgbOf(value) === c;
       if (active) lit = true;
+      const original = i === SWATCH_COLUMNS - 1;
       return {
         key: `tint:${i}`,
         color: c,
         shows: c,
         // The top row ends on the color itself: the original.
-        original: i === SWATCH_COLUMNS - 1,
-        label: `${i < SWATCH_COLUMNS ? "Tint" : "Shade"} ${c}${i === SWATCH_COLUMNS - 1 ? " (original)" : ""}`,
+        original,
+        label: t(
+          original ? "tools.swatches.tintOriginal" : i < SWATCH_COLUMNS ? "tools.swatches.tint" : "tools.swatches.shade",
+          { color: c },
+        ),
         active,
         pick: () => emit(c),
       };
@@ -236,7 +241,7 @@ export function ColorSwatchGrid({
       color: withAlpha(base, n),
       shows: withAlpha(base, n),
       original: n === opacityStart.current,
-      label: `Opacity ${n}%${n === opacityStart.current ? " (original)" : ""}`,
+      label: t(n === opacityStart.current ? "tools.swatches.opacityOriginal" : "tools.swatches.opacity", { percent: n }),
       text: String(n),
       active: selected && pct === n,
       pick: () => {
@@ -287,7 +292,7 @@ export function ColorSwatchGrid({
               shows: TRANSPARENT,
               active: selected && isTransparent(value),
               pick: () => onChange(TRANSPARENT),
-              title: "Transparent",
+              title: t("tools.swatches.transparent"),
             },
           ]
         : []),
@@ -308,7 +313,7 @@ export function ColorSwatchGrid({
 
   const onPick = (color: string) => onChange(color);
 
-  const plusLabel = editable ? `Edit ${label} swatches` : "Pick a custom color";
+  const plusLabel = editable ? t("tools.swatches.editLabel", { label }) : t("tools.swatches.custom");
 
   const modes = !hasOpacity && !tints ? null : (
     <RowModes>
@@ -322,9 +327,9 @@ export function ColorSwatchGrid({
             setPinned((p) => !p);
           }}
           disabled={disabled}
-          aria-label={`${label} opacity ${pct}%. ${OPACITY_HINT}, or click here.`}
+          aria-label={t("tools.swatches.opacityName", { label, percent: pct })}
         >
-          Opacity {pct}%
+          {t("tools.swatches.opacity", { percent: pct })}
         </RowModeButton>
       ) : (
         <span />
@@ -336,9 +341,9 @@ export function ColorSwatchGrid({
           active={tintsMode}
           onClick={toggleTints}
           disabled={disabled}
-          aria-label={`${label} Tints & Shades`}
+          aria-label={t("tools.swatches.tintsName", { label })}
         >
-          Tints &amp; Shades
+          {t("tools.swatches.tints")}
         </RowModeButton>
       )}
     </RowModes>
@@ -409,7 +414,7 @@ export function ColorSwatchGrid({
                   onClick={() => setPicker({ kind: editable ? "add" : "pick" })}
                   disabled={disabled}
                   aria-label={plusLabel}
-                  title={editable ? "Edit swatches" : undefined}
+                  title={editable ? t("tools.swatches.edit") : undefined}
                   aria-haspopup="dialog"
                   aria-expanded={pickerOpen}
                   open={pickerOpen}
@@ -437,10 +442,10 @@ export function ColorSwatchGrid({
           onPick={onPick}
           title={
             picker?.kind === "add"
-              ? `Edit ${label} swatches`
-              : label === "Color"
-                ? "Pick a color"
-                : `${label} color`
+              ? t("tools.swatches.editLabel", { label })
+              : label === t("tools.color")
+                ? t("tools.picker.title")
+                : t("tools.picker.titleFor", { label })
           }
           palette={
             editable

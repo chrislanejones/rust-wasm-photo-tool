@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { batchScopeText, summarizeRows } from "./batchScope";
+import { batchScopeText, rowCounts } from "./batchScope";
 
 describe("batchScopeText", () => {
   it("says nothing without Exceptions: the action's own label covers it", () => {
@@ -40,19 +40,25 @@ describe("batchScopeText", () => {
   });
 });
 
-describe("summarizeRows", () => {
-  const words = { resized: "resized", kept: "kept (would have grown)", skipped: "skipped", failed: "failed" };
+describe("rowCounts", () => {
+  const messages = {
+    resized: "batch.resize.count.resized",
+    kept: "batch.resize.count.kept",
+    skipped: "batch.resize.count.skipped",
+    failed: "batch.resize.count.failed",
+  } as const;
+  type Row = { status: keyof typeof messages };
 
-  it("counts each status that occurred, in the order of the words", () => {
-    const rows = [{ status: "kept" }, { status: "resized" }, { status: "failed" }, { status: "resized" }];
-    expect(summarizeRows(rows, words)).toBe("2 resized · 1 kept (would have grown) · 1 failed");
+  it("counts each status that occurred, in the order of the messages", () => {
+    const rows: Row[] = [{ status: "kept" }, { status: "resized" }, { status: "failed" }, { status: "resized" }];
+    expect(rowCounts(rows, messages)).toBe("2 resized · 1 kept (would have grown) · 1 failed");
   });
 
   it("is empty before a run", () => {
-    expect(summarizeRows([], words)).toBe("");
+    expect(rowCounts([] as Row[], messages)).toBe("");
   });
 
-  it("ignores a status it has no word for", () => {
-    expect(summarizeRows([{ status: "resized" }, { status: "pending" }], words)).toBe("1 resized");
+  it("ignores a status it has no message for", () => {
+    expect(rowCounts([{ status: "resized" }, { status: "pending" as "kept" }], messages)).toBe("1 resized");
   });
 });

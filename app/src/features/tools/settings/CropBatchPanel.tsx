@@ -20,7 +20,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { PlacementGrid } from "@/components/PlacementGrid";
 import { ErrorNote, SuccessCallout } from "@/components/ui/status-note";
 import { toast } from "@/components/ui/sonner";
-import { t } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { getOriginal, putOriginal } from "@/lib/dexie/originalsAdapter";
 import { deleteReplacedOriginal } from "@/lib/originalRefs";
 import { registerExtraRootProvider } from "@/lib/extraRoots";
@@ -94,6 +94,7 @@ export function CropBatchPanel({
   flushToCanvas,
   syncState,
 }: CropBatchPanelProps) {
+  const t = useT();
   // The exceptions ARE the gallery's ticked photos; the switch above the panel
   // picks which group's crop is showing.
   const {
@@ -155,16 +156,20 @@ export function CropBatchPanel({
 
   const sizeNote = (() => {
     const targetWidth = widthOf(look.widthId);
-    const n = members.length;
-    const [who, verb] = !hasExceptions ? ["Every photo", "s"] : n === 1 ? ["This photo", "s"] : [`These ${n}`, ""];
-    if (targetWidth === null) return `${who} keep${verb} ${n === 1 ? "its" : "their"} own resolution at ${label}.`;
+    const count = members.length;
+    if (targetWidth === null) {
+      return hasExceptions
+        ? t("batch.crop.note.groupKeeps", { count, ratio: label })
+        : t("batch.crop.note.everyKeeps", { count, ratio: label });
+    }
     const s = batchCropOutputSize({ width: 1, height: 1 }, cropRatioOf(look), targetWidth);
-    return `${who} come${verb} out ${s.width}×${s.height}.`;
+    const size = `${s.width}×${s.height}`;
+    return hasExceptions ? t("batch.crop.note.groupSize", { count, size }) : t("batch.crop.note.everySize", { size });
   })();
 
   const widthSummary = (() => {
     const w = widthOf(look.widthId);
-    if (w === null) return "Keep";
+    if (w === null) return t("batch.width.keep");
     const o = batchCropOutputSize({ width: 1, height: 1 }, cropRatioOf(look), w);
     return `${o.width}×${o.height}`;
   })();
@@ -172,16 +177,19 @@ export function CropBatchPanel({
   /** Both groups' output, beside the action: one pass crops both, so the
    *  panel never shows only the group being edited. */
   const bothTargets = hasExceptions
-    ? (["main", "exceptions"] as const)
-        .filter((g) => groups[g].length > 0)
-        .map((g) => {
-          const w = widthOf(looks[g].widthId);
-          const r = cropRatioOf(looks[g]);
-          if (w === null) return `${g === "main" ? "Main" : "Exceptions"} ${ratioLabel(r)} at their own size`;
-          const o = batchCropOutputSize({ width: 1, height: 1 }, r, w);
-          return `${g === "main" ? "Main" : "Exceptions"} ${ratioLabel(r)} ${o.width}×${o.height}`;
-        })
-        .join(", ") + "."
+    ? t("batch.crop.out", {
+        groups: (["main", "exceptions"] as const)
+          .filter((g) => groups[g].length > 0)
+          .map((g) => {
+            const w = widthOf(looks[g].widthId);
+            const r = cropRatioOf(looks[g]);
+            const ratio = ratioLabel(r);
+            if (w === null) return t(g === "main" ? "batch.crop.out.mainKeep" : "batch.crop.out.exceptionsKeep", { ratio });
+            const o = batchCropOutputSize({ width: 1, height: 1 }, r, w);
+            return t(g === "main" ? "batch.crop.out.main" : "batch.crop.out.exceptions", { ratio, size: `${o.width}×${o.height}` });
+          })
+          .join(", "),
+      })
     : null;
 
   const applyToAll = useCallback(async () => {
@@ -413,7 +421,7 @@ export function CropBatchPanel({
       );
     } catch (err) {
       console.error("Bulk-crop: fatal error", err);
-      setErrorMsg("Something went wrong.");
+      setErrorMsg(t("batch.error"));
       toast.error(batchFailed("crop"));
     } finally {
       runningRef.current = false;
@@ -428,6 +436,7 @@ export function CropBatchPanel({
     stampToolRef,
     flushToCanvas,
     syncState,
+    t,
   ]);
 
   // Enter → Crop All, through the app's own Enter-to-crop shortcut (which
@@ -441,19 +450,10 @@ export function CropBatchPanel({
   return (
     <>
       <SectionHeader
-        title="Crop"
-        info={
-          <>
-            Every photo is cropped to the same shape, so a carousel&apos;s
-            slides all line up. Need a few to be different? Tick them in the
-            gallery (or &ldquo;Exception&rdquo; on the canvas) and give
-            Exceptions its own crop. Drag on the preview to frame; let go
-            and the rest of that group follows. Hold Shift to break the
-            ratio. Enter crops them all, Main and Exceptions in one pass.
-          </>
-        }
+        title={t("batch.crop.title")}
+        info={t("batch.crop.info")}
       />
-      <ControlRow label="Ratio">
+      <ControlRow label={t("batch.crop.ratio")}>
         {({ labelId }) => (
           <>
             <ToolButtonGroup
@@ -467,7 +467,7 @@ export function CropBatchPanel({
             />
             {custom && (
               <p className="mt-2 text-2xs text-theme-muted-foreground">
-                {`Custom ${label}, from a Shift-drag. Pick a ratio to go back.`}
+                {t("batch.crop.ratio.custom", { ratio: label })}
               </p>
             )}
           </>
@@ -477,17 +477,17 @@ export function CropBatchPanel({
       {/* Closed, the summary is the size each photo comes out at. */}
       <CollapsibleSection
         density="compact"
-        label="Output width"
+        label={t("batch.crop.output")}
         summary={widthSummary}
-        info="1080 is the carousel standard (1080×1080, 1080×1350). Keep leaves each crop at its own resolution: the same shape, sizes may differ."
+        info={t("batch.crop.output.info")}
       >
         {/* One slider (the presets rule, 12-10-2026): Keep at its left
             end, 1080 · 1440 over the track in a tall window, any
             width in the box. */}
         <ControlCluster>
           <KeepOrWidthSlider
-            label="Width"
-            name="Output width"
+            label={t("batch.crop.width")}
+            name={t("batch.crop.output")}
             value={widthOf(look.widthId)}
             widths={WIDTH_PRESETS}
             min={WIDTH_MIN}
@@ -500,8 +500,8 @@ export function CropBatchPanel({
 
       <PlacementGrid
         layout="inline"
-        label="Keep"
-        info="Which part of each photo survives the crop — center trims evenly, top keeps the top of a tall photo. Picking one resets any frames you dragged."
+        label={t("batch.crop.anchor")}
+        info={t("batch.crop.anchor.info")}
         value={look.anchor}
         onChange={(a) => setAnchor(editing, a, members.map((p) => p.id))}
       />
@@ -509,11 +509,13 @@ export function CropBatchPanel({
       {framedCount > 0 && (
         <div className="flex items-center justify-between gap-2">
           <span className="text-2xs text-theme-muted-foreground">
-            {`${framedCount} of ${members.length} framed by hand`}
-            {look.shared && framedCount < members.length ? " · the rest follow the last frame" : ""}
+            {t(look.shared && framedCount < members.length ? "batch.crop.framed.rest" : "batch.crop.framed", {
+              count: framedCount,
+              total: members.length,
+            })}
           </span>
           {activePhotoId && activeGroup === editing && framing[activePhotoId] && (
-            <Button onClick={() => clearFraming(editing, activePhotoId)}>Reset this frame</Button>
+            <Button onClick={() => clearFraming(editing, activePhotoId)}>{t("batch.crop.framed.reset")}</Button>
           )}
         </div>
       )}
@@ -522,19 +524,23 @@ export function CropBatchPanel({
         {/* One pass, both groups — the label says what each one gets. */}
         <PanelAction onClick={applyToAll} disabled={running || photos.length === 0}>
           {running
-            ? `Processing ${progress.done}/${progress.total}…`
+            ? t("batch.processing", progress)
             : hasExceptions
-              ? `Crop ${(["main", "exceptions"] as const)
-                  .filter((g) => groups[g].length > 0)
-                  .map((g) => `${groups[g].length} to ${ratioLabel(cropRatioOf(looks[g]))}`)
-                  .join(" · ")}`
-              : `Crop All Images to ${label}`}
+              ? t("batch.crop.applyGroups", {
+                  groups: (["main", "exceptions"] as const)
+                    .filter((g) => groups[g].length > 0)
+                    .map((g) =>
+                      t("batch.crop.applyGroup", { photos: groups[g].length, ratio: ratioLabel(cropRatioOf(looks[g])) }),
+                    )
+                    .join(" · "),
+                })
+              : t("batch.crop.applyAll", { ratio: label })}
         </PanelAction>
       </BatchActionRow>
 
       {appliedCount !== null && !running && (
         <SuccessCallout>
-          {`✓ Cropped ${appliedCount} image${appliedCount === 1 ? "" : "s"}`}
+          {t("batch.crop.done", { count: appliedCount })}
         </SuccessCallout>
       )}
 

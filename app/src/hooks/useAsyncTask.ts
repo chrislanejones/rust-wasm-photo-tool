@@ -20,6 +20,8 @@
 //   • `saved` falls back to `ready` on its own after SAVED_MS.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { beginActivity } from "@/lib/activity";
+import { errorText } from "@/lib/fileText";
+import { t } from "@/lib/i18n";
 
 export type AsyncState = "ready" | "loading" | "processing" | "saved" | "error";
 
@@ -51,8 +53,8 @@ const DEFAULT_TIMEOUT_MS = 60_000;
 class TimeoutError extends Error {}
 
 function messageOf(err: unknown): string {
-  if (err instanceof Error && err.message) return err.message;
-  return "Something went wrong.";
+  if (err instanceof Error && err.message) return errorText(err);
+  return t("files.task.failed");
 }
 
 export function useAsyncTask() {
@@ -98,7 +100,7 @@ export function useAsyncTask() {
       let timer: number | undefined;
       const timeout = new Promise<never>((_, reject) => {
         timer = window.setTimeout(
-          () => reject(new TimeoutError(opts.timeoutMessage ?? "This operation timed out.")),
+          () => reject(new TimeoutError(opts.timeoutMessage ?? t("files.task.timedOut"))),
           opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
         );
       });

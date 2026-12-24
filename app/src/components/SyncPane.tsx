@@ -54,7 +54,7 @@ import {
   useSyncStatus,
   type SyncState,
 } from "@/lib/sync";
-import { useT } from "@/lib/i18n";
+import { formatDate, useT } from "@/lib/i18n";
 
 /** Coarse on purpose — "3m ago" is the reassurance; a ticking second hand
  *  invites staring at it. Mirrors AIUsagePane's `untilText`. */
@@ -83,12 +83,10 @@ const MARKS: Record<SyncState, StatusKind> = {
   error: "attention",
 };
 
-/** "5:02 pm" — the clock time of the last match. US English, lowercase
- *  meridiem, as the plan writes it. */
-function clockTime(t: number): string {
-  return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true })
-    .format(t)
-    .toLowerCase();
+/** "5:02 pm" — the clock time of the last match, as the reader's language
+ *  writes it, with a lowercase meridiem, as the plan writes it. */
+function clockTime(at: number): string {
+  return formatDate(at, { hour: "numeric", minute: "2-digit" }).toLowerCase();
 }
 
 /** States with no "last matched" time worth showing: nothing is matched. */

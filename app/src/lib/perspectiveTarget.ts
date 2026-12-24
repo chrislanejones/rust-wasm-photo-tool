@@ -19,6 +19,7 @@
 // not even visible.
 
 import { DIAGRAM_SHAPES } from "@/lib/diagramShapes";
+import { t } from "@/lib/i18n";
 
 /** Which id space a target's id belongs to. */
 type PerspectiveTargetKind = "text" | "shape";
@@ -51,24 +52,24 @@ export function sameTarget(
 /** Rust shape `kind` byte → the name the panel and the Reselect list show.
  *  The ONE copy — AppShell's Reselect list kept its own until the triangle
  *  arrived and would have needed the same line added twice. */
-const SHAPE_KIND_LABEL: Record<number, string> = {
-  0: "Square",
-  1: "Circle",
-  2: "Line",
-  3: "Hand-drawn",
-  4: "Arrow",
-  5: "Pin",
-  6: "Pen",
-  7: "Pen Path",
-  8: "Diamond",
-  9: "Star",
-  10: "Triangle",
-  ...Object.fromEntries(DIAGRAM_SHAPES.map((d) => [d.kind, d.label])),
-};
+const SHAPE_KIND_KEY = {
+  0: "tools.object.square",
+  1: "tools.object.circle",
+  2: "tools.object.line",
+  3: "tools.object.handDrawn",
+  4: "tools.object.arrow",
+  5: "tools.object.pin",
+  6: "tools.object.pen",
+  7: "tools.object.penPath",
+  8: "tools.shapes.diamond",
+  9: "tools.shapes.star",
+  10: "tools.shapes.triangle",
+} as const;
 
 /** The name for a shape's `kind` byte; "Shape" for anything unrecognised. */
 export function shapeKindLabel(kind: number): string {
-  return SHAPE_KIND_LABEL[kind] ?? "Shape";
+  const key = SHAPE_KIND_KEY[kind as keyof typeof SHAPE_KIND_KEY];
+  return key ? t(key) : (DIAGRAM_SHAPES.find((d) => d.kind === kind)?.label ?? t("tools.object.shape"));
 }
 
 /**

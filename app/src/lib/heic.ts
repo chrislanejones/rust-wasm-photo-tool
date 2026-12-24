@@ -37,6 +37,7 @@ import { extractHeicExifTiff, withUprightOrientation } from "@/lib/heicExif";
 import { heicToWebpViaWorker } from "@/lib/codecWorkerClient";
 import { assertWithinPixelBudget } from "@/lib/workingCopy";
 import { HeicDecodeError } from "@/lib/heicImport";
+import { fileMessage } from "@/lib/fileMessage";
 
 /** Quality for the boundary re-encode. High enough to be a non-event next to
  *  the lossy HEIC it came from; low enough that the stored original stays in
@@ -145,17 +146,14 @@ export async function convertHeicToWebp(file: File): Promise<File> {
     try {
       viaWorker = await heicToWebpViaWorker(bytes, WEBP_QUALITY);
     } catch (err) {
-      // A Comlink round trip flattens error subclasses, so whatever the
-      // decoder refused for arrives as a plain message — including the shared
-      // "Image is too large to open (…)" one. Every import funnel shows a
-      // HeicDecodeError's message verbatim, so it reads the same either way.
+      // The decoder's own refusals come back as a value (`refused`, below);
+      // this is libheif or the worker itself failing.
       throw new HeicDecodeError(err instanceof Error ? err.message : String(err));
     }
     if (!viaWorker) {
-      throw new HeicDecodeError(
-        "HEIC files are decoded in a Web Worker, and this browser wouldn't start one.",
-      );
+      throw new HeicDecodeError(fileMessage("files.heic.noWorker"));
     }
+    if ("refused" in viaWorker) throw new HeicDecodeError(viaWorker.refused);
     encoded = viaWorker;
   }
 

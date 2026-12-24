@@ -1,8 +1,8 @@
 // The phone surface's Settings. A bottom sheet over MobileShell holding TWO
 // panes — <AppearancePane/> and <SyncPane/>, the same components the desktop
-// Settings modal renders on its Appearance and Sync tabs. Reused whole, not
-// re-implemented: a second theme control is how two surfaces drift into
-// disagreeing about what "System" means.
+// Settings modal renders on its Appearance and Sync tabs — and the Language
+// row from its General tab. Reused whole, not re-implemented: a second theme
+// control is how two surfaces drift into disagreeing about what "System" means.
 //
 // Sync is here because the phone is where "it shows nothing" gets noticed:
 // the phone surface is the gallery, and the gallery is exactly what does not
@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
+import { LanguageField } from "@/components/LanguageField";
 import { AppearancePane } from "@/components/AppearancePane";
 import { SyncPane } from "@/components/SyncPane";
 import { SendToComputer } from "@/features/transfer/SendToComputer";
@@ -162,6 +163,11 @@ export function MobileSettingsSheet({ open, onOpenChange }: Props) {
               }
             />
           </div>
+          {/* Language: the desktop General pane's row, drafted like the theme
+              and in the same stacked layout as the toggles above. */}
+          <section className="space-y-4 [&_button]:min-h-16 [&_button]:flex-col [&_button]:gap-1">
+            <LanguageField value={draft.language} onChange={(language) => setDraft((d) => ({ ...d, language }))} />
+          </section>
           {/* The switch waits for Apply, like the rest of the sheet; Send and
               Forget are actions and happen when pressed (see SyncPane). Its
               buttons are labels in a row, not icon-over-label tiles, so they

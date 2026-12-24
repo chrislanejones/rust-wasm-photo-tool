@@ -49,6 +49,7 @@ import { ROTATE_CURSOR } from "./canvasCursor";
 import { closePanelsHitBy, panelsUnder, screenCorners } from "./panelYield";
 import { arrowGeometry, fillOutlinePath, sloppyFillPath, sloppyShapePath } from "./shapeOverlayPath";
 import { shapeFillPreview } from "./shapeFillPreview";
+import { useT } from "@/lib/i18n";
 
 /** Live stroke/shape settings — read at render so panel tweaks update the
  *  pending shape immediately (same values commitEdit reads at commit). */
@@ -82,6 +83,7 @@ export function ShapeEditOverlay({
   drawSettings,
   onDrawEditChange,
 }: Props) {
+  const t = useT();
   const drawEditState = useLiveEditState(committedEditState); // + the drag in flight
   // Read here rather than threaded through `drawSettings`, which AppShell
   // builds — and AppShell is being dismantled, not extended.
@@ -835,7 +837,7 @@ export function ShapeEditOverlay({
                 cx={gripCx} cy={cy} rx={OVAL_RX} ry={OVAL_RY}
                 fill="white" stroke="rgba(0,0,0,0.5)" strokeWidth={1}
               />
-              <title>Oval — drag to stretch the circle into an oval (Shift snaps back to round)</title>
+              <title>{t("canvas.shape.oval")}</title>
             </g>
           );
         })()}
@@ -882,9 +884,7 @@ export function ShapeEditOverlay({
               }
             >
               <title>
-                {cornerCount(shape) > 1
-                  ? "Corner radius — drag to round every corner, Shift-drag to round only this one"
-                  : "Corner radius — drag to round the corners"}
+                {t(cornerCount(shape) > 1 ? "canvas.shape.radius" : "canvas.shape.radius.single")}
               </title>
             </circle>
           ))}

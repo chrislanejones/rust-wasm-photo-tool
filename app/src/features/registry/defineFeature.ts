@@ -48,7 +48,9 @@ export interface FeatureDefinition {
   /** Stable, unique id. For a palette command this IS the palette id
    *  (persisted in useUIStore.recentCommands): never rename it. */
   id: string;
-  /** The name every surface shows unless its placement overrides it. */
+  /** The name every surface shows unless its placement overrides it. Write it
+   *  as a getter over `t` (lib/i18n), and an option's label too, so it is read
+   *  in the person's language each time. */
   label: string;
   icon?: FeatureIcon;
   /** Display-only shortcut hint, written as the palette writes it

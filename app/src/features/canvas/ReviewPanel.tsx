@@ -60,6 +60,9 @@ import { ReviewPicker } from "./ReviewPicker";
 import { useCurrentStepInView } from "./useCurrentStepInView";
 import { PICKER_TITLE_ID, SECTION_ICONS } from "./reviewSectionIcons";
 import { CombineActions, CombineBody } from "./ReviewCombine";
+import { useT } from "@/lib/i18n";
+import { redoFeature, undoFeature } from "@/features/history/undoRedo.feature";
+import { stepName } from "@/features/history/stepName";
 
 /** One placed object shown in the Reselect list (text or shape annotation). */
 export interface ReselectObject {
@@ -197,6 +200,7 @@ export function ReviewPanel({
   embedded = false,
   closable = false,
 }: Props) {
+  const t = useT();
   // ── Section layout ───────────────────────────────────────────────────────
   // One ordered list of open sections plus an optional pending picker
   // (reviewLayout.ts). The slots share the body evenly (`reviewTracks`),
@@ -318,10 +322,10 @@ export function ReviewPanel({
       ),
       actions: (
         <>
-          <Button size="tiny" onClick={onUndo} disabled={!canUndo} aria-label="Undo" title="Undo">
+          <Button size="tiny" onClick={onUndo} disabled={!canUndo} aria-label={undoFeature.label} title={undoFeature.label}>
             <Undo2 className="h-3.5 w-3.5" />
           </Button>
-          <Button size="tiny" onClick={onRedo} disabled={!canRedo} aria-label="Redo" title="Redo">
+          <Button size="tiny" onClick={onRedo} disabled={!canRedo} aria-label={redoFeature.label} title={redoFeature.label}>
             <Redo2 className="h-3.5 w-3.5" />
           </Button>
         </>
@@ -331,7 +335,7 @@ export function ReviewPanel({
           <div className="history-list" ref={historyListRef}>
             {history.length === 0 && (
               <div className="history-empty">
-                <span className="large-badge">No history yet</span>
+                <span className="large-badge">{t("canvas.history.empty")}</span>
               </div>
             )}
             {history.map((entry, listIdx) => (
@@ -352,11 +356,11 @@ export function ReviewPanel({
                     // current step reads without color vision. The row's
                     // `aria-current="step"` already announces it.
                     <span className="history-current-label">
-                      <span className="history-current-text">{entry.label}</span>
+                      <span className="history-current-text">{stepName(entry.label)}</span>
                       <Check className="history-current-check" aria-hidden />
                     </span>
                   ) : (
-                    entry.label
+                    stepName(entry.label)
                   )
                 }
                 onSelect={() => onJump(entry.index)}
@@ -365,11 +369,11 @@ export function ReviewPanel({
                     ? () => onDelete(entry.index)
                     : undefined
                 }
-                deleteLabel="Delete entry"
+                deleteLabel={t("canvas.history.delete")}
                 title={
                   entry.type === "current"
-                    ? "Current state"
-                    : `Jump to: ${entry.label}`
+                    ? t("canvas.history.current")
+                    : t("canvas.history.jump", { step: stepName(entry.label) })
                 }
               />
             ))}
@@ -387,7 +391,10 @@ export function ReviewPanel({
               the per-tier allowance lives in the tooltip. */}
           <span
             className="review-section-count"
-            title={`${layers.length} layer${layers.length === 1 ? "" : "s"}${tierPending ? "" : ` · limit ${TIERS[userMode].layersLabel}`}`}
+            title={[
+              t("canvas.layers.count", { count: layers.length }),
+              ...(tierPending ? [] : [t("canvas.layers.limit", { limit: TIERS[userMode].layersLabel })]),
+            ].join(" · ")}
           >
             {layers.length}
           </span>
@@ -403,11 +410,11 @@ export function ReviewPanel({
             onClick={() => {
               // Keys are namespaced `group/id` — the bare id is a
               // silent undefined (caught in the browser, 2026-08-14).
-              const t = subToolByKey("edit/resize-layer");
-              if (t) activateSubTool(t);
+              const layersTool = subToolByKey("edit/resize-layer");
+              if (layersTool) activateSubTool(layersTool);
             }}
-            aria-label="Open the Layers tool"
-            title="Open the Layers tool (move, resize, mask)"
+            aria-label={t("canvas.layers.openTool")}
+            title={t("canvas.layers.openTool.title")}
           >
             <Settings className="h-3.5 w-3.5" />
           </Button>
@@ -418,13 +425,13 @@ export function ReviewPanel({
             // disabled. Before this, the only name was that title, so a
             // screen reader heard "Layer limit reached (8)" and never
             // learned the button adds a layer.
-            aria-label="Add layer"
+            aria-label={t("canvas.layers.add")}
             title={
               !layersUnlocked
-                ? "Layers require a logged-in or paid account"
+                ? t("canvas.layers.add.locked")
                 : canAddLayer
-                  ? "Add layer"
-                  : tierPending ? "Checking your plan…" : `Layer limit reached (${TIERS[userMode].layersLabel})`
+                  ? t("canvas.layers.add")
+                  : tierPending ? t("canvas.layers.add.checking") : t("canvas.layers.add.limit", { limit: TIERS[userMode].layersLabel })
             }
           >
             <Plus className="h-3.5 w-3.5" />
@@ -432,8 +439,8 @@ export function ReviewPanel({
           <Button size="tiny"
             onClick={onFlattenAll}
             disabled={!layersUnlocked || layers.length < 2}
-            aria-label="Flatten all layers"
-            title="Flatten all layers"
+            aria-label={t("canvas.layers.flatten")}
+            title={t("canvas.layers.flatten")}
           >
             <Layers2 className="h-3.5 w-3.5" />
           </Button>
@@ -444,7 +451,7 @@ export function ReviewPanel({
           {!layersUnlocked ? (
             <div className="review-coming-soon">
               <span className="large-badge">
-                Log in to unlock layers
+                {t("canvas.layers.locked")}
               </span>
             </div>
           ) : (
@@ -459,7 +466,7 @@ export function ReviewPanel({
             //  scripts/guardrails.sh greps that attribute on lines lacking
             //  an aria-label, and it cannot tell a comment from code — this
             //  comment failed the ratchet on its first push.)
-            <ul className="history-list layers-list" role="group" aria-label="Layers">
+            <ul className="history-list layers-list" role="group" aria-label={t("canvas.layers.list")}>
               {layersTopDown.map((layer) => {
                 // Stack index in the bottom→top array (for reorder math).
                 const idx = layers.findIndex((l) => l.id === layer.id);
@@ -498,7 +505,7 @@ export function ReviewPanel({
                       renamingId === layer.id ? (
                         <input
                           className="layer-rename-input"
-                          aria-label={`Rename ${layer.name}`}
+                          aria-label={t("canvas.layers.rename", { layer: layer.name })}
                           autoFocus
                           value={renameDraft}
                           onChange={(e) => setRenameDraft(e.target.value)}
@@ -528,7 +535,7 @@ export function ReviewPanel({
                             setRenameDraft(layer.name);
                             setRenamingId(layer.id);
                           }}
-                          title="Double-click or press F2 to rename"
+                          title={t("canvas.layers.rename.hint")}
                         >
                           {layer.name}
                         </span>
@@ -541,13 +548,13 @@ export function ReviewPanel({
                       layer.hasMask ? (
                         <span
                           className="text-theme-muted-foreground"
-                          title="Has a layer mask — edit it in the Layers tool (gear above)"
+                          title={t("canvas.layers.masked")}
                         >
                           <Aperture className="h-3.5 w-3.5" />
                         </span>
                       ) : null
                     }
-                    title={`Select ${layer.name}`}
+                    title={t("canvas.layers.select", { layer: layer.name })}
                     onSelect={() => {
                       // #57: mark the pick BEFORE delegating, so the swap
                       // this causes is recognized as the user's own and
@@ -559,15 +566,15 @@ export function ReviewPanel({
                     onDelete={
                       layers.length > 1 ? () => onDeleteLayer(layer.id) : undefined
                     }
-                    deleteLabel={`Delete ${layer.name}`}
+                    deleteLabel={t("canvas.layers.delete", { layer: layer.name })}
                     onDuplicate={() => onDuplicateLayer(layer.id)}
-                    duplicateLabel={`Duplicate ${layer.name}`}
+                    duplicateLabel={t("canvas.layers.duplicate", { layer: layer.name })}
                     // Order, left to right: eye, up, down, merge down, then
                     // the shared duplicate and delete.
                     actions={
                       <>
                         <RowAction
-                          label={layer.visible ? `Hide ${layer.name}` : `Show ${layer.name}`}
+                          label={t(layer.visible ? "canvas.layers.hide" : "canvas.layers.show", { layer: layer.name })}
                           onClick={() => onToggleLayerVisible(layer.id, !layer.visible)}
                         >
                           {/* Icon swap stays out of the button component so
@@ -576,19 +583,19 @@ export function ReviewPanel({
                         </RowAction>
                         <RowAction
                           icon={ChevronUp}
-                          label={`Move ${layer.name} up`}
+                          label={t("canvas.layers.moveUp", { layer: layer.name })}
                           disabled={isTop}
                           onClick={() => onMoveLayer(layer.id, idx + 1)}
                         />
                         <RowAction
                           icon={ChevronDown}
-                          label={`Move ${layer.name} down`}
+                          label={t("canvas.layers.moveDown", { layer: layer.name })}
                           disabled={isBottom}
                           onClick={() => onMoveLayer(layer.id, idx - 1)}
                         />
                         <RowAction
                           icon={Layers2}
-                          label={`Merge ${layer.name} down`}
+                          label={t("canvas.layers.mergeDown", { layer: layer.name })}
                           disabled={isBottom}
                           onClick={() => onMergeDown(layer.id)}
                         />
@@ -604,7 +611,7 @@ export function ReviewPanel({
                           type="range"
                           min={0}
                           max={100}
-                          aria-label={`${layer.name} opacity`}
+                          aria-label={t("canvas.layers.opacity", { layer: layer.name })}
                           value={Math.round(layer.opacity * 100)}
                           onChange={(e) =>
                             onSetLayerOpacity(layer.id, Number(e.target.value) / 100)
@@ -639,20 +646,20 @@ export function ReviewPanel({
               blank a zero-count row used to leave was indistinguishable from
               a row that had not loaded. */}
           {activeLayer && (
-            <div className="layers-summary" title={`What is on ${activeLayer.name}`}>
+            <div className="layers-summary" title={t("canvas.layers.summary", { layer: activeLayer.name })}>
               <span className="layers-summary-name">{activeLayer.name}</span>
               <span className="layers-summary-sep" aria-hidden="true">
                 ·
               </span>
               <span className="layers-summary-items">
                 {activeLayer.shapeCount === 0 && activeLayer.textCount === 0
-                  ? "no shapes or text"
+                  ? t("canvas.layers.summary.empty")
                   : [
                       activeLayer.shapeCount > 0
-                        ? `${activeLayer.shapeCount} shape${activeLayer.shapeCount === 1 ? "" : "s"}`
+                        ? t("canvas.layers.summary.shapes", { count: activeLayer.shapeCount })
                         : null,
                       activeLayer.textCount > 0
-                        ? `${activeLayer.textCount} text`
+                        ? t("canvas.layers.summary.texts", { count: activeLayer.textCount })
                         : null,
                     ]
                       .filter(Boolean)
@@ -681,8 +688,8 @@ export function ReviewPanel({
             size="tiny"
             onClick={activateSelectObjects}
             aria-pressed={selectObjectsOn}
-            aria-label="Select objects"
-            title="Select objects (V) — click, Shift-click or drag a box on the canvas"
+            aria-label={t("canvas.reselect.pick")}
+            title={t("canvas.reselect.pick.title")}
           >
             <SelectObjectsIcon className="h-3.5 w-3.5" />
           </Button>
@@ -694,7 +701,7 @@ export function ReviewPanel({
             {objects.length === 0 && (
               <div className="history-empty">
                 <span className="large-badge">
-                  Add text or a shape to reselect or delete it
+                  {t("canvas.reselect.empty")}
                 </span>
               </div>
             )}
@@ -715,8 +722,8 @@ export function ReviewPanel({
                   // No Duplicate or d-pad here any more: select the shape
                   // and the action bar under it duplicates and connects
                   // (ShapeActionsOverlay).
-                  title={`Reselect ${o.label}`}
-                  deleteLabel={`Delete ${o.label}`}
+                  title={t("canvas.reselect.row", { object: o.label })}
+                  deleteLabel={t("canvas.reselect.delete", { object: o.label })}
                   onMoveUp={
                     restack
                       ? (shift) => void onMoveShape(o.id, zMoveFor(true, shift))
@@ -729,8 +736,8 @@ export function ReviewPanel({
                   }
                   canMoveUp={zTargetIndex(shapeIds, o.id, "forward") !== null}
                   canMoveDown={zTargetIndex(shapeIds, o.id, "backward") !== null}
-                  moveUpLabel={`Bring ${o.label} forward`}
-                  moveDownLabel={`Send ${o.label} backward`}
+                  moveUpLabel={t("canvas.reselect.forward", { object: o.label })}
+                  moveDownLabel={t("canvas.reselect.backward", { object: o.label })}
                 />
               );
             })}
@@ -775,7 +782,7 @@ export function ReviewPanel({
       initial={embedded ? undefined : "hidden"}
       animate={embedded ? undefined : "visible"}
       exit={embedded ? undefined : "exit"}
-      aria-label="Review"
+      aria-label={t("canvas.review.title")}
       {...{ [OWNS_ENTER_ATTR]: "" }}
       // While it can be closed, a pasted image dragged into it closes it.
       data-paste-yields={closable ? "review" : undefined}
@@ -790,7 +797,7 @@ export function ReviewPanel({
           X in the corner — a different control from each section's own ✕,
           which closes only that section; the top bar's Review toggle brings
           the panel back. */}
-      {closable && <PanelCloseButton label="Close Review" onClose={onClose} />}
+      {closable && <PanelCloseButton label={t("canvas.review.closePanel")} onClose={onClose} />}
       {/* The clip lives HERE, not on the fixed shell: the shell must let the
           corner close button hang half outside it, and this wrapper keeps the
           rounded corners trimming the scrolling content exactly as before. */}

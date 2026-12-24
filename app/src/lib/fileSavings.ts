@@ -20,6 +20,7 @@
 //
 // Units are decimal, labelled KB / MB: 1 KB = 1,000 bytes (#204, 12-16).
 import { KB, MB } from "@/lib/format";
+import { formatNumber, t } from "@/lib/i18n";
 
 export interface SavingsRow {
   id: string;
@@ -77,39 +78,46 @@ export function fileSavings(rows: readonly SavingsRow[], total: number): FileSav
 /** "980 bytes", "412 KB", "8.4 MB" — decimal units. */
 export function decimalSize(bytes: number): string {
   const b = Math.max(0, Math.round(bytes));
-  if (b < KB) return `${b.toLocaleString("en-US")} bytes`;
+  if (b < KB) return t("size.bytes", { count: b, size: formatNumber(b) });
   const kb = Math.round(b / KB);
-  if (kb < 1_000) return `${kb.toLocaleString("en-US")} KB`;
-  return `${(b / MB).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`;
+  if (kb < 1_000) return t("size.kb", { size: formatNumber(kb) });
+  return t("size.mb", { size: formatNumber(b / MB, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
 }
+
+/** Whole and ungrouped: a file that grew 1,200% reads "1200%". */
+const percent = (value: number) => formatNumber(value, { useGrouping: false });
 
 /** "75% smaller". Never rounds a real saving to 0% or a remaining file to
  *  100%: "under 1% smaller", "over 99% smaller". */
 export function percentSmaller(before: number, after: number): string {
-  if (before <= 0 || after === before) return "same size";
-  if (after > before) return `${Math.max(1, Math.round((after / before - 1) * 100))}% larger`;
+  if (before <= 0 || after === before) return t("savings.same");
+  if (after > before) {
+    return t("savings.larger", { percent: percent(Math.max(1, Math.round((after / before - 1) * 100))) });
+  }
   const pct = (1 - after / before) * 100;
-  if (pct < 1) return "under 1% smaller";
-  if (pct > 99 && after > 0) return "over 99% smaller";
-  return `${Math.round(pct)}% smaller`;
+  if (pct < 1) return t("savings.smallerUnder", { percent: percent(1) });
+  if (pct > 99 && after > 0) return t("savings.smallerOver", { percent: percent(99) });
+  return t("savings.smaller", { percent: percent(Math.round(pct)) });
 }
 
-const n = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
+/** What a counted message takes: the count that picks the plural, and the
+ *  number to show, grouped. */
+const counted = (count: number) => ({ count, number: formatNumber(count) });
 
 /** The block's two lines. `head` is null when nothing could be counted. */
 export function fileSavingsText(s: FileSavings): { head: string | null; notes: string | null } {
   const head =
     s.images > 0
-      ? `${n(s.images, "image")} · ${decimalSize(s.before)} → ${decimalSize(s.after)} · ${percentSmaller(s.before, s.after)}`
+      ? `${t("savings.images", counted(s.images))} · ${decimalSize(s.before)} → ${decimalSize(s.after)} · ${percentSmaller(s.before, s.after)}`
       : null;
   const leftOut = [
-    s.failed ? `${s.failed.toLocaleString("en-US")} failed` : null,
-    s.notProcessed ? `${s.notProcessed.toLocaleString("en-US")} not processed` : null,
-    s.unknownSize ? `${s.unknownSize.toLocaleString("en-US")} with no stored size` : null,
+    s.failed ? t("savings.failed", counted(s.failed)) : null,
+    s.notProcessed ? t("savings.notProcessed", counted(s.notProcessed)) : null,
+    s.unknownSize ? t("savings.unknownSize", counted(s.unknownSize)) : null,
   ].filter(Boolean);
   const notes = [
-    s.overLimit ? `${s.overLimit.toLocaleString("en-US")} over ${s.overLimit === 1 ? "its" : "their"} limit` : null,
-    leftOut.length ? `Left out: ${leftOut.join(", ")}` : null,
+    s.overLimit ? t("savings.overLimit", counted(s.overLimit)) : null,
+    leftOut.length ? t("savings.leftOut", { list: leftOut.join(", ") }) : null,
   ]
     .filter(Boolean)
     .join(" · ");

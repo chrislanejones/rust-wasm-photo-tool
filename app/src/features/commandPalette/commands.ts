@@ -42,7 +42,7 @@ import {
   Sun,
 } from "lucide-react";
 import { toast } from "sonner";
-import { t } from "@/lib/i18n";
+import { inEnglish, t } from "@/lib/i18n";
 import type { ThemeChoice } from "@/lib/preferences";
 import type { ToolGroupId } from "@/features/tools/toolGroups";
 import type { SettingsTab } from "@/components/SubscriptionButton";
@@ -153,7 +153,19 @@ function fromFeature(
   };
 }
 
+/** Every command, named in the person's language. When that isn't English,
+ *  each also answers to its English name and search terms: a tutorial's "Clone
+ *  Stamp" still finds it. */
 export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
+  const english = inEnglish(() => commandsFor(ctx));
+  return commandsFor(ctx).map((c, i) => {
+    const { label, keywords } = english[i]!;
+    const missing = [label, ...keywords].filter((word) => word !== c.label && !c.keywords.includes(word));
+    return missing.length > 0 ? { ...c, keywords: [...c.keywords, ...missing] } : c;
+  });
+}
+
+function commandsFor(ctx: PaletteContext): PaletteCommand[] {
   const ui = () => useUIStore.getState();
   const commands: PaletteCommand[] = [];
 
@@ -203,7 +215,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
   commands.push(
     {
       id: "settings.open",
-      label: "Open Settings",
+      label: t("commands.command.openSettings"),
       group: "settings",
       keywords: ["preferences", "options", "general"],
       icon: Settings,
@@ -212,7 +224,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "settings.security",
-      label: "Security & EXIF",
+      label: t("commands.command.security"),
       group: "settings",
       keywords: ["security", "exif", "privacy", "metadata", "gps",
         "online", "offline", "network", "ai"],
@@ -221,7 +233,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "settings.sync",
-      label: "Sync Settings",
+      label: t("commands.command.sync"),
       group: "settings",
       keywords: ["sync", "devices", "phone", "account", "cloud", "forget",
         "send", "turn off sync"],
@@ -230,7 +242,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "settings.shared",
-      label: "Shared Links",
+      label: t("commands.command.shared"),
       group: "settings",
       keywords: ["share", "shared", "links", "views", "revoke", "pause", "expire"],
       icon: Share2,
@@ -238,7 +250,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "settings.beta",
-      label: "Beta Features",
+      label: t("commands.command.beta"),
       group: "settings",
       keywords: ["beta", "experiment", "preview", "early", "smart brush",
         "webgpu", "gpu"],
@@ -247,7 +259,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "settings.plugins",
-      label: "Plugins",
+      label: t("commands.command.plugins"),
       group: "settings",
       keywords: ["plugins", "plugin", "extensions", "add-ons",
         "formats", "import", "export", "add plugin"],
@@ -256,7 +268,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "settings.toggle-rulers",
-      label: ctx.prefs?.rulers ? "Hide Rulers" : "Show Rulers",
+      label: t(ctx.prefs?.rulers ? "commands.command.rulers.hide" : "commands.command.rulers.show"),
       group: "settings",
       keywords: ["ruler", "toggle rulers", "measure"],
       icon: Ruler,
@@ -268,7 +280,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "settings.toggle-grid",
-      label: ctx.prefs?.grid ? "Hide Grid" : "Show Grid",
+      label: t(ctx.prefs?.grid ? "commands.command.grid.hide" : "commands.command.grid.show"),
       group: "settings",
       keywords: ["grid", "toggle grid", "overlay", "golden ratio"],
       icon: Ruler,
@@ -280,7 +292,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "settings.theme-dark",
-      label: "Theme: Dark",
+      label: t("commands.command.themeDark"),
       group: "settings",
       keywords: ["dark mode", "appearance", "theme"],
       icon: Moon,
@@ -289,7 +301,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "settings.theme-light",
-      label: "Theme: Light",
+      label: t("commands.command.themeLight"),
       group: "settings",
       keywords: ["light mode", "appearance", "theme"],
       icon: Sun,
@@ -298,7 +310,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "settings.theme-system",
-      label: "Theme: System",
+      label: t("commands.command.themeSystem"),
       group: "settings",
       keywords: ["system theme", "appearance", "auto"],
       icon: Monitor,
@@ -311,7 +323,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
   commands.push(
     {
       id: "action.new",
-      label: "New / Import Photos",
+      label: t("commands.command.new"),
       group: "actions",
       keywords: ["new document", "upload", "open", "import", "add photo"],
       icon: ImagePlus,
@@ -320,7 +332,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "action.export",
-      label: "Export Photo…",
+      label: t("commands.command.export"),
       group: "actions",
       keywords: ["download", "save", "export"],
       icon: Download,
@@ -330,7 +342,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "action.save-project",
-      label: "Save Project (.ihorse)",
+      label: t("commands.command.saveProject"),
       group: "actions",
       keywords: ["ihorse", "project", "save", "layers", "keep editing", "native"],
       icon: Save,
@@ -339,7 +351,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "action.open-project",
-      label: "Open Project (.ihorse)…",
+      label: t("commands.command.openProject"),
       group: "actions",
       keywords: ["ihorse", "project", "open", "load", "continue editing"],
       icon: FolderOpen,
@@ -348,7 +360,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "action.open-psd",
-      label: "Open PSD…",
+      label: t("commands.command.openPsd"),
       group: "actions",
       keywords: ["psd", "photoshop", "photopea", "open", "import", "layers"],
       icon: FolderOpen,
@@ -357,7 +369,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "action.export-psd",
-      label: "Export as PSD",
+      label: t("commands.command.exportPsd"),
       group: "actions",
       keywords: ["psd", "photoshop", "photopea", "export", "save", "download", "layers"],
       icon: Save,
@@ -376,7 +388,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "action.toggle-tools",
-      label: "Toggle Tools Sidebar",
+      label: t("commands.command.toggleTools"),
       group: "actions",
       keywords: ["tools panel", "sidebar"],
       icon: PanelLeft,
@@ -385,7 +397,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "action.toggle-gallery",
-      label: "Toggle Gallery",
+      label: t("commands.command.toggleGallery"),
       group: "actions",
       keywords: ["photos", "gallery bar"],
       icon: Images,
@@ -394,7 +406,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "action.toggle-history",
-      label: "Toggle Edit History",
+      label: t("commands.command.toggleHistory"),
       group: "actions",
       // "combine" reaches it too: the New / Add / Subtract / Intersect strip
       // moved into this panel out of the Select tool, and the palette is where
@@ -406,7 +418,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "action.copy-link",
-      label: "Copy link to this view",
+      label: t("commands.command.copyLink"),
       group: "actions",
       keywords: [
         "copy link",
@@ -422,7 +434,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "action.goto",
-      label: "Go to route…",
+      label: t("commands.command.goto"),
       group: "actions",
       keywords: ["goto", "jump", "navigate", "route", "url", "hash", "address"],
       icon: Navigation,
@@ -435,7 +447,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "action.shortcuts",
-      label: "Keyboard Shortcuts",
+      label: t("commands.command.shortcuts"),
       group: "actions",
       keywords: ["help", "hotkeys", "bindings"],
       icon: Keyboard,
@@ -444,7 +456,7 @@ export function buildPaletteCommands(ctx: PaletteContext): PaletteCommand[] {
     },
     {
       id: "action.current-image",
-      label: "Current image info",
+      label: t("commands.command.currentImage"),
       group: "actions",
       keywords: ["diagnostics", "exif", "metadata", "dimensions", "hash"],
       icon: Activity,

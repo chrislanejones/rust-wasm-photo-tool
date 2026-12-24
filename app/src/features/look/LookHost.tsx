@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
-import { t } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { batchFailed, batchOutcome } from "@/lib/batchOutcome";
 import {
   decodeLook,
@@ -35,6 +35,7 @@ import { pasteLook, pasteTargets, type LiveEngine, type PasteRow } from "./paste
 import { shortcutLabel } from "@/lib/platform";
 
 export function LookHost(engine: LiveEngine) {
+  const t = useT();
   const { stampToolRef } = engine;
   const setCopyFromOpen = useLookStore((s) => s.setCopyFromOpen);
 
@@ -56,7 +57,7 @@ export function LookHost(engine: LiveEngine) {
     }
     useLookStore.getState().setCopied({ steps, fromId: photo.id, fromName: photo.name });
     toast.success(t("toast.look.copied", { name: photo.name, kinds: kindsIn(steps).map((k) => LOOK_KIND_LABEL[k]).join(", ") }));
-  }, [stampToolRef]);
+  }, [stampToolRef, t]);
 
   useEffect(() => {
     setCopyFromOpen(copyFromOpen);
@@ -67,6 +68,7 @@ export function LookHost(engine: LiveEngine) {
 }
 
 function PasteLookDialog({ engine }: { engine: LiveEngine }) {
+  const t = useT();
   const open = useLookStore((s) => s.pasteOpen);
   const copied = useLookStore((s) => s.copied);
   const close = useLookStore((s) => s.closePaste);
@@ -119,18 +121,18 @@ function PasteLookDialog({ engine }: { engine: LiveEngine }) {
     <Dialog open={open} onOpenChange={(o) => !o && !running && close()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Paste look</DialogTitle>
+          <DialogTitle>{t("gallery.look.title")}</DialogTitle>
           <DialogDescription>
             {copied
-              ? `From ${copied.fromName}, onto ${targets.length} ticked photo${targets.length === 1 ? "" : "s"}.`
-              : shortcutLabel("Copy a look first: Ctrl+Alt+C on the open photo, or Select ▾ › Copy look.")}
-            {copied && kinds.includes("adjustments") && " Auto tone pastes the values it picked, not Auto itself."}
+              ? t("gallery.look.from", { name: copied.fromName, count: targets.length })
+              : shortcutLabel(t("gallery.look.empty"))}
+            {copied && kinds.includes("adjustments") && ` ${t("gallery.look.autoTone")}`}
           </DialogDescription>
         </DialogHeader>
         {copied && (
           <DialogBody className="space-y-3">
             <fieldset className="space-y-2">
-              <legend className="text-sm font-semibold">Paste</legend>
+              <legend className="text-sm font-semibold">{t("gallery.look.kinds")}</legend>
               {kinds.map((k) => (
                 <label key={k} className="flex items-start gap-2 text-sm">
                   <input
@@ -155,18 +157,18 @@ function PasteLookDialog({ engine }: { engine: LiveEngine }) {
               ))}
             </fieldset>
             {targets.length === 0 && (
-              <p className="text-sm text-theme-muted-foreground">Tick the photos to paste onto in the gallery first.</p>
+              <p className="text-sm text-theme-muted-foreground">{t("gallery.look.noneTicked")}</p>
             )}
             {notOpen > 0 && (
               <p className="text-xs text-theme-muted-foreground">
-                Paste can't be undone on photos that aren't open ({notOpen} here). Their stored files are replaced.
+                {t("gallery.look.noUndo", { count: notOpen })}
               </p>
             )}
             {rows.length > 0 && (
               <ul className="space-y-1 text-xs" aria-live="polite">
                 {rows.map((r) => (
                   <li key={r.id}>
-                    {r.name}: {r.status}
+                    {t(`gallery.look.row.${r.status}`, { name: r.name })}
                     {r.note ? ` (${r.note})` : ""}
                   </li>
                 ))}
@@ -176,10 +178,12 @@ function PasteLookDialog({ engine }: { engine: LiveEngine }) {
         )}
         <DialogFooter>
           <Button variant="ghost" onClick={close} disabled={running}>
-            Cancel
+            {t("dialog.cancel")}
           </Button>
           <Button onClick={() => void paste()} disabled={!canPaste}>
-            {running ? `Pasting ${Math.min(rows.length + 1, targets.length)} of ${targets.length}…` : `Paste to ${targets.length}`}
+            {running
+              ? t("gallery.look.applying", { place: Math.min(rows.length + 1, targets.length), total: targets.length })
+              : t("gallery.look.apply", { count: targets.length })}
           </Button>
         </DialogFooter>
       </DialogContent>

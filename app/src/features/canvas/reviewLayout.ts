@@ -21,6 +21,7 @@
 // writes the preference, or touches the document, the engine, the undo stack
 // or the selection.
 import { create } from "zustand";
+import { t } from "@/lib/i18n";
 import { readPreferences, subscribePreferences } from "@/lib/preferences";
 import { MAX_SECTIONS, SECTION_ORDER, type SectionKey } from "@/lib/reviewSections";
 
@@ -129,27 +130,50 @@ subscribePreferences((p) => {
 });
 
 /* ── Copy ────────────────────────────────────────────────────────────────────
-   The app has no message catalog yet: every string is inline English. The
-   panel's new strings are gathered here, in one table, so a translation pass
-   has a single place to replace rather than a search through JSX. Section
+   The panel's words, read from the dictionary each time they are shown (never
+   spread or copied at module level: that would freeze the language). Section
    names are used as accessible names too ("Close Layers"), never matched
    against to decide behavior. */
 export const SECTION_NAMES: Readonly<Record<SectionKey, string>> = {
-  history: "History",
-  layers: "Layers",
-  reselect: "Reselect",
-  histogram: "Histogram",
-  combine: "Combine",
+  get history() {
+    return t("canvas.review.section.history");
+  },
+  get layers() {
+    return t("canvas.review.section.layers");
+  },
+  get reselect() {
+    return t("canvas.review.section.reselect");
+  },
+  get histogram() {
+    return t("canvas.review.section.histogram");
+  },
+  get combine() {
+    return t("canvas.review.section.combine");
+  },
 };
 
 export const REVIEW_COPY = {
-  add: "Add section",
-  emptyHint: "Add a section to see history, layers, objects and more.",
-  limitFull: `${MAX_SECTIONS} sections are open. Close one to add another.`,
-  limitPicking: "Choose a section below, or cancel the chooser.",
-  pickerTitle: "Choose a section",
-  pickerCancel: "Cancel adding a section",
-  pickerHint: "Checked sections are already open",
-  alreadyOpen: (name: string) => `${name}, already open`,
-  close: (name: string) => `Close ${name}`,
-} as const;
+  get add() {
+    return t("canvas.review.add");
+  },
+  get emptyHint() {
+    return t("canvas.review.empty");
+  },
+  get limitFull() {
+    return t("canvas.review.limitFull", { max: MAX_SECTIONS });
+  },
+  get limitPicking() {
+    return t("canvas.review.limitPicking");
+  },
+  get pickerTitle() {
+    return t("canvas.review.picker.title");
+  },
+  get pickerCancel() {
+    return t("canvas.review.picker.cancel");
+  },
+  get pickerHint() {
+    return t("canvas.review.picker.hint");
+  },
+  alreadyOpen: (section: string) => t("canvas.review.picker.alreadyOpen", { section }),
+  close: (section: string) => t("canvas.review.close", { section }),
+};

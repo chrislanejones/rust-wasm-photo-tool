@@ -13,7 +13,7 @@ export const SOURCE_LOCALE: Locale = "en-US";
  *  Adding one here makes the parity test demand every key of it. Until then
  *  neither `auto` nor a value synced from a newer build can reach it, and
  *  Settings does not offer it: nobody gets a half-empty Spanish. */
-export const FINISHED_LOCALES: readonly Locale[] = ["en-US", "en-GB"];
+export const FINISHED_LOCALES: readonly Locale[] = ["en-US", "en-GB", "es", "fr"];
 
 /** What is saved: the choice, never what `auto` came out as, so two synced
  *  devices on `auto` each follow their own browser. */

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { X } from "lucide-react";
+import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { isBlackFridaySeason, readDismissed, writeDismissed } from "./season";
 
@@ -48,6 +49,7 @@ const LETTER_COLOURS = ["", " black-friday-flag-red", " black-friday-flag-gold"]
  * and the OS preference both stop (see `.black-friday-garland` in styles.css).
  */
 export function BlackFridayBanner({ placement }: { placement: "bar" | "centered" }) {
+  const t = useT();
   const closed = useSyncExternalStore(subscribe, isClosed);
   if (closed || !isBlackFridaySeason(new Date())) return null;
 
@@ -64,7 +66,7 @@ export function BlackFridayBanner({ placement }: { placement: "bar" | "centered"
       <Button
         size="tiny"
         className="black-friday-close"
-        aria-label="Hide the Black Friday banner"
+        aria-label={t("commands.blackFriday.hide")}
         onClick={(e) => {
           // The X is about to unmount. If it had focus, hand focus to the
           // control just before it rather than dropping it on <body>, where a

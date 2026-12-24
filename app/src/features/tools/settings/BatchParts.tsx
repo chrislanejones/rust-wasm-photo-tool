@@ -25,6 +25,9 @@ import { Button } from "@/components/ui/button";
 import { SizeSlider } from "@/components/ui/size-slider";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { splitGroups, useBatchGroupStore } from "@/stores/useBatchGroupStore";
+import { useT } from "@/lib/i18n";
+import { RichText } from "@/components/ui/rich-text";
+import type { DESCRIBE_TOKENS } from "@/lib/describeImage";
 import { batchScopeText, type BatchScope } from "@/lib/batchScope";
 
 /** Reads the split and the shown group without the side effect
@@ -130,6 +133,33 @@ export function BatchResultList({
   );
 }
 
+type NameToken = (typeof DESCRIBE_TOKENS)[number];
+
+/** Rename's and AI Rename's lightbulb: `<tokens></tokens>` in the message is
+ *  the list of name tokens, each with its hint in brackets. */
+export function TokenInfo({ text, tokens }: { text: string; tokens: readonly NameToken[] }) {
+  const t = useT();
+  const hint = (o: NameToken) => {
+    if ("words" in o) return o.words;
+    return o.hint === "nameToken.dateFormat" ? t(o.hint, { example: "{date:YYYYMMDD}" }) : t(o.hint);
+  };
+  return (
+    <RichText
+      text={text}
+      tags={{
+        code: (code) => <span className="font-mono">{code}</span>,
+        tokens: () =>
+          tokens.map((o, i) => (
+            <span key={o.token}>
+              {i > 0 && ", "}
+              <span className="font-mono">{o.token}</span> ({hint(o)})
+            </span>
+          )),
+      }}
+    />
+  );
+}
+
 export interface NamePreviewRow {
   from: string;
   to: string;
@@ -143,22 +173,24 @@ export interface NamePreviewRow {
 export function NamePreview({
   rows,
   first = 4,
-  empty = "No images.",
+  empty,
 }: {
   rows: readonly NamePreviewRow[];
   first?: number;
+  /** Said with no rows; default "No images." */
   empty?: string;
 }) {
+  const t = useT();
   const [all, setAll] = useState(false);
   const shown = all ? rows : rows.slice(0, first);
   const rest = rows.length - first;
   return (
     <div data-slot="name-preview" className="space-y-1">
-      <FieldLabel title="Preview" />
+      <FieldLabel title={t("batch.preview")} />
       {rows.length === 0 ? (
-        <p className="text-2xs text-theme-muted-foreground">{empty}</p>
+        <p className="text-2xs text-theme-muted-foreground">{empty ?? t("batch.preview.empty")}</p>
       ) : (
-        <ul aria-label="Proposed names" className="space-y-1">
+        <ul aria-label={t("batch.preview.names")} className="space-y-1">
           {shown.map((row, i) => (
             // A row to read, not to press: the results list's quiet row, not
             // the history list's hoverable .full-width-badge.
@@ -169,7 +201,7 @@ export function NamePreview({
             >
               <span className="min-w-0 flex-1 truncate text-theme-muted-foreground line-through">{row.from}</span>
               <span aria-hidden className="shrink-0 text-theme-muted-foreground">→</span>
-              <span className="sr-only">becomes</span>
+              <span className="sr-only">{t("batch.preview.becomes")}</span>
               <span className="min-w-0 flex-1 truncate font-mono text-text-primary">{row.to}</span>
             </li>
           ))}
@@ -182,7 +214,7 @@ export function NamePreview({
           onClick={() => setAll((v) => !v)}
           className="text-2xs text-theme-muted-foreground hover:text-theme-foreground"
         >
-          {all ? "Show fewer" : `Show all ${rows.length} (${rest} more)`}
+          {all ? t("batch.preview.fewer") : t("batch.preview.all", { total: rows.length, more: rest })}
         </Button>
       )}
     </div>
@@ -235,14 +267,15 @@ export function KeepOrWidthSlider({
   min?: number;
   max?: number;
 }) {
+  const t = useT();
   const keep = value == null || !(value > 0);
   return (
     <SizeSlider
       layout="inline"
-      label={keep ? `${label} · Keep` : label}
+      label={keep ? t("batch.width.keep.label", { label }) : label}
       name={name ?? label}
       value={keep ? 0 : value}
-      valueText={keep ? "Keep" : undefined}
+      valueText={keep ? t("batch.width.keep") : undefined}
       min={0}
       max={max}
       unit="px"
@@ -253,7 +286,7 @@ export function KeepOrWidthSlider({
       // row alone in its cluster.
       wideValue
       renderPreset={(w) => (
-        <span className="font-mono text-2xs text-theme-foreground">{w === 0 ? "Keep" : w}</span>
+        <span className="font-mono text-2xs text-theme-foreground">{w === 0 ? t("batch.width.keep") : w}</span>
       )}
       onChange={(w) => onChange(keepOrWidth(w, keep, min, max))}
       edited={{ isEdited: !keep, onReset: () => onChange(null), dot: false }}

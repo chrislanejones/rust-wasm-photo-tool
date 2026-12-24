@@ -5,12 +5,17 @@ import { OWNS_ESCAPE_ATTR, OWNS_LIST_KEYS_ATTR } from "@/lib/ownsKeys";
 import { TinyNumberBox } from "@/components/ui/tiny-number-box";
 import { useHistoryBranchStore } from "@/stores/useHistoryBranchStore";
 import type { HistoryBranch } from "@/lib/historyForks";
+import { t as tNow, useT } from "@/lib/i18n";
+import { stepName } from "@/features/history/stepName";
 
 /** What a screen reader says for a row: "Branch 2, Noir, 3 steps". Not where
  *  it forks: the engine's branch list doesn't carry that (12-20-2026). */
 function branchName(b: HistoryBranch, i: number): string {
-  const steps = `${b.steps} step${b.steps === 1 ? "" : "s"}`;
-  return `Branch ${i + 1}, ${b.label}, ${steps}${b.nested ? ", branched off another timeline" : ""}`;
+  return tNow(b.nested ? "canvas.branches.nameNested" : "canvas.branches.name", {
+    number: i + 1,
+    step: stepName(b.label),
+    count: b.steps,
+  });
 }
 
 /**
@@ -30,6 +35,7 @@ function branchName(b: HistoryBranch, i: number): string {
  * place in the list rather than to the page.
  */
 export function HistoryBranches() {
+  const t = useT();
   const branches = useHistoryBranchStore((s) => s.branches);
   const actions = useHistoryBranchStore((s) => s.actions);
   const [active, setActive] = useState(0);
@@ -78,7 +84,7 @@ export function HistoryBranches() {
 
   const open = async (b: HistoryBranch, i: number) => {
     if (await act(actions.restore(b.id))) {
-      setSaid(`Opened ${branchName(b, i)}. Where you were is kept as a timeline.`);
+      setSaid(t("canvas.branches.opened", { branch: branchName(b, i) }));
     }
   };
 
@@ -105,7 +111,7 @@ export function HistoryBranches() {
       <div className="review-section-head text-theme-muted-foreground">
         <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
         <span className="review-section-name" id="history-branches-heading">
-          Time Machine
+          {t("canvas.branches.title")}
         </span>
         <div className="ml-auto flex items-center gap-1.5">
           <TinyNumberBox>{branches.length}</TinyNumberBox>
@@ -116,7 +122,7 @@ export function HistoryBranches() {
       <div
         className="history-list"
         role="group"
-        aria-label="Alternative history timelines"
+        aria-label={t("canvas.branches.list")}
         // The list's, not the canvas's: its capture-phase keys run first, and
         // would move, delete or drop a picked shape. (Enter: Review owns it.)
         {...{ [OWNS_LIST_KEYS_ATTR]: "", [OWNS_ESCAPE_ATTR]: "" }}
@@ -127,7 +133,7 @@ export function HistoryBranches() {
         }}
       >
         {branches.map((b, i) => {
-          const steps = `${b.steps} step${b.steps === 1 ? "" : "s"}`;
+          const step = stepName(b.label);
           return (
             <ReselectBar
               key={b.id}
@@ -144,17 +150,15 @@ export function HistoryBranches() {
               // name, so what a voice user reads is what they can say.
               label={
                 <>
-                  <span aria-hidden="true">{b.label}</span>
+                  <span aria-hidden="true">{step}</span>
                   <span className="sr-only">{branchName(b, i)}</span>
                 </>
               }
               tabIndex={i === stop ? 0 : -1}
               onSelect={() => void open(b, i)}
               onDelete={() => void act(actions.forget(b.id))}
-              deleteLabel={`Forget Branch ${i + 1}`}
-              title={`Go to: ${b.label}, ${steps}${
-                b.nested ? ", branched off another timeline" : ""
-              }. Where you are now is kept as a timeline too.`}
+              deleteLabel={t("canvas.branches.forget", { number: i + 1 })}
+              title={t(b.nested ? "canvas.branches.goToNested" : "canvas.branches.goTo", { step, count: b.steps })}
             />
           );
         })}

@@ -4,6 +4,8 @@
 // convention (and what Krita/GIMP/MyPaint expect) is <stack> children listed
 // TOP-FIRST. `OraStack.layers` is always top-first — the codec (codec.ts)
 // does one reversal each way against the engine's bottom-first order.
+import { fileMessage } from "@/lib/fileMessage";
+import { OraError } from "./format";
 import type { OraLayerMeta, OraStack } from "./types";
 
 /** Non-standard extension namespace for the "active layer" marker — real
@@ -59,11 +61,11 @@ function intAttr(el: Element, name: string): number {
 export function parseStackXml(xml: string): OraStack {
   const doc = new DOMParser().parseFromString(xml, "application/xml");
   if (doc.querySelector("parsererror")) {
-    throw new Error("Invalid .ora file: stack.xml is not well-formed XML.");
+    throw new OraError(fileMessage("files.ora.stackBroken"));
   }
   const imageEl = doc.querySelector("image");
   if (!imageEl) {
-    throw new Error("Invalid .ora file: stack.xml has no <image> root.");
+    throw new OraError(fileMessage("files.ora.stackNoImage", { tag: "<image>" }));
   }
   const width = parseInt(imageEl.getAttribute("w") ?? "0", 10);
   const height = parseInt(imageEl.getAttribute("h") ?? "0", 10);
@@ -72,7 +74,7 @@ export function parseStackXml(xml: string): OraStack {
   // and the vast majority of real .ora files — never nest groups).
   const stackEl = imageEl.querySelector("stack");
   if (!stackEl) {
-    throw new Error("Invalid .ora file: stack.xml has no <stack>.");
+    throw new OraError(fileMessage("files.ora.stackNoStack", { tag: "<stack>" }));
   }
 
   const children = Array.from(stackEl.children);

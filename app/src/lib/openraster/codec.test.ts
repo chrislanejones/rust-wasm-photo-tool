@@ -5,6 +5,7 @@
 // Red before 12-16-2026: .ora export went through `get_layer_png`, the raw
 // pixels, so a layer's mask and Color Overlay were lost in the file, and
 // import had nowhere to put them back.
+import { englishFileText } from "@/lib/fileMessage";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import JSZip from "jszip";
@@ -183,9 +184,9 @@ describe("OpenRaster codec", () => {
     const placed = d.layers[1].rgba;
     const at = (x: number, y: number) => placed[(y * W + x) * 4 + 3];
     expect([at(9, 0), at(11, 0), at(8, 0), at(9, 1)], "row -1 clipped, x 9..11 kept").toEqual([200, 200, 0, 0]);
-    expect(d.notes.join(" ")).toMatch(/1 layer could not be read/);
-    expect(d.notes.join(" ")).toMatch(/1 layer lost its blend mode/);
-    expect(d.notes.join(" ")).toMatch(/1 layer group was left out/);
+    expect(d.notes.map(englishFileText).join(" ")).toMatch(/1 layer could not be read/);
+    expect(d.notes.map(englishFileText).join(" ")).toMatch(/1 layer lost its blend mode/);
+    expect(d.notes.map(englishFileText).join(" ")).toMatch(/1 layer group was left out/);
     expect(d.changedLook).toBe(true);
   });
 
@@ -198,7 +199,7 @@ describe("OpenRaster codec", () => {
     expect(top.mask ?? null).toBeNull();
     expect(top.overlay ?? null).toBeNull();
     expect(d.layers[1].mask, "the other layer's style is untouched").toEqual(ramp());
-    expect(d.notes.join(" ")).toMatch(/1 layer came in as it looks/);
+    expect(d.notes.map(englishFileText).join(" ")).toMatch(/1 layer came in as it looks/);
   });
 
   it("reads a PNG's size from its header and never decodes one that can't fit (CodeRabbit on #648)", async () => {
@@ -233,7 +234,7 @@ describe("OpenRaster codec", () => {
     expect(decoded, "only the real PNG was decoded").toEqual([real.length]);
     expect(d.layers.map((l) => l.name)).toEqual(["Raw too big"]);
     expect(d.layers[0].rgba, "its style can't be read: the layer as it looks").toEqual(pixels(6));
-    expect(d.notes.join(" ")).toMatch(/1 layer could not be read/);
+    expect(d.notes.map(englishFileText).join(" ")).toMatch(/1 layer could not be read/);
 
     // Each within the side limit, together past the memory cap: refused before any decode.
     const many = await zipOf({
@@ -253,7 +254,7 @@ describe("OpenRaster codec", () => {
     const d = await decodeOra(await zip.generateAsync({ type: "uint8array" }), decode);
     expect(d.layers[2].rgba).toEqual(bakeLayerStyle(doc().layers[2], plane));
     expect(d.layers[2].mask ?? null).toBeNull();
-    expect(d.notes.join(" ")).toMatch(/1 layer came in as it looks/);
+    expect(d.notes.map(englishFileText).join(" ")).toMatch(/1 layer came in as it looks/);
 
     const bad = (await zip.file("stack.xml")!.async("string"))
       .replace('imagehorse:overlay="#zzzzzz"', 'imagehorse:overlay="#ef4444"')
@@ -261,7 +262,7 @@ describe("OpenRaster codec", () => {
     zip.file("stack.xml", bad);
     const e = await decodeOra(await zip.generateAsync({ type: "uint8array" }), decode);
     expect(e.layers[2].overlay ?? null, "an opacity past 1 is not clamped into a style").toBeNull();
-    expect(e.notes.join(" ")).toMatch(/1 layer came in as it looks/);
+    expect(e.notes.map(englishFileText).join(" ")).toMatch(/1 layer came in as it looks/);
   });
 
   it.each([
@@ -280,7 +281,7 @@ describe("OpenRaster codec", () => {
     expect(d.layers[2].overlay ?? null).toBeNull();
     expect(d.layers[2].overlayOpacity ?? null).toBeNull();
     expect(d.layers[2].rgba).toEqual(bakeLayerStyle(doc().layers[2], plane));
-    expect(d.notes.join(" ")).toMatch(/1 layer came in as it looks/);
+    expect(d.notes.map(englishFileText).join(" ")).toMatch(/1 layer came in as it looks/);
   });
 
   it("refuses what is not a .ora, in words", async () => {

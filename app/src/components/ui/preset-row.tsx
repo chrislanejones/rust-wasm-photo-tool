@@ -15,6 +15,7 @@
 // (use-radio-group.ts).
 import * as React from "react";
 import { useRadioGroup } from "@/components/ui/use-radio-group";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { PresetGlyph, type PresetGlyphVariant } from "@/components/ui/preset-glyph";
 
@@ -48,6 +49,7 @@ export function PresetRow({
   disabled = false,
   "aria-describedby": describedBy,
 }: PresetRowProps) {
+  const t = useT();
   const ids = presets.map(String);
   const radio = useRadioGroup({
     ids,
@@ -64,7 +66,7 @@ export function PresetRow({
     // to 100% − 8px, a 28px circle's center sits 14px in from the row's edge.
     <div
       {...radio.groupProps}
-      aria-label={`${label} presets`}
+      aria-label={t("commands.ui.presets", { label })}
       aria-describedby={describedBy}
       className="-mx-1.5 flex items-center justify-between"
     >

@@ -29,6 +29,7 @@
 // field works in the shown units (step 0.01, two decimals) and hands back
 // `Math.round(n × valueScale)`, so a typed 1.15 is exactly 115 and a 115 is
 // exactly "1.15" — no drift either way.
+import { useT } from "@/lib/i18n";
 import { strokeDown } from "@/lib/strokeGate";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { ControlRow, type ControlRowProps } from "@/components/ui/control-row";
@@ -166,6 +167,7 @@ type SizeSliderProps = PlainSliderProps | DotsSliderProps;
 
 export function SizeSlider(props: SizeSliderProps) {
   const { label, labelInfo, value, onChange, unit = "", valueDisplay, disabled, reason, onCommit, restoreBaseline, edited, action, valueHint, layout = "stacked", valueScale, name, className } = props;
+  const t = useT();
   const rangeName = name ?? label;
   const inline = layout === "inline";
   const presetsShown = usePresetsShown(layout);
@@ -194,7 +196,7 @@ export function SizeSlider(props: SizeSliderProps) {
       onBaseline={restoreBaseline?.onBaseline}
       onRestore={restoreBaseline?.onRestore}
       disabled={disabled}
-      aria-label={`${rangeName} value`}
+      aria-label={t("commands.ui.value", { label: rangeName })}
       // Inline: a fixed box with no ↔ slot — 48px holds "-100", "100%" and
       // "5.00" at text-2xs mono, and the same width on every row is what
       // lines the tracks up (ControlCluster).

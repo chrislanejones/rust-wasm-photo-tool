@@ -11,13 +11,16 @@
 // registry.test.ts presses the one and expects the other.
 import { ZoomIn, ZoomOut } from "lucide-react";
 import { defineFeature } from "@/features/registry/defineFeature";
+import { t } from "@/lib/i18n";
 
 /** The view's zoom range (1 = 100%): the buttons disable at each end. */
 export const ZOOM_LIMITS = { min: 0.25, max: 4 } as const;
 
 export const zoomInFeature = defineFeature({
   id: "view.zoom-in",
-  label: "Zoom in",
+  get label() {
+    return t("canvas.command.zoomIn");
+  },
   icon: ZoomIn,
   shortcut: "Alt+=",
   boundTo: "onZoomIn",
@@ -26,7 +29,9 @@ export const zoomInFeature = defineFeature({
 
 export const zoomOutFeature = defineFeature({
   id: "view.zoom-out",
-  label: "Zoom out",
+  get label() {
+    return t("canvas.command.zoomOut");
+  },
   icon: ZoomOut,
   shortcut: "Alt+-",
   boundTo: "onZoomOut",
