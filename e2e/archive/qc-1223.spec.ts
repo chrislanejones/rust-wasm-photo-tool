@@ -16,6 +16,7 @@ import { join } from "node:path";
 //   G2  An earlier session's X: read, then A imported, then the read answers.
 //   G3  An earlier session's X: A imported and saved BEFORE the read runs.
 //   D1  Desktop: no picker, no drop and no paste gets in while it starts.
+//   D1b A drop is taken once the editor is open, so D1 can fail.
 //   D2  Desktop, nothing held: A and B at the first chance, then a reload.
 //
 // And two things v10.10 and v10.11 changed that the suite asks differently:
@@ -177,12 +178,24 @@ test("D1 desktop: nothing can be imported while the app starts", async ({ page }
   await expect(page.locator('input[type="file"]')).toHaveCount(0);
   const taken = await page.evaluate(() => {
     const dt = new DataTransfer();
-    dt.items.add(new File(["x"], "a.png", { type: "image/png" }));
+    // Two files: a drop of one asks first, two go straight into the gallery.
+    for (const n of ["a.png", "b.png"]) dt.items.add(new File(["x"], n, { type: "image/png" }));
     const drag = new DragEvent("dragover", { dataTransfer: dt, bubbles: true, cancelable: true });
     const paste = new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true });
-    return [!window.dispatchEvent(drag), !document.body.dispatchEvent(paste)];
+    const drop = new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true });
+    // Whoever takes one of these calls preventDefault on it.
+    return { drag: !window.dispatchEvent(drag), drop: !document.body.dispatchEvent(drop), paste: !document.body.dispatchEvent(paste) };
   });
-  expect(taken).toEqual([false, false]);
+  expect(taken).toEqual({ drag: false, drop: false, paste: false });
+});
+
+test("D1b desktop: a drop is taken once the editor is open", async ({ page }) => {
+  await editor(page, 900);
+  await expect.poll(() => page.evaluate(() => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(["x"], "a.txt", { type: "text/plain" })); // not an image: taken, then refused
+    return !document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+  })).toBe(true);
 });
 
 test("D2 desktop: two photos at the first chance, then a reload: both", async ({ page }) => {
