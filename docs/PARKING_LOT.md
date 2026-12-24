@@ -35,13 +35,15 @@ when Chris chose to fix those first. All but the benchmark row are Beta-only
 | `editArchive.budget.test.ts` reuses one wasm instance across cases (`initSync` returns the first), so later cases' memory is cumulative | the opt-in 24 MP benchmark | A distinct module tag per case, or one process per case |
 | `time-machine-rollback.spec.ts` step 4 can reopen the injected archive instead of a record v10.3 wrote | `e2e/archive/time-machine-rollback.spec.ts:299` | A distinguishing edit in v10.3, then wait for it in IndexedDB |
 
-## OPEN — four specs drop a file without checking anyone is listening (filed 12-21-2026)
+## FIXED 12-23-2026 (`test/drop-specs-wait`) — four specs drop a file without checking anyone is listening (filed 12-21-2026)
 
-The cause of the `heic-import.spec.ts` "decoded once" flake, fixed on `test/heic-decoded-once-wait`:
-a synthetic drop sent before the editor's drop listener is up goes nowhere. `ihorse-night2`,
-`layered-open-switch`, `ora-layers` and `psd` send their drops the same way. None has been seen to
-fail for it. Needs: move that spec's `windowTakesFileDrops()` to a shared helper and call it before
-each drop.
+All five drop specs now drop through one helper, `e2e/fileDrops.ts`
+`dropFilesOnWindow`, which waits until the window takes a drag. Red first,
+with the editor's drop listeners attached late and the wait taken out:
+`heic-import`, `layered-open-switch`, `ora-layers` and `psd` fail at 500 ms.
+`ihorse-night2` drops later than that and fails at 3 s. With the wait, 60 of 60
+at 500 ms (six drop tests, 10 each, 3 workers). `e2e/file-drops.spec.ts` keeps
+it pinned with `holdDropListeners`.
 
 ## FIXED 12-21-2026 (`claude/trusting-brahmagupta-e8nhhf`) — Export does not hold on to the photo it was handed (filed 12-21-2026)
 
@@ -115,7 +117,7 @@ its libheif context, a copy of the whole file, on the worker's heap for the
 rest of the session; it is freed now (`heicCodec.test.ts`, 517,248 B kept
 after 20 decodes → 0).
 
-## OPEN — `heic-import.spec.ts` "decoded once" can drop its drop under full-suite load (filed 12-20-2026)
+## FIXED 12-22-2026 (#713) — `heic-import.spec.ts` "decoded once" can drop its drop under full-suite load (filed 12-20-2026)
 
 Seen once, in the L3 gate on `feat/time-machine` (#698): 549 of 550 passed, and
 `heic-import.spec.ts:128` timed out after 60 s waiting for "Add Image to Gallery"
