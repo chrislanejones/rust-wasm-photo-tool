@@ -26,6 +26,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { NewActions } from "@/features/upload/NewActions";
+import { useT } from "@/lib/i18n";
 
 const horseLogo = "/Image-Horse-Logo.svg";
 
@@ -42,6 +43,7 @@ export function UploadDialog({
   onFiles,
   canClose = true,
 }: Props) {
+  const t = useT();
   const controls = useAnimation();
   // The New Canvas ("New Document") panel hides the logo/title header for an
   // uncluttered setup view. NewActions reports its state up to us.
@@ -85,7 +87,7 @@ export function UploadDialog({
           {blankMode ? (
             <>
               <div className="pt-6" />
-              <DialogTitle className="sr-only">New image</DialogTitle>
+              <DialogTitle className="sr-only">{t("new.title")}</DialogTitle>
             </>
           ) : (
             <div className="flex flex-col items-center pt-6 pb-2">
@@ -105,7 +107,7 @@ export function UploadDialog({
               ([<] title [X]), so this corner one steps aside. */}
           {!blankMode && (
             <DialogClose asChild>
-              <Button size="tiny" className="absolute top-4 right-4" aria-label="Close" data-slot="dialog-close">
+              <Button size="tiny" className="absolute top-4 right-4" aria-label={t("dialog.close")} data-slot="dialog-close">
                 <X className="h-4 w-4" />
               </Button>
             </DialogClose>

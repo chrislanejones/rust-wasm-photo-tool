@@ -2,6 +2,7 @@
 // hook so it stays under its line budget.
 import { useUIStore } from "@/stores/useUIStore";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { logDiagnostic } from "@/lib/diagnosticsLog";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 
@@ -22,7 +23,7 @@ export function beginPendingImports(files: readonly File[]): (i: number) => void
 export class PhotoSaveError extends Error {}
 export function reportSwitchFailure(name: string, err: unknown, retry: () => void): void {
   logDiagnostic("UI_THREAD", `switch to ${name} failed: ${String(err)}`);
-  const message = err instanceof PhotoSaveError ? err.message : `Couldn't open ${name}. Select it again to retry, or choose another photo.`;
+  const message = err instanceof PhotoSaveError ? err.message : t("toast.import.switchFailed", { name });
   useUIStore.setState({ photoSwitchError: message });
-  toast.error(message, { id: "photo-switch-error", duration: Infinity, action: { label: "Try again", onClick: retry } });
+  toast.error(message, { id: "photo-switch-error", duration: Infinity, action: { label: t("toast.tryAgain"), onClick: retry } });
 }

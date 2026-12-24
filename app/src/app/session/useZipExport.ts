@@ -9,6 +9,7 @@
 // the toast is this flow's surface; the states are the hook's.
 import { useCallback, useRef } from "react";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { useAsyncTask } from "@/hooks/useAsyncTask";
 import type { useEditPersistence } from "@/hooks/useEditPersistence";
 import { getOriginal } from "@/lib/dexie/originalsAdapter";
@@ -65,7 +66,7 @@ export function useZipExport(deps: ZipDeps) {
       try {
         const d = depsRef.current;
         toast.dismiss(toastId.current);
-        toastId.current = toast.loading(`Zipping 1 of ${list.length}…`);
+        toastId.current = toast.loading(t("toast.zip.progress", { n: 1, total: list.length }));
         const result = await run(
           async ({ setProgress, isCurrent }) => {
             // Persist the active photo's in-progress edits so every photo reads
@@ -89,7 +90,7 @@ export function useZipExport(deps: ZipDeps) {
 
             for (const [i, photo] of list.entries()) {
               if (!isCurrent()) return { skipped, mode };
-              toast.loading(`Zipping ${i + 1} of ${list.length}…`, { id: toastId.current });
+              toast.loading(t("toast.zip.progress", { n: i + 1, total: list.length }), { id: toastId.current });
               setProgress(i / list.length);
               try {
                 let bytes: Uint8Array<ArrayBuffer>;
@@ -192,14 +193,14 @@ export function useZipExport(deps: ZipDeps) {
                 skipped++;
               }
             }
-            if (skipped === list.length) throw new Error("None of the photos could be read.");
+            if (skipped === list.length) throw new Error(t("toast.zip.noneRead"));
             if (!isCurrent()) return { skipped, mode };
             setProgress(null);
-            toast.loading("Packaging ZIP…", { id: toastId.current });
+            toast.loading(t("toast.zip.packaging"), { id: toastId.current });
             const out = await zip.generateAsync({ type: "blob" }, ({ percent }) => {
               if (!isCurrent()) return;
               setProgress(percent / 100);
-              toast.loading(`Packaging ZIP ${Math.round(percent)}%`, { id: toastId.current });
+              toast.loading(t("toast.zip.packagingPercent", { percent: Math.round(percent) }), { id: toastId.current });
             });
             if (!isCurrent()) return { skipped, mode };
             const url = URL.createObjectURL(out);
@@ -210,7 +211,7 @@ export function useZipExport(deps: ZipDeps) {
             revokeObjectUrlLater(url);
             return { skipped, mode };
           },
-          { timeoutMs: ZIP_TIMEOUT_MS, timeoutMessage: "Making the ZIP timed out." },
+          { timeoutMs: ZIP_TIMEOUT_MS, timeoutMessage: t("toast.zip.timedOut") },
         );
 
         toast.dismiss(toastId.current);
@@ -220,22 +221,22 @@ export function useZipExport(deps: ZipDeps) {
           const usedRecipe = findRecipe(useZipRecipeStore.getState().recipeId, readPreferences().exportRecipes);
           toast.success(
             skipped > 0
-              ? `Zipped ${done} of ${list.length} — ${skipped} couldn't be read`
-              : `Zipped ${list.length} photo${list.length === 1 ? "" : "s"}`,
+              ? t("toast.zip.savedSome", { done, total: list.length, count: skipped })
+              : t("toast.zip.saved", { count: list.length }),
             {
               description: usedRecipe
-                ? `Recipe: ${usedRecipe.name} · Camera info: ${CAMERA_INFO_LABEL[mode]}`
+                ? t("toast.zip.recipe", { recipe: usedRecipe.name, cameraInfo: CAMERA_INFO_LABEL[mode] })
                 : mode === "location"
-                  ? "GPS removed — camera info kept"
+                  ? t("toast.zip.gpsRemoved")
                   : mode === "all"
-                    ? "EXIF + GPS removed"
+                    ? t("toast.zip.exifRemoved")
                     : undefined,
             },
           );
         } else if (result.status === "failed") {
-          toast.error(`Couldn't make the ZIP. ${result.error}`, {
+          toast.error(t("toast.zip.failed", { reason: result.error }), {
             duration: Infinity,
-            action: { label: "Try again", onClick: () => void exportZip(list, filename) },
+            action: { label: t("toast.tryAgain"), onClick: () => void exportZip(list, filename) },
           });
         }
       } finally { submitting.current = false; }

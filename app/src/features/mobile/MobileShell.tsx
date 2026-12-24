@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserMenu } from "@/components/UserMenu";
 import { MobileSettingsSheet } from "@/features/mobile/MobileSettingsSheet";
@@ -213,7 +214,7 @@ function MobileViewer({
     try {
       const stored = await getOriginal(photo.originalKey);
       if (!stored) {
-        toast.error("Couldn't find this image's file");
+        toast.error(t("toast.mobile.fileMissing"));
         return;
       }
       // StoredOriginal carries raw `bytes` + `mimeType`, not a Blob. Camera
@@ -234,7 +235,7 @@ function MobileViewer({
       a.click();
       revokeObjectUrlLater(url);
     } catch {
-      toast.error("Couldn't save this image");
+      toast.error(t("toast.mobile.saveFailed"));
     } finally {
       setSaving(false);
     }

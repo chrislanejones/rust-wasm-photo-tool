@@ -20,6 +20,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Plus, X } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { PaneHeader } from "@/components/ui/dialog-pane";
 import { PanelAction, PanelActionBar } from "@/components/ui/panel-action-bar";
 import { FieldLabel } from "@/components/ui/field-label";
@@ -94,7 +95,7 @@ export function CreateAIImagePanel({ model, onModelChange, onBack, closable = fa
   const generateNow = () => {
     if (!prompt.trim() || busy) return;
     if (!gen.canGenerate) {
-      toast.info(gen.signedIn ? "Generate Image needs a Paid plan." : "Generate Image needs sign-in and a Paid plan.");
+      toast.info(gen.signedIn ? t("toast.generate.needsPaid") : t("toast.generate.needsSignIn"));
       return;
     }
     void gen.run({

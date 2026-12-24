@@ -2827,6 +2827,45 @@ input[type="range"].slider-overlay::-moz-range-thumb {
 .gallery-strip-row {
   padding: var(--gallery-strip-pad-y) 8px;
 }
+/* PREVIOUS / NEXT PHOTO IN THE COUNT AREA (PhotoNav.tsx). With the pair round
+   it the readout is about 80px wider, which the header has at most widths.
+   Where it does not, the readout gives way, so Compress and the actions keep
+   the room, the labels and the one row they had. Measured in Chromium, 12
+   photos: the icon row needs 738px with "· 24 max" and the labelled one 1009px.
+   Strip only: the docked footer has room for all of it. */
+.gallery-nav-ticks-icon {
+  display: none;
+}
+@container (max-width: 47rem) {
+  .gallery-strip-card .gallery-nav-max {
+    display: none;
+  }
+}
+@container (min-width: 58.5rem) and (max-width: 64.5rem) {
+  .gallery-strip-card .gallery-nav-max {
+    display: none;
+  }
+}
+@container (max-width: 30rem) {
+  .gallery-strip-card .gallery-nav-ticks-icon {
+    display: block;
+  }
+  /* The place as plain figures: two boxes less is 38px. */
+  .gallery-strip-card .gallery-nav-place > .gallery-nav-figure {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  /* Still read out: "3 selected". */
+  .gallery-strip-card .gallery-nav-ticks-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 /* The action rules below style the action buttons THEMSELVES (a button, or
    the Select ▾ button inside its menu's span), never a menu's items. */
 /* An icon in a gallery button never gives way: a squeezed row shows as a

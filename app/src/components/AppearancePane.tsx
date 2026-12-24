@@ -3,11 +3,12 @@ import { Monitor, Moon, Sun, Sparkles, Accessibility } from "lucide-react";
 import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
 import type { ThemeChoice } from "@/lib/preferences";
 import { PaneHeading } from "@/components/ui/pane-heading";
+import { useT } from "@/lib/i18n";
 
-const THEMES: { value: ThemeChoice; label: string; icon: typeof Monitor }[] = [
-  { value: "system", label: "System setting", icon: Monitor },
-  { value: "dark", label: "Dark mode", icon: Moon },
-  { value: "light", label: "Light mode", icon: Sun },
+const THEMES: { value: ThemeChoice; icon: typeof Monitor }[] = [
+  { value: "system", icon: Monitor },
+  { value: "dark", icon: Moon },
+  { value: "light", icon: Sun },
 ];
 
 interface AppearancePaneProps {
@@ -31,31 +32,30 @@ export function AppearancePane({
   reduceMotion,
   onReduceMotionChange,
 }: AppearancePaneProps) {
+  const t = useT();
   const themeId = useId();
   const motionId = useId();
   return (
     <div className="space-y-4">
-      <PaneHeading id={themeId} title="Theme">
-        Match your system, or force dark / light. Applied on Apply &amp; Save;
-        “System” follows your OS setting and updates live.
+      <PaneHeading id={themeId} title={t("settings.appearance.theme.title")}>
+        {t("settings.appearance.theme.body")}
       </PaneHeading>
       <ToggleButtonGroup
         fill
         mode="select"
         aria-labelledby={themeId}
-        items={THEMES.map(({ value: v, label, icon }) => ({
+        items={THEMES.map(({ value: v, icon }) => ({
           key: v,
           icon,
-          label,
+          label: t(`settings.appearance.theme.${v}`),
           active: value === v,
           onToggle: () => onChange(v),
         }))}
       />
 
       {/* ── Reduce motion — below Theme, same toggle style ─────────────────── */}
-      <PaneHeading id={motionId} title="Motion" className="pt-2">
-        Minimize animations — panel slides, fades and transitions — for a
-        calmer, faster interface. Helpful if motion bothers you.
+      <PaneHeading id={motionId} title={t("settings.appearance.motion.title")} className="pt-2">
+        {t("settings.appearance.motion.body")}
       </PaneHeading>
       <ToggleButtonGroup
         fill
@@ -65,14 +65,14 @@ export function AppearancePane({
           {
             key: "full",
             icon: Sparkles,
-            label: "Animations",
+            label: t("settings.appearance.motion.full"),
             active: !reduceMotion,
             onToggle: () => onReduceMotionChange(false),
           },
           {
             key: "reduced",
             icon: Accessibility,
-            label: "Reduce motion",
+            label: t("settings.appearance.motion.reduced"),
             active: reduceMotion,
             onToggle: () => onReduceMotionChange(true),
           },

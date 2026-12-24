@@ -6,6 +6,7 @@
 // later, or the app is installed another way, the note goes; it is spent.
 import { useEffect } from "react";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { BP_MOBILE } from "@/lib/layout";
 import { canInstall, install, mayOfferInstall, noteEditSaved, noteOffered, subscribeInstall } from "@/lib/pwa/installPrompt";
 import { onEditSaved } from "@/lib/saveStatus";
@@ -42,11 +43,11 @@ export function InstallHost() {
       }
       if (!noteOffered()) return;
       showing = true;
-      toast("Install Image Horse as an app?", {
+      toast(t("toast.install.offer"), {
         id: NOTE,
         duration: Infinity,
-        action: { label: "Install", onClick: install },
-        cancel: { label: "Not now", onClick: answered },
+        action: { label: t("toast.install.yes"), onClick: install },
+        cancel: { label: t("toast.install.notNow"), onClick: answered },
         onDismiss: answered,
       });
       timer = window.setTimeout(consider, RETRY_MS);

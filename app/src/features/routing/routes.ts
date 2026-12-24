@@ -35,6 +35,7 @@ import {
   subToolForToolMode,
   type ToolGroupId,
 } from "@/features/tools/toolGroups";
+import { settings } from "../../../../shared/i18n/editor/en-US/settings";
 
 export type Route =
   | { kind: "tool"; group: ToolGroupId; subTool: string }
@@ -82,25 +83,26 @@ const MODE_ALIASES: Partial<Record<ToolType, Record<string, string>>> = {
 /** Settings panes that are routable, with their display names. Every tab in
  *  the `SettingsTab` union appears exactly once (`Record`, not a partial — a
  *  new tab won't compile until it's given a name and thereby made linkable).
- *  SubscriptionButton builds its own tab rail from these labels, so the modal
- *  and the URL can't end up calling the same pane different things. */
+ *  The words are the en-US dictionary's `settings.tab.<id>`; the Settings rail
+ *  shows the same keys in the person's language, so the modal and the URL
+ *  can't end up calling the same pane different things. */
 export const SETTINGS_TAB_LABELS: Record<SettingsTab, string> = {
-  general: "General",
-  appearance: "Appearance",
-  canvas: "Layers and Canvas",
-  security: "Security",
-  sync: "Sync",
-  shared: "Shared",
-  export: "Import / Export",
-  plugins: "Plugins",
-  storage: "S3 / Image Hosting",
-  billing: "Plan & Billing",
-  aiusage: "AI Usage",
-  connections: "Connections",
-  beta: "Beta",
-  flags: "Feature Flags",
-  image: "Current Image",
-  superuser: "Super User",
+  general: settings["settings.tab.general"],
+  appearance: settings["settings.tab.appearance"],
+  canvas: settings["settings.tab.canvas"],
+  security: settings["settings.tab.security"],
+  sync: settings["settings.tab.sync"],
+  shared: settings["settings.tab.shared"],
+  export: settings["settings.tab.export"],
+  plugins: settings["settings.tab.plugins"],
+  storage: settings["settings.tab.storage"],
+  billing: settings["settings.tab.billing"],
+  aiusage: settings["settings.tab.aiusage"],
+  connections: settings["settings.tab.connections"],
+  beta: settings["settings.tab.beta"],
+  flags: settings["settings.tab.flags"],
+  image: settings["settings.tab.image"],
+  superuser: settings["settings.tab.superuser"],
 };
 
 const SETTINGS_TABS = Object.keys(SETTINGS_TAB_LABELS) as SettingsTab[];

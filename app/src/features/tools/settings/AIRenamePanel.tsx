@@ -16,6 +16,7 @@ import { BatchActionRow, NamePreview } from "./BatchParts";
 import { NumberField, TextField } from "@/components/ui/number-field";
 import { SectionHeader } from "@/components/ui/section-header";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { getOriginal } from "@/lib/dexie/originalsAdapter";
 import { getWorkingCopy, putWorkingCopy } from "@/lib/workingCopyCache";
 import { makeWorkingCopy } from "@/lib/workingCopy";
@@ -161,7 +162,7 @@ export function AIRenamePanel({ photos, setPhotos }: Props) {
     } catch (err) {
       console.error("[ai-rename] fatal", err);
       setErrorMsg("Couldn't read the images.");
-      toast.error("Couldn't scan the images.");
+      toast.error(t("toast.batch.scanFailed"));
     } finally {
       if (aliveRef.current) setScanning(false);
     }
@@ -225,7 +226,7 @@ export function AIRenamePanel({ photos, setPhotos }: Props) {
       }),
     );
     setRenamedCount(byId.size);
-    toast.success(`Renamed ${byId.size} image${byId.size === 1 ? "" : "s"}`);
+    toast.success(t("toast.batch.renamed", { count: byId.size }));
   }, [targets, proposed, readingFacts, setPhotos]);
 
   // Every scanned row, so "Show all" can list them before anything is renamed.

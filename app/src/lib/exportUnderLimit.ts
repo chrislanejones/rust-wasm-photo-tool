@@ -46,11 +46,6 @@ export function decimalKb(bytes: number): string {
   return `${Math.ceil(Math.max(0, bytes) / EXPORT_KB_BYTES).toLocaleString("en-US")} KB`;
 }
 
-/** "146,912 bytes". */
-export function exactBytes(bytes: number): string {
-  return `${bytes.toLocaleString("en-US")} bytes`;
-}
-
 export interface LimitOutcome {
   blob: Blob;
   bytes: number;

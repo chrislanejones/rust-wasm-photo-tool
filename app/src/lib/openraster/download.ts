@@ -9,6 +9,7 @@
 import type { MutableRefObject } from "react";
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 import { captureLayeredDocument, encodePng } from "@/lib/layered/bridge";
 import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
 import { encodeOra } from "./codec";
@@ -46,11 +47,11 @@ async function downloadOraProject({ stampToolRef, imageName }: DownloadOraOption
 export async function downloadOraWithToast(opts: DownloadOraOptions): Promise<void> {
   try {
     const { drewAnnotations } = await downloadOraProject(opts);
-    toast.success("Exported .ora", {
-      description: drewAnnotations ? "Text and shapes are pixels in the file. Here they stay editable." : undefined,
+    toast.success(t("toast.layered.exported", { ext: ORA_EXTENSION }), {
+      description: drewAnnotations ? t("toast.layered.drewAnnotations") : undefined,
     });
   } catch (err) {
     console.error("Export .ora failed:", err);
-    toast.error(err instanceof Error ? err.message : "Couldn't export the .ora file.");
+    toast.error(err instanceof Error ? err.message : t("toast.layered.exportFailed", { ext: ORA_EXTENSION }));
   }
 }

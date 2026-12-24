@@ -22,6 +22,7 @@ import { api } from "../../../convex/_generated/api";
 import { PaneHeading } from "@/components/ui/pane-heading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDelayedFlag } from "@/hooks/usePhotoSwitching";
+import { t, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 interface Meter {
@@ -30,23 +31,23 @@ interface Meter {
   cap: number;
   /** When this window empties, as epoch ms. */
   resetsAt: number;
-  hint: string;
 }
 
 /** "2h 57m", "6d", "under a minute". Coarse on purpose — this is a reassurance,
  *  not a countdown, and a ticking second hand invites staring at it. */
 function untilText(resetsAt: number, now: number): string {
   const ms = resetsAt - now;
-  if (ms <= 60_000) return "under a minute";
+  if (ms <= 60_000) return t("account.usage.time.underMinute");
   const mins = Math.floor(ms / 60_000);
   const hours = Math.floor(mins / 60);
   const days = Math.floor(hours / 24);
-  if (days >= 1) return `${days}d ${hours % 24}h`;
-  if (hours >= 1) return `${hours}h ${mins % 60}m`;
-  return `${mins}m`;
+  if (days >= 1) return t("account.usage.time.days", { days, hours: hours % 24 });
+  if (hours >= 1) return t("account.usage.time.hours", { hours, minutes: mins % 60 });
+  return t("account.usage.time.minutes", { minutes: mins });
 }
 
 export function AIUsagePane() {
+  const t = useT();
   const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
   const usage = useQuery(api.aiJobs.usage, isAuthenticated ? {} : "skip");
   // While auth is still connecting `isAuthenticated` is false, which used to
@@ -75,50 +76,41 @@ export function AIUsagePane() {
     if (!usage) return [];
     return [
       {
-        label: "Today",
+        label: t("account.usage.today"),
         used: usage.daily.used,
         cap: usage.daily.cap,
         resetsAt: usage.daily.resetsAt,
-        hint: "resets",
       },
       {
-        label: "This month",
+        label: t("account.usage.month"),
         used: usage.monthly.used,
         cap: usage.monthly.cap,
         resetsAt: usage.monthly.resetsAt,
-        hint: "resets",
       },
     ];
-  }, [usage]);
+  }, [usage, t]);
 
   return (
     <div className="space-y-4">
-      <PaneHeading title="AI Usage" compact>
-        Replicate-backed jobs — background removal, object removal and reading
-        text out of an image. Everything else in the editor runs on your
-        machine and is never counted here.
-      </PaneHeading>
+      <PaneHeading title={t("account.usage.title")} compact>{t("account.usage.body")}</PaneHeading>
 
       {loading ? (
         <UsageSkeleton />
       ) : !isAuthenticated ? (
         <p className="rounded-lg bg-card p-4 text-xs leading-relaxed text-text-muted">
-          Sign in to see your usage. The AI passes need an account because they
-          run on someone else's hardware and cost money per run; every other
-          tool works signed out.
+          {t("account.usage.signIn")}
         </p>
       ) : usage == null || usage.daily.cap === 0 ? (
         <p className="rounded-lg bg-card p-4 text-xs leading-relaxed text-text-muted">
-          Your plan does not include AI passes. Upgrading adds background
-          removal, object removal and text extraction.
+          {t("account.usage.notIncluded")}
         </p>
       ) : (
         <div className="space-y-3 rounded-lg bg-card p-4">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-sm font-semibold text-text-primary">Usage limits</p>
+            <p className="text-sm font-semibold text-text-primary">{t("account.usage.limits.title")}</p>
             <InfoTooltip
-              label="Usage limits"
-              info="Two windows: a daily cap so one day cannot empty the month, and a monthly cap that bounds what the plan costs to run."
+              label={t("account.usage.limits.title")}
+              info={t("account.usage.limits.info")}
             />
           </div>
 
@@ -129,7 +121,7 @@ export function AIUsagePane() {
           </div>
 
           <p className="mt-4 text-xs text-text-muted">
-            Whichever limit you reach first is the one that applies.
+            {t("account.usage.limits.note")}
           </p>
         </div>
       )}
@@ -142,6 +134,7 @@ export function AIUsagePane() {
  *  box is reserved at once; the grey bars wait out the 300 ms grace. One
  *  announcement for the region; the bars are decorative. */
 function UsageSkeleton() {
+  const t = useT();
   const shown = useDelayedFlag(true);
   return (
     <div
@@ -151,7 +144,7 @@ function UsageSkeleton() {
       data-shown={shown || undefined}
       className={cn("space-y-3 rounded-lg bg-card p-4", !shown && "[&>*]:invisible")}
     >
-      <span className="sr-only">Loading your usage…</span>
+      <span className="sr-only">{t("account.usage.loading")}</span>
       <Skeleton decorative variant="line" className="w-24 text-sm" />
       <div className="space-y-3">
         {[0, 1].map((i) => (
@@ -167,7 +160,8 @@ function UsageSkeleton() {
 }
 
 function UsageBar({ meter, now }: { meter: Meter; now: number }) {
-  const { label, used, cap, resetsAt, hint } = meter;
+  const t = useT();
+  const { label, used, cap, resetsAt } = meter;
   // Guard the divide: a cap of zero is a real state (a free account that
   // somehow reaches this pane) and NaN would render as an empty track with no
   // explanation.
@@ -194,14 +188,14 @@ function UsageBar({ meter, now }: { meter: Meter; now: number }) {
         </div>
         <span className="absolute top-1 right-0 z-10 inline-flex items-center gap-1 whitespace-nowrap text-xs text-text-muted opacity-70">
           <Clock3 className="h-3 w-3" />
-          {hint} in {untilText(resetsAt, now)}
+          {t("account.usage.resets", { time: untilText(resetsAt, now) })}
         </span>
       </div>
       {/* Said in words as well as by a full bar — a bar at 100% and a bar at
           96% are hard to tell apart, and this is the one that stops working. */}
       {spent && (
         <p className="text-2xs text-text-muted">
-          Spent. New passes resume in {untilText(resetsAt, now)}.
+          {t("account.usage.spent", { time: untilText(resetsAt, now) })}
         </p>
       )}
     </div>

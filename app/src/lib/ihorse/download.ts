@@ -3,6 +3,7 @@
 import type { MutableRefObject } from "react";
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 import { baseFileName } from "@/lib/openraster/download";
 import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
 import { IHORSE_EXTENSION, IhorseError, projectPrivacyNotes } from "./format";
@@ -39,16 +40,16 @@ async function downloadIhorse({ stampToolRef, imageName }: DownloadIhorseOptions
 export async function downloadIhorseWithToast(opts: DownloadIhorseOptions): Promise<boolean> {
   try {
     const { fileName, privacy } = await downloadIhorse(opts);
-    toast.success(`Saved ${fileName}`, {
+    toast.success(t("toast.project.saved", { name: fileName }), {
       description: privacy.length
-        ? `This project also holds ${privacy.join(", ")}. Anyone you send it to can see them in Image Horse.`
+        ? t("toast.project.privacy", { list: privacy.join(", ") })
         : undefined,
       duration: privacy.length ? 10000 : undefined,
     });
     return true;
   } catch (err) {
     console.error("Save .ihorse failed:", err);
-    toast.error(err instanceof IhorseError ? err.message : "Couldn't save the project.");
+    toast.error(err instanceof IhorseError ? err.message : t("toast.project.saveFailed"));
     return false;
   }
 }

@@ -8,6 +8,7 @@ import { ConvexClerkProvider } from "@/components/ConvexClerkProvider";
 import { setupServiceWorker } from "@/lib/pwa/swBoot";
 import { holdInstallPrompt } from "@/lib/pwa/installPrompt";
 import "./styles.css";
+import "@/lib/i18n";
 import { installGpuBlurSelfTest } from "@/lib/webgpu/selfTest";
 import { webgpuEnabled } from "@/lib/webgpu/detect";
 import {

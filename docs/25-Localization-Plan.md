@@ -1,0 +1,167 @@
+# 25. Localization: en-US, en-GB, es, fr (plan)
+
+[← Remove Without the Static (plan)](24-Remove-Fill-Plan.md) · [Contents](README.md)
+
+> **Status: Night 1 built** (2026-12-23), Nights 2 and 3 not started.
+> [ADR-125](adr/125-interface-language-is-a-synced-preference-and-marketing-language-is-the-url.md)
+> is accepted. See [Night 1, as built](#night-1-as-built).
+
+## Goal
+
+One language choice that follows the person across both surfaces:
+
+| Surface | Where the choice lives | How it's picked |
+| --- | --- | --- |
+| Editor (`edit.imagehorse.app`) | `Preferences.language` → localStorage `image-horse-prefs` + Settings sync (Convex) | Settings › General › **Language** |
+| Marketing (`imagehorse.app`) | URL prefix (`/`, `/en-gb/`, `/es/`, `/fr/`) | Flag button in `SiteHeader` (and footer) |
+| Bridge between them | Cookie `ih_lang` on `.imagehorse.app` | Set by either side; read on first visit |
+
+Locales: `en-US` (source, default) · `en-GB` · `es` · `fr`.
+
+## Design decisions (to confirm)
+
+1. **No i18n library.** A small typed module in `shared/i18n/` (next to
+   `networkPaths.ts`): `t(key, vars)`, plurals via `Intl.PluralRules`, numbers
+   and dates via `Intl.NumberFormat` / `Intl.DateTimeFormat`. Keys come from
+   the `en-US` dictionary type, so a missing or misspelt key is a type error.
+   Works under the marketing SSR prerender with no async loading. Keeps the
+   bundle close to zero.
+2. **en-GB is an overlay, not a copy.** `en-GB.ts` holds only the words that
+   differ (colour, centre, optimise, licence, grey, "Trash" → "Bin"…); every
+   other key falls back to en-US. A test lists the overlay so it stays small.
+3. **es and fr load on demand** (`import()` per locale) in the editor; the
+   marketing prerender bundles each locale into its own pages.
+4. **A parity test that can fail:** every key in en-US exists in es and fr,
+   every `{var}` in a string exists in its translations, no translation is
+   identical to the English unless it's on an allow-list (brand names, "PSD").
+5. **What stays English (v1):** blog posts (marked "English only" on the
+   /es/ and /fr/ blog index), Privacy Policy and Terms (translated summary +
+   "the English version governs" line, not a legal translation), voice
+   commands (`features/voice`: the grammar is English), file-format names,
+   and the Trail Log release text.
+6. **Flags:** SVG flags, never emoji (Windows renders emoji flags as letters).
+   The flag is decoration; every option also says its language name in its
+   own language (English (US), English (UK), Español, Français) because a
+   flag names a country, not a language. Spanish flag: question 1.
+7. **Number formatting:** KB/MB stay 1,000-based everywhere (2026-12-16
+   decision); only the separator changes (`1,5 MB` in fr/es).
+8. **Detection order:** saved pref → `ih_lang` cookie → `navigator.languages`
+   (`en-GB`/`en-AU`/`en-IE`/`en-NZ` → en-GB; `es-*` → es; `fr-*` → fr) →
+   en-US. Marketing never redirects by browser language (bad for SEO and
+   annoying); it offers a one-time "¿Ver en español?" bar instead.
+9. **Translations** drafted by Claude, marked `reviewed: false` per locale
+   file, with a short glossary (`shared/i18n/GLOSSARY.md`) so "layer", "mask",
+   "artboard", "stamp" are translated the same way everywhere. A native
+   reviewer pass is a launch item, not a night item.
+
+## Night 1: foundation + Settings › General (editor)
+
+- ADR-125 accepted.
+- `shared/i18n/`: `locales.ts`, `t.ts`, `format.ts` (bytes, numbers, dates),
+  `en-US.ts`, `en-GB.ts` overlay, empty-but-typed `es.ts`/`fr.ts`.
+- `Preferences.language` (default `"auto"` → detection order above) with a
+  migration default, wired through Settings sync.
+- Settings › General: **Language** row (`ToggleButtonGroup` or select, flag +
+  native name). Live or on Apply: question 2; the default is the pane's Apply.
+- `<html lang>` and `dir` set from the active locale.
+- Extract strings for the app chrome only: top bar, Settings modal (all
+  panes), main dialogs (New Canvas, Download, Delete All), toasts in
+  `sonner` calls.
+- Parity test + en-GB overlay test.
+- Stop condition: `pnpm gate` green with the editor fully working in en-US
+  and en-GB; es/fr can show English fallbacks.
+
+### Night 1, as built
+
+- The dictionaries are `shared/i18n/editor/en-US/*.ts` (four files, one per
+  area), so the website never loads the editor's words. `en-GB.ts` has 17
+  entries. The test finds American spellings by itself: a new "color" in en-US
+  is red until en-GB has its line.
+- `FINISHED_LOCALES` in `locales.ts` is the switch. Adding `"es"` offers it in
+  Settings and makes the parity test demand every key.
+- Moved to Night 2: loading es/fr with `import()`. Moved to Night 3: the
+  `ih_lang` cookie, since nothing writes it before then.
+- The rollback drill (`e2e/archive/rollback-drill-prefs5.spec.ts`) against the
+  build before: it opens the preferences and drops only `language`.
+
+Still English after Night 1, for Night 2 besides its own list below:
+
+- Labels from registries: `*.feature.ts`, Beta features, feature flags, plugin
+  manifests, tiers, recipe names and `describeRecipe`, shape names,
+  `LOOK_KIND_LABEL`, `CAMERA_INFO_LABEL`.
+- Text built in `lib/`: `removesIn`, `formatBytes` and the KB/MB helpers, the
+  .psd/.ora/.ihorse error messages (they appear inside translated toasts).
+- The "Settings › …" page name (`routeState.ts`), "… info" on the light bulbs
+  (`info-tooltip.tsx`), the Sync pane's clock time, the network path rows in
+  Security (`shared/networkPaths.ts`).
+
+## Night 2: the rest of the editor + es/fr
+
+- Extract tool panels (Enhance, Select, Create, Edit, Batch and their
+  settings), tooltips, shortcut modal, context menus, empty states, a11y
+  labels (`aria-label`s count: screen readers read them).
+- Replace the hand-rolled `toLocale*` / `Intl` calls with `shared/i18n/format`.
+- Draft es + fr from the glossary; parity test goes red-to-green.
+- Overflow pass: French runs ~20% longer. Playwright screenshot sweep of the
+  top bar, tool tiles and Settings in all four locales at 1040 px and phone
+  width; fix truncation with layout, not smaller type.
+- Mobile uploader + phone Settings (Appearance, Sync) get the Language row.
+- Stop condition: gate green; no visible English in es/fr outside the
+  "stays English" list.
+
+## Night 3: marketing site + flag picker
+
+- Locale-prefixed routes from `ROUTES` (`seo.ts`): one route list, four
+  projections. `prerender.mjs` writes `dist/es/...`, `dist/fr/...`,
+  `dist/en-gb/...`; the 404 page speaks each locale (finding F).
+- `<link rel="alternate" hreflang>` for all four + `x-default`, localized
+  `<title>`/description/OG text, `sitemap.xml` with alternates.
+- `LanguagePicker` in `SiteHeader` (flag button → menu, keyboard and screen
+  reader friendly, WCAG 2.1 AA) and a text version in `SiteFooter`. Picking
+  sets `ih_lang` and moves to the same page in the new locale.
+- "Open the editor" links carry the locale; the editor reads `ih_lang` on
+  first launch.
+- Translate pages: Home, Features, Pricing, About, Contact, Tools, format
+  pages (.ora, .ihorse, .psd), Photopea comparison, Beta/Coming Soon, 404,
+  Site map. Legal pages get summary + "English governs". Blog index notes
+  posts are English.
+- Vercel: confirm `vercel.json` serves `/es/` etc. with no rewrite that
+  would soft-404.
+- Stop condition: gate green; Lighthouse SEO 100 on one page per locale;
+  hreflang validated.
+
+## Checked against the code (master `7e42378b`)
+
+What the plan above meets when it lands, read from the source, nothing built.
+
+| | Found | What it means for the plan |
+| --- | --- | --- |
+| **A** | A field missing from `serializePreferences` is neither saved nor synced. `rulerUnit` shipped that way once. Synced prefs are at format 4 (`lib/sync/docs.ts`). | Night 1 touches four places: the interface, `normalize`, the **end** of `serializePreferences`, and `PREFS_FORMAT` 4 → 5. ADR-118 also asks for a rollback drill. ADR-125 has the details. |
+| **B** | Every `toLocale*` / `Intl` call in `app/src` is pinned to `"en-US"` (26 matching lines, one a comment). Share-page dates are pinned **on purpose** (`ShareViewer.tsx`): the visitor is usually not the person who made the link. | Night 2 can't swap them all blindly. Default: leave the share page's date alone and list it as an exception. |
+| **C** | `networkPaths.ts` says "no imports" so marketing never pulls the editor in. | `shared/i18n/` may import only from inside itself. |
+| **D** | Default layer names ("Background", "Photo", "Layer 3") come from the Rust engine and are saved in the document. | Add them to "stays English": they are the user's data, and an engine change is L3. |
+| **E** | Voice already picks its recognizer from `navigator.language`, English variants only. | Leave it alone: it must not follow the interface language while the grammar is English. |
+| **F** | Vercel documents one `404.html`, at the root of the output. | `dist/es/404.html` can't be assumed to work. Keep one 404 page and choose its language from the path in the browser, unless a preview deployment proves otherwise. |
+| **G** | The site has 34 static pages. Night 3's list leaves out the 13 tool landing pages, Architecture, Trail Log and Design System. | Default: those stay English and unprefixed in v1, with no `hreflang` pointing at pages that don't exist. The 13 landing pages are the search pages, so they are the first follow-up. |
+| **H** | `seo.ts` has `inLanguage: "en"` in five places and `og:locale` `en_US` in two; both `index.html` files say `lang="en"`. | All become per-locale on Night 3. |
+| **I** | The privacy policy says which cookies the site sets: Google Analytics' only. | `ih_lang` has to be named there in the PR that first sets it. |
+| **J** | The UI fonts' `latin` files cover every Spanish and French letter, œ included. | No font work. |
+
+One ordering risk: with `"auto"` as the default, Night 1 would show a French
+browser a half-empty French. Until Night 2 is done, `auto` should resolve only
+to en-US or en-GB, and the Language row should offer only those two.
+
+## Open questions for Chris
+
+1. Spanish flag: Mexico, Spain, or no flag for Spanish? (Recommended: Mexico
+   for the US/Florida audience, or a neutral "ES" globe.)
+2. Settings › Language: apply instantly, or wait for Apply like the rest of
+   General? (Recommended: Apply, so the pane keeps one rule.)
+3. OK for blog posts and legal text to stay English in v1?
+4. Who does the native review for es / fr before launch?
+
+Questions 1 and 3 can wait for Nights 2 and 3. Question 2 is answered: Apply.
+
+---
+
+[← Remove Without the Static (plan)](24-Remove-Fill-Plan.md) · [Contents](README.md)

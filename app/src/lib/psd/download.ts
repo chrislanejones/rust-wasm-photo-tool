@@ -9,6 +9,7 @@
 import type { MutableRefObject } from "react";
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 import { captureLayeredDocument } from "@/lib/layered/bridge";
 import { baseFileName } from "@/lib/openraster/download";
 import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
@@ -43,13 +44,13 @@ async function downloadPsd({ stampToolRef, imageName }: DownloadPsdOptions): Pro
 export async function downloadPsdWithToast(opts: DownloadPsdOptions): Promise<void> {
   try {
     const { drewAnnotations } = await downloadPsd(opts);
-    toast.success("Exported .psd", {
+    toast.success(t("toast.layered.exported", { ext: PSD_EXTENSION }), {
       description: drewAnnotations
-        ? "Text and shapes are pixels in the file. Here they stay editable."
+        ? t("toast.layered.drewAnnotations")
         : undefined,
     });
   } catch (err) {
     console.error("Export .psd failed:", err);
-    toast.error(err instanceof Error ? err.message : "Couldn't export the .psd file.");
+    toast.error(err instanceof Error ? err.message : t("toast.layered.exportFailed", { ext: PSD_EXTENSION }));
   }
 }

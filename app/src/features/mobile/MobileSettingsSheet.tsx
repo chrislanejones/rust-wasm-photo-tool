@@ -35,6 +35,7 @@ import {
   usePreferences,
   type Preferences,
 } from "@/lib/preferences";
+import { useT } from "@/lib/i18n";
 
 interface Props {
   open: boolean;
@@ -42,6 +43,7 @@ interface Props {
 }
 
 export function MobileSettingsSheet({ open, onOpenChange }: Props) {
+  const t = useT();
   // The SAME hook the desktop Settings modal and the command palette use.
   // `usePreferences` broadcasts every commit to all live instances, so a theme
   // picked here reaches AppShell's copy (and its `useTheme`) without a prop, a
@@ -95,9 +97,9 @@ export function MobileSettingsSheet({ open, onOpenChange }: Props) {
     // visible before/after on a gallery screen — and for sync, which has none
     // on this device at all.
     toast.success(
-      "Settings applied",
+      t("settings.applied"),
       syncDirty
-        ? { description: syncDraft ? "Sync is on for this device." : "Sync is off for this device." }
+        ? { description: syncDraft ? t("settings.mobile.sync.on") : t("settings.mobile.sync.off") }
         : undefined,
     );
     onOpenChange(false);
@@ -123,7 +125,7 @@ export function MobileSettingsSheet({ open, onOpenChange }: Props) {
             and the winner depends on stylesheet order. A min-* always wins over
             a height, whatever the order. */}
         <DialogHeader className="shrink-0 [&_button]:min-h-11 [&_button]:min-w-11">
-          <DialogTitle className="text-base">Settings</DialogTitle>
+          <DialogTitle className="text-base">{t("settings.title")}</DialogTitle>
           {/* `text-text-secondary`, not `DialogDescription`'s default muted:
               MEASURED at 3.65:1 on the light paper, under the 4.5:1 AA floor
               for 12px body text. Secondary is 5.75:1. Overridden here rather
@@ -131,7 +133,7 @@ export function MobileSettingsSheet({ open, onOpenChange }: Props) {
               other dialog in the app and re-toning all of them is its own
               session — see the report. */}
           <DialogDescription className="text-xs">
-            Theme and motion, camera info on saved photos, and whether this device syncs with your account.
+            {t("settings.mobile.body")}
           </DialogDescription>
         </DialogHeader>
 
@@ -186,7 +188,7 @@ export function MobileSettingsSheet({ open, onOpenChange }: Props) {
             className="min-h-11 flex-1"
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            {t("settings.cancel")}
           </Button>
           <Button
             size="large"
@@ -194,7 +196,7 @@ export function MobileSettingsSheet({ open, onOpenChange }: Props) {
             onClick={handleApply}
             disabled={!dirty}
           >
-            Apply
+            {t("settings.apply")}
           </Button>
         </DialogFooter>
       </DialogContent>

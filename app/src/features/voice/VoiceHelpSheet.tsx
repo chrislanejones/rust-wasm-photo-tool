@@ -5,6 +5,7 @@
 // up here without a second edit.
 import { Copy, Mic } from "lucide-react";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BetaBadge } from "@/components/ui/beta-badge";
@@ -83,9 +84,9 @@ function Recent() {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(historyText(history));
-      toast.success("Copied — paste it into a bug report");
+      toast.success(t("toast.voice.historyCopied"));
     } catch {
-      toast.info("Couldn't copy — select the list instead");
+      toast.info(t("toast.voice.historyCopyFailed"));
     }
   };
   return (
@@ -120,9 +121,9 @@ function Diagnostics() {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(formatVoiceDiagnostics(events));
-      toast.success("Copied — the words are counted, not included");
+      toast.success(t("toast.voice.diagnosticsCopied"));
     } catch {
-      toast.info("Couldn't copy");
+      toast.info(t("toast.voice.diagnosticsCopyFailed"));
     }
   };
   return (

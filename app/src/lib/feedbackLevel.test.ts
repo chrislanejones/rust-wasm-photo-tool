@@ -6,6 +6,7 @@ import * as React from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { setSaveFailed, useSaveStatus } from "@/lib/saveStatus";
+import { toasts } from "../../../shared/i18n/editor/en-US/toasts";
 
 /* Night 5 §3 — the feedback hierarchy.
  *
@@ -96,7 +97,8 @@ describe("the save path publishes both outcomes", () => {
   const catchBlock = src.slice(src.indexOf("} catch (err) {"), src.indexOf("}", src.indexOf("setSaveFailed(true,")) + 1);
 
   it("a failed save sets the flag, not only the toast", () => {
-    expect(catchBlock).toMatch(/toast\.error\("Couldn't save canvas changes"\)/);
+    expect(catchBlock).toMatch(/toast\.error\(t\("toast\.canvas\.saveFailed"\)\)/);
+    expect(toasts["toast.canvas.saveFailed"]).toBe("Couldn't save canvas changes");
     expect(catchBlock).toMatch(/setSaveFailed\(true, entry\.id\)/);
   });
 

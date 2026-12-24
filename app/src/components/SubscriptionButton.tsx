@@ -57,7 +57,8 @@ import { AIUsagePane } from "@/components/AIUsagePane";
 import { UserMenu } from "@/components/UserMenu";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { PAID_SIGNUP_ENABLED, PAID_SIGNUP_OFF_NOTE } from "@/lib/billing";
+import { PAID_SIGNUP_ENABLED } from "@/lib/billing";
+import { RichText } from "@/components/ui/rich-text";
 import { Spinner } from "@/components/ui/spinner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDelayedFlag } from "@/hooks/usePhotoSwitching";
@@ -68,16 +69,17 @@ import {
   type Preferences,
 } from "@/lib/preferences";
 import { useUIStore } from "@/stores/useUIStore";
+import { t as tNow, useT } from "@/lib/i18n";
+import { LOCALE_NAMES } from "../../../shared/i18n/locales";
 import { SECTION_NAMES, useReviewLayoutStore } from "@/features/canvas/reviewLayout";
-import { SETTINGS_TAB_LABELS } from "@/features/routing";
 
 const PRO_FEATURES = [
-  "All AI tools — background removal, OCR, object removal",
-  "100 images per session",
-  "Unlimited layers & projects",
-  "5 GB persistent storage",
-  "Unlimited share links",
-];
+  "settings.billing.pro.aiTools",
+  "settings.billing.pro.images",
+  "settings.billing.pro.layers",
+  "settings.billing.pro.storage",
+  "settings.billing.pro.shareLinks",
+] as const;
 
 export type SettingsTab =
   | "general"
@@ -100,34 +102,44 @@ export type SettingsTab =
 /** Human-readable summary of what changed, for the Apply toast. */
 function describeChanges(prev: Preferences, next: Preferences): string[] {
   const out: string[] = [];
+  if (prev.language !== next.language)
+    out.push(
+      tNow("settings.changes.language", {
+        language: next.language === "auto" ? tNow("settings.general.language.auto") : LOCALE_NAMES[next.language],
+      }),
+    );
   if (prev.maxHistory !== next.maxHistory)
-    out.push(`Undo history → ${next.maxHistory}`);
+    out.push(tNow("settings.changes.history", { steps: next.maxHistory }));
   if (prev.idleTimeoutMin !== next.idleTimeoutMin)
     out.push(
-      `Idle screen → ${next.idleTimeoutMin === 0 ? "Never" : `${next.idleTimeoutMin} min`}`,
+      next.idleTimeoutMin === 0
+        ? tNow("settings.changes.idle.never")
+        : tNow("settings.changes.idle.minutes", { minutes: next.idleTimeoutMin }),
     );
-  if (prev.theme !== next.theme)
-    out.push(
-      `Theme → ${next.theme === "system" ? "System" : next.theme === "dark" ? "Dark mode" : "Light mode"}`,
-    );
+  if (prev.theme !== next.theme) out.push(tNow(`settings.changes.theme.${next.theme}`));
   if (prev.rulers !== next.rulers)
-    out.push(`Rulers → ${next.rulers ? "On" : "Off"}`);
-  if (prev.grid !== next.grid) out.push(`Grid → ${next.grid ? "On" : "Off"}`);
+    out.push(next.rulers ? tNow("settings.changes.rulers.on") : tNow("settings.changes.rulers.off"));
+  if (prev.grid !== next.grid)
+    out.push(next.grid ? tNow("settings.changes.grid.on") : tNow("settings.changes.grid.off"));
   if (prev.gridKind !== next.gridKind)
-    out.push(`Grid layout → ${next.gridKind}`);
+    out.push(tNow(`settings.changes.gridLayout.${next.gridKind}`));
   if (prev.reduceMotion !== next.reduceMotion)
-    out.push(`Motion → ${next.reduceMotion ? "Reduced" : "Full"}`);
+    out.push(next.reduceMotion ? tNow("settings.changes.motion.reduced") : tNow("settings.changes.motion.full"));
   if (prev.canvasArtboard !== next.canvasArtboard)
-    out.push(`Canvas on import → ${next.canvasArtboard ? "Canvas + photo" : "Photo only"}`);
+    out.push(next.canvasArtboard ? tNow("settings.changes.import.canvas") : tNow("settings.changes.import.photo"));
   if (prev.canvasPadding !== next.canvasPadding)
-    out.push(`Canvas border → ${next.canvasPadding} px`);
+    out.push(tNow("settings.changes.canvasBorder", { px: next.canvasPadding }));
   if (prev.canvasBgColor !== next.canvasBgColor)
     out.push(
-      `Backing canvas → ${next.canvasBgColor === "transparent" ? "Transparent" : next.canvasBgColor}`,
+      next.canvasBgColor === "transparent"
+        ? tNow("settings.changes.backing.transparent")
+        : tNow("settings.changes.backing.solid", { hex: next.canvasBgColor }),
     );
   if (prev.reviewSections.join() !== next.reviewSections.join())
     out.push(
-      `Review → ${next.reviewSections.map((k) => SECTION_NAMES[k]).join(", ") || "Nothing open"}`,
+      next.reviewSections.length
+        ? tNow("settings.changes.review", { sections: next.reviewSections.map((k) => SECTION_NAMES[k]).join(", ") })
+        : tNow("settings.changes.review.none"),
     );
   return out;
 }
@@ -160,6 +172,7 @@ export function SubscriptionButton({
   grouped = false,
   holdsAccount = false,
 }: Props) {
+  const t = useT();
   // Open state + active pane live in useUIStore, not here. The URL mirrors the
   // current view (`#/settings/security`), so which pane is showing has to be
   // READABLE from outside this component — and every caller (Alt+S, the
@@ -180,9 +193,10 @@ export function SubscriptionButton({
   const setOnlineFeatures = useUIStore((s) => s.setOnlineFeaturesEnabled);
   const aiComposerOpen = useUIStore((s) => s.aiComposerOpen);
 
-  // Labels come from the route table (features/routing) — one source, so the
-  // pane the URL names and the tab the rail shows can't drift apart. Icons and
-  // the super-user gate stay local.
+  // Labels are the dictionary's `settings.tab.<id>`, which the route table
+  // (features/routing) reads too — one source, so the pane the URL names and
+  // the tab the rail shows can't drift apart. Icons and the super-user gate
+  // stay local.
   const mcpPreview = useMcpPreview();
   const TAB_ICONS: Record<SettingsTab, typeof SlidersHorizontal> = {
     general: SlidersHorizontal,
@@ -226,7 +240,7 @@ export function SubscriptionButton({
   const tabs: { id: SettingsTab; label: string; icon: typeof SlidersHorizontal }[] =
     TAB_ORDER.map((id) => ({
       id,
-      label: SETTINGS_TAB_LABELS[id],
+      label: t(`settings.tab.${id}`),
       icon: TAB_ICONS[id],
     }));
 
@@ -240,13 +254,15 @@ export function SubscriptionButton({
   const atDefaults =
     serializePreferences(draft) === serializePreferences(DEFAULT_PREFERENCES);
   const handleApplySettings = () => {
-    const changes = describeChanges(general.current, draft);
     const newReview = draft.reviewSections.join() !== general.current.reviewSections.join();
     general.onApply(draft);
     // A new default shows at once, over whatever was open (reviewLayout.ts).
     if (newReview) useReviewLayoutStore.getState().reset();
+    // After the commit, through the live `t`: a new language is already the
+    // one the toast speaks.
+    const changes = describeChanges(general.current, draft);
     toast.success(
-      "Settings applied",
+      tNow("settings.applied"),
       changes.length ? { description: changes.join(" · ") } : undefined,
     );
   };
@@ -333,8 +349,8 @@ export function SubscriptionButton({
       <TransferHost onAddPhotos={openRaster.onAddPhotos} />
       <IconButton
         icon={Settings}
-        label="Settings"
-        title={holdsAccount ? "Settings and your account" : "Settings"}
+        label={t("settings.title")}
+        title={holdsAccount ? t("settings.titleWithAccount") : t("settings.title")}
         standalone={!grouped}
         onClick={() => openSettings(tab)}
       />
@@ -359,14 +375,14 @@ export function SubscriptionButton({
           <DialogHeader className="px-4 py-2.5">
             <DialogTitle className={WINDOW_TITLE}>
               <Settings className="h-4 w-4" />
-              Settings
+              {t("settings.title")}
             </DialogTitle>
           </DialogHeader>
 
           <div className="flex min-h-0 flex-1">
           {/* GNOME-style category rail (left) */}
           <SegmentedTabs
-            tabs={tabs} value={tab} onChange={setTab} label="Settings sections"
+            tabs={tabs} value={tab} onChange={setTab} label={t("settings.sections")}
             orientation="vertical" idPrefix={tabId} panelId={panelId}
             className="w-48 shrink-0 overflow-y-auto border-r border-border bg-bg-tertiary/30 p-2"
           />
@@ -436,18 +452,18 @@ export function SubscriptionButton({
             ) : (
               <div className="space-y-4">
                 <h3 className="text-sm font-semibold text-text-primary">
-                  Plan &amp; Billing
+                  {t("settings.tab.billing")}
                 </h3>
                 {planLoading ? (
                   <PlanSkeleton />
                 ) : !isAuthenticated || me == null ? (
                   <p className="text-xs text-text-muted">
-                    Sign in to view and manage your plan.
+                    {t("settings.billing.signIn")}
                   </p>
                 ) : (
                   <>
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-text-muted">Current plan</span>
+                      <span className="text-text-muted">{t("settings.billing.current")}</span>
                       <span className="rounded-full bg-bg-tertiary px-2 py-0.5 font-semibold capitalize">
                         {tier}
                       </span>
@@ -457,10 +473,10 @@ export function SubscriptionButton({
                       <div className="flex items-baseline justify-between">
                         <span className="text-sm font-semibold">Pro</span>
                         <span className="text-2xl font-semibold">
-                          $10
-                          <span className="text-xs font-normal text-text-muted">
-                            /mo
-                          </span>
+                          <RichText
+                            text={t("settings.billing.price")}
+                            tags={{ unit: (s) => <span className="text-xs font-normal text-text-muted">{s}</span> }}
+                          />
                         </span>
                       </div>
                       <ul className="mt-3 space-y-1.5">
@@ -470,7 +486,7 @@ export function SubscriptionButton({
                             className="flex items-start gap-2 text-2xs text-text-secondary"
                           >
                             <Check className="mt-0.5 h-3 w-3 shrink-0 text-violet-400" />
-                            {f}
+                            {t(f)}
                           </li>
                         ))}
                       </ul>
@@ -486,7 +502,7 @@ export function SubscriptionButton({
                           ) : (
                             <ExternalLink className="h-3.5 w-3.5" />
                           )}
-                          Manage subscription
+                          {t("settings.billing.manage")}
                         </Button>
                       ) : PAID_SIGNUP_ENABLED ? (
                         <Button
@@ -497,7 +513,7 @@ export function SubscriptionButton({
                           {busy === "checkout" && (
                             <Spinner size={14} />
                           )}
-                          Upgrade to Pro
+                          {t("settings.billing.upgrade")}
                         </Button>
                       ) : (
                         /* Signup is off (lib/billing.ts). A plain note, not a
@@ -507,14 +523,14 @@ export function SubscriptionButton({
                            something not open yet. The features above still
                            list what Pro will include. */
                         <p className="mt-4 rounded-md bg-bg-tertiary px-3 py-2 text-center text-2xs text-theme-muted-foreground">
-                          {PAID_SIGNUP_OFF_NOTE}
+                          {t("settings.billing.signupOff")}
                         </p>
                       )}
                     </div>
 
                     {sub?.cancelAtPeriodEnd && (
                       <p className="text-2xs text-amber-400">
-                        Your plan cancels at the end of the current period.
+                        {t("settings.billing.cancels")}
                       </p>
                     )}
                     {err && (
@@ -542,7 +558,7 @@ export function SubscriptionButton({
                       tab === "superuser" ? !superUser?.overridden : atDefaults
                     }
                   >
-                    Restore Settings
+                    {t("settings.restore.open")}
                   </Button>
                   {tab === "superuser" ? (
                     <Button
@@ -560,7 +576,7 @@ export function SubscriptionButton({
                       onClick={handleApplySettings}
                       disabled={!settingsDirty}
                     >
-                      Apply
+                      {t("settings.apply")}
                     </Button>
                   )}
                 </div>
@@ -593,15 +609,15 @@ export function SubscriptionButton({
       <ConfirmDialog
         open={restoreConfirmOpen}
         onOpenChange={setRestoreConfirmOpen}
-        title="Restore settings?"
-        cancelLabel="Cancel"
-        confirmLabel="Restore"
+        title={t("settings.restore.title")}
+        cancelLabel={t("settings.cancel")}
+        confirmLabel={t("settings.restore.confirm")}
         onConfirm={handleRestore}
         overModal
       >
         {tab === "superuser"
           ? "This clears the Super User tier override and returns to your real account tier."
-          : "This resets all your preferences to their defaults. Your images and edits aren't affected."}
+          : t("settings.restore.body")}
       </ConfirmDialog>
     </>
   );
@@ -614,6 +630,7 @@ export function SubscriptionButton({
  *  The box is reserved at once; the gray bars wait out the 300 ms grace. One
  *  announcement for the region; the bars are decorative. */
 function PlanSkeleton() {
+  const t = useT();
   const shown = useDelayedFlag(true);
   return (
     <div
@@ -623,7 +640,7 @@ function PlanSkeleton() {
       data-shown={shown || undefined}
       className={cn("space-y-4", !shown && "[&>*]:invisible")}
     >
-      <span className="sr-only">Loading your plan…</span>
+      <span className="sr-only">{t("settings.billing.loading")}</span>
       <div className="flex items-center justify-between text-xs">
         <Skeleton decorative variant="line" className="w-20" />
         <Skeleton decorative variant="block" className="h-5 w-14 rounded-full" />

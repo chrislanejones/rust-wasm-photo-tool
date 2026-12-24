@@ -1,5 +1,5 @@
 import { useId, useSyncExternalStore } from "react";
-import { Clock, Download, History } from "lucide-react";
+import { Clock, Download, History, Languages } from "lucide-react";
 import { SizeSlider } from "@/components/ui/size-slider";
 import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
 import {
@@ -10,6 +10,9 @@ import {
 import { PaneHeading } from "@/components/ui/pane-heading";
 import { Button } from "@/components/ui/button";
 import { canInstall, install, subscribeInstall } from "@/lib/pwa/installPrompt";
+import { FlagUK, FlagUS } from "@/components/icons/flags";
+import { useT } from "@/lib/i18n";
+import { FINISHED_LOCALES, LOCALE_NAMES } from "../../../shared/i18n/locales";
 import { BadgeField } from "@/components/ui/badge-field";
 import { MAX_SECTIONS, SECTION_ORDER } from "@/lib/reviewSections";
 import { SECTION_NAMES } from "@/features/canvas/reviewLayout";
@@ -65,12 +68,11 @@ interface GeneralPaneProps {
   onChange: (patch: Partial<Preferences>) => void;
 }
 
-const IDLE_OPTIONS: { min: number; label: string }[] = [
-  { min: 15, label: "15 min" },
-  { min: 30, label: "30 min" },
-  { min: 60, label: "60 min" },
-  { min: 0, label: "Never" },
-];
+/** 0 = never. */
+const IDLE_MINUTES = [15, 30, 60, 0];
+
+/** Decoration beside the language's own name. es and fr get theirs on Night 2. */
+const FLAGS = { "en-US": FlagUS, "en-GB": FlagUK, es: Languages, fr: Languages };
 
 const REVIEW_OPTIONS = SECTION_ORDER.map((key) => ({
   key,
@@ -79,33 +81,57 @@ const REVIEW_OPTIONS = SECTION_ORDER.map((key) => ({
 }));
 
 export function GeneralPane({ value, onChange }: GeneralPaneProps) {
+  const t = useT();
   const idleId = useId();
   const returnId = useId();
   const installable = useSyncExternalStore(subscribeInstall, canInstall);
+  const languageId = useId();
   const reviewId = useId();
   return (
     <div className="space-y-6">
       <section className="space-y-3">
-        <PaneHeading title="Undo history">
-          How many undo steps the editor keeps. Higher = more undo, but more
-          memory. Applied to the WASM engine on Apply (trims immediately if
-          lowered).
+        <PaneHeading id={languageId} title={t("settings.general.language.title")}>
+          {t("settings.general.language.body")}
         </PaneHeading>
+        <ToggleButtonGroup
+          fill
+          mode="select"
+          aria-labelledby={languageId}
+          items={[
+            {
+              key: "auto",
+              icon: Languages,
+              label: t("settings.general.language.auto"),
+              active: value.language === "auto",
+              onToggle: () => onChange({ language: "auto" }),
+            },
+            ...FINISHED_LOCALES.map((locale) => ({
+              key: locale,
+              icon: FLAGS[locale],
+              label: LOCALE_NAMES[locale],
+              active: value.language === locale,
+              onToggle: () => onChange({ language: locale }),
+            })),
+          ]}
+        />
+      </section>
+
+      <section className="space-y-3">
+        <PaneHeading title={t("settings.general.history.title")}>{t("settings.general.history.body")}</PaneHeading>
         <SizeSlider
-          label="History depth"
+          label={t("settings.general.history.depth")}
           value={value.maxHistory}
           onChange={(n) => onChange({ maxHistory: n })}
           min={MAX_HISTORY_MIN}
           max={MAX_HISTORY_MAX}
           step={50}
-          unit=" steps"
+          unit={t("settings.general.history.steps")}
         />
       </section>
 
       <section className="space-y-3">
-        <PaneHeading id={reviewId} title="Review">
-          The sections the Review panel opens with, up to three. You can still
-          add and close sections in the panel; this is only where it starts.
+        <PaneHeading id={reviewId} title={t("settings.general.review.title")}>
+          {t("settings.general.review.body")}
         </PaneHeading>
         <BadgeField
           aria-labelledby={reviewId}
@@ -113,35 +139,32 @@ export function GeneralPane({ value, onChange }: GeneralPaneProps) {
           value={value.reviewSections}
           onChange={(reviewSections) => onChange({ reviewSections })}
           max={MAX_SECTIONS}
-          emptyHint="Drag a section here. Empty, Review opens with nothing."
+          emptyHint={t("settings.general.review.empty")}
         />
       </section>
 
       <section className="space-y-3">
-        <PaneHeading id={idleId} title="Idle screen">
-          After this long with no activity, Image Horse dims to a “Continue”
-          screen and pauses background work to save CPU. Your edits are kept.
+        <PaneHeading id={idleId} title={t("settings.general.idle.title")}>
+          {t("settings.general.idle.body")}
         </PaneHeading>
         <ToggleButtonGroup
           fill
           noIcons
           mode="select"
           aria-labelledby={idleId}
-          items={IDLE_OPTIONS.map(({ min, label }) => ({
-            key: String(min),
+          items={IDLE_MINUTES.map((minutes) => ({
+            key: String(minutes),
             icon: Clock,
-            label,
-            active: value.idleTimeoutMin === min,
-            onToggle: () => onChange({ idleTimeoutMin: min }),
+            label: minutes === 0 ? t("settings.general.idle.never") : t("settings.general.idle.minutes", { minutes }),
+            active: value.idleTimeoutMin === minutes,
+            onToggle: () => onChange({ idleTimeoutMin: minutes }),
           }))}
         />
       </section>
 
       <section className="space-y-3">
-        <PaneHeading id={returnId} title="When you return">
-          After you close the tab and come back, reopen your last gallery right
-          where you left off — or start with a clean upload. Either way your
-          edits stay saved.
+        <PaneHeading id={returnId} title={t("settings.general.return.title")}>
+          {t("settings.general.return.body")}
         </PaneHeading>
         <ToggleButtonGroup
           fill
@@ -152,14 +175,14 @@ export function GeneralPane({ value, onChange }: GeneralPaneProps) {
             {
               key: "reopen",
               icon: History,
-              label: "Reopen last session",
+              label: t("settings.general.return.reopen"),
               active: value.reopenLastSession,
               onToggle: () => onChange({ reopenLastSession: true }),
             },
             {
               key: "fresh",
               icon: History,
-              label: "Start fresh",
+              label: t("settings.general.return.fresh"),
               active: !value.reopenLastSession,
               onToggle: () => onChange({ reopenLastSession: false }),
             },
@@ -169,13 +192,10 @@ export function GeneralPane({ value, onChange }: GeneralPaneProps) {
 
       {installable && (
         <section className="space-y-3">
-          <PaneHeading title="Install">
-            Put Image Horse on this computer as an app, with its own window and
-            icon. It still needs a connection to start.
-          </PaneHeading>
+          <PaneHeading title={t("settings.general.install.title")}>{t("settings.general.install.body")}</PaneHeading>
           <Button size="large" onClick={install}>
             <Download className="h-4 w-4" aria-hidden="true" />
-            Install Image Horse
+            {t("settings.general.install.button")}
           </Button>
         </section>
       )}

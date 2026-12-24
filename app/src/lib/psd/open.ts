@@ -4,6 +4,7 @@
 // and race guards.
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 import type { AddPhotoOutcome } from "@/lib/addPhotosResult";
 import { isSuperseded } from "@/lib/engine/superseded";
 import {
@@ -74,21 +75,21 @@ export async function openPsdWithToast(file: File, deps: PsdOpenDeps): Promise<A
     deps.flushToCanvas();
     deps.syncState();
     const merged = r.merged;
-    toast.success(`Opened ${r.name}: ${r.layers} layer${r.layers === 1 ? "" : "s"}`, {
+    toast.success(t("toast.layered.opened", { name: r.name, count: r.layers }), {
       description: r.notes.length ? r.notes.join(" ") : undefined,
       duration: merged ? 20000 : r.notes.length ? 10000 : undefined,
       // When the layers can't look the way Photoshop shows them, offer the
       // file's own picture as a second photo, one layer (Night 2). The open
       // above is kept either way: the layers are still worth having.
       action: merged
-        ? { label: "Open as Photoshop shows it", onClick: () => void openMergedWithToast(r.name, merged, deps) }
+        ? { label: t("toast.psd.openMerged"), onClick: () => void openMergedWithToast(r.name, merged, deps) }
         : undefined,
     });
     return r.photoId ? { status: "added", photoId: r.photoId } : { status: "failed", message: "No photo id" };
   } catch (err) {
     const message = psdOpenErrorMessage(err, file);
     console.error("Open .psd failed:", err);
-    toast.error(`Couldn't open that PSD. ${message}`);
+    toast.error(t("toast.psd.openFailed", { message }));
     return { status: "failed", message };
   }
 }
@@ -103,11 +104,15 @@ async function openMergedWithToast(
     await importLayeredAsNewPhoto(mergedAsDocument(merged), `${name} (as in Photoshop)`, deps.stampToolRef, deps.addImages);
     deps.flushToCanvas();
     deps.syncState();
-    toast.success(`Opened ${name} as Photoshop shows it, as one layer.`);
+    toast.success(t("toast.psd.mergedOpened", { name }));
   } catch (err) {
     console.error("Open .psd merged image failed:", err);
-    const message =
-      err instanceof LayeredImportError ? err.message : isSuperseded(err) ? "Another photo was loading at the same time." : "";
-    toast.error(`Couldn't open the Photoshop picture. ${message}`.trim());
+    toast.error(
+      err instanceof LayeredImportError
+        ? t("toast.psd.mergedFailedWhy", { message: err.message })
+        : isSuperseded(err)
+          ? t("toast.psd.mergedBusy")
+          : t("toast.psd.mergedFailed"),
+    );
   }
 }

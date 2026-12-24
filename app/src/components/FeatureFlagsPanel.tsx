@@ -20,8 +20,11 @@ import {
 } from "@/lib/featureFlags";
 import { probeWebGpu, type GpuStatus } from "@/lib/webgpu/detect";
 import { Button } from "@/components/ui/button";
+import { RichText } from "@/components/ui/rich-text";
+import { t, useT } from "@/lib/i18n";
 
 function StateChip({ on }: { on: boolean }) {
+  const t = useT();
   return (
     <span
       className={`rounded-sm border px-1.5 py-0.5 text-2xs font-bold ${
@@ -30,12 +33,13 @@ function StateChip({ on }: { on: boolean }) {
           : "border-border/40 bg-bg-elevated/40 text-text-muted"
       }`}
     >
-      {on ? "ON" : "OFF"}
+      {t(on ? "account.flags.on" : "account.flags.off")}
     </span>
   );
 }
 
 function Row({ flag, onChange }: { flag: FeatureFlag; onChange: () => void }) {
+  const t = useT();
   const on = flag.isOn();
   const overridden = isOverridden(flag);
   const raw = rawFlagValue(flag.key);
@@ -47,7 +51,7 @@ function Row({ flag, onChange }: { flag: FeatureFlag; onChange: () => void }) {
           <span className="text-text-primary">{flag.label}</span>
           {overridden && (
             <span className="rounded-sm border border-warning/20 bg-warning/10 px-1.5 py-0.5 text-2xs font-bold text-warning">
-              OVERRIDDEN
+              {t("account.flags.overridden")}
             </span>
           )}
         </div>
@@ -55,9 +59,9 @@ function Row({ flag, onChange }: { flag: FeatureFlag; onChange: () => void }) {
         <div className="mt-1 font-mono text-2xs text-text-muted">
           {flag.key}
           {" · "}
-          {flag.kind === "kill" ? 'default ON, "0" kills' : 'default OFF, "1" enables'}
+          {t(flag.kind === "kill" ? "account.flags.defaultOn" : "account.flags.defaultOff")}
           {" · "}
-          {raw === null ? "unset" : `stored "${raw}"`}
+          {raw === null ? t("account.flags.unset") : t("account.flags.stored", { value: raw })}
           {" · "}
           {flag.source}
         </div>
@@ -71,14 +75,32 @@ function Row({ flag, onChange }: { flag: FeatureFlag; onChange: () => void }) {
           }}
           className="px-2 py-1 text-2xs"
         >
-          {overridden ? "Reset to default" : flag.kind === "kill" ? "Disable" : "Enable"}
+          {t(
+            overridden
+              ? "account.flags.reset"
+              : flag.kind === "kill"
+                ? "account.flags.disable"
+                : "account.flags.enable",
+          )}
         </Button>
       </td>
     </tr>
   );
 }
 
+/** The machine's own capability, in words. */
+function gpuText(gpu: GpuStatus | null): string {
+  if (gpu === null) return t("account.flags.gpu.probing");
+  if (!gpu.ok) return t("account.flags.gpu.unavailable", { reason: gpu.reason });
+  return t("account.flags.gpu.available", {
+    adapter: gpu.adapterInfo,
+    texture: gpu.limits.maxTextureDimension2D,
+    workgroup: gpu.limits.maxComputeWorkgroupSizeX,
+  });
+}
+
 export function FeatureFlagsPanel({ active }: { active: boolean }) {
+  const t = useT();
   // Bumped after a write so every row re-reads localStorage.
   const [rev, setRev] = useState(0);
   const [gpu, setGpu] = useState<GpuStatus | null>(null);
@@ -106,10 +128,10 @@ export function FeatureFlagsPanel({ active }: { active: boolean }) {
             <th className="px-3 py-1.5 text-left font-semibold">
               <span className="flex items-center gap-1.5">
                 <Flag className="h-3.5 w-3.5" />
-                Feature flag
+                {t("account.flags.column.flag")}
               </span>
             </th>
-            <th className="px-3 py-1.5 text-right font-semibold">Change</th>
+            <th className="px-3 py-1.5 text-right font-semibold">{t("account.flags.column.change")}</th>
           </tr>
         </thead>
         <tbody>
@@ -121,30 +143,26 @@ export function FeatureFlagsPanel({ active }: { active: boolean }) {
 
       {/* The machine's own capability, separate from anyone's preference. */}
       <div className="mt-3 border-t border-border px-3 pt-3 font-mono text-2xs text-text-muted">
-        <span className="text-text-secondary">WebGPU on this machine: </span>
-        {gpu === null
-          ? "probing…"
-          : gpu.ok
-            ? `available — ${gpu.adapterInfo} · max texture ${gpu.limits.maxTextureDimension2D} · max workgroup X ${gpu.limits.maxComputeWorkgroupSizeX}`
-            : `unavailable — ${gpu.reason}`}
+        <RichText
+          text={gpuText(gpu)}
+          tags={{ b: (label) => <span className="text-text-secondary">{label}</span> }}
+        />
         <div className="mt-1">
-          This is hardware, not a setting. The flag above only decides whether the
-          app uses it.
+          {t("account.flags.gpu.note")}
         </div>
       </div>
 
       <div className="mt-2 px-3 pb-2 font-mono text-2xs text-text-muted">
         {anyOverridden ? (
           <span className="text-warning">
-            One or more flags are overridden for this browser profile — reload to apply, and
-            remember they persist until reset.
+            {t("account.flags.someOverridden")}
           </span>
         ) : (
-          "All flags at their shipped defaults."
+          t("account.flags.allDefault")
         )}
         <div className="mt-1 flex items-center gap-1">
           <RotateCcw className="h-3 w-3" />
-          Changes need a reload: these are read at module init, not per frame.
+          {t("account.flags.reload")}
         </div>
       </div>
     </div>

@@ -35,11 +35,13 @@ test("logged out: the gallery max is 12 from the first frame and never pending",
   await input.waitFor({ state: "attached" });
   await input.setInputFiles([fx("checker.png"), fx("sky-building.png")]);
 
-  const count = page.locator("h2", { hasText: /photos?/ }).first();
-  await expect(count).toContainText(/2\s*photos\s*·\s*12\s*max/, { timeout: 60_000 });
+  // This wide photo leaves no room for the Previous / Next arrows on the stage,
+  // so the count holds them and reads "1 of 2" for "2 photos".
+  const count = page.getByTestId("photo-nav-bar").locator("h2");
+  await expect(count).toContainText(/\d\s*of\s*2\s*·\s*12\s*max/, { timeout: 60_000 });
   // Hold a while past the 300 ms grace and the 1.2 s boot auth window.
   await page.waitForTimeout(2_000);
-  await expect(count).toContainText(/2\s*photos\s*·\s*12\s*max/);
+  await expect(count).toContainText(/\d\s*of\s*2\s*·\s*12\s*max/);
 
   const seen = await page.evaluate(() => (window as unknown as { __tierSeen: { pending: number; maxes: string[] } }).__tierSeen);
   expect(seen.pending, "the pending box never appeared").toBe(0);
