@@ -14,6 +14,7 @@
 // saved file excludes it either way.
 
 import { formatBytes } from "@/lib/format";
+import { formatNumber, t } from "@/lib/i18n";
 
 export interface Rect {
   x: number;
@@ -66,6 +67,6 @@ export function documentSizeForPhoto(
 export function keptOriginalMessage(newBytes: number, oldBytes: number): string {
   const [a, b] = [formatBytes(newBytes) ?? "0 B", formatBytes(oldBytes) ?? "0 B"];
   // Two sizes that round alike ("1 KB, bigger than the 1 KB") say nothing.
-  const [next, now] = a === b ? [`${newBytes.toLocaleString("en-US")} B`, `${oldBytes.toLocaleString("en-US")} B`] : [a, b];
-  return `Not applied: the new file would be ${next}, bigger than the ${now} it is now.`;
+  const [next, now] = a === b ? [`${formatNumber(newBytes)} B`, `${formatNumber(oldBytes)} B`] : [a, b];
+  return t("toast.canvas.keptOriginal", { next, now });
 }

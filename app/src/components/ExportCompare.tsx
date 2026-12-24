@@ -35,6 +35,7 @@ import {
   type ImageRegion,
 } from "@/lib/exportCompare";
 import type { ExportFormat } from "@/lib/exportImage";
+import { formatNumber, useT } from "@/lib/i18n";
 import type { LimitOutcome } from "@/lib/exportUnderLimit";
 import { useExportLimitStore } from "@/stores/useExportLimitStore";
 
@@ -57,9 +58,10 @@ export function ExportCompare({
   onOpenChange: (open: boolean) => void;
   /** The format asked for: decides the Edited half's matte, as it decided the encoder's. */
   asked: ExportFormat;
-  /** The result line, e.g. "149 KB · WebP · Quality 19". */
-  summary: string;
+  /** The result line, e.g. "149 KB · WebP · Quality 19"; null while it is measured. */
+  summary: string | null;
 }) {
+  const t = useT();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -68,9 +70,9 @@ export function ExportCompare({
         className="flex h-[calc(100dvh-2rem)] max-h-[56rem] flex-col"
       >
         <DialogHeader>
-          <DialogTitle>Compare Edited and Export</DialogTitle>
+          <DialogTitle>{t("exportCompare.title")}</DialogTitle>
           <DialogDescription className="text-xs">
-            {`Edited is the image before encoding. Export is the file Download writes, decoded: ${summary}.`}
+            {summary === null ? t("exportCompare.body.measuring") : t("exportCompare.body", { summary })}
           </DialogDescription>
         </DialogHeader>
         <CompareBody asked={asked} />
@@ -82,10 +84,11 @@ export function ExportCompare({
 /** What the Export canvas holds. */
 type Decoded =
   | { state: "ready"; outcome: LimitOutcome }
-  | { state: "mismatch"; outcome: LimitOutcome; note: string }
+  | { state: "mismatch"; outcome: LimitOutcome; fileWidth: number; fileHeight: number }
   | { state: "failed"; outcome: LimitOutcome };
 
 function CompareBody({ asked }: { asked: ExportFormat }) {
+  const t = useT();
   const outcome = useExportLimitStore((s) => s.outcome);
   const render = useExportLimitStore((s) => s.render);
   const status = useExportLimitStore((s) => s.status);
@@ -125,8 +128,7 @@ function CompareBody({ asked }: { asked: ExportFormat }) {
         try {
           if (!live) return;
           if (bmp.width !== render.width || bmp.height !== render.height) {
-            const note = `The file decodes at ${bmp.width} × ${bmp.height}; the edit is ${render.width} × ${render.height}.`;
-            setDecoded({ state: "mismatch", outcome, note });
+            setDecoded({ state: "mismatch", outcome, fileWidth: bmp.width, fileHeight: bmp.height });
             return;
           }
           xc.getContext("2d")?.drawImage(bmp, 0, 0);
@@ -181,12 +183,12 @@ function CompareBody({ asked }: { asked: ExportFormat }) {
       setDiff(null);
       return;
     }
-    const t = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       const a = editedRef.current?.getContext("2d")?.getImageData(region.x, region.y, region.w, region.h);
       const b = exportRef.current?.getContext("2d")?.getImageData(region.x, region.y, region.w, region.h);
       if (a && b) setDiff({ ...amplifiedDifference(a.data, b.data), region });
     }, DIFF_SETTLE_MS);
-    return () => window.clearTimeout(t);
+    return () => window.clearTimeout(timer);
     // `regionKey` is `region`; `outcome` re-reads after a new decode.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [regionKey, outcome]);
@@ -217,20 +219,20 @@ function CompareBody({ asked }: { asked: ExportFormat }) {
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
         <ToggleButtonGroup
           mode="select"
-          aria-label="Show"
+          aria-label={t("exportCompare.show")}
           items={[
-            { key: "split", icon: SplitSquareHorizontal, label: "Split", active: view === "split", onToggle: () => setView("split") },
-            { key: "edited", icon: Pencil, label: "Edited", active: view === "edited", onToggle: () => setView("edited") },
-            { key: "export", icon: FileImage, label: "Export", active: view === "export", onToggle: () => setView("export") },
-            { key: "difference", icon: Diff, label: "Difference", active: view === "difference", onToggle: () => setView("difference") },
+            { key: "split", icon: SplitSquareHorizontal, label: t("exportCompare.split"), active: view === "split", onToggle: () => setView("split") },
+            { key: "edited", icon: Pencil, label: t("exportCompare.edited"), active: view === "edited", onToggle: () => setView("edited") },
+            { key: "export", icon: FileImage, label: t("exportCompare.export"), active: view === "export", onToggle: () => setView("export") },
+            { key: "difference", icon: Diff, label: t("exportCompare.difference"), active: view === "difference", onToggle: () => setView("difference") },
           ]}
         />
         <ToggleButtonGroup
           mode="select"
-          aria-label="Zoom"
+          aria-label={t("exportCompare.zoom")}
           className="ml-auto"
           items={[
-            { key: "fit", icon: Minimize2, label: "Fit", active: zoom === "fit", onToggle: () => setZoom("fit") },
+            { key: "fit", icon: Minimize2, label: t("exportCompare.fit"), active: zoom === "fit", onToggle: () => setZoom("fit") },
             { key: "100", icon: Scan, label: "100%", active: zoom === "100", onToggle: () => setZoom("100") },
           ]}
         />
@@ -241,7 +243,7 @@ function CompareBody({ asked }: { asked: ExportFormat }) {
           ref={viewportRef}
           data-testid="export-compare-viewport"
           tabIndex={zoom === "100" ? 0 : -1}
-          aria-label={zoom === "100" ? "Image at 100%: arrow keys or drag to pan" : undefined}
+          aria-label={zoom === "100" ? t("exportCompare.panHint") : undefined}
           className={`absolute inset-0 overflow-auto ${zoom === "100" ? "cursor-grab" : ""}`}
           onScroll={(e) => setScroll({ x: e.currentTarget.scrollLeft, y: e.currentTarget.scrollTop })}
           onPointerDown={(e) => {
@@ -334,16 +336,19 @@ function CompareBody({ asked }: { asked: ExportFormat }) {
             onPointerUp={() => (dragging.current = false)}
             onPointerCancel={() => (dragging.current = false)}
           >
-            <CompareDividerChrome position={position} width={win.width} left="Edited" right="Export" />
+            <CompareDividerChrome position={position} width={win.width} left={t("exportCompare.edited")} right={t("exportCompare.export")} />
             <div
               role="slider"
               tabIndex={0}
-              aria-label="Divider between Edited and Export"
+              aria-label={t("exportCompare.divider")}
               aria-orientation="horizontal"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(position * 100)}
-              aria-valuetext={`Edited ${Math.round(position * 100)}%, Export ${100 - Math.round(position * 100)}%`}
+              aria-valuetext={t("exportCompare.divider.value", {
+                edited: Math.round(position * 100),
+                exported: 100 - Math.round(position * 100),
+              })}
               className="pointer-events-auto absolute inset-y-0 w-6 -translate-x-1/2 cursor-col-resize rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-theme-primary"
               style={{ left: `${position * 100}%` }}
               onKeyDown={(e) => {
@@ -360,35 +365,49 @@ function CompareBody({ asked }: { asked: ExportFormat }) {
             </div>
           </div>
         )}
-        {ready && view === "edited" && chip("left", "Edited")}
-        {ready && view === "export" && chip("right", "Export")}
-        {ready && view === "difference" && chip("right", `Difference ×${DIFF_GAIN}`)}
+        {ready && view === "edited" && chip("left", t("exportCompare.edited"))}
+        {ready && view === "export" && chip("right", t("exportCompare.export"))}
+        {ready && view === "difference" && chip("right", t("exportCompare.difference.gain", { gain: DIFF_GAIN }))}
       </div>
 
       <div role="status" aria-live="polite" data-testid="export-compare-status" className="space-y-1 border-t border-border px-4 py-2">
         {waiting ? (
           <p className={NOTE}>
-            {status === "error" ? "Couldn't measure the export. Close this and change a setting to try again." : "Measuring the export for the current settings…"}
+            {status === "error" ? t("exportCompare.status.error") : t("exportCompare.status.measuring")}
           </p>
         ) : decoded?.state === "failed" && decoded.outcome === outcome ? (
-          <p className="text-2xs text-destructive">{"This browser couldn't decode the export."}</p>
+          <p className="text-2xs text-destructive">{t("exportCompare.status.undecodable")}</p>
         ) : decoded?.state === "mismatch" && decoded.outcome === outcome ? (
-          <p className="text-2xs text-destructive">{decoded.note}</p>
+          <p className="text-2xs text-destructive">
+            {t("exportCompare.status.mismatch", {
+              fileWidth: decoded.fileWidth,
+              fileHeight: decoded.fileHeight,
+              width: w,
+              height: h,
+            })}
+          </p>
         ) : !ready ? (
-          <p className={NOTE}>Decoding the export…</p>
+          <p className={NOTE}>{t("exportCompare.status.decoding")}</p>
         ) : view === "difference" ? (
           diff ? (
             <p data-testid="export-compare-difference-note" className={`${NOTE} tabular-nums`}>
-              {`Difference ×${DIFF_GAIN} in the outlined ${diff.region.w} × ${diff.region.h} px: ${diff.changed.toLocaleString("en-US")} of ${(diff.region.w * diff.region.h).toLocaleString("en-US")} pixels differ, the largest by ${diff.largest} of 255. A changed pixel isn't necessarily visible damage; check Split at 100%.`}
+              {t("exportCompare.status.difference", {
+                gain: DIFF_GAIN,
+                width: diff.region.w,
+                height: diff.region.h,
+                changed: formatNumber(diff.changed),
+                total: formatNumber(diff.region.w * diff.region.h),
+                largest: diff.largest,
+              })}
             </p>
           ) : (
-            <p className={NOTE}>Measuring the difference in view…</p>
+            <p className={NOTE}>{t("exportCompare.status.differing")}</p>
           )
         ) : (
           <p className={NOTE}>
             {zoom === "fit"
-              ? "Drag the divider, or focus it and use the arrow keys. 100% shows every pixel."
-              : "Drag the divider's handle, or focus it and use the arrow keys. Drag the image or scroll to pan."}
+              ? t("exportCompare.status.fit")
+              : t("exportCompare.status.full")}
           </p>
         )}
       </div>

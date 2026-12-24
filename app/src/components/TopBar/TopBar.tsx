@@ -49,6 +49,7 @@ import type { GeneralControls } from "@/components/GeneralPane";
 import type { OpenRasterControls } from "@/components/ExportPane";
 import { BUTTON_PILL } from "@/lib/styles";
 import { shortcutLabel } from "@/lib/platform";
+import { useT } from "@/lib/i18n";
 
 /** One button group in the bar: the shared pill, kept on one row. */
 const GROUP_PILL = `flex items-center shrink-0 ${BUTTON_PILL}`;
@@ -135,6 +136,7 @@ export function TopBar({
   openRaster,
   imageMeta,
 }: TopBarProps) {
+  const t = useT();
   const photoCount = useGalleryStore((s) => s.photos.length);
   // Voice leads the panel toggles, in their group. Null when Settings ›
   // Security › Voice commands is off (ADR-115): the group is the three again.
@@ -194,27 +196,27 @@ export function TopBar({
     {
       key: "T",
       icon: Wrench,
-      label: "Tools",
+      label: t("topbar.tools"),
       active: showTools,
       onToggle: onToggleTools,
-      tooltip: { label: "Tools", shortcut: "Alt + T" },
+      tooltip: { label: t("topbar.tools"), shortcut: "Alt + T" },
     },
     {
       key: "I",
       icon: Image,
-      label: "Gallery",
+      label: t("topbar.gallery"),
       active: showGallery,
       onToggle: onToggleGallery,
-      tooltip: { label: "Gallery", shortcut: "Alt + G" },
+      tooltip: { label: t("topbar.gallery"), shortcut: "Alt + G" },
       compareKeep: true,
     },
     {
       key: "R",
       icon: BookOpenCheck,
-      label: "Review",
+      label: t("topbar.review"),
       active: showHistory,
       onToggle: onToggleHistory,
-      tooltip: { label: "Review", shortcut: "Alt + R" },
+      tooltip: { label: t("topbar.review"), shortcut: "Alt + R" },
     },
   ];
 
@@ -251,7 +253,7 @@ export function TopBar({
               toolbar instead of being announced as one of its controls. */}
           <div
             role="toolbar"
-            aria-label="Editor controls"
+            aria-label={t("topbar.controls")}
             className={
               row
                 ? // THE ROW (the narrowest compact bar): no groups. Every button is a direct child of one
@@ -342,7 +344,7 @@ export function TopBar({
                   </div>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">
-                  <p className="font-semibold">Zoom</p>
+                  <p className="font-semibold">{t("topbar.zoom")}</p>
                   <p className="text-muted-foreground text-xs">
                     {shortcutLabel("Alt + Scroll")} · {shortcutLabel("Alt + =")} /{" "}
                     {shortcutLabel("Alt + −")}
@@ -384,7 +386,7 @@ export function TopBar({
               <div className={row ? "contents" : GROUP_PILL}>
                 <IconButton
                   icon={ArrowUpFromLine}
-                  label="New"
+                  label={t("topbar.new")}
                   onClick={onToggleUpload}
                   active={showUpload}
                   standalone={row}
@@ -392,14 +394,14 @@ export function TopBar({
                 />
                 <IconButton
                   icon={CompareIcon}
-                  label="Compare"
+                  label={t("topbar.compare")}
                   onClick={onToggleCompare}
                   active={compareActive}
                   aria-pressed={compareActive}
                   disabled={!canCompare}
                   standalone={row}
                   tooltip={{
-                    label: compareActive ? "Hide A/B Compare" : "A/B Compare",
+                    label: compareActive ? t("topbar.compare.hide") : t("topbar.compare.show"),
                     shortcut: "Alt + C",
                   }}
                 />
@@ -412,20 +414,20 @@ export function TopBar({
                     (features/canvas/comparePick). */}
                 <IconButton
                   icon={GitCompareArrows}
-                  label="Compare two photos"
+                  label={t("topbar.comparePhotos")}
                   onClick={() => toggleCompareMode()}
                   active={comparingOther}
                   aria-pressed={comparingOther}
                   disabled={photoCount < 2}
                   standalone={row}
-                  tooltip={{ label: comparingOther ? "Stop comparing" : "Compare two photos" }}
+                  tooltip={{ label: comparingOther ? t("topbar.comparePhotos.stop") : t("topbar.comparePhotos") }}
                   // Its own click toggles compare off; the "click elsewhere"
                   // exit must not end it first and have this turn it back on.
                   data-compare-keep=""
                 />
                 <IconButton
                   icon={ArrowDownFromLine}
-                  label="Export"
+                  label={t("topbar.export")}
                   onClick={onExport}
                   disabled={!canExport}
                   standalone={row}

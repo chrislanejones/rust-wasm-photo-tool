@@ -23,7 +23,7 @@ import { ReviewPanel, type ReselectObject } from "./ReviewPanel";
 import { useToolStore } from "@/stores/useToolStore";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CLEAN_UP } from "@/lib/selectionRefine";
-import { useReviewLayoutStore } from "./reviewLayout";
+import { EMPTY_LAYOUT, useReviewLayoutStore } from "./reviewLayout";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -109,7 +109,7 @@ function row(label: string): HTMLElement {
 const text = () => container.textContent ?? "";
 
 beforeEach(() => {
-  useReviewLayoutStore.getState().reset();
+  useReviewLayoutStore.setState({ layout: EMPTY_LAYOUT, arranged: false });
   useToolStore.setState({
     selectionCombine: 0,
     selectionCoverage: null,

@@ -7,6 +7,7 @@ import { initAnalytics } from "@/lib/analytics";
 import { ConvexClerkProvider } from "@/components/ConvexClerkProvider";
 import { setupServiceWorker } from "@/lib/pwa/swBoot";
 import "./styles.css";
+import "@/lib/i18n";
 import { installGpuBlurSelfTest } from "@/lib/webgpu/selfTest";
 import { webgpuEnabled } from "@/lib/webgpu/detect";
 import {

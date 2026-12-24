@@ -19,6 +19,7 @@ import { ChevronLeft, X } from "lucide-react";
 import { DialogClose } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { panelSwap } from "@/lib/animations";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** +1 stepping into a pane, −1 stepping back out of one. */
@@ -64,6 +65,7 @@ interface PaneHeaderProps {
 }
 
 export function PaneHeader({ title, onBack, aside, closable = false, className }: PaneHeaderProps) {
+  const t = useT();
   return (
     <div
       className={cn(
@@ -76,8 +78,8 @@ export function PaneHeader({ title, onBack, aside, closable = false, className }
           <Button
             size="tiny"
             onClick={onBack}
-            aria-label="Back"
-            title="Back"
+            aria-label={t("dialog.back")}
+            title={t("dialog.back")}
             className="group shrink-0"
           >
             <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
@@ -91,7 +93,7 @@ export function PaneHeader({ title, onBack, aside, closable = false, className }
         {aside}
         {closable && (
           <DialogClose asChild>
-            <Button size="tiny" className="shrink-0" aria-label="Close" data-slot="dialog-close">
+            <Button size="tiny" className="shrink-0" aria-label={t("dialog.close")} data-slot="dialog-close">
               <X className="h-4 w-4" />
             </Button>
           </DialogClose>

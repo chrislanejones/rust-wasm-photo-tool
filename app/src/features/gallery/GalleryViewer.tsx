@@ -43,6 +43,7 @@
 // intercepted in the photo view to mean "back to the grid".
 import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useScreenshotCompareStore } from "@/stores/useScreenshotCompareStore";
 import { useToolStore } from "@/stores/useToolStore";
@@ -125,11 +126,11 @@ export function GalleryViewer(props: Props) {
     const { photos: list, selectedIds = NONE, onExportSelected } = latest.current;
     const live = list.filter((p) => selectedIds.has(p.id)).map((p) => p.id);
     if (!onExportSelected || !selectionEligibleNow() || live.length === 0) {
-      toast("Nothing is selected, so nothing was exported.");
+      toast(t("toast.export.nothingSelected"));
       return;
     }
     if (!sameIds(live, ids)) {
-      toast("The selection changed, so nothing was exported. Choose Export again.");
+      toast(t("toast.export.selectionChanged"));
       return;
     }
     onExportSelected();

@@ -1,6 +1,6 @@
 # 24. Remove Without the Static (plan)
 
-[← Time Machine (plan)](23-Time-Machine-Plan.md) · [Contents](README.md)
+[← Time Machine (plan)](23-Time-Machine-Plan.md) · [Contents](README.md) · [Localization (plan) →](25-Localization-Plan.md)
 
 > **Status: planned, not started** (2026-12-18). A task for a Claude Code cloud
 > session. The fix lands on the branch this page arrived on,
@@ -269,4 +269,4 @@ fn removing_the_background_leaves_white() {
 }
 ```
 
-[← Time Machine (plan)](23-Time-Machine-Plan.md) · [Contents](README.md)
+[← Time Machine (plan)](23-Time-Machine-Plan.md) · [Contents](README.md) · [Localization (plan) →](25-Localization-Plan.md)

@@ -26,7 +26,8 @@ import { ControlRow } from "@/components/ui/control-row";
 import { SelectField } from "@/components/ui/select-field";
 import { NumberField, TextField } from "@/components/ui/number-field";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
-import { CAMERA_INFO_LABEL, cameraInfoOf } from "@/lib/exif/cameraInfo";
+import { cameraInfoOf, type CameraInfo } from "@/lib/exif/cameraInfo";
+import { useT, type MessageKey } from "@/lib/i18n";
 import { PANEL_DIVIDER } from "@/lib/styles";
 import { usePreferences } from "@/lib/preferences";
 import {
@@ -47,10 +48,10 @@ import { useToolStore } from "@/stores/useToolStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 
 const FIT_OPTIONS = [
-  { id: "exact", label: "Exact" },
-  { id: "long", label: "Long edge" },
-  { id: "width", label: "Width" },
-  { id: "keep", label: "Keep" },
+  { id: "exact", label: "recipe.fit.exact" },
+  { id: "long", label: "recipe.fit.long" },
+  { id: "width", label: "recipe.fit.width" },
+  { id: "keep", label: "recipe.fit.keep" },
 ] as const;
 type Fit = (typeof FIT_OPTIONS)[number]["id"];
 
@@ -60,6 +61,12 @@ const FORMAT_OPTIONS = [
   { id: "webp", label: "WebP" },
   { id: "avif", label: "AVIF" },
 ] as const satisfies readonly { id: ExportFormat; label: string }[];
+
+const CAMERA_INFO = {
+  keep: "camera.keep",
+  location: "camera.location",
+  all: "camera.all",
+} as const satisfies Record<CameraInfo, MessageKey>;
 
 const isBuiltIn = (r: ExportRecipe) => r.id.startsWith("builtin:");
 
@@ -79,6 +86,7 @@ export function ZipRecipePicker({
   /** The photos in the ZIP; every photo without it. */
   zipPhotos?: PhotoEntry[];
 }) {
+  const t = useT();
   const [prefs, applyPrefs] = usePreferences();
   const recipeId = useZipRecipeStore((s) => s.recipeId);
   const setRecipeId = useZipRecipeStore((s) => s.setRecipeId);
@@ -204,7 +212,7 @@ export function ZipRecipePicker({
   return (
     <div className="space-y-2">
       <label htmlFor={selectId} className="block text-xs font-semibold text-text-muted">
-        Recipe
+        {t("recipe.label")}
       </label>
       {/* The menu takes three quarters of the row and Save the last quarter
           (Chris, 11-23-2026). Delete sits inside the menu's share, beside it,
@@ -218,9 +226,9 @@ export function ZipRecipePicker({
             onChange={(e) => setRecipeId(e.target.value || null)}
           >
             <option value="">
-              {scope === "all" ? "Custom — the format below, each at its size" : "Custom — the format below, at its size"}
+              {scope === "all" ? t("recipe.custom.all") : t("recipe.custom.one")}
             </option>
-            <optgroup label="Built in">
+            <optgroup label={t("recipe.group.builtIn")}>
               {BUILT_IN_RECIPES.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.name}
@@ -228,7 +236,7 @@ export function ZipRecipePicker({
               ))}
             </optgroup>
             {saved.length > 0 && (
-              <optgroup label="Saved">
+              <optgroup label={t("recipe.group.saved")}>
                 {saved.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.name}
@@ -241,22 +249,22 @@ export function ZipRecipePicker({
           {recipe && (
             <Button
               size="default"
-              title={isBuiltIn(recipe) ? `Edit a copy of "${recipe.name}"` : `Edit the recipe "${recipe.name}"`}
+              title={t(isBuiltIn(recipe) ? "recipe.edit.tooltip.copy" : "recipe.edit.tooltip", { name: recipe.name })}
               onClick={() => openEdit(recipe)}
               disabled={isBuiltIn(recipe) && saved.length >= MAX_SAVED_RECIPES}
             >
               <Pencil className="h-3.5 w-3.5" />
-              <span className="sr-only">Edit recipe</span>
+              <span className="sr-only">{t("recipe.edit")}</span>
             </Button>
           )}
           {recipe && !isBuiltIn(recipe) && (
             <Button
               size="default"
-              title={`Delete the recipe "${recipe.name}"`}
+              title={t("recipe.delete.tooltip", { name: recipe.name })}
               onClick={() => remove(recipe.id)}
             >
               <Trash2 className="h-3.5 w-3.5" />
-              <span className="sr-only">Delete recipe</span>
+              <span className="sr-only">{t("recipe.delete")}</span>
             </Button>
           )}
         </div>
@@ -268,10 +276,10 @@ export function ZipRecipePicker({
             className="flex-1"
             onClick={openNew}
             disabled={saved.length >= MAX_SAVED_RECIPES}
-            title="Save the current format, size and name as a recipe"
+            title={t("recipe.save.tooltip")}
           >
             <Save className="h-3.5 w-3.5" />
-            Save recipe
+            {t("recipe.save")}
           </Button>
         )}
       </div>
@@ -279,22 +287,22 @@ export function ZipRecipePicker({
       {/* What you will get, in plain rows: the term on the left, its value
           pushed to the right (Chris, 11-24-2026). */}
       <dl
-        aria-label={scope === "all" ? "Batch settings" : "Image settings"}
+        aria-label={scope === "all" ? t("recipe.settings.batch") : t("recipe.settings.image")}
         title={recipe ? describeRecipe(recipe) : undefined}
         className={`${PANEL_DIVIDER} grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-2xs`}
       >
         {[
-          ...(changes ?? [{ term: "Size", value: "Original size", changed: false }]),
+          ...(changes ?? [{ term: t("recipe.size"), value: t("recipe.size.original"), changed: false }]),
           ...(scope === "all"
             ? [
                 {
-                  term: "Naming",
-                  value: recipe && recipe.pattern !== "{name}" ? recipe.pattern : "Original file names",
+                  term: t("recipe.naming"),
+                  value: recipe && recipe.pattern !== "{name}" ? recipe.pattern : t("recipe.naming.original"),
                   changed: false,
                 },
               ]
             : []),
-          { term: "Camera info", value: CAMERA_INFO_LABEL[recipe?.cameraInfo ?? cameraInfoOf(prefs)], changed: false },
+          { term: t("recipe.cameraInfo"), value: t(CAMERA_INFO[recipe?.cameraInfo ?? cameraInfoOf(prefs)]), changed: false },
         ].map(({ term, value, changed }) => (
           <div key={term} className="contents">
             <dt className="text-theme-muted-foreground">{term}</dt>
@@ -307,23 +315,23 @@ export function ZipRecipePicker({
       {recipe && (
         <p className="text-2xs text-theme-muted-foreground">
           {recipe.size.fit === "exact"
-            ? "The gallery is not changed."
-            : "Keeps each photo's shape — for a set shape, crop with Crop first. The gallery is not changed."}
+            ? t("recipe.note.exact")
+            : t("recipe.note.keepsShape")}
         </p>
       )}
 
       {saving && (
         <form
           ref={formRef}
-          aria-label={inPlace ? "Edit recipe" : "New recipe"}
+          aria-label={inPlace ? t("recipe.edit") : t("recipe.form.new")}
           className="space-y-2 rounded-md border border-border p-2"
           onSubmit={(e) => {
             e.preventDefault();
             save();
           }}
         >
-          <TextField label="Recipe name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Blog 1200" />
-          <ControlRow label="Recipe format">
+          <TextField label={t("recipe.form.name")} value={name} onChange={(e) => setName(e.target.value)} placeholder={t("recipe.form.name.placeholder")} />
+          <ControlRow label={t("recipe.form.format")}>
             {({ labelId }) => (
               <ToolButtonGroup
                 aria-labelledby={labelId}
@@ -334,11 +342,11 @@ export function ZipRecipePicker({
               />
             )}
           </ControlRow>
-          <ControlRow label="Size">
+          <ControlRow label={t("recipe.size")}>
             {({ labelId }) => (
               <ToolButtonGroup
                 aria-labelledby={labelId}
-                options={FIT_OPTIONS}
+                options={FIT_OPTIONS.map((o) => ({ id: o.id, label: t(o.label) }))}
                 value={fit}
                 onChange={setFit}
                 columns={4}
@@ -348,7 +356,7 @@ export function ZipRecipePicker({
           {fit !== "keep" && (
             <div className="flex gap-2">
               <NumberField
-                label={fit === "exact" ? "Width (px)" : "Size (px)"}
+                label={fit === "exact" ? t("recipe.form.widthPx") : t("recipe.form.sizePx")}
                 min={1}
                 max={MAX_RECIPE_PX}
                 value={w}
@@ -356,7 +364,7 @@ export function ZipRecipePicker({
               />
               {fit === "exact" && (
                 <NumberField
-                  label="Height (px)"
+                  label={t("recipe.form.heightPx")}
                   min={1}
                   max={MAX_RECIPE_PX}
                   value={h}
@@ -366,11 +374,18 @@ export function ZipRecipePicker({
             </div>
           )}
           <div className="flex gap-2">
-            <NumberField label="Quality" min={1} max={100} value={q} onChange={(e) => setQ(Number(e.target.value))} />
-            <TextField label="Name pattern" value={pattern} onChange={(e) => setPattern(e.target.value)} />
+            <NumberField label={t("recipe.form.quality")} min={1} max={100} value={q} onChange={(e) => setQ(Number(e.target.value))} />
+            <TextField label={t("recipe.form.pattern")} value={pattern} onChange={(e) => setPattern(e.target.value)} />
           </div>
           <p className="text-2xs text-theme-muted-foreground">
-            {`Saves with Camera info ${CAMERA_INFO_LABEL[formCameraInfo]}. Only these settings are saved — no image. Name tokens: ${NAME_TOKENS.map((t) => t.token).join(" ")}. {width}, {height} and {ext} are the exported file's.`}
+            {t("recipe.form.note", {
+              choice: t(CAMERA_INFO[formCameraInfo]),
+              tokens: NAME_TOKENS.map((n) => n.token).join(" "),
+              // Tokens to type, shown as they are.
+              width: "{width}",
+              height: "{height}",
+              ext: "{ext}",
+            })}
           </p>
           <div className="flex justify-end gap-2">
             <Button
@@ -381,10 +396,10 @@ export function ZipRecipePicker({
                 setEditing(null);
               }}
             >
-              Cancel
+              {t("dialog.cancel")}
             </Button>
             <Button size="default" type="submit" disabled={!canSave}>
-              {inPlace ? "Update recipe" : "Save recipe"}
+              {inPlace ? t("recipe.form.update") : t("recipe.save")}
             </Button>
           </div>
         </form>

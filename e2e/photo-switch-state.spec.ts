@@ -102,6 +102,9 @@ async function setup(page: Page) {
   await input.waitFor({ state: "attached" });
   await input.setInputFiles(FIXTURES);
   await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 30_000 });
+  // The canvas is on screen, empty, for up to 2.4 s before A is painted on a
+  // loaded machine; `settled` alone took that empty canvas for A (12-23).
+  await expect.poll(async () => (await print(page))?.rgb.some((v) => v > 0), { timeout: 30_000 }).toBe(true);
   const a0 = await settled(page);
   await key(page, "PageDown");
   const b0 = await settled(page);

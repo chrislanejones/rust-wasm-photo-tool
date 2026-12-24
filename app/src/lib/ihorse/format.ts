@@ -25,6 +25,7 @@
 // checks every number before any of it reaches the engine, and refuses a file
 // a newer Image Horse wrote in a way this one cannot read.
 import type { PersistedAnnotation, PersistedShape } from "@/lib/editPersistence";
+import { t } from "@/lib/i18n";
 
 export const IHORSE_MIMETYPE = "application/vnd.imagehorse.project";
 export const IHORSE_EXTENSION = ".ihorse";
@@ -245,10 +246,9 @@ export function projectPrivacyNotes(m: Pick<IhorseManifest, "layers">): string[]
   const hidden = m.layers.filter((l) => !l.visible).length;
   const masked = m.layers.filter((l) => l.mask).length;
   const faint = m.layers.filter((l) => l.visible && l.opacity === 0).length;
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-  if (hidden) notes.push(`${plural(hidden, "hidden layer", "hidden layers")}`);
-  if (faint) notes.push(`${plural(faint, "layer at 0% opacity", "layers at 0% opacity")}`);
-  if (masked) notes.push(`${plural(masked, "mask", "masks")} (what a mask hides is still in the file)`);
+  if (hidden) notes.push(t("toast.project.privacy.hidden", { count: hidden }));
+  if (faint) notes.push(t("toast.project.privacy.faint", { count: faint }));
+  if (masked) notes.push(t("toast.project.privacy.masks", { count: masked }));
   return notes;
 }
 

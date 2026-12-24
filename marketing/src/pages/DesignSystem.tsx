@@ -155,9 +155,9 @@ const REVIEW_SPECIMENS: {
   picker?: number;
 }[] = [
   { tab: "1000×640 · dark", theme: "dark", sections: [["History 11", 123, 2], ["Reselect 6", 117, 2], ["Layers 5", 174, 2]] },
-  { tab: "1440×1200 · light", theme: "light", sections: [["History 11", 483, 11], ["Reselect 6", 292, 6], ["Layers 5", 310, 5]] },
+  { tab: "1440×1200 · light", theme: "light", sections: [["History 11", 362, 8], ["Reselect 6", 362, 6], ["Layers 5", 361, 5]] },
   { tab: "1000×640 · light", theme: "light", sections: [["History 11", 123, 2], ["Reselect 6", 117, 2], ["Layers 5", 174, 2]] },
-  { tab: "1440×1200 · dark", theme: "dark", sections: [["History 11", 483, 11], ["Reselect 6", 292, 6], ["Layers 5", 310, 5]] },
+  { tab: "1440×1200 · dark", theme: "dark", sections: [["History 11", 362, 8], ["Reselect 6", 362, 6], ["Layers 5", 361, 5]] },
   // The 1000×640 dock with a chooser adding a third section: 116 px is left,
   // so it is the compact row.
   { tab: "Adding · light", theme: "light", sections: [["History 11", 123, 2], ["Layers 5", 174, 2]], picker: 116 },
@@ -526,7 +526,7 @@ function EditorTab() {
         />
       </Section>
 
-      <Section n={++n} kicker="The review panel" title="Room by what is in it" intro="Every open section keeps a floor it can be used at, and the rest of the height goes where the rows are. Drawn from the shortest dock (1000×640) and a tall window (1440×1200), with 11 steps, 6 objects and 5 layers, and a chooser adding a third section. A resize changes layout only: the same sections open, the same layer selected, focus and the histogram's channel kept.">
+      <Section n={++n} kicker="The review panel" title="Equal shares of the panel" intro="The open sections fill the panel in equal shares, and each keeps a floor it can be used at. Drawn from the shortest dock (1000×640) and a tall window (1440×1200), with 11 steps, 6 objects and 5 layers, and a chooser adding a third section. A resize changes layout only: the same sections open, the same layer selected, focus and the histogram's channel kept.">
         <div className="dt-gal dt-rev">
           {REVIEW_SPECIMENS.map((r) => {
             const t = r.theme === "dark" ? DARK : LIGHT;
@@ -579,10 +579,10 @@ function EditorTab() {
         <Rules
           rows={[
             ["Floors", "Each open section keeps its head and about two readable rows. The selected layer counts as one, with its opacity. The histogram keeps 9rem, and Combine its mode strip, readout and a row."],
-            ["Then demand", "What is left is shared equally, but no section takes more than its rows need. A long History cannot starve Layers, and a short list hands its slack on."],
-            ["Empty", "An empty or locked section is its head and one line, and gives the rest away."],
+            ["Equal shares", "The open sections fill the panel evenly: one takes all of it, two take halves, three take thirds. A long list scrolls inside its share, and there is no empty band at the bottom."],
+            ["Empty", "An empty or locked section shows its head and one line, and keeps its share."],
             ["Short", "If the floors do not fit, the panel body scrolls. No section is closed or squeezed to nothing by a resize. History, Layers and Reselect fit at their floors in the shortest dock."],
-            ["Sections", "The panel starts empty. Add section opens a chooser in the next slot; sections stack in the order added, and each closes from the × in its head. At most three: at the cap Add section is disabled and says why, and nothing is closed to make room."],
+            ["Sections", "The panel opens with the sections chosen in Settings, General: History, Reselect and Layers until changed. Add section opens a chooser in the next slot; sections stack in the order added, and each closes from the × in its head. At most three: at the cap Add section is disabled and says why, and nothing is closed to make room."],
             ["Chooser", "It takes the room the sections leave and picks its shape from its own box: three labeled tiles over two from 184 px tall, one row of five icons with the focused name under it below that, a labeled list under 232 px wide. Open sections are checked and disabled. Escape or its × cancels it."],
             ["Buttons", "Add section and the choices are the Tools tiles: the same idle surface, hover halo, press and icon pop. An open section wears the selected tile, its border all the way round, with a check. Never an underline or a bar beneath."],
           ]}

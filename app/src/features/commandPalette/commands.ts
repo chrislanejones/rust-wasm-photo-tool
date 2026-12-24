@@ -42,6 +42,7 @@ import {
   Sun,
 } from "lucide-react";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 import type { ThemeChoice } from "@/lib/preferences";
 import type { ToolGroupId } from "@/features/tools/toolGroups";
 import type { SettingsTab } from "@/components/SubscriptionButton";
@@ -118,9 +119,9 @@ async function copyRouteLink(): Promise<void> {
   const url = currentRouteUrl();
   try {
     await navigator.clipboard.writeText(url);
-    toast.success("Link copied", { description: currentRouteLabel() });
+    toast.success(t("toast.link.copied"), { description: currentRouteLabel() });
   } catch {
-    toast.info(url, { description: "Copy this link — clipboard access was blocked" });
+    toast.info(url, { description: t("toast.link.copyBlocked") });
   }
 }
 

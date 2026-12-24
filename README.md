@@ -133,17 +133,16 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.10 — 2026-12-22
+### v10.11 — 2026-12-23
 
-**The Review panel is made of the sections you add, up to three, each closed with its own ×, and every tool has a new icon.**
+**Review opens with the sections you choose in Settings, History, Reselect and Layers to start, and they fill the panel.**
 
-Review used to open with five fixed toggles. It now starts empty: Add
-section opens a chooser of History, Reselect, Layers, Histogram and Combine,
-shaped to the room it has, and each open section closes from the × in its
-head. At most three are open, and nothing is pushed out to make room. All 48
-tool and sub-tool icons come from the new icon set. The Time Machine branch
-list works from the keyboard and a screen reader, and the Layers, Guides and
-Recent Colors lists pass axe in light and dark.
+Settings › General › Review holds the default: five badges on top and a field
+below. Drag up to three in, put them in order, and take one out with its ×.
+The arrow keys, Enter and Delete do the same. What you add or close in the
+panel still lasts for the session only. The open sections share the panel's
+height evenly, all of it, halves or thirds, so there is no empty band at the
+bottom.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

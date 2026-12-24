@@ -19,6 +19,7 @@ import {
   type ActiveFormat,
 } from "@/lib/plugins";
 import { useActivePluginFormats } from "@/hooks/usePlugins";
+import { useT } from "@/lib/i18n";
 import { navigateTo } from "@/features/routing";
 import type { AddPhotosResult } from "@/lib/addPhotosResult";
 
@@ -57,6 +58,7 @@ export function ExportPane({
   imageName,
   onAddPhotos,
 }: OpenRasterControls) {
+  const t = useT();
   const [busy, setBusy] = useState<
     "export" | "import" | "save-project" | "open-project" | "sample" | "psd-import" | "psd-export" | null
   >(null);
@@ -94,14 +96,14 @@ export function ExportPane({
       );
       flushToCanvas();
       syncState();
-      toast.success(`Imported ${format.extension} as a new photo`, {
-        description: [`Restored ${layers} layer${layers === 1 ? "" : "s"}.`, ...notes].join(" "),
+      toast.success(t("account.export.plugin.imported", { extension: format.extension }), {
+        description: [t("account.export.plugin.restored", { count: layers }), ...notes].join(" "),
         duration: notes.length ? 10000 : undefined,
       });
     } catch (err) {
       console.error(`Import ${format.extension} failed:`, err);
       toast.error(
-        err instanceof Error ? err.message : `Couldn't import that ${format.extension} file.`,
+        err instanceof Error ? err.message : t("account.export.plugin.failed", { extension: format.extension }),
       );
     } finally {
       setPluginBusy(null);
@@ -134,7 +136,7 @@ export function ExportPane({
           syncState();
           return opened.layers;
         },
-        { saved: true, timeoutMs: 120_000, timeoutMessage: "Opening timed out. A pending open may still finish." },
+        { saved: true, timeoutMs: 120_000, timeoutMessage: t("account.export.project.timedOut") },
       );
       if (result.status === "done") setProjectLayers(result.value);
       if (result.status === "failed") console.error("Open .ihorse failed:", result.error);
@@ -155,7 +157,7 @@ export function ExportPane({
       await handleOpenProject(file);
     } catch (err) {
       console.error("Open sample project failed:", err);
-      toast.error("Couldn't load the sample project.");
+      toast.error(t("account.export.project.sampleFailed"));
       setBusy(null);
     }
   };
@@ -208,7 +210,7 @@ export function ExportPane({
           if (r.notes.length) toast.info(r.notes.join(" "), { duration: 10000 });
           return r.layers;
         },
-        { saved: true, timeoutMs: 120_000, timeoutMessage: "Importing timed out. A pending import may still finish." },
+        { saved: true, timeoutMs: 120_000, timeoutMessage: t("account.export.import.timedOut") },
       );
       if (result.status === "done") setOraLayers(result.value);
       if (result.status === "failed") console.error("Import .ora failed:", result.error);
@@ -221,37 +223,33 @@ export function ExportPane({
     <div className="space-y-6">
       {/* Image Horse Project (.ihorse) — the native format, ADR-117 */}
       <div className="space-y-3">
-        <PaneHeading title="Image Horse Project (.ihorse)">
-          Save your layers, masks, text and shapes so you can continue editing
-          on another device. Hidden layers and anything a mask hides are saved
-          too, so anyone you send the file to can see them.
-        </PaneHeading>
+        <PaneHeading title={t("account.export.project.title")}>{t("account.export.project.body")}</PaneHeading>
         <div className="grid grid-cols-2 gap-2">
           <Button size="large" disabled={anyBusy} onClick={() => void handleSaveProject()}>
             {busy === "save-project" ? <Spinner size={16} /> : <Save />}
-            {busy === "save-project" ? "Saving…" : "Save project"}
+            {t(busy === "save-project" ? "account.export.project.saving" : "account.export.project.save")}
           </Button>
           <Button size="large" disabled={anyBusy} onClick={() => projectInputRef.current?.click()}>
             {busy === "open-project" ? <Spinner size={16} /> : <FolderOpen />}
-            {busy === "open-project" ? "Opening…" : "Open project"}
+            {t(busy === "open-project" ? "account.export.project.opening" : "account.export.project.open")}
           </Button>
         </div>
         <Button variant="ghost" disabled={anyBusy} onClick={() => void handleOpenSample()} className="w-full">
           {busy === "sample" ? <Spinner size={16} /> : <Sparkles />}
-          {busy === "sample" ? "Loading…" : "Explore a sample project"}
+          {t(busy === "sample" ? "account.export.project.sampleLoading" : "account.export.project.sample")}
         </Button>
         <AsyncStatus
           state={projectOpen.state}
           error={
             projectOpen.error &&
-            `Couldn't open that project. ${
-              isSuperseded(projectOpen.error) ? "Another photo was loading at the same time." : projectOpen.error
-            }`
+            (isSuperseded(projectOpen.error)
+              ? t("account.export.project.failedBusy")
+              : t("account.export.project.failed", { reason: projectOpen.error }))
           }
-          processingLabel="Opening…"
-          savedLabel={`Opened as a new photo · ${projectLayers} layer${projectLayers === 1 ? "" : "s"}`}
+          processingLabel={t("account.export.project.opening")}
+          savedLabel={t("account.export.project.opened", { count: projectLayers })}
           action={{
-            label: "Try again",
+            label: t("account.export.retry"),
             onClick: () => {
               if (lastProjectFile.current) void handleOpenProject(lastProjectFile.current);
             },
@@ -272,10 +270,7 @@ export function ExportPane({
 
       {/* Import */}
       <div className="space-y-3 pt-4 border-t border-theme-sidebar-border">
-        <PaneHeading title="Import">
-          Open an OpenRaster (.ora) project as a new photo, with its full
-          layer stack restored. Your currently open photo is untouched.
-        </PaneHeading>
+        <PaneHeading title={t("account.export.import.title")}>{t("account.export.import.body")}</PaneHeading>
         <Button
           size="large"
           disabled={anyBusy}
@@ -283,7 +278,7 @@ export function ExportPane({
           className="w-full"
         >
           {busy === "import" ? <Spinner size={16} /> : <Upload />}
-          {busy === "import" ? "Importing…" : "Import .ora"}
+          {busy === "import" ? t("account.export.importing") : t("account.export.importFormat", { extension: ".ora" })}
         </Button>
         <AsyncStatus
           state={oraImport.state}
@@ -291,14 +286,14 @@ export function ExportPane({
           // to a person; say what happened instead.
           error={
             oraImport.error &&
-            `Couldn't import that .ora file. ${
-              isSuperseded(oraImport.error) ? "Another photo was loading at the same time." : oraImport.error
-            }`
+            (isSuperseded(oraImport.error)
+              ? t("account.export.import.failedBusy")
+              : t("account.export.import.failed", { reason: oraImport.error }))
           }
-          processingLabel="Importing…"
-          savedLabel={`Imported as a new photo · ${oraLayers} layer${oraLayers === 1 ? "" : "s"}`}
+          processingLabel={t("account.export.importing")}
+          savedLabel={t("account.export.import.done", { count: oraLayers })}
           action={{
-            label: "Try again",
+            label: t("account.export.retry"),
             onClick: () => {
               if (lastOraFile.current) void handleImportFile(lastOraFile.current);
             },
@@ -319,12 +314,7 @@ export function ExportPane({
 
       {/* Export */}
       <div className="space-y-3 pt-4 border-t border-theme-sidebar-border">
-        <PaneHeading title="Export">
-          Export the full project — every layer, with its mask and Color
-          Overlay — to OpenRaster (.ora), an open, layered format that opens in
-          Krita, GIMP, and other editors. Text and shapes become pixels in the
-          file and stay editable here.
-        </PaneHeading>
+        <PaneHeading title={t("account.export.export.title")}>{t("account.export.export.body")}</PaneHeading>
         <Button
           size="large"
           disabled={anyBusy}
@@ -332,25 +322,25 @@ export function ExportPane({
           className="w-full"
         >
           {busy === "export" ? <Spinner size={16} /> : <Package />}
-          {busy === "export" ? "Exporting…" : "Export as .ora"}
+          {busy === "export" ? t("account.export.exporting") : t("account.export.exportFormat", { extension: ".ora" })}
         </Button>
       </div>
 
       {/* Photoshop (.psd), built in */}
       <div className="space-y-3 pt-4 border-t border-theme-sidebar-border">
-        <PaneHeading title="Photoshop (.psd)">
-          Open a PSD as a new photo with its layers, or export every layer as a
-          PSD. Groups, masks and blend modes come in flattened to plain layers,
-          and live text and shapes are exported as pixels.
-        </PaneHeading>
+        <PaneHeading title="Photoshop (.psd)">{t("account.export.psd.body")}</PaneHeading>
         <div className="grid grid-cols-2 gap-2">
           <Button size="large" disabled={anyBusy} onClick={() => psdInputRef.current?.click()}>
             {busy === "psd-import" ? <Spinner size={16} /> : <Upload />}
-            {busy === "psd-import" ? "Importing…" : "Import .psd"}
+            {busy === "psd-import"
+              ? t("account.export.importing")
+              : t("account.export.importFormat", { extension: ".psd" })}
           </Button>
           <Button size="large" disabled={anyBusy} onClick={() => void handlePsdExport()}>
             {busy === "psd-export" ? <Spinner size={16} /> : <Package />}
-            {busy === "psd-export" ? "Exporting…" : "Export as .psd"}
+            {busy === "psd-export"
+              ? t("account.export.exporting")
+              : t("account.export.exportFormat", { extension: ".psd" })}
           </Button>
         </div>
         <input
@@ -358,7 +348,7 @@ export function ExportPane({
           type="file"
           accept={PSD_ACCEPT}
           className="hidden"
-          aria-label="Import .psd file"
+          aria-label={t("account.export.psd.file")}
           onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = ""; // allow re-selecting the same file next time
@@ -370,13 +360,10 @@ export function ExportPane({
       {/* Plugin formats — one Import / Export pair per active format plugin. */}
       {pluginFormats.length === 0 ? (
         <div className="space-y-2 pt-4 border-t border-theme-sidebar-border">
-          <PaneHeading title="More formats">
-            Other layered formats come as plugins. Add one in Settings → Plugins
-            and its Import and Export buttons appear here.
-          </PaneHeading>
+          <PaneHeading title={t("account.export.more.title")}>{t("account.export.more.body")}</PaneHeading>
           <Button onClick={() => navigateTo({ kind: "settings", tab: "plugins" })}>
             <Puzzle />
-            Open Plugins
+            {t("account.export.more.open")}
           </Button>
         </div>
       ) : (
@@ -390,9 +377,8 @@ export function ExportPane({
                 key={format.id}
                 className="space-y-3 pt-4 border-t border-theme-sidebar-border"
               >
-                <PaneHeading title={`${format.label} (${plugin.name} plugin)`}>
-                  {format.describe} Open one as a new photo with its layers, or
-                  export the full project — every layer — as {format.extension}.
+                <PaneHeading title={t("account.export.plugin.title", { format: format.label, plugin: plugin.name })}>
+                  {t("account.export.plugin.body", { description: format.describe, extension: format.extension })}
                 </PaneHeading>
                 <div className="grid grid-cols-2 gap-2">
                   <Button
@@ -407,7 +393,9 @@ export function ExportPane({
                     }}
                   >
                     {importing ? <Spinner size={16} /> : <Upload />}
-                    {importing ? "Importing…" : `Import ${format.extension}`}
+                    {importing
+                      ? t("account.export.importing")
+                      : t("account.export.importFormat", { extension: format.extension })}
                   </Button>
                   <Button
                     size="large"
@@ -415,7 +403,9 @@ export function ExportPane({
                     onClick={() => void handlePluginExport(active)}
                   >
                     {exporting ? <Spinner size={16} /> : <Package />}
-                    {exporting ? "Exporting…" : `Export as ${format.extension}`}
+                    {exporting
+                      ? t("account.export.exporting")
+                      : t("account.export.exportFormat", { extension: format.extension })}
                   </Button>
                 </div>
               </div>

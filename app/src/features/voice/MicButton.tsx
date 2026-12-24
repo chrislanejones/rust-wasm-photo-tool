@@ -9,6 +9,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import type { PressHandlers, ToggleGroupItem } from "@/components/ui/toggle-button-group";
 import type { ButtonHint } from "@/components/ui/tooltip";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 import { betaName } from "@/components/ui/beta-badge";
 import { pressVoice, releaseVoice, toggleVoice, useVoiceStore } from "./voiceStore";
 
@@ -98,8 +99,8 @@ function useVoiceControl(): VoiceControl | null {
         const toggle = useVoiceStore.getState().toggle;
         if (toggle) toggle();
         else
-          toast.info("Voice commands aren't supported in this browser", {
-            description: "Try Chrome, Edge or Safari.",
+          toast.info(t("toast.voice.unsupported"), {
+            description: t("toast.voice.unsupported.body"),
           });
       },
       tooltip: { label: "Voice commands aren't supported in this browser — click to type one" },

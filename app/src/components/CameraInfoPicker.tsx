@@ -15,33 +15,29 @@ import { Eraser, MapPinOff, Tag } from "lucide-react";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { ControlRow } from "@/components/ui/control-row";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
-import {
-  CAMERA_INFO_LABEL,
-  cameraInfoOf,
-  prefsForCameraInfo,
-  type CameraInfo,
-} from "@/lib/exif/cameraInfo";
+import { cameraInfoOf, prefsForCameraInfo, type CameraInfo } from "@/lib/exif/cameraInfo";
+import { useT, type MessageKey } from "@/lib/i18n";
 import { usePreferences } from "@/lib/preferences";
 
 const OPTIONS = [
-  { id: "keep", label: CAMERA_INFO_LABEL.keep, icon: Tag, title: "Keep the date, camera and location the photo was taken with" },
-  { id: "location", label: CAMERA_INFO_LABEL.location, icon: MapPinOff, title: "Remove where the photo was taken; keep the date and camera" },
-  { id: "all", label: CAMERA_INFO_LABEL.all, icon: Eraser, title: "Remove the date, camera and location" },
+  { id: "keep", label: "camera.keep", icon: Tag, title: "camera.keep.tooltip" },
+  { id: "location", label: "camera.location", icon: MapPinOff, title: "camera.location.tooltip" },
+  { id: "all", label: "camera.all", icon: Eraser, title: "camera.all.tooltip" },
 ] as const;
 
 /** The drop-down's summary: the choice said in full, since out of the row its
  *  short label ("Keep all") would not say keep all OF WHAT. */
-const SUMMARY: Record<CameraInfo, string> = {
-  keep: "Keep All Metadata",
-  location: "Remove Location Metadata",
-  all: "Remove All Metadata",
-};
+const SUMMARY = {
+  keep: "camera.keep.summary",
+  location: "camera.location.summary",
+  all: "camera.all.summary",
+} as const satisfies Record<CameraInfo, MessageKey>;
 
-const SAYS: Record<CameraInfo, string> = {
-  keep: "JPEG and WebP files keep the date, camera and location.",
-  location: "No location. The date and camera stay.",
-  all: "No date, camera or location.",
-};
+const SAYS = {
+  keep: "camera.keep.body",
+  location: "camera.location.body",
+  all: "camera.all.body",
+} as const satisfies Record<CameraInfo, MessageKey>;
 
 export function CameraInfoPicker({
   recipeChoice,
@@ -52,10 +48,11 @@ export function CameraInfoPicker({
    *  "Privacy & Metadata" section, shut until opened. */
   variant?: "row" | "dropdown";
 }) {
+  const t = useT();
   const [prefs, applyPrefs] = usePreferences();
   const value = recipeChoice ?? cameraInfoOf(prefs);
   const row = (
-    <ControlRow label="Camera Info" variant={variant === "dropdown" ? "section" : "row"}>
+    <ControlRow label={t("camera.label")} variant={variant === "dropdown" ? "section" : "row"}>
       {({ labelId }) => (
         <div className="space-y-1">
           <ToolButtonGroup<CameraInfo>
@@ -64,10 +61,10 @@ export function CameraInfoPicker({
             value={value}
             disabled={recipeChoice !== undefined}
             onChange={(c) => applyPrefs({ ...prefs, ...prefsForCameraInfo(c, prefs.exifStripMode) })}
-            options={OPTIONS}
+            options={OPTIONS.map((o) => ({ ...o, label: t(o.label), title: t(o.title) }))}
           />
           <p data-testid="camera-info-says" className="text-2xs text-theme-muted-foreground">
-            {recipeChoice !== undefined ? `Saved with the recipe. ${SAYS[value]}` : SAYS[value]}
+            {recipeChoice !== undefined ? t("camera.fromRecipe", { body: t(SAYS[value]) }) : t(SAYS[value])}
           </p>
         </div>
       )}
@@ -75,7 +72,7 @@ export function CameraInfoPicker({
   );
   if (variant === "row") return row;
   return (
-    <CollapsibleSection label="Privacy & Metadata" summary={SUMMARY[value]}>
+    <CollapsibleSection label={t("camera.section")} summary={t(SUMMARY[value])}>
       {row}
     </CollapsibleSection>
   );

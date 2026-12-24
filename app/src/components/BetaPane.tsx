@@ -15,8 +15,10 @@ import { BetaBadge } from "@/components/ui/beta-badge";
 import { useUIStore } from "@/stores/useUIStore";
 import { Button } from "@/components/ui/button";
 import { PaneHeading } from "@/components/ui/pane-heading";
+import { RichText } from "@/components/ui/rich-text";
 import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
 import { toast } from "@/components/ui/sonner";
+import { useT } from "@/lib/i18n";
 import {
   BETA_FEATURES,
   betaInviteUrl,
@@ -37,6 +39,7 @@ function useBetaState(id: string): boolean {
 }
 
 function BetaRow({ feature }: { feature: BetaFeature }) {
+  const t = useT();
   const on = useBetaState(feature.id);
   const [copied, setCopied] = useState(false);
 
@@ -45,7 +48,7 @@ function BetaRow({ feature }: { feature: BetaFeature }) {
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      toast.success(`Invite link copied — it turns on ${feature.label}`);
+      toast.success(t("account.beta.invite.toast", { feature: feature.label }));
     } catch {
       toast.info(url);
     }
@@ -64,14 +67,14 @@ function BetaRow({ feature }: { feature: BetaFeature }) {
           {
             key: "on",
             icon: Beaker,
-            label: "On",
+            label: t("account.switch.on"),
             active: on,
             onToggle: () => setBetaOn(feature.id, true),
           },
           {
             key: "off",
             icon: Beaker,
-            label: "Off",
+            label: t("account.switch.off"),
             active: !on,
             onToggle: () => setBetaOn(feature.id, false),
           },
@@ -84,12 +87,12 @@ function BetaRow({ feature }: { feature: BetaFeature }) {
           but its self-test harness is attached at boot. */}
       <p className="flex items-center gap-1.5 pl-1 text-2xs text-text-muted">
         <RotateCw aria-hidden className="size-3 shrink-0" />
-        Reload the page after changing this — it is read when the app starts.
+        {t("account.beta.reload")}
       </p>
 
       <Button onClick={() => void copy()}>
         <Link2 aria-hidden />
-        {copied ? "Invite link copied" : "Copy invite link"}
+        {t(copied ? "account.beta.invite.copied" : "account.beta.invite.copy")}
       </Button>
     </section>
   );
@@ -99,39 +102,34 @@ function BetaRow({ feature }: { feature: BetaFeature }) {
  *  on by default (ADR-115) and has its own switch in Security, so this row
  *  says so and takes you there instead of copying the switch. */
 function VoiceBetaRow() {
+  const t = useT();
   const headingId = useId();
   return (
     <section data-testid="beta-voice" className="space-y-2 rounded-lg border border-border bg-bg-elevated p-3">
       <h3 id={headingId} className="flex items-center gap-2 text-sm font-semibold text-text-primary">
-        Voice commands
+        {t("account.beta.voice.title")}
         <BetaBadge />
       </h3>
       <p className="text-xs leading-relaxed text-text-muted">
-        Say a command, or type it. On by default; its switch, and where your
-        speech is turned into text, are in Security.
+        {t("account.beta.voice.body")}
       </p>
       <Button onClick={() => useUIStore.getState().setSettingsTab("security")}>
         <Mic aria-hidden />
-        Open Voice settings
+        {t("account.beta.voice.open")}
       </Button>
     </section>
   );
 }
 
 export function BetaPane() {
+  const t = useT();
   return (
     <div className="space-y-4">
-      <PaneHeading title="Beta features">
-        Unfinished work you can switch on for this device, before it is on for
-        everyone. Each one is off until you turn it on, and turning one on
-        changes nothing for anybody else — these choices are kept in this
-        browser and are never sent anywhere. Expect rough edges: a beta feature
-        can change or disappear between releases.
-      </PaneHeading>
+      <PaneHeading title={t("account.beta.title")}>{t("account.beta.body")}</PaneHeading>
 
       {BETA_FEATURES.length === 0 ? (
         <p className="text-xs text-text-muted">
-          Nothing in beta right now. When something is, it shows up here.
+          {t("account.beta.empty")}
         </p>
       ) : (
         BETA_FEATURES.map((f) => <BetaRow key={f.id} feature={f} />)
@@ -140,10 +138,10 @@ export function BetaPane() {
       <VoiceBetaRow />
 
       <p className="text-2xs leading-relaxed text-text-muted">
-        An invite link turns one feature on for whoever opens it, on the device
-        they open it with. Someone who wants out can use Off above, or open the
-        app with <code className="font-mono">?beta=none</code>, which clears all
-        of them.
+        <RichText
+          text={t("account.beta.note")}
+          tags={{ code: (code) => <code className="font-mono">{code}</code> }}
+        />
       </p>
     </div>
   );

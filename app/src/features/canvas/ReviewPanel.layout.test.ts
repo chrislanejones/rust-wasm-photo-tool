@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 //
-// ADAPTIVE REVIEW (12-19-2026). The body used to give every open section an
-// equal share; now each is a grid row with a floor and then a share by demand
-// (styles.css, the `--review-floor-*` tokens). jsdom does no layout, so this
+// REVIEW FILLS ITS HEIGHT (12-23-2026). Each open section is a grid row with a
+// floor and then an equal share of the panel (styles.css, the
+// `--review-floor-*` tokens). jsdom does no layout, so this
 // pins what the component decides — which rows exist, in which order, which
 // keep a floor and which are only as tall as their message — and that the
 // section rules hold with it: rows follow the order sections were added, at
 // most three, none is closed to make room, and a pending chooser comes last
-// and takes what is left. The geometry itself is a browser's job:
+// with a share of its own. The geometry itself is a browser's job:
 // e2e/review-adaptive.spec.ts.
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import * as React from "react";
@@ -94,7 +94,9 @@ const seed = (...sections: SectionKey[]): void =>
   useReviewLayoutStore.setState({ layout: { sections, picking: false } });
 const body = () => container.querySelector<HTMLElement>("[data-review-body]")!;
 const sections = () => [...container.querySelectorAll<HTMLElement>("section.review-section")].map((s) => s.dataset.section);
-const floor = (k: string) => `minmax(var(--review-floor-${k}), auto)`;
+/** An empty section: at least its head and message, and its share. */
+const MESSAGE = "minmax(min-content, 1fr)";
+const floor = (k: string) => `minmax(var(--review-floor-${k}), 1fr)`;
 
 beforeEach(() => {
   useReviewLayoutStore.setState({ layout: EMPTY_LAYOUT });
@@ -107,7 +109,7 @@ afterEach(() => {
   container.remove();
 });
 
-describe("Review sections share the body by demand", () => {
+describe("Review sections share the body evenly", () => {
   it("gives each open section one grid row, in the order added, every one with a floor", () => {
     render();
     add("History");
@@ -117,18 +119,18 @@ describe("Review sections share the body by demand", () => {
     expect(body().style.gridTemplateRows).toBe([floor("history"), floor("reselect"), floor("layers")].join(" "));
   });
 
-  it("gives an empty section only its own height, never a floor or a stretched share", () => {
+  it("gives an empty section a share too, with its message as the minimum", () => {
     seed("history", "reselect", "layers");
     render({ history: [], objects: [] });
-    expect(body().style.gridTemplateRows).toBe(["min-content", "min-content", floor("layers")].join(" "));
-    // Combine with no objects keeps its mode strip, at its own height too.
+    expect(body().style.gridTemplateRows).toBe([MESSAGE, MESSAGE, floor("layers")].join(" "));
+    // Combine with no objects keeps its mode strip.
     close("Reselect");
     add("Combine");
     expect(sections()).toEqual(["history", "layers", "combine"]);
-    expect(body().style.gridTemplateRows).toBe(["min-content", floor("layers"), "min-content"].join(" "));
+    expect(body().style.gridTemplateRows).toBe([MESSAGE, floor("layers"), MESSAGE].join(" "));
   });
 
-  it("puts a pending chooser last, at its floor and then whatever the sections leave", () => {
+  it("puts a pending chooser last, with a floor and a share like the others", () => {
     seed("history", "layers");
     render();
     act(() => container.querySelector<HTMLButtonElement>(".review-add")!.click());

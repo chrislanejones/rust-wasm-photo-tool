@@ -33,6 +33,7 @@ import { NumberField } from "@/components/ui/number-field";
 import { SizeSlider } from "@/components/ui/size-slider";
 import { ErrorNote } from "@/components/ui/status-note";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { getOriginal, putOriginal } from "@/lib/dexie/originalsAdapter";
 import { deleteReplacedOriginal } from "@/lib/originalRefs";
 import { collectExtraRoots } from "@/lib/extraRoots";
@@ -48,7 +49,7 @@ import {
   type ResizeFormat,
   underBytes,
 } from "@/lib/batchResize";
-import { batchOutcome } from "@/lib/batchOutcome";
+import { batchFailed, batchOutcome } from "@/lib/batchOutcome";
 import { fileSavings, fileSavingsText } from "@/lib/fileSavings";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useBatchResizeStore } from "@/stores/useBatchResizeStore";
@@ -347,17 +348,20 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
       const kept = out.filter((r) => r.status === "kept").length;
       if (cut) {
         setRan({ total: photos.length, stopped: true });
-        toast.warning(`Stopped after ${out.length} of ${photos.length} — ${resized} resized.`);
+        toast.warning(t("toast.batch.resizeStopped", { done: out.length, total: photos.length, count: resized }));
       } else {
-        const outcome = batchOutcome("Resized", resized, photos.length);
+        const outcome = batchOutcome("resize", resized, photos.length);
         (outcome.ok ? toast.success : toast.warning)(
-          kept > 0 ? `${outcome.text} — ${kept} kept, they would have grown` : outcome.text,
+          // A kept photo was not resized, so this is always the partial message.
+          kept > 0
+            ? t("toast.batch.resizeKept", { done: resized, total: photos.length, failed: photos.length - resized, count: kept })
+            : outcome.text,
         );
       }
     } catch (err) {
       console.error("Batch resize: fatal error", err);
       setErrorMsg("Something went wrong.");
-      toast.error("Couldn't resize the photos.");
+      toast.error(batchFailed("resize"));
     } finally {
       runningRef.current = false;
       setRunning(false);

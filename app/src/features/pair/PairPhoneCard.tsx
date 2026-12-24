@@ -12,6 +12,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { useCloudAuth } from "@/lib/cloud";
 import { useUIStore } from "@/stores/useUIStore";
 import { useTransferBeta } from "@/features/transfer/useTransfer";
@@ -136,7 +137,7 @@ function SendToComputer() {
           if (!files.length) return;
           const refused = sendFiles(files);
           if (refused.length === files.length) {
-            toast.error(`Nothing was sent. ${refused[0]!.name}: ${refused[0]!.reason}.`);
+            toast.error(t("toast.pair.nothingSent", { name: refused[0]!.name, reason: refused[0]!.reason }));
           }
         }}
       />

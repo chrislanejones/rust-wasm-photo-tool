@@ -66,10 +66,10 @@ describe("the phone-width dialog target rule", () => {
 
 describe("both dialog close buttons carry the tag the rule targets", () => {
   it("the shared DialogHeader close", () => {
-    expect(dialog).toMatch(/aria-label="Close" data-slot="dialog-close"/);
+    expect(dialog).toMatch(/aria-label=\{t\("dialog\.close"\)\} data-slot="dialog-close"/);
   });
   it("UploadDialog's own close", () => {
-    expect(upload).toMatch(/aria-label="Close" data-slot="dialog-close"/);
+    expect(upload).toMatch(/aria-label=\{t\("dialog\.close"\)\} data-slot="dialog-close"/);
   });
   it("the shared DialogFooter", () => {
     expect(dialog).toMatch(/data-slot="dialog-footer"/);

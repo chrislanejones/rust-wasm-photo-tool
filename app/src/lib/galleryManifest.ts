@@ -19,6 +19,14 @@ export interface GalleryManifest {
   savedAt: number;
 }
 
+/** The gallery after a saved list is reopened. Photos imported while the app was
+ *  still starting are already in `current` and may be newer than the saved list,
+ *  so they stay: replacing the list dropped them (12-23). */
+export function withSavedPhotos(saved: PhotoEntry[], current: PhotoEntry[]): PhotoEntry[] {
+  const here = new Set(current.map((p) => p.id));
+  return [...saved.filter((p) => !here.has(p.id)), ...current];
+}
+
 let dbPromise: Promise<IDBDatabase> | null = null;
 
 function openDb(): Promise<IDBDatabase> {
