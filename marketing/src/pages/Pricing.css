@@ -263,6 +263,17 @@
   color: oklch(44% 0.17 45);
 }
 
+/* Spanish and French cells are longer than the three narrow columns of a phone. */
+@media (max-width: 30rem) {
+  .pc-row:is(:lang(es), :lang(fr)) {
+    gap: var(--space-2xs);
+  }
+  .pc-row:is(:lang(es), :lang(fr)) > span {
+    font-size: var(--text-2xs);
+    letter-spacing: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pc-card,
   .pc-row > span {

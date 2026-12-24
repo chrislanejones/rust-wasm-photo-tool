@@ -12,6 +12,10 @@
  * renders, in "Under the hood", with its own name and its full repo line. An
  * entry here whose key no longer matches a generated name renders nothing —
  * `unmatchedCardKeys` lists those so a rename in the docs is easy to spot.
+ *
+ * The English is here, because releases edit it. A card's title and plain line
+ * are translated in i18n/{es,fr,en-GB}/featureCards.ts, by feature slug; one
+ * with no translation yet shows in English. The engineering line stays English.
  */
 
 import { FEATURES } from "./features";
@@ -26,72 +30,11 @@ export type CardGroupKey =
   | "privacy"
   | "hood";
 
-interface CardGroup {
-  key: CardGroupKey;
-  name: string;
-  /** The filter-tile label, where the full name is too long for a tile. */
-  short: string;
-  blurb: string;
-}
-
 // Order and names lead with the three jobs people bring (mark up a
 // screenshot, edit a photo, get files ready to send). Keys are unchanged, so
 // filters, card anchors and the counts beside each group stay as they were.
-const CARD_GROUPS: CardGroup[] = [
-  {
-    key: "annotate",
-    name: "Mark up screenshots",
-    short: "Mark up",
-    blurb:
-      "Arrows, numbered pins, labels, shapes and text on a screenshot or a photo. Every mark is its own object until you flatten it, so you can move it, recolor it or undo it later.",
-  },
-  {
-    key: "enhance",
-    name: "Edit photos",
-    short: "Edit photos",
-    blurb:
-      "Make the photo look better and weigh less. Sliders, presets and levels preview live on your own picture.",
-  },
-  {
-    key: "export",
-    name: "Prepare files for sharing",
-    short: "Prepare files",
-    blurb: "Get photos in, get them out at the size and in the format you need, and share a link when you want to.",
-  },
-  {
-    key: "select",
-    name: "Select & mask",
-    short: "Select & mask",
-    blurb:
-      "Pick exactly the pixels you mean — by color, by edge, or by hand — and everything you do next stays inside the marching ants.",
-  },
-  {
-    key: "edit",
-    name: "Edit & layout",
-    short: "Edit & layout",
-    blurb: "Crop, rotate, line things up, and compare before with after.",
-  },
-  {
-    key: "layers",
-    name: "Layers & history",
-    short: "Layers & history",
-    blurb:
-      "Nothing is lost. Every step is in the history, every photo keeps its own session, and layers survive a reload.",
-  },
-  {
-    key: "privacy",
-    name: "Privacy, sync & settings",
-    short: "Privacy & sync",
-    blurb:
-      "Local editing keeps your photos in this browser. Your settings can follow you across tabs, and across devices when you sign in. Cloud copies, share links and the AI tools send a photo only when you turn them on.",
-  },
-  {
-    key: "hood",
-    name: "Under the hood",
-    short: "Under the hood",
-    blurb: "The plumbing that keeps the rest fast and consistent.",
-  },
-];
+// Each group's name and blurb are in i18n/en-US/features.ts (`group.<key>.…`).
+const CARD_GROUPS: CardGroupKey[] = ["annotate", "enhance", "export", "select", "edit", "layers", "privacy", "hood"];
 
 interface CardCopy {
   group: CardGroupKey;
@@ -496,9 +439,9 @@ const CARD_COPY: Record<string, CardCopy> = {
   "Multi-photo Gallery": {
     group: "export",
     title: "Multi-photo gallery",
-    plain: "Work on many photos at once, with clear loading previews: add, switch, duplicate, multi-select and export together.",
+    plain: "Work on many photos at once, with clear loading previews: add, switch, duplicate, multi-select and export together. Previous and Next buttons step through them on a desktop.",
     detail:
-      "Content-addressed, zero-copy duplicates carry edits; originals preserved at full resolution in IndexedDB. A photo still importing shows a placeholder tile, a slow switch says which photo it's loading, and Download All shows its progress and skips a photo it can't read. Docked rows scroll without overlapping; hover reveals only that photo's controls. Welcome Back previews keep their space while loading and show a fallback if an image cannot be displayed.",
+      "Content-addressed, zero-copy duplicates carry edits; originals preserved at full resolution in IndexedDB. A photo still importing shows a placeholder tile, a slow switch says which photo it's loading, and Download All shows its progress and skips a photo it can't read. Docked rows scroll without overlapping; hover reveals only that photo's controls. Welcome Back previews keep their space while loading and show a fallback if an image cannot be displayed. With two photos or more, a Previous / Next pair sits where every photo leaves room, so it never moves as you step. A photo imported before start-up has read the saved gallery no longer replaces it.",
   },
   "Select by": {
     group: "export",
@@ -645,6 +588,13 @@ const CARD_COPY: Record<string, CardCopy> = {
     detail:
       "BroadcastChannel across tabs; one reactive Convex query across devices; adopt / push / hold / idle as one pure function. See ADR-061.",
   },
+  Language: {
+    group: "privacy",
+    title: "Language",
+    plain: "Pick the app's language in Settings: match your browser, English (US), English (UK), Spanish or French. It follows you to your other devices when you're signed in.",
+    detail:
+      "Typed dictionaries in shared/i18n, read through t() / useT(), which also set <html lang>. A synced preference (format 5, ADR-125). Tool panels are still English only; Spanish and French are not offered yet.",
+  },
   "Beta features": {
     group: "privacy",
     title: "Beta features",
@@ -781,7 +731,8 @@ interface Card {
   detail: string;
 }
 
-export interface CardSection extends CardGroup {
+export interface CardSection {
+  key: CardGroupKey;
   items: Card[];
 }
 
@@ -790,7 +741,7 @@ const ORDER = Object.keys(CARD_COPY);
 /** Every generated feature, placed in its card group. */
 export const CARD_SECTIONS: CardSection[] = (() => {
   const all = FEATURES.flatMap((g) => g.items);
-  const byGroup = new Map<CardGroupKey, Card[]>(CARD_GROUPS.map((g) => [g.key, []]));
+  const byGroup = new Map<CardGroupKey, Card[]>(CARD_GROUPS.map((key) => [key, []]));
   for (const f of all) {
     const copy = CARD_COPY[f.name];
     byGroup.get(copy?.group ?? "hood")!.push(
@@ -804,9 +755,9 @@ export const CARD_SECTIONS: CardSection[] = (() => {
     const i = ORDER.indexOf(n);
     return i === -1 ? Number.MAX_SAFE_INTEGER : i;
   };
-  return CARD_GROUPS.map((g) => ({
-    ...g,
-    items: byGroup.get(g.key)!.sort((a, b) => rank(a.name) - rank(b.name)),
+  return CARD_GROUPS.map((key) => ({
+    key,
+    items: byGroup.get(key)!.sort((a, b) => rank(a.name) - rank(b.name)),
   }));
 })();
 

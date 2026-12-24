@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/canvas-action-bar";
 import { PASTE_OWN_ENTER, type PastePlacementRect } from "@/hooks/usePastePlacementTool";
 import { pasteBarPlacement, type PastePlacementActions } from "./pastePlacementActions";
+import { useT } from "@/lib/i18n";
 
 interface Props extends PastePlacementActions {
   rect: PastePlacementRect | null;
@@ -41,6 +42,7 @@ interface Props extends PastePlacementActions {
 }
 
 export function PastePlacementBar({ rect, canvasRef, shownInPanel, ...actions }: Props) {
+  const t = useT();
   const canvas = canvasRef.current;
   if (!rect || !actions.sourceSize || !canvas) return null;
   const { x, y, fits, maxY } = pasteBarPlacement(rect, canvas);
@@ -55,7 +57,7 @@ export function PastePlacementBar({ rect, canvasRef, shownInPanel, ...actions }:
         // No room under the box and no panel showing the actions: keep the
         // bar where it can be seen, over the box's lower edge.
         y={fits ? y : Math.max(0, maxY)}
-        label="Pasted image actions"
+        label={t("canvas.paste.bar")}
         data-testid="paste-actions"
       >
         <PasteBarButtons {...actions} sourceSize={actions.sourceSize} />
@@ -74,6 +76,7 @@ function PasteBarButtons({
   onDelete,
   onPlace,
 }: PastePlacementActions & { sourceSize: { w: number; h: number } }) {
+  const t = useT();
   return (
     <>
       <CanvasActionBarButton
@@ -81,9 +84,9 @@ function PasteBarButtons({
         disabled={!canCompress}
         // Lit: the lead action, the one a freshly pasted image most often needs.
         className="bg-theme-muted"
-        title="Resize & Compress — keep only the pixels you need"
+        title={t("canvas.paste.compress.title")}
       >
-        <Minimize2 aria-hidden className="size-4" /> Resize &amp; Compress
+        <Minimize2 aria-hidden className="size-4" /> {t("canvas.paste.compress")}
       </CanvasActionBarButton>
       <CanvasActionBarText>
         {sourceSize.w} × {sourceSize.h}
@@ -91,27 +94,27 @@ function PasteBarButtons({
       <span aria-hidden className="mx-0.5 h-4 w-px bg-theme-sidebar-border" />
       <CanvasActionBarButton
         onClick={onFitFill}
-        title={filled ? "Fit — show the whole image inside the canvas" : "Fill — cover the canvas edge to edge"}
+        title={t(filled ? "canvas.paste.fit.title" : "canvas.paste.fill.title")}
       >
         {filled ? <Shrink aria-hidden className="size-4" /> : <Expand aria-hidden className="size-4" />}
-        {filled ? "Fit" : "Fill"}
+        {t(filled ? "canvas.paste.fit" : "canvas.paste.fill")}
       </CanvasActionBarButton>
       {/* Enter on these does what they say, not Place (`PASTE_OWN_ENTER`). */}
       {onNewImage && (
         <span {...{ [PASTE_OWN_ENTER]: "" }} className="contents">
-          <CanvasActionBarButton onClick={onNewImage} title="New image — add it to the gallery as its own photo instead">
-            <ImagePlus aria-hidden className="size-4" /> New image
+          <CanvasActionBarButton onClick={onNewImage} title={t("canvas.paste.newImage.title")}>
+            <ImagePlus aria-hidden className="size-4" /> {t("canvas.paste.newImage")}
           </CanvasActionBarButton>
         </span>
       )}
       <span {...{ [PASTE_OWN_ENTER]: "" }} className="contents">
-        <CanvasActionBarButton onClick={onDelete} title="Delete — remove the pasted image (Esc)">
-          <Trash2 aria-hidden className="size-4" /> Delete
+        <CanvasActionBarButton onClick={onDelete} title={t("canvas.paste.delete.title")}>
+          <Trash2 aria-hidden className="size-4" /> {t("canvas.paste.delete")}
         </CanvasActionBarButton>
       </span>
       <span aria-hidden className="mx-0.5 h-4 w-px bg-theme-sidebar-border" />
-      <CanvasActionBarButton onClick={onPlace} title="Place — bake it into the layer (Enter)">
-        <Check aria-hidden className="size-4" /> Place
+      <CanvasActionBarButton onClick={onPlace} title={t("canvas.paste.place.title")}>
+        <Check aria-hidden className="size-4" /> {t("canvas.paste.place")}
       </CanvasActionBarButton>
     </>
   );

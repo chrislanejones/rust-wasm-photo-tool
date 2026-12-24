@@ -9,6 +9,8 @@
 import type { MutableRefObject } from "react";
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
+import { FileError, fileMessage } from "@/lib/fileMessage";
+import { errorText } from "@/lib/fileText";
 import { t } from "@/lib/i18n";
 import { captureLayeredDocument, encodePng } from "@/lib/layered/bridge";
 import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
@@ -31,7 +33,7 @@ export interface DownloadOraOptions {
 
 async function downloadOraProject({ stampToolRef, imageName }: DownloadOraOptions): Promise<{ drewAnnotations: boolean }> {
   const tool = stampToolRef.current;
-  if (!tool) throw new Error("Open or create an image first.");
+  if (!tool) throw new FileError(fileMessage("files.save.noImage"));
   const { doc, drewAnnotations } = await captureLayeredDocument(tool);
   const blob = await encodeOra(doc, encodePng);
   const url = URL.createObjectURL(blob);
@@ -52,6 +54,6 @@ export async function downloadOraWithToast(opts: DownloadOraOptions): Promise<vo
     });
   } catch (err) {
     console.error("Export .ora failed:", err);
-    toast.error(err instanceof Error ? err.message : t("toast.layered.exportFailed", { ext: ORA_EXTENSION }));
+    toast.error(err instanceof Error ? errorText(err) : t("toast.layered.exportFailed", { ext: ORA_EXTENSION }));
   }
 }

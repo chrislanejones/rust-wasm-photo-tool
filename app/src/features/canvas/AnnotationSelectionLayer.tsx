@@ -49,6 +49,7 @@ import { subToolKey } from "@/features/tools/toolGroups";
 import { useToolStore } from "@/stores/useToolStore";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { shapeAnnotationAt, type ShapeHitGeometry } from "@/lib/annotationHitTest";
+import { useT } from "@/lib/i18n";
 
 const SELECT_OBJECTS = subToolKey("create", "select-objects");
 /** A press that moves less than this (SCREEN px) is a click, not a drag. */
@@ -56,14 +57,7 @@ const DRAG_SLOP = 3;
 /** Thin shapes (a line, an arrow) are hit within this many IMAGE px. */
 const HIT_PAD = 6;
 
-const ALIGN: { edge: AlignEdge; label: string }[] = [
-  { edge: "left", label: "Align left" },
-  { edge: "centerH", label: "Align centers" },
-  { edge: "right", label: "Align right" },
-  { edge: "top", label: "Align top" },
-  { edge: "middleV", label: "Align middles" },
-  { edge: "bottom", label: "Align bottom" },
-];
+const ALIGN: AlignEdge[] = ["left", "centerH", "right", "top", "middleV", "bottom"];
 
 interface Props {
   toolRef: React.RefObject<ImageHorseTool | null>;
@@ -76,6 +70,7 @@ interface Props {
 type Hit = { type: "shape" | "text"; id: number };
 
 export function AnnotationSelectionLayer(props: Props) {
+  const t = useT();
   const { canvasEl } = props;
   const sel = useAnnotationSelection(props);
   const { picked, geometry } = sel;
@@ -287,54 +282,54 @@ export function AnnotationSelectionLayer(props: Props) {
         )}
       </svg>
       {box && !offset && !marquee && (
-        <CanvasActionBar x={box.x + box.w / 2} y={box.y + box.h + 14} label="Selected objects" data-testid="multi-select-bar">
-          <CanvasActionBarText>{count} selected</CanvasActionBarText>
+        <CanvasActionBar x={box.x + box.w / 2} y={box.y + box.h + 14} label={t("canvas.objects.bar")} data-testid="multi-select-bar">
+          <CanvasActionBarText>{t("canvas.objects.count", { count })}</CanvasActionBarText>
           <CanvasActionBarButton
             onClick={() => setMenu((m) => (m === "align" ? null : "align"))}
             pressed={menu === "align"}
-            title="Align"
+            title={t("canvas.objects.align")}
           >
-            <AlignHorizontalJustifyCenter aria-hidden className="size-4" /> Align ▾
+            <AlignHorizontalJustifyCenter aria-hidden className="size-4" /> {t("canvas.objects.align")} ▾
           </CanvasActionBarButton>
           <CanvasActionBarButton
             onClick={() => setMenu((m) => (m === "distribute" ? null : "distribute"))}
             pressed={menu === "distribute"}
             disabled={groups < 3}
-            title="Distribute"
+            title={t("canvas.objects.distribute")}
           >
-            Distribute ▾
+            {t("canvas.objects.distribute")} ▾
           </CanvasActionBarButton>
-          <CanvasActionBarButton onClick={() => void sel.duplicate()} title="Duplicate">
-            <Copy aria-hidden className="size-4" /> Duplicate
+          <CanvasActionBarButton onClick={() => void sel.duplicate()} title={t("canvas.objects.duplicate")}>
+            <Copy aria-hidden className="size-4" /> {t("canvas.objects.duplicate")}
           </CanvasActionBarButton>
-          <CanvasActionBarButton onClick={() => void sel.remove()} title="Delete">
-            <Trash2 aria-hidden className="size-4" /> Delete
+          <CanvasActionBarButton onClick={() => void sel.remove()} title={t("canvas.objects.delete")}>
+            <Trash2 aria-hidden className="size-4" /> {t("canvas.objects.delete")}
           </CanvasActionBarButton>
         </CanvasActionBar>
       )}
       {box && menu && !offset && (
-        <CanvasActionBar x={box.x + box.w / 2} y={box.y + box.h + 58} label={menu === "align" ? "Align" : "Distribute"}>
-          <div role="menu" aria-label={menu === "align" ? "Align" : "Distribute"} className="flex items-center gap-1">
+        <CanvasActionBar x={box.x + box.w / 2} y={box.y + box.h + 58} label={t(menu === "align" ? "canvas.objects.align" : "canvas.objects.distribute")}>
+          <div role="menu" aria-label={t(menu === "align" ? "canvas.objects.align" : "canvas.objects.distribute")} className="flex items-center gap-1">
             {menu === "align"
-              ? ALIGN.map(({ edge, label }) => (
-                  <CanvasActionBarButton key={edge} role="menuitem" onClick={() => void sel.align(edge)} title={label}>
-                    {label.replace("Align ", "")}
+              ? ALIGN.map((edge) => (
+                  <CanvasActionBarButton key={edge} role="menuitem" onClick={() => void sel.align(edge)} title={t(`canvas.objects.align.${edge}`)}>
+                    {t(`canvas.objects.alignShort.${edge}`)}
                   </CanvasActionBarButton>
                 ))
               : (
                 <>
-                  <CanvasActionBarButton role="menuitem" onClick={() => void sel.distribute("h")} title="Distribute horizontally">
-                    Horizontally
+                  <CanvasActionBarButton role="menuitem" onClick={() => void sel.distribute("h")} title={t("canvas.objects.distribute.h.title")}>
+                    {t("canvas.objects.distribute.h")}
                   </CanvasActionBarButton>
-                  <CanvasActionBarButton role="menuitem" onClick={() => void sel.distribute("v")} title="Distribute vertically">
-                    Vertically
+                  <CanvasActionBarButton role="menuitem" onClick={() => void sel.distribute("v")} title={t("canvas.objects.distribute.v.title")}>
+                    {t("canvas.objects.distribute.v")}
                   </CanvasActionBarButton>
                 </>
               )}
           </div>
           {menu === "align" && (
             <CanvasActionBarText>
-              {groups >= 2 ? "to the selection · turned shapes by their turned box" : "to the canvas"}
+              {t(groups >= 2 ? "canvas.objects.toSelection" : "canvas.objects.toCanvas")}
             </CanvasActionBarText>
           )}
         </CanvasActionBar>

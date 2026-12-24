@@ -28,6 +28,7 @@ import {
 import { ToolButton } from "@/components/ui/tool-button";
 import { FieldLabel } from "@/components/ui/field-label";
 import { useRadioGroup } from "@/components/ui/use-radio-group";
+import { t, useT } from "@/lib/i18n";
 
 export type PlacementCell =
   | "top-left"
@@ -47,15 +48,15 @@ const CELLS: {
   /** Numpad code that maps to this cell (spatial layout). */
   numpad: string;
 }[] = [
-  { id: "top-left", label: "Top left", row: 0, numpad: "Numpad7" },
-  { id: "top-center", label: "Top center", row: 0, numpad: "Numpad8" },
-  { id: "top-right", label: "Top right", row: 0, numpad: "Numpad9" },
-  { id: "middle-left", label: "Middle left", row: 1, numpad: "Numpad4" },
-  { id: "center", label: "Center", row: 1, numpad: "Numpad5" },
-  { id: "middle-right", label: "Middle right", row: 1, numpad: "Numpad6" },
-  { id: "bottom-left", label: "Bottom left", row: 2, numpad: "Numpad1" },
-  { id: "bottom-center", label: "Bottom center", row: 2, numpad: "Numpad2" },
-  { id: "bottom-right", label: "Bottom right", row: 2, numpad: "Numpad3" },
+  { id: "top-left", get label() { return t("tools.placement.topLeft"); }, row: 0, numpad: "Numpad7" },
+  { id: "top-center", get label() { return t("tools.placement.topCenter"); }, row: 0, numpad: "Numpad8" },
+  { id: "top-right", get label() { return t("tools.placement.topRight"); }, row: 0, numpad: "Numpad9" },
+  { id: "middle-left", get label() { return t("tools.placement.middleLeft"); }, row: 1, numpad: "Numpad4" },
+  { id: "center", get label() { return t("tools.placement.center"); }, row: 1, numpad: "Numpad5" },
+  { id: "middle-right", get label() { return t("tools.placement.middleRight"); }, row: 1, numpad: "Numpad6" },
+  { id: "bottom-left", get label() { return t("tools.placement.bottomLeft"); }, row: 2, numpad: "Numpad1" },
+  { id: "bottom-center", get label() { return t("tools.placement.bottomCenter"); }, row: 2, numpad: "Numpad2" },
+  { id: "bottom-right", get label() { return t("tools.placement.bottomRight"); }, row: 2, numpad: "Numpad3" },
 ];
 
 const CELL_IDS = CELLS.map((c) => c.id);
@@ -99,6 +100,7 @@ export function PlacementGrid({
    *  `inline`: label left, a compact 3×3 of dot cells right. */
   layout?: "stacked" | "inline";
 }) {
+  const t = useT();
   // One of nine, so a named radio group: the lit cell was the only thing that
   // said where the item sits, and a screen reader heard nine plain buttons.
   const radio = useRadioGroup({
@@ -132,7 +134,7 @@ export function PlacementGrid({
         {label && <FieldLabel title={label} info={info} className="mt-1.5" />}
         <div
           {...radio.groupProps}
-          aria-label={label ?? name ?? "Placement"}
+          aria-label={label ?? name ?? t("tools.placement.name")}
           className="ml-auto grid grid-cols-3 gap-1"
         >
           {CELLS.map(({ id, label: cellLabel }, i) => (
@@ -159,7 +161,7 @@ export function PlacementGrid({
       {label && <FieldLabel title={label} info={info} />}
       <div
         {...radio.groupProps}
-        aria-label={label ?? name ?? "Placement"}
+        aria-label={label ?? name ?? t("tools.placement.name")}
         className="grid grid-cols-3 gap-2 [grid-auto-rows:1fr]"
       >
         {CELLS.map(({ id, label: cellLabel, row }, i) => {

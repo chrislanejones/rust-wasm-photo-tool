@@ -1,7 +1,9 @@
 import { Fragment, useEffect, useState, type CSSProperties } from "react";
-import { Link } from "react-router";
-import { EDITOR_URL } from "../config";
-import { GROUPS, type BetaDetail } from "../data/comingSoon";
+import { GROUPS, bodyOf, detailOf, groupLine, nameOf, nodesOf, type Entry } from "../data/comingSoon";
+import { coming } from "../i18n/en-US/coming";
+import { Link, editorUrl } from "../i18n/Link";
+import Rich from "../i18n/Rich";
+import { words } from "../i18n/words";
 
 /* /in-the-works — what's coming, and how sure we are.
  *
@@ -20,45 +22,32 @@ const DECIDED = group("decided");
 const EXPLORING = group("exploring");
 const TOTAL = GROUPS.reduce((n, g) => n + g.items.length, 0);
 
-interface Beta extends BetaDetail {
-  id: string;
-  name: string;
-}
-const BETAS: Beta[] = BUILDING.items.flatMap((e) => (e.beta && e.detail ? [{ id: e.beta, name: e.name, ...e.detail }] : []));
+const BETAS = BUILDING.items.filter((e) => e.beta && e.detail);
 
 /** Seconds each Beta stays up while the list cycles on its own. */
 const CYCLE_SECONDS = 9;
 const TILTS = ["-2deg", "1.5deg", "-1deg", "2deg"];
-const WORDS = ["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
-const inWords = (n: number) => WORDS[n] ?? String(n);
+/** Zero to twelve, spelt out by the page's language; digits after that. */
+const inWords = (n: number) => words(coming)("numbers").split(",")[n] ?? String(n);
 const twoDigits = (n: number) => String(n).padStart(2, "0");
-/** The register's bodies end "Already behind a flag." — the card's tab says that here. */
-const withoutFlagLine = (body = "") => body.replace(/ Already behind a flag\.$/, "");
-
-const HONEST: { strong: string; rest: string }[] = [
-  { strong: "Every entry shows its state.", rest: "Being built, decided, or thinking about it — you can tell the difference." },
-  { strong: "No dates.", rest: "A missed date is worth less than the honesty it costs." },
-  { strong: "Nothing goes up the code can’t already partly do", rest: "— unless it’s marked as something we’re thinking about." },
-  { strong: "Entries retire.", rest: "Shipped moves to the Trail Log in the same release. Abandoned comes off and says so once." },
-];
+const HONEST = ["honest.state", "honest.dates", "honest.code", "honest.retire"] as const;
 
 const eyebrow = { font: "500 var(--text-xs) var(--font-outlier)", letterSpacing: ".08em", textTransform: "uppercase", color: "oklch(44% 0.17 45)" } as const;
 const h2Style = { fontSize: "clamp(1.8rem, 2vw + 1rem, 2.6rem)", letterSpacing: "-0.03em", lineHeight: 1.05 } as const;
 
 /** The three-box drawing of what a Beta does: solid on your machine, dashed on our server. */
-function BetaSheet({ beta }: { beta: Beta }) {
+function BetaSheet({ beta }: { beta: Entry }) {
+  const t = words(coming);
   return (
     <div className="bt-sheet">
       <div className="bt-flow">
-        {beta.nodes.map((n, k) => (
-          <Fragment key={n.title}>
+        {nodesOf(beta).map((n, k) => (
+          <Fragment key={k}>
             {k > 0 && <span className="bt-wire" aria-hidden="true" />}
             <div className={n.server ? "bt-node bt-node--d" : "bt-node"}>
-              <p className="ih-tab">
-                {n.server ? "Server" : "Step"} {k + 1}
-              </p>
-              <h4>{n.title}</h4>
-              <p>{n.text}</p>
+              <p className="ih-tab">{t(n.server ? "node.server" : "node.step", { n: k + 1 })}</p>
+              <h4 lang={n.title.lang}>{n.title.text}</h4>
+              <p lang={n.text.lang}>{n.text.text}</p>
             </div>
           </Fragment>
         ))}
@@ -67,16 +56,17 @@ function BetaSheet({ beta }: { beta: Beta }) {
   );
 }
 
-function GroupHead({ title, note, line }: { title: string; note: string; line: string }) {
+function GroupHead({ title, note, line }: { title: ReturnType<typeof groupLine>; note: string; line: string }) {
   return (
     <div className="bt-grouphead" style={{ borderBottom: line }}>
-      <h3>{title}</h3>
+      <h3 lang={title.lang}>{title.text}</h3>
       <span>{note}</span>
     </div>
   );
 }
 
 export default function ComingSoon() {
+  const t = words(coming);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -103,7 +93,13 @@ export default function ComingSoon() {
   };
 
   const beta = BETAS[index];
+  const betaLine = (field: Parameters<typeof detailOf>[1]) => detailOf(beta, field);
   const withSwitch = BUILDING.items.filter((e) => e.beta).length;
+  const buildingName = groupLine(BUILDING, "name");
+  const decidedShort = groupLine(DECIDED, "short");
+  const decidedBlurb = groupLine(DECIDED, "blurb");
+  const exploringName = groupLine(EXPLORING, "name");
+  const exploringBlurb = groupLine(EXPLORING, "blurb");
 
   return (
     <>
@@ -119,15 +115,13 @@ export default function ComingSoon() {
         }}
       >
         <div style={{ flex: "1 1 30rem", minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--space-sm)" }}>
-          <p style={eyebrow}>What’s coming · {TOTAL} entries, no dates</p>
+          <p style={eyebrow}>{t("eyebrow", { count: TOTAL })}</p>
           <h1 className="ih-h1" style={{ fontSize: "clamp(2.4rem, 4vw + 1rem, 4.2rem)", lineHeight: 1.02, letterSpacing: "-0.04em", textWrap: "balance" }}>
-            What’s coming, and how sure we are.
+            {t("heading")}
           </h1>
         </div>
         <p style={{ flex: "0 1 26rem", fontSize: "var(--text-lg)", lineHeight: 1.5, color: "var(--b-ink-2)", textWrap: "pretty" }}>
-          Everything below is either being built, decided on, or thought about — it says which. There are no dates,
-          because we ship when it’s ready and that varies. When something lands it moves to the{" "}
-          <Link to="/trail-log">Trail Log</Link>, where you can see the commit that did it.
+          <Rich text={t("lede")} tags={{ a: (x) => <Link to="/trail-log">{x}</Link> }} />
         </p>
       </header>
 
@@ -135,68 +129,69 @@ export default function ComingSoon() {
         <section className="ih-pad-b2xl bt-beta" id="beta" aria-labelledby="beta-h">
           <div className="bt-split">
             <h2 id="beta-h" style={h2Style}>
-              {inWords(BETAS.length)} you can turn on today
+              {t("beta.heading", { n: inWords(BETAS.length) })}
             </h2>
             <p style={{ fontSize: "var(--text-sm)", color: "var(--b-ink-2)", maxWidth: "46ch", textWrap: "pretty" }}>
-              Each one is off until you switch it on in Settings › Beta, on this device only. Pick one to see what it
-              actually does.
+              {t("beta.lede")}
             </p>
           </div>
           <div className="bt-player">
             <div className={paused ? "bt-picks bt-stop" : "bt-picks"} style={{ "--bt-secs": `${CYCLE_SECONDS}s` } as CSSProperties}>
-              <p className="ih-tab">Beta · {BETAS.length} switches</p>
-              {BETAS.map((b, k) => (
-                <button
-                  key={b.id}
-                  type="button"
-                  className={k === index ? "bt-pick bt-on" : "bt-pick"}
-                  aria-pressed={k === index}
-                  onClick={() => pick(k)}
-                >
-                  <em>{twoDigits(k + 1)}</em>
-                  <strong>{b.name}</strong>
-                  {k === index && <span key={index} className="bt-bar" aria-hidden="true" />}
-                </button>
-              ))}
+              <p className="ih-tab">{t("beta.tab", { count: BETAS.length })}</p>
+              {BETAS.map((b, k) => {
+                const name = nameOf(b);
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    className={k === index ? "bt-pick bt-on" : "bt-pick"}
+                    aria-pressed={k === index}
+                    onClick={() => pick(k)}
+                  >
+                    <em>{twoDigits(k + 1)}</em>
+                    <strong lang={name.lang}>{name.text}</strong>
+                    {k === index && <span key={index} className="bt-bar" aria-hidden="true" />}
+                  </button>
+                );
+              })}
               <p className="bt-picks__foot">
                 <span>
-                  {index + 1} of {BETAS.length}
-                  {paused ? " · paused" : ""}
+                  {t(paused ? "beta.position.paused" : "beta.position", { n: index + 1, total: BETAS.length })}
                 </span>
                 <button className="cta cta--ink-outline" type="button" style={{ background: "transparent" }} onClick={() => setPaused((p) => !p)}>
-                  {paused ? "Play" : "Pause"}
+                  {t(paused ? "beta.play" : "beta.pause")}
                 </button>
               </p>
             </div>
             {/* Announced only when a person chose it, not every nine seconds. */}
             <article key={beta.id} className="bt-shown bt-fade" aria-live={paused ? "polite" : "off"}>
-              <p className="ih-tab">Beta · ?beta={beta.id}</p>
-              <h3 style={{ fontSize: "clamp(1.6rem, 1.6vw + 1rem, 2.2rem)", letterSpacing: "-0.03em", lineHeight: 1.08, textWrap: "balance" }}>
-                {beta.name}
+              <p className="ih-tab">Beta · ?beta={beta.beta}</p>
+              <h3 lang={nameOf(beta).lang} style={{ fontSize: "clamp(1.6rem, 1.6vw + 1rem, 2.2rem)", letterSpacing: "-0.03em", lineHeight: 1.08, textWrap: "balance" }}>
+                {nameOf(beta).text}
               </h3>
-              <p style={{ fontSize: "var(--text-md)", lineHeight: 1.5, color: "var(--b-ink-2)", maxWidth: "62ch", textWrap: "pretty" }}>
-                {beta.blurb}
+              <p lang={betaLine("blurb").lang} style={{ fontSize: "var(--text-md)", lineHeight: 1.5, color: "var(--b-ink-2)", maxWidth: "62ch", textWrap: "pretty" }}>
+                {betaLine("blurb").text}
               </p>
               <BetaSheet beta={beta} />
               <dl className="bt-facts">
                 <div className="bt-fact">
-                  <dt>Where it shows up</dt>
-                  <dd>{beta.where}</dd>
+                  <dt>{t("beta.where")}</dt>
+                  <dd lang={betaLine("where").lang}>{betaLine("where").text}</dd>
                 </div>
                 <div className="bt-fact">
-                  <dt>What it needs</dt>
-                  <dd>{beta.needs}</dd>
+                  <dt>{t("beta.needs")}</dt>
+                  <dd lang={betaLine("needs").lang}>{betaLine("needs").text}</dd>
                 </div>
                 <div className="bt-fact">
-                  <dt>The catch</dt>
-                  <dd>{beta.catch}</dd>
+                  <dt>{t("beta.catch")}</dt>
+                  <dd lang={betaLine("catch").lang}>{betaLine("catch").text}</dd>
                 </div>
               </dl>
               <p className="bt-shown__foot">
-                <a className="cta cta--ink" href={`${EDITOR_URL}/?beta=${beta.id}`}>
-                  Turn it on in the editor
+                <a className="cta cta--ink" href={editorUrl(`/?beta=${beta.beta}`)}>
+                  {t("beta.open")}
                 </a>
-                <span>Solid box: on your machine. Dashed: our server.</span>
+                <span>{t("beta.key")}</span>
               </p>
             </article>
           </div>
@@ -206,53 +201,53 @@ export default function ComingSoon() {
       <section className="ih-pad-2xl" aria-labelledby="list-h" style={{ padding: "var(--space-2xl) var(--page-gutter)", borderTop: "1px solid var(--b-rule-soft)", display: "flex", flexDirection: "column", gap: "var(--space-lg)" }}>
         <div className="bt-split">
           <h2 id="list-h" style={h2Style}>
-            The whole list, by how sure we are
+            {t("list.heading")}
           </h2>
-          <p style={{ fontSize: "var(--text-sm)", color: "var(--b-ink-2)" }}>An entry moves left to right. The outline tells you how far along it is.</p>
+          <p style={{ fontSize: "var(--text-sm)", color: "var(--b-ink-2)" }}>{t("list.lede")}</p>
         </div>
         <div className="bt-sheet">
           <div className="bt-flow">
             <a className="bt-stage bt-stage--exploring" href="#s-exploring">
-              <span className="ih-tab">{EXPLORING.name}</span>
+              <span className="ih-tab" lang={exploringName.lang}>{exploringName.text}</span>
               <strong>{EXPLORING.items.length}</strong>
-              <span>{EXPLORING.blurb}</span>
+              <span lang={exploringBlurb.lang}>{exploringBlurb.text}</span>
             </a>
             <span className="bt-wire" aria-hidden="true" />
             <a className="bt-stage bt-stage--decided" href="#s-decided">
-              <span className="ih-tab">{DECIDED.short}</span>
+              <span className="ih-tab" lang={decidedShort.lang}>{decidedShort.text}</span>
               <strong>{DECIDED.items.length}</strong>
-              <span>{DECIDED.blurb}</span>
+              <span lang={decidedBlurb.lang}>{decidedBlurb.text}</span>
             </a>
             <span className="bt-wire" aria-hidden="true" />
             <a className="bt-stage" href="#s-building">
-              <span className="ih-tab">{BUILDING.name}</span>
+              <span className="ih-tab" lang={buildingName.lang}>{buildingName.text}</span>
               <strong>{BUILDING.items.length}</strong>
-              <span>
-                Real work, already in the repo. {inWords(withSwitch)} {withSwitch === 1 ? "has" : "have"} a Beta switch.
-              </span>
+              <span>{t("stage.building", { count: withSwitch, n: inWords(withSwitch) })}</span>
             </a>
             <span className="bt-wire" aria-hidden="true" />
             <Link to="/trail-log" className="bt-stage bt-stage--done">
-              <span className="ih-tab">Shipped</span>
+              <span className="ih-tab">{t("stage.shipped")}</span>
               <strong aria-hidden="true">→</strong>
-              <span>Moves to the Trail Log in the same release.</span>
+              <span>{t("stage.shipped.line")}</span>
             </Link>
           </div>
         </div>
 
         <div id="s-building" className="bt-group" style={{ gap: "var(--space-md)", paddingTop: "var(--space-md)" }}>
-          <GroupHead title={BUILDING.name} note={`${BUILDING.items.length} · solid outline`} line="2px solid var(--b-ink)" />
+          <GroupHead title={groupLine(BUILDING, "name")} note={t("note.building", { n: BUILDING.items.length })} line="2px solid var(--b-ink)" />
           <div className="bt-cards">
             {BUILDING.items.map((e) => {
-              const k = BETAS.findIndex((b) => b.id === e.beta);
+              const k = BETAS.indexOf(e);
+              const name = nameOf(e);
+              const body = bodyOf(e);
               return (
-                <article key={e.name} className="bt-card">
-                  <p className="ih-tab">{k >= 0 ? "Beta switch" : "In the repo"}</p>
-                  <h4>{e.name}</h4>
-                  <p>{withoutFlagLine(e.body)}</p>
+                <article key={e.id} className="bt-card">
+                  <p className="ih-tab">{t(k >= 0 ? "card.beta" : "card.repo")}</p>
+                  <h4 lang={name.lang}>{name.text}</h4>
+                  <p lang={body?.lang}>{body?.text}</p>
                   {k >= 0 && (
                     <button type="button" className="bt-try" onClick={() => show(k)}>
-                      See what it does ↑
+                      {t("card.see")}
                     </button>
                   )}
                 </article>
@@ -262,25 +257,33 @@ export default function ComingSoon() {
         </div>
 
         <div id="s-decided" className="bt-group" style={{ paddingTop: "var(--space-lg)" }}>
-          <GroupHead title={DECIDED.name} note={`${DECIDED.items.length} · dashed outline · not started`} line="2px dashed var(--b-ink)" />
-          {DECIDED.items.map((e, k) => (
-            <div key={e.name} className="bt-queue">
-              <em>{twoDigits(k + 1)}</em>
-              <strong>{e.name}</strong>
-              <p>{e.body}</p>
-            </div>
-          ))}
+          <GroupHead title={groupLine(DECIDED, "name")} note={t("note.decided", { n: DECIDED.items.length })} line="2px dashed var(--b-ink)" />
+          {DECIDED.items.map((e, k) => {
+            const name = nameOf(e);
+            const body = bodyOf(e);
+            return (
+              <div key={e.id} className="bt-queue">
+                <em>{twoDigits(k + 1)}</em>
+                <strong lang={name.lang}>{name.text}</strong>
+                <p lang={body?.lang}>{body?.text}</p>
+              </div>
+            );
+          })}
         </div>
 
         <div id="s-exploring" className="bt-group" style={{ gap: "var(--space-md)", paddingTop: "var(--space-lg)" }}>
-          <GroupHead title={EXPLORING.name} note={`${EXPLORING.items.length} · just notes so far`} line="2px dotted var(--b-ink-2)" />
+          <GroupHead title={groupLine(EXPLORING, "name")} note={t("note.exploring", { n: EXPLORING.items.length })} line="2px dotted var(--b-ink-2)" />
           <div className="bt-notes">
-            {EXPLORING.items.map((e, k) => (
-              <div key={e.name} className="bt-note" style={{ transform: `rotate(${TILTS[k % TILTS.length]})` }}>
-                <strong>{e.name}</strong>
-                {e.body && <p>{e.body}</p>}
-              </div>
-            ))}
+            {EXPLORING.items.map((e, k) => {
+              const name = nameOf(e);
+              const body = bodyOf(e);
+              return (
+                <div key={e.id} className="bt-note" style={{ transform: `rotate(${TILTS[k % TILTS.length]})` }}>
+                  <strong lang={name.lang}>{name.text}</strong>
+                  {body && <p lang={body.lang}>{body.text}</p>}
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -298,14 +301,14 @@ export default function ComingSoon() {
         }}
       >
         <h2 style={{ flex: "1 1 18rem", fontSize: "clamp(2rem, 2.6vw + 1rem, 3.2rem)", lineHeight: 1.04, letterSpacing: "-0.03em", maxWidth: "12ch", textWrap: "balance" }}>
-          How this list stays honest
+          {t("honest.heading")}
         </h2>
         <ol className="bt-honest">
           {HONEST.map((h, k) => (
-            <li key={h.strong}>
+            <li key={h}>
               <span>{k + 1}</span>
               <span>
-                <strong>{h.strong}</strong> {h.rest}
+                <Rich text={t(h)} tags={{ b: (x) => <strong>{x}</strong> }} />
               </span>
             </li>
           ))}

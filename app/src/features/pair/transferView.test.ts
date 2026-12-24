@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { IncomingOffer, LinkEvent } from "./photoLink";
-import { EDITS_NOTE, reduceTransfer, transferLines, type TransferView } from "./transferView";
+import { editsNote, reduceTransfer, transferLines, type TransferView } from "./transferView";
 
 // Decimal units, as the app counts them (#204): 1 MB = 1,000,000 bytes.
 const MB = 1_000_000;
@@ -114,11 +114,11 @@ describe("the sending side", () => {
       { kind: "offered", files: 2, bytes: 3 * MB },
     ]);
     expect(l.title).toBe("Waiting for your phone to accept…");
-    expect(l.body).toContain(EDITS_NOTE);
+    expect(l.body).toContain(editsNote());
     expect(l.cancel).toBe(true);
     const phone = out([{ kind: "offered", files: 2, bytes: 3 * MB }], "phone");
     expect(phone.title).toBe("Waiting for your computer to accept…");
-    expect(phone.body).not.toContain(EDITS_NOTE);
+    expect(phone.body).not.toContain(editsNote());
   });
 
   it("the end, by reason", () => {

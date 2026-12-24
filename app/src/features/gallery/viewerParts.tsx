@@ -4,13 +4,15 @@
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DialogClose } from "@/components/ui/dialog";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** The ✕, the same in both views: it always closes the whole viewer. */
 export function CloseButton() {
+  const t = useT();
   return (
     <DialogClose asChild>
-      <Button size="tiny" aria-label="Close full-screen gallery" title="Close">
+      <Button size="tiny" aria-label={t("gallery.viewer.close")} title={t("dialog.close")}>
         <X className="h-4 w-4" />
       </Button>
     </DialogClose>

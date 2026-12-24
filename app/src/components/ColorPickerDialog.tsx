@@ -63,12 +63,13 @@ import {
 } from "@/lib/colorConvert";
 import { cn } from "@/lib/utils";
 import { useRadioGroup } from "@/components/ui/use-radio-group";
+import { t, useT } from "@/lib/i18n";
 
 type PickerMode = "wheel" | "rect";
 
 const PICKER_MODES = [
-  { id: "wheel", label: "Wheel", icon: CircleIcon },
-  { id: "rect", label: "Rectangle", icon: SquareIcon },
+  { id: "wheel", get label() { return t("tools.picker.wheel"); }, icon: CircleIcon },
+  { id: "rect", get label() { return t("tools.picker.rect"); }, icon: SquareIcon },
 ] as const;
 
 const LS_MODE_KEY = "image-horse-color-picker-mode";
@@ -119,9 +120,10 @@ export function ColorPickerDialog({
   onOpenChange,
   initialColor,
   onPick,
-  title = "Pick a color",
+  title,
   palette,
 }: ColorPickerDialogProps) {
+  const t = useT();
   const { userColors, addColor, removeColor } = useUserColors();
   const [mode, setModeState] = useState<PickerMode>(loadMode);
   const setMode = useCallback((m: PickerMode) => {
@@ -233,19 +235,13 @@ export function ColorPickerDialog({
         }}
       >
         <DialogHeader>
-          <DialogTitle className="text-base">{title}</DialogTitle>
+          <DialogTitle className="text-base">{title ?? t("tools.picker.title")}</DialogTitle>
           <DialogDescription className="text-2xs">
-            {palette ? (
-              <>
-                Pick a color, then + adds it as a swatch and × takes one off. OK saves the
-                swatches.
-              </>
-            ) : (
-              <>
-                Drag on the {mode === "wheel" ? "wheel" : "square"}, or type a value. Save it to
-                your palette to reuse it on every color picker.
-              </>
-            )}
+            {palette
+              ? t("tools.picker.introPalette")
+              : mode === "wheel"
+                ? t("tools.picker.introWheel")
+                : t("tools.picker.introSquare")}
           </DialogDescription>
         </DialogHeader>
 
@@ -253,7 +249,7 @@ export function ColorPickerDialog({
           {/* ── Left: the picker surface ─────────────────────────────── */}
           <div className="space-y-3">
             <ToolButtonGroup
-              aria-label="Picker shape"
+              aria-label={t("tools.picker.shape")}
               options={PICKER_MODES}
               value={mode}
               onChange={setMode}
@@ -266,7 +262,7 @@ export function ColorPickerDialog({
 
             {mode === "wheel" ? (
               <GradientSlider
-                label="Brightness"
+                label={t("tools.picker.brightness")}
                 value={hsv.v}
                 max={100}
                 display={`${Math.round(hsv.v)}%`}
@@ -275,7 +271,7 @@ export function ColorPickerDialog({
               />
             ) : (
               <GradientSlider
-                label="Hue"
+                label={t("tools.picker.hue")}
                 value={hsv.h}
                 max={360}
                 display={`${Math.round(hsv.h)}°`}
@@ -285,7 +281,7 @@ export function ColorPickerDialog({
             )}
 
             <GradientSlider
-              label="Opacity"
+              label={t("tools.opacity")}
               value={alpha * 100}
               max={100}
               display={`${Math.round(alpha * 100)}%`}
@@ -328,9 +324,8 @@ export function ColorPickerDialog({
             {/* ── The grid's own palette (Fill Color), edited here ──────── */}
             {palette && (
               <PaletteSection
-                title={`${palette.label} swatches (${draft.length}/${palette.max})`}
-                info={`The colors on the ${palette.label} row. × takes one off, + adds the color above, Reset puts the site's colors back. OK saves the palette; Cancel leaves it as it was. It stays in this browser.`}
-                name={`${palette.label} swatches`}
+                info={t("tools.picker.swatchesInfo", { label: palette.label })}
+                name={t("tools.picker.swatches", { label: palette.label })}
                 colors={draft}
                 hex={hex}
                 max={palette.max}
@@ -344,7 +339,7 @@ export function ColorPickerDialog({
                   sameColors(draft, palette.defaults) ? undefined : () => setDraft(palette.defaults)
                 }
                 removeAlwaysVisible
-                note={sameColors(draft, draftBase) ? undefined : "OK saves these changes."}
+                note={sameColors(draft, draftBase) ? undefined : t("tools.picker.unsaved")}
               />
             )}
 
@@ -353,9 +348,8 @@ export function ColorPickerDialog({
                 colors still show on the row, and here is where they come off. */}
             {(!palette || userColors.length > 0) && (
               <PaletteSection
-                title={palette ? `Saved colors (${userColors.length}/32)` : `Palette (${userColors.length}/32)`}
-                info="Colors you save here show up on every color picker in the app — stroke, fill, guides, text. They stay in this browser until you sign in, then follow your account."
-                name={palette ? "Saved colors" : "Palette"}
+                info={t("tools.picker.savedInfo")}
+                name={palette ? t("tools.picker.saved") : t("tools.picker.palette")}
                 colors={userColors}
                 hex={hex}
                 max={32}
@@ -365,8 +359,8 @@ export function ColorPickerDialog({
                 removeAlwaysVisible={palette !== undefined}
                 note={
                   <>
-                    Saved colors appear on every picker.{" "}
-                    {userColors.length === 0 && "Press + to save the current color."}
+                    {t("tools.picker.savedNote")}{" "}
+                    {userColors.length === 0 && t("tools.picker.savedEmpty")}
                   </>
                 }
               />
@@ -377,7 +371,7 @@ export function ColorPickerDialog({
         <DialogFooter>
           <DialogClose asChild>
             <Button size="large" className="flex-1">
-              Cancel
+              {t("dialog.cancel")}
             </Button>
           </DialogClose>
           <Button size="large" onClick={confirm} className={`flex-1 ${CONFIRM_AFFIRMATIVE}`}>
@@ -387,7 +381,7 @@ export function ColorPickerDialog({
             >
               <span className="block h-full w-full" style={{ backgroundColor: css }} />
             </span>
-            OK
+            {t("tools.picker.ok")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -433,7 +427,6 @@ function useDragSurface(onPoint: (fx: number, fy: number) => void) {
  *  contract as ColorSwatchGrid, UI_CONSISTENCY §7), a × on each, and a "+"
  *  that saves the current color. */
 function PaletteSection({
-  title,
   info,
   name,
   colors,
@@ -446,9 +439,9 @@ function PaletteSection({
   removeAlwaysVisible = false,
   note,
 }: {
-  title: string;
   info: string;
-  /** The radio group's accessible name. */
+  /** The palette's name: its heading, with the count, and the radio group's
+   *  accessible name. */
   name: string;
   colors: readonly string[];
   /** The picker's current color, lowercase `#rrggbb[aa]`. */
@@ -461,6 +454,7 @@ function PaletteSection({
   removeAlwaysVisible?: boolean;
   note?: React.ReactNode;
 }) {
+  const t = useT();
   const ids = colors.map((c, i) => `${i}:${c}`);
   const checked = colors.findIndex((c) => c.trim().toLowerCase() === hex);
   const radio = useRadioGroup({
@@ -472,19 +466,19 @@ function PaletteSection({
   const alreadySaved = checked >= 0;
   const full = colors.length >= max;
   const addLabel = alreadySaved
-    ? `Already in ${name}`
+    ? t("tools.picker.already", { name })
     : full
-      ? `${name} holds ${max} colors`
-      : `Save to ${name}`;
+      ? t("tools.picker.full", { name, max })
+      : t("tools.picker.add", { name });
 
   return (
     <div className="space-y-2 border-t border-border pt-3">
       <div className="flex items-center justify-between gap-2">
-        <FieldLabel title={title} info={info} />
+        <FieldLabel title={t("tools.picker.counted", { name, used: colors.length, max })} info={info} />
         {onReset && (
-          <Button variant="link" onClick={onReset} aria-label={`Reset ${name} to the site colors`}>
+          <Button variant="link" onClick={onReset} aria-label={t("tools.picker.resetName", { name })}>
             <RotateCcw className="h-3 w-3" />
-            Reset
+            {t("tools.picker.reset")}
           </Button>
         )}
       </div>
@@ -496,8 +490,8 @@ function PaletteSection({
             <Swatch
               key={c}
               color={c}
-              label={`Use ${c}`}
-              removeLabel={`Remove ${c} from ${name}`}
+              label={t("tools.picker.use", { color: c })}
+              removeLabel={t("tools.picker.remove", { color: c, name })}
               removeAlwaysVisible={removeAlwaysVisible}
               title={c}
               active={i === checked}
@@ -535,6 +529,7 @@ const WHEEL_PX = 220;
  *  only when V changes. Hue 0 sits at 3 o'clock and increases anticlockwise,
  *  the maths convention, so the marker position is a plain cos/sin. */
 function HueWheel({ hsv, onChange }: { hsv: HSV; onChange: (h: HSV) => void }) {
+  const t = useT();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const v = Math.round(hsv.v);
 
@@ -606,7 +601,7 @@ function HueWheel({ hsv, onChange }: { hsv: HSV; onChange: (h: HSV) => void }) {
         ref={drag.ref}
         role="application"
         tabIndex={0}
-        aria-label={`Color wheel — hue ${Math.round(hsv.h)}°, saturation ${Math.round(hsv.s)}%. Arrow keys: left/right hue, up/down saturation.`}
+        aria-label={t("tools.picker.wheelName", { hue: Math.round(hsv.h), saturation: Math.round(hsv.s) })}
         onPointerDown={drag.onPointerDown}
         onPointerMove={drag.onPointerMove}
         onPointerUp={drag.onPointerUp}
@@ -629,6 +624,7 @@ function HueWheel({ hsv, onChange }: { hsv: HSV; onChange: (h: HSV) => void }) {
 /** Saturation left→right, brightness bottom→top, at the current hue. Pure
  *  CSS gradients — the hue slider below picks the third axis. */
 function SvSquare({ hsv, onChange }: { hsv: HSV; onChange: (h: HSV) => void }) {
+  const t = useT();
   const onPoint = useCallback(
     (fx: number, fy: number) => {
       onChange({
@@ -660,7 +656,7 @@ function SvSquare({ hsv, onChange }: { hsv: HSV; onChange: (h: HSV) => void }) {
       ref={drag.ref}
       role="application"
       tabIndex={0}
-      aria-label={`Color square — saturation ${Math.round(hsv.s)}%, brightness ${Math.round(hsv.v)}%. Arrow keys: left/right saturation, up/down brightness.`}
+      aria-label={t("tools.picker.squareName", { saturation: Math.round(hsv.s), brightness: Math.round(hsv.v) })}
       onPointerDown={drag.onPointerDown}
       onPointerMove={drag.onPointerMove}
       onPointerUp={drag.onPointerUp}
@@ -745,21 +741,22 @@ function GradientSlider({
 /** Split preview: what the control had (left) against what it will get
  *  (right), on a checkerboard so translucent picks read as translucent. */
 function ColorPreview({ before, after }: { before: string | null; after: string }) {
+  const t = useT();
   return (
     <div className="checkerboard flex h-12 overflow-hidden rounded-lg border border-border">
       {before && (
         <div
           className="flex-1"
           style={{ backgroundColor: before }}
-          title={`Current: ${before}`}
-          aria-label={`Current color ${before}`}
+          title={t("tools.picker.before", { color: before })}
+          aria-label={t("tools.picker.beforeName", { color: before })}
         />
       )}
       <div
         className="flex-1"
         style={{ backgroundColor: after }}
-        title={`New: ${after}`}
-        aria-label={`New color ${after}`}
+        title={t("tools.picker.after", { color: after })}
+        aria-label={t("tools.picker.afterName", { color: after })}
       />
     </div>
   );

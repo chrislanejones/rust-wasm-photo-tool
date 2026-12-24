@@ -32,8 +32,10 @@ import { useUIStore } from "@/stores/useUIStore";
 import { StatusMark } from "@/components/ui/status-mark";
 import { useDelayedFlag, usePhotoSwitching } from "@/hooks/usePhotoSwitching";
 import { useGalleryStore } from "@/stores/useGalleryStore";
+import { useT } from "@/lib/i18n";
 
 export function PhotoFooter() {
+  const t = useT();
   const photos = useGalleryStore((s) => s.photos);
   const activePhotoId = useGalleryStore((s) => s.activePhotoId);
   const index = photos.findIndex((p) => p.id === activePhotoId);
@@ -56,6 +58,7 @@ export function PhotoFooter() {
   // No photo, no footer — the card keeps its own bottom inset either way, so
   // nothing moves when the first photo lands.
   if (!name) return null;
+  const place = { index: index + 1, total: photos.length, name };
   return (
     <p
       key={flash}
@@ -68,13 +71,11 @@ export function PhotoFooter() {
       {(loading || error) && (
         <StatusMark
           kind={error ? "failed" : "working"}
-          label={error ? `Could not open ${name}` : `Loading ${name}`}
+          label={t(error ? "commands.photoFooter.failed.mark" : "commands.photoFooter.loading.mark", { name })}
           className="mr-1 inline-block align-middle [&_svg]:size-3"
         />
       )}
-      {error ? `Could not open · ${index + 1} of ${photos.length} · ${name}` : loading
-        ? `Loading · ${index + 1} of ${photos.length} · ${name}`
-        : `${index + 1} of ${photos.length} · ${name}`}
+      {t(error ? "commands.photoFooter.failed" : loading ? "commands.photoFooter.loading" : "commands.photoFooter.place", place)}
     </p>
   );
 }

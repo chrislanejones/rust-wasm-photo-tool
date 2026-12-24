@@ -34,6 +34,7 @@ import {
   type PerspectiveTarget,
   type PerspectiveTargetBox,
 } from "@/lib/perspectiveTarget";
+import { useT } from "@/lib/i18n";
 
 interface Props {
   /** Live screen rect of the <canvas> (already reflects zoom + pan). */
@@ -331,6 +332,7 @@ function TargetRects({
   toScreen: (p: Pt) => Pt;
   onPick: (t: PerspectiveTarget | null) => void;
 }) {
+  const t = useT();
   return (
     <>
       {targets.map((o) => {
@@ -357,7 +359,7 @@ function TargetRects({
               onPick(targeted ? null : { kind: o.kind, id: o.id });
             }}
           >
-            <title>{`Warp this ${o.label}`}</title>
+            <title>{t("canvas.perspective.warp", { object: o.label })}</title>
           </rect>
         );
       })}

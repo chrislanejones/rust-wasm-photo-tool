@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { DecodedImage } from "@/components/ui/decoded-image";
 import { DialogTitle } from "@/components/ui/dialog";
 import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { PhotoEntry } from "./GalleryBar";
 import type { ViewerSelection } from "./GalleryViewer";
@@ -72,6 +73,7 @@ export function GridView({
   focusReq,
   onOpen,
 }: Props) {
+  const t = useT();
   const gridRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const tile = (id: string) => gridRef.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`) ?? null;
@@ -145,22 +147,22 @@ export function GridView({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 @[48rem]:px-6">
           <div className="flex min-w-0 items-baseline gap-2">
             <LayoutGrid className="h-4 w-4 shrink-0 self-center text-theme-primary-strong" aria-hidden="true" />
-            <DialogTitle className="text-lg font-semibold text-text-primary">Gallery</DialogTitle>
+            <DialogTitle className="text-lg font-semibold text-text-primary">{t("gallery.grid.title")}</DialogTitle>
             <span className="whitespace-nowrap text-xs text-text-muted" data-testid="gallery-viewer-position">
-              {photos.length} {photos.length === 1 ? "photo" : "photos"}
+              {t("gallery.grid.count", { count: photos.length })}
             </span>
           </div>
           {selection && count > 0 && (
             <ToggleButtonGroup
               mode="select"
-              aria-label="Show"
+              aria-label={t("gallery.grid.show")}
               noIcons
               items={[
-                { key: "all", icon: LayoutGrid, label: "All", active: showing === "all", onToggle: () => onShow("all") },
+                { key: "all", icon: LayoutGrid, label: t("gallery.grid.show.all"), active: showing === "all", onToggle: () => onShow("all") },
                 {
                   key: "selected",
                   icon: LayoutGrid,
-                  label: `Selected (${count})`,
+                  label: t("gallery.grid.show.selected", { count }),
                   active: showing === "selected",
                   onToggle: () => onShow("selected"),
                 },
@@ -172,12 +174,12 @@ export function GridView({
             {many && (
               <ToggleButtonGroup
                 mode="select"
-                aria-label="Preview size"
+                aria-label={t("gallery.grid.size")}
                 compact
                 items={[
-                  { key: "small", icon: Grip, label: "Small previews", active: density === "small", onToggle: () => changeDensity("small") },
-                  { key: "medium", icon: Grid3x3, label: "Medium previews", active: density === "medium", onToggle: () => changeDensity("medium") },
-                  { key: "large", icon: Grid2x2, label: "Large previews", active: density === "large", onToggle: () => changeDensity("large") },
+                  { key: "small", icon: Grip, label: t("gallery.grid.size.small"), active: density === "small", onToggle: () => changeDensity("small") },
+                  { key: "medium", icon: Grid3x3, label: t("gallery.grid.size.medium"), active: density === "medium", onToggle: () => changeDensity("medium") },
+                  { key: "large", icon: Grid2x2, label: t("gallery.grid.size.large"), active: density === "large", onToggle: () => changeDensity("large") },
                 ]}
               />
             )}
@@ -188,20 +190,20 @@ export function GridView({
                   <Button
                     variant="ghost"
                     onClick={() => onClear(lastFocus.current)}
-                    title="Clear selection: untick every photo"
+                    title={t("gallery.grid.clear.tooltip")}
                   >
                     <SquareX className="h-3.5 w-3.5 @[52rem]:hidden" aria-hidden="true" />
-                    <span className="sr-only @[52rem]:not-sr-only @[52rem]:whitespace-nowrap">Clear selection</span>
+                    <span className="sr-only @[52rem]:not-sr-only @[52rem]:whitespace-nowrap">{t("gallery.grid.clear")}</span>
                   </Button>
                 )}
                 {onExport && (
                   <Button
                     onClick={onExport}
-                    title={count === 1 ? "Export or share the selected photo" : `Export or share the ${count} selected photos`}
+                    title={t("gallery.grid.export.tooltip", { count })}
                     className="whitespace-nowrap border-theme-primary bg-theme-primary text-theme-primary-foreground hover:border-theme-primary"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    Export ({count})
+                    {t("gallery.action.exportSelected", { count })}
                   </Button>
                 )}
               </>
@@ -216,7 +218,7 @@ export function GridView({
         <div
           ref={gridRef}
           role="group"
-          aria-label={showing === "selected" ? "Selected photos" : "All photos"}
+          aria-label={showing === "selected" ? t("gallery.grid.selected") : t("gallery.grid.all")}
           data-density={density}
           className={cn("grid", GRID[density])}
           onFocus={(e) => {
@@ -262,6 +264,7 @@ function Tile({
   selection: ViewerSelection | null;
   onOpen: () => void;
 }) {
+  const t = useT();
   const selected = !!selection?.ids.has(photo.id);
   const openId = `gv-open-${photo.id}`;
   const large = density === "large";
@@ -271,7 +274,7 @@ function Tile({
       id={openId}
       className="pointer-events-none absolute right-2 top-2 rounded-sm bg-black/60 px-1.5 py-0.5 text-2xs font-semibold text-on-photo"
     >
-      Open
+      {t("gallery.grid.open")}
     </span>
   );
   return (
@@ -285,7 +288,7 @@ function Tile({
           variant="ghost"
           data-control="open"
           onClick={onOpen}
-          aria-label={`${photo.name}, ${index + 1} of ${total}`}
+          aria-label={t("gallery.viewer.photo", { name: photo.name, place: index + 1, total })}
           aria-describedby={onCanvas ? openId : undefined}
           aria-current={current ? "true" : undefined}
           title={photo.name}
@@ -313,9 +316,9 @@ function Tile({
             variant="ghost"
             role="checkbox"
             aria-checked={selected}
-            aria-label={`Select ${photo.name}`}
+            aria-label={t("gallery.grid.select", { name: photo.name })}
             data-control="check"
-            title={selected ? "Untick (Shift: add a range)" : "Tick to select (Shift: add a range)"}
+            title={selected ? t("gallery.grid.untick.tooltip") : t("gallery.grid.tick.tooltip")}
             onClick={(e) => selection.toggle(photo.id, e.shiftKey, "grid")}
             className={cn(
               // A 32px target around a 24px chip, in the corner.
@@ -338,7 +341,7 @@ function Tile({
           </span>
           {onCanvas && (
             <span id={openId} className="shrink-0 text-xs font-semibold text-theme-primary-strong">
-              Open
+              {t("gallery.grid.open")}
             </span>
           )}
         </div>

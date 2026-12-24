@@ -1,4 +1,6 @@
 // ===== FILE: app/src/lib/imageLimits.ts =====
+import { fileMessage, type FileMessage } from "@/lib/fileMessage";
+
 /**
  * Source-resolution ceiling, shared by every decode boundary.
  *
@@ -27,12 +29,12 @@ export function exceedsPixelBudget(width: number, height: number): boolean {
 }
 
 /** The one wording for "this image is too big", used by every boundary that
- *  enforces the ceiling — including the codec worker, which can only send a
- *  message back across Comlink, never an error subclass. */
-export function tooLargeMessage(width: number, height: number): string {
-  return (
-    `Image is too large to open (${width}x${height}, ` +
-    `${Math.round((width * height) / 1_000_000)} MP). ` +
-    `The limit is ${MAX_SOURCE_MEGAPIXELS} MP.`
-  );
+ *  enforces the ceiling, the codec worker included. */
+export function tooLargeMessage(width: number, height: number): FileMessage {
+  return fileMessage("files.open.tooLarge", {
+    width,
+    height,
+    megapixels: Math.round((width * height) / 1_000_000),
+    limit: MAX_SOURCE_MEGAPIXELS,
+  });
 }

@@ -299,6 +299,12 @@
   background: oklch(44% 0.17 45);
 }
 
+/* The "EN" mark on the Trail Log (site.css): the box is a column. */
+.bt-flow .bt-stage[hreflang]:not([lang])::after {
+  align-self: flex-start;
+  margin-left: 0;
+}
+
 /* ── the three groups ──────────────────────────────────────── */
 .bt-group {
   display: flex;

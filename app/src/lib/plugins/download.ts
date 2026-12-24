@@ -9,6 +9,7 @@ import { t } from "@/lib/i18n";
 import { captureLayeredDocument } from "@/lib/layered/bridge";
 import type { FormatSpec } from "./types";
 import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
+import { errorText } from "@/lib/fileText";
 
 export interface DownloadPluginFormatOptions {
   format: FormatSpec;
@@ -25,7 +26,7 @@ async function downloadPluginFormat({
   fileStem,
 }: DownloadPluginFormatOptions): Promise<{ drewAnnotations: boolean }> {
   const tool = stampToolRef.current;
-  if (!tool) throw new Error("Open or create an image first.");
+  if (!tool) throw new Error(t("commands.plugins.noImage"));
   const codec = await format.load();
   const { doc, drewAnnotations } = await captureLayeredDocument(tool);
   const bytes = codec.write(doc);
@@ -54,6 +55,6 @@ export async function downloadPluginFormatWithToast(
     });
   } catch (err) {
     console.error(`Export ${ext} failed:`, err);
-    toast.error(err instanceof Error ? err.message : t("toast.layered.exportFailed", { ext }));
+    toast.error(err instanceof Error ? errorText(err) : t("toast.layered.exportFailed", { ext }));
   }
 }

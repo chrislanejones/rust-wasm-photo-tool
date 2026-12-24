@@ -1,8 +1,10 @@
 // What a photo transfer looks like on screen (ADR-105, "Sending"): the
 // protocol's events folded into one view, and that view in words. Pure, so
 // both devices and both directions read the same lines, tested once.
+import { t } from "@/lib/i18n";
+import { deviceName } from "@/features/transfer/send";
 import { batchLine, sizeText, type Refusal } from "./limits";
-import type { Dir, IncomingOffer, LinkEvent } from "./photoLink";
+import { failedText, type Dir, type IncomingOffer, type LinkEvent } from "./photoLink";
 import type { PairRole } from "./pairStore";
 
 type Progress = Extract<LinkEvent, { kind: "progress" }>;
@@ -24,7 +26,7 @@ export interface TransferView {
 }
 
 /** The computer's note on what "Send to phone" sends. */
-export const EDITS_NOTE = "Sends the original photos. Edits aren't included unless you export the photo first.";
+export const editsNote = () => t("files.pair.editsNote");
 
 export function reduceTransfer(v: TransferView | null, e: LinkEvent): TransferView | null {
   const blank = (dir: Dir): TransferView => ({
@@ -75,19 +77,18 @@ export interface TransferLines {
 }
 
 const pct = (done: number, of: number) => (of > 0 ? Math.min(100, Math.floor((done / of) * 100)) : 0);
-const photos = (n: number) => `${n} ${n === 1 ? "photo" : "photos"}`;
 
 function bars(p: Progress | null): Pick<TransferLines, "file" | "total"> {
   if (!p) return {};
   return {
-    file: { label: `Photo ${p.file} of ${p.files}: ${p.name}`, percent: pct(p.fileDone, p.fileBytes) },
-    total: { label: `${sizeText(p.totalDone)} of ${sizeText(p.totalBytes)}`, percent: pct(p.totalDone, p.totalBytes) },
+    file: { label: t("files.pair.progress.photo", { index: p.file, total: p.files, name: p.name }), percent: pct(p.fileDone, p.fileBytes) },
+    total: { label: t("files.pair.progress.size", { done: sizeText(p.totalDone), total: sizeText(p.totalBytes) }), percent: pct(p.totalDone, p.totalBytes) },
   };
 }
 
 function failedLines(end: End): string[] {
-  const shown = end.failed.slice(0, 5).map((f) => `${f.name}: ${f.error}`);
-  if (end.failed.length > 5) shown.push(`${end.failed.length - 5} more weren't added.`);
+  const shown = end.failed.slice(0, 5).map((f) => t("files.pair.failed", { name: f.name, error: failedText(f) }));
+  if (end.failed.length > 5) shown.push(t("files.pair.failed.more", { count: end.failed.length - 5 }));
   return shown;
 }
 
@@ -97,53 +98,53 @@ export function transferLines(v: TransferView, role: PairRole): TransferLines {
   return v.dir === "in" ? incomingLines(v, peer) : outgoingLines(v, role, peer);
 }
 
-function incomingLines(v: TransferView, peer: string): TransferLines {
-  const from = v.offer?.from ?? `Your ${peer}`;
+function incomingLines(v: TransferView, peer: PairRole): TransferLines {
+  const from = v.offer ? deviceName(v.offer.from) : t(`files.pair.peer.${peer}`);
   if (v.phase === "asking" && v.offer) {
     const o = v.offer;
     const body: string[] = [];
-    if (o.noRoom > 0) body.push(`Your gallery has room for ${o.take.length} more, so ${o.noRoom} won't fit.`);
-    for (const s of o.skipped.slice(0, 5)) body.push(`${s.name} can't come: ${s.reason}.`);
-    if (o.skipped.length > 5) body.push(`${o.skipped.length - 5} more can't come.`);
+    if (o.noRoom > 0) body.push(t("files.pair.offer.noRoom", { room: o.take.length, count: o.noRoom }));
+    for (const s of o.skipped.slice(0, 5)) body.push(t("files.pair.offer.skipped", { name: s.name, reason: s.reason }));
+    if (o.skipped.length > 5) body.push(t("files.pair.offer.skipped.more", { count: o.skipped.length - 5 }));
     return {
-      title: `${from} wants to send ${batchLine(v.files, v.bytes)}`,
+      title: t("files.pair.offer.title", { from, photos: batchLine(v.files, v.bytes) }),
       body,
-      accept: o.take.length < o.files.length ? `Accept ${o.take.length}` : "Accept",
+      accept: o.take.length < o.files.length ? t("files.pair.accept.some", { number: o.take.length }) : t("files.pair.accept"),
       cancel: false,
       ended: false,
     };
   }
   if (v.phase !== "ended" || !v.end) {
-    return { title: `Receiving from ${from}`, body: [], cancel: true, ended: false, ...bars(v.progress) };
+    return { title: t("files.pair.receiving", { from }), body: [], cancel: true, ended: false, ...bars(v.progress) };
   }
   const end = v.end;
-  const before = end.added > 0 ? ` ${photos(end.added)} ${end.added === 1 ? "was" : "were"} added before that.` : "";
+  const discarded = [t("files.pair.discarded"), ...(end.added > 0 ? [t("files.pair.addedBefore", { count: end.added })] : [])].join(" ");
   switch (end.outcome) {
     case "done": {
       const body: string[] = [];
-      if (end.noRoom > 0) body.push(`${end.noRoom} didn't fit: the gallery is full.`);
+      if (end.noRoom > 0) body.push(t("files.pair.in.noRoom", { count: end.noRoom }));
       body.push(...failedLines(end));
       return {
-        title: end.added > 0 ? `${photos(end.added)} added to your gallery` : "Nothing was added",
+        title: end.added > 0 ? t("files.pair.in.added", { count: end.added }) : t("files.pair.in.nothing"),
         body,
         cancel: false,
         ended: true,
       };
     }
     case "declined":
-      return { title: "Declined. Nothing was added.", body: [], cancel: false, ended: true };
+      return { title: t("files.pair.in.declined"), body: [], cancel: false, ended: true };
     case "canceled":
       return {
-        title: end.by === "them" ? `${from} canceled` : "Canceled",
-        body: [`The photo in progress was discarded.${before}`],
+        title: end.by === "them" ? t("files.pair.in.canceled", { from }) : t("files.pair.canceled"),
+        body: [discarded],
         cancel: false,
         ended: true,
       };
     case "disconnected":
-      return { title: "Disconnected", body: [`The photo in progress was discarded.${before}`], cancel: false, ended: true };
+      return { title: t("files.pair.disconnected"), body: [discarded], cancel: false, ended: true };
     case "refused":
       return {
-        title: `Photos from your ${peer} were refused`,
+        title: t(`files.pair.in.refused.${peer}`),
         body: end.reason ? [end.reason] : [],
         cancel: false,
         ended: true,
@@ -151,27 +152,27 @@ function incomingLines(v: TransferView, peer: string): TransferLines {
   }
 }
 
-function outgoingLines(v: TransferView, role: PairRole, peer: string): TransferLines {
-  const left = v.refused.slice(0, 5).map((r) => `${r.name} can't go: ${r.reason}.`);
-  if (v.refused.length > 5) left.push(`${v.refused.length - 5} more can't go.`);
-  const note = role === "computer" ? [EDITS_NOTE] : [];
+function outgoingLines(v: TransferView, role: PairRole, peer: PairRole): TransferLines {
+  const left = v.refused.slice(0, 5).map((r) => t("files.pair.out.skipped", { name: r.name, reason: r.reason }));
+  if (v.refused.length > 5) left.push(t("files.pair.out.skipped.more", { count: v.refused.length - 5 }));
+  const note = role === "computer" ? [editsNote()] : [];
   if (v.phase === "preparing") {
-    return { title: `Getting ${photos(v.files)} ready…`, body: [...left, ...note], cancel: true, ended: false };
+    return { title: t("files.pair.out.preparing", { count: v.files }), body: [...left, ...note], cancel: true, ended: false };
   }
   if (v.phase === "asking") {
-    return { title: `Waiting for your ${peer} to accept…`, body: [...left, ...note], cancel: true, ended: false };
+    return { title: t(`files.pair.out.waiting.${peer}`), body: [...left, ...note], cancel: true, ended: false };
   }
   if (v.phase === "moving" || !v.end) {
-    return { title: `Sending to your ${peer}`, body: left, cancel: true, ended: false, ...bars(v.progress) };
+    return { title: t(`files.pair.out.sending.${peer}`), body: left, cancel: true, ended: false, ...bars(v.progress) };
   }
   const end = v.end;
   switch (end.outcome) {
     case "done": {
       const body: string[] = [];
-      if (end.noRoom > 0) body.push(`${end.noRoom} didn't fit: your ${peer}'s gallery is full.`);
+      if (end.noRoom > 0) body.push(t(`files.pair.out.noRoom.${peer}`, { count: end.noRoom }));
       body.push(...failedLines(end), ...left);
       return {
-        title: end.added === end.offered ? `${photos(end.added)} sent` : `${end.added} of ${end.offered} sent`,
+        title: end.added === end.offered ? t("files.pair.out.sent", { count: end.added }) : t("files.pair.out.sentSome", { count: end.added, total: end.offered }),
         body,
         cancel: false,
         ended: true,
@@ -180,24 +181,24 @@ function outgoingLines(v: TransferView, role: PairRole, peer: string): TransferL
     case "declined": {
       const title =
         end.reason === "full"
-          ? `Your ${peer}'s gallery is full. Nothing was sent.`
+          ? t(`files.pair.out.full.${peer}`)
           : end.reason === "busy"
-            ? `Your ${peer} is busy with other photos. Try again in a moment.`
+            ? t(`files.pair.out.busy.${peer}`)
             : end.reason === "refused"
-              ? `Your ${peer} refused them. Nothing was sent.`
-              : `Your ${peer} declined. Nothing was sent.`;
+              ? t(`files.pair.out.refused.${peer}`)
+              : t(`files.pair.out.declined.${peer}`);
       return { title, body: left, cancel: false, ended: true };
     }
     case "canceled":
-      return { title: end.by === "them" ? `Your ${peer} canceled` : "Canceled", body: left, cancel: false, ended: true };
+      return { title: end.by === "them" ? t(`files.pair.out.canceled.${peer}`) : t("files.pair.canceled"), body: left, cancel: false, ended: true };
     case "disconnected":
       return {
-        title: "Disconnected",
-        body: [`The photo in progress didn't arrive.${end.added > 0 ? ` ${photos(end.added)} did.` : ""}`],
+        title: t("files.pair.disconnected"),
+        body: [[t("files.pair.out.lost"), ...(end.added > 0 ? [t("files.pair.out.arrived", { count: end.added })] : [])].join(" ")],
         cancel: false,
         ended: true,
       };
     case "refused":
-      return { title: `Your ${peer} refused them. Nothing was sent.`, body: left, cancel: false, ended: true };
+      return { title: t(`files.pair.out.refused.${peer}`), body: left, cancel: false, ended: true };
   }
 }

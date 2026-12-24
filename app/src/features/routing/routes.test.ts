@@ -20,7 +20,7 @@ import {
   stripRoutingParams,
   buildRouteUrl,
   routeLabel,
-  SETTINGS_TAB_LABELS,
+  SETTINGS_TAB_KEYS,
   type Route,
 } from "./routes";
 import { LIVE_SUB_TOOLS, TOOL_GROUPS } from "@/features/tools/toolGroups";
@@ -228,7 +228,7 @@ describe("round-trip stability", () => {
   });
 
   it("every settings tab is linkable", () => {
-    for (const tab of Object.keys(SETTINGS_TAB_LABELS)) {
+    for (const tab of Object.keys(SETTINGS_TAB_KEYS)) {
       const route = { kind: "settings", tab } as Route;
       expect(parse(formatRoute(route))).toEqual(route);
     }

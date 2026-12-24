@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { canEncode } from "@/lib/encodeSupport";
 import { EXPORT_FORMATS, type ExportFormat } from "@/lib/exportImage";
+import { t, useT } from "@/lib/i18n";
 import { useToolStore } from "@/stores/useToolStore";
 import { useUIStore } from "@/stores/useUIStore";
 import { layeredDownload } from "./layeredDownload";
@@ -38,11 +39,11 @@ export interface DownloadFormatOption {
 }
 
 const DOWNLOAD_FORMATS: DownloadFormatOption[] = [
-  { value: "jpeg", label: "JPEG", hint: "Small · no transparency" },
-  { value: "png", label: "PNG", hint: "Lossless · transparency" },
-  { value: "webp", label: "WebP", hint: "Small · transparency" },
-  { value: "avif", label: "AVIF", hint: "Smallest · modern" },
-  { value: "ihorse", label: "IHORSE", hint: "Image Horse · stays editable" },
+  { value: "jpeg", label: "JPEG", get hint() { return t("files.format.jpeg"); } },
+  { value: "png", label: "PNG", get hint() { return t("files.format.png"); } },
+  { value: "webp", label: "WebP", get hint() { return t("files.format.webp"); } },
+  { value: "avif", label: "AVIF", get hint() { return t("files.format.avif"); } },
+  { value: "ihorse", label: "IHORSE", get hint() { return t("files.format.ihorse"); } },
   { value: "ora", label: "ORA", hint: "Krita · GIMP" },
   { value: "psd", label: "PSD", hint: "Photoshop · Photopea" },
 ];
@@ -68,7 +69,7 @@ export function labelFormats(
 ): DownloadFormatOption[] {
   return DOWNLOAD_FORMATS.map((o) =>
     o.value === "avif" && avifEncodable === false
-      ? { ...o, hint: "Not supported here · saves as PNG" }
+      ? { ...o, get hint() { return t("files.format.avif.unsupported"); } }
       : o,
   );
 }
@@ -102,6 +103,8 @@ export function useDownloadFormat() {
     };
   }, []);
 
+  // `useT` for its re-render; the hints are getters, read again each time.
+  useT();
   const downloadFormats = useMemo(() => labelFormats(avifEncodable), [avifEncodable]);
 
   // The dialog's own format pick, reseeded from the persisted preference each

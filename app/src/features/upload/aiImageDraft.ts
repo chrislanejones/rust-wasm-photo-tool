@@ -110,37 +110,49 @@ export const IMAGE_MODELS: readonly ImageModel[] = [
   {
     id: "black-forest-labs/flux-schnell",
     label: "Flux Schnell",
-    blurb: "Fastest and cheapest — a few seconds a frame. Good for trying prompts out.",
+    get blurb() {
+      return t("upload.ai.model.fluxSchnell");
+    },
     supportsReferences: false,
   },
   {
     id: "black-forest-labs/flux-dev",
     label: "Flux Dev",
-    blurb: "Slower than Schnell, noticeably better at detail and prompt-following.",
+    get blurb() {
+      return t("upload.ai.model.fluxDev");
+    },
     supportsReferences: false,
   },
   {
     id: "black-forest-labs/flux-1.1-pro",
     label: "Flux 1.1 Pro",
-    blurb: "Best-looking output in this list, and the most expensive per image.",
+    get blurb() {
+      return t("upload.ai.model.fluxPro");
+    },
     supportsReferences: false,
   },
   {
     id: "black-forest-labs/flux-kontext-pro",
     label: "Flux Kontext Pro",
-    blurb: "Edits from a reference image — the one to pick when you attach something.",
+    get blurb() {
+      return t("upload.ai.model.fluxKontext");
+    },
     supportsReferences: true,
   },
   {
     id: "stability-ai/stable-diffusion-3.5-large",
     label: "Stable Diffusion 3.5 Large",
-    blurb: "Open-weights workhorse; takes a reference image to work from.",
+    get blurb() {
+      return t("upload.ai.model.sd35");
+    },
     supportsReferences: true,
   },
   {
     id: "ideogram-ai/ideogram-v3-turbo",
     label: "Ideogram v3 Turbo",
-    blurb: "The one that renders readable text — signs, posters, packaging.",
+    get blurb() {
+      return t("upload.ai.model.ideogram");
+    },
     supportsReferences: true,
   },
 ];
@@ -179,13 +191,9 @@ export function attachmentsSent(modelId: string, attachmentCount: number): numbe
  */
 export function consentSentence(attachmentCount: number): string {
   if (attachmentCount <= 0) {
-    return "Your prompt is sent to generate this image. Your photos stay in this tab.";
+    return t("upload.ai.consent");
   }
-  const noun = attachmentCount === 1 ? "image" : "images";
-  return (
-    `Your prompt and the ${attachmentCount} ${noun} you attach are sent, ` +
-    `resized to ${ATTACHMENT_LONGEST_EDGE}px. Nothing else leaves this tab.`
-  );
+  return t("upload.ai.consent.references", { count: attachmentCount, edge: ATTACHMENT_LONGEST_EDGE });
 }
 
 /** Why a file was refused, or null when it is fine. */

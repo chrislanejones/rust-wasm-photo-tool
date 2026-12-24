@@ -17,6 +17,8 @@
  * one.
  */
 
+import { LayeredError, said, type Said } from "./layered.ts";
+
 /** OpenRaster composite-op → the canvas 2D name. Unknown ops draw as normal. */
 const OPS: Record<string, GlobalCompositeOperation> = {
   "svg:src-over": "source-over",
@@ -135,7 +137,7 @@ export function readZip(buf: ArrayBuffer) {
       break;
     }
   }
-  if (eo < 0) throw new Error("This isn't a ZIP archive, so it can't be a .ora file.");
+  if (eo < 0) throw new LayeredError("said.zip");
   const count = dv.getUint16(eo + 10, true);
   let p = dv.getUint32(eo + 16, true);
   const dec = new TextDecoder();
@@ -163,7 +165,7 @@ export function readZip(buf: ArrayBuffer) {
       const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
       return new Uint8Array(await new Response(stream).arrayBuffer());
     }
-    throw new Error(`${name} uses a compression method this viewer can't read.`);
+    throw new LayeredError("said.zip.method", { name });
   };
   return { entries, has: (n: string) => byName.has(n), read };
 }
@@ -175,7 +177,13 @@ export interface OraLayer {
    *  reorders and renames. */
   id: number;
   name: string;
+  /** The file gave no name, and `name` is this one, in English. */
+  unnamed?: "untitled" | "layer" | "background";
+  /** Its file in the archive (.ora). */
   src: string;
+  /** Its place in a PSD's layer records, from the bottom, 1-based; 0 for the
+   *  flattened picture standing in for them. */
+  record?: number;
   x: number;
   y: number;
   opacity: number;
@@ -212,7 +220,8 @@ export interface OraDoc {
   layers: OraLayer[];
   merged: { bmp: ImageBitmap; url: string } | null;
   version: string;
-  warnings: string[];
+  /** What the file has that isn't drawn or carried exactly. */
+  warnings: Said[];
   checks: OraCheck[];
 }
 
@@ -220,9 +229,6 @@ const num = (v: string | null, d: number) => {
   const n = parseFloat(v ?? "");
   return Number.isFinite(n) ? n : d;
 };
-
-const list = (a: string[]) =>
-  a.length > 3 ? `${a.slice(0, 3).join(", ")} and ${a.length - 3} more` : a.join(", ");
 
 /** Read a .ora. Every layer PNG is decoded at once — the browser's decoder is
  *  threaded, and one big file is where the difference is felt. */
@@ -234,14 +240,12 @@ export async function parseOra(buf: ArrayBuffer, fileName: string, size: number)
   const mtBytes = await z.read("mimetype");
   const mt = mtBytes ? dec.decode(mtBytes).trim() : null;
   if (mt !== "image/openraster") {
-    throw new Error(
-      mt ? `Not a .ora file — its mimetype says "${mt}".` : "Not a .ora file — there's no mimetype entry inside.",
-    );
+    throw mt ? new LayeredError("said.ora.mimetype", { mimetype: mt }) : new LayeredError("said.ora.noMimetype");
   }
   const xb = await z.read("stack.xml");
-  if (!xb) throw new Error("Not a valid .ora file — stack.xml is missing.");
+  if (!xb) throw new LayeredError("said.ora.noStack");
   const xml = new DOMParser().parseFromString(dec.decode(xb), "application/xml");
-  if (xml.querySelector("parsererror")) throw new Error("stack.xml couldn't be read — the XML is malformed.");
+  if (xml.querySelector("parsererror")) throw new LayeredError("said.ora.badStack");
   const image = xml.documentElement;
   const w = num(image.getAttribute("w"), 0);
   const h = num(image.getAttribute("h"), 0);
@@ -257,6 +261,7 @@ export async function parseOra(buf: ArrayBuffer, fileName: string, size: number)
         layers.push({
           id: layers.length,
           name: c.getAttribute("name") || "Untitled",
+          unnamed: c.getAttribute("name") ? undefined : "untitled",
           src: c.getAttribute("src") || "",
           x: num(c.getAttribute("x"), 0),
           y: num(c.getAttribute("y"), 0),
@@ -272,7 +277,7 @@ export async function parseOra(buf: ArrayBuffer, fileName: string, size: number)
   };
   const root = Array.from(image.children).find((c) => c.localName === "stack");
   if (root) walk(root, 1, true, 0);
-  if (!layers.length) throw new Error("This .ora file's stack.xml lists no layers.");
+  if (!layers.length) throw new LayeredError("said.ora.noLayers");
 
   const missing: string[] = [];
   await Promise.all(
@@ -306,20 +311,12 @@ export async function parseOra(buf: ArrayBuffer, fileName: string, size: number)
 
   // What the editor's importer does with each of these is in
   // app/src/lib/openraster/import.ts; the warnings say so rather than guess.
-  const warnings: string[] = [];
-  if (offset.length) {
-    warnings.push(
-      `${offset.length === 1 ? "One layer is" : `${offset.length} layers are`} placed at an offset (${list(offset)}). Image Horse's importer puts every layer at the top-left today, so these may come in blank. The PSD export keeps the offsets.`,
-    );
-  }
-  if (odd.length) {
-    warnings.push(`${list(odd)} ${odd.length === 1 ? "isn't" : "aren't"} the size of the canvas. Import expects full-size layers.`);
-  }
-  if (nested) warnings.push("This file has layer groups. They're shown flattened here, saved back as a flat stack, and Image Horse imports them the same way.");
-  if (layers.some((l) => l.op !== "svg:src-over")) {
-    warnings.push("Some layers use a blend mode. It's drawn here and written into the PSD, but Image Horse imports every layer as normal.");
-  }
-  if (missing.length) warnings.push(`stack.xml names ${list(missing)}, but the PNG isn't in the archive.`);
+  const warnings: Said[] = [];
+  if (offset.length) warnings.push(said("said.ora.offset", { names: offset }));
+  if (odd.length) warnings.push(said("said.ora.odd", { names: odd }));
+  if (nested) warnings.push(said("said.ora.groups"));
+  if (layers.some((l) => l.op !== "svg:src-over")) warnings.push(said("said.ora.blend"));
+  if (missing.length) warnings.push(said("said.ora.missing", { names: missing }));
 
   const version = image.getAttribute("version") || "unstated";
   const checks: OraCheck[] = [
@@ -434,7 +431,7 @@ export function download(blob: Blob, name: string) {
 /** The flattened picture as a PNG, transparency kept. */
 export const makePng = (d: OraDoc) =>
   new Promise<Blob>((resolve, reject) =>
-    composite(d).toBlob((b) => (b ? resolve(b) : reject(new Error("The browser couldn't encode the PNG."))), "image/png"),
+    composite(d).toBlob((b) => (b ? resolve(b) : reject(new LayeredError("said.png"))), "image/png"),
   );
 
 /** One PNG per layer in a zip, numbered top to bottom. The bytes are the
@@ -740,5 +737,5 @@ export async function makePsd(d: OraDoc): Promise<Blob> {
 
 export const toPng = (c: HTMLCanvasElement) =>
   new Promise<Bytes>((resolve, reject) =>
-    c.toBlob((b) => (b ? b.arrayBuffer().then((a) => resolve(new Uint8Array(a))) : reject(new Error("toBlob failed"))), "image/png"),
+    c.toBlob((b) => (b ? b.arrayBuffer().then((a) => resolve(new Uint8Array(a))) : reject(new LayeredError("said.png"))), "image/png"),
   );

@@ -10,6 +10,7 @@ import { ToolModeToggle } from "@/components/ui/tool-mode-toggle";
 import type { ToolMode } from "@/components/ui/tool-mode-toggle";
 import { useResolvedTheme } from "@/lib/useTheme";
 import { shortcutLabel } from "@/lib/platform";
+import { t, useT } from "@/lib/i18n";
 
 // The emoji list is ~80 KB gzipped. Imported at the top it rode in the main
 // chunk on every load; emoji-mart takes `data` as an async function, so the
@@ -44,15 +45,15 @@ export type StampMode = "clone" | "emojis";
 const STAMP_TOOL_MODES: readonly ToolMode<StampMode>[] = [
   {
     id: "clone",
-    label: "Clone Stamp",
+    get label() { return t("tools.stamp.clone"); },
     icon: Copy,
-    info: shortcutLabel("Alt+Click to set the clone source, then paint elsewhere on the canvas to stamp copies of it."),
+    get info() { return shortcutLabel(t("tools.stamp.clone.info")); },
   },
   {
     id: "emojis",
-    label: "Emoji",
+    get label() { return t("tools.stamp.emoji"); },
     icon: Smile,
-    info: "Pick an emoji, then click on the canvas to place it at the chosen size.",
+    get info() { return t("tools.stamp.emoji.info"); },
   },
 ];
 
@@ -66,6 +67,7 @@ export function StampSettingsPanel({
   activeMode,
   onModeChange,
 }: StampSettingsPanelProps) {
+  const t = useT();
   const [internalMode, setInternalMode] = useState<StampMode>("clone");
   const mode = activeMode ?? internalMode;
   const emojiTheme = useResolvedTheme();
@@ -103,7 +105,7 @@ export function StampSettingsPanel({
                 <ControlCluster>
                   <SizeSlider
                     layout="inline"
-                    label="Brush Size"
+                    label={t("tools.brushSize")}
                     value={settings.brushSize}
                     min={4}
                     max={64}
@@ -112,7 +114,7 @@ export function StampSettingsPanel({
                   />
                   <SizeSlider
                     layout="inline"
-                    label="Hardness"
+                    label={t("tools.hardness")}
                     min={0}
                     max={100}
                     value={Math.round(settings.hardness * 100)}
@@ -125,7 +127,7 @@ export function StampSettingsPanel({
                   />
                   <SizeSlider
                     layout="inline"
-                    label="Opacity"
+                    label={t("tools.opacity")}
                     min={1}
                     max={100}
                     value={Math.round(settings.opacity * 100)}
@@ -175,19 +177,19 @@ export function StampSettingsPanel({
                 <p role="status" data-testid="emoji-picked" className="flex items-center gap-2 text-2xs text-text-secondary">
                   {emoji ? (
                     <>
-                      <span role="img" aria-label={`Emoji ${emoji}`} className="text-xl leading-none">{emoji}</span>
-                      <span>Selected · click the canvas to place it</span>
+                      <span role="img" aria-label={t("tools.stamp.emoji.name", { emoji })} className="text-xl leading-none">{emoji}</span>
+                      <span>{t("tools.stamp.emoji.picked")}</span>
                     </>
                   ) : (
-                    <span>Pick an emoji, then click the canvas</span>
+                    <span>{t("tools.stamp.emoji.none")}</span>
                   )}
                 </p>
                 <ControlCluster>
                   <SizeSlider
                     layout="inline"
-                    label="Size"
+                    label={t("tools.size")}
                     // "Size" alone reads as nothing out of context.
-                    name="Emoji size"
+                    name={t("tools.stamp.emoji.size")}
                     value={emojiSize}
                     min={16}
                     max={128}

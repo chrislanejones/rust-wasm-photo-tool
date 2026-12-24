@@ -51,3 +51,26 @@ export const FlagUK = flag(
     <path stroke="#c8102e" strokeWidth={8} d="M30 0v40M0 20h60" />
   </>,
 );
+
+export const FlagFR = flag(
+  "FlagFR",
+  <>
+    <path fill="#fff" d="M0 0h60v40H0z" />
+    <path fill="#002654" d="M0 0h20v40H0z" />
+    <path fill="#ce1126" d="M40 0h20v40H40z" />
+  </>,
+);
+
+/** Spanish belongs to twenty countries, so no flag: the letters "ES". */
+export const BadgeES = flag(
+  "BadgeES",
+  <>
+    <rect width="60" height="40" rx="6" fill="currentColor" opacity="0.2" />
+    <path
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={5}
+      d="M27 10H13v20h14M13 20h12M48 13c-2-3-14-4-14 2 0 7 14 3 14 10 0 6-13 6-15 2"
+    />
+  </>,
+);

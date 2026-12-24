@@ -22,6 +22,7 @@
 
 import type { HeifImage, LibHeif } from "libheif-js/libheif-wasm/libheif-bundle.mjs";
 import { exceedsPixelBudget, tooLargeMessage } from "@/lib/imageLimits";
+import { FileError, fileMessage } from "@/lib/fileMessage";
 
 export interface DecodedImage {
   /** Straight (non-premultiplied) RGBA, `width * height * 4` bytes. */
@@ -79,7 +80,7 @@ export async function decodeHeicToRgba(bytes: Uint8Array): Promise<DecodedImage>
   try {
     images = decoder.decode(bytes);
     if (!images || images.length === 0) {
-      throw new Error("No image found in this HEIC file");
+      throw new FileError(fileMessage("files.heic.noImage"));
     }
 
     // A HEIC can hold several top-level images (a burst, or a Live Photo's
@@ -89,10 +90,10 @@ export async function decodeHeicToRgba(bytes: Uint8Array): Promise<DecodedImage>
     const width = image.get_width();
     const height = image.get_height();
     if (!(width > 0) || !(height > 0)) {
-      throw new Error("HEIC image reports no usable size");
+      throw new FileError(fileMessage("files.heic.noSize"));
     }
     if (exceedsPixelBudget(width, height)) {
-      throw new Error(tooLargeMessage(width, height));
+      throw new FileError(tooLargeMessage(width, height));
     }
 
     const target = {

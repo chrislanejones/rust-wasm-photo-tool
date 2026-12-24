@@ -22,6 +22,7 @@ import { groupOf } from "@/stores/useBatchGroupStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useToolStore } from "@/stores/useToolStore";
 import { useUIStore } from "@/stores/useUIStore";
+import { useT } from "@/lib/i18n";
 
 // On-photo colors are inline, not theme tokens: they sit on the user's
 // picture, where only a dark shade and a white line read on anything — the
@@ -37,6 +38,7 @@ let seq = 0;
 const newId = () => `r${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 export function BatchRedactFrame({ width, height, cssWidth, cssHeight, panOffset, zoom, photoBounds }: Props) {
+  const t = useT();
   const boxRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ kind: "draw" | "move"; id?: string; sx: number; sy: number; start: Rect } | null>(null);
   const [draft, setDraft] = useState<{ id?: string; rect: Rect } | null>(null);
@@ -205,8 +207,8 @@ export function BatchRedactFrame({ width, height, cssWidth, cssHeight, panOffset
           role="group"
           tabIndex={id === "draft" ? -1 : 0}
           data-testid="batch-redact-box"
-          aria-label={`Redact box ${n}. Drag to move, double-click to remove. Arrow keys move, Delete removes.`}
-          title="Drag to move · double-click to remove"
+          aria-label={t("canvas.batch.redact", { number: n })}
+          title={t("canvas.batch.redact.title")}
           onPointerDown={id === "draft" ? undefined : (e) => startMove(e, id, rect)}
           onDoubleClick={
             id === "draft"

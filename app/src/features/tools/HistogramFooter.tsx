@@ -12,6 +12,7 @@
 // settings get the whole height and the chart is one scroll away
 // (docs/06.1-UI-Consistency.md §12.3).
 import { useEffect, useState, type RefObject } from "react";
+import { useT } from "@/lib/i18n";
 import { HistogramView, type HistMode } from "@/features/canvas/HistogramView";
 
 export interface HistogramFooterProps {
@@ -95,6 +96,7 @@ export function HistogramFooter({
    *  floor, because pinned it would leave the settings under 9rem. */
   pinned?: boolean;
 }) {
+  const t = useT();
   return (
     // Pinned: a THIRD of the card, not a fixed 144px (10-08): sized like
     // Review's histogram when it holds one of three slots — measured 187 /
@@ -113,7 +115,7 @@ export function HistogramFooter({
           : "-mx-panel flex h-36 shrink-0 flex-col gap-1.5 border-t border-border px-panel pt-3"
       }
     >
-      <span className="text-2xs text-theme-muted-foreground">Histogram</span>
+      <span className="text-2xs text-theme-muted-foreground">{t("commands.toolbar.histogram")}</span>
       <HistogramView getHistogram={getHistogram} signature={signature} photoKey={photoKey} active mode={mode} onModeChange={onModeChange} />
     </div>
   );

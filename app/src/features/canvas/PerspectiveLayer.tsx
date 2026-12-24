@@ -23,6 +23,7 @@ import {
   shapeKindLabel,
   type PerspectiveTargetBox,
 } from "@/lib/perspectiveTarget";
+import { useT } from "@/lib/i18n";
 
 interface Props {
   toolRef: React.RefObject<ImageHorseTool | null>;
@@ -58,9 +59,10 @@ export function PerspectiveLayer({
   shapes,
   engineState,
 }: Props) {
+  const t = useT();
   const { activeLayerId } = engineState;
   const layer = engineState.layers.find((l) => l.id === activeLayerId);
-  const layerName = layer?.name ?? "Layer";
+  const layerName = layer?.name ?? t("canvas.perspective.layer");
   // Unknown layer (mid-restore) reads as visible: refusing then would flash
   // "hidden" over a layer that is not.
   const layerVisible = layer?.visible ?? true;
@@ -87,7 +89,7 @@ export function PerspectiveLayer({
       y: a.y,
       w: a.tile_w,
       h: a.tile_h,
-      label: "Text",
+      label: t("canvas.perspective.text"),
     }));
     for (const s of shapes) {
       const b = basisOfShape(s);
@@ -102,7 +104,7 @@ export function PerspectiveLayer({
       });
     }
     return out;
-  }, [annotations, shapes]);
+  }, [annotations, shapes, t]);
 
   const targetBox = useMemo(
     () => targets.find((o) => sameTarget(target, o)) ?? null,
@@ -135,7 +137,7 @@ export function PerspectiveLayer({
   // Object scope with nothing picked: no quad, but the objects stay clickable
   // so the pick the panel is asking for can be made on the canvas.
   if (!perspective.quad) {
-    if (scope !== "object" || perspective.blocked === "The layer is hidden") return null;
+    if (scope !== "object" || !layerVisible) return null;
     return (
       <PerspectiveTargetPickers
         rect={r}

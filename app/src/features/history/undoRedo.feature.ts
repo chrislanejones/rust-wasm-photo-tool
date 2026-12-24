@@ -14,10 +14,13 @@
 // expects the other.
 import { Redo2, Undo2 } from "lucide-react";
 import { defineFeature } from "@/features/registry/defineFeature";
+import { t } from "@/lib/i18n";
 
 export const undoFeature = defineFeature({
   id: "action.undo",
-  label: "Undo",
+  get label() {
+    return t("canvas.command.undo");
+  },
   icon: Undo2,
   shortcut: "Ctrl+Z",
   boundTo: "onUndo",
@@ -30,7 +33,9 @@ export const undoFeature = defineFeature({
 
 export const redoFeature = defineFeature({
   id: "action.redo",
-  label: "Redo",
+  get label() {
+    return t("canvas.command.redo");
+  },
   icon: Redo2,
   shortcut: "Ctrl+Shift+Z",
   boundTo: "onRedo",

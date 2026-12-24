@@ -2,6 +2,7 @@
 // the few numbers the Compare bar shows. The diff itself is Rust
 // (src/image_diff.rs, `compare_photo`); this file never looks at pixels
 // except to paint the mask it was handed.
+import { t } from "@/lib/i18n";
 
 export interface DiffRegion {
   /** Box in DOCUMENT pixels (ready for `mark_regions`). */
@@ -62,18 +63,18 @@ export function regionQuads(regions: DiffRegion[]): Uint32Array {
 
 /** What a screen reader hears for one row of the list. */
 export function regionLabel(i: number, n: number, r: DiffRegion): string {
-  return `Change ${i + 1} of ${n}, ${r.w} by ${r.h} at ${r.x}, ${r.y}`;
+  return t("canvas.compare.region", { number: i + 1, total: n, width: r.w, height: r.h, x: r.x, y: r.y });
 }
 
 /** "7 changes", "1 change", "No changes". */
 export function changesCount(n: number): string {
-  return n === 0 ? "No changes" : n === 1 ? "1 change" : `${n} changes`;
+  return n === 0 ? t("canvas.compare.count.none") : t("canvas.compare.count", { count: n });
 }
 
 /** The line shown when A and B are not the same size, or null when they are. */
 export function sizesDifferLine(a: { w: number; h: number }, b: { w: number; h: number }): string | null {
   if (a.w === b.w && a.h === b.h) return null;
-  return `Sizes differ: comparing the ${Math.min(a.w, b.w)}×${Math.min(a.h, b.h)} they share`;
+  return t("canvas.compare.sizesDiffer", { size: `${Math.min(a.w, b.w)}×${Math.min(a.h, b.h)}` });
 }
 
 /** Paint the mask into `img` (same w × h): `rgba` where a pixel changed,

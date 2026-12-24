@@ -2,6 +2,7 @@
 
 import { thumbnailViaWorker } from "@/lib/codecWorkerClient";
 import { exceedsPixelBudget, tooLargeMessage } from "@/lib/imageLimits";
+import { FileError } from "@/lib/fileMessage";
 
 const WORKING_MAX_EDGE = 2048;
 const THUMB_MAX_EDGE = 256;
@@ -10,7 +11,7 @@ const THUMB_MAX_EDGE = 256;
 // decoder (Beta) enforces the same one from inside the codec worker, which
 // cannot import this module (it would nest a worker inside a worker).
 
-export class ImageTooLargeError extends Error {
+export class ImageTooLargeError extends FileError {
   constructor(width: number, height: number) {
     super(tooLargeMessage(width, height));
     this.name = "ImageTooLargeError";

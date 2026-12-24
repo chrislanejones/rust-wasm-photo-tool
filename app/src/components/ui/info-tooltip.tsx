@@ -5,6 +5,7 @@
 import * as React from "react";
 import { Lightbulb } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 interface InfoTooltipProps {
@@ -16,6 +17,7 @@ interface InfoTooltipProps {
 }
 
 export function InfoTooltip({ info, label, className }: InfoTooltipProps) {
+  const t = useT();
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -25,7 +27,7 @@ export function InfoTooltip({ info, label, className }: InfoTooltipProps) {
             "text-theme-muted-foreground hover:text-theme-foreground transition",
             className,
           )}
-          aria-label={`${label} info`}
+          aria-label={t("commands.ui.info", { label })}
         >
           <Lightbulb className="h-3.5 w-3.5" />
         </button>

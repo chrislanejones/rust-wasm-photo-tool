@@ -25,6 +25,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { ControlCluster, ToolPanel } from "@/components/ui/tool-panel";
 import { PanelAction, PanelActionBar } from "@/components/ui/panel-action-bar";
 import { ADJUST_DEFAULTS, type AdjustControls, type AdjustValues } from "@/hooks/useTransforms";
+import { useT, type MessageKey } from "@/lib/i18n";
 import { registerPendingCommit } from "@/lib/pendingEdits";
 
 interface EffectsSettingsProps {
@@ -40,20 +41,22 @@ type Key = keyof AdjustValues;
 const isIdentity = (v: AdjustValues) =>
   (Object.keys(ADJUST_DEFAULTS) as Key[]).every((k) => v[k] === ADJUST_DEFAULTS[k]);
 
-const SLIDERS: { key: Key; label: string; info: string; min: number; max: number; unit?: string }[] = [
-  { key: "brightness", label: "Brightness", info: "Lighter or darker, evenly across every tone.", min: -100, max: 100 },
-  { key: "contrast", label: "Contrast", info: "100 is the photo as it is. Higher pulls darks and lights apart.", min: 10, max: 300 },
-  { key: "saturation", label: "Saturation", info: "100 is the photo as it is. 0 is black and white.", min: 0, max: 300 },
-  { key: "shadows", label: "Shadows", info: "Lifts or deepens the dark tones only.", min: -100, max: 100 },
-  { key: "highlights", label: "Highlights", info: "Recovers or brightens the light tones only.", min: -100, max: 100 },
-  { key: "blur", label: "Blur", info: "Softens the whole photo.", min: 0, max: 100, unit: "%" },
-  { key: "sharpen", label: "Sharpen", info: "Crisps up edges across the whole photo.", min: 0, max: 100, unit: "%" },
-];
+/** `label` and `info` are dictionary keys. */
+const SLIDERS = [
+  { key: "brightness", label: "adjustments.brightness", info: "adjustments.brightness.info", min: -100, max: 100 },
+  { key: "contrast", label: "adjustments.contrast", info: "adjustments.contrast.info", min: 10, max: 300 },
+  { key: "saturation", label: "adjustments.saturation", info: "adjustments.saturation.info", min: 0, max: 300 },
+  { key: "shadows", label: "adjustments.shadows", info: "adjustments.shadows.info", min: -100, max: 100 },
+  { key: "highlights", label: "adjustments.highlights", info: "adjustments.highlights.info", min: -100, max: 100 },
+  { key: "blur", label: "adjustments.blur", info: "adjustments.blur.info", min: 0, max: 100, unit: "%" },
+  { key: "sharpen", label: "adjustments.sharpen", info: "adjustments.sharpen.info", min: 0, max: 100, unit: "%" },
+] as const satisfies readonly { key: Key; label: MessageKey; info: MessageKey; min: number; max: number; unit?: string }[];
 
 const same = (a: AdjustValues, b: AdjustValues) =>
   (Object.keys(ADJUST_DEFAULTS) as Key[]).every((k) => a[k] === b[k]);
 
 export function EffectsSettings({ adjust, imageReady, activePhotoId, undoCount }: EffectsSettingsProps) {
+  const t = useT();
   const [values, setValues] = useState<AdjustValues>(ADJUST_DEFAULTS);
   const valuesRef = useRef(values);
   valuesRef.current = values;
@@ -157,8 +160,8 @@ export function EffectsSettings({ adjust, imageReady, activePhotoId, undoCount }
   usePublishPanelActions("enhance/adjustments", [
     {
       id: "reset",
-      label: "Reset adjustments",
-      disabledReason: !imageReady ? "No image" : identity ? "Nothing to reset" : undefined,
+      label: t("adjustments.menu.reset"),
+      disabledReason: !imageReady ? t("panelAction.noImage") : identity ? t("adjustments.menu.nothing") : undefined,
       run: resetAll,
     },
   ]);
@@ -172,8 +175,8 @@ export function EffectsSettings({ adjust, imageReady, activePhotoId, undoCount }
   return (
     <ToolPanel density="adaptive">
       <SectionHeader
-        title="Adjustments"
-        info="The photo updates as you drag, and each release is one undo step. Drag a value box sideways or click it to type; Enter or leaving the box is the release, Escape puts it back. Each slider's ↺ puts just that one back, exactly; Reset puts them all back. Auto sets Brightness, Contrast, Shadows and Highlights from the photo's histogram, as one undo step."
+        title={t("adjustments.title")}
+        info={t("adjustments.info")}
       />
       <ControlCluster>
       {SLIDERS.map((s) => (
@@ -181,14 +184,14 @@ export function EffectsSettings({ adjust, imageReady, activePhotoId, undoCount }
           key={s.key}
           layout="inline"
           className={s.key === "blur" ? "mt-1" : undefined}
-          label={s.label}
-          labelInfo={s.info}
+          label={t(s.label)}
+          labelInfo={t(s.info)}
           value={values[s.key]}
           onChange={(v) => set(s.key, v)}
           onCommit={() => void commitNow()}
           min={s.min}
           max={s.max}
-          unit={s.unit}
+          unit={"unit" in s ? s.unit : undefined}
           disabled={!imageReady}
           edited={{
             isEdited: values[s.key] !== ADJUST_DEFAULTS[s.key],
@@ -200,10 +203,10 @@ export function EffectsSettings({ adjust, imageReady, activePhotoId, undoCount }
       </ControlCluster>
       <PanelActionBar layout="split">
         <PanelAction onClick={resetAll} disabled={!imageReady || identity}>
-          Reset
+          {t("adjustments.reset")}
         </PanelAction>
         <PanelAction onClick={() => void runAuto()} disabled={!imageReady || !adjust || autoBusy}>
-          Auto
+          {t("adjustments.auto")}
         </PanelAction>
       </PanelActionBar>
     </ToolPanel>

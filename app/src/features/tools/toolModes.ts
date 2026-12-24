@@ -52,6 +52,7 @@ import {
   Aperture,
   SunDim,
 } from "lucide-react";
+import { t } from "@/lib/i18n";
 import type { ToolType } from "@/lib/types";
 import { TOOL_MODULES } from "./toolModules";
 import { useToolStore } from "@/stores/useToolStore";
@@ -86,50 +87,50 @@ interface ToolModeInfo {
  *  invisible to the palette, the router AND the header row. */
 const LEGACY_SUBMODES: Partial<Record<ToolType, ToolModeInfo[]>> = {
   stamp: [
-    { id: "clone", label: "Clone Stamp", icon: Copy, keywords: ["clone", "heal", "duplicate"] },
-    { id: "emojis", label: "Emoji", icon: Smile, keywords: ["emoji", "emojis", "sticker"] },
+    { id: "clone", get label() { return t("commands.tool.create.cloneStamp"); }, icon: Copy, keywords: ["clone", "heal", "duplicate"] },
+    { id: "emojis", get label() { return t("commands.tool.create.emoji"); }, icon: Smile, keywords: ["emoji", "emojis", "sticker"] },
   ],
   shapes: [
-    { id: "shapes", label: "Shapes", icon: ShapesIcon, keywords: ["rectangle", "ellipse", "box"] },
-    { id: "pens", label: "Pins", icon: MapPin, keywords: ["pin", "callout", "number", "letter"] },
-    { id: "arrows", label: "Arrows & Diagram Shapes", icon: ArrowUpRight, keywords: ["arrow", "pointer", "annotate"] },
+    { id: "shapes", get label() { return t("commands.tool.create.shapes"); }, icon: ShapesIcon, keywords: ["rectangle", "ellipse", "box"] },
+    { id: "pens", get label() { return t("commands.tool.create.pins"); }, icon: MapPin, keywords: ["pin", "callout", "number", "letter"] },
+    { id: "arrows", get label() { return t("commands.tool.create.arrow"); }, icon: ArrowUpRight, keywords: ["arrow", "pointer", "annotate"] },
   ],
   text: [
-    { id: "text", label: "Text", icon: Type, keywords: ["text", "type", "caption", "label"] },
-    { id: "background", label: "Background", icon: PaintBucket, keywords: ["background", "fill", "bubble", "plate"] },
-    { id: "ocr", label: "OCR", icon: ScanText, keywords: ["ocr", "read", "extract", "scan text"] },
-    { id: "stamps", label: "Stamps", icon: StampIcon, keywords: ["stamp", "approved", "rejected", "draft", "confidential", "marker"] },
+    { id: "text", get label() { return t("commands.tool.create.text"); }, icon: Type, keywords: ["text", "type", "caption", "label"] },
+    { id: "background", get label() { return t("commands.mode.textBackground"); }, icon: PaintBucket, keywords: ["background", "fill", "bubble", "plate"] },
+    { id: "ocr", get label() { return t("commands.tool.create.ocr"); }, icon: ScanText, keywords: ["ocr", "read", "extract", "scan text"] },
+    { id: "stamps", get label() { return t("commands.tool.create.stamps"); }, icon: StampIcon, keywords: ["stamp", "approved", "rejected", "draft", "confidential", "marker"] },
   ],
   ai: [
-    { id: "brush", label: "Eraser", icon: Eraser, keywords: ["erase", "brush", "rub out"] },
-    { id: "magic", label: "Magic Eraser", icon: BroomSparkles, keywords: ["magic", "patchmatch", "inpaint", "content aware"] },
-    { id: "rembg", label: "Background Removal", icon: Scissors, keywords: ["background", "cutout", "rembg", "transparent"] },
-    { id: "inpaint", label: "Object Removal", icon: Trash2, keywords: ["object", "remove", "inpaint", "delete"] },
+    { id: "brush", get label() { return t("commands.tool.create.eraser"); }, icon: Eraser, keywords: ["erase", "brush", "rub out"] },
+    { id: "magic", get label() { return t("commands.tool.create.magicEraser"); }, icon: BroomSparkles, keywords: ["magic", "patchmatch", "inpaint", "content aware"] },
+    { id: "rembg", get label() { return t("commands.mode.backgroundRemoval"); }, icon: Scissors, keywords: ["background", "cutout", "rembg", "transparent"] },
+    { id: "inpaint", get label() { return t("commands.mode.objectRemoval"); }, icon: Trash2, keywords: ["object", "remove", "inpaint", "delete"] },
   ],
   emoji: [
-    { id: "logo", label: "Logo", icon: ImagePlus, keywords: ["logo", "watermark", "brand", "batch"] },
-    { id: "text", label: "Text", icon: Type, keywords: ["text", "caption", "batch"] },
+    { id: "logo", get label() { return t("commands.tool.batch.logo"); }, icon: ImagePlus, keywords: ["logo", "watermark", "brand", "batch"] },
+    { id: "text", get label() { return t("commands.tool.batch.text"); }, icon: Type, keywords: ["text", "caption", "batch"] },
     // Label matches toolGroups.ts's Batch › "Crop" tile.
-    { id: "crop", label: "Crop", icon: Crop, keywords: ["crop", "carousel", "aspect ratio", "same size", "batch", "exception", "odd one out", "except"] },
-    { id: "rename", label: "Rename", icon: FileEdit, keywords: ["rename", "filename", "batch"] },
+    { id: "crop", get label() { return t("commands.tool.batch.crop"); }, icon: Crop, keywords: ["crop", "carousel", "aspect ratio", "same size", "batch", "exception", "odd one out", "except"] },
+    { id: "rename", get label() { return t("commands.tool.batch.rename"); }, icon: FileEdit, keywords: ["rename", "filename", "batch"] },
     {
       id: "airename",
-      label: "AI Rename",
+      get label() { return t("commands.tool.batch.aiRename"); },
       icon: ScanEye,
       keywords: ["ai rename", "smart rename", "describe", "content", "auto name", "batch"],
     },
-    { id: "stripinfo", label: "Strip info", icon: MapPinOff, keywords: ["strip", "exif", "gps", "location", "privacy", "metadata", "batch"] },
-    { id: "resize", label: "Resize & Compress", icon: Scaling, keywords: ["resize", "compress", "shrink", "width", "kb", "webp", "batch"] },
-    { id: "redact", label: "Redact", icon: EyeOff, keywords: ["redact", "hide", "pixelate", "blur", "censor", "privacy", "batch"] },
+    { id: "stripinfo", get label() { return t("commands.tool.batch.stripinfo"); }, icon: MapPinOff, keywords: ["strip", "exif", "gps", "location", "privacy", "metadata", "batch"] },
+    { id: "resize", get label() { return t("commands.tool.batch.resize"); }, icon: Scaling, keywords: ["resize", "compress", "shrink", "width", "kb", "webp", "batch"] },
+    { id: "redact", get label() { return t("commands.tool.batch.redact"); }, icon: EyeOff, keywords: ["redact", "hide", "pixelate", "blur", "censor", "privacy", "batch"] },
   ],
   // `effects` is three tiles on one tool id: Adjustments, Levels and Presets.
   // `setModeOf` refuses any mode not listed here, silently — without this row
   // the Levels tile set nothing and the panel stayed on Adjustments (caught by
   // routeState.test.ts's round-trip, not by a click).
   effects: [
-    { id: "adjust", label: "Adjustments", icon: SunDim, keywords: ["brightness", "contrast", "saturation", "adjust"] },
-    { id: "levels", label: "Levels", icon: Aperture, keywords: ["levels", "black point", "white point", "midtones", "gamma"] },
-    { id: "presets", label: "Presets", icon: Sparkles, keywords: ["presets", "looks", "filters", "vivid", "fade", "warm", "one click", "mono", "black and white", "noir", "moody", "recover"] },
+    { id: "adjust", get label() { return t("commands.tool.enhance.adjustments"); }, icon: SunDim, keywords: ["brightness", "contrast", "saturation", "adjust"] },
+    { id: "levels", get label() { return t("commands.tool.enhance.levels"); }, icon: Aperture, keywords: ["levels", "black point", "white point", "midtones", "gamma"] },
+    { id: "presets", get label() { return t("commands.tool.enhance.presets"); }, icon: Sparkles, keywords: ["presets", "looks", "filters", "vivid", "fade", "warm", "one click", "mono", "black and white", "noir", "moody", "recover"] },
   ],
 };
 

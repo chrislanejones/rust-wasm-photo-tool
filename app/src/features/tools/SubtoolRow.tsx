@@ -38,12 +38,9 @@ import {
   useActiveGroup,
   useActiveSubTool,
 } from "./activateSubTool";
+import { useT } from "@/lib/i18n";
 import { useUIStore } from "@/stores/useUIStore";
 import type { ResolvedSubTool } from "./toolGroups";
-
-/** Tooltip note on a server-backed tile while online features are off. */
-const OFFLINE_NOTE =
-  "Sends the image to a server. Turn on online features in Settings › Security to use it.";
 
 interface Props {
   /** Fade + block the tiles when there is no image to act on. */
@@ -131,6 +128,7 @@ function SubtoolButton({
  * body below should slide rather than jump.
  */
 export function SubtoolRow({ disabled = false }: Props) {
+  const t = useT();
   const group = useActiveGroup();
   const activeSubTool = useActiveSubTool();
   const onlineFeaturesEnabled = useUIStore((s) => s.onlineFeaturesEnabled);
@@ -166,7 +164,7 @@ export function SubtoolRow({ disabled = false }: Props) {
           <div
             className="grid grid-cols-5 gap-2"
             role="toolbar"
-            aria-label={`${group.label} sub-tools`}
+            aria-label={t("commands.toolbar.subTools", { group: group.label })}
           >
             {group.subTools.filter((s) => !(!s.comingSoon && s.hiddenFromRail)).map((subTool) => {
               // Coming Soon tiles render disabled with their note and are not
@@ -195,7 +193,7 @@ export function SubtoolRow({ disabled = false }: Props) {
                     comingSoon
                       ? subTool.note
                       : offline
-                        ? OFFLINE_NOTE
+                        ? t("commands.toolbar.offline")
                         : undefined
                   }
                   onClick={() => {

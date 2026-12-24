@@ -175,10 +175,3 @@ export function blurPath(r: Rect): { radius: number; points: Array<[number, numb
   }
   return { radius, points };
 }
-
-/** "Pixelate 3 boxes", for the apply button. */
-export function lookLabel(look: RedactLook): string {
-  const n = look.boxes.length;
-  const style = look.style === "pixelate" ? "Pixelate" : look.style === "blur" ? "Blur" : "Solid";
-  return `${style} ${n} box${n === 1 ? "" : "es"}`;
-}

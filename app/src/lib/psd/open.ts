@@ -4,6 +4,7 @@
 // and race guards.
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
+import { errorText } from "@/lib/fileText";
 import { t } from "@/lib/i18n";
 import type { AddPhotoOutcome } from "@/lib/addPhotosResult";
 import { isSuperseded } from "@/lib/engine/superseded";
@@ -54,9 +55,9 @@ function mergedAsDocument(m: NonNullable<OpenPsdResult["merged"]>): LayeredDocum
 
 /** The toast's message for a failed open: ours as written, the rest generic. */
 function psdOpenErrorMessage(err: unknown, file: File): string {
-  if (err instanceof PsdError || err instanceof LayeredImportError) return err.message;
-  if (isSuperseded(err)) return "Another photo was loading at the same time.";
-  return `Couldn't open ${file.name}.`;
+  if (err instanceof PsdError || err instanceof LayeredImportError) return errorText(err);
+  if (isSuperseded(err)) return t("files.open.busy");
+  return t("toast.import.openFailed", { name: file.name });
 }
 
 interface PsdOpenDeps {
@@ -109,7 +110,7 @@ async function openMergedWithToast(
     console.error("Open .psd merged image failed:", err);
     toast.error(
       err instanceof LayeredImportError
-        ? t("toast.psd.mergedFailedWhy", { message: err.message })
+        ? t("toast.psd.mergedFailedWhy", { message: errorText(err) })
         : isSuperseded(err)
           ? t("toast.psd.mergedBusy")
           : t("toast.psd.mergedFailed"),

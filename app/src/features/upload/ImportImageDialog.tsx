@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/dialog";
 import { ActionTile } from "@/components/ui/action-tile";
 import { DecodedImage } from "@/components/ui/decoded-image";
+import { RichText } from "@/components/ui/rich-text";
+import { useT } from "@/lib/i18n";
 
 /** The preview's tallest edge; matches the old `<img>` cap. */
 const PREVIEW_MAX_H = 200;
@@ -78,39 +80,26 @@ export function ImportImageDialog({
   onNewLayer,
   onAddToGallery,
 }: Props) {
+  const t = useT();
   const newLayerTitle = !hasActivePhoto
-    ? "Open an image first"
+    ? t("upload.import.layer.tooltip.noPhoto")
     : !canUseLayers
-      ? "Log in to use layers"
-      : "Stack it above the current layer as its own new layer — non-destructive, keeps both images separately editable";
+      ? t("upload.import.layer.tooltip.logIn")
+      : t("upload.import.layer.tooltip");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Add this image</DialogTitle>
+          <DialogTitle>{t("upload.import.title")}</DialogTitle>
         </DialogHeader>
 
         <DialogBody className="space-y-4">
           <DialogDescription>
-            {hasActivePhoto ? (
-              <>
-                Stack it as a{" "}
-                <strong className="font-semibold text-text-secondary">
-                  new layer
-                </strong>{" "}
-                you can move and edit separately, or keep it apart as a new
-                image in your gallery.
-              </>
-            ) : (
-              <>
-                Add it to your{" "}
-                <strong className="font-semibold text-text-secondary">
-                  gallery
-                </strong>{" "}
-                to start editing. (Open an image first to stack it as a layer.)
-              </>
-            )}
+            <RichText
+              text={hasActivePhoto ? t("upload.import.body") : t("upload.import.body.noPhoto")}
+              tags={{ b: (text) => <strong className="font-semibold text-text-secondary">{text}</strong> }}
+            />
           </DialogDescription>
 
           {previewUrl && (
@@ -123,11 +112,11 @@ export function ImportImageDialog({
                 <DecodedImage
                   key={previewUrl}
                   source={previewUrl}
-                  alt="Image to import"
+                  alt={t("upload.import.preview")}
                   className="size-full object-contain"
                   fallback={
                     <span className="flex size-full items-center justify-center bg-bg-elevated text-xs text-text-secondary">
-                      Preview unavailable
+                      {t("upload.import.preview.none")}
                     </span>
                   }
                 />
@@ -144,15 +133,15 @@ export function ImportImageDialog({
         <DialogFooter className="flex-row gap-2">
           <ActionTile
             icon={Layers}
-            label="Add to Layer"
+            label={t("upload.import.layer")}
             disabled={!canUseLayers || !hasActivePhoto}
             title={newLayerTitle}
             onClick={onNewLayer}
           />
           <ActionTile
             icon={Images}
-            label="Add Image to Gallery"
-            title="Add as a new, separate image in the gallery — unrelated to the image you're editing"
+            label={t("upload.import.gallery")}
+            title={t("upload.import.gallery.tooltip")}
             onClick={onAddToGallery}
           />
         </DialogFooter>

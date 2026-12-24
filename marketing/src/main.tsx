@@ -39,9 +39,13 @@ import "./pages/Sitemap.css";
 // After styles.css: its reduced-motion overrides have to win the cascade.
 import "./animations.css";
 import { initAnalytics } from "./lib/analytics";
+import { HTML_LANG, readPath, setLocale } from "./i18n/locale";
 import { preloadRoute } from "./routes";
 
 initAnalytics();
+
+const { locale: pageLocale } = readPath(window.location.pathname);
+setLocale(pageLocale);
 
 const container = document.getElementById("root")!;
 
@@ -74,6 +78,14 @@ const app = (
  * runs. Hydrating before it resolves would leave the whole page inert until it
  * did. */
 void preloadRoute(window.location.pathname).then(() => {
+  // 404.html is one English file served for every bad address, /es/nothing
+  // included (Vercel has no 404 per folder). There the words don't match, so
+  // the page is drawn again in the address's language.
+  const translated = document.documentElement.lang === HTML_LANG[pageLocale];
+  if (!translated) {
+    document.documentElement.lang = HTML_LANG[pageLocale];
+    container.replaceChildren();
+  }
   if (container.firstElementChild) {
     hydrateRoot(container, app);
   } else {
@@ -87,7 +99,10 @@ void preloadRoute(window.location.pathname).then(() => {
  * run is a no-op, so repeat hovers cost nothing. */
 const prefetch = (e: Event) => {
   const a = (e.target as Element | null)?.closest?.("a[href^='/']");
-  if (a) void preloadRoute(new URL((a as HTMLAnchorElement).href).pathname);
+  if (!a) return;
+  const { pathname } = new URL((a as HTMLAnchorElement).href);
+  // Another language is a full page load, which fetches its own.
+  if (readPath(pathname).locale === pageLocale) void preloadRoute(pathname);
 };
 document.addEventListener("pointerover", prefetch, { passive: true });
 document.addEventListener("focusin", prefetch);

@@ -17,6 +17,7 @@
 import { encodeUnder } from "@/lib/batchResize";
 import { formatFromMime, type ExportFormat } from "@/lib/exportImage";
 import { KB } from "@/lib/format";
+import { formatNumber, t } from "@/lib/i18n";
 
 /** Bytes in one Export "KB". */
 const EXPORT_KB_BYTES = KB;
@@ -43,7 +44,7 @@ export function limitBytes(kb: number): number {
 /** "147 KB". Rounded UP so the label agrees with the verdict: a file is under
  *  an N KB limit exactly when its label is N KB or less. */
 export function decimalKb(bytes: number): string {
-  return `${Math.ceil(Math.max(0, bytes) / EXPORT_KB_BYTES).toLocaleString("en-US")} KB`;
+  return t("size.kb", { size: formatNumber(Math.ceil(Math.max(0, bytes) / EXPORT_KB_BYTES)) });
 }
 
 export interface LimitOutcome {

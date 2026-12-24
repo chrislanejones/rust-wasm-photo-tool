@@ -12,12 +12,11 @@
 // spaces fall around a flex child), and an aria-label plus a visible "Beta"
 // would say it twice. Outside a button (a heading, a settings row) the pill is
 // plain text and reads as "Beta".
+import { t, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-export const BETA = "Beta";
-
 /** The accessible name of a control that wears the badge. */
-export const betaName = (label: string): string => `${label} (${BETA})`;
+export const betaName = (label: string): string => t("commands.ui.beta.name", { label });
 
 interface BetaBadgeProps {
   /** Inside a control whose name already says "(Beta)": hide it from
@@ -27,6 +26,7 @@ interface BetaBadgeProps {
 }
 
 export function BetaBadge({ decorative = false, className }: BetaBadgeProps) {
+  const t = useT();
   return (
     <span
       data-beta-badge=""
@@ -37,7 +37,7 @@ export function BetaBadge({ decorative = false, className }: BetaBadgeProps) {
         className,
       )}
     >
-      {BETA}
+      {t("commands.ui.beta")}
     </span>
   );
 }

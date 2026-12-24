@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
-import { EDITOR_URL } from "../config";
+import { legal } from "../i18n/en-US/legal";
+import { site } from "../i18n/en-US/site";
+import { editorUrl } from "../i18n/Link";
+import { formatDay, words } from "../i18n/words";
 
 /* The layout /privacy-policy and /terms-of-service share (classes `lg-*`, in
  * pages/PrivacyPolicy.css): a split head, two summary cards, an index beside
@@ -24,12 +27,10 @@ interface Props {
   summary: { tab: string; text: string; out?: boolean }[];
   sections: LegalSection[];
   close: { line: string; sub: string };
+  /** Above the document: what a translated summary says about itself. */
+  note?: ReactNode;
 }
 
-const shown = (iso: string) => {
-  const [y, m, d] = iso.split("-");
-  return `${m}-${d}-${y}`;
-};
 const num = (k: number) => String(k + 1).padStart(2, "0");
 
 function Heading({ k, title }: { k: number; title: string }) {
@@ -41,7 +42,8 @@ function Heading({ k, title }: { k: number; title: string }) {
   );
 }
 
-export default function LegalDoc({ name, updated, title, deck, summary, sections, close }: Props) {
+export default function LegalDoc({ name, updated, title, deck, summary, sections, close, note }: Props) {
+  const t = words(legal);
   const firstMinor = sections.findIndex((s) => s.kind === "minor");
   const main = firstMinor < 0 ? sections : sections.slice(0, firstMinor);
   const minor = firstMinor < 0 ? [] : sections.slice(firstMinor);
@@ -51,12 +53,14 @@ export default function LegalDoc({ name, updated, title, deck, summary, sections
       <header className="lg-head">
         <div className="lg-head__lead">
           <p className="lg-head__eyebrow">
-            {name} · updated <time dateTime={updated}>{shown(updated)}</time>
+            {name} · {t("updated")} <time dateTime={updated}>{formatDay(updated)}</time>
           </p>
           <h1 className="lg-head__title">{title}</h1>
         </div>
         <p className="lg-head__deck">{deck}</p>
       </header>
+
+      {note && <p className="lg-note">{note}</p>}
 
       <div className="lg-summary">
         {summary.map((c) => (
@@ -68,8 +72,8 @@ export default function LegalDoc({ name, updated, title, deck, summary, sections
       </div>
 
       <div className="lg-wrap">
-        <nav className="lg-index" aria-label="On this page">
-          <p className="ih-tab">On this page</p>
+        <nav className="lg-index" aria-label={t("index")}>
+          <p className="ih-tab">{t("index")}</p>
           {sections.map((s, k) => (
             <a key={s.title} href={`#s-${k + 1}`}>
               <em>{num(k)}</em>
@@ -102,8 +106,8 @@ export default function LegalDoc({ name, updated, title, deck, summary, sections
           <p className="lg-close__line">{close.line}</p>
           <p className="lg-close__sub">{close.sub}</p>
         </div>
-        <a className="cta cta--ink cta--lg" href={EDITOR_URL}>
-          Open the editor
+        <a className="cta cta--ink cta--lg" href={editorUrl()}>
+          {words(site)("editor.open")}
         </a>
       </section>
     </>

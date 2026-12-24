@@ -34,6 +34,7 @@ import type { ToolButtonOption } from "@/components/ui/tool-button-group";
 import { SectionHeader } from "@/components/ui/section-header";
 import { ToolPanel } from "@/components/ui/tool-panel";
 import { settingsPanelMotion } from "@/lib/animations";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** One sub-mode of a multi-mode tool (e.g. Paint's paint / blur / pen /
@@ -102,6 +103,7 @@ export function ToolModeToggle<T extends string>({
   density = "regular",
   status,
 }: ToolModeToggleProps<T>) {
+  const t = useT();
   const active = modes.find((m) => m.id === activeMode);
   const header = active?.info != null && (
     <SectionHeader title={active.title ?? active.label} info={active.info} />
@@ -126,7 +128,7 @@ export function ToolModeToggle<T extends string>({
     >
       {showModeRow && (
         <ToolButtonGroup
-          aria-label="Mode"
+          aria-label={t("commands.ui.mode")}
           stacked
           columns={columns}
           options={modes}

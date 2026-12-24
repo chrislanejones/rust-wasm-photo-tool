@@ -6,6 +6,7 @@ import {
   BookOpenCheck,
   Download,
 } from "lucide-react";
+import { useT } from "@/lib/i18n";
 import { slideFromLeft } from "@/lib/animations";
 import { IconButton } from "@/components/ui/icon-button";
 import { MicButton } from "@/features/voice";
@@ -40,11 +41,11 @@ interface Props {
   onZoomOut: () => void;
 }
 
-const TABS: { id: MasterTab; icon: typeof Wrench; label: string }[] = [
-  { id: "tools", icon: Wrench, label: "Tools" },
-  { id: "gallery", icon: ImageIcon, label: "Gallery" },
-  { id: "review", icon: BookOpenCheck, label: "Review" },
-];
+const TABS = [
+  { id: "tools", icon: Wrench, label: "topbar.tools" },
+  { id: "gallery", icon: ImageIcon, label: "topbar.gallery" },
+  { id: "review", icon: BookOpenCheck, label: "topbar.review" },
+] as const;
 
 /**
  * Compact-mode (≤1000px) "master bar" chrome: a left strip of three rows — Mic
@@ -72,6 +73,7 @@ export function MasterBar({
   onZoomIn,
   onZoomOut,
 }: Props) {
+  const t = useT();
   // GEOMETRY. The bar is a FIXED 252 wide, laid out as a 4-column CSS grid
   // (MASTER_BAR_SHELL): three rows of four buttons, each stretched to fill its
   // cell — 55x30 rectangles with a 6px gap — so the strip is used edge to edge
@@ -93,7 +95,7 @@ export function MasterBar({
       animate="visible"
       exit="exit"
       role="region"
-      aria-label="Master bar"
+      aria-label={t("commands.masterBar.name")}
       className={MASTER_BAR_SHELL}
       style={{ height: MASTER_BAR_CHROME_H }}
     >
@@ -108,28 +110,28 @@ export function MasterBar({
       {/* Microphone: voice commands (features/voice). Click or Alt+M, speak,
           and it runs. */}
       <MicButton standalone />
-      {TABS.map((t) => (
+      {TABS.map((tab) => (
         <IconButton
-          key={t.id}
-          icon={t.icon}
-          label={t.label}
-          onClick={() => onTab(t.id)}
-          active={activeTab === t.id}
+          key={tab.id}
+          icon={tab.icon}
+          label={t(tab.label)}
+          onClick={() => onTab(tab.id)}
+          active={activeTab === tab.id}
           // Unlike the actions these three are one-of-three, so the two
           // that are off must say so too; IconButton omits the attribute.
-          aria-pressed={activeTab === t.id}
+          aria-pressed={activeTab === tab.id}
           // Compare mode is picked in the docked gallery, so the tab that
           // brings it back isn't a "click elsewhere" that ends compare mode
           // (features/canvas/comparePick).
-          data-compare-keep={t.id === "gallery" ? "" : undefined}
+          data-compare-keep={tab.id === "gallery" ? "" : undefined}
           standalone
           tooltip
         />
       ))}
-      <IconButton icon={Upload} label="New" onClick={onNew} active={newActive} standalone tooltip />
+      <IconButton icon={Upload} label={t("topbar.new")} onClick={onNew} active={newActive} standalone tooltip />
       <IconButton
         icon={Download}
-        label="Export"
+        label={t("topbar.export")}
         onClick={onExport}
         disabled={!canExport}
         standalone

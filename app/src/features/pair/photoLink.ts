@@ -18,6 +18,7 @@
 //   Either way the file in flight is thrown away; files already checked stay.
 import { uploadContentType } from "@/features/transfer/send";
 import { PAIR_BATCH_MAX, cleanName, fileRefusal, peerLabel, type PeerLabel } from "./limits";
+import { inEnglish, t, type MessageKey } from "@/lib/i18n";
 import type { PairRole } from "./pairStore";
 
 /** One data-channel message of photo bytes. 16 KB is the size every browser's
@@ -58,10 +59,33 @@ interface Skipped {
   reason: string;
 }
 
+/** Why a photo did not land, for the reasons this file knows. The other device
+ *  may read another language, so the code goes over the wire beside the
+ *  sentence, and each screen says it in its own words. */
+const FAILED_TEXT = {
+  changed: "files.pair.reason.changed",
+  size: "files.pair.reason.wrongSize",
+  missing: "files.pair.reason.neverArrived",
+  full: "files.pair.reason.full",
+  notAdded: "files.pair.reason.notAdded",
+} as const satisfies Record<string, MessageKey>;
+export type FailedCode = keyof typeof FAILED_TEXT;
+
 interface Failed {
   name: string;
+  /** The sentence, for a device (or an older version) with no code to read. */
   error: string;
+  code?: FailedCode;
 }
+
+const failedAs = (name: string, code: FailedCode): Failed => ({
+  name,
+  error: inEnglish(() => t(FAILED_TEXT[code])),
+  code,
+});
+
+/** A failure's reason, in this device's language when it is a known one. */
+export const failedText = (f: Failed): string => (f.code ? t(FAILED_TEXT[f.code]) : f.error);
 
 type DeclineReason = "declined" | "busy" | "full" | "refused";
 export type Dir = "in" | "out";
@@ -117,7 +141,7 @@ export type LinkEvent =
       noRoom: number;
     };
 
-export type ImportResult = { ok: true } | { ok: false; message: string };
+export type ImportResult = { ok: true } | { ok: false; message: string; code?: FailedCode };
 
 export interface LinkDeps {
   channel: WireChannel;
@@ -160,22 +184,20 @@ function parseWire(s: string): Wire | null {
   return m as unknown as Wire;
 }
 
-const MALFORMED = "The list of photos it sent didn't make sense.";
-
 /** The manifest, checked as if the sender lied. Refused whole when it is not
  *  a manifest or offers more than a batch; otherwise each file that breaks a
  *  limit is left out with the reason. */
 function checkManifest(
   files: unknown,
 ): { ok: false; reason: string } | { ok: true; entries: ManifestEntry[]; skipped: Skipped[] } {
-  if (!Array.isArray(files) || files.length === 0) return { ok: false, reason: MALFORMED };
+  if (!Array.isArray(files) || files.length === 0) return { ok: false, reason: t("files.pair.refused.malformed") };
   if (files.length > PAIR_BATCH_MAX) {
-    return { ok: false, reason: `It offered ${files.length} photos, over the ${PAIR_BATCH_MAX} a batch.` };
+    return { ok: false, reason: t("files.pair.refused.overBatch", { count: files.length, max: PAIR_BATCH_MAX }) };
   }
   const entries: ManifestEntry[] = [];
   const skipped: Skipped[] = [];
   for (const [index, raw] of files.entries()) {
-    if (!raw || typeof raw !== "object") return { ok: false, reason: MALFORMED };
+    if (!raw || typeof raw !== "object") return { ok: false, reason: t("files.pair.refused.malformed") };
     const e = raw as Record<string, unknown>;
     if (
       typeof e.name !== "string" ||
@@ -188,7 +210,7 @@ function checkManifest(
       typeof e.sha256 !== "string" ||
       !HEX64.test(e.sha256)
     ) {
-      return { ok: false, reason: MALFORMED };
+      return { ok: false, reason: t("files.pair.refused.malformed") };
     }
     const entry = { name: cleanName(e.name), type: e.type, bytes: e.bytes, sha256: e.sha256 };
     entries.push(entry);
@@ -209,10 +231,6 @@ async function sha256Hex(buf: ArrayBuffer): Promise<string> {
 function newId(): string {
   return toHex(crypto.getRandomValues(new Uint8Array(8)).buffer);
 }
-
-const CHANGED = "It changed on the way (the check didn't match), so it was dropped.";
-const WRONG_SIZE = "It was a different size than it said, so it was dropped.";
-const NEVER_ARRIVED = "It never arrived.";
 
 interface Outgoing {
   id: string;
@@ -428,8 +446,8 @@ export class PhotoLink {
     const room = Math.max(0, Math.floor(this.deps.room()));
     const take = allowed.slice(0, room);
     const noRoom = allowed.length - take.length;
-    if (allowed.length === 0) return refuse("refused", "None of them are photos this gallery can take.", entries.length);
-    if (take.length === 0) return refuse("full", "Your gallery is full.", entries.length, noRoom);
+    if (allowed.length === 0) return refuse("refused", t("files.pair.refused.noPhotos"), entries.length);
+    if (take.length === 0) return refuse("full", t("files.pair.refused.full"), entries.length, noRoom);
     const bytes = take.reduce((n, i) => n + entries[i]!.bytes, 0);
     this.inn = {
       id: m.id,
@@ -490,20 +508,20 @@ export class PhotoLink {
     this.progressIn(inn, piece.index, piece.got);
     inn.queue = inn.queue.then(async () => {
       if (piece.bad || piece.got !== entry.bytes) {
-        inn.failed.push({ name: entry.name, error: WRONG_SIZE });
+        inn.failed.push(failedAs(entry.name, "size"));
         return;
       }
       const blob = new Blob(piece.chunks, { type: entry.type });
       piece.chunks = [];
       if ((await sha256Hex(await blob.arrayBuffer())) !== entry.sha256) {
-        inn.failed.push({ name: entry.name, error: CHANGED });
+        inn.failed.push(failedAs(entry.name, "changed"));
         return;
       }
       const result = await this.deps
         .importFile(new File([blob], entry.name, { type: entry.type }))
-        .catch((): ImportResult => ({ ok: false, message: "Couldn't add it to the gallery." }));
+        .catch((): ImportResult => ({ ok: false, message: t("files.pair.reason.notAdded"), code: "notAdded" }));
       if (result.ok) inn.added += 1;
-      else inn.failed.push({ name: entry.name, error: result.message });
+      else inn.failed.push(result.code ? failedAs(entry.name, result.code) : { name: entry.name, error: result.message });
     });
   }
 
@@ -514,7 +532,7 @@ export class PhotoLink {
       inn.cur = null;
       if (!cur.skip) this.settle(inn, cur);
     }
-    for (const i of inn.pending) inn.failed.push({ name: inn.entries[i]!.name, error: NEVER_ARRIVED });
+    for (const i of inn.pending) inn.failed.push(failedAs(inn.entries[i]!.name, "missing"));
     inn.pending.clear();
     void inn.queue.then(() => {
       if (this.inn !== inn) return;
@@ -672,7 +690,11 @@ function finishedReport(added: unknown, failed: unknown, max: number): { added: 
     ? failed
         .slice(0, max)
         .filter((f): f is Failed => !!f && typeof f === "object" && typeof (f as Failed).name === "string" && typeof (f as Failed).error === "string")
-        .map((f) => ({ name: f.name.slice(0, 200), error: f.error.slice(0, 300) }))
+        .map((f) => ({
+          name: f.name.slice(0, 200),
+          error: f.error.slice(0, 300),
+          ...(f.code && Object.keys(FAILED_TEXT).includes(f.code) ? { code: f.code } : {}),
+        }))
     : [];
   return { added: n, failed: list };
 }
