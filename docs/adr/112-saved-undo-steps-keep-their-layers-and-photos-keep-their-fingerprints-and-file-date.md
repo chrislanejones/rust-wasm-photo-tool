@@ -1,5 +1,5 @@
 # ADR-112: Saved undo steps keep their layers, and photos keep their fingerprints and file date
-Date: 2026-11-28   Status: **Accepted** 2026-12-17, Chris (shipped v9.85; drafted on `adr/112-stored-fields`, carried by `feat/243-archive-keeps-shapes`)   Relates to: ADR-031, ADR-060, ADR-086, ADR-088, ADR-093, ticket #243
+Date: 2026-11-28   Status: **Accepted** 2026-12-17, Chris (shipped v9.85; drafted on `adr/112-stored-fields`, carried by `feat/243-archive-keeps-shapes`)   Relates to: ADR-031, ADR-060, ADR-086, ADR-088, ticket #243   Supersedes: [ADR-093](093-saved-undo-steps-keep-shapes-and-layers-not-a-flattened-picture.md)
 
 ## Context
 
