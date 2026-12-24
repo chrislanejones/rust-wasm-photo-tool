@@ -15,7 +15,7 @@ import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useUIStore } from "@/stores/useUIStore";
 import { setEngineDocument } from "@/lib/engineDocument";
 import { makeLoadQueue } from "@/hooks/engineLoadQueue";
-import { setSaveFailed } from "@/lib/saveStatus";
+import { onEditSaved, setSaveFailed } from "@/lib/saveStatus";
 import { resetStrokeGate } from "@/lib/strokeGate";
 
 vi.mock("@/lib/engineGate", () => ({ engineWanted: () => true, loadEngineIfWanted: async () => {} }));
@@ -212,5 +212,34 @@ describe("the autosave decides unsaved by the edit revision", () => {
     h.step(2);
     await advance(10_000);
     expect(h.save).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("a save says whether it holds a person's edit (the install note, ADR-123)", () => {
+  async function savesAfter(change: (h: Awaited<ReturnType<typeof openB>>) => void) {
+    const edited = vi.fn();
+    const off = onEditSaved(edited);
+    const h = await openB();
+    act(() => { change(h); });
+    await advance(10_000);
+    off();
+    h.unmount();
+    return { saves: h.save.mock.calls.length, edited: edited.mock.calls.length };
+  }
+
+  it("an edit does", async () => {
+    expect(await savesAfter((h) => h.step(1))).toEqual({ saves: 1, edited: 1 });
+  });
+  it("a change with no undo step does", async () => {
+    expect(await savesAfter(() => useGalleryStore.getState().setHasBeenModified(true))).toEqual({ saves: 1, edited: 1 });
+  });
+  it("opening a layered file is saved, and does not", async () => {
+    expect(await savesAfter(() => useGalleryStore.getState().markOpenedUnsaved())).toEqual({ saves: 1, edited: 0 });
+  });
+  it("a change after opening one does", async () => {
+    expect(await savesAfter(() => {
+      useGalleryStore.getState().markOpenedUnsaved();
+      useGalleryStore.getState().setHasBeenModified(true);
+    })).toEqual({ saves: 1, edited: 1 });
   });
 });

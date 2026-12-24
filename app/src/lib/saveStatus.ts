@@ -50,7 +50,8 @@ function getSaveStatus(): SaveStatus {
 
 const savedListeners = new Set<() => void>();
 
-/** Called each time an edit's archive reaches the disk. */
+/** Called each time a person's edit reaches the disk. A layered file that was
+ *  only opened is saved too, and is not one. */
 export function onEditSaved(cb: () => void): () => void {
   savedListeners.add(cb);
   return () => {
@@ -58,10 +59,13 @@ export function onEditSaved(cb: () => void): () => void {
   };
 }
 
+export function editSaved(): void {
+  for (const l of savedListeners) l();
+}
+
 /** Record the outcome of a save. A no-op when nothing moved, so the steady
  *  state of "every save works" wakes no subscriber. */
 export function setSaveFailed(failed: boolean, photoId?: string, kind = "canvas"): void {
-  if (!failed && kind === "archive") for (const l of savedListeners) l();
   failed = recordFailure(localFailures, failed, photoId, kind);
   if (status.failed === failed) return;
   status = Object.freeze({ ...status, failed });

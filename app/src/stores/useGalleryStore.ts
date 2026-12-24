@@ -24,6 +24,9 @@ interface GalleryState {
   /** Whether the ACTIVE image has unsaved edits this session (drives the compare
    *  gate + save-on-switch). Sits next to modifiedPhotos as edit bookkeeping. */
   hasBeenModified: boolean;
+  /** `hasBeenModified` is only a layered file's open asking to be saved: the
+   *  person has changed nothing yet. Session-only. */
+  modifiedByOpening: boolean;
   /**
    * Bumped by document changes that record NO undo entry — layer visibility,
    * opacity, rename, and which layer is active (#53).
@@ -70,6 +73,8 @@ interface GalleryState {
   ) => void;
   setModifiedPhotos: (v: SetArg<Set<string>>) => void;
   setHasBeenModified: (v: SetArg<boolean>) => void;
+  /** Modified, by opening a layered file (lib/layered/importAsNewPhoto). */
+  markOpenedUnsaved: () => void;
   /** Record a layer-panel edit that carries no undo entry (#53). */
   bumpLayerRevision: () => void;
   /** A load finished. `photoId` when it put a (possibly different) photo in
@@ -89,6 +94,7 @@ export const useGalleryStore = create<GalleryState>()(
   imageSavings: {},
   modifiedPhotos: new Set(),
   hasBeenModified: false,
+  modifiedByOpening: false,
   layerRevision: 0,
   documentRevision: 0,
   documentPhotoId: null,
@@ -105,7 +111,8 @@ export const useGalleryStore = create<GalleryState>()(
   setModifiedPhotos: (v) =>
     set((s) => ({ modifiedPhotos: resolveSet(v, s.modifiedPhotos) })),
   setHasBeenModified: (v) =>
-    set((s) => ({ hasBeenModified: resolveSet(v, s.hasBeenModified) })),
+    set((s) => ({ hasBeenModified: resolveSet(v, s.hasBeenModified), modifiedByOpening: false })),
+  markOpenedUnsaved: () => set({ hasBeenModified: true, modifiedByOpening: true }),
   bumpLayerRevision: () => set((s) => ({ layerRevision: s.layerRevision + 1 })),
   bumpDocumentRevision: (photoId) =>
     set((s) => ({

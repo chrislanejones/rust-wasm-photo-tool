@@ -16,9 +16,16 @@ import { useGalleryStore } from "@/stores/useGalleryStore";
 const RETRY_MS = 1000;
 const NOTE = "install-offer";
 
+/** Both: `documentPhotoId` is null until a photo's pixels are in, and keeps the
+ *  old id after the last photo is removed, which clears `activePhotoId`. */
+const noPhotoOpen = () => {
+  const { activePhotoId, documentPhotoId } = useGalleryStore.getState();
+  return activePhotoId === null || documentPhotoId === null;
+};
+
 const inTheWay = () =>
   window.innerWidth < BP_MOBILE ||
-  useGalleryStore.getState().documentPhotoId === null ||
+  noPhotoOpen() ||
   document.querySelector('[aria-modal="true"]') !== null;
 
 export function InstallHost() {
@@ -57,6 +64,7 @@ export function InstallHost() {
     consider();
     return () => {
       window.clearTimeout(timer);
+      if (showing) toast.dismiss(NOTE);
       offInstall();
       offSaved();
     };

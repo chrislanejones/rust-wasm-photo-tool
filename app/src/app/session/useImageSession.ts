@@ -356,6 +356,10 @@ export function useImageSession({
       // dirty rather than be marked saved by a write that predates it.
       const written = before;
       const flagsAtWrite = { layerRevision: layerRevisionRef.current, hasBeenModified: hasBeenModifiedRef.current };
+      const edited =
+        before.undoCount > 0 ||
+        flagsAtWrite.layerRevision > 0 ||
+        (flagsAtWrite.hasBeenModified && !useGalleryStore.getState().modifiedByOpening);
       // A draft that began while this write was in flight. The local capture
       // refuses an open draft (lib/editPersistence, checked at the capture
       // call), and the cloud leg skips its second capture while one is open,
@@ -386,6 +390,7 @@ export function useImageSession({
           const now = { ...markNow(id), layerRevision: layerRevisionRef.current, hasBeenModified: hasBeenModifiedRef.current };
           if (movedSince(now, { ...written, ...flagsAtWrite })) armDebounceRef.current();
         },
+        edited,
       );
       savingRef.current = write;
       try {

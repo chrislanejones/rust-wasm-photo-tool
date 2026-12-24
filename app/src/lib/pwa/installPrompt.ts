@@ -38,10 +38,11 @@ const write = (key: string, value: string): boolean => {
 };
 
 /** A tab another page opened starts with a COPY of that page's session storage,
- *  the "counted" mark included. Its first load is still a visit; a reload isn't. */
+ *  the "counted" mark included. Its first load is still a visit; a reload, or a
+ *  later page in the same tab, isn't. */
 function openedByAPage(): boolean {
   const nav = performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined;
-  return !!window.opener && nav?.type === "navigate";
+  return !!window.opener && nav?.type === "navigate" && history.length === 1;
 }
 
 function countVisit(): void {

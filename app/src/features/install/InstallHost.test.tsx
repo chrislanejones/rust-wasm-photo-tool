@@ -23,10 +23,11 @@ async function mount() {
   const { InstallHost } = await import("./InstallHost");
   const { useGalleryStore: store } = await import("@/stores/useGalleryStore");
   holdInstallPrompt();
-  store.setState({ documentPhotoId: "p1" });
+  store.setState({ activePhotoId: "p1", documentPhotoId: "p1" });
   root = createRoot(document.createElement("div"));
   act(() => root.render(<InstallHost />));
   browserOffers();
+  return store;
 }
 
 describe("the install note on screen", () => {
@@ -73,6 +74,19 @@ describe("the install note on screen", () => {
     await mount();
     document.body.innerHTML = '<div aria-modal="true"></div>';
     vi.advanceTimersByTime(1000);
+    expect(toast.dismiss).toHaveBeenCalledWith("install-offer");
+  });
+
+  it("goes when the last photo is removed", async () => {
+    const store = await mount();
+    store.setState({ activePhotoId: null }); // documentPhotoId keeps the old id
+    vi.advanceTimersByTime(1000);
+    expect(toast.dismiss).toHaveBeenCalledWith("install-offer");
+  });
+
+  it("goes with its host", async () => {
+    await mount();
+    act(() => root.render(null));
     expect(toast.dismiss).toHaveBeenCalledWith("install-offer");
   });
 

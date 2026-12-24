@@ -82,6 +82,10 @@ describe("the install note", () => {
     as("navigate");
     await load();
     expect(localStorage.getItem("ih_install_visits"), "the new tab").toBe("2");
+    localStorage.setItem("ih_install_visits", "1");
+    history.pushState(null, "", "#two"); // that tab has been somewhere else since
+    await load();
+    expect(localStorage.getItem("ih_install_visits"), "a later page in it").toBe("1");
     vi.unstubAllGlobals();
     nav.mockRestore();
   });
