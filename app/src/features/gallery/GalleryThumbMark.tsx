@@ -7,6 +7,7 @@ import {
   type GalleryPhotoState,
   type GalleryViewer,
 } from "@/lib/galleryMark";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /**
@@ -39,6 +40,7 @@ export function GalleryThumbMark({
   onResolveConflict?: (choice: ConflictChoice) => void;
   className?: string;
 }) {
+  const t = useT();
   const mark = pickGalleryMark(state, viewer);
   const [open, setOpen] = React.useState(false);
   const menuId = React.useId();
@@ -96,7 +98,7 @@ export function GalleryThumbMark({
         <div
           id={menuId}
           role="menu"
-          aria-label="Resolve the conflict"
+          aria-label={t("gallery.mark.resolve")}
           onKeyDown={(e) => {
             if (e.key === "Escape") {
               e.stopPropagation();

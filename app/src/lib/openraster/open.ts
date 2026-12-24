@@ -5,6 +5,7 @@
 // dialog and Settings → Import / Export all land here.
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
+import { errorText } from "@/lib/fileText";
 import { t } from "@/lib/i18n";
 import type { AddPhotoOutcome } from "@/lib/addPhotosResult";
 import { isSuperseded } from "@/lib/engine/superseded";
@@ -38,9 +39,9 @@ export async function openOraAsNewPhoto(
 
 /** The message for a failed open: ours as written, the rest generic. */
 export function oraOpenErrorMessage(err: unknown, file: File): string {
-  if (err instanceof OraError || err instanceof LayeredImportError) return err.message;
-  if (isSuperseded(err)) return "Another photo was loading at the same time.";
-  return `Couldn't open ${file.name}.`;
+  if (err instanceof OraError || err instanceof LayeredImportError) return errorText(err);
+  if (isSuperseded(err)) return t("files.open.busy");
+  return t("toast.import.openFailed", { name: file.name });
 }
 
 interface OraOpenDeps {

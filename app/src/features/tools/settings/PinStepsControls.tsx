@@ -10,23 +10,25 @@ import { TextField } from "@/components/ui/number-field";
 import { pinLabelKind, pinLabelText, type PinLabelStyle } from "@/lib/pinLabel";
 import { nextPinNumber, parsePinLabel } from "@/lib/pinSteps";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
+import { t, useT } from "@/lib/i18n";
 
 // Smart Callout v1 rides the Pins tab rather than being its own sub-tool:
 // the Shapes sub-mode reaches useDrawingTools through AppShell, which gains
 // nothing new. Callout = pin + label + leader (lib/callouts.ts).
 const DROP = [
-  { id: "pin", label: "Pin", icon: MapPin },
-  { id: "callout", label: "Callout", icon: MessageSquareText },
+  { id: "pin", get label() { return t("tools.pins.drop.pin"); }, icon: MapPin },
+  { id: "callout", get label() { return t("tools.pins.drop.callout"); }, icon: MessageSquareText },
 ] as const;
 
 // What a new callout's leader is drawn as (lib/callouts `LEADER_KIND`). Line
 // is the default; callouts made before keep their arrow.
 const LEADER = [
-  { id: "line", label: "Line", icon: Slash },
-  { id: "arrow", label: "Arrow", icon: MoveUpRight },
+  { id: "line", get label() { return t("tools.pins.leader.line"); }, icon: Slash },
+  { id: "arrow", get label() { return t("tools.pins.leader.arrow"); }, icon: MoveUpRight },
 ] as const;
 
 export function PinStepsControls({ style }: { style: PinLabelStyle }) {
+  const t = useT();
   const { max, gaps } = useAnnotationStore((s) => s.pinSequence);
   const pinNext = useAnnotationStore((s) => s.pinNext);
   const setPinNext = useAnnotationStore((s) => s.setPinNext);
@@ -51,32 +53,21 @@ export function PinStepsControls({ style }: { style: PinLabelStyle }) {
   return (
     <div className="flex flex-col gap-1.5">
       <SectionHeader
-        title="Steps"
-        info={
-          <>
-            Steps renumber themselves: delete a pin and the rest close up; set
-            Next to a number already used to insert a step there. Only pins on
-            the active layer count as one sequence; a pin on another layer
-            keeps its number. A Callout is a pin with a label joined by a
-            leader: type the label and press Enter. Leader picks a plain line
-            or an arrow for the next callout. Drag the pin or the label and the
-            leader follows; delete the pin and all three go. The label uses
-            the Text tool&apos;s font, size and color.
-          </>
-        }
+        title={t("tools.pins.steps")}
+        info={t("tools.pins.steps.info")}
       />
       <ToolButtonGroup
-        aria-label="Drop"
+        aria-label={t("tools.pins.drop")}
         options={DROP}
         value={callout ? "callout" : "pin"}
         onChange={(id) => setCallout(id === "callout")}
       />
       {callout && (
-        <ToolButtonGroup aria-label="Leader" options={LEADER} value={leader} onChange={setLeader} />
+        <ToolButtonGroup aria-label={t("tools.pins.leader")} options={LEADER} value={leader} onChange={setLeader} />
       )}
       <div className="flex items-end gap-2">
         <TextField
-          label="Next"
+          label={t("tools.pins.next")}
           className="max-w-20"
           inputMode={style === "numbers" ? "numeric" : "text"}
           value={draft ?? shown}
@@ -92,9 +83,9 @@ export function PinStepsControls({ style }: { style: PinLabelStyle }) {
           className="flex-1"
           disabled={!gaps || !renumber}
           onClick={() => renumber?.()}
-          title="Number the pins 1, 2, 3… again, in their order, closing every gap"
+          title={t("tools.pins.renumber.title")}
         >
-          <ListOrdered aria-hidden /> Renumber
+          <ListOrdered aria-hidden /> {t("tools.pins.renumber")}
         </Button>
       </div>
     </div>

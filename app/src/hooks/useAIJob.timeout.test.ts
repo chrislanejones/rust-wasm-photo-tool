@@ -16,7 +16,7 @@ vi.mock("@/lib/cloud", () => ({
   useCloudQuery: () => ({ status: "running" }),
 }));
 
-const { useAIJob, AI_JOB_TIMEOUT_MS, AI_TIMEOUT_MESSAGE } = await import("./useAIJob");
+const { useAIJob, AI_JOB_TIMEOUT_MS, aiTimeoutMessage } = await import("./useAIJob");
 const { useUIStore } = await import("@/stores/useUIStore");
 
 beforeEach(() => {
@@ -47,7 +47,7 @@ describe("useAIJob — nothing spins for ever", () => {
       vi.advanceTimersByTime(2);
     });
     expect(result.current.phase).toBe("error");
-    expect(result.current.error).toBe(AI_TIMEOUT_MESSAGE);
+    expect(result.current.error).toBe(aiTimeoutMessage());
     expect(result.current.busy).toBe(false);
 
     await act(async () => {
@@ -76,7 +76,7 @@ describe("useAIJob — a stalled upload is cancelled, not abandoned", () => {
       await p;
     });
     expect(result.current.phase).toBe("error");
-    expect(result.current.error).toBe(AI_TIMEOUT_MESSAGE);
+    expect(result.current.error).toBe(aiTimeoutMessage());
     expect(signal, "the upload carried a signal").toBeDefined();
     expect(signal!.aborted, "the timeout ABORTED the request").toBe(true);
     expect(h.dispatches, "no job dispatched for a cancelled upload").toBe(0);

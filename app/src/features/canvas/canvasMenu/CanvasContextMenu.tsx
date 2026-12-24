@@ -41,6 +41,7 @@ import {
   resolveCanvasMenu,
   type CompactCommandId,
 } from "./resolveCanvasMenu";
+import { useT } from "@/lib/i18n";
 
 interface Captured {
   clientX: number;
@@ -87,6 +88,7 @@ export function CanvasContextMenu({
   engineRef,
   pastePlacementActive,
 }: CanvasContextMenuProps) {
+  useT(); // resolveCanvasMenu answers in the language of the moment
   const [captured, setCaptured] = useState<Captured | null>(null);
   const anchorCount = usePenSession((s) => s.anchorCount);
   const editing = usePenSession((s) => s.editing);

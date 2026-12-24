@@ -1,5 +1,305 @@
+// The top bar, the user menu and the main dialogs (New, Download, Delete All).
 import type { Overlay } from "../../t";
 import type { chrome as source } from "../en-US/chrome";
 
 export const chrome = {
+  // Every dialog
+  "dialog.close": "Cerrar",
+  "dialog.back": "Atrás",
+  "dialog.cancel": "Cancelar",
+
+  // Top bar
+  "topbar.controls": "Controles del editor",
+  "topbar.tools": "Herramientas",
+  "topbar.gallery": "Galería",
+  "topbar.review": "Revisar",
+  "topbar.zoom": "Zoom",
+  "topbar.new": "Nuevo",
+  "topbar.compare": "Comparar",
+  "topbar.compare.show": "Comparar A/B",
+  "topbar.compare.hide": "Ocultar Comparar A/B",
+  "topbar.comparePhotos": "Comparar dos fotos",
+  "topbar.comparePhotos.stop": "Dejar de comparar",
+  "topbar.export": "Exportar",
+
+  // User menu
+  "userMenu.signIn": "Iniciar sesión",
+  "userMenu.signIn.tooltip": "Inicia sesión para guardar tu trabajo",
+
+  // New: the dialog and its tiles
+  "new.title": "Imagen nueva",
+  "new.browse": "Elegir archivos",
+  "new.paste": "Pegar (Ctrl+V)",
+  "new.canvas": "Lienzo nuevo",
+  "new.canvas.tooltip": "Empezar con un lienzo nuevo",
+  "new.samples": "Imágenes de ejemplo",
+  "new.samples.loading": "Cargando {count}…",
+  "new.ai": "Crear imagen con IA",
+  "new.ai.tooltip": "Generar una imagen a partir de una descripción (Pro)",
+  "new.ai.tooltip.offline":
+    "Para usar esto, activa las funciones en línea con el interruptor de abajo. Envía tu descripción a un servidor.",
+  "new.ai.toast.offline":
+    "Las funciones en línea están desactivadas. Actívalas con el interruptor de abajo para crear una imagen con IA.",
+  "new.svg": "Pegar SVG",
+  "new.svg.tooltip": "Pegar código SVG y crear un lienzo con él",
+  "new.drop": "o arrastra y suelta imágenes aquí",
+  "new.supports": "Admite PNG, JPG, GIF, WebP, AVIF, SVG",
+  "new.supports.heic": "Admite PNG, JPG, GIF, WebP, AVIF, HEIC, SVG",
+  "new.paste.toast.noImage": "No hay ninguna imagen en el portapapeles. Copia una e intenta de nuevo.",
+  "new.paste.toast.timeout":
+    "El portapapeles no respondió. Haz clic en la página para activarla e intenta de nuevo, o presiona Ctrl+V.",
+  "new.paste.toast.blocked":
+    "No se pudo leer el portapapeles. Es posible que tu navegador lo haya bloqueado. Presiona Ctrl+V.",
+
+  // New: the links and the online-features switch under the tiles
+  "new.link.website": "Sitio web de Image Horse",
+  "new.link.website.tooltip": "Sitio web de Image Horse",
+  "new.link.github": "Ver el código en GitHub",
+  "new.link.codeberg": "Ver el código en Codeberg",
+  "new.online.on": "Funciones en línea activadas",
+  "new.online.off": "Todo en tu navegador",
+  "new.online.name": "Funciones en línea: permite que esta pestaña envíe datos a un servidor",
+  "new.online.tooltip":
+    "Desactivadas: todo se queda en esta pestaña. Activadas: agrega funciones que envían datos. Hoy es solo “Crear imagen con IA”, que envía a un servidor tu descripción y las imágenes que adjuntes.",
+  "new.online.tooltip.locked":
+    "Primero presiona Atrás: esto cerraría el paso en el que estás y perderías tu descripción.",
+
+  // New Canvas
+  "new.canvas.width": "ancho",
+  "new.canvas.height": "alto",
+  "new.canvas.type": "Tipo de lienzo",
+  "new.canvas.type.social": "Redes",
+  "new.canvas.type.web": "Web",
+  "new.canvas.type.video": "Video",
+  "new.canvas.type.paper": "Papel",
+  "new.canvas.pageSize": "Tamaño de página",
+  "new.canvas.background": "Fondo",
+  "new.canvas.transparent": "Fondo transparente",
+  "new.canvas.create": "Crear lienzo",
+  // Page sizes. The names with no words in them (Instagram, 1080p, A4) stay in the code.
+  "new.size.igPortrait": "IG vertical",
+  "new.size.igStory": "Historia / Reel",
+  "new.size.fbCover": "Portada FB",
+  "new.size.liCover": "Portada LI",
+  "new.size.og": "OG / Compartir",
+  "new.size.leaderboard": "Leaderboard",
+  "new.size.billboard": "Billboard",
+  "new.size.mediumRectangle": "Rect. med.",
+  "new.size.favicon": "Favicon",
+  "new.size.ytThumb": "Miniatura YT",
+  "new.size.ytBanner": "Banner YT",
+  "new.size.vertical": "Vertical",
+  "new.size.square": "Cuadrado",
+  "new.size.letter": "Carta",
+  "new.size.legal": "Legal",
+
+  // Export dialog
+  "download.title": "Exportar",
+  "download.description":
+    "Descarga la imagen seleccionada, las que marcaste en la galería o todas. Si es una sola, también puedes compartirla con un enlace o copiarla al portapapeles.",
+  "download.what": "Qué exportar",
+  "download.what.selected": "Imagen seleccionada",
+  "download.what.ticked": "Imágenes seleccionadas ({count})",
+  "download.what.all": "Todas las imágenes ({count})",
+  "download.fileName": "Nombre del archivo",
+  "download.format": "Formato",
+  "download.format.plugin": "{format} — {hint} (complemento {plugin}).",
+  "download.format.svg": "Conserva el recorte. La pintura y los filtros solo van en los otros formatos.",
+  "download.format.svg.unavailable": "SVG: solo para imágenes subidas como SVG.",
+  "download.format.layers": "{hint}. Conserva todas las capas.",
+  "download.svgOnly": {
+    one: "En el ZIP solo va {count} imagen subida como SVG; las demás se omiten.",
+    other: "En el ZIP solo van las {count} imágenes subidas como SVG; las demás se omiten.",
+  },
+  // Its footer: what you'll get, how compressed it is, the buttons
+  "download.summary.one": "<file>{file}</file> · 1 imagen · {format}",
+  "download.summary.zip": {
+    one: "{count} imagen · {format} · ZIP",
+    other: "{count} imágenes · {format} · ZIP",
+  },
+  "download.compressed": "{percent}% de compresión",
+  "download.larger": "{percent}% más grande",
+  "download.notCompressed": "Sin comprimir",
+  "download.compressedCount": "{done} de {total} comprimidas",
+  "download.clipboard": "Portapapeles",
+  "download.button": "Descargar {format}",
+  "download.button.project": "Guardar proyecto",
+  "download.button.zip": "Descargar ZIP ({count})",
+  "download.waiting": "Esperando un archivo dentro del límite",
+  "download.shareAll": "Compartir todo · Pronto",
+  "download.shareAll.tooltip": "Compartir todo: función de pago, próximamente",
+
+  // Export › Share link
+  "share.button": "Compartir enlace",
+  "share.button.busy": "Creando…",
+  "share.tooltip": "Crear un enlace público para compartir",
+  "share.tooltip.onlineOff": "Las funciones en línea están desactivadas: nada sale de esta pestaña",
+  "share.tooltip.connecting": "Conectando con tu cuenta…",
+  "share.tooltip.rejected": "Iniciaste sesión, pero el servicio para compartir no aceptó la sesión",
+  "share.tooltip.signIn": "Inicia sesión para compartir",
+  "share.toast.onlineOff": "Las funciones en línea están desactivadas, así que nada sale de esta pestaña.",
+  "share.toast.onlineOff.body":
+    "Un enlace para compartir sube una copia de la foto. Para crear uno, activa las funciones en línea en Configuración › Seguridad.",
+  "share.toast.onlineOff.settings": "Configuración",
+  "share.toast.connecting": "Aún se está conectando con tu cuenta. Intenta de nuevo en un segundo.",
+  "share.toast.rejected": "Iniciaste sesión, pero el servicio para compartir no aceptó la sesión.",
+  "share.toast.rejected.body":
+    "Es un error de configuración del servicio, no algo que hayas hecho. Cerrar sesión y volver a entrar no lo resuelve.",
+  "share.toast.signIn": "Inicia sesión para crear enlaces.",
+  "share.toast.copied": "Enlace copiado al portapapeles",
+  "share.toast.created": "Enlace creado",
+  "share.toast.failed": "No se pudo crear el enlace: {error}",
+  "share.error.empty": "Aún no hay nada que compartir.",
+
+  // Export › Recipe
+  "recipe.label": "Receta",
+  "recipe.custom.one": "Personalizada: el formato de abajo, a su tamaño",
+  "recipe.custom.all": "Personalizada: el formato de abajo, cada una a su tamaño",
+  "recipe.group.builtIn": "Incluidas",
+  "recipe.group.saved": "Guardadas",
+  "recipe.edit": "Editar receta",
+  "recipe.edit.tooltip": "Editar la receta “{name}”",
+  "recipe.edit.tooltip.copy": "Editar una copia de “{name}”",
+  "recipe.delete": "Eliminar receta",
+  "recipe.delete.tooltip": "Eliminar la receta “{name}”",
+  "recipe.save": "Guardar receta",
+  "recipe.save.tooltip": "Guardar el formato, el tamaño y el nombre actuales como receta",
+  "recipe.settings.image": "Ajustes de la imagen",
+  "recipe.settings.batch": "Ajustes del lote",
+  "recipe.size": "Tamaño",
+  "recipe.size.original": "Tamaño original",
+  "recipe.naming": "Nombres",
+  "recipe.naming.original": "Nombres de archivo originales",
+  "recipe.cameraInfo": "Datos de cámara",
+  "recipe.note.exact": "La galería no cambia.",
+  "recipe.note.keepsShape":
+    "Cada foto conserva su proporción. Si necesitas una proporción fija, primero usa Recortar. La galería no cambia.",
+  // The form
+  "recipe.form.new": "Receta nueva",
+  "recipe.form.name": "Nombre de la receta",
+  "recipe.form.name.placeholder": "Blog 1200",
+  "recipe.form.format": "Formato de la receta",
+  "recipe.fit.exact": "Exacto",
+  "recipe.fit.long": "Lado largo",
+  "recipe.fit.width": "Ancho",
+  "recipe.fit.keep": "Original",
+  "recipe.form.widthPx": "Ancho (px)",
+  "recipe.form.sizePx": "Tamaño (px)",
+  "recipe.form.heightPx": "Alto (px)",
+  "recipe.form.quality": "Calidad",
+  "recipe.form.pattern": "Patrón del nombre",
+  "recipe.form.note":
+    "Se guarda con Datos de cámara: {choice}. Solo se guardan estos ajustes, no la imagen. Códigos para el nombre: {tokens}. {width}, {height} y {ext} son los del archivo exportado.",
+  "recipe.form.update": "Actualizar receta",
+
+  // Export › Limit file size
+  "exportLimit.label": "Limitar tamaño del archivo",
+  "exportLimit.maxQuality": "Calidad {quality} máx.",
+  "exportLimit.under": "Menos de",
+  "exportLimit.unit": "KB",
+  "exportLimit.unit.note": "(1 KB = 1000 bytes)",
+  "exportLimit.invalid": "Escribe un número entero de KB, 1 o más.",
+  "exportLimit.error": "No se pudo medir el archivo. Cambia un ajuste para intentar de nuevo.",
+  "exportLimit.searching": "Buscando la mejor calidad con menos de {limit} KB…",
+  "exportLimit.result": "{size} · {format} · Calidad {quality}",
+  "exportLimit.fits": "{result} · Dentro del límite",
+  "exportLimit.over": "{result} · Se pasa por {size}",
+  "exportLimit.bytes": "{size} de {limit} bytes",
+  "exportLimit.fellBack": "Este navegador no puede crear {asked}; guarda {actual}.",
+  "exportLimit.advice.lossless":
+    "PNG no pierde calidad, así que Calidad no cambia su tamaño. Elige WebP o JPEG, reduce la imagen o sube el límite.",
+  "exportLimit.advice.lowest":
+    "Incluso con la calidad más baja se pasa del límite. Reduce la imagen o sube el límite.",
+  "exportLimit.raise": "Usar {limit} KB",
+  "exportLimit.resize": "Cambiar tamaño…",
+  "exportLimit.compare": "Comparar…",
+
+  // Export › Limit file size › Compare
+  "exportCompare.title": "Comparar editada y exportada",
+  "exportCompare.body":
+    "“Editada” es la imagen antes de codificarla. “Exportada” es el archivo que se descarga, ya decodificado: {summary}.",
+  "exportCompare.body.measuring":
+    "“Editada” es la imagen antes de codificarla. “Exportada” es el archivo que se descarga, ya decodificado: midiendo.",
+  "exportCompare.show": "Mostrar",
+  "exportCompare.split": "Dividida",
+  "exportCompare.edited": "Editada",
+  "exportCompare.export": "Exportada",
+  "exportCompare.difference": "Diferencia",
+  "exportCompare.difference.gain": "Diferencia ×{gain}",
+  "exportCompare.zoom": "Zoom",
+  "exportCompare.fit": "Ajustar",
+  "exportCompare.panHint": "Imagen al 100%: usa las teclas de flecha o arrastra para moverte",
+  "exportCompare.divider": "Divisor entre Editada y Exportada",
+  "exportCompare.divider.value": "Editada {edited}%, Exportada {exported}%",
+  "exportCompare.status.error":
+    "No se pudo medir el archivo. Cierra esto y cambia un ajuste para intentar de nuevo.",
+  "exportCompare.status.measuring": "Midiendo el archivo con los ajustes actuales…",
+  "exportCompare.status.undecodable": "Este navegador no pudo decodificar el archivo exportado.",
+  "exportCompare.status.mismatch":
+    "El archivo decodificado mide {fileWidth} × {fileHeight}; la edición mide {width} × {height}.",
+  "exportCompare.status.decoding": "Decodificando el archivo…",
+  "exportCompare.status.difference":
+    "Diferencia ×{gain} en el área marcada de {width} × {height} px: cambian {changed} de {total} píxeles, el que más, {largest} de 255. Un píxel distinto no siempre es un daño visible; revisa “Dividida” al 100%.",
+  "exportCompare.status.differing": "Midiendo la diferencia en el área visible…",
+  "exportCompare.status.fit":
+    "Arrastra el divisor, o selecciónalo y usa las teclas de flecha. Al 100% se ve cada píxel.",
+  "exportCompare.status.full":
+    "Arrastra el control del divisor, o selecciónalo y usa las teclas de flecha. Arrastra la imagen o desplázate para moverte.",
+
+  // Export › Privacy & Metadata
+  "camera.section": "Privacidad y metadatos",
+  "camera.label": "Datos de cámara",
+  "camera.keep": "Conservar todo",
+  "camera.keep.tooltip": "Conservar la fecha, la cámara y la ubicación de la foto",
+  "camera.keep.summary": "Conservar todos los metadatos",
+  "camera.keep.body": "Los archivos JPEG y WebP conservan la fecha, la cámara y la ubicación.",
+  "camera.location": "Quitar ubicación",
+  "camera.location.tooltip": "Quitar dónde se tomó la foto; conservar la fecha y la cámara",
+  "camera.location.summary": "Quitar los metadatos de ubicación",
+  "camera.location.body": "Sin ubicación. La fecha y la cámara se conservan.",
+  "camera.all": "Quitar todo",
+  "camera.all.tooltip": "Quitar la fecha, la cámara y la ubicación",
+  "camera.all.summary": "Quitar todos los metadatos",
+  "camera.all.body": "Sin fecha, cámara ni ubicación.",
+  "camera.fromRecipe": "Guardado con la receta. {body}",
+
+  // Deleting photos: the gallery's Delete All button and the three questions
+  "deleteAll.button": "Eliminar todo",
+  "deleteAll.button.tooltip": "Eliminar todas las imágenes",
+  "deleteAll.title": "¿Eliminar todas las imágenes?",
+  "deleteAll.confirm": "Eliminar todo",
+  "deleteAll.body": {
+    one: "Se eliminarán {count} imagen y su historial de edición. Esto no se puede deshacer.",
+    other: "Se eliminarán las {count} imágenes y su historial de edición. Esto no se puede deshacer.",
+  },
+  "deleteImage.title": "¿Eliminar esta imagen?",
+  "deleteImage.confirm": "Eliminar imagen",
+  "deleteImage.body": "Se eliminarán la imagen y su historial de edición. Esto no se puede deshacer.",
+  "deleteSelected.title": "¿Eliminar las imágenes seleccionadas?",
+  "deleteSelected.confirm": "Eliminar selección",
+  "deleteSelected.body": {
+    one: "Se eliminarán la imagen seleccionada y su historial de edición. Esto no se puede deshacer.",
+    other: "Se eliminarán las {count} imágenes seleccionadas y su historial de edición. Esto no se puede deshacer.",
+  },
+
+  // The editor's own surface and toasts
+  "shell.skipToCanvas": "Ir al lienzo",
+  "shell.canvas": "Lienzo de la imagen",
+  "shell.batch.empty": "No hay fotos cargadas",
+  "shell.batch.empty.body": "Sube imágenes para empezar a editar por lote",
+  "shell.batch.selected": "Seleccionada",
+  "shell.hint.flip": "voltear",
+  "shell.hint.brushSize": "tamaño del pincel",
+  "shell.hint.move": "mover",
+  "shell.hint.place": "colocar / cancelar",
+  "shell.object.text": "Texto #{number}",
+  "shell.object.pin": "Marcador {label}",
+  "shell.toast.duplicated": { one: "Se duplicó {count} imagen", other: "Se duplicaron {count} imágenes" },
+  "shell.toast.unreadable": "No se pudo leer la imagen: {error}",
+  "shell.toast.unknownError": "Error desconocido",
+  "shell.toast.notAnImage": "Eso no parece ser una imagen",
+  "shell.toast.pasted": "Se pegó en una capa nueva: Enter la coloca, Esc cancela",
+  "shell.toast.compressing": "Comprimiendo…",
+  "shell.toast.compressingResizing": "Comprimiendo y cambiando tamaño…",
+  "shell.toast.compressed": { one: "Se comprimió {count} imagen", other: "Se comprimieron {count} imágenes" },
 } as const satisfies Overlay<typeof source>;

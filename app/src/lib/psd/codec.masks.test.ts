@@ -2,6 +2,7 @@
 // a "Hide All" mask, a mask positioned relative to its layer, and Density or
 // Feather, which the engine does not apply. Each file is built by ag-psd
 // directly, not by this codec's writer.
+import { englishFileText } from "@/lib/fileMessage";
 import { describe, expect, it } from "vitest";
 import { writePsdUint8Array, type Psd } from "ag-psd";
 import { readPsdDocument } from "./codec";
@@ -99,7 +100,7 @@ describe("PSD layer masks: the edge cases", () => {
       }),
     );
     expect([...doc.layers[0].mask!]).toEqual([0, 255]);
-    expect(doc.notes.join(" ")).toMatch(/1 layer mask uses Density or Feather, which Image Horse doesn't apply/);
+    expect(doc.notes.map(englishFileText).join(" ")).toMatch(/1 layer mask uses Density or Feather, which Image Horse doesn't apply/);
     expect(doc.changedLook).toBe(true);
   });
 });

@@ -19,6 +19,7 @@ import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../../../convex/_generated/api";
 import { logDiagnostic } from "@/lib/diagnosticsLog";
+import { t, type MessageKey } from "@/lib/i18n";
 import { SYNCED_DOCS } from "./docs";
 import { onLocalChange, type SyncedDoc } from "./syncedDoc";
 import { reconcile, type RemoteDocState } from "./reconcile";
@@ -59,12 +60,12 @@ type PushResult = FunctionReturnType<typeof api.sync.push>;
 type PushRejection = Extract<PushResult, { status: "rejected" }>["reason"];
 
 /** What a rejection means, for the one line of detail Settings shows. */
-const REJECTION_TEXT: Record<PushRejection, string> = {
-  "unknown-key": "This version of Image Horse is out of step with the server. Reload to update it.",
-  "bad-format": "This version of Image Horse is out of step with the server. Reload to update it.",
-  "too-large": "One of your synced documents is larger than the server accepts.",
-  "signed-out": "The server did not recognize your sign-in. Sign in again to resume syncing.",
-};
+const REJECTION_TEXT = {
+  "unknown-key": "files.sync.outOfStep",
+  "bad-format": "files.sync.outOfStep",
+  "too-large": "files.sync.tooLarge",
+  "signed-out": "files.sync.signedOut",
+} as const satisfies Record<PushRejection, MessageKey>;
 
 type Outcome =
   | { kind: "ok" }
@@ -189,7 +190,7 @@ async function syncOne(
     }
 
     if (result.status === "rejected") {
-      const message = REJECTION_TEXT[result.reason];
+      const message = t(REJECTION_TEXT[result.reason]);
       rejected.set(doc.key, { value: local.value, message });
       return { kind: "failed", message, permanent: true };
     }
@@ -202,7 +203,7 @@ async function syncOne(
 
   return {
     kind: "failed",
-    message: `"${doc.key}" kept changing on another device while this one was sending.`,
+    message: t("files.sync.keptChanging", { name: doc.key }),
     permanent: false,
   };
 }

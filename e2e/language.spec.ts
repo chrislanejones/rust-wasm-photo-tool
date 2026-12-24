@@ -1,5 +1,7 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
+import { editorES } from "../shared/i18n/editor/es";
+import { editorFR } from "../shared/i18n/editor/fr";
 import { openGeneralSettings as openSettings } from "./settings-harness";
 
 // The interface language (ADR-125): Settings › General › Language. A real
@@ -16,8 +18,7 @@ test("a language is applied on Apply, and is still there after a reload", async 
   await expect(choice(page, "Match browser")).toBeChecked();
   expect(await lang(page)).toBe("en-US");
 
-  // Only finished languages are offered: no half-empty Spanish.
-  await expect(page.getByRole("radiogroup", { name: "Language" }).getByRole("radio")).toHaveCount(3);
+  await expect(page.getByRole("radiogroup", { name: "Language" }).getByRole("radio")).toHaveCount(5);
 
   await choice(page, "English (UK)").click();
   expect(await lang(page), "nothing changes before Apply").toBe("en-US");
@@ -53,8 +54,31 @@ test.describe("a British browser", () => {
 
 test.describe("a French browser", () => {
   test.use({ locale: "fr-FR" });
-  test("gets English until French is finished", async ({ page }) => {
-    await openSettings(page);
-    expect(await lang(page)).toBe("en-US");
+  test("gets French on auto, down to the numbers", async ({ page }) => {
+    await openSettings(page, editorFR);
+    await expect(choice(page, "Celle du navigateur")).toBeChecked();
+    expect(await lang(page)).toBe("fr");
+    await page.keyboard.press("Escape");
+    // Kilobytes, French: "2 Ko".
+    await expect(page.locator("footer.status-bar")).toContainText(/\d\sKo/);
   });
+});
+
+test("Spanish reaches what was already on screen, both ways, without a reload", async ({ page }) => {
+  await openSettings(page);
+  await choice(page, "Español").click();
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  await expect.poll(() => lang(page)).toBe("es");
+  await expect(page.getByRole("tab", { name: "Apariencia" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  // The tool rail's names come from registries built when the app loaded.
+  const rail = page.getByRole("button", { name: editorES["commands.tool.create"], exact: true });
+  await expect(rail.first()).toBeVisible();
+
+  await openSettings(page, editorES);
+  await choice(page, "English (US)").click();
+  await page.getByRole("button", { name: "Aplicar", exact: true }).click();
+  await expect.poll(() => lang(page)).toBe("en-US");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Create", exact: true }).first()).toBeVisible();
 });

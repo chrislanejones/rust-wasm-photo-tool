@@ -24,6 +24,7 @@
 // OFF IS THE FALLBACK. Blocked storage, an unknown id, any value that is not
 // exactly "1" — off. A plugin that failed open would be one nobody decided on.
 import { BUILT_IN_FORMATS, fetchPluginSource, isBuiltInFormatId, loadPluginModule, manifestOf } from "./load";
+import { t } from "@/lib/i18n";
 import { deleteStoredPlugin, listStoredPlugins, putStoredPlugin } from "./store";
 import {
   PluginError,
@@ -107,7 +108,7 @@ async function codecFor(plugin: InstalledPlugin, formatId: string): Promise<Form
   const mod = await moduleFor(plugin);
   const format = mod.formats.find((f) => f.id === formatId);
   if (!format) {
-    throw new PluginError(`The ${plugin.name} plugin no longer provides the "${formatId}" format.`);
+    throw new PluginError(t("commands.plugins.formatGone", { plugin: plugin.name, format: formatId }));
   }
   return { read: format.read, write: format.write };
 }
@@ -126,15 +127,14 @@ export async function addPlugin(source: string, sourceUrl: string | null): Promi
   const manifest = manifestOf(mod);
   const builtIn = manifest.formats.find((f) => isBuiltInFormatId(f.id));
   if (builtIn) {
-    const name = BUILT_IN_FORMATS[builtIn.id];
-    throw new PluginError(`${name} is built into Image Horse now, so a plugin can't add it.`);
+    throw new PluginError(t("commands.plugins.builtIn", { format: BUILT_IN_FORMATS[builtIn.id]! }));
   }
   for (const other of installed) {
     if (other.id === manifest.id) continue;
     const clash = manifest.formats.find((f) => other.formats.some((g) => g.id === f.id));
     if (clash) {
       throw new PluginError(
-        `The "${clash.id}" format is already provided by the ${other.name} plugin. Remove that one first.`,
+        t("commands.plugins.clash", { format: clash.id, plugin: other.name }),
       );
     }
   }
@@ -249,8 +249,10 @@ export function activeFormats(): ActiveFormat[] {
  *  format it adds (the old PSD plugin): it does nothing now. Null otherwise. */
 export function retiredPluginNote(plugin: { formats: Array<{ id: string }> }): string | null {
   if (plugin.formats.length === 0 || !plugin.formats.every((f) => isBuiltInFormatId(f.id))) return null;
-  const names = [...new Set(plugin.formats.map((f) => BUILT_IN_FORMATS[f.id]))].join(" and ");
-  return `${names} is built in now. You can remove this.`;
+  const formats = [...new Set(plugin.formats.map((f) => BUILT_IN_FORMATS[f.id]!))].reduce((first, second) =>
+    t("commands.plugins.and", { first, second }),
+  );
+  return t("commands.plugins.retired", { formats });
 }
 
 /** The active format with this id, or undefined — a stale pick (a plugin

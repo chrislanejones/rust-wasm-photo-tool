@@ -35,16 +35,17 @@ import { isDiagramKind } from "@/lib/diagramShapes";
 import { DIAGRAM_SHAPE_GROUPS } from "./diagramShapeIcons";
 import { ControlRow } from "@/components/ui/control-row";
 import { PinStepsControls } from "./PinStepsControls";
+import { t, useT } from "@/lib/i18n";
 
 // Six, laid out 3 × 2 — the same grid as Select → Selection, so the two
 // "row of tiles" panels read as one family.
 const SHAPES = [
-  { id: "rect",     label: "Rectangle", icon: Square   },
-  { id: "circle",   label: "Circle",    icon: Circle   },
-  { id: "line",     label: "Line",      icon: Minus    },
-  { id: "diamond",  label: "Diamond",   icon: Diamond  },
-  { id: "star",     label: "Star",      icon: Star     },
-  { id: "triangle", label: "Triangle",  icon: Triangle },
+  { id: "rect", get label() { return t("tools.shapes.rect"); }, icon: Square },
+  { id: "circle", get label() { return t("tools.shapes.circle"); }, icon: Circle },
+  { id: "line", get label() { return t("tools.shapes.line"); }, icon: Minus },
+  { id: "diamond", get label() { return t("tools.shapes.diamond"); }, icon: Diamond },
+  { id: "star", get label() { return t("tools.shapes.star"); }, icon: Star },
+  { id: "triangle", get label() { return t("tools.shapes.triangle"); }, icon: Triangle },
 ] as const;
 
 // Star points — numbers variant: a count, which a picture would not say better. 3 is the fewest that still
@@ -65,15 +66,22 @@ function RomanGlyph({ className }: { className?: string }) {
 }
 
 const PIN_LABELS = [
-  { id: "numbers", label: "Numbers", icon: Hash },
-  { id: "letters", label: "Letters", icon: Type },
-  { id: "roman", label: "Roman", icon: RomanGlyph },
+  { id: "numbers", get label() { return t("tools.shapes.pinLabel.numbers"); }, icon: Hash },
+  { id: "letters", get label() { return t("tools.shapes.pinLabel.letters"); }, icon: Type },
+  { id: "roman", get label() { return t("tools.shapes.pinLabel.roman"); }, icon: RomanGlyph },
 ] as const;
 
 const ARROW_STYLES = [
-  { id: "single", label: "Single", icon: ArrowRight },
-  { id: "double", label: "Double", icon: ArrowLeftRight },
+  { id: "single", get label() { return t("tools.shapes.arrowStyle.single"); }, icon: ArrowRight },
+  { id: "double", get label() { return t("tools.shapes.arrowStyle.double"); }, icon: ArrowLeftRight },
 ] as const;
+
+// The diagram groups' headings. `group` itself is an id, so it stays as it is.
+const DIAGRAM_GROUP_NAME = {
+  Flowchart: "tools.diagram.flowchart",
+  Basic: "tools.diagram.basic",
+  "Block arrows": "tools.diagram.blockArrows",
+} as const;
 
 const STROKE_WIDTH_PRESETS = [2, 4, 6, 8] as const;
 
@@ -89,10 +97,10 @@ const SHAPE_STROKE_ON = SHAPE_STROKE_PRESETS[1];
 const SLOPPINESS_PRESETS = [0, 25, 50, 100] as const;
 
 const FILL_MODES = [
-  { id: "none",     label: "None"     },
-  { id: "solid",    label: "Solid"    },
-  { id: "gradient", label: "Gradient" },
-  { id: "pixelate", label: "Pixelate" },
+  { id: "none", get label() { return t("tools.shapes.fill.none"); } },
+  { id: "solid", get label() { return t("tools.shapes.fill.solid"); } },
+  { id: "gradient", get label() { return t("tools.shapes.fill.gradient"); } },
+  { id: "pixelate", get label() { return t("tools.shapes.fill.pixelate"); } },
 ] as const;
 
 // Gradient direction presets. `id` is the angle in degrees (string for the
@@ -114,21 +122,21 @@ type ShapeType = (typeof SHAPES)[number]["id"];
 const SHAPES_TOOL_MODES: readonly ToolMode<ShapesMode>[] = [
   {
     id: "shapes",
-    label: "Shapes",
+    get label() { return t("tools.shapes.title"); },
     icon: ShapesIcon,
-    info: "Pick a shape and its fill color, then click-drag on the canvas to draw it. A shape is filled and has no outline until you give it one under Stroke. It stays live-editable until you commit it: drag the handles to resize, the hook below the box to rotate (Shift snaps to 15°), the dots inside the corners to round them (Shift rounds one corner only), and a circle's oval handle — left of its box — to stretch it into an oval.",
+    get info() { return t("tools.shapes.info"); },
   },
   {
     id: "pens",
-    label: "Pins",
+    get label() { return t("tools.shapes.pins"); },
     icon: MapPin,
-    info: "Click the canvas to drop an auto-sequenced callout pin — Numbers or Letters, in the order you place them.",
+    get info() { return t("tools.shapes.pins.info"); },
   },
   {
     id: "arrows",
-    label: "Arrows & Diagram Shapes",
+    get label() { return t("tools.shapes.arrows"); },
     icon: ArrowUpRight,
-    info: "A single or double-headed arrow, or one of 30 diagram shapes — flowchart symbols, basic shapes and block arrows. Drag on the canvas to draw it. An arrow's endpoints snap to 0/90/180/270° with Shift; a shape resizes, turns and fills like any other.",
+    get info() { return t("tools.shapes.arrows.info"); },
   },
 ];
 
@@ -144,6 +152,7 @@ interface ShapesSettingsProps {
 }
 
 export function ShapesSettings({ settings, onChange, activeMode, onModeChange, onPlace, canPlace = false }: ShapesSettingsProps) {
+  const t = useT();
   const [internalMode, setInternalMode] = useState<ShapesMode>("shapes");
   const mode = activeMode ?? internalMode;
   const currentShape = (settings.shape ?? "rect") as ShapeType;
@@ -193,7 +202,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                 <>
                   {/* Shape selector — stacked tiles (icon on top, label below). */}
                   <ToolButtonGroup
-                    aria-label="Shape"
+                    aria-label={t("tools.shapes.shape")}
                     stacked
                     compact
                     columns={3}
@@ -212,7 +221,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                       follows it directly, as on the Arrows tab. */}
                   {fillFirst ? (
                     <ColorSwatchGrid
-                      label="Fill Color"
+                      label={t("tools.fillColor")}
                       // Every site color, and the user's own edits of it
                       // (Chris, 11-24-2026) — one palette with the Arrows
                       // tab's Fill Color.
@@ -256,7 +265,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                     <ControlCluster>
                       <SizeSlider
                         layout="inline"
-                        label="Points"
+                        label={t("tools.shapes.points")}
                         value={settings.starPoints ?? 5}
                         onChange={(v) => onChange({ ...settings, starPoints: v })}
                         presets={STAR_POINT_PRESETS}
@@ -282,7 +291,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                   <ControlCluster>
                     <SizeSlider
                       layout="inline"
-                      label="Sloppiness"
+                      label={t("tools.shapes.sloppiness")}
                       value={settings.sloppiness ?? 0}
                       onChange={(v) => onChange({ ...settings, sloppiness: v })}
                       presets={SLOPPINESS_PRESETS}
@@ -304,7 +313,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                       row (Chris, 12-01-2026) — first, above the size. Stacked
                       tiles like the Shape picker (Chris, 12-02-2026). */}
                   <ToolButtonGroup
-                    aria-label="Pin label style"
+                    aria-label={t("tools.shapes.pinLabel")}
                     stacked
                     compact
                     columns={3}
@@ -320,7 +329,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
 
                   {/* Color (pin fill), then the pin's size — which reuses the
                       Stroke Width slider. Palette first, as on every tab. */}
-                  <StrokeFirst settings={settings} onChange={onChange} colorLabel="Color" />
+                  <StrokeFirst settings={settings} onChange={onChange} colorLabel={t("tools.color")} />
                 </>
               );
 
@@ -337,7 +346,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                       Block arrows. */}
                   <StrokeFirst settings={settings} onChange={onChange} shape={editingShape} />
 
-                  <ControlRow label="Arrows">
+                  <ControlRow label={t("tools.shapes.arrowStyle")}>
                     {({ labelId }) => (
                       <ToolButtonGroup
                         aria-labelledby={labelId}
@@ -357,7 +366,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                   </ControlRow>
 
                   {DIAGRAM_SHAPE_GROUPS.map(({ group, options }) => (
-                    <ControlRow label={group}>
+                    <ControlRow label={t(DIAGRAM_GROUP_NAME[group])}>
                       {({ labelId }) => (
                         <ToolButtonGroup
                           key={group}
@@ -378,7 +387,7 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
                     <ControlCluster>
                       <SizeSlider
                         layout="inline"
-                        label="Sloppiness"
+                        label={t("tools.shapes.sloppiness")}
                         value={settings.sloppiness ?? 0}
                         onChange={(v) => onChange({ ...settings, sloppiness: v })}
                         presets={SLOPPINESS_PRESETS}
@@ -405,12 +414,12 @@ export function ShapesSettings({ settings, onChange, activeMode, onModeChange, o
           uses. */}
       {onPlace && (
         <CollapsibleSection
-          label="Placement"
+          label={t("tools.placement.name")}
           density="compact"
           info={
             canPlace
-              ? "Numpad 1-9 also work, spatially matched to the grid."
-              : "Select a shape to place it on the canvas."
+              ? t("tools.shapes.place.info")
+              : t("tools.shapes.place.none")
           }
         >
           <PlacementGrid
@@ -433,7 +442,7 @@ type PanelProps = Pick<ShapesSettingsProps, "settings" | "onChange">;
 function StrokeFirst({
   settings,
   onChange,
-  colorLabel = "Stroke Color",
+  colorLabel,
   shape,
 }: PanelProps & {
   colorLabel?: string;
@@ -441,10 +450,11 @@ function StrokeFirst({
    *  corner, bent by its Corner Radius. */
   shape?: string;
 }) {
+  const t = useT();
   return (
     <>
       <ColorSwatchGrid
-        label={colorLabel}
+        label={colorLabel ?? t("tools.strokeColor")}
         colors={TEXT_COLORS}
         transparent={false}
         // The stroke's opacity, in the color: drawn opaque into a tile and
@@ -456,7 +466,7 @@ function StrokeFirst({
       <ControlCluster>
         <SizeSlider
           layout="inline"
-          label="Stroke Width"
+          label={t("tools.strokeWidth")}
           value={settings.strokeWidth}
           min={1}
           max={10}
@@ -480,12 +490,13 @@ function StrokeFirst({
  *  as broken. An OUTLINE-ONLY shape (a reselected older one) cannot go back
  *  to None — with no fill either it would be an invisible object. */
 function ShapeStrokeSection({ settings, onChange, shape }: PanelProps & { shape: string | undefined }) {
+  const t = useT();
   const width = settings.shapeStrokeWidth;
   const least = settings.shapeFillMode === "none" ? 1 : 0;
   return (
-    <CollapsibleSection label="Stroke" density="compact" summary={width > 0 ? `${width} px` : "None"}>
+    <CollapsibleSection label={t("tools.shapes.stroke")} density="compact" summary={width > 0 ? `${width} px` : t("tools.shapes.stroke.none")}>
       <ColorSwatchGrid
-        label="Stroke Color"
+        label={t("tools.strokeColor")}
         colors={TEXT_COLORS}
         transparent={false}
         opacity
@@ -502,9 +513,9 @@ function ShapeStrokeSection({ settings, onChange, shape }: PanelProps & { shape:
       <ControlCluster>
         <SizeSlider
           layout="inline"
-          label="Stroke Width"
+          label={t("tools.strokeWidth")}
           value={width}
-          valueDisplay={width > 0 ? undefined : "None"}
+          valueDisplay={width > 0 ? undefined : t("tools.shapes.stroke.none")}
           onChange={(v) => onChange({ ...settings, shapeStrokeWidth: Math.max(least, v) })}
           presets={SHAPE_STROKE_PRESETS}
           // Each width is drawn as the shape's own corner, bent by its
@@ -527,15 +538,16 @@ function ShapeStrokeSection({ settings, onChange, shape }: PanelProps & { shape:
  *  carry no second heading; their accessible name is still "Fill". The
  *  closed summary shows the mode, so a fill that is ON is never hidden. */
 function FillSection({ settings, onChange }: PanelProps) {
+  const t = useT();
   const mode = settings.fillMode ?? "none";
   return (
     <CollapsibleSection
-      label="Fill"
+      label={t("tools.shapes.fill")}
       density="compact"
       summary={FILL_MODES.find((m) => m.id === mode)?.label}
     >
       <ToolButtonGroup
-        aria-label="Fill"
+        aria-label={t("tools.shapes.fill")}
         options={FILL_MODES}
         value={mode}
         onChange={(id) =>
@@ -545,7 +557,7 @@ function FillSection({ settings, onChange }: PanelProps) {
 
       {settings.fillMode === "solid" && (
         <ColorSwatchGrid
-          label="Fill Color"
+          label={t("tools.fillColor")}
           colors={FILL_COLORS}
           paletteKey={FILL_PALETTE_KEY}
           opacity
@@ -560,20 +572,20 @@ function FillSection({ settings, onChange }: PanelProps) {
               said "Color": two words for one row, and two radio groups both
               named "Color". */}
           <ColorSwatchGrid
-            label="From"
+            label={t("tools.shapes.from")}
             opacity
             colors={TEXT_COLORS}
             value={settings.fillColor}
             onChange={(color) => onChange({ ...settings, fillColor: color })}
           />
           <ColorSwatchGrid
-            label="To"
+            label={t("tools.shapes.to")}
             opacity
             colors={TEXT_COLORS}
             value={settings.fillColor2}
             onChange={(color) => onChange({ ...settings, fillColor2: color })}
           />
-          <ControlRow label="Direction">
+          <ControlRow label={t("tools.shapes.direction")}>
             {({ labelId }) => (
               <ToolButtonGroup
                 aria-labelledby={labelId}
@@ -596,7 +608,7 @@ function FillSection({ settings, onChange }: PanelProps) {
           <ControlCluster>
             <SizeSlider
               layout="inline"
-              label="Block Size"
+              label={t("tools.blockSize")}
               value={settings.fillBlock ?? 16}
               min={4}
               max={64}
@@ -605,8 +617,7 @@ function FillSection({ settings, onChange }: PanelProps) {
             />
           </ControlCluster>
           <p className="text-2xs leading-relaxed text-theme-muted-foreground">
-            Mosaics whatever is beneath the shape — a re-selectable redaction
-            you can move, resize, and undo from the Review panel.
+            {t("tools.shapes.fill.pixelate.body")}
           </p>
         </div>
       )}

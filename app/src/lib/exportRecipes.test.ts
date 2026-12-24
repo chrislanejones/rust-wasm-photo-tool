@@ -3,10 +3,10 @@ import {
   BUILT_IN_RECIPES,
   findRecipe,
   normalizeRecipes,
-  recipeChangeRows,
   recipeFileStem,
   recipeGeometry,
 } from "./exportRecipes";
+import { recipeChangeRows, recipeName } from "./recipeText";
 
 describe("recipeGeometry", () => {
   it("exact 1080×1350 crops a landscape photo from the center", () => {
@@ -111,6 +111,8 @@ it("no built-in forces a crop: the Instagram one is gone, and an id left over fr
 describe("the examples (Night 3)", () => {
   it("lead the built-ins and keep each photo's shape: no forced crop", () => {
     expect(BUILT_IN_RECIPES.slice(0, 3).map((r) => r.name)).toEqual(["Article image", "Product photo", "Social card"]);
+    // What the menu shows: every built-in has a key, and in English it reads the same.
+    expect(BUILT_IN_RECIPES.map(recipeName)).toEqual(BUILT_IN_RECIPES.map((r) => r.name));
     for (const r of BUILT_IN_RECIPES.slice(0, 3)) {
       expect(r.size.fit, r.name).not.toBe("exact");
       // Settings only: nothing in a recipe could hold an image.

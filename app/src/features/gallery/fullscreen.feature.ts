@@ -7,10 +7,13 @@
 // FullscreenGalleryButton.tsx.
 import { Maximize2 } from "lucide-react";
 import { defineFeature } from "@/features/registry/defineFeature";
+import { t } from "@/lib/i18n";
 
 export const fullscreenGalleryFeature = defineFeature({
   id: "gallery.fullscreen",
-  label: "Full-screen gallery",
+  get label() {
+    return t("gallery.fullscreen");
+  },
   icon: Maximize2,
   placement: {},
 });

@@ -29,6 +29,7 @@ import { loadNameFacts } from "@/lib/photoNameFacts";
 import { useZipRecipeStore } from "@/stores/useZipRecipeStore";
 
 import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
+import { recipeName } from "@/lib/recipeText";
 
 type Persistence = ReturnType<typeof useEditPersistence>;
 type Format = Parameters<typeof encodeRgba>[3];
@@ -225,7 +226,7 @@ export function useZipExport(deps: ZipDeps) {
               : t("toast.zip.saved", { count: list.length }),
             {
               description: usedRecipe
-                ? t("toast.zip.recipe", { recipe: usedRecipe.name, cameraInfo: CAMERA_INFO_LABEL[mode] })
+                ? t("toast.zip.recipe", { recipe: recipeName(usedRecipe), cameraInfo: CAMERA_INFO_LABEL[mode] })
                 : mode === "location"
                   ? t("toast.zip.gpsRemoved")
                   : mode === "all"

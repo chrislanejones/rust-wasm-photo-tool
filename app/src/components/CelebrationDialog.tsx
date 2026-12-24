@@ -25,6 +25,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { springBouncy } from "@/lib/animations";
 import { CELEBRATION_STATS } from "@/lib/celebrationStats";
+import { formatDate, formatNumber, useT, type MessageKey } from "@/lib/i18n";
 
 /** Shipping stats come from `celebrationStats.ts`, which is GENERATED from
  *  `marketing/src/data/releases.ts` by `marketing/scripts/gen-trail-data.mjs`
@@ -71,17 +72,20 @@ import { CELEBRATION_STATS } from "@/lib/celebrationStats";
  *  App-facing features only. The trail log this is drawn from covers the
  *  marketing site too, but a chip in the editor for something that only exists
  *  on the website reads as a feature the user cannot find. */
-const FEATURES: { icon: React.ComponentType<{ className?: string }>; label: string }[] = [
-  { icon: Star, label: "A triangle, and a star with 3 to 12 points" },
-  { icon: RotateCw, label: "A handle to turn any shape" },
-  { icon: Plug, label: "Plugins, added from a file you pick" },
-  { icon: Crop, label: "Batch Crop: every photo the same shape" },
-  { icon: FileImage, label: "An SVG comes back out as an SVG" },
-  { icon: Download, label: "AVIF export writes a real AVIF" },
-  { icon: Images, label: "Fast photo switching stopped losing edits" },
-  { icon: Combine, label: "Combine moved to Review, and takes objects" },
-  { icon: Wand2, label: "Select, then Refine, then a mask" },
-  { icon: Type, label: "The typeface you pick survives a reload" },
+const FEATURES: {
+  icon: React.ComponentType<{ className?: string }>;
+  labelKey: Extract<MessageKey, `celebration.feature.${string}`>;
+}[] = [
+  { icon: Star, labelKey: "celebration.feature.star" },
+  { icon: RotateCw, labelKey: "celebration.feature.turn" },
+  { icon: Plug, labelKey: "celebration.feature.plugins" },
+  { icon: Crop, labelKey: "celebration.feature.batchCrop" },
+  { icon: FileImage, labelKey: "celebration.feature.svg" },
+  { icon: Download, labelKey: "celebration.feature.avif" },
+  { icon: Images, labelKey: "celebration.feature.switching" },
+  { icon: Combine, labelKey: "celebration.feature.combine" },
+  { icon: Wand2, labelKey: "celebration.feature.refine" },
+  { icon: Type, labelKey: "celebration.feature.typeface" },
 ];
 
 const CONFETTI_COLORS = [
@@ -180,13 +184,10 @@ interface Props {
  * with a few highlighted icons. Pure fun; the confetti regenerates each open
  * because the dialog body only mounts while open.
  */
-// On the 1st of a month the generated stats are genuinely 1 release and 1 fix,
-// so "across 1 releases, 1 fixes" is copy a month boundary really produces.
-function plural(n: number, one: string, many = `${one}s`) {
-  return n === 1 ? one : many;
-}
-
 export function CelebrationDialog({ open, onOpenChange }: Props) {
+  const t = useT();
+  // The generated stats name the month in English.
+  const month = formatDate(new Date(`${CELEBRATION_STATS.month} 1, 2000`), { month: "long" });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md overflow-hidden">
@@ -194,7 +195,7 @@ export function CelebrationDialog({ open, onOpenChange }: Props) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <PartyPopper className="h-5 w-5 text-theme-accent" />
-            {CELEBRATION_STATS.month} shipping spree
+            {t("celebration.title", { month })}
           </DialogTitle>
         </DialogHeader>
 
@@ -212,24 +213,26 @@ export function CelebrationDialog({ open, onOpenChange }: Props) {
               <Sparkles className="h-6 w-6 text-theme-accent" />
             </div>
             <span className="text-sm font-semibold text-text-secondary">
-              things shipped in {CELEBRATION_STATS.month}&nbsp;🐎
+              {t("celebration.shipped", { month })}
             </span>
             {/* Milestone */}
             <span className="mt-1 rounded-full border border-theme-sidebar-border bg-bg-elevated px-3 py-1 text-2xs font-semibold text-theme-accent">
-              across {CELEBRATION_STATS.releases}{" "}
-              {plural(CELEBRATION_STATS.releases, "release")} &middot;{" "}
-              {CELEBRATION_STATS.features}{" "}
-              {plural(CELEBRATION_STATS.features, "feature")}, {CELEBRATION_STATS.fixes}{" "}
-              {plural(CELEBRATION_STATS.fixes, "fix", "fixes")}
+              {/* On the 1st of a month the generated stats are genuinely 1
+                  release and 1 fix, so each count has its own plural. */}
+              {t("celebration.across", {
+                releases: t("celebration.across.releases", { count: CELEBRATION_STATS.releases }),
+                features: t("celebration.across.features", { count: CELEBRATION_STATS.features }),
+                fixes: t("celebration.across.fixes", { count: CELEBRATION_STATS.fixes }),
+              })}
             </span>
           </motion.div>
 
           {/* Stat row */}
           <div className="grid grid-cols-3 gap-2 text-center">
             {[
-              { n: CELEBRATION_STATS.releases, label: "releases" },
-              { n: CELEBRATION_STATS.allTime, label: "all-time" },
-              { n: `${CELEBRATION_STATS.monthPct}%`, label: "this month" },
+              { n: CELEBRATION_STATS.releases, label: t("celebration.stat.releases") },
+              { n: CELEBRATION_STATS.allTime, label: t("celebration.stat.allTime") },
+              { n: formatNumber(CELEBRATION_STATS.monthPct / 100, { style: "percent" }), label: t("celebration.stat.thisMonth") },
             ].map((s) => (
               <div
                 key={s.label}
@@ -246,9 +249,9 @@ export function CelebrationDialog({ open, onOpenChange }: Props) {
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            {FEATURES.map(({ icon: Icon, label }, i) => (
+            {FEATURES.map(({ icon: Icon, labelKey }, i) => (
               <motion.div
-                key={label}
+                key={labelKey}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 + i * 0.05, duration: 0.25 }}
@@ -256,7 +259,7 @@ export function CelebrationDialog({ open, onOpenChange }: Props) {
               >
                 <Icon className="h-4 w-4 shrink-0 text-theme-accent" />
                 <span className="text-2xs font-medium text-text-secondary">
-                  {label}
+                  {t(labelKey)}
                 </span>
               </motion.div>
             ))}
@@ -265,7 +268,7 @@ export function CelebrationDialog({ open, onOpenChange }: Props) {
 
         <DialogFooter style={{ position: "relative", zIndex: 1 }}>
           <Button size="large" className="w-full" onClick={() => onOpenChange(false)}>
-            <PartyPopper className="h-4 w-4" /> Keep shipping
+            <PartyPopper className="h-4 w-4" /> {t("celebration.close")}
           </Button>
         </DialogFooter>
       </DialogContent>

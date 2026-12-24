@@ -9,6 +9,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { PANEL_SECTION } from "@/lib/styles";
 import type { PastePlacementActions } from "@/features/canvas/pastePlacementActions";
 import { PASTE_OWN_ENTER } from "@/hooks/usePastePlacementTool";
+import { useT } from "@/lib/i18n";
 
 export function PastePlacementPanel({
   sourceSize,
@@ -20,13 +21,14 @@ export function PastePlacementPanel({
   onDelete,
   onPlace,
 }: PastePlacementActions) {
+  const t = useT();
   return (
     // A pointerdown outside `[data-paste-overlay]` commits the paste. These
     // buttons act ON the paste, so they count as part of it.
     <div data-paste-overlay="true" data-testid="paste-actions-panel" className={PANEL_SECTION}>
       <SectionHeader
-        title={sourceSize ? `Pasted image · ${sourceSize.w} × ${sourceSize.h}` : "Pasted image"}
-        info="Drag the box to move it, its handles to resize, the knob to rotate. Place bakes it into the layer (Enter); Delete removes it (Esc)."
+        title={sourceSize ? t("tools.paste.titleSize", { width: sourceSize.w, height: sourceSize.h }) : t("tools.paste.title")}
+        info={t("tools.paste.info")}
       />
       <div className="grid grid-cols-3 gap-2 [grid-auto-rows:1fr]">
         {/* Lit, as on the bar: the lead action for a fresh paste. */}
@@ -36,31 +38,31 @@ export function PastePlacementPanel({
           className="flex-1"
           disabled={!canCompress}
           onClick={onCompress}
-          title="Resize & Compress — keep only the pixels you need"
+          title={t("tools.paste.compress.title")}
         >
-          <Minimize2 /> <span>Resize &amp; Compress</span>
+          <Minimize2 /> <span>{t("tools.paste.compress")}</span>
         </ToolButton>
         <ActionTile
           icon={filled ? Shrink : Expand}
-          label={filled ? "Fit" : "Fill"}
+          label={filled ? t("tools.paste.fit") : t("tools.paste.fill")}
           onClick={onFitFill}
-          title={filled ? "Fit — show the whole image inside the canvas" : "Fill — cover the canvas edge to edge"}
+          title={filled ? t("tools.paste.fit.title") : t("tools.paste.fill.title")}
         />
         {/* Enter on these does what they say, not Place (`PASTE_OWN_ENTER`). */}
         {onNewImage && (
           <span {...{ [PASTE_OWN_ENTER]: "" }} className="contents">
             <ActionTile
               icon={ImagePlus}
-              label="New image"
+              label={t("tools.paste.newImage")}
               onClick={onNewImage}
-              title="New image — add it to the gallery as its own photo instead"
+              title={t("tools.paste.newImage.title")}
             />
           </span>
         )}
         <span {...{ [PASTE_OWN_ENTER]: "" }} className="contents">
-          <ActionTile icon={Trash2} label="Delete" onClick={onDelete} title="Delete — remove the pasted image (Esc)" />
+          <ActionTile icon={Trash2} label={t("tools.paste.delete")} onClick={onDelete} title={t("tools.paste.delete.title")} />
         </span>
-        <ActionTile icon={Check} label="Place" onClick={onPlace} title="Place — bake it into the layer (Enter)" />
+        <ActionTile icon={Check} label={t("tools.paste.place")} onClick={onPlace} title={t("tools.paste.place.title")} />
       </div>
     </div>
   );

@@ -4,6 +4,7 @@
 // is exactly how Google Messages handles the same situation.
 import { AppWindow } from "lucide-react";
 import { ParkedScreen } from "@/components/ParkedScreen";
+import { useT } from "@/lib/i18n";
 
 export function MultiTabScreen({
   open,
@@ -12,16 +13,16 @@ export function MultiTabScreen({
   open: boolean;
   onUseHere: () => void;
 }) {
+  const t = useT();
   return (
     <ParkedScreen
       open={open}
       icon={AppWindow}
-      title="Use Image Horse here?"
-      actionLabel="Use here"
+      title={t("files.otherTab.title")}
+      actionLabel={t("files.otherTab.useHere")}
       onAction={onUseHere}
     >
-      Image Horse is open in another tab. Only one can edit at a time, so two
-      tabs can&rsquo;t overwrite each other&rsquo;s work. Your edits are safe.
+      {t("files.otherTab.body")}
     </ParkedScreen>
   );
 }

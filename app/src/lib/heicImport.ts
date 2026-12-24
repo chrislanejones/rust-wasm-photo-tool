@@ -15,6 +15,7 @@
 // converter (lib/heic.ts, the EXIF box walk, the worker call) is a dynamic
 // import behind `convertHeicImport`, and libheif itself is a second dynamic
 // import inside the worker — so neither touches the first load.
+import { FileError, type FileMessage } from "@/lib/fileMessage";
 
 /** The registry row's own predicate — see `featureFlags.ts`. */
 export function isHeicImportEnabled(): boolean {
@@ -48,12 +49,12 @@ export function isHeicImport(file: File): boolean {
 export const HEIC_ACCEPT = ".heic,.heif,.hif";
 
 /** Thrown when a file really is a HEIC and we still could not open it. Carries
- *  a message meant for a toast — the import funnels surface it verbatim. Lives
+ *  a message meant for a toast — the import funnels show it (`errorText`). Lives
  *  here, not in lib/heic.ts, so `instanceof` in the main bundle does not pull
  *  the converter in with it. */
-export class HeicDecodeError extends Error {
-  constructor(message: string) {
-    super(message);
+export class HeicDecodeError extends FileError {
+  constructor(said: FileMessage | string) {
+    super(said);
     this.name = "HeicDecodeError";
   }
 }

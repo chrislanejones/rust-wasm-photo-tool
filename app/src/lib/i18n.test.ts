@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { matchLocale, resolveLocale } from "../../../shared/i18n/locales";
 import { createTranslate, splitTags } from "../../../shared/i18n/t";
 import { formatNumber, inEnglish, t } from "./i18n";
+import "./language";
 import { commitPreferences, DEFAULT_PREFERENCES, parsePreferences, serializePreferences } from "./preferences";
 
 describe("which language a person gets", () => {

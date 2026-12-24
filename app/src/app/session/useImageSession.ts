@@ -55,6 +55,7 @@ import { setLayeredOpenSave } from "@/lib/layered/importAsNewPhoto";
 import { PSD_ACCEPT } from "@/lib/psd/format";
 import { setProjectActions } from "@/features/commandPalette/paletteActions";
 import { isProjectFile } from "@/lib/projectFiles";
+import { errorText } from "@/lib/fileText";
 
 /**
  * How long the idle debounce waits before archiving — v8.35, and the number is
@@ -836,7 +837,7 @@ export function useImageSession({
             !window.isSecureContext && typeof crypto?.subtle === "undefined";
           const message =
             err instanceof ImageTooLargeError || err instanceof HeicDecodeError
-              ? `${raw.name}: ${err.message}`
+              ? `${raw.name}: ${errorText(err)}`
               : insecureOrigin
                 ? t("toast.import.insecurePage", { origin: `${location.protocol}//${location.host}` })
                 : t("toast.import.openFailed", { name: raw.name });
@@ -1095,8 +1096,8 @@ export function useImageSession({
           // are captured synchronously before the upload detaches, so the
           // upload cannot read a document that has since been replaced.
           if (!(await flushEditArchive(outgoing, { detachCloudUpload: true, liveUndoCount: liveUndo, liveEditRevision: liveRevision }))) {
-            const name = useGalleryStore.getState().photos.find((p) => p.id === outgoing)?.name ?? "current photo";
-            throw new PhotoSaveError(`The outgoing edits couldn't be saved (${name}). They are still in the canvas; select that photo to continue editing or try again.`);
+            const name = useGalleryStore.getState().photos.find((p) => p.id === outgoing)?.name ?? t("files.switch.currentPhoto");
+            throw new PhotoSaveError(t("files.switch.notSaved", { name }));
           }
         }
       }

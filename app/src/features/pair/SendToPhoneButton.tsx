@@ -5,24 +5,25 @@
 import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
-import { t } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { usePairStore } from "./pairStore";
 import { sendGalleryPhotos } from "./sendController";
 import { usePairSendStore } from "./sendStore";
 
 export function SendToPhoneButton({ labelClassName, className }: { labelClassName?: string; className?: string }) {
+  const t = useT();
   const connected = usePairStore((s) => s.role === "computer" && s.status === "connected");
   const moving = usePairSendStore((s) => s.view !== null && s.view.phase !== "ended");
   const selected = useGalleryStore((s) => s.selectedIds.size);
   if (!connected) return null;
-  const name = selected > 1 ? `Send ${selected} to phone` : "Send to phone";
+  const name = selected > 1 ? t("files.pair.send.some", { number: selected }) : t("files.pair.send");
   return (
     <Button
       size="default"
       className={className}
       disabled={moving}
-      title={`${name}. Sends the originals; edits aren't included.`}
+      title={selected > 1 ? t("files.pair.send.some.title", { number: selected }) : t("files.pair.send.title")}
       aria-label={name}
       data-testid="pair-send-to-phone"
       onClick={() => {

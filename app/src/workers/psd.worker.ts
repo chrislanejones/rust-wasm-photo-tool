@@ -17,23 +17,25 @@
 //     by transfer.
 //
 // A refusal (PsdError) comes back as a value, not a throw: Comlink would
-// rebuild it as a plain Error, and the toast shows a PsdError's message as
-// written and anything else as "Couldn't open …".
+// rebuild it as a plain Error, and the toast shows a PsdError's words and
+// anything else as "Couldn't open …". What crosses is the message's key and
+// variables: a worker has no language, so the main thread puts it in words.
 //
 // Main-thread facade: lib/psd/worker.ts, which keeps a main-thread fallback.
 
 import * as Comlink from "comlink";
 import { documentBuffers, type LayeredDocument } from "@/lib/layered/document";
 import { readPsdDocument, writePsdDocument } from "@/lib/psd/codec";
+import type { FileMessage } from "@/lib/fileMessage";
 import { PsdError } from "@/lib/psd/format";
 
-export type PsdResult<T> = { ok: true; value: T } | { ok: false; refused: string };
+export type PsdResult<T> = { ok: true; value: T } | { ok: false; refused: FileMessage | string };
 
 async function refusable<T>(run: () => Promise<T>): Promise<PsdResult<T>> {
   try {
     return { ok: true, value: await run() };
   } catch (e) {
-    if (e instanceof PsdError) return { ok: false, refused: e.message };
+    if (e instanceof PsdError) return { ok: false, refused: e.said };
     throw e;
   }
 }

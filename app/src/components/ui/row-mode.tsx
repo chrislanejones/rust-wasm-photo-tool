@@ -18,6 +18,7 @@
 import type * as React from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { isMac as MAC, shortcutLabel } from "@/lib/platform";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** The key as this platform's keyboard prints it. The Ctrl tap
@@ -66,11 +67,12 @@ export function RowModeButton({
   "aria-label": ariaLabel,
   className,
 }: RowModeButtonProps) {
+  const t = useT();
   const key = keyName(keyHint);
   const hover =
     how === "hold"
-      ? `Hold ${keyHint === "Alt" && MAC ? "⌥ Option" : keyHint} over the row — or click`
-      : `Tap ${keyHint === "Ctrl" && MAC ? "⌃ Control" : keyHint} over the row to turn on or off — or click`;
+      ? t("commands.ui.rowMode.hold", { key: keyHint === "Alt" && MAC ? "⌥ Option" : keyHint })
+      : t("commands.ui.rowMode.tap", { key: keyHint === "Ctrl" && MAC ? "⌃ Control" : keyHint });
   // Its own provider: a swatch row renders in panels, dialogs and popovers,
   // and a row must never crash for want of one up the tree.
   return (

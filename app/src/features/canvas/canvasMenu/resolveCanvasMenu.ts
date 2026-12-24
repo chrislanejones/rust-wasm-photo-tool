@@ -1,4 +1,5 @@
 import { subToolByKey } from "@/features/tools/toolGroups";
+import { t } from "@/lib/i18n";
 
 // Which canvas context menu opens, and what it may offer — decided in ONE
 // pure function so the rules can be tested without a canvas, an engine or a
@@ -172,8 +173,6 @@ interface CompactCommand {
   disabledReason?: string;
 }
 
-const NO_PIXEL = "Right-click on the image to use this";
-
 /** "Open <what>" — only while the Tools panel is shut. Open, the panel is
  *  already on screen and the command would do nothing. */
 function openPanel(label: string, input: CanvasMenuInput): CompactCommand[] {
@@ -203,15 +202,17 @@ export function resolveCanvasMenu(input: CanvasMenuInput): CanvasMenuResolution 
   const at = (cmd: CompactCommand, ok: boolean, why: string): CompactCommand =>
     ok ? cmd : { ...cmd, disabledReason: why };
 
+  const noPixel = t("canvas.menu.why.noPixel");
+
   let status: string;
   let commands: CompactCommand[];
   let settings = true;
   switch (tile) {
     case "brush":
-      status = "Canvas · paint ready";
+      status = t("canvas.menu.status.brush");
       commands = [
-        at({ id: "sample-color", label: "Sample color here" }, pointActions, NO_PIXEL),
-        { id: "reset-brush", label: "Reset brush settings" },
+        at({ id: "sample-color", label: t("canvas.menu.sampleColor") }, pointActions, noPixel),
+        { id: "reset-brush", label: t("canvas.menu.resetBrush") },
       ];
       break;
     case "pen": {
@@ -219,55 +220,55 @@ export function resolveCanvasMenu(input: CanvasMenuInput): CanvasMenuResolution 
       const editing = input.pen?.editing ?? false;
       commands = [];
       if (editing) {
-        status = "Editing path";
+        status = t("canvas.menu.status.penEditing");
         commands.push(
-          at({ id: "pen-finish", label: "Finish path" }, anchors >= 2, "A path needs two points"),
-          { id: "pen-cancel", label: "Cancel edit" },
+          at({ id: "pen-finish", label: t("canvas.menu.penFinish") }, anchors >= 2, t("canvas.menu.why.twoPoints")),
+          { id: "pen-cancel", label: t("canvas.menu.penCancelEdit") },
         );
       } else if (anchors > 0) {
-        status = "Path in progress";
+        status = t("canvas.menu.status.penDrawing");
         const two = anchors >= 2;
         commands.push(
-          at({ id: "pen-finish", label: "Finish path" }, two, "A path needs two points"),
-          at({ id: "pen-close", label: "Close path" }, two, "A path needs two points"),
-          { id: "pen-cancel", label: "Cancel path" },
+          at({ id: "pen-finish", label: t("canvas.menu.penFinish") }, two, t("canvas.menu.why.twoPoints")),
+          at({ id: "pen-close", label: t("canvas.menu.penClose") }, two, t("canvas.menu.why.twoPoints")),
+          { id: "pen-cancel", label: t("canvas.menu.penCancel") },
         );
       } else {
         // Idle: no path, so no path actions at all.
-        status = "Click to place the first point";
+        status = t("canvas.menu.status.penIdle");
       }
       break;
     }
     case "clone-stamp": {
       const has = input.cloneSourceSet ?? false;
-      status = has ? "Source set" : "Source not set";
+      status = has ? t("canvas.menu.status.sourceSet") : t("canvas.menu.status.sourceNotSet");
       commands = [
-        at({ id: "clone-set-source", label: "Set clone source here" }, pointActions, NO_PIXEL),
-        at({ id: "clone-clear-source", label: "Clear clone source" }, has, "No source is set"),
+        at({ id: "clone-set-source", label: t("canvas.menu.setSource") }, pointActions, noPixel),
+        at({ id: "clone-clear-source", label: t("canvas.menu.clearSource") }, has, t("canvas.menu.why.noSource")),
       ];
       break;
     }
     case "blur-brush":
-      status = "Canvas · blur ready";
-      commands = [{ id: "reset-blur", label: "Reset blur settings" }];
+      status = t("canvas.menu.status.blur");
+      commands = [{ id: "reset-blur", label: t("canvas.menu.resetBlur") }];
       break;
     case "eraser":
-      status = "Canvas · erase ready";
+      status = t("canvas.menu.status.eraser");
       commands = [
-        { id: "reset-eraser", label: "Reset eraser settings" },
-        { id: "switch-to-brush", label: "Switch to Brush" },
+        { id: "reset-eraser", label: t("canvas.menu.resetEraser") },
+        { id: "switch-to-brush", label: t("canvas.menu.switchToBrush") },
       ];
       break;
     case "magic-eraser":
       // Local PatchMatch, never a network model. Killed (or a build without
       // the export): say so, and offer nothing that implies it works.
       if (input.magicEraserAvailable === false) {
-        status = "Not available in this version";
+        status = t("canvas.menu.status.unavailable");
         settings = false;
         commands = [];
       } else {
-        status = "Canvas · removal ready";
-        commands = [{ id: "reset-magic-eraser", label: "Reset brush settings" }];
+        status = t("canvas.menu.status.magicEraser");
+        commands = [{ id: "reset-magic-eraser", label: t("canvas.menu.resetBrush") }];
       }
       break;
     // Text, Shapes, Pins, Arrows, Emoji and Stamps place with their OWN
@@ -275,77 +276,76 @@ export function resolveCanvasMenu(input: CanvasMenuInput): CanvasMenuResolution 
     // call, and a synthesized pointer event would be a fake. So the status
     // line says what a click does; the menu sets what it will place.
     case "text":
-      status = "Click the image to place text";
-      commands = [{ id: "reset-text", label: "Reset text style" }];
+      status = t("canvas.menu.status.text");
+      commands = [{ id: "reset-text", label: t("canvas.menu.resetText") }];
       break;
     case "ocr": {
       const o = input.ocr;
       status = !o?.online
-        ? "Online features off"
+        ? t("canvas.menu.status.ocrOffline")
         : !o.panelReady
-          ? "Open OCR settings to read text"
+          ? t("canvas.menu.status.ocrClosed")
           : o.plan === "pending"
-          ? "Checking your plan"
+          ? t("canvas.menu.status.ocrChecking")
           : o.plan === "none"
-            ? "Paid plan · online required"
+            ? t("canvas.menu.status.ocrPlan")
             : o.busy
-              ? "Reading text…"
-              : "Ready to read text";
+              ? t("canvas.menu.status.ocrBusy")
+              : t("canvas.menu.status.ocrReady");
       // Pressable whatever the account (v9.85): pressing explains, through
       // the panel's own toast, why it can't run. Off only mid-job, or when
       // the panel that owns the job (and shows its result) isn't mounted.
-      const extract: CompactCommand = { id: "ocr-extract", label: "Extract Text", pro: true };
+      const extract: CompactCommand = { id: "ocr-extract", label: t("canvas.menu.extractText"), pro: true };
       commands = [
         !o?.panelReady
-          ? { ...extract, disabledReason: "Open OCR settings first" }
+          ? { ...extract, disabledReason: t("canvas.menu.why.ocrClosed") }
           : o.busy
-            ? { ...extract, disabledReason: "Reading text…" }
+            ? { ...extract, disabledReason: t("canvas.menu.why.ocrBusy") }
             : extract,
-        ...openPanel("Open OCR settings", input),
+        ...openPanel(t("canvas.menu.openOcr"), input),
       ];
       break;
     }
     case "shapes":
-      status = "Drag on the image to draw a shape";
-      commands = input.shape === "line" ? [] : [{ id: "reset-shape-style", label: "Reset fill and stroke" }];
+      status = t("canvas.menu.status.shapes");
+      commands = input.shape === "line" ? [] : [{ id: "reset-shape-style", label: t("canvas.menu.resetShape") }];
       break;
     case "pins": {
       const next = input.pins?.next;
-      status = next ? `Click the image to drop pin ${next}` : "Click the image to drop a pin";
+      status = next ? t("canvas.menu.status.pinNext", { pin: next }) : t("canvas.menu.status.pin");
       commands = [
-        at({ id: "pins-renumber", label: "Renumber pins" }, input.pins?.canRenumber ?? false, "No gaps to close"),
+        at({ id: "pins-renumber", label: t("canvas.menu.renumberPins") }, input.pins?.canRenumber ?? false, t("canvas.menu.why.noGaps")),
       ];
       break;
     }
     case "arrow":
-      status = "Drag on the image to draw";
-      commands = openPanel("Open shape library", input);
+      status = t("canvas.menu.status.arrow");
+      commands = openPanel(t("canvas.menu.openShapes"), input);
       break;
     case "emoji":
-      status = input.emoji ? `Click the image to place ${input.emoji}` : "No emoji chosen yet";
-      commands = openPanel("Choose emoji", input);
+      status = input.emoji ? t("canvas.menu.status.emoji", { emoji: input.emoji }) : t("canvas.menu.status.noEmoji");
+      commands = openPanel(t("canvas.menu.chooseEmoji"), input);
       break;
     case "stamps":
-      status = "Click the image to place a stamp";
-      commands = [{ id: "reset-stamp", label: "Reset stamp" }];
+      status = t("canvas.menu.status.stamps");
+      commands = [{ id: "reset-stamp", label: t("canvas.menu.resetStamp") }];
       break;
     case "panel": {
       const resolved = input.subToolKey ? subToolByKey(input.subToolKey) : undefined;
       const group = resolved?.group.id;
-      const label = resolved?.subTool.label ?? "tool";
+      const label = resolved?.subTool.label ?? t("canvas.menu.unknownTool");
       // Batch NEVER runs from here: one click must not rename, strip or
       // re-encode every photo. Its panel has the review-then-apply flow; the
       // menu only points at it (and its footer is this image's, as ever).
       if (group === "batch") {
-        const n = input.photoCount ?? 0;
-        status = `${n} photo${n === 1 ? "" : "s"} · runs from the Batch panel`;
+        status = t("canvas.menu.status.batch", { count: input.photoCount ?? 0 });
         settings = false;
-        commands = openPanel(`Open ${label} settings`, input);
+        commands = openPanel(t("canvas.menu.openTool", { tool: label }), input);
         break;
       }
       status =
         group === "select"
-          ? (input.selection ?? "Nothing selected")
+          ? (input.selection ?? t("canvas.menu.status.nothingSelected"))
           : (resolved?.subTool.description ?? label);
       // Select keeps one row (Combine); the others' settings stay in the panel.
       settings = group === "select";
@@ -358,7 +358,7 @@ export function resolveCanvasMenu(input: CanvasMenuInput): CanvasMenuResolution 
             ...(a.disabledReason !== undefined ? { disabledReason: a.disabledReason } : {}),
           }),
         ),
-        ...openPanel(`Open ${label} settings`, input),
+        ...openPanel(t("canvas.menu.openTool", { tool: label }), input),
       ];
       break;
     }
@@ -368,7 +368,7 @@ export function resolveCanvasMenu(input: CanvasMenuInput): CanvasMenuResolution 
   // Nor when Magic Eraser is unavailable: that is what the line must say.
   const keepStatus =
     (tile === "pen" && commands.length > 0) || (tile === "magic-eraser" && input.magicEraserAvailable === false);
-  if (objectActions && !keepStatus) status = "Shape under pointer";
+  if (objectActions && !keepStatus) status = t("canvas.menu.status.shape");
   return { surface: "compact", tile, status, objectActions, pointActions, settings, commands };
 }
 

@@ -15,8 +15,9 @@ Numbers and sizes arrive already formatted in `{variables}`.
 
 **Never translated.** Image Horse, Pro, Beta, OpenRaster, Photoshop, Krita,
 GIMP, Convex, Clerk, GitHub, MCP, WebGPU, WASM; PSD, PNG, JPEG, WebP, AVIF,
-SVG, PDF, HEIC, ZIP, `.ihorse`, `.ora`; EXIF, GPS, OCR, QR, URL, RGB, HEX;
-key names on the keyboard (Ctrl, Alt, Shift, Space, Esc); `{variables}`;
+SVG, PDF, HEIC, ZIP, `.ihorse`, `.ora`; EXIF, GPS, OCR, QR, URL, HEX, and RGB
+(French uses RVB and CMJN where it quotes Photoshop);
+key names on the keyboard (Ctrl, Alt, Shift, Esc; the space bar is Espacio / Espace); `{variables}`;
 `<tags>`; what a person says to Voice, which listens for English.
 
 | English | Español | Français |
@@ -36,7 +37,7 @@ key names on the keyboard (Ctrl, Alt, Shift, Space, Esc); `{variables}`;
 | brightness / contrast | brillo / contraste | luminosité / contraste |
 | browser | navegador | navigateur |
 | brush | pincel | pinceau |
-| callout | llamada | légende |
+| callout | llamada | légende (pin) / bulle (speech-bubble shape) |
 | Cancel | Cancelar | Annuler |
 | canvas | lienzo | canevas |
 | clipboard | portapapeles | presse-papiers |
@@ -52,7 +53,7 @@ key names on the keyboard (Ctrl, Alt, Shift, Space, Esc); `{variables}`;
 | Enhance (tab) | Mejorar | Améliorer |
 | eraser | borrador | gomme |
 | Export | Exportar | Exporter |
-| feather | calado | contour progressif |
+| feather | calado | contour progressif (narrow tile: Progressif) |
 | fill | relleno / rellenar | remplissage / remplir |
 | flip | voltear | retourner |
 | font | fuente | police |
@@ -72,11 +73,12 @@ key names on the keyboard (Ctrl, Alt, Shift, Space, Esc); `{variables}`;
 | Off / On | No / Sí | Non / Oui |
 | online features | funciones en línea | fonctions en ligne |
 | opacity | opacidad | opacité |
-| padding | margen | marge |
+| padding | margen interior | marge interne |
+| margin (Batch) | margen | marge |
 | perspective | perspectiva | perspective |
 | phone / computer | teléfono / computadora | téléphone / ordinateur |
 | photo / image | foto / imagen | photo / image |
-| pin | marcador | repère numéroté |
+| pin | marcador | repère numéroté ("repère" where it is tight) |
 | preset | preajuste | préréglage |
 | quality | calidad | qualité |
 | recipe (export) | receta | recette |
@@ -113,3 +115,37 @@ key names on the keyboard (Ctrl, Alt, Shift, Space, Esc); `{variables}`;
 | trash | papelera | corbeille |
 | upload | subir | importer |
 | zoom in / out | acercar / alejar | zoom avant / arrière |
+| backing canvas | lienzo de fondo | canevas de fond |
+| camera info | datos de cámara | infos de prise de vue |
+| Exceptions / Main (Batch) | Excepciones / Principal | Exceptions / Principal |
+| feature flag | interruptor | indicateur (de fonctionnalité) |
+| Free / Paid plan | plan gratuito / plan de pago | forfait gratuit / forfait payant |
+| Idle screen | Pantalla de inactividad | Écran de veille |
+| Inbox / Transfer | bandeja de entrada / Transferir | boîte de réception / Transférer |
+| Keep all / Remove location / Remove all | Conservar todo / Quitar ubicación / Quitar todo | Tout garder / Supprimer le lieu / Tout supprimer |
+| long edge | lado largo | grand côté |
+| look-alike / ticked | foto parecida / marcada | photo similaire / cochée |
+| plugin | complemento | plugin |
+| press / click | presiona / haz clic en | appuyer sur / cliquer sur |
+| prompt (AI image) | descripción | description |
+| Remove Object | Quitar objeto | Supprimer un objet |
+| Restore (trash) | Restaurar | Restaurer |
+| KB, MB, GB, DPI | KB, MB, GB, ppp | Ko, Mo, Go, ppp |
+| share link, where "link" alone is unclear | enlace compartido | lien de partage |
+| This cannot be undone | No se puede deshacer | Cette action est irréversible |
+| remove (metadata, background) / remove (from a list) | quitar | supprimer / retirer |
+| US dollars | US$10 | 10 $ US |
+| Color Overlay | Superposición de color | Superposition de couleur (Photoshop's own style: Incrustation de couleur) |
+| MP (megapixels) | MP | Mpx |
+| pair (a phone) | vincular | associer |
+| ratio (crop) | proporción | proportions |
+| Remove (Select's content-aware fill) | Quitar | Combler |
+| swatches | muestras | nuancier |
+| branch (history) | rama | branche |
+| Color Range | Gama de color | Plage de couleurs |
+| eyedropper, Color Picker | Cuentagotas | Pipette |
+| flatten | acoplar | aplatir |
+| highlights / shadows (tones) | luces / sombras | hautes lumières / ombres |
+| Magic Wand | Varita mágica | Baguette magique |
+| Refine (selection) | Refinar | Affiner |
+| Strip info | Quitar datos | Supprimer les infos |

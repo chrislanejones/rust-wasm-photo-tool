@@ -12,6 +12,7 @@
 //   Until then Batch counted 1,024-byte KiB.
 import type { ExportFormat } from "@/lib/exportImage";
 import { KB } from "@/lib/format";
+import { formatNumber, t } from "@/lib/i18n";
 
 type ResizeFit = "width" | "long";
 export type ResizeFormat = "keep" | ExportFormat;
@@ -98,5 +99,5 @@ export function underBytes(look: Pick<BatchResizeLook, "underKB">): number | nul
  *  Export's `decimalKb` is, so a file is under an N KB target exactly when
  *  its label reads N KB or less. */
 export function kb(bytes: number): string {
-  return `${Math.ceil(Math.max(0, bytes) / KB).toLocaleString("en-US")} KB`;
+  return t("size.kb", { size: formatNumber(Math.ceil(Math.max(0, bytes) / KB)) });
 }

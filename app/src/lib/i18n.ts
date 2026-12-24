@@ -1,5 +1,8 @@
-// The editor's active language (ADR-125). Follows `Preferences.language`; on
-// "auto" it follows the browser, live.
+// The editor's active language (ADR-125). lib/language.ts keeps it on
+// `Preferences.language`; on "auto" it follows the browser, live.
+//
+// Imports nothing from the app: preferences.ts reaches files that need `t`, so
+// importing it here would be a loop that breaks at startup.
 //
 //   In a component:  const t = useT();  t("settings.general.idle.title")
 //   Anywhere else:   t("…"), read at the moment it is needed. Never at module
@@ -7,12 +10,11 @@
 //   In a registry:   get label() { return t("…"); }, read again each time. Do
 //                    not spread or copy the object at module level.
 import { useSyncExternalStore } from "react";
-import { resolveLocale, type Locale } from "../../../shared/i18n/locales";
+import { resolveLocale, type LanguageChoice, type Locale } from "../../../shared/i18n/locales";
 import { createTranslate, type Overlay, type Translate } from "../../../shared/i18n/t";
 import { editorEnGB } from "../../../shared/i18n/editor/en-GB";
 import { editorEnUS, type EditorDictionary } from "../../../shared/i18n/editor/en-US";
 import { formatDate as dateIn, formatNumber as numberIn } from "../../../shared/i18n/format";
-import { readPreferences, subscribePreferences } from "@/lib/preferences";
 
 type EditorTranslate = Translate<EditorDictionary>;
 export type MessageKey = keyof EditorDictionary;
@@ -34,9 +36,10 @@ const activeFor = (locale: Locale, overlay: Overlay<EditorDictionary>): Active =
 });
 const english = activeFor("en-US", {});
 
+let choice: LanguageChoice = "auto";
 function wantedLocale(): Locale {
   const languages = typeof navigator === "undefined" ? [] : (navigator.languages ?? []);
-  return resolveLocale(readPreferences().language, languages);
+  return resolveLocale(choice, languages);
 }
 
 let active = english;
@@ -58,7 +61,8 @@ function show(next: Active) {
 
 /** Switch to the wanted language. At once for English; after its file arrives
  *  for the others. If it can't arrive (offline), the language stays as it is. */
-async function refresh(): Promise<void> {
+export async function showLanguage(chosen: LanguageChoice): Promise<void> {
+  choice = chosen;
   const locale = wantedLocale();
   if (locale === active.locale) return;
   const fetchOverlay = FETCHED[locale];
@@ -73,11 +77,6 @@ async function refresh(): Promise<void> {
 }
 
 markDocument();
-/** Settles when the first language is in place. main.tsx waits for it, so a
- *  Spanish reader never sees a flash of English. Never rejects. */
-export const languageReady: Promise<void> = refresh();
-subscribePreferences(() => void refresh());
-if (typeof window !== "undefined") window.addEventListener("languagechange", () => void refresh());
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

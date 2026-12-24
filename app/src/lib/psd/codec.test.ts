@@ -1,6 +1,7 @@
 // The PSD codec in node: no engine, no DOM. The first three groups are the
 // PSD plugin's own tests, ported when PSD was built in; the last two are new
 // with the move (the limits and the memory budget, docs/22-Native-PSD-Plan.md).
+import { englishFileText } from "@/lib/fileMessage";
 import { describe, expect, it } from "vitest";
 import { readPsd, writePsdUint8Array, type Layer, type Psd } from "ag-psd";
 import type { LayeredDocument } from "@/lib/layered/document";
@@ -300,7 +301,7 @@ describe("reading files this codec did not write", () => {
     expect(doc.layers.map((l) => l.visible)).toEqual([true, false, false]);
     // The folder's 50% multiplies into what it held.
     expect(doc.layers[1].opacity).toBeCloseTo(128 / 255, 2);
-    expect(doc.notes.join(" ")).toMatch(/1 layer group came in as plain layers/);
+    expect(doc.notes.map(englishFileText).join(" ")).toMatch(/1 layer group came in as plain layers/);
   });
 
   it("names a blend mode it had to turn into Normal", async () => {
@@ -315,7 +316,7 @@ describe("reading files this codec did not write", () => {
         ],
       }),
     );
-    expect(doc.notes.join(" ")).toMatch(/blend modes Image Horse doesn't have \(multiply\)/);
+    expect(doc.notes.map(englishFileText).join(" ")).toMatch(/blend modes Image Horse doesn't have \(multiply\)/);
   });
 
   it("keeps a layer mask: its own rectangle where it is, its default color everywhere else", async () => {
@@ -382,7 +383,7 @@ describe("reading files this codec did not write", () => {
       }),
     );
     expect(doc.layers[0].mask).toBeNull();
-    expect(doc.notes.join(" ")).toMatch(/1 turned-off layer mask was dropped/);
+    expect(doc.notes.map(englishFileText).join(" ")).toMatch(/1 turned-off layer mask was dropped/);
   });
 
   it("says a group's mask was dropped, not only the folder", async () => {
@@ -402,8 +403,8 @@ describe("reading files this codec did not write", () => {
     );
     expect(doc.layers.map((l) => l.name)).toEqual(["Inside"]);
     expect(doc.layers[0].mask).toBeNull();
-    expect(doc.notes.join(" ")).toMatch(/1 layer group came in as plain layers/);
-    expect(doc.notes.join(" ")).toMatch(/1 group mask was dropped\. The layers in the group came in unmasked/);
+    expect(doc.notes.map(englishFileText).join(" ")).toMatch(/1 layer group came in as plain layers/);
+    expect(doc.notes.map(englishFileText).join(" ")).toMatch(/1 group mask was dropped\. The layers in the group came in unmasked/);
     expect(doc.changedLook).toBe(true);
   });
 
@@ -416,7 +417,7 @@ describe("reading files this codec did not write", () => {
         children: [{ name: "Folder", children: [{ name: "Inside", left: 0, top: 0, imageData: pixels(2, 2, RED) }] }],
       }),
     );
-    expect(doc.notes.join(" ")).toMatch(/1 layer group came in as plain layers/);
+    expect(doc.notes.map(englishFileText).join(" ")).toMatch(/1 layer group came in as plain layers/);
     expect(doc.changedLook).toBe(false);
   });
 
@@ -432,7 +433,7 @@ describe("reading files this codec did not write", () => {
       }),
     );
     expect(doc.layers[0].opacity).toBeCloseTo(0.5, 2);
-    expect(doc.notes.join(" ")).toMatch(/1 group had an opacity below 100%/);
+    expect(doc.notes.map(englishFileText).join(" ")).toMatch(/1 group had an opacity below 100%/);
     expect(doc.changedLook).toBe(true);
   });
 
@@ -479,7 +480,7 @@ describe("reading files this codec did not write", () => {
       }),
     );
     expect(doc.layers[0].overlay).toBeNull();
-    expect(doc.notes.join(" ")).toMatch(
+    expect(doc.notes.map(englishFileText).join(" ")).toMatch(
       /Some layer styles aren't in Image Horse \(Color Overlay in multiply mode, Stroke\)\. They were dropped/,
     );
     expect(doc.changedLook).toBe(true);
@@ -619,7 +620,7 @@ describe("Night 2: masks, overlays, 16-bit, PSB", () => {
     expect(px(doc.layers[0].rgba, 2, 0, 0)).toEqual([255, 0, 1, 255]);
     expect(px(doc.layers[0].rgba, 2, 1, 0)).toEqual([100, 100, 200, 128]);
     expect(px(doc.composite!, 2, 0, 0)).toEqual([1, 2, 3, 255]);
-    expect(doc.notes.join(" ")).toMatch(/This PSD is 16-bit\. It was opened as 8-bit/);
+    expect(doc.notes.map(englishFileText).join(" ")).toMatch(/This PSD is 16-bit\. It was opened as 8-bit/);
   });
 
   it("opens a 16-bit PSD whose merged image has its own transparency, from its layers", async () => {
@@ -784,7 +785,7 @@ describe("the memory budget", () => {
     );
     expect(doc.layers.map((l) => l.name)).toEqual(["Gray"]);
     expect(px(doc.layers[0].rgba, 2, 1, 1)).toEqual([100, 100, 100, 255]);
-    expect(doc.notes[0]).toBe("This PSD is grayscale. It was converted to RGB, so colors may shift.");
+    expect(englishFileText(doc.notes[0]!)).toBe("This PSD is grayscale. It was converted to RGB, so colors may shift.");
   });
 
   it("skips a pattern block over the cap instead of allocating it, and still opens", async () => {

@@ -22,6 +22,7 @@
 // nothing; the flags arrive as the backend tracks land.
 
 import type { StatusKind } from "@/components/ui/status-mark";
+import { t } from "@/lib/i18n";
 
 /** What the app knows about one photo's cloud state. All optional — absent is
  *  "no", which is also what a local-only photo looks like. */
@@ -69,7 +70,12 @@ const ORDER: readonly {
     id: "failed",
     has: (s) => !!s.uploadFailed,
     shownTo: (v) => v.signedIn,
-    mark: { kind: "failed", label: "Upload failed: retry" },
+    mark: {
+      kind: "failed",
+      get label() {
+        return t("gallery.mark.failed");
+      },
+    },
   },
   {
     id: "conflict",
@@ -77,7 +83,9 @@ const ORDER: readonly {
     shownTo: (v) => v.paid,
     mark: {
       kind: "attention",
-      label: "Changed in two places: choose a version",
+      get label() {
+        return t("gallery.mark.conflict");
+      },
       opensMenu: true,
     },
   },
@@ -85,19 +93,35 @@ const ORDER: readonly {
     id: "changedElsewhere",
     has: (s) => !!s.changedElsewhere,
     shownTo: (v) => v.paid,
-    mark: { kind: "working", label: "Changed on another device", dot: true },
+    mark: {
+      kind: "working",
+      get label() {
+        return t("gallery.mark.changedElsewhere");
+      },
+      dot: true,
+    },
   },
   {
     id: "working",
     has: (s) => !!s.uploading,
     shownTo: (v) => v.signedIn && v.cloudAllowed,
-    mark: { kind: "working", label: "Uploading" },
+    mark: {
+      kind: "working",
+      get label() {
+        return t("gallery.mark.working");
+      },
+    },
   },
   {
     id: "backedUp",
     has: (s) => !!s.backedUp,
     shownTo: (v) => v.paid && v.cloudAllowed,
-    mark: { kind: "backedUp", label: "Backed up" },
+    mark: {
+      kind: "backedUp",
+      get label() {
+        return t("gallery.mark.backedUp");
+      },
+    },
   },
 ];
 
@@ -112,8 +136,23 @@ export function pickGalleryMark(state: GalleryPhotoState, viewer: GalleryViewer)
 /** The three ways out of a conflict. "Newest wins, the loser is kept" is the
  *  decided rule; this is the menu that lets a person overrule it. */
 export const CONFLICT_CHOICES = [
-  { id: "keepThis", label: "Keep this one" },
-  { id: "useOther", label: "Use the other version" },
-  { id: "keepBoth", label: "Keep both" },
+  {
+    id: "keepThis",
+    get label() {
+      return t("gallery.mark.resolve.keepThis");
+    },
+  },
+  {
+    id: "useOther",
+    get label() {
+      return t("gallery.mark.resolve.useOther");
+    },
+  },
+  {
+    id: "keepBoth",
+    get label() {
+      return t("gallery.mark.resolve.keepBoth");
+    },
+  },
 ] as const;
 export type ConflictChoice = (typeof CONFLICT_CHOICES)[number]["id"];

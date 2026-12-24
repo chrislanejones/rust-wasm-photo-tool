@@ -25,7 +25,7 @@ import { useCallback, useRef, useState } from "react";
 import { PanelAction } from "@/components/ui/panel-action-bar";
 import { ControlCluster } from "@/components/ui/tool-panel";
 import { BatchActionRow, BatchResultList, KeepOrWidthSlider } from "./BatchParts";
-import { summarizeRows } from "@/lib/batchScope";
+import { rowCounts } from "@/lib/batchScope";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { SectionHeader } from "@/components/ui/section-header";
 import { ControlRow } from "@/components/ui/control-row";
@@ -33,7 +33,8 @@ import { NumberField } from "@/components/ui/number-field";
 import { SizeSlider } from "@/components/ui/size-slider";
 import { ErrorNote } from "@/components/ui/status-note";
 import { toast } from "@/components/ui/sonner";
-import { t } from "@/lib/i18n";
+import { t, useT } from "@/lib/i18n";
+import { RichText } from "@/components/ui/rich-text";
 import { getOriginal, putOriginal } from "@/lib/dexie/originalsAdapter";
 import { deleteReplacedOriginal } from "@/lib/originalRefs";
 import { collectExtraRoots } from "@/lib/extraRoots";
@@ -57,6 +58,7 @@ import { groupOf } from "@/stores/useBatchGroupStore";
 import { useBatchGroups } from "./useBatchGroups";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import type { ImageHorseTool } from "stamp_tool";
+import { errorText } from "@/lib/fileText";
 
 const LANCZOS3 = 3;
 /** Larger than any photo the pixel budget lets through: decode at full size. */
@@ -65,13 +67,14 @@ const FULL_RESOLUTION = Number.MAX_SAFE_INTEGER;
 /** Size's quick widths, px; the track's left end before them is Keep. */
 const SIZE_WIDTHS = [1080, 1600, 2048] as const;
 
+/** `label` is a dictionary key. */
 const FIT_OPTIONS = [
-  { id: "width", label: "Width" },
-  { id: "long", label: "Long edge" },
+  { id: "width", label: "batch.resize.fit.width" },
+  { id: "long", label: "batch.resize.fit.long" },
 ] as const;
 
+/** After Keep, which is a word: these are names. */
 const FORMAT_OPTIONS: readonly { id: ResizeFormat; label: string }[] = [
-  { id: "keep", label: "Keep" },
   { id: "jpeg", label: "JPEG" },
   { id: "webp", label: "WebP" },
   { id: "avif", label: "AVIF" },
@@ -136,29 +139,34 @@ function writtenPatch(blob: Blob, format: ExportFormat, quality: number, key: st
 }
 
 
-/** The summary over the rows, once a run has ended. */
-const ROW_SUMMARY: Record<ResizeRow["status"], string> = {
-  resized: "resized",
-  kept: "kept (would have grown)",
-  skipped: "skipped",
-  failed: "failed",
-};
+/** The summary over the rows, once a run has ended, in this order. */
+const ROW_COUNT = {
+  resized: "batch.resize.count.resized",
+  kept: "batch.resize.count.kept",
+  skipped: "batch.resize.count.skipped",
+  failed: "batch.resize.count.failed",
+} as const;
 
 /** A kept row's note: why, and — with a target — whether the kept file is over it. */
 function keptNote(bytes: number, l: BatchResizeLook): string {
   const limit = underBytes(l);
-  return limit !== null && bytes > limit
-    ? `would have grown — kept the original, over ${l.underKB} KB`
-    : "would have grown — kept the original";
+  return limit !== null && l.underKB !== null && bytes > limit
+    ? t("batch.resize.note.keptOver", { limit: l.underKB })
+    : t("batch.resize.note.kept");
 }
 
 function lookLabel(l: BatchResizeLook): string {
-  const size = l.size === null ? "same size" : `${l.size}${l.fit === "long" ? " long edge" : ""}`;
-  const fmt = l.format === "keep" ? "" : ` ${l.format.toUpperCase()}`;
-  return `${size}${fmt}`;
+  const size =
+    l.size === null
+      ? t("batch.resize.look.same")
+      : l.fit === "long"
+        ? t("batch.resize.look.long", { px: l.size })
+        : `${l.size}`;
+  return l.format === "keep" ? size : t("batch.resize.look.format", { size, format: l.format.toUpperCase() });
 }
 
 export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRef, flushToCanvas, syncState }: Props) {
+  const t = useT();
   const { exceptionIds, groups, hasExceptions, group: editing } = useBatchGroups(photos, activePhotoId);
   const looks = useBatchResizeStore((s) => s.looks);
   const setLook = useBatchResizeStore((s) => s.setLook);
@@ -207,25 +215,25 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
         const l = lookOf(photo.id);
         const base = { id: photo.id, name: photo.name, before: photo.byteSize, after: null, limit: underBytes(l) };
         if (photo.mimeType === "image/svg+xml") {
-          report({ ...base, status: "skipped", unchanged: true, note: "SVG — kept as a vector" });
+          report({ ...base, status: "skipped", unchanged: true, note: t("batch.note.svg") });
           continue;
         }
         try {
           const original = await getOriginal(photo.originalKey);
           if (!original) {
-            report({ ...base, status: "failed", note: "couldn't read the stored file" });
+            report({ ...base, status: "failed", note: t("batch.note.unreadable") });
             continue;
           }
           const file = new File([original.bytes], original.name, { type: original.mimeType });
           const decoded = await makeWorkingCopy(file, FULL_RESOLUTION);
           const src = new Uint8Array(decoded.pixels.buffer, decoded.pixels.byteOffset, decoded.pixels.byteLength);
-          const t = resizeTarget(decoded.width, decoded.height, l);
+          const target = resizeTarget(decoded.width, decoded.height, l);
           const pixels =
-            t.width === decoded.width && t.height === decoded.height
+            target.width === decoded.width && target.height === decoded.height
               ? src
-              : mod.resize_pixels_filter(src, decoded.width, decoded.height, t.width, t.height, LANCZOS3);
+              : mod.resize_pixels_filter(src, decoded.width, decoded.height, target.width, target.height, LANCZOS3);
           const format = resolveFormat(l, formatFromMime(photo.mimeType));
-          const enc = await encodeLook(pixels, t.width, t.height, format, l);
+          const enc = await encodeLook(pixels, target.width, target.height, format, l);
           if (photo.byteSize > 0 && enc.blob.size > photo.byteSize) {
             report({ ...base, after: enc.blob.size, status: "kept", note: keptNote(photo.byteSize, l) });
             continue;
@@ -234,13 +242,13 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
           const stem = photo.name.replace(/\.[^.]+$/, "");
           const newFile = new File([enc.blob], `${stem}${extFromMime(mime)}`, { type: mime });
           const [newKey, thumb] = await Promise.all([
-            putOriginal(newFile, t.width, t.height),
-            makeThumbnailFromPixels(pixels, t.width, t.height, mod.resize_pixels),
+            putOriginal(newFile, target.width, target.height),
+            makeThumbnailFromPixels(pixels, target.width, target.height, mod.resize_pixels),
           ]);
           const format_ = formatFromMime(mime) ?? format;
           setPhotos((prev) =>
             prev.map((x) =>
-              x.id !== photo.id ? x : { ...x, ...writtenPatch(enc.blob, format_, enc.quality, newKey, thumb, t.width, t.height) },
+              x.id !== photo.id ? x : { ...x, ...writtenPatch(enc.blob, format_, enc.quality, newKey, thumb, target.width, target.height) },
             ),
           );
           void deleteReplacedOriginal({
@@ -254,12 +262,12 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
             ...base,
             after: enc.blob.size,
             status: "resized",
-            note: l.underKB !== null && !enc.fits ? `couldn't reach ${l.underKB} KB` : undefined,
-            out: { width: t.width, height: t.height, mime },
+            note: l.underKB !== null && !enc.fits ? t("batch.resize.note.missed", { limit: l.underKB }) : undefined,
+            out: { width: target.width, height: target.height, mime },
           });
         } catch (err) {
           console.error("Batch resize: failed on", photo.name, err);
-          report({ ...base, status: "failed", note: err instanceof Error ? err.message : "failed" });
+          report({ ...base, status: "failed", note: err instanceof Error ? errorText(err) : t("batch.note.failed") });
         }
       }
 
@@ -282,7 +290,7 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
           const want = resizeTarget(bounds.width, bounds.height, l);
           const fromStored = resizeTarget(active.origWidth, active.origHeight, l);
           if (active.mimeType === "image/svg+xml") {
-            report({ ...base, status: "skipped", unchanged: true, note: "SVG — kept as a vector" });
+            report({ ...base, status: "skipped", unchanged: true, note: t("batch.note.svg") });
           } else if (fromStored.width > bounds.width || fromStored.height > bounds.height) {
             // The stored original is bigger than the canvas's working copy and
             // the target needs those pixels. Writing from the canvas would
@@ -290,7 +298,7 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
             report({
               ...base,
               status: "skipped",
-              note: `open at working size (${bounds.width}×${bounds.height}) — switch photos and run again`,
+              note: t("batch.resize.note.workingSize", { size: `${bounds.width}×${bounds.height}` }),
             });
           } else {
             const resized = want.width !== bounds.width || want.height !== bounds.height;
@@ -331,7 +339,7 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
                 ...base,
                 after: enc.blob.size,
                 status: "resized",
-                note: l.underKB !== null && !enc.fits ? `couldn't reach ${l.underKB} KB` : undefined,
+                note: l.underKB !== null && !enc.fits ? t("batch.resize.note.missed", { limit: l.underKB }) : undefined,
                 out: { width: tw, height: th, mime },
               });
             }
@@ -340,7 +348,7 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
           }
         } catch (err) {
           console.error("Batch resize: failed on the open photo", err);
-          report({ ...base, status: "failed", note: err instanceof Error ? err.message : "failed" });
+          report({ ...base, status: "failed", note: err instanceof Error ? errorText(err) : t("batch.note.failed") });
         }
       }
 
@@ -360,27 +368,29 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
       }
     } catch (err) {
       console.error("Batch resize: fatal error", err);
-      setErrorMsg("Something went wrong.");
+      setErrorMsg(t("batch.error"));
       toast.error(batchFailed("resize"));
     } finally {
       runningRef.current = false;
       setRunning(false);
     }
-  }, [photos, exceptionIds, activePhotoId, setPhotos, stampToolRef, flushToCanvas, syncState]);
+  }, [photos, exceptionIds, activePhotoId, setPhotos, stampToolRef, flushToCanvas, syncState, t]);
 
   const buttonLabel = running
-    ? `Resizing ${Math.min(progress.done + 1, progress.total)} of ${progress.total}…`
+    ? t("batch.resize.running", { photo: Math.min(progress.done + 1, progress.total), total: progress.total })
     : hasExceptions
-      ? `Resize ${(["main", "exceptions"] as const)
-          .filter((g) => groups[g].length > 0)
-          .map((g) => `${groups[g].length} to ${lookLabel(looks[g])}`)
-          .join(" · ")}`
-      : `Resize All Images to ${lookLabel(look)}`;
+      ? t("batch.resize.applyGroups", {
+          groups: (["main", "exceptions"] as const)
+            .filter((g) => groups[g].length > 0)
+            .map((g) => t("batch.resize.applyGroup", { photos: groups[g].length, look: lookLabel(looks[g]) }))
+            .join(" · "),
+        })
+      : t("batch.resize.applyAll", { look: lookLabel(look) });
 
   const summary =
     running || rows.length === 0
       ? null
-      : [ran.stopped ? `Stopped after ${rows.length} of ${ran.total}` : null, summarizeRows(rows, ROW_SUMMARY)]
+      : [ran.stopped ? t("batch.resize.stopped", { done: rows.length, total: ran.total }) : null, rowCounts(rows, ROW_COUNT)]
           .filter(Boolean)
           .join(" · ");
   // File savings over the same rows, once the run has ended.
@@ -392,25 +402,15 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
   return (
     <>
       <SectionHeader
-        title="Resize & Compress"
-        info={
-          <>
-            Every photo at once, from its stored original at full size. A photo
-            already narrower than the size keeps its size and is only re-encoded.
-            &ldquo;Under&rdquo; tries quality steps per photo and keeps the best
-            one that fits, and says so when it can&rsquo;t. A result bigger than
-            the stored file is never written. Format here is what is written,
-            not a preview. Tick photos in the gallery to give them their own
-            settings as Exceptions; Main and Exceptions run in one pass.
-          </>
-        }
+        title={t("batch.resize.title")}
+        info={t("batch.resize.info")}
       />
 
-      <ControlRow label="Fit">
+      <ControlRow label={t("batch.resize.fit")}>
         {({ labelId }) => (
           <ToolButtonGroup
             aria-labelledby={labelId}
-            options={FIT_OPTIONS}
+            options={FIT_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
             value={look.fit}
             onChange={(fit) => setLook(editing, { fit })}
             columns={2}
@@ -423,19 +423,19 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
           room; the box takes any width, and 0 there is Keep. */}
       <ControlCluster>
         <KeepOrWidthSlider
-          label="Size"
-          name="Output size"
+          label={t("batch.resize.size")}
+          name={t("batch.resize.size.name")}
           value={look.size}
           widths={SIZE_WIDTHS}
           onChange={(size) => setLook(editing, { size })}
         />
       </ControlCluster>
 
-      <ControlRow label="Format">
+      <ControlRow label={t("batch.resize.format")}>
         {({ labelId }) => (
           <ToolButtonGroup
             aria-labelledby={labelId}
-            options={FORMAT_OPTIONS}
+            options={[{ id: "keep", label: t("batch.resize.format.keep") }, ...FORMAT_OPTIONS]}
             value={look.format}
             onChange={(format) => setLook(editing, { format })}
             columns={5}
@@ -447,7 +447,7 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
         <ControlCluster>
           <SizeSlider
             layout="inline"
-            label="Quality"
+            label={t("batch.resize.quality")}
             min={10}
             max={100}
             value={look.quality}
@@ -456,13 +456,13 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
           />
         </ControlCluster>
         <NumberField
-          label="Under (KB, optional)"
+          label={t("batch.resize.under")}
           labelPlacement="start"
           className="justify-between"
           inputClassName="ml-auto w-20 flex-none text-right"
           min={1}
           value={look.underKB ?? ""}
-          placeholder="No target"
+          placeholder={t("batch.resize.under.none")}
           onChange={(e) => {
             const n = Math.round(Number(e.target.value));
             setLook(editing, { underKB: e.target.value === "" || !Number.isFinite(n) || n < 1 ? null : n });
@@ -475,19 +475,25 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
           {buttonLabel}
         </PanelAction>
         {running && (
-          <PanelAction onClick={() => (stopRef.current = true)}>Stop after this photo</PanelAction>
+          <PanelAction onClick={() => (stopRef.current = true)}>{t("batch.resize.stop")}</PanelAction>
         )}
       </BatchActionRow>
 
       <BatchResultList
-        label="Resize results"
+        label={t("batch.resize.results")}
         summary={summary}
         detail={
           savings && (
             <div data-testid="batch-file-savings" className="space-y-0.5 text-2xs">
               <p className="text-theme-foreground tabular-nums">
-                <span className="text-theme-muted-foreground">File savings: </span>
-                {savings.head ?? "nothing to count"}
+                <RichText
+                  text={
+                    savings.head
+                      ? t("batch.resize.savings", { savings: savings.head })
+                      : t("batch.resize.savings.none")
+                  }
+                  tags={{ label: (text) => <span className="text-theme-muted-foreground">{text}</span> }}
+                />
               </p>
               {savings.notes && <p className="text-theme-muted-foreground tabular-nums">{savings.notes}</p>}
             </div>
@@ -501,8 +507,8 @@ export function ResizeBatchPanel({ photos, activePhotoId, setPhotos, stampToolRe
             r.status === "resized" && r.after !== null
               ? `${kb(r.before)} → ${kb(r.after)}`
               : r.status === "kept"
-                ? `${kb(r.before)} kept`
-                : r.status,
+                ? t("batch.resize.row.kept", { size: kb(r.before) })
+                : t(`batch.resize.row.${r.status}`),
           lines: (
             <>
               {/* The exact bytes the savings line adds up, for the specs. */}

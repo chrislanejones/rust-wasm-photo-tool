@@ -8,6 +8,7 @@
 // written by hand. It used to be its own copy of the tool table and drifted,
 // silently omitting Select for three releases after the `S` binding was
 // removed. `toolSurfaces.contract.test.ts` now fails if that recurs.
+import { t } from "@/lib/i18n";
 import { TOOL_GROUPS } from "@/features/tools/toolGroups";
 
 export interface ShortcutEntry {
@@ -18,9 +19,11 @@ export interface ShortcutEntry {
   macKeys?: string[];
 }
 
-export const SHORTCUT_GROUPS: { title: string; shortcuts: ShortcutEntry[] }[] = [
+/** The table, in the person's language. A function: a constant would keep the
+ *  language the tab opened in. */
+export const shortcutGroups = (): { title: string; shortcuts: ShortcutEntry[] }[] => [
   {
-    title: "Tool groups (bare keys)",
+    title: t("commands.shortcuts.groups"),
     // DERIVED from the five-group registry, not hand-written. This list used to
     // be its own copy of the tool table and drifted: it silently omitted Select
     // for three releases after `S` was removed. Generating it means a group
@@ -35,76 +38,76 @@ export const SHORTCUT_GROUPS: { title: string; shortcuts: ShortcutEntry[] }[] = 
     })),
   },
   {
-    title: "Navigation",
+    title: t("commands.shortcuts.nav"),
     shortcuts: [
-      { keys: ["Space"], action: "Hold to Pan (drag image)" },
-      { keys: ["H"], action: "Pan: hold, or tap to stay on" },
-      { keys: ["PgUp"], action: "Previous Photo" },
-      { keys: ["PgDn"], action: "Next Photo" },
+      { keys: [t("commands.shortcuts.key.space")], action: t("commands.shortcuts.nav.pan") },
+      { keys: ["H"], action: t("commands.shortcuts.nav.panToggle") },
+      { keys: ["PgUp"], action: t("commands.shortcuts.nav.previousPhoto") },
+      { keys: ["PgDn"], action: t("commands.shortcuts.nav.nextPhoto") },
       // Not an app binding: the browser's own Back / Forward. Every tool you
       // pick writes the address (`#/create/brush`, …), so Back steps through
       // the tools you used. Listed because it works and nothing said so. A
       // Mac browser's Back is ⌘← (⌥← moves by a word), hence `macKeys`.
-      { keys: ["Alt", "←"], macKeys: ["Cmd", "←"], action: "Previous Tool (browser Back)" },
-      { keys: ["Alt", "→"], macKeys: ["Cmd", "→"], action: "Next Tool (browser Forward)" },
+      { keys: ["Alt", "←"], macKeys: ["Cmd", "←"], action: t("commands.shortcuts.nav.previousTool") },
+      { keys: ["Alt", "→"], macKeys: ["Cmd", "→"], action: t("commands.shortcuts.nav.nextTool") },
     ],
   },
   {
-    title: "Panels",
+    title: t("commands.shortcuts.panels"),
     shortcuts: [
-      { keys: ["Alt", ","], action: "Command Palette" },
-      { keys: ["Alt", "N"], action: "Toggle New" },
-      { keys: ["Alt", "T"], action: "Toggle Tools" },
-      { keys: ["Alt", "G"], action: "Toggle Gallery" },
-      { keys: ["Alt", "R"], action: "Toggle Review" },
-      { keys: ["Alt", "C"], action: "Toggle A/B Compare" },
-      { keys: ["Alt", "M"], action: "Voice Command" },
-      { keys: ["Alt", "/"], action: "Toggle This Modal" },
+      { keys: ["Alt", ","], action: t("commands.shortcuts.panels.commandPalette") },
+      { keys: ["Alt", "N"], action: t("commands.shortcuts.panels.toggleNew") },
+      { keys: ["Alt", "T"], action: t("commands.shortcuts.panels.toggleTools") },
+      { keys: ["Alt", "G"], action: t("commands.shortcuts.panels.toggleGallery") },
+      { keys: ["Alt", "R"], action: t("commands.shortcuts.panels.toggleReview") },
+      { keys: ["Alt", "C"], action: t("commands.shortcuts.panels.compare") },
+      { keys: ["Alt", "M"], action: t("commands.shortcuts.panels.voiceCommand") },
+      { keys: ["Alt", "/"], action: t("commands.shortcuts.panels.help") },
     ],
   },
   {
-    title: "Edit",
+    title: t("commands.shortcuts.edit"),
     shortcuts: [
-      { keys: ["Ctrl", "Z"], action: "Undo" },
-      { keys: ["Ctrl", "Shift", "Z"], action: "Redo" },
-      { keys: ["Ctrl", "Y"], action: "Redo" },
-      { keys: ["Ctrl", "C"], action: "Copy Selection / Canvas" },
-      { keys: ["Ctrl", "Shift", "C"], action: "Copy to Clipboard" },
-      { keys: ["Alt", "D"], action: "Delete All Images" },
-      { keys: ["Ctrl", "Alt", "C"], action: "Copy Look" },
-      { keys: ["Ctrl", "Alt", "V"], action: "Paste Look to Selected" },
+      { keys: ["Ctrl", "Z"], action: t("commands.shortcuts.edit.undo") },
+      { keys: ["Ctrl", "Shift", "Z"], action: t("commands.shortcuts.edit.redo") },
+      { keys: ["Ctrl", "Y"], action: t("commands.shortcuts.edit.redo") },
+      { keys: ["Ctrl", "C"], action: t("commands.shortcuts.edit.copySelection") },
+      { keys: ["Ctrl", "Shift", "C"], action: t("commands.shortcuts.edit.copyToClipboard") },
+      { keys: ["Alt", "D"], action: t("commands.shortcuts.edit.deleteAllImages") },
+      { keys: ["Ctrl", "Alt", "C"], action: t("commands.shortcuts.edit.copyLook") },
+      { keys: ["Ctrl", "Alt", "V"], action: t("commands.shortcuts.edit.pasteLookToSelected") },
     ],
   },
   {
     // Bound in useKeyboardShortcuts. Ctrl+J only claims the key while there is
     // a selection, so the browser keeps its own Ctrl+J otherwise.
-    title: "Layers",
+    title: t("commands.shortcuts.layers"),
     shortcuts: [
-      { keys: ["Ctrl", "M"], action: "Toggle Move Layer" },
-      { keys: ["Ctrl", "J"], action: "New Layer via Copy" },
-      { keys: ["Ctrl", "Shift", "J"], action: "New Layer via Cut" },
-      { keys: ["Ctrl", "Shift", "]"], action: "Layer to Front" },
-      { keys: ["Ctrl", "Shift", "["], action: "Layer to Back" },
+      { keys: ["Ctrl", "M"], action: t("commands.shortcuts.layers.toggleMoveLayer") },
+      { keys: ["Ctrl", "J"], action: t("commands.shortcuts.layers.newLayerViaCopy") },
+      { keys: ["Ctrl", "Shift", "J"], action: t("commands.shortcuts.layers.newLayerViaCut") },
+      { keys: ["Ctrl", "Shift", "]"], action: t("commands.shortcuts.layers.layerToFront") },
+      { keys: ["Ctrl", "Shift", "["], action: t("commands.shortcuts.layers.layerToBack") },
     ],
   },
   {
     // With a shape SELECTED. Brackets were the natural chord and every one
     // is taken (brush size, layer front/back), so shapes take the arrows.
-    title: "Shapes (selected shape)",
+    title: t("commands.shortcuts.shapes"),
     shortcuts: [
-      { keys: ["V"], action: "Select Objects" },
-      { keys: ["Ctrl", "Shift", "↑"], action: "Bring Shape Forward" },
-      { keys: ["Ctrl", "Shift", "↓"], action: "Send Shape Backward" },
-      { keys: ["Ctrl", "Shift", "Alt", "↑"], action: "Bring Shape to Front" },
-      { keys: ["Ctrl", "Shift", "Alt", "↓"], action: "Send Shape to Back" },
+      { keys: ["V"], action: t("commands.shortcuts.shapes.selectObjects") },
+      { keys: ["Ctrl", "Shift", "↑"], action: t("commands.shortcuts.shapes.bringShapeForward") },
+      { keys: ["Ctrl", "Shift", "↓"], action: t("commands.shortcuts.shapes.sendShapeBackward") },
+      { keys: ["Ctrl", "Shift", "Alt", "↑"], action: t("commands.shortcuts.shapes.bringShapeToFront") },
+      { keys: ["Ctrl", "Shift", "Alt", "↓"], action: t("commands.shortcuts.shapes.sendShapeToBack") },
     ],
   },
   {
-    title: "Transform",
+    title: t("commands.shortcuts.transform"),
     shortcuts: [
-      { keys: ["Alt", "F"], action: "Flip Horizontal" },
-      { keys: ["Alt", "V"], action: "Flip Vertical" },
-      { keys: ["Alt", "S"], action: "Open Settings" },
+      { keys: ["Alt", "F"], action: t("commands.shortcuts.transform.flipHorizontal") },
+      { keys: ["Alt", "V"], action: t("commands.shortcuts.transform.flipVertical") },
+      { keys: ["Alt", "S"], action: t("commands.shortcuts.transform.openSettings") },
     ],
   },
   {
@@ -114,41 +117,41 @@ export const SHORTCUT_GROUPS: { title: string; shortcuts: ShortcutEntry[] }[] = 
     // emoji stamp and the clone/redaction stamp — every brush that draws a size
     // ring. Filed under their own heading so they can be found by someone
     // painting, not only by someone cloning.
-    title: "Brush size (all paints & stamps)",
+    title: t("commands.shortcuts.brushSize"),
     shortcuts: [
-      { keys: ["Ctrl", "["], action: "Decrease Brush Size" },
-      { keys: ["Ctrl", "]"], action: "Increase Brush Size" },
+      { keys: ["Ctrl", "["], action: t("commands.shortcuts.brushSize.decreaseBrushSize") },
+      { keys: ["Ctrl", "]"], action: t("commands.shortcuts.brushSize.increaseBrushSize") },
     ],
   },
   {
-    title: "Stamps (Clone)",
-    shortcuts: [{ keys: ["Alt", "Click"], action: "Set Source Point" }],
+    title: t("commands.shortcuts.clone"),
+    shortcuts: [{ keys: ["Alt", t("commands.shortcuts.key.click")], action: t("commands.shortcuts.clone.setSourcePoint") }],
   },
   {
-    title: "View",
+    title: t("commands.shortcuts.view"),
     shortcuts: [
-      { keys: ["Alt", "Scroll"], action: "Zoom In / Out" },
-      { keys: ["Alt", "="], action: "Zoom In" },
-      { keys: ["Alt", "-"], action: "Zoom Out" },
-      { keys: ["Alt", "0"], action: "Reset Zoom (100%) and Pan" },
+      { keys: ["Alt", t("commands.shortcuts.key.scroll")], action: t("commands.shortcuts.view.zoom") },
+      { keys: ["Alt", "="], action: t("commands.shortcuts.view.zoomIn") },
+      { keys: ["Alt", "-"], action: t("commands.shortcuts.view.zoomOut") },
+      { keys: ["Alt", "0"], action: t("commands.shortcuts.view.reset") },
     ],
   },
   {
-    title: "Export",
+    title: t("commands.shortcuts.export"),
     shortcuts: [
-      { keys: ["Alt", "E"], action: "Open Export" },
-      { keys: ["Alt", "Shift", "E"], action: "Export all images (ZIP)" },
+      { keys: ["Alt", "E"], action: t("commands.shortcuts.export.open") },
+      { keys: ["Alt", "Shift", "E"], action: t("commands.shortcuts.export.all") },
     ],
   },
   {
     // Always shown — the Diagnostics Window is open to everyone.
-    title: "Dev Tools",
+    title: t("commands.shortcuts.dev"),
     shortcuts: [
-      { keys: ["Alt", "Delete"], action: "Toggle Diagnostics Window" },
+      { keys: ["Alt", "Delete"], action: t("commands.shortcuts.dev.toggleDiagnosticsWindow") },
       // Bound in useKeyboardShortcuts as Ctrl/Cmd + Backslash. It was an
       // undocumented easter egg; listing it costs the surprise once and stops
       // it being a key combination nothing in the app admits exists.
-      { keys: ["Ctrl", "\\"], action: "Shipping celebration" },
+      { keys: ["Ctrl", "\\"], action: t("commands.shortcuts.dev.celebration") },
     ],
   },
 ];

@@ -9,6 +9,7 @@ import { Shrink, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Trash2, Down
 import { PanelCloseButton } from "@/components/ui/panel-close-button";
 import { Button } from "@/components/ui/button";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { RichText } from "@/components/ui/rich-text";
 import { GalleryCount } from "./GalleryCount";
 import { GalleryCompareStatus } from "./GalleryCompareStatus";
 import { SelectByMenu } from "./SelectByMenu";
@@ -189,7 +190,6 @@ function GalleryActions({
 }) {
   const t = useT();
   const some = selectedCount > 0;
-  const many = selectedCount > 1;
   // The WIDE row is a plain `Button size="default"` with nothing overridden
   // (Chris, 09-30-2026: "fix if not the standard ui buttons"). The docked
   // column's tiles, rows and icons are drawn by `.gallery-dock-actions` in
@@ -211,8 +211,7 @@ function GalleryActions({
   const trash = <Trash2 className="h-3.5 w-3.5 text-destructive-strong" aria-hidden="true" />;
   // "Export (3)" on screen, "Export (3) selected images" to a screen reader:
   // the visible words start the name (label in name), the rest is the scope.
-  const scoped = (verb: string) => `${verb} (${selectedCount})`;
-  const scopedName = (verb: string) => `${scoped(verb)} selected ${many ? "images" : "image"}`;
+  const count = selectedCount;
 
   const transfer = (
     <>
@@ -236,9 +235,9 @@ function GalleryActions({
           the top bar's button (CompareModeTile says why it lives here). */}
       {vertical && totalCount > 1 && <CompareModeTile labelClassName={label} />}
       {some && onClearSelection && (
-        <Button size="default" onClick={onClearSelection} title="Clear selection">
+        <Button size="default" onClick={onClearSelection} title={t("gallery.action.unselect.tooltip")}>
           <SquareX className="h-3.5 w-3.5" />
-          <span className={label}>Unselect</span>
+          <span className={label}>{t("gallery.action.unselect")}</span>
         </Button>
       )}
     </>
@@ -250,17 +249,13 @@ function GalleryActions({
         <Button
           size="default"
           onClick={onExportSelected}
-          aria-label={some ? scopedName("Export") : undefined}
-          title={
-            many
-              ? `Export or share the ${selectedCount} selected images`
-              : some
-                ? "Export or share the selected image"
-                : "Export or share image"
-          }
+          aria-label={some ? t("gallery.action.exportSelected.name", { count }) : undefined}
+          title={some ? t("gallery.action.exportSelected.tooltip", { count }) : t("gallery.action.export.tooltip")}
         >
           <Download className="h-3.5 w-3.5" />
-          <span className={label}>{some ? scoped("Export") : vertical ? "Export" : "Export or Share Image"}</span>
+          <span className={label}>
+            {some ? t("gallery.action.exportSelected", { count }) : vertical ? t("gallery.action.export") : t("gallery.action.export.long")}
+          </span>
         </Button>
       )}
       {onOpenFullscreen && (
@@ -274,11 +269,11 @@ function GalleryActions({
         <Button
           size="default"
           onClick={onDeleteSelected}
-          aria-label={scopedName("Delete")}
-          title={many ? `Delete the ${selectedCount} selected images` : "Delete the selected image"}
+          aria-label={t("gallery.action.deleteSelected.name", { count })}
+          title={t("gallery.action.deleteSelected.tooltip", { count })}
         >
           {trash}
-          <span className={label}>{scoped("Delete")}</span>
+          <span className={label}>{t("gallery.action.deleteSelected", { count })}</span>
         </Button>
       )
     : onDeleteAll && (
@@ -320,17 +315,13 @@ function GalleryActions({
       {onAutoCompress && (
         <div className={vertical ? "gallery-dock-compress" : "flex items-center gap-1"}>
           <InfoTooltip
-            label="Compress"
+            label={t("gallery.compress")}
             info={
               <>
-                One click, aiming at a web-ready file (~200&nbsp;KB): it re-encodes
-                the photo, and if either side is over <strong>2500&nbsp;px</strong> it
-                scales the image down as well.
+                <RichText text={t("gallery.compress.info")} tags={{ b: (text) => <strong>{text}</strong> }} />
                 <br />
                 <br />
-                It stops at 1280&nbsp;px on the long edge, so it will never shrink a
-                photo to mush chasing the target. The green badge on the thumbnail
-                shows what you saved.
+                {t("gallery.compress.info.limit")}
               </>
             }
           />
@@ -351,15 +342,15 @@ function GalleryActions({
             }
           >
             {some ? (
-              <Button size="default" onClick={() => onAutoCompress("selected")} title="Compress the selected photos">
+              <Button size="default" onClick={() => onAutoCompress("selected")} title={t("gallery.compress.selected.tooltip")}>
                 <Shrink className="h-3.5 w-3.5" />
-                <span className="whitespace-nowrap">Compress Selected</span>
+                <span className="whitespace-nowrap">{t("gallery.compress.selected")}</span>
               </Button>
             ) : (
               <>
-                <Button size="default" onClick={() => onAutoCompress("selected")} title="Compress the photo on the canvas">
+                <Button size="default" onClick={() => onAutoCompress("selected")} title={t("gallery.compress.image.tooltip")}>
                   <Shrink className="h-3.5 w-3.5" />
-                  <span className="whitespace-nowrap">Compress Image</span>
+                  <span className="whitespace-nowrap">{t("gallery.compress.image")}</span>
                 </Button>
                 {/* Shrink, not the gallery icon. All three of these run the SAME
                     operation and differ only in scope, so the icon is the verb
@@ -367,9 +358,9 @@ function GalleryActions({
                     made Compress All read as a different kind of action than
                     the button beside it. */}
                 {totalCount > 1 && (
-                  <Button size="default" onClick={() => onAutoCompress("all")} title="Compress every photo in the gallery">
+                  <Button size="default" onClick={() => onAutoCompress("all")} title={t("gallery.compress.all.tooltip")}>
                     <Shrink className="h-3.5 w-3.5" />
-                    <span className="whitespace-nowrap">Compress All</span>
+                    <span className="whitespace-nowrap">{t("gallery.compress.all")}</span>
                   </Button>
                 )}
               </>
@@ -418,6 +409,7 @@ export function GalleryBar({
   onClearSelection,
   vertical = false,
 }: Props) {
+  const t = useT();
   const stripRef = useRef<HTMLDivElement>(null);
   // Compare mode (features/canvas/comparePick): the gallery lights up with the
   // drop ring, every checkbox shows, and they pick the two photos to compare —
@@ -560,7 +552,7 @@ export function GalleryBar({
         {/* Hover the bar and a close appears top-left; the top bar's Gallery
             toggle brings it back. The docked (vertical) form is closed from the
             master bar's tabs instead. */}
-        {closable && <PanelCloseButton label="Close Gallery" onClose={onClose} />}
+        {closable && <PanelCloseButton label={t("gallery.bar.close")} onClose={onClose} />}
         {/* Compare mode: the image-drop ring (styles.css, the same one a file
             dragged over the app gets) round the gallery. What to do is said
             in the header, where Compress was (GalleryCompareStatus). */}
@@ -687,7 +679,7 @@ export function GalleryBar({
               }
               disabled={!canScrollLeft}
               className="gallery-chevron flex-shrink-0"
-              aria-label={vertical ? "Scroll up" : "Scroll left"}
+              aria-label={vertical ? t("gallery.bar.scrollUp") : t("gallery.bar.scrollLeft")}
             >
               {vertical ? (
                 <ChevronUp className="h-4 w-4" />
@@ -830,7 +822,7 @@ export function GalleryBar({
               }
               disabled={!canScrollRight}
               className="gallery-chevron flex-shrink-0"
-              aria-label={vertical ? "Scroll down" : "Scroll right"}
+              aria-label={vertical ? t("gallery.bar.scrollDown") : t("gallery.bar.scrollRight")}
             >
               {vertical ? (
                 <ChevronDown className="h-4 w-4" />
