@@ -48,6 +48,18 @@ describe("the ring is a view of the flag registry", () => {
     }
   });
 
+  it("says what is true of History forks and Connections today", () => {
+    const text = (id: string) => {
+      const { blurb, flag } = betaFeature(id)!;
+      return `${blurb} ${flag.effect}`;
+    };
+    // Branches have been saved with the photo since v10.7 (ADR-113).
+    expect(text("history-forks")).not.toMatch(/not saved|never saved|memory only/i);
+    // The server side is built and switched off (ADR-095).
+    expect(text("mcp-connector")).not.toMatch(/not available yet/i);
+    expect(text("mcp-connector")).toMatch(/switched off/i);
+  });
+
   it("moves the SAME switch the feature's own code reads", () => {
     // The whole design rests on this: the pane is a nicer way to set what was
     // already there, through the module's own predicate.
