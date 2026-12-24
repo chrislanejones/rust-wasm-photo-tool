@@ -29,7 +29,9 @@ const key = (m: VoiceMatch | null) =>
       ? m.action
       : m.kind === "palette"
         ? `palette:${m.id}`
-        : `${m.command}=${m.value}`;
+        : m.kind === "number"
+          ? `${m.command}=${m.value}`
+          : m.label;
 
 const said = (text: string | string[]) => key(matchVoiceCommand(text, palette));
 
@@ -76,7 +78,6 @@ describe("phrases that must run nothing", () => {
     "dont zoom in",
     // Too little to act on.
     "zoom",
-    "make that bigger",
     "brush size",
     "opacity",
     "turn opacity down",
@@ -89,9 +90,9 @@ describe("phrases that must run nothing", () => {
     // voiceDay2.test.ts covers it. "make it black and white" still has no
     // one-step action (deferred, docs/19 Day 2).
     "make it black and white",
-    // Names no brush: "make the brush bigger" does, "make that bigger" doesn't.
-    "make that bigger",
-    "make it bigger",
+    // "make it bigger" is a canvas edit since Day 3: with nothing selected it
+    // says so and changes nothing (voiceCanvasRun.test.tsx).
+    "make everything bigger",
     // Two commands in one breath: no implicit chains.
     "undo and zoom in",
     // A command name buried in a sentence is not that command.

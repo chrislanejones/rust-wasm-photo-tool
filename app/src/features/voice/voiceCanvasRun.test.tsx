@@ -1,0 +1,136 @@
+// @vitest-environment jsdom
+//
+// Canvas edits by voice (docs/19 Day 3), from the recognizer to the canvas
+// runner: what is asked of it, and that the bubble says what came of it rather
+// than what was asked. The engine half is e2e/voice-canvas.spec.ts.
+import { act, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { setPaletteActions, usePaletteActionsStore } from "@/features/commandPalette";
+import type { CanvasCommand } from "@/lib/canvasCommands";
+import { useGalleryStore } from "@/stores/useGalleryStore";
+import { useToolStore } from "@/stores/useToolStore";
+import { useUIStore } from "@/stores/useUIStore";
+import { VoiceController } from "./VoiceHost";
+import { resetVoiceSessionMemory, type RecognitionLike, type RecognitionResultEvent } from "./speech";
+import { toggleVoice, useVoiceStore } from "./voiceStore";
+
+vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { info: vi.fn(), error: vi.fn(), success: vi.fn() }) }));
+
+const created: FakeRecognition[] = [];
+class FakeRecognition implements RecognitionLike {
+  lang = "";
+  continuous = false;
+  interimResults = false;
+  maxAlternatives = 1;
+  results: ({ transcript: string }[] & { isFinal: boolean })[] = [];
+  onstart: ((e: Event) => void) | null = null;
+  onresult: ((e: RecognitionResultEvent) => void) | null = null;
+  onerror: ((e: { error: string }) => void) | null = null;
+  onend: ((e: Event) => void) | null = null;
+  constructor() {
+    created.push(this);
+  }
+  start() {
+    this.onstart?.(new Event("start"));
+  }
+  stop() {
+    this.onend?.(new Event("end"));
+  }
+  abort() {
+    this.onend?.(new Event("end"));
+  }
+  settle(text: string) {
+    const i = this.results.length;
+    this.results[i] = Object.assign([{ transcript: text }], { isFinal: true });
+    act(() => this.onresult?.({ resultIndex: i, results: this.results }));
+  }
+}
+
+const canvas = vi.fn<(c: CanvasCommand) => Promise<string | null>>();
+const bubble = () => screen.queryByTestId("voice-bubble")?.textContent ?? "";
+/** The end of the phrase: 1.2 s of silence, then the runner's answer. */
+const silence = () => act(() => vi.advanceTimersByTimeAsync(1300));
+async function say(...parts: string[]) {
+  act(() => toggleVoice());
+  for (const p of parts) created[created.length - 1]!.settle(p);
+  await silence();
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  created.length = 0;
+  resetVoiceSessionMemory();
+  canvas.mockReset().mockResolvedValue(null);
+  setPaletteActions({ undo: vi.fn(), redo: vi.fn() });
+  usePaletteActionsStore.setState({ canvas });
+  useVoiceStore.setState({ status: "idle", bubble: { kind: "hidden" }, helpOpen: false });
+  useToolStore.setState({ activeTool: "brush", maskEditing: false });
+  useGalleryStore.setState({ photos: [{ id: "p1" }] as never, activePhotoId: "p1", documentPhotoId: "p1" });
+  useUIStore.setState({ isImageLoading: false });
+  render(
+    <TooltipProvider>
+      <VoiceController compact={false} recognition={FakeRecognition} />
+    </TooltipProvider>,
+  );
+});
+afterEach(() => {
+  setPaletteActions(null);
+  usePaletteActionsStore.setState({ canvas: null });
+  useGalleryStore.setState({ photos: [], activePhotoId: null, documentPhotoId: null });
+  vi.useRealTimers();
+});
+
+describe("canvas edits by voice", () => {
+  it('"draw a circle" draws one and opens the Shapes tool', async () => {
+    await say("draw a circle");
+    expect(canvas).toHaveBeenCalledTimes(1);
+    expect(canvas).toHaveBeenCalledWith({ do: "draw", shape: "circle", size: "medium" });
+    expect(useToolStore.getState().activeTool).toBe("shapes");
+    expect(bubble()).toContain("Draw circle");
+  });
+
+  it("waits for the rest of the sentence: the place said after a pause counts", async () => {
+    await say("draw a circle", "in the top left");
+    expect(canvas).toHaveBeenCalledTimes(1);
+    expect(canvas).toHaveBeenCalledWith({ do: "draw", shape: "circle", size: "medium", cell: "top-left" });
+  });
+
+  it("nothing selected: the bubble says why, and doesn't claim a change", async () => {
+    canvas.mockResolvedValue("Nothing is selected");
+    await say("make it bigger");
+    expect(bubble()).toContain("Nothing is selected");
+    expect(bubble()).not.toContain("Make it bigger");
+  });
+
+  it("an engine failure is said, not thrown", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    canvas.mockRejectedValue(new Error("boom"));
+    await say("delete it");
+    expect(bubble()).toContain("didn't work");
+  });
+
+  it('"again" runs the same edit once more', async () => {
+    await say("move it left");
+    await say("again");
+    expect(canvas).toHaveBeenCalledTimes(2);
+    expect(canvas).toHaveBeenLastCalledWith({ do: "move", target: { of: "any" }, direction: "left" });
+  });
+
+  it("no canvas, a photo still opening, Batch, or a mask being painted: nothing runs", async () => {
+    usePaletteActionsStore.setState({ canvas: null });
+    await say("draw a circle");
+    expect(bubble()).toContain("isn't available");
+    usePaletteActionsStore.setState({ canvas });
+    useGalleryStore.setState({ documentPhotoId: "p0" });
+    await say("draw a circle");
+    useGalleryStore.setState({ documentPhotoId: "p1" });
+    act(() => useToolStore.setState({ activeTool: "emoji" }) as unknown as void);
+    await say("draw a circle");
+    expect(bubble()).toContain("Batch");
+    act(() => useToolStore.setState({ activeTool: "brush", maskEditing: true }) as unknown as void);
+    await say("draw a circle");
+    expect(bubble()).toContain("layer mask");
+    expect(canvas).not.toHaveBeenCalled();
+  });
+});

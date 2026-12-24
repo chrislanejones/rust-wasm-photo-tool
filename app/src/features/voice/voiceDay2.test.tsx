@@ -68,7 +68,9 @@ const key = (m: VoiceMatch | null) =>
         ? `palette:${m.id}`
         : m.kind === "color"
           ? `color:${m.hex}`
-          : `${m.tool ? `${m.tool}:` : ""}${m.command}=${m.value}`;
+          : m.kind === "canvas"
+            ? `canvas:${m.label}`
+            : `${m.tool ? `${m.tool}:` : ""}${m.command}=${m.value}`;
 const said = (text: string | string[]) => key(matchVoiceCommand(text, palette));
 
 describe("the brief's 20 controlled phrases", () => {
@@ -138,8 +140,6 @@ describe("the rest of the P0 set", () => {
 describe("phrases that must run nothing", () => {
   it.each([
     // Vague: names no tool, no command.
-    "make that bigger",
-    "make it bigger",
     "make it better",
     // Incomplete.
     "brush size",

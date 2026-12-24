@@ -45,6 +45,7 @@ import {
 } from "@/lib/annotationSelection";
 import { setLiveGroupOffset, useLiveGroupOffset } from "@/lib/liveEditGeometry";
 import { annotationToolActive, useAnnotationSelection, type AlignEdge } from "@/app/session/useAnnotationSelection";
+import { useCanvasCommands } from "@/app/session/useCanvasCommands";
 import { subToolKey } from "@/features/tools/toolGroups";
 import { useToolStore } from "@/stores/useToolStore";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
@@ -79,6 +80,7 @@ export function AnnotationSelectionLayer(props: Props) {
   const { canvasEl } = props;
   const sel = useAnnotationSelection(props);
   const { picked, geometry } = sel;
+  useCanvasCommands(props, sel.refresh); // "draw a circle", by voice
   const offset = useLiveGroupOffset();
   const [marquee, setMarquee] = useState<Box | null>(null);
   const [menu, setMenu] = useState<"align" | "distribute" | null>(null);

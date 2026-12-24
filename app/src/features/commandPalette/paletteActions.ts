@@ -8,6 +8,7 @@
 // palette re-renders when the bridge mounts/unmounts and can disable the
 // entries while no session handlers exist.
 import { create } from "zustand";
+import type { CanvasCommand, CanvasCommandOutcome } from "@/lib/canvasCommands";
 
 interface PaletteActions {
   undo: () => void;
@@ -51,16 +52,25 @@ export interface ProjectActions {
 interface PaletteActionsState {
   actions: PaletteActions | null;
   project: ProjectActions | null;
+  /** Voice's "draw a circle", "make it bigger" (docs/19 Day 3). Null while no
+   *  photo is on the canvas. Published by app/session/useCanvasCommands. */
+  canvas: ((cmd: CanvasCommand) => Promise<CanvasCommandOutcome>) | null;
 }
 
 export const usePaletteActionsStore = create<PaletteActionsState>(() => ({
   actions: null,
   project: null,
+  canvas: null,
 }));
 
 /** useImageSession's registration (mount → handlers, unmount → null). */
 export function setProjectActions(project: ProjectActions | null): void {
   usePaletteActionsStore.setState({ project });
+}
+
+/** useCanvasCommands' registration (mount → runner, unmount → null). */
+export function setCanvasCommands(canvas: PaletteActionsState["canvas"]): void {
+  usePaletteActionsStore.setState({ canvas });
 }
 
 /** Registration point — called by useKeyboardShortcuts' effect (mount →

@@ -22,6 +22,7 @@
 | Zoom | "zoom to N" for 10–1000 % (the engine's limits), "zoom to 100" is Alt+0 | Batch (its view keeps its own zoom: "isn't available right now") |
 | Opacity | Brush, Pen, Text (the text color's alpha, the box being typed too), and the Eraser (Day 2) | Shapes, layers |
 | Brush and Eraser (Day 2) | size, opacity, hardness for each, "make the brush bigger" (Ctrl+]'s step), "brush color blue"; a command naming one tool never sets the other's field | "fit image", adjustments, layers, Resize & Compress drafts, export format (see Day 2 › Deferred) |
+| Drawing and editing (Day 3) | draw a shape or arrow, write text, then recolor, resize, move, place, copy or delete it: see [Day 3](#day-3-claudeamazing-noether-laehem-12-24-2026-voice-edits-the-picture) | adjustments, layers, crop, export settings (the plan there) |
 | Flip (Day 2) | "flip horizontally", "flip vertically": Alt+F / Alt+V's road, once | — |
 | Destructive commands | ask first; Esc / ✕ is a no; "again" never repeats one | no palette command is marked destructive today, so this path is proven only with a test's mocked "Delete Layer" |
 | On this device | opt-in: Settings › Security › "This device only" | `available()` crashed headless Chromium 159's tab: it is asked **only** on that click. Real Chrome / Edge untested |
@@ -339,6 +340,64 @@ come, they belong in the existing preferences adapter, ids only, never words.
 no speech service and no headed Chrome. The checklist below is the first real
 measurement; until it reaches 19/20 with zero wrong or doubled actions, voice
 stays Beta.
+
+### Day 3 (`claude/amazing-noether-laehem`, 12-24-2026): voice edits the picture
+
+Until now voice could open things and set brush numbers, but "draw a circle"
+had no road at all: nothing let a spoken command reach the canvas. Day 3 adds
+that road and the first set of things to say on it. The rules do not change:
+fixed rules in the tab, no AI, every word known or nothing runs.
+
+#### The plan
+
+| Step | What you can say | Status |
+|---|---|---|
+| **3a. Draw** | "draw a shape", "draw a big red star in the top left", "draw an arrow pointing right", "draw a circle outline" | built |
+| **3b. Write** | "write hello world", "add a caption that says my first photo" | built |
+| **3c. Edit what is there** | "make it blue / bigger / half the size", "move it left", "move it up 50 pixels", "put it in the bottom right", "center it", "duplicate it", "delete the arrow" | built |
+| 3d. Adjust | "brighter", "more contrast", "black and white" | next: the Adjustments sliders are drafts private to their panel, so the panel has to publish them first |
+| 3e. Layers | "add a layer", "hide this layer", "delete this layer" | next: the actions exist (`useLayers`), voice needs them on the same bridge |
+| 3f. Crop, resize, export settings | "crop to a square", "resize to 1920 wide", "export as WebP" | after 3d: each needs its panel's draft published, and numbers past 1000 |
+| 3g. More for shapes | "rotate it 45 degrees", "bring it to the front", "give it a blue outline", "select the circle", "connect the circle to the square" | after 3c has been used for real |
+| 3h. Two commands in one breath | "draw a circle and make it red" | owner's call: Day 1 and 2 refuse chains on purpose |
+
+#### How it runs
+
+| Piece | Where |
+|---|---|
+| The grammar: one phrase to one `CanvasCommand` | `features/voice/voiceCanvas.ts` |
+| The command's shape, sizes and places (pure) | `lib/canvasCommands.ts` |
+| Running it on the engine | `app/session/useCanvasCommands.ts`, mounted by `AnnotationSelectionLayer`, published on the palette bridge as `canvas` |
+
+- It ends in the engine calls the pointer ends in, so each edit is **one undo
+  step** and a circle drawn by voice is an ordinary shape: click it to edit it.
+- New things take the Shapes or Text panel's current style. A color, size,
+  place or "outline" that was said wins.
+- **"It"** is the selected object, or the last one drawn or clicked. What a
+  command makes or changes is selected, so "draw a circle", "make it blue",
+  "move it left" works as three presses.
+- **"The circle"** is the selected circle, or the only one on the layer. With
+  two and none selected it asks you to click one, and changes nothing.
+- The bubble waits for the engine and says what happened, or why nothing did.
+- A canvas phrase always waits for the 1.2 s pause, so "draw a circle ... in
+  the top left" is heard whole.
+
+"Make it bigger" and "make that bigger" were on Day 2's must-run-nothing list
+because no road existed. They now resize the selected object; with nothing
+selected they say so.
+
+Deleting by voice does not ask first: it is one normal undo step, which is
+ADR-115's line for what counts as destructive.
+
+**For Chris:** ADR-115 §4 says voice runs "only the palette". Drawing and
+editing go past that, still with fixed rules and no guess. If you keep Day 3,
+that sentence needs an amendment.
+
+Tests: `voiceCanvas.test.ts` (grammar, and that every label reads back as the
+same command), `voiceCanvasRun.test.tsx`, `useCanvasCommands.test.ts`, and
+`e2e/voice-canvas.spec.ts` on the real engine. The recognizer is a stub there,
+so a real microphone is still a hand check: draw, write, "make it bigger",
+"move it left", undo.
 
 ## Check it by hand in real Chrome (10 minutes)
 

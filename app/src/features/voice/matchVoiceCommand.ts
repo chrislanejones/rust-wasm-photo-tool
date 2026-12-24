@@ -5,6 +5,8 @@
 //
 // IN ORDER:
 //   0. A number command ("brush size 20", voiceNumbers.ts), by pattern only.
+//      Then a brush color, then a canvas edit ("draw a red circle", "make it
+//      bigger", voiceCanvas.ts): a small grammar, every word known or no match.
 //   1. VOICE_PHRASES — the fixed starter set (undo, zoom in, gallery, …), with
 //      a few spoken alternatives each. Some of these have no palette entry
 //      (zoom) or mean "show" where the palette means "toggle" (the panels).
@@ -31,6 +33,7 @@
 import { normalizeTranscript } from "./normalizeTranscript";
 import { matchVoiceNumber, type VoiceNumberMatch } from "./voiceNumbers";
 import { matchVoiceColor, type VoiceColorMatch } from "./voiceColors";
+import { CANVAS_VOCABULARY, matchVoiceCanvas, matchVoiceWrite, type VoiceCanvasMatch } from "./voiceCanvas";
 
 export { normalizeTranscript };
 
@@ -119,6 +122,10 @@ function isNegated(text: string): boolean {
   return words.some((w, i) => NEGATIONS.has(w) || NEGATIONS.has(`${w} ${words[i + 1] ?? ""}`));
 }
 
+/** Negated, unless the "don't" is inside words to write down: "write don't
+ *  panic" is a caption. "don't write …" still starts with the refusal. */
+const refused = (text: string) => isNegated(text) && !matchVoiceWrite(text);
+
 const withLeads = (names: string[]) =>
   names.flatMap((n) => [n, ...LEAD_VERBS.map((v) => `${v} ${n}`)]);
 
@@ -202,7 +209,8 @@ export type VoiceMatch =
   | { kind: "action"; action: VoiceAction; label: string }
   | { kind: "palette"; id: string; label: string; disabled: boolean }
   | VoiceNumberMatch
-  | VoiceColorMatch;
+  | VoiceColorMatch
+  | VoiceCanvasMatch;
 
 const PHRASE_INDEX: Map<string, VoiceAction> = (() => {
   const m = new Map<string, VoiceAction>();
@@ -271,12 +279,14 @@ function paletteNames(c: VoicePaletteEntry): string[] {
 
 function matchOne(text: string, palette: readonly VoicePaletteEntry[]): VoiceMatch | null {
   const s = normalizeTranscript(text);
-  if (!s || isNegated(text)) return null;
+  if (!s || refused(text)) return null;
 
   const number = matchVoiceNumber(text);
   if (number) return number;
   const color = matchVoiceColor(text);
   if (color) return color;
+  const canvas = matchVoiceCanvas(text);
+  if (canvas) return canvas;
 
   for (const cand of variants(s)) {
     const action = PHRASE_INDEX.get(cand);
@@ -310,7 +320,13 @@ const matchKey = (m: VoiceMatch) =>
       ? `p:${m.id}`
       : m.kind === "color"
         ? `c:${m.tool}:${m.hex}`
-        : `n:${m.command}:${m.tool ?? ""}:${m.value}`;
+        : m.kind === "canvas"
+          ? // Guesses that differ only in the words to write are one command:
+            // the best guess is written, and it can be fixed or undone.
+            m.command.do === "write"
+            ? "w"
+            : `v:${m.label}`
+          : `n:${m.command}:${m.tool ?? ""}:${m.value}`;
 
 /** Every distinct command the alternatives name, best-ranked first. */
 function distinctMatches(list: readonly string[], palette: readonly VoicePaletteEntry[]): VoiceMatch[] {
@@ -351,7 +367,7 @@ export function resolveVoicePhrase(
   alternatives: readonly string[],
   palette: readonly VoicePaletteEntry[] = [],
 ): VoiceResolution {
-  if (alternatives.some((a) => isNegated(a))) return { kind: "negated" };
+  if (alternatives.some(refused)) return { kind: "negated" };
   const all = distinctMatches(alternatives, palette);
   if (all.length === 1) return { kind: "match", match: all[0]! };
   if (all.length > 1) return { kind: "choose", options: all.slice(0, 3).map((m) => m.label) };
@@ -416,7 +432,7 @@ export function suggestVoiceCommands(
  */
 export function voiceVocabulary(palette: readonly VoicePaletteEntry[] = [], max = 200): string[] {
   const MISHEARD = new Set(["undue", "undo it", "read oh", "redo it", "re do", "zoom inn", "room in", "room out"]);
-  const out = new Set<string>();
+  const out = new Set<string>(CANVAS_VOCABULARY);
   for (const phrases of Object.values(VOICE_PHRASES)) for (const p of phrases) if (!MISHEARD.has(p)) out.add(p);
   for (const c of palette) {
     const name = normalizeTranscript((c.label.split("›").pop() ?? c.label).replace(/…/g, ""));

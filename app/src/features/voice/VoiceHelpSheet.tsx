@@ -14,6 +14,7 @@ import { shortcutLabel } from "@/lib/platform";
 import { VOICE_ACTION_LABEL, VOICE_HELP_GROUPS, VOICE_PHRASES, type VoiceAction } from "./matchVoiceCommand";
 import { NUMBER_PATTERNS } from "./voiceNumbers";
 import { COLOR_EXAMPLE } from "./voiceColors";
+import { CANVAS_PATTERNS } from "./voiceCanvas";
 import { useToolStore } from "@/stores/useToolStore";
 import { setVoiceHelpOpen, useVoiceStore, type VoiceHeard } from "./voiceStore";
 import { focusVoiceButton } from "./MicButton";
@@ -166,6 +167,9 @@ export function VoiceHelpSheet() {
         <DialogBody className="flex min-h-0 flex-col gap-4 overflow-y-auto">
           <Recent />
           <Diagnostics />
+          <Section title="Draw and edit">
+            <Rows rows={CANVAS_PATTERNS} />
+          </Section>
           {groups.map((g) => (
             <Section key={g.id} title={g.id === onNow ? `${g.title} (on now)` : g.title}>
               <Rows rows={groupRows(g.id, g.actions)} />

@@ -19,6 +19,7 @@
 // Nothing here runs while a photo is still opening (`isPhotoSwitching`, the
 // guard Alt+F already has), and nothing reports a change it did not make.
 import { usePaletteActionsStore } from "@/features/commandPalette";
+import { navigateTo } from "@/features/routing";
 import { PAINT_LIMITS } from "@/features/tools/settings/paintLimits";
 import { isPhotoSwitching } from "@/hooks/usePhotoSwitching";
 import { withAlpha } from "@/lib/colors";
@@ -27,11 +28,32 @@ import { useTextBoxStore } from "@/stores/useTextBoxStore";
 import { useToolStore } from "@/stores/useToolStore";
 import { useViewStore, ZOOM_MAX_PERCENT, ZOOM_MIN_PERCENT } from "@/stores/useViewStore";
 import type { VoiceAction } from "./matchVoiceCommand";
+import type { VoiceCanvasMatch } from "./voiceCanvas";
 import type { VoiceColorMatch } from "./voiceColors";
 import type { VoiceNumberMatch, VoiceToolTarget } from "./voiceNumbers";
 
 /** What running a match came to: the label the bubble shows, or why not. */
 export type RunResult = { label: string } | { error: string };
+
+/** A canvas edit: opens the tool its result belongs to, so a click on the new
+ *  shape or text edits it, then waits for the engine's answer. */
+export async function runCanvas(m: VoiceCanvasMatch, ctx: RunContext): Promise<RunResult> {
+  const run = usePaletteActionsStore.getState().canvas;
+  const { activeTool, maskEditing } = useToolStore.getState();
+  // Batch ("emoji") edits every photo at once and shows no single canvas.
+  if (activeTool === "emoji") return { error: "Voice draws on one photo — leave Batch first" };
+  if (maskEditing) return { error: "Finish painting the layer mask first" };
+  if (!run || !photoReady(ctx)) return { error: `${m.label} isn't available right now` };
+  const tool = m.command.do === "draw" ? "shapes" : m.command.do === "write" ? "text" : null;
+  if (tool && activeTool !== tool) navigateTo({ kind: "tool", group: "create", subTool: tool });
+  try {
+    const why = await run(m.command);
+    return why === null ? { label: m.label } : { error: why };
+  } catch (e) {
+    console.warn("[voice] canvas command failed", e);
+    return { error: `${m.label} didn't work — try again` };
+  }
+}
 
 type PaletteActions = ReturnType<typeof usePaletteActionsStore.getState>["actions"];
 
