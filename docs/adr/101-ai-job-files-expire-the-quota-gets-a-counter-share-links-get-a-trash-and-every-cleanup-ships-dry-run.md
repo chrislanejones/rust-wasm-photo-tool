@@ -45,6 +45,12 @@ reads `storedBytes()`. Migrate (this night, code only): internal
 it attended on dev, then prod. Narrow (later PR): the quota reads the counter,
 and a check compares the two.
 
+> **2026-12-23:** the quota reads the counter as of `fix/quota-reads-counter`, before the backfill.
+> An account with no counter is summed as before, and one too big to sum (more
+> than 2,000 rows in a table) is refused: it fails closed where no counter
+> exists. The recount check is still the backfill's dry run. This ADR stays
+> Draft (audit group 4).
+
 **3. The trash holds share links only (PR 3).** `shares` gains an optional
 `deletedAt`. A NEW `shares.moveToTrash` sets it, and `shares.remove` stays
 immediate. Trashed links stop serving (public `get` returns `null`, exactly like a deleted link) and
