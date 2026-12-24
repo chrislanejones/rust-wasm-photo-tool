@@ -2,7 +2,7 @@
 // chosen corner/center with a chosen size + opacity. The active photo's stamp
 // goes through the live WASM tool so it gets a normal undo entry; all other
 // photos are persisted to IDB irreversibly.
-import { batchOutcome } from "@/lib/batchOutcome";
+import { batchFailed, batchOutcome } from "@/lib/batchOutcome";
 import { StripInfoBatchPanel } from "./StripInfoBatchPanel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ImagePlus, X } from "lucide-react";
@@ -519,12 +519,12 @@ function BatchToolPanel({
       }
 
       setAppliedCount(succeeded);
-      const outcome = batchOutcome("Logo applied to", succeeded, photos.length);
+      const outcome = batchOutcome("logo", succeeded, photos.length);
       (outcome.ok ? toast.success : toast.warning)(outcome.text);
     } catch (err) {
       console.error("Bulk-logo: fatal error", err);
       setErrorMsg("Something went wrong.");
-      toast.error("Couldn't apply the logo.");
+      toast.error(batchFailed("logo"));
     } finally {
       setRunning(false);
     }

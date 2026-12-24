@@ -8,6 +8,7 @@ import { api } from "../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { Toaster, toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
 
 const horseLogo = "/Image-Horse-Logo.svg";
@@ -155,7 +156,7 @@ function ShareReady({ share, editorUrl, loadingShown = false }: { share: ShareDa
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      toast.success("Link copied to clipboard");
+      toast.success(t("toast.link.shareCopied"));
     } catch {
       toast.info(window.location.href);
     }

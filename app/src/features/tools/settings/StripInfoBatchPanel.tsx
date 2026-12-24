@@ -17,6 +17,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { ControlRow } from "@/components/ui/control-row";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { getOriginal, putOriginal } from "@/lib/dexie/originalsAdapter";
 import { deleteReplacedOriginal } from "@/lib/originalRefs";
 import { collectExtraRoots } from "@/lib/extraRoots";
@@ -102,8 +103,8 @@ export function StripInfoBatchPanel({ photos, activePhotoId, setPhotos }: Props)
       const failed = out.filter((r) => r.status === "failed").length;
       (failed > 0 ? toast.warning : toast.success)(
         failed > 0
-          ? `Camera info removed from ${stripped} — ${failed} couldn't be read`
-          : `Camera info removed from ${stripped} photo${stripped === 1 ? "" : "s"}`,
+          ? t("toast.batch.strippedSome", { done: stripped, count: failed })
+          : t("toast.batch.stripped", { count: stripped }),
       );
     } finally {
       runningRef.current = false;

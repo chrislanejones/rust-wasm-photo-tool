@@ -24,7 +24,7 @@ import { makeWorkingCopy, makeThumbnail, makeThumbnailFromPixels } from "@/lib/w
 import { measureTextAwaited } from "@/lib/engine/textMetricsCache";
 import { ensureEngineFonts, faceCss } from "@/lib/engineFonts";
 import { textColorAlphaEngineArg } from "@/lib/textOverlaySettings";
-import { batchOutcome } from "@/lib/batchOutcome";
+import { batchFailed, batchOutcome } from "@/lib/batchOutcome";
 import { useEngineFaces } from "@/hooks/useEngineFaces";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
@@ -397,12 +397,12 @@ export function TextBatchPanel({
       }
 
       setAppliedCount(succeeded);
-      const outcome = batchOutcome("Text applied to", succeeded, photos.length);
+      const outcome = batchOutcome("text", succeeded, photos.length);
       (outcome.ok ? toast.success : toast.warning)(outcome.text);
     } catch (err) {
       console.error("Bulk-text: fatal error", err);
       setErrorMsg("Something went wrong.");
-      toast.error("Couldn't apply the text.");
+      toast.error(batchFailed("text"));
     } finally {
       setRunning(false);
     }

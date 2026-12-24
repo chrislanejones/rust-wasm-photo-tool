@@ -12,6 +12,7 @@ import { ExternalLink, FileUp, Link2, Power, Puzzle, Trash2 } from "lucide-react
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PaneHeading } from "@/components/ui/pane-heading";
+import { RichText } from "@/components/ui/rich-text";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
 import { FIELD_TEXT } from "@/lib/styles";
@@ -26,15 +27,19 @@ import {
 } from "@/lib/plugins";
 import { useInstalledPlugins, usePluginOn, usePluginsAllowed } from "@/hooks/usePlugins";
 import { MB } from "@/lib/format";
+import { useT } from "@/lib/i18n";
 
 /** 4 MB, decimal like the message that names it (#204). */
 const MAX_FILE_BYTES = 4 * MB;
 
 function PluginRow({ plugin, allowed }: { plugin: InstalledPlugin; allowed: boolean }) {
+  const t = useT();
   const on = usePluginOn(plugin.id);
   const [removing, setRemoving] = useState(false);
   const headingId = useId();
-  const adds = plugin.formats.map((f) => `Import and export ${f.extension}`).join(" · ");
+  const adds = plugin.formats
+    .map((f) => t("account.plugins.row.format", { extension: f.extension }))
+    .join(" · ");
   // The old PSD plugin: PSD is built in now, so this plugin adds nothing.
   const retired = retiredPluginNote(plugin);
 
@@ -42,9 +47,9 @@ function PluginRow({ plugin, allowed }: { plugin: InstalledPlugin; allowed: bool
     setRemoving(true);
     try {
       await removePlugin(plugin.id);
-      toast.success(`Removed ${plugin.name}`);
+      toast.success(t("account.plugins.row.removed", { name: plugin.name }));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't remove that plugin.");
+      toast.error(err instanceof Error ? err.message : t("account.plugins.row.removeFailed"));
     } finally {
       setRemoving(false);
     }
@@ -66,15 +71,15 @@ function PluginRow({ plugin, allowed }: { plugin: InstalledPlugin; allowed: bool
         {plugin.blurb}
       </PaneHeading>
       <p className="pl-1 text-2xs text-text-muted">
-        Adds: {adds}
+        {t("account.plugins.row.adds", { formats: adds })}
         {" · "}
         {plugin.sourceUrl ? (
-          <>
-            added from{" "}
-            <span className="font-mono break-all">{plugin.sourceUrl}</span>
-          </>
+          <RichText
+            text={t("account.plugins.row.fromLink", { url: plugin.sourceUrl })}
+            tags={{ url: (url) => <span className="font-mono break-all">{url}</span> }}
+          />
         ) : (
-          "added from a file"
+          t("account.plugins.row.fromFile")
         )}
         {plugin.homepage && (
           <>
@@ -85,7 +90,7 @@ function PluginRow({ plugin, allowed }: { plugin: InstalledPlugin; allowed: bool
               rel="noreferrer noopener"
               className="inline-flex items-center gap-0.5 underline"
             >
-              homepage <ExternalLink aria-hidden className="size-3" />
+              {t("account.plugins.row.homepage")} <ExternalLink aria-hidden className="size-3" />
             </a>
           </>
         )}
@@ -103,7 +108,7 @@ function PluginRow({ plugin, allowed }: { plugin: InstalledPlugin; allowed: bool
           {
             key: "on",
             icon: Puzzle,
-            label: "On",
+            label: t("account.switch.on"),
             active: on,
             disabled: !allowed,
             onToggle: () => setPluginOn(plugin.id, true),
@@ -111,41 +116,42 @@ function PluginRow({ plugin, allowed }: { plugin: InstalledPlugin; allowed: bool
           {
             key: "off",
             icon: Puzzle,
-            label: "Off",
+            label: t("account.switch.off"),
             active: !on,
             disabled: !allowed,
             onToggle: () => setPluginOn(plugin.id, false),
           },
         ]}
       />
-      <Button onClick={() => void remove()} disabled={removing} aria-label={`Remove ${plugin.name}`}>
+      <Button onClick={() => void remove()} disabled={removing} aria-label={t("account.plugins.row.removeNamed", { name: plugin.name })}>
         {removing ? <Spinner size={16} /> : <Trash2 aria-hidden />}
-        Remove
+        {t("account.plugins.row.remove")}
       </Button>
     </section>
   );
 }
 
 function AddPlugin() {
+  const t = useT();
   const fileRef = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState<"file" | "url" | null>(null);
   const urlId = useId();
 
   const report = (added: InstalledPlugin) => {
-    const adds = added.formats.map((f) => f.extension).join(", ");
-    toast.success(`Added ${added.name} v${added.version}`, {
-      description: `It adds ${adds}. Turn on Allow plugins above if it is off.`,
+    const formats = added.formats.map((f) => f.extension).join(", ");
+    toast.success(t("account.plugins.add.done", { name: added.name, version: added.version }), {
+      description: t("account.plugins.add.doneBody", { formats }),
     });
   };
 
   const fromFile = async (file: File) => {
     setBusy("file");
     try {
-      if (file.size > MAX_FILE_BYTES) throw new Error("That file is too large to be a plugin (over 4 MB).");
+      if (file.size > MAX_FILE_BYTES) throw new Error(t("account.plugins.add.tooLarge"));
       report(await addPlugin(await file.text(), null));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't add that plugin.");
+      toast.error(err instanceof Error ? err.message : t("account.plugins.add.failed"));
     } finally {
       setBusy(null);
     }
@@ -159,7 +165,7 @@ function AddPlugin() {
       report(await addPluginFromUrl(input));
       setUrl("");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't add that plugin.");
+      toast.error(err instanceof Error ? err.message : t("account.plugins.add.failed"));
     } finally {
       setBusy(null);
     }
@@ -167,12 +173,7 @@ function AddPlugin() {
 
   return (
     <section className="space-y-3 rounded-lg border border-border bg-bg-elevated p-3">
-      <PaneHeading title="Add a plugin">
-        A plugin is one JavaScript file from its own project — the Photoshop PSD
-        plugin, for one. Download the file from that project and add it here, or
-        paste the link to it. It is kept in this browser and runs with the same
-        access as the app, so add only plugins you trust.
-      </PaneHeading>
+      <PaneHeading title={t("account.plugins.add.title")}>{t("account.plugins.add.body")}</PaneHeading>
       <Button
         size="large"
         className="w-full"
@@ -180,14 +181,14 @@ function AddPlugin() {
         onClick={() => fileRef.current?.click()}
       >
         {busy === "file" ? <Spinner size={16} /> : <FileUp aria-hidden />}
-        {busy === "file" ? "Adding…" : "Add from file"}
+        {t(busy === "file" ? "account.plugins.add.adding" : "account.plugins.add.file")}
       </Button>
       <input
         ref={fileRef}
         type="file"
         accept=".js,.mjs,text/javascript,application/javascript"
         className="hidden"
-        aria-label="Plugin file"
+        aria-label={t("account.plugins.add.fileInput")}
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = ""; // allow re-selecting the same file next time
@@ -196,7 +197,7 @@ function AddPlugin() {
       />
       <div className="space-y-2">
         <label htmlFor={urlId} className="text-xs font-semibold text-text-muted">
-          Or add from a link
+          {t("account.plugins.add.linkLabel")}
         </label>
         <div className="flex items-center gap-2">
           <input
@@ -219,7 +220,7 @@ function AddPlugin() {
           />
           <Button onClick={() => void fromUrl()} disabled={busy !== null || !url.trim()}>
             {busy === "url" ? <Spinner size={16} /> : <Link2 aria-hidden />}
-            Add from link
+            {t("account.plugins.add.link")}
           </Button>
         </div>
       </div>
@@ -228,22 +229,17 @@ function AddPlugin() {
 }
 
 export function PluginsPane() {
+  const t = useT();
   const allowed = usePluginsAllowed();
   const installed = useInstalledPlugins();
   const masterId = useId();
   return (
     <div className="space-y-4">
-      <PaneHeading title="Plugins">
-        Extra features that come from outside Image Horse and stay off until you
-        turn them on. A plugin is kept on this device only, is never sent
-        anywhere, and is never fetched unless you add it. Your pixels still never
-        leave the browser.
-      </PaneHeading>
+      <PaneHeading title={t("account.plugins.title")}>{t("account.plugins.body")}</PaneHeading>
 
       <section className="space-y-2 rounded-lg border border-border bg-bg-elevated p-3">
-        <PaneHeading id={masterId} title="Allow plugins">
-          The master switch. While it is off, no plugin is active whatever its own
-          switch says, and nothing a plugin adds shows up anywhere.
+        <PaneHeading id={masterId} title={t("account.plugins.allow.title")}>
+          {t("account.plugins.allow.body")}
         </PaneHeading>
         <ToggleButtonGroup
           fill
@@ -253,14 +249,14 @@ export function PluginsPane() {
             {
               key: "on",
               icon: Power,
-              label: "On",
+              label: t("account.switch.on"),
               active: allowed,
               onToggle: () => setPluginsAllowed(true),
             },
             {
               key: "off",
               icon: Power,
-              label: "Off",
+              label: t("account.switch.off"),
               active: !allowed,
               onToggle: () => setPluginsAllowed(false),
             },
@@ -270,12 +266,14 @@ export function PluginsPane() {
 
       <AddPlugin />
 
-      <PaneHeading title="Your plugins" className="pt-2">
-        {installed.length === 0
-          ? "Nothing added yet. A plugin you add appears here with its own switch."
-          : allowed
-            ? "A format plugin adds its file type to the Download dialog and to Settings → Import / Export."
-            : "Turn on Allow plugins above to use any of these."}
+      <PaneHeading title={t("account.plugins.yours.title")} className="pt-2">
+        {t(
+          installed.length === 0
+            ? "account.plugins.yours.empty"
+            : allowed
+              ? "account.plugins.yours.allowed"
+              : "account.plugins.yours.blocked",
+        )}
       </PaneHeading>
 
       {installed.map((p) => (
@@ -283,9 +281,7 @@ export function PluginsPane() {
       ))}
 
       <p className="text-2xs leading-relaxed text-text-muted">
-        Removing a plugin deletes its file from this browser. Adding a newer
-        file with the same plugin id replaces the old one. See docs/08-Plugins.md
-        for how a plugin is written.
+        {t("account.plugins.note")}
       </p>
     </div>
   );

@@ -9,6 +9,7 @@ import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useViewStore, ZOOM_MAX_PERCENT, ZOOM_MIN_PERCENT } from "@/stores/useViewStore";
 import { useToolStore } from "@/stores/useToolStore";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { dropSuperseded, isSuperseded } from "@/lib/engine/superseded";
 import { getOriginal } from "@/lib/dexie/originalsAdapter";
 import { readExifTiff } from "@/lib/exif";
@@ -100,7 +101,7 @@ export function useCanvasActions({
   const handleCopyToClipboard = useCallback(async () => {
     const tool = stamp.toolRef.current;
     if (!tool) {
-      toast.error("No image to copy");
+      toast.error(t("toast.copy.noImage"));
       return;
     }
     try {
@@ -205,11 +206,11 @@ export function useCanvasActions({
       await navigator.clipboard.write([
         new ClipboardItem({ "image/png": blob }),
       ]);
-      toast.success("Copied to clipboard");
+      toast.success(t("toast.copy.done"));
     } catch (err) {
       console.error("Copy to clipboard failed:", err);
-      const msg = err instanceof Error ? err.message : "Unknown error";
-      toast.error(`Couldn't copy to clipboard: ${msg}`);
+      const msg = err instanceof Error ? err.message : t("toast.unknownError");
+      toast.error(t("toast.copy.failed", { reason: msg }));
     }
   }, [stamp, exportCanvasBackground, canvasBgTransparent]);
 
@@ -320,8 +321,8 @@ export function useCanvasActions({
       } catch (err) {
         if (isSuperseded(err)) return;
         console.error("Download failed", err);
-        toast.error("Couldn't download the image.", {
-          action: { label: "Try again", onClick: () => void exportAsInner(stem, recipe).catch(dropSuperseded) },
+        toast.error(t("toast.download.failed"), {
+          action: { label: t("toast.tryAgain"), onClick: () => void exportAsInner(stem, recipe).catch(dropSuperseded) },
         });
       }
     },

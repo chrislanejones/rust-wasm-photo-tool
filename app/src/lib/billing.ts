@@ -1,3 +1,5 @@
+import { settings } from "../../../shared/i18n/editor/en-US/settings";
+
 // Paid signup — OFF. Chris, 09-27-2026: "that stripe area is not ready
 // disable for now."
 //
@@ -26,4 +28,4 @@ export const PAID_SIGNUP_ENABLED = false;
 
 /** What the Pro card says while signup is off. One sentence, no apology, and
  *  no date we would then have to keep. */
-export const PAID_SIGNUP_OFF_NOTE = "Pro isn't open for signups yet.";
+export const PAID_SIGNUP_OFF_NOTE = settings["settings.billing.signupOff"];

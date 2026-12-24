@@ -9,6 +9,7 @@ import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { SectionHeader } from "@/components/ui/section-header";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { expandNameTokens, extOf, NAME_TOKENS, patternNeedsNameFacts } from "@/lib/nameTokens";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import { usePhotoNameFacts } from "./usePhotoNameFacts";
@@ -78,9 +79,7 @@ export function RenameBatchPanel({
     // By id, not index: `photos` may be one group, not the whole gallery.
     const next = new Map(photos.map((p, i) => [p.id, computeName(p, i)]));
     setPhotos((prev) => prev.map((p) => (next.has(p.id) ? { ...p, name: next.get(p.id)! } : p)));
-    toast.success(
-      `Renamed ${photos.length} image${photos.length !== 1 ? "s" : ""}`,
-    );
+    toast.success(t("toast.batch.renamed", { count: photos.length }));
   };
 
   // A fragment in ToolModeToggle's compact ToolPanel (12px between parts).

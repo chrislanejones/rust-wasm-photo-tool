@@ -10,6 +10,7 @@ import type { ComponentType, SVGProps } from "react";
 import { Check, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { HOVER_RING } from "@/lib/styles";
+import { t as tNow, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 interface BadgeOption<K extends string> {
@@ -53,6 +54,7 @@ export function BadgeField<K extends string>({
   emptyHint,
   ...aria
 }: BadgeFieldProps<K>) {
+  const t = useT();
   const helpId = React.useId();
   const fullId = React.useId();
   const rootRef = React.useRef<HTMLDivElement>(null);
@@ -86,7 +88,7 @@ export function BadgeField<K extends string>({
     const i = Math.max(0, Math.min(at, next.length));
     next.splice(i, 0, key);
     if (next.join() === value.join()) return;
-    setSaid(`${labelOf(key)}, ${i + 1} of ${next.length}`);
+    setSaid(tNow("badgeField.said.placed", { label: labelOf(key), place: i + 1, total: next.length }));
     onChange(next);
   };
 
@@ -96,7 +98,7 @@ export function BadgeField<K extends string>({
     const next = value.filter((k) => k !== key);
     const neighbor = next[i] ?? next[i - 1];
     if (refocus) pendingFocus.current = neighbor ? `field-${neighbor}` : `tray-${key}`;
-    setSaid(`${labelOf(key)} removed`);
+    setSaid(tNow("badgeField.said.removed", { label: labelOf(key) }));
     onChange(next);
   };
 
@@ -175,7 +177,7 @@ export function BadgeField<K extends string>({
 
   return (
     <div ref={rootRef} className="space-y-2">
-      <div ref={trayRef} role="group" aria-label="Available" className="flex flex-wrap gap-2 py-1">
+      <div ref={trayRef} role="group" aria-label={t("badgeField.available")} className="flex flex-wrap gap-2 py-1">
         {options.map(({ key, label, icon: Icon }) => {
           const used = value.includes(key);
           const off = used || full;
@@ -190,7 +192,7 @@ export function BadgeField<K extends string>({
                 type="button"
                 data-badge={`tray-${key}`}
                 aria-disabled={off || undefined}
-                aria-label={used ? `${label}, already added` : `Add ${label}`}
+                aria-label={t(used ? "badgeField.added" : "badgeField.add", { label })}
                 aria-describedby={full && !used ? fullId : undefined}
                 className={cn(HANDLE, "px-2", off && "cursor-default active:cursor-default")}
                 onClick={(e) => {
@@ -267,8 +269,8 @@ export function BadgeField<K extends string>({
                 </button>
                 <button
                   type="button"
-                  aria-label={`Remove ${label}`}
-                  title={`Remove ${label}`}
+                  aria-label={t("badgeField.remove", { label })}
+                  title={t("badgeField.remove", { label })}
                   className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted hover:text-text-primary"
                   onClick={() => remove(key, true)}
                 >
@@ -281,8 +283,8 @@ export function BadgeField<K extends string>({
       </ol>
 
       <p id={helpId} className="text-2xs text-text-muted">
-        Drag to reorder, or use the arrow keys. The first one is on top.
-        {full && <span id={fullId}>{` ${max} is the most: remove one to add another.`}</span>}
+        {t("badgeField.help")}
+        {full && <span id={fullId}>{" "}{t("badgeField.full", { max })}</span>}
       </p>
       <span role="status" className="sr-only">{said}</span>
     </div>

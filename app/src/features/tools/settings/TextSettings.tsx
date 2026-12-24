@@ -27,6 +27,7 @@ import { ErrorNote } from "@/components/ui/status-note";
 import { Button } from "@/components/ui/button";
 import { ActionTile } from "@/components/ui/action-tile";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { ControlRow } from "@/components/ui/control-row";
 import { ToolPanel } from "@/components/ui/tool-panel";
 import { StampsSettings } from "./StampsSettings";
@@ -189,18 +190,18 @@ export function TextSettings({
   const onExtractText = () => {
     if (!aiEnabled) {
       toast.info(
-        tierPending ? "Checking your plan. Try again in a moment." : "OCR needs sign-in and a Paid plan.",
+        tierPending ? t("toast.checkingPlan") : t("toast.ocr.needsPaid"),
       );
       return;
     }
     if (!onlineFeaturesEnabled) {
-      toast.info("Online features are off. Turn them on in Settings to send the image to the OCR server.");
+      toast.info(t("toast.ocr.onlineOff"));
       return;
     }
     // The engine ref is set once createLiveEngine resolves; a press before
     // then says so rather than nothing (CodeRabbit, #548).
     if (!stampToolRef.current) {
-      toast.info("The editor is still loading. Try again in a moment.");
+      toast.info(t("toast.ocr.editorLoading"));
       return;
     }
     if (!canRunOcr) return;

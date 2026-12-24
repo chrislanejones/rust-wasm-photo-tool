@@ -23,6 +23,7 @@ import {
   type SelectionCombineMode,
 } from "@/lib/selectionBool";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { toCoverage } from "@/lib/selectionCoverage";
 import { createLiveRetune } from "@/lib/liveRetune";
 import { CLEAN_UP, isNoopRefine, refineArgs, type RefineSettings } from "@/lib/selectionRefine";
@@ -189,9 +190,9 @@ export function useSelectionActions(
       onError: () => {
         if (!selectionSessionReady()) return;
         const revision = useGalleryStore.getState().documentRevision;
-        toast.error("Couldn't preview refinement. Showing the previous selection boundary.", {
+        toast.error(t("toast.selection.previewFailed"), {
           id: "selection-refine-error", duration: Infinity,
-          action: { label: "Try again", onClick: () => {
+          action: { label: t("toast.tryAgain"), onClick: () => {
             if (selectionSessionReady() && revision === useGalleryStore.getState().documentRevision) refinePreview.current.schedule(useToolStore.getState().selectionRefine);
           } },
         });
@@ -241,7 +242,7 @@ export function useSelectionActions(
         } catch {
           if (!isPhotoSwitching() && revision === useGalleryStore.getState().documentRevision) {
             useToolStore.getState().setSelectionMask(null);
-            toast.error("Couldn't restore the selection preview. Select a region again to continue.", { id: "selection-refine-error", duration: Infinity });
+            toast.error(t("toast.selection.restoreFailed"), { id: "selection-refine-error", duration: Infinity });
           }
         }
       })();
@@ -295,7 +296,7 @@ export function useSelectionActions(
         toast.dismiss("selection-refine-error");
       } catch {
         if (!isPhotoSwitching() && revision === useGalleryStore.getState().documentRevision) {
-          toast.error("Couldn't apply refinement. Try again.", { id: "selection-refine-error", duration: Infinity });
+          toast.error(t("toast.selection.refineFailed"), { id: "selection-refine-error", duration: Infinity });
         }
       } finally {
         refineApplying.current = false;
@@ -520,9 +521,7 @@ export function useSelectionActions(
       if (await tool.selection_to_new_layer(cut)) {
         stamp.flushToCanvas();
         stamp.syncState();
-        toast.success(
-          cut ? "Selection cut to a new layer" : "Selection copied to a new layer",
-        );
+        toast.success(cut ? t("toast.selection.cut") : t("toast.selection.copied"));
       }
       setSelectionMask(null);
     },

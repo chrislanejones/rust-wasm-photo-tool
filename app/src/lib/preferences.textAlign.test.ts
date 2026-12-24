@@ -16,7 +16,7 @@ describe("the Text in Box preference", () => {
 
   it("keeps its place: after exportRecipes, before what came later, so no other field's position moves", () => {
     const keys = Object.keys(JSON.parse(serializePreferences(DEFAULT_PREFERENCES)));
-    expect(keys.slice(-3)).toEqual(["exportRecipes", "textAlign", "reviewSections"]);
+    expect(keys.slice(-4)).toEqual(["exportRecipes", "textAlign", "reviewSections", "language"]);
   });
 
   it("reads anything off the grid (and #462's old left/right) as top-left", () => {

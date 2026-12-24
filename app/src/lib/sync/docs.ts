@@ -58,7 +58,9 @@ import { defineSyncedDoc, type SyncedDoc } from "./syncedDoc";
 // gate, because preferences.ts reads localStorage synchronously at import, so
 // `defineSyncedDoc` records the value the moment it is defined.
 
-/** Format 4 (12-23-2026): format 3 + `reviewSections`, what Review opens with
+/** Format 5 (12-23-2026): format 4 + `language` (ADR-125), bumped for the same
+ *  reason as format 2.
+ *  Format 4 (12-23-2026): format 3 + `reviewSections`, what Review opens with
  *  (ADR-124), bumped for the same reason as format 2.
  *  Format 3 (11-10-2026): format 2 + `textAlign`, the Text in Box cell (ADR-104),
  *  bumped for the same reason as format 2.
@@ -68,7 +70,7 @@ import { defineSyncedDoc, type SyncedDoc } from "./syncedDoc";
  *  bump is what keeps a second device on an old build from erasing them.
  *  Format 1: the field list of `serializePreferences`. The legacy
  *  `users.settings` blob is treated as format 0. */
-const PREFS_FORMAT = 4;
+const PREFS_FORMAT = 5;
 
 const prefsDoc = defineSyncedDoc({
   key: "prefs",

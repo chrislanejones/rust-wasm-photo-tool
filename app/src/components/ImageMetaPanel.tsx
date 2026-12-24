@@ -20,6 +20,7 @@ import { parseExifFromImage, type ExifSummary } from "@/lib/exif";
 import { Button } from "@/components/ui/button";
 import { SkeletonText } from "@/components/ui/skeleton";
 import { useDelayedFlag } from "@/hooks/usePhotoSwitching";
+import { useT } from "@/lib/i18n";
 
 /** Everything the image-meta tab needs about the currently selected photo.
  *  Assembled by AppShell, which is the only place that knows both the gallery
@@ -66,12 +67,13 @@ function Row({
 }
 
 function CopyButton({ value }: { value: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   return (
     <Button
       size="xs"
       variant="ghost"
-      aria-label="Copy"
+      aria-label={t("account.image.copy")}
       onClick={() => {
         navigator.clipboard?.writeText(value).then(
           () => {
@@ -81,7 +83,7 @@ function CopyButton({ value }: { value: string }) {
           () => {},
         );
       }}
-      title="Copy"
+      title={t("account.image.copy")}
     >
       {copied ? (
         <Check className="h-3.5 w-3.5 text-success" />
@@ -110,6 +112,7 @@ function HashBox({
   tone?: "zinc" | "emerald";
   onRefresh?: () => void;
 }) {
+  const t = useT();
   const accent = tone === "emerald" ? "text-success" : "text-warning";
   return (
     <div className="rounded-lg border border-border bg-background/60 p-3">
@@ -129,8 +132,8 @@ function HashBox({
               size="xs"
               variant="ghost"
               onClick={onRefresh}
-              aria-label="Recompute"
-              title="Recompute"
+              aria-label={t("account.image.recompute")}
+              title={t("account.image.recompute")}
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 ${pending ? "spinner-icon" : ""}`}
@@ -145,7 +148,7 @@ function HashBox({
           hash ? accent : "text-text-muted"
         }`}
       >
-        {pending ? "computing…" : (hash ?? "—")}
+        {pending ? t("account.image.computing") : (hash ?? "—")}
       </div>
     </div>
   );
@@ -158,6 +161,7 @@ export function ImageMetaPanel({
   active: boolean;
   meta: ImageMeta;
 }) {
+  const t = useT();
   const [canvasHash, setCanvasHash] = useState<string | null>(null);
   const [canvasBytes, setCanvasBytes] = useState<number | null>(null);
   const [pending, setPending] = useState(false);
@@ -267,15 +271,15 @@ export function ImageMetaPanel({
       {!meta.photoId ? (
         <div className="flex flex-col items-center gap-2 px-4 py-12 text-center text-text-muted">
           <ImageOff className="h-6 w-6" />
-          <span>No image selected.</span>
+          <span>{t("account.image.none")}</span>
         </div>
       ) : (
         <>
           {/* SHA-256 hashes */}
           <HashBox
             icon={Hash}
-            title="Current canvas SHA-256"
-            subtitle="hash of the live pixels — changes with every edit"
+            title={t("account.image.canvasHash.title")}
+            subtitle={t("account.image.canvasHash.body")}
             hash={canvasHash}
             pending={pending}
             tone="emerald"
@@ -283,45 +287,45 @@ export function ImageMetaPanel({
           />
           <HashBox
             icon={Fingerprint}
-            title="Original SHA-256"
-            subtitle="content key of the untouched upload (IndexedDB)"
+            title={t("account.image.originalHash.title")}
+            subtitle={t("account.image.originalHash.body")}
             hash={meta.originalKey ?? null}
             tone="zinc"
           />
 
           {/* Identity */}
           <div className="rounded-lg border border-border bg-background/40 px-3 py-1">
-            <Row label="Name">
+            <Row label={t("account.image.name")}>
               <span className="break-all">{meta.name ?? "—"}</span>
             </Row>
-            <Row label="MIME type">{meta.mimeType ?? "—"}</Row>
-            <Row label="Photo key">
+            <Row label={t("account.image.mimeType")}>{meta.mimeType ?? "—"}</Row>
+            <Row label={t("account.image.photoKey")}>
               <span className="break-all text-text-secondary">{meta.photoId}</span>
             </Row>
           </div>
 
           {/* Dimensions + size */}
           <div className="rounded-lg border border-border bg-background/40 px-3 py-1">
-            <Row label="Original size">
+            <Row label={t("account.image.originalSize")}>
               {meta.origWidth && meta.origHeight
                 ? `${meta.origWidth} × ${meta.origHeight}`
                 : "—"}
             </Row>
-            <Row label="Current size">
+            <Row label={t("account.image.currentSize")}>
               {meta.currentWidth && meta.currentHeight
                 ? `${meta.currentWidth} × ${meta.currentHeight}`
                 : "—"}
             </Row>
-            <Row label="Original bytes">
+            <Row label={t("account.image.originalBytes")}>
               {formatBytes(meta.originalByteSize) ?? "—"}
             </Row>
-            <Row label="Current bytes">
+            <Row label={t("account.image.currentBytes")}>
               {formatBytes(meta.currentByteSize) ?? "—"}
               {savings != null && savings > 0 && (
                 <span className="ml-2 text-success">−{savings}%</span>
               )}
             </Row>
-            <Row label="Canvas PNG bytes">
+            <Row label={t("account.image.canvasBytes")}>
               {canvasBytes != null ? formatBytes(canvasBytes) : "—"}
             </Row>
           </div>
@@ -330,7 +334,7 @@ export function ImageMetaPanel({
           <div className="rounded-lg border border-border bg-background/40 px-3 py-2">
             <div className="mb-1 flex items-center gap-2 text-2xs font-semibold uppercase tracking-wider text-text-secondary">
               <Camera className="h-3.5 w-3.5 text-sky-400" />
-              Capture metadata (EXIF)
+              {t("account.image.exif.title")}
             </div>
             {!exifChecked ? (
               // The space is held from the first frame; the grey only paints
@@ -343,31 +347,29 @@ export function ImageMetaPanel({
               />
             ) : !exif ? (
               <div className="py-2 text-text-muted">
-                No EXIF metadata in the original
                 {meta.mimeType &&
                 meta.mimeType !== "image/jpeg" &&
                 meta.mimeType !== "image/webp" &&
                 meta.mimeType !== "image/png"
-                  ? ` (${meta.mimeType} carries none)`
-                  : ""}
-                .
+                  ? t("account.image.exif.noneInFormat", { mimeType: meta.mimeType })
+                  : t("account.image.exif.none")}
               </div>
             ) : (
               <>
                 {(exif.make || exif.model) && (
-                  <Row label="Camera">
+                  <Row label={t("account.image.exif.camera")}>
                     <span className="break-all">
                       {[exif.make, exif.model].filter(Boolean).join(" ")}
                     </span>
                   </Row>
                 )}
                 {exif.lens && (
-                  <Row label="Lens">
+                  <Row label={t("account.image.exif.lens")}>
                     <span className="break-all">{exif.lens}</span>
                   </Row>
                 )}
                 {exif.dateTaken && (
-                  <Row label="Taken">
+                  <Row label={t("account.image.exif.taken")}>
                     <span className="inline-flex items-center gap-1">
                       <CalendarClock className="h-3 w-3 text-zinc-500" />
                       {exif.dateTaken}
@@ -375,7 +377,7 @@ export function ImageMetaPanel({
                   </Row>
                 )}
                 {(exif.exposure || exif.fNumber || exif.iso || exif.focalLength) && (
-                  <Row label="Exposure">
+                  <Row label={t("account.image.exif.exposure")}>
                     {[
                       exif.exposure,
                       exif.fNumber,
@@ -387,10 +389,10 @@ export function ImageMetaPanel({
                   </Row>
                 )}
                 {exif.orientation != null && (
-                  <Row label="Orientation">{exif.orientation}</Row>
+                  <Row label={t("account.image.exif.orientation")}>{exif.orientation}</Row>
                 )}
                 {exif.software && (
-                  <Row label="Software">
+                  <Row label={t("account.image.exif.software")}>
                     <span className="break-all">{exif.software}</span>
                   </Row>
                 )}
@@ -406,7 +408,7 @@ export function ImageMetaPanel({
                       {exif.gps.lat.toFixed(5)}, {exif.gps.lon.toFixed(5)}
                     </a>
                   ) : (
-                    <span className="text-text-muted">none</span>
+                    <span className="text-text-muted">{t("account.image.exif.noGps")}</span>
                   )}
                 </Row>
               </>
@@ -415,8 +417,7 @@ export function ImageMetaPanel({
               <div className="mt-1.5 flex items-start gap-1.5 text-2xs leading-snug text-warning/80">
                 <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
                 <span>
-                  Location is embedded. Strip it (or just the GPS) on export
-                  via Settings → Security.
+                  {t("account.image.exif.gpsWarning")}
                 </span>
               </div>
             )}
@@ -424,13 +425,13 @@ export function ImageMetaPanel({
 
           {/* Edit state */}
           <div className="rounded-lg border border-border bg-background/40 px-3 py-1">
-            <Row label="Undo steps">{meta.undoCount ?? 0}</Row>
-            <Row label="Redo steps">{meta.redoCount ?? 0}</Row>
-            <Row label="Modified">
+            <Row label={t("account.image.undoSteps")}>{meta.undoCount ?? 0}</Row>
+            <Row label={t("account.image.redoSteps")}>{meta.redoCount ?? 0}</Row>
+            <Row label={t("account.image.modified")}>
               {meta.modified ? (
-                <span className="text-warning">yes — pending sync</span>
+                <span className="text-warning">{t("account.image.modifiedYes")}</span>
               ) : (
-                <span className="text-text-muted">no</span>
+                <span className="text-text-muted">{t("account.image.modifiedNo")}</span>
               )}
             </Row>
           </div>
@@ -438,10 +439,7 @@ export function ImageMetaPanel({
           <div className="flex items-start gap-2 px-1 text-2xs leading-relaxed text-text-muted">
             <LayersIcon className="mt-0.5 h-3 w-3 shrink-0" />
             <span>
-              The full edit archive (canvas + undo/redo + layers + overlays) is
-              uploaded to Convex storage keyed by the photo key; originals are
-              content-addressed by SHA-256. The canvas hash above fingerprints
-              the current pixels inside that archive.
+              {t("account.image.archive")}
             </span>
           </div>
         </>

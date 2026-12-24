@@ -89,6 +89,8 @@ import { useGalleryStore } from "@/stores/useGalleryStore";
 import { sizeDeltaPercent } from "@/lib/sizeDelta";
 import { CONFIRM_AFFIRMATIVE, PANEL_DIVIDER } from "@/lib/styles";
 import { useExportTicks } from "@/lib/exportTicks";
+import { useT } from "@/lib/i18n";
+import { RichText } from "@/components/ui/rich-text";
 import { cn } from "@/lib/utils";
 
 /** The format picker's ids: every real download format (PSD among them,
@@ -106,11 +108,6 @@ const LAYERED_IDS: FormatTileId[] = ["ihorse", "ora", "psd"];
  *  hint says so ("Layered · Photoshop"). */
 const isLayeredPlugin = (p: ActiveFormat) =>
   LAYERED_IDS.includes(p.format.id as FormatTileId) || /^Layered\b/i.test(p.format.hint);
-
-// A tile is named for its format ("JPEG"); the line under the row says what
-// it is for. No kind words ("vector", "layered"): the Kind row says that
-// (Chris, 11-23-2026).
-const SVG_HINT = "Keeps crop";
 
 /** What a recipe's format writes — local copies, because lib/exportImage
  *  pulls in the engine and this dialog imports its types only. */
@@ -167,7 +164,8 @@ interface DownloadDialogProps {
   /** Extension shown after the name — follows the format the browser will
    *  actually write. */
   ext: string;
-  /** "Download JPEG" / "Download ORA". */
+  /** "Download JPEG" / "Download ORA", in English whatever the language: the
+   *  dialog reads the format's name out of it and words its own button. */
   downloadLabel: string;
   onDownload: () => void;
   /** The Share link action, already wired (ShareButton). */
@@ -221,6 +219,7 @@ function ExportBody({
   svg,
   sizeLimit,
 }: Omit<DownloadDialogProps, "open" | "onOpenChange">) {
+  const t = useT();
   const multi = photoCount > 1;
   const pickedRecipe = useZipRecipe();
   const photos = useGalleryStore((s) => s.photos);
@@ -280,7 +279,9 @@ function ExportBody({
   };
 
   // ── Row 4's tiles, per kind ────────────────────────────────────────────
-  // Each tile is named for its format; `hint` is the line under the row.
+  // Each tile is named for its format ("JPEG"); `hint` is the line under the
+  // row, which says what it is for. No kind words ("vector", "layered"): the
+  // Kind row says that (Chris, 11-23-2026).
   type Tile = {
     id: FormatTileId;
     label: string;
@@ -294,7 +295,7 @@ function ExportBody({
     id: f.id as FormatTileId,
     label: f.label,
     icon: FORMAT_TILE_ICONS[f.id] ?? pluginTileIcon(f.label),
-    title: `${f.label} — ${f.hint} (${plugin.name} plugin).`,
+    title: t("download.format.plugin", { format: f.label, hint: f.hint, plugin: plugin.name }),
     hint: f.hint,
   });
   const rasterTiles: Tile[] = [
@@ -315,15 +316,14 @@ function ExportBody({
           .map(pluginTile)
       : []),
   ];
+  const svgHint = t("download.format.svg");
   const vectorTiles: Tile[] = [
     {
       id: "svg",
       label: "SVG",
       icon: FORMAT_TILE_ICONS.svg,
-      title: vectorOn
-        ? `SVG — ${SVG_HINT}. Painting and filters stay in the other formats.`
-        : "SVG — only for images uploaded as SVG.",
-      hint: `${SVG_HINT}. Painting and filters stay in the other formats.`,
+      title: vectorOn ? `SVG — ${svgHint}` : t("download.format.svg.unavailable"),
+      hint: svgHint,
       disabled: !vectorOn,
     },
   ];
@@ -334,8 +334,8 @@ function ExportBody({
         id: f.value as FormatTileId,
         label: f.label,
         icon: FORMAT_TILE_ICONS[f.value],
-        title: `${f.label} — ${f.hint}. Keeps every layer.`,
-        hint: `${f.hint}. Keeps every layer.`,
+        title: `${f.label} — ${t("download.format.layers", { hint: f.hint })}`,
+        hint: t("download.format.layers", { hint: f.hint }),
       })),
     ...[...pluginFormats].filter(isLayeredPlugin).map(pluginTile),
   ];
@@ -344,14 +344,14 @@ function ExportBody({
   // can't apply is LEFT OUT, the dialog's rule since 11-24: SVG unless an
   // image was uploaded as SVG, the layered files on All (one file at a time).
   const startGroup = (group: Tile[]): Tile[] =>
-    group.map((t, i) => (i === 0 ? { ...t, groupStart: true } : t));
+    group.map((tile, i) => (i === 0 ? { ...tile, groupStart: true } : tile));
   const tiles: Tile[] = [
     ...rasterTiles,
     ...(vectorOn ? startGroup(vectorTiles) : []),
     ...(layersOn ? startGroup(layerTiles) : []),
   ];
   const tileValue: FormatTileId = kind === "raster" ? (kindOfFormat(format) === "raster" ? format : zipFormat) : format;
-  const pickedTile = tiles.find((t) => t.id === tileValue);
+  const pickedTile = tiles.find((tile) => tile.id === tileValue);
   const allSvg = scope !== "selected" && kind === "vector";
   // A recipe shapes a Raster download in a built-in format; a plugin format
   // writes its own file and takes none.
@@ -378,18 +378,25 @@ function ExportBody({
   // limit, the format the measured bytes actually are.
   const fileExt =
     scope === "selected" && recipe ? RECIPE_EXT[recipe.format] : measured ? RECIPE_EXT[measured.format] : ext;
+  const labelFormat = /^Download\s+(.+)$/.exec(downloadLabel)?.[1];
+  const plainLabel =
+    format === "ihorse"
+      ? t("download.button.project")
+      : labelFormat
+        ? t("download.button", { format: labelFormat })
+        : downloadLabel;
   const primaryLabel =
     scope === "selected" && recipe
-      ? `Download ${RECIPE_LABEL[recipe.format]}`
+      ? t("download.button", { format: RECIPE_LABEL[recipe.format] })
       : measured
-        ? `Download ${RECIPE_LABEL[measured.format]}`
-        : downloadLabel;
+        ? t("download.button", { format: RECIPE_LABEL[measured.format] })
+        : plainLabel;
   // The footer's "what you'll get" line.
   const formatName = recipe
     ? recipe.name
     : measured
       ? RECIPE_LABEL[measured.format]
-      : downloadLabel.replace(/^Download\s+/, "");
+      : (labelFormat ?? plainLabel);
   const fileTitle = `${fileName.value.trim() || fileName.defaultStem}${fileExt}`;
 
   // How compressed it is, on the footer's right: the open image's size against
@@ -399,6 +406,12 @@ function ExportBody({
   // gallery's number is not what it downloads (QC 11-26-2026).
   const deltaOf = (p: (typeof photos)[number]) => sizeDeltaPercent(p) ?? imageSavings[p.id]?.savingsPercent ?? 0;
   const active = photos.find((p) => p.id === activePhotoId);
+  const compressedBy = (d: number) =>
+    d > 0
+      ? t("download.compressed", { percent: d })
+      : d < 0
+        ? t("download.larger", { percent: -d })
+        : t("download.notCompressed");
   let compressed = "";
   if (recipe) {
     // Left empty: see above.
@@ -410,28 +423,30 @@ function ExportBody({
       measured && active
         ? sizeDeltaPercent({ byteSize: measured.bytes, originalByteSize: active.originalByteSize })
         : null;
-    compressed = d === null ? "" : d > 0 ? `${d}% compressed` : d < 0 ? `${-d}% larger` : "Not compressed";
+    compressed = d === null ? "" : compressedBy(d);
   } else if (scope === "selected") {
-    const d = active ? deltaOf(active) : 0;
-    compressed = d > 0 ? `${d}% compressed` : d < 0 ? `${-d}% larger` : "Not compressed";
+    compressed = compressedBy(active ? deltaOf(active) : 0);
   } else if (!allSvg) {
-    compressed = `${zipPhotos.filter((p) => deltaOf(p) > 0).length} of ${zipPhotos.length} compressed`;
+    compressed = t("download.compressedCount", {
+      done: zipPhotos.filter((p) => deltaOf(p) > 0).length,
+      total: zipPhotos.length,
+    });
   }
 
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Export</DialogTitle>
+        <DialogTitle>{t("download.title")}</DialogTitle>
       </DialogHeader>
       <DialogBody className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
         <DialogDescription className="sr-only">
-          Download the selected image, the images ticked in the gallery, or all images. One image can also be shared as a link or copied to the clipboard.
+          {t("download.description")}
         </DialogDescription>
 
         {/* 1. What */}
         <ToggleButtonGroup
           mode="select"
-          aria-label="What to export"
+          aria-label={t("download.what")}
           fill
           items={[
             ...(leftScope === "all"
@@ -440,7 +455,7 @@ function ExportBody({
                   {
                     key: "selected",
                     icon: leftScope === "ticked" ? Images : ImageIcon,
-                    label: leftScope === "ticked" ? `Selected images (${ticked.length})` : "Selected image",
+                    label: leftScope === "ticked" ? t("download.what.ticked", { count: ticked.length }) : t("download.what.selected"),
                     active: scope !== "all",
                     onToggle: () => pickScope(leftScope),
                   },
@@ -448,7 +463,7 @@ function ExportBody({
             {
               key: "all",
               icon: FolderArchive,
-              label: `All images (${photoCount})`,
+              label: t("download.what.all", { count: photoCount }),
               active: scope === "all",
               onToggle: () => pickScope("all"),
               disabled: !multi,
@@ -482,22 +497,22 @@ function ExportBody({
             the kinds, and a group that can't apply is left out. */}
         <div className="space-y-2">
           <ToolButtonGroup<FormatTileId>
-            aria-label="Format"
+            aria-label={t("download.format")}
             stacked
             columns="row"
             value={tileValue}
             onChange={(id) => {
-              const t = tiles.find((o) => o.id === id);
-              if (t && !t.disabled) onFormatChange(id as DownloadFormat);
+              const tile = tiles.find((o) => o.id === id);
+              if (tile && !tile.disabled) onFormatChange(id as DownloadFormat);
             }}
-            options={tiles.map(({ hint: _hint, ...t }) => t)}
+            options={tiles.map(({ hint: _hint, ...tile }) => tile)}
           />
           <p data-testid="export-format-says" className="text-2xs text-theme-muted-foreground">
             {pickedTile && !pickedTile.disabled ? `${pickedTile.label} — ${pickedTile.hint}` : ""}
           </p>
           {allSvg && svgIn(scope) < scopeCount && (
             <p className="text-2xs text-theme-muted-foreground">
-              {`Only the ${svgIn(scope)} images uploaded as SVG go in the ZIP; the others are left out.`}
+              {t("download.svgOnly", { count: svgIn(scope) })}
             </p>
           )}
         </div>
@@ -526,12 +541,12 @@ function ExportBody({
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 text-2xs text-theme-muted-foreground">
             <p id="export-summary" className="truncate">
               {scope === "selected" ? (
-                <>
-                  <span className="font-mono text-text-primary">{fileTitle}</span>
-                  {` · 1 image · ${formatName}`}
-                </>
+                <RichText
+                  text={t("download.summary.one", { file: fileTitle, format: formatName })}
+                  tags={{ file: (name) => <span className="font-mono text-text-primary">{name}</span> }}
+                />
               ) : (
-                `${zipCount} images · ${zipAs} · ZIP`
+                t("download.summary.zip", { count: zipCount, format: zipAs })
               )}
             </p>
             {compressed && (
@@ -545,14 +560,14 @@ function ExportBody({
               <>
                 {shareAction}
                 <PanelAction icon={ClipboardCopy} onClick={onCopy}>
-                  Clipboard
+                  {t("download.clipboard")}
                 </PanelAction>
                 <PanelAction
                   icon={Download}
                   onClick={download}
                   disabled={limitBlocks}
                   aria-describedby="export-summary"
-                  title={limitBlocks ? "Waiting for a file under the limit" : undefined}
+                  title={limitBlocks ? t("download.waiting") : undefined}
                   className={cn("ml-auto", CONFIRM_AFFIRMATIVE)}
                 >
                   {primaryLabel}
@@ -560,8 +575,8 @@ function ExportBody({
               </>
             ) : (
               <>
-                <PanelAction icon={Share2} disabled title="Share all: a paid feature, coming soon">
-                  Share All · Soon
+                <PanelAction icon={Share2} disabled title={t("download.shareAll.tooltip")}>
+                  {t("download.shareAll")}
                 </PanelAction>
                 <PanelAction
                   icon={FolderArchive}
@@ -569,7 +584,7 @@ function ExportBody({
                   aria-describedby="export-summary"
                   className={cn("ml-auto", CONFIRM_AFFIRMATIVE)}
                 >
-                  {`Download ZIP (${zipCount})`}
+                  {t("download.button.zip", { count: zipCount })}
                 </PanelAction>
               </>
             )}

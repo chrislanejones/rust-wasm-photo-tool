@@ -4,6 +4,7 @@ import { Link2 } from "lucide-react";
 import { PanelAction } from "@/components/ui/panel-action-bar";
 import { toast } from "@/components/ui/sonner";
 import { useShare } from "@/hooks/useShare";
+import { useT } from "@/lib/i18n";
 
 interface Props {
   /** Produce the flattened canvas snapshot to share (PNG). */
@@ -28,6 +29,7 @@ export function ShareButton({
   disabled,
   onShared,
 }: Props) {
+  const t = useT();
   const { createShare, canShare, availability } = useShare();
   const [busy, setBusy] = useState(false);
 
@@ -38,29 +40,28 @@ export function ShareButton({
       // was shown for all of them, including to users who were signed in —
       // sending them to look for a sign-in button they had already used.
       if (availability === "online-off") {
-        toast.info("Online features are off, so nothing leaves this tab.", {
-          description: "A share link uploads a copy of the photo. Turn online features on in Settings › Security to make one.",
+        toast.info(t("share.toast.onlineOff"), {
+          description: t("share.toast.onlineOff.body"),
           action: {
-            label: "Settings",
+            label: t("share.toast.onlineOff.settings"),
             onClick: () => navigateTo({ kind: "settings", tab: "security" }),
           },
         });
       } else if (availability === "connecting") {
-        toast.info("Still connecting to your account — try that again in a second.");
+        toast.info(t("share.toast.connecting"));
       } else if (availability === "backend-rejected") {
-        toast.error("You're signed in, but the share service didn't accept the session.", {
-          description:
-            "This is a configuration mismatch, not something you did. Signing out and back in won't help.",
+        toast.error(t("share.toast.rejected"), {
+          description: t("share.toast.rejected.body"),
         });
       } else {
-        toast.info("Sign in to create share links.");
+        toast.info(t("share.toast.signIn"));
       }
       return;
     }
     setBusy(true);
     try {
       const blob = await exportPng();
-      if (!blob) throw new Error("Nothing to share yet.");
+      if (!blob) throw new Error(t("share.error.empty"));
       const { url } = await createShare({
         blob,
         canvasW,
@@ -69,19 +70,15 @@ export function ShareButton({
       });
       try {
         await navigator.clipboard.writeText(url);
-        toast.success("Share link copied to clipboard", { description: url });
+        toast.success(t("share.toast.copied"), { description: url });
       } catch {
         // Clipboard blocked (permissions / insecure context) — surface the URL
         // so the user can still copy it by hand.
-        toast.success("Share link created", { description: url });
+        toast.success(t("share.toast.created"), { description: url });
       }
       onShared?.();
     } catch (err) {
-      toast.error(
-        `Couldn't create share link: ${
-          err instanceof Error ? err.message : String(err)
-        }`,
-      );
+      toast.error(t("share.toast.failed", { error: err instanceof Error ? err.message : String(err) }));
     } finally {
       setBusy(false);
     }
@@ -96,17 +93,17 @@ export function ShareButton({
       disabled={disabled || busy}
       title={
         canShare
-          ? "Create a public share link"
+          ? t("share.tooltip")
           : availability === "online-off"
-            ? "Online features are off — nothing leaves this tab"
+            ? t("share.tooltip.onlineOff")
             : availability === "connecting"
-            ? "Connecting to your account…"
+            ? t("share.tooltip.connecting")
             : availability === "backend-rejected"
-              ? "Signed in, but the share service didn't accept the session"
-              : "Sign in to share"
+              ? t("share.tooltip.rejected")
+              : t("share.tooltip.signIn")
       }
     >
-      {busy ? "Creating…" : "Share link"}
+      {busy ? t("share.button.busy") : t("share.button")}
     </PanelAction>
   );
 }

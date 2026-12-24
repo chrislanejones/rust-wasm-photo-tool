@@ -42,12 +42,15 @@ import { useBetaOn } from "@/hooks/useBetaOn";
 import { namePastedImage } from "@/lib/pastedImageName";
 import { ControlRow } from "@/components/ui/control-row";
 import { shortcutLabel } from "@/lib/platform";
+import { t as translate, useT, type MessageKey } from "@/lib/i18n";
 
 interface SizePreset {
   id: string;
-  label: string;
   w: number;
   h: number;
+  /** A name with no words in it (Instagram, 1080p, A4), or a message. */
+  label?: string;
+  labelKey?: Extract<MessageKey, `new.size.${string}`>;
 }
 
 /** Blank-canvas size presets grouped by use-case. The category toggle
@@ -56,60 +59,60 @@ interface SizePreset {
  *  Print sizes assume ~300 DPI. Selecting one fills the width/height fields. */
 const PRESET_CATEGORIES: {
   id: string;
-  label: string;
+  labelKey: Extract<MessageKey, `new.canvas.type.${string}`>;
   presets: SizePreset[];
 }[] = [
   {
     id: "social",
-    label: "Social",
+    labelKey: "new.canvas.type.social",
     presets: [
       { id: "ig-square", label: "Instagram", w: 1080, h: 1080 },
-      { id: "ig-portrait", label: "IG Portrait", w: 1080, h: 1350 },
-      { id: "ig-story", label: "Story / Reel", w: 1080, h: 1920 },
+      { id: "ig-portrait", labelKey: "new.size.igPortrait", w: 1080, h: 1350 },
+      { id: "ig-story", labelKey: "new.size.igStory", w: 1080, h: 1920 },
       { id: "fb-post", label: "Facebook", w: 1200, h: 630 },
-      { id: "fb-cover", label: "FB Cover", w: 820, h: 312 },
+      { id: "fb-cover", labelKey: "new.size.fbCover", w: 820, h: 312 },
       { id: "li-post", label: "LinkedIn", w: 1200, h: 1200 },
-      { id: "li-cover", label: "LI Banner", w: 1584, h: 396 },
+      { id: "li-cover", labelKey: "new.size.liCover", w: 1584, h: 396 },
       { id: "x-post", label: "X / Twitter", w: 1600, h: 900 },
       { id: "pin", label: "Pinterest", w: 1000, h: 1500 },
     ],
   },
   {
     id: "web",
-    label: "Web",
+    labelKey: "new.canvas.type.web",
     presets: [
       { id: "fhd", label: "FHD 1080p", w: 1920, h: 1080 },
       { id: "hd", label: "HD 720p", w: 1280, h: 720 },
       { id: "4k", label: "4K", w: 3840, h: 2160 },
-      { id: "og", label: "OG / Share", w: 1200, h: 630 },
-      { id: "leaderboard", label: "Leaderboard", w: 728, h: 90 },
-      { id: "banner", label: "Billboard", w: 970, h: 250 },
-      { id: "mrec", label: "Med. Rect.", w: 300, h: 250 },
-      { id: "favicon", label: "Favicon", w: 512, h: 512 },
+      { id: "og", labelKey: "new.size.og", w: 1200, h: 630 },
+      { id: "leaderboard", labelKey: "new.size.leaderboard", w: 728, h: 90 },
+      { id: "banner", labelKey: "new.size.billboard", w: 970, h: 250 },
+      { id: "mrec", labelKey: "new.size.mediumRectangle", w: 300, h: 250 },
+      { id: "favicon", labelKey: "new.size.favicon", w: 512, h: 512 },
     ],
   },
   {
     id: "video",
-    label: "Video",
+    labelKey: "new.canvas.type.video",
     presets: [
-      { id: "yt-thumb", label: "YT Thumb", w: 1280, h: 720 },
-      { id: "yt-banner", label: "YT Banner", w: 2560, h: 1440 },
+      { id: "yt-thumb", labelKey: "new.size.ytThumb", w: 1280, h: 720 },
+      { id: "yt-banner", labelKey: "new.size.ytBanner", w: 2560, h: 1440 },
       { id: "v-1080p", label: "1080p", w: 1920, h: 1080 },
       { id: "v-4k", label: "4K UHD", w: 3840, h: 2160 },
-      { id: "v-vertical", label: "Vertical", w: 1080, h: 1920 },
-      { id: "v-square", label: "Square", w: 1080, h: 1080 },
+      { id: "v-vertical", labelKey: "new.size.vertical", w: 1080, h: 1920 },
+      { id: "v-square", labelKey: "new.size.square", w: 1080, h: 1080 },
       { id: "tiktok", label: "TikTok", w: 1080, h: 1920 },
     ],
   },
   {
     id: "paper",
-    label: "Paper",
+    labelKey: "new.canvas.type.paper",
     presets: [
       { id: "a3", label: "A3", w: 3508, h: 4961 },
       { id: "a4", label: "A4", w: 2480, h: 3508 },
       { id: "a5", label: "A5", w: 1748, h: 2480 },
-      { id: "letter", label: "Letter", w: 2550, h: 3300 },
-      { id: "legal", label: "Legal", w: 2550, h: 4200 },
+      { id: "letter", labelKey: "new.size.letter", w: 2550, h: 3300 },
+      { id: "legal", labelKey: "new.size.legal", w: 2550, h: 4200 },
       { id: "4x6", label: "4×6", w: 1200, h: 1800 },
       { id: "5x7", label: "5×7", w: 1500, h: 2100 },
       { id: "8x10", label: "8×10", w: 2400, h: 3000 },
@@ -197,6 +200,7 @@ export function NewActions({
   showLinks = true,
   onBlankModeChange,
 }: Props) {
+  const t = useT();
   const heicOn = useBetaOn("heic-import");
   // No image-load bar here. The gallery thumbnails ARE the progress: they
   // appear one per decoded photo, which is real per-item feedback rather than
@@ -393,15 +397,15 @@ export function NewActions({
           return;
         }
       }
-      toast.info("No image on the clipboard. Copy an image, then try again.");
+      toast.info(translate("new.paste.toast.noImage"));
     } catch (err) {
       console.warn("Clipboard read failed — use Ctrl+V:", err);
       const timedOut =
         err instanceof Error && err.message === "clipboard-read-timeout";
       toast.error(
         timedOut
-          ? shortcutLabel("The clipboard didn't answer. Click the page to focus it and try again, or press Ctrl+V.")
-          : shortcutLabel("Couldn't read the clipboard — your browser may have blocked it. Press Ctrl+V instead."),
+          ? shortcutLabel(translate("new.paste.toast.timeout"))
+          : shortcutLabel(translate("new.paste.toast.blocked")),
       );
     } finally {
       if (timer !== undefined) window.clearTimeout(timer);
@@ -443,8 +447,8 @@ export function NewActions({
   // Optionally focus the first action on mount (modal only).
   useEffect(() => {
     if (!autoFocusFirst) return;
-    const t = window.setTimeout(() => firstButtonRef.current?.focus(), 50);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => firstButtonRef.current?.focus(), 50);
+    return () => window.clearTimeout(timer);
   }, [autoFocusFirst]);
 
   return (
@@ -485,10 +489,10 @@ export function NewActions({
             {pane === "blank" ? (
               <>
                 {/* ── New Canvas setup (Photoshop-style "New Document") ── */}
-                <PaneHeader title="New Canvas" onBack={() => setBlankMode(false)} closable={inDialog} />
+                <PaneHeader title={t("new.canvas")} onBack={() => setBlankMode(false)} closable={inDialog} />
                 <div className="flex items-end gap-2">
                   <NumberField
-                    label="width"
+                    label={t("new.canvas.width")}
                     min={1}
                     value={blankW}
                     onChange={(e) => {
@@ -498,7 +502,7 @@ export function NewActions({
                   />
                   <span className="pb-2 text-text-muted">×</span>
                   <NumberField
-                    label="height"
+                    label={t("new.canvas.height")}
                     min={1}
                     value={blankH}
                     onChange={(e) => {
@@ -509,13 +513,13 @@ export function NewActions({
                 </div>
 
                 {/* Use-case tabs — swap which preset sizes are offered. */}
-                <ControlRow label="Canvas type">
+                <ControlRow label={t("new.canvas.type")}>
                   {({ labelId }) => (
                     <ToolButtonGroup
                       aria-labelledby={labelId}
                       options={PRESET_CATEGORIES.map((c) => ({
                         id: c.id,
-                        label: c.label,
+                        label: t(c.labelKey),
                       }))}
                       value={blankCat}
                       onChange={setBlankCat}
@@ -524,16 +528,17 @@ export function NewActions({
                   )}
                 </ControlRow>
 
-                <ControlRow label="Page size">
+                <ControlRow label={t("new.canvas.pageSize")}>
                   {({ labelId }) => (
                     <ToolButtonGroup
                       aria-labelledby={labelId}
-                      options={
-                        (
-                          PRESET_CATEGORIES.find((c) => c.id === blankCat) ??
-                          PRESET_CATEGORIES[0]
-                        ).presets
-                      }
+                      options={(
+                        PRESET_CATEGORIES.find((c) => c.id === blankCat) ??
+                        PRESET_CATEGORIES[0]
+                      ).presets.map((p) => ({
+                        id: p.id,
+                        label: p.labelKey ? t(p.labelKey) : (p.label ?? p.id),
+                      }))}
                       value={blankPreset}
                       onChange={applyPreset}
                       columns={3}
@@ -550,7 +555,7 @@ export function NewActions({
                     setTransparent(isTransparent(c));
                     if (!isTransparent(c)) setBgColor(c);
                   }}
-                  label="Background"
+                  label={t("new.canvas.background")}
                   opacity
                 />
 
@@ -569,7 +574,7 @@ export function NewActions({
                         backgroundSize: "6px 6px",
                       }}
                     />
-                    Transparent background
+                    {t("new.canvas.transparent")}
                   </label>
                   <Switch
                     id="blank-transparent-switch"
@@ -581,7 +586,7 @@ export function NewActions({
                 {/* Back is in the PaneHeader; the bottom row is the one
                     commit, in the tool panels' Apply Crop button. */}
                 <PanelActionBar>
-                  <PanelAction onClick={createBlank}>Create Canvas</PanelAction>
+                  <PanelAction onClick={createBlank}>{t("new.canvas.create")}</PanelAction>
                 </PanelActionBar>
               </>
             ) : pane === "svg" ? (
@@ -626,38 +631,38 @@ export function NewActions({
                   <ActionTile
                     ref={firstButtonRef}
                     icon={FolderOpen}
-                    label="Browse Files"
+                    label={t("new.browse")}
                     onClick={() => inputRef.current?.click()}
                   />
                   <ActionTile
                     icon={Clipboard}
-                    label={shortcutLabel("Paste (Ctrl+V)")}
+                    label={shortcutLabel(t("new.paste"))}
                     onClick={handlePasteClick}
                   />
                   <ActionTile
                     icon={SquarePen}
-                    label="New Canvas"
+                    label={t("new.canvas")}
                     onClick={() => setBlankMode(true)}
-                    title="Start with a new canvas"
+                    title={t("new.canvas.tooltip")}
                   />
                   <ActionTile
                     // Spinner stands in for the icon while the samples load —
                     // same slot, so the tile does not change shape.
                     icon={loadingTest ? () => <Spinner size={24} /> : Images}
-                    label={loadingTest ? `Loading ${TEST_IMAGE_COUNT}…` : "Sample Images"}
+                    label={loadingTest ? t("new.samples.loading", { count: TEST_IMAGE_COUNT }) : t("new.samples")}
                     onClick={handleTestImages}
                     disabled={loadingTest}
                   />
                   <ActionTile
                     icon={Sparkles}
-                    label="Create AI Image"
+                    label={t("new.ai")}
                     // The key-icon design (Chris, 12-01-2026): pressable with
                     // online features off, and pressing says so. It does not
                     // open the prompt panel then: that panel has no offline
                     // gate of its own, and the prompt would leave the tab.
                     onClick={() => {
                       if (!aiGenerationAllowed) {
-                        toast.info("Online features are off. Turn them on with the switch below to create an AI image.");
+                        toast.info(t("new.ai.toast.offline"));
                         return;
                       }
                       setAiMode(true);
@@ -665,15 +670,15 @@ export function NewActions({
                     pro
                     title={
                       aiGenerationAllowed
-                        ? "Generate an image from a description (Pro)"
-                        : "Turn on Online features (the switch below) to use this. It sends your prompt to a server."
+                        ? t("new.ai.tooltip")
+                        : t("new.ai.tooltip.offline")
                     }
                   />
                   <ActionTile
                     icon={FileCode}
-                    label="Paste SVG"
+                    label={t("new.svg")}
                     onClick={() => setSvgText("")}
-                    title="Paste SVG code and make a canvas from it"
+                    title={t("new.svg.tooltip")}
                   />
                 </div>
 
@@ -687,7 +692,7 @@ export function NewActions({
                   }`}
                 >
                   <p className="text-sm text-text-secondary">
-                    or drag and drop images here
+                    {t("new.drop")}
                   </p>
                   <div
                     className={`w-14 h-14 rounded-full bg-bg-elevated flex items-center justify-center transition-transform ${
@@ -698,8 +703,8 @@ export function NewActions({
                   </div>
                   <p className="text-xs text-text-secondary">
                     {heicOn
-                      ? "Supports PNG, JPG, GIF, WebP, AVIF, HEIC, SVG"
-                      : "Supports PNG, JPG, GIF, WebP, AVIF, SVG"}
+                      ? t("new.supports.heic")
+                      : t("new.supports")}
                   </p>
                 </div>
               </>
@@ -737,8 +742,8 @@ export function NewActions({
           <UserMenu />
           <IconButton
             icon={Link}
-            label="Image Horse website"
-            title="Image Horse Website"
+            label={t("new.link.website")}
+            title={t("new.link.website.tooltip")}
             standalone
             onClick={() =>
               window.open("https://imagehorse.app/", "_blank", "noopener")
@@ -746,7 +751,7 @@ export function NewActions({
           />
           <IconButton
             icon={GithubIcon}
-            label="View source on GitHub"
+            label={t("new.link.github")}
             title="GitHub"
             standalone
             onClick={() =>
@@ -759,7 +764,7 @@ export function NewActions({
           />
           <IconButton
             icon={CodebergIcon}
-            label="View source on Codeberg"
+            label={t("new.link.codeberg")}
             title="Codeberg"
             standalone
             onClick={() =>
@@ -784,18 +789,18 @@ export function NewActions({
                 aiMode ? "cursor-not-allowed opacity-50" : "cursor-pointer"
               }`}
             >
-              {onlineFeaturesEnabled ? "Online features on" : "Everything in your browser"}
+              {onlineFeaturesEnabled ? t("new.online.on") : t("new.online.off")}
             </label>
             <Switch
               id="online-features-switch"
               checked={onlineFeaturesEnabled}
               onCheckedChange={(on) => setOnlineFeaturesEnabled(on)}
               disabled={aiMode}
-              aria-label="Online features — lets this tab send data to a server"
+              aria-label={t("new.online.name")}
               title={
                 aiMode
-                  ? "Hit Back first — this would close the step you're in and lose your prompt."
-                  : "Off: everything stays in this tab. On: adds features that send data out — today that is Create AI Image, which sends your prompt and any attached images to a server."
+                  ? t("new.online.tooltip.locked")
+                  : t("new.online.tooltip")
               }
             />
           </div>

@@ -5,6 +5,7 @@
 import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { usePairStore } from "./pairStore";
 import { sendGalleryPhotos } from "./sendController";
@@ -27,7 +28,7 @@ export function SendToPhoneButton({ labelClassName, className }: { labelClassNam
       onClick={() => {
         void sendGalleryPhotos().then((refused) => {
           if (refused.length && !usePairSendStore.getState().view) {
-            toast.error(`Nothing was sent. ${refused[0]!.name}: ${refused[0]!.reason}.`);
+            toast.error(t("toast.pair.nothingSent", { name: refused[0]!.name, reason: refused[0]!.reason }));
           }
         });
       }}
