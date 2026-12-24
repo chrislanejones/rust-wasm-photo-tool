@@ -4,6 +4,7 @@ import type { MeasureApply } from "./settings/ResizeSettings";
 import { motion } from "framer-motion";
 import { useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { useT } from "@/lib/i18n";
 import { useScrollMore } from "@/hooks/useScrollMore";
 import { slideFromLeft } from "@/lib/animations";
 import type {
@@ -298,6 +299,7 @@ export function ToolsSidebar({
   histogram,
   onAIResult,
 }: ToolsSidebarProps) {
+  const t = useT();
   // The body scrolls, and on overlay-scrollbar systems (macOS) nothing shows
   // that it does: fade the edge with hidden content and offer a nudge down.
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -364,7 +366,7 @@ export function ToolsSidebar({
       animate={embedded ? undefined : "visible"}
       exit={embedded ? undefined : "exit"}
       role="region"
-      aria-label="Tool options"
+      aria-label={t("commands.toolbar.options")}
       // While it can be closed, a pasted image dragged into it closes it.
       data-paste-yields={closable ? "tools" : undefined}
       // Clicking in here operates ON the current selection — the pen's color
@@ -389,7 +391,7 @@ export function ToolsSidebar({
       {/* Hover the panel and a close appears in its top-left; the top bar's
           Tools toggle brings it back. Not in the docked master bar, whose
           tab strip already owns open/close. */}
-      {closable && <PanelCloseButton label="Close Tools" onClose={onClose} />}
+      {closable && <PanelCloseButton label={t("commands.toolbar.close")} onClose={onClose} />}
       {/* The clip lives HERE, not on the fixed shell: the shell must let the
           corner close button hang half outside it, and this wrapper keeps the
           rounded corners trimming the content. It holds the card's two rows —
@@ -415,7 +417,7 @@ export function ToolsSidebar({
           disabledGroups={{
             batch:
               photos.length <= 1
-                ? "Upload another image to run a batch edit"
+                ? t("commands.toolbar.batchNeedsMore")
                 : false,
           }}
         />
@@ -652,7 +654,7 @@ export function ToolsSidebar({
           type="button"
           tabIndex={-1}
           aria-hidden
-          title="Scroll for more"
+          title={t("commands.toolbar.scrollMore")}
           onClick={more.scrollDown}
           className="absolute bottom-1 left-1/2 z-[var(--z-canvas-overlay)] flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full border border-border bg-bg-tertiary text-text-secondary shadow-sm transition-colors hover:bg-bg-elevated hover:text-text-primary"
         >

@@ -9,6 +9,8 @@ import {
 } from "../../../convex/entitlement";
 import { TIERS } from "@/lib/tiers";
 import { PaneHeading } from "@/components/ui/pane-heading";
+import { RichText } from "@/components/ui/rich-text";
+import { useT, type MessageKey } from "@/lib/i18n";
 
 /**
  * Super User settings pane — PREVIEW AS, for checking the per-tier views.
@@ -41,11 +43,11 @@ export interface SuperUserControls {
   entitlement: Entitlement;
 }
 
-const TIERS_LIST: { mode: UserMode; label: string; icon: typeof User }[] = [
-  { mode: "demo", label: "No Login", icon: UserX },
-  { mode: "loggedIn", label: "Logged In", icon: User },
-  { mode: "paid", label: "Paid", icon: Crown },
-];
+const TIERS_LIST = [
+  { mode: "demo", label: "account.superUser.tier.demo", icon: UserX },
+  { mode: "loggedIn", label: "account.superUser.tier.loggedIn", icon: User },
+  { mode: "paid", label: "account.superUser.tier.paid", icon: Crown },
+] as const satisfies readonly { mode: UserMode; label: MessageKey; icon: typeof User }[];
 
 /** Tint a matrix value like the marketing pricing table. */
 function valueClass(v: string): string {
@@ -54,11 +56,12 @@ function valueClass(v: string): string {
   return "text-warning";
 }
 
-function MatrixRow({ label, value }: { label: string; value: string }) {
+/** `value` is the word the tint is picked by; `text` is what is shown. */
+function MatrixRow({ label, value, text = value }: { label: string; value: string; text?: string }) {
   return (
     <div className="flex items-center justify-between px-2.5 py-1.5">
       <span className="text-text-muted">{label}</span>
-      <span className={`font-mono font-semibold ${valueClass(value)}`}>{value}</span>
+      <span className={`font-mono font-semibold ${valueClass(value)}`}>{text}</span>
     </div>
   );
 }
@@ -69,16 +72,16 @@ const TEST_PASSWORD =
   (import.meta.env.VITE_DEV_TEST_PASSWORD as string | undefined) ?? "";
 
 export function SuperUserPane({ mode, onSelect, entitlement }: SuperUserControls) {
+  const t = useT();
   const headingId = useId();
   const whyId = useId();
   return (
     <div className="space-y-4">
-      <PaneHeading id={headingId} title="Super User">
-        Look at the app as another kind of account. This changes what YOU see,
-        on this device, and nothing else: your account, your files and what the
-        server allows are untouched. Use <strong>Apply</strong> in the footer to
-        change the real tier on your account, or <strong>Restore Settings</strong>{" "}
-        to stop previewing.
+      <PaneHeading id={headingId} title={t("account.superUser.title")}>
+        <RichText
+          text={t("account.superUser.body")}
+          tags={{ b: (button) => <strong>{button}</strong> }}
+        />
       </PaneHeading>
 
       <ToggleButtonGroup
@@ -89,7 +92,7 @@ export function SuperUserPane({ mode, onSelect, entitlement }: SuperUserControls
         items={TIERS_LIST.map(({ mode: m, label, icon }) => ({
           key: m,
           icon,
-          label,
+          label: t(label),
           active: mode === m,
           // A rung above the entitlement is shown, so the ladder still reads
           // as a ladder, but cannot be selected.
@@ -98,21 +101,27 @@ export function SuperUserPane({ mode, onSelect, entitlement }: SuperUserControls
         }))}
       />
       <p id={whyId} className="pl-1 text-2xs leading-relaxed text-text-muted">
-        You can look down the ladder, never up — a preview you are not entitled
-        to would show buttons the server refuses.
+        {t("account.superUser.why")}
       </p>
 
       {/* What the selected tier gets — mirrors the pricing matrix. */}
       <div className="divide-y divide-border rounded-md border border-border bg-bg-elevated/40 text-xs">
-        <MatrixRow label="Gallery / session" value={`${TIERS[mode].galleryLimit} images`} />
-        <MatrixRow label="File storage" value={TIERS[mode].storageLabel} />
-        <MatrixRow label="Layers / image" value={TIERS[mode].layersLabel} />
-        <MatrixRow label="Replicate AI" value={TIERS[mode].replicateAI ? "yes" : "—"} />
+        <MatrixRow
+          label={t("account.superUser.gets.gallery")}
+          value={t("account.superUser.gets.images", { count: TIERS[mode].galleryLimit })}
+        />
+        <MatrixRow label={t("account.superUser.gets.storage")} value={TIERS[mode].storageLabel} />
+        <MatrixRow label={t("account.superUser.gets.layers")} value={TIERS[mode].layersLabel} />
+        <MatrixRow
+          label={t("account.superUser.gets.ai")}
+          value={TIERS[mode].replicateAI ? "yes" : "—"}
+          text={TIERS[mode].replicateAI ? t("account.superUser.gets.yes") : "—"}
+        />
       </div>
 
       <div className="flex flex-col gap-2 text-xs">
         <label className="flex flex-col gap-1">
-          <span className="text-text-muted">Test username</span>
+          <span className="text-text-muted">{t("account.superUser.testUsername")}</span>
           <input
             readOnly
             value={TEST_EMAIL}
@@ -121,7 +130,7 @@ export function SuperUserPane({ mode, onSelect, entitlement }: SuperUserControls
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-text-muted">Test password</span>
+          <span className="text-text-muted">{t("account.superUser.testPassword")}</span>
           <input
             readOnly
             type="password"

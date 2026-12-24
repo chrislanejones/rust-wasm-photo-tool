@@ -9,6 +9,9 @@
 import type { MutableRefObject } from "react";
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
+import { FileError, fileMessage } from "@/lib/fileMessage";
+import { errorText } from "@/lib/fileText";
+import { t } from "@/lib/i18n";
 import { captureLayeredDocument, encodePng } from "@/lib/layered/bridge";
 import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
 import { encodeOra } from "./codec";
@@ -30,7 +33,7 @@ export interface DownloadOraOptions {
 
 async function downloadOraProject({ stampToolRef, imageName }: DownloadOraOptions): Promise<{ drewAnnotations: boolean }> {
   const tool = stampToolRef.current;
-  if (!tool) throw new Error("Open or create an image first.");
+  if (!tool) throw new FileError(fileMessage("files.save.noImage"));
   const { doc, drewAnnotations } = await captureLayeredDocument(tool);
   const blob = await encodeOra(doc, encodePng);
   const url = URL.createObjectURL(blob);
@@ -46,11 +49,11 @@ async function downloadOraProject({ stampToolRef, imageName }: DownloadOraOption
 export async function downloadOraWithToast(opts: DownloadOraOptions): Promise<void> {
   try {
     const { drewAnnotations } = await downloadOraProject(opts);
-    toast.success("Exported .ora", {
-      description: drewAnnotations ? "Text and shapes are pixels in the file. Here they stay editable." : undefined,
+    toast.success(t("toast.layered.exported", { ext: ORA_EXTENSION }), {
+      description: drewAnnotations ? t("toast.layered.drewAnnotations") : undefined,
     });
   } catch (err) {
     console.error("Export .ora failed:", err);
-    toast.error(err instanceof Error ? err.message : "Couldn't export the .ora file.");
+    toast.error(err instanceof Error ? errorText(err) : t("toast.layered.exportFailed", { ext: ORA_EXTENSION }));
   }
 }

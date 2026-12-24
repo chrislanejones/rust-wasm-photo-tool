@@ -33,24 +33,50 @@ import {
   MenuTextRow,
 } from "./menuControls";
 import type { CompactTile } from "./resolveCanvasMenu";
+import { t, useT } from "@/lib/i18n";
 import { labelFor } from "@/features/registry/defineFeature";
 import { stabilizerFeature, type StabilizerLevel } from "@/features/tools/settings/stabilizer.feature";
 
 // The panel's own levels (stabilizer.feature.ts), text only: the menu row is
 // narrower than the panel's icon tiles, and it has always been words.
-const STABILIZER = stabilizerFeature.setting.options.map(({ id, label }) => ({ id, label }));
+const stabilizerOptions = () => stabilizerFeature.setting.options.map(({ id, label }) => ({ id, label }));
 type Stabilizer = StabilizerLevel;
 
 const BLUR_EFFECTS = [
-  { id: "gaussian", label: "Blur" },
-  { id: "pixelate", label: "Pixelate" },
-  { id: "solid", label: "Solid" },
+  {
+    id: "gaussian",
+    get label() {
+      return t("canvas.menu.effect.blur");
+    },
+  },
+  {
+    id: "pixelate",
+    get label() {
+      return t("canvas.menu.effect.pixelate");
+    },
+  },
+  {
+    id: "solid",
+    get label() {
+      return t("canvas.menu.effect.solid");
+    },
+  },
 ] as const;
 type BlurMode = NonNullable<ToolSettings["blurMode"]>;
 
 const PEN_FILL = [
-  { id: "none", label: "None" },
-  { id: "solid", label: "Solid" },
+  {
+    id: "none",
+    get label() {
+      return t("canvas.menu.fill.none");
+    },
+  },
+  {
+    id: "solid",
+    get label() {
+      return t("canvas.menu.fill.solid");
+    },
+  },
 ] as const;
 
 // Night 2's tiles. Every option list below is DERIVED from the table the
@@ -63,36 +89,77 @@ const PEN_FILL = [
 const SHAPE_TILES = ["rect", "circle", "line", "diamond", "star", "triangle"] as const;
 // "Rectangle", as the panel's tile reads — the engine's own label for kind 0
 // is "Square", which is not what the user picked.
-const SHAPE_OPTIONS = SHAPE_TILES.map((id) => ({
-  id,
-  label: id === "rect" ? "Rectangle" : shapeKindLabel(SHAPE_NAME_KIND[id]),
-}));
+const shapeOptions = () =>
+  SHAPE_TILES.map((id) => ({
+    id,
+    label: id === "rect" ? t("canvas.menu.shape.rectangle") : shapeKindLabel(SHAPE_NAME_KIND[id]),
+  }));
 
 /** Arrows & Diagram Shapes: the two line arrows, then the 30 diagram shapes.
  *  One pick, as the panel's four rows are one pick. */
 type ArrowPick = "arrow-single" | "arrow-double" | DiagramShapeName;
-const ARROW_OPTIONS: readonly { id: ArrowPick; label: string }[] = [
-  { id: "arrow-single", label: "Arrow" },
-  { id: "arrow-double", label: "Double arrow" },
+const arrowOptions = (): readonly { id: ArrowPick; label: string }[] => [
+  { id: "arrow-single", label: t("canvas.menu.shape.arrow") },
+  { id: "arrow-double", label: t("canvas.menu.shape.doubleArrow") },
   ...DIAGRAM_SHAPES.map((d) => ({ id: d.id, label: d.label })),
 ];
 
 const TEXT_WEIGHT = [
-  { id: "normal", label: "Regular" },
-  { id: "bold", label: "Bold" },
+  {
+    id: "normal",
+    get label() {
+      return t("canvas.menu.weight.regular");
+    },
+  },
+  {
+    id: "bold",
+    get label() {
+      return t("canvas.menu.weight.bold");
+    },
+  },
 ] as const;
 
 /** The Background section's Style tiles, same ids and order. */
 const TEXT_BACKGROUND = [
-  { id: "none", label: "None" },
-  { id: "rect", label: "Plate" },
-  { id: "bubble", label: "Bubble" },
+  {
+    id: "none",
+    get label() {
+      return t("canvas.menu.background.none");
+    },
+  },
+  {
+    id: "rect",
+    get label() {
+      return t("canvas.menu.background.plate");
+    },
+  },
+  {
+    id: "bubble",
+    get label() {
+      return t("canvas.menu.background.bubble");
+    },
+  },
 ] as const;
 
 const PIN_LABELS = [
-  { id: "numbers", label: "Numbers" },
-  { id: "letters", label: "Letters" },
-  { id: "roman", label: "Roman" },
+  {
+    id: "numbers",
+    get label() {
+      return t("canvas.menu.labels.numbers");
+    },
+  },
+  {
+    id: "letters",
+    get label() {
+      return t("canvas.menu.labels.letters");
+    },
+  },
+  {
+    id: "roman",
+    get label() {
+      return t("canvas.menu.labels.roman");
+    },
+  },
 ] as const;
 
 const STAMP_CUSTOM = "custom";
@@ -101,18 +168,39 @@ const STAMP_CUSTOM = "custom";
  *  every selection gesture reads (`selectionCombine`: 0 replace, 1 add,
  *  2 subtract, 3 intersect). Same order as that section's strip. */
 const COMBINE = [
-  { id: "0", label: "New" },
-  { id: "1", label: "Add" },
-  { id: "2", label: "Subtract" },
-  { id: "3", label: "Intersect" },
+  {
+    id: "0",
+    get label() {
+      return t("canvas.combine.newShort");
+    },
+  },
+  {
+    id: "1",
+    get label() {
+      return t("canvas.combine.add");
+    },
+  },
+  {
+    id: "2",
+    get label() {
+      return t("canvas.combine.subtract");
+    },
+  },
+  {
+    id: "3",
+    get label() {
+      return t("canvas.combine.intersect");
+    },
+  },
 ] as const;
 
 function CombineRow() {
+  const t = useT();
   const combine = useToolStore((s) => s.selectionCombine);
   const setCombine = useToolStore((s) => s.setSelectionCombine);
   return (
     <MenuChoiceRow
-      label="Combine"
+      label={t("canvas.combine.title")}
       options={COMBINE}
       value={String(combine) as (typeof COMBINE)[number]["id"]}
       onChange={(id) => setCombine(Number(id) as 0 | 1 | 2 | 3)}
@@ -121,12 +209,13 @@ function CombineRow() {
 }
 
 function StabilizerChoice() {
+  useT(); // the labels come from the stabilizer's feature definition
   const value = useToolStore((s) => s.toolSettings.paintStabilizer) ?? "off";
   const setToolSettings = useToolStore((s) => s.setToolSettings);
   return (
     <MenuChoiceRow
       label={labelFor(stabilizerFeature, "contextMenu")}
-      options={STABILIZER}
+      options={stabilizerOptions()}
       value={value}
       onChange={(v: Stabilizer) => setToolSettings((p) => ({ ...p, paintStabilizer: v }))}
     />
@@ -137,6 +226,7 @@ function StabilizerChoice() {
  *  — the one list; see its header). `fontFamily` follows the id, as in the
  *  panel. */
 function FontRow({ engineRef }: { engineRef: MutableRefObject<ImageHorseTool | null> }) {
+  const t = useT();
   const faces = useEngineFaces(engineRef);
   const fontId = useToolStore((s) => s.toolSettings.textFontId) ?? "";
   const setToolSettings = useToolStore((s) => s.setToolSettings);
@@ -145,7 +235,7 @@ function FontRow({ engineRef }: { engineRef: MutableRefObject<ImageHorseTool | n
   const value = options.some((o) => o.id === fontId) ? fontId : (options[0]?.id ?? "");
   return (
     <MenuSelectRow
-      label="Font"
+      label={t("canvas.menu.row.font")}
       options={options}
       value={value}
       onChange={(id) => setToolSettings((p) => ({ ...p, textFontId: id, fontFamily: faceCss(id) }))}
@@ -157,13 +247,14 @@ function FontRow({ engineRef }: { engineRef: MutableRefObject<ImageHorseTool | n
 /** Pins' Next field: the panel's own rules (PinStepsControls) — a number or
  *  a letter, and "after the last" stored as null so it never goes stale. */
 function NextPinRow({ style }: { style: PinLabelStyle }) {
+  const t = useT();
   const { max } = useAnnotationStore((s) => s.pinSequence);
   const pinNext = useAnnotationStore((s) => s.pinNext);
   const setPinNext = useAnnotationStore((s) => s.setPinNext);
   const shown = pinLabelText(nextPinNumber(max, pinNext), pinLabelKind(style));
   return (
     <MenuTextRow
-      label="Next label"
+      label={t("canvas.menu.row.nextLabel")}
       value={shown}
       // "MMMDCCCLXXXVIII" (3888) is the longest Roman label.
       maxLength={15}
@@ -190,7 +281,8 @@ export function TileSettings({
   /** The engine, for the faces it can render (Text's Font). */
   engineRef: MutableRefObject<ImageHorseTool | null>;
 }) {
-  const t = useToolStore((s) => s.toolSettings);
+  const t = useT();
+  const s = useToolStore((st) => st.toolSettings);
   const setToolSettings = useToolStore((s) => s.setToolSettings);
   const set = <K extends keyof ToolSettings>(k: K, v: ToolSettings[K]) =>
     setToolSettings((p) => ({ ...p, [k]: v }));
@@ -200,30 +292,30 @@ export function TileSettings({
       return (
         <>
           <MenuColorRow
-            label="Color"
-            value={t.brushColor}
+            label={t("canvas.menu.row.color")}
+            value={s.brushColor}
             onChange={(v) => set("brushColor", v)}
-            opacity={{ value: t.brushOpacity, onChange: (v) => set("brushOpacity", Math.max(1, v)) }}
+            opacity={{ value: s.brushOpacity, onChange: (v) => set("brushOpacity", Math.max(1, v)) }}
           />
-          <MenuNumberRow label="Size" value={t.brushSize} min={1} max={50} unit="px" onChange={(v) => set("brushSize", v)} />
-          <MenuNumberRow label="Opacity" value={t.brushOpacity} min={1} max={100} unit="%" onChange={(v) => set("brushOpacity", v)} />
-          <MenuNumberRow label="Hardness" value={t.brushHardness} min={0} max={100} unit="%" onChange={(v) => set("brushHardness", v)} />
+          <MenuNumberRow label={t("canvas.menu.row.size")} value={s.brushSize} min={1} max={50} unit="px" onChange={(v) => set("brushSize", v)} />
+          <MenuNumberRow label={t("canvas.menu.row.opacity")} value={s.brushOpacity} min={1} max={100} unit="%" onChange={(v) => set("brushOpacity", v)} />
+          <MenuNumberRow label={t("canvas.menu.row.hardness")} value={s.brushHardness} min={0} max={100} unit="%" onChange={(v) => set("brushHardness", v)} />
           <StabilizerChoice />
         </>
       );
     case "pen":
       return (
         <>
-          <MenuColorRow label="Stroke color" value={t.strokeColor} onChange={(v) => set("strokeColor", v)} opacity />
-          <MenuNumberRow label="Stroke width" value={t.strokeWidth} min={1} max={40} unit="px" onChange={(v) => set("strokeWidth", v)} />
+          <MenuColorRow label={t("canvas.menu.row.strokeColor")} value={s.strokeColor} onChange={(v) => set("strokeColor", v)} opacity />
+          <MenuNumberRow label={t("canvas.menu.row.strokeWidth")} value={s.strokeWidth} min={1} max={40} unit="px" onChange={(v) => set("strokeWidth", v)} />
           <MenuChoiceRow
-            label="Fill"
+            label={t("canvas.menu.row.fill")}
             options={PEN_FILL}
-            value={t.fillMode === "none" ? "none" : "solid"}
+            value={s.fillMode === "none" ? "none" : "solid"}
             onChange={(v) => set("fillMode", v as ToolSettings["fillMode"])}
           />
-          {t.fillMode !== "none" && (
-            <MenuColorRow label="Fill color" value={t.fillColor} onChange={(v) => set("fillColor", v)} transparent opacity />
+          {s.fillMode !== "none" && (
+            <MenuColorRow label={t("canvas.menu.row.fillColor")} value={s.fillColor} onChange={(v) => set("fillColor", v)} transparent opacity />
           )}
         </>
       );
@@ -231,7 +323,7 @@ export function TileSettings({
       return (
         <>
           <MenuNumberRow
-            label="Size"
+            label={t("canvas.menu.row.size")}
             value={stampSettings.brushSize}
             min={4}
             max={64}
@@ -239,7 +331,7 @@ export function TileSettings({
             onChange={(v) => onStampSettingsChange({ ...stampSettings, brushSize: v })}
           />
           <MenuNumberRow
-            label="Opacity"
+            label={t("canvas.menu.row.opacity")}
             value={Math.round(stampSettings.opacity * 100)}
             min={1}
             max={100}
@@ -247,7 +339,7 @@ export function TileSettings({
             onChange={(v) => onStampSettingsChange({ ...stampSettings, opacity: v / 100 })}
           />
           <MenuNumberRow
-            label="Hardness"
+            label={t("canvas.menu.row.hardness")}
             value={Math.round(stampSettings.hardness * 100)}
             min={0}
             max={100}
@@ -257,30 +349,30 @@ export function TileSettings({
         </>
       );
     case "blur-brush": {
-      const mode: BlurMode = t.blurMode ?? "gaussian";
+      const mode: BlurMode = s.blurMode ?? "gaussian";
       return (
         <>
-          <MenuNumberRow label="Size" value={t.blurSize} min={4} max={128} unit="px" onChange={(v) => set("blurSize", v)} />
+          <MenuNumberRow label={t("canvas.menu.row.size")} value={s.blurSize} min={4} max={128} unit="px" onChange={(v) => set("blurSize", v)} />
           {/* The one mode-appropriate parameter, as the sidebar shows it. */}
           {mode === "gaussian" && (
-            <MenuNumberRow label="Intensity" value={t.blurIntensity} min={1} max={20} unit="px" onChange={(v) => set("blurIntensity", v)} />
+            <MenuNumberRow label={t("canvas.menu.row.intensity")} value={s.blurIntensity} min={1} max={20} unit="px" onChange={(v) => set("blurIntensity", v)} />
           )}
           {mode === "pixelate" && (
-            <MenuNumberRow label="Block size" value={t.pixelSize ?? 16} min={4} max={64} unit="px" onChange={(v) => set("pixelSize", v)} />
+            <MenuNumberRow label={t("canvas.menu.row.blockSize")} value={s.pixelSize ?? 16} min={4} max={64} unit="px" onChange={(v) => set("pixelSize", v)} />
           )}
           {mode === "solid" && (
-            <MenuColorRow label="Color" value={t.redactColor ?? "#000000"} onChange={(v) => set("redactColor", v)} />
+            <MenuColorRow label={t("canvas.menu.row.color")} value={s.redactColor ?? "#000000"} onChange={(v) => set("redactColor", v)} />
           )}
-          <MenuChoiceRow label="Effect" options={BLUR_EFFECTS} value={mode} onChange={(v: BlurMode) => set("blurMode", v)} />
+          <MenuChoiceRow label={t("canvas.menu.row.effect")} options={BLUR_EFFECTS} value={mode} onChange={(v: BlurMode) => set("blurMode", v)} />
         </>
       );
     }
     case "eraser":
       return (
         <>
-          <MenuNumberRow label="Size" value={t.eraserSize} min={1} max={100} unit="px" onChange={(v) => set("eraserSize", v)} />
-          <MenuNumberRow label="Opacity" value={t.eraserOpacity} min={1} max={100} unit="%" onChange={(v) => set("eraserOpacity", v)} />
-          <MenuNumberRow label="Hardness" value={t.eraserHardness} min={0} max={100} unit="%" onChange={(v) => set("eraserHardness", v)} />
+          <MenuNumberRow label={t("canvas.menu.row.size")} value={s.eraserSize} min={1} max={100} unit="px" onChange={(v) => set("eraserSize", v)} />
+          <MenuNumberRow label={t("canvas.menu.row.opacity")} value={s.eraserOpacity} min={1} max={100} unit="%" onChange={(v) => set("eraserOpacity", v)} />
+          <MenuNumberRow label={t("canvas.menu.row.hardness")} value={s.eraserHardness} min={0} max={100} unit="%" onChange={(v) => set("eraserHardness", v)} />
           <StabilizerChoice />
         </>
       );
@@ -289,18 +381,18 @@ export function TileSettings({
       // size and hardness only: it paints a binary mask, so no opacity.
       return (
         <>
-          <MenuNumberRow label="Brush size" value={t.eraserSize} min={1} max={100} unit="px" onChange={(v) => set("eraserSize", v)} />
-          <MenuNumberRow label="Hardness" value={t.eraserHardness} min={0} max={100} unit="%" onChange={(v) => set("eraserHardness", v)} />
+          <MenuNumberRow label={t("canvas.menu.row.brushSize")} value={s.eraserSize} min={1} max={100} unit="px" onChange={(v) => set("eraserSize", v)} />
+          <MenuNumberRow label={t("canvas.menu.row.hardness")} value={s.eraserHardness} min={0} max={100} unit="%" onChange={(v) => set("eraserHardness", v)} />
         </>
       );
     case "text":
       return (
         <>
           <FontRow engineRef={engineRef} />
-          <MenuNumberRow label="Font size" value={t.fontSize} min={8} max={120} unit="px" onChange={(v) => set("fontSize", v)} />
-          <MenuColorRow label="Text color" value={t.textColor} onChange={(v) => set("textColor", v)} opacity />
-          <MenuSelectRow label="Weight" options={TEXT_WEIGHT} value={t.fontWeight ?? "normal"} onChange={(v) => set("fontWeight", v)} />
-          <MenuChoiceRow label="Background" options={TEXT_BACKGROUND} value={t.bgKind} onChange={(v) => set("bgKind", v)} />
+          <MenuNumberRow label={t("canvas.menu.row.fontSize")} value={s.fontSize} min={8} max={120} unit="px" onChange={(v) => set("fontSize", v)} />
+          <MenuColorRow label={t("canvas.menu.row.textColor")} value={s.textColor} onChange={(v) => set("textColor", v)} opacity />
+          <MenuSelectRow label={t("canvas.menu.row.weight")} options={TEXT_WEIGHT} value={s.fontWeight ?? "normal"} onChange={(v) => set("fontWeight", v)} />
+          <MenuChoiceRow label={t("canvas.menu.row.background")} options={TEXT_BACKGROUND} value={s.bgKind} onChange={(v) => set("bgKind", v)} />
         </>
       );
     case "ocr":
@@ -308,11 +400,11 @@ export function TileSettings({
       // whether it can run.
       return null;
     case "shapes": {
-      const shape = (SHAPE_TILES as readonly string[]).includes(t.shape ?? "rect")
-        ? (t.shape as (typeof SHAPE_TILES)[number])
+      const shape = (SHAPE_TILES as readonly string[]).includes(s.shape ?? "rect")
+        ? (s.shape as (typeof SHAPE_TILES)[number])
         : "rect";
       const pick = (
-        <MenuSelectRow label="Shape" options={SHAPE_OPTIONS} value={shape} onChange={(v: ShapeName) => set("shape", v)} />
+        <MenuSelectRow label={t("canvas.menu.row.shape")} options={shapeOptions()} value={shape} onChange={(v: ShapeName) => set("shape", v)} />
       );
       // The line has no interior: its one color is its stroke, and its width
       // is the Arrows tab's (StrokeFirst in ShapeSettings).
@@ -320,24 +412,24 @@ export function TileSettings({
         return (
           <>
             {pick}
-            <MenuColorRow label="Stroke" value={t.strokeColor} onChange={(v) => set("strokeColor", v)} opacity />
-            <MenuNumberRow label="Stroke width" value={t.strokeWidth} min={1} max={10} unit="px" onChange={(v) => set("strokeWidth", v)} />
+            <MenuColorRow label={t("canvas.menu.row.stroke")} value={s.strokeColor} onChange={(v) => set("strokeColor", v)} opacity />
+            <MenuNumberRow label={t("canvas.menu.row.strokeWidth")} value={s.strokeWidth} min={1} max={10} unit="px" onChange={(v) => set("strokeWidth", v)} />
           </>
         );
       }
-      const noFill = t.shapeFillMode === "none";
+      const noFill = s.shapeFillMode === "none";
       // An outline-only shape can't lose its stroke too (ShapeStrokeSection).
       const least = noFill ? 1 : 0;
       return (
         <>
           {pick}
           <MenuColorRow
-            label="Fill"
+            label={t("canvas.menu.row.fill")}
             colors={FILL_COLORS}
             paletteKey={FILL_PALETTE_KEY}
             transparent
             opacity
-            value={noFill ? TRANSPARENT : t.shapeFillColor}
+            value={noFill ? TRANSPARENT : s.shapeFillColor}
             // As the panel's Fill Color: transparent IS no fill, and a shape
             // with no stroke either then gets one (ShapeStrokeSection's rule).
             onChange={(v) =>
@@ -349,10 +441,10 @@ export function TileSettings({
             }
           />
           <MenuColorRow
-            label="Stroke"
-            value={t.shapeStrokeColor}
+            label={t("canvas.menu.row.stroke")}
+            value={s.shapeStrokeColor}
             opacity
-            display={t.shapeStrokeWidth > 0 ? undefined : "None"}
+            display={s.shapeStrokeWidth > 0 ? undefined : t("canvas.menu.stroke.none")}
             // A color picked while the stroke is None turns it on at 2 px,
             // as the panel does: a click that changed nothing would read broken.
             onChange={(v) =>
@@ -360,8 +452,8 @@ export function TileSettings({
             }
           />
           <MenuNumberRow
-            label="Stroke width"
-            value={t.shapeStrokeWidth}
+            label={t("canvas.menu.row.strokeWidth")}
+            value={s.shapeStrokeWidth}
             min={least}
             max={8}
             unit="px"
@@ -373,21 +465,21 @@ export function TileSettings({
     case "pins":
       return (
         <>
-          <MenuColorRow label="Color" value={t.strokeColor} onChange={(v) => set("strokeColor", v)} opacity />
+          <MenuColorRow label={t("canvas.menu.row.color")} value={s.strokeColor} onChange={(v) => set("strokeColor", v)} opacity />
           {/* A pin's size IS the Stroke Width slider (ShapeSettings). */}
-          <MenuNumberRow label="Size" value={t.strokeWidth} min={1} max={10} unit="px" onChange={(v) => set("strokeWidth", v)} />
-          <NextPinRow style={t.pinLabel ?? "numbers"} />
-          <MenuChoiceRow label="Labels" options={PIN_LABELS} value={t.pinLabel ?? "numbers"} onChange={(v) => set("pinLabel", v)} />
+          <MenuNumberRow label={t("canvas.menu.row.size")} value={s.strokeWidth} min={1} max={10} unit="px" onChange={(v) => set("strokeWidth", v)} />
+          <NextPinRow style={s.pinLabel ?? "numbers"} />
+          <MenuChoiceRow label={t("canvas.menu.row.labels")} options={PIN_LABELS} value={s.pinLabel ?? "numbers"} onChange={(v) => set("pinLabel", v)} />
         </>
       );
     case "arrow": {
-      const shape = t.arrowShape ?? "arrow";
-      const value: ArrowPick = shape === "arrow" ? `arrow-${t.arrowStyle ?? "single"}` : shape;
+      const shape = s.arrowShape ?? "arrow";
+      const value: ArrowPick = shape === "arrow" ? `arrow-${s.arrowStyle ?? "single"}` : shape;
       return (
         <>
           <MenuSelectRow
-            label="Shape"
-            options={ARROW_OPTIONS}
+            label={t("canvas.menu.row.shape")}
+            options={arrowOptions()}
             value={value}
             onChange={(v) =>
               setToolSettings((p) =>
@@ -397,18 +489,18 @@ export function TileSettings({
               )
             }
           />
-          <MenuColorRow label="Stroke" value={t.strokeColor} onChange={(v) => set("strokeColor", v)} opacity />
-          <MenuNumberRow label="Width" value={t.strokeWidth} min={1} max={10} unit="px" onChange={(v) => set("strokeWidth", v)} />
+          <MenuColorRow label={t("canvas.menu.row.stroke")} value={s.strokeColor} onChange={(v) => set("strokeColor", v)} opacity />
+          <MenuNumberRow label={t("canvas.menu.row.width")} value={s.strokeWidth} min={1} max={10} unit="px" onChange={(v) => set("strokeWidth", v)} />
         </>
       );
     }
     case "emoji":
       return (
         <>
-          <MenuReadoutRow label="Emoji">
-            {t.emoji ? <span className="text-base leading-none">{t.emoji}</span> : <span className="text-text-muted">None</span>}
+          <MenuReadoutRow label={t("canvas.menu.row.emoji")}>
+            {s.emoji ? <span className="text-base leading-none">{s.emoji}</span> : <span className="text-text-muted">{t("canvas.menu.emoji.none")}</span>}
           </MenuReadoutRow>
-          <MenuNumberRow label="Size" value={t.emojiSize} min={16} max={128} unit="px" onChange={(v) => set("emojiSize", v)} />
+          <MenuNumberRow label={t("canvas.menu.row.size")} value={s.emojiSize} min={16} max={128} unit="px" onChange={(v) => set("emojiSize", v)} />
         </>
       );
     case "panel":
@@ -417,15 +509,15 @@ export function TileSettings({
       return subToolKey.startsWith("select/") ? <CombineRow /> : null;
     case "stamps": {
       const preset = STAMP_PRESETS.find(
-        (p) => p.label === stampWord(t.stampLabel) && rgbOf(p.color) === rgbOf(t.stampColor),
+        (p) => p.label === stampWord(s.stampLabel) && rgbOf(p.color) === rgbOf(s.stampColor),
       );
       return (
         <>
           <MenuSelectRow
-            label="Stamp"
+            label={t("canvas.menu.row.stamp")}
             options={[
               ...STAMP_PRESETS.map((p) => ({ id: p.id, label: p.name })),
-              ...(preset ? [] : [{ id: STAMP_CUSTOM, label: "Custom" }]),
+              ...(preset ? [] : [{ id: STAMP_CUSTOM, label: t("canvas.menu.stamp.custom") }]),
             ]}
             value={preset?.id ?? STAMP_CUSTOM}
             onChange={(id) => {
@@ -434,9 +526,9 @@ export function TileSettings({
             }}
           />
           {/* Live, as the panel's Word field is. 24 = its MAX_STAMP_CHARS. */}
-          <MenuTextRow label="Word" value={t.stampLabel} maxLength={24} live placeholder="PAID" onChange={(v) => set("stampLabel", v)} />
-          <MenuColorRow label="Color" value={t.stampColor} onChange={(v) => set("stampColor", v)} opacity />
-          <MenuNumberRow label="Size" value={t.stampSize} min={16} max={160} unit="px" onChange={(v) => set("stampSize", v)} />
+          <MenuTextRow label={t("canvas.menu.row.word")} value={s.stampLabel} maxLength={24} live placeholder={t("canvas.menu.word.example")} onChange={(v) => set("stampLabel", v)} />
+          <MenuColorRow label={t("canvas.menu.row.color")} value={s.stampColor} onChange={(v) => set("stampColor", v)} opacity />
+          <MenuNumberRow label={t("canvas.menu.row.size")} value={s.stampSize} min={16} max={160} unit="px" onChange={(v) => set("stampSize", v)} />
         </>
       );
     }

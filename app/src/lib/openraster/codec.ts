@@ -20,6 +20,7 @@
 import type JSZip from "jszip";
 import type { LayeredDocument, LayeredLayer, LayeredOverlay } from "@/lib/layered/document";
 import { bakeLayerStyle, compositeLayers } from "@/lib/layered/document";
+import { fileMessage, type FileMessage } from "@/lib/fileMessage";
 import { buildStackXml, parseStackXml } from "./stackXml";
 import type { OraLayerMeta } from "./types";
 import { ORA_MAX_LAYERS, ORA_MAX_SIDE, ORA_MEMORY_CAP, ORA_MIME, OraError } from "./format";
@@ -157,7 +158,7 @@ function placeOnCanvas(
   return out;
 }
 
-const TOO_LARGE = "It is too large to open here: its layers would not fit in memory.";
+const TOO_LARGE = fileMessage("files.ora.tooLarge");
 
 /** Width and height from a PNG's IHDR, read before a pixel is decoded; null
  *  when the bytes are not a PNG. */
@@ -239,8 +240,6 @@ async function readStyle(
   return { rgba: raw.rgba, mask, overlay };
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
 /** Read a .ora into a LayeredDocument. Throws `OraError` for a file it refuses. */
 export async function decodeOra(file: Blob | Uint8Array, decode: PngDecode): Promise<LayeredDocument> {
   const { default: JSZip } = await import("jszip");
@@ -248,27 +247,28 @@ export async function decodeOra(file: Blob | Uint8Array, decode: PngDecode): Pro
   try {
     zip = await JSZip.loadAsync(file);
   } catch {
-    throw new OraError("It is not a .ora file (not a zip archive).");
+    throw new OraError(fileMessage("files.ora.notZip"));
   }
   const mimetype = (await zip.file("mimetype")?.async("string"))?.trim();
   if (mimetype !== ORA_MIME) {
-    throw new OraError(mimetype ? `It is not a .ora file (its type is "${mimetype}").` : "It is not a .ora file (no mimetype entry).");
+    throw new OraError(mimetype ? fileMessage("files.ora.wrongType", { type: mimetype }) : fileMessage("files.ora.noType"));
   }
   const stackXml = await zip.file("stack.xml")?.async("string");
-  if (!stackXml) throw new OraError("The file has no stack.xml.");
+  if (!stackXml) throw new OraError(fileMessage("files.ora.noStack"));
   let stack;
   try {
     stack = parseStackXml(stackXml);
   } catch (err) {
-    throw new OraError(err instanceof Error ? err.message : "Its stack.xml can't be read.");
+    if (err instanceof OraError) throw err;
+    throw new OraError(err instanceof Error ? err.message : fileMessage("files.ora.stackUnreadable"));
   }
   const { width, height } = stack;
-  if (!(width > 0 && height > 0)) throw new OraError("Its stack.xml gives no canvas size.");
+  if (!(width > 0 && height > 0)) throw new OraError(fileMessage("files.ora.noSize"));
   if (width > ORA_MAX_SIDE || height > ORA_MAX_SIDE) {
-    throw new OraError(`It is ${width}×${height}. Image Horse opens up to ${ORA_MAX_SIDE.toLocaleString("en-US")} px a side.`);
+    throw new OraError(fileMessage("files.ora.tooWide", { width, height, max: { group: ORA_MAX_SIDE } }));
   }
   if (stack.layers.length > ORA_MAX_LAYERS) {
-    throw new OraError(`It has ${stack.layers.length} layers. Image Horse opens up to ${ORA_MAX_LAYERS}.`);
+    throw new OraError(fileMessage("files.ora.tooManyLayers", { layers: stack.layers.length, max: ORA_MAX_LAYERS }));
   }
   // Each layer is a full-canvas plane here and again in the engine, styled
   // layers twice over, plus the merged image.
@@ -278,7 +278,7 @@ export async function decodeOra(file: Blob | Uint8Array, decode: PngDecode): Pro
   const budget: Budget = { left: ORA_MEMORY_CAP };
   const anyLayer = (w: number, h: number) => w <= ORA_MAX_SIDE && h <= ORA_MAX_SIDE;
 
-  const notes: string[] = [];
+  const notes: FileMessage[] = [];
   let missing = 0;
   let unstyled = 0;
   const layers: LayeredLayer[] = [];
@@ -302,14 +302,10 @@ export async function decodeOra(file: Blob | Uint8Array, decode: PngDecode): Pro
       layers.push({ ...base, rgba: placeOnCanvas(pixels!.rgba, pixels!.w, pixels!.h, meta.x, meta.y, width, height) });
     }
   }
-  if (missing) notes.push(`${plural(missing, "layer")} could not be read and ${missing === 1 ? "was" : "were"} left out.`);
-  if (unstyled) {
-    notes.push(`${plural(unstyled, "layer")} came in as ${unstyled === 1 ? "it looks" : "they look"}: ${unstyled === 1 ? "its" : "their"} mask or Color Overlay could not be read back as editable.`);
-  }
-  if (stack.blendModes) {
-    notes.push(`${plural(stack.blendModes, "layer")} lost ${stack.blendModes === 1 ? "its blend mode" : "their blend modes"} and ${stack.blendModes === 1 ? "is" : "are"} blended as Normal.`);
-  }
-  if (stack.groups) notes.push(`${plural(stack.groups, "layer group")} ${stack.groups === 1 ? "was" : "were"} left out: Image Horse opens top-level layers only.`);
+  if (missing) notes.push(fileMessage("files.ora.note.missing", { count: missing }));
+  if (unstyled) notes.push(fileMessage("files.ora.note.unstyled", { count: unstyled }));
+  if (stack.blendModes) notes.push(fileMessage("files.ora.note.blendModes", { count: stack.blendModes }));
+  if (stack.groups) notes.push(fileMessage("files.ora.note.groups", { count: stack.groups }));
 
   const merged = await readPng(zip, "mergedimage.png", decode, (w, h) => w === width && h === height, budget);
   const composite = merged && merged.w === width && merged.h === height ? merged.rgba : null;

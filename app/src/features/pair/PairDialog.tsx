@@ -16,10 +16,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/sonner";
+import { useT } from "@/lib/i18n";
 import { useCloudAuth } from "@/lib/cloud";
 import { useTransferBeta } from "@/features/transfer/useTransfer";
 import { useTransferStore } from "@/features/transfer/transferStore";
-import { NO_SERVER_LINE, ONLINE_OFF_LINE, computerLine, countdown, isEnded } from "./messages";
+import { computerLine, countdown, isEnded, noServerLine, onlineOffLine } from "./messages";
 import { startHosting, stopPairing } from "./pairController";
 import { usePairStore } from "./pairStore";
 import type { PairSignaling } from "./signaling";
@@ -40,6 +41,7 @@ function useNow(on: boolean): number {
 }
 
 export function PairDialog({ signaling }: { signaling: PairSignaling | null }) {
+  const t = useT();
   const open = usePairStore((s) => s.dialogOpen);
   const setOpen = usePairStore((s) => s.setDialogOpen);
   const role = usePairStore((s) => s.role);
@@ -67,9 +69,9 @@ export function PairDialog({ signaling }: { signaling: PairSignaling | null }) {
     if (!link) return;
     try {
       await navigator.clipboard.writeText(link);
-      toast.success("Link copied. Open it on your phone.");
+      toast.success(t("toast.pair.linkCopied"));
     } catch {
-      toast.error("Couldn't copy the link. Scan the code instead.");
+      toast.error(t("toast.pair.linkCopyFailed"));
     }
   };
 
@@ -80,19 +82,19 @@ export function PairDialog({ signaling }: { signaling: PairSignaling | null }) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="default" data-testid="pair-dialog">
         <DialogHeader>
-          <DialogTitle>Pair a phone</DialogTitle>
+          <DialogTitle>{t("files.pair.title")}</DialogTitle>
           <DialogDescription>
-            Connect your phone straight to this browser. No account needed, and photos don&rsquo;t go through a server.
+            {t("files.pair.body")}
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="flex flex-col items-center gap-3 text-center">
           {availability === "online-off" ? (
             <p className="text-sm text-text-secondary" role="status" data-testid="pair-off">
-              {ONLINE_OFF_LINE} Turn on online features in Settings &rsaquo; Security to pair.
+              {onlineOffLine()} {t("files.pair.onlineOff.computer")}
             </p>
           ) : availability === "no-server" ? (
             <p className="text-sm text-text-secondary" role="status">
-              {NO_SERVER_LINE}
+              {noServerLine()}
             </p>
           ) : (
             <>
@@ -112,7 +114,7 @@ export function PairDialog({ signaling }: { signaling: PairSignaling | null }) {
                 {line.body && <p className="text-xs text-text-secondary">{line.body}</p>}
                 {status === "waiting" && (
                   <p className="text-xs text-text-muted" data-testid="pair-countdown">
-                    Expires in {countdown(msLeft)}
+                    {t("files.pair.expiresIn", { time: countdown(msLeft) })}
                   </p>
                 )}
               </div>
@@ -124,18 +126,18 @@ export function PairDialog({ signaling }: { signaling: PairSignaling | null }) {
           {status === "waiting" && link && (
             <Button size="default" onClick={() => void copy()}>
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-              Copy link
+              {t("files.pair.copyLink")}
             </Button>
           )}
           {availability === "ready" && signaling && isEnded(status) && (
             <Button size="default" onClick={() => startHosting(signaling)}>
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              New code
+              {t("files.pair.newCode")}
             </Button>
           )}
           {status === "connected" && (
             <Button size="default" onClick={() => stopPairing()}>
-              Disconnect
+              {t("files.pair.disconnect")}
             </Button>
           )}
         </DialogFooter>
@@ -147,6 +149,7 @@ export function PairDialog({ signaling }: { signaling: PairSignaling | null }) {
 /** When the two cannot reach each other directly: a signed-in user with the
  *  Transfer Beta can send through the 7-day inbox instead (ADR-102). */
 function TransferInstead() {
+  const t = useT();
   const { isAuthenticated } = useCloudAuth();
   const transfer = useTransferBeta();
   if (!isAuthenticated || !transfer) return null;
@@ -159,7 +162,7 @@ function TransferInstead() {
         useTransferStore.getState().setInboxOpen(true);
       }}
     >
-      Use the Transfer inbox instead
+      {t("files.pair.useInbox")}
     </Button>
   );
 }

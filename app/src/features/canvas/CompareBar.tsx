@@ -25,6 +25,7 @@ import { CompareSlider } from "./CompareSlider";
 import { useCanvasBox } from "./useCanvasBox";
 import { useOpenCanvasArea } from "./useOpenCanvasArea";
 import type { ScreenBox } from "./panelYield";
+import { t as tNow, useT } from "@/lib/i18n";
 
 interface CompareBarProps {
   canvasEl: HTMLCanvasElement | null;
@@ -38,10 +39,18 @@ interface CompareBarProps {
 }
 
 const VIEWS: { view: CompareView; label: string; Icon: typeof Layers }[] = [
-  { view: "overlay", label: "Overlay", Icon: Layers },
-  { view: "side", label: "Side by side", Icon: Columns2 },
-  { view: "blink", label: "Blink", Icon: Eye },
-  { view: "slider", label: "Slider", Icon: SplitSquareHorizontal },
+  { view: "overlay", get label() {
+      return tNow("canvas.compare.view.overlay");
+    }, Icon: Layers },
+  { view: "side", get label() {
+      return tNow("canvas.compare.view.side");
+    }, Icon: Columns2 },
+  { view: "blink", get label() {
+      return tNow("canvas.compare.view.blink");
+    }, Icon: Eye },
+  { view: "slider", get label() {
+      return tNow("canvas.compare.view.slider");
+    }, Icon: SplitSquareHorizontal },
 ];
 
 /** Blink swaps A and B this often. */
@@ -145,6 +154,7 @@ function usePhotoLayerUrl(toolRef: MutableRefObject<ImageHorseTool | null>, on: 
 /** A and B next to each other over the canvas area, each with the change
  *  outlines, both cut to the area they share. */
 function SideBySide({ cmp, bUrl, docW, docH }: { cmp: ScreenshotCompare; bUrl: string | null; docW: number; docH: number }) {
+  const t = useT();
   const { a, bounds, diff } = cmp;
   if (!a || !bounds || !diff) return null;
   const outlines = (dx: number, dy: number) =>
@@ -161,11 +171,11 @@ function SideBySide({ cmp, bUrl, docW, docH }: { cmp: ScreenshotCompare; bUrl: s
   );
   return (
     <div data-compare-keep="" className="absolute inset-0 flex items-center gap-4 bg-theme-background p-4 pt-16" style={{ zIndex: "var(--z-compare)" }}>
-      {figure(`A · ${cmp.other?.name ?? "other photo"}`, <>
+      {figure(cmp.other ? t("canvas.compare.sideA", { name: cmp.other.name }) : t("canvas.compare.sideA.unnamed"), <>
         <image href={a.url} width={a.w} height={a.h} />
         {outlines(bounds[0], bounds[1])}
       </>, "compare-side-a")}
-      {figure("B · this photo", <>
+      {figure(t("canvas.compare.sideB"), <>
         {bUrl && <image href={bUrl} x={-bounds[0]} y={-bounds[1]} width={docW} height={docH} />}
         {outlines(bounds[0], bounds[1])}
       </>, "compare-side-b")}
@@ -194,6 +204,7 @@ function barAnchor(canvasEl: HTMLCanvasElement | null, box: ScreenRect | null, a
 }
 
 export function CompareBar({ canvasEl, toolRef, flushToCanvas, syncState, revision: undoCount, onFocusRegion }: CompareBarProps) {
+  const t = useT();
   // Same revision CompareSlider reads: a resize, an undo, a flatten or a layer
   // change can all move B's pixels.
   const revision = undoCount + useGalleryStore((s) => s.layerRevision);
@@ -265,7 +276,7 @@ export function CompareBar({ canvasEl, toolRef, flushToCanvas, syncState, revisi
       ? { ...photoRect, width: (photoRect.width * diff.w) / bounds[2], height: (photoRect.height * diff.h) / bounds[3] }
       : null;
   const status =
-    cmp.status === "failed" ? "Couldn't read the other photo" : cmp.status !== "ready" || !diff ? "Comparing…" : changesCount(n);
+    cmp.status === "failed" ? t("canvas.compare.failed") : cmp.status !== "ready" || !diff ? t("canvas.compare.working") : changesCount(n);
 
   return (
     <>
@@ -292,8 +303,8 @@ export function CompareBar({ canvasEl, toolRef, flushToCanvas, syncState, revisi
           panels, like every canvas bar. */}
       {anchor && (
         <div data-compare-keep="" className="absolute left-0 top-0" style={{ zIndex: "var(--z-topbar)" }}>
-          <CanvasActionBar x={anchor.x} y={anchor.y} label="Compare" data-testid="compare-bar">
-            <div role="group" aria-label="View" className="flex items-center gap-0.5">
+          <CanvasActionBar x={anchor.x} y={anchor.y} label={t("canvas.compare.bar")} data-testid="compare-bar">
+            <div role="group" aria-label={t("canvas.compare.view")} className="flex items-center gap-0.5">
               {VIEWS.map(({ view: v, label, Icon }) => (
                 <CanvasActionBarButton key={v} onClick={() => setView(v)} pressed={view === v} title={label}>
                   <Icon aria-hidden className="size-4" />
@@ -302,12 +313,12 @@ export function CompareBar({ canvasEl, toolRef, flushToCanvas, syncState, revisi
               ))}
             </div>
             {view === "blink" && still && (
-              <CanvasActionBarButton onClick={() => setShowA((v) => !v)} pressed={showA} title={showA ? "Show B" : "Show A"}>
-                {showA ? "Showing A" : "Showing B"}
+              <CanvasActionBarButton onClick={() => setShowA((v) => !v)} pressed={showA} title={t(showA ? "canvas.compare.showB" : "canvas.compare.showA")}>
+                {t(showA ? "canvas.compare.showingA" : "canvas.compare.showingB")}
               </CanvasActionBarButton>
             )}
             <label className="flex items-center gap-1 px-1 text-xs text-theme-foreground">
-              Sensitivity
+              {t("canvas.compare.sensitivity")}
               <input
                 type="range"
                 min={0}
@@ -316,33 +327,33 @@ export function CompareBar({ canvasEl, toolRef, flushToCanvas, syncState, revisi
                 onChange={(e) => setSensitivity(Number(e.target.value))}
                 onPointerDown={(e) => e.stopPropagation()}
                 className="w-20"
-                aria-valuetext={`${sensitivity} of 100`}
+                aria-valuetext={t("canvas.compare.sensitivity.value", { value: sensitivity })}
               />
             </label>
             {n > 0 ? (
-              <CanvasActionBarButton onClick={() => setListOpen((v) => !v)} pressed={listOpen} title={`${status}: list them`}>
+              <CanvasActionBarButton onClick={() => setListOpen((v) => !v)} pressed={listOpen} title={t("canvas.compare.list", { changes: status })}>
                 <List aria-hidden className="size-4" /> {status}
               </CanvasActionBarButton>
             ) : (
               <CanvasActionBarText>{status}</CanvasActionBarText>
             )}
-            <CanvasActionBarButton onClick={() => void cmp.mark()} disabled={!n || cmp.marking} title="Mark changes">
-              <MapPin aria-hidden className="size-4" /> Mark changes
+            <CanvasActionBarButton onClick={() => void cmp.mark()} disabled={!n || cmp.marking} title={t("canvas.compare.mark")}>
+              <MapPin aria-hidden className="size-4" /> {t("canvas.compare.mark")}
             </CanvasActionBarButton>
-            <CanvasActionBarButton onClick={stop} title="Done">
-              <X aria-hidden className="size-4" /> Done
+            <CanvasActionBarButton onClick={stop} title={t("canvas.compare.done")}>
+              <X aria-hidden className="size-4" /> {t("canvas.compare.done")}
             </CanvasActionBarButton>
           </CanvasActionBar>
           {cmp.sizesLine && (
-            <CanvasActionBar x={anchor.x} y={anchor.y + 46} label="Size note">
+            <CanvasActionBar x={anchor.x} y={anchor.y + 46} label={t("canvas.compare.sizeNote")}>
               <span data-testid="compare-sizes" className="px-2 text-xs text-theme-muted-foreground">
                 {cmp.sizesLine}
               </span>
             </CanvasActionBar>
           )}
           {listOpen && diff && n > 0 && (
-            <CanvasActionBar x={anchor.x} y={anchor.y + (cmp.sizesLine ? 88 : 46)} label="Changes">
-              <ul aria-label="Changes" className="flex max-w-[80vw] flex-wrap items-center gap-1">
+            <CanvasActionBar x={anchor.x} y={anchor.y + (cmp.sizesLine ? 88 : 46)} label={t("canvas.compare.changes")}>
+              <ul aria-label={t("canvas.compare.changes")} className="flex max-w-[80vw] flex-wrap items-center gap-1">
                 {diff.regions.map((r, i) => (
                   <li key={i}>
                     <CanvasActionBarButton

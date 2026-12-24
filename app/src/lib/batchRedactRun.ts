@@ -27,6 +27,7 @@ import { encodeRgba, extFromMime, formatFromMime } from "@/lib/exportImage";
 import { commitPendingEdits } from "@/lib/pendingEdits";
 import { boxOnPhoto, scaleRect, type Rect, type RedactLook } from "@/lib/batchRedact";
 import { redactOnPixels, sendRedactions } from "@/lib/redactEngine";
+import { t } from "@/lib/i18n";
 import { hasOwnEdits } from "@/features/look/pasteLook";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
@@ -50,17 +51,17 @@ function rectsOnPhoto(look: RedactLook, w: number, h: number): Rect[] {
 
 export async function redactStored(mod: typeof import("stamp_tool"), photo: PhotoEntry, look: RedactLook): Promise<RedactRow> {
   const base = { id: photo.id, name: photo.name };
-  if (look.boxes.length === 0) return { ...base, status: "skipped", note: "no boxes for this group" };
-  if (photo.mimeType === "image/svg+xml") return { ...base, status: "skipped", note: "SVG — kept as a vector" };
+  if (look.boxes.length === 0) return { ...base, status: "skipped", note: t("batch.redact.note.noBoxes") };
+  if (photo.mimeType === "image/svg+xml") return { ...base, status: "skipped", note: t("batch.note.svg") };
   if (await hasOwnEdits(photo)) {
-    return { ...base, status: "skipped", note: "has edits of its own — open it and redact there" };
+    return { ...base, status: "skipped", note: t("batch.redact.note.ownEdits") };
   }
   const original = await getOriginal(photo.originalKey);
-  if (!original) return { ...base, status: "failed", note: "couldn't read the stored file" };
+  if (!original) return { ...base, status: "failed", note: t("batch.note.unreadable") };
   const file = new File([original.bytes], original.name, { type: original.mimeType });
   const decoded = await makeWorkingCopy(file, FULL_RESOLUTION);
   const rects = rectsOnPhoto(look, decoded.width, decoded.height);
-  if (rects.length === 0) return { ...base, status: "skipped", note: "no box lands on this photo" };
+  if (rects.length === 0) return { ...base, status: "skipped", note: t("batch.redact.note.offPhoto") };
   const src = new Uint8Array(decoded.pixels.buffer, decoded.pixels.byteOffset, decoded.pixels.byteLength);
   const pixels = await redactOnPixels(mod, src, decoded.width, decoded.height, rects, look);
   const format = formatFromMime(photo.mimeType) ?? "png";
@@ -95,17 +96,17 @@ export interface LiveEngine {
 
 export async function redactOpen(photo: PhotoEntry, look: RedactLook, engine: LiveEngine): Promise<RedactRow> {
   const base = { id: photo.id, name: photo.name };
-  if (look.boxes.length === 0) return { ...base, status: "skipped", note: "no boxes for this group" };
-  if (photo.mimeType === "image/svg+xml") return { ...base, status: "skipped", note: "SVG — kept as a vector" };
+  if (look.boxes.length === 0) return { ...base, status: "skipped", note: t("batch.redact.note.noBoxes") };
+  if (photo.mimeType === "image/svg+xml") return { ...base, status: "skipped", note: t("batch.note.svg") };
   const { tool } = engine;
   await commitPendingEdits();
   const contentLayers = await tool.content_layer_count();
   if (contentLayers !== 1) {
-    return { ...base, status: "skipped", note: `has ${contentLayers} layers — flatten it, then redact` };
+    return { ...base, status: "skipped", note: t("batch.redact.note.layers", { count: contentLayers }) };
   }
   const layers = JSON.parse(await tool.get_layers()) as Array<{ id: number; kind: string }>;
   const photoLayer = layers.find((l) => l.kind === "content");
-  if (!photoLayer) return { ...base, status: "failed", note: "no photo layer" };
+  if (!photoLayer) return { ...base, status: "failed", note: t("batch.redact.note.noLayer") };
   const b = await tool.photo_bounds();
   const docW = await tool.width();
   const docH = await tool.height();
@@ -117,7 +118,7 @@ export async function redactOpen(photo: PhotoEntry, look: RedactLook, engine: Li
     const s = scaleRect(r, k);
     return { ...s, x: s.x + bounds.x, y: s.y + bounds.y };
   });
-  if (rects.length === 0) return { ...base, status: "skipped", note: "no box lands on this photo" };
+  if (rects.length === 0) return { ...base, status: "skipped", note: t("batch.redact.note.offPhoto") };
   const before = await tool.active_layer_id();
   // Not an undo step: which layer is active is UI state.
   if (before !== photoLayer.id) await tool.set_active_layer(photoLayer.id);

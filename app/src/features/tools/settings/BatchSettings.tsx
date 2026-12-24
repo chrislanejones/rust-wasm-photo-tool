@@ -2,13 +2,14 @@
 // chosen corner/center with a chosen size + opacity. The active photo's stamp
 // goes through the live WASM tool so it gets a normal undo entry; all other
 // photos are persisted to IDB irreversibly.
-import { batchOutcome } from "@/lib/batchOutcome";
+import { batchFailed, batchOutcome } from "@/lib/batchOutcome";
 import { StripInfoBatchPanel } from "./StripInfoBatchPanel";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { PanelAction } from "@/components/ui/panel-action-bar";
 import { BatchActionRow } from "./BatchParts";
 import { SectionHeader } from "@/components/ui/section-header";
+import { useT } from "@/lib/i18n";
 import { ToolModeToggle, type ToolMode } from "@/components/ui/tool-mode-toggle";
 import { batchToolModes } from "@/features/tools/toolModes";
 import { SizeSlider } from "@/components/ui/size-slider";
@@ -29,17 +30,13 @@ import { ErrorNote, SuccessCallout } from "@/components/ui/status-note";
 import { BatchGroupToggle } from "./BatchGroupToggle";
 import { ResizeBatchPanel } from "./ResizeBatchPanel";
 import { RedactBatchPanel } from "./RedactBatchPanel";
-import { useBatchGroups, useWhoLabel } from "./useBatchGroups";
+import { useBatchGroups } from "./useBatchGroups";
 import { computeOffset } from "./batchStampMath";
 import { TextBatchPanel } from "./TextBatchPanel";
 import { Button } from "@/components/ui/button";
 import { ControlCluster, ToolPanel } from "@/components/ui/tool-panel";
 
 const LOGO_SIZE_PRESETS = [5, 15, 25, 40] as const;
-
-// Batch's tiles come from toolModes.ts, the palette's own list (ids, labels,
-// icons), so a new tile is one entry there and none here.
-const BATCH_TOOL_MODES = batchToolModes() as readonly ToolMode<BatchMode>[];
 
 // Batch positions now use the shared 9-cell placement grid.
 type LogoPosition = PlacementCell;
@@ -163,7 +160,10 @@ function BatchToolPanel({
   flushToCanvas,
   syncState,
 }: BatchSettingsProps & { scoped: PhotoEntry[] }) {
-  const whoLabel = useWhoLabel();
+  const t = useT();
+  // Batch's tiles come from toolModes.ts, the palette's own list, so a new tile
+  // is one entry there. Read on every render, so the language can change.
+  const batchModes = batchToolModes() as readonly ToolMode<BatchMode>[];
   const [logo, setLogo] = useState<LogoState | null>(null);
   const [position, setPosition] = useState<LogoPosition>("bottom-right");
   const [sizePercent, setSizePercent] = useState(15);
@@ -224,7 +224,7 @@ function BatchToolPanel({
     async (file: File) => {
       setErrorMsg(null);
       if (!file.type.startsWith("image/")) {
-        setErrorMsg("Pick an image file (PNG, JPG, WebP, SVG).");
+        setErrorMsg(t("batch.logo.notImage"));
         return;
       }
       try {
@@ -245,10 +245,10 @@ function BatchToolPanel({
         });
       } catch (err) {
         console.error("Failed to decode logo:", err);
-        setErrorMsg("Could not decode that file");
+        setErrorMsg(t("batch.logo.unreadable"));
       }
     },
-    [],
+    [t],
   );
 
   const onDrop = useCallback(
@@ -519,12 +519,12 @@ function BatchToolPanel({
       }
 
       setAppliedCount(succeeded);
-      const outcome = batchOutcome("Logo applied to", succeeded, photos.length);
+      const outcome = batchOutcome("logo", succeeded, photos.length);
       (outcome.ok ? toast.success : toast.warning)(outcome.text);
     } catch (err) {
       console.error("Bulk-logo: fatal error", err);
-      setErrorMsg("Something went wrong.");
-      toast.error("Couldn't apply the logo.");
+      setErrorMsg(t("batch.error"));
+      toast.error(batchFailed("logo"));
     } finally {
       setRunning(false);
     }
@@ -540,6 +540,7 @@ function BatchToolPanel({
     stampToolRef,
     flushToCanvas,
     syncState,
+    t,
   ]);
 
   // Store-backed, not local state: the hoisted SubtoolRow, the command palette
@@ -553,7 +554,7 @@ function BatchToolPanel({
   return (
     // No `showModeRow` — the tiles live in the ToolsSidebar header now; this
     // renders only the active mode's title + body.
-    <ToolModeToggle modes={BATCH_TOOL_MODES} activeMode={mode} onModeChange={setMode} density="compact">
+    <ToolModeToggle modes={batchModes} activeMode={mode} onModeChange={setMode} density="compact">
       {(m) =>
         m === "text" ? (
         <TextBatchPanel {...panelProps} />
@@ -572,8 +573,8 @@ function BatchToolPanel({
       ) : (
       <>
       <SectionHeader
-        title="Logo"
-        info="Pick a logo image, choose its placement and size, then apply it to every photo in the group that is showing. Applying again replaces the logo instead of adding a second one. The open photo gets one undo step; the others are written over their stored files."
+        title={t("batch.logo.title")}
+        info={t("batch.logo.info")}
       />
       {/* Empty: one compact drop target (the dashed outline is functional,
           it marks where a file can land). Loaded: one row in its place. */}
@@ -581,7 +582,7 @@ function BatchToolPanel({
         <div
           role="button"
           tabIndex={0}
-          aria-label="Pick a logo image"
+          aria-label={t("batch.logo.pick")}
           data-testid="logo-drop"
           onClick={onPickClick}
           onKeyDown={(e) => {
@@ -604,7 +605,7 @@ function BatchToolPanel({
         >
           <ImagePlus aria-hidden className="size-4 shrink-0 text-theme-muted-foreground" />
           <span className="min-w-0 text-2xs leading-snug text-theme-muted-foreground">
-            Drop a logo or click to pick
+            {t("batch.logo.drop")}
             <span className="block">PNG, JPG, WebP, SVG</span>
           </span>
         </div>
@@ -613,7 +614,7 @@ function BatchToolPanel({
           <div className="checkerboard flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-sm">
             <img
               src={logo.previewUrl}
-              alt="logo preview"
+              alt={t("batch.logo.alt")}
               className="max-h-10 max-w-10 object-contain"
               draggable={false}
             />
@@ -623,9 +624,9 @@ function BatchToolPanel({
             <span className="tabular-nums text-theme-muted-foreground">{logo.width} × {logo.height}</span>
           </span>
           <Button variant="ghost" onClick={onPickClick} className="px-1.5 text-2xs">
-            Replace
+            {t("batch.logo.replace")}
           </Button>
-          <Button variant="ghost" size="tiny" onClick={clearLogo} aria-label="Remove logo" title="Remove logo">
+          <Button variant="ghost" size="tiny" onClick={clearLogo} aria-label={t("batch.logo.remove")} title={t("batch.logo.remove")}>
             <X aria-hidden />
           </Button>
         </div>
@@ -644,8 +645,8 @@ function BatchToolPanel({
       <ControlCluster>
         <SizeSlider
           layout="inline"
-          label="Logo size"
-          labelInfo="A share of each photo's width, so the logo is the same size relative to every photo. The track steps through 5, 15, 25 and 40%; type any value in the box."
+          label={t("batch.logo.size")}
+          labelInfo={t("batch.logo.size.info")}
           value={sizePercent}
           onChange={setSizePercent}
           presets={LOGO_SIZE_PRESETS}
@@ -655,7 +656,7 @@ function BatchToolPanel({
         />
         <SizeSlider
           layout="inline"
-          label="Opacity"
+          label={t("batch.opacity")}
           value={opacity}
           onChange={setOpacity}
           min={0}
@@ -664,42 +665,41 @@ function BatchToolPanel({
         />
         <SizeSlider
           layout="inline"
-          label="Margin"
+          label={t("batch.margin")}
           value={margin}
           onChange={setMargin}
           min={0}
           max={80}
           unit="px"
           disabled={position === "center"}
-          reason={position === "center" ? "Centered: no margin." : undefined}
+          reason={position === "center" ? t("batch.margin.centered") : undefined}
         />
       </ControlCluster>
 
       <PlacementGrid
         layout="inline"
-        label="Placement"
-        info="Which corner (or center) of each photo the logo gets stamped onto."
+        label={t("batch.placement")}
+        info={t("batch.logo.placement.info")}
         value={position}
         onChange={setPosition}
       />
 
-      <BatchActionRow
-        scope="shown"
-        reason={!logo ? "Pick a logo first." : undefined}
-      >
+      <BatchActionRow scope="shown" reason={!logo ? t("batch.logo.pickFirst") : undefined}>
         <PanelAction
           onClick={applyToAll}
           disabled={!logo || running || photos.length === 0}
         >
           {running
-            ? `Processing ${progress.done}/${progress.total}…`
-            : `Apply Logo to ${whoLabel(photos.length)}`}
+            ? t("batch.processing", progress)
+            : photos.length === allPhotos.length
+              ? t("batch.logo.applyAll")
+              : t("batch.logo.apply", { count: photos.length })}
         </PanelAction>
       </BatchActionRow>
 
       {appliedCount !== null && !running && (
         <SuccessCallout>
-          {`✓ Applied to ${appliedCount} image${appliedCount === 1 ? "" : "s"}`}
+          {t("batch.applied", { count: appliedCount })}
         </SuccessCallout>
       )}
 

@@ -4,6 +4,13 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — a half-drawn shape stays on screen when the photo changes (filed 12-24-2026)
+
+Found in #724 and not fixed there; already on master before it. With a shape or annotation half
+drawn, PgDn (or Space on a gallery thumbnail) switches photo and the unfinished shape stays drawn
+over the next photo. The Previous / Next buttons from #724 don't do this: Enter on an arrow never
+commits or carries an open annotation. Make the keyboard paths match them.
+
 ## FIXED 12-23-2026 (`chore/samples-nativity`) — the site's copy of the landscape sample is no longer shown (filed 12-21-2026)
 
 The site's copy is gone (`marketing/public/samples/sample-project.ihorse`,

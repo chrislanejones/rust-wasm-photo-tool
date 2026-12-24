@@ -15,7 +15,7 @@
 // must copy before calling (handled explicitly at those sites).
 
 import * as Comlink from "comlink";
-import type { CodecAPI } from "@/workers/codec.worker";
+import type { CodecAPI, HeicResult } from "@/workers/codec.worker";
 
 let worker: Worker | null = null;
 let api: Comlink.Remote<CodecAPI> | null = null;
@@ -163,7 +163,7 @@ export async function thumbnailViaWorker(
 export async function heicToWebpViaWorker(
   bytes: Uint8Array,
   quality: number,
-): Promise<{ blob: Blob; width: number; height: number } | null> {
+): Promise<HeicResult | null> {
   if (!(await ensureReady()) || !api) return null;
   return api.heicToWebp(Comlink.transfer(bytes, [bytes.buffer]), quality);
 }

@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { useCloudMutation, useCloudQuery } from "@/lib/cloud";
 import { loadGalleryManifest } from "@/lib/galleryManifest";
+import { t } from "@/lib/i18n";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { addToGallery, downloadEntry, waitForManifest, type AddReport } from "./inbox";
@@ -57,11 +58,10 @@ export function useInbox() {
       });
       const parts: string[] = [];
       if (report.added.length) {
-        parts.push(`${report.added.length} added to the gallery.`);
+        parts.push(t("files.transfer.inbox.added", { count: report.added.length }));
       }
       if (report.overLimit.length) {
-        const n = report.overLimit.length;
-        parts.push(`The gallery is full: ${n} ${n === 1 ? "photo is" : "photos are"} still in the inbox.`);
+        parts.push(t("files.transfer.inbox.full", { count: report.overLimit.length }));
       }
       setNote(parts.join(" "));
     },
@@ -74,7 +74,7 @@ export function useInbox() {
       try {
         await remove({ id: id as Id<"transfers"> });
       } catch {
-        setErrors((prev) => ({ ...prev, [id]: "Couldn't delete it. Try again." }));
+        setErrors((prev) => ({ ...prev, [id]: t("files.transfer.inbox.deleteFailed") }));
       } finally {
         setBusy(new Set());
       }

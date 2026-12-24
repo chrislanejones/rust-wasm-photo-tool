@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { COMPONENTS, FIGMA_FILE, REPO_BLOB } from "../data/designSystem";
 import { PageOpening, TakeAway } from "../components/site/PageOpening";
@@ -117,12 +117,19 @@ const TOP_BAR: string[][] = [
 /** The Gallery's action groups, left to right (GalleryBar), and its bands
  *  (styles.css "ADAPTIVE GALLERY"). Tile sizes are the real CSS pixels, drawn
  *  at half size. */
-const GALLERY_GROUPS: string[][] = [["Select ▾"], ["Export", "⤢"], ["Delete"]];
+const GALLERY_GROUPS: string[][] = [["Select ▾"], ["Export"], ["Delete"], ["⛶"]];
 const GALLERY_STRIPS: { tab: string; tile: number; pad: number; tiles: number; theme: "light" | "dark" }[] = [
   { tab: "Strip · short window, light", tile: 80, pad: 12, tiles: 9, theme: "light" },
   { tab: "Strip · common and tall, dark", tile: 96, pad: 16, tiles: 8, theme: "dark" },
   { tab: "Strip · short window, dark", tile: 80, pad: 12, tiles: 9, theme: "dark" },
   { tab: "Strip · common and tall, light", tile: 96, pad: 16, tiles: 8, theme: "light" },
+];
+
+/** Previous / Next photo (PhotoNav.tsx) at its real sizes: 44px on the stage,
+ *  32px in the count area. At the first photo Previous is spent. */
+const PHOTO_NAV = [
+  { size: 44, readout: "1 of 9", spent: true },
+  { size: 32, readout: "5 of 9 · 3 selected", spent: false },
 ];
 
 /** The full-screen gallery (GalleryViewer): its grid header once a photo is
@@ -148,9 +155,9 @@ const REVIEW_SPECIMENS: {
   picker?: number;
 }[] = [
   { tab: "1000×640 · dark", theme: "dark", sections: [["History 11", 123, 2], ["Reselect 6", 117, 2], ["Layers 5", 174, 2]] },
-  { tab: "1440×1200 · light", theme: "light", sections: [["History 11", 483, 11], ["Reselect 6", 292, 6], ["Layers 5", 310, 5]] },
+  { tab: "1440×1200 · light", theme: "light", sections: [["History 11", 362, 8], ["Reselect 6", 362, 6], ["Layers 5", 361, 5]] },
   { tab: "1000×640 · light", theme: "light", sections: [["History 11", 123, 2], ["Reselect 6", 117, 2], ["Layers 5", 174, 2]] },
-  { tab: "1440×1200 · dark", theme: "dark", sections: [["History 11", 483, 11], ["Reselect 6", 292, 6], ["Layers 5", 310, 5]] },
+  { tab: "1440×1200 · dark", theme: "dark", sections: [["History 11", 362, 8], ["Reselect 6", 362, 6], ["Layers 5", 361, 5]] },
   // The 1000×640 dock with a chooser adding a third section: 116 px is left,
   // so it is the compact row.
   { tab: "Adding · light", theme: "light", sections: [["History 11", 123, 2], ["Layers 5", 174, 2]], picker: 116 },
@@ -416,6 +423,37 @@ function EditorTab() {
           })}
         </div>
         <div className="dt-gal">
+          {(["light", "dark"] as const).map((theme) => {
+            const t = theme === "dark" ? DARK : LIGHT;
+            return (
+              <div key={theme} className="dt-box">
+                <p className="ih-tab">Previous / Next photo, {theme}</p>
+                <div className="dt-gal__card" style={{ background: t["bg-secondary"], padding: 12 }}>
+                  {PHOTO_NAV.map(({ size, readout, spent }) => (
+                    <div key={size} className="dt-gal__head" style={{ justifyContent: "center", gap: 8 }}>
+                      {["‹", "›"].map((arrow, k) => (
+                        <Fragment key={arrow}>
+                          {k === 1 && <span style={{ color: t["text-muted"] }}>{readout}</span>}
+                          <span
+                            style={{
+                              width: size, height: size, padding: 0, borderRadius: "50%", display: "grid", placeItems: "center",
+                              background: k === 0 && spent ? t["bg-tertiary"] : t["bg-elevated"],
+                              color: k === 0 && spent ? t["text-muted"] : t["text-primary"],
+                              border: `1px solid ${k === 0 && spent ? "transparent" : t.border}`,
+                            }}
+                          >
+                            {arrow}
+                          </span>
+                        </Fragment>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="dt-gal">
           {(["dark", "light"] as const).map((theme) => {
             const t = theme === "dark" ? DARK : LIGHT;
             const inner = `inset 0 0 0 3px ${t.accent}`;
@@ -477,7 +515,7 @@ function EditorTab() {
           rows={[
             ["Short window", "At 700 px of window or less the strip’s tiles are 80 px, not 96, and its rhythm 12 px: the card is 154 px instead of 186, so less of the photo sits under it."],
             ["One row", "Always one row of photos. Under 936 px inside the card the actions go icon-only, named for screen readers and titled; the header splits in two only under 664 px."],
-            ["Groups", "Select and compare, then Export and full screen, then Delete last, behind a rule, with the destructive icon color."],
+            ["Groups", "Select and compare, then Export, then Delete behind a rule with the destructive icon color, then full screen at the far right."],
             ["Docked", "The docked column reads its own height. From 800 px: icon over label. From 560 px: icon beside label, the two Compress buttons side by side. Under 560 px: one row of icons. Under 360 px (200% zoom): the whole card scrolls."],
             ["Never", "Bigger tiles in a tall window: the canvas does not make room for them. More width shows more photos instead."],
             ["Full screen", "Opens on All, medium square previews (small and large, about 3:2, a click away). Each tile is two controls: the photo opens it in the viewer, its check ticks it and leaves the grid where it was. The first tick adds All and Selected (N), Clear selection and Export (N)."],
@@ -488,7 +526,7 @@ function EditorTab() {
         />
       </Section>
 
-      <Section n={++n} kicker="The review panel" title="Room by what is in it" intro="Every open section keeps a floor it can be used at, and the rest of the height goes where the rows are. Drawn from the shortest dock (1000×640) and a tall window (1440×1200), with 11 steps, 6 objects and 5 layers, and a chooser adding a third section. A resize changes layout only: the same sections open, the same layer selected, focus and the histogram's channel kept.">
+      <Section n={++n} kicker="The review panel" title="Equal shares of the panel" intro="The open sections fill the panel in equal shares, and each keeps a floor it can be used at. Drawn from the shortest dock (1000×640) and a tall window (1440×1200), with 11 steps, 6 objects and 5 layers, and a chooser adding a third section. A resize changes layout only: the same sections open, the same layer selected, focus and the histogram's channel kept.">
         <div className="dt-gal dt-rev">
           {REVIEW_SPECIMENS.map((r) => {
             const t = r.theme === "dark" ? DARK : LIGHT;
@@ -541,10 +579,10 @@ function EditorTab() {
         <Rules
           rows={[
             ["Floors", "Each open section keeps its head and about two readable rows. The selected layer counts as one, with its opacity. The histogram keeps 9rem, and Combine its mode strip, readout and a row."],
-            ["Then demand", "What is left is shared equally, but no section takes more than its rows need. A long History cannot starve Layers, and a short list hands its slack on."],
-            ["Empty", "An empty or locked section is its head and one line, and gives the rest away."],
+            ["Equal shares", "The open sections fill the panel evenly: one takes all of it, two take halves, three take thirds. A long list scrolls inside its share, and there is no empty band at the bottom."],
+            ["Empty", "An empty or locked section shows its head and one line, and keeps its share."],
             ["Short", "If the floors do not fit, the panel body scrolls. No section is closed or squeezed to nothing by a resize. History, Layers and Reselect fit at their floors in the shortest dock."],
-            ["Sections", "The panel starts empty. Add section opens a chooser in the next slot; sections stack in the order added, and each closes from the × in its head. At most three: at the cap Add section is disabled and says why, and nothing is closed to make room."],
+            ["Sections", "The panel opens with the sections chosen in Settings, General: History, Reselect and Layers until changed. Add section opens a chooser in the next slot; sections stack in the order added, and each closes from the × in its head. At most three: at the cap Add section is disabled and says why, and nothing is closed to make room."],
             ["Chooser", "It takes the room the sections leave and picks its shape from its own box: three labeled tiles over two from 184 px tall, one row of five icons with the focused name under it below that, a labeled list under 232 px wide. Open sections are checked and disabled. Escape or its × cancels it."],
             ["Buttons", "Add section and the choices are the Tools tiles: the same idle surface, hover halo, press and icon pop. An open section wears the selected tile, its border all the way round, with a check. Never an underline or a bar beneath."],
           ]}

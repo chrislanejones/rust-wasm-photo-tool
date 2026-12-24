@@ -4,6 +4,7 @@
 // same card MultiTabScreen shows.
 import { Hourglass } from "lucide-react";
 import { ParkedScreen } from "@/components/ParkedScreen";
+import { useT } from "@/lib/i18n";
 
 export function IdleScreen({
   open,
@@ -12,16 +13,16 @@ export function IdleScreen({
   open: boolean;
   onContinue: () => void;
 }) {
+  const t = useT();
   return (
     <ParkedScreen
       open={open}
       icon={Hourglass}
-      title="Paused to save power"
-      actionLabel="Continue with Image Horse"
+      title={t("files.idle.title")}
+      actionLabel={t("files.idle.continue")}
       onAction={onContinue}
     >
-      Background activity is throttled after a while idle. Your edits are
-      safe.
+      {t("files.idle.body")}
     </ParkedScreen>
   );
 }

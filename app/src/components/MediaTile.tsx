@@ -7,6 +7,7 @@
 import type { ComponentType } from "react";
 import { ImageOff } from "lucide-react";
 import { DecodedImage } from "@/components/ui/decoded-image";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 interface MediaTileProps {
@@ -27,7 +28,7 @@ interface MediaTileProps {
 export function MediaTile({
   src,
   thumbBlob,
-  alt = "Photo preview",
+  alt: givenAlt,
   count,
   icon: Icon,
   onClick,
@@ -35,6 +36,8 @@ export function MediaTile({
   className,
   ...rest
 }: MediaTileProps) {
+  const t = useT();
+  const alt = givenAlt ?? t("files.tile.alt");
   const interactive = !!onClick;
   const Comp = interactive ? "button" : "div";
   return (
@@ -51,7 +54,7 @@ export function MediaTile({
       {...rest}
     >
       {src || thumbBlob ? (
-        <DecodedImage source={thumbBlob ?? src!} alt={alt} fallback={<span role="img" aria-label={`${alt} could not be displayed. Resume editing to open the photo.`}><ImageOff aria-hidden className="size-4 text-text-muted" /></span>} />
+        <DecodedImage source={thumbBlob ?? src!} alt={alt} fallback={<span role="img" aria-label={t("files.tile.failed", { name: alt })}><ImageOff aria-hidden className="size-4 text-text-muted" /></span>} />
       ) : Icon ? (
         <Icon className="h-7 w-7" />
       ) : count != null ? (

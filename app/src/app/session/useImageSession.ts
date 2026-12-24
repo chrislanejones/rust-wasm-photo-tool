@@ -22,13 +22,14 @@ import { collectDeletedPhotoOriginals } from "@/lib/originalRefs";
 import { collectExtraRoots } from "@/lib/extraRoots";
 import { useUIStore } from "@/stores/useUIStore";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { capMessage, decideGalleryCap, type TierRef } from "./tierPending";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import { putOriginal, getOriginal } from "@/lib/dexie/originalsAdapter";
 import { makeWorkingCopy, makeThumbnailFromPixels, ImageTooLargeError } from "@/lib/workingCopy";
 import { getWorkingCopy, putWorkingCopy } from "@/lib/workingCopyCache";
 import { logDiagnostic } from "@/lib/diagnosticsLog";
-import { clearGalleryManifest } from "@/lib/galleryManifest";
+import { clearGalleryManifest, withSavedPhotos } from "@/lib/galleryManifest";
 import type { AddPhotoOutcome, AddPhotosResult } from "@/lib/addPhotosResult";
 import { isSvgFile } from "@/lib/rasterizeSvg";
 import { HeicDecodeError, toDecodableFile } from "@/lib/importBoundary";
@@ -54,6 +55,7 @@ import { setLayeredOpenSave } from "@/lib/layered/importAsNewPhoto";
 import { PSD_ACCEPT } from "@/lib/psd/format";
 import { setProjectActions } from "@/features/commandPalette/paletteActions";
 import { isProjectFile } from "@/lib/projectFiles";
+import { errorText } from "@/lib/fileText";
 
 /**
  * How long the idle debounce waits before archiving — v8.35, and the number is
@@ -198,7 +200,7 @@ export function useImageSession({
       // to whatever is open now, it replaced that photo and marked it
       // modified, so the next autosave wrote it into the wrong archive.
       if (r.photoKey && r.photoKey !== activeIdRef.current) {
-        toast.info("That AI result was for another photo, so it wasn't applied. Open that photo and run it again.");
+        toast.info(t("toast.ai.otherPhoto"));
         return;
       }
       // AI result replaces the doc — re-normalize to the artboard (border +
@@ -690,8 +692,7 @@ export function useImageSession({
           stop = !retry.ok || retry.draft;
         }
         if (stop) {
-          const message =
-            "Your edits to the current photo aren't saved yet, so nothing was added. Finish the number you're typing, then add the photos again.";
+          const message = t("toast.import.editsNotSaved");
           toast.error(message);
           accepted.forEach((_, i) => { outcomes[i] = { status: "failed", message }; });
           return { outcomes };
@@ -836,10 +837,10 @@ export function useImageSession({
             !window.isSecureContext && typeof crypto?.subtle === "undefined";
           const message =
             err instanceof ImageTooLargeError || err instanceof HeicDecodeError
-              ? `${raw.name}: ${err.message}`
+              ? `${raw.name}: ${errorText(err)}`
               : insecureOrigin
-                ? `Can't save images on an insecure page. ${location.protocol}//${location.host} isn't a secure context, so the browser withholds the crypto API used to store originals. Use https, or localhost.`
-                : `Couldn't open ${raw.name}.`;
+                ? t("toast.import.insecurePage", { origin: `${location.protocol}//${location.host}` })
+                : t("toast.import.openFailed", { name: raw.name });
           toast.error(message);
           outcomes[index] = { status: "failed", message };
         }
@@ -1095,8 +1096,8 @@ export function useImageSession({
           // are captured synchronously before the upload detaches, so the
           // upload cannot read a document that has since been replaced.
           if (!(await flushEditArchive(outgoing, { detachCloudUpload: true, liveUndoCount: liveUndo, liveEditRevision: liveRevision }))) {
-            const name = useGalleryStore.getState().photos.find((p) => p.id === outgoing)?.name ?? "current photo";
-            throw new PhotoSaveError(`The outgoing edits couldn't be saved (${name}). They are still in the canvas; select that photo to continue editing or try again.`);
+            const name = useGalleryStore.getState().photos.find((p) => p.id === outgoing)?.name ?? t("files.switch.currentPhoto");
+            throw new PhotoSaveError(t("files.switch.notSaved", { name }));
           }
         }
       }
@@ -1219,7 +1220,7 @@ export function useImageSession({
   const handleResumeSession = useCallback(() => {
     const m = resumeManifest;
     setResumeManifest(null);
-    if (m) setPhotos(m.photos); // 0 → N reveals the chrome + auto-selects photo 0
+    if (m) setPhotos((prev) => withSavedPhotos(m.photos, prev)); // 0 → N reveals the chrome + auto-selects photo 0
   }, [resumeManifest]);
 
   const handleStartFresh = useCallback(() => {

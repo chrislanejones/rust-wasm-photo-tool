@@ -9,21 +9,25 @@
 //
 // Kept light on purpose: exportRecipes.ts imports this, and preferences.ts
 // imports exportRecipes, so anything heavy here would load with every prefs read.
+import type { MessageKey } from "@/lib/i18n";
 import { extFromMime } from "@/lib/mimeExt";
 
-/** The shared tokens and their help text, the SINGLE source for the Rename
+/** The shared tokens and their help text. The token is typed as it is in every
+ *  language; `hint` is a dictionary key. Only the TYPE comes from lib/i18n:
+ *  that module reads preferences.ts, which is still loading when this does.
+ *  This list is the SINGLE source for the Rename
  *  panel, AI Rename (via `DESCRIBE_TOKENS`) and the Export recipe help line.
  *  `nameTokens.test.ts` asserts this list and the expander's table agree. */
 export const NAME_TOKENS = [
-  { token: "{name}", hint: "the current name" },
-  { token: "{original}", hint: "the name it was uploaded with" },
-  { token: "{n}", hint: "sequence number" },
-  { token: "{date}", hint: "date taken (EXIF), else the file's date, else today, as YYYY-MM-DD" },
-  { token: "{date:FORMAT}", hint: "that date your way from YYYY MM DD HH mm, e.g. {date:YYYYMMDD}" },
-  { token: "{width}", hint: "width in pixels" },
-  { token: "{height}", hint: "height in pixels" },
-  { token: "{ext}", hint: "file type, e.g. jpg" },
-] as const;
+  { token: "{name}", hint: "nameToken.name" },
+  { token: "{original}", hint: "nameToken.original" },
+  { token: "{n}", hint: "nameToken.n" },
+  { token: "{date}", hint: "nameToken.date" },
+  { token: "{date:FORMAT}", hint: "nameToken.dateFormat" },
+  { token: "{width}", hint: "nameToken.width" },
+  { token: "{height}", hint: "nameToken.height" },
+  { token: "{ext}", hint: "nameToken.ext" },
+] as const satisfies readonly { token: string; hint: MessageKey }[];
 
 /** `{date}` with no format. ISO order: a file name is read by sorting tools as
  *  much as by people, and only year-month-day sorts by date as plain text. */

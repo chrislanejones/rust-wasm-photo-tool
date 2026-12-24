@@ -9,31 +9,35 @@ import { IconButton } from "@/components/ui/icon-button";
 import type { PressHandlers, ToggleGroupItem } from "@/components/ui/toggle-button-group";
 import type { ButtonHint } from "@/components/ui/tooltip";
 import { toast } from "sonner";
+import { t, useT } from "@/lib/i18n";
 import { betaName } from "@/components/ui/beta-badge";
 import { pressVoice, releaseVoice, toggleVoice, useVoiceStore } from "./voiceStore";
 
+// The button speaks the person's language. The bubble and the help sheet stay
+// English, like the commands they are about.
+
 /** The button's accessible name, in both bars. The tooltip says what it does
  *  right now; the name stays put. */
-export const VOICE_LABEL = "Voice";
+const voiceLabel = () => t("commands.voice.button");
 /** …and, while Voice is Beta, the name it is known by: "Voice (Beta)". The
  *  visible label stays "Voice" with the Beta pill beside it (or on the
  *  icon-only button's corner); the pill itself is hidden from screen readers
  *  so the name says Beta once. */
-export const VOICE_NAME = betaName(VOICE_LABEL);
+export const voiceName = () => betaName(voiceLabel());
 
 /** After the tool closes, focus goes back to the Voice button: whichever of
  *  the bars' buttons is on screen (the master bar's or the top bar's). */
 export function focusVoiceButton() {
-  const named = document.querySelectorAll<HTMLButtonElement>(`button[aria-label="${VOICE_NAME}"]`);
+  const named = document.querySelectorAll<HTMLButtonElement>(`button[aria-label="${voiceName()}"]`);
   const shown = Array.from(named).find((b) => b.getClientRects().length > 0) ?? named[0];
   shown?.focus();
 }
 
 /** The tooltip, by state: what it is when idle, and why not otherwise. */
 export function voiceTooltipLabel(status: "idle" | "listening" | "blocked"): string {
-  if (status === "blocked") return "Microphone blocked — allow it from the lock icon in the address bar";
-  if (status === "listening") return "Listening… click to stop";
-  return "Voice commands (Beta): say a command, or type it";
+  if (status === "blocked") return t("commands.voice.blocked");
+  if (status === "listening") return t("commands.voice.listening");
+  return t("commands.voice.idle");
 }
 
 interface VoiceControl {
@@ -83,6 +87,7 @@ const PRESS: PressHandlers = {
 /** Null when voice is switched off in Settings › Security (ADR-115): no
  *  button at all, in either bar. */
 function useVoiceControl(): VoiceControl | null {
+  const t = useT();
   const status = useVoiceStore((s) => s.status);
   const enabled = useVoiceStore((s) => s.enabled);
   if (!enabled) return null;
@@ -98,11 +103,11 @@ function useVoiceControl(): VoiceControl | null {
         const toggle = useVoiceStore.getState().toggle;
         if (toggle) toggle();
         else
-          toast.info("Voice commands aren't supported in this browser", {
-            description: "Try Chrome, Edge or Safari.",
+          toast.info(t("toast.voice.unsupported"), {
+            description: t("toast.voice.unsupported.body"),
           });
       },
-      tooltip: { label: "Voice commands aren't supported in this browser — click to type one" },
+      tooltip: { label: t("commands.voice.unsupported") },
     };
   }
 
@@ -132,7 +137,7 @@ export function useVoiceToggleItem(): ToggleGroupItem | null {
   return {
     key: "V",
     icon: v.icon,
-    label: VOICE_LABEL,
+    label: voiceLabel(),
     beta: true,
     active: v.active,
     unavailable: v.unavailable,
@@ -156,7 +161,7 @@ export function MicButton({ standalone = false }: Props) {
   return (
     <IconButton
       icon={v.icon}
-      label={VOICE_LABEL}
+      label={voiceLabel()}
       beta
       onClick={v.onClick}
       {...v.press}

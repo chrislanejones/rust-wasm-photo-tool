@@ -67,5 +67,5 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v10.10 — 2026-12-22**, the Review panel is made of the sections you add, up to three,
-each closed with its own ×, and every tool has a new icon.
+Latest: **v10.12 — 2026-12-24**, pick the app's language in Settings, step through the gallery
+with Previous and Next, and a photo added during start-up no longer wipes the saved gallery.

@@ -22,6 +22,7 @@ import {
   type PluginModule,
 } from "./types";
 import { MB } from "@/lib/format";
+import { t } from "@/lib/i18n";
 
 /** Ids the built-in pickers already use; a plugin format may not claim one.
  *  Checked on EVERY load, stored plugins included, and a hit rejects the
@@ -52,35 +53,35 @@ function isRecord(x: unknown): x is Record<string, unknown> {
 function str(obj: Record<string, unknown>, key: string, where: string, max = 400): string {
   const v = obj[key];
   if (typeof v !== "string" || v.trim() === "") {
-    throw new PluginError(`Not a valid plugin: ${where}.${key} is missing.`);
+    throw new PluginError(t("commands.plugins.missing", { field: `${where}.${key}` }));
   }
   if (v.length > max) {
-    throw new PluginError(`Not a valid plugin: ${where}.${key} is too long.`);
+    throw new PluginError(t("commands.plugins.tooLong", { field: `${where}.${key}` }));
   }
   return v;
 }
 
 function validateFormat(x: unknown, index: number): PluginFormatManifest & FormatCodec {
   const where = `formats[${index}]`;
-  if (!isRecord(x)) throw new PluginError(`Not a valid plugin: ${where} is not an object.`);
+  if (!isRecord(x)) throw new PluginError(t("commands.plugins.notObject", { field: where }));
   const id = str(x, "id", where, 32);
   if (!ID_RE.test(id)) {
     throw new PluginError(
-      `Not a valid plugin: ${where}.id "${id}" must be lowercase letters, digits and dashes.`,
+      t("commands.plugins.badId", { field: `${where}.id`, id }),
     );
   }
   if (RESERVED_FORMAT_IDS.includes(id)) {
-    throw new PluginError(`This plugin's format id "${id}" is one the app already uses.`);
+    throw new PluginError(t("commands.plugins.reservedId", { id }));
   }
   const extension = str(x, "extension", where, 16);
   if (!/^\.[a-z0-9]{1,10}$/i.test(extension)) {
-    throw new PluginError(`Not a valid plugin: ${where}.extension "${extension}" should look like ".psd".`);
+    throw new PluginError(t("commands.plugins.badExtension", { field: `${where}.extension`, extension }));
   }
   if (typeof x.read !== "function") {
-    throw new PluginError(`Not a valid plugin: ${where}.read is not a function.`);
+    throw new PluginError(t("commands.plugins.notFunction", { field: `${where}.read` }));
   }
   if (typeof x.write !== "function") {
-    throw new PluginError(`Not a valid plugin: ${where}.write is not a function.`);
+    throw new PluginError(t("commands.plugins.notFunction", { field: `${where}.write` }));
   }
   return {
     id,
@@ -100,26 +101,26 @@ function validateFormat(x: unknown, index: number): PluginFormatManifest & Forma
 function validatePluginModule(x: unknown): PluginModule {
   if (!isRecord(x)) {
     throw new PluginError(
-      "Not a plugin: the file's default export is not an object. A plugin is an ES module whose `export default` is its manifest.",
+      t("commands.plugins.noManifest"),
     );
   }
   if (x.apiVersion !== PLUGIN_API_VERSION) {
     throw new PluginError(
-      `This plugin speaks API version ${String(x.apiVersion)}; this build of Image Horse speaks ${PLUGIN_API_VERSION}.`,
+      t("commands.plugins.apiVersion", { theirs: String(x.apiVersion), ours: PLUGIN_API_VERSION }),
     );
   }
   const id = str(x, "id", "plugin", 32);
   if (!ID_RE.test(id)) {
-    throw new PluginError(`Not a valid plugin: id "${id}" must be lowercase letters, digits and dashes.`);
+    throw new PluginError(t("commands.plugins.badId", { field: "id", id }));
   }
   const formatsRaw = x.formats;
   if (!Array.isArray(formatsRaw) || formatsRaw.length === 0) {
-    throw new PluginError("Not a valid plugin: it declares no formats, and formats are the only thing a plugin can add today.");
+    throw new PluginError(t("commands.plugins.noFormats"));
   }
   const formats = formatsRaw.map(validateFormat);
   const ids = new Set(formats.map((f) => f.id));
   if (ids.size !== formats.length) {
-    throw new PluginError("Not a valid plugin: two of its formats share an id.");
+    throw new PluginError(t("commands.plugins.sameId"));
   }
   const homepage = typeof x.homepage === "string" && /^https:\/\//.test(x.homepage) ? x.homepage.slice(0, 400) : undefined;
   return {
@@ -159,7 +160,7 @@ const IS_NODE = typeof process !== "undefined" && !!process.versions?.node;
 /** Evaluate `source` as an ES module and return its validated default export. */
 export async function loadPluginModule(source: string): Promise<PluginModule> {
   if (source.length > MAX_PLUGIN_BYTES) {
-    throw new PluginError("That file is too large to be a plugin (over 4 MB).");
+    throw new PluginError(t("commands.plugins.tooLarge"));
   }
   let url: string;
   let revoke: (() => void) | null = null;
@@ -174,7 +175,7 @@ export async function loadPluginModule(source: string): Promise<PluginModule> {
     mod = await import(/* @vite-ignore */ url);
   } catch (err) {
     throw new PluginError(
-      `That file didn't load as a plugin: ${err instanceof Error ? err.message : String(err)}`,
+      t("commands.plugins.loadFailed", { error: err instanceof Error ? err.message : String(err) }),
     );
   } finally {
     revoke?.();
@@ -193,10 +194,10 @@ export async function fetchPluginSource(input: string): Promise<{ source: string
   try {
     url = new URL(input.trim());
   } catch {
-    throw new PluginError("That doesn't look like a web address.");
+    throw new PluginError(t("commands.plugins.notAddress"));
   }
   if (url.protocol !== "https:") {
-    throw new PluginError("A plugin can only be added from an https:// address.");
+    throw new PluginError(t("commands.plugins.httpsOnly"));
   }
   const blobPage = /^\/([^/]+)\/([^/]+)\/blob\/(.+)$/.exec(url.pathname);
   if (url.hostname === "github.com" && blobPage) {
@@ -207,15 +208,15 @@ export async function fetchPluginSource(input: string): Promise<{ source: string
     res = await fetch(url.toString(), { mode: "cors", credentials: "omit" });
   } catch {
     throw new PluginError(
-      "Couldn't download from that address. Download the plugin file yourself and use \"Add from file\".",
+      t("commands.plugins.downloadFailed"),
     );
   }
   if (!res.ok) {
-    throw new PluginError(`That address answered ${res.status}. Check the link, or download the file and add it from disk.`);
+    throw new PluginError(t("commands.plugins.answered", { status: res.status }));
   }
   const source = await res.text();
   if (source.length > MAX_PLUGIN_BYTES) {
-    throw new PluginError("That file is too large to be a plugin (over 4 MB).");
+    throw new PluginError(t("commands.plugins.tooLarge"));
   }
   return { source, url: url.toString() };
 }

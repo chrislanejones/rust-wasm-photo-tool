@@ -12972,3 +12972,35 @@ Marketing only. No app, engine or format change.
 | Docs | `DESIGN.md`, `06.1-UI-Consistency.md` §12.17, `06.3-UI-Exceptions.md` and the design-system page and PDF describe add-and-close sections. QC 12-21 (#711), an ADR-113 re-run row (#712), and ADR-123, Image Horse as an installable app, Proposed (#714) |
 
 No engine, format or save change. The Review layout is session-only.
+
+## v10.11 Change Summary — 2026-12-23
+
+**Review opens with the sections you choose in Settings, History, Reselect and Layers to start, and they fill the panel.**
+
+| Area | Change |
+| --- | --- |
+| Settings › General › Review | The sections Review opens with, up to three, in order: History, Reselect and Layers until changed. All five are badges on top (`ui/badge`), with a field below (`ui/badge-field`): drag in, drag to reorder, drag back up or press × to remove. Enter adds, the arrows, Home and End move, Delete removes, and Escape puts a dragged badge back. Apply shows the new default at once; an empty field opens Review with nothing (#719) |
+| Review › Opening | The panel no longer starts empty. What is added or closed in the panel is still session-only and never changes the default. A default that arrives from another tab or device shows only if the panel has not been arranged by hand in this session (#719) |
+| Review › Heights | Open sections share the panel evenly: one takes all of it, two halves, three thirds, and a pending chooser counts as one. This replaces the sharing by need from v10.7, which left an empty band under short lists. Each keeps its floor, a long list scrolls inside its share, and the body scrolls when the floors don't fit (#719) |
+| Review › Empty messages | The Reselect and Combine messages wrap; the 260 px panel used to cut them off (#719) |
+| Synced settings | New preference `reviewSections`; `PREFS_FORMAT` 3 → 4 (ADR-124, Accepted). v10.10's preferences reader keeps every other setting and drops only this one. A signed-in device still on an older build holds back its own setting changes until it updates (#719) |
+| Tests | New: `review-default.spec.ts`, `badge-field.test.tsx`, `preferences.reviewSections.test.ts`. `review-adaptive.spec.ts` checks equal shares and no gap. The multiselect specs wait until the app has read the seeded shapes (#717) |
+| Docs | ADR-118 to ADR-122 accepted (#699), QC 12-20 (#700), the day logs for 12-20 to 12-22 (#710), and the design-system page's Review section |
+
+No engine or photo format change.
+
+## v10.12 Change Summary — 2026-12-24
+
+**Pick the app's language in Settings, step through the gallery with Previous and Next, and a photo added during start-up no longer wipes the saved gallery.**
+
+| Area | Change |
+| --- | --- |
+| Settings › General › Language | Match browser, English (US) or English (UK). It takes effect on Apply, sets `<html lang>`, and syncs with the account. The top bar, every Settings pane, the main dialogs and the toasts read their text from typed dictionaries (`shared/i18n`); the English wording is unchanged. Tool panels and errors built in `lib/` are still English only. Spanish and French are not offered yet (#726, ADR-125, `docs/25-Localization-Plan.md`) |
+| Synced settings | New preference `language`; `PREFS_FORMAT` 4 → 5. A rollback drill against a v10.11 build keeps every other preference and drops only `language` (#726) |
+| Gallery › Previous / Next | With two photos or more the desktop Gallery always shows a round Previous / Next pair. It takes the first place every photo in the set leaves room for (either side of the photo, under it around "5 of 9", or the count area), so stepping never moves it. A press goes through the same path as a thumbnail click; both ends stop and keep focus, and PgUp / PgDn still wrap (#724) |
+| Gallery › Full screen | The full-screen button moves to the far right of the wide Gallery, past Delete, with a four-corner icon. The docked column keeps its order (#724) |
+| Gallery › Saved list | Fixed a P0 from QC 12-23: a photo imported and saved before start-up had read the saved gallery replaced it, so the earlier session's photos were gone after a reload. A save now keeps the earlier photos, in the same transaction, until the page has reopened them or you choose Start fresh or Delete all (#732). Reopening the saved gallery also no longer replaces photos already open (#726) |
+| Tests | New: `language.spec.ts`, `gallery-photo-nav.spec.ts`, `gallery-startup-import.spec.ts`, `PhotoNav.test.tsx`, `photoNavPlacement.test.ts`, `usePhotoNavPlacement.test.tsx`, and dictionary checks that fail on a missing key, a mismatched placeholder or an American spelling with no en-GB line. `photo-switch-state` waits for the photo to paint, and `text-align` reads pixels faster (#726) |
+| Docs | ADR-125, the localization plan, 06.1 §12.15, `DESIGN.md` and the design-system page's gallery specimen |
+
+No engine or photo format change. The saved gallery's format is unchanged.

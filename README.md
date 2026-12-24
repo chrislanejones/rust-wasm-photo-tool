@@ -133,17 +133,16 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.10 — 2026-12-22
+### v10.12 — 2026-12-24
 
-**The Review panel is made of the sections you add, up to three, each closed with its own ×, and every tool has a new icon.**
+**Pick the app's language in Settings, step through the gallery with Previous and Next, and a photo added during start-up no longer wipes the saved gallery.**
 
-Review used to open with five fixed toggles. It now starts empty: Add
-section opens a chooser of History, Reselect, Layers, Histogram and Combine,
-shaped to the room it has, and each open section closes from the × in its
-head. At most three are open, and nothing is pushed out to make room. All 48
-tool and sub-tool icons come from the new icon set. The Time Machine branch
-list works from the keyboard and a screen reader, and the Layers, Guides and
-Recent Colors lists pass axe in light and dark.
+Settings › General has a Language setting: Match browser, English (US) or
+English (UK). It takes effect on Apply and follows you to your other devices
+when you're signed in. With two photos or more, the desktop Gallery always
+shows a Previous / Next pair, in a spot that doesn't move as you step, and the
+full-screen button sits at the far right. A photo imported before start-up had
+read the saved gallery used to replace it; now the earlier photos stay.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

@@ -4,6 +4,7 @@
 // and holds the Inbox dialog. AppShell gains nothing (ADR-102).
 import { useEffect, useRef } from "react";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { InboxDialog } from "./InboxDialog";
 import { useTransferStore, type AddPhotosFn } from "./transferStore";
 import { useInboxItems } from "./useInbox";
@@ -39,9 +40,8 @@ function ArrivalToast() {
   const count = items.length;
   useEffect(() => {
     if (count > seen.current) {
-      const n = count;
-      toast.info(n === 1 ? "1 photo from your phone is waiting." : `${n} photos from your phone are waiting.`, {
-        action: { label: "Open Inbox", onClick: () => useTransferStore.getState().setInboxOpen(true) },
+      toast.info(t("toast.inbox.waiting", { count }), {
+        action: { label: t("toast.inbox.open"), onClick: () => useTransferStore.getState().setInboxOpen(true) },
       });
     }
     seen.current = count;

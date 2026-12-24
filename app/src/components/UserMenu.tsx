@@ -13,6 +13,7 @@ import { MediaTile } from "@/components/MediaTile";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDelayedFlag } from "@/hooks/usePhotoSwitching";
 import { CLOUD_CONFIGURED } from "@/lib/cloud";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** The slot's footprint while Clerk loads, one per render site. Until Clerk
@@ -67,6 +68,7 @@ export function UserMenu({
   grouped?: boolean;
   labeled?: boolean;
 }) {
+  const t = useT();
   // No ClerkProvider in a keyless build, and Clerk's components throw without
   // one — there is nothing to sign in to, so there is nothing to draw.
   if (!CLOUD_CONFIGURED) return null;
@@ -93,22 +95,22 @@ export function UserMenu({
       <SignedOut>
         <SignInButton mode="modal">
           {labeled ? (
-            <Button size="large" title="Sign in to save your work">
+            <Button size="large" title={t("userMenu.signIn.tooltip")}>
               <User aria-hidden />
-              Sign in
+              {t("userMenu.signIn")}
             </Button>
           ) : large ? (
             <MediaTile
               icon={User}
               onClick={() => {}}
-              title="Sign in to save your work"
-              aria-label="Sign in"
+              title={t("userMenu.signIn.tooltip")}
+              aria-label={t("userMenu.signIn")}
             />
           ) : (
             <IconButton
               icon={User}
-              label="Sign in"
-              title="Sign in to save your work"
+              label={t("userMenu.signIn")}
+              title={t("userMenu.signIn.tooltip")}
               standalone={!grouped}
             />
           )}

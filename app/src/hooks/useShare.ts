@@ -4,6 +4,7 @@ import { api } from "../../../convex/_generated/api";
 import { cloudPhotosAllowed } from "@/hooks/useEditPersistence";
 import { useUIStore } from "@/stores/useUIStore";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { t } from "@/lib/i18n";
 import { withTimeout } from "@/lib/withTimeout";
 
 /** The snapshot upload's backstop. It had none, so a stalled upload spun the
@@ -65,7 +66,7 @@ export function useShare() {
       // Read at call time, not from the render: the switch may have changed
       // since, and the refusal must come BEFORE an upload URL is requested.
       if (!useUIStore.getState().onlineFeaturesEnabled) {
-        throw new Error("Online features are off, so nothing leaves this tab.");
+        throw new Error(t("files.share.onlineOff"));
       }
       const uploadUrl = await generateUploadUrl();
       // Cancelled, not abandoned, when the timer fires: an abandoned upload
@@ -82,7 +83,7 @@ export function useShare() {
         "Snapshot upload",
         { abort: uploadAbort },
       );
-      if (!resp.ok) throw new Error(`Snapshot upload failed (${resp.status})`);
+      if (!resp.ok) throw new Error(t("files.share.uploadFailed", { status: resp.status }));
       const { storageId } = (await resp.json()) as { storageId: string };
 
       const { token } = await createShareMutation({

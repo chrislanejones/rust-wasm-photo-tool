@@ -12,11 +12,12 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/sonner";
+import { useT } from "@/lib/i18n";
 import { useCloudAuth } from "@/lib/cloud";
 import { useUIStore } from "@/stores/useUIStore";
 import { useTransferBeta } from "@/features/transfer/useTransfer";
 import { PHOTO_PICKER_ACCEPT } from "@/features/transfer/send";
-import { NO_SERVER_LINE, ONLINE_OFF_LINE, isEnded, phoneLine } from "./messages";
+import { isEnded, noServerLine, onlineOffLine, phoneLine } from "./messages";
 import { stopPairing } from "./pairController";
 import { sendFiles } from "./sendController";
 import { usePairSendStore } from "./sendStore";
@@ -30,6 +31,7 @@ export function PairPhoneCard() {
 }
 
 function Card() {
+  const t = useT();
   const signaling = usePairSignaling();
   const availability = usePairAvailability(signaling);
   const status = usePairStore((s) => (s.role === "computer" ? "idle" : s.status));
@@ -59,37 +61,37 @@ function Card() {
         </div>
         <div className="min-w-0 flex-1 space-y-1" role="status" aria-live="polite">
           <h2 id="pair-phone-heading" className="text-sm font-semibold text-text-primary">
-            {availability === "ready" ? line.title : "Pair with your computer"}
+            {availability === "ready" ? line.title : t("files.pair.phone.title")}
           </h2>
           {availability === "online-off" ? (
-            <p className="text-xs text-text-secondary">{ONLINE_OFF_LINE}</p>
+            <p className="text-xs text-text-secondary">{onlineOffLine()}</p>
           ) : availability === "no-server" ? (
-            <p className="text-xs text-text-secondary">{NO_SERVER_LINE}</p>
+            <p className="text-xs text-text-secondary">{noServerLine()}</p>
           ) : (
             line.body && <p className="text-xs text-text-secondary">{line.body}</p>
           )}
         </div>
         {/* 44px, the phone's touch floor, like the header's cog. */}
-        <IconButton icon={X} label="Close pairing" title="Close pairing" standalone className="h-11 w-11 shrink-0 rounded-lg" onClick={dismiss} />
+        <IconButton icon={X} label={t("files.pair.phone.close")} title={t("files.pair.phone.close")} standalone className="h-11 w-11 shrink-0 rounded-lg" onClick={dismiss} />
       </div>
 
       {availability === "online-off" && (
         <div className="mt-3 flex min-h-11 items-center justify-between gap-3">
           <label htmlFor="pair-online-switch" className="text-xs text-text-secondary">
-            Allow online features on this phone
+            {t("files.phone.online.allow")}
           </label>
           <Switch
             id="pair-online-switch"
             checked={false}
             onCheckedChange={(v) => setOnline(v)}
-            aria-label="Online features — lets this phone send data to a server"
+            aria-label={t("files.phone.online.label")}
           />
         </div>
       )}
       {availability === "ready" && status === "connected" && <SendToComputer />}
       {availability === "ready" && status === "unreachable" && <TransferInstead />}
       {availability === "ready" && isEnded(status) && status !== "unreachable" && (
-        <p className="mt-2 text-xs text-text-muted">Close this to keep using the gallery.</p>
+        <p className="mt-2 text-xs text-text-muted">{t("files.pair.phone.ended")}</p>
       )}
     </section>
   );
@@ -98,13 +100,14 @@ function Card() {
 /** Signed in, with the Transfer Beta: the phone's Send to computer is in its
  *  Settings sheet, and goes through the 7-day inbox instead (ADR-102). */
 function TransferInstead() {
+  const t = useT();
   const { isAuthenticated } = useCloudAuth();
   const transfer = useTransferBeta();
   const openSettings = useUIStore((s) => s.setMobileSettingsOpen);
   if (!isAuthenticated || !transfer) return null;
   return (
     <Button size="large" className="mt-3 min-h-11 w-full" onClick={() => openSettings(true)}>
-      Send through the Transfer inbox instead
+      {t("files.pair.phone.useInbox")}
     </Button>
   );
 }
@@ -113,13 +116,14 @@ function TransferInstead() {
  *  same picker Send to computer offers) and send them straight over. Nothing
  *  is processed here; each goes as the phone has it. */
 function SendToComputer() {
+  const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const moving = usePairSendStore((s) => s.view !== null && s.view.phase !== "ended");
   return (
     <div className="mt-3">
       <Button size="large" className="min-h-11 w-full" disabled={moving} onClick={() => input.current?.click()}>
         <Send className="h-4 w-4" aria-hidden="true" />
-        Send photos to computer
+        {t("files.pair.phone.send")}
       </Button>
       <input
         ref={input}
@@ -136,7 +140,7 @@ function SendToComputer() {
           if (!files.length) return;
           const refused = sendFiles(files);
           if (refused.length === files.length) {
-            toast.error(`Nothing was sent. ${refused[0]!.name}: ${refused[0]!.reason}.`);
+            toast.error(t("toast.pair.nothingSent", { name: refused[0]!.name, reason: refused[0]!.reason }));
           }
         }}
       />

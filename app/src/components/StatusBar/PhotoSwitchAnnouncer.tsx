@@ -6,6 +6,7 @@
 // not when it was asked for: saying "switched" while the old photo is still in
 // the engine would be the exact mismatch the plan is about.
 import { useEffect, useRef, useState } from "react";
+import { t } from "@/lib/i18n";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 
 export function PhotoSwitchAnnouncer() {
@@ -19,7 +20,7 @@ export function PhotoSwitchAnnouncer() {
     // The first photo opening is not a switch; it has its own load cue.
     if (!documentPhotoId || !was || was === documentPhotoId) return;
     const name = photos.find((p) => p.id === documentPhotoId)?.name;
-    if (name) setMessage(`Switched to ${name}`);
+    if (name) setMessage(t("files.status.switchedTo", { name }));
     // `photos` deliberately not a dependency: a rename must not re-announce.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentPhotoId]);

@@ -35,6 +35,7 @@ import {
   subToolForToolMode,
   type ToolGroupId,
 } from "@/features/tools/toolGroups";
+import { t, type MessageKey } from "@/lib/i18n";
 
 export type Route =
   | { kind: "tool"; group: ToolGroupId; subTool: string }
@@ -82,28 +83,28 @@ const MODE_ALIASES: Partial<Record<ToolType, Record<string, string>>> = {
 /** Settings panes that are routable, with their display names. Every tab in
  *  the `SettingsTab` union appears exactly once (`Record`, not a partial — a
  *  new tab won't compile until it's given a name and thereby made linkable).
- *  SubscriptionButton builds its own tab rail from these labels, so the modal
- *  and the URL can't end up calling the same pane different things. */
-export const SETTINGS_TAB_LABELS: Record<SettingsTab, string> = {
-  general: "General",
-  appearance: "Appearance",
-  canvas: "Layers and Canvas",
-  security: "Security",
-  sync: "Sync",
-  shared: "Shared",
-  export: "Import / Export",
-  plugins: "Plugins",
-  storage: "S3 / Image Hosting",
-  billing: "Plan & Billing",
-  aiusage: "AI Usage",
-  connections: "Connections",
-  beta: "Beta",
-  flags: "Feature Flags",
-  image: "Current Image",
-  superuser: "Super User",
-};
+ *  The names are message keys, the same ones the Settings rail shows, so the
+ *  modal and the palette can't end up calling the same pane different things. */
+export const SETTINGS_TAB_KEYS = {
+  general: "settings.tab.general",
+  appearance: "settings.tab.appearance",
+  canvas: "settings.tab.canvas",
+  security: "settings.tab.security",
+  sync: "settings.tab.sync",
+  shared: "settings.tab.shared",
+  export: "settings.tab.export",
+  plugins: "settings.tab.plugins",
+  storage: "settings.tab.storage",
+  billing: "settings.tab.billing",
+  aiusage: "settings.tab.aiusage",
+  connections: "settings.tab.connections",
+  beta: "settings.tab.beta",
+  flags: "settings.tab.flags",
+  image: "settings.tab.image",
+  superuser: "settings.tab.superuser",
+} as const satisfies Record<SettingsTab, MessageKey>;
 
-const SETTINGS_TABS = Object.keys(SETTINGS_TAB_LABELS) as SettingsTab[];
+const SETTINGS_TABS = Object.keys(SETTINGS_TAB_KEYS) as SettingsTab[];
 
 /** Query params routing owns. Anything else in the search string (notably
  *  `v`, the pre-existing share-doc token, and utm_*) is none of our business
@@ -311,7 +312,7 @@ export function buildRouteUrl(
 /** Human-readable "Create › Brush" for a route — the palette's copy-link
  *  toast, and anywhere else a route needs naming. */
 export function routeLabel(route: Route): string {
-  if (route.kind === "settings") return SETTINGS_TAB_LABELS[route.tab];
+  if (route.kind === "settings") return t(SETTINGS_TAB_KEYS[route.tab]);
   const found = ALL_SUB_TOOLS.find(
     (r) => r.group.id === route.group && r.subTool.id === route.subTool,
   );

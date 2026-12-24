@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/panel-action-bar";
 import type { LevelsControls } from "@/hooks/useTransforms";
 import { ControlCluster, ToolPanel } from "@/components/ui/tool-panel";
+import { useT } from "@/lib/i18n";
 
 /** The identity. Gamma is held ×100 so the slider stays integer. */
 const BLACK = 0;
@@ -28,6 +29,7 @@ interface LevelsSettingsProps {
 }
 
 export function LevelsSettings({ levels, imageReady }: LevelsSettingsProps) {
+  const t = useT();
   const [black, setBlack] = useState(BLACK);
   const [white, setWhite] = useState(WHITE);
   const [gamma, setGamma] = useState(GAMMA);
@@ -87,10 +89,10 @@ export function LevelsSettings({ levels, imageReady }: LevelsSettingsProps) {
   };
 
   // The canvas menu's Apply / Reset (panelActions.ts) — the footer's own.
-  const levelsOff = !imageReady ? "No image" : isIdentity ? "Levels are unchanged" : undefined;
+  const levelsOff = !imageReady ? t("panelAction.noImage") : isIdentity ? t("levels.menu.unchanged") : undefined;
   usePublishPanelActions("enhance/levels", [
-    { id: "apply", label: "Apply levels", disabledReason: levelsOff, run: () => void apply() },
-    { id: "reset", label: "Reset levels", disabledReason: levelsOff, run: reset },
+    { id: "apply", label: t("levels.menu.apply"), disabledReason: levelsOff, run: () => void apply() },
+    { id: "reset", label: t("levels.menu.reset"), disabledReason: levelsOff, run: reset },
   ]);
 
   // Compact (UI Refinement Day 1, 12-09-2026): three inline rows on one grid.
@@ -101,8 +103,8 @@ export function LevelsSettings({ levels, imageReady }: LevelsSettingsProps) {
   return (
     <ToolPanel density="adaptive">
       <SectionHeader
-        title="Levels"
-        info="Drag Black point and White point in to set the darkest and brightest tones, and Midtones to lift or deepen everything between. The photo updates as you drag. Apply makes it one undo step; leave the panel without applying and the photo goes back."
+        title={t("levels.title")}
+        info={t("levels.info")}
       />
 
       {/* The Curve chart is gone (10-08): the histogram is the sidebar's
@@ -114,8 +116,8 @@ export function LevelsSettings({ levels, imageReady }: LevelsSettingsProps) {
       <SizeSlider
         layout="inline"
         edited={{ isEdited: black !== BLACK, onReset: () => onBlack(BLACK), disabled: !imageReady }}
-        label="Black point"
-        labelInfo="Everything this dark or darker becomes black."
+        label={t("levels.black")}
+        labelInfo={t("levels.black.info")}
         value={black}
         onChange={onBlack}
         min={0}
@@ -125,8 +127,8 @@ export function LevelsSettings({ levels, imageReady }: LevelsSettingsProps) {
       <SizeSlider
         layout="inline"
         edited={{ isEdited: gamma !== GAMMA, onReset: () => onGamma(GAMMA), disabled: !imageReady }}
-        label="Midtones"
-        labelInfo="Above 1.00 lifts the tones between black and white; below 1.00 deepens them."
+        label={t("levels.midtones")}
+        labelInfo={t("levels.midtones.info")}
         value={gamma}
         onChange={onGamma}
         min={10}
@@ -137,8 +139,8 @@ export function LevelsSettings({ levels, imageReady }: LevelsSettingsProps) {
       <SizeSlider
         layout="inline"
         edited={{ isEdited: white !== WHITE, onReset: () => onWhite(WHITE), disabled: !imageReady }}
-        label="White point"
-        labelInfo="Everything this bright or brighter becomes white."
+        label={t("levels.white")}
+        labelInfo={t("levels.white.info")}
         value={white}
         onChange={onWhite}
         min={1}
@@ -151,13 +153,13 @@ export function LevelsSettings({ levels, imageReady }: LevelsSettingsProps) {
           label — the shared two-up panel footer. */}
       <PanelActionBar layout="split" foot>
         <PanelAction onClick={reset} disabled={!imageReady || isIdentity}>
-          Reset
+          {t("levels.reset")}
         </PanelAction>
         <PanelAction
           onClick={() => void apply()}
           disabled={!imageReady || isIdentity}
         >
-          Apply
+          {t("levels.apply")}
         </PanelAction>
       </PanelActionBar>
     </ToolPanel>

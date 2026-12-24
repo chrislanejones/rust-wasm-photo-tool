@@ -32,6 +32,7 @@ import { TEXT_COLORS } from "@/lib/colors";
 import { quantize } from "@/lib/numberField";
 import { redoFeature, undoFeature } from "@/features/history/undoRedo.feature";
 import { ZOOM_LIMITS, zoomInFeature, zoomOutFeature } from "@/features/canvas/zoom.feature";
+import { useT } from "@/lib/i18n";
 
 const ROW = "flex min-h-7 items-center justify-between gap-2";
 const LABEL = "min-w-0 truncate text-xs text-text-secondary";
@@ -59,6 +60,7 @@ export function MenuNumberRow({
   unit: string;
   onChange: (v: number) => void;
 }) {
+  const t = useT();
   const id = useId();
   const precise = useContext(PrecisionContext);
   return (
@@ -84,7 +86,7 @@ export function MenuNumberRow({
         <input
           type="range"
           data-precision-slider=""
-          aria-label={`${label} slider`}
+          aria-label={t("canvas.menu.precisionSlider", { setting: label })}
           aria-valuetext={`${value}${unit}`}
           min={min}
           max={max}
@@ -313,6 +315,7 @@ export function MenuCommand({
   pro?: boolean;
   onSelect: () => void;
 }) {
+  const t = useT();
   const reasonId = useId();
   const disabled = disabledReason !== undefined;
   return (
@@ -332,7 +335,7 @@ export function MenuCommand({
         <>
           {/* The same key, size and gold as ToolButton's badge. */}
           <KeyRound aria-hidden style={{ height: 12, width: 12 }} className="shrink-0 text-theme-primary" />
-          <span className="sr-only">Pro feature</span>
+          <span className="sr-only">{t("canvas.menu.pro")}</span>
         </>
       )}
       {disabled ? (
@@ -445,13 +448,14 @@ export function AppWideRow({
    *  to its own padding instead). */
   className?: string;
 }) {
+  const t = useT();
   const wrap = (button: ReactElement, disabled: boolean | undefined, name: string) =>
     menuItems ? asMenuItem(button, disabled, name) : button;
   const zoomOutOff = c.zoom !== undefined && c.zoom <= ZOOM_LIMITS.min;
   const zoomInOff = c.zoom !== undefined && c.zoom >= ZOOM_LIMITS.max;
   return (
     <div className={cn("flex items-center justify-between gap-2", className ?? "px-1")}>
-      <div role="group" aria-label="History" className={MENU_GROUP_PILL}>
+      <div role="group" aria-label={t("canvas.menu.history")} className={MENU_GROUP_PILL}>
         {wrap(
           <MenuToolButton icon={undoFeature.icon} label={undoFeature.label} shortcut={undoFeature.shortcut} disabled={!c.canUndo} onClick={c.undo} />,
           !c.canUndo,
@@ -463,7 +467,7 @@ export function AppWideRow({
           redoFeature.label,
         )}
       </div>
-      <div role="group" aria-label="Zoom" className={MENU_GROUP_PILL}>
+      <div role="group" aria-label={t("canvas.menu.zoom")} className={MENU_GROUP_PILL}>
         {wrap(
           <MenuToolButton icon={zoomOutFeature.icon} label={zoomOutFeature.label} shortcut={zoomOutFeature.shortcut} disabled={zoomOutOff} onClick={c.zoomOut} />,
           zoomOutOff,

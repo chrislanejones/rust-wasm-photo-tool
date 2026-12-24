@@ -20,10 +20,12 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Plus, X } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
+import { useT } from "@/lib/i18n";
 import { PaneHeader } from "@/components/ui/dialog-pane";
 import { PanelAction, PanelActionBar } from "@/components/ui/panel-action-bar";
 import { FieldLabel } from "@/components/ui/field-label";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { RichText } from "@/components/ui/rich-text";
 import { ToolButton } from "@/components/ui/tool-button";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { FIELD_TEXTAREA } from "@/lib/styles";
@@ -77,6 +79,7 @@ interface Props {
 }
 
 export function CreateAIImagePanel({ model, onModelChange, onBack, closable = false, onGenerated }: Props) {
+  const t = useT();
   const [prompt, setPrompt] = useState("");
   const [ratio, setRatio] = useState<string>(ASPECT_RATIOS[0].id);
   const [refs, setRefs] = useState<{ name: string; url: string; file: File }[]>([]);
@@ -94,7 +97,7 @@ export function CreateAIImagePanel({ model, onModelChange, onBack, closable = fa
   const generateNow = () => {
     if (!prompt.trim() || busy) return;
     if (!gen.canGenerate) {
-      toast.info(gen.signedIn ? "Generate Image needs a Paid plan." : "Generate Image needs sign-in and a Paid plan.");
+      toast.info(gen.signedIn ? t("toast.generate.needsPaid") : t("toast.generate.needsSignIn"));
       return;
     }
     void gen.run({
@@ -164,13 +167,13 @@ export function CreateAIImagePanel({ model, onModelChange, onBack, closable = fa
           dismisses the whole flow, which the surrounding dialog already
           handles. */}
       <PaneHeader
-        title="Create AI Image"
+        title={t("new.ai")}
         onBack={back}
         closable={closable}
         aside={
           <InfoTooltip
-            label="Create AI Image"
-            info="Describe the image you want, pick the model that suits the job, and generate it. The prompt — and any reference images you attach — are sent to Replicate; the photos already open in this tab are not."
+            label={t("new.ai")}
+            info={t("upload.ai.info")}
           />
         }
       />
@@ -184,13 +187,13 @@ export function CreateAIImagePanel({ model, onModelChange, onBack, closable = fa
           Text › Font Family and Resize › Method (SelectField). */}
       <div className="space-y-2">
         <FieldLabel
-          title="Model"
-          info="Which Replicate model draws the image. Schnell is the cheap, fast default; 1.1 Pro looks best and costs most; Ideogram is the one that renders readable text; Kontext and SD 3.5 are the two that actually look at a reference image."
+          title={t("upload.ai.model")}
+          info={t("upload.ai.model.info")}
         />
         <SelectField
           value={model}
           onChange={(e) => onModelChange(e.target.value)}
-          title="Which Replicate model draws the image"
+          title={t("upload.ai.model.tooltip")}
         >
           {IMAGE_MODELS.map((m) => (
             <option key={m.id} value={m.id}>
@@ -208,11 +211,11 @@ export function CreateAIImagePanel({ model, onModelChange, onBack, closable = fa
       {/* ── Prompt ───────────────────────────────────────────────*/}
       <div className="space-y-2">
         <FieldLabel
-          title="Prompt"
-          info="Say what the picture is of, then how it should look — subject first, then lighting, lens, medium, mood. Specific beats long."
+          title={t("upload.ai.prompt")}
+          info={t("upload.ai.prompt.info")}
         />
         <textarea
-          aria-label="Prompt"
+          aria-label={t("upload.ai.prompt")}
           ref={promptRef}
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
@@ -221,7 +224,7 @@ export function CreateAIImagePanel({ model, onModelChange, onBack, closable = fa
           // placeholder is the only instruction most people read, so
           // it should show the shape of a good prompt, not restate
           // the label.
-          placeholder="A rain-slicked Tokyo side street at dusk, neon signs reflected in the puddles, shot on 35mm"
+          placeholder={t("upload.ai.prompt.placeholder")}
           className={FIELD_TEXTAREA}
         />
       </div>
@@ -243,16 +246,18 @@ export function CreateAIImagePanel({ model, onModelChange, onBack, closable = fa
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-2xs text-theme-muted-foreground">
-            Reference Images{" "}
-            <span className="text-text-muted">(optional)</span>
+            <RichText
+              text={t("upload.ai.references.optional")}
+              tags={{ b: (text) => <span className="text-text-muted">{text}</span> }}
+            />
           </span>
           <div className="flex items-center gap-1.5">
             <span className="text-2xs tabular-nums text-theme-muted-foreground">
               {refs.length} / {MAX_ATTACHMENTS}
             </span>
             <InfoTooltip
-              label="Reference Images"
-              info={`Up to ${MAX_ATTACHMENTS} images the model draws from. They are resized to ${ATTACHMENT_LONGEST_EDGE}px in this tab before anything is sent. Only models that read reference images can use them — Flux Kontext Pro, Stable Diffusion 3.5 and Ideogram v3 in this list.`}
+              label={t("upload.ai.references")}
+              info={t("upload.ai.references.info", { max: MAX_ATTACHMENTS, edge: ATTACHMENT_LONGEST_EDGE })}
             />
           </div>
         </div>
@@ -270,7 +275,7 @@ export function CreateAIImagePanel({ model, onModelChange, onBack, closable = fa
               <img src={r.url} alt={r.name} className="h-full w-full object-cover" />
               <button
                 type="button"
-                aria-label={`Remove ${r.name}`}
+                aria-label={t("upload.ai.references.remove", { name: r.name })}
                 onClick={() => removeRef(i)}
                 className="absolute right-0.5 top-0.5 rounded-sm bg-bg-secondary/80 p-0.5 text-text-primary hover:bg-bg-secondary"
               >
@@ -287,11 +292,11 @@ export function CreateAIImagePanel({ model, onModelChange, onBack, closable = fa
               className="h-16 w-16 p-0"
               disabled={!modelTakesRefs}
               onClick={() => refInputRef.current?.click()}
-              aria-label="Add a reference image"
+              aria-label={t("upload.ai.references.add")}
               title={
                 modelTakesRefs
-                  ? "Add a reference image"
-                  : `${modelInfo.label} doesn't read reference images — pick Flux Kontext Pro, Stable Diffusion 3.5 or Ideogram v3 to attach one.`
+                  ? t("upload.ai.references.add")
+                  : t("upload.ai.references.add.unsupported", { model: modelInfo.label })
               }
             >
               <Plus />
@@ -300,10 +305,7 @@ export function CreateAIImagePanel({ model, onModelChange, onBack, closable = fa
         </div>
         {!modelTakesRefs && refs.length > 0 && (
           <p className="text-2xs leading-relaxed text-warning">
-            {modelInfo.label} doesn&apos;t read reference images, so{" "}
-            {refs.length === 1
-              ? "that one stays in this tab. Switch model to use it."
-              : `those ${refs.length} stay in this tab. Switch model to use them.`}
+            {t("upload.ai.references.unused", { model: modelInfo.label, count: refs.length })}
           </p>
         )}
         <input
@@ -322,8 +324,8 @@ export function CreateAIImagePanel({ model, onModelChange, onBack, closable = fa
           placeholder — now rendered by the same ToolButtonGroup the
           Crop ratios use rather than a private copy of it. */}
       <ControlRow
-        label="Aspect Ratio"
-        info="The shape of the generated frame. Provisional: each model publishes its own list of sizes, and this one is replaced by the model's real list when generation is wired up."
+        label={t("upload.ai.ratio")}
+        info={t("upload.ai.ratio.info")}
       >
         {({ labelId }) => (
           <ToolButtonGroup<string>
@@ -362,11 +364,11 @@ export function CreateAIImagePanel({ model, onModelChange, onBack, closable = fa
             ? gen.error
             : busy
               ? gen.phase === "sending"
-                ? "Sending your prompt…"
-                : "Generating — usually a few seconds."
+                ? t("upload.ai.sending")
+                : t("upload.ai.running")
               : gen.signedIn
-                ? "Generate Image needs a Paid plan."
-                : "Generate Image needs sign-in and a Paid plan."}
+                ? t("toast.generate.needsPaid")
+                : t("toast.generate.needsSignIn")}
         </p>
       )}
 
@@ -374,7 +376,7 @@ export function CreateAIImagePanel({ model, onModelChange, onBack, closable = fa
           commit, in the tool panels' Apply Crop button. */}
       <PanelActionBar>
         <PanelAction onClick={generateNow} disabled={!prompt.trim() || busy} aria-busy={busy || undefined}>
-          {busy ? "Generating…" : "Generate Image"}
+          {busy ? t("upload.ai.generate.busy") : t("upload.ai.generate")}
         </PanelAction>
       </PanelActionBar>
     </>

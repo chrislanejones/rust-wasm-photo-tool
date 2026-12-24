@@ -5,6 +5,8 @@
 // dialog and Settings → Import / Export all land here.
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
+import { errorText } from "@/lib/fileText";
+import { t } from "@/lib/i18n";
 import type { AddPhotoOutcome } from "@/lib/addPhotosResult";
 import { isSuperseded } from "@/lib/engine/superseded";
 import { decodePng } from "@/lib/layered/bridge";
@@ -37,9 +39,9 @@ export async function openOraAsNewPhoto(
 
 /** The message for a failed open: ours as written, the rest generic. */
 export function oraOpenErrorMessage(err: unknown, file: File): string {
-  if (err instanceof OraError || err instanceof LayeredImportError) return err.message;
-  if (isSuperseded(err)) return "Another photo was loading at the same time.";
-  return `Couldn't open ${file.name}.`;
+  if (err instanceof OraError || err instanceof LayeredImportError) return errorText(err);
+  if (isSuperseded(err)) return t("files.open.busy");
+  return t("toast.import.openFailed", { name: file.name });
 }
 
 interface OraOpenDeps {
@@ -57,7 +59,7 @@ export async function openOraWithToast(file: File, deps: OraOpenDeps): Promise<A
     const r = await openOraAsNewPhoto(file, deps.stampToolRef, deps.addImages);
     deps.flushToCanvas();
     deps.syncState();
-    toast.success(`Opened ${r.name}: ${r.layers} layer${r.layers === 1 ? "" : "s"}`, {
+    toast.success(t("toast.layered.opened", { name: r.name, count: r.layers }), {
       description: r.notes.length ? r.notes.join(" ") : undefined,
       duration: r.notes.length ? 10000 : undefined,
     });
@@ -65,7 +67,7 @@ export async function openOraWithToast(file: File, deps: OraOpenDeps): Promise<A
   } catch (err) {
     const message = oraOpenErrorMessage(err, file);
     console.error("Open .ora failed:", err);
-    toast.error(`Couldn't open that .ora file. ${message}`);
+    toast.error(t("toast.ora.openFailed", { message }));
     return { status: "failed", message };
   }
 }

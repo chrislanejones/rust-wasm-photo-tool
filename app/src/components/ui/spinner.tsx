@@ -4,6 +4,7 @@ import {
   type ReactNode,
 } from "react";
 import { LoaderIcon } from "lucide-react";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /**
@@ -48,11 +49,12 @@ export const Spinner = forwardRef<HTMLSpanElement, SpinnerProps>(
       label,
       children,
       className,
-      "aria-label": ariaLabel = "Loading",
+      "aria-label": ariaLabel,
       ...props
     },
     ref,
   ) => {
+    const t = useT();
     const text = label ?? children;
     const hasText = text != null && text !== false;
     const sized = hasSizeClass(className);
@@ -78,7 +80,7 @@ export const Spinner = forwardRef<HTMLSpanElement, SpinnerProps>(
         {hasText ? (
           <span>{text}</span>
         ) : (
-          <span className="sr-only">{ariaLabel}</span>
+          <span className="sr-only">{ariaLabel ?? t("commands.ui.spinner")}</span>
         )}
       </span>
     );

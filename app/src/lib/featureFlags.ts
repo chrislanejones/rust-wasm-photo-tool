@@ -35,6 +35,7 @@
 // Every one of these still needs a reload to take full effect — the reads
 // happen at module init or on paths that have already run.
 
+import { t } from "@/lib/i18n";
 import { isWebBudgetEnabled } from "@/lib/webPerf";
 import { isExifRustEnabled } from "@/lib/exif/rust";
 import { isHistoryForksEnabled } from "@/lib/historyForks";
@@ -89,8 +90,12 @@ export const FEATURE_FLAGS: FeatureFlag[] = [
     source: "components/ConnectionsPane.tsx",
     beta: {
       id: "mcp-connector",
-      label: "MCP Connections preview",
-      blurb: "Preview AI app setup, account access boundaries and example prompts. Connections are not available yet.",
+      get label() {
+        return t("files.beta.connections.label");
+      },
+      get blurb() {
+        return t("files.beta.connections.blurb");
+      },
     },
   },
   {
@@ -103,9 +108,12 @@ export const FEATURE_FLAGS: FeatureFlag[] = [
     source: "components/ShareTrash.tsx",
     beta: {
       id: "trash",
-      label: "Trash for share links",
-      blurb:
-        "Deleting a share link moves it to a Trash at the bottom of Settings › Shared instead of removing it. It stops working at once, and you can restore it for 7 days (30 on Pro). Trash still counts toward your storage until it is emptied.",
+      get label() {
+        return t("files.beta.trash.label");
+      },
+      get blurb() {
+        return t("files.beta.trash.blurb");
+      },
     },
   },
   {
@@ -118,9 +126,12 @@ export const FEATURE_FLAGS: FeatureFlag[] = [
     source: "features/transfer/",
     beta: {
       id: "transfer",
-      label: "Send photos from your phone",
-      blurb:
-        "On your phone, Settings gets a Send to computer button. Photos you send wait in an Inbox in the editor's gallery for 7 days, and count toward your storage until you add or delete them. Turn this on on both devices.",
+      get label() {
+        return t("files.beta.transfer.label");
+      },
+      get blurb() {
+        return t("files.beta.transfer.blurb");
+      },
     },
   },
   {
@@ -133,9 +144,12 @@ export const FEATURE_FLAGS: FeatureFlag[] = [
     source: "features/pair/",
     beta: {
       id: "pair",
-      label: "Pair a phone",
-      blurb:
-        "The gallery gets a Pair a phone button. It shows a QR code; scan it with your phone's camera and the two connect directly, with no sign-in. Then Send to phone in the gallery, or Send photos to computer on the phone, moves photos either way, straight between the two. Needs online features on, on both devices.",
+      get label() {
+        return t("files.beta.pair.label");
+      },
+      get blurb() {
+        return t("files.beta.pair.blurb");
+      },
     },
   },
   {
@@ -188,9 +202,12 @@ export const FEATURE_FLAGS: FeatureFlag[] = [
     source: "lib/smartEdge.ts",
     beta: {
       id: "smart-brush",
-      label: "Smart Brush",
-      blurb:
-        "Paint strokes that stop at an edge instead of running over it. The engine side is tested; what nobody has judged is the feel — whether a stroke stops where you expect.",
+      get label() {
+        return t("files.beta.smartBrush.label");
+      },
+      get blurb() {
+        return t("files.beta.smartBrush.blurb");
+      },
     },
   },
   {
@@ -202,9 +219,12 @@ export const FEATURE_FLAGS: FeatureFlag[] = [
     source: "lib/exif/rust.ts",
     beta: {
       id: "exif-rust",
-      label: "Photo info, handled by the engine",
-      blurb:
-        "Reads, strips and keeps your photos' camera info (EXIF and location) with the app's Rust engine instead of JavaScript. It is checked against the old way on every photo; if the two ever disagree you get the old result, and the difference is noted in Diagnostics.",
+      get label() {
+        return t("files.beta.photoInfo.label");
+      },
+      get blurb() {
+        return t("files.beta.photoInfo.blurb");
+      },
     },
   },
   {
@@ -216,9 +236,12 @@ export const FEATURE_FLAGS: FeatureFlag[] = [
     source: "lib/webPerf.ts",
     beta: {
       id: "pagespeed-budget",
-      label: "PageSpeed budget",
-      blurb:
-        "Auto Compress aims for the size Google PageSpeed actually allows for each photo — bytes against pixels — instead of a flat 200 KB.",
+      get label() {
+        return t("files.beta.pageSpeed.label");
+      },
+      get blurb() {
+        return t("files.beta.pageSpeed.blurb");
+      },
     },
   },
   {
@@ -230,9 +253,12 @@ export const FEATURE_FLAGS: FeatureFlag[] = [
     source: "lib/historyForks.ts",
     beta: {
       id: "history-forks",
-      label: "Keep the steps you undo",
-      blurb:
-        "Undo a few steps and then make a different edit, and the steps you undid are kept as a branch under History instead of thrown away. Click one to go back to it. Branches are saved with the photo and come back after a reload; on large photos there is often no room to keep one.",
+      get label() {
+        return t("files.beta.branches.label");
+      },
+      get blurb() {
+        return t("files.beta.branches.blurb");
+      },
     },
   },
   {
@@ -244,9 +270,12 @@ export const FEATURE_FLAGS: FeatureFlag[] = [
     source: "lib/heicImport.ts",
     beta: {
       id: "heic-import",
-      label: "Open iPhone photos (HEIC)",
-      blurb:
-        "Open the .heic photos an iPhone takes. They open like any other photo, camera info and all, and save as WebP. The first one takes a moment: a 2 MB decoder downloads then, and only then.",
+      get label() {
+        return t("files.beta.heic.label");
+      },
+      get blurb() {
+        return t("files.beta.heic.blurb");
+      },
     },
   },
   {
@@ -270,9 +299,12 @@ export const FEATURE_FLAGS: FeatureFlag[] = [
     source: "lib/webgpu/detect.ts",
     beta: {
       id: "gpu-blur",
-      label: "Blur on the graphics card",
-      blurb:
-        "Runs a whole-image blur through WebGPU when your machine has real graphics hardware, instead of the CPU. Measured faster on one image at a time; a software adapter is refused, and any failure falls back to the CPU.",
+      get label() {
+        return t("files.beta.gpuBlur.label");
+      },
+      get blurb() {
+        return t("files.beta.gpuBlur.blurb");
+      },
     },
   },
 ];

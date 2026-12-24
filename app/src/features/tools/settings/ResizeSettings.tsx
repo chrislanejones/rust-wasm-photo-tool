@@ -25,6 +25,7 @@ import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { ActionTile } from "@/components/ui/action-tile";
 import { WeightMeter } from "@/components/ui/weight-meter";
 import { KB, MB } from "@/lib/format";
+import { formatNumber, t, useT, type MessageKey } from "@/lib/i18n";
 
 /** Resampling method → Rust filter code (see `resize_with_filter`). */
 const FILTER_CODE = {
@@ -35,18 +36,17 @@ const FILTER_CODE = {
 
 type ResampleMethod = keyof typeof FILTER_CODE;
 
-const METHOD_LABELS: Record<ResampleMethod, string> = {
-  lanczos3: "Lanczos3",
-  "catmull-rom": "Catmull-Rom",
-  nearest: "Nearest",
-};
+/** Two are the kernels' own names; Nearest is a word. */
+const methodLabel = (method: ResampleMethod): string =>
+  ({ lanczos3: "Lanczos3", "catmull-rom": "Catmull-Rom", nearest: t("resize.method.nearest") })[method];
 
-/** What each kernel is FOR — a tooltip, since the label alone does not say. */
-const METHOD_TITLES: Record<ResampleMethod, string> = {
-  lanczos3: "Sharpest. The best downscale, and the default.",
-  "catmull-rom": "Slightly softer than Lanczos3, a little faster.",
-  nearest: "Hard pixel edges. For pixel art and flat colour.",
-};
+/** What each kernel is FOR — a tooltip, since the label alone does not say.
+ *  Dictionary keys. */
+const METHOD_TITLES = {
+  lanczos3: "resize.method.lanczos3.info",
+  "catmull-rom": "resize.method.catmullRom.info",
+  nearest: "resize.method.nearest.info",
+} as const satisfies Record<ResampleMethod, MessageKey>;
 
 /** The four quick values above the Quality track — the same preset row Paint's
  *  Opacity and Hardness use. 100 is not among them; see the SizeSlider below. */
@@ -118,7 +118,16 @@ const AUTO_QUALITIES = [75, 70, 65, 60, 55, 50] as const;
 
 /** Decimal units (#204): 1 KB = 1,000 bytes. */
 function kb(bytes: number): string {
-  return bytes >= MB ? `${(bytes / MB).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / KB))} KB`;
+  // `toFixed` rounds, as it always has; the locale only picks the decimal mark.
+  return bytes >= MB
+    ? t("size.mb", {
+        size: formatNumber(Number((bytes / MB).toFixed(1)), {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+          useGrouping: false,
+        }),
+      })
+    : t("size.kb", { size: formatNumber(Math.max(1, Math.round(bytes / KB)), { useGrouping: false }) });
 }
 
 export function ResizeSettings({
@@ -139,6 +148,7 @@ export function ResizeSettings({
   exportFormat,
   onExportFormatChange,
 }: ResizeSettingsProps) {
+  const t = useT();
   const [width, setWidth] = useState(String(imageWidth));
   const [height, setHeight] = useState(String(imageHeight));
   const [lockAspect, setLockAspect] = useState(true);
@@ -240,11 +250,11 @@ export function ResizeSettings({
 
   const applyLabel = dimensionsChanged
     ? compressionChanged
-      ? "Apply Resize & Compression"
-      : "Apply Resize"
+      ? t("resize.apply.both")
+      : t("resize.apply.resize")
     : compressionChanged
-      ? "Apply Compression"
-      : "Apply";
+      ? t("resize.apply.compression")
+      : t("resize.apply");
 
   const [applying, setApplying] = useState(false);
   const handleApply = async () => {
@@ -431,8 +441,8 @@ export function ResizeSettings({
   };
   // The two one-click buttons. Their names say what they do and that they
   // do it NOW — the sliders above wait for Apply; these do not.
-  const resizeNowLabel = "Resize Image: fit within 2500 px a side, applied now";
-  const compressNowLabel = "Compress Image: size and quality that pass Google's limit, applied now";
+  const resizeNowLabel = t("resize.quick.resize.title", { px: AUTO_MAX_SIDE });
+  const compressNowLabel = t("resize.quick.compress.title");
   const resizeNowOff = disabled || autoBusy || !autoResizes;
   const compressNowOff = disabled || autoBusy || imageWidth <= 0;
 
@@ -441,14 +451,14 @@ export function ResizeSettings({
   usePublishPanelActions("enhance/compress", [
     {
       id: "resize",
-      label: "Resize Image",
-      disabledReason: autoBusy ? "Working…" : disabled ? "No image" : !autoResizes ? "Already within 2500 px" : undefined,
+      label: t("resize.quick.resize"),
+      disabledReason: autoBusy ? t("panelAction.working") : disabled ? t("panelAction.noImage") : !autoResizes ? t("resize.quick.resize.fits", { px: AUTO_MAX_SIDE }) : undefined,
       run: () => void runResizeImage(),
     },
     {
       id: "compress",
-      label: "Compress Image",
-      disabledReason: autoBusy ? "Working…" : disabled || imageWidth <= 0 ? "No image" : undefined,
+      label: t("resize.quick.compress"),
+      disabledReason: autoBusy ? t("panelAction.working") : disabled || imageWidth <= 0 ? t("panelAction.noImage") : undefined,
       run: () => void runCompressImage(),
     },
   ]);
@@ -469,8 +479,8 @@ export function ResizeSettings({
           reachable with at most that one section opened. */}
       <ToolPanel density="adaptive">
         <SectionHeader
-          title="Resize & Compress"
-          info="Width and height are the new pixel size; the lock keeps the photo's shape, and Scale sizes both sides by percent. Quality is relative to the quality the photo is stored at now — lower is smaller. Nothing is saved, and nothing lands in History, until you press Apply. Resize Image and Compress Image are different: each applies at once, as the gallery's Compress Image does. Resampling holds the method; the quick values sit over Scale and Quality in a tall window."
+          title={t("resize.title")}
+          info={t("resize.info")}
         />
         <DimensionFields
           compact
@@ -490,7 +500,7 @@ export function ResizeSettings({
               row that reads them as one number. */}
           <SizeSlider
             layout="inline"
-            label="Scale"
+            label={t("resize.scale")}
             value={widthPercent}
             onChange={handlePercentChange}
             restoreBaseline={restoreBaseline}
@@ -515,8 +525,8 @@ export function ResizeSettings({
               last preset is 90). */}
           <SizeSlider
             layout="inline"
-            label="Quality"
-            labelInfo="Lower is smaller. Relative to the quality the photo is stored at now. Type any value from 10 to 100 in the box."
+            label={t("resize.quality")}
+            labelInfo={t("resize.quality.info")}
             value={quality}
             onChange={onQualityChange}
             presets={QUALITY_PRESETS}
@@ -543,22 +553,22 @@ export function ResizeSettings({
           // view. Shut in a short or middling window; the summary names the
           // method either way, and a click is remembered.
           autoOpen="comfortable"
-          label="Resampling"
-          summary={METHOD_LABELS[method]}
-          info="Method is how pixels are resampled when the size changes: Lanczos3 is sharpest, Catmull-Rom is slightly softer and faster, Nearest keeps hard pixel edges for pixel art. It is never a change on its own — it is the kernel the next resize uses."
+          label={t("resize.resampling")}
+          summary={methodLabel(method)}
+          info={t("resize.resampling.info")}
         >
           {/* The same dropdown as Text › Font Family (`SelectField`). Never
               disabled. The word sits right on its dropdown (2px). */}
-          <ControlRow label="Method" className="space-y-0.5">
+          <ControlRow label={t("resize.method")} className="space-y-0.5">
             {({ labelId }) => (
               <SelectField
                 aria-labelledby={labelId}
                 value={method}
                 onChange={(e) => setMethod(e.target.value as ResampleMethod)}
               >
-                {(Object.keys(METHOD_LABELS) as ResampleMethod[]).map((m) => (
-                  <option key={m} value={m} title={METHOD_TITLES[m]}>
-                    {METHOD_LABELS[m]}
+                {(Object.keys(FILTER_CODE) as ResampleMethod[]).map((m) => (
+                  <option key={m} value={m} title={t(METHOD_TITLES[m])}>
+                    {methodLabel(m)}
                   </option>
                 ))}
               </SelectField>
@@ -568,9 +578,9 @@ export function ResizeSettings({
 
         <div className="space-y-3" data-testid="pagespeed-box">
           <ControlRow
-            label="Format preview"
-            info="A preview, not a conversion: it shows what the photo would weigh as each format. Apply keeps this photo's own format. WebP and AVIF are smallest for photos, JPEG works everywhere, PNG is lossless and largest. The Export dialog opens on the format you pick here."
-            reason={avifUnsupported ? "This browser can't encode AVIF — it would save as PNG." : undefined}
+            label={t("resize.format")}
+            info={t("resize.format.info")}
+            reason={avifUnsupported ? t("resize.format.noAvif") : undefined}
           >
             {({ labelId, reasonId }) => (
               <ToolButtonGroup<ExportFormat>
@@ -605,27 +615,30 @@ export function ResizeSettings({
           <div className="space-y-3" data-testid="image-weight">
             <WeightMeter
               data-testid="weight-meter-limit"
-              label="Image weight"
+              label={t("resize.weight")}
               infoLabel="Google PageSpeed"
-              info={`What this photo would weigh as the previewed format at the size and quality above — measured by encoding it ("≈" while it measures; a PNG below Quality 100 waits for the measurement, because how much fewer colors save depends on the picture). Google's image check allows ${known ? kb(limitBytes) : "one byte per six pixels plus 4 KB"} for ${newW}×${newH}; over that, PageSpeed lists it under "Improve image delivery". The bar is that weight against the limit.`}
+              info={t("resize.weight.info", {
+                limit: known ? kb(limitBytes) : t("resize.weight.limitRule"),
+                dimensions: `${newW}×${newH}`,
+              })}
               status={meterStatus}
-              reading={`${weightText} / ${kb(limitBytes)} · ${pass ? "Pass" : "Over"}`}
+              reading={t(pass ? "resize.weight.pass" : "resize.weight.over", { size: weightText, limit: kb(limitBytes) })}
               fraction={limitBytes > 0 ? bytes / limitBytes : 0}
               tone={pass ? "success" : "destructive"}
               toneText
-              meterLabel={`Image weight: ${Math.round(usedPct)}% of Google's limit, ${pass ? "pass" : "over"}`}
-              title="Image weight against Google's limit"
+              meterLabel={t(pass ? "resize.weight.pass.said" : "resize.weight.over.said", { percent: Math.round(usedPct) })}
+              title={t("resize.weight.title")}
             />
             <WeightMeter
               data-testid="weight-meter-upload"
-              label="Than upload"
-              info="How much smaller (or bigger) the previewed file is than the photo as you uploaded it. The bar is the saving: full would be nothing left. Green from a 50% saving, amber for less, red when the file would not get smaller. A new canvas was never uploaded, so it has nothing to compare with."
+              label={t("resize.upload")}
+              info={t("resize.upload.info")}
               status={originalByteSize > 0 ? meterStatus : "unknown"}
-              reading={`${approx}${gain >= 0 ? `${gain}% smaller` : `${-gain}% bigger`}`}
+              reading={t(gain >= 0 ? "resize.upload.smaller" : "resize.upload.bigger", { percent: `${approx}${Math.abs(gain)}` })}
               fraction={Math.abs(gain) / 100}
               tone={gain >= 50 ? "success" : gain > 0 ? "warning" : "destructive"}
-              meterLabel={gain >= 0 ? `${gain}% smaller than the upload` : `${-gain}% bigger than the upload`}
-              title={gain >= 0 ? "Saving against the upload" : "Growth against the upload"}
+              meterLabel={t(gain >= 0 ? "resize.upload.smaller.said" : "resize.upload.bigger.said", { percent: Math.abs(gain) })}
+              title={t(gain >= 0 ? "resize.upload.smaller.title" : "resize.upload.bigger.title")}
               trackProps={{ "data-direction": shown ? (gain >= 0 ? "smaller" : "bigger") : undefined }}
             />
           </div>
@@ -636,13 +649,13 @@ export function ResizeSettings({
             panel's density): icon above the words, side by side, equal. They
             apply at once — their names say so — unlike the draft above, which
             waits for Apply. Actions, so never lit. */}
-        <div className="grid grid-cols-2 gap-2 [grid-auto-rows:1fr]" role="group" aria-label="Quick actions, applied at once">
+        <div className="grid grid-cols-2 gap-2 [grid-auto-rows:1fr]" role="group" aria-label={t("resize.quick")}>
           <ActionTile
             compact
             icon={Scaling}
-            label="Resize Image"
+            label={t("resize.quick.resize")}
             aria-label={resizeNowLabel}
-            title={resizeNowOff && !disabled && !autoBusy ? "Already within 2500 px" : resizeNowLabel}
+            title={resizeNowOff && !disabled && !autoBusy ? t("resize.quick.resize.fits", { px: AUTO_MAX_SIDE }) : resizeNowLabel}
             onClick={() => void runResizeImage()}
             disabled={resizeNowOff}
             aria-busy={autoBusy || undefined}
@@ -650,7 +663,7 @@ export function ResizeSettings({
           <ActionTile
             compact
             icon={FileArchive}
-            label="Compress Image"
+            label={t("resize.quick.compress")}
             aria-label={compressNowLabel}
             title={compressNowLabel}
             onClick={() => void runCompressImage()}
@@ -691,12 +704,12 @@ export function ResizeSettings({
           <TooltipContent side="bottom" className="max-w-[240px] text-center">
             <p className="text-xs">
               {!pending
-                ? "Change the size or quality first."
+                ? t("resize.apply.nothing")
                 : dimensionsChanged && !compressionChanged
-                  ? "Changes the size only. Saved in this photo's own format and quality."
+                  ? t("resize.apply.resize.info")
                   : compressionChanged && !dimensionsChanged
-                    ? "Re-saves at the chosen quality, in this photo's own format."
-                    : "Changes the size and re-saves at the chosen quality, in this photo's own format."}
+                    ? t("resize.apply.compression.info")
+                    : t("resize.apply.both.info")}
             </p>
           </TooltipContent>
         </Tooltip>

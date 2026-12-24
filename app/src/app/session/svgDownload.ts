@@ -10,6 +10,7 @@ import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import type { SavedEdit } from "@/lib/editPersistence";
 import { resolveDocFrame, writeCroppedSvg, type SvgSource } from "@/lib/svgPassthrough";
 import { toast } from "@/components/ui/sonner";
+import { t } from "@/lib/i18n";
 import { useSvgSourceStore } from "@/stores/useSvgSourceStore";
 import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
 
@@ -120,8 +121,6 @@ export async function downloadActiveSvgWithToast(
 ): Promise<void> {
   const ok = await downloadActiveSvg(photoId, tool, fileStem);
   if (!ok) {
-    toast.error(
-      "This image can't be saved as SVG — it has been changed beyond a crop (rotated or resized unevenly).",
-    );
+    toast.error(t("toast.svg.beyondCrop"));
   }
 }

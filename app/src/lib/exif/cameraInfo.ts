@@ -15,6 +15,7 @@
 // The DEFAULT is unchanged tonight: exifKeep false + "all" = Remove all, which
 // is what every export already did for anyone who never opened Security.
 import type { ExportFormat } from "@/lib/exportImage";
+import { t } from "@/lib/i18n";
 import type { Bytes, ExifMode } from "./codecs";
 import { applyExifToReencoded, applyExifToVerbatim, prepareExifTiff } from "./index";
 import type { MetadataStripMode } from "./index";
@@ -22,9 +23,9 @@ import type { MetadataStripMode } from "./index";
 export type CameraInfo = "keep" | "location" | "all";
 
 export const CAMERA_INFO_LABEL: Record<CameraInfo, string> = {
-  keep: "Keep all",
-  location: "Remove location",
-  all: "Remove all",
+  get keep() { return t("camera.keep"); },
+  get location() { return t("camera.location"); },
+  get all() { return t("camera.all"); },
 };
 
 interface ExifPrefs {

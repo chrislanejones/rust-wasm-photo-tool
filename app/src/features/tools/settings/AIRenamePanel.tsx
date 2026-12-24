@@ -12,10 +12,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ScanEye } from "lucide-react";
 import { PanelAction, PanelActionBar } from "@/components/ui/panel-action-bar";
-import { BatchActionRow, NamePreview } from "./BatchParts";
+import { BatchActionRow, NamePreview, TokenInfo } from "./BatchParts";
 import { NumberField, TextField } from "@/components/ui/number-field";
 import { SectionHeader } from "@/components/ui/section-header";
 import { toast } from "@/components/ui/sonner";
+import { t, useT } from "@/lib/i18n";
 import { getOriginal } from "@/lib/dexie/originalsAdapter";
 import { getWorkingCopy, putWorkingCopy } from "@/lib/workingCopyCache";
 import { makeWorkingCopy } from "@/lib/workingCopy";
@@ -50,24 +51,22 @@ const YIELD_EVERY = 8;
  *  is `subject portrait` and `orientation portrait` — and an unlabelled join
  *  renders that as the baffling "portrait, portrait". */
 function describedAs(d: ImageDescription): string {
-  return (
-    [
-      ["kind", d.kind],
-      ["subject", d.subject],
-      ["color", d.color],
-      ["tone", d.tone],
-      ["palette", d.palette],
-      ["contrast", d.contrast],
-      ["orientation", d.orientation],
-      ["detail", d.detail],
-    ] as const
-  )
-    .filter(([, v]) => v)
-    .map(([k, v]) => `${k} ${v}`)
+  return [
+    d.kind && t("batch.aiRename.seen.kind", { value: d.kind }),
+    d.subject && t("batch.aiRename.seen.subject", { value: d.subject }),
+    d.color && t("batch.aiRename.seen.color", { value: d.color }),
+    d.tone && t("batch.aiRename.seen.tone", { value: d.tone }),
+    d.palette && t("batch.aiRename.seen.palette", { value: d.palette }),
+    d.contrast && t("batch.aiRename.seen.contrast", { value: d.contrast }),
+    d.orientation && t("batch.aiRename.seen.orientation", { value: d.orientation }),
+    d.detail && t("batch.aiRename.seen.detail", { value: d.detail }),
+  ]
+    .filter(Boolean)
     .join(", ");
 }
 
 export function AIRenamePanel({ photos, setPhotos }: Props) {
+  const t = useT();
   const [pattern, setPattern] = useState(DEFAULT_PATTERN);
   const [start, setStart] = useState(1);
   const [pad, setPad] = useState(2);
@@ -160,12 +159,12 @@ export function AIRenamePanel({ photos, setPhotos }: Props) {
       setDescribed(next);
     } catch (err) {
       console.error("[ai-rename] fatal", err);
-      setErrorMsg("Couldn't read the images.");
-      toast.error("Couldn't scan the images.");
+      setErrorMsg(t("batch.aiRename.scanFailed"));
+      toast.error(t("toast.batch.scanFailed"));
     } finally {
       if (aliveRef.current) setScanning(false);
     }
-  }, [photos]);
+  }, [photos, t]);
 
   /** The photos this run will actually rename: the ones that were scanned.
    *  Anything added since the scan keeps its name until a rescan — better a
@@ -225,40 +224,26 @@ export function AIRenamePanel({ photos, setPhotos }: Props) {
       }),
     );
     setRenamedCount(byId.size);
-    toast.success(`Renamed ${byId.size} image${byId.size === 1 ? "" : "s"}`);
-  }, [targets, proposed, readingFacts, setPhotos]);
+    toast.success(t("toast.batch.renamed", { count: byId.size }));
+  }, [targets, proposed, readingFacts, setPhotos, t]);
 
   // Every scanned row, so "Show all" can list them before anything is renamed.
   const preview = targets.map((p, i) => {
     const to = proposed[i] ?? "";
     const desc = described.get(p.id);
-    return { from: p.name, to, title: desc ? `${p.name} → ${to} — seen as: ${describedAs(desc)}` : undefined };
+    return { from: p.name, to, title: desc ? t("batch.aiRename.seenAs", { from: p.name, to, description: describedAs(desc) }) : undefined };
   });
 
   // A fragment in ToolModeToggle's compact ToolPanel (12px between parts).
   return (
     <>
       <SectionHeader
-        title="AI Rename"
+        title={t("batch.aiRename.title")}
         info={
-          <>
-            Scans each photo in the group that is showing in the Rust engine
-            and names it from what it sees — dominant color, tone, whether
-            it&rsquo;s a photo, a graphic or a screenshot, and a coarse
-            subject guess (portrait / nature / sky). Runs offline on this
-            device, no account needed, nothing is uploaded. It describes an
-            image; it doesn&rsquo;t recognize objects in it, so expect{" "}
-            <span className="font-mono">dark-blue-portrait</span>, not{" "}
-            <span className="font-mono">golden-retriever</span>. Nothing is
-            renamed until you press Rename. Tokens:{" "}
-            {DESCRIBE_TOKENS.map(({ token, hint }, i) => (
-              <span key={token}>
-                {i > 0 && ", "}
-                <span className="font-mono">{token}</span> ({hint})
-              </span>
-            ))}
-            .
-          </>
+          <TokenInfo
+            text={t("batch.aiRename.info", { expect: "dark-blue-portrait", not: "golden-retriever" })}
+            tokens={DESCRIBE_TOKENS}
+          />
         }
       />
 
@@ -272,13 +257,13 @@ export function AIRenamePanel({ photos, setPhotos }: Props) {
           disabled={scanning || photos.length === 0}
         >
           {scanning
-            ? `Scanning ${progress.done}/${progress.total}…`
+            ? t("batch.aiRename.scanning", progress)
             : described.size > 0
-              ? `Rescan ${photos.length} image${photos.length === 1 ? "" : "s"}`
-              : `Scan ${photos.length} image${photos.length === 1 ? "" : "s"}`}
+              ? t("batch.aiRename.rescan", { count: photos.length })
+              : t("batch.aiRename.scan", { count: photos.length })}
           {/* A mark, not part of the name: the lightbulb says it in full. */}
           <span aria-hidden className="ml-auto pl-2 text-2xs font-normal text-theme-muted-foreground">
-            Local
+            {t("batch.aiRename.local")}
           </span>
         </PanelAction>
       </ScanRow>
@@ -288,14 +273,14 @@ export function AIRenamePanel({ photos, setPhotos }: Props) {
           role="status"
           className="rounded-md border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-2xs text-warning"
         >
-          {`${unscanned.length} image${unscanned.length === 1 ? "" : "s"} added since the scan — rescan to name ${unscanned.length === 1 ? "it" : "them"} too`}
+          {t("batch.aiRename.added", { count: unscanned.length })}
         </div>
       )}
 
       {described.size > 0 && (
         <>
           <TextField
-            label="Name pattern"
+            label={t("batch.rename.pattern")}
             value={pattern}
             onChange={(e) => setPattern(e.target.value)}
             placeholder={DEFAULT_PATTERN}
@@ -304,7 +289,7 @@ export function AIRenamePanel({ photos, setPhotos }: Props) {
 
           <div className="space-y-2">
             <NumberField
-              label="Start #"
+              label={t("batch.rename.start")}
               labelPlacement="start"
               className="justify-between"
               inputClassName="ml-auto w-16 flex-none text-right"
@@ -313,7 +298,7 @@ export function AIRenamePanel({ photos, setPhotos }: Props) {
               onChange={(e) => setStart(parseInt(e.target.value, 10) || 0)}
             />
             <NumberField
-              label="Pad digits"
+              label={t("batch.rename.pad")}
               labelPlacement="start"
               className="justify-between"
               inputClassName="ml-auto w-16 flex-none text-right"
@@ -335,8 +320,8 @@ export function AIRenamePanel({ photos, setPhotos }: Props) {
               disabled={scanning || readingFacts || proposed.length === 0}
             >
               {readingFacts
-                ? "Reading dates and names…"
-                : `Rename ${targets.length} image${targets.length === 1 ? "" : "s"}`}
+                ? t("batch.rename.reading")
+                : t("batch.rename.apply", { count: targets.length })}
             </PanelAction>
           </BatchActionRow>
         </>
@@ -344,7 +329,7 @@ export function AIRenamePanel({ photos, setPhotos }: Props) {
 
       {renamedCount !== null && !scanning && (
         <SuccessCallout>
-          {`✓ Renamed ${renamedCount} image${renamedCount === 1 ? "" : "s"}`}
+          {t("batch.rename.done", { count: renamedCount })}
         </SuccessCallout>
       )}
 

@@ -19,6 +19,11 @@ import { ToolModeToggle } from "@/components/ui/tool-mode-toggle";
 import type { ToolMode } from "@/components/ui/tool-mode-toggle";
 import { PANEL_SECTION } from "@/lib/styles";
 import { shortcutLabel } from "@/lib/platform";
+import { RichText } from "@/components/ui/rich-text";
+import { t, useT } from "@/lib/i18n";
+
+/** The keycaps inside the modes' lightbulbs. */
+const KBD_TAG = { kbd: (keys: string) => <Kbd>{shortcutLabel(keys)}</Kbd> };
 
 const BRUSH_SIZE_PRESETS = [4, 8, 16, 32] as const;
 const OPACITY_PRESETS = [25, 50, 75, 100] as const;
@@ -36,9 +41,9 @@ function SolidSquare({ className }: { className?: string }) {
 // Blur-brush modes — gaussian (soften), pixelate (mosaic), solid (redact).
 // Stacked icon tiles, like the Shape picker (Chris, 12-02-2026).
 const BLUR_MODES = [
-  { id: "gaussian", label: "Blur", icon: Droplet },
-  { id: "pixelate", label: "Pixelate", icon: Grid3x3 },
-  { id: "solid", label: "Solid", icon: SolidSquare },
+  { id: "gaussian", get label() { return t("tools.paint.blurMode.blur"); }, icon: Droplet },
+  { id: "pixelate", get label() { return t("tools.paint.blurMode.pixelate"); }, icon: Grid3x3 },
+  { id: "solid", get label() { return t("tools.paint.blurMode.solid"); }, icon: SolidSquare },
 ] as const;
 
 const PEN_WIDTH_PRESETS = [2, 4, 8, 16] as const;
@@ -53,42 +58,21 @@ export type PaintMode = BrushMode;
 export const PAINT_MODES: readonly ToolMode<PaintMode>[] = [
   {
     id: "paint",
-    label: "Brush",
+    get label() { return t("tools.paint.brush"); },
     icon: Brush,
-    info: (
-      <>
-        Freehand-paints the active layer in the selected color.{" "}
-        <Kbd>{shortcutLabel("Ctrl+]")}</Kbd>/<Kbd>{shortcutLabel("Ctrl+[")}</Kbd> grows/shrinks the brush.
-        Stroke Stabilizer smooths shaky drags.
-      </>
-    ),
+    get info() { return <RichText text={t("tools.paint.brush.info")} tags={KBD_TAG} />; },
   },
   {
     id: "blur",
-    label: "Blur Brush",
+    get label() { return t("tools.paint.blur"); },
     icon: Droplets,
-    info: (
-      <>
-        Softens (Blur), mosaics (Pixelate), or fully redacts
-        (Solid) whatever you drag over on the active layer.{" "}
-        <Kbd>{shortcutLabel("Ctrl+]")}</Kbd>/<Kbd>{shortcutLabel("Ctrl+[")}</Kbd> grows/shrinks the brush.
-      </>
-    ),
+    get info() { return <RichText text={t("tools.paint.blur.info")} tags={KBD_TAG} />; },
   },
   {
     id: "pen",
-    label: "Pen",
+    get label() { return t("tools.paint.pen"); },
     icon: PenTool,
-    info: (
-      <>
-        Click to drop points, drag to pull Bézier handles. The ring on your
-        first point shows the join: dashed while the path is open, solid blue
-        when a click there would connect the ends — or once they are.{" "}
-        <Kbd>Enter</Kbd> closes the path and keeps it selected, so Stroke and
-        Background restyle it. <Kbd>Esc</Kbd> finishes it open and deselects,{" "}
-        <Kbd>Backspace</Kbd> undoes a point.
-      </>
-    ),
+    get info() { return <RichText text={t("tools.paint.pen.info")} tags={KBD_TAG} />; },
   },
 ];
 // Eraser moved out of Paint's toggle row (now Paint/Blur/Pen, 1×3) — the
@@ -106,6 +90,7 @@ interface PaintSettingsProps {
 }
 
 export function PaintSettings({ settings, onChange, activeMode, onModeChange }: PaintSettingsProps) {
+  const t = useT();
   const [internalMode, setInternalMode] = useState<PaintMode>("paint");
   const mode = activeMode ?? internalMode;
 
@@ -156,7 +141,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                 <ControlCluster>
                   <SizeSlider
                     layout="inline"
-                    label="Brush Size"
+                    label={t("tools.brushSize")}
                     value={settings.brushSize}
                     min={PAINT_LIMITS.brushSize.min}
                     max={PAINT_LIMITS.brushSize.max}
@@ -166,7 +151,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   {/* The same 1–100 the canvas menu and Alt shortcuts allow. */}
                   <SizeSlider
                     layout="inline"
-                    label="Opacity"
+                    label={t("tools.opacity")}
                     value={settings.brushOpacity}
                     min={PAINT_LIMITS.brushOpacity.min}
                     max={PAINT_LIMITS.brushOpacity.max}
@@ -178,7 +163,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   {/* Edge softness of the dab (100% = crisp). */}
                   <SizeSlider
                     layout="inline"
-                    label="Hardness"
+                    label={t("tools.hardness")}
                     value={settings.brushHardness}
                     min={0}
                     max={100}
@@ -205,19 +190,18 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                       aria-pressed={smartBrush}
                       onClick={() => setSmartBrush(!smartBrush)}
                       className="w-full"
-                      title="Stop the brush bleeding across object edges"
+                      title={t("tools.paint.smart.title")}
                     >
                       <Blend />{" "}
-                      {smartBrush ? "Smart Brush: on" : "Smart Brush"}
+                      {smartBrush ? t("tools.paint.smart.on") : t("tools.paint.smart")}
                     </ToolButton>
                     <p className="px-0.5 text-2xs leading-relaxed text-theme-muted-foreground">
-                      The stroke stops at strong edges instead of spilling across
-                      them — same edge detection the Edge-aware wand uses.
+                      {t("tools.paint.smart.body")}
                     </p>
                     {smartBrush && (
                       <SizeSlider
                         layout="inline"
-                        label="Edge strength"
+                        label={t("tools.paint.smart.strength")}
                         value={smartBrushStrength}
                         min={10}
                         max={255}
@@ -252,7 +236,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
               <>
                 {/* Mode: Gaussian blur / Pixelate / Solid redaction */}
                 <ToolButtonGroup
-                  aria-label="Blur mode"
+                  aria-label={t("tools.paint.blurMode")}
                   stacked
                   compact
                   columns={3}
@@ -267,7 +251,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                 <ControlCluster>
                   <SizeSlider
                     layout="inline"
-                    label="Brush Size"
+                    label={t("tools.brushSize")}
                     value={settings.blurSize}
                     min={PAINT_LIMITS.blurSize.min}
                     max={PAINT_LIMITS.blurSize.max}
@@ -278,7 +262,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   {(settings.blurMode ?? "gaussian") === "gaussian" && (
                     <SizeSlider
                       layout="inline"
-                      label="Blur Intensity"
+                      label={t("tools.paint.blurIntensity")}
                       value={settings.blurIntensity}
                       onChange={(v) => onChange({ ...settings, blurIntensity: v })}
                       presets={BLUR_INTENSITY_PRESETS}
@@ -289,7 +273,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                   {settings.blurMode === "pixelate" && (
                     <SizeSlider
                       layout="inline"
-                      label="Block Size"
+                      label={t("tools.blockSize")}
                       value={settings.pixelSize ?? 16}
                       onChange={(v) => onChange({ ...settings, pixelSize: v })}
                       min={4}
@@ -336,7 +320,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                 <ControlCluster>
                   <SizeSlider
                     layout="inline"
-                    label="Stroke Width"
+                    label={t("tools.strokeWidth")}
                     value={settings.strokeWidth}
                     min={1}
                     max={40}
@@ -349,13 +333,13 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                 {/* Background — fills the closed path's interior (under the
                     stroke). Two choices sit open, no dropdown (Chris,
                     12-01-2026: "none | solid does not need a dropdown"). */}
-                <ControlRow label="Background">
+                <ControlRow label={t("tools.paint.background")}>
                   {({ labelId }) => (
                     <ToolButtonGroup
                       aria-labelledby={labelId}
                       options={[
-                        { id: "none", label: "None" },
-                        { id: "solid", label: "Solid" },
+                        { id: "none", label: t("tools.paint.background.none") },
+                        { id: "solid", label: t("tools.paint.background.solid") },
                       ]}
                       value={settings.fillMode === "none" ? "none" : "solid"}
                       onChange={(id) =>
@@ -366,7 +350,7 @@ export function PaintSettings({ settings, onChange, activeMode, onModeChange }: 
                 </ControlRow>
                 {settings.fillMode !== "none" && (
                   <ColorSwatchGrid
-                    label="Background Color"
+                    label={t("tools.paint.backgroundColor")}
                     colors={TEXT_COLORS}
                     value={settings.fillColor}
                     opacity

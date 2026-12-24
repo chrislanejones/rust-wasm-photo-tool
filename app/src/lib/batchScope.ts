@@ -12,12 +12,10 @@
 // label ("… to All Images") already says so, so there is no line. This only
 // DESCRIBES the scope; which photos a run takes is decided where it always
 // was (BatchSettings passes the group, the both-group panels the gallery).
+import { t, type MessageKey } from "@/lib/i18n";
 import type { BatchGroup } from "@/stores/useBatchGroupStore";
 
 export type BatchScope = "shown" | "both";
-
-const NAME: Record<BatchGroup, string> = { main: "Main", exceptions: "Exceptions" };
-const photosWord = (n: number) => `${n} photo${n === 1 ? "" : "s"}`;
 
 export function batchScopeText(
   scope: BatchScope,
@@ -28,21 +26,26 @@ export function batchScopeText(
   const total = counts.main + counts.exceptions;
   if (scope === "shown") {
     const other: BatchGroup = shown === "main" ? "exceptions" : "main";
-    if (counts[shown] === 0) return `${NAME[shown]} has no photos. Switch to ${NAME[other]} to run on its ${photosWord(counts[other])}.`;
-    if (counts[other] === 0) return `${NAME[shown]} only: all ${photosWord(total)}.`;
-    return `${NAME[shown]} only: ${counts[shown]} of ${photosWord(total)}. The ${counts[other]} in ${NAME[other]} ${counts[other] === 1 ? "is" : "are"} left as ${counts[other] === 1 ? "it is" : "they are"}.`;
+    if (counts[shown] === 0) return t(`batch.scope.${shown}Empty`, { count: counts[other] });
+    if (counts[other] === 0) return t(`batch.scope.${shown}All`, { count: total });
+    return t(`batch.scope.${shown}Some`, { shown: counts[shown], all: total, count: counts[other] });
   }
-  if (counts.main === 0) return `One pass: all ${photosWord(total)} are Exceptions and use the Exceptions settings.`;
-  return `One pass: Main ${counts.main} and Exceptions ${counts.exceptions}, each with its own settings.`;
+  if (counts.main === 0) return t("batch.scope.bothExceptions", { count: total });
+  return t("batch.scope.both", counts);
 }
 
+/** The message that counts each status, "{count} skipped". */
+type CountKey = { [K in MessageKey]: K extends `batch.${string}.count.${string}` ? K : never }[MessageKey];
+
 /** A run's summary line, "2 resized · 1 kept": each status that occurred,
- *  counted, in the order of `words` (status → the word after the count). */
-export function summarizeRows(rows: readonly { status: string }[], words: Record<string, string>): string {
-  const counts = new Map<string, number>();
-  for (const r of rows) counts.set(r.status, (counts.get(r.status) ?? 0) + 1);
-  return Object.keys(words)
-    .filter((s) => counts.has(s))
-    .map((s) => `${counts.get(s)} ${words[s]}`)
+ *  counted, in the order of `messages`. */
+export function rowCounts<S extends string>(rows: readonly { status: S }[], messages: Record<S, CountKey>): string {
+  return (Object.keys(messages) as S[])
+    .map((status) => ({ status, count: rows.filter((r) => r.status === status).length }))
+    .filter(({ count }) => count > 0)
+    .map(({ status, count }) => {
+      const key: CountKey = messages[status];
+      return t(key, { count });
+    })
     .join(" · ");
 }

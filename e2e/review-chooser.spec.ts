@@ -20,7 +20,7 @@ const pending = (page: Page) => page.locator("svg[data-draw-overlay]");
 async function open(page: Page, photos: string[] = [PNG]) {
   // A recognizer that listens and hears nothing: the bubble stays up.
   await page.addInitScript(() => {
-    localStorage.setItem("image-horse-prefs", JSON.stringify({ canvasArtboard: false }));
+    localStorage.setItem("image-horse-prefs", JSON.stringify({ canvasArtboard: false, reviewSections: [] }));
     localStorage.setItem("image-horse-voice-online-note", "1");
     class Listening {
       onstart: (() => void) | null = null;

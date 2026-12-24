@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { QuotaGauge } from "@/components/ui/quota-gauge";
 import { removesIn } from "@/lib/trash";
+import { useT } from "@/lib/i18n";
 import { formatStorage, type QuotaFigures } from "@/lib/quota";
 
 export interface TrashItem {
@@ -52,6 +53,7 @@ export function TrashView({
    *  above it, or it opens behind and the button seems to do nothing. */
   overModal?: boolean;
 }) {
+  const t = useT();
   const [confirmEmpty, setConfirmEmpty] = React.useState(false);
   const total = items.reduce((n, i) => n + i.bytes, 0);
 
@@ -61,7 +63,7 @@ export function TrashView({
 
       <div className="flex items-center justify-between gap-2">
         <h2 id="trash-heading" className="text-sm font-semibold text-theme-foreground">
-          Trash
+          {t("account.trash.title")}
         </h2>
         <Button
 
@@ -70,14 +72,14 @@ export function TrashView({
           onClick={() => setConfirmEmpty(true)}
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-          Empty trash
+          {t("account.trash.empty")}
         </Button>
       </div>
 
       {items.length === 0 ? (
-        <p className="text-xs text-theme-muted-foreground">Trash is empty.</p>
+        <p className="text-xs text-theme-muted-foreground">{t("account.trash.none")}</p>
       ) : (
-        <ul className="space-y-2" aria-label="Items in the trash">
+        <ul className="space-y-2" aria-label={t("account.trash.list")}>
           {items.map((it) => (
             <li
               key={it.id}
@@ -101,19 +103,19 @@ export function TrashView({
                   size="default"
                   disabled={!onRestore}
                   onClick={() => onRestore?.(it.id)}
-                  aria-label={`Restore ${it.name}`}
+                  aria-label={t("account.trash.restoreItem", { name: it.name })}
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  Restore
+                  {t("account.trash.restore")}
                 </Button>
                 <Button
 
                   size="default"
                   disabled={!onDeleteNow}
                   onClick={() => onDeleteNow?.(it.id)}
-                  aria-label={`Delete ${it.name} now`}
+                  aria-label={t("account.trash.deleteItem", { name: it.name })}
                 >
-                  Delete now
+                  {t("account.trash.delete")}
                 </Button>
               </div>
             </li>
@@ -124,17 +126,16 @@ export function TrashView({
       <ConfirmDialog
         open={confirmEmpty}
         onOpenChange={setConfirmEmpty}
-        title="Empty the trash?"
+        title={t("account.trash.confirm.title")}
         tone="destructive"
-        confirmLabel="Empty trash"
+        confirmLabel={t("account.trash.empty")}
         overModal={overModal}
         onConfirm={() => {
           onEmpty?.();
           setConfirmEmpty(false);
         }}
       >
-        {items.length} {items.length === 1 ? "item" : "items"}, {formatStorage(total)}, removed for
-        good. This cannot be undone.
+        {t("account.trash.confirm.body", { count: items.length, size: formatStorage(total) })}
       </ConfirmDialog>
     </section>
   );

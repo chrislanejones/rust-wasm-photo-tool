@@ -9,7 +9,7 @@ import * as React from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { ReviewPanel } from "./ReviewPanel";
-import { useReviewLayoutStore, type SectionKey } from "./reviewLayout";
+import { EMPTY_LAYOUT, useReviewLayoutStore, type SectionKey } from "./reviewLayout";
 import { SECTION_ICONS } from "./reviewSectionIcons";
 import { groupById, subToolByKey } from "@/features/tools/toolGroups";
 import { useToolStore } from "@/stores/useToolStore";
@@ -92,7 +92,7 @@ function add(k: SectionKey): void {
 }
 
 beforeEach(() => {
-  useReviewLayoutStore.getState().reset();
+  useReviewLayoutStore.setState({ layout: EMPTY_LAYOUT, arranged: false });
   useToolStore.setState({ selectionCombine: 2 });
   spies = makeSpies();
   container = document.createElement("div");

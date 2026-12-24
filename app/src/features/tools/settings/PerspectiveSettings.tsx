@@ -78,11 +78,13 @@ import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { Kbd } from "@/components/ui/kbd";
 import { ControlRow } from "@/components/ui/control-row";
 import type { PerspectiveScope } from "@/stores/usePerspectiveStore";
+import { RichText } from "@/components/ui/rich-text";
+import { t, useT } from "@/lib/i18n";
 
 /** The Target row: what one quad moves. Two tiles, the house select group. */
 const SCOPE_OPTIONS = [
-  { id: "layer", label: "Layer", icon: Layers, title: "Warp everything on the active layer — text and shapes stay editable" },
-  { id: "object", label: "Object", icon: MousePointerClick, title: "Warp one text or shape — click it on the canvas" },
+  { id: "layer", get label() { return t("tools.perspective.layer"); }, icon: Layers, get title() { return t("tools.perspective.layer.title"); } },
+  { id: "object", get label() { return t("tools.perspective.object"); }, icon: MousePointerClick, get title() { return t("tools.perspective.object.title"); } },
 ] as const satisfies readonly { id: PerspectiveScope; label: string; icon: unknown; title: string }[];
 
 /** The three drag rules, as the registry / palette / SubtoolRow consume them.
@@ -95,30 +97,30 @@ export const PERSPECTIVE_MODES: readonly (ToolMode<PerspectiveMode> & {
 })[] = [
   {
     id: "perspective",
-    label: "Perspective",
+    get label() { return t("tools.perspective.perspective"); },
     icon: Scan,
-    info: "Drag a corner and its neighbour mirrors it, so the edge narrows about its center. This is the keystone — the gesture that makes a flat thing sit on a receding surface.",
+    get info() { return t("tools.perspective.perspective.info"); },
   },
   {
     id: "distort",
-    label: "Distort",
+    get label() { return t("tools.perspective.distort"); },
     icon: Move3d,
-    info: "Drag any corner anywhere. The other three stay put — full freedom, and the only mode that reaches shapes the other two can't.",
+    get info() { return t("tools.perspective.distort.info"); },
   },
   {
     id: "skew",
-    label: "Skew",
+    get label() { return t("tools.perspective.skew"); },
     icon: SquareDashedBottom,
-    info: "Slide a whole edge along its own axis. Opposite edges stay parallel, so this shears rather than adding depth.",
+    get info() { return t("tools.perspective.skew.info"); },
   },
 ];
 
 /** One line of gesture help per mode, under the status line. The mode's
  *  `info` above says the same at length, in the lightbulb. */
 const GESTURE: Record<PerspectiveMode, string> = {
-  perspective: "Drag a corner: its neighbour mirrors it.",
-  distort: "Drag any corner anywhere.",
-  skew: "Drag an edge: opposite edges stay parallel.",
+  get perspective() { return t("tools.perspective.perspective.gesture"); },
+  get distort() { return t("tools.perspective.distort.gesture"); },
+  get skew() { return t("tools.perspective.skew.gesture"); },
 };
 
 /**
@@ -128,10 +130,12 @@ const GESTURE: Record<PerspectiveMode, string> = {
  * subtrees; the store note explains the trade-off in full.
  */
 export function PerspectiveSettings({ disabled }: { disabled: boolean }) {
+  const t = useT();
   const mode = useToolStore((s) => s.perspectiveMode);
   const dirty = usePerspectiveStore((s) => s.dirty);
   const valid = usePerspectiveStore((s) => s.valid);
   const targetLabel = usePerspectiveStore((s) => s.targetLabel);
+  const name = targetLabel ?? "";
   const blocked = usePerspectiveStore((s) => s.blocked);
   const vector = usePerspectiveStore((s) => s.vector);
   const scope = usePerspectiveStore((s) => s.scope);
@@ -146,37 +150,37 @@ export function PerspectiveSettings({ disabled }: { disabled: boolean }) {
   const ready = api !== null;
   // The right-click menu runs THESE buttons (panelActions.ts), under the lit
   // tile's key — Perspective, Distort and Skew are this one panel's modes.
-  const off = disabled ? "No image" : !ready ? "Not ready yet" : undefined;
+  const off = disabled ? t("tools.noImage") : !ready ? t("tools.perspective.notReady") : undefined;
   // The scope switch rides along: "Transform layer" / "Transform object" in
   // the right-click menu are the Target row's two tiles, the lit one disabled.
   const scopeActions = [
     {
       id: "scope-layer",
-      label: "Transform layer",
-      disabledReason: off ?? (scope === "layer" ? "Already the whole layer" : undefined),
+      label: t("tools.perspective.layer.menu"),
+      disabledReason: off ?? (scope === "layer" ? t("tools.perspective.layer.already") : undefined),
       run: () => setScope("layer"),
     },
     {
       id: "scope-object",
-      label: "Transform object",
-      disabledReason: off ?? (scope === "object" ? "Already one object — click another to switch" : undefined),
+      label: t("tools.perspective.object.menu"),
+      disabledReason: off ?? (scope === "object" ? t("tools.perspective.object.already") : undefined),
       run: () => setScope("object"),
     },
   ];
   usePublishPanelActions(
     `edit/${mode}`,
     dismissed
-      ? [{ id: "place", label: "Place box", disabledReason: off, run: arm }, ...scopeActions]
+      ? [{ id: "place", label: t("tools.perspective.place"), disabledReason: off, run: arm }, ...scopeActions]
       : [
           {
             id: "apply",
-            label: "Apply",
+            label: t("tools.perspective.apply"),
             disabledReason:
-              off ?? blocked ?? (!dirty ? "Nothing to apply" : !valid ? "The corners cross" : undefined),
+              off ?? blocked ?? (!dirty ? t("tools.perspective.apply.nothing") : !valid ? t("tools.perspective.apply.crossed") : undefined),
             run: () => void api?.apply(),
           },
-          { id: "reset", label: "Reset", disabledReason: off ?? (!dirty ? "Already a rectangle" : undefined), run: () => api?.reset() },
-          { id: "cancel", label: "Cancel", disabledReason: off, run: () => api?.cancel() },
+          { id: "reset", label: t("tools.perspective.reset"), disabledReason: off ?? (!dirty ? t("tools.perspective.reset.already") : undefined), run: () => api?.reset() },
+          { id: "cancel", label: t("tools.perspective.cancel"), disabledReason: off, run: () => api?.cancel() },
           ...scopeActions,
         ],
   );
@@ -191,21 +195,18 @@ export function PerspectiveSettings({ disabled }: { disabled: boolean }) {
         title={active.label}
         info={
           <>
-            {active.info} <em>Layer</em> moves everything on the active
-            layer as one: the pixels are resampled, and text and shapes keep
-            their words and styles. <em>Object</em> moves one square, circle
-            or piece of text — click it on the canvas. Drag the corner handles
-            to shape it, or an edge handle to move a whole side.{" "}
-            <Kbd>Esc</Kbd> cancels and takes the box off the canvas. Apply adds
-            one <em>Perspective</em> step to Review → History, where you can
-            re-select it to pick the quad back up.
+            {active.info}{" "}
+            <RichText
+              text={t("tools.perspective.info")}
+              tags={{ em: (c) => <em>{c}</em>, kbd: (c) => <Kbd>{c}</Kbd> }}
+            />
           </>
         }
       />
 
       <ControlRow
-        label="Target"
-        info="Layer warps everything on the active layer — pick the layer in Edit → Layers or Review → Layers. Object warps one text or shape: click it on the canvas. Text and shapes stay editable either way."
+        label={t("tools.perspective.target")}
+        info={t("tools.perspective.target.info")}
       >
         {({ labelId }) => (
           <ToolButtonGroup
@@ -238,19 +239,24 @@ export function PerspectiveSettings({ disabled }: { disabled: boolean }) {
             }
           />
           {dismissed ? (
-            <span>No box on the canvas — place one to start</span>
+            <span>{t("tools.perspective.status.none")}</span>
           ) : blocked ? (
             <span>{blocked}</span>
           ) : crossed ? (
-            <span>The corners cross — untangle them or Reset</span>
+            <span>{t("tools.perspective.status.crossed")}</span>
           ) : scope === "layer" ? (
-            <span className="min-w-0 truncate" title={`Warping layer ${targetLabel}`}>
-              Warping layer <strong>{targetLabel}</strong>
-              {vector ? " — stays editable" : " — text & shapes stay editable"}
+            <span className="min-w-0 truncate" title={t("tools.perspective.status.layerTitle", { name })}>
+              <RichText
+                text={t(vector ? "tools.perspective.status.layerVector" : "tools.perspective.status.layer", { name })}
+                tags={{ b: (text) => <strong>{text}</strong> }}
+              />
             </span>
           ) : (
-            <span className="min-w-0 truncate" title={`Warping ${targetLabel}`}>
-              Warping <strong>{targetLabel}</strong> — stays editable
+            <span className="min-w-0 truncate" title={t("tools.perspective.status.objectTitle", { name })}>
+              <RichText
+                text={t("tools.perspective.status.object", { name })}
+                tags={{ b: (text) => <strong>{text}</strong> }}
+              />
             </span>
           )}
         </div>
@@ -271,9 +277,9 @@ export function PerspectiveSettings({ disabled }: { disabled: boolean }) {
           className="w-full"
           disabled={disabled || !ready}
           onClick={arm}
-          title="Put the perspective box back on the canvas"
+          title={t("tools.perspective.place.title")}
         >
-          <Scan /> Place box
+          <Scan /> {t("tools.perspective.place")}
         </ToolButton>
       ) : (
         <ToolButtonGroup
@@ -283,28 +289,28 @@ export function PerspectiveSettings({ disabled }: { disabled: boolean }) {
           options={[
             {
               id: "apply",
-              label: "Apply",
+              label: t("tools.perspective.apply"),
               icon: Check,
               disabled: disabled || !ready || !dirty || !valid || blocked !== null,
               title:
                 blocked ??
                 (!valid
-                  ? "The corners cross — untangle the quad first"
-                  : "Apply the perspective transform"),
+                  ? t("tools.perspective.apply.untangle")
+                  : t("tools.perspective.apply.title")),
             },
             {
               id: "reset",
-              label: "Reset",
+              label: t("tools.perspective.reset"),
               icon: RotateCcw,
               disabled: disabled || !ready || !dirty,
-              title: "Reset the quad to a rectangle",
+              title: t("tools.perspective.reset.title"),
             },
             {
               id: "cancel",
-              label: "Cancel",
+              label: t("tools.perspective.cancel"),
               icon: X,
               disabled: disabled || !ready,
-              title: "Cancel — take the box off the canvas (Esc)",
+              title: t("tools.perspective.cancel.title"),
             },
           ]}
           onChange={(id) => {

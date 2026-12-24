@@ -5,10 +5,12 @@ import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
 import { SectionHeader } from "@/components/ui/section-header";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import type { GridKind, Preferences, RulerUnit } from "@/lib/preferences";
+import { RichText } from "@/components/ui/rich-text";
 import { ControlRow } from "@/components/ui/control-row";
 import { ControlCluster, ToolPanel } from "@/components/ui/tool-panel";
 import { PANEL_DIVIDER } from "@/lib/styles";
 import { usePublishPanelActions } from "@/features/tools/panelActions";
+import { useT } from "@/lib/i18n";
 
 /**
  * Rulers & Grid — non-destructive canvas overlays persisted via
@@ -50,17 +52,17 @@ interface RulersGridsPaneProps {
   density?: "compact" | "adaptive";
 }
 
-const RULER_UNITS: { id: RulerUnit; label: string }[] = [
-  { id: "px", label: "Pixels" },
-  { id: "in", label: "Inches" },
-  { id: "cm", label: "Cm" },
+const RULER_UNITS: readonly RulerUnit[] = ["px", "in", "cm"];
+
+const GRID_LAYOUTS: { id: GridKind; icon: typeof Grid3x3 }[] = [
+  { id: "square", icon: Grid3x3 },
+  { id: "golden", icon: Frame },
+  { id: "grid", icon: LayoutGrid },
 ];
 
-const GRID_LAYOUTS: { id: GridKind; label: string; icon: typeof Grid3x3 }[] = [
-  { id: "square", label: "Square", icon: Grid3x3 },
-  { id: "golden", label: "Golden", icon: Frame },
-  { id: "grid", label: "Grid", icon: LayoutGrid },
-];
+const INFO_TAGS = {
+  b: (text: string) => <strong className="font-semibold text-theme-foreground">{text}</strong>,
+};
 
 /** Fixed, high-contrast set — a grid overlay has to read against an arbitrary
  *  photo, so this is a functional palette, not a creative one. `allowCustom`
@@ -73,31 +75,18 @@ const GRID_COLORS: readonly string[] = [
 ];
 
 export function RulersGridsPane({ value, onChange, density = "compact" }: RulersGridsPaneProps) {
+  const t = useT();
   // The right-click menu's two switches (panelActions.ts): this pane's own.
   usePublishPanelActions("edit/rulers", [
-    { id: "rulers", label: value.rulers ? "Hide rulers" : "Show rulers", run: () => onChange({ rulers: !value.rulers }) },
-    { id: "grid", label: value.grid ? "Hide grid" : "Show grid", run: () => onChange({ grid: !value.grid }) },
+    { id: "rulers", label: value.rulers ? t("settings.rulers.menu.rulers.hide") : t("settings.rulers.menu.rulers.show"), run: () => onChange({ rulers: !value.rulers }) },
+    { id: "grid", label: value.grid ? t("settings.rulers.menu.grid.hide") : t("settings.rulers.menu.grid.show"), run: () => onChange({ grid: !value.grid }) },
   ]);
   return (
     <ToolPanel density={density} data-panel="rulers">
       <SectionHeader
-        title="Rulers and Grid"
+        title={t("settings.rulers.title")}
         info={
-          <>
-            <strong className="font-semibold text-theme-foreground">
-              Rulers
-            </strong>{" "}
-            draws top and left rulers along the canvas; the tick labels track
-            the zoom level. Inches and centimetres are derived at 96&nbsp;DPI
-            — a web image has no physical size of its own, so that is a fixed
-            convention rather than a print measurement.{" "}
-            <strong className="font-semibold text-theme-foreground">
-              Grid
-            </strong>{" "}
-            is a non-destructive overlay to guide composition and alignment.
-            It is drawn over the canvas and never touches the image, so it is
-            absent from every export.
-          </>
+          <RichText text={t("settings.rulers.info")} tags={INFO_TAGS} />
         }
       />
       {/* ONE button per feature, lit when it is on — not two Off/On pairs.
@@ -109,8 +98,8 @@ export function RulersGridsPane({ value, onChange, density = "compact" }: Rulers
           in this primitive at all. */}
       <ToolButtonGroup<"rulers" | "grid">
         options={[
-          { id: "rulers", label: "Rulers", icon: Ruler, active: value.rulers },
-          { id: "grid", label: "Grid", icon: Grid3x3, active: value.grid },
+          { id: "rulers", label: t("settings.rulers.rulers"), icon: Ruler, active: value.rulers },
+          { id: "grid", label: t("settings.rulers.grid"), icon: Grid3x3, active: value.grid },
         ]}
         onChange={(id) =>
           id === "rulers"
@@ -122,11 +111,11 @@ export function RulersGridsPane({ value, onChange, density = "compact" }: Rulers
           invisible ruler is a control with no visible effect, which is how a
           panel starts feeling broken. */}
       {value.rulers && (
-        <ControlRow label="Units">
+        <ControlRow label={t("settings.rulers.units.title")}>
           {({ labelId }) => (
             <ToolButtonGroup
               aria-labelledby={labelId}
-              options={RULER_UNITS}
+              options={RULER_UNITS.map((id) => ({ id, label: t(`settings.rulers.units.${id}`) }))}
               columns={3}
               value={value.rulerUnit}
               onChange={(id) => onChange({ rulerUnit: id })}
@@ -138,28 +127,14 @@ export function RulersGridsPane({ value, onChange, density = "compact" }: Rulers
       {value.grid && (
         <div className={`space-y-3 ${PANEL_DIVIDER}`} data-testid="grid-settings">
           <SectionHeader
-            title="Layout"
+            title={t("settings.rulers.layout.title")}
             info={
-              <>
-                <strong className="font-semibold text-theme-foreground">
-                  Square
-                </strong>{" "}
-                lays uniform squares at the spacing you set.{" "}
-                <strong className="font-semibold text-theme-foreground">
-                  Golden
-                </strong>{" "}
-                draws golden-ratio guides and takes no parameters.{" "}
-                <strong className="font-semibold text-theme-foreground">
-                  Grid
-                </strong>{" "}
-                divides the canvas into a fixed column × row split. Colour and
-                opacity apply to all three.
-              </>
+              <RichText text={t("settings.rulers.layout.info")} tags={INFO_TAGS} />
             }
           />
           <ToolButtonGroup
-            aria-label="Layout"
-            options={GRID_LAYOUTS}
+            aria-label={t("settings.rulers.layout.title")}
+            options={GRID_LAYOUTS.map((o) => ({ ...o, label: t(`settings.rulers.layout.${o.id}`) }))}
             columns={3}
             stacked
             compact
@@ -167,11 +142,11 @@ export function RulersGridsPane({ value, onChange, density = "compact" }: Rulers
             onChange={(id) => onChange({ gridKind: id })}
           />
 
-          <ControlCluster label="Grid">
+          <ControlCluster label={t("settings.rulers.grid")}>
             {value.gridKind === "square" && (
               <SizeSlider
                 layout="inline"
-                label="Spacing"
+                label={t("settings.rulers.spacing")}
                 value={value.gridSpacing}
                 onChange={(v) => onChange({ gridSpacing: v })}
                 min={8}
@@ -184,7 +159,7 @@ export function RulersGridsPane({ value, onChange, density = "compact" }: Rulers
               <>
                 <SizeSlider
                   layout="inline"
-                  label="Columns"
+                  label={t("settings.rulers.columns")}
                   value={value.gridCols}
                   onChange={(v) => onChange({ gridCols: v })}
                   min={1}
@@ -194,7 +169,7 @@ export function RulersGridsPane({ value, onChange, density = "compact" }: Rulers
                 />
                 <SizeSlider
                   layout="inline"
-                  label="Rows"
+                  label={t("settings.rulers.rows")}
                   value={value.gridRows}
                   onChange={(v) => onChange({ gridRows: v })}
                   min={1}
@@ -206,7 +181,7 @@ export function RulersGridsPane({ value, onChange, density = "compact" }: Rulers
             )}
             <SizeSlider
               layout="inline"
-              label="Opacity"
+              label={t("settings.rulers.opacity")}
               value={value.gridOpacity}
               onChange={(v) => onChange({ gridOpacity: Math.max(5, v) })}
               min={5}
@@ -217,7 +192,7 @@ export function RulersGridsPane({ value, onChange, density = "compact" }: Rulers
           </ControlCluster>
 
           <ColorSwatchGrid
-            label="Color"
+            label={t("settings.rulers.color")}
             colors={GRID_COLORS}
             transparent={false}
             value={value.gridColor}

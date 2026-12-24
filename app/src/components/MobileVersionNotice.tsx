@@ -1,5 +1,6 @@
 import { Smartphone } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useT } from "@/lib/i18n";
 
 interface Props {
   open: boolean;
@@ -18,18 +19,17 @@ interface Props {
  * real surface of their own instead of a cramped editor.
  */
 export function MobileVersionNotice({ open, onOpenChange }: Props) {
+  const t = useT();
   return (
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Mobile version"
+      title={t("notice.mobile.title")}
       titleIcon={Smartphone}
-      confirmLabel="Got it"
+      confirmLabel={t("notice.mobile.confirm")}
       onConfirm={() => onOpenChange(false)}
     >
-      The mobile version uploads and downloads images. For the full
-      photo editing suite, open Image Horse on a desktop or a wider
-      window.
+      {t("notice.mobile.body")}
     </ConfirmDialog>
   );
 }

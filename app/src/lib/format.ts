@@ -1,5 +1,6 @@
 // app/src/lib/format.ts
 // Small shared formatting helpers.
+import { formatNumber, t } from "@/lib/i18n";
 
 // ONE RULE FOR FILE SIZES (#204, Chris 12-16): KB and MB mean 1,000 and
 // 1,000,000, everywhere — every size the app shows or a person types. Export's
@@ -18,8 +19,10 @@ export const GB = 1_000 * MB;
  *  decimal units: whole KB below 1 MB, one decimal of MB from there. */
 export function formatBytes(n?: number | null): string | null {
   if (n == null || n <= 0) return null;
-  if (n < KB) return `${n} B`;
+  if (n < KB) return t("size.b", { size: n });
   const kb = Math.round(n / KB);
-  if (kb < 1_000) return `${kb} KB`;
-  return `${(n / MB).toFixed(1)} MB`;
+  if (kb < 1_000) return t("size.kb", { size: kb });
+  return t("size.mb", {
+    size: formatNumber(n / MB, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }),
+  });
 }

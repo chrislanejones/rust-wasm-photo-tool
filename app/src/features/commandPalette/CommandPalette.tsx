@@ -31,6 +31,7 @@ import { useUIStore } from "@/stores/useUIStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { usePreferences } from "@/lib/preferences";
 import { shortcutLabel } from "@/lib/platform";
+import { useT } from "@/lib/i18n";
 import {
   navigateTo,
   parseHash,
@@ -52,24 +53,25 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { RichText } from "@/components/ui/rich-text";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { WINDOW_TITLE } from "@/lib/styles";
 
 /** Tab filter: the three registry groups, plus an "All" that shows every one. */
 type TabId = "all" | PaletteGroup;
 
-const TABS: { id: TabId; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "tools", label: "Tools" },
-  { id: "settings", label: "Settings" },
-  { id: "actions", label: "Actions" },
-];
+const TABS = [
+  { id: "all", label: "commands.palette.all" },
+  { id: "tools", label: "commands.palette.tools" },
+  { id: "settings", label: "commands.palette.settings" },
+  { id: "actions", label: "commands.palette.actions" },
+] as const satisfies readonly { id: TabId; label: string }[];
 
-const GROUPS: { id: PaletteGroup; heading: string }[] = [
-  { id: "tools", heading: "Tools" },
-  { id: "settings", heading: "Settings" },
-  { id: "actions", heading: "Actions" },
-];
+const GROUPS = [
+  { id: "tools", heading: "commands.palette.tools" },
+  { id: "settings", heading: "commands.palette.settings" },
+  { id: "actions", heading: "commands.palette.actions" },
+] as const satisfies readonly { id: PaletteGroup; heading: string }[];
 
 /** Win10-Start-style tile in the Most Used grid. */
 function MostUsedTile({
@@ -122,6 +124,7 @@ function PaletteRow({
 }
 
 export function CommandPalette() {
+  const t = useT();
   const open = useUIStore((s) => s.showCommandPalette);
   const setOpen = useUIStore((s) => s.setShowCommandPalette);
   const recentIds = useUIStore((s) => s.recentCommands);
@@ -165,7 +168,8 @@ export function CommandPalette() {
         // opening a second dialog for a text input the palette already has.
         promptRoute: () => setQuery("#/"),
       }),
-    [photoCount, onlineFeatures, prefs, applyPrefs, actions, project],
+    // `t`: the names are read in the current language.
+    [photoCount, onlineFeatures, prefs, applyPrefs, actions, project, t],
   );
 
   /** Typing a route into the search field (`#/settings/security`) offers a jump
@@ -232,7 +236,7 @@ export function CommandPalette() {
             <DialogHeader className="border-b-0 px-5 py-3">
               <DialogTitle className={WINDOW_TITLE}>
                 <CommandIcon className="h-4 w-4" />
-                Command Palette
+                {t("commands.palette.title")}
               </DialogTitle>
             </DialogHeader>
 
@@ -248,8 +252,8 @@ export function CommandPalette() {
                 autoFocus
                 value={query}
                 onValueChange={setQuery}
-                placeholder="Search tools, settings, and actions…"
-                aria-label="Search commands"
+                placeholder={t("commands.palette.placeholder")}
+                aria-label={t("commands.palette.search")}
                 wrapperClassName="palette-search h-11 rounded-lg border border-border bg-bg-tertiary px-3 transition-colors"
                 className="h-11 text-sm"
               />
@@ -258,8 +262,8 @@ export function CommandPalette() {
                   edge to edge so it lines up with the search field above it
                   (each tab takes an equal quarter via flex-1). */}
               <SegmentedTabs
-                label="Command groups"
-                tabs={TABS}
+                label={t("commands.palette.groups")}
+                tabs={TABS.map(({ id, label }) => ({ id, label: t(label) }))}
                 value={tab}
                 onChange={setTab}
                 fill
@@ -270,14 +274,14 @@ export function CommandPalette() {
           {/* ── Body: Most Used on top (empty query only), then the
               keystroke-search results filling the rest of the dialog. ── */}
           <CommandList className="max-h-none flex-1 px-2 py-2">
-            <CommandEmpty>No matching commands.</CommandEmpty>
+            <CommandEmpty>{t("commands.palette.empty")}</CommandEmpty>
 
             {/* Route jump — shown the moment the query looks like a route, so
                 `#/settings/security` typed here goes exactly where the same
                 text in the address bar would. `forceMount` because cmdk's
                 fuzzy filter would never match a raw fragment against a label. */}
             {gotoRoute && (
-              <CommandGroup heading="Go to">
+              <CommandGroup heading={t("commands.palette.goTo")}>
                 <CommandItem
                   forceMount
                   value={`goto ${gotoRoute.query}`}
@@ -298,9 +302,10 @@ export function CommandPalette() {
                     </>
                   ) : (
                     <span className="text-text-muted">
-                      No such route — try{" "}
-                      <span className="font-mono">#/tool/paint/blur</span> or{" "}
-                      <span className="font-mono">#/settings/security</span>
+                      <RichText
+                        text={t("commands.palette.noRoute", { tool: "#/tool/paint/blur", pane: "#/settings/security" })}
+                        tags={{ code: (route) => <span className="font-mono">{route}</span> }}
+                      />
                     </span>
                   )}
                 </CommandItem>
@@ -311,7 +316,7 @@ export function CommandPalette() {
               <>
                 <div className="flex items-center gap-1.5 px-2 pb-1.5 pt-1 font-mono text-2xs uppercase tracking-wider text-text-muted">
                   <LayoutGrid className="h-3 w-3" />
-                  Most used
+                  {t("commands.palette.mostUsed")}
                 </div>
                 {/* Not a CommandGroup: the tiles lay out as a grid, and cmdk's
                     group wrapper assumes a vertical list. */}
@@ -329,7 +334,7 @@ export function CommandPalette() {
             )}
 
             {visibleGroups.map(({ id, heading }) => (
-              <CommandGroup key={id} heading={heading}>
+              <CommandGroup key={id} heading={t(heading)}>
                 {commands
                   .filter((c) => c.group === id)
                   .map((cmd) => (

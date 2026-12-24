@@ -371,6 +371,8 @@ test("Escape in the Review chooser closes the chooser and keeps the picked objec
   await expect(bar(page)).toContainText("2 selected");
   await openReviewSections(page);
   const review = page.getByRole("complementary", { name: "Review" });
+  // Review opens with its three default sections: free a slot for the chooser.
+  await review.getByRole("button", { name: "Close History", exact: true }).click();
   await review.getByRole("button", { name: "Add section", exact: true }).click();
   const chooser = review.locator(".review-picker");
   await expect(chooser.getByRole("button", { name: "History", exact: true })).toBeFocused();

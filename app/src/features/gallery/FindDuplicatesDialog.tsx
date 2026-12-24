@@ -22,6 +22,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { DecodedImage } from "@/components/ui/decoded-image";
 import { toast } from "@/components/ui/sonner";
+import { useT } from "@/lib/i18n";
 import { planDuplicates, type GroupPlan, type Prints } from "@/lib/duplicates";
 import { formatBytes } from "@/lib/format";
 import { photoDims } from "@/lib/selectBy";
@@ -34,6 +35,7 @@ type Scan =
   | { status: "ready"; plans: GroupPlan[]; checked: number; ms: number };
 
 export function FindDuplicatesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const t = useT();
   const photos = useGalleryStore((s) => s.photos);
   const modified = useGalleryStore((s) => s.modifiedPhotos);
   const [scan, setScan] = useState<Scan>({ status: "working" });
@@ -103,23 +105,20 @@ export function FindDuplicatesDialog({ open, onOpenChange }: { open: boolean; on
     // before (maybe a Keep) must not ride along into Delete (N).
     useGalleryStore.getState().setSelectedIds(new Set(ticked));
     onOpenChange(false);
-    toast.success(
-      `Ticked ${ticked.length} look-alike${ticked.length === 1 ? "" : "s"}. Delete (${ticked.length}) removes ${ticked.length === 1 ? "it" : "them"}.`,
-    );
+    toast.success(t("toast.duplicates.ticked", { count: ticked.length }));
   };
 
   let summary: string;
-  if (scan.status === "working") summary = `Comparing ${photos.length} photos…`;
-  else if (scan.status === "failed") summary = "Couldn't compare the photos.";
-  else if (groups.length === 0) summary = `No look-alikes among ${scan.checked} photos.`;
-  else
-    summary = `${groups.length} group${groups.length === 1 ? "" : "s"} of look-alikes among ${scan.checked} photos. Ticked photos join the gallery selection; nothing is deleted here.`;
+  if (scan.status === "working") summary = t("gallery.duplicates.working", { count: photos.length });
+  else if (scan.status === "failed") summary = t("gallery.duplicates.failed");
+  else if (groups.length === 0) summary = t("gallery.duplicates.none", { checked: scan.checked });
+  else summary = t("gallery.duplicates.found", { count: groups.length, checked: scan.checked });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="xl" className="flex max-h-[85vh] flex-col" data-testid="find-duplicates">
         <DialogHeader>
-          <DialogTitle>Find duplicates</DialogTitle>
+          <DialogTitle>{t("gallery.duplicates.title")}</DialogTitle>
           <DialogDescription aria-live="polite" data-ms={scan.status === "ready" ? scan.ms : undefined}>
             {summary}
           </DialogDescription>
@@ -131,11 +130,11 @@ export function FindDuplicatesDialog({ open, onOpenChange }: { open: boolean; on
               return (
                 <section key={g.ids[0]} aria-labelledby={`dupe-group-${gi}`} className="space-y-2">
                   <h3 id={`dupe-group-${gi}`} className="text-sm font-semibold">
-                    Group {gi + 1}: {g.ids.length} photos
+                    {t("gallery.duplicates.group", { number: gi + 1, count: g.ids.length })}
                   </h3>
                   {editedCount >= 2 && (
                     <p className="text-xs text-text-secondary">
-                      {editedCount} of these are edited, so none is ticked. Tick the ones to delete yourself.
+                      {t("gallery.duplicates.group.edited", { edited: editedCount })}
                     </p>
                   )}
                   <ul className="flex flex-wrap gap-3">
@@ -155,7 +154,7 @@ export function FindDuplicatesDialog({ open, onOpenChange }: { open: boolean; on
                             <DecodedImage source={p.thumbBlob} alt={p.name} className="size-full object-contain" />
                             {keep && (
                               <span className="absolute left-1 top-1 rounded-sm bg-theme-primary px-1.5 py-0.5 text-2xs font-semibold text-theme-primary-foreground">
-                                Keep
+                                {t("gallery.duplicates.keep")}
                               </span>
                             )}
                           </div>
@@ -165,17 +164,17 @@ export function FindDuplicatesDialog({ open, onOpenChange }: { open: boolean; on
                           <span className="text-xs text-text-secondary">
                             {w} × {h}
                           </span>
-                          <span className="text-xs text-text-secondary">{formatBytes(p.byteSize) ?? "Size unknown"}</span>
-                          <span className="text-xs text-text-secondary">{edited ? "Edited" : "Not edited"}</span>
+                          <span className="text-xs text-text-secondary">{formatBytes(p.byteSize) ?? t("gallery.duplicates.sizeUnknown")}</span>
+                          <span className="text-xs text-text-secondary">{edited ? t("gallery.duplicates.edited") : t("gallery.duplicates.notEdited")}</span>
                           <label className="mt-1 flex items-center gap-2 text-xs">
                             <input
                               type="checkbox"
                               className="h-4 w-4"
                               checked={ticks.has(id)}
                               onChange={(e) => toggle(id, e.target.checked)}
-                              aria-label={`Tick ${p.name}`}
+                              aria-label={t("gallery.duplicates.tick.name", { name: p.name })}
                             />
-                            Tick
+                            {t("gallery.duplicates.tick")}
                           </label>
                         </li>
                       );
@@ -188,11 +187,11 @@ export function FindDuplicatesDialog({ open, onOpenChange }: { open: boolean; on
         )}
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            {groups.length > 0 ? "Cancel" : "Close"}
+            {groups.length > 0 ? t("dialog.cancel") : t("dialog.close")}
           </Button>
           {groups.length > 0 && (
             <Button onClick={apply} disabled={ticked.length === 0}>
-              Tick {ticked.length} in gallery
+              {t("gallery.duplicates.apply", { count: ticked.length })}
             </Button>
           )}
         </DialogFooter>

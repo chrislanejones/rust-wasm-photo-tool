@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from "react";
 import { useInView } from "framer-motion";
 import { ImageOff } from "lucide-react";
 import { useThumbImage } from "@/features/gallery/useThumbImage";
+import { useT } from "@/lib/i18n";
 import { Skeleton } from "./skeleton";
 
 interface DecodedImageProps {
@@ -28,8 +29,9 @@ function LazyImage(props: Omit<DecodedImageProps, "loading">) {
 }
 
 function ImageContent({ source, alt, className = "size-full object-cover", fallback, loadingShown = false }: Omit<DecodedImageProps, "loading">) {
+  const t = useT();
   const view = useThumbImage(source, 15_000);
   if (view.src) return <img src={view.src} alt={alt} draggable={false} className={className} />;
-  if (view.failed) return fallback ?? <span role="img" aria-label={`${alt || "Image"} could not be displayed`}><ImageOff aria-hidden className="size-4 text-text-muted" /></span>;
-  return view.showSkeleton || loadingShown ? <Skeleton className="size-full" aria-label={`Loading ${alt || "image preview"}`} /> : null;
+  if (view.failed) return fallback ?? <span role="img" aria-label={alt ? t("commands.ui.image.failed.name", { name: alt }) : t("commands.ui.image.failed")}><ImageOff aria-hidden className="size-4 text-text-muted" /></span>;
+  return view.showSkeleton || loadingShown ? <Skeleton className="size-full" aria-label={alt ? t("commands.ui.image.loading.name", { name: alt }) : t("commands.ui.image.loading")} /> : null;
 }

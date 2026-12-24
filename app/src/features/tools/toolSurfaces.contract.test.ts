@@ -26,7 +26,7 @@ import {
   subToolByKey,
 } from "@/features/tools/toolGroups";
 import { parseRoute, formatRoute } from "@/features/routing/routes";
-import { SHORTCUT_GROUPS } from "@/components/shortcutGroups";
+import { shortcutGroups } from "@/components/shortcutGroups";
 
 describe("the group registry's own invariants", () => {
   it("has five groups with unique ids", () => {
@@ -78,7 +78,7 @@ describe("every live sub-tool is reachable from every surface", () => {
 });
 
 describe("ShortcutModal — the surface that has already drifted once", () => {
-  const toolSection = SHORTCUT_GROUPS.find((s) => /tool group/i.test(s.title));
+  const toolSection = shortcutGroups().find((s) => /tool group/i.test(s.title));
 
   it("still has a tool-groups section at all", () => {
     expect(toolSection).toBeTruthy();
