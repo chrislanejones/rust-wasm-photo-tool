@@ -1,0 +1,45 @@
+import type { Complete } from "../words";
+import type { tools } from "../en-US/tools";
+
+export default {
+  "eyebrow": { one: "Herramientas · {count} página", other: "Herramientas · {count} páginas" },
+  "heading": "Todas las herramientas, según lo que viniste a hacer.",
+  "lede": "Cada herramienta tiene su propia página, que dice qué hace y dónde funciona. Elige la tarea; desde cualquiera de ellas, el editor está a un clic.",
+  "key.solid": "Cuadro de línea continua: funciona en tu computadora",
+  "key.dashed": "Cuadro de línea discontinua: funciona en un servidor",
+  "runs.local": "Tu computadora",
+  "runs.both": "Casi todo en tu computadora",
+  "runs.server": "Un servidor · Pro",
+
+  "job.count": { one: "{n} · {count} página", other: "{n} · {count} páginas" },
+  "job.enhance.title": "Corregir una foto y ajustar su tamaño",
+  "job.enhance.sub": "Recórtala, corrígela, redúcela.",
+  "job.create.title": "Anotar una foto",
+  "job.create.sub": "Flechas, marcadores, texto y pintura en sus propias capas.",
+  "job.edit.title": "Ocultar lo que no debe verse",
+  "job.edit.sub": "Desenfoca o pixela una cara, una placa o un número.",
+  "job.select.title": "Quitar cosas",
+  "job.select.sub": "Quitar el fondo y la pasada de IA funcionan en un servidor, así que necesitan Pro y una conexión, y Pro aún no está abierto. El Borrador mágico funciona en tu computadora.",
+  "job.select.sub.open": "Quitar el fondo y la pasada de IA funcionan en un servidor, así que necesitan Pro y una conexión. El Borrador mágico funciona en tu computadora.",
+  "job.batch.title": "Hacer una carpeta entera",
+  "job.batch.sub": "Un cambio, todas las fotos, una pasada.",
+  "job.principle.title": "A dónde van tus fotos",
+  "job.principle.sub": "Dos páginas que dicen con claridad qué se queda en tu computadora.",
+  "job.formats.title": "Abrir y convertir archivos con capas",
+  "job.formats.sub": "Todas leen el archivo en la pestaña de tu navegador.",
+
+  "principle.image-editor-no-upload.title": "Editor de imágenes sin subidas",
+  "principle.image-editor-no-upload.desc": "Tus fotos se quedan en tu computadora. Aquí está exactamente dónde pasa la línea.",
+  "principle.offline-photo-editor.title": "Editor de fotos sin conexión",
+  "principle.offline-photo-editor.desc": "Sigue editando y exportando cuando se cae la red.",
+  "format.openraster": "Mira las capas de un archivo OpenRaster y conviértelo.",
+  "format.what-is-ora": "La respuesta corta, y qué apps abren uno.",
+  "format.ora-to-png": "Acopla un archivo con capas en una sola imagen.",
+  "format.psd-viewer": "Abre un archivo de Photoshop sin Photoshop.",
+  "format.ora-to-psd": "Convierte un .ora con capas en un PSD con capas.",
+  "format.ihorse": "Una foto que puedes seguir editando.",
+
+  "closing.heading": "¿No sabes cuál elegir?",
+  "closing.body": "Abre el editor y ahí están todas. Nada que instalar, sin cuenta.",
+  "closing.features": "Ver la lista completa de funciones",
+} satisfies Complete<typeof tools>;

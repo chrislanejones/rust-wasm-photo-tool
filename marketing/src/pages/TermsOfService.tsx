@@ -1,6 +1,7 @@
-import { Link } from "react-router";
 import LegalDoc, { type LegalSection } from "../components/LegalDoc";
+import LegalSummary, { readsSummary, type Summary } from "../components/LegalSummary";
 import { EDITOR_URL, GITHUB_URL, external } from "../config";
+import { Link, editorUrl } from "../i18n/Link";
 
 /* /terms-of-service — the terms, in the same plain register as the rest of the
  * site.
@@ -11,7 +12,8 @@ import { EDITOR_URL, GITHUB_URL, external } from "../config";
  * to look thorough would contradict the privacy policy next door.
  *
  * The layout is the 2026-12 mock-up's; the wording is the terms', clause for
- * clause (see PrivacyPolicy.tsx for why). The summary cards quote the body. */
+ * clause (see PrivacyPolicy.tsx for why). The summary cards quote the body.
+ * Spanish and French readers get SUMMARY (i18n/<language>/legal.ts). */
 
 const BETA = "Image Horse is in beta and is provided as is, with no warranty.";
 const YOURS = "You keep every right you have in what you open, edit and export. We claim nothing.";
@@ -23,7 +25,7 @@ const SECTIONS: LegalSection[] = [
       <>
         <p>
           Image Horse is a photo editor that runs in your browser at{" "}
-          <a href={EDITOR_URL} {...external}>
+          <a href={editorUrl()} {...external}>
             {new URL(EDITOR_URL).host}
           </a>
           . Using it means you accept these terms. If you do not, do not use it.
@@ -170,11 +172,34 @@ const SECTIONS: LegalSection[] = [
   },
 ];
 
+const UPDATED = "2026-09-20";
+
+const SUMMARY: Summary = {
+  page: "/terms-of-service",
+  updated: UPDATED,
+  name: "terms.name",
+  title: "terms.title",
+  deck: "terms.deck",
+  cards: [
+    { tab: "terms.beta.title", text: "terms.beta.text" },
+    { tab: "terms.yours.title", text: "terms.yours.text" },
+  ],
+  sections: [
+    { title: "terms.using.title", body: ["terms.using.body"] },
+    { title: "terms.dont.title", body: ["terms.dont.body"] },
+    { title: "terms.paid.title", body: ["terms.paid.body"] },
+    { title: "terms.code.title", body: ["terms.code.body"] },
+    { title: "terms.liability.title", body: ["terms.liability.body"] },
+    { title: "contact.title", body: ["terms.contact.body"], minor: true },
+  ],
+};
+
 export default function TermsOfService() {
+  if (readsSummary()) return <LegalSummary {...SUMMARY} />;
   return (
     <LegalDoc
       name="Terms of Service"
-      updated="2026-09-20"
+      updated={UPDATED}
       title="Short, because the software asks little of you."
       deck="It is beta, it is free, and your pictures stay yours. The paid tier bills monthly and you can stop it whenever you like."
       summary={[

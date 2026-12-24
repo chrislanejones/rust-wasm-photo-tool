@@ -1,7 +1,8 @@
 // The editor's active language (ADR-125). lib/language.ts keeps it on
-// `Preferences.language`; on "auto" it follows the browser, live.
+// `Preferences.language`; on "auto" it follows the link or cookie that brought
+// the person here (languageHint.ts), then the browser, live.
 //
-// Imports nothing from the app: preferences.ts reaches files that need `t`, so
+// Imports nothing else from the app: preferences.ts reaches files that need `t`, so
 // importing it here would be a loop that breaks at startup.
 //
 //   In a component:  const t = useT();  t("settings.general.idle.title")
@@ -14,6 +15,7 @@ import { resolveLocale, type LanguageChoice, type Locale } from "../../../shared
 import { createTranslate, type Overlay, type Translate } from "../../../shared/i18n/t";
 import { editorEnGB } from "../../../shared/i18n/editor/en-GB";
 import { editorEnUS, type EditorDictionary } from "../../../shared/i18n/editor/en-US";
+import { languageHints } from "./languageHint";
 import { formatDate as dateIn, formatNumber as numberIn } from "../../../shared/i18n/format";
 
 type EditorTranslate = Translate<EditorDictionary>;
@@ -39,7 +41,7 @@ const english = activeFor("en-US", {});
 let choice: LanguageChoice = "auto";
 function wantedLocale(): Locale {
   const languages = typeof navigator === "undefined" ? [] : (navigator.languages ?? []);
-  return resolveLocale(choice, languages);
+  return resolveLocale(choice, [...languageHints(), ...languages]);
 }
 
 let active = english;

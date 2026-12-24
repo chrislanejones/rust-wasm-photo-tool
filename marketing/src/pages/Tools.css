@@ -54,6 +54,13 @@
   color: var(--b-ink-2);
 }
 
+/* The "EN" mark on a page that is only in English (site.css): the card is a
+ * column, and would stretch it to its full width. */
+.ti-grid .ti-card[hreflang]:not([lang])::after {
+  align-self: flex-start;
+  margin-left: 0;
+}
+
 .ti-key {
   display: flex;
   flex-wrap: wrap;

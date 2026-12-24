@@ -1,6 +1,10 @@
-import { Link } from "react-router";
 import { EDITOR_URL } from "../config";
-import { ROUTES, SITE_URL, type Route } from "../seo";
+import { sitemap } from "../i18n/en-US/sitemap";
+import { site } from "../i18n/en-US/site";
+import { Link, editorUrl, linkTo } from "../i18n/Link";
+import { locale } from "../i18n/locale";
+import { formatDay, words } from "../i18n/words";
+import { ROUTES, SITE_URL, localRoute, type Route } from "../seo";
 import { FOOTER_FORMATS } from "../site/nav";
 import { POSTS, fmtPostDate, postPath } from "../data/posts";
 
@@ -8,43 +12,61 @@ import { POSTS, fmtPostDate, postPath } from "../data/posts";
  *
  * Built from ROUTES (seo.ts), the footer's formats list (nav.ts) and POSTS, so
  * a new page lands here without this file changing. Each route goes to the
- * first group whose rule it meets; one that meets none falls into Learn. */
+ * first group whose rule it meets; one that meets none falls into Learn.
+ *
+ * On a translated site map, a page that is only in English keeps its English
+ * name and line, marked as English. */
 
 interface Row {
+  /** The page's own (English) path. */
   to: string;
-  label: string;
-  line: string;
+  readonly label: string;
+  readonly line: string;
+  /** The line is in the reader's language even when the page is not: a post's date. */
+  dated?: boolean;
 }
 
+type GroupId = "start" | "learn" | "formats" | "tools" | "blog" | "fine";
 interface Group {
-  id: string;
-  stage: string;
-  name: string;
+  id: GroupId;
   rows: Row[];
 }
 
 const START_HERE = new Set(["/", "/features", "/pricing", "/in-the-works"]);
 const FORMATS = new Set(FOOTER_FORMATS.map((f) => f.to));
 
-const RULES: { id: string; stage: string; name: string; takes: (r: Route) => boolean }[] = [
-  { id: "start", stage: "Start", name: "Start here", takes: (r) => START_HERE.has(r.to) },
-  { id: "fine", stage: "Fine print", name: "Contact and fine print", takes: (r) => !!r.footerOnly },
-  { id: "tools", stage: "Tools", name: "Tools", takes: (r) => !!r.toolPage || r.to === "/tools" },
-  { id: "formats", stage: "Formats", name: "File formats", takes: (r) => FORMATS.has(r.to) || !!r.under },
-  { id: "learn", stage: "Learn", name: "Learn", takes: () => true },
+const RULES: { id: GroupId; takes: (r: Route) => boolean }[] = [
+  { id: "start", takes: (r) => START_HERE.has(r.to) },
+  { id: "fine", takes: (r) => !!r.footerOnly },
+  { id: "tools", takes: (r) => !!r.toolPage || r.to === "/tools" },
+  { id: "formats", takes: (r) => FORMATS.has(r.to) || !!r.under },
+  { id: "learn", takes: () => true },
 ];
 
-const row = (r: Route): Row => ({ to: r.to, label: r.label, line: r.description });
+const row = (r: Route): Row => ({
+  to: r.to,
+  get label() {
+    return localRoute(r).label;
+  },
+  get line() {
+    return localRoute(r).description;
+  },
+});
 
 const byRule = RULES.map((rule) => ({ ...rule, rows: [] as Row[] }));
 for (const r of ROUTES) byRule.find((g) => g.takes(r))!.rows.push(row(r));
-const group = (id: string) => byRule.find((g) => g.id === id)!;
+const group = (id: GroupId) => byRule.find((g) => g.id === id)!;
 
 const blog: Group = {
   id: "blog",
-  stage: "Blog",
-  name: "Blog posts",
-  rows: POSTS.map((p) => ({ to: postPath(p), label: p.title, line: fmtPostDate(p.published) })),
+  rows: POSTS.map((p) => ({
+    to: postPath(p),
+    label: p.title,
+    get line() {
+      return locale() === "en-US" ? fmtPostDate(p.published) : formatDay(p.published);
+    },
+    dated: true,
+  })),
 };
 
 /** In reading order: the stages along the tree, and the columns below it. */
@@ -55,7 +77,20 @@ const PAGE_COUNT = GROUPS.reduce((n, g) => n + g.rows.length, 0);
 const SITE_HOST = new URL(SITE_URL).host;
 const EDITOR_HOST = new URL(EDITOR_URL).host;
 
+function PageRow({ row }: { row: Row }) {
+  const { href, english } = linkTo(row.to);
+  const lang = english ? "en" : undefined;
+  return (
+    <Link to={row.to} className="sm-row">
+      <strong lang={lang}>{row.label}</strong>
+      <code>{href}</code>
+      <span lang={row.dated ? undefined : lang}>{row.line}</span>
+    </Link>
+  );
+}
+
 export default function Sitemap() {
+  const t = words(sitemap);
   return (
     <>
       <header
@@ -70,21 +105,20 @@ export default function Sitemap() {
         }}
       >
         <div style={{ flex: "1 1 30rem", minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--space-sm)" }}>
-          <p className="sm-eyebrow">Site map · {PAGE_COUNT} pages</p>
+          <p className="sm-eyebrow">{t("eyebrow", { count: PAGE_COUNT })}</p>
           <h1
             className="ih-h1"
             style={{ fontSize: "clamp(2.4rem, 4vw + 1rem, 4.2rem)", lineHeight: 1.02, letterSpacing: "-0.04em", textWrap: "balance" }}
           >
-            Every page, on one sheet.
+            {t("heading")}
           </h1>
         </div>
         <p style={{ flex: "0 1 26rem", fontSize: "var(--text-lg)", lineHeight: 1.5, color: "var(--b-ink-2)", textWrap: "pretty" }}>
-          The whole site, grouped the way the menu groups it. Each row is a page: its name, its address, and what it is
-          for.
+          {t("lede")}
         </p>
       </header>
 
-      <section className="ih-pad-b2xl" aria-label="Site tree" style={{ padding: "0 var(--page-gutter) var(--space-2xl)" }}>
+      <section className="ih-pad-b2xl" aria-label={t("tree.label")} style={{ padding: "0 var(--page-gutter) var(--space-2xl)" }}>
         <div className="sm-sheet">
           <div style={{ display: "flex", flexDirection: "column", padding: "var(--space-lg) var(--space-md) var(--space-md)" }}>
             <span className="sm-root">{SITE_HOST}</span>
@@ -93,13 +127,13 @@ export default function Sitemap() {
             <div className="sm-stages">
               {GROUPS.map((g) => (
                 <a key={g.id} className="sm-stage" href={`#g-${g.id}`}>
-                  <span className="ih-tab">{g.stage}</span>
+                  <span className="ih-tab">{t(`stage.${g.id}`)}</span>
                   <strong>{g.rows.length}</strong>
-                  <span>pages</span>
+                  <span>{t("stage.pages", { count: g.rows.length })}</span>
                 </a>
               ))}
-              <a className="sm-stage sm-stage--out" href={EDITOR_URL}>
-                <span className="ih-tab">The editor</span>
+              <a className="sm-stage sm-stage--out" href={editorUrl()}>
+                <span className="ih-tab">{t("stage.editor")}</span>
                 <strong aria-hidden="true">↗</strong>
                 <span>{EDITOR_HOST}</span>
               </a>
@@ -107,16 +141,16 @@ export default function Sitemap() {
           </div>
           <div className="sm-tb">
             <span>
-              Fig.<b>1 of 1</b>
+              {t("sheet.fig")}<b>{t("sheet.fig.value")}</b>
             </span>
             <span>
-              Title<b>Site tree</b>
+              {t("sheet.title")}<b>{t("sheet.title.value")}</b>
             </span>
             <span>
-              Pages<b>{PAGE_COUNT}</b>
+              {t("sheet.pages")}<b>{PAGE_COUNT}</b>
             </span>
             <span>
-              Dashed<b>A separate site</b>
+              {t("sheet.dashed")}<b>{t("sheet.dashed.value")}</b>
             </span>
           </div>
         </div>
@@ -127,14 +161,10 @@ export default function Sitemap() {
           {GROUPS.map((g) => (
             <section key={g.id} className="sm-grp" id={`g-${g.id}`} aria-labelledby={`g-${g.id}-h`}>
               <h2 className="ih-tab" id={`g-${g.id}-h`}>
-                {g.name} · {g.rows.length}
+                {t(`group.${g.id}`)} · {g.rows.length}
               </h2>
               {g.rows.map((r) => (
-                <Link key={r.to} to={r.to} className="sm-row">
-                  <strong>{r.label}</strong>
-                  <code>{r.to}</code>
-                  <span>{r.line}</span>
-                </Link>
+                <PageRow key={r.to} row={r} />
               ))}
             </section>
           ))}
@@ -154,10 +184,10 @@ export default function Sitemap() {
         }}
       >
         <p style={{ flex: "1 1 22rem", fontSize: "clamp(1.8rem, 2vw + 1rem, 2.6rem)", fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.05, textWrap: "balance" }}>
-          Not on the map: the editor itself.
+          {t("closing")}
         </p>
-        <a className="cta cta--ink cta--lg" href={EDITOR_URL}>
-          Open the editor
+        <a className="cta cta--ink cta--lg" href={editorUrl()}>
+          {words(site)("editor.open")}
         </a>
       </section>
     </>

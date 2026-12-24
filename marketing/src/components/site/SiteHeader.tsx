@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Link, NavLink, useLocation } from "react-router";
+import { useLocation } from "react-router";
 import {
   ArrowRight,
   Blocks,
@@ -27,9 +27,12 @@ import {
   Stamp,
   type LucideIcon,
 } from "lucide-react";
-import { EDITOR_URL } from "../../config";
-import { ALL_TOOLS, LEARN, MENU_LEARN, MENU_TOOLS, type MenuIcon, type Runs } from "../../site/nav";
+import { site } from "../../i18n/en-US/site";
+import { Link, NavLink, editorUrl } from "../../i18n/Link";
+import { words } from "../../i18n/words";
+import { ALL_TOOLS, LEARN, MENU_LEARN, MENU_TOOLS, type MenuIcon } from "../../site/nav";
 import { SearchIcon } from "../Icons";
+import { LanguageLinks, LanguagePicker } from "./LanguagePicker";
 
 const ICONS: Record<MenuIcon, LucideIcon> = {
   sliders: SlidersHorizontal,
@@ -57,12 +60,6 @@ const ICONS: Record<MenuIcon, LucideIcon> = {
   "file-output": FileOutput,
 };
 
-/** What the card says about a tool that is not wholly in the browser. */
-const SERVER_NOTE: Partial<Record<Runs, string>> = {
-  server: "Runs on a server",
-  both: "AI pass on a server",
-};
-
 type Drop = "tools" | "learn" | null;
 
 interface Hover {
@@ -72,23 +69,6 @@ interface Hover {
   to: string;
   srv?: string;
 }
-
-const PRINCIPLE = {
-  tools: {
-    eye: "The principle",
-    title: "An image editor with no upload.",
-    desc: "Your pictures stay on your computer. Point at a tool to see what it does, and whether any part of it needs a server.",
-    to: "/image-editor-no-upload",
-    foot: "The no-upload page",
-  },
-  learn: {
-    eye: "Learn",
-    title: "How it's built, and why.",
-    desc: "The architecture, the writing, the release log, the feature list, and the people. Point at anything on the right to see what's behind it.",
-    to: "/architecture",
-    foot: "Start with Architecture",
-  },
-};
 
 const two = (n: number) => String(n).padStart(2, "0");
 
@@ -123,6 +103,7 @@ interface Props {
 }
 
 export default function SiteHeader({ onOpenSearch, searchOpen = false }: Props) {
+  const t = words(site);
   const [drop, setDrop] = useState<Drop>(null);
   const [hover, setHover] = useState<Hover | null>(null);
   const [sheet, setSheet] = useState(false);
@@ -199,7 +180,13 @@ export default function SiteHeader({ onOpenSearch, searchOpen = false }: Props) 
     setDrop((cur) => (cur === d ? null : d));
   };
 
-  const pr = drop ? PRINCIPLE[drop] : PRINCIPLE.tools;
+  // What the panel's card says with nothing pointed at.
+  const pr =
+    drop === "learn"
+      ? { eye: t("header.learn.eye"), title: t("header.learn.title"), desc: t("header.learn.desc"), to: "/architecture", foot: t("header.learn.foot") }
+      : { eye: t("header.tools.eye"), title: t("header.tools.title"), desc: t("header.tools.desc"), to: "/image-editor-no-upload", foot: t("header.tools.foot") };
+  /** What the card says about a tool that is not wholly in the browser. */
+  const serverNote = { local: undefined, server: t("header.server"), both: t("header.both") };
   const cols = drop === "learn" ? MENU_LEARN : MENU_TOOLS;
 
   return (
@@ -207,21 +194,21 @@ export default function SiteHeader({ onOpenSearch, searchOpen = false }: Props) 
       <Link to="/" className="ih-logo">
         <img src="/images/logo.webp" alt="" width={44} height={44} /> Image Horse
       </Link>
-      <nav aria-label="Main" className="ih-mainnav">
+      <nav aria-label={t("header.main")} className="ih-mainnav">
         {/* The logo goes home too; this says so in words. */}
         <NavLink to="/" end>
-          Home
+          {t("header.home")}
         </NavLink>
         <button type="button" aria-expanded={drop === "tools"} aria-controls="ih-panel" onClick={pick("tools")}>
-          Tools
+          {t("header.tools")}
           <Chevron />
         </button>
         <button type="button" aria-expanded={drop === "learn"} aria-controls="ih-panel" onClick={pick("learn")}>
-          Learn
+          {t("header.learn")}
           <Chevron />
         </button>
-        <NavLink to="/pricing">Pricing</NavLink>
-        <NavLink to="/contact">Contact</NavLink>
+        <NavLink to="/pricing">{t("header.pricing")}</NavLink>
+        <NavLink to="/contact">{t("header.contact")}</NavLink>
       </nav>
       {onOpenSearch && (
         <button
@@ -230,21 +217,22 @@ export default function SiteHeader({ onOpenSearch, searchOpen = false }: Props) 
           onClick={onOpenSearch}
           aria-expanded={searchOpen}
           aria-haspopup="dialog"
-          aria-label={keys ? `Search this site (${keys})` : "Search this site"}
+          aria-label={keys ? t("header.search.keys", { keys }) : t("header.search.label")}
         >
           <SearchIcon size={18} />
-          <span className="ih-search__word">Search</span>
+          <span className="ih-search__word">{t("header.search")}</span>
           {keys && <kbd>{keys}</kbd>}
         </button>
       )}
-      <a className="cta cta--ink" href={EDITOR_URL}>
-        Open editor
+      <LanguagePicker />
+      <a className="cta cta--ink" href={editorUrl()}>
+        {t("editor.open.short")}
       </a>
       <button
         ref={menuButton}
         type="button"
         className="ih-menu"
-        aria-label="Open the menu"
+        aria-label={t("header.menu.open")}
         aria-expanded={sheet}
         aria-controls="ih-sheet"
         onClick={() => setSheet(true)}
@@ -272,11 +260,11 @@ export default function SiteHeader({ onOpenSearch, searchOpen = false }: Props) 
             </Link>
           </div>
           {cols.map((c) => (
-            <div className="mn-col" key={c.name}>
+            <div className="mn-col" key={c.id}>
               <h3>{c.name}</h3>
               {c.links.map((l) => {
                 const Icon = ICONS[l.icon];
-                const card: Hover = { eye: c.name, title: l.title, desc: l.desc, to: l.to, srv: l.runs && SERVER_NOTE[l.runs] };
+                const card: Hover = { eye: c.name, title: l.title, desc: l.desc, to: l.to, srv: l.runs && serverNote[l.runs] };
                 return (
                   <Link
                     key={l.to}
@@ -296,7 +284,7 @@ export default function SiteHeader({ onOpenSearch, searchOpen = false }: Props) 
       )}
 
       {sheet && (
-        <div ref={sheetRef} className="mn-sheet" id="ih-sheet" role="dialog" aria-modal="true" aria-label="Menu">
+        <div ref={sheetRef} className="mn-sheet" id="ih-sheet" role="dialog" aria-modal="true" aria-label={t("header.menu")}>
           <div className="mn-sheet__bar">
             <Link to="/" className="ih-logo">
               <img src="/images/logo.webp" alt="" width={36} height={36} /> Image Horse
@@ -305,7 +293,7 @@ export default function SiteHeader({ onOpenSearch, searchOpen = false }: Props) 
               <button
                 type="button"
                 className="mn-sheet__search"
-                aria-label="Search this site"
+                aria-label={t("header.search.label")}
                 onClick={() => {
                   setSheet(false);
                   onOpenSearch();
@@ -315,23 +303,23 @@ export default function SiteHeader({ onOpenSearch, searchOpen = false }: Props) 
               </button>
             )}
             <button ref={closeButton} type="button" className="mn-sheet__close" onClick={() => setSheet(false)}>
-              Close
+              {t("header.menu.close")}
             </button>
           </div>
-          <nav className="mn-scroll" aria-label="All pages">
+          <nav className="mn-scroll" aria-label={t("header.menu.all")}>
             <p className="mn-sech">
-              <em>01</em>Tools<span>{ALL_TOOLS.length} pages</span>
+              <em>01</em>{t("header.tools")}<span>{t("header.menu.pages", { count: ALL_TOOLS.length })}</span>
             </p>
             <div className="mn-grid">
-              {ALL_TOOLS.map((t, k) => (
-                <Link key={t.to} to={t.to} className={t.runs === "server" ? "mn-sq mn-sq--srv" : "mn-sq"}>
+              {ALL_TOOLS.map((tool, k) => (
+                <Link key={tool.to} to={tool.to} className={tool.runs === "server" ? "mn-sq mn-sq--srv" : "mn-sq"}>
                   <em>{two(k + 1)}</em>
-                  <strong>{t.short ?? t.title}</strong>
+                  <strong>{tool.short ?? tool.title}</strong>
                 </Link>
               ))}
             </div>
             <p className="mn-sech">
-              <em>02</em>Learn<span>{LEARN.length} pages</span>
+              <em>02</em>{t("header.learn")}<span>{t("header.menu.pages", { count: LEARN.length })}</span>
             </p>
             <div className="mn-grid">
               {LEARN.map((l, k) => (
@@ -342,26 +330,30 @@ export default function SiteHeader({ onOpenSearch, searchOpen = false }: Props) 
               ))}
             </div>
             <p className="mn-sech">
-              <em>03</em>The rest
+              <em>03</em>{t("header.menu.rest")}
             </p>
             <div className="mn-grid">
               <Link to="/" className="mn-sq">
                 <em>01</em>
-                <strong>Home</strong>
+                <strong>{t("header.home")}</strong>
               </Link>
               <Link to="/pricing" className="mn-sq">
                 <em>02</em>
-                <strong>Pricing</strong>
+                <strong>{t("header.pricing")}</strong>
               </Link>
               <Link to="/contact" className="mn-sq">
                 <em>03</em>
-                <strong>Contact</strong>
+                <strong>{t("header.contact")}</strong>
               </Link>
-              <a href={EDITOR_URL} className="mn-sq mn-sq--ink">
+              <a href={editorUrl()} className="mn-sq mn-sq--ink">
                 <em>↗</em>
-                <strong>Open the editor</strong>
+                <strong>{t("editor.open")}</strong>
               </a>
             </div>
+            <p className="mn-sech">
+              <em>04</em>{t("language.title")}
+            </p>
+            <LanguageLinks className="mn-langs" />
           </nav>
         </div>
       )}

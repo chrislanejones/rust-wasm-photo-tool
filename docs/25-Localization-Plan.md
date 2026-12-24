@@ -2,9 +2,10 @@
 
 [← Remove Without the Static (plan)](24-Remove-Fill-Plan.md) · [Contents](README.md)
 
-> **Status: Nights 1 and 2 built** (2026-12-23), Night 3 not started.
+> **Status: all three nights built** (2026-12-24).
 > [ADR-125](adr/125-interface-language-is-a-synced-preference-and-marketing-language-is-the-url.md)
-> is accepted. See [Night 1](#night-1-as-built) and [Night 2, as built](#night-2-as-built).
+> is accepted. See Night [1](#night-1-as-built), [2](#night-2-as-built) and
+> [3, as built](#night-3-as-built).
 
 ## Goal
 
@@ -154,6 +155,44 @@ card, share-page dates, and errors from the server.
   would soft-404.
 - Stop condition: gate green; Lighthouse SEO 100 on one page per locale;
   hreflang validated.
+
+### Night 3, as built
+
+- `marketing/src/i18n/`. `locale.ts` reads the language from the address,
+  `words.ts` gives a page its text, `en-US/<page>.ts` is the source and
+  `es/`, `fr/`, `en-GB/` sit beside it. A page downloads its own words, in its
+  own language only.
+- 18 pages in four languages, 72 files. The other pages are English only and
+  keep their plain address; a link to one from a Spanish or French page carries
+  a small "EN". Finding G's list stands.
+- One document speaks one language. Changing it is a page load, so nothing on
+  the site has to re-render in another language, and every choice in the picker
+  is a plain link that works without scripts.
+- A missing key is a type error. `prerender.mjs` stops on a lost `{variable}` or
+  `<tag>`, on a line left in English (`i18n/same.ts` lists the ones that should
+  be), and on a page that reads words it does not load.
+- **A release never waits for a translation.** The feature cards and the
+  What's coming entries change with releases, so a new one shows in English,
+  marked `lang="en"`, until its lines are added to `es/` and `fr/`
+  (`featureCards.ts`, `comingItems.ts`). Rewording an English entry leaves its
+  translations behind silently: update or delete them.
+- `404.html` stays one English file, as finding F expected. A bad address under
+  `/es/` is drawn again in Spanish in the browser, still with status 404.
+- The editor opened from a translated page gets `?lang=`. "Match browser" reads
+  it for that tab, then `ih_lang`, then the browser (`app/src/lib/languageHint.ts`).
+  A language picked in Settings always wins, and tells the website.
+- `/es/` redirects to `/es`: `vercel.json` has `trailingSlash: false` and no
+  catch-all rewrite, so canonical, sitemap and hreflang all say `/es`.
+- Spanish and French legal pages are summaries that link to the English, which
+  is the version that applies.
+
+Stays English: the feature list's engineering lines, "Just shipped", the blog,
+the pictures shown when a page is shared, and the 16 pages with no translation.
+No native speaker has read the Spanish or the French.
+
+To add a page: write its text with `defineCopy`, add its path to `TRANSLATED`
+(`locale.ts`), its words to `PAGE_WORDS` (`routes.ts`) and `overlays.ts`, and
+its title and description to `es/seo.ts` and `fr/seo.ts`.
 
 ## Checked against the code (master `7e42378b`)
 

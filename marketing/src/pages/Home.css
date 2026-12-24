@@ -146,6 +146,11 @@
   letter-spacing: -0.04em;
   overflow-wrap: normal;
 }
+/* Longer words: the same two lines. */
+.pf-h1:lang(es),
+.pf-h1:lang(fr) {
+  font-size: clamp(2.3rem, 4.6cqw, 4.2rem);
+}
 .pf-h1__line {
   display: block;
 }

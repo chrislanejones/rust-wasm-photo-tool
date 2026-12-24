@@ -38,6 +38,13 @@
   text-wrap: pretty;
 }
 
+/* A translated summary's word about itself. */
+.lg-note {
+  margin: 0;
+  padding: 0 var(--page-gutter) var(--space-lg);
+  max-width: 72ch;
+}
+
 /* ── the two summary cards ─────────────────────────────────── */
 .lg-summary {
   display: flex;

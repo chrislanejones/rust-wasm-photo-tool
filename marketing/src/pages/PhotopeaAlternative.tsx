@@ -1,15 +1,15 @@
-import type { ReactNode } from "react";
-import { Link } from "react-router";
-import { EDITOR_URL } from "../config";
+import { photopea } from "../i18n/en-US/photopea";
+import { site } from "../i18n/en-US/site";
+import { Link, editorUrl } from "../i18n/Link";
+import Rich from "../i18n/Rich";
+import { words } from "../i18n/words";
 import { PRO_OPEN, PSD_IN_EDITOR } from "../site/flags";
 
 /* /photopea-alternative: Image Horse and Photopea, side by side.
  *
  * The Photopea column is someone else's product, so it carries the date it
- * was read. The Image Horse column follows flags.ts: nothing here may say the
+ * was read (`checked` in the dictionary). The Image Horse column follows flags.ts: nothing here may say the
  * editor opens or saves a PSD until it does. */
-
-const CHECKED = "15 Dec 2026";
 
 const accent = "oklch(44% 0.17 45)";
 
@@ -27,116 +27,42 @@ const sectionStyle = {
   gap: "var(--space-lg)",
 } as const;
 
-const SHARED = [
-  { h: "It runs in the browser.", p: "Nothing to install. Open a tab and start." },
-  {
-    h: "Your pictures stay put.",
-    p: "Editing happens on your own machine. Neither one uploads a photo so that you can edit it.",
-  },
-  { h: "Editing is free.", p: "No trial clock and no watermark on what you export." },
-];
+const SHARED = ["browser", "local", "free"] as const;
 
-const ROWS: { what: string; us: string; them: string }[] = [
-  {
-    what: "Built for",
-    us: "The quick job: mark up a screenshot, crop, shrink, send.",
-    them: "Full Photoshop-style editing: compositing, retouching, design work.",
-  },
-  {
-    what: "Layout",
-    us: "One tool panel at a time, with large controls and plain labels.",
-    them: "Menus, toolbars and panels arranged the way Photoshop arranges them.",
-  },
-  { what: "Ads", us: "None.", them: "An ad panel on the free plan." },
-  {
-    what: "Paying",
-    us: PRO_OPEN
-      ? "Every editing tool is free. Pro pays for the server features."
-      : "Every editing tool is free. A paid plan for server features is planned and not open yet.",
-    them: "About $5 a month removes the ads.",
-  },
-  {
-    what: "Your files",
-    us: "Edited on your machine. Nothing uploaded to edit.",
-    them: "Edited on your machine. Nothing uploaded.",
-  },
-  {
-    what: "Engine",
-    us: "Rust compiled to WebAssembly, running in a worker on your machine.",
-    them: "Runs on your device, using your CPU and GPU.",
-  },
-  { what: "Source code", us: "Open. MIT licensed, on GitHub and Codeberg.", them: "Not open." },
-  {
-    what: "Its own file",
-    us: ".ihorse: layers, masks, and text and arrows that stay editable.",
-    them: "PSD is its main format.",
-  },
-  {
-    what: "Other formats",
-    us: PSD_IN_EDITOR
-      ? "PNG, JPEG, WebP, AVIF. OpenRaster and layered PSD, in and out."
-      : "PNG, JPEG, WebP, AVIF. OpenRaster in and out. PSD in the editor is being built; this site's PSD viewer opens one in your browser.",
-    them: "PSD in and out, plus about 40 more, including RAW photos.",
-  },
-  {
-    what: "Batch",
-    us: "Resize, compress, crop, stamp a logo and rename a whole folder in one pass.",
-    them: "Not what it is built around.",
-  },
-  {
-    what: "Marking up",
-    us: "Arrows, numbered pins, callouts and redaction are first-class tools.",
-    them: "Possible with shapes and text, the Photoshop way.",
-  },
-];
+const ROWS = [
+  "builtFor",
+  "layout",
+  "ads",
+  "paying",
+  "files",
+  "engine",
+  "source",
+  "ownFile",
+  "formats",
+  "batch",
+  "markup",
+] as const;
 
-const PICK_US = [
-  "You need to point at something in a screenshot and send it.",
-  "You want a photo cropped, fixed and under a file size, now.",
-  "You have a folder of photos that all need the same thing.",
-  "You want to come back tomorrow and still move the text and arrows.",
-  "You would rather not look at ads while you work.",
-];
+/** Our column. Two lines wait for a flag (site/flags.ts). */
+const ours = (row: (typeof ROWS)[number]) =>
+  row === "paying" && !PRO_OPEN
+    ? "row.paying.us.noPro"
+    : row === "formats" && !PSD_IN_EDITOR
+      ? "row.formats.us.noPsd"
+      : (`row.${row}.us` as const);
 
-const PICK_THEM = [
-  "Someone sent you a PSD with smart objects, effects or adjustment layers and you need all of it.",
-  "You already think in Photoshop and want the same menus and shortcuts.",
-  "You are opening RAW photos, or files from GIMP, Sketch or Illustrator.",
-  "The job is a composite or a layout, not a quick fix.",
-];
+const PICK_US = ["us.1", "us.2", "us.3", "us.4", "us.5"] as const;
+const PICK_THEM = ["them.1", "them.2", "them.3", "them.4"] as const;
 
-const QUESTIONS: { q: string; a: ReactNode }[] = [
-  {
-    q: "Is Image Horse a Photopea replacement?",
-    a: "For quick edits, markup, compression and batch work, yes. For deep PSD work it is not, and it does not try to be.",
-  },
-  {
-    q: "Can Image Horse open a PSD?",
-    a: PSD_IN_EDITOR ? (
-      "Yes: the editor opens a PSD with its layers and saves one, and reads and writes OpenRaster. For a complex PSD with every effect intact, Photopea is the better tool today."
-    ) : (
-      <>
-        Not in the editor yet: PSD in the editor is being built, and{" "}
-        <Link to="/in-the-works">What&rsquo;s coming</Link> tracks it. This site&rsquo;s{" "}
-        <Link to="/psd-viewer">PSD viewer</Link> opens one in your browser and shows its layers. For a
-        complex PSD with every effect intact, Photopea is the better tool today.
-      </>
-    ),
-  },
-  {
-    q: "Does either one upload my photos?",
-    a: (
-      <>
-        Not to edit them. Image Horse names the few optional features that use a server on its{" "}
-        <Link to="/privacy-policy">privacy page</Link>.
-      </>
-    ),
-  },
-  {
-    q: "Why does Image Horse have no ads?",
-    a: "The editor runs on your computer, so a visitor costs almost nothing to serve. There is nothing to pay for with ads.",
-  },
-];
+/** An answer's <a> and <b> are links, in that order. */
+const QUESTIONS = [
+  { q: "replace", a: "replace.a", links: [] },
+  PSD_IN_EDITOR
+    ? ({ q: "psd", a: "psd.a", links: [] } as const)
+    : ({ q: "psd", a: "psd.a.noPsd", links: ["/in-the-works", "/psd-viewer"] } as const),
+  { q: "upload", a: "upload.a", links: ["/privacy-policy"] },
+  { q: "ads", a: "ads.a", links: [] },
+] as const;
 
 function PickCard({ tab, items }: { tab: string; items: string[] }) {
   return (
@@ -152,6 +78,8 @@ function PickCard({ tab, items }: { tab: string; items: string[] }) {
 }
 
 export default function PhotopeaAlternative() {
+  const t = words(photopea);
+  const open = words(site)("editor.open");
   return (
     <>
       <header
@@ -167,93 +95,100 @@ export default function PhotopeaAlternative() {
       >
         <div style={{ flex: "1 1 30rem", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--space-sm)" }}>
           <p style={{ font: "500 var(--text-xs) var(--font-outlier)", letterSpacing: ".08em", textTransform: "uppercase", color: accent }}>
-            Compare · Image Horse and Photopea
+            {t("eyebrow")}
           </p>
           <h1
             className="ih-h1"
             style={{ fontSize: "clamp(2.4rem, 4vw + 1rem, 4.2rem)", lineHeight: 1.02, letterSpacing: "-0.04em", textWrap: "balance" }}
           >
-            Photopea is Photoshop in a tab. Image Horse is the five-minute editor.
+            {t("heading")}
           </h1>
           <p style={{ fontSize: "var(--text-lg)", lineHeight: 1.5, color: "var(--b-ink-2)", maxWidth: "54ch", textWrap: "pretty" }}>
-            Both run in your browser, both are free to use, and both keep your pictures on your own
-            machine. They are built for different jobs. This page says which is which, including where
-            Photopea is the better choice.
+            {t("lede")}
           </p>
           <p style={{ paddingTop: "var(--space-xs)" }}>
-            <a className="cta cta--ink cta--lg" href={EDITOR_URL}>
-              Open the editor
+            <a className="cta cta--ink cta--lg" href={editorUrl()}>
+              {open}
             </a>
           </p>
         </div>
         <aside className="cp-note">
-          <strong>No ads, and no Photoshop to learn first.</strong>
-          <p>That is the short version. The long one is the table below.</p>
+          <strong>{t("note.title")}</strong>
+          <p>{t("note.body")}</p>
         </aside>
       </header>
 
       <section className="ih-pad-2xl" style={sectionStyle}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: "var(--space-sm) var(--space-2xl)" }}>
-          <h2 style={h2Big}>What they share</h2>
+          <h2 style={h2Big}>{t("share")}</h2>
           <p style={{ flex: "0 1 30rem", fontSize: "var(--text-sm)", lineHeight: 1.5, color: "var(--b-ink-2)" }}>
-            Neither of these is a reason to pick one over the other. Both are true of both.
+            {t("share.sub")}
           </p>
         </div>
         <div className="cp-cards">
           {SHARED.map((s) => (
-            <article className="cp-card" key={s.h}>
-              <p className="ih-tab">Both</p>
-              <h3>{s.h}</h3>
-              <p>{s.p}</p>
+            <article className="cp-card" key={s}>
+              <p className="ih-tab">{t("share.both")}</p>
+              <h3>{t(`share.${s}`)}</h3>
+              <p>{t(`share.${s}.body`)}</p>
             </article>
           ))}
         </div>
       </section>
 
       <section className="ih-pad-2xl" style={sectionStyle}>
-        <h2 style={h2Big}>Where they differ</h2>
+        <h2 style={h2Big}>{t("differ")}</h2>
         <div className="cp-box">
-          <p className="ih-tab">Side by side · checked {CHECKED}</p>
-          <div role="table" aria-label="Image Horse and Photopea, side by side">
+          <p className="ih-tab">{t("differ.tab", { date: t("checked") })}</p>
+          <div role="table" aria-label={t("differ.label")}>
             <div role="row" className="cp-row cp-head">
               <b role="columnheader">
-                <span className="visually-hidden">Aspect</span>
+                <span className="visually-hidden">{t("differ.aspect")}</span>
               </b>
               <span role="columnheader">Image Horse</span>
               <span role="columnheader">Photopea</span>
             </div>
             {ROWS.map((r) => (
-              <div role="row" className="cp-row" key={r.what}>
-                <b role="rowheader">{r.what}</b>
-                <span role="cell">{r.us}</span>
-                <span role="cell">{r.them}</span>
+              <div role="row" className="cp-row" key={r}>
+                <b role="rowheader">{t(`row.${r}`)}</b>
+                <span role="cell">{t(ours(r))}</span>
+                <span role="cell">{t(`row.${r}.them`)}</span>
               </div>
             ))}
           </div>
           <p className="cp-foot">
-            Photopea details come from photopea.com and public pricing listings read on {CHECKED}. They
-            change. If something here is out of date, <Link to="/contact">say so</Link> and it gets
-            fixed.
+            <Rich
+              text={t("differ.foot", { date: t("checked") })}
+              tags={{ a: (s) => <Link to="/contact">{s}</Link> }}
+            />
           </p>
         </div>
       </section>
 
       <section className="ih-pad-2xl" style={sectionStyle}>
-        <h2 style={h2Big}>Which one to open</h2>
+        <h2 style={h2Big}>{t("pick")}</h2>
         <div className="cp-cards">
-          <PickCard tab="Open Image Horse when" items={PICK_US} />
-          <PickCard tab="Open Photopea when" items={PICK_THEM} />
+          <PickCard tab={t("pick.us")} items={PICK_US.map((k) => t(k))} />
+          <PickCard tab={t("pick.them")} items={PICK_THEM.map((k) => t(k))} />
         </div>
       </section>
 
       <section className="ih-pad-2xl" style={sectionStyle}>
-        <h2 style={h2Big}>Questions</h2>
+        <h2 style={h2Big}>{t("questions")}</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 26rem), 1fr))", gap: "var(--space-md)" }}>
           {QUESTIONS.map((x, i) => (
             <article className="cp-q" key={x.q}>
-              <p className="ih-num">Q{i + 1}</p>
-              <h3>{x.q}</h3>
-              <p>{x.a}</p>
+              <p className="ih-num">{t("question.number", { n: i + 1 })}</p>
+              <h3>{t(`q.${x.q}`)}</h3>
+              <p>
+                <Rich
+                  text={t(`q.${x.a}`)}
+                  tags={{
+                    a: (s) => <Link to={x.links[0] ?? "/"}>{s}</Link>,
+                    b: (s) => <Link to={x.links[1] ?? "/"}>{s}</Link>,
+                  }}
+                />
+              </p>
             </article>
           ))}
         </div>
@@ -264,17 +199,17 @@ export default function PhotopeaAlternative() {
         style={{ ...sectionStyle, flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "var(--space-md) var(--space-2xl)" }}
       >
         <div style={{ flex: "1 1 22rem", display: "flex", flexDirection: "column", gap: "var(--space-xs)" }}>
-          <p style={{ ...h2Big, fontWeight: 700, textWrap: "balance" }}>Try the five-minute editor.</p>
+          <p style={{ ...h2Big, fontWeight: 700, textWrap: "balance" }}>{t("closing")}</p>
           <p style={{ fontSize: "var(--text-md)", color: "var(--b-ink-2)", maxWidth: "56ch", textWrap: "pretty" }}>
-            No account, no upload, no ads.
+            {t("closing.sub")}
           </p>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-sm)" }}>
-          <a className="cta cta--ink cta--lg" href={EDITOR_URL}>
-            Open the editor
+          <a className="cta cta--ink cta--lg" href={editorUrl()}>
+            {open}
           </a>
           <Link to="/tools" className="cta cta--ink-outline cta--lg">
-            See every tool
+            {t("closing.tools")}
           </Link>
         </div>
       </section>

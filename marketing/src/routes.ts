@@ -1,5 +1,8 @@
 import { lazy, type ComponentType } from "react";
 import { matchRoutes } from "react-router";
+import { isTranslated, readPath, type TranslatedPath } from "./i18n/locale";
+import type { CopyName } from "./i18n/overlays";
+import { loadWords } from "./i18n/words";
 
 /* Every page, as its own chunk.
  *
@@ -128,7 +131,37 @@ export const PAGE_ROUTES: { path: string; page: LazyPage; source: string }[] = [
   { path: "*", page: NotFound, source: "src/pages/NotFound.tsx" },
 ];
 
-/** The route entry a URL renders, matched the same way <Routes> matches it. */
+/** The dictionaries a page reads, beside the two every page reads (the menu
+ *  and footer; the titles). A page that reads one not listed here stops the
+ *  build (i18n/words.ts). */
+const PAGE_WORDS: Record<TranslatedPath, readonly CopyName[]> = {
+  "/": ["home", "comingItems"],
+  "/features": ["features", "featureCards"],
+  "/pricing": ["pricing"],
+  "/about": ["about"],
+  "/contact": ["contact"],
+  "/tools": ["tools"],
+  "/openraster": ["formats", "faq"],
+  "/what-is-ora": ["formats", "faq"],
+  "/ora-to-png": ["formats", "faq"],
+  "/ora-to-psd": ["formats", "faq"],
+  "/psd-viewer": ["formats", "faq"],
+  "/ihorse": ["ihorse", "faq"],
+  "/photopea-alternative": ["photopea"],
+  "/in-the-works": ["coming", "comingItems"],
+  "/sitemap": ["sitemap"],
+  "/blog": ["blog"],
+  "/privacy-policy": ["legal"],
+  "/terms-of-service": ["legal"],
+};
+export const wordsFor = (path: string): readonly CopyName[] => [
+  "site",
+  "seo",
+  ...(isTranslated(path) ? PAGE_WORDS[path] : []),
+];
+
+/** The route entry a page's path (i18n/locale.ts, no language in it) renders,
+ *  matched the same way <Routes> matches it. */
 export function pageRouteFor(pathname: string) {
   const match = matchRoutes(
     PAGE_ROUTES.map((r) => ({ path: r.path })),
@@ -137,7 +170,9 @@ export function pageRouteFor(pathname: string) {
   return PAGE_ROUTES.find((r) => r.path === match?.route.path) ?? PAGE_ROUTES.at(-1)!;
 }
 
-/** Load the page a URL renders. Resolves once it can render synchronously. */
-export function preloadRoute(pathname: string): Promise<void> {
-  return pageRouteFor(pathname).page.preload();
+/** Load the page a URL renders, and its words. Resolves once it can render
+ *  synchronously. */
+export async function preloadRoute(pathname: string): Promise<void> {
+  const { locale, path } = readPath(pathname);
+  await Promise.all([pageRouteFor(path).page.preload(), loadWords(locale, wordsFor(path))]);
 }
