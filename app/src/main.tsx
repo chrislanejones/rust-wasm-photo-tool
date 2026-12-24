@@ -8,7 +8,7 @@ import { ConvexClerkProvider } from "@/components/ConvexClerkProvider";
 import { setupServiceWorker } from "@/lib/pwa/swBoot";
 import { holdInstallPrompt } from "@/lib/pwa/installPrompt";
 import "./styles.css";
-import "@/lib/i18n";
+import { languageReady } from "@/lib/language";
 import { installGpuBlurSelfTest } from "@/lib/webgpu/selfTest";
 import { webgpuEnabled } from "@/lib/webgpu/detect";
 import {
@@ -114,11 +114,14 @@ initAnalytics();
 // the CSP needed no new origin — but see vercel.json: the SPA catch-all
 // rewrite had to stop swallowing `/_vercel/*` first, or the script tag
 // silently loads index.html and reports nothing.
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <ConvexClerkProvider>
-      <App />
-    </ConvexClerkProvider>
-    <Analytics />
-  </React.StrictMode>,
-);
+// After the language: at once in English, else when its dictionary has loaded.
+void languageReady.then(() => {
+  ReactDOM.createRoot(document.getElementById("root")!).render(
+    <React.StrictMode>
+      <ConvexClerkProvider>
+        <App />
+      </ConvexClerkProvider>
+      <Analytics />
+    </React.StrictMode>,
+  );
+});

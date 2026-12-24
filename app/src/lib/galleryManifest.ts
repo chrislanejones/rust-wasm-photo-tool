@@ -63,17 +63,44 @@ function openDb(): Promise<IDBDatabase> {
   return p;
 }
 
+// An earlier session's gallery is kept until this page has reopened it or the
+// user has let it go. An import can be saved before start-up has read the saved
+// list, and writing only what is open then lost every earlier photo (12-24).
+let earlierSettled = false;
+/** Photos this page has saved: not the earlier session's, so removing one sticks. */
+const savedHere = new Set<string>();
+
+/** The user starts without the earlier gallery: the next save replaces it. */
+export function declineSavedGallery(): void {
+  earlierSettled = true;
+}
+
 export async function saveGalleryManifest(
   photos: PhotoEntry[],
   activeId: string | null,
 ): Promise<void> {
   const db = await openDb();
-  const manifest: GalleryManifest = { photos, activeId, savedAt: Date.now() };
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE, "readwrite");
-    const req = tx.objectStore(STORE).put(manifest, KEY);
-    req.onsuccess = () => resolve();
+    const store = tx.objectStore(STORE);
+    const put = (all: PhotoEntry[]) => {
+      const manifest: GalleryManifest = { photos: all, activeId, savedAt: Date.now() };
+      const req = store.put(manifest, KEY);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    };
+    if (earlierSettled) return put(photos);
+    // Read and write in one transaction, so no other save lands in between.
+    const req = store.get(KEY);
     req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const earlier = ((req.result as GalleryManifest | undefined)?.photos ?? []).filter((p) => !savedHere.has(p.id));
+      const open = new Set(photos.map((p) => p.id));
+      // None saved, or already among the open photos: nothing left to keep.
+      if (!earlier.some((p) => !open.has(p.id)) || earlier.some((p) => open.has(p.id))) earlierSettled = true;
+      for (const p of photos) savedHere.add(p.id);
+      put(earlierSettled ? photos : withSavedPhotos(earlier, photos));
+    };
   });
 }
 
@@ -88,6 +115,7 @@ export async function loadGalleryManifest(): Promise<GalleryManifest | null> {
 }
 
 export async function clearGalleryManifest(): Promise<void> {
+  declineSavedGallery();
   const db = await openDb();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE, "readwrite");

@@ -22,6 +22,7 @@ import {
   setAttr,
   type Frame,
 } from "@/lib/svgPassthrough";
+import { t } from "@/lib/i18n";
 
 /** The same size rule a dropped SVG gets (lib/rasterizeSvg): a 24px icon is
  *  scaled up so it stays editable, and a huge one comes down. */
@@ -33,7 +34,9 @@ export const PASTED_SVG_MAX_SIDE = 8192;
 
 export type PastedSvg =
   | { kind: "empty" }
-  | { kind: "invalid"; message: string }
+  /** `message` is a getter: the step keeps this result while the paste stays
+   *  the same, and the language can change under it. */
+  | { kind: "invalid"; readonly message: string }
   | {
       kind: "ok";
       /** The trimmed paste. */
@@ -53,10 +56,20 @@ export function readPastedSvg(raw: string): PastedSvg {
   if (!text) return { kind: "empty" };
   const root = findRootSvgTag(text);
   if (!root) {
-    return { kind: "invalid", message: "That isn't SVG code. It should start with <svg." };
+    return {
+      kind: "invalid",
+      get message() {
+        return t("files.svg.notSvg");
+      },
+    };
   }
   if (/\/\s*>$/.test(text.slice(root.start, root.end))) {
-    return { kind: "invalid", message: "This <svg> is empty. There is nothing inside it to draw." };
+    return {
+      kind: "invalid",
+      get message() {
+        return t("files.svg.empty");
+      },
+    };
   }
   const frame = effectiveViewBox(root.attrs);
   const aspect = frame ? frame.w / frame.h : 1;

@@ -80,6 +80,7 @@ import {
   loadGalleryManifest,
   saveGalleryManifest,
   clearGalleryManifest,
+  declineSavedGallery,
   withSavedPhotos,
 } from "@/lib/galleryManifest";
 import { loadEngineIfWanted } from "@/lib/engineGate";
@@ -341,7 +342,8 @@ export function AppShell() {
     // what the deleted table broke; keep it enforced here rather than trusted.
     if (!group.shortcutKey) return undefined;
     return { keys: group.shortcutKey, label: subTool.label };
-  }, [activeSubTool]);
+    // `t`: the label is read in the current language.
+  }, [activeSubTool, t]);
   /** Active Crop-tool aspect ratio. `null` ≡ "Free" (no constraint).
    *  Drags in useDrawingTools snap to this ratio via Rust when set. */
   const cropRatio = useToolStore((s) => s.cropRatio);
@@ -921,6 +923,7 @@ export function AppShell() {
         } else if (prefs.reopenLastSession) {
           setPhotos((prev) => withSavedPhotos(m.photos, prev)); // signed in → auto-reopen (auto-select loads photo 0)
         } else {
+          declineSavedGallery();
           setShowUpload(true); // signed in + "Start fresh" pref → New dialog
         }
       } else {
@@ -1344,7 +1347,7 @@ export function AppShell() {
       const label =
         s.kind === 5
           ? t("shell.object.pin", { label: pinLabelText(s.number, s.label_kind) })
-          : `${shapeKindLabel(s.kind)} #${counters[s.kind]}`;
+          : t("tools.object.numbered", { name: shapeKindLabel(s.kind), number: counters[s.kind] });
       items.push({ key: `s${s.id}`, type: "shape", id: s.id, label, kind: s.kind });
     });
     return items;

@@ -496,9 +496,9 @@ const CARD_COPY: Record<string, CardCopy> = {
   "Multi-photo Gallery": {
     group: "export",
     title: "Multi-photo gallery",
-    plain: "Work on many photos at once, with clear loading previews: add, switch, duplicate, multi-select and export together.",
+    plain: "Work on many photos at once, with clear loading previews: add, switch, duplicate, multi-select and export together. Previous and Next buttons step through them on a desktop.",
     detail:
-      "Content-addressed, zero-copy duplicates carry edits; originals preserved at full resolution in IndexedDB. A photo still importing shows a placeholder tile, a slow switch says which photo it's loading, and Download All shows its progress and skips a photo it can't read. Docked rows scroll without overlapping; hover reveals only that photo's controls. Welcome Back previews keep their space while loading and show a fallback if an image cannot be displayed.",
+      "Content-addressed, zero-copy duplicates carry edits; originals preserved at full resolution in IndexedDB. A photo still importing shows a placeholder tile, a slow switch says which photo it's loading, and Download All shows its progress and skips a photo it can't read. Docked rows scroll without overlapping; hover reveals only that photo's controls. Welcome Back previews keep their space while loading and show a fallback if an image cannot be displayed. With two photos or more, a Previous / Next pair sits where every photo leaves room, so it never moves as you step. A photo imported before start-up has read the saved gallery no longer replaces it.",
   },
   "Select by": {
     group: "export",
@@ -644,6 +644,13 @@ const CARD_COPY: Record<string, CardCopy> = {
       "Change a setting in one tab and the others follow. Sign in and your phone follows too. Photos never travel.",
     detail:
       "BroadcastChannel across tabs; one reactive Convex query across devices; adopt / push / hold / idle as one pure function. See ADR-061.",
+  },
+  Language: {
+    group: "privacy",
+    title: "Language",
+    plain: "Pick the app's language in Settings: match your browser, English (US) or English (UK). It follows you to your other devices when you're signed in.",
+    detail:
+      "Typed dictionaries in shared/i18n, read through t() / useT(), which also set <html lang>. A synced preference (format 5, ADR-125). Tool panels are still English only; Spanish and French are not offered yet.",
   },
   "Beta features": {
     group: "privacy",

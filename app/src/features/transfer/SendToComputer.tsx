@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { PaneHeading } from "@/components/ui/pane-heading";
 import { Switch } from "@/components/ui/switch";
 import { formatStorage } from "@/lib/quota";
+import { useT, type MessageKey } from "@/lib/i18n";
 import { PHOTO_PICKER_ACCEPT } from "./send";
 import { useUIStore } from "@/stores/useUIStore";
 import {
@@ -30,6 +31,7 @@ export function SendToComputer() {
 }
 
 function SendToComputerSection() {
+  const t = useT();
   const availability = useTransferAvailability();
   const setOnline = useUIStore((s) => s.setOnlineFeaturesEnabled);
   const { items, busy, result, send, cancel } = useSendToComputer();
@@ -37,8 +39,8 @@ function SendToComputerSection() {
 
   return (
     <section aria-labelledby="send-to-computer-heading" className="space-y-3" data-testid="send-to-computer">
-      <PaneHeading id="send-to-computer-heading" title="Send to computer">
-        Pick photos here and they wait in the editor&rsquo;s Inbox on your computer for 7 days.
+      <PaneHeading id="send-to-computer-heading" title={t("files.transfer.send.title")}>
+        {t("files.transfer.send.body")}
       </PaneHeading>
 
       {availability !== "ready" ? (
@@ -46,19 +48,19 @@ function SendToComputerSection() {
           <p className="text-xs text-text-secondary" role="status">
             {/* The phone has no Settings › Security; its switch is right below. */}
             {availability === "online-off"
-              ? "Transfer is off while everything stays in your browser."
-              : AVAILABILITY_MESSAGE[availability]}
+              ? t("files.transfer.send.onlineOff")
+              : t(AVAILABILITY_MESSAGE[availability])}
           </p>
           {availability === "online-off" && (
             <div className="flex min-h-11 items-center justify-between gap-3">
               <label htmlFor="transfer-online-switch" className="text-xs text-text-secondary">
-                Allow online features on this phone
+                {t("files.phone.online.allow")}
               </label>
               <Switch
                 id="transfer-online-switch"
                 checked={false}
                 onCheckedChange={(v) => setOnline(v)}
-                aria-label="Online features — lets this phone send data to a server"
+                aria-label={t("files.phone.online.label")}
               />
             </div>
           )}
@@ -83,11 +85,11 @@ function SendToComputerSection() {
           <div className="flex gap-2">
             <Button size="large" className="min-h-11 flex-1" disabled={busy} onClick={() => input.current?.click()}>
               <Send className="h-4 w-4" aria-hidden="true" />
-              Choose photos
+              {t("files.transfer.send.choose")}
             </Button>
             {busy && (
               <Button size="large" className="min-h-11" onClick={cancel}>
-                Cancel
+                {t("dialog.cancel")}
               </Button>
             )}
           </div>
@@ -95,7 +97,7 @@ function SendToComputerSection() {
       )}
 
       {items.length > 0 && (
-        <ul className="space-y-1" aria-label="Photos being sent">
+        <ul className="space-y-1" aria-label={t("files.transfer.send.list")}>
           {items.map((it) => (
             <SendRow key={it.key} item={it} />
           ))}
@@ -108,15 +110,16 @@ function SendToComputerSection() {
   );
 }
 
-const STATUS_TEXT: Record<SendItem["status"], string> = {
-  waiting: "Waiting",
-  sending: "Sending…",
-  sent: "Sent",
-  failed: "Not sent",
-  canceled: "Canceled",
-};
+const STATUS_TEXT = {
+  waiting: "files.transfer.status.waiting",
+  sending: "files.transfer.status.sending",
+  sent: "files.transfer.status.sent",
+  failed: "files.transfer.status.failed",
+  canceled: "files.transfer.status.canceled",
+} as const satisfies Record<SendItem["status"], MessageKey>;
 
 function SendRow({ item }: { item: SendItem }) {
+  const t = useT();
   const Icon =
     item.status === "sent"
       ? CheckCircle2
@@ -136,7 +139,7 @@ function SendRow({ item }: { item: SendItem }) {
       <div className="min-w-0 flex-1">
         <p className="truncate text-text-primary">{item.name}</p>
         <p className={item.status === "failed" ? "text-destructive" : "text-text-muted"}>
-          {STATUS_TEXT[item.status]} · {formatStorage(item.bytes)}
+          {t(STATUS_TEXT[item.status])} · {formatStorage(item.bytes)}
           {item.message && item.status !== "canceled" ? ` — ${item.message}` : ""}
         </p>
       </div>

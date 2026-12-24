@@ -34,12 +34,11 @@ import {
   BUILT_IN_RECIPES,
   MAX_RECIPE_PX,
   MAX_SAVED_RECIPES,
-  describeRecipe,
   findRecipe,
-  recipeChangeRows,
   type ExportRecipe,
   type RecipeSize,
 } from "@/lib/exportRecipes";
+import { describeRecipe, recipeChangeRows, recipeName } from "@/lib/recipeText";
 import type { ExportFormat } from "@/lib/exportImage";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import { NAME_TOKENS } from "@/lib/nameTokens";
@@ -147,7 +146,7 @@ export function ZipRecipePicker({
 
   const openEdit = (r: ExportRecipe) => {
     setEditing(r);
-    setName(isBuiltIn(r) ? `${r.name} (copy)` : r.name);
+    setName(isBuiltIn(r) ? t("files.recipe.copyName", { name: recipeName(r) }) : r.name);
     setFit(r.size.fit);
     setW(r.size.fit === "exact" ? r.size.width : r.size.fit === "keep" ? 1600 : r.size.size);
     setH(r.size.fit === "exact" ? r.size.height : 1600);
@@ -231,7 +230,7 @@ export function ZipRecipePicker({
             <optgroup label={t("recipe.group.builtIn")}>
               {BUILT_IN_RECIPES.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.name}
+                  {recipeName(r)}
                 </option>
               ))}
             </optgroup>
@@ -249,7 +248,7 @@ export function ZipRecipePicker({
           {recipe && (
             <Button
               size="default"
-              title={t(isBuiltIn(recipe) ? "recipe.edit.tooltip.copy" : "recipe.edit.tooltip", { name: recipe.name })}
+              title={t(isBuiltIn(recipe) ? "recipe.edit.tooltip.copy" : "recipe.edit.tooltip", { name: recipeName(recipe) })}
               onClick={() => openEdit(recipe)}
               disabled={isBuiltIn(recipe) && saved.length >= MAX_SAVED_RECIPES}
             >

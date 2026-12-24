@@ -25,6 +25,7 @@
 import * as Comlink from "comlink";
 import { encodeAvif } from "@/lib/avifEncoder";
 import { decodeHeicToRgba } from "@/lib/heicCodec";
+import { FileError, type FileMessage } from "@/lib/fileMessage";
 
 /**
  * Wrap raw RGBA bytes as ImageData over a fresh (non-shared) ArrayBuffer.
@@ -44,6 +45,10 @@ function toImageData(
   );
   return new ImageData(clamped, width, height);
 }
+
+export type HeicResult =
+  | { blob: Blob; width: number; height: number }
+  | { refused: FileMessage | string };
 
 const codecApi = {
   /**
@@ -135,8 +140,17 @@ const codecApi = {
   async heicToWebp(
     bytes: Uint8Array,
     quality: number,
-  ): Promise<{ blob: Blob; width: number; height: number }> {
-    const { pixels, width, height } = await decodeHeicToRgba(bytes);
+  ): Promise<HeicResult> {
+    let decoded: Awaited<ReturnType<typeof decodeHeicToRgba>>;
+    try {
+      decoded = await decodeHeicToRgba(bytes);
+    } catch (err) {
+      // Comlink flattens an error to its English message, so our own refusals
+      // go back as a value the main thread can put in the reader's language.
+      if (err instanceof FileError) return { refused: err.said };
+      throw err;
+    }
+    const { pixels, width, height } = decoded;
     const oc = new OffscreenCanvas(width, height);
     oc.getContext("2d")!.putImageData(new ImageData(pixels, width, height), 0, 0);
     const blob = await oc.convertToBlob({ type: "image/webp", quality });

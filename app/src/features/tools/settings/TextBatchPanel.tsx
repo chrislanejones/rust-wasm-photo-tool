@@ -14,6 +14,7 @@ import { ControlCluster } from "@/components/ui/tool-panel";
 import { SelectField } from "@/components/ui/select-field";
 import { ErrorNote, SuccessCallout } from "@/components/ui/status-note";
 import { toast } from "@/components/ui/sonner";
+import { useT } from "@/lib/i18n";
 import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
 import { PlacementGrid, type PlacementCell } from "@/components/PlacementGrid";
 import { TEXT_COLORS, isTransparent } from "@/lib/colors";
@@ -32,13 +33,13 @@ import type { ImageHorseTool } from "stamp_tool";
 import { CornerRadiusControl } from "./CornerRadiusControl";
 import { BatchActionRow } from "./BatchParts";
 import { computeOffset, hexToRgb } from "./batchStampMath";
-import { useWhoLabel } from "./useBatchGroups";
 
 /** Batch › Text weight — a two-tile pick, the same group every other
- *  pick-one-of-N control in the panels uses. */
+ *  pick-one-of-N control in the panels uses. `label` is a dictionary key, here
+ *  and in the list below. */
 const WEIGHT_OPTIONS = [
-  { id: "normal", label: "Normal" },
-  { id: "bold", label: "Bold" },
+  { id: "normal", label: "batch.text.fontWeight.normal" },
+  { id: "bold", label: "batch.text.fontWeight.bold" },
 ] as const;
 
 interface TextBatchPanelProps {
@@ -61,8 +62,8 @@ type TextPosition = PlacementCell;
 // below), so there's no live overlay for a tail-direction control to edit;
 // matches the "no bubble" scope call in `commit_text`'s Rust doc comment.
 const TEXT_BG_KIND_OPTIONS = [
-  { id: "none", label: "None" },
-  { id: "background", label: "Background" },
+  { id: "none", label: "batch.text.bg.none" },
+  { id: "background", label: "batch.text.bg.background" },
 ] as const;
 type TextBgKind = (typeof TEXT_BG_KIND_OPTIONS)[number]["id"];
 
@@ -77,7 +78,10 @@ export function TextBatchPanel({
   flushToCanvas,
   syncState,
 }: TextBatchPanelProps) {
-  const whoLabel = useWhoLabel();
+  const t = useT();
+  // "All Images" only while the group is the whole gallery, so the button
+  // never claims All while the Exceptions are left out.
+  const galleryCount = useGalleryStore((s) => s.photos.length);
   const [text, setText] = useState("");
   const [fontSize, setFontSize] = useState(32);
   const [bold, setBold] = useState(false);
@@ -401,7 +405,7 @@ export function TextBatchPanel({
       (outcome.ok ? toast.success : toast.warning)(outcome.text);
     } catch (err) {
       console.error("Bulk-text: fatal error", err);
-      setErrorMsg("Something went wrong.");
+      setErrorMsg(t("batch.error"));
       toast.error(batchFailed("text"));
     } finally {
       setRunning(false);
@@ -425,22 +429,25 @@ export function TextBatchPanel({
     stampToolRef,
     flushToCanvas,
     syncState,
+    t,
   ]);
+
+  const fontName = faces.find((f) => f.id === fontId)?.label ?? faces[0]?.label ?? t("batch.text.fontFamily.default");
 
   // A fragment: the parts sit in ToolModeToggle's compact ToolPanel, so the
   // 12px rhythm is that frame's, not a second wrapper's.
   return (
     <>
       <SectionHeader
-        title="Text"
-        info="Rendered by the engine, not the browser. The font and weight below are what gets baked into every photo in the group that is showing. Applying again replaces the text instead of adding a second line. The open photo gets one undo step; the others are written over their stored files."
+        title={t("batch.text.title")}
+        info={t("batch.text.info")}
       />
       <textarea
-        aria-label="Overlay text"
+        aria-label={t("batch.text.field")}
         rows={2}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Enter overlay text…"
+        placeholder={t("batch.text.placeholder")}
         style={{ fontFamily: faceCss(fontId), fontWeight: bold ? "bold" : "normal" }}
         className="block w-full rounded-md border border-border bg-theme-muted/20 px-2 py-1.5 text-2xs text-theme-foreground placeholder:text-theme-muted-foreground focus:outline-none focus:ring-1 focus:ring-theme-primary"
       />
@@ -448,7 +455,7 @@ export function TextBatchPanel({
       <ControlCluster>
         <SizeSlider
           layout="inline"
-          label="Font size"
+          label={t("batch.text.fontSize")}
           value={fontSize}
           onChange={setFontSize}
           min={12}
@@ -463,11 +470,11 @@ export function TextBatchPanel({
           row with Opacity · Alt). */}
       <CollapsibleSection
         density="compact"
-        label="Font Family"
-        summary={`${faces.find((f) => f.id === fontId)?.label ?? faces[0]?.label ?? "Default"}${bold ? " · Bold" : ""}`}
+        label={t("batch.text.fontFamily")}
+        summary={bold ? t("batch.text.fontFamily.bold", { font: fontName }) : fontName}
       >
         <SelectField
-          aria-label="Font family"
+          aria-label={t("batch.text.fontFamily.name")}
           value={fontId}
           onChange={(e) => setFontId(e.target.value)}
           style={{ fontFamily: faceCss(fontId) }}
@@ -479,8 +486,8 @@ export function TextBatchPanel({
           ))}
         </SelectField>
         <ToolButtonGroup
-          aria-label="Font weight"
-          options={WEIGHT_OPTIONS}
+          aria-label={t("batch.text.fontWeight")}
+          options={WEIGHT_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
           value={bold ? "bold" : "normal"}
           onChange={(id) => setBold(id === "bold")}
         />
@@ -488,7 +495,7 @@ export function TextBatchPanel({
 
       <CollapsibleSection
         density="compact"
-        label="Color"
+        label={t("batch.text.color")}
         summary={
           <span className="flex items-center gap-1.5">
             <span aria-hidden className="size-3 rounded-full border border-border" style={{ background: textColor.slice(0, 7) }} />
@@ -511,19 +518,19 @@ export function TextBatchPanel({
           enabled background is never hidden. */}
       <CollapsibleSection
         density="compact"
-        label="Background"
-        summary={bgKind === "none" ? "None" : `On · ${isTransparent(bgColor) ? 0 : bgOpacity}%`}
-        info="A solid box behind the text. Padding grows it outward without moving the text."
+        label={t("batch.text.bg")}
+        summary={bgKind === "none" ? t("batch.text.bg.none") : t("batch.text.bg.on", { percent: isTransparent(bgColor) ? 0 : bgOpacity })}
+        info={t("batch.text.bg.info")}
       >
-        <ControlRow label="Box">
+        <ControlRow label={t("batch.text.bg.box")}>
           {({ labelId }) => (
-            <ToolButtonGroup aria-labelledby={labelId} options={TEXT_BG_KIND_OPTIONS} value={bgKind} onChange={setBgKind} />
+            <ToolButtonGroup aria-labelledby={labelId} options={TEXT_BG_KIND_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))} value={bgKind} onChange={setBgKind} />
           )}
         </ControlRow>
         {bgKind !== "none" && (
           <>
             <ColorSwatchGrid
-              label="Background Color"
+              label={t("batch.text.bg.color")}
               colors={TEXT_COLORS}
               value={bgColor}
               opacity={{ value: bgOpacity, onChange: changeBgOpacity }}
@@ -532,7 +539,7 @@ export function TextBatchPanel({
             <ControlCluster>
               <SizeSlider
                 layout="inline"
-                label="Padding"
+                label={t("batch.text.bg.padding")}
                 value={bgPadding}
                 onChange={setBgPadding}
                 min={0}
@@ -541,7 +548,7 @@ export function TextBatchPanel({
               />
               <SizeSlider
                 layout="inline"
-                label="Opacity"
+                label={t("batch.opacity")}
                 value={bgOpacity}
                 onChange={changeBgOpacity}
                 min={0}
@@ -556,39 +563,41 @@ export function TextBatchPanel({
 
       <PlacementGrid
         layout="inline"
-        label="Placement"
-        info="Which corner (or center) of each photo the text gets stamped onto."
+        label={t("batch.placement")}
+        info={t("batch.text.placement.info")}
         value={position}
         onChange={setPosition}
       />
       <ControlCluster>
         <SizeSlider
           layout="inline"
-          label="Margin"
+          label={t("batch.margin")}
           value={margin}
           onChange={setMargin}
           min={0}
           max={80}
           unit="px"
           disabled={position === "center"}
-          reason={position === "center" ? "Centered: no margin." : undefined}
+          reason={position === "center" ? t("batch.margin.centered") : undefined}
         />
       </ControlCluster>
 
-      <BatchActionRow scope="shown" reason={!text.trim() ? "Type the text first." : undefined}>
+      <BatchActionRow scope="shown" reason={!text.trim() ? t("batch.text.typeFirst") : undefined}>
         <PanelAction
           onClick={applyToAll}
           disabled={!text.trim() || running || photos.length === 0}
         >
           {running
-            ? `Processing ${progress.done}/${progress.total}…`
-            : `Apply Text to ${whoLabel(photos.length)}`}
+            ? t("batch.processing", progress)
+            : photos.length === galleryCount
+              ? t("batch.text.applyAll")
+              : t("batch.text.apply", { count: photos.length })}
         </PanelAction>
       </BatchActionRow>
 
       {appliedCount !== null && !running && (
         <SuccessCallout>
-          {`✓ Applied to ${appliedCount} image${appliedCount === 1 ? "" : "s"}`}
+          {t("batch.applied", { count: appliedCount })}
         </SuccessCallout>
       )}
 

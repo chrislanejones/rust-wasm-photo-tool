@@ -10,6 +10,7 @@ import { pinLabelFontPx, pinLabelKind, pinLabelText } from "@/lib/pinLabel";
 import { nextPinNumber } from "@/lib/pinSteps";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { useToolStore } from "@/stores/useToolStore";
+import { useT } from "@/lib/i18n";
 
 export function CalloutLabelInput({ canvasRef }: { canvasRef: React.RefObject<HTMLCanvasElement | null> }) {
   const at = useAnnotationStore((s) => s.pendingCallout);
@@ -21,6 +22,7 @@ export function CalloutLabelInput({ canvasRef }: { canvasRef: React.RefObject<HT
 }
 
 function PendingCallout({ at, canvas }: { at: Pt; canvas: HTMLCanvasElement }) {
+  const t = useT();
   const { max } = useAnnotationStore((s) => s.pinSequence);
   const pinNext = useAnnotationStore((s) => s.pinNext);
   const strokeWidth = useToolStore((s) => s.toolSettings.strokeWidth);
@@ -57,8 +59,8 @@ function PendingCallout({ at, canvas }: { at: Pt; canvas: HTMLCanvasElement }) {
       </svg>
       <input
         autoFocus
-        aria-label="Callout label"
-        placeholder="Label, then Enter"
+        aria-label={t("canvas.callout.label")}
+        placeholder={t("canvas.callout.placeholder")}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {

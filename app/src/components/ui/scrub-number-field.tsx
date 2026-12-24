@@ -26,6 +26,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { MoveHorizontal } from "lucide-react";
 import { FIELD_NUMERIC } from "@/lib/styles";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
   NUMBER_DRAFT_ATTR,
@@ -100,6 +101,7 @@ export function ScrubNumberField({
   decimals,
   className,
 }: ScrubNumberFieldProps) {
+  const t = useT();
   const autoId = useId();
   const id = idProp ?? autoId;
   const hintId = `${autoId}-hint`;
@@ -231,7 +233,7 @@ export function ScrubNumberField({
     <div
       ref={rootRef}
       data-scrub-field=""
-      title={disabled ? undefined : "Drag sideways, or click to type"}
+      title={disabled ? undefined : t("commands.ui.number.title")}
       {...(dirty ? { [NUMBER_DRAFT_ATTR]: "" } : {})}
       {...(scrubbing ? { [NUMBER_SCRUB_ATTR]: "" } : {})}
       aria-disabled={disabled || undefined}
@@ -389,7 +391,7 @@ export function ScrubNumberField({
         </span>
       )}
       <span id={hintId} className="sr-only">
-        Drag sideways or type a value.
+        {t("commands.ui.number.hint")}
       </span>
     </div>
   );

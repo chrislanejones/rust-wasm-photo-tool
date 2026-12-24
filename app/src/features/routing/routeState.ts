@@ -16,9 +16,9 @@ import {
   formatRoute,
   routeFromSearch,
   routeLabel,
-  SETTINGS_TAB_LABELS,
   type Route,
 } from "./routes";
+import { t } from "@/lib/i18n";
 import { resolveSubTool } from "@/features/tools/toolGroups";
 import { activateSubTool, litSubTool } from "@/features/tools/activateSubTool";
 
@@ -90,7 +90,7 @@ export function applyRoute(route: Route): void {
  *  copy-link toast, and anywhere a route needs a human name. */
 export function describeRoute(route: Route): string {
   if (route.kind === "settings") {
-    return `Settings › ${SETTINGS_TAB_LABELS[route.tab]}`;
+    return t("commands.route.settings", { pane: routeLabel(route) });
   }
   return routeLabel(route);
 }

@@ -39,6 +39,7 @@ import { useToolStore } from "@/stores/useToolStore";
 import { useUIStore } from "@/stores/useUIStore";
 import { BatchExceptionCheckbox } from "./BatchExceptionCheckbox";
 import { BatchRedactFrame } from "./BatchRedactFrame";
+import { useT } from "@/lib/i18n";
 
 // On-photo colors are inline, not theme tokens: they sit on the user's
 // picture, where only a black shade and a white line read on anything — the
@@ -87,6 +88,7 @@ function BatchCropFrame({
   photoBounds,
   historyNode,
 }: Props) {
+  const t = useT();
   const boxRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{
@@ -322,7 +324,7 @@ function BatchCropFrame({
         ref={frameRef}
         tabIndex={0}
         role="group"
-        aria-label={`Crop frame, ${label}. Drag to move, drag a corner to resize, Shift-drag to break the ratio. Enter crops every photo. Arrow keys move, plus and minus resize, 0 resets.`}
+        aria-label={t("canvas.batch.crop", { ratio: label })}
         onPointerDown={(e) => startDrag(e, "move")}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}

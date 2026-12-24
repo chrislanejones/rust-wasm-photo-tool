@@ -302,7 +302,7 @@ describe("the hash check", () => {
     expect(computer.imported.map((f) => f.name)).toEqual(["good.png"]);
     const end_ = ended(computer)!;
     expect(end_).toMatchObject({ outcome: "done", added: 1 });
-    expect(end_.failed).toEqual([{ name: "bad.png", error: "It changed on the way (the check didn't match), so it was dropped." }]);
+    expect(end_.failed).toEqual([{ name: "bad.png", error: "It changed on the way (the check didn't match), so it was dropped.", code: "changed" }]);
     expect(ended(phone)).toMatchObject({ outcome: "done", added: 1 });
     expect(ended(phone)!.failed.map((f) => f.name)).toEqual(["bad.png"]);
   });

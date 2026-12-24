@@ -84,6 +84,7 @@ import { ZipRecipePicker } from "@/components/ZipRecipePicker";
 import { CameraInfoPicker } from "@/components/CameraInfoPicker";
 import { ExportSizeLimit, type ExportSizeLimitWiring } from "@/components/ExportSizeLimit";
 import { useExportLimitStore } from "@/stores/useExportLimitStore";
+import { recipeName } from "@/lib/recipeText";
 import { useZipRecipe } from "@/stores/useZipRecipeStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { sizeDeltaPercent } from "@/lib/sizeDelta";
@@ -358,7 +359,7 @@ function ExportBody({
   const recipeFits = kind === "raster" && !pluginIds.has(tileValue);
   const recipe = recipeFits ? pickedRecipe : null;
 
-  const zipAs = allSvg ? "SVG" : recipe ? recipe.name : zipLabel;
+  const zipAs = allSvg ? "SVG" : recipe ? recipeName(recipe) : zipLabel;
   const zipCount = allSvg ? svgIn(scope) : scopeCount;
   // "Under N KB" (ExportSizeLimit): one file, a built-in raster format, no
   // recipe (a recipe sets its own quality). While it is on, Download writes
@@ -393,7 +394,7 @@ function ExportBody({
         : plainLabel;
   // The footer's "what you'll get" line.
   const formatName = recipe
-    ? recipe.name
+    ? recipeName(recipe)
     : measured
       ? RECIPE_LABEL[measured.format]
       : (labelFormat ?? plainLabel);

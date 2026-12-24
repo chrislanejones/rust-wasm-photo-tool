@@ -25,6 +25,7 @@ import {
   type SectionKey,
 } from "./reviewLayout";
 import { PICKER_TITLE_ID, SECTION_ICONS } from "./reviewSectionIcons";
+import { useT } from "@/lib/i18n";
 
 /** A choice is a Tools tile: the rail's own surfaces, border, halo, press and
  *  icon pop (lib/styles.ts, lib/animations.ts). Its size and arrangement are
@@ -43,6 +44,7 @@ interface Props {
 }
 
 export function ReviewPicker({ open, onChoose, onCancel }: Props) {
+  useT(); // SECTION_NAMES and REVIEW_COPY follow the language
   // The compact row's caption: whichever choice the pointer or focus is on.
   const [caption, setCaption] = useState<SectionKey | null>(null);
 

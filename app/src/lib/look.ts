@@ -17,6 +17,7 @@
 // can clear the join between them. No new op: each call records the op it
 // always records (Op::TonalStack, Op::Levels, Op::Adjustments).
 import type { ImageHorseTool } from "stamp_tool";
+import { formatNumber, t, type MessageKey } from "@/lib/i18n";
 
 export type LookKind = "preset" | "levels" | "adjustments";
 
@@ -29,9 +30,15 @@ export type LookStep =
 const LOOK_KINDS: readonly LookKind[] = ["adjustments", "preset", "levels"];
 
 export const LOOK_KIND_LABEL: Record<LookKind, string> = {
-  adjustments: "Adjustments",
-  preset: "Preset",
-  levels: "Levels",
+  get adjustments() {
+    return t("files.look.adjustments");
+  },
+  get preset() {
+    return t("files.look.preset");
+  },
+  get levels() {
+    return t("files.look.levels");
+  },
 };
 
 const WIRE: Record<number, { kind: LookKind; n: number }> = {
@@ -63,7 +70,15 @@ export function kindsIn(steps: readonly LookStep[]): LookKind[] {
 }
 
 const signed = (v: number) => (v > 0 ? `+${v}` : `${v}`);
-const ADJUST_NAMES = ["Brightness", "Contrast", "Saturation", "Shadows", "Highlights", "Sharpen", "Blur"] as const;
+const ADJUST_KEYS = [
+  "files.look.brightness",
+  "files.look.contrast",
+  "files.look.saturation",
+  "files.look.shadows",
+  "files.look.highlights",
+  "files.look.sharpen",
+  "files.look.blur",
+] as const satisfies readonly MessageKey[];
 /** The panel value that means "as is" for each Adjustments slider. */
 const ADJUST_IDENTITY = [0, 100, 100, 0, 0, 0, 0] as const;
 
@@ -74,16 +89,23 @@ export function describeKind(steps: readonly LookStep[], kind: LookKind): string
     const last = mine[mine.length - 1];
     if (!last) return "";
     const parts = last.values
-      .map((v, i) => (v === ADJUST_IDENTITY[i] ? null : `${ADJUST_NAMES[i]} ${signed(Math.round(v - ADJUST_IDENTITY[i]!))}`))
+      .map((v, i) => (v === ADJUST_IDENTITY[i] ? null : t(ADJUST_KEYS[i]!, { change: signed(Math.round(v - ADJUST_IDENTITY[i]!)) })))
       .filter(Boolean);
-    return (mine.length > 1 ? `${mine.length} sessions, last: ` : "") + parts.join(", ");
+    const changes = parts.join(", ");
+    return mine.length > 1 ? t("files.look.sessions", { count: mine.length, changes }) : changes;
   }
   if (kind === "levels") {
     return mine
-      .map((s) => `black ${s.values[0]}, white ${s.values[1]}, gamma ${Number(s.values[2].toFixed(2))}`)
-      .join("; then ");
+      .map((s) =>
+        t("files.look.points", {
+          black: s.values[0],
+          white: s.values[1],
+          gamma: formatNumber(Number(s.values[2].toFixed(2)), { maximumFractionDigits: 2 }),
+        }),
+      )
+      .reduce((first, next) => (first ? t("files.look.then", { first, next }) : next), "");
   }
-  return mine.length === 1 ? "1 preset" : `${mine.length} presets, in order`;
+  return t("files.look.presets", { count: mine.length });
 }
 
 /** The steps of the kinds a person kept ticked, still in history order. */

@@ -1,5 +1,5 @@
 import { useId, useSyncExternalStore } from "react";
-import { Clock, Download, History, Languages } from "lucide-react";
+import { Clock, Download, History } from "lucide-react";
 import { SizeSlider } from "@/components/ui/size-slider";
 import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
 import {
@@ -10,9 +10,8 @@ import {
 import { PaneHeading } from "@/components/ui/pane-heading";
 import { Button } from "@/components/ui/button";
 import { canInstall, install, subscribeInstall } from "@/lib/pwa/installPrompt";
-import { FlagUK, FlagUS } from "@/components/icons/flags";
+import { LanguageField } from "@/components/LanguageField";
 import { useT } from "@/lib/i18n";
-import { FINISHED_LOCALES, LOCALE_NAMES } from "../../../shared/i18n/locales";
 import { BadgeField } from "@/components/ui/badge-field";
 import { MAX_SECTIONS, SECTION_ORDER } from "@/lib/reviewSections";
 import { SECTION_NAMES } from "@/features/canvas/reviewLayout";
@@ -71,12 +70,11 @@ interface GeneralPaneProps {
 /** 0 = never. */
 const IDLE_MINUTES = [15, 30, 60, 0];
 
-/** Decoration beside the language's own name. es and fr get theirs on Night 2. */
-const FLAGS = { "en-US": FlagUS, "en-GB": FlagUK, es: Languages, fr: Languages };
-
 const REVIEW_OPTIONS = SECTION_ORDER.map((key) => ({
   key,
-  label: SECTION_NAMES[key],
+  get label() {
+    return SECTION_NAMES[key];
+  },
   icon: SECTION_ICONS[key],
 }));
 
@@ -85,35 +83,11 @@ export function GeneralPane({ value, onChange }: GeneralPaneProps) {
   const idleId = useId();
   const returnId = useId();
   const installable = useSyncExternalStore(subscribeInstall, canInstall);
-  const languageId = useId();
   const reviewId = useId();
   return (
     <div className="space-y-6">
       <section className="space-y-3">
-        <PaneHeading id={languageId} title={t("settings.general.language.title")}>
-          {t("settings.general.language.body")}
-        </PaneHeading>
-        <ToggleButtonGroup
-          fill
-          mode="select"
-          aria-labelledby={languageId}
-          items={[
-            {
-              key: "auto",
-              icon: Languages,
-              label: t("settings.general.language.auto"),
-              active: value.language === "auto",
-              onToggle: () => onChange({ language: "auto" }),
-            },
-            ...FINISHED_LOCALES.map((locale) => ({
-              key: locale,
-              icon: FLAGS[locale],
-              label: LOCALE_NAMES[locale],
-              active: value.language === locale,
-              onToggle: () => onChange({ language: locale }),
-            })),
-          ]}
-        />
+        <LanguageField value={value.language} onChange={(language) => onChange({ language })} />
       </section>
 
       <section className="space-y-3">

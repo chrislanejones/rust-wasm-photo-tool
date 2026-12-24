@@ -16,6 +16,7 @@ import { db } from "@/lib/dexie/db";
 import { USE_DEXIE_ORIGINALS } from "@/lib/dexie/flags";
 import { getOriginal } from "@/lib/dexie/originalsAdapter";
 import type { AddPhotosResult } from "@/lib/addPhotosResult";
+import { t } from "@/lib/i18n";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useTransferStore, type AddPhotosFn } from "@/features/transfer/transferStore";
 import { checkPicked, ownLabel, type Refusal } from "./limits";
@@ -35,11 +36,13 @@ function room(): number {
 
 async function importFile(file: File): Promise<ImportResult> {
   const add = phoneImport ?? useTransferStore.getState().addPhotos;
-  if (!add) return { ok: false, message: "This page can't add photos right now." };
+  if (!add) return { ok: false, message: t("files.pair.reason.cannotAdd") };
   const result = await add([file]);
   const o = result?.outcomes[0];
   if (!result || o?.status === "added") return { ok: true };
-  return { ok: false, message: o?.status === "failed" ? o.message : "The gallery is full." };
+  if (o?.status !== "failed") return { ok: false, message: t("files.pair.reason.full"), code: "full" };
+  // The phone's import below has one way to fail, so that one has a code.
+  return { ok: false, message: o.message, ...(phoneImport ? { code: "notAdded" } : {}) };
 }
 
 function bind(channel: RTCDataChannel | null, role: PairRole | null) {
@@ -108,7 +111,7 @@ export async function sendGalleryPhotos(): Promise<Refusal[]> {
   for (const entry of g.photos.filter((p) => ids.includes(p.id))) {
     const f = await originalFile(entry.originalKey).catch(() => null);
     if (f) files.push(f);
-    else missing.push({ name: entry.name, reason: "its original isn't on this device" });
+    else missing.push({ name: entry.name, reason: t("files.pair.reason.noOriginal") });
   }
   const refused = files.length ? sendFiles(files) : [];
   return [...missing, ...refused];
@@ -157,7 +160,7 @@ export function usePairPhoneImport(onAddFiles: (files: File[]) => void): void {
       const ids = await newPhotos(before, files.length, 30_000);
       return {
         outcomes: files.map((_, i) =>
-          ids[i] ? { status: "added", photoId: ids[i]! } : { status: "failed", message: "Couldn't add it to the gallery." },
+          ids[i] ? { status: "added", photoId: ids[i]! } : { status: "failed", message: t("files.pair.reason.notAdded") },
         ),
       };
     };

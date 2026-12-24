@@ -10,6 +10,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import * as React from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import "@/lib/language";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -53,6 +54,8 @@ vi.mock("@/lib/cloud", async () => {
 // switch reads localStorage on every call, and the status is set per render.
 import { MobileSettingsSheet } from "./MobileSettingsSheet";
 import { setSyncStatus } from "@/lib/sync/status";
+import { commitPreferences, readPreferences } from "@/lib/preferences";
+import { FINISHED_LOCALES, LOCALE_NAMES } from "../../../../shared/i18n/locales";
 
 const ENABLED_KEY = "image-horse-sync-enabled";
 
@@ -151,5 +154,45 @@ describe("the phone's sync switch", () => {
     click("Apply");
 
     expect(localStorage.getItem(ENABLED_KEY)).toBeNull();
+  });
+});
+
+describe("the phone's language choice", () => {
+  // Preferences are held in memory, so clearing localStorage does not reset them.
+  beforeEach(() => void commitPreferences({ ...readPreferences(), language: "auto" }));
+
+  const choices = () => {
+    const group = [...document.body.querySelectorAll('[role="radiogroup"]')].find(
+      (g) => document.getElementById(g.getAttribute("aria-labelledby") ?? "")?.textContent === "Language",
+    );
+    return [...(group?.querySelectorAll('[role="radio"]') ?? [])];
+  };
+
+  it("offers Match browser and every finished language, each by its own name", async () => {
+    await render();
+    expect(choices().map((c) => c.textContent)).toEqual([
+      "Match browser",
+      ...FINISHED_LOCALES.map((locale) => LOCALE_NAMES[locale]),
+    ]);
+    expect(choices().map((c) => c.getAttribute("aria-checked"))).toEqual(["true", ...FINISHED_LOCALES.map(() => "false")]);
+  });
+
+  it("waits for Apply, then is saved and switches the interface", async () => {
+    await render();
+    click("English (UK)");
+    expect(button("Apply").disabled).toBe(false);
+    expect(readPreferences().language, "still the old choice until Apply").toBe("auto");
+
+    click("Apply");
+    expect(readPreferences().language).toBe("en-GB");
+    expect(document.documentElement.lang).toBe("en-GB");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("is thrown away by Cancel", async () => {
+    await render();
+    click("English (UK)");
+    click("Cancel");
+    expect(readPreferences().language).toBe("auto");
   });
 });

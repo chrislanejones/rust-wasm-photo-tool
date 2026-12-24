@@ -9,18 +9,20 @@
 // pick, and shows the count.
 import { SectionHeader } from "@/components/ui/section-header";
 import { ToolPanel } from "@/components/ui/tool-panel";
+import { useT } from "@/lib/i18n";
 import { pickedCount } from "@/lib/annotationSelection";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 
 export function SelectObjectsSettings() {
+  const t = useT();
   const count = useAnnotationStore((s) => pickedCount(s.picked));
   return (
     // Compact, as every Create panel is (UI Refinement Day 3).
     <ToolPanel density="adaptive">
       <SectionHeader
-        title="Select objects"
-        value={count > 0 ? `${count} selected` : undefined}
-        info="Click a shape, arrow, pin or text to pick it. Shift-click adds or removes one, and a box dragged on empty canvas picks everything fully inside it. Ctrl+A picks them all. Then drag to move them together, or use the bar on the canvas to align, distribute or delete."
+        title={t("selectObjects.title")}
+        value={count > 0 ? t("selectObjects.count", { count }) : undefined}
+        info={t("selectObjects.info")}
       />
     </ToolPanel>
   );

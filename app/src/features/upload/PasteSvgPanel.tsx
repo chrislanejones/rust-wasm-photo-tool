@@ -18,6 +18,7 @@ import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
 import { TEXT_COLORS, TRANSPARENT, isTransparent } from "@/lib/colors";
 import { parseColor } from "@/lib/colorParser";
 import { FIELD_TEXTAREA } from "@/lib/styles";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { markExactSvgSize } from "@/lib/rasterizeSvg";
 import {
@@ -37,6 +38,7 @@ interface Props {
 }
 
 export function PasteSvgPanel({ onBack, closable, initialText = "", onCreate }: Props) {
+  const t = useT();
   const [text, setText] = useState(initialText);
   const parsed = useMemo(() => readPastedSvg(text), [text]);
   const [w, setW] = useState("");
@@ -65,7 +67,7 @@ export function PasteSvgPanel({ onBack, closable, initialText = "", onCreate }: 
   // at the end of the SVG code and the size stayed 1024 (CI, PR #509; repro:
   // e2e/paste-svg.spec.ts "a late autofocus").
   useEffect(() => {
-    const t = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       const el = document.activeElement;
       const typing =
         el instanceof HTMLInputElement ||
@@ -74,7 +76,7 @@ export function PasteSvgPanel({ onBack, closable, initialText = "", onCreate }: 
         (el instanceof HTMLElement && el.isContentEditable);
       if (!typing) areaRef.current?.focus();
     }, 50);
-    return () => window.clearTimeout(t);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const ok = parsed.kind === "ok";
@@ -113,22 +115,22 @@ export function PasteSvgPanel({ onBack, closable, initialText = "", onCreate }: 
       ? parsed.message
       : parsed.kind === "ok"
         ? parsed.frame
-          ? `Drawn at ${Math.round(parsed.frame.w)} × ${Math.round(parsed.frame.h)}. It keeps that shape at any size.`
-          : "This code gives no size, so it starts square."
-        : "Paste the code of an SVG: everything from <svg to </svg>.";
+          ? t("upload.svg.status.drawnAt", { width: Math.round(parsed.frame.w), height: Math.round(parsed.frame.h) })
+          : t("upload.svg.status.noSize")
+        : t("upload.svg.status.empty");
 
   return (
     <>
-      <PaneHeader title="Paste SVG" onBack={onBack} closable={closable} />
+      <PaneHeader title={t("new.svg")} onBack={onBack} closable={closable} />
 
       <div className="space-y-2">
         <FieldLabel
-          title="SVG code"
-          info="The text of an SVG file, or an icon's code copied from a web page. It is turned into pixels the same way a dropped .svg file is."
+          title={t("upload.svg.code")}
+          info={t("upload.svg.code.info")}
         />
         <textarea
           ref={areaRef}
-          aria-label="SVG code"
+          aria-label={t("upload.svg.code")}
           aria-describedby={`${switchId}-status`}
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -154,7 +156,7 @@ export function PasteSvgPanel({ onBack, closable, initialText = "", onCreate }: 
       <div className={ok ? "" : "pointer-events-none opacity-40"}>
         <div className="flex items-end gap-2">
           <NumberField
-            label="width"
+            label={t("new.canvas.width")}
             min={1}
             max={PASTED_SVG_MAX_SIDE}
             value={w}
@@ -163,7 +165,7 @@ export function PasteSvgPanel({ onBack, closable, initialText = "", onCreate }: 
           />
           <span className="pb-2 text-text-muted">×</span>
           <NumberField
-            label="height"
+            label={t("new.canvas.height")}
             min={1}
             max={PASTED_SVG_MAX_SIDE}
             value={h}
@@ -182,7 +184,7 @@ export function PasteSvgPanel({ onBack, closable, initialText = "", onCreate }: 
           setTransparent(isTransparent(c));
           if (!isTransparent(c)) setBgColor(c);
         }}
-        label="Background"
+        label={t("new.canvas.background")}
         opacity
       />
 
@@ -199,16 +201,16 @@ export function PasteSvgPanel({ onBack, closable, initialText = "", onCreate }: 
               backgroundSize: "6px 6px",
             }}
           />
-          Transparent background
+          {t("new.canvas.transparent")}
         </label>
         <Switch id={switchId} checked={transparent} onCheckedChange={setTransparent} />
       </div>
 
       <PanelActionBar
-        reason={!ok ? "Paste SVG code first." : !sizeOk ? `Width and height go from 1 to ${PASTED_SVG_MAX_SIDE}.` : undefined}
+        reason={!ok ? t("upload.svg.reason.noCode") : !sizeOk ? t("upload.svg.reason.size", { max: PASTED_SVG_MAX_SIDE }) : undefined}
       >
         <PanelAction onClick={create} disabled={!ok || !sizeOk || busy}>
-          Create Canvas
+          {t("new.canvas.create")}
         </PanelAction>
       </PanelActionBar>
     </>

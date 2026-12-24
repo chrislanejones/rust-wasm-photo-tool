@@ -28,6 +28,7 @@ import {
 import { useInstalledPlugins, usePluginOn, usePluginsAllowed } from "@/hooks/usePlugins";
 import { MB } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+import { errorText } from "@/lib/fileText";
 
 /** 4 MB, decimal like the message that names it (#204). */
 const MAX_FILE_BYTES = 4 * MB;
@@ -49,7 +50,7 @@ function PluginRow({ plugin, allowed }: { plugin: InstalledPlugin; allowed: bool
       await removePlugin(plugin.id);
       toast.success(t("account.plugins.row.removed", { name: plugin.name }));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("account.plugins.row.removeFailed"));
+      toast.error(err instanceof Error ? errorText(err) : t("account.plugins.row.removeFailed"));
     } finally {
       setRemoving(false);
     }
@@ -151,7 +152,7 @@ function AddPlugin() {
       if (file.size > MAX_FILE_BYTES) throw new Error(t("account.plugins.add.tooLarge"));
       report(await addPlugin(await file.text(), null));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("account.plugins.add.failed"));
+      toast.error(err instanceof Error ? errorText(err) : t("account.plugins.add.failed"));
     } finally {
       setBusy(null);
     }
@@ -165,7 +166,7 @@ function AddPlugin() {
       report(await addPluginFromUrl(input));
       setUrl("");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("account.plugins.add.failed"));
+      toast.error(err instanceof Error ? errorText(err) : t("account.plugins.add.failed"));
     } finally {
       setBusy(null);
     }

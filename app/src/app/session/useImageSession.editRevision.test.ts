@@ -217,9 +217,9 @@ describe("the autosave decides unsaved by the edit revision", () => {
 
 describe("a save says whether it holds a person's edit (the install note, ADR-123)", () => {
   async function savesAfter(change: (h: Awaited<ReturnType<typeof openB>>) => void) {
+    const h = await openB(); // leaving A may save A's own edit: listen after it
     const edited = vi.fn();
     const off = onEditSaved(edited);
-    const h = await openB();
     act(() => { change(h); });
     await advance(10_000);
     off();
@@ -235,6 +235,26 @@ describe("a save says whether it holds a person's edit (the install note, ADR-12
   });
   it("opening a layered file is saved, and does not", async () => {
     expect(await savesAfter(() => useGalleryStore.getState().markOpenedUnsaved())).toEqual({ saves: 1, edited: 0 });
+  });
+  it("nor does one opened after a layer change on another photo", async () => {
+    useGalleryStore.getState().bumpLayerRevision(); // session-wide: it stays up when that photo goes
+    expect(await savesAfter(() => useGalleryStore.getState().markOpenedUnsaved())).toEqual({ saves: 1, edited: 0 });
+  });
+  it.each([
+    ["an edit", (h: Awaited<ReturnType<typeof openB>>) => h.step(1)],
+    ["a layer change", () => useGalleryStore.getState().bumpLayerRevision()],
+  ])("%s after the opened file was saved is saved again, and does", async (_name, change) => {
+    const h = await openB();
+    const edited = vi.fn();
+    const off = onEditSaved(edited);
+    act(() => { useGalleryStore.getState().markOpenedUnsaved(); });
+    await advance(10_000);
+    expect([h.save.mock.calls.length, edited.mock.calls.length]).toEqual([1, 0]);
+    act(() => { change(h); });
+    await advance(10_000);
+    off();
+    h.unmount();
+    expect([h.save.mock.calls.length, edited.mock.calls.length]).toEqual([2, 1]);
   });
   it("a change after opening one does", async () => {
     expect(await savesAfter(() => {

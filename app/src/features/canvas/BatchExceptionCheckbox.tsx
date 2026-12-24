@@ -5,6 +5,7 @@
 // grid tile gets one from GridThumbnails.
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useToolStore } from "@/stores/useToolStore";
+import { useT } from "@/lib/i18n";
 
 export function BatchExceptionCheckbox({
   photoId: forPhoto,
@@ -15,6 +16,7 @@ export function BatchExceptionCheckbox({
   /** The photo's name, so each tile's checkbox has its own accessible name. */
   name?: string;
 } = {}) {
+  const t = useT();
   const on = useToolStore((s) => s.activeTool === "emoji");
   const activeId = useGalleryStore((s) => s.activePhotoId);
   const photoId = forPhoto ?? activeId;
@@ -43,10 +45,10 @@ export function BatchExceptionCheckbox({
             return next;
           });
         }}
-        aria-label={name ? `Exception: ${name}` : undefined}
+        aria-label={name ? t("canvas.batch.exception.photo", { name }) : undefined}
         className="h-4 w-4 cursor-pointer accent-theme-primary"
       />
-      Exception
+      {t("canvas.batch.exception")}
     </label>
   );
 }

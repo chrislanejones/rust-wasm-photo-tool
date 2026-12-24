@@ -9,6 +9,8 @@
 import type { MutableRefObject } from "react";
 import type { ImageHorseTool } from "stamp_tool";
 import { toast } from "sonner";
+import { FileError, fileMessage } from "@/lib/fileMessage";
+import { errorText } from "@/lib/fileText";
 import { t } from "@/lib/i18n";
 import { captureLayeredDocument } from "@/lib/layered/bridge";
 import { baseFileName } from "@/lib/openraster/download";
@@ -23,7 +25,7 @@ interface DownloadPsdOptions {
 
 async function downloadPsd({ stampToolRef, imageName }: DownloadPsdOptions): Promise<{ drewAnnotations: boolean }> {
   const tool = stampToolRef.current;
-  if (!tool) throw new Error("Open or create an image first.");
+  if (!tool) throw new FileError(fileMessage("files.save.noImage"));
   const { doc, drewAnnotations } = await captureLayeredDocument(tool);
   // In the PSD worker when there is one (Night 2). The planes are transferred
   // there: `doc` is not used after this line.
@@ -51,6 +53,6 @@ export async function downloadPsdWithToast(opts: DownloadPsdOptions): Promise<vo
     });
   } catch (err) {
     console.error("Export .psd failed:", err);
-    toast.error(err instanceof Error ? err.message : t("toast.layered.exportFailed", { ext: PSD_EXTENSION }));
+    toast.error(err instanceof Error ? errorText(err) : t("toast.layered.exportFailed", { ext: PSD_EXTENSION }));
   }
 }
