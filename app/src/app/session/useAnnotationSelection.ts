@@ -27,6 +27,7 @@ import {
 } from "@/lib/annotationSelection";
 import { inModal } from "@/lib/inModal";
 import { ownsEscape, ownsListKey } from "@/lib/ownsKeys";
+import { useVoiceStore } from "@/features/voice";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { useToolStore } from "@/stores/useToolStore";
 
@@ -229,7 +230,9 @@ export function useAnnotationSelection({ toolRef, flushToCanvas, syncState, acti
       else if (!has || mod || e.altKey) handled = false;
       else if (e.key === "Escape") {
         // The Review chooser's Escape cancels the chooser, not the selection.
-        if (ownsEscape(e.target)) handled = false;
+        // So does the voice bubble's: "Delete everything?" is usually asked
+        // with something picked, and Escape is its no.
+        if (ownsEscape(e.target) || useVoiceStore.getState().bubble.kind !== "hidden") handled = false;
         else a.setPicked(NONE);
       }
       else if (e.key === "Delete" || e.key === "Backspace") void a.remove();

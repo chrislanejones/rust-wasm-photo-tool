@@ -12,7 +12,7 @@ const PHOTO = join(__dirname, "fixtures", "sky-building.png");
 
 interface EngineShape {
   id: number; kind: number; x0: number; y0: number; x1: number; y1: number;
-  r: number; g: number; b: number; fill_r: number; fill_g: number; fill_b: number;
+  r: number; g: number; b: number; fill_r: number; fill_g: number; fill_b: number; stroke_width: number; rotation: number;
 }
 interface EngineText { id: number; text: string; x: number; y: number; tile_w: number; font_size: number; r: number; g: number; b: number }
 
@@ -26,7 +26,12 @@ async function open(page: Page) {
       onstart: (() => void) | null = null;
       start() {
         this.onstart?.();
-        const words = (window as unknown as { __say: string }).__say;
+        // Said once: the session that listens for a "yes" hears nothing, and
+        // doesn't take the same words again for a no.
+        const w = window as unknown as { __say?: string };
+        const words = w.__say;
+        w.__say = undefined;
+        if (words === undefined) return;
         setTimeout(() => {
           this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: words }], { isFinal: true })] });
           this.onend?.();
@@ -79,21 +84,21 @@ test("draw a circle, then recolor, resize, place and delete it, each one undo st
   const drawn = (await shapes(page))[0]!;
   expect(midX(drawn)).toBeLessThan(photoW / 2);
   expect(midY(drawn)).toBeLessThan(photoH / 2);
-  expect(await undoCount(page)).toBe(start + 1);
+  await expect.poll(() => undoCount(page)).toBe(start + 1);
 
   // "It" is what was just drawn.
   await speak(page, "make it blue", /blue/i);
   await expect.poll(async () => (await shapes(page))[0]!.fill_b).toBeGreaterThan(drawn.fill_b);
-  expect(await undoCount(page)).toBe(start + 2);
+  await expect.poll(() => undoCount(page)).toBe(start + 2);
 
   await speak(page, "make it bigger", /bigger/i);
   await expect.poll(async () => width((await shapes(page))[0]!)).toBeGreaterThan(width(drawn));
-  expect(await undoCount(page)).toBe(start + 3);
+  await expect.poll(() => undoCount(page)).toBe(start + 3);
 
   await speak(page, "put it in the bottom right", /bottom right/i);
   await expect.poll(async () => midX((await shapes(page))[0]!)).toBeGreaterThan(photoW / 2);
   expect(midY((await shapes(page))[0]!)).toBeGreaterThan(photoH / 2);
-  expect(await undoCount(page)).toBe(start + 4);
+  await expect.poll(() => undoCount(page)).toBe(start + 4);
   await page.screenshot({ path: info.outputPath("drawn.png") });
 
   await speak(page, "delete the circle", /delete/i);
@@ -129,6 +134,103 @@ test("write words, then edit them; two circles is a question, not a guess", asyn
   const steps = await undoCount(page);
   await speak(page, "delete the circle", /more than one circle/i);
   expect(await shapes(page)).toHaveLength(3);
-  expect(await undoCount(page)).toBe(steps);
+  await expect.poll(() => undoCount(page)).toBe(steps);
   await page.screenshot({ path: info.outputPath("written.png") });
+});
+
+const layers = (page: Page) =>
+  page.evaluate(async () => JSON.parse(await window.__annotationTool.get_layers())) as Promise<
+    { id: number; visible: boolean; opacity: number; active: boolean; kind: string }[]
+  >;
+/** The active layer's mean red, green and blue. */
+const mean = (page: Page) =>
+  page.evaluate(async () => {
+    const px = await window.__annotationTool.active_layer_rgba();
+    const sum = [0, 0, 0];
+    let n = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (!px[i + 3]) continue;
+      n++;
+      for (let c = 0; c < 3; c++) sum[c] += px[i + c]!;
+    }
+    return sum.map((v) => v / n) as [number, number, number];
+  });
+
+test("Day 4: adjust the photo, one undo step each, with the Adjustments panel open or not", async ({ page }) => {
+  await open(page);
+  const start = await undoCount(page);
+  const total = (m: number[]) => m[0]! + m[1]! + m[2]!;
+  const plain = await mean(page);
+
+  await speak(page, "make it brighter", /brightness up/i);
+  await expect.poll(async () => total(await mean(page))).toBeGreaterThan(total(plain) + 5);
+  await expect.poll(() => undoCount(page)).toBe(start + 1);
+  const once = await mean(page);
+
+  // The open panel keeps its own copy of the photo: a second "brighter" must
+  // build on the first, not on that copy.
+  await speak(page, "adjustments", /adjustments/i);
+  await expect(page.getByRole("slider", { name: "Brightness" })).toBeVisible();
+  await speak(page, "make it brighter", /brightness up/i);
+  await expect.poll(async () => total(await mean(page))).toBeGreaterThan(total(once) + 5);
+  await expect.poll(() => undoCount(page)).toBe(start + 2);
+
+  await speak(page, "make it black and white", /black and white/i);
+  await expect.poll(async () => { const [r, g, b] = await mean(page); return Math.max(r, g, b) - Math.min(r, g, b); }).toBeLessThan(1);
+  await speak(page, "vivid look", /vivid look/i);
+  await expect.poll(() => undoCount(page)).toBe(start + 4);
+
+  for (let left = 3; left >= 0; left--) {
+    await expect(bubble(page)).toBeHidden({ timeout: 5000 });
+    await page.locator("body").press("Control+z");
+    await expect.poll(() => undoCount(page)).toBe(start + left);
+  }
+  expect((await mean(page)).map(Math.round)).toEqual(plain.map(Math.round));
+});
+
+test("Day 4: several in one breath, outlines, order, turning and everything at once", async ({ page }, info) => {
+  await open(page);
+  await speak(page, "draw a circle and make it blue and give it a red outline", /outline/i);
+  await expect.poll(async () => (await shapes(page))[0]?.stroke_width ?? 0).toBeGreaterThan(0);
+  const [circle] = await shapes(page);
+  expect(circle!.fill_b).toBeGreaterThan(circle!.fill_r);
+  expect(circle!.r).toBeGreaterThan(circle!.b);
+
+  await speak(page, "draw a big square and tilt it 30 degrees and send it to the back", /send it to the back/i);
+  await expect.poll(async () => (await shapes(page)).map((s) => s.kind)).toEqual([0, 1]);
+  expect((await shapes(page))[0]!.rotation).toBeCloseTo(30);
+  await page.screenshot({ path: info.outputPath("chained.png") });
+
+  const steps = await undoCount(page);
+  await speak(page, "make everything green", /everything green/i);
+  await expect.poll(async () => (await shapes(page)).every((s) => s.fill_g > s.fill_r && s.fill_g > s.fill_b)).toBe(true);
+  await expect.poll(() => undoCount(page)).toBe(steps + 1);
+
+  // A sweep asks; Esc is a no, Enter a yes.
+  await speak(page, "delete everything", /say yes/i);
+  await page.keyboard.press("Escape");
+  await expect(bubble(page)).toBeHidden();
+  expect(await shapes(page)).toHaveLength(2);
+  await speak(page, "delete everything", /say yes/i);
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await shapes(page)).length).toBe(0);
+  await expect.poll(() => undoCount(page)).toBe(steps + 2);
+});
+
+test("Day 4: layers by voice", async ({ page }) => {
+  await open(page);
+  const before = await layers(page);
+  await speak(page, "add a layer", /add a layer/i);
+  await expect.poll(async () => (await layers(page)).length).toBe(before.length + 1);
+  await speak(page, "set the layer opacity to fifty percent", /opacity 50/i);
+  await expect.poll(async () => (await layers(page)).find((l) => l.active)!.opacity).toBeCloseTo(0.5);
+  await speak(page, "hide this layer", /hide layer/i);
+  await expect.poll(async () => (await layers(page)).find((l) => l.active)!.visible).toBe(false);
+  await speak(page, "select the layer below", /layer below/i);
+  await expect.poll(async () => (await layers(page)).find((l) => l.active)!.id).toBe(before.find((l) => l.active)!.id);
+  await speak(page, "select the layer above and show it", /didn't match/i);
+  await speak(page, "select the layer above and delete this layer", /say yes/i);
+  expect(await layers(page)).toHaveLength(before.length + 1);
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await layers(page)).length).toBe(before.length);
 });

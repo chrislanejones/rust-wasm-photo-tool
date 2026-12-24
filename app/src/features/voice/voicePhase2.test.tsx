@@ -24,7 +24,7 @@ import type { RecognitionLike, RecognitionResultEvent } from "./speech";
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { info: vi.fn(), error: vi.fn(), success: vi.fn() }) }));
 
 // One destructive command in the real registry, as voiceConfirm.test.tsx does.
-const deleteLayer = vi.fn();
+const revertPhoto = vi.fn();
 vi.mock("@/features/commandPalette", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/features/commandPalette")>();
   return {
@@ -32,12 +32,12 @@ vi.mock("@/features/commandPalette", async (importOriginal) => {
     buildPaletteCommands: (ctx: Parameters<typeof real.buildPaletteCommands>[0]) => [
       ...real.buildPaletteCommands(ctx),
       {
-        id: "test.delete-layer",
-        label: "Delete Layer",
+        id: "test.revert-photo",
+        label: "Revert Photo",
         group: "actions" as const,
         keywords: ["remove layer"],
         destructive: true,
-        run: () => deleteLayer(),
+        run: () => revertPhoto(),
       },
     ],
   };
@@ -116,7 +116,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   created.length = 0;
   resetVoiceSessionMemory();
-  for (const f of [zoomIn, zoomReset, rotateCw, deleteLayer]) f.mockReset();
+  for (const f of [zoomIn, zoomReset, rotateCw, revertPhoto]) f.mockReset();
   setPaletteActions({ undo: vi.fn(), redo: vi.fn(), zoomIn, zoomOut: vi.fn(), zoomReset, rotateCw });
   useVoiceStore.setState({ status: "idle", bubble: { kind: "hidden" }, helpOpen: false });
   useToolStore.setState({ activeTool: "brush", brushMode: "paint", toolSettings: { ...defaultToolSettings } });
@@ -146,15 +146,15 @@ describe("2a. again", () => {
 
   it("never repeats a destructive command, even one that was confirmed", () => {
     mount();
-    say("delete layer");
+    say("revert photo");
     expect(bubble()).toContain("Say yes");
     act(() => {
       fireEvent.keyDown(window, { key: "Enter" });
     });
-    expect(deleteLayer).toHaveBeenCalledOnce();
+    expect(revertPhoto).toHaveBeenCalledOnce();
     say("again");
-    expect(deleteLayer).toHaveBeenCalledOnce();
-    expect(bubble()).toContain("Won't repeat Delete Layer");
+    expect(revertPhoto).toHaveBeenCalledOnce();
+    expect(bubble()).toContain("Won't repeat Revert Photo");
   });
 
   it("repeats a number command too", () => {

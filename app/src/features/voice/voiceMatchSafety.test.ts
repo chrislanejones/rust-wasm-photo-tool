@@ -87,14 +87,14 @@ describe("phrases that must run nothing", () => {
     "zoom up 50",
     "size down 5",
     // Day 2: "make the brush bigger" now has a bounded step (Ctrl+]), and
-    // voiceDay2.test.ts covers it. "make it black and white" still has no
-    // one-step action (deferred, docs/19 Day 2).
-    "make it black and white",
-    // "make it bigger" is a canvas edit since Day 3: with nothing selected it
-    // says so and changes nothing (voiceCanvasRun.test.tsx).
-    "make everything bigger",
-    // Two commands in one breath: no implicit chains.
+    // voiceDay2.test.ts covers it. "make it bigger" and "make it black and
+    // white" are canvas edits since Days 3 and 4 (voiceCanvas.test.ts,
+    // voicePhoto.test.ts).
+    // Two commands in one breath: only canvas edits chain (Day 4), and only
+    // when every part is one.
     "undo and zoom in",
+    "draw a circle and undo",
+    "make it brighter and export it",
     // A command name buried in a sentence is not that command.
     "i want to zoom in later maybe",
   ])("%j runs nothing", (text) => {

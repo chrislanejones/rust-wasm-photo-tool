@@ -125,12 +125,51 @@ describe("canvas edits by voice", () => {
     useGalleryStore.setState({ documentPhotoId: "p0" });
     await say("draw a circle");
     useGalleryStore.setState({ documentPhotoId: "p1" });
-    act(() => useToolStore.setState({ activeTool: "emoji" }) as unknown as void);
+    act(() => {
+      useToolStore.setState({ activeTool: "emoji" });
+    });
     await say("draw a circle");
     expect(bubble()).toContain("Batch");
-    act(() => useToolStore.setState({ activeTool: "brush", maskEditing: true }) as unknown as void);
+    act(() => {
+      useToolStore.setState({ activeTool: "brush", maskEditing: true });
+    });
     await say("draw a circle");
     expect(bubble()).toContain("layer mask");
     expect(canvas).not.toHaveBeenCalled();
+  });
+
+  it("several in one breath run in order, and stop at the first that can't", async () => {
+    await say("draw a circle and make it red and bigger");
+    expect(canvas.mock.calls.map(([c]) => c.do)).toEqual(["draw", "recolor", "scale"]);
+    canvas.mockReset().mockResolvedValueOnce(null).mockResolvedValueOnce("Nothing is selected");
+    await say("draw a circle and make it red and bigger");
+    expect(canvas).toHaveBeenCalledTimes(2);
+    expect(bubble()).toContain("Did 1 of 3");
+  });
+
+  it("opening another photo between two parts stops the rest", async () => {
+    canvas.mockImplementationOnce(async () => {
+      useGalleryStore.setState({ activePhotoId: "p2", documentPhotoId: "p2" });
+      return null;
+    });
+    await say("make it brighter and more contrast");
+    expect(canvas).toHaveBeenCalledTimes(1);
+    expect(bubble()).toContain("the photo changed");
+  });
+
+  it.each(["delete everything", "delete this layer", "draw a circle and delete all the shapes"])("%j asks first", async (words) => {
+    await say(words);
+    expect(canvas).not.toHaveBeenCalled();
+    expect(bubble()).toContain("Say yes");
+    act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", cancelable: true })));
+    await silence();
+    expect(canvas).toHaveBeenCalled();
+  });
+
+  it('"again" never repeats a delete', async () => {
+    await say("delete it");
+    await say("again");
+    expect(canvas).toHaveBeenCalledTimes(1);
+    expect(bubble()).toContain("Won't repeat");
   });
 });

@@ -1,6 +1,7 @@
 // What "it" and "the circle" mean, and where a new shape goes (docs/19 Day 3).
 import { describe, expect, it } from "vitest";
 import { drawBox, type CanvasCommand } from "@/lib/canvasCommands";
+import { adjustValues } from "./photoCommands";
 import { resolveTarget } from "./useCanvasCommands";
 
 const g = {
@@ -24,6 +25,12 @@ describe("resolveTarget", () => {
   });
   it("none of them: says so", () => {
     expect(resolveTarget(named("arrow", "arrow"), g, { shapes: [1], texts: [] })).toBe("There's no arrow on this layer");
+  });
+  it("all of them, or all of a kind", () => {
+    expect(resolveTarget({ of: "all", word: "everything" }, g, none)).toEqual({ shapes: [1, 2, 3], texts: [1] });
+    expect(resolveTarget({ of: "all", word: "square", names: ["rect"] }, g, none)).toEqual({ shapes: [2, 3], texts: [] });
+    expect(resolveTarget({ of: "all", word: "text", only: "text" }, g, none)).toEqual({ shapes: [], texts: [1] });
+    expect(resolveTarget({ of: "all", word: "arrow", names: ["arrow"] }, g, none)).toBe("There's no arrow on this layer");
   });
   it("shape 1 and text 1 are different things", () => {
     expect(resolveTarget({ of: "text" }, g, { shapes: [1], texts: [] })).toEqual({ shapes: [], texts: [1] });
@@ -52,5 +59,13 @@ describe("drawBox", () => {
     const up = drawBox(cmd({ direction: "up" }), "arrow", photo);
     expect(up.y1).toBeLessThan(up.y0);
     expect(up.x1).toBe(up.x0);
+  });
+});
+
+describe("adjustValues", () => {
+  it("moves one slider from where it means “as it is”, inside its ends", () => {
+    expect(adjustValues({ contrast: 20 })).toEqual([0, 120, 100, 0, 0, 0, 0]);
+    expect(adjustValues({ saturation: -100 })).toEqual([0, 100, 0, 0, 0, 0, 0]);
+    expect(adjustValues({ brightness: 500 })).toEqual([100, 100, 100, 0, 0, 0, 0]);
   });
 });

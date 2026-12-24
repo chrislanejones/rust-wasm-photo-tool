@@ -15,6 +15,7 @@ import { VOICE_ACTION_LABEL, VOICE_HELP_GROUPS, VOICE_PHRASES, type VoiceAction 
 import { NUMBER_PATTERNS } from "./voiceNumbers";
 import { COLOR_EXAMPLE } from "./voiceColors";
 import { CANVAS_PATTERNS } from "./voiceCanvas";
+import { LAYER_PATTERNS, PHOTO_PATTERNS } from "./voicePhoto";
 import { useToolStore } from "@/stores/useToolStore";
 import { setVoiceHelpOpen, useVoiceStore, type VoiceHeard } from "./voiceStore";
 import { focusVoiceButton } from "./MicButton";
@@ -169,6 +170,12 @@ export function VoiceHelpSheet() {
           <Diagnostics />
           <Section title="Draw and edit">
             <Rows rows={CANVAS_PATTERNS} />
+          </Section>
+          <Section title="The whole photo">
+            <Rows rows={PHOTO_PATTERNS} />
+          </Section>
+          <Section title="Layers">
+            <Rows rows={LAYER_PATTERNS} />
           </Section>
           {groups.map((g) => (
             <Section key={g.id} title={g.id === onNow ? `${g.title} (on now)` : g.title}>

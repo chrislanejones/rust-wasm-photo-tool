@@ -19,7 +19,7 @@ import type { ImageHorseTool } from "stamp_tool";
 import { setCanvasCommands } from "@/features/commandPalette/paletteActions";
 import { isPhotoSwitching } from "@/hooks/usePhotoSwitching";
 import { commitAnnotationEdits } from "@/lib/annotationEdits";
-import { expand, NONE, pickedBounds, pickedCount, type Picked } from "@/lib/annotationSelection";
+import { expand, NONE, pickedBounds, pickedCount, rotates, type Picked } from "@/lib/annotationSelection";
 import {
   cellCenter,
   directionDelta,
@@ -43,11 +43,15 @@ import {
   SHAPE_NAME_KIND,
   type ShapeMeta,
 } from "@/lib/drawEditState";
+import { rotateSegment } from "@/lib/shapeRotation";
+import { zTargetIndex, type ZMove } from "@/lib/shapeZOrder";
 import { measureTextAwaited } from "@/lib/engine/textMetricsCache";
 import type { AnnotationLook } from "@/lib/textLook";
+import { runPhotoCommand } from "./photoCommands";
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { useToolStore } from "@/stores/useToolStore";
 
+const LINE_KIND = 2;
 const ARROW_KIND = 4;
 /** Freehand lines and pen paths: points, not a box, so the shape update call
  *  can't resize or recolor them. */
@@ -101,8 +105,16 @@ export function resolveTarget(target: CanvasTarget, g: Geometry, current: Picked
   };
   if (target.of === "any") return pickedCount(live) ? live : "Nothing is selected — draw something, or click a shape first";
   if (target.of === "text" && live.texts.length) return { shapes: [], texts: live.texts };
-  const kinds = target.of === "named" ? new Set(target.names.map(kindOf)) : null;
+  const names = target.of === "named" || target.of === "all" ? target.names : undefined;
+  const kinds = names ? new Set(names.map(kindOf)) : null;
   const fits = (s: ShapeMeta) => !kinds || kinds.has(s.kind);
+  if (target.of === "all") {
+    const all: Picked = {
+      shapes: target.only === "text" ? [] : g.shapes.filter(fits).map((s) => s.id),
+      texts: kinds || target.only === "shape" ? [] : g.texts.map((t) => t.id),
+    };
+    return pickedCount(all) ? all : `There's no ${target.word === "everything" ? "shape or text" : target.word} on this layer`;
+  }
   const pool: Picked =
     target.of === "text"
       ? { shapes: [], texts: g.texts.map((t) => t.id) }
@@ -114,55 +126,102 @@ export function resolveTarget(target: CanvasTarget, g: Geometry, current: Picked
   return pickedCount(pool) === 0 ? `There's no ${word} on this layer` : `There's more than one ${word} — click the one you mean first`;
 }
 
-type ShapeChange = { color?: string; by?: number };
+interface Change {
+  color?: string;
+  /** The color goes inside, even where there is no fill yet. */
+  fill?: boolean;
+  by?: number;
+  /** Degrees clockwise. */
+  turn?: number;
+  outline?: { color?: string; by?: number; off?: boolean };
+  unfill?: boolean;
+  /** An outline wide enough to see on this photo, IMAGE px. */
+  thin: number;
+}
 
-/** Rewrite one shape with a new color or size, everything else its own. */
-async function updateShape(tool: ImageHorseTool, sh: ShapeMeta, change: ShapeChange): Promise<boolean> {
+/** Rewrite one shape with a new color, size, turn or edge, the rest its own. */
+async function updateShape(tool: ImageHorseTool, sh: ShapeMeta, change: Change): Promise<boolean> {
   const es = editStateFromShape(sh);
   const st = es.style!;
-  let { strokeColor, fillMode, fillColor } = st;
+  let { strokeColor, strokeWidth, fillMode, fillColor } = st;
   if (change.color) {
     // The color you see: a filled shape's fill, otherwise the stroke.
-    if (FILL_FIRST_KINDS.has(sh.kind) && fillMode !== "none") [fillMode, fillColor] = ["solid", change.color];
+    if (FILL_FIRST_KINDS.has(sh.kind) && (change.fill || fillMode !== "none")) [fillMode, fillColor] = ["solid", change.color];
     else strokeColor = change.color;
+  }
+  if (change.unfill) {
+    // An edge has to be left to see: its own, or the fill's color.
+    if (strokeWidth <= 0 || isTransparent(strokeColor)) [strokeColor, strokeWidth] = [fillColor, change.thin];
+    fillMode = "none";
+  }
+  const o = change.outline;
+  if (o?.off) strokeWidth = 0;
+  else if (o) {
+    if (o.color) strokeColor = o.color;
+    if (o.by && strokeWidth > 0) strokeWidth = Math.max(1, Math.round(o.by > 1 ? Math.max(strokeWidth + 1, strokeWidth * o.by) : strokeWidth * o.by));
+    else strokeWidth = Math.max(strokeWidth, change.thin);
   }
   const by = change.by ?? 1;
   const [cx, cy] = [(sh.x0 + sh.x1) / 2, (sh.y0 + sh.y1) / 2];
   const at = (v: number, c: number) => c + (v - c) * by;
   const { starPoints, cornerRadii } = pendingStarAndCorners(es, useToolStore.getState().toolSettings, sh.kind, st.shape);
+  let [a, b] = [{ x: at(sh.x0, cx), y: at(sh.y0, cy) }, { x: at(sh.x1, cx), y: at(sh.y1, cy) }];
+  let rotation = es.rotation ?? 0;
+  if (change.turn) {
+    // A line's turn is in its two ends (lib/shapeRotation), and so is an arrow's.
+    if (isSegment(sh)) ({ start: a, end: b } = rotateSegment(a, b, change.turn));
+    else rotation = (((rotation + change.turn) % 360) + 360) % 360;
+  }
   return await tool.update_shape_annotation(
     sh.id, sh.kind,
-    at(sh.x0, cx), at(sh.y0, cy), at(sh.x1, cx), at(sh.y1, cy),
-    strokeColor, st.strokeWidth, sh.arrow_style,
+    a.x, a.y, b.x, b.y,
+    strokeColor, strokeWidth, sh.arrow_style,
     FILLABLE_KINDS.has(sh.kind) ? FILL_MODE_KIND[fillMode] : 0,
     fillColor, st.fillColor2, st.gradientAngle, st.fillBlock,
-    st.sloppiness, starPoints, es.rotation ?? 0, cornerRadii,
+    st.sloppiness, starPoints, rotation, cornerRadii,
   );
 }
 
-async function updateText(tool: ImageHorseTool, t: TextMeta, change: ShapeChange): Promise<boolean> {
+async function updateText(tool: ImageHorseTool, t: TextMeta, change: Change): Promise<boolean> {
   const by = change.by ?? 1;
   const [r, g, b] = change.color ? rgb(change.color) : [t.r ?? 0, t.g ?? 0, t.b ?? 0];
   return await tool.update_text_annotation(
     t.id, t.text, Math.max(MIN_SIDE, t.font_size * by), r, g, b, t.bold,
     // Grown or shrunk about its middle, as a shape is.
     Math.round(t.x - (t.tile_w * (by - 1)) / 2), Math.round(t.y - (t.tile_h * (by - 1)) / 2),
-    t.rotation_deg, t.background_kind ?? 0, t.bg_r ?? 0, t.bg_g ?? 0, t.bg_b ?? 0, t.bg_a ?? 0,
+    (((t.rotation_deg + (change.turn ?? 0)) % 360) + 360) % 360, t.background_kind ?? 0, t.bg_r ?? 0, t.bg_g ?? 0, t.bg_b ?? 0, t.bg_a ?? 0,
     t.bg_padding ?? 0, t.bg_corner_radius ?? 0, t.bg_tail ?? 0,
   );
 }
 
+const isSegment = (s: ShapeMeta) => s.kind === LINE_KIND || s.kind === ARROW_KIND;
+
+/** Why this change can't be made to these shapes, or null. */
+function refusal(shapes: ShapeMeta[], texts: readonly unknown[], change: Change): string | null {
+  const edge = change.outline || change.unfill;
+  if (edge && !shapes.length && texts.length) return "Text has no outline — only shapes do";
+  if (change.turn && shapes.some((s) => !rotates(s.kind) && !isSegment(s))) return "That one can't be turned";
+  if ((change.unfill || change.outline?.off) && shapes.some(isSegment)) return "A line is all edge — delete it instead";
+  if (change.outline?.off && shapes.some((s) => s.fill_kind === 0)) return "There'd be nothing left to see — fill it with a color first";
+  if (change.outline?.by && shapes.some((s) => s.stroke_width <= 0)) return "It has no outline yet — say “add an outline”";
+  return null;
+}
+
 /** Change every picked annotation, as ONE undo step. */
-async function updateAll(tool: ImageHorseTool, p: Picked, g: Geometry, change: ShapeChange): Promise<CanvasCommandOutcome> {
+async function updateAll(tool: ImageHorseTool, p: Picked, g: Geometry, asked: Omit<Change, "thin">): Promise<CanvasCommandOutcome> {
+  const change: Change = { ...asked, thin: thinLine(await photoRect(tool)) };
   const shapes = g.shapes.filter((s) => p.shapes.includes(s.id));
   if (shapes.some((s) => PATH_KINDS.has(s.kind))) return "A drawn line can't be changed by voice yet — only moved, copied or deleted";
   if (change.by && change.by < 1) {
     const tooSmall = shapes.some((s) => Math.max(Math.abs(s.x1 - s.x0), Math.abs(s.y1 - s.y0)) * change.by! < MIN_SIDE);
     if (tooSmall) return "That's as small as it goes";
   }
+  const texts = g.texts.filter((t) => p.texts.includes(t.id));
+  const why = refusal(shapes, texts, change);
+  if (why) return why;
   const calls = [
     ...shapes.map((s) => () => updateShape(tool, s, change)),
-    ...g.texts.filter((t) => p.texts.includes(t.id)).map((t) => () => updateText(tool, t, change)),
+    ...(change.outline || change.unfill ? [] : texts).map((t) => () => updateText(tool, t, change)),
   ];
   let any = false;
   for (const call of calls) {
@@ -174,6 +233,31 @@ async function updateAll(tool: ImageHorseTool, p: Picked, g: Geometry, change: S
   return any ? null : "Nothing changed";
 }
 
+/** Stack the shapes higher or lower, keeping their order among themselves, as
+ *  one undo step. */
+async function reorder(tool: ImageHorseTool, p: Picked, g: Geometry, to: ZMove): Promise<CanvasCommandOutcome> {
+  if (!p.shapes.length) return "Text is always on top of the shapes";
+  const ids = g.shapes.map((s) => s.id);
+  // The one that moves first must not be in the next one's way.
+  const mine = ids.filter((id) => p.shapes.includes(id));
+  if (to === "forward" || to === "back") mine.reverse();
+  let any = false;
+  for (const id of mine) {
+    const at = zTargetIndex(ids, id, to);
+    // Its neighbor is one of these too, already as far as it goes.
+    if (at === null || ((to === "forward" || to === "backward") && mine.includes(ids[at]!) && !any)) continue;
+    if (any) tool.continue_step();
+    if (!(await tool.move_shape_annotation(id, at))) continue;
+    any = true;
+    ids.splice(ids.indexOf(id), 1);
+    ids.splice(at, 0, id);
+  }
+  return any ? null : to === "front" || to === "forward" ? "It's already at the front" : "It's already at the back";
+}
+
+/** A line wide enough to see on this photo, IMAGE px. */
+const thinLine = (photo: Rect) => Math.max(2, Math.round(Math.min(photo.width, photo.height) * 0.006));
+
 async function draw(tool: ImageHorseTool, cmd: Extract<CanvasCommand, { do: "draw" }>): Promise<Picked | null> {
   const s = useToolStore.getState().toolSettings;
   const name: DrawName = cmd.shape ?? s.shape ?? "rect";
@@ -183,7 +267,7 @@ async function draw(tool: ImageHorseTool, cmd: Extract<CanvasCommand, { do: "dra
   const box = drawBox(cmd, name, photo, shapes);
 
   let { strokeColor, strokeWidth, fillMode, fillColor } = panelShapeStyle(s, kind);
-  const thin = Math.max(2, Math.round(Math.min(photo.width, photo.height) * 0.006));
+  const thin = thinLine(photo);
   if (FILL_FIRST_KINDS.has(kind)) {
     if (cmd.outline) {
       strokeColor = cmd.color ?? (strokeWidth > 0 ? strokeColor : fillColor);
@@ -239,6 +323,12 @@ async function write(tool: ImageHorseTool, text: string): Promise<Picked | null>
 async function runCanvasCommand(tool: ImageHorseTool, cmd: CanvasCommand, current: Picked): Promise<Picked | string> {
   if (cmd.do === "draw") return (await draw(tool, cmd)) ?? "Couldn't draw on this layer";
   if (cmd.do === "write") return (await write(tool, cmd.text)) ?? "Couldn't write on this layer";
+  if (cmd.do === "adjust" || cmd.do === "auto" || cmd.do === "preset" || cmd.do === "layer") {
+    const why = await runPhotoCommand(tool, cmd);
+    // A pick is a pick on ONE layer; the photo's colors leave it alone.
+    return why ?? (cmd.do === "layer" ? NONE : current);
+  }
+  if (cmd.do === "deselect") return pickedCount(current) ? NONE : "Nothing is selected";
 
   const g = await readGeometry(tool);
   const found = resolveTarget(cmd.target, g, current);
@@ -248,8 +338,19 @@ async function runCanvasCommand(tool: ImageHorseTool, cmd: CanvasCommand, curren
   const [sIds, tIds] = [Uint32Array.from(p.shapes), Uint32Array.from(p.texts)];
   switch (cmd.do) {
     case "recolor":
+      return (await updateAll(tool, found, g, { color: cmd.color, fill: cmd.fill })) ?? found;
     case "scale":
-      return (await updateAll(tool, found, g, cmd.do === "scale" ? { by: cmd.by } : { color: cmd.color })) ?? found;
+      return (await updateAll(tool, found, g, { by: cmd.by })) ?? found;
+    case "turn":
+      return (await updateAll(tool, found, g, { turn: cmd.degrees })) ?? found;
+    case "outline":
+      return (await updateAll(tool, found, g, { outline: { color: cmd.color, by: cmd.by, off: cmd.off } })) ?? found;
+    case "unfill":
+      return (await updateAll(tool, found, g, { unfill: true })) ?? found;
+    case "order":
+      return (await reorder(tool, found, g, cmd.to)) ?? found;
+    case "select":
+      return p;
     case "move": {
       const photo = await photoRect(tool);
       const [dx, dy] = directionDelta(cmd.direction, cmd.px ?? Math.round(Math.min(photo.width, photo.height) / 10));

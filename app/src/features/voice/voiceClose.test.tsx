@@ -19,7 +19,7 @@ import type { RecognitionLike, RecognitionResultEvent } from "./speech";
 
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { info: vi.fn(), error: vi.fn(), success: vi.fn() }) }));
 
-const deleteLayer = vi.fn();
+const revertPhoto = vi.fn();
 vi.mock("@/features/commandPalette", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/features/commandPalette")>();
   return {
@@ -27,12 +27,12 @@ vi.mock("@/features/commandPalette", async (importOriginal) => {
     buildPaletteCommands: (ctx: Parameters<typeof real.buildPaletteCommands>[0]) => [
       ...real.buildPaletteCommands(ctx),
       {
-        id: "test.delete-layer",
-        label: "Delete Layer",
+        id: "test.revert-photo",
+        label: "Revert Photo",
         group: "actions" as const,
         keywords: [],
         destructive: true,
-        run: () => deleteLayer(),
+        run: () => revertPhoto(),
       },
     ],
   };
@@ -98,7 +98,7 @@ function mount() {
 /** Nothing ran, the tool is closed, the mic is off, focus is on Voice. */
 function expectClosed() {
   expect(zoomIn).not.toHaveBeenCalled();
-  expect(deleteLayer).not.toHaveBeenCalled();
+  expect(revertPhoto).not.toHaveBeenCalled();
   expect(bubble()).toBeNull();
   expect(useVoiceStore.getState().status).toBe("idle");
   expect(voiceButton().getAttribute("aria-pressed")).not.toBe("true");
@@ -107,7 +107,7 @@ function expectClosed() {
 
 beforeEach(() => {
   created.length = 0;
-  deleteLayer.mockReset();
+  revertPhoto.mockReset();
   zoomIn.mockReset();
   setPaletteActions({ undo: vi.fn(), redo: vi.fn(), zoomIn, zoomOut: vi.fn() });
   useVoiceStore.setState({ enabled: true, status: "idle", bubble: { kind: "hidden" }, helpOpen: false });
@@ -151,8 +151,8 @@ describe.each(closers)("%s closes the voice tool", (_name, close) => {
   it("waiting on a destructive confirm: it is a no, and Enter afterwards runs nothing", () => {
     mount();
     act(() => toggleVoice());
-    last().say("delete layer");
-    expect(bubble()?.textContent).toContain("Delete Layer?");
+    last().say("revert photo");
+    expect(bubble()?.textContent).toContain("Revert Photo?");
     close();
     act(() => void fireEvent.keyDown(window, { key: "Enter" }));
     expectClosed();
@@ -232,7 +232,7 @@ describe("the ✕ and its Esc keycap", () => {
     if (state === "done") last().say("zoom in");
     if (state === "nomatch") last().say("make it pop");
     if (state === "error") last().fail("audio-capture");
-    if (state === "confirm") last().say("delete layer");
+    if (state === "confirm") last().say("revert photo");
     expect(useVoiceStore.getState().bubble.kind).toBe(state);
     expect(closeButton()).toBeTruthy();
     expect(screen.getByTestId("voice-esc-cap")).toBeTruthy();
@@ -278,8 +278,8 @@ describe("Enter on a Review control while a destructive confirm waits", () => {
   it("is that control's press: the command does not run, and the confirm still waits", () => {
     mount();
     act(() => toggleVoice());
-    last().say("delete layer");
-    expect(bubble()?.textContent).toContain("Delete Layer?");
+    last().say("revert photo");
+    expect(bubble()?.textContent).toContain("Revert Photo?");
     const panel = document.createElement("aside");
     panel.setAttribute(OWNS_ENTER_ATTR, "");
     const add = panel.appendChild(document.createElement("button"));
@@ -288,11 +288,11 @@ describe("Enter on a Review control while a destructive confirm waits", () => {
     add.addEventListener("keydown", (e) => heard(e.defaultPrevented));
     act(() => void fireEvent.keyDown(add, { key: "Enter" }));
     expect(heard).toHaveBeenCalledWith(false);
-    expect(bubble()?.textContent).toContain("Delete Layer?");
+    expect(bubble()?.textContent).toContain("Revert Photo?");
     panel.remove();
     // Anywhere else it is still the yes.
     const taken = !fireEvent.keyDown(document.body, { key: "Enter" });
     expect(taken).toBe(true);
-    expect(bubble()?.textContent ?? "").not.toContain("Delete Layer?");
+    expect(bubble()?.textContent ?? "").not.toContain("Revert Photo?");
   });
 });

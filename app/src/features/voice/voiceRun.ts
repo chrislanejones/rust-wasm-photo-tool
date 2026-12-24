@@ -23,35 +23,61 @@ import { navigateTo } from "@/features/routing";
 import { PAINT_LIMITS } from "@/features/tools/settings/paintLimits";
 import { isPhotoSwitching } from "@/hooks/usePhotoSwitching";
 import { withAlpha } from "@/lib/colors";
+import type { CanvasCommand } from "@/lib/canvasCommands";
 import type { ToolSettings } from "@/lib/types";
+import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useTextBoxStore } from "@/stores/useTextBoxStore";
 import { useToolStore } from "@/stores/useToolStore";
 import { useViewStore, ZOOM_MAX_PERCENT, ZOOM_MIN_PERCENT } from "@/stores/useViewStore";
 import type { VoiceAction } from "./matchVoiceCommand";
-import type { VoiceCanvasMatch } from "./voiceCanvas";
+import { canvasSteps, type VoiceCanvasMatch } from "./voiceCanvas";
 import type { VoiceColorMatch } from "./voiceColors";
 import type { VoiceNumberMatch, VoiceToolTarget } from "./voiceNumbers";
 
 /** What running a match came to: the label the bubble shows, or why not. */
 export type RunResult = { label: string } | { error: string };
 
-/** A canvas edit: opens the tool its result belongs to, so a click on the new
- *  shape or text edits it, then waits for the engine's answer. */
+/** The Create tool a canvas edit's result belongs to, so a click on the new
+ *  shape or text edits it. Null: stay where you are. */
+function toolFor(command: CanvasCommand): { on: "shapes" | "text"; sub: string } | null {
+  if (command.do === "draw") return { on: "shapes", sub: "shapes" };
+  if (command.do === "write") return { on: "text", sub: "text" };
+  if (command.do === "select") return { on: "shapes", sub: "select-objects" };
+  return null;
+}
+
+/** A canvas edit, or several said in one breath, waiting for the engine's
+ *  answer to each. The first that can't be done stops the rest, and the
+ *  bubble says what was done before it. */
 export async function runCanvas(m: VoiceCanvasMatch, ctx: RunContext): Promise<RunResult> {
+  const steps = canvasSteps(m);
+  const photo = useGalleryStore.getState().activePhotoId;
+  let done = 0;
+  for (const step of steps) {
+    // Another photo was opened between two steps: the rest was about the old one.
+    if (useGalleryStore.getState().activePhotoId !== photo) return { error: `Stopped after ${done} of ${steps.length} — the photo changed` };
+    const why = await runStep(step, ctx);
+    if (why !== null) return { error: done ? `Did ${done} of ${steps.length}. Then: ${why}` : why };
+    done++;
+  }
+  return { label: m.label };
+}
+
+/** Null: done. */
+async function runStep({ command, label }: VoiceCanvasMatch, ctx: RunContext): Promise<string | null> {
   const run = usePaletteActionsStore.getState().canvas;
   const { activeTool, maskEditing } = useToolStore.getState();
   // Batch ("emoji") edits every photo at once and shows no single canvas.
-  if (activeTool === "emoji") return { error: "Voice draws on one photo — leave Batch first" };
-  if (maskEditing) return { error: "Finish painting the layer mask first" };
-  if (!run || !photoReady(ctx)) return { error: `${m.label} isn't available right now` };
-  const tool = m.command.do === "draw" ? "shapes" : m.command.do === "write" ? "text" : null;
-  if (tool && activeTool !== tool) navigateTo({ kind: "tool", group: "create", subTool: tool });
+  if (activeTool === "emoji") return "Voice edits one photo — leave Batch first";
+  if (maskEditing) return "Finish painting the layer mask first";
+  if (!run || !photoReady(ctx)) return `${label} isn't available right now`;
+  const tool = toolFor(command);
+  if (tool && activeTool !== tool.on) navigateTo({ kind: "tool", group: "create", subTool: tool.sub });
   try {
-    const why = await run(m.command);
-    return why === null ? { label: m.label } : { error: why };
+    return await run(command);
   } catch (e) {
     console.warn("[voice] canvas command failed", e);
-    return { error: `${m.label} didn't work — try again` };
+    return `${label} didn't work — try again`;
   }
 }
 

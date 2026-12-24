@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildPaletteCommands } from "@/features/commandPalette";
 import { PALETTE } from "@/lib/colors";
 import { matchVoiceCommand, resolveVoicePhrase } from "./matchVoiceCommand";
-import { CANVAS_PATTERNS } from "./voiceCanvas";
+import { CANVAS_PATTERNS, canvasSteps } from "./voiceCanvas";
 
 const palette = buildPaletteCommands({
   photoCount: 3,
@@ -79,20 +79,89 @@ describe("edit what is there", () => {
   });
 });
 
+const circle = { of: "named", word: "circle", names: ["circle"] };
+const circles = { ...circle, of: "all" };
+
+describe("Day 4: turn, stack, outline, fill, select, and every one of them", () => {
+  it.each([
+    ["rotate the circle 45 degrees", { do: "turn", target: circle, degrees: 45 }],
+    ["tilt it fifteen degrees to the left", { do: "turn", target: it_, degrees: -15 }],
+    ["turn the text upside down", { do: "turn", target: { of: "text" }, degrees: 180 }],
+    ["bring it to the front", { do: "order", target: it_, to: "front" }],
+    ["send the circle backward", { do: "order", target: circle, to: "backward" }],
+    ["give it a blue outline", { do: "outline", target: it_, color: PALETTE.blue }],
+    ["add an outline to the circle", { do: "outline", target: circle }],
+    ["remove the outline", { do: "outline", target: it_, off: true }],
+    ["make the circle thicker", { do: "outline", target: circle, by: 1.5 }],
+    ["fill it with green", { do: "recolor", target: it_, color: PALETTE.green, fill: true }],
+    ["make it hollow", { do: "unfill", target: it_ }],
+    ["select the circle", { do: "select", target: circle }],
+    ["deselect", { do: "deselect" }],
+    ["make all the circles red", { do: "recolor", target: circles, color: PALETTE.red }],
+    ["delete all the text", { do: "delete", target: { of: "all", word: "text", only: "text" } }],
+    ["delete everything", { do: "delete", target: { of: "all", word: "everything" } }],
+  ])("%j", (text, want) => {
+    expect(said(text)).toEqual(want);
+  });
+
+  it('"select the rectangle" is still the Select tool', () => {
+    expect(matchVoiceCommand("select the rectangle", palette)).toMatchObject({ kind: "palette", id: "sub.select.rectangle" });
+  });
+
+  it('"rotate it left" still turns the photo', () => {
+    expect(matchVoiceCommand("rotate it left", palette)?.kind).toBe("number");
+  });
+});
+
+describe("Day 4: several in one breath, when every part is an edit", () => {
+  const steps = (text: string) => {
+    const m = matchVoiceCommand(text, palette);
+    return m?.kind === "canvas" ? canvasSteps(m).map((s) => s.command) : m;
+  };
+  const drawn = (shape: string, over = {}) => ({ do: "draw", shape, size: "medium", ...over });
+  it.each([
+    ["draw a circle and make it red", [drawn("circle"), { do: "recolor", target: it_, color: PALETTE.red }]],
+    ["draw a circle and a square", [drawn("circle"), drawn("rect")]],
+    ["make it red and bigger", [{ do: "recolor", target: it_, color: PALETTE.red }, { do: "scale", target: it_, by: 1.25 }]],
+    ["move it left and up", [{ do: "move", target: it_, direction: "left" }, { do: "move", target: it_, direction: "up" }]],
+    ["draw a star, then write hello and goodbye", [drawn("star"), { do: "write", text: "hello and goodbye" }]],
+    ["make it black and white", [{ do: "adjust", what: "saturation", by: -100 }]],
+    ["draw an arrow pointing up then make it blue and then duplicate it", [
+      drawn("arrow", { direction: "up" }), { do: "recolor", target: it_, color: PALETTE.blue }, { do: "duplicate", target: it_ },
+    ]],
+  ])("%j", (text, want) => {
+    expect(steps(text)).toEqual(want);
+  });
+
+  it("words to write are never cut at an “and”", () => {
+    expect(steps("write salt and pepper")).toEqual([{ do: "write", text: "salt and pepper" }]);
+    expect(steps("write hello and make it red")).toEqual([{ do: "write", text: "hello and make it red" }]);
+  });
+
+  it("more than five parts is no command", () => {
+    expect(steps(Array(6).fill("move it left").join(" and "))).toBeNull();
+  });
+});
+
 describe("never a guess: an unknown word is no match", () => {
   it.each([
     "draw",
     "draw a sparkly circle",
     "draw a horse",
     "draw a light blue circle",
-    "draw a circle and a square",
+    "draw a circle and a horse",
+    "draw a circle and undo",
+    "undo and draw a circle",
     "draw a circle pointing left",
     "make it sky",
-    "make it black and white",
     "move it banana pixels left",
     "move it",
     "delete",
-    "delete everything",
+    "rotate the circle",
+    "tilt it banana degrees",
+    "outline",
+    "select the horse",
+    "bring it",
     "write",
     "add text to the photo",
   ])("%j", (text) => {
@@ -119,12 +188,19 @@ describe("labels and help", () => {
     "move the star right 20 pixels",
     "put the double arrow in the top",
     "write hi there",
+    "tilt the circle 30 degrees to the left",
+    "bring the star forward",
+    "give the circle an outline",
+    "make all the boxes much thinner",
+    "fill every triangle with red",
+    "remove the outline from the circle",
+    "draw a circle and make it red and write hi there",
   ];
   it.each(phrases)("%j matches, and its label reads back as itself", (say) => {
     const m = matchVoiceCommand(say, palette);
     expect(m?.kind).toBe("canvas");
     const back = matchVoiceCommand(m!.label, palette);
     expect(back?.label).toBe(m!.label);
-    expect(back?.kind === "canvas" && back.command).toEqual(m!.kind === "canvas" && m!.command);
+    expect(back?.kind === "canvas" && canvasSteps(back).map((s) => s.command)).toEqual(m!.kind === "canvas" && canvasSteps(m!).map((s) => s.command));
   });
 });

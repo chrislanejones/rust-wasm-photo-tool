@@ -22,9 +22,10 @@
 | Zoom | "zoom to N" for 10–1000 % (the engine's limits), "zoom to 100" is Alt+0 | Batch (its view keeps its own zoom: "isn't available right now") |
 | Opacity | Brush, Pen, Text (the text color's alpha, the box being typed too), and the Eraser (Day 2) | Shapes, layers |
 | Brush and Eraser (Day 2) | size, opacity, hardness for each, "make the brush bigger" (Ctrl+]'s step), "brush color blue"; a command naming one tool never sets the other's field | "fit image", adjustments, layers, Resize & Compress drafts, export format (see Day 2 › Deferred) |
-| Drawing and editing (Day 3) | draw a shape or arrow, write text, then recolor, resize, move, place, copy or delete it: see [Day 3](#day-3-claudeamazing-noether-laehem-12-24-2026-voice-edits-the-picture) | adjustments, layers, crop, export settings (the plan there) |
+| Drawing and editing (Day 3) | draw a shape or arrow, write text, then recolor, resize, move, place, copy or delete it: see [Day 3](#day-3-claudeamazing-noether-laehem-12-24-2026-voice-edits-the-picture) | crop, resize, export settings (the plan there) |
+| Photo, layers, "and" (Day 4) | adjust the photo, apply a preset, work the layers, join edits with "and" | — |
 | Flip (Day 2) | "flip horizontally", "flip vertically": Alt+F / Alt+V's road, once | — |
-| Destructive commands | ask first; Esc / ✕ is a no; "again" never repeats one | no palette command is marked destructive today, so this path is proven only with a test's mocked "Delete Layer" |
+| Destructive commands | ask first, "delete this layer" and "delete everything" among them; Esc / ✕ is a no; "again" never repeats one | no palette command is marked destructive today; that half is proven with a test's mocked "Revert Photo" |
 | On this device | opt-in: Settings › Security › "This device only" | `available()` crashed headless Chromium 159's tab: it is asked **only** on that click. Real Chrome / Edge untested |
 | History | the help sheet lists the last 10 things heard and what came of each, with Copy; memory only | — |
 
@@ -207,7 +208,7 @@ One phrase runs at most once: `delivered` in `speech.ts` and the session id in
 | "rotate the picture left" | Rotate left | nothing |
 | "show me my layers" | Edit › Layers | nothing |
 | "make the brush bigger" | suggestions only. **Deferred**: no bounded brush step exists to reach | suggestions |
-| "make it black and white" | suggestions (Presets first among them). **Deferred**: "black and white" opens Presets, which applies nothing; a real one-step grayscale is Day 2 | suggestions |
+| "make it black and white" | the photo loses its color, one undo step (since Day 4) | suggestions |
 | "make that bigger", "zoom" | suggestions, nothing runs | same |
 | "don't undo", "not zoom in" | "Heard “don't” or “not” — nothing ran" | nothing (by luck) |
 | "undo" / "redo" as two guesses | both offered, neither runs | Undo ran |
@@ -277,7 +278,7 @@ is missing from it or an example doesn't match.
 
 | Rule | Where |
 |---|---|
-| No substring, no fuzzy run, no chains | unchanged; "flip horizontally and undo", "brush size up 5", "brush color light blue" match nothing |
+| No substring, no fuzzy run, no chains (canvas edits chain since Day 4) | unchanged; "flip horizontally and undo", "brush size up 5", "brush color light blue" match nothing |
 | Negations refused whole | "don't flip horizontally", "do not make the brush bigger" |
 | Vague words run nothing | "make that bigger", "make it bigger", "make it better", "flip" alone (opens Edit › Transform, as "mirror" still does — never a flip) |
 | Disagreeing guesses are offered | "eraser size thirty" / "…thirteen" → both chips, neither runs |
@@ -292,8 +293,8 @@ is missing from it or an example doesn't match.
 |---|---|---|
 | "fit image" / "fit to screen" | no fit-to-view action exists to reach (Alt+0 is 100 %, pan home) | add a fit action to the view store, then one phrase |
 | "rotate left" as **one** undo step | the Transform panel's own −90° is three quarter turns, three undo steps ("undo steps back one quarter-turn at a time"); voice uses the same road. Joining them (`continue_step`) is an undo change (L3) | owner's call: one engine step for −90° in the panel and voice together |
-| brightness / contrast / saturation, "black and white" | the Adjustments sliders are panel-local drafts with no shared action; "black and white" still opens Presets (navigation) | a published draft action from the Adjustments panel |
-| layers by name (select / hide / add) | no action resolves a layer by name; duplicates and locks need a picker | a layer-by-name lookup in the layers store with a "which one?" chip |
+| **Built on [Day 4](#the-plan).** brightness / contrast / saturation, "black and white" | the Adjustments sliders are panel-local drafts with no shared action; "black and white" still opens Presets (navigation) | a published draft action from the Adjustments panel |
+| **Partly built on [Day 4](#the-plan)** (the layer that is on, above, below, top, bottom). layers by name (select / hide / add) | no action resolves a layer by name; duplicates and locks need a picker | a layer-by-name lookup in the layers store with a "which one?" chip |
 | Resize & Compress drafts, "quality 80", "export as WebP" | no safe shared draft action; dimensions past 1000 also need a wider number grammar | publish the panel's draft setters; then extend `wordsToNumber` for that command only |
 | Favorites, custom aliases, recent command ids (IndexedDB) | not needed for reliability; alias validation is its own risk | see "Local preferences" below |
 
@@ -355,11 +356,12 @@ fixed rules in the tab, no AI, every word known or nothing runs.
 | **3a. Draw** | "draw a shape", "draw a big red star in the top left", "draw an arrow pointing right", "draw a circle outline" | built |
 | **3b. Write** | "write hello world", "add a caption that says my first photo" | built |
 | **3c. Edit what is there** | "make it blue / bigger / half the size", "move it left", "move it up 50 pixels", "put it in the bottom right", "center it", "duplicate it", "delete the arrow" | built |
-| 3d. Adjust | "brighter", "more contrast", "black and white" | next: the Adjustments sliders are drafts private to their panel, so the panel has to publish them first |
-| 3e. Layers | "add a layer", "hide this layer", "delete this layer" | next: the actions exist (`useLayers`), voice needs them on the same bridge |
-| 3f. Crop, resize, export settings | "crop to a square", "resize to 1920 wide", "export as WebP" | after 3d: each needs its panel's draft published, and numbers past 1000 |
-| 3g. More for shapes | "rotate it 45 degrees", "bring it to the front", "give it a blue outline", "select the circle", "connect the circle to the square" | after 3c has been used for real |
-| 3h. Two commands in one breath | "draw a circle and make it red" | owner's call: Day 1 and 2 refuse chains on purpose |
+| **3d. Adjust** | "make it brighter", "more contrast", "increase brightness by 20", "sharpen the photo", "black and white", "fix the photo", "vivid look" | built (Day 4) |
+| **3e. Layers** | "add a layer", "hide this layer", "layer opacity 50 percent", "select the layer below", "merge down", "delete this layer" | built (Day 4) |
+| **3f. More for shapes** | "tilt it 15 degrees", "bring it to the front", "give it a blue outline", "make it thicker", "fill it with green", "make it hollow", "select the circle", "make all the circles red" | built (Day 4) |
+| **3g. Several in one breath** | "draw a circle and make it red", "draw a circle and a square", "make it red and bigger" | built (Day 4) |
+| 3h. Crop, resize, export settings | "crop to a square", "resize to 1920 wide", "export as WebP" | next: each panel has to publish its draft, and numbers have to go past 1000 |
+| 3i. Smaller | "connect the circle to the square", "write hello in red at the top", "fit to screen" | after this has been used for real |
 
 #### How it runs
 
@@ -386,18 +388,46 @@ fixed rules in the tab, no AI, every word known or nothing runs.
 because no road existed. They now resize the selected object; with nothing
 selected they say so.
 
-Deleting by voice does not ask first: it is one normal undo step, which is
+Deleting one thing by voice does not ask first: it is one normal undo step, which is
 ADR-115's line for what counts as destructive.
 
-**For Chris:** ADR-115 §4 says voice runs "only the palette". Drawing and
-editing go past that, still with fixed rules and no guess. If you keep Day 3,
-that sentence needs an amendment.
+### Day 4 (`claude/amazing-noether-laehem`, 12-24-2026): the photo, layers, and "and"
+
+| Piece | Where |
+|---|---|
+| Photo and layer phrases | `features/voice/voicePhoto.ts` |
+| Running them | `app/session/photoCommands.ts` |
+| The presets' numbers, shared with the Presets panel | `lib/colorPresets.ts` |
+
+- **A word is a step, a number is exact.** "Brighter" is 15 on the Brightness
+  slider, "a little" half that, "a lot" twice; "brightness up 20" is 20. It
+  always starts from what is on screen, so saying it twice does it twice, with
+  the Adjustments panel open or closed. Each is one undo step.
+- **"And" joins canvas edits only.** Every part has to be a canvas edit by
+  itself, or none of it runs: "undo and zoom in" and "draw a circle and undo"
+  still match nothing. Five parts at most. Each part is its own undo step; one
+  that can't be done stops the rest, and the bubble says how many ran. Words
+  after "write" are never cut at an "and".
+- **Sweeps ask first.** "Delete everything", "delete all the …" and "delete
+  this layer" wait for a yes. "Again" never repeats a delete. Esc answers the
+  bubble before it lets go of the selection.
+- Hiding a layer and its opacity make no undo step, as in the Review panel.
+- "Rotate it left" still turns the photo; "tilt it" and "rotate the circle"
+  turn a shape. "Select the rectangle" and "select the ellipse" are still the
+  Select tools.
+- The words sent to the recognizer are now ordered: before, a hundred
+  "take me to …" variants filled its 200 and no tool name fit.
+
+**For Chris:** two rules moved. ADR-115 §4 says voice runs "only the palette";
+drawing and editing go past that, still with fixed rules and no guess. And
+Days 1 and 2 refused every "and"; canvas edits now chain. If you keep them,
+the ADR needs an amendment.
 
 Tests: `voiceCanvas.test.ts` (grammar, and that every label reads back as the
-same command), `voiceCanvasRun.test.tsx`, `useCanvasCommands.test.ts`, and
+same command), `voicePhoto.test.ts`, `voiceCanvasRun.test.tsx`, `useCanvasCommands.test.ts`, and
 `e2e/voice-canvas.spec.ts` on the real engine. The recognizer is a stub there,
 so a real microphone is still a hand check: draw, write, "make it bigger",
-"move it left", undo.
+"make the photo brighter", "draw a circle and make it red", undo.
 
 ## Check it by hand in real Chrome (10 minutes)
 
@@ -425,9 +455,8 @@ the help sheet after each odd result; paste it into the report.
 | 14 | Block the mic (lock icon), press Voice; then allow it again | "Microphone blocked … or type it" with a field; after allowing, Voice listens again |
 | 15 | Count, over the phrases above: right / attempted, no match, wrong action, ran twice, didn't start | Day 1 target: no wrong and no doubled action. 95 % right is the Day 2 target, not claimed |
 
-The plan's "say delete layer, it asks first" can't be checked by hand: no
-palette command is destructive today, so "delete layer" is a miss. The
-ask-first path is covered by tests with a mocked command.
+Since Day 4 "say delete layer, it asks first" can be checked by hand: add a
+layer, say "delete this layer", then try Esc, "no" and "yes".
 
 ### Day 2: the 20-phrase pass (about 15 minutes)
 

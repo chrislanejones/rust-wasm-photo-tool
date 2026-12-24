@@ -6,6 +6,7 @@
 // (app/session/useCanvasCommands.ts) runs it on the engine. Everything here is
 // pure: the command's shape, where a new thing goes, and how big it is.
 import type { PlacementCell } from "@/components/PlacementGrid";
+import type { ZMove } from "@/lib/shapeZOrder";
 import type { ShapeName } from "@/lib/types";
 
 /** What a phrase can draw: a shape, or an arrow (its own engine kind). */
@@ -15,8 +16,32 @@ export type Direction = "left" | "right" | "up" | "down";
 export type DrawSize = "small" | "medium" | "large";
 
 /** Which annotation an edit means. `any`: "it", the selected one. `shape` and
- *  `text`: the same, but only that kind. A `names` list: "the circle". */
-export type CanvasTarget = { of: "any" | "shape" | "text" } | { of: "named"; word: string; names: readonly DrawName[] };
+ *  `text`: the same, but only that kind. A `names` list: "the circle". `all`:
+ *  every one on the layer ("everything"), or every one of a kind ("all the
+ *  circles": `names`, or `only` for "all shapes" and "all text"). */
+export type CanvasTarget =
+  | { of: "any" | "shape" | "text" }
+  | { of: "named"; word: string; names: readonly DrawName[] }
+  | { of: "all"; word: string; names?: readonly DrawName[]; only?: "shape" | "text" };
+
+/** The Adjustments panel's sliders. */
+export type AdjustName = "brightness" | "contrast" | "saturation" | "shadows" | "highlights" | "sharpen" | "blur";
+
+/** What a phrase can do to the layer that is on. */
+export type LayerAct =
+  | "add" | "duplicate" | "delete" | "merge" | "hide" | "show" | "show-all"
+  | "up" | "down" | "opacity"
+  | "pick-above" | "pick-below" | "pick-top" | "pick-bottom";
+
+/** Edits to the photo or its layers, not to a shape or text on it
+ *  (app/session/photoCommands.ts). */
+export type PhotoCommand =
+  /** `by`: how far from "as it is", in the panel's own units. */
+  | { do: "adjust"; what: AdjustName; by: number }
+  | { do: "auto" }
+  | { do: "preset"; name: string }
+  /** `value`: opacity, 0–100. */
+  | { do: "layer"; act: LayerAct; value?: number };
 
 export type CanvasCommand =
   | {
@@ -32,13 +57,32 @@ export type CanvasCommand =
       direction?: Direction;
     }
   | { do: "write"; text: string }
-  | { do: "recolor"; target: CanvasTarget; color: string }
+  /** `fill`: "fill it with red", so the inside even when it has none. */
+  | { do: "recolor"; target: CanvasTarget; color: string; fill?: boolean }
   | { do: "scale"; target: CanvasTarget; by: number }
   /** `px` absent: a tenth of the photo's shorter side. */
   | { do: "move"; target: CanvasTarget; direction: Direction; px?: number }
   | { do: "place"; target: CanvasTarget; cell: PlacementCell }
   | { do: "delete"; target: CanvasTarget }
-  | { do: "duplicate"; target: CanvasTarget };
+  | { do: "duplicate"; target: CanvasTarget }
+  /** Degrees clockwise. */
+  | { do: "turn"; target: CanvasTarget; degrees: number }
+  | { do: "order"; target: CanvasTarget; to: ZMove }
+  /** The line around a shape: its color, its width times `by`, or gone. */
+  | { do: "outline"; target: CanvasTarget; color?: string; by?: number; off?: boolean }
+  /** No fill, only the edge. */
+  | { do: "unfill"; target: CanvasTarget }
+  | { do: "select"; target: CanvasTarget }
+  | { do: "deselect" }
+  | PhotoCommand;
+
+/** Asked about before it runs: it takes away more than the one thing the eye
+ *  is on. Undo brings it back either way. */
+export const asksFirst = (c: CanvasCommand): boolean =>
+  (c.do === "delete" && c.target.of === "all") || (c.do === "layer" && c.act === "delete");
+
+/** "Again" never repeats one of these. */
+export const deletes = (c: CanvasCommand): boolean => c.do === "delete" || (c.do === "layer" && c.act === "delete");
 
 /** Null: done. A string: why nothing changed, for the bubble. */
 export type CanvasCommandOutcome = string | null;

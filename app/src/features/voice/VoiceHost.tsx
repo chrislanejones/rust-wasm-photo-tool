@@ -44,6 +44,8 @@ import {
   type VoiceMatch,
 } from "./matchVoiceCommand";
 import { recordVoiceEvent } from "./voiceDiagnostics";
+import { asksFirst, deletes } from "@/lib/canvasCommands";
+import { canvasSteps } from "./voiceCanvas";
 import { isVoiceEditAction, runCanvas, runColor, runEditAction, runNumber, type RunResult, type VoiceEditAction } from "./voiceRun";
 import { VoiceHelpSheet } from "./VoiceHelpSheet";
 import { focusVoiceButton } from "./MicButton";
@@ -465,7 +467,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       recordVoiceEvent(liveSession, `resolve-${r.kind}`, r.kind === "match" ? r.match.label : undefined);
       // A number on words the recognizer never confirmed ("opacity fifty"
       // with "…five" still coming) is offered, not run: Enter or the chip.
-      const unsure = r.kind === "match" && unconfirmed && !typed && (r.match.kind === "number" || r.match.kind === "color");
+      const unsure = r.kind === "match" && unconfirmed && !typed && (r.match.kind === "number" || r.match.kind === "color" || (r.match.kind === "canvas" && /\d/.test(r.match.label)));
       if (r.kind !== "match" || unsure) {
         // Shown, never run (docs/19 1e) — in the field, to fix and send.
         const [result, note, suggestions] =
@@ -484,7 +486,10 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         return;
       }
       const m = r.match;
-      if (m.kind === "palette" && !m.disabled && palette.find((c) => c.id === m.id)?.destructive) {
+      const asks = m.kind === "canvas"
+        ? canvasSteps(m).some((s) => asksFirst(s.command))
+        : m.kind === "palette" && !m.disabled && palette.find((c) => c.id === m.id)?.destructive;
+      if (asks) {
         askFirst(m, heard, typed);
         return;
       }
@@ -492,7 +497,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         repeatLast(heard);
         return;
       }
-      showResult(m, heard, run(m));
+      showResult(m, heard, run(m), m.kind === "canvas" && canvasSteps(m).some((s) => deletes(s.command)));
     },
     [askFirst, hideLater, repeatLast, run, showResult],
   );

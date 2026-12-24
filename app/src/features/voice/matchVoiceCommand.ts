@@ -323,7 +323,7 @@ const matchKey = (m: VoiceMatch) =>
         : m.kind === "canvas"
           ? // Guesses that differ only in the words to write are one command:
             // the best guess is written, and it can be fixed or undone.
-            m.command.do === "write"
+            m.command.do === "write" && !m.then
             ? "w"
             : `v:${m.label}`
           : `n:${m.command}:${m.tool ?? ""}:${m.value}`;
@@ -432,11 +432,17 @@ export function suggestVoiceCommands(
  */
 export function voiceVocabulary(palette: readonly VoicePaletteEntry[] = [], max = 200): string[] {
   const MISHEARD = new Set(["undue", "undo it", "read oh", "redo it", "re do", "zoom inn", "room in", "room out"]);
-  const out = new Set<string>(CANVAS_VOCABULARY);
-  for (const phrases of Object.values(VOICE_PHRASES)) for (const p of phrases) if (!MISHEARD.has(p)) out.add(p);
+  // In order of what is lost if it is cut at `max`: one phrase per command,
+  // drawing and editing, every tool's name, and only then the synonyms.
+  const out = new Set<string>(Object.values(VOICE_PHRASES).map((phrases) => phrases[0]!));
+  for (const p of CANVAS_VOCABULARY) out.add(p);
   for (const c of palette) {
     const name = normalizeTranscript((c.label.split("›").pop() ?? c.label).replace(/…/g, ""));
     if (name) out.add(name);
+  }
+  for (const phrases of Object.values(VOICE_PHRASES)) {
+    // "take me to gallery" adds nothing to "gallery".
+    for (const p of phrases) if (!MISHEARD.has(p) && !phrases.includes(stripLead(p) ?? "")) out.add(p);
   }
   return [...out].slice(0, max);
 }

@@ -37,14 +37,14 @@ vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { info: vi.fn(), error:
 
 // One destructive command in the registry, as voiceConfirm.test.tsx does:
 // none is real today (ADR-115's audit), so the ask-first path needs one.
-const deleteLayer = vi.fn();
+const revertPhoto = vi.fn();
 vi.mock("@/features/commandPalette", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/features/commandPalette")>();
   return {
     ...real,
     buildPaletteCommands: (ctx: Parameters<typeof real.buildPaletteCommands>[0]) => [
       ...real.buildPaletteCommands(ctx),
-      { id: "test.delete-layer", label: "Delete Layer", group: "actions" as const, keywords: [], destructive: true, run: () => deleteLayer() },
+      { id: "test.revert-photo", label: "Revert Photo", group: "actions" as const, keywords: [], destructive: true, run: () => revertPhoto() },
     ],
   };
 });
@@ -57,7 +57,7 @@ const palette = buildPaletteCommands({
   prefs: { rulers: false, grid: false, theme: "system", set: () => {} },
   actions: { undo: () => {}, redo: () => {} },
   promptRoute: () => {},
-}).filter((c) => c.id !== "test.delete-layer");
+}).filter((c) => c.id !== "test.revert-photo");
 
 const key = (m: VoiceMatch | null) =>
   !m
@@ -161,7 +161,6 @@ describe("phrases that must run nothing", () => {
     "fit image",
     "brightness 10",
     "saturation minus 20",
-    "add layer",
     "export as webp",
     "set width to 1920 pixels",
     "quality 80",
@@ -280,7 +279,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   created.length = 0;
   resetVoiceSessionMemory();
-  for (const f of [flipH, flipV, rotateCw, adjustBrushSize, deleteLayer]) f.mockClear();
+  for (const f of [flipH, flipV, rotateCw, adjustBrushSize, revertPhoto]) f.mockClear();
   setPaletteActions({ undo: vi.fn(), redo: vi.fn(), flipH, flipV, rotateCw, adjustBrushSize });
   useVoiceStore.setState({ status: "idle", bubble: { kind: "hidden" }, helpOpen: false });
   useToolStore.setState({ toolSettings: { ...defaultToolSettings }, maskEditing: false });
@@ -452,18 +451,18 @@ describe("flips: Alt+F / Alt+V's road, once", () => {
 describe("a pending confirm belongs to its photo", () => {
   it("opening another photo before the answer is a no", () => {
     mount();
-    say("delete layer");
+    say("revert photo");
     expect(bubble()).toContain("Say yes");
     // A block, not an arrow's value: the persisted store's setState returns a
     // promise, which would make this an un-awaited async act.
     act(() => {
       useGalleryStore.setState({ activePhotoId: "p2" });
     });
-    expect(useVoiceStore.getState().bubble).toEqual({ kind: "cancelled", label: "Delete Layer" });
+    expect(useVoiceStore.getState().bubble).toEqual({ kind: "cancelled", label: "Revert Photo" });
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
     });
-    expect(deleteLayer).not.toHaveBeenCalled();
+    expect(revertPhoto).not.toHaveBeenCalled();
   });
 });
 
