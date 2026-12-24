@@ -42,6 +42,8 @@ mod layer;
 mod levels;
 mod livewire;
 #[cfg(feature = "tiles")]
+mod log_history;
+#[cfg(feature = "tiles")]
 mod look;
 mod paint;
 mod presets;
@@ -866,6 +868,27 @@ impl ImageHorseTool {
             visible: l.visible,
             opacity: l.opacity,
         })
+    }
+
+    /// A snapshot of `layers` in place of the live stack, everything else as
+    /// it is now, no selection (a state the op log replayed).
+    #[cfg(feature = "tiles")]
+    fn make_snapshot_of(&self, layers: Vec<Layer>, active: usize, w: u32, h: u32) -> Snapshot {
+        Snapshot {
+            node: 0,
+            png: Default::default(),
+            prints: Default::default(),
+            label: String::new(),
+            layers,
+            active,
+            width: w,
+            height: h,
+            selection: None,
+            selection_only: false,
+            export_quality: self.export_quality,
+            oplog_cursor: None,
+            packed: None,
+        }
     }
 
     /// Build a history snapshot of the entire current layer stack.
@@ -1860,6 +1883,12 @@ impl ImageHorseTool {
         let Some(target) = self.oplog_step_target(false) else {
             return false;
         };
+        // Undo went past the snapshots into states only the log holds, and
+        // the nearest redo snapshot is farther than this press: it stays for
+        // its own (`oplog_step_target`).
+        if self.redo_snapshot_is_past(target) {
+            return self.oplog_seek_to(target);
+        }
         // Mirror of the undo path above: pixels come from the log, non-pixel
         // parameters come from the snapshot (ADR-031).
         let current = self.make_snapshot("Current State");
@@ -1867,6 +1896,19 @@ impl ImageHorseTool {
             self.export_quality = snap.export_quality;
         }
         self.oplog_seek_to(target)
+    }
+
+    /// With history forks on: is the nearest redo snapshot's place in the log
+    /// beyond `target`? Off, always false: master's lockstep as it was.
+    #[cfg(feature = "tiles")]
+    fn redo_snapshot_is_past(&self, target: usize) -> bool {
+        self.hist.forks
+            && self
+                .hist
+                .redo_stack
+                .last()
+                .and_then(|s| s.oplog_cursor)
+                .is_some_and(|at| at > target)
     }
 
     /// Where one undo (`back`) or redo press should seek the log, or `None`
@@ -1941,6 +1983,11 @@ impl ImageHorseTool {
                 }
             }
             Some(Some(t)) if Some(t) == marker => Some(t),
+            // The next redo is a state only the log holds; that snapshot is
+            // for a later press (`try_oplog_redo` leaves it).
+            Some(Some(_)) if !back && marker.is_some_and(|m| self.redo_snapshot_is_past(m)) => {
+                marker
+            }
             Some(Some(_)) => {
                 self.oplog_broken = true;
                 None
@@ -2716,11 +2763,31 @@ impl ImageHorseTool {
                 }
             }
         }
+        // History forks on: the snapshots may hold only part of what the log
+        // does (a capped record brought back beside it), so the rest is named
+        // from the log. Off, the snapshots' labels as they always were.
+        #[cfg(feature = "tiles")]
+        if self.hist.forks {
+            return self.merged_history_labels();
+        }
         self.hist.labels()
     }
 
+    /// Rows of `history_labels` before the first snapshot's: with history
+    /// forks on, the steps only the op log holds. Off, none.
+    fn history_rows_before_snapshots(&self) -> usize {
+        #[cfg(feature = "tiles")]
+        {
+            self.log_only_rows()[0].len()
+        }
+        #[cfg(not(feature = "tiles"))]
+        {
+            0
+        }
+    }
+
     pub fn jump_to_history(&mut self, target_index: usize) -> bool {
-        let current = self.hist.undo_count();
+        let current = self.history_rows_before_snapshots() + self.hist.undo_count();
         if target_index == current {
             return false;
         }
@@ -2741,7 +2808,11 @@ impl ImageHorseTool {
     }
 
     pub fn delete_history_entry(&mut self, index: usize) -> bool {
-        self.hist.delete_entry(index)
+        // A step only the log holds is not an entry that can be removed.
+        match index.checked_sub(self.history_rows_before_snapshots()) {
+            Some(i) => self.hist.delete_entry(i),
+            None => false,
+        }
     }
 
     pub fn clear_history(&mut self) {

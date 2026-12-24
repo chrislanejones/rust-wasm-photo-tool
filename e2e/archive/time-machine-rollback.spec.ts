@@ -25,7 +25,7 @@ import { encodeArchive } from "../../app/src/lib/editArchive";
 //      it, put in v10.3's store (its op log retired). Reload, Resume.
 //   3. v10.3 (OLD), the cloud copy alone: the archive decoded by v10.3's OWN
 //      reader (imported from ROLLBACK_OLD_DIR), put in a cleared store.
-//   4. THIS build again, on what v10.3 saved after step 3: still whole.
+//   4. v10.3 edits that photo and saves; THIS build opens what it saved: whole.
 //
 // The demo build has no cloud, so a cloud copy reaches the app through the
 // local store, as in rollback-drill.spec.ts: the same object its cloud leg
@@ -299,18 +299,25 @@ test("Time Machine rollback drill: v10.3 opens a photo saved with branches, edit
   expect(errorsCloud, "nothing thrown").toEqual([]);
   await oldCloud.screenshot({ path: join(SHOTS, "3-v10.3-cloud-copy.png") });
 
-  // 4. Back on this build, with what v10.3 saved: still whole.
+  // 4. Back on this build, with what v10.3 saved: still whole. v10.3 makes an
+  // edit of its own first: until its save lands, the record in the store is the
+  // one put in at step 3, and one undo step looks the same in both.
+  await oldCloud.getByRole("button", { name: "Enhance", exact: true }).first().click();
+  await oldCloud.getByRole("button", { name: "Presets", exact: true }).first().click();
+  await presetTo(oldCloud, "Noir", 2);
+  const editedByOld = await hash(oldCloud);
+  expect(editedByOld, "v10.3's edit shows").not.toBe(edited);
   let afterOld: string | null = null;
   await expect
     .poll(async () => {
       afterOld = await readRecord(oldCloud);
       return afterOld ? unpack(afterOld).undoStack.length : null;
-    }, { message: "v10.3 saved the photo it opened", timeout: 30_000 })
-    .toBe(1);
+    }, { message: "v10.3 saved its own edit (what step 3 put in has one undo step)", timeout: 30_000 })
+    .toBe(2);
   const back = await fresh(browser, NEW);
   const errorsBack = await resumeFrom(back, afterOld!);
-  expect(await hash(back), "this build reopens it, edit intact").toBe(edited);
-  expect(await depth(back)).toEqual([1, 0]);
+  expect(await hash(back), "this build reopens it, v10.3's edit intact").toBe(editedByOld);
+  expect(await depth(back)).toEqual([2, 0]);
   expect(errorsBack, "nothing thrown").toEqual([]);
   await back.screenshot({ path: join(SHOTS, "4-new-build-reopens.png") });
 });

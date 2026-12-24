@@ -801,7 +801,7 @@ impl ImageHorseTool {
     /// The (op position, label, is_redo) of each step `log_steps` should hold,
     /// in frame order.
     #[cfg(feature = "tiles")]
-    fn log_step_positions(&self) -> Vec<(usize, &'static str, bool)> {
+    pub(crate) fn log_step_positions(&self) -> Vec<(usize, &'static str, bool)> {
         let mut out = Vec::new();
         if !self.oplog_use_for_undo || self.oplog_broken || self.content_idx() != Some(self.active)
         {
@@ -1033,7 +1033,7 @@ impl ImageHorseTool {
     /// one content layer, its texts (ids kept) and shapes. Returns the stack
     /// and the content layer's index.
     #[cfg(feature = "tiles")]
-    fn layers_from_log_document(
+    pub(crate) fn layers_from_log_document(
         &self,
         doc: &crate::ops::Document,
     ) -> (Vec<crate::layer::Layer>, usize) {
