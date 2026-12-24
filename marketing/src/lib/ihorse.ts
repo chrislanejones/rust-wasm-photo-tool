@@ -32,6 +32,43 @@ const READER_VERSION = 1;
 const MAX_SIDE = 16384;
 const MAX_LAYERS = 500;
 
+/** What this module can refuse a file for. The English is here because the home
+ *  page shows it too; i18n/en-US/ihorse.ts takes these lines from this list. */
+export const IHORSE_ERRORS = {
+  "error.notZip": "This isn't a ZIP archive, so it can't be a .ihorse project.",
+  "error.isOra": "That's an OpenRaster (.ora) file. Open it on the OpenRaster page.",
+  "error.notProject": "Not an Image Horse project: there's no project mimetype inside.",
+  "error.noManifest": "This project is missing project.json, its layer list.",
+  "error.badJson": "project.json couldn't be read: the JSON is malformed.",
+  "error.wrongManifest": "project.json doesn't describe an Image Horse project.",
+  "error.newer": "A newer version of Image Horse made this project. Open it in the editor.",
+  "error.size": "This project's size is out of range.",
+  "error.noLayers": "This project has no layers.",
+  "error.tooManyLayers": "This project has more than {max} layers.",
+  "error.notLayer": "Layer {n} in project.json isn't a layer.",
+  "error.layerPath": "Layer {n} points at a file this viewer won't read.",
+  "error.layerPng": "Layer {n} isn't a PNG this browser can read.",
+  "error.maskPath": "Layer {n}'s mask points at a file this viewer won't read.",
+  "error.maskPng": "The mask of layer {n} isn't a PNG this browser can read.",
+  "error.compression": "{file} uses a compression method this viewer can't read.",
+  "error.encode": "The browser couldn't encode the PNG.",
+} as const;
+export type IhErrorId = keyof typeof IHORSE_ERRORS;
+type Vars = Readonly<Record<string, string | number>>;
+
+/** `id` and `vars` are for a page that says it in the reader's language;
+ *  `message` is the English. */
+export class IhorseError extends Error {
+  constructor(
+    readonly id: IhErrorId,
+    readonly vars: Vars = {},
+  ) {
+    super(
+      IHORSE_ERRORS[id].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k])),
+    );
+  }
+}
+
 /** One text object, as much of it as the viewer draws and describes. */
 export interface IhText {
   text: string;
@@ -92,6 +129,27 @@ export interface IhLayer {
   active: boolean;
 }
 
+/** One line of the archive's check list. The viewer has the words. */
+export interface IhCheck {
+  id:
+    | "check.mimetype"
+    | "check.manifest"
+    | "check.pngs"
+    | "check.pngs.missing"
+    | "check.objects"
+    | "check.masks"
+    | "check.merged"
+    | "check.merged.none"
+    | "check.thumbnail"
+    | "check.thumbnail.none";
+  ok: boolean;
+  vars?: Vars;
+}
+export interface IhPrivacy {
+  id: "privacy.hidden" | "privacy.faint" | "privacy.masks";
+  count: number;
+}
+
 export interface IhDoc {
   fileName: string;
   size: number;
@@ -103,9 +161,9 @@ export interface IhDoc {
   /** Top layer first, as a layers panel lists them. */
   layers: IhLayer[];
   merged: { bmp: ImageBitmap; url: string } | null;
-  checks: { label: string; ok: boolean }[];
+  checks: IhCheck[];
   /** What the file holds that its picture does not show. */
-  privacy: string[];
+  privacy: IhPrivacy[];
 }
 
 /** Which object the side panel is pointing at, by layer id and position. */
@@ -185,10 +243,10 @@ function readShape(o: Json): IhShape {
   };
 }
 
+/** Null when the browser can't read it as a PNG. */
 async function bitmap(
   bytes: Uint8Array<ArrayBuffer>,
-  what: string,
-): Promise<{ bmp: ImageBitmap; url: string }> {
+): Promise<{ bmp: ImageBitmap; url: string } | null> {
   const blob = new Blob([bytes], { type: "image/png" });
   try {
     return {
@@ -196,7 +254,7 @@ async function bitmap(
       url: URL.createObjectURL(blob),
     };
   } catch {
-    throw new Error(`${what} isn't a PNG this browser can read.`);
+    return null;
   }
 }
 
@@ -224,48 +282,48 @@ function maskAlpha(
   return { alpha: c, hidden: hidden / (w * h) };
 }
 
-/** Open a .ihorse. Throws an Error with a sentence for a person when the file
- *  is not a project this viewer can read. */
+/** Open a .ihorse. Throws an IhorseError when the file is not a project this
+ *  viewer can read. `layerName` names a layer the file left without one. */
 export async function parseIhorse(
   buf: ArrayBuffer,
   fileName: string,
   size: number,
+  layerName = (n: number) => `Layer ${n}`,
 ): Promise<IhDoc> {
   let z: ReturnType<typeof readZip>;
   try {
     z = readZip(buf);
   } catch {
-    throw new Error(
-      "This isn't a ZIP archive, so it can't be a .ihorse project.",
-    );
+    throw new IhorseError("error.notZip");
   }
+  const read = (name: string) => {
+    const entry = z.entries.find((x) => x.name === name);
+    if (entry && entry.method !== 0 && entry.method !== 8)
+      throw new IhorseError("error.compression", { file: name });
+    return z.read(name);
+  };
   const dec = new TextDecoder();
   const first = [...z.entries].sort((a, b) => a.lo - b.lo)[0];
 
-  const mtBytes = await z.read("mimetype");
+  const mtBytes = await read("mimetype");
   const mt = mtBytes ? dec.decode(mtBytes).trim() : null;
   if (mt !== IHORSE_MIMETYPE) {
-    throw new Error(
-      mt === "image/openraster"
-        ? "That's an OpenRaster (.ora) file. Open it on the OpenRaster page."
-        : "Not an Image Horse project: there's no project mimetype inside.",
+    throw new IhorseError(
+      mt === "image/openraster" ? "error.isOra" : "error.notProject",
     );
   }
-  const mb = await z.read("project.json");
-  if (!mb)
-    throw new Error("This project is missing project.json, its layer list.");
+  const mb = await read("project.json");
+  if (!mb) throw new IhorseError("error.noManifest");
   let m: unknown;
   try {
     m = JSON.parse(dec.decode(mb));
   } catch {
-    throw new Error("project.json couldn't be read: the JSON is malformed.");
+    throw new IhorseError("error.badJson");
   }
   if (!isObj(m) || m.format !== FORMAT)
-    throw new Error("project.json doesn't describe an Image Horse project.");
+    throw new IhorseError("error.wrongManifest");
   if (num(m.minReaderVersion, 1) > READER_VERSION) {
-    throw new Error(
-      "A newer version of Image Horse made this project. Open it in the editor.",
-    );
+    throw new IhorseError("error.newer");
   }
   const w = num(m.width);
   const h = num(m.height);
@@ -277,12 +335,12 @@ export async function parseIhorse(
     w > MAX_SIDE ||
     h > MAX_SIDE
   ) {
-    throw new Error("This project's size is out of range.");
+    throw new IhorseError("error.size");
   }
   const raw = Array.isArray(m.layers) ? m.layers : null;
-  if (!raw || raw.length === 0) throw new Error("This project has no layers.");
+  if (!raw || raw.length === 0) throw new IhorseError("error.noLayers");
   if (raw.length > MAX_LAYERS)
-    throw new Error(`This project has more than ${MAX_LAYERS} layers.`);
+    throw new IhorseError("error.tooManyLayers", { max: MAX_LAYERS });
   const activeLayer = num(m.activeLayer, -1);
 
   const layers: IhLayer[] = [];
@@ -291,18 +349,16 @@ export async function parseIhorse(
   try {
     for (let i = 0; i < raw.length; i++) {
       const l = raw[i];
-      if (!isObj(l))
-        throw new Error(`Layer ${i + 1} in project.json isn't a layer.`);
+      if (!isObj(l)) throw new IhorseError("error.notLayer", { n: i + 1 });
       const pixels = str(l.pixels);
       if (!SAFE_PATH.test(pixels))
-        throw new Error(
-          `Layer ${i + 1} points at a file this viewer won't read.`,
-        );
-      const bytes = await z.read(pixels);
+        throw new IhorseError("error.layerPath", { n: i + 1 });
+      const bytes = await read(pixels);
       let bmp: ImageBitmap | null = null;
       let url: string | null = null;
       if (bytes) {
-        const b = await bitmap(bytes, `Layer ${i + 1}`);
+        const b = await bitmap(bytes);
+        if (!b) throw new IhorseError("error.layerPng", { n: i + 1 });
         bmp = b.bmp;
         url = b.url;
         opened.push(bmp);
@@ -313,12 +369,11 @@ export async function parseIhorse(
         l.mask === undefined || l.mask === null ? null : str(l.mask);
       if (maskPath !== null) {
         if (!SAFE_PATH.test(maskPath))
-          throw new Error(
-            `Layer ${i + 1}'s mask points at a file this viewer won't read.`,
-          );
-        const mbytes = await z.read(maskPath);
+          throw new IhorseError("error.maskPath", { n: i + 1 });
+        const mbytes = await read(maskPath);
         if (mbytes) {
-          const b = await bitmap(mbytes, `The mask of layer ${i + 1}`);
+          const b = await bitmap(mbytes);
+          if (!b) throw new IhorseError("error.maskPng", { n: i + 1 });
           opened.push(b.bmp);
           urls.push(b.url);
           mask = { bmp: b.bmp, url: b.url, ...maskAlpha(b.bmp, w, h) };
@@ -334,7 +389,7 @@ export async function parseIhorse(
           : null;
       layers.push({
         id: i,
-        name: str(l.name, `Layer ${i + 1}`).slice(0, 200) || `Layer ${i + 1}`,
+        name: str(l.name).slice(0, 200) || layerName(i + 1),
         kind: l.kind === "canvas" ? "canvas" : "content",
         path: pixels,
         visible: l.visible !== false,
@@ -359,15 +414,8 @@ export async function parseIhorse(
     throw e;
   }
 
-  const mergedBytes = await z.read("mergedimage.png");
-  let merged: IhDoc["merged"] = null;
-  if (mergedBytes) {
-    try {
-      merged = await bitmap(mergedBytes, "mergedimage.png");
-    } catch {
-      merged = null;
-    }
-  }
+  const mergedBytes = await read("mergedimage.png");
+  const merged = mergedBytes ? await bitmap(mergedBytes) : null;
 
   const missing = layers.filter((l) => !l.bmp).length;
   const masks = layers.filter((l) => l.mask).length;
@@ -375,27 +423,30 @@ export async function parseIhorse(
     (n, l) => n + l.texts.length + l.shapes.length,
     0,
   );
-  const checks = [
+  const thumbnail = z.has("Thumbnails/thumbnail.png");
+  const checks: IhCheck[] = [
     {
-      label: "mimetype is the first entry, stored",
+      id: "check.mimetype",
       ok: first?.name === "mimetype" && first.method === 0,
     },
-    { label: `project.json, version ${num(m.version, 1)}`, ok: true },
     {
-      label: missing
-        ? `${missing} of ${layers.length} layer PNGs missing`
-        : `${layers.length} layer PNGs`,
-      ok: missing === 0,
-    },
-    {
-      label: `${objects} editable ${objects === 1 ? "object" : "objects"}`,
+      id: "check.manifest",
       ok: true,
+      vars: { version: num(m.version, 1) },
     },
-    { label: `${masks} ${masks === 1 ? "mask" : "masks"}`, ok: true },
-    { label: merged ? "mergedimage.png" : "No mergedimage.png", ok: !!merged },
+    missing
+      ? {
+          id: "check.pngs.missing",
+          ok: false,
+          vars: { missing, count: layers.length },
+        }
+      : { id: "check.pngs", ok: true, vars: { count: layers.length } },
+    { id: "check.objects", ok: true, vars: { count: objects } },
+    { id: "check.masks", ok: true, vars: { count: masks } },
+    { id: merged ? "check.merged" : "check.merged.none", ok: !!merged },
     {
-      label: z.has("Thumbnails/thumbnail.png") ? "Thumbnail" : "No thumbnail",
-      ok: z.has("Thumbnails/thumbnail.png"),
+      id: thumbnail ? "check.thumbnail" : "check.thumbnail.none",
+      ok: thumbnail,
     },
   ];
 
@@ -416,21 +467,14 @@ export async function parseIhorse(
 
 /** What a project holds that its picture does not show. The editor says the
  *  same when it saves one (projectPrivacyNotes in app/src/lib/ihorse). */
-export function privacyNotes(layers: readonly IhLayer[]): string[] {
-  const plural = (n: number, one: string, many: string) =>
-    `${n} ${n === 1 ? one : many}`;
-  const hidden = layers.filter((l) => !l.visible).length;
-  const clear = layers.filter((l) => l.visible && l.opacity === 0).length;
-  const masks = layers.filter((l) => l.mask && l.mask.hidden > 0).length;
-  return [
-    hidden
-      ? `${plural(hidden, "hidden layer", "hidden layers")}, saved in full`
-      : "",
-    clear ? `${plural(clear, "layer", "layers")} at 0% opacity` : "",
-    masks
-      ? `${plural(masks, "mask", "masks")}: the pixels a mask hides are still in the file`
-      : "",
-  ].filter(Boolean);
+export function privacyNotes(layers: readonly IhLayer[]): IhPrivacy[] {
+  const count = (test: (l: IhLayer) => unknown) => layers.filter(test).length;
+  const notes: IhPrivacy[] = [
+    { id: "privacy.hidden", count: count((l) => !l.visible) },
+    { id: "privacy.faint", count: count((l) => l.visible && l.opacity === 0) },
+    { id: "privacy.masks", count: count((l) => l.mask && l.mask.hidden > 0) },
+  ];
+  return notes.filter((n) => n.count > 0);
 }
 
 /** Let go of every bitmap and blob URL a document holds. */
@@ -452,34 +496,34 @@ export function releaseIhorse(doc: IhDoc | null) {
 
 /* ── naming ───────────────────────────────────────────────────────────── */
 
-const SHAPE_NAMES: Record<number, string> = {
-  0: "Rectangle",
-  1: "Circle",
-  2: "Line",
-  3: "Hand-drawn circle",
-  4: "Arrow",
-  5: "Pin",
-  6: "Pen line",
-  7: "Pen path",
-  8: "Diamond",
-  9: "Star",
-  10: "Triangle",
-  41: "Oval",
-};
+/** By the engine's number for the kind; the viewer has the words. */
+const SHAPE_IDS = {
+  0: "shape.rectangle",
+  1: "shape.circle",
+  2: "shape.line",
+  3: "shape.drawnCircle",
+  4: "shape.arrow",
+  5: "shape.pin",
+  6: "shape.penLine",
+  7: "shape.penPath",
+  8: "shape.diamond",
+  9: "shape.star",
+  10: "shape.triangle",
+  41: "shape.oval",
+} as const;
+export type IhShapeId =
+  | (typeof SHAPE_IDS)[keyof typeof SHAPE_IDS]
+  | "shape.diagram"
+  | "shape.other";
 
 export const pinLabel = (s: IhShape) =>
   s.letter
     ? String.fromCharCode(64 + Math.min(26, Math.max(1, s.number)))
     : String(s.number);
 
-/** "Arrow", "Pin 2", "Diagram shape". */
-export function shapeName(s: IhShape): string {
-  if (s.kind === 5) return `Pin ${pinLabel(s)}`;
-  return (
-    SHAPE_NAMES[s.kind] ??
-    (s.kind >= 11 && s.kind <= 40 ? "Diagram shape" : "Shape")
-  );
-}
+export const shapeId = (s: IhShape): IhShapeId =>
+  (SHAPE_IDS as Record<number, IhShapeId>)[s.kind] ??
+  (s.kind >= 11 && s.kind <= 40 ? "shape.diagram" : "shape.other");
 
 /* ── drawing ──────────────────────────────────────────────────────────── */
 
@@ -811,7 +855,7 @@ export async function toOraDoc(d: IhDoc): Promise<OraDoc> {
       const blob = await new Promise<Blob | null>((r) =>
         c.toBlob(r, "image/png"),
       );
-      if (!blob) throw new Error("The browser couldn't encode the PNG.");
+      if (!blob) throw new IhorseError("error.encode");
       layers.push({
         id: l.id,
         name: l.name,

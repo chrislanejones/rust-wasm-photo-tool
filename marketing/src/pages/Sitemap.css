@@ -90,6 +90,10 @@
 .sm-stage .ih-tab {
   left: var(--space-sm);
 }
+/* "Herramientas" does not fit the box's tab otherwise. */
+.sm-stage .ih-tab:lang(es) {
+  letter-spacing: 0;
+}
 .sm-stage strong {
   font-size: clamp(1.6rem, 1.6vw + 1rem, 2.2rem);
   font-weight: 800;
@@ -158,6 +162,16 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+/* The "EN" mark (site.css) goes beside the address, not under the line. */
+.sm-grp .sm-row[hreflang]:not([lang])::after {
+  margin-left: 0;
+}
+.sm-row[hreflang] strong {
+  flex-basis: 8rem;
+}
+.sm-row[hreflang] span {
+  order: 1;
 }
 .sm-row:hover,
 .sm-row:focus-visible {

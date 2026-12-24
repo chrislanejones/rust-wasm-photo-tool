@@ -1,6 +1,8 @@
-import { Link } from "react-router";
 import { FormatNav, FormatOpening, OtherFormats, Questions, SplitSection, Steps, ViewerSection } from "../components/FormatPage";
 import { PSD_VIEWER_FAQ } from "../data/openraster";
+import { formats } from "../i18n/en-US/formats";
+import { Link } from "../i18n/Link";
+import { words } from "../i18n/words";
 
 /* /psd-viewer — View · File formats · Photoshop PSD.
  *
@@ -12,38 +14,27 @@ import { PSD_VIEWER_FAQ } from "../data/openraster";
  * so the copy names the four it does write.
  */
 
-const STEPS = [
-  { lead: "Drop the .psd", rest: "on the panel above, or press Choose a file. Nothing is uploaded and there is nothing to install." },
-  {
-    lead: "Look through the layers.",
-    rest: "The eye on each one turns it off, and Pulled apart lifts the stack so you can see what sits on what.",
-  },
-  {
-    lead: "Save what you need:",
-    rest: "a PNG to share, a .ora for Krita or GIMP, every layer as its own PNG, or a fresh .psd.",
-  },
-];
-
 export default function PsdViewer() {
+  const t = words(formats);
   return (
     <>
       <FormatOpening
-        eyebrow="View · File formats · Photoshop PSD"
-        title="Open a PSD file without Photoshop."
-        lede="Drop a .psd and see its layers, hide the ones you don’t want, and save a PNG. It is read in this tab, so the file never leaves your computer."
+        eyebrow={t("eyebrow.psdView")}
+        title={t("psdViewer.title")}
+        lede={t("psdViewer.lede")}
         actions={[
-          { label: "Open the viewer", href: "#viewer" },
-          { label: "Everything about .psd", to: "/ora-to-psd" },
+          { label: t("open.viewer"), href: "#viewer" },
+          { label: t("psdViewer.about"), to: "/ora-to-psd" },
         ]}
       />
       <FormatNav current="psd" path="/psd-viewer" />
       <ViewerSection sampleAs="psd" target="png" />
 
-      <SplitSection title="How it works">
-        <Steps steps={STEPS} />
+      <SplitSection title={t("howItWorks")}>
+        <Steps steps={[t("psdViewer.steps.1"), t("psdViewer.steps.2"), t("psdViewer.steps.3")]} />
         <p>
           <Link className="cta cta--ink-outline" to="/ora-to-psd">
-            Everything about .psd &rarr;
+            {t("psdViewer.about.arrow")}
           </Link>
         </p>
       </SplitSection>

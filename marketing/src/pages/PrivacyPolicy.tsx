@@ -1,4 +1,5 @@
 import LegalDoc, { type LegalSection } from "../components/LegalDoc";
+import LegalSummary, { readsSummary, type Summary } from "../components/LegalSummary";
 import { GITHUB_URL, WEB3FORMS_KEY, external } from "../config";
 
 /* /privacy-policy — what leaves your machine, named one thing at a time.
@@ -15,7 +16,10 @@ import { GITHUB_URL, WEB3FORMS_KEY, external } from "../config";
  *
  * The layout is the 2026-12 mock-up's. The WORDING is the policy's own: a legal
  * page does not change its meaning as a side effect of a restyle. The two
- * summary cards quote the body word for word for the same reason. */
+ * summary cards quote the body word for word for the same reason.
+ *
+ * Spanish and French readers get SUMMARY, whose words are in
+ * i18n/<language>/legal.ts: change them with the policy. */
 
 const STAYS =
   "Your photos, your edits, your layers and your gallery are stored in your browser’s own database (IndexedDB) on the machine you are using. We do not receive them and we cannot read them.";
@@ -72,6 +76,20 @@ const SECTIONS: (LegalSection | false)[] = [
           identifying you. It is switched off for the editor, so today it collects nothing.
         </p>
       </>
+    ),
+  },
+  {
+    title: "The language you pick",
+    body: (
+      <p>
+        If you pick a language on this website or in the editor’s Settings, a cookie called <code>ih_lang</code>{" "}
+        remembers it, so the other one can open in that language too. It holds the code of the language and nothing
+        else: <code>en-US</code>, <code>en-GB</code>, <code>es</code> or <code>fr</code>. It is set only when you pick
+        one, here or on another device whose settings sync with this one. It is not used to identify or follow you, and
+        it lasts a year. Choosing Match browser in the editor, or
+        clearing your cookies, removes it. Answering the website’s offer to change language is remembered in your
+        browser’s storage, so it is not asked again.
+      </p>
     ),
   },
   // Only while the contact form actually relays through Web3Forms (config.ts).
@@ -261,11 +279,39 @@ const SECTIONS: (LegalSection | false)[] = [
   },
 ];
 
+const UPDATED = "2026-12-24";
+
+const SUMMARY: Summary = {
+  page: "/privacy-policy",
+  updated: UPDATED,
+  name: "privacy.name",
+  title: "privacy.title",
+  deck: "privacy.deck",
+  cards: [
+    { tab: "privacy.stays.tab", text: "privacy.stays.text" },
+    { tab: "privacy.leaves.tab", text: "privacy.leaves.text", out: true },
+  ],
+  sections: [
+    { title: "privacy.device.title", body: ["privacy.device.body"] },
+    { title: "privacy.analytics.title", body: ["privacy.analytics.body"] },
+    { title: "privacy.language.title", body: ["privacy.language.body"] },
+    ...(WEB3FORMS_KEY ? ([{ title: "privacy.form.title", body: ["privacy.form.body"] }] as const) : []),
+    { title: "privacy.accounts.title", body: ["privacy.accounts.body"] },
+    { title: "privacy.cloud.title", body: ["privacy.cloud.1", "privacy.cloud.2", "privacy.cloud.3"] },
+    { title: "privacy.ai.title", body: ["privacy.ai.body"] },
+    { title: "privacy.voice.title", body: ["privacy.voice.body"] },
+    { title: "privacy.payment.title", body: ["privacy.payment.body"] },
+    { title: "privacy.children.title", body: ["privacy.children.body"], minor: true },
+    { title: "contact.title", body: ["privacy.contact.body"], minor: true },
+  ],
+};
+
 export default function PrivacyPolicy() {
+  if (readsSummary()) return <LegalSummary {...SUMMARY} />;
   return (
     <LegalDoc
       name="Privacy Policy"
-      updated="2026-12-15"
+      updated={UPDATED}
       title="Five things can leave your device. Here they are."
       deck="Editing happens on your machine. This page is about the exceptions, and there are only a few of them."
       summary={[

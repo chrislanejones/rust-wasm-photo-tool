@@ -18,10 +18,13 @@
  * Information Section". Big-endian throughout.
  */
 
+import { inEnglish, LayeredError, said, type Said, type SaidId } from "./layered.ts";
 import { PSD_BLEND, toPng, type OraDoc, type OraLayer } from "./ora.ts";
 
 export interface PsdLayer {
   name: string;
+  /** The file gave no name, and `name` is this one, in English. */
+  unnamed?: OraLayer["unnamed"];
   left: number;
   top: number;
   width: number;
@@ -49,27 +52,24 @@ export interface PsdFile {
   layers: PsdLayer[];
   /** The file's own flattened picture, width × height RGBA. */
   merged: Uint8ClampedArray<ArrayBuffer> | null;
-  /** What was read but is not drawn exactly, one sentence each. */
+  /** What was read but is not drawn exactly. */
+  said: Said[];
+  /** The same in English, one sentence each. */
   notes: string[];
 }
 
 const MAX_SIDE = 16384;
-const MODES = ["Bitmap", "Grayscale", "Indexed", "RGB", "CMYK", "", "", "Multichannel", "Duotone", "Lab"];
+/** The header's color modes, but for 3 (RGB), which is the one read. */
+const MODES: Record<number, SaidId> = {
+  0: "said.mode.0", 1: "said.mode.1", 2: "said.mode.2", 4: "said.mode.4", 7: "said.mode.7", 8: "said.mode.8", 9: "said.mode.9",
+};
 
 /** PSD blend key → OpenRaster composite-op: `PSD_BLEND` the other way round. */
 const OP_FOR: Record<string, string> = Object.fromEntries(Object.entries(PSD_BLEND).map(([op, key]) => [key, op]));
 /** Photoshop's modes that have no canvas equivalent, by name for the note. */
-const UNDRAWN: Record<string, string> = {
-  diss: "Dissolve",
-  lbrn: "Linear Burn",
-  dkCl: "Darker Color",
-  lgCl: "Lighter Color",
-  vLit: "Vivid Light",
-  lLit: "Linear Light",
-  pLit: "Pin Light",
-  hMix: "Hard Mix",
-  fsub: "Subtract",
-  fdiv: "Divide",
+const UNDRAWN: Record<string, SaidId> = {
+  diss: "blend.diss", lbrn: "blend.lbrn", dkCl: "blend.dkCl", lgCl: "blend.lgCl", vLit: "blend.vLit",
+  lLit: "blend.lLit", pLit: "blend.pLit", hMix: "blend.hMix", fsub: "blend.fsub", fdiv: "blend.fdiv",
 };
 /** Tagged blocks that make a layer an adjustment or fill layer. */
 const ADJUSTMENT = new Set([
@@ -139,6 +139,7 @@ interface LayerRecord {
   clipped: boolean;
   hidden: boolean;
   name: string;
+  unnamed: boolean;
   /** lsct: 1 or 2 opens a group (above its children), 3 closes one. */
   divider: number;
   adjustment: boolean;
@@ -200,7 +201,7 @@ function readRecord(r: Reader): LayerRecord {
   const n = r.u16();
   const channels: Channel[] = [];
   for (let i = 0; i < n; i++) channels.push({ id: r.i16(), len: r.u32() });
-  if (r.str(4) !== "8BIM") throw new Error("A layer record is damaged: its blend mode signature is missing.");
+  if (r.str(4) !== "8BIM") throw new LayeredError("said.psd.damaged");
   const blend = r.str(4);
   const opacity = r.u8at() / 255;
   const clipped = r.u8at() === 1;
@@ -225,6 +226,7 @@ function readRecord(r: Reader): LayerRecord {
     clipped,
     hidden: (flags & 2) !== 0,
     name,
+    unnamed: false,
     divider: 0,
     adjustment: false,
     text: false,
@@ -258,6 +260,7 @@ function readRecord(r: Reader): LayerRecord {
     r.seek(start + len + (len % 2));
   }
   rec.name = name || "Layer";
+  rec.unnamed = !name;
   r.seek(extraEnd);
   return rec;
 }
@@ -282,7 +285,7 @@ function readLayerInfo(r: Reader, end: number): { recs: LayerRecord[]; mergedAlp
       r.seek(Math.min(start + ch.len, r.size));
     }
     if (w > 0 && h > 0 && !rec.zip && planes.has(0)) {
-      if (w > MAX_SIDE || h > MAX_SIDE) throw new Error(`The layer "${rec.name}" is ${w} × ${h}, more than a browser canvas holds.`);
+      if (w > MAX_SIDE || h > MAX_SIDE) throw new LayeredError("said.psd.layerTooBig", { name: rec.name, width: w, height: h });
       const px = new Uint8ClampedArray(w * h * 4);
       const [cr, cg, cb, ca] = [0, 1, 2, -1].map((id) => planes.get(id));
       for (let p = 0, i = 0; p < w * h; p++, i += 4) {
@@ -297,43 +300,31 @@ function readLayerInfo(r: Reader, end: number): { recs: LayerRecord[]; mergedAlp
   return { recs, mergedAlpha: count < 0 };
 }
 
-const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
-const list = (a: string[]) =>
-  a.length > 3 ? `${a.slice(0, 3).join(", ")} and ${a.length - 3} more` : a.join(", ");
-
 /** Read a .psd. Throws an Error whose message is a sentence for the page. */
 export function readPsd(buf: ArrayBuffer): PsdFile {
   try {
     return read(new Reader(buf));
   } catch (e) {
-    if (e instanceof RangeError) throw new Error("The file ends too early. It may have been cut off while downloading.", { cause: e });
+    if (e instanceof RangeError) throw new LayeredError("said.psd.cutOff", undefined, e);
     throw e;
   }
 }
 
 function read(r: Reader): PsdFile {
-  if (r.size < 26 || r.str(4) !== "8BPS") throw new Error("This isn't a Photoshop file: a .psd starts with 8BPS, and this one doesn't.");
+  if (r.size < 26 || r.str(4) !== "8BPS") throw new LayeredError("said.psd.notPsd");
   const version = r.u16();
-  if (version === 2) throw new Error("This is a .psb, Photoshop's large-document format. The viewer reads .psd files only.");
-  if (version !== 1) throw new Error(`This PSD says it is version ${version}, which the viewer doesn't know.`);
+  if (version === 2) throw new LayeredError("said.psd.psb");
+  if (version !== 1) throw new LayeredError("said.psd.version", { version });
   r.seek(r.p + 6);
   const channels = r.u16();
   const height = r.u32();
   const width = r.u32();
   const depth = r.u16();
   const mode = r.u16();
-  if (depth !== 8) {
-    throw new Error(
-      `This PSD uses ${depth} bit${depth === 1 ? "" : "s"} per channel. The viewer reads 8-bit files only: in Photoshop, Image › Mode › 8 Bits/Channel, then save a copy.`,
-    );
-  }
-  if (mode !== 3) {
-    throw new Error(
-      `This PSD is in ${MODES[mode] || "an unknown"} color. The viewer reads RGB files only: in Photoshop, Image › Mode › RGB Color, then save a copy.`,
-    );
-  }
-  if (!width || !height) throw new Error("This PSD says its canvas is empty.");
-  if (width > MAX_SIDE || height > MAX_SIDE) throw new Error(`This PSD is ${width} × ${height}, more than a browser canvas holds.`);
+  if (depth !== 8) throw new LayeredError("said.psd.depth", { count: depth });
+  if (mode !== 3) throw new LayeredError("said.psd.mode", { mode: { id: MODES[mode] ?? "said.mode.other" } });
+  if (!width || !height) throw new LayeredError("said.psd.empty");
+  if (width > MAX_SIDE || height > MAX_SIDE) throw new LayeredError("said.psd.tooBig", { width, height });
 
   r.seek(r.p + 4 + r.u32()); // color mode data
   r.seek(r.p + 4 + r.u32()); // image resources
@@ -360,7 +351,7 @@ function read(r: Reader): PsdFile {
   }
   r.seek(lmEnd);
 
-  const notes: string[] = [];
+  const notes: Said[] = [];
   const merged = readMerged(r, width, height, channels, mergedAlpha, notes);
 
   // Records are bottom first. Walk them top first, so a group's own record
@@ -368,7 +359,7 @@ function read(r: Reader): PsdFile {
   const layers: PsdLayer[] = [];
   const groups: { visible: boolean; opacity: number }[] = [];
   const adjustments: string[] = [];
-  const undrawn = new Map<string, string[]>();
+  const undrawn = new Map<SaidId, string[]>();
   const masked: string[] = [];
   const clipped: string[] = [];
   const styled: string[] = [];
@@ -399,6 +390,7 @@ function read(r: Reader): PsdFile {
     if (rec.text) text++;
     layers.push({
       name: rec.name,
+      unnamed: rec.unnamed ? "layer" : undefined,
       left: rec.left,
       top: rec.top,
       width: Math.max(0, rec.right - rec.left),
@@ -414,39 +406,29 @@ function read(r: Reader): PsdFile {
   }
 
   if (!layers.length) {
-    if (!merged) throw new Error("Nothing in this PSD could be read: it has no layers this viewer can open and no flattened picture.");
-    if (!recs.length) notes.push("This PSD has no layers, only its flattened picture, so that is shown as one layer.");
-    layers.push({ name: "Background", left: 0, top: 0, width, height, opacity: 1, group: 1, visible: true, blend: "norm", depth: 0, record: 0, rgba: merged });
+    if (!merged) throw new LayeredError("said.psd.nothing");
+    if (!recs.length) notes.push(said("said.psd.noLayers"));
+    layers.push({ name: "Background", unnamed: "background", left: 0, top: 0, width, height, opacity: 1, group: 1, visible: true, blend: "norm", depth: 0, record: 0, rgba: merged });
   }
 
-  if (groupCount) {
-    notes.push(
-      `This file has ${groupCount} layer ${plural(groupCount, "group", "groups")}. ${plural(groupCount, "It is", "They are")} shown flattened into one stack, each layer at its group's opacity and visibility.`,
-    );
-  }
-  if (adjustments.length) {
-    notes.push(
-      `${list(adjustments)} ${plural(adjustments.length, "is an adjustment or fill layer", "are adjustment or fill layers")}, which this viewer doesn't apply. As saved shows the picture with ${plural(adjustments.length, "it", "them")}.`,
-    );
-  }
-  for (const [mode, names] of undrawn) {
-    notes.push(`${list(names)} ${plural(names.length, "uses", "use")} ${mode}, a blend mode the browser can't draw, so ${plural(names.length, "it is", "they are")} drawn as Normal.`);
-  }
-  if (masked.length) notes.push(`Layer masks on ${list(masked)} aren't applied here.`);
-  if (clipped.length) notes.push(`${list(clipped)} ${plural(clipped.length, "is a clipping mask", "are clipping masks")}, drawn here without the clipping.`);
-  if (styled.length) notes.push(`Layer styles (shadows, strokes, glows) on ${list(styled)} aren't drawn here. As saved shows them.`);
-  if (text) notes.push(`Text layers are shown as the pixels Photoshop saved for them, so ${plural(text, "it isn't", "they aren't")} editable here.`);
-  if (zipped.length) notes.push(`${list(zipped)} ${plural(zipped.length, "is", "are")} ZIP-compressed, which this viewer doesn't read, so ${plural(zipped.length, "it is", "they are")} left empty.`);
+  if (groupCount) notes.push(said("said.psd.groups", { count: groupCount }));
+  if (adjustments.length) notes.push(said("said.psd.adjustments", { names: adjustments }));
+  for (const [mode, names] of undrawn) notes.push(said("said.psd.undrawn", { names, mode: { id: mode } }));
+  if (masked.length) notes.push(said("said.psd.masks", { names: masked }));
+  if (clipped.length) notes.push(said("said.psd.clipped", { names: clipped }));
+  if (styled.length) notes.push(said("said.psd.styles", { names: styled }));
+  if (text) notes.push(said("said.psd.text", { count: text }));
+  if (zipped.length) notes.push(said("said.psd.zipped", { names: zipped }));
 
-  return { width, height, layers, merged, notes };
+  return { width, height, layers, merged, said: notes, notes: notes.map(inEnglish) };
 }
 
 /** The image data section: the flattened picture, every channel at canvas size. */
-function readMerged(r: Reader, w: number, h: number, channels: number, alpha: boolean, notes: string[]): Uint8ClampedArray<ArrayBuffer> | null {
+function readMerged(r: Reader, w: number, h: number, channels: number, alpha: boolean, notes: Said[]): Uint8ClampedArray<ArrayBuffer> | null {
   if (r.p + 2 > r.size) return null;
   const comp = r.u16();
   if (comp !== 0 && comp !== 1) {
-    notes.push("The file's flattened picture is ZIP-compressed, which this viewer doesn't read, so As saved is unavailable.");
+    notes.push(said("said.psd.mergedZipped"));
     return null;
   }
   const n = Math.min(channels, 4);
@@ -487,7 +469,9 @@ export async function parsePsd(buf: ArrayBuffer, fileName: string, size: number)
       const layer: OraLayer = {
         id: i,
         name: l.name,
-        src: l.record ? `Layer record ${l.record}` : "The flattened picture",
+        unnamed: l.unnamed,
+        src: "",
+        record: l.record,
         x: l.left,
         y: l.top,
         opacity: l.opacity,
@@ -518,7 +502,7 @@ export async function parsePsd(buf: ArrayBuffer, fileName: string, size: number)
     layers,
     merged,
     version: "1",
-    warnings: f.notes,
+    warnings: f.said,
     checks: [
       { label: "8BPS, version 1", ok: true },
       { label: `8-bit RGB, ${f.width} × ${f.height}`, ok: true },
