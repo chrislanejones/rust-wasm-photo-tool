@@ -89,9 +89,22 @@ action, or closes when the document changes under it. Red test first: a
 one-tick Export after a failed load, and an import landing while the dialog
 is open.
 
-## OPEN — three places where Spanish or French is wrong or cut off (filed 12-24-2026)
+## OPEN — "FINE PRINT" is cut off on the English sitemap at 360 px (filed 12-24-2026)
 
-From QC 12-24 ([report](qc/qc-1224.md)). Logged, not fixed: no text was changed.
+`/sitemap` shows "FINE PRIN…": the tab is 1 px short. Found while fixing the Spanish tab ([#740](https://github.com/chrislanejones/rust-wasm-photo-tool/pull/740)), and
+left alone because the fix changes the English page. Needs: the `max-width` that `Sitemap.css` gives
+`.sm-stage .ih-tab:lang(es)`, for every language.
+
+## OPEN — #249: voice in Spanish and French (filed 12-24-2026)
+
+Voice hears English only, whatever the app's language. Build it after a native read of the command words (card `d24b-voicelang`).
+
+## FIXED 12-24-2026 (`fix/qc-1224-faults`, #740, not merged) — three places where Spanish or French is wrong or cut off (filed 12-24-2026)
+
+Each has a red-first test in the suite. The canvas menu was cut in French on more tools than listed
+here (Compress, Levels, Crop, Pins, Distort, Perspective, Skew); the one fix covers them.
+
+From QC 12-24 ([report](qc/qc-1224.md)). No text was changed.
 
 - `GalleryCount.tsx:143` has its label, "Photo navigation", typed in, so a screen reader hears English
   in every language when the photo arrows sit in the Gallery bar. `gallery.nav.group` is already
@@ -100,7 +113,9 @@ From QC 12-24 ([report](qc/qc-1224.md)). Logged, not fixed: no text was changed.
   vers un nouveau calque" and the "Rien de sélectionné" beside them are cut off. Red pin: L3b.
 - `/es/sitemap`: the tab "HERRAMIENTAS" is cut to "HERRAMIENT…" at 360 and 1024 px.
 
-## OPEN — Esc on the voice bubble also throws away a shape being drawn (filed 12-24-2026)
+## FIXED 12-24-2026 (`fix/voice-esc-keeps-shape`, #742, not merged) — Esc on the voice bubble also throws away a shape being drawn (filed 12-24-2026)
+
+The voice tool binds its Esc once, at mount, ahead of the shape's own, and stops the key there.
 
 On master, before the voice branch. Draw a shape, leave it open, press Alt+M, then Esc: the bubble
 closes and the shape is gone. Both listeners are on the window's capture phase (`VoiceHost`,
