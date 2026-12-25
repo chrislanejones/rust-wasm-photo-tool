@@ -1110,6 +1110,10 @@ was serving #368's own build. That green proves nothing about master.
 
 ## WIDENED 11-03-2026 (feat/stored-bytes-counter) — `storedBytes` undercounts past 2,000 rows per user (10-14-2026)
 
+**12-23-2026: the quota reads the counter (`storageQuota.quotaUsage`, `fix/quota-reads-counter`).** An
+account with no counter falls back to the row sum, and past 2,000 rows it is
+refused. Still owed: Chris's backfill, dev then prod. Below is the entry as filed.
+
 **Night 11-03: widen + migrate written, narrow owed.** `storage_usage` counter kept by
 every edit/share add and remove path (`convex/storageUsage.ts`); the quota still
 reads `storedBytes()`. Owed, in order: Chris runs `storageUsage:backfillStoredBytes`
