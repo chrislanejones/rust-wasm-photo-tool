@@ -7,13 +7,18 @@ import {
   NOT_FOUND_HEAD,
   SITE_NAME,
   abs,
+  alternatesOf,
   jsonLdFor,
   jsonLdForPost,
+  localRoute,
   postTitle,
   postUrl,
   routeFor,
   type Route,
 } from "./seo";
+import { site } from "./i18n/en-US/site";
+import { OG_LOCALE, locale, readPath } from "./i18n/locale";
+import { words } from "./i18n/words";
 import { postFor, type Post } from "./data/posts";
 
 /* Keeps <head> honest across client-side navigation.
@@ -64,13 +69,29 @@ const link = (rel: string, href: string) => {
 
 const drop = (selector: string) => document.head.querySelector(selector)?.remove();
 
-function applyHead(route: Route) {
+/** The page's address in every language, or none for a page that is only in
+ *  English: the last page's would now point at the wrong pages. */
+function applyAlternates(path?: string) {
+  for (const el of document.head.querySelectorAll('link[rel="alternate"][hreflang]')) el.remove();
+  for (const { lang, href } of path ? alternatesOf(path) : []) {
+    const l = document.createElement("link");
+    l.rel = "alternate";
+    l.hreflang = lang;
+    l.href = href;
+    document.head.appendChild(l);
+  }
+}
+
+function applyHead(source: Route) {
+  const route = localRoute(source);
   const url = abs(route.to);
   const image = abs(route.ogImage ?? DEFAULT_OG_IMAGE);
 
   document.title = route.title;
   meta("name", "description", route.description);
   link("canonical", url);
+  applyAlternates(source.to);
+  meta("property", "og:locale", OG_LOCALE[locale()]);
 
   meta("property", "og:type", route.ogType ?? "website");
   meta("property", "og:site_name", SITE_NAME);
@@ -104,7 +125,7 @@ function applyHead(route: Route) {
     s.type = "application/ld+json";
     return s;
   });
-  ld.textContent = jsonLdFor(route);
+  ld.textContent = jsonLdFor(source);
 }
 
 /** The `article:*` properties. Only ever present on a post. */
@@ -134,6 +155,7 @@ function applyPostHead(post: Post) {
   document.title = title;
   meta("name", "description", post.description);
   link("canonical", url);
+  applyAlternates();
 
   meta("property", "og:type", "article");
   meta("property", "og:site_name", SITE_NAME);
@@ -175,10 +197,11 @@ function applyPostHead(post: Post) {
  *  wrong URL. A stale canonical is the worst of the three, since it actively
  *  tells a crawler this address is a copy of the page the visitor came from. */
 function applyNotFoundHead() {
-  document.title = NOT_FOUND_HEAD.title;
+  document.title = words(site)("404.title");
   meta("name", "robots", NOT_FOUND_HEAD.robots);
 
   drop('link[rel="canonical"]');
+  applyAlternates();
   drop('script[type="application/ld+json"]');
   dropArticleTags();
   for (const key of ["og:url", "og:title", "og:description", "og:type", "og:image"]) {
@@ -201,9 +224,7 @@ function postOnPath(pathname: string): Post | undefined {
 export default function useHead() {
   const { pathname } = useLocation();
   useEffect(() => {
-    // `/pricing/` is the same page as `/pricing` (the router matches both), so
-    // it gets the same head, not the 404 one.
-    const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+    const { path } = readPath(pathname);
     const route = routeFor(path);
     if (route) return applyHead(route);
 

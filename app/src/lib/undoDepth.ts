@@ -12,6 +12,7 @@
 // than refusing a new edit, so there is nothing to run out of, only a depth.
 
 import { importEngine } from "@/lib/engineGate";
+import { t } from "@/lib/i18n";
 
 /** One whole-image copy per step, counted the way the engine counts it
  *  (`Snapshot::bytes` in src/history.rs): every layer's pixel buffer, Canvas
@@ -72,18 +73,9 @@ export function estimateUndoDepth(i: UndoDepthInput): UndoDepth {
 /** The readout's tooltip. Plain words — "op log" and "snapshot" are engine
  *  internals the reader does not have (the #181 rule). */
 export function describeUndoDepth(d: UndoDepth): string {
-  if (d.logDriven) {
-    return `Undo can go back the full ${d.maxSteps} steps.`;
-  }
-  if (d.steps >= d.maxSteps) {
-    return `Undo can go back ${d.maxSteps} steps.`;
-  }
-  const step = d.steps === 1 ? "step" : "steps";
-  return (
-    `Undo can go back about ${d.steps} ${step} of ${d.maxSteps}. ` +
-    "Each step keeps a whole copy of this image, and the room for copies is " +
-    "fixed, so the bigger the image, the fewer fit."
-  );
+  if (d.logDriven) return t("files.undoDepth.full", { max: d.maxSteps });
+  if (d.steps >= d.maxSteps) return t("files.undoDepth.all", { max: d.maxSteps });
+  return t("files.undoDepth.some", { count: d.steps, max: d.maxSteps });
 }
 
 /** The engine's byte budget, read from Rust so 512 MB has one home. Not

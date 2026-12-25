@@ -6,6 +6,7 @@ import { Upload } from "lucide-react";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import { MediaTile } from "@/components/MediaTile";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n";
 
 export function ResumeContent({
   photos,
@@ -16,13 +17,14 @@ export function ResumeContent({
   onResume: () => void;
   onStartFresh: () => void;
 }) {
+  const t = useT();
   // Render from photo identity immediately; URL creation must not add tiles.
   const more = photos.length - Math.min(2, photos.length);
 
   return (
     <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-bg-secondary shadow-2xl">
       <div className="flex flex-col items-center gap-4 px-6 py-6">
-        <h2 className="text-base font-semibold text-text-primary">Welcome back</h2>
+        <h2 className="text-base font-semibold text-text-primary">{t("upload.resume.title")}</h2>
 
         <div className="flex items-center justify-center gap-3">
           {photos.slice(0, 2).map((photo) => (
@@ -39,11 +41,11 @@ export function ResumeContent({
             onClick={onResume}
             className="flex-1 border-transparent bg-theme-primary text-sm text-theme-primary-foreground hover:border-transparent"
           >
-            Resume editing
+            {t("upload.resume.continue")}
           </Button>
           <Button size="large" onClick={onStartFresh} className="flex-1 gap-1.5 text-sm text-text-secondary">
             <Upload className="h-3.5 w-3.5" />
-            Start fresh
+            {t("upload.resume.fresh")}
           </Button>
         </div>
       </div>

@@ -14,10 +14,12 @@
 // changing name says the state, so no `aria-pressed` on top of it.
 import { GitCompareArrows } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n";
 import { toggleCompareMode } from "@/features/canvas/comparePick";
 import { useScreenshotCompareStore } from "@/stores/useScreenshotCompareStore";
 
 export function CompareModeTile({ className, labelClassName }: { className?: string; labelClassName?: string }) {
+  const t = useT();
   // On while compare mode is picking or two photos are compared — the same
   // test as the top bar's button.
   const comparing = useScreenshotCompareStore((s) => s.picking || s.otherId !== null);
@@ -27,12 +29,12 @@ export function CompareModeTile({ className, labelClassName }: { className?: str
       onClick={() => toggleCompareMode("dock")}
       // The name contains the visible word (label-in-name): "Compare" shows,
       // "Compare two photos" is read; "Stop comparing" is both.
-      aria-label={comparing ? "Stop comparing" : "Compare two photos"}
-      title={comparing ? "Stop comparing" : "Compare two photos"}
+      aria-label={comparing ? t("gallery.compare.stop") : t("gallery.compare.name")}
+      title={comparing ? t("gallery.compare.stop") : t("gallery.compare.name")}
       className={className}
     >
       <GitCompareArrows className="h-3.5 w-3.5" />
-      <span className={labelClassName}>{comparing ? "Stop comparing" : "Compare"}</span>
+      <span className={labelClassName}>{comparing ? t("gallery.compare.stop") : t("gallery.compare")}</span>
     </Button>
   );
 }

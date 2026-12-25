@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
-import { CODEBERG_URL, EDITOR_URL, GITHUB_URL } from "../../config";
+import { CODEBERG_URL, GITHUB_URL } from "../../config";
+import { site } from "../../i18n/en-US/site";
+import { Link, editorUrl } from "../../i18n/Link";
+import { words } from "../../i18n/words";
 import { FOOTER_FORMATS, FOOTER_LEARN, FOOTER_SITE, FOOTER_TOOLS } from "../../site/nav";
 import { CHRISTMAS } from "../../site/season";
+import { LanguageLinks } from "./LanguagePicker";
 
 /** Stamped at build time (vite.config.ts), so the prerendered HTML and the
  *  hydrated page always agree on it. */
@@ -18,7 +21,7 @@ const eyebrow = {
 function Column({ label, links, flex, more }: { label: string; links: { to: string; label: string }[]; flex: string; more?: string }) {
   return (
     <nav aria-label={label} style={{ flex, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--space-xs)" }}>
-      <p style={eyebrow}>{more ? <Link to={more}>{label} · see all</Link> : label}</p>
+      <p style={eyebrow}>{more ? <Link to={more}>{words(site)("footer.seeAll", { label })}</Link> : label}</p>
       <div
         className="ih-footer__links"
         style={
@@ -82,6 +85,7 @@ function FooterHorse() {
 }
 
 export default function SiteFooter() {
+  const t = words(site);
   return (
     <footer
       className="ih-footer ih-foot-pad"
@@ -96,7 +100,7 @@ export default function SiteFooter() {
     >
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: "var(--space-lg)" }}>
         <p style={{ flex: "1 1 20rem", maxWidth: "20ch", fontSize: "var(--text-section)", fontWeight: 700, letterSpacing: "-0.035em", lineHeight: 1.08 }}>
-          Your pictures, your computer. The cloud only when you ask.
+          {t("footer.line")}
         </p>
         <FooterHorse />
       </div>
@@ -115,16 +119,15 @@ export default function SiteFooter() {
             <img src="/images/logo.webp" alt="" width={44} height={44} loading="lazy" /> Image Horse
           </Link>
           <p style={{ fontSize: "var(--text-sm)", color: "var(--color-ink-2)" }}>
-            Image Horse is a free online photo editor for cropping, resizing, annotating, compressing, retouching and organizing images. Most editing
-            happens directly in your browser, so your photos don&rsquo;t need to be uploaded just to edit them.
+            {t("footer.about")}
           </p>
-          <a className="cta cta--outline" href={EDITOR_URL} style={{ background: "transparent" }}>
-            Open the editor
+          <a className="cta cta--outline" href={editorUrl()} style={{ background: "transparent" }}>
+            {t("editor.open")}
           </a>
         </div>
-        <Column label="Tools" links={FOOTER_TOOLS} flex="2 1 17rem" more="/tools" />
-        <Column label="File formats" links={FOOTER_FORMATS} flex="1 1 8.5rem" />
-        <Column label="Learn" links={FOOTER_LEARN} flex="1 1 7rem" />
+        <Column label={t("footer.tools")} links={FOOTER_TOOLS} flex="2 1 17rem" more="/tools" />
+        <Column label={t("footer.formats")} links={FOOTER_FORMATS} flex="1 1 8.5rem" />
+        <Column label={t("footer.learn")} links={FOOTER_LEARN} flex="1 1 7rem" />
         <Column label="Image Horse" links={FOOTER_SITE} flex="1 1 7.5rem" />
       </div>
       <div
@@ -140,11 +143,12 @@ export default function SiteFooter() {
           color: "var(--color-ink-2)",
         }}
       >
-        <p>&copy; {YEAR} Chris Lane Jones. Made with &hearts; from Florida. The source code is MIT licensed.</p>
+        <LanguageLinks className="ih-langs" />
+        <p>{t("footer.copyright", { year: YEAR })}</p>
         <p style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-md)" }}>
-          <a href={GITHUB_URL}>Source on GitHub</a>
+          <a href={GITHUB_URL}>{t("footer.github")}</a>
           <a href={CODEBERG_URL}>Codeberg</a>
-          <Link to="/design-system">Design System</Link>
+          <Link to="/design-system">{t("footer.designSystem")}</Link>
         </p>
       </div>
     </footer>

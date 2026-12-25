@@ -47,6 +47,8 @@ import { Kbd } from "@/components/ui/kbd";
 import type { PastePlacementActions } from "@/features/canvas/pastePlacementActions";
 import { PastePlacementPanel } from "./PastePlacementPanel";
 import { shortcutLabel } from "@/lib/platform";
+import { RichText } from "@/components/ui/rich-text";
+import { t, useT } from "@/lib/i18n";
 
 /** A Minus stood on end — the vertical guide's glyph. A named component
  *  because `ToolButtonOption.icon` takes a component TYPE, not an element, so
@@ -57,6 +59,12 @@ function MinusVertical({ className }: { className?: string }) {
 }
 
 
+/** The markup inside the lightbulbs' sentences. */
+const INFO_TAGS = {
+  b: (text: string) => <strong className="font-semibold text-theme-foreground">{text}</strong>,
+  kbd: (keys: string) => <Kbd>{shortcutLabel(keys)}</Kbd>,
+};
+
 /** The mask brush's value choice — black hides, white reveals, exactly
  *  Photoshop's colors, and X swaps them (useKeyboardShortcuts). Lives HERE
  *  now: mask painting no longer switches the app to the Paint brush (Chris,
@@ -64,8 +72,8 @@ function MinusVertical({ className }: { className?: string }) {
  *  stays mounted while the strokes are made and can hold the live controls.
  *  Module-level so the group isn't handed a fresh array each render. */
 const MASK_BRUSH_OPTIONS = [
-  { id: "hide", label: "Hide", icon: EyeOff },
-  { id: "reveal", label: "Reveal", icon: Eye },
+  { id: "hide", get label() { return t("tools.mask.hide"); }, icon: EyeOff },
+  { id: "reveal", get label() { return t("tools.mask.reveal"); }, icon: Eye },
 ] as const;
 
 /** Mask handlers — the SAME shape ReviewPanel takes, because these are the
@@ -179,6 +187,7 @@ export function LayerSettings({
   section,
   pendingPaste,
 }: LayerSettingsProps) {
+  const t = useT();
   const activePhotoId = useGalleryStore((s) => s.activePhotoId);
   // Mask brush size + feather — read straight from the store (PaintSettings'
   // precedent for tool state) rather than threaded through AppShell: the
@@ -231,11 +240,11 @@ export function LayerSettings({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Delete" && e.key !== "Backspace") return;
-      const t = e.target;
+      const el = e.target;
       if (
-        t instanceof HTMLInputElement ||
-        t instanceof HTMLTextAreaElement ||
-        (t instanceof HTMLElement && t.isContentEditable)
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLTextAreaElement ||
+        (el instanceof HTMLElement && el.isContentEditable)
       ) {
         return;
       }
@@ -255,13 +264,13 @@ export function LayerSettings({
 
   // The right-click menu runs these sections' own buttons (panelActions.ts),
   // each under its tile's key while that section is the one on screen.
-  const noImage = disabled ? "No image" : undefined;
+  const noImage = disabled ? t("tools.noImage") : undefined;
   usePublishPanelActions(section === "layer" ? "edit/resize-layer" : null, [
-    { id: "move", label: moveActive ? "Move: on" : "Move", disabledReason: noImage, run: onToggleMove },
+    { id: "move", label: moveActive ? t("tools.layers.move.on") : t("tools.layers.move"), disabledReason: noImage, run: onToggleMove },
     {
       id: "resize",
-      label: "Resize layer",
-      disabledReason: noImage ?? (onResizeLayer ? undefined : "Not available"),
+      label: t("tools.layers.resize.menu"),
+      disabledReason: noImage ?? (onResizeLayer ? undefined : t("tools.layers.resize.off")),
       run: () => onResizeLayer?.(),
     },
     // A masked layer's mask buttons, exactly as the panel shows them
@@ -270,26 +279,26 @@ export function LayerSettings({
       ? [
           {
             id: "mask-paint",
-            label: mask.editing ? "Stop painting mask" : "Paint mask",
+            label: mask.editing ? t("tools.mask.paint.stop") : t("tools.mask.paint"),
             disabledReason: noImage,
             run: () => mask.onToggleEdit(activeLayer.id),
           },
-          { id: "mask-invert", label: "Invert mask", disabledReason: noImage, run: () => mask.onInvert(activeLayer.id) },
-          { id: "mask-apply", label: "Apply mask", disabledReason: noImage, run: () => mask.onApply(activeLayer.id) },
-          { id: "mask-remove", label: "Remove mask", disabledReason: noImage, run: () => mask.onRemove(activeLayer.id) },
+          { id: "mask-invert", label: t("tools.mask.invert.title"), disabledReason: noImage, run: () => mask.onInvert(activeLayer.id) },
+          { id: "mask-apply", label: t("tools.mask.apply.menu"), disabledReason: noImage, run: () => mask.onApply(activeLayer.id) },
+          { id: "mask-remove", label: t("tools.mask.remove.title"), disabledReason: noImage, run: () => mask.onRemove(activeLayer.id) },
         ]
       : []),
   ]);
   usePublishPanelActions(section === "guides" ? "edit/guides" : null, [
-    { id: "h", label: "Add horizontal guide", disabledReason: noImage, run: () => addGuide("h", imgW, imgH) },
-    { id: "v", label: "Add vertical guide", disabledReason: noImage, run: () => addGuide("v", imgW, imgH) },
+    { id: "h", label: t("tools.guides.h.title"), disabledReason: noImage, run: () => addGuide("h", imgW, imgH) },
+    { id: "v", label: t("tools.guides.v.title"), disabledReason: noImage, run: () => addGuide("v", imgW, imgH) },
     {
       id: "clear",
-      label: "Clear guides",
-      disabledReason: noImage ?? (guides.length === 0 ? "No guides" : undefined),
+      label: t("tools.guides.clear.menu"),
+      disabledReason: noImage ?? (guides.length === 0 ? t("tools.guides.none") : undefined),
       run: clearGuides,
     },
-    { id: "lock", label: guidesLocked ? "Unlock guides" : "Lock guides", disabledReason: noImage, run: toggleGuidesLock },
+    { id: "lock", label: guidesLocked ? t("tools.guides.unlock.menu") : t("tools.guides.lock.menu"), disabledReason: noImage, run: toggleGuidesLock },
   ]);
   // Canvas Size's menu holds Remove only. It used to lead with "Fit canvas
   // to image", which could never run: the sidebar hands this panel the same
@@ -300,8 +309,8 @@ export function LayerSettings({
       ? [
           {
             id: "remove",
-            label: "Remove canvas",
-            disabledReason: noImage ?? (canRemoveCanvas ? undefined : "No canvas to remove"),
+            label: t("tools.canvas.remove.name"),
+            disabledReason: noImage ?? (canRemoveCanvas ? undefined : t("tools.canvas.remove.none")),
             run: onRemoveCanvas,
           },
         ]
@@ -319,22 +328,8 @@ export function LayerSettings({
       {show("layer") && (
       <div className="space-y-3" data-panel="layers">
         <SectionHeader
-          title="Layers"
-          info={
-            <>
-              Pick a layer, then every control below acts on it.{" "}
-              <strong className="font-semibold text-theme-foreground">
-                Move
-              </strong>{" "}
-              drags its content on the canvas.{" "}
-              <strong className="font-semibold text-theme-foreground">
-                Resize
-              </strong>{" "}
-              opens a draggable bounding box to scale/reposition it, then
-              Enter or click away to bake it in (Escape cancels). Both are
-              non-destructive until committed. <Kbd>{shortcutLabel("Ctrl+M")}</Kbd> toggles Move.
-            </>
-          }
+          title={t("tools.layers.title")}
+          info={<RichText text={t("tools.layers.info")} tags={INFO_TAGS} />}
         />
         {/* Layer dropdown — ONE selection, every control below reads it
             (v8.38). Drives the engine's active_layer_id through the same
@@ -345,7 +340,7 @@ export function LayerSettings({
             cut at the box's edge is whole in the open list and is the
             select's value to a screen reader. */}
         {layers && layers.length > 0 && onSelectLayer && (
-          <ControlRow label="Layer" layout="inline">
+          <ControlRow label={t("tools.layers.layer")} layout="inline">
             {({ labelId }) => (
               // The inline row's control slot is a flex row: the select
               // takes its whole width, never its longest option's.
@@ -355,7 +350,7 @@ export function LayerSettings({
                 value={activeLayer?.id ?? ""}
                 disabled={disabled}
                 onChange={(e) => onSelectLayer(Number(e.target.value))}
-                title="Layer these controls act on"
+                title={t("tools.layers.layer.title")}
               >
                 {[...layers].reverse().map((l) => (
                   <option key={l.id} value={l.id}>
@@ -390,11 +385,11 @@ export function LayerSettings({
             disabled={disabled}
             onClick={onToggleMove}
           >
-            <Move /> <span>{moveActive ? "Move: on" : "Move"}</span>
+            <Move /> <span>{moveActive ? t("tools.layers.move.on") : t("tools.layers.move")}</span>
           </ToolButton>
           <ActionTile
             icon={Scaling}
-            label="Resize"
+            label={t("tools.layers.resize")}
             compact
             disabled={disabled || !onResizeLayer}
             onClick={onResizeLayer}
@@ -404,13 +399,13 @@ export function LayerSettings({
                no tool switch, this same slot becomes the toggle. */
             <ActionTile
               icon={Aperture}
-              label="Add mask"
+              label={t("tools.mask.add")}
               compact
               disabled={disabled}
               aria-expanded={addMaskOpen}
               aria-controls="add-mask-choices"
               onClick={() => setAddMaskOpen((o) => !o)}
-              title="Add a mask — choose what it starts from"
+              title={t("tools.mask.add.title")}
             />
           )}
           {mask && activeLayer && activeLayer.hasMask && (
@@ -421,10 +416,10 @@ export function LayerSettings({
               aria-pressed={mask.editing}
               disabled={disabled}
               onClick={() => mask.onToggleEdit(activeLayer.id)}
-              title="Brush strokes paint this layer's mask instead of pixels"
+              title={t("tools.mask.paint.title")}
             >
               <Aperture />{" "}
-              <span>{mask.editing ? "Painting mask" : "Paint mask"}</span>
+              <span>{mask.editing ? t("tools.mask.paint.on") : t("tools.mask.paint")}</span>
             </ToolButton>
           )}
         </div>
@@ -441,8 +436,8 @@ export function LayerSettings({
         {mask && activeLayer && !activeLayer.hasMask && addMaskOpen && (
           <div id="add-mask-choices" className={PANEL_SECTION}>
             <SectionHeader
-              title="Add mask"
-              info="Start the mask white (everything shows) or black (everything hidden), or from the selection: Reveal shows only what is selected, Hide hides it. Refine's Feather softens the selection's edge. Either way the mask brush opens so you can keep painting."
+              title={t("tools.mask.add")}
+              info={t("tools.mask.add.info")}
             />
             <ToolButtonGroup<"revealAll" | "hideAll" | "revealSelection" | "hideSelection">
               columns={2}
@@ -454,27 +449,27 @@ export function LayerSettings({
                 mask.onAdd(activeLayer.id, MASK_SOURCE[id]);
               }}
               options={[
-                { id: "revealAll", label: "Show entire layer", icon: Eye, title: "A white mask — paint black to hide" },
-                { id: "hideAll", label: "Hide entire layer", icon: EyeOff, title: "A black mask — paint white to reveal" },
+                { id: "revealAll", label: t("tools.mask.showAll"), icon: Eye, title: t("tools.mask.showAll.title") },
+                { id: "hideAll", label: t("tools.mask.hideAll"), icon: EyeOff, title: t("tools.mask.hideAll.title") },
                 {
                   id: "revealSelection",
-                  label: "Reveal selection",
+                  label: t("tools.mask.revealSelection"),
                   icon: SquareDashedMousePointer,
                   disabled: !hasSelection,
-                  title: "Show only what is selected",
+                  title: t("tools.mask.revealSelection.title"),
                 },
                 {
                   id: "hideSelection",
-                  label: "Hide selection",
+                  label: t("tools.mask.hideSelection"),
                   icon: SquareDashed,
                   disabled: !hasSelection,
-                  title: "Hide what is selected",
+                  title: t("tools.mask.hideSelection.title"),
                 },
               ]}
             />
             {!hasSelection && (
               <p className="text-2xs text-theme-muted-foreground" data-testid="add-mask-reason">
-                The selection choices need a selection (Select tool).
+                {t("tools.mask.needsSelection")}
               </p>
             )}
             <ToolButton
@@ -485,9 +480,9 @@ export function LayerSettings({
                 setEraserMode("rembg");
                 setActiveTool("ai");
               }}
-              title="Opens Background Removal — runs on a server, needs sign-in and Pro"
+              title={t("tools.mask.subject.title")}
             >
-              <Scissors /> <span>Select subject…</span>
+              <Scissors /> <span>{t("tools.mask.subject")}</span>
             </ToolButton>
           </div>
         )}
@@ -501,23 +496,9 @@ export function LayerSettings({
         {mask && activeLayer && activeLayer.hasMask && (
           <div className={PANEL_SECTION} data-testid="layer-mask-section">
             <SectionHeader
-              title="Layer Mask"
-              value={mask.editing ? "Painting" : "Not painting"}
-              info={
-                <>
-                  Non-destructive hide/reveal for the selected layer. Switch on{" "}
-                  <strong className="font-semibold text-theme-foreground">
-                    Paint mask
-                  </strong>{" "}
-                  and brush on the image — black hides, white reveals, and{" "}
-                  <strong className="font-semibold text-theme-foreground">X</strong>{" "}
-                  swaps between them, like Photoshop;{" "}
-                  <Kbd>{shortcutLabel("Ctrl+[")}</Kbd> / <Kbd>]</Kbd> resize the
-                  brush. Invert flips what shows. Apply bakes the mask into the
-                  pixels permanently; Remove discards it and the layer shows
-                  whole again.
-                </>
-              }
+              title={t("tools.mask.title")}
+              value={mask.editing ? t("tools.mask.on") : t("tools.mask.off")}
+              info={<RichText text={t("tools.mask.info")} tags={INFO_TAGS} />}
             />
             {/* Primitive choice follows the button-variant SSOT, not what
                 each control happens to look like: TOGGLES are `ToolButton
@@ -530,7 +511,7 @@ export function LayerSettings({
                     the X shortcut swap it from the keyboard hook without this
                     panel in the loop. Icon-left tiles: one 34px row, where
                     the stacked pair took 71. */}
-                <ControlRow label="Brush paints">
+                <ControlRow label={t("tools.mask.brushPaints")}>
                   {({ labelId }) => (
                     <ToolButtonGroup
                       aria-labelledby={labelId}
@@ -542,13 +523,12 @@ export function LayerSettings({
                   )}
                 </ControlRow>
                 <p className="text-2xs text-theme-muted-foreground" data-testid="mask-brush-keys">
-                  <Kbd>X</Kbd> swaps ·{" "}
-                  <Kbd>{shortcutLabel("Ctrl+[")}</Kbd> / <Kbd>]</Kbd> size
+                  <RichText text={t("tools.mask.keys")} tags={INFO_TAGS} />
                 </p>
-                <ControlCluster label="Mask brush">
+                <ControlCluster label={t("tools.mask.brush")}>
                   <SizeSlider
                     layout="inline"
-                    label="Size"
+                    label={t("tools.size")}
                     value={toolSettings.maskBrushSize}
                     min={4}
                     max={200}
@@ -559,8 +539,8 @@ export function LayerSettings({
                   />
                   <SizeSlider
                     layout="inline"
-                    label="Feather"
-                    labelInfo="How soft the stroke's edge is: 0% is a hard rim, 100% fades all the way to the center."
+                    label={t("tools.mask.feather")}
+                    labelInfo={t("tools.mask.feather.info")}
                     value={toolSettings.maskFeather}
                     min={0}
                     max={100}
@@ -575,11 +555,11 @@ export function LayerSettings({
             <div className="grid grid-cols-3 gap-2 [grid-auto-rows:1fr]">
                 <ActionTile
                   icon={Contrast}
-                  label="Invert"
+                  label={t("tools.mask.invert")}
                   compact
                   disabled={disabled}
                   onClick={() => mask.onInvert(activeLayer.id)}
-                  title="Invert mask"
+                  title={t("tools.mask.invert.title")}
                 />
                 {/* Apply bakes the mask in: what it hides is deleted from
                     the layer's pixels. That is the destructive mark's own
@@ -589,21 +569,21 @@ export function LayerSettings({
                     Undo reverses either. */}
                 <ActionTile
                   icon={Check}
-                  label="Apply"
+                  label={t("tools.mask.apply")}
                   compact
                   data-destructive=""
                   className="[&_svg]:text-destructive-strong"
                   disabled={disabled}
                   onClick={() => mask.onApply(activeLayer.id)}
-                  title="Apply mask (bake in, permanent)"
+                  title={t("tools.mask.apply.title")}
                 />
                 <ActionTile
                   icon={X}
-                  label="Remove"
+                  label={t("tools.mask.remove")}
                   compact
                   disabled={disabled}
                   onClick={() => mask.onRemove(activeLayer.id)}
-                  title="Remove mask"
+                  title={t("tools.mask.remove.title")}
                 />
             </div>
           </div>
@@ -623,7 +603,7 @@ export function LayerSettings({
         {overlay && activeLayer && (
           <CollapsibleSection
             key={`overlay-${activeLayer.id}`}
-            label="Color Overlay"
+            label={t("tools.overlay.title")}
             density="compact"
             defaultOpen={activeLayer.overlay != null}
             summary={
@@ -637,28 +617,10 @@ export function LayerSettings({
                   {Math.round(activeLayer.overlay.opacity * 100)}%
                 </span>
               ) : (
-                <span data-testid="overlay-summary">Off</span>
+                <span data-testid="overlay-summary">{t("tools.overlay.off")}</span>
               )
             }
-            info={
-              <>
-                Tints the selected layer with a solid colour — clipped to
-                what the layer actually contains, so transparent areas stay
-                transparent. Pick a colour to switch it on, drag{" "}
-                <strong className="font-semibold text-theme-foreground">
-                  Strength
-                </strong>{" "}
-                to blend it back toward the true colours.{" "}
-                <strong className="font-semibold text-theme-foreground">
-                  Apply
-                </strong>{" "}
-                bakes it into the pixels permanently;{" "}
-                <strong className="font-semibold text-theme-foreground">
-                  Remove
-                </strong>{" "}
-                discards it. Undo reverses the whole overlay in one step.
-              </>
-            }
+            info={<RichText text={t("tools.overlay.info")} tags={INFO_TAGS} />}
           >
             {/* The swatch grid IS the on-switch — no separate "Add" tile.
                 Picking a color with no overlay yet creates one at full
@@ -669,7 +631,7 @@ export function LayerSettings({
               // One row per layer: its remembered last color must not carry
               // over to a layer with a different (or no) overlay.
               key={activeLayer.id}
-              label="Overlay Color"
+              label={t("tools.overlay.color")}
               colors={OVERLAY_COLORS}
               // A tint, not a fill: "no overlay" is the Remove button below.
               transparent={false}
@@ -706,8 +668,7 @@ export function LayerSettings({
                 className="text-2xs text-theme-muted-foreground"
                 role="note"
               >
-                This layer has no pixels yet, so there is nothing to tint.
-                Paint or paste something onto it first.
+                {t("tools.overlay.empty")}
               </p>
             )}
 
@@ -723,8 +684,8 @@ export function LayerSettings({
                 <ControlCluster>
                   <SizeSlider
                     layout="inline"
-                    label="Strength"
-                    name="Color overlay strength"
+                    label={t("tools.overlay.strength")}
+                    name={t("tools.overlay.strength.name")}
                     value={Math.round(activeLayer.overlay.opacity * 100)}
                     min={0}
                     max={100}
@@ -744,19 +705,19 @@ export function LayerSettings({
                 <div className="grid grid-cols-2 gap-2 [grid-auto-rows:1fr]">
                   <ActionTile
                     icon={Check}
-                    label="Apply"
+                    label={t("tools.overlay.apply")}
                     compact
                     disabled={disabled}
                     onClick={() => overlay.onApply(activeLayer.id)}
-                    title="Apply color overlay (bake in, permanent)"
+                    title={t("tools.overlay.apply.title")}
                   />
                   <ActionTile
                     icon={X}
-                    label="Remove"
+                    label={t("tools.overlay.remove")}
                     compact
                     disabled={disabled}
                     onClick={() => overlay.onRemove(activeLayer.id)}
-                    title="Remove color overlay"
+                    title={t("tools.overlay.remove.title")}
                   />
                 </div>
               </>
@@ -774,16 +735,9 @@ export function LayerSettings({
       {show("guides") && (
       <div className={cn("space-y-3", sep)} data-panel="guides">
         <SectionHeader
-          title="Guides"
-          value={guidesLocked ? "Locked" : undefined}
-          info={
-            <>
-              Add evenly-spaced horizontal/vertical guides, then drag them on
-              the canvas to reposition. Lock prevents moving;{" "}
-              <Kbd>Delete</Kbd>/<Kbd>Backspace</Kbd> removes the selected
-              guide.
-            </>
-          }
+          title={t("tools.guides.title")}
+          value={guidesLocked ? t("tools.guides.locked") : undefined}
+          info={<RichText text={t("tools.guides.info")} tags={INFO_TAGS} />}
         />
         {/* The same declarative group the Wand → Selection grid uses, so the
             two 2×2 tile grids in this app finally read as one control family
@@ -808,32 +762,32 @@ export function LayerSettings({
             else toggleGuidesLock();
           }}
           options={[
-            { id: "h", label: "H", icon: Minus, title: "Add horizontal guide" },
+            { id: "h", label: t("tools.guides.h"), icon: Minus, title: t("tools.guides.h.title") },
             {
               id: "v",
-              label: "V",
+              label: t("tools.guides.v"),
               icon: MinusVertical,
-              title: "Add vertical guide",
+              title: t("tools.guides.v.title"),
             },
             {
               id: "clear",
-              label: "Clear",
+              label: t("tools.guides.clear"),
               icon: Trash2,
               disabled: guides.length === 0,
-              title: "Remove all guides",
+              title: t("tools.guides.clear.title"),
             },
             {
               id: "lock",
-              label: "Lock",
+              label: t("tools.guides.lock"),
               icon: guidesLocked ? Lock : LockOpen,
               active: guidesLocked,
-              title: "Prevent guides from being moved",
+              title: t("tools.guides.lock.title"),
             },
           ]}
         />
 
         <ColorSwatchGrid
-          label="Guide Color"
+          label={t("tools.guides.color")}
           colors={GUIDE_COLORS}
           transparent={false}
           value={guideColor}
@@ -844,7 +798,7 @@ export function LayerSettings({
         {guides.length > 0 && (
           <div className="space-y-2">
             <span className="block text-2xs font-semibold font-mono text-theme-muted-foreground">
-              Guides · {guides.length}
+              {t("tools.guides.list", { count: guides.length })}
             </span>
             <div className="history-list max-h-40">
             {guides.map((g) => (
@@ -855,12 +809,12 @@ export function LayerSettings({
                 key={g.id}
                 split
                 type="undo"
-                label={`${g.axis === "h" ? "H" : "V"} · ${Math.round(g.pos)}px`}
+                label={t(g.axis === "h" ? "tools.guides.rowH" : "tools.guides.rowV", { position: Math.round(g.pos) })}
                 selected={g.id === selectedGuideId}
                 onSelect={() => selectGuide(g.id)}
                 onDelete={() => removeGuide(g.id)}
-                title="Reselect guide"
-                deleteLabel="Delete guide"
+                title={t("tools.guides.reselect")}
+                deleteLabel={t("tools.guides.delete")}
               />
             ))}
             </div>
@@ -873,8 +827,8 @@ export function LayerSettings({
       {show("canvas") && (
       <div className={cn("space-y-3", sep)} data-panel="canvas-size">
         <SectionHeader
-          title="Canvas Size"
-          info="Resizes the backing canvas, not the photo — content keeps its native resolution, centered; new area uses the backing color. Nothing is resampled. Remove deletes the artboard's background layer."
+          title={t("tools.canvas.title")}
+          info={t("tools.canvas.info")}
         />
         <CanvasResize
           // A typed W/H draft is this photo's; a switch between two photos
@@ -896,14 +850,13 @@ export function LayerSettings({
 /** One layer's entry in the Layer select: its name and the states the
  *  panel acts on — hidden, masked, tinted, and what it holds. */
 function layerOptionLabel(l: LayerInfo): string {
-  return (
-    l.name +
-    (l.visible ? "" : " (hidden)") +
-    (l.hasMask ? " · masked" : "") +
-    (l.overlay ? " · tinted" : "") +
-    (l.shapeCount > 0 ? ` · ${l.shapeCount} shape${l.shapeCount === 1 ? "" : "s"}` : "") +
-    (l.textCount > 0 ? ` · ${l.textCount} text` : "")
-  );
+  return [
+    l.visible ? l.name : `${l.name} ${t("tools.layers.hidden")}`,
+    ...(l.hasMask ? [t("tools.layers.masked")] : []),
+    ...(l.overlay ? [t("tools.layers.tinted")] : []),
+    ...(l.shapeCount > 0 ? [t("tools.layers.shapes", { count: l.shapeCount })] : []),
+    ...(l.textCount > 0 ? [t("tools.layers.texts", { count: l.textCount })] : []),
+  ].join(" · ");
 }
 
 /** The swatch grid's `value`: the layer's overlay color, or `""` when it has

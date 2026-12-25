@@ -11,6 +11,7 @@
 // person exports again (the next attempt runs on the main thread).
 import * as Comlink from "comlink";
 import { documentBuffers, type LayeredDocument } from "@/lib/layered/document";
+import { FileError, fileMessage } from "@/lib/fileMessage";
 import type { PsdAPI, PsdResult } from "@/workers/psd.worker";
 import { PsdError } from "./format";
 
@@ -118,7 +119,7 @@ export async function readPsdFile(file: File): Promise<LayeredDocument> {
 /** The error a failed worker write shows, carrying what went wrong. Built
  *  here because the app's ES2020 lib has no `cause` option on `Error`. */
 function writeFailed(cause: unknown): Error {
-  const err = new Error("The PSD couldn't be written. Export it again.");
+  const err = new FileError(fileMessage("files.psd.notWritten"));
   Object.defineProperty(err, "cause", { value: cause });
   return err;
 }

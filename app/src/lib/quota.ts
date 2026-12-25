@@ -10,11 +10,12 @@
 //
 // BACKEND (Night 6 §0): `bytesUsed` does not exist yet (#235 is a draft), and
 // neither does trash. This is tested against fixtures and wired to nothing.
+import { formatNumber, t } from "@/lib/i18n";
 
 const UNITS = [
-  { v: 1e9, u: "GB" },
-  { v: 1e6, u: "MB" },
-  { v: 1e3, u: "KB" },
+  { v: 1e9, key: "size.gb" },
+  { v: 1e6, key: "size.mb" },
+  { v: 1e3, key: "size.kb" },
 ] as const;
 
 /** Bytes as a person reads them, in decimal units. One decimal under 10 of a
@@ -22,14 +23,14 @@ const UNITS = [
  *  more precise than the bar it sits next to. */
 export function formatStorage(bytes: number): string {
   const b = Math.max(0, bytes);
-  for (const { v, u } of UNITS) {
+  for (const { v, key } of UNITS) {
     if (b >= v) {
       const x = b / v;
-      const s = x < 10 ? x.toFixed(1).replace(/\.0$/, "") : String(Math.round(x));
-      return `${s} ${u}`;
+      const size = formatNumber(x, { maximumFractionDigits: x < 10 ? 1 : 0, useGrouping: false });
+      return t(key, { size });
     }
   }
-  return `${Math.round(b)} B`;
+  return t("size.b", { size: Math.round(b) });
 }
 
 export interface QuotaFigures {
@@ -64,10 +65,3 @@ export function quotaSegments({ usedBytes, trashBytes, limitBytes }: QuotaFigure
   const trashFrac = Math.min(1 - usedFrac, trash / limit);
   return { used: usedFrac, trash: trashFrac, totalBytes, over };
 }
-
-/** The two sentences over quota. The second is the promise, and it has to be
- *  on screen: people who hit a limit assume something was thrown away. */
-export const OVER_QUOTA_LINES = [
-  "New uploads paused.",
-  "Nothing has been deleted.",
-] as const;

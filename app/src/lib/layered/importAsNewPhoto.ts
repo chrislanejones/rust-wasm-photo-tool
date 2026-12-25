@@ -12,6 +12,8 @@ import type { ImageHorseTool } from "stamp_tool";
 import type { AddPhotosResult } from "@/lib/addPhotosResult";
 import { getEngineDocument } from "@/lib/engineDocument";
 import { engineWanted } from "@/lib/engineGate";
+import { FileError, fileMessage, type FileMessage } from "@/lib/fileMessage";
+import { fileText } from "@/lib/fileText";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { compositeLayers, type LayeredDocument } from "./document";
 import { encodePng, inDocumentQueue, restoreLayeredDocument } from "./bridge";
@@ -31,10 +33,10 @@ export interface LayeredImportResult {
   notes: string[];
 }
 
-/** A refusal the person should read as it is (the toast shows its message). */
-export class LayeredImportError extends Error {
-  constructor(message: string) {
-    super(message);
+/** A refusal the person should read as it is (the toast shows its words). */
+export class LayeredImportError extends FileError {
+  constructor(said: FileMessage | string) {
+    super(said);
     this.name = "LayeredImportError";
   }
 }
@@ -118,9 +120,7 @@ export function stillOnOpenedPhoto(photoId: string | undefined): boolean {
  */
 export function assertCanImportLayered(): void {
   if (!engineWanted()) {
-    throw new LayeredImportError(
-      "Layered files open in the editor, which doesn't load on a screen this narrow. Open it on a computer or in a wider window.",
-    );
+    throw new LayeredImportError(fileMessage("files.open.tooNarrow"));
   }
 }
 
@@ -143,7 +143,7 @@ export async function importLayeredAsNewPhoto(
   if (doc.layers.length === 0) {
     // Checked BEFORE the add: `restoreLayeredDocument` throws on zero layers,
     // and by then the flat photo would already be in the gallery.
-    throw new LayeredImportError("The file has no layers to open.");
+    throw new LayeredImportError(fileMessage("files.open.noLayers"));
   }
   const flat = doc.composite ?? compositeLayers(doc);
   const png = await encodePng(flat, doc.width, doc.height);
@@ -157,7 +157,7 @@ export async function importLayeredAsNewPhoto(
   const outcome = firstOutcome(added);
   if (outcome && outcome.status !== "added") {
     throw new LayeredImportError(
-      outcome.status === "failed" ? outcome.message : "The gallery is full, so the file was not opened.",
+      outcome.status === "failed" ? outcome.message : fileMessage("files.open.galleryFull"),
     );
   }
   const photoId = outcome?.status === "added" ? outcome.photoId : undefined;
@@ -166,17 +166,10 @@ export async function importLayeredAsNewPhoto(
   // (`restoreOpenedPhoto`). Nothing may be awaited between the add and this.
   const opened = await restoreOpenedPhoto(photoId, toolRef, (tool) => restoreLayeredDocument(tool, doc));
   if (!opened) {
-    throw new LayeredImportError("The new photo didn't load, so the file's layers weren't added to it. Open the file again.");
+    throw new LayeredImportError(fileMessage("files.open.photoNotLoaded"));
   }
   const { tool, value: layers } = opened;
-  settleOpenedSave(
-    photoId,
-    opened.saved,
-    () =>
-      new LayeredImportError(
-        "Another photo was picked before the file's layers could be saved, so they weren't kept. Open the file again.",
-      ),
-  );
+  settleOpenedSave(photoId, opened.saved, () => new LayeredImportError(fileMessage("files.open.notKept")));
 
   // Race guard (it was .ora import's first): the "auto-select first photo"
   // effect can swap in a fresh engine instance between the add and the
@@ -205,5 +198,5 @@ export async function importLayeredAsNewPhoto(
   if (!photoId || useGalleryStore.getState().activePhotoId === photoId) {
     useGalleryStore.getState().setHasBeenModified(true);
   }
-  return { photoId, layers, notes: doc.notes };
+  return { photoId, layers, notes: doc.notes.map(fileText) };
 }

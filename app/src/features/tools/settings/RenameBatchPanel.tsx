@@ -3,13 +3,13 @@
 // line cap.
 import { useCallback, useState } from "react";
 import { PanelAction } from "@/components/ui/panel-action-bar";
-import { BatchActionRow, NamePreview } from "./BatchParts";
+import { BatchActionRow, NamePreview, TokenInfo } from "./BatchParts";
 import { NumberField, TextField } from "@/components/ui/number-field";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { SectionHeader } from "@/components/ui/section-header";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { toast } from "@/components/ui/sonner";
-import { t } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { expandNameTokens, extOf, NAME_TOKENS, patternNeedsNameFacts } from "@/lib/nameTokens";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import { usePhotoNameFacts } from "./usePhotoNameFacts";
@@ -26,6 +26,7 @@ export function RenameBatchPanel({
   photos: PhotoEntry[];
   setPhotos: React.Dispatch<React.SetStateAction<PhotoEntry[]>>;
 }) {
+  const t = useT();
   const [pattern, setPattern] = useState("{name}");
   const [find, setFind] = useState("");
   const [replace, setReplace] = useState("");
@@ -86,24 +87,12 @@ export function RenameBatchPanel({
   return (
     <>
       <SectionHeader
-        title="Rename"
-        info={
-          <>
-            Renames the photos in the group that is showing. Tokens:{" "}
-            {NAME_TOKENS.map(({ token, hint }, i) => (
-              <span key={token}>
-                {i > 0 && ", "}
-                <span className="font-mono">{token}</span> ({hint})
-              </span>
-            ))}
-            . Find and Replace change <span className="font-mono">{"{name}"}</span>{" "}
-            only. The extension is kept.
-          </>
-        }
+        title={t("batch.rename.title")}
+        info={<TokenInfo text={t("batch.rename.info", { token: "{name}" })} tokens={NAME_TOKENS} />}
       />
 
       <TextField
-        label="Name pattern"
+        label={t("batch.rename.pattern")}
         value={pattern}
         onChange={(e) => setPattern(e.target.value)}
         placeholder="{name}"
@@ -113,7 +102,7 @@ export function RenameBatchPanel({
       {/* One line each, the box on the right. */}
       <div className="space-y-2">
         <NumberField
-          label="Start #"
+          label={t("batch.rename.start")}
           labelPlacement="start"
           className="justify-between"
           inputClassName="ml-auto w-16 flex-none text-right"
@@ -122,7 +111,7 @@ export function RenameBatchPanel({
           onChange={(e) => setStart(parseInt(e.target.value, 10) || 0)}
         />
         <NumberField
-          label="Pad digits"
+          label={t("batch.rename.pad")}
           labelPlacement="start"
           className="justify-between"
           inputClassName="ml-auto w-16 flex-none text-right"
@@ -138,27 +127,34 @@ export function RenameBatchPanel({
       {/* Closed, the summary says whether a find is in play. */}
       <CollapsibleSection
         density="compact"
-        label="Find & Replace"
-        summary={find ? `${find} → ${replace || "nothing"}${useRegex ? " · Regex" : ""}` : "Off"}
+        label={t("batch.rename.findReplace")}
+        summary={
+          find
+            ? t(useRegex ? "batch.rename.findReplace.onRegex" : "batch.rename.findReplace.on", {
+                find,
+                replace: replace || t("batch.rename.findReplace.nothing"),
+              })
+            : t("batch.rename.findReplace.off")
+        }
       >
         <div className="flex items-end gap-2">
           <TextField
-            label="Find"
+            label={t("batch.rename.find")}
             className="min-w-0"
             value={find}
             onChange={(e) => setFind(e.target.value)}
-            placeholder="Find"
+            placeholder={t("batch.rename.find")}
           />
           <TextField
-            label="Replace"
+            label={t("batch.rename.replace")}
             className="min-w-0"
             value={replace}
             onChange={(e) => setReplace(e.target.value)}
-            placeholder="Replace"
+            placeholder={t("batch.rename.replace")}
           />
         </div>
         <ToolButtonGroup
-          options={[{ id: "regex", label: ".* Regex", active: useRegex, title: "Treat Find as a regular expression" }]}
+          options={[{ id: "regex", label: t("batch.rename.regex"), active: useRegex, title: t("batch.rename.regex.title") }]}
           onChange={() => setUseRegex((v) => !v)}
           columns={2}
         />
@@ -169,8 +165,8 @@ export function RenameBatchPanel({
       <BatchActionRow scope="shown">
         <PanelAction onClick={apply} disabled={photos.length === 0 || readingFacts}>
           {readingFacts
-            ? "Reading dates and names…"
-            : `Rename ${photos.length} image${photos.length !== 1 ? "s" : ""}`}
+            ? t("batch.rename.reading")
+            : t("batch.rename.apply", { count: photos.length })}
         </PanelAction>
       </BatchActionRow>
     </>

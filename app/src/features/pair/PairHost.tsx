@@ -12,6 +12,7 @@
 //    (sendController) and its dialog (PairTransferDialog).
 import { useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useT } from "@/lib/i18n";
 import { useBreakpoint } from "@/lib/useBreakpoint";
 import { PairDialog } from "./PairDialog";
 import { PairPhoneCard } from "./PairPhoneCard";
@@ -22,6 +23,7 @@ import { usePairStore } from "./pairStore";
 import { usePairAvailability, usePairBeta, usePairSignaling } from "./usePair";
 
 export function PairHost() {
+  const t = useT();
   const beta = usePairBeta();
   const signaling = usePairSignaling();
   const availability = usePairAvailability(signaling);
@@ -63,8 +65,8 @@ export function PairHost() {
           }}
         >
           <DialogContent size="default" className="p-0">
-            <DialogTitle className="sr-only">Pair with your computer</DialogTitle>
-            <DialogDescription className="sr-only">This page was opened from a pairing code.</DialogDescription>
+            <DialogTitle className="sr-only">{t("files.pair.phone.title")}</DialogTitle>
+            <DialogDescription className="sr-only">{t("files.pair.phone.fromCode")}</DialogDescription>
             <PairPhoneCard />
           </DialogContent>
         </Dialog>

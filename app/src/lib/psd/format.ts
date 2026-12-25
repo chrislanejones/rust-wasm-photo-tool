@@ -1,9 +1,9 @@
 // Photoshop PSD, built in (docs/22-Native-PSD-Plan.md, Night 1). This file is
 // the cheap part every routing gate imports: how a .psd is recognized, the
-// error type the toasts show as written, and the limits. The codec itself
+// error type whose words the toasts show, and the limits. The codec itself
 // (codec.ts) and ag-psd load only when a PSD is really opened or saved.
 
-import { MB } from "@/lib/format";
+import { FileError, type FileMessage } from "@/lib/fileMessage";
 
 export const PSD_EXTENSION = ".psd";
 /** Photoshop's Large Document Format: the same file with wider fields, read
@@ -34,10 +34,10 @@ export function isPsdFile(f: { name: string; type?: string }): boolean {
   return /\.ps[db]$/i.test(f.name) || PSD_TYPES.has((f.type ?? "").toLowerCase());
 }
 
-/** A refusal written for the person: the toast shows the message as it is. */
-export class PsdError extends Error {
-  constructor(message: string) {
-    super(message);
+/** A refusal written for the person: the toast shows its words (`errorText`). */
+export class PsdError extends FileError {
+  constructor(said: FileMessage | string) {
+    super(said);
     this.name = "PsdError";
   }
 }
@@ -55,6 +55,10 @@ export const PSD_MAX_LAYERS = 500;
  */
 export const PSD_MEMORY_CAP = 1024 * 1024 * 1024;
 
+// Written out: the workers read this file, and lib/format.ts brings in the
+// dictionary.
+const MB = 1_000_000;
+
 /** Bytes as whole MB, rounded up, in decimal units (#204): the 1 GiB cap
- *  above reads "1,074 MB". */
-export const formatMB = (bytes: number) => `${Math.ceil(bytes / MB).toLocaleString("en-US")} MB`;
+ *  above reads "1,074" in English. A variable for a message that says "MB". */
+export const wholeMB = (bytes: number) => ({ group: Math.ceil(bytes / MB) });

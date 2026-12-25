@@ -2,9 +2,10 @@
 
 [← Remove Without the Static (plan)](24-Remove-Fill-Plan.md) · [Contents](README.md)
 
-> **Status: Night 1 built** (2026-12-23), Nights 2 and 3 not started.
+> **Status: all three nights built** (2026-12-24).
 > [ADR-125](adr/125-interface-language-is-a-synced-preference-and-marketing-language-is-the-url.md)
-> is accepted. See [Night 1, as built](#night-1-as-built).
+> is accepted. See Night [1](#night-1-as-built), [2](#night-2-as-built) and
+> [3, as built](#night-3-as-built).
 
 ## Goal
 
@@ -109,6 +110,31 @@ Still English after Night 1, for Night 2 besides its own list below:
 - Stop condition: gate green; no visible English in es/fr outside the
   "stays English" list.
 
+### Night 2, as built
+
+- Ten files in `shared/i18n/editor/en-US/`, about 3,200 messages. Spanish and
+  French are complete and offered in Settings, on the desktop and the phone.
+  Each is fetched only by a person who reads it. Both say `reviewed = false`:
+  no native speaker has read them yet.
+- `lib/i18n.ts` imports nothing from the app; `lib/language.ts` ties it to the
+  preference. Preferences reach files that need `t`, so one module doing both
+  was an import loop that broke startup.
+- Workers never call `t`. A file reader's refusal crosses as a key and its
+  variables (`lib/fileMessage.ts`) and becomes words on the main thread
+  (`lib/fileText.ts`).
+- History steps are translated for display only (`features/history/stepName.ts`);
+  a test reads the engine's step names out of the Rust source.
+- The palette answers to a command's English name in every language.
+- Layout, not smaller type: the Language row wraps, a panel's full-width button
+  wraps, and a counted pair gives up padding. Checked by a sweep of every tool,
+  Settings tab and dialog at 1040 px, the top bar up to 1920 px, and the phone at
+  390 and 320 px.
+
+Stays English, besides decision 5: Voice's own bubble and help sheet, layer
+names, stamp words (APPROVED), describe-tokens that end up in file names, the
+emoji picker, the developer notes under Settings › Diagnostics, the Super User
+card, share-page dates, and errors from the server.
+
 ## Night 3: marketing site + flag picker
 
 - Locale-prefixed routes from `ROUTES` (`seo.ts`): one route list, four
@@ -129,6 +155,44 @@ Still English after Night 1, for Night 2 besides its own list below:
   would soft-404.
 - Stop condition: gate green; Lighthouse SEO 100 on one page per locale;
   hreflang validated.
+
+### Night 3, as built
+
+- `marketing/src/i18n/`. `locale.ts` reads the language from the address,
+  `words.ts` gives a page its text, `en-US/<page>.ts` is the source and
+  `es/`, `fr/`, `en-GB/` sit beside it. A page downloads its own words, in its
+  own language only.
+- 18 pages in four languages, 72 files. The other pages are English only and
+  keep their plain address; a link to one from a Spanish or French page carries
+  a small "EN". Finding G's list stands.
+- One document speaks one language. Changing it is a page load, so nothing on
+  the site has to re-render in another language, and every choice in the picker
+  is a plain link that works without scripts.
+- A missing key is a type error. `prerender.mjs` stops on a lost `{variable}` or
+  `<tag>`, on a line left in English (`i18n/same.ts` lists the ones that should
+  be), and on a page that reads words it does not load.
+- **A release never waits for a translation.** The feature cards and the
+  What's coming entries change with releases, so a new one shows in English,
+  marked `lang="en"`, until its lines are added to `es/` and `fr/`
+  (`featureCards.ts`, `comingItems.ts`). Rewording an English entry leaves its
+  translations behind silently: update or delete them.
+- `404.html` stays one English file, as finding F expected. A bad address under
+  `/es/` is drawn again in Spanish in the browser, still with status 404.
+- The editor opened from a translated page gets `?lang=`. "Match browser" reads
+  it for that tab, then `ih_lang`, then the browser (`app/src/lib/languageHint.ts`).
+  A language picked in Settings always wins, and tells the website.
+- `/es/` redirects to `/es`: `vercel.json` has `trailingSlash: false` and no
+  catch-all rewrite, so canonical, sitemap and hreflang all say `/es`.
+- Spanish and French legal pages are summaries that link to the English, which
+  is the version that applies.
+
+Stays English: the feature list's engineering lines, "Just shipped", the blog,
+the pictures shown when a page is shared, and the 16 pages with no translation.
+No native speaker has read the Spanish or the French.
+
+To add a page: write its text with `defineCopy`, add its path to `TRANSLATED`
+(`locale.ts`), its words to `PAGE_WORDS` (`routes.ts`) and `overlays.ts`, and
+its title and description to `es/seo.ts` and `fr/seo.ts`.
 
 ## Checked against the code (master `7e42378b`)
 

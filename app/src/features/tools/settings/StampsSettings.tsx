@@ -14,9 +14,9 @@ import { TextField } from "@/components/ui/number-field";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { ControlRow } from "@/components/ui/control-row";
 import { ControlCluster } from "@/components/ui/tool-panel";
+import { useT } from "@/lib/i18n";
 
 const STAMP_SIZE_PRESETS = [32, 48, 72, 96] as const;
-const PRESET_OPTIONS = STAMP_PRESETS.map((p) => ({ id: p.id, label: p.name }));
 
 /** Longest word the field takes. A stamp is a word or two, not a caption. */
 const MAX_STAMP_CHARS = 24;
@@ -27,6 +27,7 @@ interface StampsSettingsProps {
 }
 
 export function StampsSettings({ settings, onChange }: StampsSettingsProps) {
+  const t = useT();
   // A preset is "picked" while the word and color are still exactly its own
   // (at any opacity); typing a word or choosing another color makes it a
   // custom stamp. Picking one keeps the row's opacity, as a swatch pick does.
@@ -44,7 +45,7 @@ export function StampsSettings({ settings, onChange }: StampsSettingsProps) {
           and its border. A preset sets it; picking another color makes the
           stamp a custom one. */}
       <ColorSwatchGrid
-        label="Color"
+        label={t("tools.color")}
         colors={TEXT_COLORS}
         transparent={false}
         // The word and its border, at the row's opacity (op log v18).
@@ -56,11 +57,11 @@ export function StampsSettings({ settings, onChange }: StampsSettingsProps) {
       {/* The presets are an ordinary ToolButtonGroup, like every other pick
           in the toolbar — not the dashed, tinted tiles Red Stamps drew. Its
           color shows in the Color swatches above. */}
-      <ControlRow label="Stamp">
+      <ControlRow label={t("tools.stamps.pick")}>
         {({ labelId }) => (
           <ToolButtonGroup
             aria-labelledby={labelId}
-            options={PRESET_OPTIONS}
+            options={STAMP_PRESETS.map((p) => ({ id: p.id, label: p.name }))}
             value={picked?.id}
             onChange={pick}
             columns={2}
@@ -70,10 +71,10 @@ export function StampsSettings({ settings, onChange }: StampsSettingsProps) {
 
       {/* Any word: PAID, FINAL, SOLD… Placed in capitals, on one line. */}
       <TextField
-        label="Word"
+        label={t("tools.stamps.word")}
         value={settings.stampLabel}
         maxLength={MAX_STAMP_CHARS}
-        placeholder="PAID"
+        placeholder={t("tools.stamps.placeholder")}
         autoComplete="off"
         spellCheck={false}
         onChange={(e) => onChange({ ...settings, stampLabel: e.target.value })}
@@ -82,8 +83,8 @@ export function StampsSettings({ settings, onChange }: StampsSettingsProps) {
       <ControlCluster>
         <SizeSlider
           layout="inline"
-          label="Size"
-          name="Stamp size"
+          label={t("tools.size")}
+          name={t("tools.stamps.size")}
           value={settings.stampSize}
           min={16}
           max={160}

@@ -1,5 +1,5 @@
 import { toast } from "@/components/ui/sonner";
-import { t } from "@/lib/i18n";
+import { t, useT } from "@/lib/i18n";
 import { usePublishPanelActions } from "@/features/tools/panelActions";
 import {
   RotateCcw,
@@ -40,7 +40,7 @@ type RatioId =
   | "9:16";
 
 const RATIO_OPTIONS: { id: RatioId; label: string; icon: typeof Square }[] = [
-  { id: "free", label: "Free", icon: Maximize },
+  { id: "free", get label() { return t("tools.crop.free"); }, icon: Maximize },
   { id: "1:1", label: "1:1", icon: Square },
   { id: "4:3", label: "4:3", icon: RectangleHorizontal },
   { id: "3:2", label: "3:2", icon: RectangleHorizontal },
@@ -72,10 +72,10 @@ type TransformId = "flipH" | "flipV" | "rotCw" | "rotCcw";
 // The tiles say "Flip H" / "Flip V" (two words fit a 2×2 tile at every
 // width); the title spells the action out for hover and assistive tech.
 const TRANSFORM_OPTIONS: { id: TransformId; label: string; icon: typeof Square; title: string }[] = [
-  { id: "flipH", label: "Flip H", icon: FlipHorizontal, title: "Flip horizontal" },
-  { id: "flipV", label: "Flip V", icon: FlipVertical, title: "Flip vertical" },
-  { id: "rotCw", label: "Rotate 90°", icon: RotateCw, title: "Rotate 90° clockwise" },
-  { id: "rotCcw", label: "Rotate −90°", icon: RotateCcw, title: "Rotate 90° counter-clockwise (three clockwise turns, three undo steps)" },
+  { id: "flipH", get label() { return t("tools.transform.flipH"); }, icon: FlipHorizontal, get title() { return t("tools.transform.flipH.title"); } },
+  { id: "flipV", get label() { return t("tools.transform.flipV"); }, icon: FlipVertical, get title() { return t("tools.transform.flipV.title"); } },
+  { id: "rotCw", get label() { return t("tools.transform.cw"); }, icon: RotateCw, get title() { return t("tools.transform.cw.title"); } },
+  { id: "rotCcw", get label() { return t("tools.transform.ccw"); }, icon: RotateCcw, get title() { return t("tools.transform.ccw.title"); } },
 ];
 
 /* ── Main component ──────────────────────────────────────────────────── */
@@ -128,6 +128,7 @@ export function TransformCropSettings({
   section,
   onPickColor,
 }: TransformCropSettingsProps) {
+  const t = useT();
   const pickedColorHistory = useToolStore((s) => s.pickedColorHistory);
   const removePickedColor = useToolStore((s) => s.removePickedColor);
   const clearPickedColors = useToolStore((s) => s.clearPickedColors);
@@ -171,8 +172,8 @@ export function TransformCropSettings({
   usePublishPanelActions(show("crop") && onApplyCrop ? "edit/crop" : null, [
     {
       id: "apply-crop",
-      label: "Apply Crop",
-      disabledReason: disabled ? "No image" : !hasCropSelection ? "Drag a crop box first" : undefined,
+      label: t("tools.crop.apply"),
+      disabledReason: disabled ? t("tools.noImage") : !hasCropSelection ? t("tools.crop.dragFirst") : undefined,
       run: () => onApplyCrop?.(),
     },
   ]);
@@ -180,13 +181,13 @@ export function TransformCropSettings({
   usePublishPanelActions(show("colorPicker") && onSetColorPickerActive ? "edit/color-picker" : null, [
     {
       id: "eyedropper",
-      label: colorPickerActive ? "Stop picking" : "Activate Eyedropper",
-      disabledReason: disabled ? "No image" : undefined,
+      label: colorPickerActive ? t("tools.eyedropper.stop") : t("tools.eyedropper.start"),
+      disabledReason: disabled ? t("tools.noImage") : undefined,
       run: () => onSetColorPickerActive?.(!colorPickerActive),
     },
     {
       id: "copy-hex",
-      label: `Copy ${displayColor.toUpperCase()}`,
+      label: t("tools.eyedropper.copy", { hex: displayColor.toUpperCase() }),
       run: () => {
         const hex = displayColor.toUpperCase();
         // No clipboard API (an insecure context, an old browser): say so,
@@ -202,13 +203,13 @@ export function TransformCropSettings({
       },
     },
   ]);
-  const turnOff = disabled ? "No image" : undefined;
+  const turnOff = disabled ? t("tools.noImage") : undefined;
   usePublishPanelActions(show("transform") ? "edit/transform" : null, [
-    { id: "rot-cw", label: "Rotate 90°", disabledReason: turnOff, run: onRotate90Cw },
+    { id: "rot-cw", label: t("tools.transform.cw"), disabledReason: turnOff, run: onRotate90Cw },
     // −90° is three quarter turns, exactly as the panel's own tile does it.
     {
       id: "rot-ccw",
-      label: "Rotate −90°",
+      label: t("tools.transform.ccw"),
       disabledReason: turnOff,
       run: () => {
         onRotate90Cw();
@@ -216,8 +217,8 @@ export function TransformCropSettings({
         onRotate90Cw();
       },
     },
-    { id: "flip-h", label: "Flip horizontal", disabledReason: turnOff, run: onFlipH },
-    { id: "flip-v", label: "Flip vertical", disabledReason: turnOff, run: onFlipV },
+    { id: "flip-h", label: t("tools.transform.flipH.title"), disabledReason: turnOff, run: onFlipH },
+    { id: "flip-v", label: t("tools.transform.flipV.title"), disabledReason: turnOff, run: onFlipV },
   ]);
 
   return (
@@ -233,22 +234,15 @@ export function TransformCropSettings({
         // in a box tall enough to clip it ("drags snap to thi…" at 226px).
         <ToolPanel density="adaptive">
           <SectionHeader
-            title="Crop"
-            info={
-              <>
-                Pick a ratio (or Free), drag the crop box on the canvas, then
-                Apply Crop to bake it in. With a ratio picked, the box starts
-                centered at that ratio and every drag snaps to it; Free drags
-                without a constraint. Picking a ratio changes no pixels.
-              </>
-            }
+            title={t("tools.crop.title")}
+            info={t("tools.crop.info")}
           />
 
           <ControlRow
-            label="Ratio"
+            label={t("tools.crop.ratio")}
             value={
               <span data-testid="crop-ratio-state">
-                {ratio === "free" ? "Free" : `${ratio} · locked`}
+                {ratio === "free" ? t("tools.crop.free") : t("tools.crop.locked", { ratio })}
               </span>
             }
           >
@@ -274,14 +268,14 @@ export function TransformCropSettings({
             foot
             reason={
               disabled
-                ? "Open an image to crop it."
+                ? t("tools.crop.noImage")
                 : !hasCropSelection
-                  ? "Drag a crop box on the canvas, or pick a ratio."
+                  ? t("tools.crop.needsBox")
                   : undefined
             }
           >
             <PanelAction disabled={disabled || !hasCropSelection} onClick={onApplyCrop}>
-              Apply Crop
+              {t("tools.crop.apply")}
             </PanelAction>
           </PanelActionBar>
         </ToolPanel>
@@ -291,13 +285,8 @@ export function TransformCropSettings({
       {show("transform") && (
       <ToolPanel density="adaptive" className={sep}>
         <SectionHeader
-          title="Transform"
-          info={
-            <>
-              Flip or rotate the active layer in place. Rotate −90° is three
-              90° turns, so undo steps back one quarter-turn at a time.
-            </>
-          }
+          title={t("tools.transform.title")}
+          info={t("tools.transform.info")}
         />
         {/* The same stacked ToolButtonGroup as Crop's ratios above, in its
             2×2 layout and ACTION mode (no `value`, so no tile ever lights). */}
@@ -325,8 +314,8 @@ export function TransformCropSettings({
       {show("colorPicker") && onSetColorPickerActive && (
         <ToolPanel density="adaptive" className={sep}>
           <SectionHeader
-            title="Color Picker"
-            info="Activate the eyedropper, then hover over the image: a magnifier follows the cursor. Click to pick — the color becomes your brush and text color. Esc stops picking. Recent Colors re-applies a pick; ✕ forgets one."
+            title={t("tools.eyedropper.title")}
+            info={t("tools.eyedropper.info")}
           />
 
           {/* One button whose LABEL carries the state, not two buttons. The lit
@@ -336,11 +325,11 @@ export function TransformCropSettings({
           <PanelActionBar>
             <PanelAction
               pressed={colorPickerActive}
-              pressedLabel="Click image to pick"
+              pressedLabel={t("tools.eyedropper.picking")}
               disabled={disabled}
               onClick={() => onSetColorPickerActive(!colorPickerActive)}
             >
-              Activate Eyedropper
+              {t("tools.eyedropper.start")}
             </PanelAction>
           </PanelActionBar>
 
@@ -357,7 +346,7 @@ export function TransformCropSettings({
                 {displayColor}
               </span>
               <span className="block text-2xs text-theme-muted-foreground" role="status">
-                {colorPickerActive ? "Hover to magnify · click to pick" : "brush & text color"}
+                {colorPickerActive ? t("tools.eyedropper.hint") : t("tools.eyedropper.usedFor")}
               </span>
             </div>
           </div>
@@ -378,14 +367,14 @@ export function TransformCropSettings({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-2xs font-semibold font-mono text-theme-muted-foreground">
-                  Recent Colors
+                  {t("tools.eyedropper.recent")}
                 </span>
                 <Button
                   variant="link"
                   className="text-2xs text-theme-muted-foreground hover:text-theme-foreground"
                   onClick={clearPickedColors}
                 >
-                  Clear
+                  {t("tools.eyedropper.clear")}
                 </Button>
               </div>
               <div className="history-list max-h-40">
@@ -409,8 +398,8 @@ export function TransformCropSettings({
                     disabled={disabled}
                     onSelect={() => onPickColor?.(hex)}
                     onDelete={() => removePickedColor(hex)}
-                    title="Re-apply this color"
-                    deleteLabel="Forget this color"
+                    title={t("tools.eyedropper.reapply")}
+                    deleteLabel={t("tools.eyedropper.forget")}
                   />
                 ))}
               </div>

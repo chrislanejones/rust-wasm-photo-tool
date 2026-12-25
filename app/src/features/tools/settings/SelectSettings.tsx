@@ -103,6 +103,8 @@ import { isNoopRefine, type RefineSettings } from "@/lib/selectionRefine";
 import { Kbd } from "@/components/ui/kbd";
 import { StatusMark } from "@/components/ui/status-mark";
 import { shortcutLabel } from "@/lib/platform";
+import { RichText } from "@/components/ui/rich-text";
+import { t, useT } from "@/lib/i18n";
 
 /** Controls for the selection tools. Shared with the parent tool panel. */
 export interface SelectionControls {
@@ -141,65 +143,57 @@ export const SELECT_MODES: readonly (ToolMode<SelectionKind> & {
 })[] = [
   {
     id: "wand",
-    label: "Magic Wand",
+    get label() { return t("tools.select.wand"); },
     icon: Wand2,
-    info: "Flood-selects the connected region of similar color around your click.",
+    get info() { return t("tools.select.wand.info"); },
   },
   {
     id: "edge",
-    label: "Edge-aware",
+    get label() { return t("tools.select.edge"); },
     icon: Blend,
-    info: "The wand, but it stops at object outlines instead of leaking through soft gradients.",
+    get info() { return t("tools.select.edge.info"); },
   },
   {
     id: "lasso",
-    label: "Magnetic Lasso",
+    get label() { return t("tools.select.lasso"); },
     icon: Magnet,
-    info: "Click anchors around an object; the wire snaps to the edge between them. Double-click to close, Esc to cancel.",
+    get info() { return t("tools.select.lasso.info"); },
   },
   {
     id: "colorRange",
-    label: "Color Range",
+    get label() { return t("tools.select.colorRange"); },
     icon: BoxSelect,
-    info: "Takes every pixel of that color anywhere in the image — not just the patch you clicked.",
+    get info() { return t("tools.select.colorRange.info"); },
   },
   {
     id: "rect",
-    label: "Rectangle",
+    get label() { return t("tools.select.rect"); },
     icon: SquareDashed,
-    info: "Drag a rectangle. This one ignores clicks — press, drag, release.",
+    get info() { return t("tools.select.rect.info"); },
   },
   {
     id: "ellipse",
-    label: "Ellipse",
+    get label() { return t("tools.select.ellipse"); },
     icon: CircleDashed,
-    info: "Drag the ellipse inscribed in the box you sweep. Ignores clicks — press, drag, release.",
+    get info() { return t("tools.select.ellipse.info"); },
   },
 ];
 
 /** SELECT_MODES with the panel-level how-to appended to every lightbulb.
  *  The panel's ONE lightbulb: the mode, the gesture, the selection
- *  shortcuts, and where Combine lives. Built once at module scope; the
- *  palette keeps consuming the pure strings above. */
-const PANEL_MODES: readonly ToolMode<SelectionKind>[] = SELECT_MODES.map(
-  (m) => ({
+ *  shortcuts, and where Combine lives. Built as the panel draws, so it is in
+ *  the language of the moment; the palette keeps consuming the pure strings
+ *  above. */
+const panelModes = (): readonly ToolMode<SelectionKind>[] =>
+  SELECT_MODES.map((m) => ({
     ...m,
     info: (
       <>
-        {m.info}{" "}
-        {isMarqueeKind(m.id)
-          ? "Press, drag and release on the canvas."
-          : "Click the canvas to select."}{" "}
-        <Kbd>{shortcutLabel("Alt+A")}</Kbd> selects all, <Kbd>{shortcutLabel("Alt+D")}</Kbd> deselects,{" "}
-        <Kbd>{shortcutLabel("Ctrl+J")}</Kbd> copies and <Kbd>{shortcutLabel("Ctrl+Shift+J")}</Kbd> cuts the
-        selection to a new layer. Whether this replaces the selection or adds to it is Combine — New, Add,
-        Subtract or Intersect — in the Review panel (<Kbd>{shortcutLabel("Alt+R")}</Kbd>) and the right-click
-        menu; <Kbd>{shortcutLabel("Shift")}</Kbd> adds and <Kbd>{shortcutLabel("Alt")}</Kbd> subtracts for one
-        gesture whatever it says.
+        {m.info} {isMarqueeKind(m.id) ? t("tools.select.howDrag") : t("tools.select.howClick")}{" "}
+        <RichText text={t("tools.select.keys")} tags={{ kbd: (keys) => <Kbd>{shortcutLabel(keys)}</Kbd> }} />
       </>
     ),
-  }),
-);
+  }));
 
 /** The five refine operations, in the order the segments show them. One is
  *  "open" at a time and the single row under them edits that one. Ranges are
@@ -213,11 +207,46 @@ const REFINE_PARAMS: readonly {
   max: number;
   title: string;
 }[] = [
-  { id: "islands", label: "Islands", icon: Grip, min: 0, max: 200, title: "Islands — drop specks smaller than this" },
-  { id: "holes", label: "Holes", icon: CircleDot, min: 0, max: 200, title: "Holes — fill pinholes smaller than this" },
-  { id: "smooth", label: "Smooth", icon: Spline, min: 0, max: 8, title: "Smooth — round off jagged edges" },
-  { id: "feather", label: "Feather", icon: Feather, min: 0, max: 8, title: "Feather — soften the edge of a mask made from the selection" },
-  { id: "expand", label: "Expand", icon: Maximize2, min: -10, max: 10, title: "Expand — grow or shrink the edge" },
+  {
+    id: "islands",
+    get label() { return t("tools.refine.islands"); },
+    icon: Grip,
+    min: 0,
+    max: 200,
+    get title() { return t("tools.refine.islands.title"); },
+  },
+  {
+    id: "holes",
+    get label() { return t("tools.refine.holes"); },
+    icon: CircleDot,
+    min: 0,
+    max: 200,
+    get title() { return t("tools.refine.holes.title"); },
+  },
+  {
+    id: "smooth",
+    get label() { return t("tools.refine.smooth"); },
+    icon: Spline,
+    min: 0,
+    max: 8,
+    get title() { return t("tools.refine.smooth.title"); },
+  },
+  {
+    id: "feather",
+    get label() { return t("tools.refine.feather"); },
+    icon: Feather,
+    min: 0,
+    max: 8,
+    get title() { return t("tools.refine.feather.title"); },
+  },
+  {
+    id: "expand",
+    get label() { return t("tools.refine.expand"); },
+    icon: Maximize2,
+    min: -10,
+    max: 10,
+    get title() { return t("tools.refine.expand.title"); },
+  },
 ];
 
 type SelectAction = "all" | "deselect" | "copy" | "cut" | "delete" | "remove";
@@ -229,6 +258,7 @@ export function SelectSettings({
   disabled: boolean;
   selection: SelectionControls;
 }) {
+  const t = useT();
   const patchmatch = isPatchmatchEnabled();
   // The six Select tiles share this panel; the right-click menu reads the
   // LIT one's key, so the actions go out under it.
@@ -251,32 +281,32 @@ export function SelectSettings({
 
   // The Selection row's buttons, in the right-click menu (panelActions.ts):
   // the same handlers, so their undo steps and toasts are this panel's.
-  const noSel = disabled ? "No image" : !selection.active ? "Nothing selected" : undefined;
+  const noSel = disabled ? t("tools.noImage") : !selection.active ? t("tools.select.nothing") : undefined;
   usePublishPanelActions(litKey.startsWith("select/") ? litKey : null, [
-    { id: "all", label: "Select all", disabledReason: disabled ? "No image" : undefined, run: selection.onSelectAll },
-    { id: "deselect", label: "Deselect", disabledReason: noSel, run: selection.onDeselect },
-    { id: "delete", label: "Delete selection", disabledReason: noSel, run: selection.onDelete },
-    { id: "copy", label: "Copy to new layer", disabledReason: noSel, run: selection.onNewLayerCopy },
-    { id: "cut", label: "Cut to new layer", disabledReason: noSel, run: selection.onNewLayerCut },
+    { id: "all", label: t("tools.select.all.menu"), disabledReason: disabled ? t("tools.noImage") : undefined, run: selection.onSelectAll },
+    { id: "deselect", label: t("tools.select.deselect.menu"), disabledReason: noSel, run: selection.onDeselect },
+    { id: "delete", label: t("tools.select.delete.menu"), disabledReason: noSel, run: selection.onDelete },
+    { id: "copy", label: t("tools.select.copy.menu"), disabledReason: noSel, run: selection.onNewLayerCopy },
+    { id: "cut", label: t("tools.select.cut.menu"), disabledReason: noSel, run: selection.onNewLayerCut },
     ...(patchmatch
-      ? [{ id: "remove", label: "Remove object", disabledReason: noSel, run: selection.onRemoveObject }]
+      ? [{ id: "remove", label: t("tools.select.remove.menu"), disabledReason: noSel, run: selection.onRemoveObject }]
       : []),
   ]);
 
   // Refine's line while it is shut, so a pending preview or a running
   // refinement is never hidden behind the chevron.
   const refineSummary = refining
-    ? "Refining…"
+    ? t("tools.refine.busy")
     : previewing
-      ? "Preview not applied"
+      ? t("tools.refine.pending")
       : !selection.active
-        ? "Needs a selection"
+        ? t("tools.refine.needs")
         : undefined;
 
   return (
     <ToolPanel density="adaptive" data-panel="select">
       <ToolModeToggle
-        modes={PANEL_MODES}
+        modes={panelModes()}
         activeMode={selection.kind}
         onModeChange={selection.onKindChange}
         disabled={disabled}
@@ -295,7 +325,7 @@ export function SelectSettings({
             aria-live="polite"
             data-testid="selection-coverage"
           >
-            {coverage ? describeCoverage(coverage) : "Nothing selected"}
+            {coverage ? describeCoverage(coverage) : t("tools.select.nothing")}
           </p>
         }
       >
@@ -312,13 +342,13 @@ export function SelectSettings({
             );
           }
           return (
-            <ControlCluster label={`${SELECT_MODES.find((m) => m.id === kind)?.label} settings`}>
+            <ControlCluster label={t("tools.select.settings", { mode: SELECT_MODES.find((m) => m.id === kind)?.label ?? "" })}>
               {/* Live: moving it re-runs the last click from the same seed
                   (useSelectionActions → selection_retune), so you watch the
                   sky come in before the building does. */}
               <SizeSlider
                 layout="inline"
-                label="Tolerance"
+                label={t("tools.select.tolerance")}
                 value={selection.tolerance}
                 min={0}
                 max={120}
@@ -333,8 +363,8 @@ export function SelectSettings({
                 // its direction are unchanged, only the name says what it is.
                 <SizeSlider
                   layout="inline"
-                  label="Edge threshold"
-                  labelInfo="How strong an outline must be to stop the fill. Lower stops at fainter edges and selects less; higher stops only at strong outlines."
+                  label={t("tools.select.threshold")}
+                  labelInfo={t("tools.select.threshold.info")}
                   value={selection.edgeThreshold}
                   min={10}
                   max={255}
@@ -354,7 +384,7 @@ export function SelectSettings({
           icon. Each tile's full name and shortcut is its tooltip. All works
           with an image and nothing selected; the rest need a selection, and
           the readout above (their description) says why they are off. */}
-      <div role="group" aria-label="Selection actions" aria-describedby={coverageId}>
+      <div role="group" aria-label={t("tools.select.actions")} aria-describedby={coverageId}>
         <ToolButtonGroup<SelectAction>
           columns={3}
           stacked
@@ -371,48 +401,48 @@ export function SelectSettings({
           options={[
             // Two different glyphs: lucide made BoxSelect an alias of
             // SquareDashed, so All and Deselect had drawn the same square.
-            { id: "all", label: "All", icon: SquareDashed, title: shortcutLabel("Select all (Alt+A)") },
+            { id: "all", label: t("tools.select.all"), icon: SquareDashed, title: shortcutLabel(t("tools.select.all.title")) },
             {
               id: "deselect",
-              label: "Deselect",
+              label: t("tools.select.deselect"),
               icon: SquareDashedX,
               disabled: !selection.active,
-              title: shortcutLabel("Deselect (Alt+D)"),
+              title: shortcutLabel(t("tools.select.deselect.title")),
             },
             {
               id: "copy",
-              label: "Copy",
+              label: t("tools.select.copy"),
               icon: CopyPlus,
               disabled: !selection.active,
-              title: shortcutLabel("Copy selection to a new layer (Ctrl+J)"),
+              title: shortcutLabel(t("tools.select.copy.title")),
             },
             {
               id: "cut",
-              label: "Cut",
+              label: t("tools.select.cut"),
               icon: Scissors,
               disabled: !selection.active,
               destructive: true,
-              title: shortcutLabel("Cut selection to a new layer — removes it from this one (Ctrl+Shift+J)"),
+              title: shortcutLabel(t("tools.select.cut.title")),
             },
             {
               id: "delete",
-              label: "Delete",
+              label: t("tools.select.delete"),
               icon: Trash2,
               disabled: !selection.active,
               destructive: true,
-              title: "Delete selection — clears the selected pixels",
+              title: t("tools.select.delete.title"),
             },
             // Only while the PatchMatch switch is on (lib/patchmatch.ts).
             ...(patchmatch
               ? [
                   {
                     id: "remove" as const,
-                    label: "Remove",
+                    label: t("tools.select.remove"),
                     icon: Eraser,
                     disabled: !selection.active,
                     destructive: true,
                     title:
-                      "Remove: erase the selection and fill it from the rest of the photo. A whole background turns white; use Delete to make it see-through.",
+                      t("tools.select.remove.title"),
                   },
                 ]
               : []),
@@ -433,24 +463,12 @@ export function SelectSettings({
           it, as before (useSelectionActions). The engine work is
           src/selection_refine.rs. */}
       <CollapsibleSection
-        label="Refine"
+        label={t("tools.refine.title")}
         density="compact"
         summary={refineSummary}
         autoOpen="regular"
         holdOpen={previewing || refining}
-        info={
-          <>
-            Clean Up removes specks under 4 px, fills pinholes under 6 px,
-            smooths the edge and pulls it in 1 px, in one step. The five
-            operations do the same one at a time: pick one, move its value to
-            preview it on the ants and the readout, then Apply. Feather only
-            softens a mask made from the selection (Layers → Add mask), so it
-            changes nothing to apply here. Apply is one undo step, and like any
-            selection change it keeps a full copy of the image, so on a very
-            large photo it spends one of your few undo steps — the Undo
-            readout in the status bar shows when.
-          </>
-        }
+        info={t("tools.refine.info")}
       >
         {/* An ACTION, apart from the operation CHOICE below: a screen reader
             hears a button here and a radio group there. */}
@@ -458,10 +476,10 @@ export function SelectSettings({
           className="min-h-11 w-full"
           disabled={!canRefine || refining}
           onClick={() => requestRefine("cleanUp")}
-          title="Remove specks, fill pinholes, smooth the edge — one undo step"
+          title={t("tools.refine.cleanUp.title")}
         >
           <Sparkles />
-          Clean Up
+          {t("tools.refine.cleanUp")}
         </ToolButton>
         {/* The five operations: the segmented radio group (Combine's
             variant — one Tab stop, arrows). Icon-only, so each segment's
@@ -469,7 +487,7 @@ export function SelectSettings({
             the picked one's name. */}
         <ToolButtonGroup<RefineParam>
           segmented
-          aria-label="Refine operation"
+          aria-label={t("tools.refine.operation")}
           value={param}
           onChange={setParam}
           disabled={!canRefine}
@@ -489,7 +507,7 @@ export function SelectSettings({
         </ControlCluster>
         {param === "feather" && (
           <p className="text-2xs leading-relaxed text-theme-muted-foreground">
-            Feather softens a mask made from this selection (Layers → Add mask). The selection itself stays as it is.
+            {t("tools.refine.feather.body")}
           </p>
         )}
         {/* Apply belongs to Refine alone, and says so: a bare "Apply" read as
@@ -499,18 +517,18 @@ export function SelectSettings({
             does run without it. */}
         {selection.active ? (
           <PanelActionBar
-            reason={isNoopRefine(refine) ? "Set Islands, Holes, Smooth or Expand above 0 to refine." : undefined}
+            reason={isNoopRefine(refine) ? t("tools.refine.noop") : undefined}
           >
             <PanelAction
               disabled={!canRefine || refining || isNoopRefine(refine)}
               onClick={() => requestRefine("apply")}
             >
-              Apply refine
+              {t("tools.refine.apply")}
             </PanelAction>
           </PanelActionBar>
         ) : (
           <p className="text-2xs leading-relaxed text-theme-muted-foreground">
-            Select something to refine it. Delete, Cut and Remove above happen right away, no Apply.
+            {t("tools.refine.empty")}
           </p>
         )}
       </CollapsibleSection>
@@ -518,7 +536,7 @@ export function SelectSettings({
       {refining && (
         <p role="status" className="flex items-center gap-1 text-2xs text-theme-muted-foreground">
           <StatusMark kind="working" />
-          Refining selection…
+          {t("tools.refine.working")}
         </p>
       )}
     </ToolPanel>

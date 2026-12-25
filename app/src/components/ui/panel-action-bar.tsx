@@ -69,7 +69,7 @@ interface PanelActionBarProps {
   /** `full` (default) — one action, full width. `split` — two actions pushed
    *  to opposite edges, secondary first in source order. `halves` — two
    *  actions side by side, 50% each; only for SHORT fixed labels, since a
-   *  label wider than its half overflows instead of wrapping. `thirds` —
+   *  label wider than its half wraps. `thirds` —
    *  three equal tracks (the Download dialog's Download / Share / Clipboard);
    *  labels there may wrap, so keep them to two words. */
   layout?: PanelActionBarLayout;
@@ -117,12 +117,13 @@ export function PanelActionBar({
           ? // A one-column grid, not a flex row: a grid item stretches to the
             // track by default, so the single action is full-width without the
             // action itself having to carry `w-full` (which would then have to
-            // be un-set for the split layout).
-            "grid"
+            // be un-set for the split layout). A label wider than the panel
+            // wraps: French and Spanish run longer than the English.
+            "grid [&>*]:min-w-0 [&>*]:whitespace-normal"
           : layout === "halves"
             ? // Two equal tracks; each action stretches to fill its own half.
               // Canvas Size (Chris, 09-24-2026: "50% and 50% width").
-              "grid grid-cols-2 gap-2"
+              "grid grid-cols-2 gap-2 [&>*]:min-w-0 [&>*]:whitespace-normal"
             : layout === "thirds"
               ? // Three equal tracks — the Download dialog's Download / Share
                 // link / Clipboard. Unlike halves, a label may wrap onto a

@@ -1,6 +1,7 @@
 // The color presets' numbers: Enhance › Presets shows them as tiles, and voice
 // applies one by name ("vivid look", docs/19 Day 4). One table for both.
 import type { PresetStack } from "@/hooks/useTransforms";
+import type { MessageKey } from "@/lib/i18n";
 
 /** The presets, in the engine's own units — brightness is a -1..1 fraction,
  *  contrast and saturation are factors (1 = as-is), and shadows/highlights are
@@ -18,14 +19,19 @@ import type { PresetStack } from "@/hooks/useTransforms";
  *  axes that DO exist: how bright, how hard the curve, how much color, and
  *  which end of the range gets recovered. */
 export interface ColorPreset extends PresetStack {
-  label: string;
-  blurb: string;
+  /** Never shown and never translated: the canvas menu's action id, and the
+   *  English name voice answers to. */
+  id: string;
+  /** Dictionary keys. */
+  label: MessageKey;
+  blurb: MessageKey;
 }
 
-export const COLOR_PRESETS: readonly ColorPreset[] = [
+export const COLOR_PRESETS = [
   {
-    label: "Enhance",
-    blurb: "Lifts contrast a little and opens the shadows",
+    id: "Enhance",
+    label: "presets.enhance",
+    blurb: "presets.enhance.info",
     brightness: 0.08,
     contrast: 1.25,
     saturation: 1.05,
@@ -33,8 +39,9 @@ export const COLOR_PRESETS: readonly ColorPreset[] = [
     highlights: 6,
   },
   {
-    label: "Vivid",
-    blurb: "Pushes contrast and color hard",
+    id: "Vivid",
+    label: "presets.vivid",
+    blurb: "presets.vivid.info",
     brightness: 0,
     contrast: 1.5,
     saturation: 1.35,
@@ -42,8 +49,9 @@ export const COLOR_PRESETS: readonly ColorPreset[] = [
     highlights: 10,
   },
   {
-    label: "Fade",
-    blurb: "Flattens contrast for a soft, matte look",
+    id: "Fade",
+    label: "presets.fade",
+    blurb: "presets.fade.info",
     brightness: 0.06,
     contrast: 0.72,
     saturation: 0.85,
@@ -51,8 +59,9 @@ export const COLOR_PRESETS: readonly ColorPreset[] = [
     highlights: 0,
   },
   {
-    label: "Dark",
-    blurb: "Deepens the shadows and holds the highlights",
+    id: "Dark",
+    label: "presets.dark",
+    blurb: "presets.dark.info",
     brightness: -0.12,
     contrast: 1.1,
     saturation: 1,
@@ -60,8 +69,9 @@ export const COLOR_PRESETS: readonly ColorPreset[] = [
     highlights: 14,
   },
   {
-    label: "Warm",
-    blurb: "Brighter and more saturated, with softer highlights",
+    id: "Warm",
+    label: "presets.warm",
+    blurb: "presets.warm.info",
     brightness: 0.05,
     contrast: 1.12,
     saturation: 1.22,
@@ -69,8 +79,9 @@ export const COLOR_PRESETS: readonly ColorPreset[] = [
     highlights: 12,
   },
   {
-    label: "Cool",
-    blurb: "Pulls color back for a cleaner, cooler picture",
+    id: "Cool",
+    label: "presets.cool",
+    blurb: "presets.cool.info",
     brightness: 0.02,
     contrast: 1.18,
     saturation: 0.78,
@@ -78,8 +89,9 @@ export const COLOR_PRESETS: readonly ColorPreset[] = [
     highlights: 8,
   },
   {
-    label: "Mono",
-    blurb: "Black and white, with the tones left where they were",
+    id: "Mono",
+    label: "presets.mono",
+    blurb: "presets.mono.info",
     brightness: 0.02,
     contrast: 1.2,
     saturation: 0,
@@ -87,8 +99,9 @@ export const COLOR_PRESETS: readonly ColorPreset[] = [
     highlights: 8,
   },
   {
-    label: "Noir",
-    blurb: "Black and white with hard contrast and heavy blacks",
+    id: "Noir",
+    label: "presets.noir",
+    blurb: "presets.noir.info",
     brightness: -0.05,
     contrast: 1.6,
     saturation: 0,
@@ -96,8 +109,9 @@ export const COLOR_PRESETS: readonly ColorPreset[] = [
     highlights: 18,
   },
   {
-    label: "Airy",
-    blurb: "Opens the picture up bright and light",
+    id: "Airy",
+    label: "presets.airy",
+    blurb: "presets.airy.info",
     brightness: 0.16,
     contrast: 0.9,
     saturation: 0.95,
@@ -105,8 +119,9 @@ export const COLOR_PRESETS: readonly ColorPreset[] = [
     highlights: -8,
   },
   {
-    label: "Moody",
-    blurb: "Dark and saturated, with the shadows closed down",
+    id: "Moody",
+    label: "presets.moody",
+    blurb: "presets.moody.info",
     brightness: -0.1,
     contrast: 1.35,
     saturation: 1.15,
@@ -114,8 +129,9 @@ export const COLOR_PRESETS: readonly ColorPreset[] = [
     highlights: 20,
   },
   {
-    label: "Recover",
-    blurb: "Pulls detail back out of a blown-out sky",
+    id: "Recover",
+    label: "presets.recover",
+    blurb: "presets.recover.info",
     brightness: 0,
     contrast: 1.05,
     saturation: 1.05,
@@ -123,12 +139,13 @@ export const COLOR_PRESETS: readonly ColorPreset[] = [
     highlights: 45,
   },
   {
-    label: "Lift",
-    blurb: "Opens deep shadows on a dark or backlit photo",
+    id: "Lift",
+    label: "presets.lift",
+    blurb: "presets.lift.info",
     brightness: 0.1,
     contrast: 1.05,
     saturation: 1.05,
     shadows: 48,
     highlights: 6,
   },
-];
+] as const satisfies readonly ColorPreset[];

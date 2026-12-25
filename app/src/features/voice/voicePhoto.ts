@@ -57,7 +57,7 @@ const CHANGE_UP = new RegExp(`^(?:turn )?${PROP} (up|down)${BY}$`);
 const TONES = /^(brighten|lighten|lift|open up|darken|deepen|recover) (shadows|highlights)$/;
 const GRAY = new RegExp(`^(?:(?:make|turn) ${IT} |convert ${IT} (?:to )?|make |in )?(?:to |into )?(?:black and white|grayscale|greyscale|monochrome)$`);
 const AUTO = new RegExp(`^(?:auto (?:enhance|adjust|fix|tone|adjustments)|(?:auto )?(?:enhance|fix|improve) ${PHOTO}|make ${IT} look better)$`);
-const PRESET = new RegExp(`^(?:(?:apply|use|add|try) )?(${COLOR_PRESETS.map((p) => p.label.toLowerCase()).join("|")}) (?:look|preset|filter|style)$`);
+const PRESET = new RegExp(`^(?:(?:apply|use|add|try) )?(${COLOR_PRESETS.map((p) => p.id.toLowerCase()).join("|")}) (?:look|preset|filter|style)$`);
 
 type Made = { command: PhotoCommand; label: string };
 
@@ -84,7 +84,7 @@ function parseAdjust(s: string): Made | null {
   if (AUTO.test(s)) return { command: { do: "auto" }, label: "Auto adjust" };
   let m = PRESET.exec(s);
   if (m) {
-    const name = COLOR_PRESETS.find((p) => p.label.toLowerCase() === m![1])!.label;
+    const name = COLOR_PRESETS.find((p) => p.id.toLowerCase() === m![1])!.id;
     return { command: { do: "preset", name }, label: `${name} look` };
   }
   if ((m = LOOKED.exec(s))) {

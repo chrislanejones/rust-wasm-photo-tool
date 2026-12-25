@@ -22,6 +22,7 @@
 // second pass decodes pixels with ag-psd's own `totalMemoryLimit` set to the
 // same cap, as a backstop.
 import type { Layer, PixelData, Psd, ReadOptions } from "ag-psd";
+import { englishFileText, fileMessage, type FileKey, type FileMessage } from "@/lib/fileMessage";
 import {
   compositeLayers,
   type LayeredDocument,
@@ -33,7 +34,7 @@ import {
   PSD_MAX_SIDE,
   PSD_MEMORY_CAP,
   PsdError,
-  formatMB,
+  wholeMB,
 } from "./format";
 
 type AgPsd = typeof import("ag-psd");
@@ -47,7 +48,7 @@ function loadAgPsd(): Promise<AgPsd> {
   agPsd ??= import("ag-psd").then((m) => {
     m.initializeCanvas(
       () => {
-        throw new PsdError("This PSD needs a feature Image Horse doesn't read (it asked for a canvas).");
+        throw new PsdError(fileMessage("files.psd.needsCanvas"));
       },
       (width: number, height: number) =>
         ({ width, height, data: new Uint8ClampedArray(width * height * 4) }) as unknown as ImageData,
@@ -66,14 +67,14 @@ const COLOR_MODE_CMYK = 4;
 /** What ag-psd 31.0.2 reads (its `supportedColorModes`): bitmap, grayscale,
  *  indexed, RGB. Bitmap is 1-bit, so `checkStructure` refuses it too. */
 const READABLE_COLOR_MODES = new Set([0, 1, 2, 3]);
-const COLOR_MODE_NAMES: Record<number, string> = {
-  0: "bitmap",
-  1: "grayscale",
-  2: "indexed color",
-  4: "CMYK",
-  7: "multichannel",
-  8: "duotone",
-  9: "Lab",
+const COLOR_MODE_NAMES: Record<number, FileMessage> = {
+  0: fileMessage("files.psd.mode.bitmap"),
+  1: fileMessage("files.psd.mode.grayscale"),
+  2: fileMessage("files.psd.mode.indexed"),
+  4: fileMessage("files.psd.mode.cmyk"),
+  7: fileMessage("files.psd.mode.multichannel"),
+  8: fileMessage("files.psd.mode.duotone"),
+  9: fileMessage("files.psd.mode.lab"),
 };
 
 // ── the memory budget ───────────────────────────────────────────────────────
@@ -170,30 +171,31 @@ export function psdBudget(psd: Psd): PsdBudget {
 function checkStructure(psd: Psd, cap: number): void {
   const bits = psd.bitsPerChannel ?? 8;
   if (bits === 1) {
-    throw new PsdError(
-      "This PSD is a 1-bit bitmap. Image Horse reads 8-bit PSDs: in Photoshop, Image › Mode › Grayscale, then save a copy.",
-    );
+    throw new PsdError(fileMessage("files.psd.oneBit"));
   }
   if (bits !== 8 && bits !== 16) {
-    throw new PsdError(
-      `This PSD is ${bits}-bit. Image Horse reads 8-bit and 16-bit PSDs: in Photoshop, Image › Mode › 16 Bits/Channel, then save a copy.`,
-    );
+    throw new PsdError(fileMessage("files.psd.bits", { bits }));
   }
-  if (!psd.width || !psd.height) throw new PsdError("This PSD has no size.");
+  if (!psd.width || !psd.height) throw new PsdError(fileMessage("files.psd.noSize"));
   if (psd.width > PSD_MAX_SIDE || psd.height > PSD_MAX_SIDE) {
     throw new PsdError(
-      `This PSD is ${psd.width}×${psd.height}. Image Horse opens up to ${PSD_MAX_SIDE.toLocaleString("en-US")} px a side.`,
+      fileMessage("files.psd.tooWide", { width: psd.width, height: psd.height, max: { group: PSD_MAX_SIDE } }),
     );
   }
   const budget = psdBudget(psd);
   if (budget.layers > PSD_MAX_LAYERS) {
-    throw new PsdError(`This PSD has ${budget.layers} layers. Image Horse opens up to ${PSD_MAX_LAYERS}.`);
+    throw new PsdError(fileMessage("files.psd.tooManyLayers", { layers: budget.layers, max: PSD_MAX_LAYERS }));
   }
   const need = Math.max(budget.jsBytes, budget.engineBytes);
   if (need > cap) {
     throw new PsdError(
-      `This PSD is too large to open: ${psd.width}×${psd.height}, ${budget.layers} layers, ` +
-        `about ${formatMB(need)} to open, and the limit is ${formatMB(cap)}.`,
+      fileMessage("files.psd.tooLarge", {
+        width: psd.width,
+        height: psd.height,
+        layers: budget.layers,
+        need: wholeMB(need),
+        limit: wholeMB(cap),
+      }),
     );
   }
 }
@@ -208,8 +210,9 @@ interface Losses {
   disabledMasks: number;
   /** Kept masks whose density or feather Image Horse does not apply. */
   softMasks: number;
-  /** Layer styles the engine has no equivalent for, by name. */
-  styles: Set<string>;
+  /** Layer styles the engine has no equivalent for, by English name (the
+   *  order they are listed in). */
+  styles: Map<string, FileMessage>;
   clipped: number;
   adjustments: number;
   text: number;
@@ -235,46 +238,26 @@ function looksDifferent(l: Losses): boolean {
   );
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
-function lossNotes(l: Losses): string[] {
-  const notes: string[] = [];
-  if (l.groups) notes.push(`${plural(l.groups, "layer group")} came in as plain layers; the folders are gone.`);
+function lossNotes(l: Losses): FileMessage[] {
+  const notes: FileMessage[] = [];
+  if (l.groups) notes.push(fileMessage("files.psd.note.groups", { count: l.groups }));
   if (l.blendModes.size) {
     const modes = [...l.blendModes].sort().join(", ");
-    notes.push(`Some layers use blend modes Image Horse doesn't have (${modes}). They came in as Normal, so they may look different.`);
+    notes.push(fileMessage("files.psd.note.blendModes", { modes }));
   }
-  if (l.groupMasks) {
-    notes.push(
-      `${plural(l.groupMasks, "group mask")} ${l.groupMasks === 1 ? "was" : "were"} dropped. The layers in the group came in unmasked.`,
-    );
-  }
-  if (l.vectorMasks) {
-    notes.push(
-      `${plural(l.vectorMasks, "vector mask")} ${l.vectorMasks === 1 ? "was" : "were"} dropped. Image Horse keeps pixel masks only.`,
-    );
-  }
-  if (l.disabledMasks) {
-    notes.push(`${plural(l.disabledMasks, "turned-off layer mask")} ${l.disabledMasks === 1 ? "was" : "were"} dropped.`);
-  }
-  if (l.softMasks) {
-    notes.push(
-      `${plural(l.softMasks, "layer mask")} ${l.softMasks === 1 ? "uses" : "use"} Density or Feather, which Image Horse doesn't apply. The ${l.softMasks === 1 ? "mask came" : "masks came"} in at full strength with hard edges, so those layers may look different.`,
-    );
-  }
+  if (l.groupMasks) notes.push(fileMessage("files.psd.note.groupMasks", { count: l.groupMasks }));
+  if (l.vectorMasks) notes.push(fileMessage("files.psd.note.vectorMasks", { count: l.vectorMasks }));
+  if (l.disabledMasks) notes.push(fileMessage("files.psd.note.disabledMasks", { count: l.disabledMasks }));
+  if (l.softMasks) notes.push(fileMessage("files.psd.note.softMasks", { count: l.softMasks }));
   if (l.styles.size) {
-    const names = [...l.styles].sort().join(", ");
-    notes.push(`Some layer styles aren't in Image Horse (${names}). They were dropped, so those layers may look different.`);
+    const styles = [...l.styles.keys()].sort().map((name) => l.styles.get(name)!);
+    notes.push(fileMessage("files.psd.note.styles", { styles }));
   }
-  if (l.groupOpacity) {
-    notes.push(
-      `${plural(l.groupOpacity, "group")} had an opacity below 100%. It was applied to each layer inside, so overlapping layers may look lighter.`,
-    );
-  }
-  if (l.clipped) notes.push(`${plural(l.clipped, "clipped layer")} came in unclipped.`);
-  if (l.adjustments) notes.push(`${plural(l.adjustments, "adjustment layer")} ${l.adjustments === 1 ? "was" : "were"} dropped; they hold settings, not pixels.`);
-  if (l.text) notes.push(`${plural(l.text, "text layer")} came in as pixels, so the text can't be edited.`);
-  if (l.smartObjects) notes.push(`${plural(l.smartObjects, "smart object")} came in as pixels.`);
+  if (l.groupOpacity) notes.push(fileMessage("files.psd.note.groupOpacity", { count: l.groupOpacity }));
+  if (l.clipped) notes.push(fileMessage("files.psd.note.clipped", { count: l.clipped }));
+  if (l.adjustments) notes.push(fileMessage("files.psd.note.adjustments", { count: l.adjustments }));
+  if (l.text) notes.push(fileMessage("files.psd.note.text", { count: l.text }));
+  if (l.smartObjects) notes.push(fileMessage("files.psd.note.smartObjects", { count: l.smartObjects }));
   return notes;
 }
 
@@ -294,7 +277,7 @@ function rgba8(p: PixelData): Uint8Array {
     for (let i = 0; i < d.length; i++) out[i] = to8(d[i]);
     return out;
   }
-  throw new PsdError("This PSD's pixels aren't 8-bit or 16-bit, and Image Horse reads only those.");
+  throw new PsdError(fileMessage("files.psd.pixels"));
 }
 
 /** Put a layer's pixels into a full-canvas plane at its offset, clipped to the
@@ -378,17 +361,19 @@ function maskOnCanvas(
 }
 
 /** The names Photoshop gives the styles in its Layer Style dialog. */
-const STYLE_NAMES: Record<string, string> = {
-  dropShadow: "Drop Shadow",
-  innerShadow: "Inner Shadow",
-  outerGlow: "Outer Glow",
-  innerGlow: "Inner Glow",
-  bevel: "Bevel & Emboss",
-  satin: "Satin",
-  stroke: "Stroke",
-  gradientOverlay: "Gradient Overlay",
-  patternOverlay: "Pattern Overlay",
-};
+const STYLE_NAMES = {
+  dropShadow: "files.psd.style.dropShadow",
+  innerShadow: "files.psd.style.innerShadow",
+  outerGlow: "files.psd.style.outerGlow",
+  innerGlow: "files.psd.style.innerGlow",
+  bevel: "files.psd.style.bevel",
+  satin: "files.psd.style.satin",
+  stroke: "files.psd.style.stroke",
+  gradientOverlay: "files.psd.style.gradientOverlay",
+  patternOverlay: "files.psd.style.patternOverlay",
+} as const satisfies Record<string, FileKey>;
+
+const loseStyle = (losses: Losses, name: FileMessage) => losses.styles.set(englishFileText(name), name);
 
 const isOn = (e: { enabled?: boolean } | undefined) => Boolean(e) && e!.enabled !== false;
 
@@ -403,7 +388,7 @@ function overlayOf(node: Layer, losses: Losses): LayeredOverlay | null {
   for (const [key, name] of Object.entries(STYLE_NAMES)) {
     const v = fx[key as keyof typeof fx];
     const list = Array.isArray(v) ? v : v && typeof v === "object" ? [v] : [];
-    if (list.some((e) => isOn(e as { enabled?: boolean }))) losses.styles.add(name);
+    if (list.some((e) => isOn(e as { enabled?: boolean }))) loseStyle(losses, fileMessage(name));
   }
   const fills = (fx.solidFill ?? []).filter(isOn);
   if (fills.length === 0) return null;
@@ -417,7 +402,12 @@ function overlayOf(node: Layer, losses: Losses): LayeredOverlay | null {
         : null;
   const normal = !fill.blendMode || fill.blendMode === "normal";
   if (fills.length > 1 || !normal || !rgb) {
-    losses.styles.add(normal ? "Color Overlay" : `Color Overlay in ${fill.blendMode} mode`);
+    loseStyle(
+      losses,
+      normal
+        ? fileMessage("files.psd.style.colorOverlay")
+        : fileMessage("files.psd.style.colorOverlayMode", { mode: String(fill.blendMode) }),
+    );
     return null;
   }
   const byte = (v: number) => Math.min(255, Math.max(0, Math.round(v)));
@@ -448,7 +438,7 @@ function flatten(
       if (node.opacity !== undefined && node.opacity < 1 && visible) losses.groupOpacity++;
       // A group's styles go too. overlayOf names every one it can't keep; a
       // Color Overlay it COULD keep on a layer is named here instead.
-      if (overlayOf(node, losses)) losses.styles.add("Color Overlay on a group");
+      if (overlayOf(node, losses)) loseStyle(losses, fileMessage("files.psd.style.colorOverlayGroup"));
       if (node.blendMode && node.blendMode !== "pass through" && node.blendMode !== "normal") {
         losses.blendModes.add(node.blendMode);
       }
@@ -504,10 +494,8 @@ function refuseColorMode(bytes: Uint8Array): void {
   if (bytes.length < 26) return; // too short: ag-psd says it couldn't be read
   const mode = (bytes[24] << 8) | bytes[25];
   if (READABLE_COLOR_MODES.has(mode)) return;
-  const name = COLOR_MODE_NAMES[mode] ?? `color mode ${mode}`;
-  throw new PsdError(
-    `This PSD is ${name}. Image Horse reads RGB and grayscale PSDs: in Photoshop, Image › Mode › RGB Color, then save a copy.`,
-  );
+  const name = COLOR_MODE_NAMES[mode] ?? fileMessage("files.psd.mode.other", { number: mode });
+  throw new PsdError(fileMessage("files.psd.colorMode", { mode: name }));
 }
 
 /** ag-psd's own errors, as one sentence. Its limit error becomes "too large". */
@@ -518,9 +506,9 @@ function readOrRefuse(ag: AgPsd, bytes: Uint8Array, opts: ReadOptions): Psd {
     if (e instanceof PsdError) throw e;
     const why = e instanceof Error ? e.message : String(e);
     if (/memory limit/i.test(why)) {
-      throw new PsdError(`This PSD is too large to open: it needs more than ${formatMB(opts.totalMemoryLimit ?? 0)}.`);
+      throw new PsdError(fileMessage("files.psd.overLimit", { limit: wholeMB(opts.totalMemoryLimit ?? 0) }));
     }
-    throw new PsdError(`This PSD couldn't be read: ${why}`);
+    throw new PsdError(fileMessage("files.psd.unreadable", { reason: why }));
   }
 }
 
@@ -531,7 +519,7 @@ interface ReadPsdOptions {
 
 export async function readPsdDocument(bytes: Uint8Array, opts: ReadPsdOptions = {}): Promise<LayeredDocument> {
   if (!hasSignature(bytes)) {
-    throw new PsdError("Not a Photoshop file. A .psd starts with “8BPS”, and this one doesn't.");
+    throw new PsdError(fileMessage("files.psd.notPsd"));
   }
   refuseColorMode(bytes);
   const cap = opts.memoryCap ?? PSD_MEMORY_CAP;
@@ -568,11 +556,11 @@ export async function readPsdDocument(bytes: Uint8Array, opts: ReadPsdOptions = 
     psd = readOrRefuse(ag, bytes, { ...base, skipCompositeImageData: true });
   }
 
-  const notes: string[] = [];
-  if (sixteen) notes.push("This PSD is 16-bit. It was opened as 8-bit, so very smooth gradients may show steps.");
+  const notes: FileMessage[] = [];
+  if (sixteen) notes.push(fileMessage("files.psd.note.sixteenBit"));
   const mode = psd.colorMode ?? COLOR_MODE_RGB;
   if (mode !== COLOR_MODE_RGB) {
-    notes.push(`This PSD is ${COLOR_MODE_NAMES[mode] ?? "not RGB"}. It was converted to RGB, so colors may shift.`);
+    notes.push(fileMessage("files.psd.note.colorMode", { mode: COLOR_MODE_NAMES[mode] ?? fileMessage("files.psd.mode.notRgb") }));
   }
 
   const losses: Losses = {
@@ -582,7 +570,7 @@ export async function readPsdDocument(bytes: Uint8Array, opts: ReadPsdOptions = 
     vectorMasks: 0,
     disabledMasks: 0,
     softMasks: 0,
-    styles: new Set(),
+    styles: new Map(),
     clipped: 0,
     adjustments: 0,
     text: 0,
@@ -604,7 +592,7 @@ export async function readPsdDocument(bytes: Uint8Array, opts: ReadPsdOptions = 
   // A flat PSD (saved with no layers, or "Flatten Image") is just its merged
   // image. It still opens: as one layer.
   if (layers.length === 0) {
-    if (!composite) throw new PsdError("This PSD has no layers and no image Image Horse can read.");
+    if (!composite) throw new PsdError(fileMessage("files.psd.empty"));
     layers.push({ name: "Background", visible: true, opacity: 1, rgba: composite.slice() });
   }
 
@@ -655,9 +643,9 @@ export async function writePsdDocument(doc: LayeredDocument): Promise<Uint8Array
   const { width, height } = doc;
   const plane = width * height * 4;
   for (const l of doc.layers) {
-    if (l.rgba.length !== plane) throw new PsdError(`Layer “${l.name}” is not ${width}×${height}.`);
+    if (l.rgba.length !== plane) throw new PsdError(fileMessage("files.psd.layerSize", { name: l.name, width, height }));
     if (l.mask && l.mask.length !== width * height) {
-      throw new PsdError(`Layer “${l.name}” has a mask that is not ${width}×${height}.`);
+      throw new PsdError(fileMessage("files.psd.maskSize", { name: l.name, width, height }));
     }
   }
   const ag = await loadAgPsd();

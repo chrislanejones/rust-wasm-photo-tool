@@ -32,6 +32,7 @@ import type { CanvasMenuCommands } from "./CompactCanvasMenu";
 import { shortcutLabel } from "@/lib/platform";
 import { activateTransform } from "@/features/tools/activateSubTool";
 import { AppWideRow, MenuSection } from "./menuControls";
+import { useT } from "@/lib/i18n";
 
 export function FallbackCanvasMenu({
   commands: c,
@@ -40,6 +41,7 @@ export function FallbackCanvasMenu({
   commands: CanvasMenuCommands;
   shapeZMenu: ShapeZOrderMenu;
 }) {
+  const t = useT();
   return (
     <ContextMenuContent className="w-72">
       {/* Shape stacking. Renders only when the right-click landed on a
@@ -51,41 +53,41 @@ export function FallbackCanvasMenu({
       {/* First, so the arrow keys start on Undo. The groups sit on the
           menu's own padding, flush left and flush right. */}
       <div className="pb-1">
-        <MenuSection label="App-wide">
+        <MenuSection label={t("canvas.menu.appWide")}>
           <AppWideRow commands={c} menuItems className="px-0" />
         </MenuSection>
       </div>
       <ContextMenuSeparator />
       <ContextMenuItem onClick={c.copyRegion} disabled={!c.hasImage || !c.hasActiveRegion}>
-        <Copy className="h-4 w-4 mr-2" /> Copy Selection
+        <Copy className="h-4 w-4 mr-2" /> {t("canvas.menu.copySelection")}
         <ContextMenuShortcut>{shortcutLabel("Ctrl+C")}</ContextMenuShortcut>
       </ContextMenuItem>
       <ContextMenuItem onClick={c.copyToClipboard} disabled={!c.hasImage}>
-        <Clipboard className="h-4 w-4 mr-2" /> Copy to Clipboard
+        <Clipboard className="h-4 w-4 mr-2" /> {t("canvas.menu.copy")}
         <ContextMenuShortcut>{shortcutLabel("Ctrl+Shift+C")}</ContextMenuShortcut>
       </ContextMenuItem>
       <ContextMenuItem onClick={c.exportImage} disabled={!c.hasImage}>
-        <Download className="h-4 w-4 mr-2" /> Export {c.exportFormatLabel}
+        <Download className="h-4 w-4 mr-2" /> {t("canvas.menu.export", { format: c.exportFormatLabel })}
       </ContextMenuItem>
       {c.photoCount > 1 && (
         <ContextMenuItem onClick={c.exportAll}>
-          <Archive className="h-4 w-4 mr-2" /> Export All (ZIP)
+          <Archive className="h-4 w-4 mr-2" /> {t("canvas.menu.exportAll")}
         </ContextMenuItem>
       )}
       <ContextMenuSeparator />
       <ContextMenuItem onClick={c.activateEyedropper} disabled={!c.hasImage}>
-        <Pipette className="h-4 w-4 mr-2" /> Activate Eyedropper
+        <Pipette className="h-4 w-4 mr-2" /> {t("canvas.menu.eyedropper")}
       </ContextMenuItem>
       <ContextMenuItem onClick={c.selectObjects} disabled={!c.hasImage}>
-        <MousePointer2 className="h-4 w-4 mr-2" /> Select Objects
+        <MousePointer2 className="h-4 w-4 mr-2" /> {t("canvas.menu.selectObjects")}
         <ContextMenuShortcut>V</ContextMenuShortcut>
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onClick={c.flipHorizontal} disabled={!c.hasImage}>
-        <RotateCcw className="h-4 w-4 mr-2" /> Flip Horizontal
+        <RotateCcw className="h-4 w-4 mr-2" /> {t("canvas.menu.flipHorizontal")}
       </ContextMenuItem>
       <ContextMenuItem onClick={() => activateTransform()} disabled={!c.hasImage}>
-        <Scan className="h-4 w-4 mr-2" /> Transform Layer
+        <Scan className="h-4 w-4 mr-2" /> {t("canvas.menu.transformLayer")}
       </ContextMenuItem>
       <ContextMenuSeparator />
       {/* The "do anything" entry point used to sit at the very top of this
@@ -95,7 +97,7 @@ export function FallbackCanvasMenu({
           instead — the last thing above Delete, which is where a catch-all
           belongs when the row under it removes the photo. */}
       <ContextMenuItem onClick={c.openCommandPalette}>
-        <CommandIcon className="h-4 w-4 mr-2" /> Command Palette
+        <CommandIcon className="h-4 w-4 mr-2" /> {t("canvas.menu.palette")}
         <ContextMenuShortcut>{shortcutLabel("Alt+,")}</ContextMenuShortcut>
       </ContextMenuItem>
       <ContextMenuItem
@@ -103,7 +105,7 @@ export function FallbackCanvasMenu({
         disabled={!c.activePhotoId}
         className="text-destructive focus:text-destructive"
       >
-        <Trash2 className="h-4 w-4 mr-2" /> Delete image
+        <Trash2 className="h-4 w-4 mr-2" /> {t("canvas.menu.deleteImage.plain")}
       </ContextMenuItem>
     </ContextMenuContent>
   );

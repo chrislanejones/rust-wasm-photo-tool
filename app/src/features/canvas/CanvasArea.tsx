@@ -54,6 +54,7 @@ import { selectionCombineMode, type SelectionCombineMode } from "@/lib/selection
 import { canvasSurfaceKey } from "@/lib/engine/port";
 import { strokeDown, strokeUp } from "@/lib/strokeGate";
 import { getCursorForSubTool, ROTATE_CURSOR } from "./canvasCursor";
+import { useT } from "@/lib/i18n";
 /* On-canvas ink. Neutral black/white on purpose, not theme tokens: these sit on
    arbitrary photo pixels, so they contrast by pairing a light line with a dark
    one rather than by hue. Named because each was a literal repeated 2–7 times. */
@@ -292,6 +293,7 @@ export const CanvasArea = React.forwardRef<HTMLCanvasElement, Props>(
     },
     ref,
   ) => {
+    const t = useT();
     const { onMouseDown, onMouseMove, onMouseUp, state, flushToCanvas } = hookResult;
     const canvasRef = ref as React.RefObject<HTMLCanvasElement | null>;
 
@@ -1872,13 +1874,11 @@ export const CanvasArea = React.forwardRef<HTMLCanvasElement, Props>(
               />
               {/* Textarea — rotates visually to match */}
               <textarea
-                data-text-overlay aria-label="Text"
+                data-text-overlay aria-label={t("canvas.text.box")} placeholder={t("canvas.text.placeholder")}
                 ref={textareaRef}
                 value={textInput.text}
                 onChange={onTextChange}
-                onKeyDown={onTextKeyDown}
-                onBlur={onTextBlur}
-                placeholder="Type text…"
+                onKeyDown={onTextKeyDown} onBlur={onTextBlur}
                 style={{
                   position: "absolute",
                   left: sx + (area?.dx ?? 0),

@@ -1,7 +1,8 @@
 // OpenRaster (.ora): the cheap part every routing gate imports, as
-// psd/format.ts is for PSD. How a .ora is recognized, the error the toasts
-// show as written, and the limits. The codec (codec.ts) and JSZip load only
+// psd/format.ts is for PSD. How a .ora is recognized, the error whose words
+// the toasts show, and the limits. The codec (codec.ts) and JSZip load only
 // when a .ora is really opened or saved.
+import { FileError, type FileMessage } from "@/lib/fileMessage";
 import { PSD_MAX_LAYERS, PSD_MAX_SIDE, PSD_MEMORY_CAP } from "@/lib/psd/format";
 
 export const ORA_EXTENSION = ".ora";
@@ -15,10 +16,10 @@ export function isOraFile(f: { name: string; type?: string }): boolean {
   return /\.ora$/i.test(f.name) || (f.type ?? "").toLowerCase() === ORA_MIME;
 }
 
-/** A refusal written for the person: the toast shows the message as it is. */
-export class OraError extends Error {
-  constructor(message: string) {
-    super(message);
+/** A refusal written for the person: the toast shows its words (`errorText`). */
+export class OraError extends FileError {
+  constructor(said: FileMessage | string) {
+    super(said);
     this.name = "OraError";
   }
 }

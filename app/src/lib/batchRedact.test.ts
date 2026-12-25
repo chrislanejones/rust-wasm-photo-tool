@@ -5,7 +5,6 @@ import {
   BLUR_MIN,
   blurPath,
   boxOnPhoto,
-  lookLabel,
   safeStrength,
   DEFAULT_REDACT_LOOK,
   type RedactBox,
@@ -68,9 +67,4 @@ describe("the blur path", () => {
     // Row 0 left→right, row 1 right→left.
     expect(points.slice(0, 4)).toEqual([[100, 50], [300, 50], [300, ys[1]], [100, ys[1]]]);
   });
-});
-
-it("labels the apply button", () => {
-  expect(lookLabel({ ...DEFAULT_REDACT_LOOK, boxes: [EMAIL] })).toBe("Pixelate 1 box");
-  expect(lookLabel({ ...DEFAULT_REDACT_LOOK, style: "blur", boxes: [EMAIL, EMAIL] })).toBe("Blur 2 boxes");
 });

@@ -2,6 +2,7 @@
 // and ADR-117 for why it is this way.
 import type { ImageHorseTool } from "stamp_tool";
 import { decodeCapture } from "@/lib/editPersistence";
+import { fileMessage } from "@/lib/fileMessage";
 import {
   IHORSE_FORMAT,
   IHORSE_MANIFEST_PATH,
@@ -67,7 +68,7 @@ export async function writeIhorse(
   const sameStack =
     metas.length === cap.layers.length && metas.every((m, i) => m.id === cap.layers[i].id);
   if (!sameStack) {
-    throw new IhorseError("The photo changed while it was being saved. Try again.");
+    throw new IhorseError(fileMessage("files.project.changed"));
   }
 
   const { default: JSZip } = await import("jszip");
@@ -110,7 +111,7 @@ export async function writeIhorse(
   const afterIds = (JSON.parse(after.layers_json) as LayerMeta[]).map((m) => m.id);
   after.free();
   if (afterIds.join() !== metas.map((m) => m.id).join()) {
-    throw new IhorseError("The photo changed while it was being saved. Try again.");
+    throw new IhorseError(fileMessage("files.project.changed"));
   }
 
   const active = cap.layers.findIndex((l) => l.id === cap.activeLayerId);

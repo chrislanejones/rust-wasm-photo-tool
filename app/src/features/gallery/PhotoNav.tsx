@@ -13,8 +13,10 @@ import type { CSSProperties } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TinyNumberBox } from "@/components/ui/tiny-number-box";
+import { useT } from "@/lib/i18n";
 import { OWNS_ENTER_ATTR } from "@/lib/ownsKeys";
 import { cn } from "@/lib/utils";
+import { splitTags } from "../../../../shared/i18n/t";
 import { NAV_SIZE } from "./photoNavPlacement";
 import type { PhotoNavDir, PhotoNavState } from "./usePhotoNav";
 
@@ -27,7 +29,8 @@ export function PhotoNavArrow({ nav, dir, bar, className, style }: {
   className?: string;
   style?: CSSProperties;
 }) {
-  const name = dir < 0 ? "Previous photo" : "Next photo";
+  const t = useT();
+  const name = dir < 0 ? t("gallery.photo.previous") : t("gallery.photo.next");
   const spent = dir < 0 ? nav.index === 0 : nav.index === nav.total - 1;
   const off = spent || nav.held !== null;
   const Icon = dir < 0 ? ChevronLeft : ChevronRight;
@@ -41,7 +44,7 @@ export function PhotoNavArrow({ nav, dir, bar, className, style }: {
       size={bar ? "default" : "large"}
       aria-label={name}
       aria-disabled={off || undefined}
-      title={nav.held ?? (spent ? (dir < 0 ? "This is the first photo" : "This is the last photo") : name)}
+      title={nav.held ?? (spent ? (dir < 0 ? t("gallery.nav.first") : t("gallery.nav.last")) : name)}
       // `detail` is 0 for a key press or a screen reader's activation.
       onClick={(e) => !off && nav.step(dir, e.detail === 0)}
       className={cn(
@@ -60,12 +63,17 @@ export function PhotoNavArrow({ nav, dir, bar, className, style }: {
 
 /** "5 of 9": the open photo's place, never the number ticked. */
 export function PhotoNavPosition({ nav }: { nav: PhotoNavState }) {
+  const t = useT();
   return (
     <span data-testid="photo-nav-position" className="gallery-nav-place flex items-center gap-1 whitespace-nowrap">
-      <span className="sr-only">Photo</span>
-      <TinyNumberBox className="gallery-nav-figure">{nav.index + 1}</TinyNumberBox>
-      <span>of</span>
-      <TinyNumberBox className="gallery-nav-figure">{nav.total}</TinyNumberBox>
+      <span className="sr-only">{t("gallery.nav.photo")}</span>
+      {splitTags(t("gallery.nav.position", { place: nav.index + 1, total: nav.total })).map((part, i) =>
+        part.tag === null ? (
+          <span key={i}>{part.text.trim()}</span>
+        ) : (
+          <TinyNumberBox key={i} className="gallery-nav-figure">{part.text}</TinyNumberBox>
+        ),
+      )}
     </span>
   );
 }
@@ -73,6 +81,7 @@ export function PhotoNavPosition({ nav }: { nav: PhotoNavState }) {
 /** The pair on the stage; nothing while it lives in the Gallery's count area
  *  (GalleryCount). Under every panel, bar and edit handle. */
 export function PhotoNavStage({ nav }: { nav: PhotoNavState | null }) {
+  const t = useT();
   if (!nav || nav.placement.mode === "bar") return null;
   const p = nav.placement;
   const below = p.mode === "below";
@@ -80,7 +89,7 @@ export function PhotoNavStage({ nav }: { nav: PhotoNavState | null }) {
   return (
     <div
       role="group"
-      aria-label="Photo navigation"
+      aria-label={t("gallery.nav.group")}
       data-testid="photo-nav-stage"
       data-placement={p.mode}
       className="pointer-events-none fixed inset-0 z-[var(--z-canvas-overlay)]"

@@ -1,14 +1,17 @@
-import { Link } from "react-router";
+import { site } from "../../i18n/en-US/site";
+import { Link } from "../../i18n/Link";
+import Rich from "../../i18n/Rich";
+import { words } from "../../i18n/words";
 
 /** The announcement above the homepage's bar. App renders it on "/" only. */
 export default function NajiBanner() {
+  const t = words(site);
   return (
-    <aside aria-label="Announcement" className="pf-banner">
+    <aside aria-label={t("banner.label")} className="pf-banner">
       <Link to="/about#naji">
         <img src="/images/najiface.webp" alt="" width="36" height="36" />
         <span>
-          We&rsquo;re working on bringing <strong>Naji</strong> &mdash; the horse behind the name &mdash; home to the
-          First Coast.
+          <Rich text={t("banner.naji")} tags={{ b: (s) => <strong>{s}</strong> }} />
         </span>
         {/* A round end cap to match Naji's photo at the other end. */}
         <span aria-hidden="true" className="pf-banner__go">

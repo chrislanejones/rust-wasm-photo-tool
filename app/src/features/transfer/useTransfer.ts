@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { isBetaOn, subscribeBeta } from "@/lib/beta";
 import { useCloudAuth, useCloudMutation } from "@/lib/cloud";
+import { t, type MessageKey } from "@/lib/i18n";
 import { isNetworkPathAllowed } from "@/lib/networkPaths";
 import { useUIStore } from "@/stores/useUIStore";
 import { api } from "../../../../convex/_generated/api";
@@ -28,11 +29,11 @@ export function useTransferAvailability(): TransferAvailability {
   return availabilityOf(auth, online);
 }
 
-export const AVAILABILITY_MESSAGE: Record<Exclude<TransferAvailability, "ready">, string> = {
-  connecting: "Connecting to your account…",
-  "signed-out": "Sign in to send photos to your computer.",
-  "online-off": "Transfer is off while everything stays in your browser (Settings › Security).",
-};
+export const AVAILABILITY_MESSAGE = {
+  connecting: "files.transfer.connecting",
+  "signed-out": "files.transfer.signedOut",
+  "online-off": "files.transfer.onlineOff",
+} as const satisfies Record<Exclude<TransferAvailability, "ready">, MessageKey>;
 
 // ── The phone: a queue of files, one upload at a time ────────────────────────
 
@@ -63,7 +64,7 @@ export function useSendToComputer() {
       // Read at call time, like useShare: the switch may have moved since the
       // render, and the refusal must come before any upload URL is asked for.
       if (!isNetworkPathAllowed("transfer", useUIStore.getState().onlineFeaturesEnabled)) {
-        setResult(AVAILABILITY_MESSAGE["online-off"]);
+        setResult(t(AVAILABILITY_MESSAGE["online-off"]));
         return;
       }
       const abort = new AbortController();
@@ -82,7 +83,7 @@ export function useSendToComputer() {
       for (const [i, file] of files.entries()) {
         const key = queue[i]!.key;
         if (abort.signal.aborted) {
-          patch(key, { status: "canceled", message: "Canceled." });
+          patch(key, { status: "canceled", message: t("files.transfer.canceled") });
           continue;
         }
         patch(key, { status: "sending" });

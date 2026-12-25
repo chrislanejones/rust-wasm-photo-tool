@@ -9,6 +9,7 @@ import { copyLook, useLookStore } from "@/stores/useLookStore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusMark } from "@/components/ui/status-mark";
 import { formatBytes } from "@/lib/format";
+import { useT } from "@/lib/i18n";
 import { sizeDeltaPercent } from "@/lib/sizeDelta";
 import { useThumbImage } from "./useThumbImage";
 import { useGalleryTile } from "./useGalleryLoading";
@@ -48,6 +49,7 @@ export interface ThumbProps {
 }
 
 export function Thumb({ entry, index, isActive, onSelect, onRemove, progress, savings, isModified, selected, selectionActive, onToggleSelect, comparePick, vertical, onPendingChange, loading = false }: ThumbProps) {
+  const t = useT();
   const imgRef = useRef<HTMLImageElement>(null);
   const hasLook = useLookStore((st) => st.copied !== null);
   // A thumbnail is either a placeholder or the photo — never a gray photo.
@@ -61,17 +63,17 @@ export function Thumb({ entry, index, isActive, onSelect, onRemove, progress, sa
   const batchMode = useToolStore((s) => s.activeTool === "emoji") && !comparePick;
   const checkTitle = comparePick
     ? selected
-      ? "Unpick"
+      ? t("gallery.thumb.unpick")
       : comparePick.full
-        ? "Two photos are picked — untick one first"
-        : "Pick to compare"
+        ? t("gallery.thumb.pick.full")
+        : t("gallery.thumb.pick")
     : batchMode
     ? selected
-      ? "Back to Main"
-      : "Exception — treat this photo differently"
+      ? t("gallery.thumb.exception.back")
+      : t("gallery.thumb.exception.tooltip")
     : selected
-      ? "Deselect"
-      : "Select";
+      ? t("gallery.thumb.deselect")
+      : t("gallery.thumb.select");
 
   // One `aria-busy` belongs to the gallery, not to thirty tiles, so each tile
   // reports whether it has pixels yet and the container sums them. Cleared on
@@ -119,7 +121,7 @@ export function Thumb({ entry, index, isActive, onSelect, onRemove, progress, sa
           whileHover="hover"
           role="button"
           tabIndex={0}
-          aria-label={`Select photo ${entry.name}`}
+          aria-label={t("gallery.thumb.open", { name: entry.name })}
           aria-pressed={isActive}
           className={`photo-thumb group/tile ${isActive ? "active" : ""} ${selected ? "selected" : ""} ${vertical ? "photo-thumb-grid" : ""} relative`}
           onClick={onSelect}
@@ -185,7 +187,7 @@ export function Thumb({ entry, index, isActive, onSelect, onRemove, progress, sa
         <div
           className="flex w-full aspect-square flex-col items-center justify-center gap-1 rounded-md bg-bg-elevated px-1 text-center"
           role="img"
-          aria-label={`${entry.name} could not be displayed`}
+          aria-label={t("gallery.photo.notShown", { name: entry.name })}
         >
           <ImageOff className="h-5 w-5 text-text-muted" aria-hidden="true" />
           <span className="line-clamp-2 break-all text-2xs text-text-muted">{entry.name}</span>
@@ -210,13 +212,13 @@ export function Thumb({ entry, index, isActive, onSelect, onRemove, progress, sa
           motion-safe, so Reduce Motion gets a still mark rather than nothing. */}
       {batchMode && selected && !loading && (
         <span className="pointer-events-none absolute top-1 right-1 z-20 rounded-md bg-black/70 px-1.5 py-0.5 text-2xs font-semibold text-on-photo">
-          Exception
+          {t("gallery.thumb.exception")}
         </span>
       )}
 
       {loading && (
         <span className="absolute top-1 right-1 z-20 flex items-center rounded-md bg-black/70 p-0.5 pointer-events-none">
-          <StatusMark kind="working" label={`Loading ${entry.name}`} className="text-on-photo" />
+          <StatusMark kind="working" label={t("gallery.photo.loading", { name: entry.name })} className="text-on-photo" />
         </span>
       )}
 
@@ -280,8 +282,8 @@ export function Thumb({ entry, index, isActive, onSelect, onRemove, progress, sa
           }`}
           title={
             grew
-              ? `${Math.abs(sizeDelta)}% larger than the uploaded file`
-              : `${sizeDelta}% smaller than the uploaded file`
+              ? t("gallery.thumb.larger", { percent: Math.abs(sizeDelta) })
+              : t("gallery.thumb.smaller", { percent: sizeDelta })
           }
         >
           <Shrink className="h-2.5 w-2.5" />
@@ -301,8 +303,8 @@ export function Thumb({ entry, index, isActive, onSelect, onRemove, progress, sa
           padding lit all 24 buttons of 12 tiles (Night 10-07). */}
       <button
         onClick={(e) => { e.stopPropagation(); onRemove(); }}
-        aria-label="Remove image"
-        title="Remove"
+        aria-label={t("gallery.thumb.remove.name")}
+        title={t("gallery.thumb.remove")}
         // focus-visible:opacity-100 — this button is opacity-0 until hover, so a
         // keyboard user tabbing through the gallery landed on it completely
         // INVISIBLE: opacity 0, and opacity hides an element's outline too, so
@@ -319,7 +321,7 @@ export function Thumb({ entry, index, isActive, onSelect, onRemove, progress, sa
         onClick={(e) => { e.stopPropagation(); onToggleSelect(e.shiftKey); }}
         // A toggle: a stable name, with aria-pressed saying which way it is.
         // The only name used to be this flipping title.
-        aria-label={comparePick ? "Compare" : batchMode ? "Exception" : "Select image"}
+        aria-label={comparePick ? t("gallery.compare") : batchMode ? t("gallery.thumb.exception") : t("gallery.thumb.select.name")}
         aria-pressed={selected}
         // Compare mode with two picked: the rest can't be picked until one is
         // unticked. aria-disabled (not disabled) keeps it focusable, and its
@@ -383,15 +385,15 @@ export function Thumb({ entry, index, isActive, onSelect, onRemove, progress, sa
     <ContextMenuContent>
       {isActive ? (
         <ContextMenuItem onSelect={copyLook}>
-          <Copy aria-hidden className="size-4" /> Copy look
+          <Copy aria-hidden className="size-4" /> {t("gallery.look.copy")}
         </ContextMenuItem>
       ) : (
         <>
           <ContextMenuItem onSelect={() => useScreenshotCompareStore.getState().start(entry.id)}>
-            <GitCompareArrows aria-hidden className="size-4" /> Compare with this
+            <GitCompareArrows aria-hidden className="size-4" /> {t("gallery.thumb.compareWith")}
           </ContextMenuItem>
           <ContextMenuItem disabled={!hasLook} onSelect={() => useLookStore.getState().openPaste()}>
-            <ClipboardPaste aria-hidden className="size-4" /> Paste look to selected…
+            <ClipboardPaste aria-hidden className="size-4" /> {t("gallery.look.paste")}
           </ContextMenuItem>
         </>
       )}

@@ -22,9 +22,11 @@ import { loadPhotoEdit } from "@/lib/editPersistence";
 import { hasPersistedOplog } from "@/lib/oplogPersistence";
 import { commitPendingEdits } from "@/lib/pendingEdits";
 import { applyLookAsOneStep, type LookStep } from "@/lib/look";
+import { t } from "@/lib/i18n";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import type { ImageHorseTool } from "stamp_tool";
+import { errorText } from "@/lib/fileText";
 
 /** Larger than any photo the pixel budget lets through: decode at full size. */
 const FULL_RESOLUTION = Number.MAX_SAFE_INTEGER;
@@ -35,6 +37,7 @@ export type PasteRow = {
   id: string;
   name: string;
   status: "pasted" | "skipped" | "failed";
+  /** Why, in the interface language: shown beside the photo, never saved. */
   note?: string;
 };
 
@@ -91,12 +94,12 @@ async function pasteOnStored(
   steps: readonly LookStep[],
 ): Promise<PasteRow> {
   const base = { id: photo.id, name: photo.name };
-  if (photo.mimeType === "image/svg+xml") return { ...base, status: "skipped", note: "SVG — kept as a vector" };
+  if (photo.mimeType === "image/svg+xml") return { ...base, status: "skipped", note: t("gallery.look.note.svg") };
   if (await hasOwnEdits(photo)) {
-    return { ...base, status: "skipped", note: "has edits of its own — open it and paste there" };
+    return { ...base, status: "skipped", note: t("gallery.look.note.ownEdits") };
   }
   const original = await getOriginal(photo.originalKey);
-  if (!original) return { ...base, status: "failed", note: "couldn't read the stored file" };
+  if (!original) return { ...base, status: "failed", note: t("gallery.look.note.unreadable") };
   const file = new File([original.bytes], original.name, { type: original.mimeType });
   const decoded = await makeWorkingCopy(file, FULL_RESOLUTION);
   const src = new Uint8Array(decoded.pixels.buffer, decoded.pixels.byteOffset, decoded.pixels.byteLength);
@@ -152,7 +155,7 @@ export async function pasteLook(
       done(await pasteOnStored(mod, photo, steps));
     } catch (err) {
       console.error("Paste look: failed on", photo.name, err);
-      done({ id: photo.id, name: photo.name, status: "failed", note: err instanceof Error ? err.message : "failed" });
+      done({ id: photo.id, name: photo.name, status: "failed", note: err instanceof Error ? errorText(err) : t("gallery.look.note.failed") });
     }
   }
 
@@ -170,7 +173,7 @@ export async function pasteLook(
       done({ id: open.id, name: open.name, status: "pasted" });
     } catch (err) {
       console.error("Paste look: failed on the open photo", err);
-      done({ id: open.id, name: open.name, status: "failed", note: err instanceof Error ? err.message : "failed" });
+      done({ id: open.id, name: open.name, status: "failed", note: err instanceof Error ? errorText(err) : t("gallery.look.note.failed") });
     }
   }
   return rows;

@@ -48,6 +48,7 @@ import {
 } from "@/lib/shapePorts";
 import type { ShapeActionMode } from "@/stores/useToolStore";
 import { useLiveEditState } from "@/lib/liveEditGeometry";
+import { useT } from "@/lib/i18n";
 
 interface Props {
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
@@ -104,6 +105,7 @@ export function ShapeActionsOverlay({
   onToggleDisconnect,
   onDisconnect,
 }: Props) {
+  const t = useT();
   // Follows a box drag move by move (lib/liveEditGeometry), not on release.
   const editState = useLiveEditState(committedEditState);
   // Connect drag: the port it started from (IMAGE px) and the pointer (SCREEN).
@@ -205,8 +207,8 @@ export function ShapeActionsOverlay({
           // 0° = pointing up; the triangle's apex points AWAY from the shape.
           const angle = (Math.atan2(dir.x, -dir.y) * 180) / Math.PI;
           const label = isDup
-            ? `Duplicate ${port.where} (${gap}px apart)`
-            : `Connect from here — drag to another shape`;
+            ? t(`canvas.shape.copy.${port.id}`, { px: gap })
+            : t("canvas.shape.connectFrom");
           return (
             <button
               key={port.id}
@@ -279,8 +281,8 @@ export function ShapeActionsOverlay({
               key={`${c.arrowId}-${c.end}`}
               size="tiny"
               data-disconnect={c.arrowId}
-              aria-label="Disconnect — delete this connector"
-              title="Disconnect — delete this connector"
+              aria-label={t("canvas.shape.disconnect.one")}
+              title={t("canvas.shape.disconnect.one")}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.stopPropagation();
@@ -395,12 +397,12 @@ export function ShapeActionsOverlay({
         </svg>
       )}
 
-      <CanvasActionBar x={barX} y={barY} label="Shape actions" data-testid="shape-action-bar">
-        <CanvasActionBarButton onClick={onApply} title="Apply (Enter)">
-          <Check aria-hidden className="size-4" /> Apply
+      <CanvasActionBar x={barX} y={barY} label={t("canvas.shape.bar")} data-testid="shape-action-bar">
+        <CanvasActionBarButton onClick={onApply} title={t("canvas.shape.apply.title")}>
+          <Check aria-hidden className="size-4" /> {t("canvas.shape.apply")}
         </CanvasActionBarButton>
-        <CanvasActionBarButton onClick={onCancel} title="Cancel (Esc)">
-          <X aria-hidden className="size-4" /> Cancel
+        <CanvasActionBarButton onClick={onCancel} title={t("canvas.shape.cancel.title")}>
+          <X aria-hidden className="size-4" /> {t("canvas.shape.cancel")}
         </CanvasActionBarButton>
         <span aria-hidden className="mx-0.5 h-4 w-px bg-theme-sidebar-border" />
         <CanvasActionBarButton
@@ -410,19 +412,19 @@ export function ShapeActionsOverlay({
           title={
             boxy
               ? mode === "duplicate"
-                ? "Stop duplicating"
-                : "Duplicate — arrows around the shape lay copies that way"
-              : "Duplicate works on rectangles, circles, diamonds, stars and triangles"
+                ? t("canvas.shape.duplicate.on")
+                : t("canvas.shape.duplicate.off")
+              : t("canvas.shape.duplicate.unsupported")
           }
         >
-          <Copy aria-hidden className="size-4" /> Duplicate
+          <Copy aria-hidden className="size-4" /> {t("canvas.shape.duplicate")}
         </CanvasActionBarButton>
         {mode === "duplicate" && boxy && (
           <>
             <CanvasActionBarButton
               onClick={() => onGap(gap - GAP_STEP)}
               disabled={gap <= 0}
-              title={`Less space between copies (−${GAP_STEP}px)`}
+              title={t("canvas.shape.lessSpace", { px: GAP_STEP })}
               className="px-1"
             >
               <Minus aria-hidden className="size-3.5" />
@@ -431,7 +433,7 @@ export function ShapeActionsOverlay({
             <CanvasActionBarButton
               onClick={() => onGap(gap + GAP_STEP)}
               disabled={gap >= GAP_MAX}
-              title={`More space between copies (+${GAP_STEP}px)`}
+              title={t("canvas.shape.moreSpace", { px: GAP_STEP })}
               className="px-1"
             >
               <Plus aria-hidden className="size-3.5" />
@@ -444,15 +446,15 @@ export function ShapeActionsOverlay({
           disabled={!boxy || mode === "duplicate"}
           title={
             !boxy
-              ? "Connect works on rectangles, circles, diamonds, stars and triangles"
+              ? t("canvas.shape.connect.unsupported")
               : mode === "duplicate"
-                ? "Turn Duplicate off to connect"
+                ? t("canvas.shape.connect.blocked")
                 : mode === "connect"
-                  ? "Stop connecting"
-                  : "Connect — drag from a point on this shape to a point on another"
+                  ? t("canvas.shape.connect.on")
+                  : t("canvas.shape.connect.off")
           }
         >
-          <Spline aria-hidden className="size-4" /> Connect
+          <Spline aria-hidden className="size-4" /> {t("canvas.shape.connect")}
         </CanvasActionBarButton>
         {boxy && connections.length > 0 && (
           <CanvasActionBarButton
@@ -460,11 +462,11 @@ export function ShapeActionsOverlay({
             pressed={mode === "disconnect"}
             title={
               mode === "disconnect"
-                ? "Stop disconnecting"
-                : "Disconnect — click an X to delete that connector"
+                ? t("canvas.shape.disconnect.on")
+                : t("canvas.shape.disconnect.off")
             }
           >
-            <Unlink aria-hidden className="size-4" /> Disconnect
+            <Unlink aria-hidden className="size-4" /> {t("canvas.shape.disconnect")}
           </CanvasActionBarButton>
         )}
       </CanvasActionBar>

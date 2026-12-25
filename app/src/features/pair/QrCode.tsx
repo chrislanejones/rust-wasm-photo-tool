@@ -5,6 +5,7 @@
 // a dark-on-light code best and an inverted one not at all on some phones.
 // Loaded lazily with the dialog's QR, so it costs nothing until it is used.
 import { encode } from "uqr";
+import { useT } from "@/lib/i18n";
 
 const QUIET = 4;
 
@@ -21,12 +22,13 @@ function qrPath(data: readonly (readonly boolean[])[]): string {
 
 export default function QrCode({ text, size = 224 }: { text: string; size?: number }) {
   // Medium error correction: survives a smudge or glare on a screen.
+  const t = useT();
   const qr = encode(text, { ecc: "M", border: 0 });
   const span = qr.size + QUIET * 2;
   return (
     <svg
       role="img"
-      aria-label="QR code for pairing a phone"
+      aria-label={t("files.pair.qr")}
       viewBox={`0 0 ${span} ${span}`}
       width={size}
       height={size}

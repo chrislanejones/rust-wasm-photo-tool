@@ -37,6 +37,8 @@ import { prepareSvgSource } from "@/lib/svgPassthrough";
 import { useSvgSourceStore } from "@/stores/useSvgSourceStore";
 import { flushPendingOplogSave, setActiveOplogPhoto, setOplogSaveQueue } from "@/lib/oplogPersistence";
 import { commitPendingEdits } from "@/lib/pendingEdits";
+import { commitAnnotationEdits } from "@/lib/annotationEdits";
+import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { getEngineDocument, setEngineDocument } from "@/lib/engineDocument";
 import type { LoadOpts } from "@/hooks/useEngineCore";
 import { draftState, onDraftClosed, whenDraftDecided, whenStrokeQuiet } from "@/lib/strokeGate";
@@ -55,6 +57,7 @@ import { setLayeredOpenSave } from "@/lib/layered/importAsNewPhoto";
 import { PSD_ACCEPT } from "@/lib/psd/format";
 import { setProjectActions } from "@/features/commandPalette/paletteActions";
 import { isProjectFile } from "@/lib/projectFiles";
+import { errorText } from "@/lib/fileText";
 
 /**
  * How long the idle debounce waits before archiving — v8.35, and the number is
@@ -836,7 +839,7 @@ export function useImageSession({
             !window.isSecureContext && typeof crypto?.subtle === "undefined";
           const message =
             err instanceof ImageTooLargeError || err instanceof HeicDecodeError
-              ? `${raw.name}: ${err.message}`
+              ? `${raw.name}: ${errorText(err)}`
               : insecureOrigin
                 ? t("toast.import.insecurePage", { origin: `${location.protocol}//${location.host}` })
                 : t("toast.import.openFailed", { name: raw.name });
@@ -1045,8 +1048,14 @@ export function useImageSession({
       // leaves it on the outgoing one, which is then read and saved as usual.
       // The edit revision with it, so a count back on the saved one (Undo,
       // Undo, Warm) still reads unsaved (PARKING_LOT 12-18-2026).
+      // A shape or text still open is not in the engine yet, and stayed drawn
+      // over the next photo: commit it to this one first, as a tool switch
+      // does. The commit selects what it placed, and ids are per photo, so let
+      // go of that too: AppShell's own reset ran when the switch began.
       const readOutgoing = async () => {
         await commitPendingEdits();
+        await commitAnnotationEdits();
+        useAnnotationStore.getState().setSelectedObject(null);
         const tool = stamp.toolRef.current;
         if (!tool) return { undo: 0, revision: undefined };
         const undo = await tool.undo_count();
@@ -1095,8 +1104,8 @@ export function useImageSession({
           // are captured synchronously before the upload detaches, so the
           // upload cannot read a document that has since been replaced.
           if (!(await flushEditArchive(outgoing, { detachCloudUpload: true, liveUndoCount: liveUndo, liveEditRevision: liveRevision }))) {
-            const name = useGalleryStore.getState().photos.find((p) => p.id === outgoing)?.name ?? "current photo";
-            throw new PhotoSaveError(`The outgoing edits couldn't be saved (${name}). They are still in the canvas; select that photo to continue editing or try again.`);
+            const name = useGalleryStore.getState().photos.find((p) => p.id === outgoing)?.name ?? t("files.switch.currentPhoto");
+            throw new PhotoSaveError(t("files.switch.notSaved", { name }));
           }
         }
       }

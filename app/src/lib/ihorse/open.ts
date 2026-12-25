@@ -5,6 +5,7 @@ import type { PersistedLayer } from "@/lib/editPersistence";
 import { restoreLayerStack, type PngDecoder } from "@/lib/restoreLayerStack";
 import type { AddPhotosResult } from "@/lib/addPhotosResult";
 import { restoreOpenedPhoto, settleOpenedSave, stillOnOpenedPhoto } from "@/lib/layered/importAsNewPhoto";
+import { fileMessage } from "@/lib/fileMessage";
 import { IhorseError } from "./format";
 import { readIhorse, type IhorseProject } from "./read";
 
@@ -63,10 +64,12 @@ async function restoreIhorse(tool: ImageHorseTool, project: IhorseProject): Prom
     try {
       d = await engineDecode(png);
     } catch {
-      throw new IhorseError("A layer in this project is damaged.");
+      throw new IhorseError(fileMessage("files.project.layerDamaged"));
     }
     if (d.w !== m.width || d.h !== m.height) {
-      throw new IhorseError(`A layer in this project is ${d.w}×${d.h}, but its canvas is ${m.width}×${m.height}.`);
+      throw new IhorseError(
+        fileMessage("files.project.layerSize", { width: d.w, height: d.h, canvasWidth: m.width, canvasHeight: m.height }),
+      );
     }
     return { rgba: new Uint8ClampedArray(d.rgba.buffer, d.rgba.byteOffset, d.rgba.byteLength), w: d.w, h: d.h };
   };
@@ -143,7 +146,7 @@ export async function openIhorseAsNewPhoto(
   const outcome = added?.outcomes?.[0];
   if (outcome && outcome.status !== "added") {
     throw new IhorseError(
-      outcome.status === "failed" ? outcome.message : "The gallery is full, so the project was not opened.",
+      outcome.status === "failed" ? outcome.message : fileMessage("files.project.galleryFull"),
     );
   }
   const photoId = outcome?.status === "added" ? outcome.photoId : undefined;
@@ -151,14 +154,9 @@ export async function openIhorseAsNewPhoto(
   // photo's load, so picking another photo mid-open cannot leave this one flat
   // (`restoreOpenedPhoto`). Nothing may be awaited between the add and this.
   const opened = await restoreOpenedPhoto(photoId, toolRef, (t) => restoreIhorse(t, project));
-  if (!opened) throw new IhorseError("The new photo didn't load, so the project wasn't opened into it. Try again.");
+  if (!opened) throw new IhorseError(fileMessage("files.project.photoNotLoaded"));
   const { tool, value: result } = opened;
-  settleOpenedSave(
-    photoId,
-    opened.saved,
-    () =>
-      new IhorseError("Another photo was picked before the project could be saved, so it wasn't kept. Open the file again."),
-  );
+  settleOpenedSave(photoId, opened.saved, () => new IhorseError(fileMessage("files.project.notKept")));
   // Again on a new engine instance only while the new photo is still the one
   // asked for and loaded: after a switch, it would land on the photo picked.
   if (toolRef.current && toolRef.current !== tool && stillOnOpenedPhoto(photoId)) {

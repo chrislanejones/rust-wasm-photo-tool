@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { RefreshCw } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useT } from "@/lib/i18n";
 import {
   acceptUpdatePrompt,
   dismissUpdatePrompt,
@@ -23,6 +24,7 @@ import {
  * build. Esc and click-outside both count as No.
  */
 export function UpdatePrompt() {
+  const t = useT();
   const open = useSyncExternalStore(subscribeUpdatePrompt, isUpdatePromptOpen);
 
   return (
@@ -31,16 +33,14 @@ export function UpdatePrompt() {
       onOpenChange={(next) => {
         if (!next) dismissUpdatePrompt();
       }}
-      title="Update to the latest version?"
-      cancelLabel="No"
-      confirmLabel="Yes"
+      title={t("files.update.title")}
+      cancelLabel={t("files.update.no")}
+      confirmLabel={t("files.update.yes")}
       confirmIcon={RefreshCw}
       tone="affirmative"
       onConfirm={acceptUpdatePrompt}
     >
-      A new version of Image Horse is ready. Updating reloads this tab.
-      Your photos and edits are stored in this browser and stay where they
-      are.
+      {t("files.update.body")}
     </ConfirmDialog>
   );
 }

@@ -3,10 +3,11 @@ import { Tag, MapPinOff, Eraser, Laptop, Cloud, Mic, MicOff } from "lucide-react
 import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
 import type { MetadataStripMode } from "@/lib/exif";
 import { LIVE_SUB_TOOLS } from "@/features/tools/toolGroups";
-import { SWITCHED_PATHS, UNSWITCHED_PATHS, type NetworkPath } from "@/lib/networkPaths";
+import { SWITCHED_PATHS, UNSWITCHED_PATHS } from "@/lib/networkPaths";
 import { setVoiceEnabled, setVoiceLocalOnly, useVoiceStore } from "@/features/voice";
 import { BetaBadge } from "@/components/ui/beta-badge";
-import { useT } from "@/lib/i18n";
+import { RichText } from "@/components/ui/rich-text";
+import { useT, type MessageKey } from "@/lib/i18n";
 
 /** The sub-tools behind the registry's `ai_processing` entry — each carries
  *  `requiresNetwork` in toolGroups.ts. Not a second list: it is how that one
@@ -14,12 +15,24 @@ import { useT } from "@/lib/i18n";
  *  every `requiresNetwork` tool is covered by it. */
 const NETWORK_SUB_TOOLS = LIVE_SUB_TOOLS.filter((r) => r.subTool.requiresNetwork);
 
-/** "(when signed in)" and friends: why an unswitched path runs at all. */
-function unswitchedWhy(p: NetworkPath): string {
-  if (p.gate === "own-toggle") return ` Own switch: ${p.toggle}.`;
-  if (p.gate === "signed-in") return " Signed in only.";
-  return "";
-}
+/** Each path's row: the registry's `label`, `sends` and `gate` as one sentence.
+ *  The registry is English data the website reads too, so it carries no key;
+ *  SecurityPane.registry.test.ts holds every row to it. `ai_processing` has no
+ *  row of its own (NETWORK_SUB_TOOLS). */
+const PATH_TEXT = {
+  ai_generation: "files.network.aiGeneration",
+  photo_backup: "files.network.backup",
+  settings_sync: "files.network.settings",
+  user_colors: "files.network.colors",
+  share_links: "files.network.share",
+  transfer: "files.network.transfer",
+  pair: "files.network.pair",
+  voice_commands: "files.network.voice",
+  account: "files.network.account",
+  analytics: "files.network.analytics",
+} as const satisfies Record<string, MessageKey>;
+const pathText = (id: string) => PATH_TEXT[id as keyof typeof PATH_TEXT];
+const BOLD = { b: (s: string) => <strong>{s}</strong> };
 
 interface SecurityPaneProps {
   /** Keep EXIF metadata on export (true) or strip it (false). */
@@ -130,15 +143,12 @@ export function SecurityPane({
               p.id === "ai_processing"
                 ? NETWORK_SUB_TOOLS.map(({ group, subTool, key }) => (
                     <li key={key} data-path={p.id}>
-                      <strong>
-                        {group.label} › {subTool.label}
-                      </strong>{" "}
-                      — {p.sends}.
+                      <RichText text={t("files.network.aiTools", { group: group.label, tool: subTool.label })} tags={BOLD} />
                     </li>
                   ))
                 : [
                     <li key={p.id} data-path={p.id}>
-                      <strong>{p.label}</strong> — {p.sends}.
+                      <RichText text={t(pathText(p.id))} tags={BOLD} />
                     </li>,
                   ],
             )}
@@ -159,7 +169,7 @@ export function SecurityPane({
           >
             {UNSWITCHED_PATHS.map((p) => (
               <li key={p.id} data-path={p.id}>
-                <strong>{p.label}</strong> — {p.sends}.{unswitchedWhy(p)}
+                <RichText text={t(pathText(p.id))} tags={BOLD} />
               </li>
             ))}
           </ul>

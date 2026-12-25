@@ -129,7 +129,7 @@ export async function runPhotoCommand(tool: ImageHorseTool, cmd: PhotoCommand): 
       return tone(tool, { kind: "adjustments", values: [v[0]!, v[1]!, 100, v[2]!, v[3]!, 0, 0] });
     }
     case "preset": {
-      const p = COLOR_PRESETS.find((x) => x.label === cmd.name);
+      const p = COLOR_PRESETS.find((x) => x.id === cmd.name);
       if (!p) return `There's no ${cmd.name} preset`;
       return tone(tool, { kind: "preset", values: [p.brightness, p.contrast, p.saturation, p.shadows, p.highlights] });
     }

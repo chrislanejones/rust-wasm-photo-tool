@@ -9,6 +9,7 @@
 //     "Stabilizer" to fit the narrower row, text only).
 // Until Night 2 the menu kept its own copy of the level table.
 import type { ToolSettings } from "@/lib/types";
+import { t } from "@/lib/i18n";
 import { defineFeature, type FeatureOption } from "@/features/registry/defineFeature";
 import {
   StabilizerHighIcon,
@@ -21,19 +22,19 @@ export type StabilizerLevel = ToolSettings["paintStabilizer"];
 
 export const stabilizerFeature = defineFeature({
   id: "setting.paint-stabilizer",
-  label: "Stroke Stabilizer",
+  get label() { return t("tools.stabilizer"); },
   icon: StabilizerHighIcon,
   placement: {
     panel: {},
-    contextMenu: { label: "Stabilizer" },
+    contextMenu: { get label() { return t("tools.stabilizer.short"); } },
   },
   setting: {
     field: "paintStabilizer" satisfies keyof ToolSettings,
     options: [
-      { id: "off", label: "Off", icon: StabilizerOffIcon },
-      { id: "low", label: "Low", icon: StabilizerLowIcon },
-      { id: "med", label: "Med", icon: StabilizerMedIcon },
-      { id: "high", label: "High", icon: StabilizerHighIcon },
+      { id: "off", get label() { return t("tools.stabilizer.off"); }, icon: StabilizerOffIcon },
+      { id: "low", get label() { return t("tools.stabilizer.low"); }, icon: StabilizerLowIcon },
+      { id: "med", get label() { return t("tools.stabilizer.med"); }, icon: StabilizerMedIcon },
+      { id: "high", get label() { return t("tools.stabilizer.high"); }, icon: StabilizerHighIcon },
     ] satisfies readonly FeatureOption<StabilizerLevel>[],
   },
 });

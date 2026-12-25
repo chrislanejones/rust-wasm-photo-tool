@@ -12,7 +12,7 @@ import { SecurityPane } from "@/components/SecurityPane";
 import { BetaPane } from "@/components/BetaPane";
 import { useUIStore } from "@/stores/useUIStore";
 import { VoiceController } from "./VoiceHost";
-import { MicButton, useVoiceToggleItem, VOICE_NAME, voiceTooltipLabel } from "./MicButton";
+import { MicButton, useVoiceToggleItem, voiceName, voiceTooltipLabel } from "./MicButton";
 import { VoiceHelpSheet } from "./VoiceHelpSheet";
 import { useVoiceStore } from "./voiceStore";
 import type { RecognitionLike, RecognitionResultEvent } from "./speech";
@@ -53,7 +53,7 @@ beforeEach(() => {
 
 describe("Voice is Beta", () => {
   it("the name is 'Voice (Beta)', once", () => {
-    expect(VOICE_NAME).toBe("Voice (Beta)");
+    expect(voiceName()).toBe("Voice (Beta)");
   });
 
   it.each([

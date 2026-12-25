@@ -27,6 +27,7 @@
 // engine's own document generation (ADR-024 "b2").
 import type { ImageHorseTool } from "stamp_tool";
 import type { LayerInfo } from "@/hooks/useEngineCore";
+import { FileError, fileMessage } from "@/lib/fileMessage";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import type { LayeredDocument, LayeredLayer, LayeredOverlay } from "./document";
 
@@ -118,17 +119,16 @@ export function captureLayeredDocument(tool: ImageHorseTool): Promise<CapturedDo
   // did not, so the export would be of a photo the person has already left.
   const g = useGalleryStore.getState();
   if (g.activePhotoId !== g.documentPhotoId) {
-    return Promise.reject(new Error("A photo is still opening. Export again once it has."));
+    return Promise.reject(new FileError(fileMessage("files.save.stillOpening")));
   }
   const askedOn = documentStamp();
   return documentQueue(() => captureInQueue(tool, askedOn));
 }
 
-const CHANGED_MID_EXPORT =
-  "The photo changed while it was being exported, so nothing was saved. Export it again.";
+const changedMidExport = () => new FileError(fileMessage("files.save.changed"));
 
 async function captureInQueue(tool: ImageHorseTool, askedOn: string): Promise<CapturedDocument> {
-  if (documentStamp() !== askedOn) throw new Error(CHANGED_MID_EXPORT);
+  if (documentStamp() !== askedOn) throw changedMidExport();
 
   const stack = await tool.capture_layer_stack();
   const n = stack.layer_count;
@@ -147,7 +147,9 @@ async function captureInQueue(tool: ImageHorseTool, askedOn: string): Promise<Ca
     const png = live ? await tool.get_layer_png_with_annotations(i) : await tool.get_layer_png(i);
     const { rgba, w, h } = await decodePng(png);
     if (w !== width || h !== height) {
-      throw new Error(`Layer ${i + 1} is ${w}×${h} but the canvas is ${width}×${height}.`);
+      throw new FileError(
+        fileMessage("files.save.layerSize", { layer: i + 1, width: w, height: h, canvasWidth: width, canvasHeight: height }),
+      );
     }
     let mask: Uint8Array | null = null;
     if (info?.hasMask) {
@@ -168,7 +170,7 @@ async function captureInQueue(tool: ImageHorseTool, askedOn: string): Promise<Ca
   // Every annotation drawn, the one being edited included: the layers above
   // were read that way, and the merged picture must match them.
   const { rgba: composite } = await decodePng(await tool.export_png_with_annotations());
-  if (documentStamp() !== askedOn) throw new Error(CHANGED_MID_EXPORT);
+  if (documentStamp() !== askedOn) throw changedMidExport();
 
   return {
     doc: { width, height, layers, activeIndex, composite, notes: [] },

@@ -9,6 +9,7 @@
 // activeTool switch, keyboard shortcuts, persistence keys) is NOT wired
 // through the registry yet; that happens per-tool in later sessions. Do not
 // add AppShell wiring here or anywhere else.
+import { t } from "@/lib/i18n";
 import type { ToolType } from "@/lib/types";
 import type { ToolMode } from "@/components/ui/tool-mode-toggle";
 import {
@@ -59,7 +60,7 @@ interface ToolModule<M extends string = string> {
 /** Paint — first registered module; consumer #1 of ToolModeToggle. */
 const paintModule: ToolModule<PaintMode> = {
   id: "brush", // legacy id — see ToolModule.id
-  label: "Paint",
+  get label() { return t("commands.module.paint"); },
   icon: Paintbrush,
   modes: PAINT_MODES,
   Settings: PaintSettings,
@@ -75,7 +76,7 @@ const paintModule: ToolModule<PaintMode> = {
  *  `useToolStore.resizeMode` went with the toggle. */
 const resizeModule: ToolModule = {
   id: "compress", // legacy id — see ToolModule.id
-  label: "Resize & Compress",
+  get label() { return t("commands.tool.enhance.compress"); },
   icon: Shrink,
   modes: [],
   Settings: ResizeSettings,
@@ -87,7 +88,7 @@ const resizeModule: ToolModule = {
  *  Adjust/Select ToolModeToggle and `useToolStore.adjustMode` went with it. */
 const adjustModule: ToolModule = {
   id: "crop", // legacy id — see ToolModule.id
-  label: "Adjust",
+  get label() { return t("commands.module.adjust"); },
   icon: VectorSquare,
   modes: [],
   Settings: TransformCropSettings,
@@ -100,7 +101,7 @@ const adjustModule: ToolModule = {
  *  `useToolStore.selectionShape`. */
 const selectModule: ToolModule<SelectionKind> = {
   id: "select",
-  label: "Select",
+  get label() { return t("commands.tool.select"); },
   icon: SquareDashedMousePointer,
   modes: SELECT_MODES,
   Settings: SelectSettings,
@@ -117,7 +118,7 @@ const selectModule: ToolModule<SelectionKind> = {
  *  in `useToolStore.perspectiveMode`. */
 const perspectiveModule: ToolModule<PerspectiveMode> = {
   id: "perspective",
-  label: "Perspective",
+  get label() { return t("commands.tool.edit.perspective"); },
   icon: Frame,
   modes: PERSPECTIVE_MODES,
   Settings: PerspectiveSettings,
