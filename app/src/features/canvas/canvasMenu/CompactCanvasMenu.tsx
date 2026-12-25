@@ -358,7 +358,14 @@ export function CompactCanvasMenu({
             left: pos?.left ?? anchor.x,
             top: pos?.top ?? anchor.y,
             visibility: pos ? "visible" : "hidden",
-            ...(fit ? { maxWidth: Math.min(MAX_WIDTH, Math.max(0, fit.w - 24)), maxHeight: Math.max(0, fit.h - 24) } : {}),
+            ...(fit
+              ? {
+                  // A minimum wins over a maximum, so pinch zoom shrinks both.
+                  minWidth: `min(18rem, ${Math.max(0, fit.w - 24)}px)`,
+                  maxWidth: Math.min(MAX_WIDTH, Math.max(0, fit.w - 24)),
+                  maxHeight: Math.max(0, fit.h - 24),
+                }
+              : {}),
           }}
           className={cn(
             // 288px (Compact 01's 288–306), growing to its longest command row
