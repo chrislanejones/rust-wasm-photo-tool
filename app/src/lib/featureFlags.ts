@@ -86,7 +86,7 @@ export const FEATURE_FLAGS: FeatureFlag[] = [
     label: "MCP Connections preview",
     kind: "optin",
     isOn: () => rawFlagValue("ih_mcp_connector") === "1",
-    effect: "Shows the Connections setup preview. Does not authorize account access.",
+    effect: "Shows the Connections setup preview. Does not authorize account access: the server side is built and switched off (MCP_ENDPOINT_ENABLED, ADR-095).",
     source: "components/ConnectionsPane.tsx",
     beta: {
       id: "mcp-connector",
@@ -249,7 +249,7 @@ export const FEATURE_FLAGS: FeatureFlag[] = [
     label: "History forks (ADR-086)",
     kind: "optin",
     isOn: isHistoryForksEnabled,
-    effect: "An edit after an undo keeps the undone steps as a branch (src/history.rs) instead of clearing them, listed under History in Review. Branches share the 512 MB undo budget and are dropped before any undo step, so on big photos they rarely survive. Memory only, never saved. Off clears redo exactly as before.",
+    effect: "An edit after an undo keeps the undone steps as a branch (src/history.rs) instead of clearing them, listed under History in Review. Branches share the 512 MB undo budget and are dropped before any undo step, so on big photos they rarely survive. Branches are saved with the photo and come back after a reload (v10.7, ADR-113). Off clears redo exactly as before.",
     source: "lib/historyForks.ts",
     beta: {
       id: "history-forks",
