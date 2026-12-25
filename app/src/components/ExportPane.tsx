@@ -19,6 +19,7 @@ import {
   type ActiveFormat,
 } from "@/lib/plugins";
 import { useActivePluginFormats } from "@/hooks/usePlugins";
+import { errorText } from "@/lib/fileText";
 import { useT } from "@/lib/i18n";
 import { navigateTo } from "@/features/routing";
 import type { AddPhotosResult } from "@/lib/addPhotosResult";
@@ -103,7 +104,7 @@ export function ExportPane({
     } catch (err) {
       console.error(`Import ${format.extension} failed:`, err);
       toast.error(
-        err instanceof Error ? err.message : t("account.export.plugin.failed", { extension: format.extension }),
+        err instanceof Error ? errorText(err) : t("account.export.plugin.failed", { extension: format.extension }),
       );
     } finally {
       setPluginBusy(null);

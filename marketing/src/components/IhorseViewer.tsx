@@ -8,7 +8,6 @@ import {
 } from "react";
 import {
   download,
-  kb,
   makeOra,
   makePsd,
   releaseOra,
@@ -18,19 +17,23 @@ import {
 import {
   drawIhorse,
   drawLayer,
+  IhorseError,
   parseIhorse,
   pinLabel,
   privacyNotes,
   releaseIhorse,
-  shapeName,
+  shapeId,
   toOraDoc,
   type IhDoc,
   type IhLayer,
   type IhPick,
+  type IhShape,
   type IhView,
 } from "../lib/ihorse";
 import { afterPageLoad } from "../lib/afterLoad";
 import { useSampleIntro } from "../lib/useSampleIntro";
+import { ihorse } from "../i18n/en-US/ihorse";
+import { formatNumber, words } from "../i18n/words";
 import ViewerLoading from "./ViewerLoading";
 
 /* The project viewer on /ihorse, drawn as the layered viewer of the format
@@ -58,61 +61,87 @@ const IHORSE_SAMPLE_NAME = "Gifts-at-the-Manger.ihorse";
 type View = IhView | "apart";
 type Target = "ora" | "psd" | "png";
 
-const VIEWS: { id: View; label: string }[] = [
-  { id: "layers", label: "Layers" },
-  { id: "apart", label: "Pulled apart" },
-  { id: "merged", label: "As saved" },
-  { id: "mask", label: "Mask" },
-];
-const TARGETS: { id: Target; label: string }[] = [
-  { id: "ora", label: ".ora" },
-  { id: "psd", label: ".psd" },
-  { id: "png", label: "PNG" },
-];
+const VIEWS = ["layers", "apart", "merged", "mask"] as const satisfies View[];
+const TARGETS = ["ora", "psd", "png"] as const satisfies Target[];
+const formatName = (t: Target) => (t === "png" ? "PNG" : `.${t}`);
 
 const short = (s: string, n = 34) =>
   s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s;
 const objectCount = (l: IhLayer) => l.texts.length + l.shapes.length;
-const plural = (n: number, one: string, many = `${one}s`) =>
-  `${n} ${n === 1 ? one : many}`;
-const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+type T = ReturnType<typeof words<(typeof ihorse)["messages"]>>;
+/** For the ids lib/ihorse.ts gives, whose variables come with them. */
+type Say = (
+  id: keyof (typeof ihorse)["messages"],
+  vars?: Readonly<Record<string, string | number>>,
+) => string;
+
+const pct = (t: T, v: number) => t("percent", { n: Math.round(v * 100) });
+/** A file's size, 1,000-based as in lib/ora.ts `kb`. */
+const size = (t: T, n: number) =>
+  n < 1_000
+    ? t("size.b", { n })
+    : n < 999_500
+      ? t("size.kb", { n: Math.round(n / 1_000) })
+      : t("size.mb", {
+          n: formatNumber(n / 1_000_000, {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+            useGrouping: false,
+          }),
+        });
+
+/** A failure as a sentence. `other` is for one this viewer has no words for. */
+const failure = (e: unknown, other: "error.open" | "error.export") => {
+  const t = words(ihorse);
+  return e instanceof IhorseError ? (t as Say)(e.id, e.vars) : t(other);
+};
+
+/** "Arrow", "Pin 2", "Diagram shape". */
+const shapeName = (t: T, s: IhShape) =>
+  (t as Say)(shapeId(s), { label: pinLabel(s) });
 
 /** The short line under a layer's name in the list. */
-function layerMeta(l: IhLayer) {
+function layerMeta(t: T, l: IhLayer) {
   const objects = objectCount(l);
   return [
-    pct(l.opacity),
-    l.kind === "canvas" ? "canvas" : null,
-    l.mask ? "masked" : null,
-    l.overlay ? "overlay" : null,
-    objects ? plural(objects, "object") : null,
+    pct(t, l.opacity),
+    l.kind === "canvas" ? t("meta.canvas") : null,
+    l.mask ? t("meta.masked") : null,
+    l.overlay ? t("meta.overlay") : null,
+    objects ? t("objects", { count: objects }) : null,
   ]
     .filter(Boolean)
     .join(" · ");
 }
 
 /** What the selected layer is, in sentences. */
-function layerNote(l: IhLayer) {
+function layerNote(t: T, l: IhLayer) {
   const parts = [
     l.bytes
-      ? `${l.path} in the ZIP, ${kb(l.bytes)}.`
-      : `${l.path} is missing from the ZIP.`,
+      ? t("note.path", { path: l.path, size: size(t, l.bytes) })
+      : t("note.path.missing", { path: l.path }),
   ];
-  if (l.kind === "canvas")
-    parts.push("The canvas: the paper the picture sits on.");
-  if (l.texts.length || l.shapes.length)
-    parts.push(
-      `${[l.texts.length ? plural(l.texts.length, "text") : "", l.shapes.length ? plural(l.shapes.length, "shape") : ""].filter(Boolean).join(" and ")} on it, still objects, not paint.`,
-    );
-  if (l.mask)
-    parts.push(
-      `Its mask hides ${pct(l.mask.hidden)} of it; those pixels are still in the file.`,
-    );
+  if (l.kind === "canvas") parts.push(t("note.canvas"));
+  if (objectCount(l)) {
+    const texts = t("note.texts", { count: l.texts.length });
+    const shapes = t("note.shapes", { count: l.shapes.length });
+    const objects = !l.shapes.length
+      ? texts
+      : !l.texts.length
+        ? shapes
+        : t("note.both", { texts, shapes });
+    parts.push(t("note.objects", { objects }));
+  }
+  if (l.mask) parts.push(t("note.mask", { percent: pct(t, l.mask.hidden) }));
   if (l.overlay)
     parts.push(
-      `A ${l.overlay.color} color overlay at ${pct(l.overlay.opacity)}.`,
+      t("note.overlay", {
+        color: l.overlay.color,
+        percent: pct(t, l.overlay.opacity),
+      }),
     );
-  if (!l.visible) parts.push("Hidden, and saved in full.");
+  if (!l.visible) parts.push(t("note.hidden"));
   return parts.join(" ");
 }
 
@@ -130,6 +159,7 @@ export default function IhorseViewer({
 }: {
   autoSample?: boolean;
 }) {
+  const t = words(ihorse);
   const [doc, setDoc] = useState<IhDoc | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -156,12 +186,18 @@ export default function IhorseViewer({
 
   const load = useCallback(async (blob: Blob, name: string) => {
     const id = ++loadId.current;
-    setBusy("Reading…");
+    const t = words(ihorse);
+    setBusy(t("busy.reading"));
     setOpening(true);
     setError(null);
     setDrag(false);
     try {
-      const next = await parseIhorse(await blob.arrayBuffer(), name, blob.size);
+      const next = await parseIhorse(
+        await blob.arrayBuffer(),
+        name,
+        blob.size,
+        (n) => t("layer.unnamed", { n }),
+      );
       if (id !== loadId.current) {
         releaseIhorse(next);
         return;
@@ -189,11 +225,7 @@ export default function IhorseViewer({
       );
     } catch (e) {
       if (id !== loadId.current) return;
-      setError(
-        e instanceof Error && e.message
-          ? e.message
-          : "Couldn't open that file.",
-      );
+      setError(failure(e, "error.open"));
     } finally {
       if (id === loadId.current) {
         setBusy(null);
@@ -206,7 +238,7 @@ export default function IhorseViewer({
     // A file dropped while the sample downloads wins; so does unmounting.
     const id = loadId.current;
     setError(null);
-    setBusy("Fetching the sample…");
+    setBusy(words(ihorse)("busy.sample"));
     setOpening(true);
     try {
       const res = await fetch(IHORSE_SAMPLE_URL);
@@ -217,9 +249,7 @@ export default function IhorseViewer({
       if (id !== loadId.current) return;
       setBusy(null);
       setOpening(false);
-      setError(
-        "Couldn't load the sample project. Check your connection, or drop your own .ihorse here.",
-      );
+      setError(words(ihorse)("error.sample"));
     }
   }, [load]);
 
@@ -314,7 +344,7 @@ export default function IhorseViewer({
     const d = docRef.current;
     if (!d || busyRef.current) return;
     busyRef.current = true;
-    setBusy(`Writing ${target === "png" ? "PNG" : `.${target}`}…`);
+    setBusy(t("busy.writing", { format: formatName(target) }));
     setSaved(null);
     try {
       await tick();
@@ -327,7 +357,7 @@ export default function IhorseViewer({
         const b = await new Promise<Blob | null>((r) =>
           c.toBlob(r, "image/png"),
         );
-        if (!b) throw new Error("The browser couldn't encode the PNG.");
+        if (!b) throw new IhorseError("error.encode");
         blob = b;
         name = `${safeName(d.name)}${pngView === "mask" ? "-mask" : pngView === "merged" ? "" : "-view"}.png`;
       } else {
@@ -341,10 +371,10 @@ export default function IhorseViewer({
       }
       download(blob, name);
       setSaved(
-        `Wrote ${name}, ${kb(blob.size)}, in this tab. Nothing was uploaded.`,
+        t("saved", { name, size: size(t, blob.size) }),
       );
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : "Export failed.");
+      setError(failure(e, "error.export"));
     } finally {
       busyRef.current = false;
       setBusy(null);
@@ -378,22 +408,26 @@ export default function IhorseViewer({
   const viewNote = !doc
     ? null
     : shown === "merged"
-      ? "mergedimage.png: the picture the editor saved inside the file, exactly as it drew it."
+      ? t("view.merged.note")
       : shown === "mask" && maskOf
-        ? `The mask of “${maskOf.name}”: white shows the layer, black hides it. The pixels under the black are still in the file — ${pct(maskOf.mask!.hidden)} of this layer is hidden, not deleted.`
+        ? t("view.mask.note", {
+            name: maskOf.name,
+            percent: pct(t, maskOf.mask!.hidden),
+          })
         : shown === "apart"
-          ? `The same ${plural(n, "layer")}, lifted apart. Hidden ones are faint.`
-          : `Drawn here from the layers — ${visibleCount} of ${n} visible. Text, arrows and pins are drawn by this page, close to how the editor draws them; As saved shows the editor's own.`;
+          ? t("view.apart.note", { count: n })
+          : t("view.layers.note", { shown: visibleCount, count: n });
 
+  const size2d = { w: doc?.w ?? 0, h: doc?.h ?? 0 };
   const saveNote = !doc
-    ? "Open a project to convert it."
-    : target === "png"
-      ? pngView === "merged"
-        ? `The picture saved inside the file, ${doc.w} × ${doc.h}.`
+    ? t("save.none")
+    : target !== "png"
+      ? `${t(`save.${target}`, { count: n })} ${t("save.paint")}`
+      : pngView === "merged"
+        ? t("save.png.merged", size2d)
         : pngView === "mask" && maskOf
-          ? `The mask of “${maskOf.name}”, black and white, ${doc.w} × ${doc.h}.`
-          : `One flat picture, ${doc.w} × ${doc.h}, of the layers as you have them now. Hidden layers are left out.`
-      : `${target === "ora" ? `${plural(n, "layer")}, one PNG each, with their names, order, opacity and visibility in stack.xml.` : `${plural(n, "PSD layer")} with their names, order, opacity and hidden state.`} Text, arrows and pins become paint; masks and overlays are applied.`;
+          ? t("save.png.mask", { name: maskOf.name, ...size2d })
+          : t("save.png.layers", size2d);
 
   return (
     <div
@@ -410,16 +444,16 @@ export default function IhorseViewer({
     >
       <p className="ih-tab">
         {doc
-          ? `${doc.fileName} · not uploaded`
-          : "A .ihorse project · not loaded yet"}
+          ? t("tab.open", { name: doc.fileName })
+          : t("tab.empty")}
       </p>
 
       <div className="ihv-bar">
         <div className="ihv-pair">
-          <span className="ihv-label">Open</span>
+          <span className="ihv-label">{t("open")}</span>
           <div className="ihv-group">
             <label className="ihv-seg ihv-file">
-              Choose a .ihorse
+              {t("open.choose")}
               <input
                 type="file"
                 accept=".ihorse"
@@ -440,40 +474,40 @@ export default function IhorseViewer({
               className="ihv-seg"
               onClick={() => void openSample()}
             >
-              The sample
+              {t("open.sample")}
             </button>
             <a
               className="ihv-seg"
               href={IHORSE_SAMPLE_URL}
               download={IHORSE_SAMPLE_NAME}
             >
-              Download the sample
+              {t("open.download")}
             </a>
           </div>
         </div>
         <span className="ihv-hint" aria-live="polite">
           {busy ??
             (drag
-              ? "Let go to open it."
-              : "Drop a .ihorse anywhere on this panel. It isn't uploaded.")}
+              ? t("hint.release")
+              : t("hint.drop"))}
         </span>
         <div className="ihv-pair">
-          <span className="ihv-label">View</span>
-          <div role="group" aria-label="View" className="ihv-group">
+          <span className="ihv-label">{t("view")}</span>
+          <div role="group" aria-label={t("view")} className="ihv-group">
             {VIEWS.map((v) => (
               <button
-                key={v.id}
+                key={v}
                 type="button"
-                className={`ihv-seg${doc && shown === v.id ? " is-on" : ""}`}
-                aria-pressed={!!doc && shown === v.id}
+                className={`ihv-seg${doc && shown === v ? " is-on" : ""}`}
+                aria-pressed={!!doc && shown === v}
                 disabled={
                   !doc ||
-                  (v.id === "merged" && !doc.merged) ||
-                  (v.id === "mask" && !doc.layers.some((l) => l.mask))
+                  (v === "merged" && !doc.merged) ||
+                  (v === "mask" && !doc.layers.some((l) => l.mask))
                 }
-                onClick={() => chooseView(v.id)}
+                onClick={() => chooseView(v)}
               >
-                {v.label}
+                {t(`view.${v}`)}
               </button>
             ))}
           </div>
@@ -490,19 +524,18 @@ export default function IhorseViewer({
         <div className="ihv-stagewrap">
           <div className="ihv-stick" ref={stickRef}>
             {(opening || intro.playing) && (
-              <ViewerLoading key={intro.seenAt === null ? "unseen" : "seen"} detail={busy} fillFrom={intro.playing ? intro.seenAt : null} />
+              <ViewerLoading key={intro.seenAt === null ? "unseen" : "seen"} word={t("loading")} detail={busy} fillFrom={intro.playing ? intro.seenAt : null} />
             )}
             {!doc ? (
               <div className="ihv-drop">
                 <p className="ihv-drop__title">
                   {busy ??
                     (drag
-                      ? "Let go to open it"
-                      : "Drop a .ihorse project here")}
+                      ? t("drop.release")
+                      : t("drop.title"))}
                 </p>
                 <p className="ihv-drop__sub">
-                  The project is unzipped here, in this tab. Save one from the
-                  editor with Settings › Import / Export › Save project.
+                  {t("drop.sub")}
                 </p>
               </div>
             ) : shown === "apart" ? (
@@ -510,7 +543,7 @@ export default function IhorseViewer({
                 className="ihv-stage ihv-apart"
                 style={{ aspectRatio: `${doc.w} / ${doc.h}` }}
                 role="img"
-                aria-label={`${doc.name}: its ${plural(n, "layer")} lifted apart, ${visibleCount} shown`}
+                aria-label={t("stage.apart", { name: doc.name, count: n, shown: visibleCount })}
               >
                 {doc.layers
                   .slice()
@@ -538,10 +571,10 @@ export default function IhorseViewer({
                   role="img"
                   aria-label={
                     shown === "merged"
-                      ? `The picture saved inside ${doc.fileName}`
+                      ? t("stage.merged", { name: doc.fileName })
                       : shown === "mask" && maskOf
-                        ? `The mask of ${maskOf.name}: white shows the layer, black hides it`
-                        : `${doc.name}, ${visibleCount} of ${n} layers shown`
+                        ? t("stage.mask", { name: maskOf.name })
+                        : t("stage.layers", { name: doc.name, count: n, shown: visibleCount })
                   }
                 />
               </div>
@@ -549,8 +582,8 @@ export default function IhorseViewer({
             {doc && (
               <>
                 <p className="ihv-meta">
-                  {doc.w} × {doc.h} · {plural(n, "layer")} ·{" "}
-                  {plural(objects, "object")}
+                  {doc.w} × {doc.h} · {t("layers", { count: n })} ·{" "}
+                  {t("objects", { count: objects })}
                 </p>
                 <p className="ihv-note" data-testid="ih-note">
                   {viewNote}
@@ -562,11 +595,15 @@ export default function IhorseViewer({
 
         <div className="ihv-side">
           <p className="ihv-sidehead">
-            <span>Layers · top first</span>
-            <span>{doc ? `${visibleCount} of ${n} showing` : "none yet"}</span>
+            <span>{t("list.head")}</span>
+            <span>
+              {doc
+                ? t("list.showing", { shown: visibleCount, count: n })
+                : t("list.none")}
+            </span>
           </p>
           {doc && (
-            <ul className="ihv-list" aria-label="Layers, top first">
+            <ul className="ihv-list" aria-label={t("list.label")}>
               {doc.layers.map((l) => (
                 <li
                   key={l.id}
@@ -576,13 +613,13 @@ export default function IhorseViewer({
                     type="button"
                     className="ihv-eye"
                     aria-pressed={l.visible}
-                    aria-label={`${l.visible ? "Hide" : "Show"} ${l.name}`}
+                    aria-label={t(l.visible ? "layer.hide" : "layer.show", { name: l.name })}
                     onClick={() => {
                       if (shown === "merged") setView("layers");
                       setLayer(l.id, { visible: !l.visible });
                     }}
                   >
-                    {l.visible ? "ON" : "OFF"}
+                    {l.visible ? t("layer.on") : t("layer.off")}
                   </button>
                   <button
                     type="button"
@@ -591,7 +628,7 @@ export default function IhorseViewer({
                     onClick={() => setSelected(l.id)}
                   >
                     <strong className="ihv-name">{l.name}</strong>
-                    <span>{layerMeta(l)}</span>
+                    <span>{layerMeta(t, l)}</span>
                   </button>
                 </li>
               ))}
@@ -601,20 +638,20 @@ export default function IhorseViewer({
           {sel && (
             <div
               className="ihv-detail"
-              aria-label={`Layer: ${sel.name}`}
+              aria-label={t("layer.label", { name: sel.name })}
               role="group"
             >
               <p className="ihv-kicker">{sel.name}</p>
-              <p className="ihv-text">{layerNote(sel)}</p>
+              <p className="ihv-text">{layerNote(t, sel)}</p>
               <div className="ihv-row">
                 <label className="ihv-opacity">
-                  <span className="ihv-label">Opacity</span>
+                  <span className="ihv-label">{t("opacity")}</span>
                   <input
                     type="range"
                     min={0}
                     max={100}
                     value={Math.round(sel.opacity * 100)}
-                    aria-label={`Opacity of ${sel.name}`}
+                    aria-label={t("opacity.label", { name: sel.name })}
                     onChange={(e) => {
                       if (shown === "merged" || shown === "mask")
                         setView("layers");
@@ -624,7 +661,7 @@ export default function IhorseViewer({
                     }}
                   />
                   <output className="ihv-opacity-value">
-                    {pct(sel.opacity)}
+                    {pct(t, sel.opacity)}
                   </output>
                 </label>
                 <span className="ihv-group">
@@ -632,19 +669,19 @@ export default function IhorseViewer({
                     type="button"
                     className="ihv-seg"
                     disabled={selIndex === 0}
-                    aria-label={`Move ${sel.name} up`}
+                    aria-label={t("move.up.label", { name: sel.name })}
                     onClick={() => move(selIndex, -1)}
                   >
-                    <span aria-hidden="true">↑</span> Up
+                    <span aria-hidden="true">↑</span> {t("move.up")}
                   </button>
                   <button
                     type="button"
                     className="ihv-seg"
                     disabled={selIndex === n - 1}
-                    aria-label={`Move ${sel.name} down`}
+                    aria-label={t("move.down.label", { name: sel.name })}
                     onClick={() => move(selIndex, 1)}
                   >
-                    <span aria-hidden="true">↓</span> Down
+                    <span aria-hidden="true">↓</span> {t("move.down")}
                   </button>
                 </span>
               </div>
@@ -662,15 +699,15 @@ export default function IhorseViewer({
                       { "--thumb": `url("${sel.mask.url}")` } as CSSProperties
                     }
                   />
-                  Inspect mask · hides {pct(sel.mask.hidden)}
+                  {t("mask.inspect", { percent: pct(t, sel.mask.hidden) })}
                 </button>
               )}
               {objectCount(sel) > 0 && (
                 <ul
                   className="ihv-objects"
-                  aria-label={`Editable objects on ${sel.name}`}
+                  aria-label={t("objects.label", { name: sel.name })}
                 >
-                  {sel.texts.map((t, k) => {
+                  {sel.texts.map((text, k) => {
                     const on =
                       pick?.layer === sel.id &&
                       pick.type === "text" &&
@@ -688,7 +725,7 @@ export default function IhorseViewer({
                           <span aria-hidden="true" className="ihv-chip__mark">
                             T
                           </span>
-                          {short(t.text || "Empty text")}
+                          {short(text.text || t("text.empty"))}
                         </button>
                       </li>
                     );
@@ -715,7 +752,7 @@ export default function IhorseViewer({
                                 ? "→"
                                 : "◇"}
                           </span>
-                          {shapeName(s)}
+                          {shapeName(t, s)}
                         </button>
                       </li>
                     );
@@ -728,22 +765,26 @@ export default function IhorseViewer({
           {picked && (pickedText || pickedShape) && (
             <div className="ihv-block" aria-live="polite">
               <p className="ihv-kicker">
-                Editable object · on {short(picked.name, 18)}
+                {t("object.head", { name: short(picked.name, 18) })}
               </p>
               <dl className="ihv-facts" data-testid="ih-object">
                 {pickedText ? (
                   <>
-                    <dt>Kind</dt>
-                    <dd>Text</dd>
-                    <dt>Words</dt>
+                    <dt>{t("object.kind")}</dt>
+                    <dd>{t("object.text")}</dd>
+                    <dt>{t("object.words")}</dt>
                     <dd className="ihv-words">{pickedText.text || "—"}</dd>
-                    <dt>Type</dt>
+                    <dt>{t("object.type")}</dt>
                     <dd>
-                      {Math.round(pickedText.size)} px
-                      {pickedText.bold ? ", bold" : ""}
-                      {pickedText.box ? ", in a box" : ""}
+                      {[
+                        `${Math.round(pickedText.size)} px`,
+                        pickedText.bold && t("object.bold"),
+                        pickedText.box && t("object.box"),
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
                     </dd>
-                    <dt>Color</dt>
+                    <dt>{t("object.color")}</dt>
                     <dd>
                       <span
                         aria-hidden="true"
@@ -752,19 +793,19 @@ export default function IhorseViewer({
                       />
                       {pickedText.color}
                     </dd>
-                    <dt>At</dt>
+                    <dt>{t("object.at")}</dt>
                     <dd>
                       {Math.round(pickedText.x)}, {Math.round(pickedText.y)}
                       {pickedText.rotation
-                        ? ` · turned ${Math.round(pickedText.rotation)}°`
+                        ? ` · ${t("object.turned", { degrees: Math.round(pickedText.rotation) })}`
                         : ""}
                     </dd>
                   </>
                 ) : pickedShape ? (
                   <>
-                    <dt>Kind</dt>
-                    <dd>{shapeName(pickedShape)}</dd>
-                    <dt>Color</dt>
+                    <dt>{t("object.kind")}</dt>
+                    <dd>{shapeName(t, pickedShape)}</dd>
+                    <dt>{t("object.color")}</dt>
                     <dd>
                       <span
                         aria-hidden="true"
@@ -775,15 +816,15 @@ export default function IhorseViewer({
                     </dd>
                     {pickedShape.kind !== 5 && (
                       <>
-                        <dt>Stroke</dt>
+                        <dt>{t("object.stroke")}</dt>
                         <dd>{Math.round(pickedShape.width)} px</dd>
                       </>
                     )}
-                    <dt>From</dt>
+                    <dt>{t("object.from")}</dt>
                     <dd>
                       {Math.round(pickedShape.x0)}, {Math.round(pickedShape.y0)}
                     </dd>
-                    <dt>To</dt>
+                    <dt>{t("object.to")}</dt>
                     <dd>
                       {Math.round(pickedShape.x1)}, {Math.round(pickedShape.y1)}
                     </dd>
@@ -791,19 +832,17 @@ export default function IhorseViewer({
                 ) : null}
               </dl>
               <p className="ihv-text">
-                Open the project in Image Horse and this is still{" "}
-                {pickedText ? "text you can retype" : "a shape you can move"},
-                not paint.
+                {pickedText ? t("object.text.note") : t("object.shape.note")}
               </p>
             </div>
           )}
 
           {doc && doc.privacy.length > 0 && (
             <div className="ihv-block">
-              <p className="ihv-kicker">In the file, not in the picture</p>
+              <p className="ihv-kicker">{t("privacy")}</p>
               {doc.privacy.map((w) => (
-                <p key={w} className="ihv-warn">
-                  {w}
+                <p key={w.id} className="ihv-warn">
+                  {t(w.id, { count: w.count })}
                 </p>
               ))}
             </div>
@@ -811,12 +850,12 @@ export default function IhorseViewer({
 
           {doc && (
             <div className="ihv-block">
-              <p className="ihv-kicker">Archive</p>
+              <p className="ihv-kicker">{t("checks")}</p>
               <ul className="ihv-checks">
                 {doc.checks.map((c) => (
-                  <li key={c.label} className={c.ok ? "is-ok" : ""}>
+                  <li key={c.id} className={c.ok ? "is-ok" : ""}>
                     <span aria-hidden="true">{c.ok ? "✓" : "–"}</span>
-                    <span>{c.label}</span>
+                    <span>{(t as Say)(c.id, c.vars)}</span>
                   </li>
                 ))}
               </ul>
@@ -826,20 +865,20 @@ export default function IhorseViewer({
       </div>
 
       <div className="ihv-convert">
-        <span className="ihv-label">Convert to</span>
-        <div role="group" aria-label="Convert to" className="ihv-group">
-          {TARGETS.map((t) => (
+        <span className="ihv-label">{t("convert")}</span>
+        <div role="group" aria-label={t("convert")} className="ihv-group">
+          {TARGETS.map((id) => (
             <button
-              key={t.id}
+              key={id}
               type="button"
-              className={`ihv-seg${target === t.id ? " is-on" : ""}`}
-              aria-pressed={target === t.id}
+              className={`ihv-seg${target === id ? " is-on" : ""}`}
+              aria-pressed={target === id}
               onClick={() => {
-                setTarget(t.id);
+                setTarget(id);
                 setSaved(null);
               }}
             >
-              {t.label}
+              {formatName(id)}
             </button>
           ))}
         </div>
@@ -852,7 +891,7 @@ export default function IhorseViewer({
           disabled={!doc || !!busy}
           onClick={() => void save()}
         >
-          Save as {target === "png" ? "PNG" : `.${target}`}
+          {t("save.as", { format: formatName(target) })}
         </button>
       </div>
       {saved && (

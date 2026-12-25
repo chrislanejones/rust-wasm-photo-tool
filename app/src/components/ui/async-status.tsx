@@ -9,14 +9,15 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { StatusMark } from "@/components/ui/status-mark";
+import { useT } from "@/lib/i18n";
 import type { AsyncState } from "@/hooks/useAsyncTask";
 
 export function AsyncStatus({
   state,
   progress = null,
   error = null,
-  processingLabel = "Working…",
-  savedLabel = "Saved",
+  processingLabel,
+  savedLabel,
   action,
   skeleton,
   children,
@@ -33,13 +34,14 @@ export function AsyncStatus({
   skeleton?: ReactNode;
   children?: ReactNode;
 }) {
+  const t = useT();
   if (state === "loading") return <div aria-busy="true">{skeleton}</div>;
   if (state === "processing") {
     return (
       <div role="status" data-async="processing" className="space-y-1.5">
         <p className="flex items-center gap-1.5 text-xs text-text-secondary">
           <StatusMark kind="working" />
-          {processingLabel}
+          {processingLabel ?? t("commands.ui.working")}
           {progress != null && <span className="tabular-nums">{` ${Math.round(progress * 100)}%`}</span>}
         </p>
         {progress != null && (
@@ -54,7 +56,7 @@ export function AsyncStatus({
     return (
       <p role="status" data-async="saved" className="flex items-center gap-1.5 text-xs text-text-secondary">
         <StatusMark kind="complete" />
-        {savedLabel}
+        {savedLabel ?? t("commands.ui.saved")}
       </p>
     );
   }
@@ -62,7 +64,7 @@ export function AsyncStatus({
     return (
       <div role="alert" data-async="error" className="flex flex-wrap items-center gap-2 text-xs text-text-primary">
         <StatusMark kind="failed" />
-        <span className="min-w-0 flex-1">{error ?? "Something went wrong."}</span>
+        <span className="min-w-0 flex-1">{error ?? t("commands.ui.failed")}</span>
         {action && (
           <Button size="xs" variant="secondary" onClick={action.onClick}>
             {action.label}

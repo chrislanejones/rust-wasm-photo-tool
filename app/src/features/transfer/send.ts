@@ -3,6 +3,7 @@
 // (#288), and this file is what the phone's Send to computer runs.
 import { withTimeout } from "@/lib/withTimeout";
 import { MB } from "@/lib/format";
+import { formatNumber, t } from "@/lib/i18n";
 
 /** One of the five labels the server keeps (convex/transfers.ts DEVICE_LABELS). */
 export type DeviceLabel = "iPhone" | "iPad" | "Android phone" | "Android tablet" | "Phone";
@@ -15,6 +16,23 @@ export function deviceLabel(ua: string, maxTouchPoints = 0): DeviceLabel {
   if (/iPad/.test(ua) || (/Macintosh/.test(ua) && maxTouchPoints > 1)) return "iPad";
   if (/Android/.test(ua)) return /Mobile/.test(ua) ? "Android phone" : "Android tablet";
   return "Phone";
+}
+
+/** A device label as this screen shows it. The label itself is what the server
+ *  and the other device keep, so it stays English. */
+export function deviceName(label: string): string {
+  switch (label) {
+    case "Android phone":
+      return t("files.device.androidPhone");
+    case "Android tablet":
+      return t("files.device.androidTablet");
+    case "Phone":
+      return t("files.device.phone");
+    case "Computer":
+      return t("files.device.computer");
+    default:
+      return label;
+  }
 }
 
 const TYPE_BY_EXTENSION: Readonly<Record<string, string>> = {
@@ -86,11 +104,11 @@ function errorText(err: unknown): string {
   const data = (err as { data?: unknown })?.data;
   if (typeof data === "string") return data;
   if (err instanceof Error) {
-    if (/timed out/i.test(err.message)) return "Upload timed out. Try again.";
-    if (/Not authenticated/i.test(err.message)) return "Sign in to send photos to your computer.";
+    if (/timed out/i.test(err.message)) return t("files.transfer.timedOut");
+    if (/Not authenticated/i.test(err.message)) return t("files.transfer.signedOut");
     return err.message;
   }
-  return "Something went wrong. Try again.";
+  return t("files.transfer.unknown");
 }
 
 /**
@@ -105,9 +123,10 @@ export async function sendOne(
   signal?: AbortSignal,
 ): Promise<SendOutcome> {
   if (file.size > MAX_BYTES) {
-    return { ok: false, message: `Too big: ${(file.size / MB).toFixed(1)} MB. The limit is ${MAX_BYTES / MB} MB a photo.` };
+    const size = formatNumber(Number((file.size / MB).toFixed(1)), { minimumFractionDigits: 1, useGrouping: false });
+    return { ok: false, message: t("files.transfer.tooBig", { size, limit: MAX_BYTES / MB }) };
   }
-  if (signal?.aborted) return { ok: false, message: "Canceled.", canceled: true };
+  if (signal?.aborted) return { ok: false, message: t("files.transfer.canceled"), canceled: true };
   try {
     const url = await deps.generateUploadUrl();
     const abort = new AbortController();
@@ -124,22 +143,22 @@ export async function sendOne(
         }),
         uploadTimeoutMs(file.size),
         "Photo upload",
-        { abort, message: "Upload timed out. Try again." },
+        { abort, message: "Upload timed out." },
       );
     } finally {
       signal?.removeEventListener("abort", onCancel);
     }
-    if (!resp.ok) return { ok: false, message: `Upload failed (${resp.status}). Try again.` };
+    if (!resp.ok) return { ok: false, message: t("files.transfer.uploadFailed", { status: resp.status }) };
     const { storageId } = (await resp.json()) as { storageId: string };
     if (signal?.aborted) {
       // Landed, but the person canceled: the row is never made, and the
       // orphan sweep collects the file (ADR-083).
-      return { ok: false, message: "Canceled.", canceled: true };
+      return { ok: false, message: t("files.transfer.canceled"), canceled: true };
     }
     const result = await deps.create({ storageId, name: file.name, fromDevice });
     return result.ok ? { ok: true, bytes: result.bytes, expiresAt: result.expiresAt } : { ok: false, message: result.message };
   } catch (err) {
-    if (signal?.aborted) return { ok: false, message: "Canceled.", canceled: true };
+    if (signal?.aborted) return { ok: false, message: t("files.transfer.canceled"), canceled: true };
     return { ok: false, message: errorText(err) };
   }
 }
@@ -147,8 +166,7 @@ export async function sendOne(
 /** "4 photos sent. They'll wait 7 days." / "3 of 4 sent." */
 export function resultLine(sent: number, total: number): string {
   if (total === 0) return "";
-  if (sent === 0) return total === 1 ? "The photo was not sent." : "No photos were sent.";
-  const noun = sent === 1 ? "photo" : "photos";
-  if (sent === total) return `${sent} ${noun} sent. ${sent === 1 ? "It'll" : "They'll"} wait 7 days.`;
-  return `${sent} of ${total} sent. ${sent === 1 ? "It'll" : "They'll"} wait 7 days.`;
+  if (sent === 0) return total === 1 ? t("files.transfer.result.noneOfOne") : t("files.transfer.result.none");
+  if (sent === total) return t("files.transfer.result.all", { count: sent });
+  return t("files.transfer.result.some", { count: sent, total });
 }

@@ -11,6 +11,7 @@
 // The storage caps are the SERVER's numbers — convex/storageQuota.ts enforces
 // them from this same table, so the matrix and the refusal cannot disagree.
 import { formatBytes, STORAGE_QUOTA_BYTES } from "../../../convex/entitlement";
+import { t } from "@/lib/i18n";
 
 /** Tier of the current user. Defined here — the tier table is the thing that
  *  gives the three values their meaning — and re-exported from
@@ -40,8 +41,12 @@ interface TierConfig {
 
 export const TIERS: Record<UserMode, TierConfig> = {
   demo: {
-    label: "No Login",
-    tag: "anonymous",
+    get label() {
+      return t("account.superUser.tier.demo");
+    },
+    get tag() {
+      return t("files.tier.anonymous");
+    },
     galleryLimit: 12,
     storageQuotaBytes: null,
     storageLabel: "—",
@@ -56,23 +61,35 @@ export const TIERS: Record<UserMode, TierConfig> = {
     // to 16 rather than Infinity — see the `paid` entry.
     layersPerImage: 8,
     layersShort: "8",
-    layersLabel: "8 per image",
+    get layersLabel() {
+      return t("files.tier.layers", { limit: 8 });
+    },
     replicateAI: false,
   },
   loggedIn: {
-    label: "Logged In",
-    tag: "free",
+    get label() {
+      return t("account.superUser.tier.loggedIn");
+    },
+    get tag() {
+      return t("files.tier.free");
+    },
     galleryLimit: 24,
     storageQuotaBytes: STORAGE_QUOTA_BYTES.free,
     storageLabel: formatBytes(STORAGE_QUOTA_BYTES.free),
     layersPerImage: 8,
     layersShort: "8",
-    layersLabel: "8 per image",
+    get layersLabel() {
+      return t("files.tier.layers", { limit: 8 });
+    },
     replicateAI: false,
   },
   paid: {
-    label: "Paid",
-    tag: "$10/mo",
+    get label() {
+      return t("account.superUser.tier.paid");
+    },
+    get tag() {
+      return t("files.tier.price");
+    },
     galleryLimit: 100,
     storageQuotaBytes: STORAGE_QUOTA_BYTES.paid,
     storageLabel: formatBytes(STORAGE_QUOTA_BYTES.paid),
@@ -83,7 +100,9 @@ export const TIERS: Record<UserMode, TierConfig> = {
     // version of a limit the machine was already imposing.
     layersPerImage: 16,
     layersShort: "16",
-    layersLabel: "16 per image",
+    get layersLabel() {
+      return t("files.tier.layers", { limit: 16 });
+    },
     replicateAI: true,
   },
 };

@@ -1,11 +1,16 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { EDITOR_URL, GITHUB_URL, CODEBERG_URL } from "../config";
-import { ROUTES } from "../seo";
-import { ALL_TOOLS, LEARN } from "../site/nav";
+import { GITHUB_URL, CODEBERG_URL } from "../config";
+import { ROUTES, localRoute } from "../seo";
+import { ALL_TOOLS, FOOTER_TOOLS, LEARN } from "../site/nav";
 import { FEATURES } from "../data/features";
 import { POSTS, postPath } from "../data/posts";
 import { featureSlug } from "../data/featureIcons";
+import { palette } from "../i18n/en-US/palette";
+import { fold, notEnglish } from "../i18n/fold";
+import { editorUrl, linkTo } from "../i18n/Link";
+import { isTranslated } from "../i18n/locale";
+import { formatNumber, line, words } from "../i18n/words";
 import { SearchIcon } from "./Icons";
 
 // ⌘K / Ctrl-K search. A real dialog: the shortcut toggles it, Esc and the
@@ -19,7 +24,12 @@ import { SearchIcon } from "./Icons";
 //   blog      every post in data/posts.ts
 //   features  every feature in data/features.ts, deep-linked by featureSlug,
 //             the same anchor /features renders
-// The few hand-written rows are sections and outside links, which no list has.
+// The few hand-written rows are sections and outside links, which no list has;
+// their words are in i18n/en-US/palette.ts.
+//
+// In Spanish and French, a page or feature is also found by its English words.
+// Posts and the features' engineering lines are only in English, and a row that
+// leads to an English page says so.
 
 type Kind = "route" | "external" | "asset";
 
@@ -27,6 +37,10 @@ interface Item {
   group: string;
   label: string;
   hint: string;
+  /** "en" where the text is English on a Spanish or French page. */
+  labelLang?: "en";
+  hintLang?: "en";
+  /** A route is the page's own (English) path; `go` puts it in this language. */
   href: string;
   kind: Kind;
   /** Full text to match against when the visible `hint` is trimmed. */
@@ -35,57 +49,105 @@ interface Item {
 
 const trim = (s: string) => (s.length > 96 ? `${s.slice(0, 95).trimEnd()}…` : s);
 
-/** The menu's one-liners, keyed by path: shorter than a meta description. */
-const MENU_DESC = new Map<string, string>([...ALL_TOOLS, ...LEARN].map((l) => [l.to, l.desc]));
+type RowId = "runs" | "tools" | "schema" | "mermaid" | "pdf" | "editor";
 
-const ITEMS: Item[] = [
-  ...ROUTES.filter((r) => !r.toolPage).map((r) => ({
-    group: "Pages",
-    label: r.label,
-    hint: MENU_DESC.get(r.to) ?? trim(r.description),
-    href: r.to,
-    kind: "route" as const,
-    search: `${r.title} ${r.description}`,
-  })),
-  ...ROUTES.filter((r) => r.toolPage).map((r) => ({
-    group: "Tools",
-    label: r.label,
-    hint: MENU_DESC.get(r.to) ?? trim(r.description),
-    href: r.to,
-    kind: "route" as const,
-    search: `${r.title} ${r.description}`,
-  })),
+/** Every row, in the page's language. Built when the palette first opens: a
+ *  document speaks one language, so once is enough. */
+function buildItems(): Item[] {
+  const t = words(palette);
+  const en = palette.messages;
+  const foreign = notEnglish();
+  /** For text that has no translation. */
+  const english = foreign ? ("en" as const) : undefined;
+  const inEnglish = (label: string) => (foreign ? t("english", { label }) : label);
 
-  { group: "On this site", label: "What runs where", hint: "Every operation, and the machine it runs on", href: "/#runs", kind: "route" },
-  { group: "On this site", label: "In the editor", hint: "The whole tool list", href: "/#editor", kind: "route" },
-  { group: "On this site", label: "The Convex schema", hint: "Every table, field and index", href: "/architecture#schema", kind: "route" },
-  { group: "On this site", label: "Download the .mermaid source", hint: "The system flowchart", href: "/system-architecture.mermaid", kind: "asset" },
-  { group: "On this site", label: "Download the architecture PDF", hint: "The system flowchart, drawn", href: "/system-architecture.pdf", kind: "asset" },
+  // The menu's one-liners, keyed by path: shorter than a meta description.
+  const menu = new Map([...ALL_TOOLS, ...LEARN].map((l) => [l.to, l]));
+  // The two tool pages the menu leaves out have a name in the footer.
+  const footer = new Map(FOOTER_TOOLS.map((l) => [l.to, l.label]));
 
-  { group: "Open", label: "Open the editor", hint: "No account, no upload", href: EDITOR_URL, kind: "external" },
-  { group: "Open", label: "Source on GitHub", hint: "chrislanejones/rust-wasm-photo-tool", href: GITHUB_URL, kind: "external" },
-  { group: "Open", label: "Source on Codeberg", hint: "chrislanejones/rust-wasm-photo-tool", href: CODEBERG_URL, kind: "external" },
+  const page = (r: (typeof ROUTES)[number]): Item => {
+    const local = localRoute(r);
+    // A page with no translation still has a translated name in the menu.
+    const named = foreign && !isTranslated(r.to) ? (menu.get(r.to)?.title ?? footer.get(r.to)) : undefined;
+    const label = named ?? local.label;
+    const desc = menu.get(r.to)?.desc;
+    return {
+      group: r.toolPage ? (foreign ? inEnglish(t("group.tools")) : t("group.tools")) : t("group.pages"),
+      // The Tools heading says it for all of its rows.
+      label: isTranslated(r.to) || r.toolPage ? label : inEnglish(label),
+      labelLang: isTranslated(r.to) || named ? undefined : english,
+      hint: desc ?? trim(local.description),
+      hintLang: isTranslated(r.to) || desc ? undefined : english,
+      href: r.to,
+      kind: "route",
+      search: `${local.title} ${local.description} ${r.label} ${r.title} ${r.description}`,
+    };
+  };
 
-  ...POSTS.map((post) => ({
-    group: "Blog",
-    label: post.headline,
-    hint: trim(post.deck),
-    href: postPath(post),
-    kind: "route" as const,
-    search: `${post.deck} ${post.tag} ${post.version ?? ""}`,
-  })),
+  const row = (group: "group.site" | "group.open", id: RowId, href: string, kind: Kind): Item => ({
+    group: t(group),
+    label: kind === "route" && linkTo(href).english ? inEnglish(t(`${id}.label`)) : t(`${id}.label`),
+    hint: t(`${id}.hint`),
+    href,
+    kind,
+    search: `${en[`${id}.label`]} ${en[`${id}.hint`]}`,
+  });
+  const source = (id: "github" | "codeberg", href: string): Item => ({
+    group: t("group.open"),
+    label: t(`${id}.label`),
+    hint: "chrislanejones/rust-wasm-photo-tool",
+    href,
+    kind: "external",
+    search: en[`${id}.label`],
+  });
 
-  ...FEATURES.flatMap((g): Item[] =>
-    g.items.map((f) => ({
-      group: g.name,
-      label: f.name,
-      hint: trim(f.body),
-      href: `/features#${featureSlug(f.name)}`,
+  return [
+    ...ROUTES.filter((r) => !r.toolPage).map(page),
+    ...ROUTES.filter((r) => r.toolPage).map(page),
+
+    row("group.site", "runs", "/#runs", "route"),
+    row("group.site", "tools", "/#editor", "route"),
+    row("group.site", "schema", "/architecture#schema", "route"),
+    row("group.site", "mermaid", "/system-architecture.mermaid", "asset"),
+    row("group.site", "pdf", "/system-architecture.pdf", "asset"),
+
+    // In a new tab: the editor opens in this page's language, the two code
+    // hosts as they are.
+    row("group.open", "editor", editorUrl(), "external"),
+    source("github", GITHUB_URL),
+    source("codeberg", CODEBERG_URL),
+
+    ...POSTS.map((post) => ({
+      group: inEnglish(t("group.blog")),
+      label: post.headline,
+      labelLang: english,
+      hint: trim(post.deck),
+      hintLang: english,
+      href: postPath(post),
       kind: "route" as const,
-      search: f.body,
+      search: `${post.deck} ${post.tag} ${post.version ?? ""}`,
     })),
-  ),
-];
+
+    ...FEATURES.flatMap((g): Item[] => {
+      const group = line("featureCards", `group.${featureSlug(g.name)}`, g.name).text;
+      return g.items.map((f) => {
+        const slug = featureSlug(f.name);
+        const title = line("featureCards", `${slug}.title`, f.name);
+        return {
+          group,
+          label: title.text,
+          labelLang: title.lang,
+          hint: trim(f.body),
+          hintLang: english,
+          href: `/features#${slug}`,
+          kind: "route",
+          search: `${f.name} ${f.body} ${line("featureCards", `${slug}.plain`, "").text}`,
+        };
+      });
+    }),
+  ];
+}
 
 interface CommandPaletteProps {
   open: boolean;
@@ -93,6 +155,8 @@ interface CommandPaletteProps {
 }
 
 export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
+  const t = words(palette);
+  const items = useMemo(buildItems, []);
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -100,13 +164,13 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const resultsRef = useRef<HTMLDivElement>(null);
 
   const shown = useMemo(() => {
-    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return ITEMS;
-    return ITEMS.filter((i) => {
-      const hay = `${i.label} ${i.hint} ${i.search ?? ""}`.toLowerCase();
-      return words.every((w) => hay.includes(w));
+    const terms = fold(query.trim()).split(/\s+/).filter(Boolean);
+    if (!terms.length) return items;
+    return items.filter((i) => {
+      const hay = fold(`${i.label} ${i.hint} ${i.search ?? ""}`);
+      return terms.every((w) => hay.includes(w));
     });
-  }, [query]);
+  }, [items, query]);
 
   // A fresh query means the old highlight is meaningless.
   useEffect(() => setActive(0), [query]);
@@ -141,7 +205,10 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
       // A real file in /public: client-side routing would match no route.
       window.location.href = item.href;
     } else {
-      void navigate(item.href);
+      const { href, english } = linkTo(item.href);
+      // An English page from another language is a full load (i18n/locale.ts).
+      if (english) window.location.assign(href);
+      else void navigate(href);
     }
   };
 
@@ -178,15 +245,15 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
   return (
     <div className={`cmdk${open ? " is-open" : ""}`} aria-hidden={!open}>
       <div className="cmdk__backdrop" onClick={onClose} />
-      <div className="cmdk__panel" role="dialog" aria-modal="true" aria-label="Search this site">
-        <p className="ih-tab">Search · {ITEMS.length} places</p>
+      <div className="cmdk__panel" role="dialog" aria-modal="true" aria-label={t("label")}>
+        <p className="ih-tab">{t("count", { count: formatNumber(items.length) })}</p>
         <div className="cmdk__field">
           <SearchIcon />
           <input
             ref={inputRef}
             id="cmdk-input"
             type="text"
-            placeholder="Search pages, tools, posts, features…"
+            placeholder={t("placeholder")}
             autoComplete="off"
             spellCheck={false}
             value={query}
@@ -199,8 +266,8 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
           <kbd>esc</kbd>
         </div>
 
-        <div className="cmdk__results" id="cmdk-results" ref={resultsRef} role="listbox" aria-label="Results">
-          {!shown.length && <p className="cmdk__empty">Nothing matches “{query.trim()}”.</p>}
+        <div className="cmdk__results" id="cmdk-results" ref={resultsRef} role="listbox" aria-label={t("results")}>
+          {!shown.length && <p className="cmdk__empty">{t("none", { query: query.trim() })}</p>}
           {shown.map((item, i) => {
             const head = item.group !== lastGroup ? item.group : null;
             lastGroup = item.group;
@@ -217,8 +284,8 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
                   onClick={() => go(item)}
                   onPointerEnter={() => setActive(i)}
                 >
-                  <span className="cmdk__label">{item.label}</span>
-                  <span className="cmdk__hint">{item.hint}</span>
+                  <span className="cmdk__label" lang={item.labelLang}>{item.label}</span>
+                  <span className="cmdk__hint" lang={item.hintLang}>{item.hint}</span>
                 </button>
               </Fragment>
             );
@@ -228,13 +295,13 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
         <div className="cmdk__foot">
           <span>
             <kbd>↑</kbd>
-            <kbd>↓</kbd> move
+            <kbd>↓</kbd> {t("key.move")}
           </span>
           <span>
-            <kbd>↵</kbd> open
+            <kbd>↵</kbd> {t("key.open")}
           </span>
           <span>
-            <kbd>esc</kbd> close
+            <kbd>esc</kbd> {t("key.close")}
           </span>
         </div>
       </div>

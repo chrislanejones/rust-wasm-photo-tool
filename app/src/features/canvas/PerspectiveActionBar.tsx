@@ -12,6 +12,7 @@ import {
   CanvasActionBarButton,
 } from "@/components/ui/canvas-action-bar";
 import type { Quad } from "@/lib/perspective";
+import { useT } from "@/lib/i18n";
 
 interface Props {
   /** Live screen rect of the <canvas> — the same one the overlay projects from. */
@@ -51,17 +52,17 @@ export function PerspectiveActionBar({
   onReset,
   onCancel,
 }: Props) {
+  const t = useT();
   const xs = quad.map((p) => rect.left + p.x * sx);
   const ys = quad.map((p) => rect.top + p.y * sy);
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
   const bottom = Math.max(...ys);
 
-  const what = targetLabel ?? "the layer";
   return (
     <CanvasActionBar
       x={cx}
       y={bottom + GAP_PX}
-      label="Perspective actions"
+      label={t("canvas.perspective.bar")}
       data-testid="perspective-actions"
     >
       <CanvasActionBarButton
@@ -70,21 +71,23 @@ export function PerspectiveActionBar({
         title={
           blocked ??
           (!valid
-            ? "The corners cross — untangle the quad first"
-            : `Apply the transform to ${what}`)
+            ? t("canvas.perspective.crossed")
+            : targetLabel === null
+              ? t("canvas.perspective.apply.layer")
+              : t("canvas.perspective.apply.title", { target: targetLabel }))
         }
       >
-        <Check aria-hidden className="size-4" /> Apply
+        <Check aria-hidden className="size-4" /> {t("canvas.perspective.apply")}
       </CanvasActionBarButton>
       <CanvasActionBarButton
         onClick={onReset}
         disabled={!dirty}
-        title="Reset the corners to a rectangle"
+        title={t("canvas.perspective.reset.title")}
       >
-        <RotateCcw aria-hidden className="size-4" /> Reset
+        <RotateCcw aria-hidden className="size-4" /> {t("canvas.perspective.reset")}
       </CanvasActionBarButton>
-      <CanvasActionBarButton onClick={onCancel} title="Cancel — remove the box (Esc)">
-        <X aria-hidden className="size-4" /> Cancel
+      <CanvasActionBarButton onClick={onCancel} title={t("canvas.perspective.cancel.title")}>
+        <X aria-hidden className="size-4" /> {t("canvas.perspective.cancel")}
       </CanvasActionBarButton>
     </CanvasActionBar>
   );

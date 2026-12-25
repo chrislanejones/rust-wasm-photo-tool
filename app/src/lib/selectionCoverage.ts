@@ -8,6 +8,7 @@
 //
 // The count comes from the engine (`selection_coverage`, one pass over the
 // selection plane). This file only formats it.
+import { formatNumber, t } from "@/lib/i18n";
 
 /** Pixels selected and pixels in the document, from one engine read. */
 export interface SelectionCoverage {
@@ -26,24 +27,33 @@ export function toCoverage(raw: ArrayLike<number> | null | undefined): Selection
   return { selected, total };
 }
 
+/** `value` to exactly `digits` decimals. `toFixed` does the rounding, as it
+ *  always has; the locale only picks the decimal mark. */
+const decimals = (value: number, digits: number) =>
+  formatNumber(Number(value.toFixed(digits)), {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    useGrouping: false,
+  });
+
 /** The percentage, with as many decimals as it takes to not lie: one above 1%,
  *  two below it, and "<0.01" for a selection that exists but rounds away. */
 export function formatPercent({ selected, total }: SelectionCoverage): string {
-  if (selected >= total) return "100";
+  if (selected >= total) return decimals(100, 0);
   const pct = (selected / total) * 100;
-  if (pct >= 99.95) return "99.9"; // not selected-everything, so never "100"
-  if (pct >= 1) return pct.toFixed(1);
-  if (pct >= 0.01) return pct.toFixed(2);
-  return "<0.01";
+  if (pct >= 99.95) return decimals(99.9, 1); // not selected-everything, so never "100"
+  if (pct >= 1) return decimals(pct, 1);
+  if (pct >= 0.01) return decimals(pct, 2);
+  return `<${decimals(0.01, 2)}`;
 }
 
 /** Megapixels from 0.1 MP up; below that, the pixel count itself. */
 export function formatArea(selected: number): string {
-  if (selected >= 100_000) return `${(selected / 1_000_000).toFixed(1)} MP`;
-  return `${selected.toLocaleString("en-US")} px`;
+  if (selected >= 100_000) return t("coverage.megapixels", { megapixels: decimals(selected / 1_000_000, 1) });
+  return t("coverage.pixels", { count: selected, pixels: formatNumber(selected) });
 }
 
 /** The whole readout: "Selected 18.4% · 2.1 MP". */
 export function describeCoverage(c: SelectionCoverage): string {
-  return `Selected ${formatPercent(c)}% · ${formatArea(c.selected)}`;
+  return t("coverage.readout", { percent: formatPercent(c), area: formatArea(c.selected) });
 }

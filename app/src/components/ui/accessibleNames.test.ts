@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { canvas as canvasWords } from "../../../../shared/i18n/editor/en-US/canvas";
+import { gallery as galleryWords } from "../../../../shared/i18n/editor/en-US/gallery";
 
 /* Night 5 §5 — no `title=` stands in for an accessible name.
  *
@@ -38,11 +40,17 @@ describe("icon-only controls carry a real name", () => {
   const gallery = read("features/gallery/Thumb.tsx");
 
   it.each([
-    ["Undo", 'title="Undo"'],
-    ["Redo", 'title="Redo"'],
-    ["Open the Layers tool", 'title="Open the Layers tool (move, resize, mask)"'],
-  ])("ReviewPanel %s", (name, title) => {
-    expect(elementWithTitle(review, title)).toContain(`aria-label="${name}"`);
+    ["Undo", "title={undoFeature.label}", "aria-label={undoFeature.label}", "canvas.command.undo"],
+    ["Redo", "title={redoFeature.label}", "aria-label={redoFeature.label}", "canvas.command.redo"],
+    [
+      "Open the Layers tool",
+      'title={t("canvas.layers.openTool.title")}',
+      'aria-label={t("canvas.layers.openTool")}',
+      "canvas.layers.openTool",
+    ],
+  ] as const)("ReviewPanel %s", (name, title, label, key) => {
+    expect(elementWithTitle(review, title)).toContain(label);
+    expect(canvasWords[key]).toBe(name);
   });
 
   it("every ReviewPanel section ✕ names the section it closes", () => {
@@ -61,11 +69,15 @@ describe("icon-only controls carry a real name", () => {
     // Its title is a disabled-reason ("Layer limit reached (8)"). That was the
     // only name, so a screen reader never learned the button adds a layer.
     const i = review.indexOf("onClick={onAddLayer}");
-    expect(review.slice(i, i + 500)).toMatch(/aria-label="Add layer"/);
+    expect(review.slice(i, i + 500)).toContain('aria-label={t("canvas.layers.add")}');
+    expect(canvasWords["canvas.layers.add"]).toBe("Add layer");
   });
 
   it("gallery Remove is named", () => {
-    expect(elementWithTitle(gallery, 'title="Remove"')).toContain('aria-label="Remove image"');
+    expect(elementWithTitle(gallery, 'title={t("gallery.thumb.remove")}')).toContain(
+      'aria-label={t("gallery.thumb.remove.name")}',
+    );
+    expect(galleryWords["gallery.thumb.remove.name"]).toBe("Remove image");
   });
 });
 
@@ -73,8 +85,8 @@ describe("toggles have a stable name and say which way they are", () => {
   // Night 2's toggle rule. A flipping title as the only name made a screen
   // reader say "Unlock aspect ratio, pressed" — which contradicts itself.
   it("aspect-ratio lock", () => {
-    const el = elementWithTitle(read("components/DimensionFields.tsx"), 'title={lockAspect ? "Unlock aspect ratio" : "Lock aspect ratio"}');
-    expect(el).toContain('aria-label="Lock aspect ratio"');
+    const el = elementWithTitle(read("components/DimensionFields.tsx"), 'title={lockAspect ? t("tools.dimensions.unlock") : t("tools.dimensions.lock")}');
+    expect(el).toContain('aria-label={t("tools.dimensions.lock")}');
     expect(el).toContain("aria-pressed={lockAspect}");
   });
 
@@ -83,7 +95,12 @@ describe("toggles have a stable name and say which way they are", () => {
     // the name is stable within a mode and aria-pressed says which way it is.
     // With two compare picks the rest say they're unavailable.
     const el = elementWithTitle(read("features/gallery/Thumb.tsx"), "title={checkTitle}");
-    expect(el).toContain('aria-label={comparePick ? "Compare" : batchMode ? "Exception" : "Select image"}');
+    expect(el).toContain(
+      'aria-label={comparePick ? t("gallery.compare") : batchMode ? t("gallery.thumb.exception") : t("gallery.thumb.select.name")}',
+    );
+    expect(galleryWords["gallery.compare"]).toBe("Compare");
+    expect(galleryWords["gallery.thumb.exception"]).toBe("Exception");
+    expect(galleryWords["gallery.thumb.select.name"]).toBe("Select image");
     expect(el).toContain("aria-pressed={selected}");
     expect(el).toContain("aria-disabled={comparePick?.full ? true : undefined}");
   });

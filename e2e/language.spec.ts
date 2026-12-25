@@ -1,5 +1,8 @@
 import { test, expect } from "./guard/test";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { editorES } from "../shared/i18n/editor/es";
+import { editorFR } from "../shared/i18n/editor/fr";
+import { join } from "node:path";
 import { openGeneralSettings as openSettings } from "./settings-harness";
 
 // The interface language (ADR-125): Settings › General › Language. A real
@@ -16,8 +19,7 @@ test("a language is applied on Apply, and is still there after a reload", async 
   await expect(choice(page, "Match browser")).toBeChecked();
   expect(await lang(page)).toBe("en-US");
 
-  // Only finished languages are offered: no half-empty Spanish.
-  await expect(page.getByRole("radiogroup", { name: "Language" }).getByRole("radio")).toHaveCount(3);
+  await expect(page.getByRole("radiogroup", { name: "Language" }).getByRole("radio")).toHaveCount(5);
 
   await choice(page, "English (UK)").click();
   expect(await lang(page), "nothing changes before Apply").toBe("en-US");
@@ -53,8 +55,84 @@ test.describe("a British browser", () => {
 
 test.describe("a French browser", () => {
   test.use({ locale: "fr-FR" });
-  test("gets English until French is finished", async ({ page }) => {
-    await openSettings(page);
-    expect(await lang(page)).toBe("en-US");
+  test("gets French on auto, down to the numbers", async ({ page }) => {
+    await openSettings(page, editorFR);
+    await expect(choice(page, "Celle du navigateur")).toBeChecked();
+    expect(await lang(page)).toBe("fr");
+    await page.keyboard.press("Escape");
+    // Kilobytes, French: "2 Ko".
+    await expect(page.locator("footer.status-bar")).toContainText(/\d\sKo/);
+  });
+});
+
+test("Spanish reaches what was already on screen, both ways, without a reload", async ({ page }) => {
+  await openSettings(page);
+  await choice(page, "Español (Beta)").click();
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  await expect.poll(() => lang(page)).toBe("es");
+  await expect(page.getByRole("tab", { name: "Apariencia" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  // The tool rail's names come from registries built when the app loaded.
+  const rail = page.getByRole("button", { name: editorES["commands.tool.create"], exact: true });
+  await expect(rail.first()).toBeVisible();
+
+  await openSettings(page, editorES);
+  await choice(page, "English (US)").click();
+  await page.getByRole("button", { name: "Aplicar", exact: true }).click();
+  await expect.poll(() => lang(page)).toBe("en-US");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Create", exact: true }).first()).toBeVisible();
+});
+
+test("Spanish and French are marked Beta, with a way to send a correction", async ({ page }) => {
+  await openSettings(page);
+  for (const name of ["Español (Beta)", "Français (Beta)"]) {
+    await expect(choice(page, name).locator("[data-beta-badge]")).toHaveText("Beta");
+  }
+  for (const name of ["Match browser", "English (US)", "English (UK)"]) {
+    await expect(choice(page, name).locator("[data-beta-badge]")).toHaveCount(0);
+  }
+  await expect(page.getByRole("radiogroup", { name: "Language" })).toHaveAccessibleDescription(/no native speaker has checked/);
+  await expect(page.getByRole("link", { name: "Send a correction" })).toHaveAttribute("href", "https://imagehorse.app/contact");
+});
+
+for (const { locale, words, link, url } of [
+  { locale: "es-MX", words: editorES, link: "Enviar una corrección", url: "https://imagehorse.app/es/contact" },
+  { locale: "fr-FR", words: editorFR, link: "Envoyer une correction", url: "https://imagehorse.app/fr/contact" },
+]) {
+  test.describe(`a ${locale} browser`, () => {
+    test.use({ locale });
+    test("names both Betas, and its correction link is the Contact page in that language", async ({ page }) => {
+      await openSettings(page, words);
+      await expect(choice(page, "Español (Beta)")).toBeVisible();
+      await expect(choice(page, "Français (Beta)")).toBeVisible();
+      await expect(page.getByRole("link", { name: link })).toHaveAttribute("href", url);
+    });
+  });
+}
+
+// French runs longer than English. Both of these ran off the edge once.
+test.describe("long French labels stay inside", () => {
+  test.use({ locale: "fr-FR", viewport: { width: 1040, height: 800 } });
+  const inside = async (outer: Locator, inner: Locator) => {
+    const [o, i] = [await outer.boundingBox(), await inner.boundingBox()];
+    expect(i!.x + i!.width).toBeLessThanOrEqual(o!.x + o!.width + 1);
+  };
+
+  test("the Language row", async ({ page }) => {
+    await openSettings(page, editorFR);
+    await inside(page.getByRole("radiogroup", { name: "Langue" }), choice(page, "Français (Beta)"));
+  });
+
+  test("the Batch panel", async ({ page }) => {
+    await page.goto("/");
+    // Batch opens with two photos or more.
+    const photos = ["checker.png", "resize-256.png"].map((file) => join(__dirname, "fixtures", file));
+    await page.locator('input[type="file"]').first().setInputFiles(photos);
+    const groups = page.getByRole("toolbar", { name: editorFR["commands.toolbar.groups"] });
+    await groups.getByRole("button", { name: editorFR["commands.tool.batch"], exact: true }).click();
+    const apply = page.getByRole("button", { name: "Appliquer le logo à toutes les images" });
+    await expect(apply).toBeVisible();
+    await inside(groups, apply);
   });
 });

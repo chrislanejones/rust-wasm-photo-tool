@@ -26,7 +26,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/sonner";
-import { t } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserMenu } from "@/components/UserMenu";
 import { MobileSettingsSheet } from "@/features/mobile/MobileSettingsSheet";
@@ -93,6 +93,7 @@ function MobileThumb({
   /** Report whether this tile still has no pixels, for the grid's one `aria-busy`. */
   onPendingChange: (id: string, pending: boolean) => void;
 }) {
+  const t = useT();
   const thumb = useThumbImage(entry.thumbBlob);
   // The grid loads like the desktop gallery card (GalleryLoadingRegion).
   const view = useGalleryTile(thumb);
@@ -108,7 +109,7 @@ function MobileThumb({
     <button
       type="button"
       data-id={entry.id}
-      aria-label={`View photo ${entry.name}`}
+      aria-label={t("mobile.photo.view", { name: entry.name })}
       className="photo-thumb photo-thumb-grid relative"
       onClick={onOpen}
     >
@@ -136,7 +137,7 @@ function MobileThumb({
         <div
           className="flex w-full aspect-square flex-col items-center justify-center gap-1 rounded-md bg-bg-elevated px-1 text-center"
           role="img"
-          aria-label={`${entry.name} could not be displayed`}
+          aria-label={t("gallery.photo.notShown", { name: entry.name })}
         >
           <ImageOff className="h-5 w-5 text-text-muted" aria-hidden="true" />
           <span className="line-clamp-2 break-all text-2xs text-text-muted">{entry.name}</span>
@@ -168,6 +169,7 @@ function MobileViewer({
   onClose: () => void;
   onRequestDelete: (id: string) => void;
 }) {
+  const t = useT();
   const index = photos.findIndex((p) => p.id === photoId);
   const photo = index >= 0 ? photos[index] : null;
   const touchStartX = useRef<number | null>(null);
@@ -239,7 +241,7 @@ function MobileViewer({
     } finally {
       setSaving(false);
     }
-  }, [photo]);
+  }, [photo, t]);
 
   if (!photo) return null;
 
@@ -257,14 +259,14 @@ function MobileViewer({
             {photo.name}
           </p>
           <p className="text-xs text-text-muted">
-            {index + 1} of {photos.length}
+            {t("gallery.photo.position", { place: index + 1, total: photos.length })}
             {meta ? ` · ${meta}` : ""}
           </p>
         </div>
         <Button
           size="tiny"
-          aria-label="Download image"
-          title="Download image"
+          aria-label={t("mobile.photo.download")}
+          title={t("mobile.photo.download")}
           disabled={saving}
           onClick={() => void handleDownload()}
         >
@@ -272,13 +274,13 @@ function MobileViewer({
         </Button>
         <Button
           size="tiny"
-          aria-label="Delete image"
-          title="Delete image"
+          aria-label={t("mobile.photo.delete")}
+          title={t("mobile.photo.delete")}
           onClick={() => onRequestDelete(photo.id)}
         >
           <Trash2 className="h-4 w-4" />
         </Button>
-        <Button size="tiny" aria-label="Close" onClick={onClose}>
+        <Button size="tiny" aria-label={t("dialog.close")} onClick={onClose}>
           <X className="h-4 w-4" />
         </Button>
       </div>
@@ -307,11 +309,11 @@ function MobileViewer({
         ) : original.failed ? (
           <div
             role="img"
-            aria-label={`${photo.name} could not be displayed`}
+            aria-label={t("gallery.photo.notShown", { name: photo.name })}
             className="flex flex-col items-center gap-2 px-6 text-center text-text-muted"
           >
             <ImageOff className="h-8 w-8" aria-hidden="true" />
-            <p className="text-sm">This photo couldn't be loaded.</p>
+            <p className="text-sm">{t("gallery.photo.notLoaded")}</p>
           </div>
         ) : (
           <>
@@ -326,7 +328,7 @@ function MobileViewer({
               style={viewerBox(photo.origWidth, photo.origHeight)}
             />
             <span role="status" className="sr-only">
-              Loading {photo.name}
+              {t("gallery.photo.loading", { name: photo.name })}
             </span>
           </>
         )}
@@ -336,7 +338,7 @@ function MobileViewer({
             <Button
               size="large"
               onClick={() => goto(-1)}
-              aria-label="Previous photo"
+              aria-label={t("gallery.photo.previous")}
               className="absolute left-2 top-1/2 -translate-y-1/2"
             >
               <ChevronLeft />
@@ -344,7 +346,7 @@ function MobileViewer({
             <Button
               size="large"
               onClick={() => goto(1)}
-              aria-label="Next photo"
+              aria-label={t("gallery.photo.next")}
               className="absolute right-2 top-1/2 -translate-y-1/2"
             >
               <ChevronRight />
@@ -363,6 +365,7 @@ export function MobileShell({
   onAddFiles,
   onRequestDelete,
 }: Props) {
+  const t = useT();
   const heicOn = useBetaOn("heic-import");
   const inputRef = useRef<HTMLInputElement>(null);
   const [viewerId, setViewerId] = useState<string | null>(null);
@@ -444,7 +447,7 @@ export function MobileShell({
           <h1 className="truncate text-sm font-bold tracking-wide text-text-primary">
             Image Horse
           </h1>
-          <p className="text-xs text-text-muted">Mobile — upload &amp; view</p>
+          <p className="text-xs text-text-muted">{t("mobile.header.subtitle")}</p>
         </div>
         {/* 44px, not IconButton's default 30px box: this is the touch surface,
             and 30px is under the WCAG 2.5.5 target size. The glyph inside stays
@@ -452,8 +455,8 @@ export function MobileShell({
             tappable area grows. */}
         <IconButton
           icon={Settings}
-          label="Settings"
-          title="Theme and motion"
+          label={t("settings.title")}
+          title={t("mobile.header.settings.tooltip")}
           standalone
           className="h-11 w-11 rounded-lg"
           onClick={() => setSettingsOpen(true)}
@@ -468,7 +471,7 @@ export function MobileShell({
       {booting ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-4">
           <img src={horseLogo} alt="Image Horse" className="h-20 w-20 drop-shadow-lg" />
-          <Spinner size={22} aria-label="Loading Image Horse" />
+          <Spinner size={22} aria-label={t("upload.start.loading")} />
         </div>
       ) : photos.length === 0 ? (
         // Empty state — the mobile cut of the New-actions surface: one clear
@@ -479,8 +482,7 @@ export function MobileShell({
               <Upload className="h-7 w-7 text-text-muted" />
             </div>
             <p className="text-sm text-text-secondary">
-              Add images from your photo library or camera. They land in your
-              gallery, ready to edit next time you're on a bigger screen.
+              {t("mobile.empty.body")}
             </p>
             {/* min-h-11: 44px, the phone's touch floor. `size="large"` is 38px,
                 which is right for a mouse and short for a thumb — measured
@@ -492,12 +494,10 @@ export function MobileShell({
               onClick={() => inputRef.current?.click()}
             >
               <ImagePlus className="h-4 w-4" />
-              Add Images
+              {t("mobile.add")}
             </Button>
             <p className="text-xs text-text-secondary">
-              {heicOn
-                ? "Supports PNG, JPG, GIF, WebP, AVIF, HEIC, SVG"
-                : "Supports PNG, JPG, GIF, WebP, AVIF, SVG"}
+              {heicOn ? t("new.supports.heic") : t("new.supports")}
             </p>
           </div>
         </div>
@@ -531,11 +531,11 @@ export function MobileShell({
               like the status bar. */}
           <div data-gallery-chrome="" data-skeleton-skip="" className="flex items-center gap-3 border-t border-border bg-bg-secondary px-4 py-3">
             <p className="flex-1 text-xs text-text-muted">
-              {photos.length} of {maxPhotos} photos
+              {t("mobile.count", { count: photos.length, max: maxPhotos })}
             </p>
             <Button size="large" className="min-h-11" onClick={() => inputRef.current?.click()}>
               <ImagePlus className="h-4 w-4" />
-              Add Images
+              {t("mobile.add")}
             </Button>
           </div>
         </GalleryLoadingRegion>

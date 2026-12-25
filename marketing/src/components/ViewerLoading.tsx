@@ -16,10 +16,13 @@
 import { useState } from "react";
 
 export default function ViewerLoading({
+  word,
   detail,
   tone = "dark",
   fillFrom = null,
 }: {
+  /** "Loading", in the page's language: each page has its own dictionary. */
+  word: string;
   detail?: string | null;
   tone?: "dark" | "light";
   fillFrom?: number | null;
@@ -30,7 +33,7 @@ export default function ViewerLoading({
   const fill = fillFrom != null;
   return (
     <div className={`vl vl--${tone}${fill ? " vl--fill" : ""}`} role="status" aria-live="polite">
-      <p className="vl__word">Loading</p>
+      <p className="vl__word">{word}</p>
       <span className="vl__bar" aria-hidden="true">
         <span style={fill ? { animationDelay: `${-into}ms` } : undefined} />
       </span>

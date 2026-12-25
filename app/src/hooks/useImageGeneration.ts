@@ -9,7 +9,8 @@ import { useCloudAction, useCloudMutation, useCloudQuery } from "@/lib/cloud";
 import { useUIStore } from "@/stores/useUIStore";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { AI_JOB_TIMEOUT_MS, AI_TIMEOUT_MESSAGE } from "./useAIJob";
+import { AI_JOB_TIMEOUT_MS, aiTimeoutMessage } from "./useAIJob";
+import { t } from "@/lib/i18n";
 
 export type GeneratePhase = "idle" | "sending" | "running" | "done" | "error";
 
@@ -41,20 +42,20 @@ export function useImageGeneration(onImage: (file: File) => void) {
 
   useEffect(() => {
     if (phase !== "running" || !jobId) return;
-    const t = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       if (consumedRef.current === jobId) return;
       consumedRef.current = jobId;
-      setError(AI_TIMEOUT_MESSAGE);
+      setError(aiTimeoutMessage());
       setPhase("error");
     }, AI_JOB_TIMEOUT_MS);
-    return () => window.clearTimeout(t);
+    return () => window.clearTimeout(timer);
   }, [phase, jobId]);
 
   useEffect(() => {
     if (!job || !jobId || consumedRef.current === jobId) return;
     if (job.status === "failed") {
       consumedRef.current = jobId;
-      setError(job.error ?? "Generation failed");
+      setError(job.error ?? t("files.ai.generationFailed"));
       setPhase("error");
       return;
     }
@@ -77,7 +78,7 @@ export function useImageGeneration(onImage: (file: File) => void) {
   const run = useCallback(
     async (req: { model: string; prompt: string; aspectRatio: string; references: File[]; referenceEdge: number }) => {
       if (!isNetworkPathAllowed("ai_processing", useUIStore.getState().onlineFeaturesEnabled)) {
-        setError("Online features are off, so nothing is sent. Turn them on in Settings › Security.");
+        setError(t("files.ai.generate.onlineOff"));
         setPhase("error");
         return;
       }
@@ -89,7 +90,7 @@ export function useImageGeneration(onImage: (file: File) => void) {
           const png = await downscalePng(f, req.referenceEdge);
           const uploadUrl = await generateUploadUrl();
           const resp = await fetch(uploadUrl, { method: "POST", headers: { "Content-Type": "image/png" }, body: png });
-          if (!resp.ok) throw new Error(`Reference upload failed (${resp.status})`);
+          if (!resp.ok) throw new Error(t("files.ai.referenceFailed", { status: resp.status }));
           const { storageId } = (await resp.json()) as { storageId: Id<"_storage"> };
           referenceStorageIds.push(storageId);
         }

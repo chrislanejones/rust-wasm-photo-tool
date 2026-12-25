@@ -4,6 +4,13 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## FIXED 12-24-2026 (`fix/shape-on-photo-switch`) — a half-drawn shape stays on screen when the photo changes (filed 12-24-2026)
+
+Every way to change photo now commits an open shape or text box to its own photo first, as a tool
+switch does. Enter on Previous / Next no longer refuses for those two; it still does for a pasted
+picture, a pen path and a Smart Callout, which have no commit of their own. Page Down and Space on
+a thumbnail with one of those three open are not covered by this fix and were not tested.
+
 ## OPEN — the site's copy of the landscape sample is no longer shown (filed 12-21-2026)
 
 v10.8 points `/ihorse` at `gifts-at-the-manger.ihorse`. `marketing/public/samples/sample-project.ihorse`

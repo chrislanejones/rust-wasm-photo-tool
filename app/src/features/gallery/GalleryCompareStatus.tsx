@@ -8,12 +8,17 @@
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { RichText } from "@/components/ui/rich-text";
 import { TinyNumberBox } from "@/components/ui/tiny-number-box";
 import { COMPARE_PICKS } from "@/features/canvas/comparePick";
+import { useT } from "@/lib/i18n";
 import { useScreenshotCompareStore } from "@/stores/useScreenshotCompareStore";
+
+const NUMBER_BOX = { n: (text: string) => <TinyNumberBox>{text}</TinyNumberBox> };
 
 /** What compare mode is doing, in the old pill's words. */
 function CompareStatusText() {
+  const t = useT();
   const picked = useScreenshotCompareStore((s) => s.picks.length);
   const comparingNow = useScreenshotCompareStore((s) => s.otherId !== null);
   const pending = useScreenshotCompareStore((s) => s.pending !== null);
@@ -22,23 +27,19 @@ function CompareStatusText() {
   if (picked < COMPARE_PICKS) {
     return (
       <>
-        <span>Pick {COMPARE_PICKS} photos to compare</span> <span>·</span>{" "}
-        <TinyNumberBox>{picked}</TinyNumberBox> <span>of</span>{" "}
-        <TinyNumberBox>{COMPARE_PICKS}</TinyNumberBox>
+        <span>{t("gallery.compare.pick", { total: COMPARE_PICKS })}</span> <span>·</span>{" "}
+        <RichText text={t("gallery.compare.picked", { picked, total: COMPARE_PICKS })} tags={NUMBER_BOX} />
       </>
     );
   }
   if (comparingNow) {
-    return (
-      <>
-        <span>Comparing</span> <TinyNumberBox>{COMPARE_PICKS}</TinyNumberBox> <span>photos</span>
-      </>
-    );
+    return <RichText text={t("gallery.compare.comparing", { total: COMPARE_PICKS })} tags={NUMBER_BOX} />;
   }
-  return <span>{pending ? "Opening the second photo…" : `Pick ${COMPARE_PICKS} photos to compare`}</span>;
+  return <span>{pending ? t("gallery.compare.opening") : t("gallery.compare.pick", { total: COMPARE_PICKS })}</span>;
 }
 
 export function GalleryCompareStatus({ vertical }: { vertical?: boolean }) {
+  const t = useT();
   const stop = useScreenshotCompareStore((s) => s.stop);
   return (
     <div
@@ -54,28 +55,16 @@ export function GalleryCompareStatus({ vertical }: { vertical?: boolean }) {
         <CompareStatusText />
       </p>
       <InfoTooltip
-        label="Compare"
+        label={t("gallery.compare")}
         info={
           <>
-            Tick two photos to compare them. The open photo is B; if neither
-            is open, the second one you tick opens.
+            {t("gallery.compare.info.pick")}
             <br />
             <br />
-            The Compare bar under the photo shows what changed, as an Overlay,
-            Side by side, Blink or Slider. Untick one to pick another.
+            {t("gallery.compare.info.modes")}
             <br />
             <br />
-            {vertical ? (
-              <>
-                The Stop comparing button in this tab or a click outside the
-                gallery ends compare mode.
-              </>
-            ) : (
-              <>
-                The X here, the top bar&apos;s Compare button or a click outside
-                the gallery ends compare mode.
-              </>
-            )}
+            {vertical ? t("gallery.compare.info.stop.compact") : t("gallery.compare.info.stop")}
           </>
         }
       />
@@ -83,7 +72,7 @@ export function GalleryCompareStatus({ vertical }: { vertical?: boolean }) {
           which reads "Stop comparing" while comparing. An X beside it would
           be a second control for the same thing, so only the wide bar has it. */}
       {!vertical && (
-        <Button size="tiny" onClick={stop} aria-label="Stop comparing">
+        <Button size="tiny" onClick={stop} aria-label={t("gallery.compare.stop")}>
           <X className="h-4 w-4" />
         </Button>
       )}

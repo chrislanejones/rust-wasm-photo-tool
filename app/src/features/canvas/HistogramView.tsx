@@ -2,6 +2,7 @@ import { isPhotoSwitching, usePhotoSwitching } from "@/hooks/usePhotoSwitching";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { useRadioGroup } from "@/components/ui/use-radio-group";
+import { useT } from "@/lib/i18n";
 
 const BIN = 256;
 const LEN = BIN * 4;
@@ -36,6 +37,7 @@ export function HistogramView({
   mode: modeProp,
   onModeChange,
 }: Props) {
+  const t = useT();
   const switching = usePhotoSwitching();
   const plotRef = useRef<HTMLCanvasElement | null>(null);
   const targetRef = useRef<Float32Array | null>(null);
@@ -296,11 +298,11 @@ export function HistogramView({
   return (
     <div style={WRAP}>
       <canvas ref={plotRef} hidden={switching} style={PLOT} />
-      <div style={emptyStyle(empty)}>No image to analyze</div>
+      <div style={emptyStyle(empty)}>{t("canvas.histogram.empty")}</div>
       {/* One of two, so a named radio group: the lit pill was the only thing
           saying which channel was drawn, and a screen reader heard two plain
           buttons. Arrow keys move and select (useRadioGroup). */}
-      <div style={MODES} {...modeRadio.groupProps} aria-label="Histogram channels">
+      <div style={MODES} {...modeRadio.groupProps} aria-label={t("canvas.histogram.channels")}>
         {HISTOGRAM_MODES.map((m, i) => (
           <button
             key={m}
@@ -309,7 +311,7 @@ export function HistogramView({
             style={modeBtn(mode === m)}
             onClick={() => setMode(m)}
           >
-            {m === "rgb" ? "RGB" : "Luma"}
+            {m === "rgb" ? "RGB" : t("canvas.histogram.luma")}
           </button>
         ))}
       </div>

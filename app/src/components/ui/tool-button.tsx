@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 import { HOVER_RING } from "@/lib/styles";
 import { KeyRound } from "lucide-react";
 import { usePartDensity, type PanelDensity } from "@/components/ui/panel-density";
@@ -84,6 +85,7 @@ export const ToolButton = React.forwardRef<HTMLButtonElement, ToolButtonProps>(
     },
     ref,
   ) => {
+    const t = useT();
     const Comp = asChild ? Slot : "button";
     const showBadge = pro && !asChild;
     const tile = usePartDensity(compact);
@@ -120,7 +122,7 @@ export const ToolButton = React.forwardRef<HTMLButtonElement, ToolButtonProps>(
                   sat OUTSIDE the button. */}
               <KeyRound style={{ height: 12, width: 12 }} />
             </span>
-            <span className="sr-only">Pro feature</span>
+            <span className="sr-only">{t("commands.ui.pro")}</span>
           </>
         )}
         {children}

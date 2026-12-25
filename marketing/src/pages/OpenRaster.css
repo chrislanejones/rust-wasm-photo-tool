@@ -446,7 +446,8 @@
   color: var(--b-ink-2);
 }
 .lf-hint {
-  margin-right: auto;
+  /* Gives way first, so "View" stays beside its buttons in every language. */
+  flex: 1 1 14rem;
   font-size: var(--text-sm);
   color: var(--b-ink-2);
 }
@@ -812,6 +813,11 @@
 @media (max-width: 640px) {
   .lf-stagewrap {
     padding: var(--space-md);
+  }
+  /* The Spanish and French guide links are wider than a phone. */
+  .lf-sec .cta--ink-outline {
+    white-space: normal;
+    text-align: center;
   }
   .lf-row {
     grid-template-columns: minmax(0, 1.2fr) repeat(var(--cols), minmax(0, 1fr));

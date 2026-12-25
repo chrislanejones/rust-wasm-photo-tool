@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useT } from "@/lib/i18n";
 import { acceptIncoming, cancelTransfer, declineIncoming } from "./sendController";
 import { usePairStore } from "./pairStore";
 import { usePairSendStore } from "./sendStore";
@@ -38,6 +39,7 @@ function ProgressBar({ bar, testId }: { bar: Bar; testId: string }) {
 }
 
 export function PairTransferDialog() {
+  const t = useT();
   const view = usePairSendStore((s) => s.view);
   const clear = usePairSendStore((s) => s.clear);
   const role = usePairStore((s) => s.role);
@@ -68,7 +70,7 @@ export function PairTransferDialog() {
         <DialogHeader>
           <DialogTitle data-testid="pair-transfer-title">{lines.title}</DialogTitle>
           <DialogDescription className={lines.body.length ? undefined : "sr-only"}>
-            {lines.body.length ? lines.body[0] : view.dir === "in" ? "Photos from your paired device." : "Photos to your paired device."}
+            {lines.body.length ? lines.body[0] : view.dir === "in" ? t("files.pair.dialog.in") : t("files.pair.dialog.out")}
           </DialogDescription>
         </DialogHeader>
         {(lines.body.length > 1 || lines.file || lines.total) && (
@@ -88,7 +90,7 @@ export function PairTransferDialog() {
           {asking && (
             <>
               <Button size="default" variant="secondary" onClick={() => declineIncoming()}>
-                Decline
+                {t("files.pair.decline")}
               </Button>
               <Button size="default" onClick={() => acceptIncoming()}>
                 {lines.accept}
@@ -97,12 +99,12 @@ export function PairTransferDialog() {
           )}
           {lines.cancel && (
             <Button size="default" variant="secondary" onClick={() => cancelTransfer()}>
-              Cancel
+              {t("dialog.cancel")}
             </Button>
           )}
           {lines.ended && (
             <Button size="default" onClick={() => clear()}>
-              Done
+              {t("files.pair.done")}
             </Button>
           )}
         </DialogFooter>

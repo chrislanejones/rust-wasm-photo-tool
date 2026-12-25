@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { boxCorners, type PastePlacementRect } from "@/hooks/usePastePlacementTool";
 import { cornerDelta, lockAxisDelta } from "@/lib/aspectLock";
 import { closePanelsHitBy, panelsUnder } from "./panelYield";
+import { useT } from "@/lib/i18n";
 
 interface Props {
   rect: PastePlacementRect;
@@ -25,6 +26,7 @@ interface Props {
 }
 
 export function PastePlacementOverlay({ rect, canvasRef, onChange }: Props) {
+  const t = useT();
   // ── Paste-placement drag (move body + resize + rotate handles) ─────
   // Same window-listener pattern as the crop handles, extended with a
   // "move" mode since — unlike crop, where the selection rect overlays the
@@ -271,7 +273,7 @@ export function PastePlacementOverlay({ rect, canvasRef, onChange }: Props) {
           style={{ cursor: "grab", pointerEvents: "all" }}
           onPointerDown={(e) => handlePastePointerDown(e, "rotate", "rotate")}
         >
-          <title>Rotate (Shift snaps to 15°)</title>
+          <title>{t("canvas.paste.rotate")}</title>
         </circle>
       </g>
     </svg>

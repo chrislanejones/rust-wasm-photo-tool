@@ -2,8 +2,8 @@
 //
 // The engine does the work (src/presets.rs): hovering a preset recomputes the
 // layer from an untouched copy, moving away puts the copy back, and clicking
-// commits ONE undo step. This file holds the preset table and the hover
-// wiring; it has no pixel logic of its own.
+// commits ONE undo step. This file holds the hover wiring (the presets are in
+// lib/colorPresets); it has no pixel logic of its own.
 //
 // WHY HOVER AND NOT A THUMBNAIL PER PRESET. Lightroom and Google Photos render
 // every preset onto a small copy of the photo. That is N remaps on load, which
@@ -29,16 +29,15 @@ import {
 import { SectionHeader } from "@/components/ui/section-header";
 import { ToolButton } from "@/components/ui/tool-button";
 import type { PresetControls, PresetStack } from "@/hooks/useTransforms";
-import { COLOR_PRESETS, type ColorPreset } from "@/lib/colorPresets";
+import { COLOR_PRESETS } from "@/lib/colorPresets";
 import { ToolPanel } from "@/components/ui/tool-panel";
 import { shortcutLabel } from "@/lib/platform";
+import { useT } from "@/lib/i18n";
 
-interface Preset extends ColorPreset {
-  Icon: typeof Flame;
-}
+type PresetId = (typeof COLOR_PRESETS)[number]["id"];
 
-/** Each preset's tile icon; its numbers are in lib/colorPresets. */
-const ICONS: Record<string, typeof Flame> = {
+/** Each preset's tile icon; its numbers and names are in lib/colorPresets. */
+const ICONS: Record<PresetId, typeof Flame> = {
   Enhance: Wand2,
   Vivid: Flame,
   Fade: Cloud,
@@ -52,7 +51,8 @@ const ICONS: Record<string, typeof Flame> = {
   Recover: Eclipse,
   Lift: Sunrise,
 };
-const PRESETS: Preset[] = COLOR_PRESETS.map((p) => ({ ...p, Icon: ICONS[p.label] ?? Wand2 }));
+const PRESETS = COLOR_PRESETS.map((p) => ({ ...p, Icon: ICONS[p.id] }));
+type Preset = (typeof PRESETS)[number];
 
 function stackOf(p: Preset): PresetStack {
   return {
@@ -70,8 +70,9 @@ interface PresetsSettingsProps {
 }
 
 export function PresetsSettings({ presets, imageReady }: PresetsSettingsProps) {
-  const [hovered, setHovered] = useState<string | null>(null);
-  const [applied, setApplied] = useState<string | null>(null);
+  const t = useT();
+  const [hovered, setHovered] = useState<Preset | null>(null);
+  const [applied, setApplied] = useState<Preset | null>(null);
 
   // The preview is opened lazily on the first hover rather than on mount: the
   // slot is shared with Levels, and a panel that grabbed it just by being open
@@ -94,7 +95,7 @@ export function PresetsSettings({ presets, imageReady }: PresetsSettingsProps) {
 
   const enter = async (p: Preset) => {
     if (!imageReady || !presets) return;
-    setHovered(p.label);
+    setHovered(p);
     if (!openedRef.current) {
       openedRef.current = true;
       await presets.begin();
@@ -115,7 +116,7 @@ export function PresetsSettings({ presets, imageReady }: PresetsSettingsProps) {
     setHovered(null);
     const changed = await presets.apply(stackOf(p));
     if (changed) {
-      setApplied(p.label);
+      setApplied(p);
       window.setTimeout(() => setApplied(null), 1400);
     }
   };
@@ -125,9 +126,9 @@ export function PresetsSettings({ presets, imageReady }: PresetsSettingsProps) {
   usePublishPanelActions(
     "enhance/presets",
     PRESETS.map((p) => ({
-      id: `preset-${p.label}`,
-      label: p.label,
-      disabledReason: imageReady ? undefined : "No image",
+      id: `preset-${p.id}`,
+      label: t(p.label),
+      disabledReason: imageReady ? undefined : t("panelAction.noImage"),
       run: () => void commit(p),
     })),
   );
@@ -139,8 +140,8 @@ export function PresetsSettings({ presets, imageReady }: PresetsSettingsProps) {
   return (
     <ToolPanel density="adaptive">
       <SectionHeader
-        title="Presets"
-        info="Hover a preset to see it on your photo; click to keep it. Each one is a single undo-able step, and they stack if you apply more than one."
+        title={t("presets.title")}
+        info={t("presets.info")}
       />
 
       <div
@@ -149,30 +150,30 @@ export function PresetsSettings({ presets, imageReady }: PresetsSettingsProps) {
       >
         {PRESETS.map((p) => (
           <ToolButton
-            key={p.label}
+            key={p.id}
             stacked
             compact
             disabled={!imageReady}
-            title={p.blurb}
-            aria-label={`Apply ${p.label} — ${p.blurb}`}
+            title={t(p.blurb)}
+            aria-label={t("presets.apply", { preset: t(p.label), info: t(p.blurb) })}
             onMouseEnter={() => void enter(p)}
             onFocus={() => void enter(p)}
             onBlur={() => void leave()}
             onClick={() => void commit(p)}
           >
-            <p.Icon /> {p.label}
+            <p.Icon /> {t(p.label)}
           </ToolButton>
         ))}
       </div>
 
       <p className="text-xs text-muted-foreground" aria-live="polite">
         {applied
-          ? `${applied} applied — ${shortcutLabel("Ctrl+Z")} puts it back.`
+          ? t("presets.status.applied", { preset: t(applied.label), shortcut: shortcutLabel("Ctrl+Z") })
           : hovered
-            ? `Previewing ${hovered}. Click to keep it.`
+            ? t("presets.status.previewing", { preset: t(hovered.label) })
             : imageReady
-              ? "Hover a preset to try it on your photo."
-              : "Load a photo to use presets."}
+              ? t("presets.status.ready")
+              : t("presets.status.noPhoto")}
       </p>
     </ToolPanel>
   );

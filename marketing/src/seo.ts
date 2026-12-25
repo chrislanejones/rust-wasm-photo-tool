@@ -16,6 +16,9 @@ import { POSTS, postPath, type Post } from "./data/posts";
 import { OPENRASTER_FAQ, ORA_TO_PNG_FAQ, ORA_TO_PSD_FAQ, PSD_VIEWER_FAQ, WHAT_IS_ORA_FAQ } from "./data/openraster";
 import { IHORSE_FAQ } from "./data/ihorse";
 import { FEATURES } from "./data/features";
+import { LOCALES } from "../../shared/i18n/locales";
+import { HTML_LANG, OG_LOCALE, isTranslated, locale, pathIn, type TranslatedPath } from "./i18n/locale";
+import { defineCopy, words } from "./i18n/words";
 
 /** Counted, not typed: the feature list is generated from docs/04-Features.md, so a
  *  number written into a description goes stale the next time a feature lands. */
@@ -464,6 +467,54 @@ export const ROUTES: readonly Route[] = [
   },
 ] as const;
 
+/* ── the same table in the other languages ──────────────────────────────────
+ * The English above is the source. i18n/<language>/seo.ts has each translated
+ * page's label, title and description, and what the JSON-LD says about the app. */
+
+export type SeoKey = `${TranslatedPath}.${"label" | "title" | "description"}` | "app" | "offer.demo" | "offer.free" | "offer.pro";
+export type SeoWords = Record<SeoKey, string>;
+
+export const seo = defineCopy("seo", {
+  app: "A browser image editor built in Rust and shipped as WebAssembly. Editing runs on your own machine; sign-in and the AI passes are the only things that reach a server.",
+  "offer.demo": "Every WASM tool, 8 layers per image, 12-image gallery. No signup.",
+  "offer.free": "Adds cloud sync for edits, 24 images and 100 MB of cloud storage.",
+  "offer.pro":
+    "5 GB of cloud storage, 16 layers, background and object removal, text extraction, 50 AI passes a day and 300 a month.",
+  ...Object.fromEntries(
+    ROUTES.filter((r) => isTranslated(r.to)).flatMap((r) => [
+      [`${r.to}.label`, r.label],
+      [`${r.to}.title`, r.title],
+      [`${r.to}.description`, r.description],
+    ]),
+  ),
+} as SeoWords);
+
+/** A route in the page's language: its words and its address. The features
+ *  count is filled in here, for the translations that carry it. */
+export function localRoute(route: Route): Route {
+  if (locale() === "en-US" || !isTranslated(route.to)) return route;
+  const t = words(seo);
+  const at = route.to;
+  return {
+    ...route,
+    to: pathIn(locale(), at),
+    label: t(`${at}.label`),
+    title: t(`${at}.title`),
+    description: t(`${at}.description`).replace("[count]", String(FEATURE_COUNT)),
+  };
+}
+
+/** Every language a page exists in, for hreflang. Each lists all of them,
+ *  itself included, or a search engine ignores the set. English (US) is also
+ *  the answer for everyone else. Empty for a page that is only in English. */
+export function alternatesOf(path: string): { lang: string; href: string }[] {
+  if (!isTranslated(path)) return [];
+  return [
+    ...LOCALES.map((l) => ({ lang: HTML_LANG[l], href: abs(pathIn(l, path)) })),
+    { lang: "x-default", href: abs(path) },
+  ];
+}
+
 /** The route for a path, or `undefined` if there isn't one.
  *
  *  It returns `undefined` rather than falling back to the home route, and the
@@ -541,8 +592,7 @@ const softwareApplication = () => ({
   applicationSubCategory: "Photo Editor",
   operatingSystem: "Any — runs in a web browser",
   browserRequirements: "Requires WebAssembly. Chrome, Edge, Firefox or Safari.",
-  description:
-    "A browser image editor built in Rust and shipped as WebAssembly. Editing runs on your own machine; sign-in and the AI passes are the only things that reach a server.",
+  description: words(seo)("app"),
   publisher: { "@id": ORGANIZATION_ID },
   isAccessibleForFree: true,
   offers: {
@@ -557,22 +607,21 @@ const softwareApplication = () => ({
         name: "Demo",
         price: "0",
         priceCurrency: "USD",
-        description: "Every WASM tool, 8 layers per image, 12-image gallery. No signup.",
+        description: words(seo)("offer.demo"),
       },
       {
         "@type": "Offer",
         name: "Free",
         price: "0",
         priceCurrency: "USD",
-        description: "Adds cloud sync for edits, 24 images and 100 MB of cloud storage.",
+        description: words(seo)("offer.free"),
       },
       {
         "@type": "Offer",
         name: "Pro",
         price: "10",
         priceCurrency: "USD",
-        description:
-          "5 GB of cloud storage, 16 layers, background and object removal, text extraction, 50 AI passes a day and 300 a month.",
+        description: words(seo)("offer.pro"),
         priceSpecification: {
           "@type": "UnitPriceSpecification",
           price: "10",
@@ -600,20 +649,22 @@ const faqPage = (route: Route) =>
     : null;
 
 /** Home is the root, so it gets no breadcrumb — a one-item trail is noise. */
-const breadcrumbs = (route: Route) =>
-  route.to === "/"
-    ? null
-    : {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { name: "Home", item: SITE_URL },
-          // A page `under` another sits one rung lower: Home › OpenRaster › PNG.
-          ...(route.under
-            ? [{ name: ROUTES.find((r) => r.to === route.under)?.label ?? route.under, item: abs(route.under) }]
-            : []),
-          { name: route.label, item: abs(route.to) },
-        ].map((crumb, i) => ({ "@type": "ListItem", position: i + 1, ...crumb })),
-      };
+const breadcrumbs = (source: Route) => {
+  if (source.to === "/") return null;
+  const crumb = (to: string) => {
+    const r = localRoute(routeFor(to)!);
+    return { name: r.label, item: to === "/" && locale() === "en-US" ? SITE_URL : abs(r.to) };
+  };
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      crumb("/"),
+      // A page `under` another sits one rung lower: Home › OpenRaster › PNG.
+      ...(source.under ? [crumb(source.under)] : []),
+      crumb(source.to),
+    ].map((c, i) => ({ "@type": "ListItem", position: i + 1, ...c })),
+  };
+};
 
 /** The page itself, tied to the site and the brand. */
 const webPage = (route: Route) => ({
@@ -625,7 +676,7 @@ const webPage = (route: Route) => ({
   isPartOf: { "@id": WEBSITE_ID },
   about: { "@id": `${SITE_URL}/#app` },
   primaryImageOfPage: { "@type": "ImageObject", url: abs(route.ogImage ?? DEFAULT_OG_IMAGE) },
-  inLanguage: "en",
+  inLanguage: HTML_LANG[locale()],
 });
 
 /* ── the blog ───────────────────────────────────────────────────────────────
@@ -749,21 +800,23 @@ export const jsonLdForPost = (post: Post) =>
 /** One `@graph` per page rather than a stack of separate <script> blocks: the
  *  nodes cross-reference each other by `@id`, and a single graph is the only
  *  shape where those references are guaranteed to resolve. */
-export const jsonLdFor = (route: Route) =>
-  JSON.stringify({
+export const jsonLdFor = (source: Route) => {
+  const route = localRoute(source);
+  return JSON.stringify({
     "@context": "https://schema.org",
     "@graph": [
       organization(),
       website(),
       softwareApplication(),
       webPage(route),
-      breadcrumbs(route),
+      breadcrumbs(source),
       faqPage(route),
       // /blog is the one route that is also a container of other documents.
-      route.to === BLOG_BASE ? blogNode() : null,
-      route.to === BLOG_BASE ? person() : null,
+      source.to === BLOG_BASE ? blogNode() : null,
+      source.to === BLOG_BASE ? person() : null,
     ].filter(Boolean),
   });
+};
 
 /* ── <head> ─────────────────────────────────────────────────────────────── */
 
@@ -777,7 +830,8 @@ const esc = (s: string) =>
 /** The per-route part of <head>, as HTML. The prerender step splices this into
  *  each generated page; `useHead` re-applies the same values to the live DOM on
  *  client navigation, so a soft nav and a hard load end up identical. */
-export function headTagsFor(route: Route): string {
+export function headTagsFor(source: Route): string {
+  const route = localRoute(source);
   const url = abs(route.to);
   const image = abs(route.ogImage ?? DEFAULT_OG_IMAGE);
   const tags = [
@@ -786,6 +840,7 @@ export function headTagsFor(route: Route): string {
     // The one URL that counts. Without it, every query string and tracking
     // parameter on a shared link is a separate, duplicate page.
     `<link rel="canonical" href="${url}" />`,
+    ...alternatesOf(source.to).map((a) => `<link rel="alternate" hreflang="${a.lang}" href="${a.href}" />`),
     `<meta property="og:type" content="${route.ogType ?? "website"}" />`,
     `<meta property="og:site_name" content="${esc(SITE_NAME)}" />`,
     `<meta property="og:title" content="${esc(route.title)}" />`,
@@ -795,12 +850,12 @@ export function headTagsFor(route: Route): string {
     `<meta property="og:image:width" content="${OG_IMAGE_WIDTH}" />`,
     `<meta property="og:image:height" content="${OG_IMAGE_HEIGHT}" />`,
     `<meta property="og:image:alt" content="${esc(route.title)}" />`,
-    `<meta property="og:locale" content="en_US" />`,
+    `<meta property="og:locale" content="${OG_LOCALE[locale()]}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${esc(route.title)}" />`,
     `<meta name="twitter:description" content="${esc(route.description)}" />`,
     `<meta name="twitter:image" content="${image}" />`,
-    `<script type="application/ld+json">${jsonLdFor(route)}</script>`,
+    `<script type="application/ld+json">${jsonLdFor(source)}</script>`,
   ];
   return tags.join("\n    ");
 }
@@ -856,19 +911,24 @@ export function sitemapXml(lastmod: Record<string, string | undefined>): string 
   // Pages first, in nav order, then the posts newest-first — the same order a
   // reader meets them in. A sitemap carries no ranking weight by position, but
   // a file a human can diff against the nav is one whose mistakes get noticed.
-  const locs = [...ROUTES.map((r) => r.to), ...POSTS.map(postPath)];
-  const entries = locs.map((to) => {
+  // A translated page is listed once per language, and each entry names all of
+  // them, itself included: Google's rule for hreflang in a sitemap.
+  const locs = [...ROUTES.map((r) => r.to), ...POSTS.map(postPath)].flatMap((to) =>
+    (isTranslated(to) ? LOCALES.map((l) => pathIn(l, to)) : [to]).map((loc) => ({ to, loc })),
+  );
+  const entries = locs.map(({ to, loc }) => {
     const date = lastmod[to];
     return [
       "  <url>",
-      `    <loc>${abs(to)}</loc>`,
+      `    <loc>${abs(loc)}</loc>`,
+      ...alternatesOf(to).map((a) => `    <xhtml:link rel="alternate" hreflang="${a.lang}" href="${a.href}" />`),
       ...(date ? [`    <lastmod>${date}</lastmod>`] : []),
       "  </url>",
     ].join("\n");
   });
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
     ...entries,
     "</urlset>",
     "",

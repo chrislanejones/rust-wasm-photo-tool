@@ -3,19 +3,21 @@
 // it shows only while a host is mounted to hold it.
 import { Inbox } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/lib/i18n";
 import { useTransferStore } from "./transferStore";
 import { useInboxItems } from "./useInbox";
 
 export function InboxButton({ labelClassName, className }: { labelClassName?: string; className?: string }) {
+  const t = useT();
   const count = useInboxItems().length;
   const hosted = useTransferStore((s) => s.addPhotos !== null);
   const open = useTransferStore((s) => s.setInboxOpen);
   if (count === 0 || !hosted) return null;
-  const name = `Inbox: ${count} ${count === 1 ? "photo" : "photos"} from your phone`;
+  const name = t("files.transfer.inbox.button", { count });
   return (
     <Button size="default" onClick={() => open(true)} title={name} aria-label={name} className={className} data-testid="inbox-button">
       <Inbox className="h-3.5 w-3.5" aria-hidden="true" />
-      <span className={labelClassName}>Inbox</span>
+      <span className={labelClassName}>{t("files.transfer.inbox.title")}</span>
       <span
         aria-hidden="true"
         data-testid="inbox-count"

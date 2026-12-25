@@ -1,0 +1,45 @@
+import type { Complete } from "../words";
+import type { tools } from "../en-US/tools";
+
+export default {
+  "eyebrow": { one: "Outils · {count} page", other: "Outils · {count} pages" },
+  "heading": "Tous les outils, selon ce que vous venez faire.",
+  "lede": "Chaque outil a sa propre page, qui dit ce qu’il fait et où il tourne. Choisissez la tâche ; l’éditeur est à un clic de chacune.",
+  "key.solid": "Cadre plein : tourne sur votre ordinateur",
+  "key.dashed": "Cadre en tirets : tourne sur un serveur",
+  "runs.local": "Votre ordinateur",
+  "runs.both": "Surtout votre ordinateur",
+  "runs.server": "Un serveur · Pro",
+
+  "job.count": { one: "{n} · {count} page", other: "{n} · {count} pages" },
+  "job.enhance.title": "Corriger et dimensionner une photo",
+  "job.enhance.sub": "Recadrez-la, corrigez-la, allégez-la.",
+  "job.create.title": "Annoter une photo",
+  "job.create.sub": "Flèches, repères, texte et peinture sur leurs propres calques.",
+  "job.edit.title": "Cacher ce qui ne doit pas se voir",
+  "job.edit.sub": "Floutez ou pixellisez un visage, une plaque ou un numéro.",
+  "job.select.title": "Détourer et effacer",
+  "job.select.sub": "La suppression d’arrière-plan et la passe IA tournent sur un serveur : il faut Pro et une connexion, et Pro n’est pas encore ouvert. La Gomme magique tourne sur votre ordinateur.",
+  "job.select.sub.open": "La suppression d’arrière-plan et la passe IA tournent sur un serveur : il faut Pro et une connexion. La Gomme magique tourne sur votre ordinateur.",
+  "job.batch.title": "Traiter tout un dossier",
+  "job.batch.sub": "Un changement, toutes les photos, une passe.",
+  "job.principle.title": "Où vont vos photos",
+  "job.principle.sub": "Deux pages qui disent clairement ce qui reste sur votre ordinateur.",
+  "job.formats.title": "Ouvrir et convertir des fichiers à calques",
+  "job.formats.sub": "Toutes lisent le fichier dans l’onglet de votre navigateur.",
+
+  "principle.image-editor-no-upload.title": "Éditeur d’images sans envoi",
+  "principle.image-editor-no-upload.desc": "Vos images restent sur votre ordinateur. Voici exactement où passe la limite.",
+  "principle.offline-photo-editor.title": "Éditeur de photos hors ligne",
+  "principle.offline-photo-editor.desc": "Continue à retoucher et à exporter quand le réseau tombe.",
+  "format.openraster": "Voyez les calques d’un fichier OpenRaster et convertissez-le.",
+  "format.what-is-ora": "La réponse courte, et les applis qui en ouvrent un.",
+  "format.ora-to-png": "Aplatissez un fichier à calques en une seule image.",
+  "format.psd-viewer": "Ouvrez un fichier Photoshop sans Photoshop.",
+  "format.ora-to-psd": "Changez un .ora à calques en PSD à calques.",
+  "format.ihorse": "Une photo que vous pouvez continuer à modifier.",
+
+  "closing.heading": "Vous ne savez pas lequel ?",
+  "closing.body": "Ouvrez l’éditeur : ils y sont tous. Rien à installer, pas de compte.",
+  "closing.features": "Voir la liste complète des fonctions",
+} satisfies Complete<typeof tools>;

@@ -27,7 +27,7 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
-import { t } from "@/lib/i18n";
+import { inEnglish, t } from "@/lib/i18n";
 import { buildPaletteCommands, usePaletteActionsStore } from "@/features/commandPalette";
 import { useUIStore } from "@/stores/useUIStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
@@ -87,6 +87,10 @@ const isYes = (alts: readonly string[]) => alts.some((a) => YES.has(normalizeTra
  *  crossing), so a session's late callbacks write them only while it is still
  *  this one: an aborted session's end must not close the next one's bubble. */
 let liveSession = 0;
+
+/** The palette with its English names, whatever the interface says: phrases are
+ *  matched against them, and the bubble shows them. */
+const englishCommands: typeof buildPaletteCommands = (ctx) => inEnglish(() => buildPaletteCommands(ctx));
 
 function setBubble(bubble: VoiceBubble) {
   useVoiceStore.setState({ bubble });
@@ -254,7 +258,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     if (m.kind === "color") return runColor(m);
     if (m.kind === "canvas") return runCanvas(m, l);
     const ui = useUIStore.getState();
-    const palette = buildPaletteCommands({
+    const palette = englishCommands({
       photoCount: l.photoCount,
       onlineFeatures: l.onlineFeatures,
       prefs: {
@@ -457,7 +461,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   const handlePhrase = useCallback(
     (alts: string[], typed: boolean, unconfirmed = false) => {
       const heard = (alts[0] ?? "").trim();
-      const palette = buildPaletteCommands({
+      const palette = englishCommands({
         photoCount: live.current.photoCount,
         onlineFeatures: live.current.onlineFeatures,
         actions: live.current.actions,
@@ -623,7 +627,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       isComplete: (alts) => {
         const m = matchVoiceCommand(
           alts,
-          buildPaletteCommands({
+          englishCommands({
             photoCount: live.current.photoCount,
             onlineFeatures: live.current.onlineFeatures,
             actions: live.current.actions,
@@ -701,7 +705,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       startTimeout: micGranted.current,
       // The app's own words, boosted where the browser supports it (docs/19 1c).
       phrases: voiceVocabulary(
-        buildPaletteCommands({
+        englishCommands({
           photoCount: live.current.photoCount,
           onlineFeatures: live.current.onlineFeatures,
           actions: live.current.actions,

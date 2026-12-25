@@ -43,6 +43,7 @@ import { DecodedImage } from "@/components/ui/decoded-image";
 import { DialogTitle } from "@/components/ui/dialog";
 import { useViewerOriginal, viewerBox } from "@/features/mobile/useViewerOriginal";
 import { formatBytes } from "@/lib/format";
+import { useT } from "@/lib/i18n";
 import { BUTTON_PILL } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import type { PhotoEntry } from "./GalleryBar";
@@ -97,6 +98,7 @@ export function PhotoView({
   reduceMotion: boolean;
   readOriginal?: (key: string) => Promise<string | null>;
 }) {
+  const t = useT();
   const photo = photos[index]!;
   const original = useViewerOriginal(photo.originalKey, readOriginal);
 
@@ -248,11 +250,11 @@ export function PhotoView({
               ref={backRef}
               variant="ghost"
               onClick={onBack}
-              title={showing === "selected" ? "Back to the selected photos (Esc)" : "Back to all photos (Esc)"}
+              title={showing === "selected" ? t("gallery.single.back.selected.tooltip") : t("gallery.single.back.all.tooltip")}
               className="shrink-0 px-2"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span className={LABEL}>{showing === "selected" ? "Selected Photos" : "All Photos"}</span>
+              <span className={LABEL}>{showing === "selected" ? t("gallery.single.back.selected") : t("gallery.single.back.all")}</span>
             </Button>
             <Rule />
             <div className="min-w-0">
@@ -260,11 +262,11 @@ export function PhotoView({
                 {photo.name}
               </DialogTitle>
               <p className="truncate text-xs text-text-muted" data-testid="gallery-viewer-position">
-                {index + 1} of {photos.length}
+                {t("gallery.photo.position", { place: index + 1, total: photos.length })}
                 {meta ? ` · ${meta}` : ""}
                 {stored && (
-                  <span title="The stored file. Edits on the canvas are not shown here: Open in Editor to see them.">
-                    {" · Stored image"}
+                  <span title={t("gallery.single.stored.tooltip")}>
+                    {` · ${t("gallery.single.stored")}`}
                   </span>
                 )}
               </p>
@@ -280,16 +282,16 @@ export function PhotoView({
               <Button
                 aria-pressed={selected}
                 onClick={() => selection.toggle(photo.id, false, "photo")}
-                title={selected ? "Untick this photo" : "Tick this photo"}
+                title={selected ? t("gallery.single.selected.tooltip") : t("gallery.single.select.tooltip")}
                 className={cn(selected && "border-theme-primary/50 bg-theme-primary/15")}
               >
                 {selected ? <SquareCheck className="h-3.5 w-3.5" /> : <Square className="h-3.5 w-3.5" />}
-                <span className={LABEL}>{selected ? "Selected" : "Select"}</span>
+                <span className={LABEL}>{selected ? t("gallery.single.selected") : t("gallery.single.select")}</span>
               </Button>
             )}
-            <Button onClick={() => onOpenInEditor(photo)} title="Open this photo on the canvas" className={PRIMARY}>
+            <Button onClick={() => onOpenInEditor(photo)} title={t("gallery.single.openInEditor.tooltip")} className={PRIMARY}>
               <SquarePen className="h-3.5 w-3.5" />
-              <span className={LABEL}>Open in Editor</span>
+              <span className={LABEL}>{t("gallery.single.openInEditor")}</span>
             </Button>
             <Rule />
             <CloseButton />
@@ -306,8 +308,8 @@ export function PhotoView({
             variant="secondary"
             onClick={() => goto(index - 1)}
             disabled={atStart}
-            aria-label="Previous photo"
-            title="Previous (←)"
+            aria-label={t("gallery.photo.previous")}
+            title={t("gallery.single.previous.tooltip")}
             className={cn("h-11 w-11 rounded-full px-0 [&_svg]:size-5", single && "invisible")}
           >
             <ChevronLeft />
@@ -318,7 +320,7 @@ export function PhotoView({
           ref={stageRef}
           data-testid="gallery-viewer-stage"
           role="group"
-          aria-label={zoom.pannable ? `${photo.name} at ${zoom.percent}%: drag, or Shift and an arrow key, to pan` : photo.name}
+          aria-label={zoom.pannable ? t("gallery.single.pan", { name: photo.name, percent: zoom.percent }) : photo.name}
           tabIndex={zoom.pannable ? 0 : -1}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -338,11 +340,11 @@ export function PhotoView({
           {original.failed ? (
             <div
               role="img"
-              aria-label={`${photo.name} could not be displayed`}
+              aria-label={t("gallery.photo.notShown", { name: photo.name })}
               className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center text-text-muted"
             >
               <ImageOff className="h-8 w-8" aria-hidden="true" />
-              <p className="text-sm">This photo couldn't be loaded.</p>
+              <p className="text-sm">{t("gallery.photo.notLoaded")}</p>
             </div>
           ) : (
             // The photo's own box. The thumbnail fills it at once (keyed by
@@ -365,7 +367,7 @@ export function PhotoView({
                     className="absolute inset-0 size-full object-contain"
                   />
                   <span role="status" className="sr-only">
-                    Loading {photo.name}
+                    {t("gallery.photo.loading", { name: photo.name })}
                   </span>
                 </>
               )}
@@ -379,8 +381,8 @@ export function PhotoView({
             variant="secondary"
             onClick={() => goto(index + 1)}
             disabled={atEnd}
-            aria-label="Next photo"
-            title="Next (→)"
+            aria-label={t("gallery.photo.next")}
+            title={t("gallery.single.next.tooltip")}
             className={cn("h-11 w-11 rounded-full px-0 [&_svg]:size-5", single && "invisible")}
           >
             <ChevronRight />
@@ -399,7 +401,7 @@ export function PhotoView({
             <div
               ref={stripRef}
               role="group"
-              aria-label="Photos"
+              aria-label={t("gallery.single.filmstrip")}
               className="flex min-w-0 flex-1 gap-2 overflow-x-auto py-3"
               style={{ scrollbarWidth: "none" }}
             >
@@ -413,7 +415,11 @@ export function PhotoView({
                     variant="ghost"
                     data-id={p.id}
                     onClick={() => goto(i)}
-                    aria-label={`${p.name}, ${i + 1} of ${photos.length}${sel ? ", selected" : ""}`}
+                    aria-label={t(sel ? "gallery.viewer.photo.selected" : "gallery.viewer.photo", {
+                      name: p.name,
+                      place: i + 1,
+                      total: photos.length,
+                    })}
                     aria-current={i === index ? "true" : undefined}
                     title={p.name}
                     className={cn(
@@ -434,11 +440,11 @@ export function PhotoView({
             <Button
               variant="ghost"
               onClick={() => onStripShown(!stripShown)}
-              title={stripShown ? "Hide the filmstrip: more room for the photo" : "Show the filmstrip"}
+              title={stripShown ? t("gallery.single.filmstrip.hide.tooltip") : t("gallery.single.filmstrip.show.tooltip")}
             >
               <PanelBottom className="h-3.5 w-3.5" />
               <span className="sr-only @[40rem]:not-sr-only @[40rem]:whitespace-nowrap">
-                {stripShown ? "Hide filmstrip" : "Show filmstrip"}
+                {stripShown ? t("gallery.single.filmstrip.hide") : t("gallery.single.filmstrip.show")}
               </span>
             </Button>
           </div>
@@ -455,12 +461,13 @@ function Gutter({ children }: { children: ReactNode }) {
 /** − Fit 100% +. Fit and 100% are lit when they are what you see; between
  *  stops the percentage shows the actual zoom. */
 function ZoomControls({ zoom, ready }: { zoom: ReturnType<typeof useViewerZoom>; ready: boolean }) {
+  const t = useT();
   const seg =
     "h-8 gap-1.5 rounded-md px-3 py-0 aria-pressed:bg-bg-elevated aria-pressed:text-text-primary disabled:opacity-60";
   const between = ready && !zoom.atFit && !zoom.atActual;
   return (
-    <div role="group" aria-label="Zoom" className={cn(BUTTON_PILL, "flex items-center")}>
-      <Button variant="ghost" className={cn(seg, "w-8 px-0")} onClick={zoom.zoomOut} disabled={!zoom.canZoomOut} aria-label="Zoom out" title="Zoom out">
+    <div role="group" aria-label={t("gallery.single.zoom")} className={cn(BUTTON_PILL, "flex items-center")}>
+      <Button variant="ghost" className={cn(seg, "w-8 px-0")} onClick={zoom.zoomOut} disabled={!zoom.canZoomOut} aria-label={t("gallery.single.zoom.out")} title={t("gallery.single.zoom.out")}>
         <Minus className="h-3.5 w-3.5" />
       </Button>
       <Button
@@ -469,10 +476,10 @@ function ZoomControls({ zoom, ready }: { zoom: ReturnType<typeof useViewerZoom>;
         onClick={zoom.toFit}
         disabled={!ready}
         aria-pressed={ready ? zoom.atFit : undefined}
-        title="Fit: the whole photo (double-click the photo)"
+        title={t("gallery.single.zoom.fit.tooltip")}
       >
         <Scan className="h-3.5 w-3.5" aria-hidden="true" />
-        Fit
+        {t("gallery.single.zoom.fit")}
       </Button>
       <Button
         variant="ghost"
@@ -480,15 +487,15 @@ function ZoomControls({ zoom, ready }: { zoom: ReturnType<typeof useViewerZoom>;
         onClick={zoom.toActual}
         disabled={!ready}
         aria-pressed={ready ? zoom.atActual : undefined}
-        title={between ? `Zoomed to ${zoom.percent}%. Click for 100%, one image pixel per screen pixel` : "100%: one image pixel per screen pixel (double-click the photo)"}
+        title={between ? t("gallery.single.zoom.between.tooltip", { percent: zoom.percent }) : t("gallery.single.zoom.actual.tooltip")}
       >
         {between ? `${zoom.percent}%` : "100%"}
       </Button>
-      <Button variant="ghost" className={cn(seg, "w-8 px-0")} onClick={zoom.zoomIn} disabled={!zoom.canZoomIn} aria-label="Zoom in" title="Zoom in">
+      <Button variant="ghost" className={cn(seg, "w-8 px-0")} onClick={zoom.zoomIn} disabled={!zoom.canZoomIn} aria-label={t("gallery.single.zoom.in")} title={t("gallery.single.zoom.in")}>
         <Plus className="h-3.5 w-3.5" />
       </Button>
       <span className="sr-only" aria-live="polite">
-        {ready && !zoom.atFit ? `Zoom ${zoom.percent}%` : ""}
+        {ready && !zoom.atFit ? t("gallery.single.zoom.said", { percent: zoom.percent }) : ""}
       </span>
     </div>
   );

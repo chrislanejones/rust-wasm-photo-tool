@@ -1,6 +1,17 @@
 /* The /in-the-works register, shared with the home page's "Being built now"
  * band so the two can never disagree. Rules for entries live in
- * pages/ComingSoon.tsx. */
+ * pages/ComingSoon.tsx.
+ *
+ * The English is here. The translations are in i18n/{es,fr,en-GB}/comingItems.ts,
+ * keyed by an entry's `id`: "transfer.name", "transfer.where", "transfer.node1.title".
+ * A new entry shows in English, marked, until someone translates it.
+ *
+ * NOTHING CATCHES A STALE TRANSLATION. Reword an entry here and the Spanish and
+ * French go on saying the old thing, so update its lines there too, or delete
+ * them and the entry goes back to English. Delete them when an entry retires.
+ *
+ * Read the words through the functions at the bottom, while rendering. */
+import { line } from "../i18n/words";
 
 /** One box on a Beta's little diagram: where a step happens. `server` boxes
  *  are drawn dashed, the rest solid (on your machine). */
@@ -22,7 +33,9 @@ export interface BetaDetail {
   catch: string;
 }
 
-interface Entry {
+export interface Entry {
+  /** Never changes and never shows: the translations' key. */
+  id: string;
   name: string;
   body?: string;
   /** Already behind a flag in the editor's Beta ring — you can switch it on.
@@ -51,10 +64,12 @@ export const GROUPS: Group[] = [
     blurb: "Real work, already in the repo, with a branch or a decision behind it.",
     items: [
       {
+        id: "psd",
         name: "Photoshop files, in and out",
         body: "Open a .psd with its layers, and save your work as one. The plugin is built and public, and Settings → Plugins takes it from a file or a link. What is left is a real place to get it, instead of a raw file in a repo.",
       },
       {
+        id: "transfer",
         name: "Send photos from your phone",
         body: "Pick photos on your phone and they wait in an Inbox in the editor's gallery until you add them. The server copy goes as soon as your computer has it. Needs sign-in on both devices. Already behind a flag.",
         beta: "transfer",
@@ -76,6 +91,7 @@ export const GROUPS: Group[] = [
         },
       },
       {
+        id: "pair",
         name: "Pair a phone",
         body: "Scan a QR code with your phone and it connects straight to the editor on your computer, no sign-in needed. Send photos either way; our server only introduces the two and never sees a photo. Already behind a flag.",
         beta: "pair",
@@ -93,6 +109,7 @@ export const GROUPS: Group[] = [
         },
       },
       {
+        id: "trash",
         name: "Trash for share links",
         body: "Delete a share link and it goes to a Trash in Settings › Shared, where you can bring it back at the same address. Needs sign-in. Already behind a flag.",
         beta: "trash",
@@ -110,6 +127,7 @@ export const GROUPS: Group[] = [
         },
       },
       {
+        id: "mcp",
         name: "Connect an AI app to your account",
         body: "A Settings page that shows what an app like Claude would be able to reach in your account, and what it never could. Nothing connects yet; this is the preview. Already behind a flag.",
         beta: "mcp-connector",
@@ -127,10 +145,12 @@ export const GROUPS: Group[] = [
         },
       },
       {
+        id: "offline",
         name: "Offline",
         body: "Open the editor with no connection at all and keep working. The engine already runs on your machine; this is the last piece that doesn't.",
       },
       {
+        id: "smart-brush",
         name: "Smart Brush",
         body: "Strokes that stop at an edge. Already behind a flag.",
         beta: "smart-brush",
@@ -148,6 +168,7 @@ export const GROUPS: Group[] = [
         },
       },
       {
+        id: "gpu-blur",
         name: "Blur on the graphics card",
         body: "The same blur, on the GPU where there is one. Already behind a flag.",
         beta: "gpu-blur",
@@ -164,6 +185,7 @@ export const GROUPS: Group[] = [
         },
       },
       {
+        id: "exif",
         name: "Photo info, handled by the engine",
         body: "Camera info read, stripped and kept by the Rust engine, checked against the old way on every photo. Already behind a flag.",
         beta: "exif-rust",
@@ -181,6 +203,7 @@ export const GROUPS: Group[] = [
         },
       },
       {
+        id: "pagespeed",
         name: "PageSpeed budget",
         body: "Compress All aims for the size Google actually allows each photo, instead of a flat 200 KB. Resize & Compress already shows that limit to everyone, and its Compress Image button aims for it on one photo; this brings it to the gallery's Compress All. Already behind a flag.",
         beta: "pagespeed-budget",
@@ -198,6 +221,7 @@ export const GROUPS: Group[] = [
         },
       },
       {
+        id: "history-forks",
         name: "Keep the steps you undo",
         body: "Undo, make a different edit, and the steps you undid stay under History as a branch you can click back to. Already behind a flag.",
         beta: "history-forks",
@@ -215,6 +239,7 @@ export const GROUPS: Group[] = [
         },
       },
       {
+        id: "heic",
         name: "Open iPhone photos",
         body: "Open the .heic photos an iPhone takes. They open like any other photo, camera info and all. Already behind a flag.",
         beta: "heic-import",
@@ -241,19 +266,23 @@ export const GROUPS: Group[] = [
     blurb: "Chosen and written down. Not started.",
     items: [
       {
+        id: "typeface",
         name: "Bring your own typeface",
         body: "Upload a font and use it on your text. The editor already loads its fonts at runtime; this is the half that lets you choose one.",
       },
       {
+        id: "ai-rename",
         name: "Rename a batch with a look at each photo",
         body: "AI Rename names a photo from its colors, tone and a rough subject today. This is the version that can say what is actually in it.",
       },
-      { name: "Photoshop's blend modes", body: "Multiply, screen, overlay and the rest, on real layer stacks." },
+      { id: "blend-modes", name: "Photoshop's blend modes", body: "Multiply, screen, overlay and the rest, on real layer stacks." },
       {
+        id: "voice",
         name: "Talk to it, in your own words",
         body: "Voice commands are in the editor now, as a Beta: say “zoom in” or “brush size 40” and it runs that command. This is the next half: describe the change you want, in your own words, instead of naming the command.",
       },
       {
+        id: "tool-plugins",
         name: "Your own tools, plugged in",
         body: "The door is open for file formats: add a plugin in Settings and its format joins the Export dialog. A plugin that adds a tool to the toolbar is the half still to come.",
       },
@@ -267,18 +296,45 @@ export const GROUPS: Group[] = [
     blurb: "Ideas with reasons behind them and no timeline.",
     items: [
       {
+        id: "macros",
         name: "Record what you did, then do it to a hundred photos",
         body: "Macro recording, so an edit becomes something you can replay across a folder.",
       },
       {
+        id: "version-tree",
         name: "Every version of a photo, as a tree",
         body: "Not just undo — every branch you took, kept and walkable.",
       },
       {
+        id: "together",
         name: "Two people, one photo, at the same time",
         body: "The furthest thing on the list, and the one everything else is quietly building toward.",
       },
-      { name: "Color-blind-safe previews" },
+      { id: "color-blind", name: "Color-blind-safe previews" },
     ],
   },
 ];
+
+/** Text, and the `lang` for the element that shows it (i18n/words.ts). */
+type Line = ReturnType<typeof line>;
+
+export const nameOf = (e: Entry): Line => line("comingItems", `${e.id}.name`, e.name);
+
+/** The body. For a Beta it stops before "Already behind a flag.": the card's
+ *  tab says that, so the translations leave it out. */
+export const bodyOf = (e: Entry): Line | undefined =>
+  e.body === undefined ? undefined : line("comingItems", `${e.id}.body`, e.body.replace(/ Already behind a flag\.$/, ""));
+
+export const detailOf = (e: Entry, field: "where" | "needs" | "blurb" | "catch"): Line =>
+  line("comingItems", `${e.id}.${field}`, e.detail![field]);
+
+/** The boxes of a Beta's diagram, counted from 1 in the keys. */
+export const nodesOf = (e: Entry): { title: Line; text: Line; server?: boolean }[] =>
+  e.detail!.nodes.map((n, k) => ({
+    title: line("comingItems", `${e.id}.node${k + 1}.title`, n.title),
+    text: line("comingItems", `${e.id}.node${k + 1}.text`, n.text),
+    server: n.server,
+  }));
+
+export const groupLine = (g: Group, field: "short" | "name" | "blurb"): Line =>
+  line("comingItems", `group.${g.key}.${field}`, g[field]);

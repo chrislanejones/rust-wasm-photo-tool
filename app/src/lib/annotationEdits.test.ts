@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { commitAnnotationEdits, registerAnnotationCommit } from "./annotationEdits";
+import { commitAnnotationEdits, noteCommit, registerAnnotationCommit } from "./annotationEdits";
 
 describe("annotationEdits — commit open text/shape edits before Copy / Export", () => {
   it("runs every registered commit in order, awaiting each, and survives a failing one", async () => {
@@ -25,5 +25,18 @@ describe("annotationEdits — commit open text/shape edits before Copy / Export"
     await commitAnnotationEdits();
     expect(order).toEqual([]);
     warn.mockRestore();
+  });
+
+  it("waits for a commit already under way, and is not stopped by one that failed", async () => {
+    const order: string[] = [];
+    let finish = () => {};
+    noteCommit(new Promise<void>((resolve) => (finish = resolve)).then(() => void order.push("commit")));
+    noteCommit(Promise.reject(new Error("boom")));
+    const all = commitAnnotationEdits().then(() => order.push("switch"));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(order).toEqual([]);
+    finish();
+    await all;
+    expect(order).toEqual(["commit", "switch"]);
   });
 });

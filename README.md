@@ -133,16 +133,16 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.11 — 2026-12-23
+### v10.12 — 2026-12-24
 
-**Review opens with the sections you choose in Settings, History, Reselect and Layers to start, and they fill the panel.**
+**Pick the app's language in Settings, step through the gallery with Previous and Next, and a photo added during start-up no longer wipes the saved gallery.**
 
-Settings › General › Review holds the default: five badges on top and a field
-below. Drag up to three in, put them in order, and take one out with its ×.
-The arrow keys, Enter and Delete do the same. What you add or close in the
-panel still lasts for the session only. The open sections share the panel's
-height evenly, all of it, halves or thirds, so there is no empty band at the
-bottom.
+Settings › General has a Language setting: Match browser, English (US) or
+English (UK). It takes effect on Apply and follows you to your other devices
+when you're signed in. With two photos or more, the desktop Gallery always
+shows a Previous / Next pair, in a spot that doesn't move as you step, and the
+full-screen button sits at the far right. A photo imported before start-up had
+read the saved gallery used to replace it; now the earlier photos stay.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

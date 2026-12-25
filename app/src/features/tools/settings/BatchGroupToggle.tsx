@@ -5,6 +5,7 @@
 // says which beside its action (BatchParts › BatchActionRow).
 import { Images, SquareDashed } from "lucide-react";
 import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
+import { useT } from "@/lib/i18n";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import { useBatchGroups } from "./useBatchGroups";
 
@@ -15,12 +16,13 @@ export function BatchGroupToggle({
   photos: PhotoEntry[];
   activePhotoId: string | null;
 }) {
+  const t = useT();
   const { groups, hasExceptions, group, stored, setGroup } = useBatchGroups(photos, activePhotoId);
   return (
     <div className="space-y-2">
       <ToggleButtonGroup
         mode="select"
-        aria-label="Which photos"
+        aria-label={t("batch.groups")}
         // Label-only, the count in a badge, the two halves sharing the row.
         noIcons
         fill
@@ -28,7 +30,7 @@ export function BatchGroupToggle({
           {
             key: "main",
             icon: Images,
-            label: "Main",
+            label: t("batch.main"),
             count: groups.main.length,
             active: group === "main",
             onToggle: () => setGroup("main"),
@@ -36,7 +38,7 @@ export function BatchGroupToggle({
           {
             key: "exceptions",
             icon: SquareDashed,
-            label: "Exceptions",
+            label: t("batch.exceptions"),
             count: groups.exceptions.length,
             active: group === "exceptions",
             onToggle: () => setGroup("exceptions"),
@@ -45,7 +47,7 @@ export function BatchGroupToggle({
       />
       {!hasExceptions && stored === "exceptions" && (
         <p className="text-2xs text-theme-muted-foreground">
-          Tick photos in the gallery to make them exceptions.
+          {t("batch.groups.empty")}
         </p>
       )}
     </div>

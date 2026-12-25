@@ -16,6 +16,7 @@
 import * as React from "react";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export type MeterTone = "success" | "warning" | "destructive";
@@ -69,6 +70,7 @@ export function WeightMeter({
   className,
   ...rest
 }: WeightMeterProps) {
+  const t = useT();
   const ready = status === "ready";
   const width = ready ? Math.max(0, Math.min(1, Number.isFinite(fraction) ? fraction : 0)) * 100 : 0;
   return (
@@ -84,7 +86,7 @@ export function WeightMeter({
           {info && <InfoTooltip label={infoLabel ?? label} info={info} />}
         </span>
         {status === "loading" ? (
-          <Skeleton variant="line" className="w-24" aria-label={`Measuring ${label.toLowerCase()}`} />
+          <Skeleton variant="line" className="w-24" aria-label={t("commands.ui.meter.measuring", { label: label.toLowerCase() })} />
         ) : (
           <span
             data-slot="reading"
@@ -100,7 +102,7 @@ export function WeightMeter({
         data-tone={ready ? tone : "neutral"}
         className="h-1.5 w-full overflow-hidden rounded-full bg-theme-muted"
         role="img"
-        aria-label={ready ? meterLabel : `${label}: ${status === "loading" ? "measuring" : "not known yet"}`}
+        aria-label={ready ? meterLabel : t(status === "loading" ? "commands.ui.meter.loading" : "commands.ui.meter.unknown", { label })}
         title={title}
         {...trackProps}
       >

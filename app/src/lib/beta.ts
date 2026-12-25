@@ -60,7 +60,11 @@ export interface BetaFeature extends BetaListing {
  *  own module is read through. */
 export const BETA_FEATURES: readonly BetaFeature[] = FEATURE_FLAGS.filter(
   (f): f is FeatureFlag & { beta: BetaListing } => f.kind === "optin" && !!f.beta,
-).map((flag) => ({ ...flag.beta, flag }));
+).map((flag) =>
+  // Built on the listing, not a copy: `label` and `blurb` are getters, and a
+  // spread would keep them in the language the tab opened in.
+  Object.assign(Object.create(flag.beta) as BetaListing, { flag }),
+);
 
 export function betaFeature(id: string): BetaFeature | undefined {
   return BETA_FEATURES.find((f) => f.id === id);

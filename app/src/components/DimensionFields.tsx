@@ -3,6 +3,7 @@ import { SizeSlider } from "@/components/ui/size-slider";
 import type { ScrubNumberFieldProps } from "@/components/ui/scrub-number-field";
 import type { ControlRowProps } from "@/components/ui/control-row";
 import { NumberField } from "@/components/ui/number-field";
+import { useT } from "@/lib/i18n";
 
 /** The compact boxes' input: no native spinner (Chromium reserves ~15px for
  *  it, which clipped "2000" to "200" in the 218px dock column) and the 6px
@@ -67,6 +68,7 @@ export function DimensionFields({
   compact = false,
   scaleBaseline,
 }: Props) {
+  const t = useT();
 
   // Scale — proportional percent of the original dimensions.
   const scaleSlider = (
@@ -76,7 +78,7 @@ export function DimensionFields({
         // taller band, with its presets over the track only in a tall window
         // (the presets rule, usePresetsShown). From #603, 12-11-2026.
         layout={compact ? "inline" : undefined}
-        label="Scale"
+        label={t("tools.dimensions.scale")}
         value={widthPercent}
         onChange={onPercentChange}
         restoreBaseline={scaleBaseline}
@@ -108,8 +110,8 @@ export function DimensionFields({
           <label htmlFor> this component used to spell out itself. */}
       <div className={compact ? "flex items-center gap-2" : "flex items-end gap-2"}>
         <NumberField
-          label={compact ? "W" : "width"}
-          aria-label={compact ? "width" : undefined}
+          label={compact ? t("tools.dimensions.widthShort") : t("tools.dimensions.width")}
+          aria-label={compact ? t("tools.dimensions.width") : undefined}
           labelPlacement={compact ? "start" : "above"}
           inputClassName={compact ? COMPACT_INPUT : undefined}
           value={width}
@@ -118,8 +120,8 @@ export function DimensionFields({
           disabled={disabled}
         />
         <NumberField
-          label={compact ? "H" : "height"}
-          aria-label={compact ? "height" : undefined}
+          label={compact ? t("tools.dimensions.heightShort") : t("tools.dimensions.height")}
+          aria-label={compact ? t("tools.dimensions.height") : undefined}
           labelPlacement={compact ? "start" : "above"}
           inputClassName={compact ? COMPACT_INPUT : undefined}
           value={height}
@@ -133,8 +135,8 @@ export function DimensionFields({
           // rule). The only name used to be this flipping title, so a screen
           // reader heard "Unlock aspect ratio, pressed" — which contradicts
           // itself. The title still flips, for the hover hint.
-          aria-label="Lock aspect ratio"
-          title={lockAspect ? "Unlock aspect ratio" : "Lock aspect ratio"}
+          aria-label={t("tools.dimensions.lock")}
+          title={lockAspect ? t("tools.dimensions.unlock") : t("tools.dimensions.lock")}
           aria-pressed={lockAspect}
           disabled={disabled}
           className={`flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-lg border transition-colors ${

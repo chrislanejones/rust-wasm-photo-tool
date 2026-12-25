@@ -7,6 +7,7 @@ import { Fragment, useEffect, useState } from "react";
 import { ExternalLink, Hourglass } from "lucide-react";
 import type { CloneStampState } from "@/hooks/useCloneStamp";
 import { formatBytes } from "@/lib/format";
+import { t, useT } from "@/lib/i18n";
 import { shortcutLabel } from "@/lib/platform";
 import { describeUndoDepth, type UndoDepth } from "@/lib/undoDepth";
 import { useUploadDimensions } from "@/hooks/useUploadDimensions";
@@ -36,15 +37,15 @@ export interface ShortcutHint {
  *  through in the third slot (tool-specific shortcuts belong in
  *  `TOOL_SHORTCUT`/`TOOL_ACTION_SHORTCUT` in AppShell instead). */
 const BASE_HINTS: ShortcutHint[] = [
-  { keys: undoFeature.shortcut, label: "undo" },
-  { keys: redoFeature.shortcut, label: "redo" },
-  { keys: "H or Space", label: "pan" },
-  { keys: "PgUp/Dn", label: "photos" },
-  { keys: "Alt+Scroll", label: "zoom" },
+  { keys: undoFeature.shortcut, get label() { return t("files.status.hint.undo"); } },
+  { keys: redoFeature.shortcut, get label() { return t("files.status.hint.redo"); } },
+  { get keys() { return t("files.status.hint.pan.keys"); }, get label() { return t("files.status.hint.pan"); } },
+  { keys: "PgUp/Dn", get label() { return t("files.status.hint.photos"); } },
+  { keys: "Alt+Scroll", get label() { return t("files.status.hint.zoom"); } },
   // Routing (v7.24) — the palette can copy a link straight to the view you're
   // in. Nothing else advertises that, and a URL you never see is a URL you
   // never use.
-  { keys: "Alt+, → copy link", label: "share this view" },
+  { get keys() { return t("files.status.hint.share.keys"); }, get label() { return t("files.status.hint.share"); } },
 ];
 
 /** The tail of the bar, pinned so the last slots are always in the same place.
@@ -53,8 +54,8 @@ const BASE_HINTS: ShortcutHint[] = [
  *
  *  ⚠️ Both are deliberately ABSENT from `BASE_HINTS`. A hint that is pinned and
  *  also in the rotation pool renders twice. */
-const PINNED_SHORTCUTS: ShortcutHint = { keys: "Alt+/", label: "shortcuts" };
-const PINNED_COMMANDS: ShortcutHint = { keys: "Alt+,", label: "commands" };
+const PINNED_SHORTCUTS: ShortcutHint = { keys: "Alt+/", get label() { return t("files.status.hint.shortcuts"); } };
+const PINNED_COMMANDS: ShortcutHint = { keys: "Alt+,", get label() { return t("files.status.hint.commands"); } };
 
 /** Loads shorter than this never show the indicator, so a quick request
  *  doesn't blink the bar. */
@@ -136,6 +137,7 @@ export function StatusBar({
   activeToolHint2,
   undoDepth,
 }: Props) {
+  const t = useT();
   // While Resize & Compress is open this is the panel's own Image weight, so
   // the two always agree; otherwise the stored file's size.
   const activePhotoId = useGalleryStore((s) => s.activePhotoId);
@@ -234,8 +236,8 @@ export function StatusBar({
           rel="noopener noreferrer"
           className="status-brand-link whitespace-nowrap"
           data-collapsed={brandCollapsed || undefined}
-          title="Visit imagehorse.app"
-          aria-label="Image Horse — visit imagehorse.app (opens in a new tab)"
+          title={t("files.status.site")}
+          aria-label={t("files.status.site.aria")}
         >
           <span aria-hidden="true">🐴</span>
           <span className="status-brand-name" aria-hidden="true">
@@ -285,7 +287,7 @@ export function StatusBar({
           <>
             <span className="status-zoom inline-flex items-center gap-1" data-testid="status-save-failed" role="status">
               <StatusMark kind="failed" />
-              Couldn&rsquo;t save changes
+              {t("files.status.saveFailed")}
             </span>
             <span className="status-divider" />
           </>
@@ -298,10 +300,10 @@ export function StatusBar({
               className="status-zoom inline-flex items-center gap-1"
               data-testid="status-backup-failed"
               role="status"
-              title="Your edits are saved on this device. The cloud copy didn't upload; the next save tries again."
+              title={t("files.status.backupFailed.title")}
             >
               <StatusMark kind="attention" />
-              Not backed up — saved on this device
+              {t("files.status.backupFailed")}
             </span>
             <span className="status-divider" />
           </>
@@ -313,7 +315,7 @@ export function StatusBar({
                 a toast is gone in five seconds while the failure is not. */}
             <span className="status-zoom inline-flex items-center gap-1" data-testid="status-sync-failed" role="status">
               <StatusMark kind="attention" />
-              Sync failed. Your changes are still saved on this device.
+              {t("files.status.syncFailed")}
               {/* Only when a retry can succeed. A change the server REFUSED is
                   not retried on a timer and would be refused again, so a
                   Retry there would be a button that does nothing. */}
@@ -324,7 +326,7 @@ export function StatusBar({
                   onClick={() => retrySync()}
                   className="ml-1 rounded-sm px-1 text-2xs font-semibold hover:text-theme-foreground"
                 >
-                  Retry
+                  {t("files.status.syncRetry")}
                 </Button>
               )}
             </span>
@@ -334,7 +336,7 @@ export function StatusBar({
         {doc && maskEditing && (
           <>
             <span className="status-zoom" data-testid="status-mask-editing">
-              Editing mask &middot; black hides, white reveals
+              {t("files.status.maskEditing")}
             </span>
             <span className="status-divider" />
           </>
@@ -355,8 +357,8 @@ export function StatusBar({
               className="status-loading"
               data-testid="status-loading"
               role="status"
-              aria-label="Loading"
-              title="Loading…"
+              aria-label={t("files.status.loading")}
+              title={t("files.status.loading.title")}
             >
               <Hourglass size={12} className="status-loading-hourglass" aria-hidden="true" />
               <span className="status-loading-bar" aria-hidden="true" />
@@ -367,7 +369,7 @@ export function StatusBar({
         {doc && undoDepth && (
           <>
             <span className="status-zoom" title={describeUndoDepth(undoDepth)}>
-              Undo {undoDepth.percent}%
+              {t("files.status.undo", { percent: undoDepth.percent })}
             </span>
             <span className="status-divider" />
           </>
@@ -379,10 +381,10 @@ export function StatusBar({
               data-testid="status-file-size"
               title={
                 previewed
-                  ? "Size at the Resize & Compress settings, the same as its Image weight"
+                  ? t("files.status.size.previewed")
                   : fileSize === null
-                    ? "The saved file is from before this edit. Resize & Compress and Export show this picture's size"
-                    : "Size of the saved file"
+                    ? t("files.status.size.stale")
+                    : t("files.status.size")
               }
             >
               {sizeLabel}
@@ -392,8 +394,8 @@ export function StatusBar({
         )}
         {doc && uploadDims && (
           <>
-            <span className="status-zoom" title="Dimensions of the photo as uploaded">
-              Original: {uploadDims.width}×{uploadDims.height}
+            <span className="status-zoom" title={t("files.status.original.title")}>
+              {t("files.status.original", { width: uploadDims.width, height: uploadDims.height })}
             </span>
             <span className="status-divider" />
           </>
@@ -409,8 +411,8 @@ export function StatusBar({
 
             Falls back to the document until the engine has answered, which is
             what this showed before #81, so nothing flickers on load. */}
-        <span className="status-zoom" title="Size of the photo itself, not the canvas it sits on">
-          Photo: {photoW && photoH ? `${photoW}×${photoH}` : "—"}
+        <span className="status-zoom" title={t("files.status.photo.title")}>
+          {t("files.status.photo", { size: photoW && photoH ? `${photoW}×${photoH}` : "—" })}
         </span>
       </div>
     </footer>

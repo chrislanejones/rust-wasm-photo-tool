@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import {
   download,
-  kb,
   makeLayersZip,
   makeOra,
   makePng,
@@ -13,9 +12,12 @@ import {
   type OraDoc,
   type OraLayer,
 } from "../lib/ora";
+import { LayeredError, say, type Said } from "../lib/layered";
 import { parsePsd } from "../lib/psd";
 import { afterPageLoad } from "../lib/afterLoad";
 import { useSampleIntro } from "../lib/useSampleIntro";
+import { formats } from "../i18n/en-US/formats";
+import { formatNumber, words } from "../i18n/words";
 import ViewerLoading from "./ViewerLoading";
 
 /* The layered-file viewer on /openraster, /what-is-ora, /ora-to-png,
@@ -51,16 +53,13 @@ const SAMPLES: Record<Kind, { url: string; name: string }> = {
   ora: { url: "/samples/gifts-at-the-manger.ora", name: "Gifts-at-the-Manger.ora" },
   psd: { url: "/samples/gifts-at-the-manger.psd", name: "Gifts-at-the-Manger.psd" },
 };
-const VIEWS: { id: View; label: string }[] = [
-  { id: "layers", label: "Layers" },
-  { id: "apart", label: "Pulled apart" },
-  { id: "saved", label: "As saved" },
-];
-const TARGETS: { id: SaveTarget; label: string }[] = [
+const VIEWS: View[] = ["layers", "apart", "saved"];
+/** What each target is called; the zip's name is `viewer.target.zip`. */
+const TARGETS: { id: SaveTarget; label?: string }[] = [
   { id: "ora", label: ".ora" },
   { id: "psd", label: ".psd" },
   { id: "png", label: "PNG" },
-  { id: "zip", label: "Layers (.zip)" },
+  { id: "zip" },
 ];
 
 /** OpenRaster op → CSS mix-blend-mode, for the stage only. */
@@ -85,7 +84,30 @@ const BLEND: Record<string, CSSProperties["mixBlendMode"]> = {
 
 const seg = (on: boolean) => (on ? "lf-seg lf-on" : "lf-seg");
 const pct = (a: number, b: number) => `${(a / b) * 100}%`;
-const opName = (op: string) => op.replace(/^svg:/, "").replace("src-over", "normal");
+const percent = (l: OraLayer) =>
+  words(formats)("viewer.percent", { value: formatNumber(Math.round(l.opacity * l.group * 100)) });
+
+/** A blend mode by name. One the page has no word for keeps the file's own. */
+function opName(op: string) {
+  const name = op.replace(/^svg:/, "");
+  const key = `blend.${name}` as "blend.multiply";
+  return key in formats.messages ? words(formats)(key) : name;
+}
+
+/** A saved file's size in decimal units, as lib/ora.ts `kb` counts them. */
+function fileSize(n: number) {
+  const t = words(formats);
+  if (n < 1_000) return t("viewer.size.b", { size: n });
+  if (n < 999_500) return t("viewer.size.kb", { size: Math.round(n / 1_000) });
+  return t("viewer.size.mb", {
+    size: formatNumber(n / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }),
+  });
+}
+
+const sayIt = (s: Said) => say(words(formats) as Parameters<typeof say>[0], s);
+/** What went wrong, for a person: the readers' own reason, or `other`. */
+const problem = (e: unknown, other: "viewer.error.open" | "viewer.error.save") =>
+  e instanceof LayeredError ? sayIt(e.said) : words(formats)(other);
 
 /** What the bytes are, by their first four: a PSD says 8BPS, a ZIP says PK. */
 function sniff(buf: ArrayBuffer): Kind {
@@ -93,14 +115,15 @@ function sniff(buf: ArrayBuffer): Kind {
   const head = String.fromCharCode(...b);
   if (head === "8BPS") return "psd";
   if (head.startsWith("PK")) return "ora";
-  throw new Error("That isn't a .ora or a .psd file.");
+  throw new LayeredError("said.notLayered");
 }
 
 function layerMeta(l: OraLayer, kind: Kind) {
-  if (!l.bmp) return kind === "psd" ? "empty" : "missing";
+  const t = words(formats);
+  if (!l.bmp) return t(kind === "psd" ? "viewer.layer.empty" : "viewer.layer.missing");
   return [
     `${l.bmp.width} × ${l.bmp.height}`,
-    l.opacity * l.group < 1 ? `${Math.round(l.opacity * l.group * 100)}%` : null,
+    l.opacity * l.group < 1 ? percent(l) : null,
     l.op !== "svg:src-over" ? opName(l.op) : null,
   ]
     .filter(Boolean)
@@ -108,39 +131,44 @@ function layerMeta(l: OraLayer, kind: Kind) {
 }
 
 function layerNote(d: OraDoc, l: OraLayer) {
-  const where = d.kind === "ora" ? `${l.src} in the ZIP` : `${l.src} in the PSD`;
-  if (!l.bmp) {
-    return d.kind === "ora"
-      ? `stack.xml names ${l.src || "this layer"}, but the PNG isn't in the archive.`
-      : `${where}: an empty layer, or one this viewer couldn't read.`;
+  const t = words(formats);
+  if (!l.bmp && d.kind === "ora") {
+    return l.src ? t("viewer.layer.notInZip", { file: l.src }) : t("viewer.layer.noFile");
   }
-  const extra = [
-    l.opacity * l.group < 1 ? `opacity ${Math.round(l.opacity * l.group * 100)}%` : null,
-    l.op !== "svg:src-over" ? `blend mode ${opName(l.op)}` : null,
-  ].filter(Boolean);
-  return (
-    `${where}: ${l.bmp.width} × ${l.bmp.height} pixels, placed ${l.x} across and ${l.y} down.` +
-    (extra.length ? ` ${extra.join(", ").replace(/^./, (c) => c.toUpperCase())}.` : "")
-  );
+  const where =
+    d.kind === "ora"
+      ? t("viewer.layer.inZip", { file: l.src })
+      : l.record
+        ? t("viewer.layer.inPsd", { number: l.record })
+        : t("viewer.layer.flat");
+  if (!l.bmp) return t("viewer.layer.unread", { where });
+  const placed = t("viewer.layer.placed", { where, width: l.bmp.width, height: l.bmp.height, x: l.x, y: l.y });
+  const faint = l.opacity * l.group < 1;
+  const blend = l.op !== "svg:src-over";
+  if (faint && blend) return `${placed} ${t("viewer.layer.opacityBlend", { percent: percent(l), mode: opName(l.op) })}`;
+  if (faint) return `${placed} ${t("viewer.layer.opacity", { percent: percent(l) })}`;
+  if (blend) return `${placed} ${t("viewer.layer.blend", { mode: opName(l.op) })}`;
+  return placed;
 }
 
-function saveNote(d: OraDoc | null, t: SaveTarget) {
-  const n = d ? d.layers.filter((l) => l.bmp).length : 0;
-  const all = d ? `All ${n} ${n === 1 ? "layer" : "layers"}` : "Every layer";
-  const fresh = d?.kind === t ? "A fresh copy. " : "";
-  switch (t) {
+function saveNote(d: OraDoc | null, target: SaveTarget) {
+  const t = words(formats);
+  const count = d ? d.layers.filter((l) => l.bmp).length : 0;
+  const fresh = (note: string) => (d?.kind === target ? `${t("viewer.save.fresh")} ${note}` : note);
+  switch (target) {
     case "ora":
-      return `${fresh}${all} kept: one PNG each, with the names, order, opacity and positions listed in stack.xml.`;
+      return fresh(d ? t("viewer.save.ora", { count }) : t("viewer.save.ora.empty"));
     case "psd":
-      return `${fresh}${d ? `${n} PSD ${n === 1 ? "layer" : "layers"}` : "PSD layers"} with their names, order, opacity, hidden state and positions.`;
+      return fresh(d ? t("viewer.save.psd", { count }) : t("viewer.save.psd.empty"));
     case "png":
-      return `One flat picture${d ? `, ${d.w} × ${d.h}` : ""}. Layers you have hidden are left out.`;
+      return d ? t("viewer.save.png", { width: d.w, height: d.h }) : t("viewer.save.png.empty");
     case "zip":
-      return `${d ? `${n} PNGs` : "One PNG per layer"}, numbered top to bottom, hidden layers included.`;
+      return d ? t("viewer.save.zipNote", { count }) : t("viewer.save.zipNote.empty");
   }
 }
 
 export default function OraViewer({ sampleAs = "ora", target: initialTarget = "psd" }: { sampleAs?: Kind; target?: SaveTarget }) {
+  const t = words(formats);
   const [doc, setDoc] = useState<OraDoc | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** What the panel is doing right now, as the bar says it. */
@@ -169,7 +197,7 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
 
   const load = useCallback(async (blob: Blob, name: string, after?: string) => {
     const id = ++loadId.current;
-    setBusy("Reading…");
+    setBusy(words(formats)("viewer.reading"));
     setOpening(true);
     setError(null);
     setDrag(false);
@@ -181,6 +209,7 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
         return;
       }
       releaseOra(docRef.current);
+      for (const l of next.layers) if (l.unnamed) l.name = words(formats)(`viewer.unnamed.${l.unnamed}`);
       docRef.current = next;
       setDoc(next);
       setSel(Math.max(0, next.layers.find((l) => l.selected)?.id ?? 0));
@@ -189,7 +218,7 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
       setNotice(after ?? null);
     } catch (e) {
       if (id !== loadId.current) return;
-      setError(e instanceof Error && e.message ? e.message : "Couldn't open that file.");
+      setError(problem(e, "viewer.error.open"));
     } finally {
       if (id === loadId.current) {
         setBusy(null);
@@ -202,7 +231,7 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
     // A file opened while the sample downloads wins; so does unmounting.
     const id = loadId.current;
     const sample = SAMPLES[sampleAs];
-    setBusy("Fetching the sample…");
+    setBusy(words(formats)("viewer.fetching"));
     setOpening(true);
     try {
       const res = await fetch(sample.url);
@@ -213,7 +242,7 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
       if (id === loadId.current) {
         setBusy(null);
         setOpening(false);
-        setError("Couldn't load the sample. Check your connection, or drop a .ora or .psd here.");
+        setError(words(formats)("viewer.error.sample"));
       }
     }
   }, [load, sampleAs]);
@@ -245,7 +274,7 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
       await tick();
       await fn(d);
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : "That didn't work.");
+      setError(problem(e, "viewer.error.save"));
     } finally {
       busyRef.current = false;
       setBusy((b) => (b === label ? null : b));
@@ -253,14 +282,14 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
   };
 
   const reopenAs = (k: Kind) =>
-    run(`Writing .${k}…`, async (d) => {
+    run(t("viewer.writingAs", { kind: k }), async (d) => {
       const blob = k === "psd" ? await makePsd(d) : await makeOra(d);
       const name = `${base()}.${k}`;
-      await load(blob, name, `Reopened as ${name}: written from the .${d.kind} you had open and read back, all in this tab.`);
+      await load(blob, name, t("viewer.reopened", { file: name, kind: d.kind }));
     });
 
   const save = () =>
-    run("Writing…", async (d) => {
+    run(t("viewer.writing"), async (d) => {
       const [blob, name] =
         target === "png"
           ? [await makePng(d), `${base()}.png`]
@@ -270,7 +299,7 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
               ? [await makePsd(d), `${base()}.psd`]
               : [await makeOra(d), `${base()}.ora`];
       download(blob, name);
-      setNotice(`Wrote ${name} (${kb(blob.size)}) in this tab. Nothing was uploaded.`);
+      setNotice(t("viewer.wrote", { file: name, size: fileSize(blob.size) }));
     });
 
   /** Change the layer list. Bitmaps and URLs are shared with the old document,
@@ -318,13 +347,13 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
   const curIndex = doc ? Math.max(0, doc.layers.findIndex((l) => l.id === sel)) : 0;
   const cur = doc?.layers[curIndex];
   const step = n > 1 ? Math.min(24, 480 / (n - 1)) : 0;
-  const what = doc?.kind === "psd" ? "the flattened picture the PSD carries" : "mergedimage.png, the flattened picture the file carries";
   const viewNote = saved
-    ? `As saved: ${what}.`
+    ? t(doc.kind === "psd" ? "viewer.note.savedPsd" : "viewer.note.savedOra")
     : apart
-      ? `The same ${n} ${n === 1 ? "layer" : "layers"}, lifted apart. Hidden ones are faint.`
-      : "Composited from the layers as you have them now.";
-  const saveLabel = target === "png" ? "Save as PNG" : target === "zip" ? "Save the layers" : `Save as .${target}`;
+      ? t("viewer.note.apart", { count: n })
+      : t("viewer.note.layers");
+  const saveLabel =
+    target === "zip" ? t("viewer.save.zip") : t("viewer.save.as", { format: target === "png" ? "PNG" : `.${target}` });
 
   return (
     <div
@@ -338,18 +367,18 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
       }}
       onDrop={onDrop}
     >
-      <p className="ih-tab">{doc ? `${doc.fileName} · not uploaded` : `${SAMPLES[sampleAs].name} · not loaded yet`}</p>
+      <p className="ih-tab">{doc ? t("viewer.tab", { file: doc.fileName }) : t("viewer.tab.empty", { file: SAMPLES[sampleAs].name })}</p>
 
       <div className="lf-bar">
-        <span className="lf-label">Opened as</span>
-        <div role="group" aria-label="File type" className="lf-segs">
+        <span className="lf-label">{t("viewer.openedAs")}</span>
+        <div role="group" aria-label={t("viewer.fileType")} className="lf-segs">
           {KINDS.map((k) => (
             <button
               key={k}
               type="button"
               className={seg(doc?.kind === k)}
               aria-pressed={doc?.kind === k}
-              title={doc && doc.kind !== k ? `Write this file as .${k} and open that` : undefined}
+              title={doc && doc.kind !== k ? t("viewer.reopenAs", { kind: k }) : undefined}
               disabled={!doc || !!busy}
               onClick={() => doc && doc.kind !== k && void reopenAs(k)}
             >
@@ -358,10 +387,10 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
           ))}
         </div>
         <span className="lf-hint" aria-live="polite">
-          {busy ?? (drag ? "Let go to open it." : "Drop a .ora or .psd anywhere on this panel. It isn’t uploaded.")}
+          {busy ?? (t(drag ? "viewer.hint.drag" : "viewer.hint"))}
         </span>
         <button type="button" className="lf-seg" onClick={() => inputRef.current?.click()}>
-          Choose a file
+          {t("viewer.choose")}
         </button>
         <input
           ref={inputRef}
@@ -378,18 +407,18 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
             e.target.value = "";
           }}
         />
-        <span className="lf-label">View</span>
-        <div role="group" aria-label="View" className="lf-segs">
+        <span className="lf-label">{t("viewer.view")}</span>
+        <div role="group" aria-label={t("viewer.view")} className="lf-segs">
           {VIEWS.map((v) => (
             <button
-              key={v.id}
+              key={v}
               type="button"
-              className={seg(view === v.id)}
-              aria-pressed={view === v.id}
-              disabled={!doc || (v.id === "saved" && !doc.merged)}
-              onClick={() => setView(v.id)}
+              className={seg(view === v)}
+              aria-pressed={view === v}
+              disabled={!doc || (v === "saved" && !doc.merged)}
+              onClick={() => setView(v)}
             >
-              {v.label}
+              {t(`viewer.view.${v}`)}
             </button>
           ))}
         </div>
@@ -404,17 +433,22 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
       <div className="lf-body">
         <div className="lf-stagewrap" ref={stageRef}>
           {(opening || intro.playing) && (
-            <ViewerLoading key={intro.seenAt === null ? "unseen" : "seen"} detail={busy} fillFrom={intro.playing ? intro.seenAt : null} />
+            <ViewerLoading
+              key={intro.seenAt === null ? "unseen" : "seen"}
+              word={t("viewer.loading")}
+              detail={busy}
+              fillFrom={intro.playing ? intro.seenAt : null}
+            />
           )}
           <div
             className={`lf-stage${apart ? " lf-apart" : ""}`}
             role="img"
             aria-label={
               !doc
-                ? "The sample, not loaded yet"
+                ? t("viewer.stage.empty")
                 : saved
-                  ? `The flattened picture saved inside ${doc.fileName}`
-                  : `${doc.fileName}: ${shown} of ${n} layers showing`
+                  ? t("viewer.stage.saved", { file: doc.fileName })
+                  : t("viewer.stage.layers", { file: doc.fileName, shown, total: n })
             }
             style={{ aspectRatio: doc ? `${doc.w} / ${doc.h}` : "16 / 10" }}
           >
@@ -457,11 +491,11 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
           ) : (
             <div className="lf-load">
               <p>
-                <strong>The sample</strong>
-                <span>A nativity in 15 layers · opened in this tab · stays on your computer</span>
+                <strong>{t("viewer.sample.title")}</strong>
+                <span>{t("viewer.sample.text")}</span>
               </p>
               <button type="button" className="lf-loadbtn" disabled={!!busy} onClick={() => void openSample()}>
-                Load the layers
+                {t("viewer.sample.load")}
               </button>
             </div>
           )}
@@ -469,10 +503,10 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
 
         <div className="lf-side">
           <p className="lf-sidehead">
-            <span>Layers · top first</span>
-            <span>{doc ? `${shown} of ${n} showing` : ""}</span>
+            <span>{t("viewer.list")}</span>
+            <span>{doc ? t("viewer.list.showing", { shown, total: n }) : ""}</span>
           </p>
-          <div className="lf-list" tabIndex={0} role="group" aria-label="Layers, top first">
+          <div className="lf-list" tabIndex={0} role="group" aria-label={t("viewer.list.label")}>
             {doc?.layers.map((l) => (
               <div
                 key={l.id}
@@ -483,10 +517,10 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
                   type="button"
                   className="lf-eye"
                   aria-pressed={l.visible}
-                  aria-label={`${l.visible ? "Hide" : "Show"} ${l.name}`}
+                  aria-label={t(l.visible ? "viewer.hide" : "viewer.show", { layer: l.name })}
                   onClick={() => toggle(l.id)}
                 >
-                  {l.visible ? "ON" : "OFF"}
+                  {t(l.visible ? "viewer.on" : "viewer.off")}
                 </button>
                 <button
                   type="button"
@@ -512,7 +546,7 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
                   <input
                     className="lf-rename"
                     value={draft}
-                    aria-label="Layer name"
+                    aria-label={t("viewer.layer.name")}
                     autoFocus
                     onChange={(e) => setDraft(e.target.value)}
                     onBlur={commitRename}
@@ -523,25 +557,25 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
                   />
                 )}
                 <p className="lf-seltext">{layerNote(doc, cur)}</p>
-                <div className="lf-tools" role="group" aria-label={`Layer: ${cur.name}`}>
+                <div className="lf-tools" role="group" aria-label={t("viewer.layer.tools", { layer: cur.name })}>
                   <button type="button" className="lf-tool" disabled={curIndex === 0} onClick={() => move(-1)}>
-                    Move up
+                    {t("viewer.layer.up")}
                   </button>
                   <button type="button" className="lf-tool" disabled={curIndex === n - 1} onClick={() => move(1)}>
-                    Move down
+                    {t("viewer.layer.down")}
                   </button>
                   <button type="button" className="lf-tool" onClick={() => setDraft(cur.name)}>
-                    Rename
+                    {t("viewer.layer.rename")}
                   </button>
                   {cur.url && (
                     <a className="lf-tool" href={cur.url} download={`${safeName(cur.name)}.png`}>
-                      Save this layer
+                      {t("viewer.layer.save")}
                     </a>
                   )}
                 </div>
               </>
             ) : (
-              <p className="lf-seltext">Pick a layer to see where it sits in the file.</p>
+              <p className="lf-seltext">{t("viewer.layer.pick")}</p>
             )}
           </div>
         </div>
@@ -549,30 +583,30 @@ export default function OraViewer({ sampleAs = "ora", target: initialTarget = "p
 
       {doc && doc.warnings.length > 0 && (
         <div className="lf-notes">
-          <p className="lf-label">About this file</p>
+          <p className="lf-label">{t("viewer.about")}</p>
           <ul>
             {doc.warnings.map((w) => (
-              <li key={w}>{w}</li>
+              <li key={w.id + JSON.stringify(w.vars)}>{sayIt(w)}</li>
             ))}
           </ul>
         </div>
       )}
 
       <div className="lf-save">
-        <span className="lf-label">Convert to</span>
-        <div role="group" aria-label="Convert to" className="lf-segs lf-segs--wrap">
-          {TARGETS.map((t) => (
+        <span className="lf-label">{t("viewer.convert")}</span>
+        <div role="group" aria-label={t("viewer.convert")} className="lf-segs lf-segs--wrap">
+          {TARGETS.map(({ id, label }) => (
             <button
-              key={t.id}
+              key={id}
               type="button"
-              className={seg(target === t.id)}
-              aria-pressed={target === t.id}
+              className={seg(target === id)}
+              aria-pressed={target === id}
               onClick={() => {
-                setTarget(t.id);
+                setTarget(id);
                 setNotice(null);
               }}
             >
-              {t.label}
+              {label ?? t("viewer.target.zip")}
             </button>
           ))}
         </div>

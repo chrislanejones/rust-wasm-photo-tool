@@ -1,7 +1,7 @@
 import { Fragment, type ReactElement, type ReactNode } from "react";
-import { Link } from "react-router";
-import { EDITOR_URL, external } from "../config";
+import { external } from "../config";
 import type { Faq } from "../data/openraster";
+import { Link, editorUrl } from "../i18n/Link";
 
 /* The question cards on the layered-file pages (and /ihorse). The answers are
  * plain text (seo.ts puts the same strings in the JSON-LD); `links` marks the
@@ -9,13 +9,13 @@ import type { Faq } from "../data/openraster";
 
 function answer(f: Faq): ReactNode {
   let parts: (string | ReactElement)[] = [f.a];
-  for (const { text, to } of f.links ?? []) {
+  for (const { text, to } of f.links) {
     parts = parts.flatMap((p): (string | ReactElement)[] => {
       if (typeof p !== "string" || !p.includes(text)) return [p];
       const [before, ...rest] = p.split(text);
       const link =
         to === "editor" ? (
-          <a href={EDITOR_URL} {...external}>
+          <a href={editorUrl()} {...external}>
             {text}
           </a>
         ) : (

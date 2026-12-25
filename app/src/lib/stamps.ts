@@ -12,11 +12,13 @@ import type { ImageHorseTool } from "stamp_tool";
 import { joinedSetters } from "@/lib/commitSteps";
 import { measureTextAwaited } from "@/lib/engine/textMetricsCache";
 import { PALETTE } from "@/lib/colors";
+import { t } from "@/lib/i18n";
 import { textColorAlphaEngineArg } from "@/lib/textOverlaySettings";
 
 export interface StampPreset {
   id: string;
-  /** The word as stamped. */
+  /** The word as stamped. Data, so English: it is saved in the settings and
+   *  compared to say which preset is picked. */
   label: string;
   /** Its name on the panel's tile, in the toolbar's title case. */
   name: string;
@@ -27,11 +29,11 @@ export interface StampPreset {
  *  swatches show which one a preset picked. Any other word or color is a
  *  custom stamp. */
 export const STAMP_PRESETS: readonly StampPreset[] = [
-  { id: "approved", label: "APPROVED", name: "Approved", color: PALETTE.green },
-  { id: "rejected", label: "REJECTED", name: "Rejected", color: PALETTE.red },
-  { id: "draft", label: "DRAFT", name: "Draft", color: PALETTE.orange },
-  { id: "confidential", label: "CONFIDENTIAL", name: "Confidential", color: PALETTE.red },
-  { id: "review", label: "UNDER REVIEW", name: "Under Review", color: PALETTE.blue },
+  { id: "approved", label: "APPROVED", get name() { return t("tools.stamps.approved"); }, color: PALETTE.green },
+  { id: "rejected", label: "REJECTED", get name() { return t("tools.stamps.rejected"); }, color: PALETTE.red },
+  { id: "draft", label: "DRAFT", get name() { return t("tools.stamps.draft"); }, color: PALETTE.orange },
+  { id: "confidential", label: "CONFIDENTIAL", get name() { return t("tools.stamps.confidential"); }, color: PALETTE.red },
+  { id: "review", label: "UNDER REVIEW", get name() { return t("tools.stamps.review"); }, color: PALETTE.blue },
 ];
 
 /** A rubber stamp's tilt, degrees; negative is counter-clockwise. The old

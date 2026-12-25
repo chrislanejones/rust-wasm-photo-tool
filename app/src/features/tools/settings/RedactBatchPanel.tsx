@@ -12,8 +12,8 @@ import { useCallback, useRef, useState } from "react";
 import { PanelAction } from "@/components/ui/panel-action-bar";
 import { ControlCluster } from "@/components/ui/tool-panel";
 import { BatchActionRow, BatchResultList, BatchWarning } from "./BatchParts";
+import { rowCounts } from "@/lib/batchScope";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
-import { summarizeRows } from "@/lib/batchScope";
 import { ToolButtonGroup } from "@/components/ui/tool-button-group";
 import { SectionHeader } from "@/components/ui/section-header";
 import { ControlRow } from "@/components/ui/control-row";
@@ -21,8 +21,9 @@ import { SizeSlider } from "@/components/ui/size-slider";
 import { Button } from "@/components/ui/button";
 import { ErrorNote } from "@/components/ui/status-note";
 import { toast } from "@/components/ui/sonner";
+import { useT, type MessageKey } from "@/lib/i18n";
 import { ColorSwatchGrid } from "@/components/ColorSwatchGrid";
-import { PlacementGrid } from "@/components/PlacementGrid";
+import { PlacementGrid, type PlacementCell } from "@/components/PlacementGrid";
 import { TEXT_COLORS } from "@/lib/colors";
 import { batchFailed, batchOutcome } from "@/lib/batchOutcome";
 import {
@@ -31,7 +32,6 @@ import {
   BLUR_MAX,
   BLUR_MIN,
   MAX_BOXES,
-  lookLabel,
   type RedactPlacement,
   type RedactStyle,
 } from "@/lib/batchRedact";
@@ -41,30 +41,57 @@ import { groupOf } from "@/stores/useBatchGroupStore";
 import { useBatchGroups } from "./useBatchGroups";
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import type { ImageHorseTool } from "stamp_tool";
+import { errorText } from "@/lib/fileText";
 
-const STYLE_OPTIONS: readonly { id: RedactStyle; label: string }[] = [
-  { id: "pixelate", label: "Pixelate" },
-  { id: "blur", label: "Blur" },
-  { id: "solid", label: "Solid" },
-];
+// Every `label`, `title` and word in the tables below is a dictionary key.
+
+const STYLE_OPTIONS = [
+  { id: "pixelate", label: "batch.redact.style.pixelate" },
+  { id: "blur", label: "batch.redact.style.blur" },
+  { id: "solid", label: "batch.redact.style.solid" },
+] as const satisfies readonly { id: RedactStyle; label: MessageKey }[];
 
 /** The Position summary's words for a pinned corner. */
-const ANCHOR_WORDS: Record<string, string> = {
-  "top-left": "Top left",
-  "top-center": "Top",
-  "top-right": "Top right",
-  "middle-left": "Left",
-  center: "Center",
-  "middle-right": "Right",
-  "bottom-left": "Bottom left",
-  "bottom-center": "Bottom",
-  "bottom-right": "Bottom right",
-};
+const ANCHOR_WORDS = {
+  "top-left": "batch.redact.corner.topLeft",
+  "top-center": "batch.redact.corner.top",
+  "top-right": "batch.redact.corner.topRight",
+  "middle-left": "batch.redact.corner.left",
+  center: "batch.redact.corner.center",
+  "middle-right": "batch.redact.corner.right",
+  "bottom-left": "batch.redact.corner.bottomLeft",
+  "bottom-center": "batch.redact.corner.bottom",
+  "bottom-right": "batch.redact.corner.bottomRight",
+} as const satisfies Record<PlacementCell, MessageKey>;
 
-const PLACEMENT_OPTIONS: readonly { id: RedactPlacement; label: string; title: string }[] = [
-  { id: "relative", label: "Same spot", title: "The same part of every photo, scaled with it (a 2x screenshot gets a 2x box)" },
-  { id: "anchored", label: "Pinned to a corner", title: "The same size in pixels and the same distance from the corner you pick" },
-];
+const PLACEMENT_OPTIONS = [
+  { id: "relative", label: "batch.redact.where.relative", title: "batch.redact.where.relative.title" },
+  { id: "anchored", label: "batch.redact.where.anchored", title: "batch.redact.where.anchored.title" },
+] as const satisfies readonly { id: RedactPlacement; label: MessageKey; title: MessageKey }[];
+
+/** The run's button: the whole gallery, or one group's part of it. */
+const APPLY_ALL = {
+  pixelate: "batch.redact.applyAll.pixelate",
+  blur: "batch.redact.applyAll.blur",
+  solid: "batch.redact.applyAll.solid",
+} as const;
+const APPLY_GROUP = {
+  pixelate: "batch.redact.apply.pixelate",
+  blur: "batch.redact.apply.blur",
+  solid: "batch.redact.apply.solid",
+} as const;
+
+/** The summary over the rows, once a run has ended, in this order. */
+const ROW_COUNT = {
+  redacted: "batch.redact.count.redacted",
+  skipped: "batch.redact.count.skipped",
+  failed: "batch.redact.count.failed",
+} as const;
+const ROW_TEXT = {
+  redacted: "batch.redact.row.redacted",
+  skipped: "batch.redact.row.skipped",
+  failed: "batch.redact.row.failed",
+} as const;
 
 interface Props {
   photos: PhotoEntry[];
@@ -76,6 +103,7 @@ interface Props {
 }
 
 export function RedactBatchPanel({ photos, activePhotoId, stampToolRef, flushToCanvas, syncState }: Props) {
+  const t = useT();
   const { exceptionIds, groups, hasExceptions, group: editing } = useBatchGroups(photos, activePhotoId);
   const looks = useBatchRedactStore((s) => s.looks);
   const setLook = useBatchRedactStore((s) => s.setLook);
@@ -108,7 +136,7 @@ export function RedactBatchPanel({ photos, activePhotoId, stampToolRef, flushToC
           report(await redactStored(mod, photo, lookOf(photo.id)));
         } catch (err) {
           console.error("Batch redact: failed on", photo.name, err);
-          report({ id: photo.id, name: photo.name, status: "failed", note: err instanceof Error ? err.message : "failed" });
+          report({ id: photo.id, name: photo.name, status: "failed", note: err instanceof Error ? errorText(err) : t("batch.note.failed") });
         }
       }
       const open = photos.find((p) => p.id === activePhotoId);
@@ -118,7 +146,7 @@ export function RedactBatchPanel({ photos, activePhotoId, stampToolRef, flushToC
           report(await redactOpen(open, lookOf(open.id), { tool, flushToCanvas, syncState }));
         } catch (err) {
           console.error("Batch redact: failed on the open photo", err);
-          report({ id: open.id, name: open.name, status: "failed", note: err instanceof Error ? err.message : "failed" });
+          report({ id: open.id, name: open.name, status: "failed", note: err instanceof Error ? errorText(err) : t("batch.note.failed") });
         }
       }
       const done = out.filter((r) => r.status === "redacted").length;
@@ -127,23 +155,25 @@ export function RedactBatchPanel({ photos, activePhotoId, stampToolRef, flushToC
       (outcome.ok ? toast.success : toast.warning)(outcome.text);
     } catch (err) {
       console.error("Batch redact: fatal error", err);
-      setErrorMsg("Something went wrong.");
+      setErrorMsg(t("batch.error"));
       toast.error(batchFailed("redact"));
     } finally {
       runningRef.current = false;
       setRunning(false);
     }
-  }, [photos, exceptionIds, activePhotoId, stampToolRef, flushToCanvas, syncState]);
+  }, [photos, exceptionIds, activePhotoId, stampToolRef, flushToCanvas, syncState, t]);
 
   const withBoxes = (["main", "exceptions"] as const).filter((g) => groups[g].length > 0 && looks[g].boxes.length > 0);
   const notOpen = photos.filter((p) => p.id !== activePhotoId && looks[groupOf(exceptionIds, p.id)].boxes.length > 0).length;
   const buttonLabel = running
-    ? `Redacting ${Math.min(rows.length + 1, photos.length)} of ${photos.length}…`
+    ? t("batch.redact.running", { photo: Math.min(rows.length + 1, photos.length), total: photos.length })
     : withBoxes.length === 0
-      ? "Draw a box on the photo first"
+      ? t("batch.redact.drawFirst")
       : hasExceptions
-        ? withBoxes.map((g) => `${lookLabel(looks[g])} on ${groups[g].length}`).join(" · ")
-        : `${lookLabel(look)} on All Images`;
+        ? withBoxes
+            .map((g) => t(APPLY_GROUP[looks[g].style], { count: looks[g].boxes.length, photos: groups[g].length }))
+            .join(" · ")
+        : t(APPLY_ALL[look.style], { count: look.boxes.length });
 
   // A group with photos but no boxes is part of the pass and skipped by its
   // own (empty) settings: said beside the action, never a surprise.
@@ -152,33 +182,24 @@ export function RedactBatchPanel({ photos, activePhotoId, stampToolRef, flushToC
     : [];
   const detail =
     withBoxes.length > 0 && boxless.length > 0
-      ? `${boxless.map((g) => (g === "main" ? "Main" : "Exceptions")).join(" and ")} ${boxless.length === 1 ? "has" : "have"} no boxes and ${boxless.length === 1 ? "is" : "are"} skipped.`
+      ? boxless[0] === "main"
+        ? t("batch.redact.skipped.main")
+        : t("batch.redact.skipped.exceptions")
       : null;
-  const ROW_SUMMARY: Record<RedactRow["status"], string> = { redacted: "redacted", skipped: "skipped", failed: "failed" };
 
   // A fragment in ToolModeToggle's compact ToolPanel (12px between parts).
   return (
     <>
       <SectionHeader
-        title="Redact"
-        info={
-          <>
-            Drag boxes on the photo over what should not be seen, such as an
-            email in a nav bar or an account number, and every photo gets them
-            in the same place. Up to {MAX_BOXES}. Tick photos in the gallery to
-            give them their own boxes as Exceptions; a group with no boxes is
-            left alone. Main and Exceptions run in one pass. Blur and pixelate
-            hide detail but are not a guarantee: for anything private, use
-            Solid and check the exported file.
-          </>
-        }
+        title={t("batch.redact.title")}
+        info={t("batch.redact.info", { max: MAX_BOXES })}
       />
 
-      <ControlRow label="Style">
+      <ControlRow label={t("batch.redact.style")}>
         {({ labelId }) => (
           <ToolButtonGroup
             aria-labelledby={labelId}
-            options={STYLE_OPTIONS}
+            options={STYLE_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
             value={look.style}
             onChange={(style) => setLook(editing, { style })}
             columns={3}
@@ -190,7 +211,7 @@ export function RedactBatchPanel({ photos, activePhotoId, stampToolRef, flushToC
         <ControlCluster>
           <SizeSlider
             layout="inline"
-            label="Block Size"
+            label={t("batch.redact.blockSize")}
             min={BLOCK_MIN}
             max={BLOCK_MAX}
             unit="px"
@@ -203,7 +224,7 @@ export function RedactBatchPanel({ photos, activePhotoId, stampToolRef, flushToC
         <ControlCluster>
           <SizeSlider
             layout="inline"
-            label="Blur Strength"
+            label={t("batch.redact.blurStrength")}
             min={BLUR_MIN}
             max={BLUR_MAX}
             value={look.blur}
@@ -218,14 +239,18 @@ export function RedactBatchPanel({ photos, activePhotoId, stampToolRef, flushToC
       {/* Closed, the summary is where the boxes land on the other photos. */}
       <CollapsibleSection
         density="compact"
-        label="Position"
-        summary={look.placement === "anchored" ? `Pinned · ${ANCHOR_WORDS[look.anchor] ?? look.anchor}` : "Same spot"}
+        label={t("batch.redact.position")}
+        summary={
+          look.placement === "anchored"
+            ? t("batch.redact.position.pinned", { corner: t(ANCHOR_WORDS[look.anchor]) })
+            : t("batch.redact.where.relative")
+        }
       >
-        <ControlRow label="Where on the other photos">
+        <ControlRow label={t("batch.redact.where")}>
           {({ labelId }) => (
             <ToolButtonGroup
               aria-labelledby={labelId}
-              options={PLACEMENT_OPTIONS}
+              options={PLACEMENT_OPTIONS.map((o) => ({ ...o, label: t(o.label), title: t(o.title) }))}
               value={look.placement}
               onChange={(placement) => setLook(editing, { placement })}
               columns={2}
@@ -235,7 +260,7 @@ export function RedactBatchPanel({ photos, activePhotoId, stampToolRef, flushToC
         {look.placement === "anchored" && (
           <PlacementGrid
             layout="inline"
-            label="Corner"
+            label={t("batch.redact.corner")}
             value={look.anchor}
             onChange={(anchor) => setLook(editing, { anchor })}
             name="redact-anchor"
@@ -246,12 +271,15 @@ export function RedactBatchPanel({ photos, activePhotoId, stampToolRef, flushToC
       <div className="flex min-h-8 items-center justify-between gap-2 text-2xs text-theme-muted-foreground">
         <span data-testid="redact-box-count">
           {look.boxes.length === 0
-            ? "No boxes yet — drag on the photo."
-            : `${look.boxes.length} of ${MAX_BOXES} boxes${look.boxes.length >= MAX_BOXES ? " — the most" : ""}`}
+            ? t("batch.redact.boxes.none")
+            : t(look.boxes.length >= MAX_BOXES ? "batch.redact.boxes.full" : "batch.redact.boxes", {
+                count: look.boxes.length,
+                max: MAX_BOXES,
+              })}
         </span>
         {look.boxes.length > 0 && (
           <Button size="default" onClick={() => clearBoxes(editing)}>
-            Clear boxes
+            {t("batch.redact.boxes.clear")}
           </Button>
         )}
       </div>
@@ -260,7 +288,7 @@ export function RedactBatchPanel({ photos, activePhotoId, stampToolRef, flushToC
           photos' stored files are replaced and there is no undo for them. */}
       {notOpen > 0 && (
         <BatchWarning testId="redact-no-undo">
-          {`Redact can't be undone on photos that aren't open (${notOpen} here). Their stored files are replaced. The open photo is one undo step.`}
+          {t("batch.redact.warning", { photos: notOpen })}
         </BatchWarning>
       )}
 
@@ -271,13 +299,13 @@ export function RedactBatchPanel({ photos, activePhotoId, stampToolRef, flushToC
       </BatchActionRow>
 
       <BatchResultList
-        label="Redact results"
-        summary={running ? null : summarizeRows(rows, ROW_SUMMARY)}
+        label={t("batch.redact.results")}
+        summary={running ? null : rowCounts(rows, ROW_COUNT)}
         rows={rows.map((r) => ({
           id: r.id,
           name: r.name,
           status: r.status,
-          value: r.status,
+          value: t(ROW_TEXT[r.status]),
           lines: r.note ? <span className="text-theme-muted-foreground">{r.note}</span> : undefined,
         }))}
       />

@@ -3,10 +3,12 @@
 // a thumbnail (THUMB_SKELETON_DELAY_MS), so a quick import shows only photos.
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDelayedFlag } from "@/hooks/usePhotoSwitching";
+import { useT } from "@/lib/i18n";
 import { THUMB_SKELETON_DELAY_MS } from "./useThumbImage";
 import { useGalleryRegionLoading } from "./useGalleryLoading";
 
 export function PendingImportTile({ name, vertical }: { name: string; vertical?: boolean }) {
+  const t = useT();
   // While the card is loading this is a skeleton at once, like every other
   // empty tile — the card has already waited out the grace.
   const regionLoading = useGalleryRegionLoading();
@@ -14,7 +16,7 @@ export function PendingImportTile({ name, vertical }: { name: string; vertical?:
   return (
     <div
       data-testid="pending-import"
-      title={`Opening ${name}`}
+      title={t("gallery.photo.opening", { name })}
       className={`photo-thumb ${vertical ? "photo-thumb-grid" : ""} relative`}
       style={vertical ? { width: "100%", height: "auto" } : undefined}
     >

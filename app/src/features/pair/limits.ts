@@ -6,6 +6,7 @@
 // a copy: a photo that can go through the inbox can go over a pairing.
 import { MAX_BYTES, deviceLabel, isTransferImage, type DeviceLabel } from "@/features/transfer/send";
 import { KB, MB } from "@/lib/format";
+import { formatNumber, t } from "@/lib/i18n";
 import type { PairRole } from "./pairStore";
 
 /** Largest single photo: Transfer's 50 MB. */
@@ -29,16 +30,14 @@ export interface Refusal {
 /** "60.0 MB, over the 50 MB limit for one photo" — Transfer's wording of size,
  *  in decimal units (#204): 50 MB is 50,000,000 bytes. */
 function tooBigReason(bytes: number): string {
-  return `${(bytes / MB).toFixed(1)} MB, over the ${PAIR_FILE_MAX_BYTES / MB} MB limit for one photo`;
+  const size = formatNumber(Number((bytes / MB).toFixed(1)), { minimumFractionDigits: 1, useGrouping: false });
+  return t("files.pair.reason.tooBig", { size, limit: PAIR_FILE_MAX_BYTES / MB });
 }
-
-const NOT_A_PHOTO = "not a photo Image Horse can open";
-const OVER_BATCH = `over the ${PAIR_BATCH_MAX} photos you can send at once`;
 
 /** Why this one file can't go, or null if it can. */
 export function fileRefusal(f: Picked): string | null {
-  if (!isTransferImage(f)) return NOT_A_PHOTO;
-  if (f.size <= 0) return "empty";
+  if (!isTransferImage(f)) return t("files.pair.reason.notPhoto");
+  if (f.size <= 0) return t("files.pair.reason.empty");
   if (f.size > PAIR_FILE_MAX_BYTES) return tooBigReason(f.size);
   return null;
 }
@@ -51,7 +50,7 @@ export function checkPicked<T extends Picked>(files: readonly T[]): { send: T[];
   for (const f of files) {
     const why = fileRefusal(f);
     if (why) refused.push({ name: f.name, reason: why });
-    else if (send.length >= PAIR_BATCH_MAX) refused.push({ name: f.name, reason: OVER_BATCH });
+    else if (send.length >= PAIR_BATCH_MAX) refused.push({ name: f.name, reason: t("files.pair.reason.overBatch", { max: PAIR_BATCH_MAX }) });
     else send.push(f);
   }
   return { send, refused };
@@ -76,14 +75,15 @@ export function peerLabel(raw: unknown, peerRole: PairRole): PeerLabel {
 
 /** "18 MB", "2.5 MB", "300 KB" — decimal units. */
 export function sizeText(bytes: number): string {
-  if (bytes < MB) return `${Math.max(1, Math.round(bytes / KB))} KB`;
+  if (bytes < MB) return t("files.pair.size.kb", { size: Math.max(1, Math.round(bytes / KB)) });
   const mb = bytes / MB;
-  return mb >= 10 ? `${Math.round(mb)} MB` : `${Number(mb.toFixed(1))} MB`;
+  const size = mb >= 10 ? Math.round(mb) : Number(mb.toFixed(1));
+  return t("files.pair.size.mb", { size: formatNumber(size, { useGrouping: false }) });
 }
 
 /** "4 photos (18 MB)". */
 export function batchLine(count: number, bytes: number): string {
-  return `${count} ${count === 1 ? "photo" : "photos"} (${sizeText(bytes)})`;
+  return t("files.pair.batch", { count, size: sizeText(bytes) });
 }
 
 /** The name as the receiver keeps it: no path, trimmed, at most 200 characters. */

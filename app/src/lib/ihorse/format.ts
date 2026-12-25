@@ -25,6 +25,7 @@
 // checks every number before any of it reaches the engine, and refuses a file
 // a newer Image Horse wrote in a way this one cannot read.
 import type { PersistedAnnotation, PersistedShape } from "@/lib/editPersistence";
+import { FileError, fileMessage, type FileMessage } from "@/lib/fileMessage";
 import { t } from "@/lib/i18n";
 
 export const IHORSE_MIMETYPE = "application/vnd.imagehorse.project";
@@ -95,9 +96,9 @@ export interface IhorseManifest {
 
 /** A file that is not a project, or not one this build can open. The message
  *  is written for a person: it is what the Open button shows. */
-export class IhorseError extends Error {
-  constructor(message: string) {
-    super(message);
+export class IhorseError extends FileError {
+  constructor(said: FileMessage | string) {
+    super(said);
     this.name = "IhorseError";
   }
 }
@@ -171,8 +172,8 @@ function parseOverlay(v: unknown): IhorseOverlay | undefined {
 }
 
 function parseLayer(v: unknown, i: number): IhorseLayer {
-  if (!isObj(v)) throw new IhorseError(`Layer ${i + 1} in this project is not readable.`);
-  if (!safePath(v.pixels)) throw new IhorseError(`Layer ${i + 1} in this project has no pixels.`);
+  if (!isObj(v)) throw new IhorseError(fileMessage("files.project.layerUnreadable", { layer: i + 1 }));
+  if (!safePath(v.pixels)) throw new IhorseError(fileMessage("files.project.layerNoPixels", { layer: i + 1 }));
   const list = (x: unknown) => (Array.isArray(x) ? x : []);
   return {
     name: typeof v.name === "string" ? v.name.slice(0, 200) : `Layer ${i + 1}`,
@@ -195,16 +196,14 @@ export function parseManifest(raw: string): IhorseManifest {
   try {
     v = JSON.parse(raw);
   } catch {
-    throw new IhorseError("This project's manifest is damaged.");
+    throw new IhorseError(fileMessage("files.project.damagedManifest"));
   }
   if (!isObj(v) || v.format !== IHORSE_FORMAT) {
-    throw new IhorseError("This is not an Image Horse project.");
+    throw new IhorseError(fileMessage("files.project.wrongManifest"));
   }
   const minReader = finite(v.minReaderVersion) ? v.minReaderVersion : finite(v.version) ? v.version : 1;
   if (minReader > IHORSE_READER_VERSION) {
-    throw new IhorseError(
-      "A newer version of Image Horse made this project. Reload the page to update, then open it again.",
-    );
+    throw new IhorseError(fileMessage("files.project.newer"));
   }
   const { width, height } = v;
   if (
@@ -214,13 +213,13 @@ export function parseManifest(raw: string): IhorseManifest {
     width > IHORSE_MAX_SIDE || height > IHORSE_MAX_SIDE ||
     width * height > IHORSE_MAX_PIXELS
   ) {
-    throw new IhorseError("This project's canvas size is not one Image Horse can open.");
+    throw new IhorseError(fileMessage("files.project.canvasSize"));
   }
   if (!Array.isArray(v.layers) || v.layers.length === 0) {
-    throw new IhorseError("This project has no layers.");
+    throw new IhorseError(fileMessage("files.project.noLayers"));
   }
   if (v.layers.length > IHORSE_MAX_LAYERS) {
-    throw new IhorseError(`This project has more than ${IHORSE_MAX_LAYERS} layers.`);
+    throw new IhorseError(fileMessage("files.project.tooManyLayers", { max: IHORSE_MAX_LAYERS }));
   }
   const layers = v.layers.map(parseLayer);
   const active = finite(v.activeLayer) ? Math.trunc(v.activeLayer) : layers.length - 1;

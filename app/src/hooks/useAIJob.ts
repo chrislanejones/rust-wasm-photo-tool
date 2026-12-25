@@ -4,11 +4,8 @@ import { useCloudAction, useCloudMutation, useCloudQuery } from "@/lib/cloud";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useUIStore } from "@/stores/useUIStore";
+import { t } from "@/lib/i18n";
 import { withTimeout } from "@/lib/withTimeout";
-
-/** What a refused job says. */
-const ONLINE_FEATURES_OFF_ERROR =
-  "Online features are off, so nothing is sent. Turn them on in Settings › Security to use this.";
 
 export type AIJobType = "rembg" | "upscale" | "inpaint" | "ocr" | "alt";
 
@@ -58,8 +55,7 @@ async function urlToPixels(url: string): Promise<AIResultPixels> {
 export const AI_JOB_TIMEOUT_MS = 180_000;
 /** Upload + dispatch, before the job exists. */
 const AI_UPLOAD_TIMEOUT_MS = 60_000;
-export const AI_TIMEOUT_MESSAGE =
-  "The AI service didn't answer in time. Your photo is unchanged.";
+export const aiTimeoutMessage = () => t("files.ai.timedOut");
 
 export function useAIJob(onImageResult: (r: AIResultPixels) => void) {
   const generateUploadUrl = useCloudMutation(api.ai.generateUploadUrl);
@@ -82,13 +78,13 @@ export function useAIJob(onImageResult: (r: AIResultPixels) => void) {
   // late answer for this job a no-op rather than a surprise.
   useEffect(() => {
     if (phase !== "running" || !jobId) return;
-    const t = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       if (consumedRef.current === jobId) return;
       consumedRef.current = jobId;
-      setError(AI_TIMEOUT_MESSAGE);
+      setError(aiTimeoutMessage());
       setPhase("error");
     }, AI_JOB_TIMEOUT_MS);
-    return () => window.clearTimeout(t);
+    return () => window.clearTimeout(timer);
   }, [phase, jobId]);
 
   useEffect(() => {
@@ -96,7 +92,7 @@ export function useAIJob(onImageResult: (r: AIResultPixels) => void) {
 
     if (job.status === "failed") {
       consumedRef.current = jobId;
-      setError(job.error ?? "AI job failed");
+      setError(job.error ?? t("files.ai.failed"));
       setPhase("error");
       return;
     }
@@ -136,7 +132,7 @@ export function useAIJob(onImageResult: (r: AIResultPixels) => void) {
       // moment ago counts.
       if (!isNetworkPathAllowed("ai_processing", useUIStore.getState().onlineFeaturesEnabled)) {
         setTextResult(null);
-        setError(ONLINE_FEATURES_OFF_ERROR);
+        setError(t("files.ai.onlineOff"));
         setPhase("error");
         return;
       }
@@ -172,7 +168,7 @@ export function useAIJob(onImageResult: (r: AIResultPixels) => void) {
           })(),
           AI_UPLOAD_TIMEOUT_MS,
           "AI upload",
-          { abort: uploadAbort, message: AI_TIMEOUT_MESSAGE },
+          { abort: uploadAbort, message: aiTimeoutMessage() },
         );
         consumedRef.current = null;
         setJobId(newJobId);

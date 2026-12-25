@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, type RefObject } from "react";
 import { useIsPresent } from "framer-motion";
 import { toast } from "sonner";
 import { usePenSession } from "@/features/canvas/penSession";
+import { t, useT } from "@/lib/i18n";
 import { useBreakpoint } from "@/lib/useBreakpoint";
 import { useScreenshotCompareStore } from "@/stores/useScreenshotCompareStore";
 import { useToolStore } from "@/stores/useToolStore";
@@ -22,11 +23,12 @@ export interface PhotoNavState {
   step: (dir: PhotoNavDir, byKeyboard: boolean) => void;
 }
 
-/** A shape, text, pasted picture or pen path that is still being placed. */
-function annotationOpen(): boolean {
+/** A pasted picture, pen path or Smart Callout that is still being placed. An
+ *  open shape or text is not one: the switch commits it to its own photo. */
+function placementOpen(): boolean {
   return (
     usePenSession.getState().anchorCount > 0 ||
-    document.querySelector("[data-draw-overlay], [data-text-overlay], [data-paste-overlay]") !== null
+    document.querySelector("[data-paste-overlay], [data-callout-pending]") !== null
   );
 }
 
@@ -39,6 +41,7 @@ export function usePhotoNav(
   stripRef: RefObject<HTMLElement | null>,
   vertical: boolean,
 ): PhotoNavState | null {
+  const text = useT();
   const { mobile } = useBreakpoint();
   const present = useIsPresent();
   const batch = useToolStore((s) => s.activeTool === "emoji");
@@ -65,15 +68,15 @@ export function usePhotoNav(
     placement,
     index,
     total: photos.length,
-    held: comparing ? "Finish comparing to change photo" : null,
+    held: comparing ? text("gallery.nav.comparing") : null,
     step: (dir, byKeyboard) => {
       const next = photos[index + dir];
       if (!next || comparing) return;
-      // A mouse press outside an open annotation has already placed it on this
-      // photo, as a press on a thumbnail does. A key press has not, and must
-      // not: switching now would carry it onto the next photo. So stay.
-      if (byKeyboard && annotationOpen()) {
-        toast.info("Place or cancel what you're editing first", { id: "photo-nav-open-edit" });
+      // A mouse press outside one has already placed it on this photo, as a
+      // press on a thumbnail does. A key press has not, and must not: switching
+      // now would carry it onto the next photo. So stay.
+      if (byKeyboard && placementOpen()) {
+        toast.info(t("gallery.nav.finishEdit"), { id: "photo-nav-open-edit" });
         return;
       }
       onSelect(next);

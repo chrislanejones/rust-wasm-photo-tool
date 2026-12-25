@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { ImageDown } from "lucide-react";
 import { fadeIn, springSoft } from "@/lib/animations";
+import { useT } from "@/lib/i18n";
 import { ModeRing } from "@/components/ui/mode-ring";
 
 /**
@@ -11,6 +12,7 @@ import { ModeRing } from "@/components/ui/mode-ring";
  * actual drop is handled by window-level listeners in AppShell.
  */
 export function ImageDropOverlay({ show }: { show: boolean }) {
+  const t = useT();
   return (
     <AnimatePresence>
       {show && (
@@ -32,9 +34,9 @@ export function ImageDropOverlay({ show }: { show: boolean }) {
             transition={springSoft}
           >
             <ImageDown className="image-drop-icon" />
-            <div className="image-drop-title">Drop image to import</div>
+            <div className="image-drop-title">{t("upload.overlay.title")}</div>
             <div className="image-drop-sub">
-              Add it as a new layer, onto your image, or to the gallery
+              {t("upload.overlay.body")}
             </div>
           </motion.div>
         </motion.div>

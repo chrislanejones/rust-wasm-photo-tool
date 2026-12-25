@@ -14,6 +14,8 @@
 // resolves them into the canvas on the way IN; on the way OUT every layer is
 // written at the canvas size.
 
+import type { FileMessage } from "@/lib/fileMessage";
+
 /** A Color Overlay layer style: the layer's pixels (and its drawn-in shapes
  *  and text) tinted toward one color, under the mask. The engine's
  *  `set_layer_color_overlay`, and Photoshop's Color Overlay in Normal mode. */
@@ -54,8 +56,10 @@ export interface LayeredDocument {
    *  Null means "compose it yourself" (`compositeLayers`). */
   composite: Uint8Array | null;
   /** What did not survive, in words the toast can show: a blend mode the app
-   *  lacks, a group flattened, a mask dropped. Empty when nothing was lost. */
-  notes: string[];
+   *  lacks, a group flattened, a mask dropped. Empty when nothing was lost.
+   *  A built-in codec gives a message to put in the reader's language; a
+   *  plugin gives plain text, shown as it is. */
+  notes: (FileMessage | string)[];
   /** True when something that changes how the picture LOOKS was lost (a blend
    *  mode, a layer style, a clipped layer...), as opposed to something that
    *  only changes how it is built (a folder, editable text). With a

@@ -74,6 +74,7 @@ import {
   type CanvasMenuResolution,
 } from "./resolveCanvasMenu";
 import { shortcutLabel } from "@/lib/platform";
+import { useT } from "@/lib/i18n";
 
 /** The app-wide actions, the same callbacks and predicates the long-standing
  *  menu uses. Also what FallbackCanvasMenu renders. */
@@ -175,6 +176,7 @@ export function CompactCanvasMenu({
   /** A right-click on the catcher: close here, open there. */
   onReopenAt: (e: React.MouseEvent) => void;
 }) {
+  const t = useT();
   const resolved = subToolByKey(subToolKey);
   const contentRef = useRef<HTMLDivElement | null>(null);
   // Radix mounts the content a render after this component (Presence), so a
@@ -383,7 +385,7 @@ export function CompactCanvasMenu({
           <div data-canvas-menu-body="" className="-mx-3 flex min-h-12 shrink flex-col gap-2 overflow-y-auto px-3">
           {/* Annotation target precedence: the shape's stacking moves lead. */}
           {resolution.objectActions && shapeZMenu.targetId !== null && (
-            <MenuSection label="Shape">
+            <MenuSection label={t("canvas.menu.shape")}>
               {SHAPE_Z_MOVES.map(({ dir, label, shortcut, Icon: MoveIcon, why }) => (
                 <MenuCommand
                   key={dir}
@@ -398,7 +400,7 @@ export function CompactCanvasMenu({
                   OBJECT scope — the same target the Pick handles set. */}
               <MenuCommand
                 icon={Scan}
-                label="Transform object"
+                label={t("canvas.menu.transformObject")}
                 onSelect={act(() => {
                   const id = shapeZMenu.targetId;
                   if (id !== null) activateTransform({ kind: "shape", id });
@@ -443,9 +445,9 @@ export function CompactCanvasMenu({
                 className="min-h-7 w-full justify-start gap-2 rounded-md px-2 py-1 font-normal"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-                Precision sliders
+                {t("canvas.menu.precision")}
                 <span aria-hidden className={cn("ml-auto font-mono text-2xs", precise ? "text-theme-primary" : "text-text-muted")}>
-                  {precise ? "On" : `Off · ${shortcutLabel("Alt")}`}
+                  {precise ? t("canvas.menu.precision.on") : t("canvas.menu.precision.off", { key: shortcutLabel("Alt") })}
                 </span>
               </Button>
             </MenuSection>
@@ -467,32 +469,32 @@ export function CompactCanvasMenu({
               className="min-h-7 w-full justify-start gap-2 rounded-md px-2 py-1 font-normal"
             >
               <MoreHorizontal className="h-3.5 w-3.5" />
-              More actions
+              {t("canvas.menu.more")}
             </Button>
             {moreOpen && (
               <div id="canvas-menu-more" className="flex flex-col gap-1">
                 <MenuCommand
                   icon={Copy}
-                  label="Copy Selection"
+                  label={t("canvas.menu.copySelection")}
                   shortcut="Ctrl+C"
                   disabledReason={
-                    !commands.hasImage ? "No image" : !commands.hasActiveRegion ? "Nothing selected" : undefined
+                    !commands.hasImage ? t("canvas.menu.why.noImage") : !commands.hasActiveRegion ? t("canvas.menu.why.nothingSelected") : undefined
                   }
                   onSelect={act(commands.copyRegion)}
                 />
                 {commands.photoCount > 1 && (
-                  <MenuCommand icon={Archive} label="Export All (ZIP)" onSelect={act(commands.exportAll)} />
+                  <MenuCommand icon={Archive} label={t("canvas.menu.exportAll")} onSelect={act(commands.exportAll)} />
                 )}
                 <MenuCommand
                   icon={Pipette}
-                  label="Activate Eyedropper"
-                  disabledReason={commands.hasImage ? undefined : "No image"}
+                  label={t("canvas.menu.eyedropper")}
+                  disabledReason={commands.hasImage ? undefined : t("canvas.menu.why.noImage")}
                   onSelect={act(commands.activateEyedropper)}
                 />
                 <MenuCommand
                   icon={FlipHorizontal}
-                  label="Flip Horizontal"
-                  disabledReason={commands.hasImage ? undefined : "No image"}
+                  label={t("canvas.menu.flipHorizontal")}
+                  disabledReason={commands.hasImage ? undefined : t("canvas.menu.why.noImage")}
                   onSelect={act(commands.flipHorizontal)}
                 />
                 {/* Perspective publishes its own "Transform layer" to the
@@ -500,16 +502,16 @@ export function CompactCanvasMenu({
                 {!("tool" in subTool && subTool.tool === "perspective") && (
                   <MenuCommand
                     icon={Scan}
-                    label="Transform Layer"
-                    disabledReason={commands.hasImage ? undefined : "No image"}
+                    label={t("canvas.menu.transformLayer")}
+                    disabledReason={commands.hasImage ? undefined : t("canvas.menu.why.noImage")}
                     onSelect={act(() => activateTransform())}
                   />
                 )}
                 <MenuCommand
                   icon={Trash2}
-                  label="Delete image…"
+                  label={t("canvas.menu.deleteImage")}
                   destructive
-                  disabledReason={commands.activePhotoId ? undefined : "No image"}
+                  disabledReason={commands.activePhotoId ? undefined : t("canvas.menu.why.noImage")}
                   onSelect={act(commands.requestDeleteImage)}
                 />
               </div>
@@ -538,34 +540,35 @@ function AppWideFooter({
   commands: CanvasMenuCommands;
   act: (fn: () => void) => () => void;
 }) {
-  const noImage = commands.hasImage ? undefined : "No image";
+  const t = useT();
+  const noImage = commands.hasImage ? undefined : t("canvas.menu.why.noImage");
   return (
-    <MenuSection label="App-wide">
+    <MenuSection label={t("canvas.menu.appWide")}>
       {/* Same two groups as the top bar: Undo/Redo left, Zoom right. */}
       <AppWideRow commands={commands} />
       <MenuCommand
         icon={Clipboard}
-        label="Copy to Clipboard"
+        label={t("canvas.menu.copy")}
         shortcut="Ctrl+Shift+C"
         disabledReason={noImage}
         onSelect={act(afterEdits(commands.copyToClipboard))}
       />
       <MenuCommand
         icon={MousePointer2}
-        label="Select Objects"
+        label={t("canvas.menu.selectObjects")}
         shortcut="V"
         disabledReason={noImage}
         onSelect={act(commands.selectObjects)}
       />
       <MenuCommand
         icon={Download}
-        label={`Export ${commands.exportFormatLabel}`}
+        label={t("canvas.menu.export", { format: commands.exportFormatLabel })}
         disabledReason={noImage}
         onSelect={act(afterEdits(commands.exportImage))}
       />
       <MenuCommand
         icon={CommandIcon}
-        label="Command Palette"
+        label={t("canvas.menu.palette")}
         shortcut="Alt+,"
         onSelect={act(commands.openCommandPalette)}
       />
