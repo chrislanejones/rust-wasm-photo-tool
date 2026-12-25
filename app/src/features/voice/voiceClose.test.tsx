@@ -251,6 +251,22 @@ describe("Escape with the voice tool closed", () => {
   });
 });
 
+describe("Escape with something underneath that listens on the window too (a shape being drawn)", () => {
+  it.each(["before the bubble opened", "while it is open"])("bound %s: the first Escape is the bubble's alone, the second gets through", (when) => {
+    mount();
+    const under = vi.fn();
+    if (when === "while it is open") act(() => toggleVoice());
+    window.addEventListener("keydown", under, true);
+    if (when !== "while it is open") act(() => toggleVoice());
+    escape();
+    expect(under).not.toHaveBeenCalled();
+    expectClosed();
+    escape();
+    window.removeEventListener("keydown", under, true);
+    expect(under).toHaveBeenCalledOnce();
+  });
+});
+
 describe("Escape inside something that owns it (the Review chooser)", () => {
   it("is left to that element: the bubble stays up, focus stays put, and the next Escape outside closes Voice", () => {
     mount();
