@@ -36,6 +36,7 @@ export default {
 
   "language.label": "Idioma: {language}",
   "language.title": "Idioma",
+  "language.beta": "Beta",
 
   "banner.label": "Aviso",
   "banner.naji": "Estamos trabajando para traer a <b>Naji</b>, el caballo que le da nombre al editor, a casa, en la First Coast.",

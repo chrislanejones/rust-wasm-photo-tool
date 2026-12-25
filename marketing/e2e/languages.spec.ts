@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 
 // The site in four languages: the address says which (src/i18n/locale.ts).
 //   pnpm -C marketing run build && pnpm -C marketing exec playwright test e2e/languages.spec.ts
@@ -78,6 +78,38 @@ test("the footer has the four languages, without the scripts", async ({ browser,
   await page.locator(".ih-langs").getByRole("link", { name: "English (UK)" }).click();
   await expect(page).toHaveURL(/\/en-gb\/contact$/);
   await context.close();
+});
+
+test.describe("Español and Français are marked Beta, the two Englishes are not", () => {
+  const marked = async (list: Locator) => {
+    for (const name of ["Español Beta", "Français Beta", "English (US)", "English (UK)"]) {
+      await expect(list.getByRole("link", { name, exact: true })).toBeVisible();
+    }
+  };
+
+  for (const { lang, prefix } of LANGS) {
+    test(`${lang}: in the bar and in the footer`, async ({ page }) => {
+      await page.goto(`${prefix}/pricing`);
+      await marked(page.locator(".ih-langs"));
+      await flag(page).click();
+      await marked(page.locator(".ih-lang__list"));
+    });
+  }
+
+  test("in the phone menu", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto("/fr/pricing");
+    await page.getByRole("button", { name: "Ouvrir le menu", exact: true }).click();
+    await marked(page.locator(".mn-langs"));
+  });
+
+  test("in the footer without the scripts", async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+    const page = await context.newPage();
+    await page.goto("/es/contact");
+    await marked(page.locator(".ih-langs"));
+    await context.close();
+  });
 });
 
 test("a page only in English is linked at its plain address, and says so", async ({ page }) => {

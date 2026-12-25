@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { translationProblems } from "../../../shared/i18n/check";
 import { editorEnGB } from "../../../shared/i18n/editor/en-GB";
 import { editorEnUS, editorParts } from "../../../shared/i18n/editor/en-US";
-import { editorES } from "../../../shared/i18n/editor/es";
-import { editorFR } from "../../../shared/i18n/editor/fr";
-import { FINISHED_LOCALES } from "../../../shared/i18n/locales";
+import { editorES, reviewed as reviewedES } from "../../../shared/i18n/editor/es";
+import { editorFR, reviewed as reviewedFR } from "../../../shared/i18n/editor/fr";
+import { BETA_LOCALES, FINISHED_LOCALES } from "../../../shared/i18n/locales";
 import type { Dictionary } from "../../../shared/i18n/t";
 
 const source: Dictionary = editorEnUS;
@@ -198,6 +198,10 @@ const british = (message: Dictionary[string]) =>
   AMERICAN.test((typeof message === "string" ? message : JSON.stringify(message)).replace(SAME_IN_BRITISH, ""));
 
 describe("the editor's dictionaries", () => {
+  it("a language wears the Beta badge exactly until a native speaker has read it", () => {
+    expect({ es: BETA_LOCALES.includes("es"), fr: BETA_LOCALES.includes("fr") }).toEqual({ es: !reviewedES, fr: !reviewedFR });
+  });
+
   it("has no key in two files (the later one would win in silence)", () => {
     const keys = Object.values(editorParts).flatMap((part) => Object.keys(part));
     expect(keys.filter((key, i) => keys.indexOf(key) !== i)).toEqual([]);
