@@ -295,6 +295,8 @@ export function MenuChoiceRow<T extends string>({
 
 /** One command row: icon, label, and either its shortcut or — when it cannot
  *  run — the reason, in the same slot. A disabled row is never silent.
+ *  The menu grows to its longest row (CompactCanvasMenu); past its widest, a
+ *  row wraps. Neither text is ever cut.
  *  The shortcut is a visible hint only, never `aria-keyshortcuts`: the panel
  *  stops every key, so none of them works while the menu is open. */
 export function MenuCommand({
@@ -330,7 +332,7 @@ export function MenuCommand({
       )}
     >
       <Icon className="h-3.5 w-3.5 shrink-0" />
-      <span className="truncate">{label}</span>
+      <span className="min-w-0 text-left">{label}</span>
       {pro && (
         <>
           {/* The same key, size and gold as ToolButton's badge. */}
@@ -339,7 +341,7 @@ export function MenuCommand({
         </>
       )}
       {disabled ? (
-        <span id={reasonId} className="ml-auto truncate text-2xs text-text-muted">
+        <span id={reasonId} className="ml-auto min-w-0 text-right text-2xs text-text-muted">
           {disabledReason}
         </span>
       ) : shortcut ? (

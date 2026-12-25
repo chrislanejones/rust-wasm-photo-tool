@@ -140,7 +140,7 @@ export function GalleryCount({
   );
   if (!inBar) return readout;
   return (
-    <div className="flex items-center gap-1" role="group" aria-label="Photo navigation" data-testid="photo-nav-bar">
+    <div className="flex items-center gap-1" role="group" aria-label={t("gallery.nav.group")} data-testid="photo-nav-bar">
       <PhotoNavArrow nav={inBar} dir={-1} bar />
       {readout}
       <PhotoNavArrow nav={inBar} dir={1} bar />

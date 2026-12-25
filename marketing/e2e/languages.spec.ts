@@ -177,3 +177,16 @@ test("the sitemap lists every translated page in every language", async ({ reque
     expect((await request.get(loc.replace(SITE, "") || "/")).status(), loc).toBe(200);
   }
 });
+
+// "Herramientas" is the longest word in the row, and it was cut to "HERRAMIENT…".
+for (const width of [360, 1024]) {
+  test(`es: every tab on the sitemap's tree is a whole word at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/es/sitemap");
+    await page.evaluate(() => document.fonts.ready);
+    const tabs = page.locator(".sm-stage .ih-tab");
+    await expect(tabs.filter({ hasText: "Herramientas" })).toBeVisible();
+    const cut = () => tabs.evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent));
+    await expect.poll(cut).toEqual([]);
+  });
+}
