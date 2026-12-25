@@ -63,6 +63,14 @@ and geolocation stay `()`.**
 4. **Only the palette, and never a guess.** Voice can run only what the
    command palette can run (plus zoom and showing a panel, which the palette
    reaches as toggles). Two candidate commands, or none, means nothing runs.
+   **Amended 2026-12-24:** voice may run canvas edits as well as palette
+   commands. "and" joins commands only when every part is a canvas edit;
+   anything else that's joined matches nothing. A delete always asks first,
+   and "again" never repeats one. What it answers to is in
+   [19 Voice commands](../19-Voice-Commands.md).
+   *As built on 12-24, one gap, open for Chris:* "delete everything", "delete
+   all the …" and "delete this layer" ask; one shape or text ("delete it",
+   "delete the circle") goes at once, and Undo brings it back.
 5. **A destructive command asks first.** `PaletteCommand.destructive` marks a
    command that deletes or replaces work without a normal undo. Said by
    voice, such a command does not run; the bubble asks "Say yes or press

@@ -34,7 +34,8 @@
 
 Written 12-05-2026, after #248 (`claude/sweet-mayer-e3d3i7`) and its safety pass
 (`feat/voice-adr-privacy`). The rules ADR-115 sets do not move here: the
-browser's own recognizer, no AI, no server of ours, palette-only matching,
+browser's own recognizer, no AI, no server of ours, matching against
+the palette (and, since §4's 12-24 amendment, canvas edits),
 never a guess, destructive commands ask first.
 
 ## How it works now (after phase 2)
