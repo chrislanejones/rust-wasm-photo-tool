@@ -1,15 +1,22 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router";
-import { EDITOR_URL } from "../config";
+import { useLocation } from "react-router";
 import { SITE_URL } from "../seo";
 import { PRO_OPEN } from "../site/flags";
+import { ALL_TOOLS } from "../site/nav";
 import { toolPageFor, type ToolPage } from "../data/toolPages";
+import { site } from "../i18n/en-US/site";
+import { toolPages } from "../i18n/en-US/toolPages";
+import { Link, editorUrl, linkTo } from "../i18n/Link";
+import { readPath } from "../i18n/locale";
+import Rich from "../i18n/Rich";
+import { words } from "../i18n/words";
 
 /* One component for all thirteen tool landing pages.
  *
  * Each slug is its own route and its own prerendered file with its own <head>,
- * which is what a crawler needs. The page reads its content out of
- * `toolPages.ts` by pathname, so the pages cannot drift apart.
+ * which is what a crawler needs. The page reads its shape out of
+ * `data/toolPages.ts` by pathname and its words out of `i18n/<language>/toolPages.ts`,
+ * so the pages cannot drift apart.
  *
  * Where it runs is drawn, not just said: a solid box is your machine, a dashed
  * box is a server. A tool that is partly both gets one of each.
@@ -17,27 +24,29 @@ import { toolPageFor, type ToolPage } from "../data/toolPages";
 
 const SITE_HOST = SITE_URL.replace(/^https?:\/\//, "");
 
-const PRO_NOTE = PRO_OPEN ? "" : " Pro is not open yet.";
+type Key = keyof typeof toolPages.messages;
 
-const RUNS = {
-  local: {
-    label: "Runs on your machine",
-    // Measured on the released editor, 12-15-2026: with a photo open, cutting
-    // the network mid-edit leaves editing and export working. Starting cold
-    // with no connection does not work yet. See "Offline" in comingSoon.ts.
-    note: "Nothing is uploaded. With a photo open, it keeps working if the network drops.",
-  },
-  server: {
-    label: "Runs on a server · Pro",
-    note:
-      "The photo is sent up and the result comes back. It needs online features switched on and a Pro account." +
-      PRO_NOTE,
-  },
-  both: {
-    label: "Mostly on your machine",
-    note: "The local path never uploads, works logged out and costs nothing.",
-  },
-};
+/** One of a page's own lines. A missing one stops the build. */
+function said(page: ToolPage, line: string): string {
+  const key = `${page.slug.slice(1)}.${line}`;
+  if (!(key in toolPages.messages)) throw new Error(`tool pages: no ${key} in i18n/en-US/toolPages.ts`);
+  return words(toolPages)(key as Extract<Key, "photo-editor.h1">);
+}
+const lines = (count: number, line: (n: number) => string) => Array.from({ length: count }, (_, i) => line(i + 1));
+
+/** A page's label, summary and opening paragraph: the menu's, or its own for
+ *  the two pages the menu leaves out. */
+function named(page: ToolPage) {
+  const inMenu = ALL_TOOLS.find((x) => x.to === page.slug);
+  return {
+    label: inMenu?.title ?? said(page, "title"),
+    blurb: inMenu?.desc ?? said(page, "desc"),
+    lede: inMenu?.detail ?? said(page, "detail"),
+    group: page.group === "principle" ? words(toolPages)("principle") : words(site)(`nav.group.${page.group}`),
+  };
+}
+
+const proNote = (text: string) => (PRO_OPEN ? text : words(toolPages)("pro.closed", { text }));
 
 const two = (n: number) => String(n).padStart(2, "0");
 
@@ -55,25 +64,27 @@ const h2Big = {
 } as const;
 
 function RunsBox({ tool }: { tool: ToolPage }) {
-  const runs = RUNS[tool.runsOn];
+  const t = words(toolPages);
+  // The local note was measured on the released editor, 12-15-2026: with a
+  // photo open, cutting the network mid-edit leaves editing and export working.
+  // Starting cold with no connection does not work yet. See "Offline" in
+  // comingSoon.ts.
+  const note = t(`runs.${tool.runsOn}.note`);
   return (
     <section
       className="ih-pad-b2xl tlp-runs-row"
-      aria-label="Where it runs"
+      aria-label={t("runs.title")}
       style={{ padding: "0 var(--page-gutter) var(--space-2xl)" }}
     >
       <div className={`tlp-runs${tool.runsOn === "server" ? " tlp-runs--server" : ""}`}>
-        <p className="ih-tab">{runs.label}</p>
-        <p className="tlp-runs__note">{runs.note}</p>
-        <span className="tlp-runs__key">Solid box: your machine. Dashed: a server.</span>
+        <p className="ih-tab">{t(`runs.${tool.runsOn}`)}</p>
+        <p className="tlp-runs__note">{tool.runsOn === "server" ? proNote(note) : note}</p>
+        <span className="tlp-runs__key">{t("runs.key")}</span>
       </div>
       {tool.serverPart && (
         <div className="tlp-runs tlp-runs--server">
-          <p className="ih-tab">On a server · Pro</p>
-          <p className="tlp-runs__note">
-            {tool.serverPart}
-            {PRO_NOTE}
-          </p>
+          <p className="ih-tab">{t("runs.part")}</p>
+          <p className="tlp-runs__note">{proNote(said(tool, "server"))}</p>
         </div>
       )}
     </section>
@@ -84,6 +95,7 @@ function RunsBox({ tool }: { tool: ToolPage }) {
 const DOES_SHOWN_ON_PHONE = 4;
 
 function Does({ items }: { items: readonly string[] }) {
+  const t = words(toolPages);
   const [all, setAll] = useState(false);
   const more = items.length > DOES_SHOWN_ON_PHONE;
   return (
@@ -99,8 +111,8 @@ function Does({ items }: { items: readonly string[] }) {
       }}
     >
       <div style={{ flex: "1 1 15rem", maxWidth: "19rem", display: "flex", flexDirection: "column", gap: "var(--space-xs)" }}>
-        <p style={eyebrow}>{items.length} things</p>
-        <h2 style={h2Big}>What it does</h2>
+        <p style={eyebrow}>{t("does.count", { count: items.length })}</p>
+        <h2 style={h2Big}>{t("does.title")}</h2>
       </div>
       <div style={{ flex: "999 1 34rem", minWidth: 0 }}>
         <ul
@@ -122,7 +134,7 @@ function Does({ items }: { items: readonly string[] }) {
         </ul>
         {more && !all && (
           <button type="button" className="tlp-more" aria-controls="tlp-does" onClick={() => setAll(true)}>
-            Show all {items.length}
+            {t("does.more", { count: items.length })}
           </button>
         )}
       </div>
@@ -132,12 +144,14 @@ function Does({ items }: { items: readonly string[] }) {
 
 export default function ToolLanding() {
   const { pathname } = useLocation();
-  const tool = toolPageFor(pathname);
+  const tool = toolPageFor(readPath(pathname).path);
 
   // Only reachable if a route were registered without its data. Rendering
   // nothing rather than throwing keeps a prerender failure out of the build.
   if (!tool) return null;
 
+  const t = words(toolPages);
+  const { label, blurb, lede, group } = named(tool);
   const related = tool.related.map(toolPageFor).filter((t) => t !== undefined);
 
   return (
@@ -156,68 +170,70 @@ export default function ToolLanding() {
       >
         <div style={{ flex: "1 1 30rem", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--space-md)" }}>
           <p style={eyebrow}>
-            Tools · {tool.group} · {SITE_HOST}
-            {tool.slug}
+            {t("eyebrow", { group, address: `${SITE_HOST}${linkTo(tool.slug).href}` })}
           </p>
           <h1
             className="ih-h1"
             style={{ fontSize: "clamp(2.4rem, 4vw + 1rem, 4.2rem)", lineHeight: 1.02, letterSpacing: "-0.04em", textWrap: "balance" }}
           >
-            {tool.h1}
+            {said(tool, "h1")}
           </h1>
           <p style={{ fontSize: "var(--text-lg)", lineHeight: 1.5, color: "var(--b-ink-2)", maxWidth: "54ch", textWrap: "pretty" }}>
-            {tool.lede}
+            {lede}
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-sm)" }}>
-            <a className="cta cta--ink cta--lg" href={EDITOR_URL}>
-              Open the editor
+            <a className="cta cta--ink cta--lg" href={editorUrl()}>
+              {words(site)("editor.open")}
             </a>
             <Link to="/tools" className="cta cta--ink-outline cta--lg">
-              See every tool
+              {t("all")}
             </Link>
           </div>
         </div>
         <figure className="tlp-print">
           <img
             src={tool.image.src}
-            alt={tool.image.alt}
+            alt={said(tool, "image")}
             width={800}
             height={600}
             style={{ objectPosition: tool.image.shot ? "left top" : "center" }}
           />
           <figcaption>
-            <span style={eyebrow}>{tool.image.shot ? "In the editor" : "Sample photo"}</span>
-            <strong>{tool.label}</strong>
-            <span className="tlp-print__blurb">{tool.blurb}</span>
+            <span style={eyebrow}>{t(tool.image.shot ? "shot" : "sample")}</span>
+            <strong>{label}</strong>
+            <span className="tlp-print__blurb">{blurb}</span>
           </figcaption>
         </figure>
       </header>
 
       <RunsBox tool={tool} />
 
-      <Does items={tool.does} />
+      <Does items={lines(tool.does, (n) => said(tool, `does.${n}`))} />
 
       <section className="ih-pad-b2xl" style={{ padding: "0 var(--page-gutter) var(--space-2xl)", display: "flex", flexDirection: "column" }}>
-        {tool.sections.map((s, i) => (
-          <div className="tlp-split" key={s.h2}>
+        {lines(tool.parts, (n) => said(tool, `part.${n}.title`)).map((title, i) => (
+          <div className="tlp-split" key={title}>
             <h2>
               <em>{two(i + 1)}</em>
-              <span>{s.h2}</span>
+              <span>{title}</span>
             </h2>
-            <p>{s.p}</p>
+            <p>{said(tool, `part.${i + 1}.body`)}</p>
           </div>
         ))}
         <div className="tlp-split">
           <h2>
-            <em>{two(tool.sections.length + 1)}</em>
-            <span>No account needed</span>
+            <em>{two(tool.parts + 1)}</em>
+            <span>{t("account.title")}</span>
           </h2>
           <p>
-            Every tool that runs on your own machine works logged out, with nothing to sign up for.
-            Signing in adds sync across your devices and share links; <Link to="/pricing">Pro</Link>
-            {PRO_OPEN ? "" : ", not open yet,"} adds the passes that need a server. The{" "}
-            <Link to="/image-editor-no-upload">no-upload page</Link> draws the line between the two, and{" "}
-            <Link to="/architecture">Architecture</Link> shows it table by table.
+            <Rich
+              text={t(PRO_OPEN ? "account.body.open" : "account.body")}
+              tags={{
+                pro: (x) => <Link to="/pricing">{x}</Link>,
+                local: (x) => <Link to="/image-editor-no-upload">{x}</Link>,
+                map: (x) => <Link to="/architecture">{x}</Link>,
+              }}
+            />
           </p>
         </div>
       </section>
@@ -234,19 +250,22 @@ export default function ToolLanding() {
         }}
       >
         <h2 id="tlp-related" style={h2Big}>
-          Related pages
+          {t("related")}
         </h2>
         <ul className="tlp-cards">
-          {related.map((r) => (
-            <li key={r.slug}>
-              <Link className="tlp-card" to={r.slug}>
-                <span className="ih-tab">{r.group}</span>
-                <strong>{r.label}</strong>
-                <span>{r.blurb}</span>
-                <em aria-hidden="true">Open that page &rarr;</em>
-              </Link>
-            </li>
-          ))}
+          {related.map((r) => {
+            const to = named(r);
+            return (
+              <li key={r.slug}>
+                <Link className="tlp-card" to={r.slug}>
+                  <span className="ih-tab">{to.group}</span>
+                  <strong>{to.label}</strong>
+                  <span>{to.blurb}</span>
+                  <em aria-hidden="true">{t("related.open")} &rarr;</em>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
@@ -263,11 +282,11 @@ export default function ToolLanding() {
         }}
       >
         <div style={{ flex: "1 1 22rem", display: "flex", flexDirection: "column", gap: "var(--space-xs)" }}>
-          <p style={{ ...h2Big, fontWeight: 700, textWrap: "balance" }}>It opens in the tab you already have.</p>
-          <p style={{ fontSize: "var(--text-md)", color: "var(--b-ink-2)" }}>No account, no upload, nothing to install.</p>
+          <p style={{ ...h2Big, fontWeight: 700, textWrap: "balance" }}>{t("closing.title")}</p>
+          <p style={{ fontSize: "var(--text-md)", color: "var(--b-ink-2)" }}>{t("closing.body")}</p>
         </div>
-        <a className="cta cta--ink cta--lg" href={EDITOR_URL}>
-          Open the editor
+        <a className="cta cta--ink cta--lg" href={editorUrl()}>
+          {words(site)("editor.open")}
         </a>
       </section>
     </div>

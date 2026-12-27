@@ -1,7 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Pager from "../components/Pager";
 import { COMMITS } from "../data/commits";
 import { RELEASES, type Release } from "../data/releases";
+import { trail } from "../i18n/en-US/trail";
+import { notEnglish } from "../i18n/fold";
+import { locale } from "../i18n/locale";
+import Rich from "../i18n/Rich";
+import { formatDate, words } from "../i18n/words";
 
 /* /trail-log — every release, by quarter.
  *
@@ -17,6 +22,10 @@ import { RELEASES, type Release } from "../data/releases";
  * links, Back, Forward) the page selects that release's quarter, month and
  * page, opens it, scrolls to it and moves focus to it. A refresh keeps the
  * link, so it lands again.
+ *
+ * The frame is translated; the release notes are written in English and stay
+ * in it, marked as English. Every word, month names included, is read while
+ * rendering: one process prerenders every language. Ids and hashes hold none.
  */
 
 const PER_MONTH = 5;
@@ -35,10 +44,24 @@ const FULL = [
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const monthIdx = (key: string) => parseInt(key.slice(5, 7), 10) - 1;
 const dayOf = (iso: string) => parseInt(iso.slice(8, 10), 10);
-const monthName = (key: string) => `${FULL[monthIdx(key)]} ${key.slice(0, 4)}`;
-const shortDate = (iso: string) => `${dayOf(iso)} ${SHORT[monthIdx(iso)]}`;
-const longDate = (iso: string) => `${dayOf(iso)} ${FULL[monthIdx(iso)]}`;
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+// `key` is a month, "2026-12"; `iso` a day in it. The English pages keep their
+// own forms ("12 Dec"); the other languages take theirs from Intl.
+const inWords = (iso: string, english: string, options: Intl.DateTimeFormatOptions) =>
+  notEnglish() ? formatDate(iso, options) : english;
+const monthShort = (key: string) => inWords(`${key}-01`, SHORT[monthIdx(key)], { month: "short" });
+const monthLong = (key: string) => inWords(`${key}-01`, FULL[monthIdx(key)], { month: "long" });
+const monthName = (key: string) =>
+  inWords(`${key}-01`, `${FULL[monthIdx(key)]} ${key.slice(0, 4)}`, { month: "long", year: "numeric" });
+const shortDate = (iso: string) =>
+  inWords(iso, `${dayOf(iso)} ${SHORT[monthIdx(iso)]}`, { day: "numeric", month: "short" });
+const longDate = (iso: string) =>
+  inWords(iso, `${dayOf(iso)} ${FULL[monthIdx(iso)]}`, { day: "numeric", month: "long" });
+/** A month standing on its own, as a heading or a button: Spanish and French
+ *  write months in lower case, so it needs its capital. */
+const cap = (text: string) => text.charAt(0).toLocaleUpperCase(locale()) + text.slice(1);
+
+/** For the release notes on a Spanish or French page. */
+const english = () => (notEnglish() ? "en" : undefined);
 
 // ── derived once, at module load ────────────────────────────
 const byMonth = new Map<string, Release[]>();
@@ -63,13 +86,16 @@ function monthStats(key: string) {
     active: days.filter((d) => COMMITS[d] > 0).length,
   };
 }
-const statLine = (s: { releases: number; commits: number; active: number }) =>
-  `${plural(s.releases, "release", "releases")} · ${plural(s.commits, "commit", "commits")} · ${plural(s.active, "active day", "active days")}`;
+const statLine = (s: { releases: number; commits: number; active: number }) => {
+  const t = words(trail);
+  return [t("releases", { count: s.releases }), t("commits", { count: s.commits }), t("active", { count: s.active })].join(" · ");
+};
 
 interface Quarter {
   id: string;
   year: string;
-  label: string;
+  /** 1 to 4. */
+  n: number;
   /** Oldest first. */
   months: string[];
   releases: number;
@@ -88,7 +114,7 @@ const QUARTERS: Quarter[] = (() => {
     out.push({
       id: `${y}-Q${q + 1}`,
       year: String(y),
-      label: `Q${q + 1}`,
+      n: q + 1,
       months,
       releases: months.reduce((n, m) => n + monthRels(m).length, 0),
     });
@@ -103,12 +129,17 @@ const YEARS = [...new Set(QUARTERS.map((q) => q.year))];
 /** The year after the newest one, shown ahead of time as an empty box: Q1
  *  up next, the rest faded. It gives way to real quarters once releases land. */
 const NEXT_YEAR = String(+YEARS[0] + 1);
-const NEXT_QUARTERS = [3, 2, 1, 0].map((q) => ({ label: `Q${q + 1}`, first: q * 3, last: q * 3 + 2, next: q === 0 }));
+const NEXT_QUARTERS = [4, 3, 2, 1].map((n) => ({
+  n,
+  first: `${NEXT_YEAR}-${pad2(n * 3 - 2)}`,
+  last: `${NEXT_YEAR}-${pad2(n * 3)}`,
+  next: n === 1,
+}));
 const ONE_YEAR = YEARS.length === 1;
 const DEFAULT_Q = QUARTERS[0].id;
 const quarterOf = (monthKey: string) =>
   `${monthKey.slice(0, 4)}-Q${Math.floor(monthIdx(monthKey) / 3) + 1}`;
-const quarterTitle = (q: Quarter) => `${q.label} ${q.year}`;
+const quarterTitle = (q: Quarter) => words(trail)("quarter.title", { n: q.n, year: q.year });
 
 /** "2 ui · 1 infra": how many entries of each tag, in the order they appear. */
 function kinds(r: Release) {
@@ -152,6 +183,7 @@ function MonthSquares({
   onDay: (iso: string) => void;
   onMonth: (key: string) => void;
 }) {
+  const t = words(trail);
   const y = +monthKey.slice(0, 4);
   const m = monthIdx(monthKey);
   const lead = new Date(Date.UTC(y, m, 1)).getUTCDay();
@@ -159,7 +191,6 @@ function MonthSquares({
   const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length }, (_, i) => i + 1)];
   const weeks: (number | null)[][] = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
-  const name = FULL[m];
   const count = monthRels(monthKey).length;
 
   return (
@@ -172,9 +203,9 @@ function MonthSquares({
           disabled={count === 0}
           onClick={() => onMonth(monthKey)}
         >
-          {name}
+          {cap(monthLong(monthKey))}
         </button>
-        <span className="tl-cal__n">{plural(count, "release", "releases")}</span>
+        <span className="tl-cal__n">{t("releases", { count })}</span>
       </p>
       <div className="tl-cal__weeks">
         {weeks.map((w, i) => (
@@ -184,14 +215,15 @@ function MonthSquares({
               const iso = `${monthKey}-${pad2(d)}`;
               if (iso > LAST_DAY) {
                 return (
-                  <span className="tl-day tl-fut" key={iso} title={`${d} ${name}: not here yet`}>
+                  <span className="tl-day tl-fut" key={iso} title={t("square.future", { day: longDate(iso) })}>
                     {d}
                   </span>
                 );
               }
               const c = COMMITS[iso] ?? 0;
               const r = relsOnDay.get(iso) ?? 0;
-              const title = `${d} ${name}: ${plural(c, "commit", "commits")}${r ? `, ${plural(r, "release", "releases")}` : ""}`;
+              const commits = t("square.commits", { day: longDate(iso), count: c });
+              const title = r ? `${commits}, ${t("releases", { count: r })}` : commits;
               const cls = `tl-day${level(c) ? ` tl-l${level(c)}` : ""}`;
               if (!r) {
                 return (
@@ -222,38 +254,45 @@ function MonthSquares({
   );
 }
 
+/** Release notes beside translated words. No extra element on an English page. */
+const InEnglish = ({ children }: { children: ReactNode }) => (notEnglish() ? <span lang="en">{children}</span> : children);
+
 /** A release: a row that opens to its "Try it" and its entries. The article's
  *  id is the release's stable link; tabIndex -1 so a link can move focus here. */
 function ReleaseRow({ r, open, onToggle }: { r: Release; open: boolean; onToggle: () => void }) {
+  const t = words(trail);
   return (
     <article className="tl-item" id={r.version} tabIndex={-1} aria-labelledby={`${r.version}-h`}>
       <button type="button" className="tl-rel" aria-expanded={open} onClick={onToggle}>
         <span className="tl-v">{r.version}</span>
-        <span className="tl-h" id={`${r.version}-h`}>
+        <span className="tl-h" id={`${r.version}-h`} lang={english()}>
           {r.headline}
         </span>
         <span className="tl-date">
           <time dateTime={r.date}>{shortDate(r.date)}</time>
           <span aria-hidden="true">{open ? "−" : "+"}</span>
         </span>
-        <span className="tl-k">{kinds(r)}</span>
+        <span className="tl-k" lang={english()}>{kinds(r)}</span>
       </button>
       {open && (
         <div className="tl-det">
           {r.tryIt && (
             <p className="tl-try">
-              <strong>Try it:</strong> {r.tryIt.path}
-              {r.tryIt.limit && <span className="tl-try__limit"> {r.tryIt.limit}</span>}
+              <strong>{t("tryIt")}</strong>{" "}
+              <InEnglish>
+                {r.tryIt.path}
+                {r.tryIt.limit && <span className="tl-try__limit"> {r.tryIt.limit}</span>}
+              </InEnglish>
             </p>
           )}
           {r.entries.map((e, i) => (
-            <div className="tl-entry" key={i}>
+            <div className="tl-entry" key={i} lang={english()}>
               <span className={`tl-tag tl-${e.tag}`}>{e.tag}</span>
               <p>{e.text}</p>
             </div>
           ))}
           <a className="tl-link" href={`#${r.version}`}>
-            Link to {r.version}
+            {t("link", { version: r.version })}
           </a>
         </div>
       )}
@@ -262,6 +301,7 @@ function ReleaseRow({ r, open, onToggle }: { r: Release; open: boolean; onToggle
 }
 
 export default function Trail() {
+  const t = words(trail);
   const [qid, setQid] = useState(DEFAULT_Q);
   const [month, setMonth] = useState<string | null>(null);
   const [day, setDay] = useState<string | null>(null);
@@ -414,15 +454,20 @@ export default function Trail() {
 
   let status: string;
   if (day) {
-    status = `Showing ${dayOf(day)} ${FULL[monthIdx(day)]} only · ${plural(rowsFor(day.slice(0, 7)).length, "release", "releases")}`;
+    status = t("status.day", { day: longDate(day), count: rowsFor(day.slice(0, 7)).length });
   } else if (month) {
     status = monthRows.length
-      ? `${start + 1}–${Math.min(start + PER_PAGE, monthRows.length)} of ${plural(monthRows.length, "release", "releases")} · ${monthName(month)}`
-      : `No releases · ${monthName(month)}`;
+      ? t("status.month", {
+          from: start + 1,
+          to: Math.min(start + PER_PAGE, monthRows.length),
+          count: monthRows.length,
+          month: monthName(month),
+        })
+      : t("status.empty", { month: monthName(month) });
   } else {
-    status = `${quarterTitle(quarter)} · ${plural(quarter.releases, "release", "releases")}, the newest ${PER_MONTH} of each month`;
+    status = t("status.quarter", { quarter: quarterTitle(quarter), count: quarter.releases, each: PER_MONTH });
   }
-  if (missing) status = `There is no release called ${missing}, so this is the latest quarter. ${status}`;
+  if (missing) status = `${t("status.missing", { version: missing })} ${status}`;
   const narrowed = !!day || !!month;
 
   return (
@@ -433,28 +478,35 @@ export default function Trail() {
       >
         <div style={{ flex: "1 1 26rem", minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--space-sm)" }}>
           <p className="tl-eyebrow">
-            Trail Log · {plural(RELEASES.length, "release", "releases")}
-            {ONE_YEAR ? ` in ${YEARS[0]}` : ", newest first"}
+            {ONE_YEAR
+              ? t("eyebrow.year", { count: RELEASES.length, year: YEARS[0] })
+              : t("eyebrow", { count: RELEASES.length })}
           </p>
           <h1 className="ih-h1" style={{ fontSize: "clamp(2.4rem, 4vw + 1rem, 4.2rem)", lineHeight: 1.02, letterSpacing: "-0.04em" }}>
-            Every release, in the open.
+            {t("heading")}
           </h1>
+          {notEnglish() && <p>{t("notesInEnglish")}</p>}
         </div>
         {newest && (
           <div className="tl-note">
             <strong>
-              Latest · <a href={`#${newest.version}`}>{newest.version}</a> ·{" "}
-              <time dateTime={newest.date}>{longDate(newest.date)}</time>
+              <Rich
+                text={t("latest", { version: newest.version, day: longDate(newest.date) })}
+                tags={{
+                  a: (s) => <a href={`#${newest.version}`}>{s}</a>,
+                  time: (s) => <time dateTime={newest.date}>{s}</time>,
+                }}
+              />
             </strong>
-            <p>{newest.headline}</p>
+            <p lang={english()}>{newest.headline}</p>
           </div>
         )}
       </header>
 
       <div className="tl-body">
         <div className="tl-sidecol">
-          <nav className="tl-side" aria-label="Quarters">
-            <p className="ih-tab">{ONE_YEAR ? `${YEARS[0]} by quarter` : "By quarter"}</p>
+          <nav className="tl-side" aria-label={t("quarters")}>
+            <p className="ih-tab">{ONE_YEAR ? t("byQuarter.year", { year: YEARS[0] }) : t("byQuarter")}</p>
             {QUARTERS.map((q) => {
               const on = q.id === quarter.id;
               return (
@@ -463,16 +515,15 @@ export default function Trail() {
                     type="button"
                     className={`tl-q${on ? " tl-on" : ""}`}
                     aria-pressed={on}
-                    aria-label={`${quarterTitle(q)} — ${plural(q.releases, "release", "releases")}`}
+                    aria-label={t("pick", { name: quarterTitle(q), count: q.releases })}
                     disabled={q.releases === 0}
                     onClick={() => pickQuarter(q.id)}
                   >
                     <strong>
-                      {q.label}
-                      {!ONE_YEAR && ` ’${q.year.slice(2)}`}
+                      {ONE_YEAR ? t("quarter", { n: q.n }) : t("quarter.short", { n: q.n, year: q.year.slice(2) })}
                     </strong>
                     <span className="tl-dim tl-q__span">
-                      {SHORT[monthIdx(q.months[0])]} to {SHORT[monthIdx(q.months[2])]}
+                      {t("span", { from: monthShort(q.months[0]), to: monthShort(q.months[2]) })}
                     </span>
                     <span className="tl-dim tl-q__n">{q.releases}</span>
                   </button>
@@ -486,11 +537,13 @@ export default function Trail() {
                             key={k}
                             className="tl-m"
                             aria-pressed={month === k}
-                            aria-label={n ? `${monthName(k)} — ${plural(n, "release", "releases")}` : `${monthName(k)} — no releases`}
+                            aria-label={
+                              n ? t("pick", { name: cap(monthName(k)), count: n }) : t("pick.none", { name: cap(monthName(k)) })
+                            }
                             disabled={n === 0}
                             onClick={() => pickMonth(k)}
                           >
-                            <span>{FULL[monthIdx(k)]}</span>
+                            <span>{cap(monthLong(k))}</span>
                             <span className="tl-m__n">{n}</span>
                           </button>
                         );
@@ -500,54 +553,54 @@ export default function Trail() {
                 </div>
               );
             })}
-            <p className="tl-side__hint">Pick a quarter, then a month to see all of it. Click a square to see that day.</p>
+            <p className="tl-side__hint">{t("hint")}</p>
           </nav>
-          <section className="tl-side tl-side--next" aria-label={`${NEXT_YEAR} by quarter`}>
-            <p className="ih-tab">{NEXT_YEAR} by quarter</p>
+          <section className="tl-side tl-side--next" aria-label={t("byQuarter.year", { year: NEXT_YEAR })}>
+            <p className="ih-tab">{t("byQuarter.year", { year: NEXT_YEAR })}</p>
             {NEXT_QUARTERS.map((q) => (
-              <div key={q.label} className={q.next ? "tl-q tl-q--next" : "tl-q tl-q--soon"}>
-                <strong>{q.label}</strong>
+              <div key={q.n} className={q.next ? "tl-q tl-q--next" : "tl-q tl-q--soon"}>
+                <strong>{t("quarter", { n: q.n })}</strong>
                 <span className="tl-dim tl-q__span">
-                  {SHORT[q.first]} to {SHORT[q.last]}
+                  {t("span", { from: monthShort(q.first), to: monthShort(q.last) })}
                 </span>
-                <span className="tl-dim tl-q__n">{q.next ? "Up next" : "—"}</span>
+                <span className="tl-dim tl-q__n">{q.next ? t("upNext") : "—"}</span>
               </div>
             ))}
-            <p className="tl-side__hint">Releases start landing here in {FULL[0]} {NEXT_YEAR}.</p>
+            <p className="tl-side__hint">{t("next.hint", { month: monthName(`${NEXT_YEAR}-01`) })}</p>
           </section>
         </div>
 
         <div className="tl-main">
-          <section aria-label="Quarter summary" style={{ display: "flex", flexDirection: "column", gap: "var(--space-md)" }}>
+          <section aria-label={t("summary")} style={{ display: "flex", flexDirection: "column", gap: "var(--space-md)" }}>
             <div className="tl-sum__head">
               <h2 className="tl-sum__title">
                 {quarterTitle(quarter)}{" "}
                 <span>
-                  {FULL[monthIdx(quarter.months[0])]} to {FULL[monthIdx(quarter.months[2])]}
+                  {t("span", { from: monthLong(quarter.months[0]), to: monthLong(quarter.months[2]) })}
                 </span>
               </h2>
               <p className="tl-mono">{statLine(qStats)}</p>
             </div>
             <div className="tl-board">
-              <p className="ih-tab">Commits per day</p>
+              <p className="ih-tab">{t("board")}</p>
               {quarter.months.map((k) => (
                 <MonthSquares key={k} monthKey={k} day={day} selected={month === k} onDay={pickDay} onMonth={pickMonth} />
               ))}
             </div>
             <p className="tl-legend">
-              <span>Shade is commits that day. The small number is releases.</span>
+              <span>{t("legend")}</span>
               <span className="tl-legend__scale">
-                Less
+                {t("less")}
                 {[0, 1, 2, 3, 4].map((l) => (
                   <span className={`tl-day${l ? ` tl-l${l}` : ""}`} key={l} aria-hidden="true" />
                 ))}
-                More
+                {t("more")}
               </span>
             </p>
           </section>
 
           {/* tabIndex -1: a target for focus after a pick, not a Tab stop. */}
-          <section className="tl-log" aria-label="Releases" ref={logRef} tabIndex={-1}>
+          <section className="tl-log" aria-label={t("log")} ref={logRef} tabIndex={-1}>
             {/* Always in the DOM so a screen reader hears each new range; shown
                 as a bar when the view is narrowed or a link missed. */}
             <div className={narrowed || missing ? "tl-bar" : "visually-hidden"}>
@@ -556,7 +609,7 @@ export default function Trail() {
               </p>
               {narrowed && (
                 <button type="button" className="tl-bar__btn" onClick={wholeQuarter}>
-                  Show the whole quarter
+                  {t("wholeQuarter")}
                 </button>
               )}
             </div>
@@ -567,10 +620,10 @@ export default function Trail() {
               return (
                 <section className="tl-month" id={`m-${key}`} key={key} aria-labelledby={`m-${key}-h`}>
                   <h2 className="tl-month__h" id={`m-${key}-h`}>
-                    {monthName(key)}
+                    {cap(monthName(key))}
                     <span className="tl-mono">{statLine(monthStats(key))}</span>
                   </h2>
-                  {!rows.length && <p className="tl-empty">No releases in {FULL[monthIdx(key)]}.</p>}
+                  {!rows.length && <p className="tl-empty">{t("empty", { month: monthLong(key) })}</p>}
                   {rows.map((r) => (
                     <ReleaseRow
                       key={r.version}
@@ -582,7 +635,7 @@ export default function Trail() {
                   {!month && !day && total > PER_MONTH && (
                     <p className="tl-more-row">
                       <button type="button" className="tl-more" onClick={() => pickMonth(key)}>
-                        Show all {total} from {FULL[monthIdx(key)]}
+                        {t("showAll", { total, month: monthLong(key) })}
                       </button>
                     </p>
                   )}
@@ -590,7 +643,7 @@ export default function Trail() {
               );
             })}
 
-            {month && <Pager page={current} pageCount={pageCount} onPage={pickPage} label="Release pages" />}
+            {month && <Pager page={current} pageCount={pageCount} onPage={pickPage} label={t("pager")} />}
           </section>
         </div>
       </div>

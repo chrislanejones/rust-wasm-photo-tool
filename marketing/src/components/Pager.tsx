@@ -12,7 +12,12 @@
  * Numbers are windowed so the row cannot outgrow a phone: first and last are
  * always reachable, the current page sits in a run of neighbours, and the gaps
  * collapse to an ellipsis.
+ *
+ * Its words are in the Trail Log's dictionary, the one page that uses it.
  */
+
+import { trail } from "../i18n/en-US/trail";
+import { words } from "../i18n/words";
 
 /** Page numbers to show, with `null` for a collapsed run. 1-indexed. */
 function pageWindow(current: number, total: number, edge = 1, around = 1): (number | null)[] {
@@ -42,14 +47,15 @@ export default function Pager({
   page,
   pageCount,
   onPage,
-  label = "Pages",
+  label,
 }: {
   /** 1-indexed. */
   page: number;
   pageCount: number;
   onPage: (page: number) => void;
-  label?: string;
+  label: string;
 }) {
+  const t = words(trail);
   if (pageCount <= 1) return null;
 
   const go = (n: number) => onPage(Math.min(pageCount, Math.max(1, n)));
@@ -62,7 +68,7 @@ export default function Pager({
         onClick={() => go(page - 1)}
         disabled={page === 1}
       >
-        <span aria-hidden="true">&larr;</span> Previous
+        <span aria-hidden="true">&larr;</span> {t("pager.previous")}
       </button>
 
       <ol className="pager__list">
@@ -79,7 +85,7 @@ export default function Pager({
                 // aria-current is what tells a screen reader which page it is
                 // on; the amber fill only says it to people who can see it.
                 aria-current={n === page ? "page" : undefined}
-                aria-label={`Page ${n} of ${pageCount}`}
+                aria-label={t("pager.page", { page: n, total: pageCount })}
                 onClick={() => go(n)}
               >
                 {n}
@@ -95,7 +101,7 @@ export default function Pager({
         onClick={() => go(page + 1)}
         disabled={page === pageCount}
       >
-        Next <span aria-hidden="true">&rarr;</span>
+        {t("pager.next")} <span aria-hidden="true">&rarr;</span>
       </button>
     </nav>
   );
