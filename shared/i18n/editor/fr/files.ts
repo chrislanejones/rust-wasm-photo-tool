@@ -556,7 +556,7 @@ export const files = {
   // ── Settings › Beta: each feature's name, and what is unfinished about it ─
   "files.beta.connections.label": "Aperçu des connexions MCP",
   "files.beta.connections.blurb":
-    "Un aperçu de la configuration des applications d'IA, des limites d'accès au compte et d'exemples de demandes. Les connexions ne sont pas encore disponibles.",
+    "Un aperçu de la configuration des applications d'IA, des limites d'accès au compte et d'exemples de demandes. La fonction est prête, mais désactivée sur notre serveur tant que nous ne l'avons pas vérifiée à la main : aucune application ne peut donc se connecter pour l'instant. Pour la demander, ouvrez une issue sur github.com/chrislanejones/rust-wasm-photo-tool.",
   "files.beta.trash.label": "Corbeille des liens de partage",
   "files.beta.trash.blurb":
     "Supprimer un lien de partage le place dans une corbeille, en bas de Paramètres › Partages, au lieu de l'effacer. Il cesse aussitôt de fonctionner, et vous pouvez le restaurer pendant 7 jours (30 avec Pro). La corbeille compte dans votre stockage tant qu'elle n'est pas vidée.",

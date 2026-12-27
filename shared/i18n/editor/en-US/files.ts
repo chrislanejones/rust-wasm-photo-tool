@@ -515,7 +515,7 @@ export const files = {
   // ── Settings › Beta: each feature's name, and what is unfinished about it ─
   "files.beta.connections.label": "MCP Connections preview",
   "files.beta.connections.blurb":
-    "Preview AI app setup, account access boundaries and example prompts. Connections are not available yet.",
+    "Preview AI app setup, account access boundaries and example prompts. It is built, but switched off on our server until we have checked it by hand, so no app can connect yet. To ask for it, open an issue at github.com/chrislanejones/rust-wasm-photo-tool.",
   "files.beta.trash.label": "Trash for share links",
   "files.beta.trash.blurb":
     "Deleting a share link moves it to a Trash at the bottom of Settings › Shared instead of removing it. It stops working at once, and you can restore it for 7 days (30 on Pro). Trash still counts toward your storage until it is emptied.",
