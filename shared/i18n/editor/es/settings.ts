@@ -39,6 +39,10 @@ export const settings = {
   "settings.general.language.beta":
     "El español y el francés son traducciones automáticas que ningún hablante nativo ha revisado todavía. <contact>Enviar una corrección</contact>",
   "settings.general.language.contactUrl": "https://imagehorse.app/es/contact",
+  "settings.general.install.title": "Instalar",
+  "settings.general.install.body":
+    "Instala Image Horse en esta computadora como una aplicación, con su propia ventana y su ícono. Sigue necesitando conexión para iniciarse.",
+  "settings.general.install.button": "Instalar Image Horse",
 
   // The Settings window. `tab.*` name the panes, in the rail and the page title.
   "settings.title": "Configuración",

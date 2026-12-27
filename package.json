@@ -34,6 +34,7 @@
     "doctor": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/doctor.mjs",
     "timing": "node scripts/gate/timing-report.mjs",
     "sample:ihorse": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/make-sample-ihorse.mjs",
+    "icons:app": "node scripts/make-app-icons.mjs",
     "branches": "node scripts/branch-report.mjs"
   },
   "dependencies": {

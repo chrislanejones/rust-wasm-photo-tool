@@ -6,6 +6,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { initAnalytics } from "@/lib/analytics";
 import { ConvexClerkProvider } from "@/components/ConvexClerkProvider";
 import { setupServiceWorker } from "@/lib/pwa/swBoot";
+import { holdInstallPrompt } from "@/lib/pwa/installPrompt";
 import "./styles.css";
 import { languageReady } from "@/lib/language";
 import { installGpuBlurSelfTest } from "@/lib/webgpu/selfTest";
@@ -91,6 +92,9 @@ installUploadBudgetProbe();
 installDroppedRejectionHandler();
 // Beta: load the engine's EXIF functions in the background (no-op unless on).
 void primeRustExif();
+
+// The browser's install dialog, held until someone asks for it (ADR-123).
+holdInstallPrompt();
 
 // No-op (statically eliminated) unless the build ran with VITE_ENABLE_SW set
 // — the service worker ships dark. See vite.config.ts + lib/pwa/swBoot.ts.
