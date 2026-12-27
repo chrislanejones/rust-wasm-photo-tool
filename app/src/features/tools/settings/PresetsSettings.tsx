@@ -2,8 +2,8 @@
 //
 // The engine does the work (src/presets.rs): hovering a preset recomputes the
 // layer from an untouched copy, moving away puts the copy back, and clicking
-// commits ONE undo step. This file holds the preset table and the hover
-// wiring; it has no pixel logic of its own.
+// commits ONE undo step. This file holds the hover wiring (the presets are in
+// lib/colorPresets); it has no pixel logic of its own.
 //
 // WHY HOVER AND NOT A THUMBNAIL PER PRESET. Lightroom and Google Photos render
 // every preset onto a small copy of the photo. That is N remaps on load, which
@@ -29,168 +29,29 @@ import {
 import { SectionHeader } from "@/components/ui/section-header";
 import { ToolButton } from "@/components/ui/tool-button";
 import type { PresetControls, PresetStack } from "@/hooks/useTransforms";
+import { COLOR_PRESETS } from "@/lib/colorPresets";
 import { ToolPanel } from "@/components/ui/tool-panel";
 import { shortcutLabel } from "@/lib/platform";
-import { useT, type MessageKey } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 
-/** The presets, in the engine's own units — brightness is a -1..1 fraction,
- *  contrast and saturation are factors (1 = as-is), and shadows/highlights are
- *  ABSOLUTE 8-bit (-255..255). That last pair is the trap: 0.1 there is a tenth
- *  of one level out of 255 and does nothing at all, so these are tens.
- *  Enhance/Vivid/Fade/Dark keep the brightness and contrast the Quick Adjust
- *  grid used, so the looks people already know do not change under them.
- *
- *  THERE IS NO HUE OR TEMPERATURE KNOB, and that is the shape of this table.
- *  Shadows and highlights add the SAME delta to R, G and B (see
- *  `simd::color`), so every component here moves luminance or saturation and
- *  none of them moves color. Warm and Cool are saturation, not temperature —
- *  a Sepia or a split-tone cannot be written as a row in this table at all, it
- *  needs a filter the engine does not have. So the twelve spread out over the
- *  axes that DO exist: how bright, how hard the curve, how much color, and
- *  which end of the range gets recovered. */
-interface PresetRow extends PresetStack {
-  /** Never shown and never translated: the canvas menu's action id. */
-  id: string;
-  /** Dictionary keys. */
-  label: MessageKey;
-  Icon: typeof Flame;
-  blurb: MessageKey;
-}
+type PresetId = (typeof COLOR_PRESETS)[number]["id"];
 
-const PRESETS = [
-  {
-    id: "Enhance",
-    label: "presets.enhance",
-    Icon: Wand2,
-    blurb: "presets.enhance.info",
-    brightness: 0.08,
-    contrast: 1.25,
-    saturation: 1.05,
-    shadows: 14,
-    highlights: 6,
-  },
-  {
-    id: "Vivid",
-    label: "presets.vivid",
-    Icon: Flame,
-    blurb: "presets.vivid.info",
-    brightness: 0,
-    contrast: 1.5,
-    saturation: 1.35,
-    shadows: 0,
-    highlights: 10,
-  },
-  {
-    id: "Fade",
-    label: "presets.fade",
-    Icon: Cloud,
-    blurb: "presets.fade.info",
-    brightness: 0.06,
-    contrast: 0.72,
-    saturation: 0.85,
-    shadows: 18,
-    highlights: 0,
-  },
-  {
-    id: "Dark",
-    label: "presets.dark",
-    Icon: Moon,
-    blurb: "presets.dark.info",
-    brightness: -0.12,
-    contrast: 1.1,
-    saturation: 1,
-    shadows: -10,
-    highlights: 14,
-  },
-  {
-    id: "Warm",
-    label: "presets.warm",
-    Icon: Sun,
-    blurb: "presets.warm.info",
-    brightness: 0.05,
-    contrast: 1.12,
-    saturation: 1.22,
-    shadows: 8,
-    highlights: 12,
-  },
-  {
-    id: "Cool",
-    label: "presets.cool",
-    Icon: Snowflake,
-    blurb: "presets.cool.info",
-    brightness: 0.02,
-    contrast: 1.18,
-    saturation: 0.78,
-    shadows: 0,
-    highlights: 8,
-  },
-  {
-    id: "Mono",
-    label: "presets.mono",
-    Icon: Contrast,
-    blurb: "presets.mono.info",
-    brightness: 0.02,
-    contrast: 1.2,
-    saturation: 0,
-    shadows: 10,
-    highlights: 8,
-  },
-  {
-    id: "Noir",
-    label: "presets.noir",
-    Icon: Clapperboard,
-    blurb: "presets.noir.info",
-    brightness: -0.05,
-    contrast: 1.6,
-    saturation: 0,
-    shadows: -24,
-    highlights: 18,
-  },
-  {
-    id: "Airy",
-    label: "presets.airy",
-    Icon: Feather,
-    blurb: "presets.airy.info",
-    brightness: 0.16,
-    contrast: 0.9,
-    saturation: 0.95,
-    shadows: 30,
-    highlights: -8,
-  },
-  {
-    id: "Moody",
-    label: "presets.moody",
-    Icon: CloudRain,
-    blurb: "presets.moody.info",
-    brightness: -0.1,
-    contrast: 1.35,
-    saturation: 1.15,
-    shadows: -20,
-    highlights: 20,
-  },
-  {
-    id: "Recover",
-    label: "presets.recover",
-    Icon: Eclipse,
-    blurb: "presets.recover.info",
-    brightness: 0,
-    contrast: 1.05,
-    saturation: 1.05,
-    shadows: 12,
-    highlights: 45,
-  },
-  {
-    id: "Lift",
-    label: "presets.lift",
-    Icon: Sunrise,
-    blurb: "presets.lift.info",
-    brightness: 0.1,
-    contrast: 1.05,
-    saturation: 1.05,
-    shadows: 48,
-    highlights: 6,
-  },
-] as const satisfies readonly PresetRow[];
+/** Each preset's tile icon; its numbers and names are in lib/colorPresets. */
+const ICONS: Record<PresetId, typeof Flame> = {
+  Enhance: Wand2,
+  Vivid: Flame,
+  Fade: Cloud,
+  Dark: Moon,
+  Warm: Sun,
+  Cool: Snowflake,
+  Mono: Contrast,
+  Noir: Clapperboard,
+  Airy: Feather,
+  Moody: CloudRain,
+  Recover: Eclipse,
+  Lift: Sunrise,
+};
+const PRESETS = COLOR_PRESETS.map((p) => ({ ...p, Icon: ICONS[p.id] }));
 type Preset = (typeof PRESETS)[number];
 
 function stackOf(p: Preset): PresetStack {

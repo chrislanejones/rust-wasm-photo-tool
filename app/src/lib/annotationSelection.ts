@@ -52,7 +52,7 @@ export function toggle(p: Picked, type: "shape" | "text", id: number): Picked {
 /** The kinds the engine turns with `rotation` (annotations.rs
  *  `rotation_applies`): rect, circle, line, diamond, star, triangle, oval and
  *  the diagram shapes. Arrows, pins and paths keep their stored geometry. */
-function rotates(kind: number): boolean {
+export function rotates(kind: number): boolean {
   return [0, 1, 2, 8, 9, 10, 41].includes(kind) || (kind >= 11 && kind <= 40);
 }
 
