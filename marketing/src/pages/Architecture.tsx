@@ -3,22 +3,32 @@ import { PageOpening, TakeAway } from "../components/site/PageOpening";
 import { GITHUB_URL } from "../config";
 import { RELEASES } from "../data/releases";
 import { KEY_LABEL, TABLES, type Table } from "../data/schema";
+import { architecture } from "../i18n/en-US/architecture";
+import Rich from "../i18n/Rich";
+import { formatDay, formatNumber, words } from "../i18n/words";
 
 /* /architecture — the system drawn as a set of schematic sheets: grid paper,
  * a title block, solid boxes for what runs in your tab, dashed boxes for a
  * server, and a cut line between them. The tier filter dims every part a
- * given kind of user never touches — the page's argument, made pressable. */
+ * given kind of user never touches — the page's argument, made pressable.
+ *
+ * The words are in i18n/en-US/architecture.ts, by the ids below. Names of
+ * files, modules, tables and products are here: they are the same everywhere. */
+
+type Key = keyof typeof architecture.messages;
+/** The ids of the dictionary's `<Prefix>.<id>.<Suffix>` lines. */
+type IdsOf<Prefix extends string, Suffix extends string> = Key extends infer K
+  ? K extends `${Prefix}.${infer Id}.${Suffix}`
+    ? Id
+    : never
+  : never;
 
 type Tier = "all" | "demo" | "free" | "pro";
 
-const FILTERS: { key: Tier; label: string; sub: string }[] = [
-  { key: "all", label: "Full architecture", sub: "every plane" },
-  { key: "demo", label: "Logged out", sub: "browser only" },
-  { key: "free", label: "Logged in", sub: "+ sync & shares" },
-  { key: "pro", label: "Paid", sub: "+ AI passes" },
-];
+const FILTERS: Tier[] = ["all", "demo", "free", "pro"];
 
-/* ⚠️ THE DEMO NOTE IS A FACTUAL CLAIM. Measure it before changing it.
+/* ⚠️ THE DEMO NOTE ("note.demo") IS A FACTUAL CLAIM, in every language. Measure
+ * it before changing it.
  *
  * It said "No account, no network" for months while it was false, for two
  * reasons: `app/index.html` linked fonts.googleapis.com (fixed in v8.72, faces
@@ -29,17 +39,9 @@ const FILTERS: { key: Tier; label: string; sub: string }[] = [
  *
  * To re-measure: load the app logged out and read
  * `performance.getEntriesByType("resource")` for origins that are not ours. */
-const NOTES: Record<Tier, string> = {
-  all: "Everything, including the parts that aren’t built yet.",
-  demo: "No account, and no photo ever goes to a server — every edit runs on your machine. Clerk's SDK still calls its own servers on load, so it isn't a zero-network page. The dashed plane stays shut, apart from one Beta: Pair a phone asks the server to introduce your phone to this browser, and the photos then go straight between the two. Voice commands (Beta) go to your browser's own speech service, not to us, and never carry a photo. This is the editor everyone gets, and it is the whole editor.",
-  free: "Signing in adds sync, history and share links, and as Betas, a trash for share links and sending photos from your phone. The AI proxy stays dark: nothing is sent to Replicate on this tier.",
-  pro: "Everything that ships today. Paid is the only entitlement where a photo of yours reaches an inference server. An admin is entitled to all of this by role, not by purchase.",
-};
 
 /** The release the drawing is checked against: the newest one. */
 const LATEST = RELEASES[0];
-const [Y, M, D] = LATEST.date.split("-");
-const AS_OF = `${LATEST.version}, ${M}-${D}-${Y}`;
 
 /* Facts read from the editor's source, by hand: the marketing build cannot
  * reach app/ or src/. Check them when the drawing is checked.
@@ -48,57 +50,61 @@ const AS_OF = `${LATEST.version}, ${M}-${D}-${Y}`;
  *   ENGINE_KB   the shipped wasm, 1,037,939 B since v9.91 (docs/Change-summary.md)
  *   TOOL_MODULES  app/src/features/tools/toolModules.ts registers 5 */
 const STORES = [
-  "UI",
+  "ui",
   "view",
   "tool",
   "gallery",
   "annotation",
   "guides",
   "perspective",
-  "text box",
-  "corner focus",
-  "export limit",
-  "batch crop",
-  "batch group",
-  "batch redact",
-  "batch resize",
-  "batch strip info",
-  "batch view",
-  "history branches",
-  "undo history",
+  "textBox",
+  "cornerFocus",
+  "exportLimit",
+  "batchCrop",
+  "batchGroup",
+  "batchRedact",
+  "batchResize",
+  "batchStrip",
+  "batchView",
+  "branches",
+  "undo",
   "look",
-  "screenshot compare",
-  "SVG source",
-  "ZIP recipes",
-];
+  "compare",
+  "svg",
+  "zip",
+] as const;
 const OP_FORMAT = 19;
-const ENGINE_KB = "1,038";
+const ENGINE_KB = 1038;
 const TOOL_MODULES = 5;
 
-/** [title, sub, tiers] — tiers is a space-separated list of who ever touches it. */
-type Part = [string, string, string] | [string, string, string, "soon"];
+/** What a part's line may quote. */
+const FACTS = { stores: STORES.length, opFormat: OP_FORMAT };
+
+/** `title` when the part's name is a word: it is the dictionary's
+ *  `part.<id>.title`. Else `name`, the same in every language. `line` is the
+ *  same for the text under it, for a list of model names. `tiers` is a
+ *  space-separated list of who ever touches it. */
+type Part = {
+  tiers: string;
+  soon?: boolean;
+} & ({ id: IdsOf<"part", "title">; name?: undefined } | { id: IdsOf<"part", "sub">; name: string }) &
+  ({ id: IdsOf<"part", "sub">; line?: undefined } | { line: string });
+
+const EVERYONE = "demo free pro";
+const SIGNED_IN = "free pro";
 
 const EDGE: Part[] = [
-  ["Clerk", "identity", "free pro"],
-  ["Convex", "settings across devices · entitlements · gallery", "free pro"],
-  ["AI proxy → Replicate", "the server holds the provider key", "pro"],
-  ["Share delivery", "ShareViewer · view counts, timestamps only", "free pro"],
-  ["Transfer inbox", "Beta · phone → your computer · owner-only", "free pro"],
-  [
-    "Pair a phone",
-    "Beta · the server introduces the two · photos go device to device over WebRTC",
-    "demo free pro",
-  ],
-  [
-    "Browser speech service",
-    "Beta · Voice commands · one phrase of audio to Google, Microsoft or Apple · never a photo, never our server",
-    "demo free pro",
-  ],
+  { id: "clerk", name: "Clerk", tiers: SIGNED_IN },
+  { id: "convex", name: "Convex", tiers: SIGNED_IN },
+  { id: "proxy", tiers: "pro" },
+  { id: "share", tiers: SIGNED_IN },
+  { id: "inbox", tiers: SIGNED_IN },
+  { id: "pair", tiers: EVERYONE },
+  { id: "speech", tiers: EVERYONE },
 ];
 
 interface Group {
-  label: string;
-  muted: string;
+  id: "client" | "wasm" | "identity" | "functions" | "storage" | "ai" | "events";
   /** narrowest a part may get before the grid wraps */
   min: string;
   /** `ui` = runs in your tab, `wasm` = the Rust engine, `net` = a server */
@@ -109,317 +115,146 @@ interface Group {
 
 const GROUPS: Group[] = [
   {
-    label: "Client layer",
-    muted: "runs entirely in the browser",
+    id: "client",
     min: "16rem",
     surface: "ui",
     items: [
-      ["React App", "Vite + React 19 · Vercel static SPA", "demo free pro"],
-      [
-        "Canvas Engine",
-        "Engine worker · zero-copy blit to an OffscreenCanvas",
-        "demo free pro",
-      ],
-      [
-        "Zustand State",
-        `${STORES.length} stores · atomic selectors · prefs persisted to IndexedDB`,
-        "demo free pro",
-      ],
+      { id: "react", tiers: EVERYONE },
+      { id: "canvas", tiers: EVERYONE },
+      { id: "state", tiers: EVERYONE },
     ],
   },
   {
-    label: "WASM processing layer",
-    muted: "client-side Rust, one binary",
+    id: "wasm",
     min: "14rem",
     surface: "wasm",
     items: [
-      [
-        "core · layer",
-        "ImageBuffer · layer stack · composite / mask",
-        "demo free pro",
-      ],
-      [
-        "paint · effects",
-        "Brush / eraser / mask · blur / pixelate / redact",
-        "demo free pro",
-      ],
-      [
-        "annotations · selection",
-        "Live text & shape overlays · magic-wand, edge-aware and lasso selection",
-        "demo free pro",
-      ],
-      [
-        "stamp · transform",
-        "Clone brush · flip / rotate / resize / crop",
-        "demo free pro",
-      ],
-      [
-        "filters",
-        "Brightness · contrast · saturation · shadows / highlights · sharpen · gaussian blur",
-        "demo free pro",
-      ],
-      [
-        "levels · presets · adjust",
-        "Black / white / midtones · a preset is a stack of filters · Adjustments worked out from an untouched copy · one shared preview slot",
-        "demo free pro",
-      ],
-      [
-        "perspective",
-        "Four-corner warp for a whole layer — pixels, text and shapes in one step, text still editable · homography solved in Rust",
-        "demo free pro",
-      ],
-      [
-        "drawing · text · fonts",
-        "Arrows / shapes / bézier · 3 typefaces, registered at runtime, rasterized in Rust",
-        "demo free pro",
-      ],
-      [
-        "describe",
-        "Local image description — names a photo from its content, no account",
-        "demo free pro",
-      ],
-      [
-        "diff · dhash · look · auto tone",
-        "Compare two photos pixel by pixel · look-alike fingerprints in all 8 orientations for Find duplicates · Copy look read from the op log · Auto tone from the histogram",
-        "demo free pro",
-      ],
-      [
-        "codec · history",
-        `PNG encode (Rust) · palette PNGs · undo snapshots · op log at format v${OP_FORMAT}`,
-        "demo free pro",
-      ],
-      [
-        "exif",
-        "Camera info read, kept or stripped · checked byte for byte against the JavaScript way · Beta",
-        "demo free pro",
-      ],
-      [
-        "ops · tiles · patchmatch",
-        "Op log · tile buffer · Magic Eraser fill",
-        "demo free pro",
-      ],
-      ["simd", "v128/f32x4 kernels · scalar fallback", "demo free pro"],
+      { id: "core", name: "core · layer", tiers: EVERYONE },
+      { id: "paint", name: "paint · effects", tiers: EVERYONE },
+      { id: "annotations", name: "annotations · selection", tiers: EVERYONE },
+      { id: "stamp", name: "stamp · transform", tiers: EVERYONE },
+      { id: "filters", name: "filters", tiers: EVERYONE },
+      { id: "levels", name: "levels · presets · adjust", tiers: EVERYONE },
+      { id: "perspective", name: "perspective", tiers: EVERYONE },
+      { id: "drawing", name: "drawing · text · fonts", tiers: EVERYONE },
+      { id: "describe", name: "describe", tiers: EVERYONE },
+      { id: "diff", name: "diff · dhash · look · auto tone", tiers: EVERYONE },
+      { id: "codec", name: "codec · history", tiers: EVERYONE },
+      { id: "exif", name: "exif", tiers: EVERYONE },
+      { id: "ops", name: "ops · tiles · patchmatch", tiers: EVERYONE },
+      { id: "simd", name: "simd", tiers: EVERYONE },
     ],
   },
   {
-    label: "Identity & entitlement",
-    muted: "Clerk decides who; the server decides what",
+    id: "identity",
     min: "12rem",
     surface: "net",
     items: [
-      ["Clerk Auth", "identity provider", "free pro"],
-      ["Logged out", "entitlement: none · anonymous · 12 photos", "demo"],
-      ["Logged in", "entitlement: free · 24 photos", "free"],
-      ["Paid", "entitlement: paid · pro or team tier · Stripe", "pro"],
-      [
-        "Admin",
-        "a role, not a tier — entitled to paid, from ADMIN_EMAILS on the server",
-        "pro",
-      ],
+      { id: "clerkAuth", name: "Clerk Auth", tiers: SIGNED_IN },
+      { id: "loggedOut", tiers: "demo" },
+      { id: "loggedIn", tiers: "free" },
+      { id: "paid", tiers: "pro" },
+      { id: "admin", tiers: "pro" },
     ],
   },
   {
-    label: "Convex functions",
-    muted: "signed-in only, apart from pairing",
+    id: "functions",
     min: "12rem",
     surface: "net",
     mono: true,
     items: [
-      [
-        "users.ts",
-        "account row · me() with tier, role and entitlement",
-        "free pro",
-      ],
-      [
-        "entitlement.ts",
-        "the one ladder: none → free → paid · a preview may only take away",
-        "free pro",
-      ],
-      ["photoEdits.ts", "save / getEdit", "free pro"],
-      [
-        "ai.ts",
-        "dispatch to Replicate · 3 editing models, 6 image models",
-        "pro",
-      ],
-      ["aiJobs.ts", "job status (useQuery) · daily and monthly caps", "pro"],
-      [
-        "aiJobFiles.ts",
-        "AI files expire 7 days after the job · a dry run until switched on",
-        "pro",
-      ],
-      ["shares.ts", "public share links · pause, view cap, expiry", "free pro"],
-      [
-        "trash.ts",
-        "Beta share-link trash · 7 days free, 30 paid · purge is a dry run until switched on",
-        "free pro",
-      ],
-      [
-        "transfers.ts",
-        "Beta phone → computer inbox · 50 photos, 50 MB each",
-        "free pro",
-      ],
-      [
-        "pairSessions.ts",
-        "Beta pairing · no sign-in, no user id · each row deletes itself after 5 or 30 minutes",
-        "demo free pro",
-      ],
-      [
-        "storageUsage.ts",
-        "an exact count of each account's stored bytes",
-        "free pro",
-      ],
-      [
-        "mcp*.ts",
-        "an MCP endpoint for AI apps · off by default, every route answers 404",
-        "free pro",
-      ],
-      ["textHistory.ts", "recent texts", "free pro"],
-      [
-        "sync.ts",
-        "settings across devices · compare-and-set on rev",
-        "free pro",
-      ],
-      ["userColors.ts", "saved color palette · 32 per user", "free pro"],
-      [
-        "stripe.ts · subscriptions.ts",
-        "checkout / portal · plan status",
-        "free pro",
-      ],
-      ["http.ts", "webhook router · Replicate + Stripe, HMAC-verified", "pro"],
+      { id: "users", name: "users.ts", tiers: SIGNED_IN },
+      { id: "entitlement", name: "entitlement.ts", tiers: SIGNED_IN },
+      { id: "photoEdits", name: "photoEdits.ts", tiers: SIGNED_IN },
+      { id: "ai", name: "ai.ts", tiers: "pro" },
+      { id: "aiJobs", name: "aiJobs.ts", tiers: "pro" },
+      { id: "aiJobFiles", name: "aiJobFiles.ts", tiers: "pro" },
+      { id: "shares", name: "shares.ts", tiers: SIGNED_IN },
+      { id: "trash", name: "trash.ts", tiers: SIGNED_IN },
+      { id: "transfers", name: "transfers.ts", tiers: SIGNED_IN },
+      { id: "pairSessions", name: "pairSessions.ts", tiers: EVERYONE },
+      { id: "storageUsage", name: "storageUsage.ts", tiers: SIGNED_IN },
+      { id: "mcp", name: "mcp*.ts", tiers: SIGNED_IN },
+      { id: "textHistory", name: "textHistory.ts", tiers: SIGNED_IN },
+      { id: "sync", name: "sync.ts", tiers: SIGNED_IN },
+      { id: "userColors", name: "userColors.ts", tiers: SIGNED_IN },
+      { id: "stripe", name: "stripe.ts · subscriptions.ts", tiers: SIGNED_IN },
+      { id: "http", name: "http.ts", tiers: "pro" },
     ],
   },
   {
-    label: "Storage",
-    muted: "",
+    id: "storage",
     min: "16rem",
     surface: "wasm",
     items: [
-      [
-        "IndexedDB (Dexie)",
-        "Originals · SHA-256 content-addressed · your machine",
-        "demo free pro",
-      ],
-      [
-        "Convex File Storage",
-        "Edit archives · shares · AI frames · phone transfers · a server",
-        "free pro",
-      ],
+      { id: "indexedDb", name: "IndexedDB (Dexie)", tiers: EVERYONE },
+      { id: "fileStorage", name: "Convex File Storage", tiers: SIGNED_IN },
     ],
   },
   {
-    label: "AI",
-    muted: "Replicate, paid only",
+    id: "ai",
     min: "12rem",
     surface: "net",
     mono: true,
     items: [
-      ["cjwbw/rembg", "background removal", "pro"],
-      ["text-extract-ocr", "text extract", "pro"],
-      ["remove-object", "object removal (masked, LaMa)", "pro"],
-      [
-        "Create AI Image",
-        "Flux Schnell · Dev · 1.1 Pro · Kontext Pro · SD 3.5 Large · Ideogram v3 Turbo",
-        "pro",
-      ],
-      ["Real-ESRGAN", "4× upscale", "planned", "soon"],
+      { id: "rembg", name: "cjwbw/rembg", tiers: "pro" },
+      { id: "ocr", name: "text-extract-ocr", tiers: "pro" },
+      { id: "removeObject", name: "remove-object", tiers: "pro" },
+      {
+        id: "create",
+        line: "Flux Schnell · Dev · 1.1 Pro · Kontext Pro · SD 3.5 Large · Ideogram v3 Turbo",
+        tiers: "pro",
+      },
+      { id: "upscale", name: "Real-ESRGAN", tiers: "planned", soon: true },
     ],
   },
   {
-    label: "Event handlers",
-    muted: "webhooks",
+    id: "events",
     min: "16rem",
     surface: "net",
     items: [
-      ["Stripe webhook", "subscription changes → subscriptions", "pro"],
-      [
-        "Replicate webhook",
-        "AI complete → status + guarded reference cleanup",
-        "pro",
-      ],
+      { id: "stripeHook", tiers: "pro" },
+      { id: "replicateHook", tiers: "pro" },
     ],
   },
 ];
 
-/** Fig. 3: one edit through the op-log pipeline (docs/02-Architecture.md). */
-const PIPELINE: [string, string, string][] = [
-  [
-    "UI plane",
-    "You draw",
-    "The stroke is handed to the engine worker, off the main thread.",
-  ],
-  [
-    "Compute",
-    "The engine commits",
-    "Rust paints into one shared buffer. It is one WASM binary, so nothing is copied between modules.",
-  ],
-  [
-    "Op log",
-    "The edit is recorded",
-    "Pixel ops record at commit points. Text and shapes are diffed when the picture is recomposited.",
-  ],
-  [
-    "Persistence",
-    "It is saved",
-    "About 2 seconds after each flush: op chunks, PNG keyframes and a manifest, in one Dexie transaction.",
-  ],
-  [
-    "Undo",
-    "You change your mind",
-    "The log replays only when the picture hashes byte-identical to it. Otherwise snapshot undo takes over: 50 steps, 512 MB.",
-  ],
-];
+/** A part's name and the line under it, in the reader's language. */
+function partWords(part: Part) {
+  const t = words(architecture);
+  return {
+    title: part.name === undefined ? t(`part.${part.id}.title`) : part.name,
+    sub: part.line === undefined ? t(`part.${part.id}.sub`, FACTS) : part.line,
+  };
+}
 
-/** [question, answer, ADR] — the decisions that shape these drawings, from docs/adr. */
-const WHY: [string, string, string?][] = [
-  [
-    "Why one WASM binary?",
-    "Separate modules would copy the full pixel buffer across memory boundaries on every operation. One binary shares one buffer.",
-  ],
-  [
-    "Why browser codecs for JPEG, WebP and AVIF?",
-    "The browser already has hardware-accelerated encoders. Rust handles PNG, which is lossless and needed for pixel-perfect export.",
-  ],
-  [
-    "Two undo mechanisms, one authoritative",
-    "Snapshots are the base and the fallback. The op log replays when it can prove it still describes the document.",
-    "ADR-013",
-  ],
-  [
-    "The codec worker always has a fallback",
-    "Export encoding and gallery thumbnails run in a worker. If it fails to start, every path falls back to the main thread silently.",
-    "ADR-005",
-  ],
-  [
-    "A plugin is a file you add",
-    "It stays off until you add it and turn it on in Settings › Plugins, and it is kept in this browser.",
-    "ADR-076",
-  ],
-  [
-    "Kill switches stay in",
-    "Tile flush, op-log undo and op-log persistence can each be switched off per profile until the codec has real production mileage.",
-    "ADR-017",
-  ],
-  [
-    "Checks scale with the risk",
-    "One CI workflow picks a lane from what changed: L0 cosmetic up to L3 critical for undo, persistence and saved formats. Master and the nightly run are always L3.",
-  ],
-  [
-    "Deploys build on push",
-    "The editor and the marketing site are separate Vercel projects. CI mirrors those builds so a break fails there first.",
-  ],
+/** Fig. 3: one edit through the op-log pipeline (docs/02-Architecture.md). */
+const PIPELINE = ["draw", "commit", "record", "save", "undo"] as const;
+
+/** The decisions that shape these drawings, from docs/adr. */
+const WHY: { id: IdsOf<"why", "q">; adr?: string }[] = [
+  { id: "binary" },
+  { id: "codecs" },
+  { id: "undo", adr: "ADR-013" },
+  { id: "fallback", adr: "ADR-005" },
+  { id: "plugin", adr: "ADR-076" },
+  { id: "switches", adr: "ADR-017" },
+  { id: "checks" },
+  { id: "deploys" },
 ];
 
 /* Presentation only — which outside system a table belongs to. The fields,
  * types and indexes all come from data/schema.ts. */
-const TABLE_BADGE: Record<string, string> = {
-  users: "Clerk-synced",
-  subscriptions: "Stripe",
-  shares: "public read",
-  share_views: "new · timestamps only",
-  ai_jobs: "Replicate",
-  transfers: "Beta",
-  pair_sessions: "Beta · no user",
-  mcp_calls: "off by default",
+type Badge = { name: string } | { key: "users" | "shares" | "shareViews" | "pairSessions" | "mcpCalls" };
+const TABLE_BADGE: Record<string, Badge> = {
+  users: { key: "users" },
+  subscriptions: { name: "Stripe" },
+  shares: { key: "shares" },
+  share_views: { key: "shareViews" },
+  ai_jobs: { name: "Replicate" },
+  transfers: { name: "Beta" },
+  pair_sessions: { key: "pairSessions" },
+  mcp_calls: { key: "mcpCalls" },
 };
 
 const RELS: [string, string, string][] = [
@@ -444,8 +279,9 @@ const SHOWN_RELS = RELS.filter(([a, , b]) => KNOWN.has(a) && KNOWN.has(b));
 /** Fields a table shows before "+ N more fields". */
 const FIELDS_SHOWN = 6;
 
-const FIGS = ["System map", "Parts list", "Signal path", "Database"];
-const fig = (title: string) => `${FIGS.indexOf(title) + 1}`;
+const FIGS = ["map", "parts", "signal", "database"] as const;
+type Fig = (typeof FIGS)[number];
+const figNumber = (id: Fig) => FIGS.indexOf(id) + 1;
 
 /** The strip along the bottom of a sheet. The last cell sits at the right. */
 function TitleBlock({ cells }: { cells: [string, string][] }) {
@@ -462,19 +298,20 @@ function TitleBlock({ cells }: { cells: [string, string][] }) {
 }
 
 function FigHead({
-  title,
+  id,
   heading,
   children,
 }: {
-  title: string;
+  id: Fig;
   heading: ReactNode;
   children: ReactNode;
 }) {
+  const t = words(architecture);
   return (
     <header className="ar-head">
       <h2 className="ar-h2">
         <span className="ar-fig">
-          Fig. {fig(title)} · {title}
+          {t("fig.head", { number: figNumber(id), title: t(`fig.${id}`) })}
         </span>
         {heading}
       </h2>
@@ -502,17 +339,19 @@ function DbIcon() {
   );
 }
 
-function SchemaTable({ t, dim }: { t: Table; dim: string }) {
+function SchemaTable({ table, dim }: { table: Table; dim: string }) {
+  const t = words(architecture);
   const [all, setAll] = useState(false);
-  const fields = all ? t.fields : t.fields.slice(0, FIELDS_SHOWN);
-  const more = t.fields.length - FIELDS_SHOWN;
-  const id = `ar-tbl-${t.name}`;
+  const fields = all ? table.fields : table.fields.slice(0, FIELDS_SHOWN);
+  const more = table.fields.length - FIELDS_SHOWN;
+  const id = `ar-tbl-${table.name}`;
+  const badge = TABLE_BADGE[table.name];
   return (
     <article className={`ar-tbl${dim}`}>
       <h3>
         <DbIcon />
-        <span>{t.name}</span>
-        {TABLE_BADGE[t.name] && <em>{TABLE_BADGE[t.name]}</em>}
+        <span>{table.name}</span>
+        {badge && <em>{"name" in badge ? badge.name : t(`badge.${badge.key}`)}</em>}
       </h3>
       <div id={id}>
         {fields.map((f) => (
@@ -531,15 +370,16 @@ function SchemaTable({ t, dim }: { t: Table; dim: string }) {
           aria-controls={id}
           onClick={() => setAll(!all)}
         >
-          {all ? "Show fewer" : `+ ${more} more fields`}
+          {all ? t("table.fewer") : t("table.more", { count: more })}
         </button>
       )}
-      <p className="ar-idx">idx&nbsp; {t.indexes.join(" · ") || "none"}</p>
+      <p className="ar-idx">idx&nbsp; {table.indexes.join(" · ") || t("table.noIndexes")}</p>
     </article>
   );
 }
 
 export default function Architecture() {
+  const t = words(architecture);
   const [tier, setTier] = useState<Tier>("all");
   const dim = (tiers: string) =>
     tier !== "all" && !tiers.split(/\s+/).includes(tier) ? " ar-dim" : "";
@@ -547,38 +387,31 @@ export default function Architecture() {
   return (
     <>
       <PageOpening
-        eyebrow={<>Architecture · as of {AS_OF}</>}
-        title="One half is the editor. The other half is optional."
-        lede={
-          <>
-            Everything inside the solid box runs in your tab. Cut the dashed box
-            off entirely and what&rsquo;s left is still a complete image editor
-            &mdash; that isn&rsquo;t a fallback mode, it&rsquo;s the free editor
-            everyone gets.
-          </>
-        }
+        eyebrow={t("eyebrow", { version: LATEST.version, date: formatDay(LATEST.date) })}
+        title={t("title")}
+        lede={t("lede")}
         tiles={
           <>
             <div
               role="group"
-              aria-label="Show the architecture for one kind of user"
+              aria-label={t("filter.label")}
               className="ih-tiles"
             >
-              {FILTERS.map((f) => (
+              {FILTERS.map((id) => (
                 <button
-                  key={f.key}
+                  key={id}
                   type="button"
-                  className={`ih-tile${tier === f.key ? " ih-on" : ""}`}
-                  aria-pressed={tier === f.key}
-                  onClick={() => setTier(f.key)}
+                  className={`ih-tile${tier === id ? " ih-on" : ""}`}
+                  aria-pressed={tier === id}
+                  onClick={() => setTier(id)}
                 >
-                  <strong>{f.label}</strong>
-                  <span>{f.sub}</span>
+                  <strong>{t(`filter.${id}`)}</strong>
+                  <span>{t(`filter.${id}.sub`)}</span>
                 </button>
               ))}
             </div>
             <p role="status" className="ar-note">
-              {NOTES[tier]}
+              {t(`note.${tier}`)}
             </p>
           </>
         }
@@ -593,29 +426,29 @@ export default function Architecture() {
           <TakeAway
             links={[
               {
-                label: "Download the .mermaid source",
+                label: t("take.mermaid"),
                 href: "/system-architecture.mermaid",
                 download: "system-architecture.mermaid",
                 type: "text/vnd.mermaid",
               },
               {
-                label: "Download it as a PDF",
+                label: t("take.pdf"),
                 href: "/system-architecture.pdf",
                 download: "system-architecture.pdf",
                 type: "application/pdf",
               },
               {
-                label: "Read the full architecture doc",
+                label: t("take.doc"),
                 href: `${GITHUB_URL}/blob/master/docs/02-Architecture.md`,
                 away: true,
               },
             ]}
-            foot="flowchart TB · the dashed subgraph is the plane you can cut · the PDF is one page"
+            foot={t("take.foot")}
           />
         }
       />
 
-      <section className="ih-pad-b2xl ar-map" aria-label="System map">
+      <section className="ih-pad-b2xl ar-map" aria-label={t("fig.map")}>
         <div className="ar-sheet">
           <div className="ar-sheet__in">
             {/* NOT "fully functional offline". A precache service worker is
@@ -623,95 +456,68 @@ export default function Architecture() {
                 still fails. Restore an offline claim only when the SW ships. */}
             <div className="ar-plane">
               <p className="ar-tab">
-                Browser{" "}
-                <span>
-                  no server in the edit path · one {ENGINE_KB} KB engine
-                </span>
+                <Rich text={t("browser.tab", { size: formatNumber(ENGINE_KB) })} tags={{ span: (s) => <span>{s}</span> }} />
               </p>
               <div className="ar-planes">
                 <article className="ar-node ar-node--ui">
                   <span className="ar-term" aria-hidden="true" />
-                  <h3>UI plane</h3>
+                  <h3>{t("ui.title")}</h3>
                   <p className="ar-node__sub">
                     React 19 · TypeScript · Vite · Tailwind v4
                   </p>
                   <ul className="ar-list">
-                    <li>AppShell: composition and layout only</li>
+                    <li>{t("ui.shell")}</li>
+                    <li>{t("ui.registry", { count: TOOL_MODULES })}</li>
+                    <li>{t("ui.hooks")}</li>
                     <li>
-                      Tool registry: {TOOL_MODULES} modules registered; routing
-                      still hand-wired in AppShell
-                    </li>
-                    <li>
-                      Session hooks: image · selection · canvas · mask · resize
-                      &amp; compress · shapes
-                    </li>
-                    <li>
-                      {STORES.length} Zustand stores: {STORES.join(" · ")}
+                      {t("ui.stores", {
+                        count: STORES.length,
+                        names: STORES.map((id) => t(`store.${id}`)).join(" · "),
+                      })}
                     </li>
                   </ul>
                 </article>
                 <span className="ar-wire" aria-hidden="true" />
                 <article className="ar-node ar-node--wasm">
                   <span className="ar-term" aria-hidden="true" />
-                  <h3>Compute plane</h3>
-                  <p className="ar-node__sub">where the pixels are touched</p>
+                  <h3>{t("compute.title")}</h3>
+                  <p className="ar-node__sub">{t("compute.sub")}</p>
                   <ul className="ar-list">
                     <li>
-                      <strong>Engine worker</strong>: the engine and the canvas
-                      both live here, off the main thread. Main-thread blocking
-                      per heavy op: 129&ndash;137 ms &rarr; 0.
+                      <Rich text={t("compute.engine")} tags={{ b: (s) => <strong>{s}</strong> }} />
                     </li>
                     <li>
-                      <strong>WASM engine, stamp_tool</strong>: kernels,
-                      TileBuffer, OpLog, PatchMatch
+                      <Rich text={t("compute.wasm")} tags={{ b: (s) => <strong>{s}</strong> }} />
                     </li>
                     <li>
-                      <strong>Local describer</strong>: names a photo from
-                      what&rsquo;s in it, inside the engine. No account, no
-                      per-image cost.
+                      <Rich text={t("compute.describer")} tags={{ b: (s) => <strong>{s}</strong> }} />
                     </li>
-                    <li>Codec worker: WebP/JPEG encode · gallery thumbnails</li>
-                    <li>
-                      Fonts: three families served as static files, registered
-                      with the engine at runtime
-                    </li>
-                    <li className="ar-plan">
-                      rayon worker pool: tried and dropped, 8&ndash;31&times;
-                      slower than the single-threaded kernel
-                    </li>
-                    <li className="ar-plan">
-                      WebGPU backend: the whole-image blur, behind a Beta
-                      switch, back to the CPU on any failure
-                    </li>
+                    <li>{t("compute.codec")}</li>
+                    <li>{t("compute.fonts")}</li>
+                    <li className="ar-plan">{t("compute.rayon")}</li>
+                    <li className="ar-plan">{t("compute.webgpu")}</li>
                   </ul>
                 </article>
                 <span className="ar-wire" aria-hidden="true" />
                 <article className="ar-node ar-node--ui">
                   <span className="ar-term" aria-hidden="true" />
-                  <h3>Persistence plane</h3>
+                  <h3>{t("persist.title")}</h3>
                   <p className="ar-node__sub">IndexedDB · Dexie</p>
                   <ul className="ar-list">
-                    <li>originals: content-addressed (SHA-256), immutable</li>
-                    <li>
-                      opLogs + keyframes: the op format is at v{OP_FORMAT}
-                    </li>
-                    <li>gallery manifest</li>
-                    <li>renderCache: disposable</li>
+                    <li>{t("persist.originals")}</li>
+                    <li>{t("persist.opLogs", { version: OP_FORMAT })}</li>
+                    <li>{t("persist.manifest")}</li>
+                    <li>{t("persist.cache")}</li>
                   </ul>
                 </article>
               </div>
-              <p className="ar-foot">
-                Plus localStorage for lightweight prefs, and a sync layer over
-                both: a BroadcastChannel keeps every tab on this device in step,
-                and, only when signed in, Convex carries the same three
-                documents to your other devices. Your photos are not in it.
-              </p>
+              <p className="ar-foot">{t("browser.foot")}</p>
             </div>
 
             <div className="ar-cut" aria-hidden="true">
               <span className="ar-cut__scissors">&#9986;</span>
               <span className="ar-cut__rule" />
-              <span>sever here &mdash; the editor still works</span>
+              <span>{t("cut")}</span>
               <span className="ar-cut__rule" />
             </div>
 
@@ -719,122 +525,114 @@ export default function Architecture() {
                 visitor, so each node dims itself instead. */}
             <div className="ar-plane ar-plane--net">
               <p className="ar-tab">
-                Network{" "}
-                <span>
-                  optional, additive only · the only place a photo of yours can
-                  travel
-                </span>
+                <Rich text={t("network.tab")} tags={{ span: (s) => <span>{s}</span> }} />
               </p>
               <div className="ar-edge">
-                {EDGE.map(([title, sub, tiers]) => (
-                  <article
-                    key={title}
-                    className={`ar-node ar-node--net${dim(tiers)}`}
-                  >
-                    <span className="ar-term" aria-hidden="true" />
-                    <h3>{title}</h3>
-                    <p>{sub}</p>
-                  </article>
-                ))}
+                {EDGE.map((part) => {
+                  const { title, sub } = partWords(part);
+                  return (
+                    <article
+                      key={part.id}
+                      className={`ar-node ar-node--net${dim(part.tiers)}`}
+                    >
+                      <span className="ar-term" aria-hidden="true" />
+                      <h3>{title}</h3>
+                      <p>{sub}</p>
+                    </article>
+                  );
+                })}
               </div>
             </div>
           </div>
           <TitleBlock
             cells={[
-              ["Fig.", `${fig("System map")} of ${FIGS.length}`],
-              ["Title", "System map"],
-              ["Solid line", "Runs in your tab"],
-              ["Dashed line", "A server, optional"],
-              ["Rev", LATEST.version],
+              [t("strip.fig"), t("strip.fig.value", { number: figNumber("map"), total: FIGS.length })],
+              [t("strip.title"), t("fig.map")],
+              [t("strip.solid"), t("strip.solid.value")],
+              [t("strip.dashed"), t("strip.dashed.value")],
+              [t("strip.rev"), LATEST.version],
             ]}
           />
         </div>
       </section>
 
       <section className="ih-pad-2xl ar-section">
-        <FigHead title="Parts list" heading="What’s in each plane">
-          Three words, kept apart since v8.90: a <strong>tier</strong> is what
-          an account paid for, a <strong>role</strong> is what a person is
-          trusted to do, and an <strong>entitlement</strong> is what this
-          session may use. The server decides all three.
+        <FigHead id="parts" heading={t("parts.heading")}>
+          <Rich text={t("parts.deck")} tags={{ b: (s) => <strong>{s}</strong> }} />
         </FigHead>
         {GROUPS.map((g, i) => (
-          <div key={g.label} className="ar-group">
+          <div key={g.id} className="ar-group">
             <div className="ar-group__head">
               <p className="ar-kicker">
-                A{i + 1} · {g.items.length} parts
+                {t("parts.count", { group: i + 1, count: g.items.length })}
               </p>
-              <h3>{g.label}</h3>
-              {g.muted && <p className="ar-group__muted">{g.muted}</p>}
+              <h3>{t(`group.${g.id}`)}</h3>
+              {g.id !== "storage" && <p className="ar-group__muted">{t(`group.${g.id}.sub`)}</p>}
             </div>
             <div
               className={`ar-group__grid${g.min === "16rem" ? " ih-grid-16" : ""}`}
               style={{ "--min": g.min } as CSSProperties}
             >
-              {g.items.map(([title, sub, tiers, soon]) => (
-                <article
-                  key={title}
-                  className={`ar-chip ar-s-${g.surface}${g.mono ? " ar-mono" : ""}${dim(tiers)}`}
-                >
-                  <h4>{title}</h4>
-                  <p>{sub}</p>
-                  {soon && <span className="ar-soon">soon</span>}
-                </article>
-              ))}
+              {g.items.map((part) => {
+                const { title, sub } = partWords(part);
+                return (
+                  <article
+                    key={part.id}
+                    className={`ar-chip ar-s-${g.surface}${g.mono ? " ar-mono" : ""}${dim(part.tiers)}`}
+                  >
+                    <h4>{title}</h4>
+                    <p>{sub}</p>
+                    {part.soon && <span className="ar-soon">{t("parts.soon")}</span>}
+                  </article>
+                );
+              })}
             </div>
           </div>
         ))}
         <p className="ar-small">
-          Clerk sign-in isn&rsquo;t a webhook here. The client calls{" "}
-          <code>users.upsert</code> once Convex&rsquo;s own auth bridge comes
-          up, and that is what actually creates the <code>users</code> row. Who
-          is an admin is read from <code>ADMIN_EMAILS</code> on the deployment,
-          never from the browser.
+          <Rich text={t("parts.foot")} tags={{ code: (s) => <code>{s}</code> }} />
         </p>
       </section>
 
       <section className="ih-pad-2xl ar-section">
-        <FigHead title="Signal path" heading="One edit, start to finish.">
-          Every step below happens in your tab. The op-log pipeline has been
-          live since v7.36, and no stage can strand the editor: when the log
-          can&rsquo;t vouch for itself, the older snapshot undo carries on.
+        <FigHead id="signal" heading={t("signal.heading")}>
+          {t("signal.deck")}
         </FigHead>
         <div className="ar-sheet">
           <ol className="ar-path">
-            {PIPELINE.map(([stage, title, text], i) => (
-              <li key={stage} className="ar-path__step">
+            {PIPELINE.map((id, i) => (
+              <li key={id} className="ar-path__step">
                 {i > 0 && <span className="ar-wire" aria-hidden="true" />}
                 <article className="ar-node ar-node--step">
                   <p className="ar-kicker">
-                    {String(i + 1).padStart(2, "0")} · {stage}
+                    {String(i + 1).padStart(2, "0")} · {t(`step.${id}.stage`)}
                   </p>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
+                  <h3>{t(`step.${id}.title`)}</h3>
+                  <p>{t(`step.${id}.text`)}</p>
                 </article>
               </li>
             ))}
           </ol>
           <TitleBlock
             cells={[
-              ["Fig.", `${fig("Signal path")} of ${FIGS.length}`],
-              ["Title", "Op-log pipeline"],
-              ["Server calls", "None"],
-              ["Live since", "v7.36"],
+              [t("strip.fig"), t("strip.fig.value", { number: figNumber("signal"), total: FIGS.length })],
+              [t("strip.title"), t("strip.pipeline")],
+              [t("strip.calls"), t("strip.calls.value")],
+              [t("strip.since"), "v7.36"],
             ]}
           />
         </div>
         <div className="ar-why__head">
-          <h3>Why it&rsquo;s built this way</h3>
+          <h3>{t("why.title")}</h3>
           <p className="ar-small">
-            More than 110 decision records sit in <code>docs/adr</code>. These
-            shape the drawings on this page.
+            <Rich text={t("why.deck")} tags={{ code: (s) => <code>{s}</code> }} />
           </p>
         </div>
         <div className="ar-why ih-grid-16">
-          {WHY.map(([q, a, adr]) => (
-            <article key={q} className="ar-chip ar-s-ui">
-              <h4>{q}</h4>
-              <p>{a}</p>
+          {WHY.map(({ id, adr }) => (
+            <article key={id} className="ar-chip ar-s-ui">
+              <h4>{t(`why.${id}.q`)}</h4>
+              <p>{t(`why.${id}.a`)}</p>
               {adr && <p className="ar-adr">{adr}</p>}
             </article>
           ))}
@@ -842,22 +640,15 @@ export default function Architecture() {
       </section>
 
       <section id="schema" className="ih-pad-2xl ar-section">
-        <FigHead
-          title="Database"
-          heading="What the server keeps, table by table."
-        >
-          Every table the app reads or writes, with its fields and indexes. Each
-          row hangs straight off <code>users</code>, keyed by the editor&rsquo;s
-          own <code>photoKey</code>, except a pairing, which belongs to nobody
-          and lasts 35 minutes at most. Never a pixel: edited images stay in the
-          browser that made them.
+        <FigHead id="database" heading={t("schema.heading")}>
+          <Rich text={t("schema.deck")} tags={{ code: (s) => <code>{s}</code> }} />
         </FigHead>
         <div className="ar-sheet ar-rels">
           <span className="ar-root">
             <DbIcon /> users
           </span>
           <span className="ar-rels__wire" aria-hidden="true" />
-          <ul className="ar-rels__list" aria-label="Entity relationships">
+          <ul className="ar-rels__list" aria-label={t("schema.relations")}>
             {SHOWN_RELS.map(([a, card, b]) => (
               <li key={`${a}-${b}`} className="ar-rel">
                 <b>{card}</b>
@@ -868,8 +659,8 @@ export default function Architecture() {
           </ul>
         </div>
         <div className="ar-tables">
-          {TABLES.map((t) => (
-            <SchemaTable key={t.name} t={t} dim={dim(t.tiers)} />
+          {TABLES.map((table) => (
+            <SchemaTable key={table.name} table={table} dim={dim(table.tiers)} />
           ))}
         </div>
       </section>
@@ -878,19 +669,10 @@ export default function Architecture() {
           sit in the opening. */}
       <section className="ih-pad-2xl ar-section ar-coda-sec">
         <div className="ar-coda__text">
-          <h2 className="ar-h2 ar-h2--sm">Why draw it this way</h2>
-          <p className="ar-coda__lede">
-            Because the boundary is the product. An editor that needs a server
-            is an editor that can be switched off, rate-limited, or quietly
-            trained on. The dashed box buys you sync, sharing and the AI passes
-            &mdash; and it is the only place a photo of yours can travel. Signed
-            out, you never cross it.
-          </p>
+          <h2 className="ar-h2 ar-h2--sm">{t("coda.title")}</h2>
+          <p className="ar-coda__lede">{t("coda.lede")}</p>
           <p className="ar-small">
-            The map above is drawn by hand from{" "}
-            <code>system-architecture.mermaid</code>, the flowchart the repo
-            ships. Take the original from the box at the top of the page and
-            render it wherever you like.
+            <Rich text={t("coda.source")} tags={{ code: (s) => <code>{s}</code> }} />
           </p>
         </div>
       </section>

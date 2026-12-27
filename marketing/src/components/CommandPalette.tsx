@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { GITHUB_URL, CODEBERG_URL } from "../config";
 import { ROUTES, localRoute } from "../seo";
-import { ALL_TOOLS, FOOTER_TOOLS, LEARN } from "../site/nav";
+import { ALL_TOOLS, LEARN } from "../site/nav";
 import { FEATURES } from "../data/features";
 import { POSTS, postPath } from "../data/posts";
 import { featureSlug } from "../data/featureIcons";
@@ -63,19 +63,16 @@ function buildItems(): Item[] {
 
   // The menu's one-liners, keyed by path: shorter than a meta description.
   const menu = new Map([...ALL_TOOLS, ...LEARN].map((l) => [l.to, l]));
-  // The two tool pages the menu leaves out have a name in the footer.
-  const footer = new Map(FOOTER_TOOLS.map((l) => [l.to, l.label]));
 
   const page = (r: (typeof ROUTES)[number]): Item => {
     const local = localRoute(r);
     // A page with no translation still has a translated name in the menu.
-    const named = foreign && !isTranslated(r.to) ? (menu.get(r.to)?.title ?? footer.get(r.to)) : undefined;
+    const named = foreign && !isTranslated(r.to) ? menu.get(r.to)?.title : undefined;
     const label = named ?? local.label;
     const desc = menu.get(r.to)?.desc;
     return {
-      group: r.toolPage ? (foreign ? inEnglish(t("group.tools")) : t("group.tools")) : t("group.pages"),
-      // The Tools heading says it for all of its rows.
-      label: isTranslated(r.to) || r.toolPage ? label : inEnglish(label),
+      group: t(r.toolPage ? "group.tools" : "group.pages"),
+      label: isTranslated(r.to) ? label : inEnglish(label),
       labelLang: isTranslated(r.to) || named ? undefined : english,
       hint: desc ?? trim(local.description),
       hintLang: isTranslated(r.to) || desc ? undefined : english,

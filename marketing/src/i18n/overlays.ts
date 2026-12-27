@@ -22,7 +22,10 @@ export type CopyName =
   | "comingItems"
   | "sitemap"
   | "legal"
-  | "blog";
+  | "blog"
+  | "toolPages"
+  | "architecture"
+  | "trail";
 
 type Load = () => Promise<{ default: unknown }>;
 
@@ -47,6 +50,9 @@ export const OVERLAYS: Record<TranslatedLocale, Record<CopyName, Load>> = {
     sitemap: () => import("./en-GB/sitemap"),
     legal: () => import("./en-GB/legal"),
     blog: () => import("./en-GB/blog"),
+    toolPages: () => import("./en-GB/toolPages"),
+    architecture: () => import("./en-GB/architecture"),
+    trail: () => import("./en-GB/trail"),
   },
   es: {
     site: () => import("./es/site"),
@@ -68,6 +74,9 @@ export const OVERLAYS: Record<TranslatedLocale, Record<CopyName, Load>> = {
     sitemap: () => import("./es/sitemap"),
     legal: () => import("./es/legal"),
     blog: () => import("./es/blog"),
+    toolPages: () => import("./es/toolPages"),
+    architecture: () => import("./es/architecture"),
+    trail: () => import("./es/trail"),
   },
   fr: {
     site: () => import("./fr/site"),
@@ -89,5 +98,8 @@ export const OVERLAYS: Record<TranslatedLocale, Record<CopyName, Load>> = {
     sitemap: () => import("./fr/sitemap"),
     legal: () => import("./fr/legal"),
     blog: () => import("./fr/blog"),
+    toolPages: () => import("./fr/toolPages"),
+    architecture: () => import("./fr/architecture"),
+    trail: () => import("./fr/trail"),
   },
 };
