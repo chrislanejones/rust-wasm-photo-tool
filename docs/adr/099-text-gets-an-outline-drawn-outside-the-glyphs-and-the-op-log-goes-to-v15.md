@@ -1,5 +1,5 @@
 # ADR-099: Text gets an outline drawn outside the glyphs, and the op log goes to v15
-Date: 2026-10-31   Status: draft (PR #420, `claude/inspiring-pasteur-1ru7nk`)   Relates to: ADR-050, ADR-060, ADR-082
+Date: 2026-10-31   Status: **Accepted** 2026-12-23 (ADR checklist, audit group 2, recommended) (PR #420, `claude/inspiring-pasteur-1ru7nk`)   Relates to: ADR-050, ADR-060, ADR-082
 
 ## Context
 
@@ -61,3 +61,7 @@ measured it, so it shows up as lag on exactly the headline-sized text people
 outline. A distance transform would have cost the same at any width.
 Early warning sign to watch for: commit or restyle of a 200 px+ text at
 stroke 20 taking visibly longer than with stroke 0.
+
+## As shipped
+
+From the [2026-12-23 audit](AUDIT-2026-12-23.md): For translucent text (ADR-114) the outline is cut out under the letters instead of pasted over.

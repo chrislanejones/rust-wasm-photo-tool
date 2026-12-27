@@ -1,5 +1,5 @@
 # ADR-092: Line-leader callouts reuse the Line shape, and the callout join accepts kind 2
-Date: 2026-10-23   Status: draft (#397, `feat/callout-leader-line`, stacked on #393)   Relates to: ADR-085
+Date: 2026-10-23   Status: **Accepted** 2026-12-23 (ADR checklist, audit group 1, recommended) (#397, `feat/callout-leader-line`, stacked on #393)   Relates to: ADR-085
 
 ## Context
 

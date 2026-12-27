@@ -1,6 +1,6 @@
 # ADR-080: Floating bars on the canvas come from one CanvasActionBar primitive
 
-Date: 2026-10-05   Status: draft   Relates to: ADR-079
+Date: 2026-10-05   Status: **Accepted** 2026-12-23 (ADR checklist, audit group 2, recommended)   Relates to: ADR-079
 
 ## Context
 
@@ -52,3 +52,7 @@ then hides per-caller layout code instead of removing it.
 Early warning sign to watch for: a caller computing scroll or zoom offsets
 before passing `x` / `y`, or a second local button component appearing
 next to a `CanvasActionBar`.
+
+## As shipped
+
+From the [2026-12-23 audit](AUDIT-2026-12-23.md): Since v9.59 paging applies to Batch's Grid layout. Masonry shows every photo and scrolls, and the bar sits at the visible bottom. The bar is kept inside the window left, right and bottom, not top.

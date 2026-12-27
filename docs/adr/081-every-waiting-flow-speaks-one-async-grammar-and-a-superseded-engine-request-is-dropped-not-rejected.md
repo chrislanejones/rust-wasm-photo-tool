@@ -1,6 +1,6 @@
 # ADR-081: Every waiting flow speaks one async grammar, and a superseded engine request is dropped, not rejected
 
-Date: 2026-10-05   Status: draft   Branch: night/plans-ac-1005 (Plan C §3)
+Date: 2026-10-05   Status: **Accepted** 2026-12-23 (ADR checklist, audit group 2, recommended)   Branch: night/plans-ac-1005 (Plan C §3)
 
 ## Context
 
@@ -61,3 +61,7 @@ and a real failure mid-switch is swallowed with no toast and no log.
 Early warning sign to watch for: a diff that adds a third message to
 `SUPERSEDED` in `lib/engine/superseded.ts`, or a bug report of a
 mid-switch action that "did nothing" with a clean console.
+
+## As shipped
+
+From the [2026-12-23 audit](AUDIT-2026-12-23.md): The rules live in `docs/06.1-UI-Consistency.md` §10. An error's action is a convention the type does not enforce, and some later toasts have none. The check matches its two messages anywhere in the text.
