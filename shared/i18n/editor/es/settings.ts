@@ -36,6 +36,9 @@ export const settings = {
   "settings.general.language.body":
     "El idioma de los botones y mensajes del editor. “Igual que el navegador” sigue el ajuste de este dispositivo.",
   "settings.general.language.auto": "Igual que el navegador",
+  "settings.general.language.beta":
+    "El español y el francés son traducciones automáticas que ningún hablante nativo ha revisado todavía. <contact>Enviar una corrección</contact>",
+  "settings.general.language.contactUrl": "https://imagehorse.app/es/contact",
 
   // The Settings window. `tab.*` name the panes, in the rail and the page title.
   "settings.title": "Configuración",

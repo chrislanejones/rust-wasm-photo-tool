@@ -4,12 +4,12 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
-## OPEN — a half-drawn shape stays on screen when the photo changes (filed 12-24-2026)
+## FIXED 12-24-2026 (`fix/shape-on-photo-switch`) — a half-drawn shape stays on screen when the photo changes (filed 12-24-2026)
 
-Found in #724 and not fixed there; already on master before it. With a shape or annotation half
-drawn, PgDn (or Space on a gallery thumbnail) switches photo and the unfinished shape stays drawn
-over the next photo. The Previous / Next buttons from #724 don't do this: Enter on an arrow never
-commits or carries an open annotation. Make the keyboard paths match them.
+Every way to change photo now commits an open shape or text box to its own photo first, as a tool
+switch does. Enter on Previous / Next no longer refuses for those two; it still does for a pasted
+picture, a pen path and a Smart Callout, which have no commit of their own. Page Down and Space on
+a thumbnail with one of those three open are not covered by this fix and were not tested.
 
 ## OPEN — the site's copy of the landscape sample is no longer shown (filed 12-21-2026)
 
@@ -88,6 +88,25 @@ carries the accepted IDs and checks the document before each single-image
 action, or closes when the document changes under it. Red test first: a
 one-tick Export after a failed load, and an import landing while the dialog
 is open.
+
+## OPEN — three places where Spanish or French is wrong or cut off (filed 12-24-2026)
+
+From QC 12-24 ([report](qc/qc-1224.md)). Logged, not fixed: no text was changed.
+
+- `GalleryCount.tsx:143` has its label, "Photo navigation", typed in, so a screen reader hears English
+  in every language when the photo arrows sit in the Gallery bar. `gallery.nav.group` is already
+  translated and used by `PhotoNav.tsx`. Red pins: L3a in `e2e/archive/qc-1224.spec.ts`.
+- French canvas menu with nothing selected, 1024 and 1440 px: "Copier vers un nouveau calque", "Couper
+  vers un nouveau calque" and the "Rien de sélectionné" beside them are cut off. Red pin: L3b.
+- `/es/sitemap`: the tab "HERRAMIENTAS" is cut to "HERRAMIENT…" at 360 and 1024 px.
+
+## OPEN — Esc on the voice bubble also throws away a shape being drawn (filed 12-24-2026)
+
+On master, before the voice branch. Draw a shape, leave it open, press Alt+M, then Esc: the bubble
+closes and the shape is gone. Both listeners are on the window's capture phase (`VoiceHost`,
+`useDrawingTools`), where `stopPropagation` does not stop the other one. The voice branch fixes the
+same thing for picked shapes (`useAnnotationSelection` asks whether a bubble is open) but not for this.
+Red pin: V6 in `e2e/archive/qc-1224-voice.spec.ts`.
 
 ## OPEN — resize and compress user test leftovers (filed 12-18-2026)
 

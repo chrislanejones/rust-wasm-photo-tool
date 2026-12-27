@@ -55,7 +55,7 @@ vi.mock("@/lib/cloud", async () => {
 import { MobileSettingsSheet } from "./MobileSettingsSheet";
 import { setSyncStatus } from "@/lib/sync/status";
 import { commitPreferences, readPreferences } from "@/lib/preferences";
-import { FINISHED_LOCALES, LOCALE_NAMES } from "../../../../shared/i18n/locales";
+import { BETA_LOCALES, FINISHED_LOCALES, LOCALE_NAMES } from "../../../../shared/i18n/locales";
 
 const ENABLED_KEY = "image-horse-sync-enabled";
 
@@ -172,7 +172,8 @@ describe("the phone's language choice", () => {
     await render();
     expect(choices().map((c) => c.textContent)).toEqual([
       "Match browser",
-      ...FINISHED_LOCALES.map((locale) => LOCALE_NAMES[locale]),
+      // The Beta pill's own text; the accessible name is "Español (Beta)".
+      ...FINISHED_LOCALES.map((locale) => LOCALE_NAMES[locale] + (BETA_LOCALES.includes(locale) ? "Beta" : "")),
     ]);
     expect(choices().map((c) => c.getAttribute("aria-checked"))).toEqual(["true", ...FINISHED_LOCALES.map(() => "false")]);
   });

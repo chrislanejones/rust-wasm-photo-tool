@@ -28,6 +28,10 @@ export const LOCALE_NAMES: Record<Locale, string> = {
   fr: "Français",
 };
 
+/** Languages no native speaker has read yet: both pickers mark them Beta. Take
+ *  one out when its dictionary says `reviewed = true` (a test holds the two together). */
+export const BETA_LOCALES: readonly Locale[] = ["es", "fr"];
+
 /** English variants that spell the British way. Every other English
  *  (en-CA, plain en, …) reads as en-US. */
 const BRITISH = new Set(["en-gb", "en-au", "en-ie", "en-nz"]);

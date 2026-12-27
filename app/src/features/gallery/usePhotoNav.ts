@@ -23,11 +23,12 @@ export interface PhotoNavState {
   step: (dir: PhotoNavDir, byKeyboard: boolean) => void;
 }
 
-/** A shape, text, pasted picture or pen path that is still being placed. */
-function annotationOpen(): boolean {
+/** A pasted picture, pen path or Smart Callout that is still being placed. An
+ *  open shape or text is not one: the switch commits it to its own photo. */
+function placementOpen(): boolean {
   return (
     usePenSession.getState().anchorCount > 0 ||
-    document.querySelector("[data-draw-overlay], [data-text-overlay], [data-paste-overlay]") !== null
+    document.querySelector("[data-paste-overlay], [data-callout-pending]") !== null
   );
 }
 
@@ -71,10 +72,10 @@ export function usePhotoNav(
     step: (dir, byKeyboard) => {
       const next = photos[index + dir];
       if (!next || comparing) return;
-      // A mouse press outside an open annotation has already placed it on this
-      // photo, as a press on a thumbnail does. A key press has not, and must
-      // not: switching now would carry it onto the next photo. So stay.
-      if (byKeyboard && annotationOpen()) {
+      // A mouse press outside one has already placed it on this photo, as a
+      // press on a thumbnail does. A key press has not, and must not: switching
+      // now would carry it onto the next photo. So stay.
+      if (byKeyboard && placementOpen()) {
         toast.info(t("gallery.nav.finishEdit"), { id: "photo-nav-open-edit" });
         return;
       }

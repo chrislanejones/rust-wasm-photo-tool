@@ -90,14 +90,24 @@ describe("Previous / Next photo", () => {
     expect(screen.getByRole("heading").textContent).toContain("1photo");
   });
 
-  it("a key press leaves an open annotation open and the photo where it is; a click goes on", () => {
+  it("a key press goes on from an open shape: the switch commits it to its own photo", () => {
     const { onSelect } = setup();
     const overlay = document.createElement("div");
     overlay.setAttribute("data-draw-overlay", "");
     document.body.append(overlay);
     press(arrow("Next photo"));
+    overlay.remove();
+    expect(onSelect).toHaveBeenCalledWith("b");
+  });
+
+  it.each(["data-paste-overlay", "data-callout-pending"])("a key press leaves %s open and the photo where it is; a click goes on", (attribute) => {
+    const { onSelect } = setup();
+    const overlay = document.createElement("div");
+    overlay.setAttribute(attribute, "");
+    document.body.append(overlay);
+    press(arrow("Next photo"));
     expect(onSelect).not.toHaveBeenCalled();
-    click(arrow("Next photo")); // its pointerdown has placed the shape
+    click(arrow("Next photo")); // its pointerdown has placed it
     expect(onSelect).toHaveBeenCalledWith("b");
     overlay.remove();
     usePenSession.setState({ anchorCount: 2 });

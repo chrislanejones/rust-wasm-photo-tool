@@ -9,7 +9,7 @@ const BLOG = ["nav.blog.title", "nav.blog.menu", "nav.blog.footer"];
 
 export const MAY_MATCH_ENGLISH: Record<"es" | "fr", Partial<Record<CopyName, readonly string[]>>> = {
   es: {
-    site: [...NAMES, ...TRAIL_LOG, ...BLOG],
+    site: [...NAMES, ...TRAIL_LOG, ...BLOG, "language.beta"],
     seo: ["/blog.label", "/openraster.label", "/trail-log.label"],
     home: ["print.shrink.chip"],
     features: ["quick.svg", "quick.beta"],
@@ -30,7 +30,7 @@ export const MAY_MATCH_ENGLISH: Record<"es" | "fr", Partial<Record<CopyName, rea
     trail: ["commits", "square.commits"],
   },
   fr: {
-    site: [...NAMES, ...TRAIL_LOG, ...BLOG, "header.contact", "header.menu", "header.menu.pages",
+    site: [...NAMES, ...TRAIL_LOG, ...BLOG, "language.beta", "header.contact", "header.menu", "header.menu.pages",
       "nav.architecture.title", "nav.architecture.short", "nav.architecture.menu", "nav.architecture.footer", "nav.design-system.short", "nav.design-system.menu", "nav.contact.footer"],
     seo: ["/blog.label", "/openraster.label", "/contact.label", "/architecture.label", "/trail-log.label"],
     about: ["chris.contact"],

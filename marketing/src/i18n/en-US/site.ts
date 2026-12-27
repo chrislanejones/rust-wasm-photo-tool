@@ -39,6 +39,8 @@ export const site = defineCopy("site", {
   // The flag button. Each language in the list is named in itself.
   "language.label": "Language: {language}",
   "language.title": "Language",
+  // After a language no native speaker has read yet.
+  "language.beta": "Beta",
 
   "banner.label": "Announcement",
   "banner.naji": "We’re working on bringing <b>Naji</b> — the horse behind the name — home to the First Coast.",

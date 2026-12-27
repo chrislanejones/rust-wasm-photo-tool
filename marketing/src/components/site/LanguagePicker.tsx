@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
-import { LOCALES, LOCALE_NAMES, type Locale } from "../../../../shared/i18n/locales";
+import { BETA_LOCALES, LOCALES, LOCALE_NAMES, type Locale } from "../../../../shared/i18n/locales";
 import { languageCookie } from "../../../../shared/i18n/cookie";
 import { site } from "../../i18n/en-US/site";
 import { HTML_LANG, isTranslated, locale, pathIn, readPath } from "../../i18n/locale";
@@ -67,6 +67,7 @@ function Choices({ autoFocusOn }: { autoFocusOn?: Locale }) {
   const { path } = readPath(pathname);
   const page = isTranslated(path) ? path : "/";
   const current = locale();
+  const t = words(site);
   const ref = useRef<HTMLUListElement>(null);
   useEffect(() => {
     if (autoFocusOn) ref.current?.querySelector<HTMLElement>("[aria-current]")?.focus();
@@ -84,6 +85,7 @@ function Choices({ autoFocusOn }: { autoFocusOn?: Locale }) {
           >
             <Flag of={l} />
             {LOCALE_NAMES[l]}
+            {BETA_LOCALES.includes(l) && <> <span className="ih-beta">{t("language.beta")}</span></>}
           </a>
         </li>
       ))}

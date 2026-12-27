@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTextBoxStore } from "@/stores/useTextBoxStore";
-import { registerAnnotationCommit } from "@/lib/annotationEdits";
+import { noteCommit, registerAnnotationCommit } from "@/lib/annotationEdits";
 import { layoutOnly } from "@/lib/ownsKeys";
 import type { ImageHorseTool } from "stamp_tool";
 import type { ToolSettings } from "@/lib/types";
@@ -940,8 +940,8 @@ export function useTextTool({
         cancelEdit();
       } else if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
-        // `void`: a keydown handler cannot await, and nothing is sequenced after.
-        void commitText();
+        // A keydown handler cannot await: noted, for a photo switch to wait for.
+        noteCommit(commitText());
       }
     },
     [commitText, cancelEdit],
@@ -988,8 +988,8 @@ export function useTextTool({
       if (target.closest("[data-text-panel]") || layoutOnly(target)) return;
       // 3. The text-input overlay (handles, dashed border, etc).
       if (target.closest("[data-text-overlay]")) return;
-      // `void`: a DOM pointerdown listener cannot await.
-      void commitText();
+      // A DOM pointerdown listener cannot await: noted, as above.
+      noteCommit(commitText());
     };
     document.addEventListener("pointerdown", handler);
     return () => document.removeEventListener("pointerdown", handler);
