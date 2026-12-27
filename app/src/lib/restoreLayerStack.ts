@@ -386,7 +386,8 @@ export async function restoreSavedBranchesOrNone(
  *
  * Only when the record matches the log, which the engine checks
  * (`begin_log_history_restore`: same live pixels, no more steps than the log
- * has). A record older than the log gives no branches, never guessed ones,
+ * has; then each step against the log's state at its place, answered by
+ * `finish_history_branch_restore`). A record older than the log gives no branches, never guessed ones,
  * and the resume is exactly what it was without this. Returns how many
  * branches are held, or 0.
  */
@@ -428,5 +429,9 @@ export async function restoreBranchesOverLog(
     logDiagnostic("WASM_ENGINE", `Time Machine: a saved branch could not be rebuilt (${why}); opening without the branches.`);
     return 0;
   }
-  return await tool.finish_history_branch_restore();
+  const held = await tool.finish_history_branch_restore();
+  // The engine checks each step against the log as it goes in; a record saved
+  // before a stroke that changed no pixel passes the first check, not this one.
+  if (held === 0) logDiagnostic("WASM_ENGINE", "Time Machine: the saved steps are not the op log's states; opening without the branches.");
+  return held;
 }
