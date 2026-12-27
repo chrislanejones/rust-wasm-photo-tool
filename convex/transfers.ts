@@ -3,7 +3,7 @@ import { internalMutation, mutation, query, type MutationCtx } from "./_generate
 import type { Doc, Id } from "./_generated/dataModel";
 import { getUser, requireUser, roleOf } from "./users";
 import { entitlementOf, formatBytes, STORAGE_QUOTA_BYTES } from "./entitlement";
-import { assertNotOverQuota, storedBytes } from "./storageQuota";
+import { assertNotOverQuota, quotaUsage } from "./storageQuota";
 import { deleteStoredFiles, isStoredFileReferenced } from "./storedFiles";
 import { fileSize, referenceDelta, settleStoredBytes } from "./storageUsage";
 import type { DeletedFiles } from "./testAccount";
@@ -29,10 +29,10 @@ import type { DeletedFiles } from "./testAccount";
 // OWNER ONLY. Every function takes the user from auth, never from an argument,
 // and a row is only ever handed back to, or changed by, the user who sent it.
 //
-// QUOTA. A waiting photo counts against cloud storage through the same sum the
-// quota reads (storageQuota.storedBytes) and the counter (storageUsage.ts),
-// moved by `create` and by whatever removes the row. Over quota is refused with
-// how much is left. Nothing here ever deletes to make room.
+// QUOTA. A waiting photo counts against cloud storage through the counter the
+// quota reads (storageQuota.quotaUsage, storageUsage.ts), moved by `create` and
+// by whatever removes the row. Over quota is refused with how much is left.
+// Nothing here ever deletes to make room.
 
 const DAY_MS = 86_400_000;
 const MiB = 1024 * 1024;
@@ -210,7 +210,7 @@ export async function createTransfer(
     }
     const entitlement = entitlementOf(user.tier, await roleOf(ctx, user), true);
     const cap = STORAGE_QUOTA_BYTES[entitlement];
-    const used = await storedBytes(ctx, user._id);
+    const { usedBytes: used } = await quotaUsage(ctx, user._id, cap);
     if (used + meta.size > cap) {
       const bytesLeft = Math.max(0, cap - used);
       return refuse({

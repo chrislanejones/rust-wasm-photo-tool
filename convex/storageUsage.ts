@@ -5,8 +5,8 @@ import type { Id } from "./_generated/dataModel";
 // ── The per-user stored-bytes counter (widen → migrate → narrow) ──────────────
 //
 // WHY. `storageQuota.storedBytes` sums the account's files by reading at most
-// 2,000 rows per table, so past that every extra row counts as zero and the
-// quota fails OPEN. The biggest real account holds about 32 rows, so this is
+// 2,000 rows per table, so past that every extra row counts as zero and a
+// quota that trusts it fails OPEN. The biggest real account holds about 32 rows, so this is
 // the quota's correctness, not an emergency. A counter kept exact by the
 // writes themselves answers in one read, whatever the account's size.
 //
@@ -32,10 +32,11 @@ import type { Id } from "./_generated/dataModel";
 // to ship before the backfill: an account that predates it is counted the
 // first time it changes, and `backfillStoredBytes` counts the rest.
 //
-// THE STEPS. Widen (this file): the counter exists and is kept up to date; the
-// quota still reads `storedBytes()`. Migrate: `backfillStoredBytes`, below,
-// run by a person. Narrow (a later change, after the backfill): the quota
-// reads the counter, and a check compares the two.
+// THE STEPS. Widen (this file): the counter exists and is kept up to date.
+// Narrow: the quota reads the counter (storageQuota.quotaUsage). It went first,
+// because an account with no counter row falls back to the row sum, and is
+// refused when that sum can't finish. Migrate: `backfillStoredBytes`, below,
+// run by a person; until then that fallback stays.
 
 /** Rows read per file when asking who references it. One file has one or two
  *  rows in practice; the answer only needs to tell 0, 1 and "more than 1". */
