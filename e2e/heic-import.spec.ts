@@ -1,4 +1,5 @@
 import { test, expect } from "./guard/test";
+import { dropFilesOnWindow } from "./fileDrops";
 import type { Page, Request } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -46,22 +47,6 @@ async function boot(page: Page, heicOn: boolean): Promise<void> {
   await blockExternalNetwork(page);
   await page.goto("/");
   await page.locator('input[type="file"]').first().waitFor({ state: "attached", timeout: 30_000 });
-}
-
-/** The editor is listening for a dropped file: it takes the `dragover`, which
- *  is what the browser itself asks before it will deliver a drop. */
-async function windowTakesFileDrops(page: Page): Promise<void> {
-  await expect
-    .poll(
-      () =>
-        page.evaluate(() => {
-          const dt = new DataTransfer();
-          dt.items.add(new File(["x"], "probe.png", { type: "image/png" }));
-          return !window.dispatchEvent(new DragEvent("dragover", { dataTransfer: dt, bubbles: true, cancelable: true }));
-        }),
-      { message: "the window takes a file drag", timeout: 60_000 },
-    )
-    .toBe(true);
 }
 
 /** The stored originals, read straight out of IndexedDB. */
@@ -161,19 +146,8 @@ test("HEIC import ON, a photo open: a .heic dropped and added to the gallery is 
   await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 60_000 });
   await expect.poll(() => storedOriginals(page).then((r) => r.length), { timeout: 60_000 }).toBe(1);
 
-  // The photo is stored before the start surface lets go of drops, so a drop
-  // sent now can land with nobody listening and the dialog never opens.
-  await windowTakesFileDrops(page);
-
   // A typeless File, as Chrome hands a .heic over on Windows and Linux.
-  const b64 = readFileSync(HEIC).toString("base64");
-  await page.evaluate((b64) => {
-    const dt = new DataTransfer();
-    dt.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], "sky-building-600x400.heic"));
-    for (const type of ["dragenter", "dragover", "drop"]) {
-      window.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
-    }
-  }, b64);
+  await dropFilesOnWindow(page, [{ name: "sky-building-600x400.heic", bytes: readFileSync(HEIC) }]);
   await page.getByRole("button", { name: /Add Image to Gallery/ }).click({ timeout: 60_000 });
 
   await expect.poll(() => storedOriginals(page).then((r) => r.length), { timeout: 60_000 }).toBe(2);

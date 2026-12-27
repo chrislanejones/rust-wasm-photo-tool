@@ -1,4 +1,5 @@
 import { test, expect } from "./guard/test";
+import { dropFilesOnWindow } from "./fileDrops";
 import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -83,17 +84,8 @@ test("Explore a sample project opens the bundled sample as a new photo", async (
 
 test("a .ihorse dropped on the window opens as a project, not as a broken image", async ({ page }) => {
   await openWithPhoto(page);
-  const bytes = readFileSync(SAMPLE).toString("base64");
-  await page.evaluate((b64) => {
-    const raw = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    // No mime: a project from the desktop usually arrives without one.
-    const file = new File([raw], "Sample project.ihorse");
-    const dt = new DataTransfer();
-    dt.items.add(file);
-    for (const type of ["dragenter", "dragover", "drop"]) {
-      window.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
-    }
-  }, bytes);
+  // No mime: a project from the desktop usually arrives without one.
+  await dropFilesOnWindow(page, [{ name: "Sample project.ihorse", bytes: readFileSync(SAMPLE) }]);
   await expect(page.getByText("Opened Sample project", { exact: true })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("5 layers · 6 editable objects · 1 mask")).toBeVisible();
   await expect(page.getByText("That doesn't look like an image")).toHaveCount(0);
