@@ -18,14 +18,12 @@ switch does. Enter on Previous / Next no longer refuses for those two; it still 
 picture, a pen path and a Smart Callout, which have no commit of their own. Page Down and Space on
 a thumbnail with one of those three open are not covered by this fix and were not tested.
 
-## OPEN — the site's copy of the landscape sample is no longer shown (filed 12-21-2026)
+## FIXED 12-23-2026 (`chore/samples-nativity`) — the site's copy of the landscape sample is no longer shown (filed 12-21-2026)
 
-v10.8 points `/ihorse` at `gifts-at-the-manger.ihorse`. `marketing/public/samples/sample-project.ihorse`
-(129 KB) now ships with the site but no page opens it; only `app/src/lib/ihorse/sample.test.ts`
-("is one file, in the editor and on the site") and `pnpm sample:ihorse` still write or read it.
-Drop the site copy and that test case together, or keep it as a second download. The editor's copy
-(`app/public/samples/`) is still Settings › Explore a sample project; whether that should become the
-nativity too is Chris's call.
+The site's copy is gone (`marketing/public/samples/sample-project.ihorse`,
+129 KB), with the test that kept it the same as the editor's. No page opened it.
+The editor opens Gifts at the Manger now too. The landscape stays as the small
+project the end-to-end tests drop (`e2e/fixtures/`).
 
 ## FIXED 12-23-2026 (`fix/tm-restore-review`) — Time Machine restore: CodeRabbit's findings on #670 (filed 12-21-2026)
 

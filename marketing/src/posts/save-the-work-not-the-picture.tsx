@@ -11,7 +11,7 @@
  *     pixels, NOT composited, NOT including overlays"); flatten_text_annotations
  *     bakes only text and shapes; mergedimage.png is export_png (composited).
  *   - The ZIP layout, the 126 KB sample, Warm tone's pixels being byte-for-byte
- *     the photo's — app/public/samples/sample-project.ihorse, read with a ZIP
+ *     the photo's — e2e/fixtures/sample-project.ihorse (then in app/public/samples), read with a ZIP
  *     tool on 2026-12-15 (layers/1.png and layers/2.png: 572,224 B, equal).
  *   - Two engine calls, no history step — src/layer.rs get_layer_mask /
  *     restore_layer_mask, tests/layer_mask_restore.rs.

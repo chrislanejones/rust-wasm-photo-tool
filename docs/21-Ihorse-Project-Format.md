@@ -107,11 +107,13 @@ Every way in goes through the gallery's one add funnel,
 any images in the same batch. If the gallery is full, the project is not
 opened, and the photo on screen is left as it was.
 
-The sample, `app/public/samples/sample-project.ihorse`, is built by
-`pnpm sample:ihorse` from the app itself (a drawn landscape, a masked
-warm-tone layer, a notes layer with text, an arrow and pins, and a hidden
-layer). Rebuild it whenever the format changes. It is fetched on demand,
-not precached for offline use.
+The sample, `app/public/samples/gifts-at-the-manger.ihorse`, is built by
+`pnpm sample:ihorse nativity` from the app itself: the home page's nativity
+scene, a masked warm-tone layer, a notes layer with text, an arrow and pins,
+and a hidden layer (18 layers, 12 MB). The `/ihorse` page on the site has the
+same file. It is fetched on demand, not precached for offline use. A small
+drawn landscape, `e2e/fixtures/sample-project.ihorse` (`pnpm sample:ihorse`),
+is what the end-to-end tests drop. Rebuild both whenever the format changes.
 
 ## Where it lives
 
