@@ -92,6 +92,7 @@
 }
 /* "Herramientas" does not fit the box's tab otherwise. */
 .sm-stage .ih-tab:lang(es) {
+  max-width: calc(100% - 2 * var(--space-sm));
   letter-spacing: 0;
 }
 .sm-stage strong {
