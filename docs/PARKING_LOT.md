@@ -131,7 +131,7 @@ left alone because the fix changes the English page. Needs: the `max-width` that
 
 Voice hears English only, whatever the app's language. Build it after a native read of the command words (card `d24b-voicelang`).
 
-## FIXED 12-24-2026 (`fix/qc-1224-faults`, #740, not merged) — three places where Spanish or French is wrong or cut off (filed 12-24-2026)
+## FIXED 12-24-2026 (`fix/qc-1224-faults`, #740) — three places where Spanish or French is wrong or cut off (filed 12-24-2026)
 
 Each has a red-first test in the suite. The canvas menu was cut in French on more tools than listed
 here (Compress, Levels, Crop, Pins, Distort, Perspective, Skew); the one fix covers them.
@@ -145,7 +145,7 @@ From QC 12-24 ([report](qc/qc-1224.md)). No text was changed.
   vers un nouveau calque" and the "Rien de sélectionné" beside them are cut off. Red pin: L3b.
 - `/es/sitemap`: the tab "HERRAMIENTAS" is cut to "HERRAMIENT…" at 360 and 1024 px.
 
-## FIXED 12-24-2026 (`fix/voice-esc-keeps-shape`, #742, not merged) — Esc on the voice bubble also throws away a shape being drawn (filed 12-24-2026)
+## FIXED 12-24-2026 (`fix/voice-esc-keeps-shape`, #742) — Esc on the voice bubble also throws away a shape being drawn (filed 12-24-2026)
 
 The voice tool binds its Esc once, at mount, ahead of the shape's own, and stops the key there.
 
