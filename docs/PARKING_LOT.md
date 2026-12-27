@@ -89,6 +89,25 @@ action, or closes when the document changes under it. Red test first: a
 one-tick Export after a failed load, and an import landing while the dialog
 is open.
 
+## OPEN — three places where Spanish or French is wrong or cut off (filed 12-24-2026)
+
+From QC 12-24 ([report](qc/qc-1224.md)). Logged, not fixed: no text was changed.
+
+- `GalleryCount.tsx:143` has its label, "Photo navigation", typed in, so a screen reader hears English
+  in every language when the photo arrows sit in the Gallery bar. `gallery.nav.group` is already
+  translated and used by `PhotoNav.tsx`. Red pins: L3a in `e2e/archive/qc-1224.spec.ts`.
+- French canvas menu with nothing selected, 1024 and 1440 px: "Copier vers un nouveau calque", "Couper
+  vers un nouveau calque" and the "Rien de sélectionné" beside them are cut off. Red pin: L3b.
+- `/es/sitemap`: the tab "HERRAMIENTAS" is cut to "HERRAMIENT…" at 360 and 1024 px.
+
+## OPEN — Esc on the voice bubble also throws away a shape being drawn (filed 12-24-2026)
+
+On master, before the voice branch. Draw a shape, leave it open, press Alt+M, then Esc: the bubble
+closes and the shape is gone. Both listeners are on the window's capture phase (`VoiceHost`,
+`useDrawingTools`), where `stopPropagation` does not stop the other one. The voice branch fixes the
+same thing for picked shapes (`useAnnotationSelection` asks whether a bubble is open) but not for this.
+Red pin: V6 in `e2e/archive/qc-1224-voice.spec.ts`.
+
 ## OPEN — resize and compress user test leftovers (filed 12-18-2026)
 
 Found while testing 15 ways of resizing and compressing in the real app
