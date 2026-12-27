@@ -560,22 +560,29 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   // session running — so it never takes Escape from a menu, a dialog or the
   // canvas underneath. Topmost first: with the help sheet open, the sheet
   // takes this Escape (its own dialog handling) and the bubble the next one.
-  const open = useVoiceStore((s) => s.bubble.kind !== "hidden");
+  //
+  // BOUND ONCE, AT MOUNT, not when the bubble opens. A shape being drawn, the
+  // menus and the rest listen on this same window and phase, but bind only
+  // when they open; the first bound hears a key first, and only
+  // `stopImmediatePropagation` keeps it from the others. Bound later, this
+  // Escape closed the bubble and threw the shape away too (QC 12-24).
+  const close = useRef(closeVoice);
+  close.current = closeVoice;
   useEffect(() => {
-    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || useVoiceStore.getState().helpOpen) return;
+      const { bubble, helpOpen } = useVoiceStore.getState();
+      if (e.key !== "Escape" || bubble.kind === "hidden" || helpOpen) return;
       // Pressed inside the Review chooser, it closes the chooser; the bubble
       // stays for the next one.
       if (ownsEscape(e.target)) return;
       e.preventDefault();
-      e.stopPropagation();
-      closeVoice();
+      e.stopImmediatePropagation();
+      close.current();
     };
     // Capture: ahead of the canvas's and the menus' own Escape.
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [open, closeVoice]);
+  }, []);
 
   /** Pointing at the bubble or focusing its field keeps it up… */
   const holdBubble = useCallback(() => {

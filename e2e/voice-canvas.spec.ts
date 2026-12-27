@@ -1,7 +1,7 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
 import { join } from "node:path";
-import { installAnnotationProbe } from "./annotation-benchmark-harness";
+import { installAnnotationProbe, stillScreenPoints } from "./annotation-benchmark-harness";
 
 // Drawing and editing by voice (docs/19 Day 3), on the real engine. As in
 // voice-command.spec.ts only the recognizer is a stub: words go in through the
@@ -233,4 +233,60 @@ test("Day 4: layers by voice", async ({ page }) => {
   expect(await layers(page)).toHaveLength(before.length + 1);
   await page.keyboard.press("Enter");
   await expect.poll(async () => (await layers(page)).length).toBe(before.length);
+});
+
+/** Drag across the photo with the lit tool, and leave what it made open. */
+async function drag(page: Page) {
+  const [a, b] = await stillScreenPoints(page, [{ x: 200, y: 200 }, { x: 400, y: 350 }]);
+  await page.mouse.move(a!.x, a!.y);
+  await page.mouse.down();
+  await page.mouse.move(b!.x, b!.y, { steps: 6 });
+  await page.mouse.up();
+}
+const listen = async (page: Page) => {
+  await page.keyboard.press("Alt+m");
+  await expect(bubble(page)).toContainText("Listening");
+};
+const drawing = (page: Page) => page.locator("svg[data-draw-overlay]");
+async function drawShape(page: Page) {
+  await page.evaluate(() => { location.hash = "#/create/shapes"; });
+  await expect(page.getByText("Corner Radius")).toBeVisible();
+  await drag(page);
+  await expect(drawing(page)).toBeVisible();
+}
+
+test("Esc closes the bubble and keeps the shape being drawn; a second Esc drops it", async ({ page }) => {
+  await open(page);
+  const start = await undoCount(page);
+  await drawShape(page);
+  await listen(page);
+  await page.keyboard.press("Escape");
+  await expect(bubble(page)).toHaveCount(0);
+  await expect(drawing(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawing(page)).toHaveCount(0);
+  expect(await shapes(page)).toHaveLength(0);
+  expect(await undoCount(page)).toBe(start);
+});
+
+test("with no bubble open, one Esc drops the shape being drawn", async ({ page }) => {
+  await open(page);
+  await drawShape(page);
+  await page.keyboard.press("Escape");
+  await expect(drawing(page)).toHaveCount(0);
+  expect(await shapes(page)).toHaveLength(0);
+});
+
+test("Esc closes the bubble and keeps a pixel selection", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => { location.hash = "#/select/rectangle"; });
+  await expect(page.getByRole("button", { name: "Rectangle", exact: true }).first()).toBeVisible();
+  const selected = () =>
+    page.evaluate(async () => Boolean(await (window.__annotationTool as unknown as { has_selection(): Promise<boolean> }).has_selection()));
+  await drag(page);
+  await expect.poll(selected).toBe(true);
+  await listen(page);
+  await page.keyboard.press("Escape");
+  await expect(bubble(page)).toHaveCount(0);
+  expect(await selected()).toBe(true);
 });
