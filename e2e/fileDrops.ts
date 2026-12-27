@@ -31,15 +31,23 @@ interface DroppedFile {
  *  type, as a desktop drop often does. */
 export async function dropFilesOnWindow(page: Page, files: DroppedFile[]): Promise<void> {
   await windowTakesFileDrops(page);
-  await page.evaluate(
+  await dropWithoutWaiting(page, files);
+}
+
+/** The drop alone, whether or not anybody is listening: did the editor take it?
+ *  Only for the helper's own test: a spec that drops a file wants
+ *  `dropFilesOnWindow`. */
+export async function dropWithoutWaiting(page: Page, files: DroppedFile[]): Promise<boolean> {
+  return page.evaluate(
     (files) => {
       const dt = new DataTransfer();
       for (const { name, b64 } of files) {
         dt.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], name));
       }
-      for (const type of ["dragenter", "dragover", "drop"]) {
-        window.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
-      }
+      const send = (type: string) => !window.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
+      send("dragenter");
+      send("dragover");
+      return send("drop");
     },
     files.map(({ name, bytes }) => ({ name, b64: Buffer.from(bytes).toString("base64") })),
   );
