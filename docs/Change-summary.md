@@ -13004,3 +13004,25 @@ No engine or photo format change.
 | Docs | ADR-125, the localization plan, 06.1 §12.15, `DESIGN.md` and the design-system page's gallery specimen |
 
 No engine or photo format change. The saved gallery's format is unchanged.
+
+## v10.13 Change Summary — 2026-12-27
+
+**Spanish and French (Beta), 33 site pages in four languages, edit the photo by voice, and Image Horse can be installed.**
+
+| Area | Change |
+| --- | --- |
+| Editor › Languages | The whole editor in Spanish, French and British English, about 3,200 messages, each language fetched only by someone who reads it. Match browser resolves to Spanish and French too. Numbers, dates and file sizes follow the language (#735). Both are marked Beta in the pickers, with a way to send a correction, because no native speaker has read them (#737) |
+| Website › Languages | Pages at `/`, `/en-gb`, `/es` and `/fr` with their own titles and sitemap entries, and a language picker (#736). The tool pages, Architecture and the Trail Log make it 33 of 34 pages; the Design System stays English, and so do release notes and blog posts |
+| Languages › Fixes | The photo arrows are named in the app's language, French canvas-menu rows are no longer cut off, and the Spanish sitemap tab shows its whole word (#740) |
+| Voice commands (Beta) | Voice edits the photo: draw a shape or arrow, write text, then recolor, resize, move, place, copy or delete it; adjust the photo or apply a preset; work the layers. "And" joins canvas edits only. Each edit is one undo step. "Delete everything", "delete all the …" and "delete this layer" ask first; deleting one shape or text does not (#741, ADR-115 §4 amended) |
+| Voice › Esc | With the bubble open, the first Esc closes the bubble only and keeps a shape being drawn (#742) |
+| Install | The editor has a web app manifest and icons, one quiet offer to install, shown once, and an Install row in Settings › General where the browser allows it. No service worker: it still needs a connection to start (#721, ADR-123) |
+| Photo switch | An open shape or text box is committed to its own photo, as one undo step, when the photo changes (#738) |
+| Storage quota | The quota reads the stored-bytes counter and no longer lets an account past 2,000 files through unchecked. An account over that size with no counter yet is treated as full until the 207 backfill runs or a file is deleted (#729, ADR-101) |
+| Time Machine (Beta) | A restored photo knows which saved steps are the op log's own, so an undo no longer lands one step off and a restored branch keeps its older steps (#720) |
+| Sample project | Settings › Explore a sample project opens Gifts at the Manger, a 12 MB download fetched only on the button. The old landscape sample is gone from the site (#722) |
+| Beta text | History forks and Connections say what is true today (#730) |
+| Tests | Every spec that drops a file waits until the window takes one (#718). New: `voice-canvas.spec.ts`, `install.spec.ts`, `file-drops.spec.ts`, `storageQuota.test.ts` cases |
+| Docs | 17 Draft ADRs accepted and ADR-093 superseded by ADR-112 (#723, #728), QC 12-23 (#731) and QC 12-24 (#739) |
+
+No engine operation, op-log, `PREFS_FORMAT` or photo format change.

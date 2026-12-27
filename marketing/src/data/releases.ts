@@ -36,6 +36,26 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.13",
+    date: "2026-12-27",
+    headline: "Spanish and French (Beta), 33 site pages in four languages, edit the photo by voice, and Image Horse can be installed.",
+    tryIt: {
+      path: "Settings › General › Language, then Apply. For voice, click Voice or press Alt+M and say “draw a red circle”, then “make it bigger”.",
+      limit: "Spanish and French are machine translations no native speaker has checked yet. Voice hears English only. The installed app still needs a connection to start.",
+    },
+    entries: [
+      { tag: "feature", text: "The whole editor is in Spanish and French, marked Beta, and Match browser picks them up. Settings says how to send a correction." },
+      { tag: "feature", text: "33 of the website's 34 pages come in US English, British English, Spanish and French, with a language picker. Release notes and blog posts stay in English." },
+      { tag: "feature", text: "Voice commands (Beta) edit the photo: draw a shape, write text, then change its color, size or place, adjust the photo, and work the layers. Each edit is one undo step." },
+      { tag: "feature", text: "Image Horse can be installed from Chrome or Edge as an app with its own window and icon. It offers once, quietly, and Settings › General has an Install row." },
+      { tag: "fix", text: "A shape or text box still open when you change photo is kept on its own photo, instead of following you to the next one." },
+      { tag: "fix", text: "Esc closes the voice bubble without throwing away the shape you're drawing." },
+      { tag: "fix", text: "Time Machine (Beta): undo after a reload no longer lands one step off, and a restored branch keeps its older steps." },
+      { tag: "fix", text: "The storage limit now counts every file on an account with more than 2,000 of them." },
+      { tag: "ui", text: "Settings › Explore a sample project opens Gifts at the Manger, with 18 layers. It's a 12 MB download, fetched only when you ask for it." },
+    ],
+  },
+  {
     version: "v10.12",
     date: "2026-12-24",
     headline: "Pick the app's language in Settings, step through the gallery with Previous and Next, and a photo added during start-up no longer wipes the saved gallery.",

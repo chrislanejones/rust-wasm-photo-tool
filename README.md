@@ -133,16 +133,16 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.12 — 2026-12-24
+### v10.13 — 2026-12-27
 
-**Pick the app's language in Settings, step through the gallery with Previous and Next, and a photo added during start-up no longer wipes the saved gallery.**
+**Spanish and French (Beta), 33 site pages in four languages, edit the photo by voice, and Image Horse can be installed.**
 
-Settings › General has a Language setting: Match browser, English (US) or
-English (UK). It takes effect on Apply and follows you to your other devices
-when you're signed in. With two photos or more, the desktop Gallery always
-shows a Previous / Next pair, in a spot that doesn't move as you step, and the
-full-screen button sits at the far right. A photo imported before start-up had
-read the saved gallery used to replace it; now the earlier photos stay.
+The editor and the website now come in Spanish and French, next to US and
+British English. Both are machine translations no native speaker has checked
+yet, so they are marked Beta. Voice commands can draw a shape, write text, and
+then recolor, move, resize or delete it; adjust the photo; and work the layers.
+In Chrome and Edge, Image Horse can be installed as an app with its own window.
+It still needs a connection to start.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).
