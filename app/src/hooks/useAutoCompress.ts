@@ -19,6 +19,16 @@ export interface CompressionProgress {
   resizing: boolean;
 }
 
+/** One photo's picture, ready to compress. */
+export interface CompressSource {
+  /** The picture's pixels: the stored file itself, or a PNG of an edited one. */
+  file: File;
+  /** Bytes of the photo's stored file, what the saving is measured against. */
+  storedSize: number;
+  /** Overrides the batch's format for this picture. */
+  format?: string;
+}
+
 export function useAutoCompress() {
   const [progress, setProgress] = useState<CompressionProgress>({
     items: {},
@@ -32,7 +42,7 @@ export function useAutoCompress() {
 
   const compressAll = useCallback(
     async (
-      photos: { id: string; file: File }[],
+      photos: { id: string; name: string; load: () => Promise<CompressSource | null> }[],
       options: {
         maxWidth?: number;
         maxHeight?: number;
@@ -70,7 +80,7 @@ export function useAutoCompress() {
         maxWidth = 2500,
         maxHeight = 2500,
         quality = 0.75,
-        format = "image/webp",
+        format: batchFormat = "image/webp",
         // Destructured to a throwaway: `targetBytes` no longer decides anything
         // (see the option's doc comment). Naming it `_targetBytes` makes the
         // "passed but ignored" state visible at the destructuring site rather
@@ -101,17 +111,21 @@ export function useAutoCompress() {
 
       let completed = 0;
 
-      for (const photo of photos) {
+      for (const { id, name, load } of photos) {
         if (abortRef.current) break;
 
-        const originalSize = photo.file.size;
-        items[photo.id] = 10;
+        items[id] = 10;
         setProgress((prev) => ({
           ...prev,
           items: { ...items },
         }));
 
         try {
+          const source = await load();
+          if (!source) throw new Error("no stored file");
+          const photo = { id, file: source.file };
+          const originalSize = source.storedSize;
+          const format = source.format ?? batchFormat;
           const bitmap = await createImageBitmap(photo.file);
           const oc = new OffscreenCanvas(bitmap.width, bitmap.height);
           const octx = oc.getContext("2d")!;
@@ -222,7 +236,8 @@ export function useAutoCompress() {
           items[photo.id] = 90;
           setProgress((prev) => ({ ...prev, items: { ...items } }));
 
-          // NEVER HAND BACK A BIGGER FILE.
+          // NEVER HAND BACK A BIGGER FILE. (For an edited photo `photo.file` is
+          // a PNG of the canvas, so what is kept is still the edited picture.)
           //
           // The budget loop only ever stepped DOWN, so it had no branch for the
           // case that matters most: an already-small file. A q60 JPEG of 32,950
@@ -302,8 +317,8 @@ export function useAutoCompress() {
             completed,
           }));
         } catch (err) {
-          console.error(`Failed to compress ${photo.file.name}:`, err);
-          items[photo.id] = -1;
+          console.error(`Failed to compress ${name}:`, err);
+          items[id] = -1;
           completed++;
           setProgress((prev) => ({
             ...prev,
