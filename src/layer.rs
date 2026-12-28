@@ -2366,6 +2366,7 @@ impl ImageHorseTool {
         opacity: f64,
     ) -> u32 {
         if self.layers.is_empty() {
+            self.pages.clear();
             self.width = w;
             self.height = h;
         }

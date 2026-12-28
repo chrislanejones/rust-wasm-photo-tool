@@ -83,6 +83,7 @@ fn hidden_layers_and_objects_follow_the_file() {
 }
 
 #[test]
-fn an_empty_canvas_is_the_whole_document() {
-    assert_eq!(artboard(50, 40, 0).export_bounds(), vec![0, 0, 70, 60]);
+fn an_empty_canvas_is_its_page_without_the_border() {
+    let t = artboard(50, 40, 0);
+    assert_eq!(assert_matches_the_file(&t, "empty"), vec![10, 10, 50, 40]);
 }
