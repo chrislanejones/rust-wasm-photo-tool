@@ -91,7 +91,7 @@ export function wordsToNumber(text: string): number | null {
 }
 
 /** Digits ("20", "100") or number words, the whole string, else null. */
-function parseNumber(s: string): number | null {
+export function parseNumber(s: string): number | null {
   if (/^\d+$/.test(s)) return Number(s);
   return wordsToNumber(s);
 }

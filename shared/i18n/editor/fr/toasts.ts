@@ -228,6 +228,11 @@ export const toasts = {
   "toast.link.copyBlocked": "Copiez ce lien — l'accès au presse-papiers a été bloqué",
   "toast.link.shareCopied": "Lien copié dans le presse-papiers",
 
+  // The one offer to install the editor as an app
+  "toast.install.offer": "Installer Image Horse comme application ?",
+  "toast.install.yes": "Installer",
+  "toast.install.notNow": "Pas maintenant",
+
   // Voice
   "toast.voice.notReady": "La reconnaissance vocale sur l'appareil n'est pas prête",
   "toast.voice.notReady.body":

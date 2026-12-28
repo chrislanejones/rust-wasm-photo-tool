@@ -106,6 +106,9 @@ export interface CanvasMenuCommands {
   requestDeleteImage: () => void;
 }
 
+/** The widest the panel grows for a long row (French runs longest), in px. */
+const MAX_WIDTH = 384;
+
 type Compact = Extract<CanvasMenuResolution, { surface: "compact" }>;
 
 const COMMAND_ICON: Record<Exclude<CompactCommandId, `panel:${string}`>, typeof Check> = {
@@ -355,18 +358,19 @@ export function CompactCanvasMenu({
             left: pos?.left ?? anchor.x,
             top: pos?.top ?? anchor.y,
             visibility: pos ? "visible" : "hidden",
-            ...(fit ? { maxWidth: Math.max(0, fit.w - 24), maxHeight: Math.max(0, fit.h - 24) } : {}),
+            ...(fit ? { maxWidth: Math.min(MAX_WIDTH, Math.max(0, fit.w - 24)), maxHeight: Math.max(0, fit.h - 24) } : {}),
           }}
           className={cn(
-            // 288px (Compact 01's 288–306), shrinking on a narrow window. The
+            // 288px (Compact 01's 288–306), growing to its longest command row
+            // (up to MAX_WIDTH) and shrinking on a narrow window. The
             // middle scrolls and the footer stays put; on a viewport too
             // short even for that, the whole panel scrolls instead.
-            "fixed z-[var(--z-dialog)] flex max-h-[calc(100dvh-24px)] w-72 max-w-[calc(100vw-24px)] flex-col gap-2 overflow-y-auto",
+            "fixed z-[var(--z-dialog)] flex max-h-[calc(100dvh-24px)] w-max min-w-[min(18rem,calc(100vw-24px))] max-w-[calc(100vw-24px)] flex-col gap-2 overflow-y-auto",
             "rounded-lg border border-border bg-bg-secondary p-3 text-text-primary shadow-lg outline-none",
           )}
         >
           {/* Header: tool icon and name, its status below, the group marker. */}
-          <div className="flex items-start gap-2">
+          <div className="flex items-start gap-2 [contain:inline-size]">
             <Icon className="mt-0.5 h-4 w-4 shrink-0 text-theme-primary" />
             <div className="min-w-0 flex-1">
               <Dialog.Title className="text-sm font-semibold leading-tight">{subTool.label}</Dialog.Title>
@@ -410,15 +414,18 @@ export function CompactCanvasMenu({
           )}
 
           {resolution.settings && resolution.tile !== "ocr" && (
-            <MenuSection>
-              <TileSettings
-                tile={resolution.tile}
-                subToolKey={subToolKey}
-                stampSettings={stampSettings}
-                onStampSettingsChange={onStampSettingsChange}
-                engineRef={engineRef}
-              />
-            </MenuSection>
+            // The settings fill the panel's width; only the commands set it.
+            <div className="[contain:inline-size]">
+              <MenuSection>
+                <TileSettings
+                  tile={resolution.tile}
+                  subToolKey={subToolKey}
+                  stampSettings={stampSettings}
+                  onStampSettingsChange={onStampSettingsChange}
+                  engineRef={engineRef}
+                />
+              </MenuSection>
+            </div>
           )}
 
           {resolution.commands.length > 0 && (

@@ -1,5 +1,5 @@
 # ADR-086: History forks are a Beta, and an abandoned timeline is a branch that shares the undo budget and loses it first
-Date: 2026-10-06   Status: draft   Relates to: ADR-052, ADR-064, ADR-006, ADR-024
+Date: 2026-10-06   Status: **Accepted** 2026-12-23 (ADR checklist, audit group 2, recommended)   Relates to: ADR-052, ADR-064, ADR-006, ADR-024
 
 ## Context
 
@@ -96,3 +96,7 @@ when nothing is held), and `useHistory` registers the actions.
 **Pre-mortem warning sign:** a report of the editor getting slow or heavy that
 mentions undoing a lot, from someone with the Beta on. `Snapshot::bytes` omits
 layer masks, and a branch store multiplies whatever that estimate misses.
+
+## As shipped
+
+From the [2026-12-23 audit](AUDIT-2026-12-23.md): Decision 5 is superseded by ADR-113 (v10.7): branches are saved with the photo and come back after a reload. It stays a Beta until ADR-113 §5 is met.

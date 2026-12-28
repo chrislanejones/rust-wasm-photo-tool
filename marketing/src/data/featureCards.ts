@@ -593,7 +593,7 @@ const CARD_COPY: Record<string, CardCopy> = {
     title: "Language",
     plain: "Pick the app's language in Settings: match your browser, English (US), English (UK), Spanish or French. It follows you to your other devices when you're signed in.",
     detail:
-      "Typed dictionaries in shared/i18n, read through t() / useT(), which also set <html lang>. A synced preference (format 5, ADR-125). Tool panels are still English only; Spanish and French are not offered yet.",
+      "Typed dictionaries in shared/i18n, read through t() / useT(), which also set <html lang>. A synced preference (format 5, ADR-125). Spanish and French are Beta: machine translations no native speaker has checked yet. Voice commands are heard in English only.",
   },
   "Beta features": {
     group: "privacy",
@@ -656,7 +656,7 @@ const CARD_COPY: Record<string, CardCopy> = {
     plain:
       "Click Voice or press Alt+M and say a command, like “zoom in”, “undo” or “brush size 40”. Misheard? Fix the words, or type the command instead. Esc closes it.",
     detail:
-      "Runs palette commands only, plus numbers and “again”; anything that deletes asks first. Your browser turns the speech into text (Chrome → Google, Edge → Microsoft, Safari on the device or Apple); never a photo, nothing to our server. On by default; Settings › Security turns it off.",
+      "Runs palette commands, numbers and “again”, and edits the photo: draw, write, recolor, move, adjust, layers. Deleting a layer or everything asks first; deleting one shape doesn't, and Undo brings it back. Your browser turns the speech into text (Chrome → Google, Edge → Microsoft, Safari on the device or Apple); never a photo, nothing to our server. On by default; Settings › Security turns it off.",
   },
   "Responsive / snapped windows": {
     group: "privacy",

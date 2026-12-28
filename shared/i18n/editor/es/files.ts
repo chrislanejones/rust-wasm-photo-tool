@@ -545,7 +545,7 @@ export const files = {
   // ── Settings › Beta: each feature's name, and what is unfinished about it ─
   "files.beta.connections.label": "Vista previa de Conexiones MCP",
   "files.beta.connections.blurb":
-    "Conoce cómo se configurarán las apps de IA, los límites de acceso a la cuenta y mensajes de ejemplo. Las conexiones aún no están disponibles.",
+    "Conoce cómo se configurarán las apps de IA, los límites de acceso a la cuenta y mensajes de ejemplo. La función está lista, pero desactivada en nuestro servidor hasta que la revisemos a mano, así que ninguna app puede conectarse todavía. Para pedirla, abre un issue en github.com/chrislanejones/rust-wasm-photo-tool.",
   "files.beta.trash.label": "Papelera para enlaces compartidos",
   "files.beta.trash.blurb":
     "Al eliminar un enlace compartido, pasa a una Papelera al final de Configuración › Compartidos en vez de borrarse. Deja de funcionar de inmediato y puedes restaurarlo durante 7 días (30 con Pro). La Papelera cuenta para tu almacenamiento hasta que se vacía.",

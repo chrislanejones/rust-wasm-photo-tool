@@ -1,4 +1,5 @@
 import { test, expect } from "./guard/test";
+import { dropFilesOnWindow } from "./fileDrops";
 import type { Page } from "@playwright/test";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
@@ -106,28 +107,6 @@ async function readDocument(page: Page) {
   });
 }
 
-/** Drop a file on the window the way a desktop drop arrives: no type. */
-async function dropOnWindow(page: Page, name: string, bytes: Uint8Array): Promise<void> {
-  await dropAllOnWindow(page, [{ name, bytes }]);
-}
-
-/** Drop several files in ONE drop, so the app sees them as one batch. */
-async function dropAllOnWindow(page: Page, files: { name: string; bytes: Uint8Array }[]): Promise<void> {
-  await page.evaluate(
-    (files) => {
-      const dt = new DataTransfer();
-      for (const { name, b64 } of files) {
-        const raw = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-        dt.items.add(new File([raw], name));
-      }
-      for (const type of ["dragenter", "dragover", "drop"]) {
-        window.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
-      }
-    },
-    files.map(({ name, bytes }) => ({ name, b64: Buffer.from(bytes).toString("base64") })),
-  );
-}
-
 test("Export as PSD, drop it back with no type: the same layers and the same picture", async ({ page }) => {
   await openWithPhoto(page);
   await exposeEngine(page);
@@ -166,7 +145,7 @@ test("Export as PSD, drop it back with no type: the same layers and the same pic
   const before = await readDocument(page);
   expect(before.layers.map((l) => l.name)).toEqual(expect.arrayContaining(["Ink", "Secret"]));
 
-  await dropOnWindow(page, "checker.psd", bytes);
+  await dropFilesOnWindow(page, [{ name: "checker.psd", bytes }]);
   await expect(page.getByText(`Opened checker: ${before.layers.length} layers`, { exact: true })).toBeVisible({
     timeout: 60_000,
   });
@@ -220,7 +199,7 @@ test("a PSD with a group, a mask and a blend mode: the mask is kept, the rest is
     },
     { generateThumbnail: false },
   );
-  await dropOnWindow(page, "notes.psd", psd);
+  await dropFilesOnWindow(page, [{ name: "notes.psd", bytes: psd }]);
   await expect(page.getByText("Opened notes: 3 layers", { exact: true })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText(/1 layer group came in as plain layers/)).toBeVisible();
   await expect(page.getByText(/blend modes Image Horse doesn't have \(multiply\)/)).toBeVisible();
@@ -306,7 +285,7 @@ test("Export as PSD leaves the photo as it was, and the file keeps the mask and 
   expect(after, "the photo is exactly as it was: history, redo, the live shape, the picture").toEqual(before);
 
   await page.keyboard.press("Escape");
-  await dropOnWindow(page, "notes.psd", bytes);
+  await dropFilesOnWindow(page, [{ name: "notes.psd", bytes }]);
   await expect(page.getByText(/^Opened notes: \d+ layers$/)).toBeVisible({ timeout: 60_000 });
   await expect
     .poll(async () => {
@@ -340,7 +319,7 @@ test("an opened PSD keeps its layers through a reload, with no edit after the op
     },
     { generateThumbnail: false },
   );
-  await dropOnWindow(page, "keep.psd", psd);
+  await dropFilesOnWindow(page, [{ name: "keep.psd", bytes: psd }]);
   await expect(page.getByText("Opened keep: 2 layers", { exact: true })).toBeVisible({ timeout: 60_000 });
   await exposeEngine(page);
   expect((await readDocument(page)).layers.map((l) => l.name)).toEqual(["Base", "Dot"]);
@@ -395,7 +374,7 @@ test("two PSDs dropped together both keep their layers through a reload", async 
       },
       { generateThumbnail: false },
     );
-  await dropAllOnWindow(page, [
+  await dropFilesOnWindow(page, [
     { name: "first.psd", bytes: twoLayers("First base", "First dot", [20, 40, 220]) },
     { name: "second.psd", bytes: twoLayers("Second base", "Second dot", [20, 180, 60]) },
   ]);
@@ -442,7 +421,7 @@ test("a 32-bit PSD is refused with what to do instead", async ({ page }) => {
   v.setUint16(22, 32); // bits
   v.setUint16(24, 3); // RGB
   const bytes = new Uint8Array([...head, ...new Uint8Array(2 * 2 * 3 * 4)]);
-  await dropOnWindow(page, "deep.psd", bytes);
+  await dropFilesOnWindow(page, [{ name: "deep.psd", bytes }]);
   await expect(
     page.getByText(
       "Couldn't open that PSD. This PSD is 32-bit. Image Horse reads 8-bit and 16-bit PSDs: in Photoshop, Image › Mode › 16 Bits/Channel, then save a copy.",

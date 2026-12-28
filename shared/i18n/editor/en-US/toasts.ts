@@ -202,6 +202,11 @@ export const toasts = {
   "toast.link.copyBlocked": "Copy this link — clipboard access was blocked",
   "toast.link.shareCopied": "Link copied to clipboard",
 
+  // The one offer to install the editor as an app
+  "toast.install.offer": "Install Image Horse as an app?",
+  "toast.install.yes": "Install",
+  "toast.install.notNow": "Not now",
+
   // Voice
   "toast.voice.notReady": "On-device speech isn't ready",
   "toast.voice.notReady.body":

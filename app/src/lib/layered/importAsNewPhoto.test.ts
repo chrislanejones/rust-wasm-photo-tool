@@ -187,6 +187,7 @@ describe("importLayeredAsNewPhoto restores and saves in one queue turn", () => {
   it("marks the photo modified while it is on screen", async () => {
     await open({ holding: "new-photo" });
     expect(useGalleryStore.getState().hasBeenModified).toBe(true);
+    expect(useGalleryStore.getState().openedAtLayerRevision, "opened, not edited").not.toBeNull();
   });
 
   it("does not mark the photo the person picked after the turn as modified", async () => {

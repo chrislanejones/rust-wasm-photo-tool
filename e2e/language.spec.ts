@@ -135,4 +135,31 @@ test.describe("long French labels stay inside", () => {
     await expect(apply).toBeVisible();
     await inside(groups, apply);
   });
+
+  for (const width of [1024, 1440]) {
+    test(`the canvas menu's rows, at ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      await page.locator('input[type="file"]').first().setInputFiles(join(__dirname, "fixtures", "sky-building.png"));
+      const canvas = page.locator("canvas.main-canvas");
+      await expect(canvas).toBeVisible();
+      const menu = page.locator("[data-canvas-menu]");
+      // An address set before the editor listens goes nowhere.
+      await expect(async () => {
+        await page.keyboard.press("Escape");
+        await page.evaluate(() => { location.hash = "#/edit/crop"; location.hash = "#/select/rectangle"; });
+        await canvas.click({ button: "right", position: { x: 300, y: 300 }, timeout: 1000 });
+        await expect(menu.getByRole("button", { name: editorFR["tools.select.cut.menu"] })).toBeVisible({ timeout: 1000 });
+      }).toPass({ timeout: 20_000 });
+      await menu.getByRole("button", { name: editorFR["canvas.menu.more"] }).click();
+      await expect(menu.getByRole("button", { name: editorFR["canvas.menu.deleteImage"] })).toBeVisible();
+      const cut = await menu.evaluate((el) =>
+        [...el.querySelectorAll<HTMLElement>("button, button span:not(.sr-only)")]
+          .filter((e) => e.textContent!.trim() && e.scrollWidth > e.clientWidth && getComputedStyle(e).display !== "inline")
+          .map((e) => e.textContent!.trim()));
+      expect(cut, "cut off").toEqual([]);
+      const box = (await menu.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(width - 12 + 0.5);
+    });
+  }
 });
