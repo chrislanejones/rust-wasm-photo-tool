@@ -128,14 +128,25 @@ async function placeBoxedText(page: Page): Promise<Text> {
   return t;
 }
 
-/** The last edit, landed on top of everything: a rectangle. */
+/** The last edit, landed on top of everything: a rectangle, drawn by hand. Put
+ *  straight into the engine it was an edit the app never heard of, and only a
+ *  save still pending from the edit before carried it: 2.5 s of stall in
+ *  between and the reload lost it (4 of 4 with a 4 s pause, 12-28-2026). */
 async function lastEdit(page: Page) {
-  await page.evaluate(async () => {
-    const t = window.__annotationTool;
-    await t.add_shape_annotation(0, 900, 700, 1100, 820, "#e02020", 4, 0, 0, "#000000", "#000000", 0, 0, 0, 0, 0, new Uint16Array(4));
-    await t.recomposite();
-  });
-  await expect.poll(async () => (await layer(page)).shapes.length).toBeGreaterThan(0);
+  const before = (await layer(page)).shapes.length;
+  await createTool(page, "Shapes");
+  await page.getByRole("radio", { name: "Rectangle", exact: true }).first().click();
+  const from = await screenPoint(page, 900, 700);
+  const to = await screenPoint(page, 1100, 820);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 6 });
+  await page.mouse.up();
+  const draft = page.locator("svg[data-draw-overlay]");
+  await expect(draft).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(draft).toHaveCount(0);
+  await expect.poll(async () => (await layer(page)).shapes.length).toBe(before + 1);
 }
 
 /** Retire the op log on disk, as a log missing an edit is (ADR-103): restore
