@@ -353,3 +353,29 @@ describe('Resize & Compress: the two image-weight meters', () => {
     await act(async () => {});
   });
 });
+
+// Image weight is the file Apply writes; the lit format is its own line (12-27-2026).
+describe('a photo whose own format is not the lit one', () => {
+  const weigh = () => vi.fn(async (r: { format?: string }) => ({ bytes: r.format === 'jpeg' ? 69_000 : 22_000, kept: false }));
+  it("weighs the photo's own format, and the lit one as an export", async () => {
+    vi.useFakeTimers();
+    weightMock.value = { projectedBytes: 1, limitBytes: 49_000, pass: true, gainPercent: 0 };
+    const measureApply = weigh();
+    const h = render(<ResizeSettings {...props()} currentMime="image/jpeg" exportFormat="webp" measureApply={measureApply} />, { wrapper: TooltipProvider });
+    await act(async () => {});
+    expect(screen.getByTestId('export-weight').textContent).toBe('Export as WebP: about …');
+    for (let i = 0; i < 2; i++) await act(async () => { await vi.advanceTimersByTimeAsync(400); });
+    expect(screen.getByTestId('weight-meter-limit').textContent).toContain('69 KB / 49 KB · Over');
+    expect(screen.getByTestId('export-weight').textContent).toBe('Export as WebP: about 22 KB');
+    h.rerender(<ResizeSettings {...props()} currentMime="image/jpeg" exportFormat="jpeg" measureApply={measureApply} />);
+    expect(screen.queryByTestId('export-weight')).toBeNull();
+  });
+  it('Compress Image picks its quality by the JPEG it writes', async () => {
+    const p = props();
+    const measureApply = weigh();
+    render(<ResizeSettings {...p} currentMime="image/jpeg" exportFormat="webp" measureApply={measureApply} />, { wrapper: TooltipProvider });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Compress Image/ })); });
+    expect(measureApply.mock.calls.map(([r]) => r.format)).toEqual(Array(6).fill('jpeg'));
+    expect(p.onQualityChange).toHaveBeenLastCalledWith(50);
+  });
+});

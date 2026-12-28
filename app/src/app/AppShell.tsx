@@ -67,7 +67,7 @@ import { GridThumbnails } from "@/features/canvas/GridThumbnails";
 import { batchHeroStyle, batchHostStyle, batchScrollerStyle, useBatchZoom } from "@/features/canvas/batchLayout";
 import { ReviewPanel, type ReselectObject } from "@/features/canvas/ReviewPanel";
 import { GalleryBar, type PhotoEntry } from "@/features/gallery/GalleryBar";
-import { autoCompressedPatch, savedFileSize } from "@/lib/sizeDelta";
+import { savedFileSize } from "@/lib/sizeDelta";
 import { UploadDialog } from "@/features/upload/UploadDialog";
 import { ImageDropOverlay } from "@/features/upload/ImageDropOverlay";
 import { ImportImageDialog } from "@/features/upload/ImportImageDialog";
@@ -120,11 +120,11 @@ import { transferCanvasToPort, releaseCanvasFromPort } from "@/lib/engine/port";
 import { useImageSession } from "./session/useImageSession";
 import { useColorPicker } from "@/hooks/useColorPicker";
 import { MagnifierOverlay } from "@/components/MagnifierOverlay";
-import { useAutoCompress } from "@/hooks/useAutoCompress";
+import { useGalleryCompress } from "@/app/session/useGalleryCompress";
 import { useEditPersistence } from "@/hooks/useEditPersistence";
 import { useRecentTexts } from "@/hooks/useRecentTexts";
-import { putOriginal, getOriginal, getOriginalAsBlobUrl } from "@/lib/dexie/originalsAdapter";
-import { collectDeletedPhotoOriginals, deleteReplacedOriginal } from "@/lib/originalRefs";
+import { getOriginalAsBlobUrl } from "@/lib/dexie/originalsAdapter";
+import { collectDeletedPhotoOriginals } from "@/lib/originalRefs";
 import { collectExtraRoots } from "@/lib/extraRoots";
 import { encodeRgba, EXT, includeCanvasInExport, formatName } from "@/lib/exportImage";
 import { t as translate, useT, type MessageKey } from "@/lib/i18n";
@@ -132,7 +132,6 @@ import { useZipExport } from "./session/useZipExport";
 import { useExportFileName } from "@/hooks/useExportFileName";
 import { pinLabelText } from "@/lib/pinLabel";
 import { PANEL_OPEN_GUTTER, GALLERY_OPEN_GUTTER, topBarCompact } from "@/lib/layout";
-import { makeThumbnail } from "@/lib/workingCopy";
 import { clearWorkingCopyCache } from "@/lib/workingCopyCache";
 import { useUIStore } from "@/stores/useUIStore";
 import { useToolStore, isMarqueeKind } from "@/stores/useToolStore";
@@ -837,7 +836,6 @@ export function AppShell() {
   );
 
 
-  const { progress: compressProgress, compressAll } = useAutoCompress();
 
   const prevPhotoCount = useRef(0);
   const revealTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -1827,77 +1825,15 @@ export function AppShell() {
     persistActiveCanvas,
   });
 
-  const handleAutoCompress = useCallback(
-    async (scope: "selected" | "all" = "all") => {
-    // "selected" compresses the gallery multi-selection, or — when nothing is
-    // multi-selected — just the active photo in the ring. "all" does everything.
-    const targets =
-      scope === "selected"
-        ? selectedIds.size > 0
-          ? photos.filter((p) => selectedIds.has(p.id))
-          : photos.filter((p) => p.id === activePhotoId)
-        : photos;
-    // Load originals from IndexedDB to build File objects for the compress hook
-    const photosForCompress = (
-      await Promise.all(
-        targets.map(async (p) => {
-          const orig = await getOriginal(p.originalKey);
-          if (!orig) return null;
-          return { id: p.id, file: new File([orig.bytes], orig.name, { type: orig.mimeType }) };
-        }),
-      )
-    ).filter((x): x is { id: string; file: File } => x !== null);
-
-    compressAll(
-      photosForCompress,
-      {
-        // maxWidth/maxHeight/targetBytes ride the hook defaults (1920 long
-        // edge, 200 KB budget) — Auto Compress means "make it web-ready",
-        // and the budget loop inside the hook owns the real size decisions.
-        quality: quality / 100,
-        format: `image/${exportFormat === "png" ? "webp" : exportFormat}`,
-      },
-      (id: string, nf: File, nu: string, encoded) => {
-        URL.revokeObjectURL(nu); // We store to IDB, don't need the blob URL
-        const photo = photos.find((p) => p.id === id);
-        if (!photo) return;
-        void (async () => {
-          const oldKey = photo.originalKey;
-          const [newKey, newThumb] = await Promise.all([
-            // The WRITTEN dims — the budget loop may have downscaled.
-            putOriginal(nf, encoded.width, encoded.height),
-            makeThumbnail(nf),
-          ]);
-          const updated = autoCompressedPatch(photo, nf, newKey, newThumb, encoded);
-          setPhotos((p) => p.map((x) => (x.id !== id ? x : { ...x, ...updated })));
-          // The ACTIVE photo's canvas still holds the pre-compress pixels, and
-          // the next persist (Apply Resize, a canvas op) would re-encode it over
-          // the compressed file — undoing the compression and sending the
-          // PageSpeed score into the red. Reload from the new bytes unless the
-          // canvas has unsaved edits of its own (those win on the next save).
-          const st = useGalleryStore.getState();
-          if (st.activePhotoId === id && !st.hasBeenModified && !st.modifiedPhotos.has(id)) {
-            const fresh = st.photos.find((x) => x.id === id);
-            if (fresh) void loadPhotoFromEntry(fresh);
-          }
-          // Auto Compress used to collect NOTHING — it was the one repoint path
-          // with no delete at all, so every run over an already-compressed photo
-          // stranded a blob (measured as the "pile" in the GC audit). Collect
-          // AFTER the state update so the fresh gallery read below already sees
-          // this photo on its new key.
-          void deleteReplacedOriginal({
-            oldKey,
-            newKey,
-            photoId: id,
-            photos: useGalleryStore.getState().photos,
-          });
-        })();
-      },
-    );
-    // NOTE: intentionally does NOT set `hasBeenModified` — Auto Compress is a
-    // batch op over stored files and must not light the active photo's modified
-    // dot. Its result is tracked separately via `imageSavings`.
-  }, [photos, selectedIds, activePhotoId, quality, exportFormat, compressAll, loadPhotoFromEntry]);
+  // Gallery Compress: what it compresses and saves lives in the hook.
+  const { progress: compressProgress, compress: handleAutoCompress } = useGalleryCompress({
+    activeChanged: !!activePhotoId && (stamp.state.undoCount > 0 || hasBeenModified),
+    toolRef: stamp.toolRef,
+    exportFormat,
+    quality,
+    loadPhotoEdit,
+    loadPhotoFromEntry,
+  });
 
   // Track per-photo modification state. Any single-image edit marks the active
   // photo with the "modified" dot immediately: canvas edits bump the WASM undo

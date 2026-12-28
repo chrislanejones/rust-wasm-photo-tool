@@ -31,8 +31,8 @@ test("the panel, the status bar and the file agree on a pasted picture", async (
   await page.getByRole("button", { name: "Create Canvas" }).click();
   await page.locator("canvas.main-canvas").waitFor({ state: "visible", timeout: 30_000 });
   // The canvas element shows before the page is loaded into it, and a paste
-  // before that is dropped. (520: the empty page with its 10 px border.)
-  await expect.poll(() => photoReadout(page), { timeout: 30_000 }).toBe("Photo: 520×520");
+  // before that is dropped. (500: the empty page, without its border.)
+  await expect.poll(() => photoReadout(page), { timeout: 30_000 }).toBe("Photo: 500×500");
   // The New window listens for a paste too, until it has faded out.
   await expect(page.getByRole("button", { name: "Create Canvas" })).toHaveCount(0);
 

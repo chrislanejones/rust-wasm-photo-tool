@@ -124,7 +124,7 @@ export const editorEnGB = {
   "presets.vivid.info": "Pushes contrast and colour hard",
   "presets.cool.info": "Pulls colour back for a cleaner, cooler picture",
   "resize.weight.info":
-    'What this photo would weigh as the previewed format at the size and quality above — measured by encoding it ("≈" while it measures; a PNG below Quality 100 waits for the measurement, because how much fewer colours save depends on the picture). Google\'s image check allows {limit} for {dimensions}; over that, PageSpeed lists it under "Improve image delivery". The bar is that weight against the limit.',
+    'What Apply would save: this photo in its own format, at the size and quality above — measured by encoding it ("≈" while it measures; a PNG below Quality 100 waits for the measurement, because how much fewer colours save depends on the picture). Google\'s image check allows {limit} for {dimensions}; over that, PageSpeed lists it under "Improve image delivery". The bar is that weight against the limit.',
   "batch.margin.centered": "Centred: no margin.",
   "batch.logo.placement.info":
     "Which corner (or centre) of each photo the logo gets stamped onto.",
