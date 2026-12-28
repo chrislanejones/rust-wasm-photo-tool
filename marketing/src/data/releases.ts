@@ -49,6 +49,7 @@ export const RELEASES: Release[] = [
       { tag: "feature", text: "Voice commands (Beta) edit the photo: draw a shape, write text, then change its color, size or place, adjust the photo, and work the layers. Each edit is one undo step." },
       { tag: "feature", text: "Image Horse can be installed from Chrome or Edge as an app with its own window and icon. It offers once, quietly, and Settings › General has an Install row." },
       { tag: "fix", text: "A shape or text box still open when you change photo is kept on its own photo, instead of following you to the next one." },
+      { tag: "fix", text: "Two AI edits in a row on one photo are both saved. The second used to wait until your next edit or until you changed photo." },
       { tag: "fix", text: "On the website, a page opened from the Ctrl K search stays in your language instead of coming up in English." },
       { tag: "fix", text: "Esc closes the voice bubble without throwing away the shape you're drawing." },
       { tag: "fix", text: "Time Machine (Beta): undo after a reload no longer lands one step off, and a restored branch keeps its older steps." },

@@ -13018,6 +13018,7 @@ No engine or photo format change. The saved gallery's format is unchanged.
 | Voice › Esc | With the bubble open, the first Esc closes the bubble only and keeps a shape being drawn (#742) |
 | Install | The editor has a web app manifest and icons, one quiet offer to install, shown once, and an Install row in Settings › General where the browser allows it. No service worker: it still needs a connection to start (#721, ADR-123) |
 | Photo switch | An open shape or text box is committed to its own photo, as one undo step, when the photo changes (#738) |
+| AI › Autosave | Every AI result is autosaved once it lands. A second one in a row, or a first one that landed late, used to wait for the next edit or photo switch (#751) |
 | Time Machine (Beta) | A restored photo knows which saved steps are the op log's own, so an undo no longer lands one step off and a restored branch keeps its older steps (#720) |
 | Sample project | Settings › Explore a sample project opens Gifts at the Manger, a 12 MB download fetched only on the button. The old landscape sample is gone from the site (#722) |
 | Beta text | History forks and Connections say what is true today (#730) |
