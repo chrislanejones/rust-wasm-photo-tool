@@ -61,16 +61,12 @@ export const FlagFR = flag(
   </>,
 );
 
-/** Spanish belongs to twenty countries, so no flag: the letters "ES". */
-export const BadgeES = flag(
-  "BadgeES",
+/** Spain's civil flag, the one without the coat of arms, which would be a
+ *  smudge at this size (Chris, 12-28-2026). */
+export const FlagES = flag(
+  "FlagES",
   <>
-    <rect width="60" height="40" rx="6" fill="currentColor" opacity="0.2" />
-    <path
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={5}
-      d="M27 10H13v20h14M13 20h12M48 13c-2-3-14-4-14 2 0 7 14 3 14 10 0 6-13 6-15 2"
-    />
+    <path fill="#aa151b" d="M0 0h60v40H0z" />
+    <path fill="#f1bf00" d="M0 10h60v20H0z" />
   </>,
 );

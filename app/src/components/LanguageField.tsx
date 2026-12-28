@@ -3,13 +3,13 @@ import { useId } from "react";
 import { Languages } from "lucide-react";
 import { PaneHeading } from "@/components/ui/pane-heading";
 import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
-import { BadgeES, FlagFR, FlagUK, FlagUS } from "@/components/icons/flags";
+import { FlagES, FlagFR, FlagUK, FlagUS } from "@/components/icons/flags";
 import { RichText } from "@/components/ui/rich-text";
 import { useT } from "@/lib/i18n";
 import { BETA_LOCALES, FINISHED_LOCALES, LOCALE_NAMES, type LanguageChoice } from "../../../shared/i18n/locales";
 
 /** Decoration beside the language's own name. */
-const FLAGS = { "en-US": FlagUS, "en-GB": FlagUK, es: BadgeES, fr: FlagFR };
+const FLAGS = { "en-US": FlagUS, "en-GB": FlagUK, es: FlagES, fr: FlagFR };
 
 interface LanguageFieldProps {
   value: LanguageChoice;
