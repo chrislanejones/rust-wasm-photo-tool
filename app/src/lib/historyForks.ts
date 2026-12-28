@@ -10,8 +10,8 @@
 // it on for this device?" and hands that to the engine: at every engine start
 // (`useEngineCore`, every `createLiveEngine`) and on toggle (`useHistory`).
 //
-// Nothing here is persisted beyond the localStorage switch itself. Branches
-// live in engine memory and go with the document.
+// This module stores only the localStorage switch. The branches themselves are
+// saved with the photo and come back after a reload (v10.7, ADR-113).
 import type { ImageHorseTool } from "stamp_tool";
 
 /** The registry row's own predicate — see `featureFlags.ts`. */

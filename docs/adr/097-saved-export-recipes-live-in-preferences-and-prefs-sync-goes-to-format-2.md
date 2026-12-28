@@ -1,5 +1,5 @@
 # ADR-097: Saved export recipes live in Preferences, and the prefs sync document moves to format 2
-Date: 2026-10-28   Status: draft (`feat/bulk-night`, night 10-28)   Relates to: ADR-061
+Date: 2026-10-28   Status: **Accepted** 2026-12-23 (ADR checklist, audit group 2, recommended) (`feat/bulk-night`, night 10-28)   Relates to: ADR-061
 
 ## Context
 
@@ -63,3 +63,7 @@ prefs format bump, and each bump paused prefs sync on any device left behind.
 Early warning sign to watch for: a second `PREFS_FORMAT` bump driven by a
 recipe field, or a report that settings stopped syncing on one device (a held
 push on an old build).
+
+## As shipped
+
+From the [2026-12-23 audit](AUDIT-2026-12-23.md): Since v9.76 a recipe also applies to a single export. Five ship built in (v10.1). The prefs format is 3 (ADR-104). A quality out of range is clamped; any other bad field drops the recipe.

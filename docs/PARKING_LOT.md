@@ -4,6 +4,19 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — #729, the storage quota that reads the byte counter, waits for the 207 backfill (filed 12-27-2026)
+
+Built and tested, then taken out of the v10.13 train: until the backfill has run, it treats an account with
+more than 2,000 rows in a table and no counter as full. After the backfill, re-land it by reverting the
+commit "Take #729 out of the train". GitHub may show #729 as merged; its change is not in master.
+
+## FIXED 12-24-2026 (#732, v10.12) — P0: an import before start-up has read the saved gallery replaces it (filed 12-23-2026)
+
+Every import saved its own list over the saved gallery. One saved before start-up had read that list
+lost an earlier session's photos. A save now keeps them until the gallery is reopened or let go.
+Guarded by `e2e/gallery-startup-import.spec.ts`; found by `docs/qc/qc-1223.md` (G3). Untested signed
+in, and with a photo arriving from a paired device during start-up.
+
 ## FIXED 12-24-2026 (`fix/shape-on-photo-switch`) — a half-drawn shape stays on screen when the photo changes (filed 12-24-2026)
 
 Every way to change photo now commits an open shape or text box to its own photo first, as a tool
@@ -11,16 +24,39 @@ switch does. Enter on Previous / Next no longer refuses for those two; it still 
 picture, a pen path and a Smart Callout, which have no commit of their own. Page Down and Space on
 a thumbnail with one of those three open are not covered by this fix and were not tested.
 
-## OPEN — the site's copy of the landscape sample is no longer shown (filed 12-21-2026)
+## FIXED 12-23-2026 (`chore/samples-nativity`) — the site's copy of the landscape sample is no longer shown (filed 12-21-2026)
 
-v10.8 points `/ihorse` at `gifts-at-the-manger.ihorse`. `marketing/public/samples/sample-project.ihorse`
-(129 KB) now ships with the site but no page opens it; only `app/src/lib/ihorse/sample.test.ts`
-("is one file, in the editor and on the site") and `pnpm sample:ihorse` still write or read it.
-Drop the site copy and that test case together, or keep it as a second download. The editor's copy
-(`app/public/samples/`) is still Settings › Explore a sample project; whether that should become the
-nativity too is Chris's call.
+The site's copy is gone (`marketing/public/samples/sample-project.ihorse`,
+129 KB), with the test that kept it the same as the editor's. No page opened it.
+The editor opens Gifts at the Manger now too. The landscape stays as the small
+project the end-to-end tests drop (`e2e/fixtures/`).
 
-## OPEN — Time Machine restore: CodeRabbit's findings on #670 still open (filed 12-21-2026)
+## FIXED 12-23-2026 (`fix/tm-restore-review`) — Time Machine restore: CodeRabbit's findings on #670 (filed 12-21-2026)
+
+All seven, red tests first. The first four had one cause: the saved steps did
+not know which of the log's gestures they were. The engine now finds that out
+when it opens the photo, by comparing each step with the log's own replay
+(`src/log_history.rs`), so the record carries nothing new. Steps that are not
+the log's states give no branches, and the photo opens on the log alone.
+
+Left as it is: when the undo budget itself is full, the log's older states are
+not held as a branch is taken. Holding them would push out a branch or a step
+the user can see. That is what a live session past its budget does too.
+
+Seen on the way and NOT changed, because with the Beta off everything stays
+byte for byte master's. Read in the code, not reproduced:
+
+- With history forks off, after an op-log resume and one new edit, the History
+  list shows only the new row while Undo still counts the older steps, and a
+  click on a row counts from the wrong end (`history_labels`, `jump_to_history`).
+- With forks off and more gestures than snapshots, undo past the oldest
+  snapshot and then redo can skip states (`try_oplog_redo`).
+- With forks on, an edit made while undone past the oldest snapshot can hang
+  the abandoned steps on the wrong state.
+- `loadFromSaved` names the document's owner only at its end, the same kind of
+  window finding five closed for the op-log road.
+
+What follows is the report as filed.
 
 CodeRabbit's first full review of #670 (TM 3/3, head `e743e275`). Its three
 major findings were fixed in #670 before the merge: the op log no longer
@@ -42,13 +78,15 @@ when Chris chose to fix those first. All but the benchmark row are Beta-only
 | `editArchive.budget.test.ts` reuses one wasm instance across cases (`initSync` returns the first), so later cases' memory is cumulative | the opt-in 24 MP benchmark | A distinct module tag per case, or one process per case |
 | `time-machine-rollback.spec.ts` step 4 can reopen the injected archive instead of a record v10.3 wrote | `e2e/archive/time-machine-rollback.spec.ts:299` | A distinguishing edit in v10.3, then wait for it in IndexedDB |
 
-## OPEN — four specs drop a file without checking anyone is listening (filed 12-21-2026)
+## FIXED 12-23-2026 (`test/drop-specs-wait`) — four specs drop a file without checking anyone is listening (filed 12-21-2026)
 
-The cause of the `heic-import.spec.ts` "decoded once" flake, fixed on `test/heic-decoded-once-wait`:
-a synthetic drop sent before the editor's drop listener is up goes nowhere. `ihorse-night2`,
-`layered-open-switch`, `ora-layers` and `psd` send their drops the same way. None has been seen to
-fail for it. Needs: move that spec's `windowTakesFileDrops()` to a shared helper and call it before
-each drop.
+All five drop specs now drop through one helper, `e2e/fileDrops.ts`
+`dropFilesOnWindow`, which waits until the window takes a drag. Red first,
+with the editor's drop listeners attached late and the wait taken out:
+`heic-import`, `layered-open-switch`, `ora-layers` and `psd` fail at 500 ms.
+`ihorse-night2` drops later than that and fails at 3 s. With the wait, 60 of 60
+at 500 ms (six drop tests, 10 each, 3 workers). `e2e/file-drops.spec.ts` keeps
+it pinned with `holdDropListeners`.
 
 ## FIXED 12-21-2026 (`claude/trusting-brahmagupta-e8nhhf`) — Export does not hold on to the photo it was handed (filed 12-21-2026)
 
@@ -89,9 +127,22 @@ action, or closes when the document changes under it. Red test first: a
 one-tick Export after a failed load, and an import landing while the dialog
 is open.
 
-## OPEN — three places where Spanish or French is wrong or cut off (filed 12-24-2026)
+## OPEN — "FINE PRINT" is cut off on the English sitemap at 360 px (filed 12-24-2026)
 
-From QC 12-24 ([report](qc/qc-1224.md)). Logged, not fixed: no text was changed.
+`/sitemap` shows "FINE PRIN…": the tab is 1 px short. Found while fixing the Spanish tab ([#740](https://github.com/chrislanejones/rust-wasm-photo-tool/pull/740)), and
+left alone because the fix changes the English page. Needs: the `max-width` that `Sitemap.css` gives
+`.sm-stage .ih-tab:lang(es)`, for every language.
+
+## OPEN — #249: voice in Spanish and French (filed 12-24-2026)
+
+Voice hears English only, whatever the app's language. Build it after a native read of the command words (card `d24b-voicelang`).
+
+## FIXED 12-24-2026 (`fix/qc-1224-faults`, #740) — three places where Spanish or French is wrong or cut off (filed 12-24-2026)
+
+Each has a red-first test in the suite. The canvas menu was cut in French on more tools than listed
+here (Compress, Levels, Crop, Pins, Distort, Perspective, Skew); the one fix covers them.
+
+From QC 12-24 ([report](qc/qc-1224.md)). No text was changed.
 
 - `GalleryCount.tsx:143` has its label, "Photo navigation", typed in, so a screen reader hears English
   in every language when the photo arrows sit in the Gallery bar. `gallery.nav.group` is already
@@ -100,7 +151,9 @@ From QC 12-24 ([report](qc/qc-1224.md)). Logged, not fixed: no text was changed.
   vers un nouveau calque" and the "Rien de sélectionné" beside them are cut off. Red pin: L3b.
 - `/es/sitemap`: the tab "HERRAMIENTAS" is cut to "HERRAMIENT…" at 360 and 1024 px.
 
-## OPEN — Esc on the voice bubble also throws away a shape being drawn (filed 12-24-2026)
+## FIXED 12-24-2026 (`fix/voice-esc-keeps-shape`, #742) — Esc on the voice bubble also throws away a shape being drawn (filed 12-24-2026)
+
+The voice tool binds its Esc once, at mount, ahead of the shape's own, and stops the key there.
 
 On master, before the voice branch. Draw a shape, leave it open, press Alt+M, then Esc: the bubble
 closes and the shape is gone. Both listeners are on the window's capture phase (`VoiceHost`,
@@ -141,7 +194,7 @@ its libheif context, a copy of the whole file, on the worker's heap for the
 rest of the session; it is freed now (`heicCodec.test.ts`, 517,248 B kept
 after 20 decodes → 0).
 
-## OPEN — `heic-import.spec.ts` "decoded once" can drop its drop under full-suite load (filed 12-20-2026)
+## FIXED 12-22-2026 (#713) — `heic-import.spec.ts` "decoded once" can drop its drop under full-suite load (filed 12-20-2026)
 
 Seen once, in the L3 gate on `feat/time-machine` (#698): 549 of 550 passed, and
 `heic-import.spec.ts:128` timed out after 60 s waiting for "Add Image to Gallery"

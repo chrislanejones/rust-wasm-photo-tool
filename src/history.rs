@@ -383,6 +383,23 @@ pub struct RestoreAnchors {
     /// The op-log resume's live document, moved aside while the record's
     /// steps are built over it (`begin_log_history_restore`).
     pub held_live: Option<HeldLive>,
+    /// …and where in the log each of those steps should be, so each can be
+    /// checked against it (`src/log_history.rs`).
+    #[cfg(feature = "tiles")]
+    pub log_at: Option<crate::log_history::LogPositions>,
+}
+
+#[cfg(feature = "tiles")]
+impl RestoreAnchors {
+    /// Undo steps of the record restored so far.
+    pub fn undo_noted(&self) -> usize {
+        self.undo.len()
+    }
+
+    /// Redo steps of the record restored so far.
+    pub fn redo_noted(&self) -> usize {
+        self.redo.len()
+    }
 }
 
 /// The live document `begin_log_history_restore` moved aside: the layers
@@ -548,6 +565,14 @@ impl History {
             fork_node,
             steps,
         });
+    }
+
+    /// Bytes held by everything the undo budget pays for, and the redo stack.
+    #[cfg(feature = "tiles")]
+    pub fn held_bytes(&self) -> usize {
+        self.undo_bytes()
+            + self.redo_stack.iter().map(|s| s.bytes()).sum::<usize>()
+            + self.branches.iter().map(|b| b.bytes()).sum::<usize>()
     }
 
     /// Total bytes currently held by the undo stack.
@@ -1077,7 +1102,15 @@ impl ImageHorseTool {
     /// A snapshot restore, so — exactly like snapshot undo — it marks a live
     /// op log stale: an append-only log cannot describe a jump between
     /// timelines.
+    ///
+    /// States only that log holds (a saved record capped shorter than it) are
+    /// taken into the snapshots first, as far as the undo budget has room, so
+    /// the timeline you leave keeps them.
     pub fn restore_history_branch(&mut self, id: u32) -> bool {
+        #[cfg(feature = "tiles")]
+        if self.hist.branches.iter().any(|b| b.id == id) {
+            self.hold_log_only_states();
+        }
         let current = self.make_snapshot("Current State");
         match self.hist.take_branch(id, current) {
             Some(snap) => {
@@ -1207,6 +1240,12 @@ impl ImageHorseTool {
         if !(1..=3).contains(&stack) || (stack == 3 && !self.hist.forks) {
             return false;
         }
+        // Over an op log, the step's place in it, once it is shown to be that
+        // state: undo then stays in lockstep with the log by position.
+        #[cfg(feature = "tiles")]
+        let oplog_cursor = self.restored_step_log_position(stack);
+        #[cfg(not(feature = "tiles"))]
+        let oplog_cursor = None;
         self.hist.generation += 1;
         let node = self.hist.mint_node();
         // Packed (2c): the step keeps PNGs of its layers, not the layers'
@@ -1229,7 +1268,7 @@ impl ImageHorseTool {
             height: self.height,
             selection: None,
             selection_only: false,
-            oplog_cursor: None,
+            oplog_cursor,
             packed: Some(packed.pngs),
         };
         match stack {
@@ -1274,10 +1313,18 @@ impl ImageHorseTool {
     /// (fresh nodes, minted as each step went in) and apply the budget.
     /// A branch whose fork isn't in the restored history is dropped. Returns
     /// how many branches are held. Call it once the live document is built.
+    ///
+    /// Over an op log, a record with any step that isn't the log's state at
+    /// its place gives nothing: its steps go too, and history is the log's.
     pub fn finish_history_branch_restore(&mut self) -> u32 {
         // A live document still moved aside comes back first: finishing
         // drops the rest of the restore state, and must never drop it.
         self.end_log_history_restore();
+        #[cfg(feature = "tiles")]
+        if !self.record_is_the_logs() {
+            self.hist.clear();
+            return 0;
+        }
         self.hist.finish_branch_restore() as u32
     }
 
@@ -1294,7 +1341,9 @@ impl ImageHorseTool {
     /// for pixel, and no more steps than the log has gestures on each side
     /// of its cursor. Anything else returns false, changing nothing: a record
     /// older than the log (a save in flight) gives no branches, never
-    /// guessed ones.
+    /// guessed ones. That can't tell a record saved before a gesture that
+    /// changed no pixel, so each step is checked against the log as it goes
+    /// in, and `finish_history_branch_restore` has the last word.
     pub fn begin_log_history_restore(
         &mut self,
         canvas_png: &[u8],
@@ -1313,20 +1362,16 @@ impl ImageHorseTool {
             {
                 return false;
             }
-            let Some(log) = self.oplog.as_ref() else {
+            let Some(at) = self.log_positions_for(undo_steps as usize, redo_steps as usize) else {
                 return false;
             };
-            if undo_steps as usize > log.gestures_before_cursor()
-                || redo_steps as usize > log.gestures_after_cursor()
-            {
-                return false;
-            }
             let Ok((rgba, w, h)) = crate::codec::decode_png(canvas_png) else {
                 return false;
             };
             if (w, h) != (self.width, self.height) || rgba != self.get_image_data() {
                 return false;
             }
+            self.hist.restoring.log_at = Some(at);
             self.hist.restoring.held_live = Some(HeldLive {
                 layers: std::mem::take(&mut self.layers),
                 active: self.active,

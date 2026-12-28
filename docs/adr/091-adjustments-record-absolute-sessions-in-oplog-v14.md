@@ -1,6 +1,6 @@
 # ADR-091: Adjustments records absolute sessions in op-log v14
 
-Date: 2026-10-17. Status: draft, branch review; not released. Relates to ADR-055,
+Date: 2026-10-17. Status: **Accepted** 2026-12-23 (ADR checklist, audit group 2, recommended). Relates to ADR-055,
 ADR-070, ADR-088 and ADR-090.
 
 ## Context
@@ -66,3 +66,7 @@ keyframe without rebuilding the session base, or a new Adjustments caller
 forgets the first-release marker. Warning signs are loss of reset parity or
 the log switching to snapshot undo after reload. Keep the base-0 restore rule
 and the session tests together when changing either.
+
+## As shipped
+
+From the [2026-12-23 audit](AUDIT-2026-12-23.md): Released in v9.33. Auto tone and Paste look record this op too.

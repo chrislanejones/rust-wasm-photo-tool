@@ -1,4 +1,5 @@
 import { test, expect } from "./guard/test";
+import { dropFilesOnWindow } from "./fileDrops";
 import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -57,20 +58,6 @@ async function exposeEngine(page: Page): Promise<void> {
   await expect.poll(found, { message: "engine handle reachable", timeout: 30_000 }).toBe(true);
 }
 
-/** Drop a file on the window the way a desktop drop arrives: no type. */
-async function dropOnWindow(page: Page, name: string, bytes: Uint8Array): Promise<void> {
-  await page.evaluate(
-    ({ name, b64 }) => {
-      const dt = new DataTransfer();
-      dt.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], name));
-      for (const type of ["dragenter", "dragover", "drop"]) {
-        window.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
-      }
-    },
-    { name, b64: Buffer.from(bytes).toString("base64") },
-  );
-}
-
 const state = (page: Page) =>
   page.evaluate(async () => {
     type T = Record<string, (...a: unknown[]) => Promise<unknown>>;
@@ -127,7 +114,7 @@ test("Export as .ora leaves the photo as it was; dropped back with no type, it h
   });
 
   await page.keyboard.press("Escape");
-  await dropOnWindow(page, "notes.ora", bytes);
+  await dropFilesOnWindow(page, [{ name: "notes.ora", bytes }]);
   await expect(page.getByText(`Opened notes: ${before.layers} layers`, { exact: true })).toBeVisible({ timeout: 60_000 });
   await expect
     .poll(async () => {

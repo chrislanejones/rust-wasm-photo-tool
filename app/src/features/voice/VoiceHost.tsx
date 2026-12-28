@@ -44,7 +44,9 @@ import {
   type VoiceMatch,
 } from "./matchVoiceCommand";
 import { recordVoiceEvent } from "./voiceDiagnostics";
-import { isVoiceEditAction, runColor, runEditAction, runNumber, type RunResult, type VoiceEditAction } from "./voiceRun";
+import { asksFirst, deletes } from "@/lib/canvasCommands";
+import { canvasSteps } from "./voiceCanvas";
+import { isVoiceEditAction, runCanvas, runColor, runEditAction, runNumber, type RunResult, type VoiceEditAction } from "./voiceRun";
 import { VoiceHelpSheet } from "./VoiceHelpSheet";
 import { focusVoiceButton } from "./MicButton";
 import { BAR_SHAPE, VoiceBubbleView, voiceErrorMessage } from "./VoiceBubble";
@@ -249,11 +251,12 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   }, []);
 
   /** Run a match: the label shown, or why it can't run now. */
-  const run = useCallback((m: VoiceMatch): RunResult => {
+  const run = useCallback((m: VoiceMatch): RunResult | Promise<RunResult> => {
     const l = live.current;
     // Values and edits (voiceRun.ts): each through its owner's road.
     if (m.kind === "number") return runNumber(m, l);
     if (m.kind === "color") return runColor(m);
+    if (m.kind === "canvas") return runCanvas(m, l);
     const ui = useUIStore.getState();
     const palette = englishCommands({
       photoCount: l.photoCount,
@@ -317,7 +320,19 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
 
   /** Show what running came to, and remember a command that ran. */
   const showResult = useCallback(
-    (m: VoiceMatch, heard: string, r: RunResult, destructive = false) => {
+    (m: VoiceMatch, heard: string, result: RunResult | Promise<RunResult>, destructive = false) => {
+      // A canvas edit answers once the engine has: the bubble says what
+      // happened, never what was only asked for. A press or an Esc meanwhile
+      // owns the bubble, and the edit is still remembered for "again".
+      if (result instanceof Promise) {
+        const id = liveSession;
+        void result.then((r) => {
+          if (id === liveSession) showResultRef.current(m, heard, r, destructive);
+          else if ("label" in r) lastRun.current = { match: m, destructive };
+        });
+        return;
+      }
+      const r = result;
       recordHeard(heard, "label" in r ? r.label : r.error);
       recordVoiceEvent(liveSession, "label" in r ? "ran" : "not-run", "label" in r ? r.label : r.error);
       if ("label" in r) {
@@ -331,6 +346,11 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     },
     [hideLater],
   );
+
+  const showResultRef = useRef(showResult);
+  useEffect(() => {
+    showResultRef.current = showResult;
+  });
 
   /** "Again": the last command once more, never a destructive one. */
   const repeatLast = useCallback(
@@ -451,7 +471,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       recordVoiceEvent(liveSession, `resolve-${r.kind}`, r.kind === "match" ? r.match.label : undefined);
       // A number on words the recognizer never confirmed ("opacity fifty"
       // with "…five" still coming) is offered, not run: Enter or the chip.
-      const unsure = r.kind === "match" && unconfirmed && !typed && (r.match.kind === "number" || r.match.kind === "color");
+      const unsure = r.kind === "match" && unconfirmed && !typed && (r.match.kind === "number" || r.match.kind === "color" || (r.match.kind === "canvas" && /\d/.test(r.match.label)));
       if (r.kind !== "match" || unsure) {
         // Shown, never run (docs/19 1e) — in the field, to fix and send.
         const [result, note, suggestions] =
@@ -470,7 +490,10 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         return;
       }
       const m = r.match;
-      if (m.kind === "palette" && !m.disabled && palette.find((c) => c.id === m.id)?.destructive) {
+      const asks = m.kind === "canvas"
+        ? canvasSteps(m).some((s) => asksFirst(s.command))
+        : m.kind === "palette" && !m.disabled && palette.find((c) => c.id === m.id)?.destructive;
+      if (asks) {
         askFirst(m, heard, typed);
         return;
       }
@@ -478,7 +501,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         repeatLast(heard);
         return;
       }
-      showResult(m, heard, run(m));
+      showResult(m, heard, run(m), m.kind === "canvas" && canvasSteps(m).some((s) => deletes(s.command)));
     },
     [askFirst, hideLater, repeatLast, run, showResult],
   );
@@ -537,22 +560,29 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   // session running — so it never takes Escape from a menu, a dialog or the
   // canvas underneath. Topmost first: with the help sheet open, the sheet
   // takes this Escape (its own dialog handling) and the bubble the next one.
-  const open = useVoiceStore((s) => s.bubble.kind !== "hidden");
+  //
+  // BOUND ONCE, AT MOUNT, not when the bubble opens. A shape being drawn, the
+  // menus and the rest listen on this same window and phase, but bind only
+  // when they open; the first bound hears a key first, and only
+  // `stopImmediatePropagation` keeps it from the others. Bound later, this
+  // Escape closed the bubble and threw the shape away too (QC 12-24).
+  const close = useRef(closeVoice);
+  close.current = closeVoice;
   useEffect(() => {
-    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || useVoiceStore.getState().helpOpen) return;
+      const { bubble, helpOpen } = useVoiceStore.getState();
+      if (e.key !== "Escape" || bubble.kind === "hidden" || helpOpen) return;
       // Pressed inside the Review chooser, it closes the chooser; the bubble
       // stays for the next one.
       if (ownsEscape(e.target)) return;
       e.preventDefault();
-      e.stopPropagation();
-      closeVoice();
+      e.stopImmediatePropagation();
+      close.current();
     };
     // Capture: ahead of the canvas's and the menus' own Escape.
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [open, closeVoice]);
+  }, []);
 
   /** Pointing at the bubble or focusing its field keeps it up… */
   const holdBubble = useCallback(() => {
@@ -599,15 +629,19 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         if (mine()) showLevel(level);
       },
       // Stop as soon as a finished segment names one command (docs/19 1a).
-      isComplete: (alts) =>
-        matchVoiceCommand(
+      // Not after a canvas edit: "draw a circle" may go on "in the top left",
+      // and "write hello" has no end but the silence.
+      isComplete: (alts) => {
+        const m = matchVoiceCommand(
           alts,
           englishCommands({
             photoCount: live.current.photoCount,
             onlineFeatures: live.current.onlineFeatures,
             actions: live.current.actions,
           }),
-        ) !== null,
+        );
+        return m !== null && m.kind !== "canvas";
+      },
       onInterim: (text) => {
         if (mine()) patchListening({ interim: text, note: undefined });
       },

@@ -7,6 +7,7 @@ import { VoiceHost } from "@/features/voice";
 import { RouteSync, SHARE_PARAM } from "@/features/routing";
 import { SyncProvider } from "@/lib/sync";
 import { PairHost } from "@/features/pair/PairHost";
+import { InstallHost } from "@/features/install/InstallHost";
 
 export default function App() {
   // A `?v=<token>` link opens the read-only share viewer instead of the editor.
@@ -46,6 +47,9 @@ export default function App() {
           Here, not in AppShell, so it outlives the gallery and serves both
           layouts. Renders nothing until used; see features/pair. */}
       <PairHost />
+      {/* The one offer to install Image Horse as an app (ADR-123). Renders
+          nothing; see features/install. */}
+      <InstallHost />
     </TooltipProvider>
   );
 }

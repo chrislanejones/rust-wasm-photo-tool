@@ -1,5 +1,5 @@
-import { useId } from "react";
-import { Clock, History } from "lucide-react";
+import { useId, useSyncExternalStore } from "react";
+import { Clock, Download, History } from "lucide-react";
 import { SizeSlider } from "@/components/ui/size-slider";
 import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
 import {
@@ -8,6 +8,8 @@ import {
   type Preferences,
 } from "@/lib/preferences";
 import { PaneHeading } from "@/components/ui/pane-heading";
+import { Button } from "@/components/ui/button";
+import { canInstall, install, subscribeInstall } from "@/lib/pwa/installPrompt";
 import { LanguageField } from "@/components/LanguageField";
 import { useT } from "@/lib/i18n";
 import { BadgeField } from "@/components/ui/badge-field";
@@ -80,6 +82,7 @@ export function GeneralPane({ value, onChange }: GeneralPaneProps) {
   const t = useT();
   const idleId = useId();
   const returnId = useId();
+  const installable = useSyncExternalStore(subscribeInstall, canInstall);
   const reviewId = useId();
   return (
     <div className="space-y-6">
@@ -160,6 +163,16 @@ export function GeneralPane({ value, onChange }: GeneralPaneProps) {
           ]}
         />
       </section>
+
+      {installable && (
+        <section className="space-y-3">
+          <PaneHeading title={t("settings.general.install.title")}>{t("settings.general.install.body")}</PaneHeading>
+          <Button size="large" onClick={install}>
+            <Download className="h-4 w-4" aria-hidden="true" />
+            {t("settings.general.install.button")}
+          </Button>
+        </section>
+      )}
     </div>
   );
 }

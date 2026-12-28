@@ -1,5 +1,5 @@
 # ADR-087: HEIC import is a Beta, decoded by libheif in the codec worker from its own lazy chunk
-Date: 2026-10-06   Status: draft   Relates to: ADR-064, ADR-074, ADR-049
+Date: 2026-10-06   Status: **Accepted** 2026-12-23 (ADR checklist, audit group 2, recommended, as a Beta)   Relates to: ADR-064, ADR-074, ADR-049
 
 ## Context
 
@@ -79,3 +79,7 @@ the status stays draft. What moved: the import funnels now also route
 `isImportableFile(f) || isProjectFile(f)`. With the Beta off that is master's
 check exactly; on, the New dialog's picker adds `.heic,.heif,.hif` beside the
 project extensions. libheif-js stays pinned at 1.23.5 in the lockfile.
+
+## As shipped
+
+From the [2026-12-23 audit](AUDIT-2026-12-23.md): It leaves Beta only after real iPhone files (Live Photo, 48 MP, HDR) are checked. The Batch logo picker and a paste with no file type do not take a HEIC yet.

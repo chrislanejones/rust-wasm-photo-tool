@@ -26,6 +26,8 @@ import { decodePng } from "./__fixtures__/nodePng";
 const PKG = resolve(process.env.BENCH_PKG ?? join(__dirname, "../../..", "pkg"));
 const SIDE = 2078;
 const MB = 2 ** 20;
+/** What an untouched instance may hold; any photo here is bigger. */
+const FRESH_BYTES = 8 * MB;
 
 /** The targets from the 11-29 night plan. */
 const BUDGET = {
@@ -41,10 +43,15 @@ interface Glue {
   initSync(o: { module: Uint8Array }): { memory: WebAssembly.Memory };
   ImageHorseTool: new (w: number, h: number) => Tool;
 }
+/** A new engine instance. The URL is unique per CALL: Node caches a module by
+ *  URL, so a tag used by two cases gave the second one the first's instance,
+ *  with its memory already grown (CodeRabbit on #670). */
+let instances = 0;
 async function instance(tag: string) {
-  const url = `${pathToFileURL(join(PKG, "stamp_tool.js")).href}?${tag}`;
+  const url = `${pathToFileURL(join(PKG, "stamp_tool.js")).href}?${tag}-${instances++}`;
   const glue = (await import(/* @vite-ignore */ url)) as Glue;
   const { memory } = glue.initSync({ module: readFileSync(join(PKG, "stamp_tool_bg.wasm")) });
+  expect(memory.buffer.byteLength, `${tag} starts with an engine nothing has used`).toBeLessThan(FRESH_BYTES);
   return { glue, memory };
 }
 const call = (t: Tool, name: string, ...args: unknown[]) => (t[name] as (...a: unknown[]) => unknown)(...args);

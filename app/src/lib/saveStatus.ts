@@ -48,6 +48,21 @@ function getSaveStatus(): SaveStatus {
   return status;
 }
 
+const savedListeners = new Set<() => void>();
+
+/** Called each time a person's edit reaches the disk. A layered file that was
+ *  only opened is saved too, and is not one. */
+export function onEditSaved(cb: () => void): () => void {
+  savedListeners.add(cb);
+  return () => {
+    savedListeners.delete(cb);
+  };
+}
+
+export function editSaved(): void {
+  for (const l of savedListeners) l();
+}
+
 /** Record the outcome of a save. A no-op when nothing moved, so the steady
  *  state of "every save works" wakes no subscriber. */
 export function setSaveFailed(failed: boolean, photoId?: string, kind = "canvas"): void {

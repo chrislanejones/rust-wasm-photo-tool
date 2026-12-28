@@ -1,5 +1,5 @@
 # ADR-093: Saved undo steps keep their shapes and layers, not a flattened picture
-Date: 2026-10-25   Status: draft — proposed, Chris decides (`fix/text-placement-undo`, night 10-24)   Relates to: ADR-031, ADR-060, ADR-086, ADR-088, ADR-092
+Date: 2026-10-25   Status: **Superseded by [ADR-112](112-saved-undo-steps-keep-their-layers-and-photos-keep-their-fingerprints-and-file-date.md)** 2026-12-23 (ADR checklist, audit group 3, recommended) (`fix/text-placement-undo`, night 10-24)   Relates to: ADR-031, ADR-060, ADR-086, ADR-088, ADR-092
 
 ## Context
 
