@@ -161,18 +161,29 @@ closes and the shape is gone. Both listeners are on the window's capture phase (
 same thing for picked shapes (`useAnnotationSelection` asks whether a bubble is open) but not for this.
 Red pin: V6 in `e2e/archive/qc-1224-voice.spec.ts`.
 
-## OPEN — resize and compress user test leftovers (filed 12-18-2026)
+## OPEN — a PNG with clear margins loses them (filed 12-18-2026, looked into 12-27-2026)
 
-Found while testing 15 ways of resizing and compressing in the real app
-(`fix/resize-compress-night`). Measured, not fixed there.
+An 800×600 PNG with a 240×360 picture in it exports 240×360, and a photo
+flattened onto a clear canvas (820×620 document, 800×600 file) reads its trimmed
+size. The recommended pick (card d27-margin) is to keep the file's full size.
+**Not built: it needs a saved field, so an ADR comes first.**
 
-| What happens | Measured | Needs |
-| --- | --- | --- |
-| The gallery's **Compress Image** on an edited photo compresses the UPLOAD. The canvas keeps the edit; the thumbnail goes back to the old picture | JPEG with its background deleted: thumbnail shows the background again, stored file 1400×700, canvas 840×490 | Compress what is on the canvas, or say the edit is not included |
-| The panel weighs the lit FORMAT, Apply writes the photo's own format | JPEG resized to 600×400 with WebP lit: panel 22 KB, saved file 69 KB | Chris: keep "format is chosen at export" (10-07), or have Apply write the lit format |
-| A PNG with clear margins loses them on save and export | 800×600 file, 240×360 picture in it, exports 240×360 | Chris: is the margin part of the picture? |
-| An EMPTY clear canvas exports with the artboard's border | 500×500 canvas exports 520×520 | Small engine fix in `excluding_background_box` |
-| A photo flattened onto a clear canvas reads its trimmed size, which is what the file gets; #81 said the canvas counts | 820×620 document, 800×600 file | Follows the margin decision above |
+- The margin goes at IMPORT, not at export. `set_artboard_border` rebuilds the
+  document around the drawn pixels: measured, the 800×600 file opens as a
+  260×380 canvas (240×360 plus the 10 px border). Export then has nothing to
+  put back.
+- Keeping it means the document remembers where the file sat. Nothing saved
+  holds that today: not the edit record, not the op log. Kept in memory only,
+  the same photo would export 800×600 before a reload and 240×360 after it.
+- A rule of "the file's size always wins" breaks a decision from 12-18: a
+  311×452 picture pasted on a clear 500×500 canvas exports 311×452
+  (`pasted-picture-size.spec.ts`). The ADR has to say what tells the two apart.
+
+The other three rows of this list were fixed 12-27-2026
+(`fix/resize-compress-leftovers`): Compress on an edited photo, the panel
+weighing the lit format, and the empty clear canvas. One edge is left of the
+last: a canvas drawn on, emptied, saved and REOPENED still exports with its
+border, because the page's place is only remembered while the photo is open.
 
 ## OPEN — HEIC import Beta (ADR-087): what the first pass left out (10-06-2026, carried over 12-17-2026)
 
