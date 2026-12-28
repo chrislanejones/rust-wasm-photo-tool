@@ -48,6 +48,9 @@ export async function loadWords(at: Locale, names: readonly CopyName[]): Promise
   );
 }
 
+export const hasWords = (at: Locale, names: readonly CopyName[]) =>
+  at === "en-US" || names.every((name) => loaded.has(id(at, name)));
+
 /** A loaded dictionary, for the build's checks. */
 export const loadedWords = (at: TranslatedLocale, name: CopyName) => loaded.get(id(at, name));
 

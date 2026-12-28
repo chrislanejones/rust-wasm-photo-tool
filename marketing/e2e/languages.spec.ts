@@ -178,6 +178,53 @@ test("the sitemap lists every translated page in every language", async ({ reque
   }
 });
 
+/** The heading a page has when it is loaded at its own address. */
+async function headingAt(page: Page, path: string) {
+  await page.goto(path);
+  return page.getByRole("heading", { level: 1 }).innerText();
+}
+
+/** The search mounts once the page is idle; a key pressed before that is lost. */
+async function openSearch(page: Page, query: string) {
+  await expect(page.locator(".cmdk")).toBeAttached();
+  await page.keyboard.press("Control+k");
+  await page.getByRole("dialog").locator("input").fill(query);
+}
+
+for (const [home, query, path] of [
+  ["/fr", "Fonctions", "/fr/features"],
+  ["/fr", "Architecture", "/fr/architecture"],
+  ["/es", "Precios", "/es/pricing"],
+] as const) {
+  test(`Ctrl K opens ${path} in that language`, async ({ page }) => {
+    const heading = await headingAt(page, path);
+    await page.goto(`${home}/about`);
+    await openSearch(page, query);
+    await expect(page.getByRole("option", { selected: true })).toContainText(query);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading, { useInnerText: true });
+  });
+}
+
+test("Back after a reload is still in the page's language", async ({ page }) => {
+  const heading = await headingAt(page, "/fr/about");
+  await page.locator(".ih-footer").getByRole("link", { name: "Tarifs" }).click();
+  await expect(page).toHaveURL(/\/fr\/pricing$/);
+  await page.reload();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/fr\/about$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+});
+
+test("in French, Ctrl K describes the features in French", async ({ page }) => {
+  await page.goto("/fr/about");
+  await openSearch(page, "Bordure du texte");
+  const hint = page.getByRole("option", { name: /^Bordure du texte/ }).locator(".cmdk__hint");
+  await expect(hint).not.toHaveAttribute("lang", "en");
+  await expect(hint).not.toContainText("a border around");
+});
+
 // "Herramientas" is the longest word in the row, and it was cut to "HERRAMIENT…".
 for (const width of [360, 1024]) {
   test(`es: every tab on the sitemap's tree is a whole word at ${width}`, async ({ page }) => {
