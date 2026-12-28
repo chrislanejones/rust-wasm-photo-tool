@@ -1,8 +1,8 @@
 import { lazy, type ComponentType } from "react";
 import { matchRoutes } from "react-router";
-import { isTranslated, readPath, type TranslatedPath } from "./i18n/locale";
+import { isTranslated, locale, readPath, type TranslatedPath } from "./i18n/locale";
 import type { CopyName } from "./i18n/overlays";
-import { loadWords } from "./i18n/words";
+import { hasWords, loadWords } from "./i18n/words";
 
 /* Every page, as its own chunk.
  *
@@ -190,4 +190,24 @@ export function pageRouteFor(pathname: string) {
 export async function preloadRoute(pathname: string): Promise<void> {
   const { locale, path } = readPath(pathname);
   await Promise.all([pageRouteFor(path).page.preload(), loadWords(locale, wordsFor(path))]);
+}
+
+const waiting = new Map<string, Promise<void>>();
+
+/** What a page must wait for before it can say its own words, or undefined when
+ *  they are here. A first load always has them (preloadRoute), and so does a
+ *  link that was pointed at. The ⌘K search and the Back button after a reload
+ *  get here without either, and used to draw the page in English.
+ *
+ *  A dictionary that fails to load gives the page in English, not no page. */
+export function pageWords(path: string): Promise<void> | undefined {
+  const at = locale();
+  const names = wordsFor(path);
+  if (hasWords(at, names)) return undefined;
+  let wait = waiting.get(path);
+  if (!wait) {
+    wait = loadWords(at, names).catch(() => {});
+    waiting.set(path, wait);
+  }
+  return wait;
 }
