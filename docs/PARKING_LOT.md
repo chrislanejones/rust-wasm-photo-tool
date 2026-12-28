@@ -127,11 +127,10 @@ action, or closes when the document changes under it. Red test first: a
 one-tick Export after a failed load, and an import landing while the dialog
 is open.
 
-## OPEN — "FINE PRINT" is cut off on the English sitemap at 360 px (filed 12-24-2026)
+## FIXED 12-27-2026 (`fix/tool-page-shots`) — "FINE PRINT" is cut off on the English sitemap at 360 px (filed 12-24-2026)
 
-`/sitemap` shows "FINE PRIN…": the tab is 1 px short. Found while fixing the Spanish tab ([#740](https://github.com/chrislanejones/rust-wasm-photo-tool/pull/740)), and
-left alone because the fix changes the English page. Needs: the `max-width` that `Sitemap.css` gives
-`.sm-stage .ih-tab:lang(es)`, for every language.
+The tab was 1 px short. The `max-width` that only Spanish had is now every
+language's. Guard: `marketing/e2e/languages.spec.ts`.
 
 ## OPEN — #249: voice in Spanish and French (filed 12-24-2026)
 
@@ -320,15 +319,12 @@ button; ≥ 4.5:1 in both themes), and the hand-run
 Left as they were: `TransformCropSettings` and `LayerSettings` reuse the
 `history-list` class with their own rows; axe was not run on them.
 
-## OPEN — the old tool screenshots are still on the tool pages and the timeline (filed 12-16-2026)
+## FIXED 12-27-2026 (`fix/tool-page-shots`) — the old tool screenshots are still on the tool pages and the timeline (filed 12-16-2026)
 
-The home tour has a new set (`images/tour-*.webp`). `toolPages.ts` still shows
-`k_layers`, `k_resize`, `k_pins`, `k_brush`, `k_batch`, `k_shapes` and `s8` on
-eight tool entries, and `shots.ts` ends on `k_batch`. They are different sizes with no browser
-around them, and look like car photos laid over test-fixture screenshots:
-`k_batch` has a green diagonal across five of its six cars. `toolPages.ts` can
-take the matching `tour-*` file and its alt text; the `shots.ts` entry needs its
-two callouts placed again.
+The eight tool pages now show the home tour's set with its words, in all four
+languages, and the old files are deleted. The timeline's last frame had already
+moved to `tour-batch`. `/pixelate-image` shows the Magic Wand, as it did before:
+the tour has no Redact picture. Guard: `marketing/scripts/tour-shots.test.mjs`.
 
 ## FIXED 12-19-2026 (`fix/autosave-edit-revision`, 507312af) — the autosave can miss the last edit when the undo count comes back to a saved one (filed 12-18-2026)
 

@@ -41,7 +41,7 @@ export default {
   "photo-editor.part.1.body": "La edición en sí es Rust compilado a WebAssembly, en un hilo aparte de tu navegador. Ese es todo el proceso: decodificar, editar y volver a codificar. No hay ningún servidor en medio que pueda ir lento o caerse. Al abrir tu primera foto se descarga el motor; desde ahí, la pestaña es el editor, exportación incluida. Iniciar el editor sin ninguna conexión todavía está en construcción.",
   "photo-editor.part.2.title": "Tu original se conserva",
   "photo-editor.part.2.body": "El archivo que abriste se guarda intacto en la base de datos del propio navegador, junto a la lista de ediciones. Volver al original no es deshacer paso por paso: es que el original sigue ahí. Cerrar la pestaña no lo pierde; borrar los datos del sitio, sí.",
-  "photo-editor.image": "El editor abierto en Editar capa, con Mover, Cambiar tamaño y Agregar máscara, y una camioneta SUV negra en el lienzo.",
+  "photo-editor.image": "El editor abierto en Capas, con las palabras Grand Wagoneer en su propia capa sobre la foto de uno negro, y la lista de capas a la derecha.",
 
   "image-compressor.h1": "Comprime una imagen al tamaño que de verdad necesitas",
   "image-compressor.does.1": "Cambiar el tamaño al ancho y alto exactos que escribas, o con Escala",
@@ -60,7 +60,7 @@ export default {
   "image-compressor.part.3.body": "Los formularios y los gestores de contenido limitan el peso del archivo, no sus píxeles. En Exportar, con una sola imagen seleccionada, formato JPEG, WebP o AVIF y ninguna receta elegida, activa Limitar tamaño del archivo y escribe el tope. Exportar busca la calidad más alta, desde la tuya hasta 10, cuyo archivo final, datos de cámara incluidos, quepa. Te dice lo que consiguió, hasta el último byte, y Descargar escribe ese mismo archivo, así que el número que viste es el archivo que envías. Aquí 1 KB son 1000 bytes, como lo cuentan esos formularios. Si nada cabe, lo dice y te ofrece cambiar el tamaño. PNG no tiene calidad que bajar, así que se mide una vez: o cabe, o Exportar sugiere WebP o JPEG, una imagen más pequeña o un tope en el que el PNG sí quepa. Después, Comparar… pone ese archivo junto a tu edición: pantalla dividida, alternar entre los dos o mostrar solo lo que cambió.",
   "image-compressor.part.4.title": "Un mismo KB en todas partes",
   "image-compressor.part.4.body": "El tope de Exportar cuenta 1 KB como 1000 bytes, porque eso es lo que significa un límite de subida, y lo mismo hacen todos los demás tamaños de Image Horse: el “Menos de” en KB de Lote, la línea de ahorro en archivos, la barra de estado y la galería. 1 MB es un millón de bytes. Así que 150 KB son 150 mil bytes tanto en Exportar como en Lote.",
-  "image-compressor.image": "El editor abierto en Tamaño y compresión, con ancho, alto, calidad y un medidor de peso según Google PageSpeed, y una camioneta SUV gris en el lienzo.",
+  "image-compressor.image": "El editor abierto en Tamaño y compresión, con un Buick Envision gris reducido al 80 por ciento y su peso dentro del límite de PageSpeed de Google.",
 
   "background-remover.h1": "Quita el fondo de una foto",
   "background-remover.does.1": "Separar un sujeto de su fondo con un clic",
@@ -101,7 +101,7 @@ export default {
   "annotate-image.part.2.body": "Pega una captura directo del portapapeles. Abre Crear › Marcadores y elige Llamada: haz clic junto a lo primero que hay que cambiar, escribe una etiqueta corta, como “Activar el resumen diario”, y presiona Enter. Eso es el marcador 1, su etiqueta y la línea que los une, en un solo paso para deshacer. Haz lo mismo para el paso 2. Luego elige Flechas y diagramas y arrastra una flecha hasta el botón que hay que presionar, y Exportar lo guarda como PNG, JPEG, WebP o AVIF. En el camino no se subió nada a un servicio de revisión, y eso importa cuando en la captura aparece el nombre de un cliente.",
   "annotate-image.part.3.title": "Qué sigue siendo editable",
   "annotate-image.part.3.body": "En el editor, todo: recarga la página o vuelve mañana a la foto en la galería, y las flechas, los marcadores y las etiquetas siguen siendo objetos que puedes mover o reescribir, en este navegador y en este dispositivo. El PNG, JPEG, WebP o AVIF exportado es plano. Si vuelves a abrir ese archivo, las marcas son parte de la imagen, así que haz los cambios en la copia de la galería, no en la exportada. Una exportación ORA conserva las capas para otro editor.",
-  "annotate-image.image": "El editor abierto en Marcadores, en modo Números, con una camioneta pickup negra en el lienzo.",
+  "annotate-image.image": "El editor abierto en Marcadores, con los marcadores 1, 2 y 3 en el faro, la parrilla y la rueda de un Buick Envision azul.",
 
   "clone-stamp.h1": "Tampón de clonar, en una pestaña del navegador",
   "clone-stamp.does.1": "Alt-clic para fijar el origen, y a pintar",
@@ -113,7 +113,7 @@ export default {
   "clone-stamp.part.1.body": "Image Horse se llamaba Clone Stamp App, porque no era más que eso. El resto creció alrededor. El tampón sigue siendo la herramienta para cuando quieres decidir cada píxel tú mismo en vez de dejar que un relleno adivine: tapar una mancha, alargar una pared, borrar un letrero de un edificio.",
   "clone-stamp.part.2.title": "Estabilizador",
   "clone-stamp.part.2.body": "La punta del pincel sigue al cursor con una correa corta, así que los temblores pequeños nunca llegan al lienzo y un trazo lento y cuidadoso sale parejo. Tiene niveles: apagado para trabajo de precisión, más alto para curvas largas. En un panel táctil, es la diferencia entre un parche limpio y uno tembloroso.",
-  "clone-stamp.image": "El editor abierto en Pincel, con color, tamaño, opacidad, dureza y Estabilizador de trazo, y un auto deportivo plateado en el lienzo.",
+  "clone-stamp.image": "El editor abierto en Pincel, con un círculo y una flecha rojos pintados alrededor del faro de un Porsche 911 plateado.",
 
   "pixelate-image.h1": "Pixela una parte de la foto",
   "pixelate-image.does.1": "Convertir una zona en bloques al pintarla, del tamaño que elijas",
@@ -125,7 +125,7 @@ export default {
   "pixelate-image.part.1.body": "Una tapa que puede levantar quien recibe el archivo no es una tapa. Al exportar en PNG, JPEG, WebP o AVIF, los bloques quedan fundidos en los píxeles y se escribe un archivo nuevo, sin ninguna capa debajo que lleve el original. El original intacto se queda solo en tu computadora. Las exportaciones con capas (ORA, PSD) conservan las capas a propósito, así que envía un formato plano. Pixelar esconde lo que hay a la vista; no es una garantía. A veces se puede adivinar el texto que hay bajo bloques pequeños, así que revisa el archivo exportado antes de enviarlo.",
   "pixelate-image.part.2.title": "Bloques o una caja",
   "pixelate-image.part.2.body": "Pixelar conserva la forma de lo que había, y eso se lee mejor en la captura de una interfaz. Una caja sólida dice claramente que se quitó algo, que suele ser lo que quieres en un documento. Para cualquier cosa delicada, prefiere la caja: los bloques bastante grandes son seguros, pero los pequeños a veces se pueden revertir.",
-  "pixelate-image.image": "El editor con una selección de varita mágica alrededor del capó de una SUV Mercedes blanca.",
+  "pixelate-image.image": "El editor abierto en Varita mágica, con el cielo seleccionado justo hasta el techo y el capó de un Grand Wagoneer blanco.",
 
   "blur-image.h1": "Desenfoca una parte de la foto, o toda",
   "blur-image.does.1": "Pintar el desenfoque sobre una zona, a mano alzada",
@@ -159,7 +159,7 @@ export default {
   "batch-image-editor.part.3.body": "La Cuadrícula muestra una página de fotos por vez. El Mosaico las muestra todas con su propia forma, en columnas que recorres hacia abajo, y el zoom cambia cuántas columnas hay. Activa Comparar y marca dos fotos en la galería, y cada píxel que cambió se tiñe de color.",
   "batch-image-editor.part.4.title": "Una pasada para todo el grupo",
   "batch-image-editor.part.4.body": "Cada foto se decodifica, se edita y se vuelve a codificar en el mismo hilo, así que cien archivos son una sola tarea y no cien viajes de ida y vuelta. No se sube nada: el tiempo que tarda es el de tu computadora, no el de tu conexión.",
-  "batch-image-editor.image": "El editor abierto en Tamaño y compresión de Lote, con seis fotos de autos en la tanda.",
+  "batch-image-editor.image": "El editor abierto en Tamaño y compresión de Lote, con las ocho fotos de autos incluidas, a 800 píxeles de ancho y en WebP.",
 
   "image-editor-no-upload.title": "Editor de imágenes sin subidas",
   "image-editor-no-upload.desc": "Tus fotos se quedan en tu computadora. Aquí está exactamente dónde pasa la línea.",
@@ -176,7 +176,7 @@ export default {
   "image-editor-no-upload.part.3.title": "Por qué importa la diferencia",
   "image-editor-no-upload.part.3.body": "“Privado” es algo que casi todos los editores dicen y muy pocos definen. La pregunta útil no es si una empresa promete portarse bien, sino si la imagen se envió a alguna parte. En la mayor parte de lo que hace este editor, la respuesta es no, y donde la respuesta es sí, esta página lo dice.",
   "image-editor-no-upload.server": "Quitar el fondo, la pasada de IA para quitar objetos, extraer texto y Crear imagen con IA funcionan en servidores. Necesitan las funciones en línea activadas y una cuenta Pro.",
-  "image-editor-no-upload.image": "El editor abierto en Formas, con ajustes de radio de esquina, irregularidad y trazo, y una camioneta SUV azul en el lienzo.",
+  "image-editor-no-upload.image": "El editor abierto en Formas, con un recuadro naranja redondeado alrededor del frente de un Rivian negro y un círculo alrededor de la rueda trasera.",
 
   "crop-image.h1": "Recorta una foto en tu navegador, sin subirla",
   "crop-image.does.1": "Arrastrar un marco con ocho controles y guías de la regla de los tercios",
@@ -222,5 +222,5 @@ export default {
   "offline-photo-editor.part.2.body": "Al abrir tu primera foto se descarga el motor. Quitar el fondo y la pasada de IA para quitar objetos funcionan en un servidor, así que necesitan conexión y Pro. La sincronización y los enlaces compartidos también necesitan conexión.",
   "offline-photo-editor.part.3.title": "Todavía no: iniciar sin conexión",
   "offline-photo-editor.part.3.body": "Iniciar el editor sin ninguna conexión todavía está en construcción. Mientras tanto, ábrelo con conexión y deja la pestaña abierta.",
-  "offline-photo-editor.image": "El editor abierto en Editar capa, con Mover, Cambiar tamaño y Agregar máscara, y una camioneta SUV negra en el lienzo.",
+  "offline-photo-editor.image": "El editor abierto en Capas, con las palabras Grand Wagoneer en su propia capa sobre la foto de uno negro, y la lista de capas a la derecha.",
 } satisfies Complete<typeof toolPages>;
