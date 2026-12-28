@@ -257,13 +257,14 @@ export const text = {
   "resize.method.nearest.info": "Bordes de píxel duros. Para pixel art y colores planos.",
   "resize.format": "Vista previa del formato",
   "resize.format.info":
-    "Es una vista previa, no una conversión: muestra cuánto pesaría la foto en cada formato. Aplicar conserva el formato de esta foto. WebP y AVIF son los más ligeros para fotos, JPEG funciona en todas partes, PNG no pierde calidad y es el más pesado. La ventana Exportar se abre con el formato que elijas aquí.",
+    "Es una vista previa, no una conversión: la línea de abajo muestra cuánto pesaría la foto exportada en este formato. Aplicar conserva el formato propio de la foto. WebP y AVIF son los más ligeros para fotos, JPEG funciona en todas partes, PNG no pierde calidad y es el más pesado. La ventana Exportar se abre con el formato que elijas aquí.",
+  "resize.format.exportAs": "Exportar como {format}: unos {size}",
   "resize.format.noAvif": "Este navegador no puede crear AVIF: se guardaría como PNG.",
   // The two meters. Weight is the file's size against Google's limit.
   "resize.weight": "Peso de la imagen",
   // `limit` is a size, or `limitRule` while the photo's own limit is not known.
   "resize.weight.info":
-    "Cuánto pesaría esta foto en el formato elegido, con el tamaño y la calidad de arriba, medido al codificarla (\"≈\" mientras se mide; un PNG con Calidad menor que 100 espera la medición, porque el ahorro de usar menos colores depende de la imagen). La revisión de imágenes de Google permite {limit} para {dimensions}; si se pasa, PageSpeed la incluye en \"Improve image delivery\". La barra compara ese peso con el límite.",
+    "Lo que guardaría Aplicar: esta foto en su propio formato, con el tamaño y la calidad de arriba, medido al codificarla (\"≈\" mientras se mide; un PNG con Calidad menor que 100 espera la medición, porque el ahorro de usar menos colores depende de la imagen). La revisión de imágenes de Google permite {limit} para {dimensions}; si se pasa, PageSpeed la incluye en \"Improve image delivery\". La barra compara ese peso con el límite.",
   "resize.weight.limitRule": "un byte por cada seis píxeles más 4 KB",
   "resize.weight.pass": "{size} / {limit} · Bien",
   "resize.weight.over": "{size} / {limit} · Se pasa",

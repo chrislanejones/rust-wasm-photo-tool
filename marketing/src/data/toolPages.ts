@@ -48,7 +48,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     does: 7,
     parts: 2,
     related: ["/image-compressor", "/annotate-image", "/blur-image"],
-    image: { src: "/images/k_layers.webp", shot: true },
+    image: { src: "/images/tour-layers.webp", shot: true },
   },
   {
     slug: "/image-compressor",
@@ -57,7 +57,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     does: 8,
     parts: 4,
     related: ["/photo-editor", "/batch-image-editor", "/image-editor-no-upload"],
-    image: { src: "/images/k_resize.webp", shot: true },
+    image: { src: "/images/tour-resize.webp", shot: true },
   },
   {
     slug: "/background-remover",
@@ -85,7 +85,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     does: 9,
     parts: 3,
     related: ["/pixelate-image", "/clone-stamp", "/photo-editor"],
-    image: { src: "/images/k_pins.webp", shot: true },
+    image: { src: "/images/tour-pins.webp", shot: true },
   },
   {
     slug: "/clone-stamp",
@@ -94,7 +94,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     does: 5,
     parts: 2,
     related: ["/remove-object-from-photo", "/annotate-image", "/photo-editor"],
-    image: { src: "/images/k_brush.webp", shot: true },
+    image: { src: "/images/tour-brush.webp", shot: true },
   },
   {
     slug: "/pixelate-image",
@@ -103,7 +103,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     does: 5,
     parts: 2,
     related: ["/blur-image", "/annotate-image", "/image-editor-no-upload"],
-    image: { src: "/images/s8.webp", shot: true },
+    image: { src: "/images/tour-wand.webp", shot: true },
   },
   {
     slug: "/blur-image",
@@ -121,7 +121,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     does: 12,
     parts: 4,
     related: ["/image-compressor", "/photo-editor", "/image-editor-no-upload"],
-    image: { src: "/images/k_batch.webp", shot: true },
+    image: { src: "/images/tour-batch.webp", shot: true },
   },
   {
     slug: "/image-editor-no-upload",
@@ -131,7 +131,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     parts: 3,
     related: ["/photo-editor", "/pixelate-image", "/image-compressor"],
     serverPart: true,
-    image: { src: "/images/k_shapes.webp", shot: true },
+    image: { src: "/images/tour-shapes.webp", shot: true },
   },
   {
     slug: "/crop-image",
@@ -158,7 +158,7 @@ export const TOOL_PAGES: readonly ToolPage[] = [
     does: 5,
     parts: 3,
     related: ["/image-editor-no-upload", "/photo-editor", "/batch-image-editor"],
-    image: { src: "/images/k_layers.webp", shot: true },
+    image: { src: "/images/tour-layers.webp", shot: true },
   },
 ];
 

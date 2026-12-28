@@ -41,7 +41,7 @@ export default {
   "photo-editor.part.1.body": "La retouche elle-même, c’est du Rust compilé en WebAssembly, dans un thread à part de votre navigateur. Toute la chaîne est là : décoder, modifier, réencoder. Aucun serveur au milieu ne peut donc être lent ou en panne. L’ouverture de votre première photo télécharge le moteur ; ensuite, l’onglet est l’éditeur, export compris. Démarrer l’éditeur sans aucune connexion est encore en chantier.",
   "photo-editor.part.2.title": "Votre original est conservé",
   "photo-editor.part.2.body": "Le fichier que vous avez ouvert est gardé intact dans la base de données du navigateur, à côté de la liste des modifications. Revenir à l’original ne consiste pas à tout annuler à rebours : l’original est toujours là. Fermer l’onglet ne le perd pas ; effacer les données du site, si.",
-  "photo-editor.image": "L’éditeur ouvert sur Modifier le calque, avec Déplacer, Redimensionner et Ajouter un masque, et un SUV noir sur le canevas.",
+  "photo-editor.image": "L’éditeur ouvert sur Calques, avec les mots Grand Wagoneer sur leur propre calque au-dessus de la photo d’un modèle noir, et la liste des calques à droite.",
 
   "image-compressor.h1": "Compressez une image au poids qu’il vous faut vraiment",
   "image-compressor.does.1": "Redimensionner à la largeur et à la hauteur exactes que vous tapez, ou par Échelle",
@@ -60,7 +60,7 @@ export default {
   "image-compressor.part.3.body": "Les formulaires et les CMS limitent le poids d’un fichier, pas ses pixels. Dans Exporter, avec une seule image sélectionnée, un format JPEG, WebP ou AVIF et aucune recette choisie, activez Limiter le poids du fichier et tapez le plafond. Exporter cherche la plus haute qualité, de la vôtre jusqu’à 10, dont le fichier final, infos de prise de vue comprises, tient dessous. Il vous dit ce qu’il a obtenu, à l’octet près, et Télécharger écrit exactement ce fichier : le nombre que vous avez vu est le fichier que vous envoyez. Ici, 1 Ko vaut 1 000 octets, comme le comptent ces formulaires. Si rien ne tient, il le dit et propose plutôt de redimensionner. PNG n’a pas de qualité à baisser, il est donc mesuré une fois : soit il tient, soit Exporter suggère WebP ou JPEG, une image plus petite, ou un plafond sous lequel le PNG tient. Ensuite, Comparer… place ce fichier à côté de votre retouche : écran partagé, bascule de l’un à l’autre, ou seulement ce qui a changé.",
   "image-compressor.part.4.title": "Le même Ko partout",
   "image-compressor.part.4.body": "Le plafond d’Exporter compte 1 Ko pour 1 000 octets, car c’est ce que veut dire une limite d’envoi, et toutes les autres tailles d’Image Horse font pareil : le « Moins de » en Ko de Lot, la ligne du gain de poids, la barre d’état et la galerie. 1 Mo vaut 1 000 000 d’octets. 150 Ko font donc 150 000 octets dans Exporter comme dans Lot.",
-  "image-compressor.image": "L’éditeur ouvert sur Redimensionner et compresser, avec largeur, hauteur, qualité et une jauge de poids Google PageSpeed, et un SUV gris sur le canevas.",
+  "image-compressor.image": "L’éditeur ouvert sur Redimensionner et compresser, avec un Buick Envision gris réduit à 80 pour cent et son poids sous la limite PageSpeed de Google.",
 
   "background-remover.h1": "Supprimez l’arrière-plan d’une photo",
   "background-remover.does.1": "Détacher un sujet de son arrière-plan en un clic",
@@ -101,7 +101,7 @@ export default {
   "annotate-image.part.2.body": "Collez une capture directement depuis le presse-papiers. Ouvrez Créer › Repères numérotés et choisissez Légende : cliquez à côté de la première chose à changer, tapez une étiquette courte, comme « Activer le résumé quotidien », et appuyez sur Entrée. Voilà le repère 1, son étiquette et le trait qui les relie, en une seule étape à annuler. Faites de même pour l’étape 2. Choisissez ensuite Flèches et diagrammes et tirez une flèche jusqu’au bouton à presser ; Exporter enregistre le tout en PNG, JPEG, WebP ou AVIF. Rien n’a été envoyé à un service de relecture en chemin, ce qui compte quand la capture montre le nom d’un client.",
   "annotate-image.part.3.title": "Ce qui reste modifiable",
   "annotate-image.part.3.body": "Dans l’éditeur, tout : rechargez la page ou revenez demain à la photo dans la galerie, et les flèches, les repères et les étiquettes sont toujours des objets à déplacer ou à retaper, dans ce navigateur, sur cet appareil. Le PNG, JPEG, WebP ou AVIF exporté est aplati. Rouvrez ce fichier et les marques font partie de l’image : faites donc vos changements sur la copie de la galerie, pas sur l’export. Un export ORA garde les calques pour un autre éditeur.",
-  "annotate-image.image": "L’éditeur ouvert sur Repères numérotés, réglé sur Chiffres, avec un pick-up noir sur le canevas.",
+  "annotate-image.image": "L’éditeur ouvert sur Repères, avec les repères 1, 2 et 3 sur le phare, la calandre et la roue d’un Buick Envision bleu.",
 
   "clone-stamp.h1": "Le tampon de duplication, dans un onglet du navigateur",
   "clone-stamp.does.1": "Alt-clic pour fixer la source, puis peindre",
@@ -113,7 +113,7 @@ export default {
   "clone-stamp.part.1.body": "Image Horse s’appelait Clone Stamp App, parce que ce n’était rien d’autre. Le reste a poussé autour. Le tampon reste l’outil à prendre quand vous voulez décider vous-même de chaque pixel plutôt que de laisser un remplissage deviner : effacer un défaut, prolonger un mur, retirer l’enseigne d’un immeuble.",
   "clone-stamp.part.2.title": "Stabilisateur",
   "clone-stamp.part.2.body": "La pointe du pinceau suit le curseur au bout d’une courte laisse : les petits tremblements n’atteignent jamais le canevas, et un trait lent et réfléchi sort lisse. Il a plusieurs niveaux : désactivé pour le travail de précision, plus fort pour les longues courbes. Sur un pavé tactile, c’est la différence entre une retouche nette et une retouche qui tremble.",
-  "clone-stamp.image": "L’éditeur ouvert sur Pinceau, avec couleur, taille, opacité, dureté et Stabilisateur de trait, et une voiture de sport argentée sur le canevas.",
+  "clone-stamp.image": "L’éditeur ouvert sur Pinceau, avec un cercle et une flèche rouges peints autour du phare d’une Porsche 911 argentée.",
 
   "pixelate-image.h1": "Pixellisez une partie de la photo",
   "pixelate-image.does.1": "Peindre une zone pour la changer en blocs, de la taille de votre choix",
@@ -125,7 +125,7 @@ export default {
   "pixelate-image.part.1.body": "Un cache que le destinataire peut soulever n’est pas un cache. Un export PNG, JPEG, WebP ou AVIF fond les blocs dans les pixels et écrit un nouveau fichier, sans calque dessous qui porterait l’original. L’original intact reste sur votre machine seulement. Les exports à calques (ORA, PSD) gardent les calques exprès : envoyez donc un format aplati. La pixellisation cache ce qui se voit ; ce n’est pas une garantie. On peut parfois deviner un texte sous de petits blocs, alors vérifiez le fichier exporté avant de l’envoyer.",
   "pixelate-image.part.2.title": "Des blocs ou un rectangle",
   "pixelate-image.part.2.body": "La pixellisation garde la forme de ce qu’il y avait, ce qui se lit mieux sur la capture d’une interface. Un rectangle plein dit clairement que quelque chose a été retiré, ce que l’on veut d’habitude pour un document. Pour tout ce qui est sensible, préférez le rectangle : des blocs assez grands sont sûrs, mais les petits peuvent parfois être inversés.",
-  "pixelate-image.image": "L’éditeur avec une sélection à la baguette magique autour du capot d’un SUV Mercedes blanc.",
+  "pixelate-image.image": "L’éditeur ouvert sur Baguette magique, avec le ciel sélectionné jusqu’au ras du toit et du capot d’un Grand Wagoneer blanc.",
 
   "blur-image.h1": "Floutez une partie de la photo, ou toute la photo",
   "blur-image.does.1": "Passer le flou au pinceau sur une zone, à main levée",
@@ -159,7 +159,7 @@ export default {
   "batch-image-editor.part.3.body": "La Grille montre une page de photos à la fois. La Mosaïque les montre toutes dans leur propre forme, en colonnes à faire défiler, et le zoom change le nombre de colonnes. Activez Comparer et cochez deux photos dans la galerie : chaque pixel qui a changé se teinte.",
   "batch-image-editor.part.4.title": "Une passe sur toute la série",
   "batch-image-editor.part.4.body": "Chaque photo est décodée, modifiée et réencodée dans le même thread : cent fichiers font une seule tâche, pas cent allers-retours. Rien n’est envoyé, la durée est donc celle de votre machine, pas celle de votre connexion.",
-  "batch-image-editor.image": "L’éditeur ouvert sur Redimensionner et compresser de Lot, avec six photos de voitures dans la série.",
+  "batch-image-editor.image": "L’éditeur ouvert sur Redimensionner et compresser, dans Lot, avec les huit photos de voitures du lot, réglées sur 800 pixels de large et WebP.",
 
   "image-editor-no-upload.title": "Éditeur d’images sans envoi",
   "image-editor-no-upload.desc": "Vos images restent sur votre ordinateur. Voici exactement où passe la limite.",
@@ -176,7 +176,7 @@ export default {
   "image-editor-no-upload.part.3.title": "Pourquoi la distinction compte",
   "image-editor-no-upload.part.3.body": "« Privé » est un mot que presque tous les éditeurs emploient et que très peu définissent. La question utile n’est pas de savoir si une entreprise promet de bien se conduire, mais si l’image a été envoyée quelque part. Pour l’essentiel de ce que fait cet éditeur, la réponse est non, et là où la réponse est oui, cette page le dit.",
   "image-editor-no-upload.server": "La suppression de l’arrière-plan, la passe IA de suppression d’objet, l’extraction de texte et Créer une image IA tournent sur des serveurs. Il faut les fonctions en ligne activées et un compte Pro.",
-  "image-editor-no-upload.image": "L’éditeur ouvert sur Formes, avec les réglages de rayon des coins, d’irrégularité et de trait, et un SUV bleu sur le canevas.",
+  "image-editor-no-upload.image": "L’éditeur ouvert sur Formes, avec un cadre orange arrondi autour de l’avant d’un Rivian noir et un cercle autour de sa roue arrière.",
 
   "crop-image.h1": "Recadrez une photo dans votre navigateur, sans l’envoyer",
   "crop-image.does.1": "Faire glisser un cadre à huit poignées, avec les repères de la règle des tiers",
@@ -222,5 +222,5 @@ export default {
   "offline-photo-editor.part.2.body": "L’ouverture de votre première photo télécharge le moteur. La suppression de l’arrière-plan et la passe IA de suppression d’objet tournent sur un serveur : il leur faut une connexion et Pro. La synchronisation et les liens de partage demandent aussi une connexion.",
   "offline-photo-editor.part.3.title": "Pas encore : démarrer sans connexion",
   "offline-photo-editor.part.3.body": "Démarrer l’éditeur sans aucune connexion est encore en chantier. D’ici là, ouvrez-le en étant connecté et laissez l’onglet ouvert.",
-  "offline-photo-editor.image": "L’éditeur ouvert sur Modifier le calque, avec Déplacer, Redimensionner et Ajouter un masque, et un SUV noir sur le canevas.",
+  "offline-photo-editor.image": "L’éditeur ouvert sur Calques, avec les mots Grand Wagoneer sur leur propre calque au-dessus de la photo d’un modèle noir, et la liste des calques à droite.",
 } satisfies Complete<typeof toolPages>;

@@ -570,6 +570,9 @@ struct PastePreview {
 /// start in the same place.
 const DEFAULT_EXPORT_QUALITY: u8 = 75;
 
+/// `(x, y, w, h)` in document px.
+type PageBox = (u32, u32, u32, u32);
+
 #[wasm_bindgen]
 pub struct ImageHorseTool {
     /// Layer stack, bottom (index 0) → top (last). Always non-empty.
@@ -580,6 +583,14 @@ pub struct ImageHorseTool {
     /// Canvas dimensions, shared by every layer.
     width: u32,
     height: u32,
+    /// Where the page sits inside its artboard border: `(document size, page
+    /// box)`, read only when nothing is drawn. An empty page has no pixels to
+    /// measure, so without this it exported at the border's size (500×500 came
+    /// out 520×520). Kept per document size, so an undone border, resize or
+    /// rotation finds the old page again whichever way undo rebuilt it. Lives
+    /// in memory only: a document reopened from its record or log has none and
+    /// answers the whole document.
+    pages: Vec<((u32, u32), PageBox)>,
     /// Cached composite of all visible layers; `data_ptr`/`data_len` expose
     /// this to JS for a zero-copy blit. Rebuilt by `recomposite()`.
     composite_cache: Vec<u8>,
@@ -1034,6 +1045,9 @@ impl ImageHorseTool {
         }
         self.width = nw;
         self.height = nh;
+        if (nw, nh) != (ow, oh) {
+            self.forget_page();
+        }
         self.stamp.source_x = None;
         self.stamp.source_y = None;
     }
@@ -1109,19 +1123,37 @@ impl ImageHorseTool {
             &self.layers[..]
         };
         let full = composite_layers(layers, w, h, self.editing_shape_id, self.editing_text_id);
-        let bbox = match tight_bbox(&full, w, h) {
-            Some((x, y, cw, ch)) if !(x == 0 && y == 0 && cw == w && ch == h) => {
-                Some((x, y, cw, ch))
-            }
-            _ => None,
-        };
+        let bbox = tight_bbox(&full, w, h)
+            .or_else(|| self.page())
+            .filter(|&b| b != (0, 0, w, h));
         (full, w, h, bbox)
+    }
+
+    /// The page inside the border, for a document of today's size that still
+    /// has its Canvas (see `pages`).
+    fn page(&self) -> Option<PageBox> {
+        let size = (self.width, self.height);
+        self.canvas_idx()?;
+        self.pages.iter().find(|(s, _)| *s == size).map(|(_, b)| *b)
+    }
+
+    /// Note where the page sits in a document of today's size.
+    fn set_page(&mut self, page: PageBox) {
+        self.forget_page();
+        self.pages.push(((self.width, self.height), page));
+    }
+
+    /// Today's size was chosen outright (a crop, a canvas size): the page is
+    /// the whole document.
+    fn forget_page(&mut self) {
+        let size = (self.width, self.height);
+        self.pages.retain(|(s, _)| *s != size);
     }
 
     /// The box a save or an export crops to, as `(x, y, w, h)` in document px:
     /// `excluding_background_parts`' answer, without building the composite
     /// when one plain layer is all there is to see (the ordinary photo, which
-    /// asks after every edit). Nothing visible means the whole document.
+    /// asks after every edit). Nothing visible means the page (see `pages`).
     pub(crate) fn excluding_background_box(&self) -> (u32, u32, u32, u32) {
         let (w, h) = (self.width, self.height);
         let skip = usize::from(self.canvas_idx() == Some(0) && self.layers.len() > 1);
@@ -1133,12 +1165,23 @@ impl ImageHorseTool {
                     && only.overlay.is_none()
                     && layer::layer_has_no_overlays(only) =>
             {
-                tight_bbox(&only.buf.data, w, h)
+                tight_bbox(&only.buf.data, w, h).or_else(|| self.page())
             }
             _ => self.excluding_background_parts().3,
         };
         bbox.unwrap_or((0, 0, w, h))
     }
+}
+
+/// `rect` in a document resized from `from` to `to`, never less than 1 px.
+fn scale_rect(rect: PageBox, from: (u32, u32), to: (u32, u32)) -> PageBox {
+    let (sx, sy) = (to.0 as f64 / from.0 as f64, to.1 as f64 / from.1 as f64);
+    let (x, y, w, h) = rect;
+    let nx0 = ((x as f64 * sx).round() as u32).min(to.0 - 1);
+    let ny0 = ((y as f64 * sy).round() as u32).min(to.1 - 1);
+    let nx1 = (((x + w) as f64 * sx).round() as u32).clamp(nx0 + 1, to.0);
+    let ny1 = (((y + h) as f64 * sy).round() as u32).clamp(ny0 + 1, to.1);
+    (nx0, ny0, nx1 - nx0, ny1 - ny0)
 }
 
 /// `Some((x, y, w, h))` when the layer is exactly one solid rectangle — every
@@ -1200,6 +1243,7 @@ impl ImageHorseTool {
             next_layer_id: 2,
             width,
             height,
+            pages: Vec::new(),
             composite_cache: Vec::new(),
             save_pngs: Default::default(),
             step_pngs: Default::default(),
@@ -1299,6 +1343,7 @@ impl ImageHorseTool {
             return;
         }
         self.layers = vec![base];
+        self.pages.clear();
         self.active = 0;
         self.next_layer_id = 2;
         self.hist.clear();
@@ -1393,6 +1438,8 @@ impl ImageHorseTool {
         );
 
         self.layers = vec![bg, photo];
+        self.pages.clear();
+        self.set_page((pad, pad, img_w, img_h));
         self.active = 1;
         self.next_layer_id = 3;
         self.hist.clear();
@@ -2499,6 +2546,7 @@ impl ImageHorseTool {
         self.rec_stroke = None;
         self.rec_effect = None;
         self.oplog_restore_into_engine();
+        self.pages.clear();
         // The restored document replaces whatever was loaded; pre-restore
         // snapshots reference the wrong state.
         self.hist.clear();
@@ -2889,6 +2937,9 @@ impl ImageHorseTool {
 
     pub fn rotate_90_cw(&mut self) {
         self.snap("Rotate 90° CW");
+        let page = self
+            .page()
+            .map(|(x, y, w, h)| (self.height - y - h, x, h, w));
         let (ow, oh) = (self.width as usize, self.height as usize);
         for layer in &mut self.layers {
             let (new_data, new_w, new_h) = transform::rotate_90_cw(&layer.buf.data, ow, oh);
@@ -2897,12 +2948,18 @@ impl ImageHorseTool {
             layer.buf.height = new_h;
         }
         std::mem::swap(&mut self.width, &mut self.height);
+        if let Some(page) = page {
+            self.set_page(page);
+        }
         self.stamp.source_x = None;
         self.stamp.source_y = None;
     }
 
     pub fn rotate_90_ccw(&mut self) {
         self.snap("Rotate 90° CCW");
+        let page = self
+            .page()
+            .map(|(x, y, w, h)| (y, self.width - x - w, h, w));
         let (ow, oh) = (self.width as usize, self.height as usize);
         for layer in &mut self.layers {
             let (new_data, new_w, new_h) = transform::rotate_90_ccw(&layer.buf.data, ow, oh);
@@ -2911,6 +2968,9 @@ impl ImageHorseTool {
             layer.buf.height = new_h;
         }
         std::mem::swap(&mut self.width, &mut self.height);
+        if let Some(page) = page {
+            self.set_page(page);
+        }
         self.stamp.source_x = None;
         self.stamp.source_y = None;
     }
@@ -3044,11 +3104,7 @@ impl ImageHorseTool {
             // with 4,192 semi-transparent pixels, against 400×300 and none.
             let resized = match opaque_rect(&layer.buf.data, ow, oh) {
                 Some((x, y, rw, rh)) => {
-                    let nx0 = ((x as f64 * sx).round() as u32).min(new_w - 1);
-                    let ny0 = ((y as f64 * sy).round() as u32).min(new_h - 1);
-                    let nx1 = (((x + rw) as f64 * sx).round() as u32).clamp(nx0 + 1, new_w);
-                    let ny1 = (((y + rh) as f64 * sy).round() as u32).clamp(ny0 + 1, new_h);
-                    let (nrw, nrh) = (nx1 - nx0, ny1 - ny0);
+                    let (nx0, ny0, nrw, nrh) = scale_rect((x, y, rw, rh), (ow, oh), (new_w, new_h));
                     let (rect, _, _) = transform::crop(&layer.buf.data, ow, oh, x, y, rw, rh);
                     let mut scaled = resample(&rect, rw, rh, nrw, nrh);
                     // Every source pixel was opaque, so every output pixel is:
@@ -3178,8 +3234,15 @@ impl ImageHorseTool {
                 }
             }
         }
+        // The page scales with the photo, by the same rounding as its rect.
+        let page = self
+            .page()
+            .map(|(x, y, w, h)| scale_rect((x, y, w, h), (ow, oh), (new_w, new_h)));
         self.width = new_w;
         self.height = new_h;
+        if let Some(page) = page {
+            self.set_page(page);
+        }
         self.stamp.source_x = None;
         self.stamp.source_y = None;
     }
@@ -3224,6 +3287,7 @@ impl ImageHorseTool {
             return;
         }
         self.snap("Canvas Size");
+        let same_size = (new_w, new_h) == (self.width, self.height);
         let (ow, oh) = (self.width as i32, self.height as i32);
         let (nw, nh) = (new_w as i32, new_h as i32);
 
@@ -3321,6 +3385,9 @@ impl ImageHorseTool {
 
         self.width = new_w;
         self.height = new_h;
+        if !same_size {
+            self.forget_page();
+        }
         self.stamp.source_x = None;
         self.stamp.source_y = None;
         self.editing_shape_id = None;
@@ -3372,6 +3439,19 @@ impl ImageHorseTool {
         // Offset that lands the photo's top-left at (pad, pad) in the new doc.
         let off_x = pad as i32 - bx as i32;
         let off_y = pad as i32 - by as i32;
+
+        // An empty page keeps its size and moves with the border; anything drawn
+        // is the page itself.
+        let empty = tight_bbox(&self.layers[photo_idx].buf.data, ow, oh).is_none();
+        let page = match self.page().filter(|_| empty) {
+            Some((x, y, w, h)) => (
+                (x as i32 + off_x).max(0) as u32,
+                (y as i32 + off_y).max(0) as u32,
+                w,
+                h,
+            ),
+            None => (pad, pad, pw, ph),
+        };
 
         self.snap("Canvas Border");
 
@@ -3457,6 +3537,7 @@ impl ImageHorseTool {
 
         self.width = new_w;
         self.height = new_h;
+        self.set_page(page);
         self.stamp.source_x = None;
         self.stamp.source_y = None;
         self.editing_shape_id = None;
@@ -4634,6 +4715,64 @@ mod layer_tests {
         for px in excl.chunks_exact(4) {
             assert_eq!(px, [0, 128, 0, 255], "every pixel is the photo, no border");
         }
+    }
+
+    /// A clear `w`×`h` canvas with the import path's border around it.
+    fn blank_canvas(w: u32, h: u32, pad: u32) -> ImageHorseTool {
+        let mut t = ImageHorseTool::new(w, h);
+        t.load_image(&vec![0u8; (w * h * 4) as usize]);
+        t.set_artboard_border(pad, 0, 0, 0, 0);
+        t.clear_history();
+        t
+    }
+
+    fn exported(t: &ImageHorseTool) -> (u32, u32) {
+        let cap = t.capture_composite_excluding_background();
+        let dims = t.export_dims_excluding_background();
+        assert_eq!((dims.width, dims.height), (cap.width, cap.height));
+        assert_eq!(cap.rgba.len(), (cap.width * cap.height * 4) as usize);
+        (cap.width, cap.height)
+    }
+
+    #[test]
+    fn an_empty_canvas_exports_at_its_own_size_not_the_borders() {
+        let mut t = blank_canvas(50, 40, 10);
+        assert_eq!((t.width, t.height), (70, 60));
+        assert_eq!(exported(&t), (50, 40));
+        assert_eq!(t.export_bounds(), vec![10, 10, 50, 40]);
+        // Changing the border moves the page; it does not grow it.
+        t.set_artboard_border(20, 0, 0, 0, 0);
+        assert_eq!(exported(&t), (50, 40));
+        t.undo();
+        assert_eq!(exported(&t), (50, 40), "undo finds the old page again");
+    }
+
+    #[test]
+    fn an_empty_canvas_keeps_its_own_size_through_drawing_undo_resize_and_rotate() {
+        let mut t = blank_canvas(50, 40, 10);
+        t.add_shape_annotation(
+            0, 20.0, 20.0, 40.0, 30.0, "#ff0000", 2.0, 0, 0, "#ff0000", "#ff0000", 0, 8, 0,
+        );
+        assert_ne!(
+            exported(&t),
+            (50, 40),
+            "something drawn: its own box, as before"
+        );
+        t.undo();
+        assert_eq!(exported(&t), (50, 40));
+        t.resize_with_filter(140, 120, 3);
+        assert_eq!(exported(&t), (100, 80));
+        t.undo();
+        assert_eq!(exported(&t), (50, 40));
+        t.rotate_90_cw();
+        assert_eq!(exported(&t), (40, 50));
+    }
+
+    #[test]
+    fn a_new_document_forgets_the_last_ones_page() {
+        let mut t = blank_canvas(50, 40, 10);
+        t.load_image(&vec![0u8; 70 * 60 * 4]);
+        assert_eq!(exported(&t), (70, 60));
     }
 
     #[test]

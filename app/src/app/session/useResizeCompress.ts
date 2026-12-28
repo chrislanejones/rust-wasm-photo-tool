@@ -20,7 +20,7 @@ import type { PhotoBounds } from "@/hooks/usePhotoBounds";
 import type { PersistOutcome } from "./usePersistActiveCanvas";
 import { documentSizeForPhoto, keptOriginalMessage } from "@/lib/resizeTarget";
 import { encodeForApply } from "@/lib/applyEncode";
-import { formatFromMime, type ExportFormat } from "@/lib/exportImage";
+import { formatFromMime, hasTransparency, type ExportFormat } from "@/lib/exportImage";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { toast } from "@/components/ui/sonner";
 
@@ -177,13 +177,17 @@ export function useResizeCompress({
       }
       // Previewing a non-PNG photo as PNG is an export preview, and export
       // writes PNG lossless; only a PNG photo's own Compress reduces colors.
-      const exportOnlyPng = req.format === "png" && formatFromMime(entry.mimeType ?? "") !== "png";
+      const own = formatFromMime(entry.mimeType ?? "");
+      const exportOnlyPng = req.format === "png" && own !== "png";
+      // Apply saves a JPEG photo with see-through pixels as WebP
+      // (usePersistActiveCanvas), so that is the file to weigh.
+      const format = req.format === "jpeg" && own === "jpeg" && hasTransparency(pixels) ? "webp" : req.format;
       const r = await encodeForApply(pixels, w, h, {
         entry,
         exportFormat: req.exportFormat,
         quality: exportOnlyPng ? 100 : req.quality,
         keepSourceEncoding: req.keepSourceEncoding,
-        format: req.format,
+        format,
       });
       // Mirrors `allowGrow`: only a same-size re-encode can be declined.
       if (!isCurrent()) return null;

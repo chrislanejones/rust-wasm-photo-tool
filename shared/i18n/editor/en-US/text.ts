@@ -253,13 +253,14 @@ export const text = {
   "resize.method.nearest.info": "Hard pixel edges. For pixel art and flat colour.",
   "resize.format": "Format preview",
   "resize.format.info":
-    "A preview, not a conversion: it shows what the photo would weigh as each format. Apply keeps this photo's own format. WebP and AVIF are smallest for photos, JPEG works everywhere, PNG is lossless and largest. The Export dialog opens on the format you pick here.",
+    "A preview, not a conversion: the line below shows what the photo would weigh exported as this format. Apply keeps the photo's own format. WebP and AVIF are smallest for photos, JPEG works everywhere, PNG is lossless and largest. The Export dialog opens on the format you pick here.",
+  "resize.format.exportAs": "Export as {format}: about {size}",
   "resize.format.noAvif": "This browser can't encode AVIF — it would save as PNG.",
   // The two meters. Weight is the file's size against Google's limit.
   "resize.weight": "Image weight",
   // `limit` is a size, or `limitRule` while the photo's own limit is not known.
   "resize.weight.info":
-    "What this photo would weigh as the previewed format at the size and quality above — measured by encoding it (\"≈\" while it measures; a PNG below Quality 100 waits for the measurement, because how much fewer colors save depends on the picture). Google's image check allows {limit} for {dimensions}; over that, PageSpeed lists it under \"Improve image delivery\". The bar is that weight against the limit.",
+    "What Apply would save: this photo in its own format, at the size and quality above — measured by encoding it (\"≈\" while it measures; a PNG below Quality 100 waits for the measurement, because how much fewer colors save depends on the picture). Google's image check allows {limit} for {dimensions}; over that, PageSpeed lists it under \"Improve image delivery\". The bar is that weight against the limit.",
   "resize.weight.limitRule": "one byte per six pixels plus 4 KB",
   "resize.weight.pass": "{size} / {limit} · Pass",
   "resize.weight.over": "{size} / {limit} · Over",

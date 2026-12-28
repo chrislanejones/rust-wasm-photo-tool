@@ -44,7 +44,7 @@ export const toolPages = defineCopy("toolPages", {
   "photo-editor.part.1.body": "The editing itself is Rust compiled to WebAssembly, running in a worker thread in your browser. That is the whole pipeline — decode, edit, re-encode — so there is no server in the loop to be slow or to be down. Opening your first photo fetches the engine; after that the tab is the editor, export included. Starting the editor with no connection at all is still being built.",
   "photo-editor.part.2.title": "Your original is kept",
   "photo-editor.part.2.body": "The file you opened is stored untouched in the browser's own database alongside the edit list. Reverting is not an undo stack running backwards, it is the original still being there. Closing the tab does not lose it, and clearing site data does.",
-  "photo-editor.image": "The editor open to Edit Layer, with Move, Resize and Add mask, and a black SUV on the canvas.",
+  "photo-editor.image": "The editor open to Layers, with the words Grand Wagoneer on their own layer over a photo of a black one, and the layer list on the right.",
 
   "image-compressor.h1": "Compress an image to the size you actually need",
   "image-compressor.does.1": "Resize to the exact width and height you type, or by Scale",
@@ -63,7 +63,7 @@ export const toolPages = defineCopy("toolPages", {
   "image-compressor.part.3.body": "Upload forms and CMSs cap a file's size, not its pixels. In Export, with one image selected, a JPEG, WebP or AVIF format and no recipe picked, switch on Limit file size and type the cap. Export finds the highest quality, from yours down to 10, whose final file, camera info included, fits. It tells you what it got, down to the byte, and Download writes that exact file, so the number you saw is the file you send. Here 1 KB is 1,000 bytes, the way those forms count. If nothing fits it says so and offers to resize instead. PNG has no quality to lower, so it is measured once: it fits, or Export suggests WebP or JPEG, a smaller image, or a cap the PNG fits under. Compare… then puts that file next to your edit: split, flip between the two, or show only what changed.",
   "image-compressor.part.4.title": "One KB everywhere",
   "image-compressor.part.4.body": "Export's cap counts 1 KB as 1,000 bytes, because that is what an upload limit means, and so does every other size in Image Horse: Batch's Under N KB, the file savings line, the status bar and the gallery. 1 MB is 1,000,000 bytes. So 150 KB is 150,000 bytes in Export and in Batch alike.",
-  "image-compressor.image": "The editor open to Resize and Compress, with width, height, quality and a Google PageSpeed weight meter, and a grey SUV on the canvas.",
+  "image-compressor.image": "The editor open to Resize and Compress, with a gray Buick Envision scaled to 80 percent and its weight passing Google’s PageSpeed limit.",
 
   "background-remover.h1": "Remove the background from a photo",
   "background-remover.does.1": "Lift a subject off its background in one click",
@@ -104,7 +104,7 @@ export const toolPages = defineCopy("toolPages", {
   "annotate-image.part.2.body": "Paste a screenshot straight from the clipboard. Open Create › Pins and pick Callout: click beside the first thing to change, type a short label such as “Turn on Daily summary”, and press Enter. That is pin 1, its label and the line joining them, in one undo step. Do the same for step 2. Then pick Arrows & Diagram Shapes and drag an arrow onto the button to press, and Export saves it as PNG, JPEG, WebP or AVIF. Nothing was uploaded to a review service on the way, which matters when the screenshot has a customer's name in it.",
   "annotate-image.part.3.title": "What stays editable",
   "annotate-image.part.3.body": "In the editor, everything does: reload the page or come back to the photo in the gallery tomorrow and the arrows, pins and labels are still objects you can move or retype, in this browser on this device. The exported PNG, JPEG, WebP or AVIF is flat. Open that file again and the marks are part of the picture, so make changes to the copy in the gallery, not to the export. An ORA export keeps the layers for another editor.",
-  "annotate-image.image": "The editor open to Pins, set to Numbers, with a black pickup on the canvas.",
+  "annotate-image.image": "The editor open to Pins, with pins 1, 2 and 3 on the headlight, grille and wheel of a blue Buick Envision.",
 
   "clone-stamp.h1": "Clone stamp, in a browser tab",
   "clone-stamp.does.1": "Alt-click to set the source, then paint",
@@ -116,7 +116,7 @@ export const toolPages = defineCopy("toolPages", {
   "clone-stamp.part.1.body": "Image Horse was called Clone Stamp App, because that is all it was. The rest grew around it. The stamp is still the tool to reach for when you want to decide every pixel yourself rather than let a fill guess — patching a blemish, extending a wall, taking a sign off a building.",
   "clone-stamp.part.2.title": "Stabilizer",
   "clone-stamp.part.2.body": "The brush tip trails the cursor on a short leash, so small hand tremors never reach the canvas and a slow deliberate stroke comes out smooth. It has levels: off for precision work, higher for long curves. It is the difference between a clean patch and a wobbly one on a trackpad.",
-  "clone-stamp.image": "The editor open to Brush, with color, size, opacity, hardness and Stroke Stabilizer, and a silver sports car on the canvas.",
+  "clone-stamp.image": "The editor open to Brush, with a red circle and arrow painted around the headlight of a silver Porsche 911.",
 
   "pixelate-image.h1": "Pixelate part of a photo",
   "pixelate-image.does.1": "Paint a region into blocks, at a block size you choose",
@@ -128,7 +128,7 @@ export const toolPages = defineCopy("toolPages", {
   "pixelate-image.part.1.body": "A cover that the person receiving the file can lift off is not a cover. A PNG, JPEG, WebP or AVIF export bakes the blocks into the pixels and writes a new file, with no layer underneath carrying the original. The untouched original stays on your machine only. Layered exports (ORA, PSD) keep layers by design, so send a flat format. Pixelation hides what is there visually; it is not a guarantee. Text under small blocks can sometimes be guessed back, so check the exported file before you send it.",
   "pixelate-image.part.2.title": "Blocks or a box",
   "pixelate-image.part.2.body": "Pixelation keeps the shape of what was there, which reads better in a screenshot of a UI. A solid box says plainly that something was removed, which is usually what you want for a document. For anything sensitive, prefer the box: large enough blocks are safe, but small ones can sometimes be reversed.",
-  "pixelate-image.image": "The editor with a magic-wand selection marching around the bonnet of a white Mercedes SUV.",
+  "pixelate-image.image": "The editor open to Magic Wand, with the sky selected right up to the roof and hood of a white Grand Wagoneer.",
 
   "blur-image.h1": "Blur part of a photo, or all of it",
   "blur-image.does.1": "Brush a blur over one region, freehand",
@@ -162,7 +162,7 @@ export const toolPages = defineCopy("toolPages", {
   "batch-image-editor.part.3.body": "The Grid shows a page of photos at a time. Masonry shows all of them at their own shape, in columns you scroll, and zooming changes how many columns you get. Turn on Compare and tick two photos in the gallery, and every pixel that changed gets tinted.",
   "batch-image-editor.part.4.title": "One pass over the whole set",
   "batch-image-editor.part.4.body": "Every photo is decoded, edited and re-encoded in the same worker, which means a hundred files is one job rather than a hundred round trips. Nothing uploads, so the time it takes is your machine's, not your connection's.",
-  "batch-image-editor.image": "The editor open to Batch Resize and Compress, with six car photos in the run.",
+  "batch-image-editor.image": "The editor open to Batch Resize and Compress, with all eight car photos in the run, set to 800 pixels wide and WebP.",
 
   "image-editor-no-upload.title": "No-upload image editor",
   "image-editor-no-upload.desc": "Your pictures stay on your computer. Here is exactly where the line is.",
@@ -179,7 +179,7 @@ export const toolPages = defineCopy("toolPages", {
   "image-editor-no-upload.part.3.title": "Why the distinction matters",
   "image-editor-no-upload.part.3.body": "\"Private\" is a claim almost every editor makes and very few define. The useful question is not whether a company promises to behave, it is whether the picture was ever sent anywhere in the first place. For most of what this editor does, the answer is no — and where the answer is yes, this page says so.",
   "image-editor-no-upload.server": "Background removal, the AI object-removal pass, reading text and Create AI Image run on servers. They need online features switched on and a Pro account.",
-  "image-editor-no-upload.image": "The editor open to Shapes, with corner radius, sloppiness and stroke settings, and a blue SUV on the canvas.",
+  "image-editor-no-upload.image": "The editor open to Shapes, with an orange rounded box around the front of a black Rivian and a circle around its back wheel.",
 
   "crop-image.h1": "Crop a photo in your browser, without uploading it",
   "crop-image.does.1": "Drag a frame with eight handles, with rule-of-thirds guides",
@@ -225,5 +225,5 @@ export const toolPages = defineCopy("toolPages", {
   "offline-photo-editor.part.2.body": "Opening your first photo fetches the engine. Background removal and the AI pass of object removal run on a server, so they need a connection and Pro. Sync and share links need a connection too.",
   "offline-photo-editor.part.3.title": "Not yet: starting with no connection",
   "offline-photo-editor.part.3.body": "Starting the editor with no connection at all is still being built. Until then, open it while you are online and leave the tab open.",
-  "offline-photo-editor.image": "The editor open to Edit Layer, with Move, Resize and Add mask, and a black SUV on the canvas.",
+  "offline-photo-editor.image": "The editor open to Layers, with the words Grand Wagoneer on their own layer over a photo of a black one, and the layer list on the right.",
 });

@@ -87,12 +87,13 @@
 .sm-stage:hover {
   background: white;
 }
+/* As wide as the box allows: at 360 px "Fine print" was cut 1 px short. */
 .sm-stage .ih-tab {
   left: var(--space-sm);
+  max-width: calc(100% - 2 * var(--space-sm));
 }
 /* "Herramientas" does not fit the box's tab otherwise. */
 .sm-stage .ih-tab:lang(es) {
-  max-width: calc(100% - 2 * var(--space-sm));
   letter-spacing: 0;
 }
 .sm-stage strong {

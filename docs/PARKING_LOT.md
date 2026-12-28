@@ -31,6 +31,30 @@ The site's copy is gone (`marketing/public/samples/sample-project.ihorse`,
 The editor opens Gifts at the Manger now too. The landscape stays as the small
 project the end-to-end tests drop (`e2e/fixtures/`).
 
+## OPEN — Time Machine: taking a branch with the undo budget full loses the oldest undo steps (filed 12-27-2026)
+
+Beta "history forks", on a photo reopened from its log. This entry used to say a
+live session does the same. Measured, it does not:
+
+| Twelve steps, room for six | Before | After |
+| --- | --- | --- |
+| Live: undo 1, 3 or 5, then edit | 12 undo steps | The left timeline is not kept as a branch; no undo step is lost |
+| Reopened: take the saved branch | 12 undo steps (5 snapshots, 7 from the log), 1 branch | 5 undo steps; going back does not bring the 7 back |
+
+Why: a jump between timelines marks the log stale, so states only the log holds
+must become snapshots first (`hold_log_only_states`), and there is no room. It
+does not fit `src/log_history.rs`. The ways out, for Chris:
+
+- **Say so before the jump** (recommended): "This drops your 7 oldest undo
+  steps." Nothing in the engine changes but a count to ask for.
+- Refuse the jump while the budget is full. That is the live session's rule
+  (steps before branches), but the branch is on screen and would not open.
+- Keep the log's part before the fork alive through a jump. The real fix; it
+  changes what the log means after a jump, so an ADR comes first.
+
+Red test, ignored until then: `taking_a_branch_at_a_full_budget_keeps_the_logs_older_states`
+(`src/capture/branch_tests.rs`). The live rule is a normal test beside it.
+
 ## FIXED 12-23-2026 (`fix/tm-restore-review`) — Time Machine restore: CodeRabbit's findings on #670 (filed 12-21-2026)
 
 All seven, red tests first. The first four had one cause: the saved steps did
@@ -41,7 +65,7 @@ the log's states give no branches, and the photo opens on the log alone.
 
 Left as it is: when the undo budget itself is full, the log's older states are
 not held as a branch is taken. Holding them would push out a branch or a step
-the user can see. That is what a live session past its budget does too.
+the user can see. See the OPEN entry on it, filed 12-27-2026.
 
 Seen on the way and NOT changed, because with the Beta off everything stays
 byte for byte master's. Read in the code, not reproduced:
@@ -127,11 +151,10 @@ action, or closes when the document changes under it. Red test first: a
 one-tick Export after a failed load, and an import landing while the dialog
 is open.
 
-## OPEN — "FINE PRINT" is cut off on the English sitemap at 360 px (filed 12-24-2026)
+## FIXED 12-27-2026 (`fix/tool-page-shots`) — "FINE PRINT" is cut off on the English sitemap at 360 px (filed 12-24-2026)
 
-`/sitemap` shows "FINE PRIN…": the tab is 1 px short. Found while fixing the Spanish tab ([#740](https://github.com/chrislanejones/rust-wasm-photo-tool/pull/740)), and
-left alone because the fix changes the English page. Needs: the `max-width` that `Sitemap.css` gives
-`.sm-stage .ih-tab:lang(es)`, for every language.
+The tab was 1 px short. The `max-width` that only Spanish had is now every
+language's. Guard: `marketing/e2e/languages.spec.ts`.
 
 ## OPEN — #249: voice in Spanish and French (filed 12-24-2026)
 
@@ -161,18 +184,29 @@ closes and the shape is gone. Both listeners are on the window's capture phase (
 same thing for picked shapes (`useAnnotationSelection` asks whether a bubble is open) but not for this.
 Red pin: V6 in `e2e/archive/qc-1224-voice.spec.ts`.
 
-## OPEN — resize and compress user test leftovers (filed 12-18-2026)
+## OPEN — a PNG with clear margins loses them (filed 12-18-2026, looked into 12-27-2026)
 
-Found while testing 15 ways of resizing and compressing in the real app
-(`fix/resize-compress-night`). Measured, not fixed there.
+An 800×600 PNG with a 240×360 picture in it exports 240×360, and a photo
+flattened onto a clear canvas (820×620 document, 800×600 file) reads its trimmed
+size. The recommended pick (card d27-margin) is to keep the file's full size.
+**Not built: it needs a saved field, so an ADR comes first.**
 
-| What happens | Measured | Needs |
-| --- | --- | --- |
-| The gallery's **Compress Image** on an edited photo compresses the UPLOAD. The canvas keeps the edit; the thumbnail goes back to the old picture | JPEG with its background deleted: thumbnail shows the background again, stored file 1400×700, canvas 840×490 | Compress what is on the canvas, or say the edit is not included |
-| The panel weighs the lit FORMAT, Apply writes the photo's own format | JPEG resized to 600×400 with WebP lit: panel 22 KB, saved file 69 KB | Chris: keep "format is chosen at export" (10-07), or have Apply write the lit format |
-| A PNG with clear margins loses them on save and export | 800×600 file, 240×360 picture in it, exports 240×360 | Chris: is the margin part of the picture? |
-| An EMPTY clear canvas exports with the artboard's border | 500×500 canvas exports 520×520 | Small engine fix in `excluding_background_box` |
-| A photo flattened onto a clear canvas reads its trimmed size, which is what the file gets; #81 said the canvas counts | 820×620 document, 800×600 file | Follows the margin decision above |
+- The margin goes at IMPORT, not at export. `set_artboard_border` rebuilds the
+  document around the drawn pixels: measured, the 800×600 file opens as a
+  260×380 canvas (240×360 plus the 10 px border). Export then has nothing to
+  put back.
+- Keeping it means the document remembers where the file sat. Nothing saved
+  holds that today: not the edit record, not the op log. Kept in memory only,
+  the same photo would export 800×600 before a reload and 240×360 after it.
+- A rule of "the file's size always wins" breaks a decision from 12-18: a
+  311×452 picture pasted on a clear 500×500 canvas exports 311×452
+  (`pasted-picture-size.spec.ts`). The ADR has to say what tells the two apart.
+
+The other three rows of this list were fixed 12-27-2026
+(`fix/resize-compress-leftovers`): Compress on an edited photo, the panel
+weighing the lit format, and the empty clear canvas. One edge is left of the
+last: a canvas drawn on, emptied, saved and REOPENED still exports with its
+border, because the page's place is only remembered while the photo is open.
 
 ## OPEN — HEIC import Beta (ADR-087): what the first pass left out (10-06-2026, carried over 12-17-2026)
 
@@ -320,15 +354,12 @@ button; ≥ 4.5:1 in both themes), and the hand-run
 Left as they were: `TransformCropSettings` and `LayerSettings` reuse the
 `history-list` class with their own rows; axe was not run on them.
 
-## OPEN — the old tool screenshots are still on the tool pages and the timeline (filed 12-16-2026)
+## FIXED 12-27-2026 (`fix/tool-page-shots`) — the old tool screenshots are still on the tool pages and the timeline (filed 12-16-2026)
 
-The home tour has a new set (`images/tour-*.webp`). `toolPages.ts` still shows
-`k_layers`, `k_resize`, `k_pins`, `k_brush`, `k_batch`, `k_shapes` and `s8` on
-eight tool entries, and `shots.ts` ends on `k_batch`. They are different sizes with no browser
-around them, and look like car photos laid over test-fixture screenshots:
-`k_batch` has a green diagonal across five of its six cars. `toolPages.ts` can
-take the matching `tour-*` file and its alt text; the `shots.ts` entry needs its
-two callouts placed again.
+The eight tool pages now show the home tour's set with its words, in all four
+languages, and the old files are deleted. The timeline's last frame had already
+moved to `tour-batch`. `/pixelate-image` shows the Magic Wand, as it did before:
+the tour has no Redact picture. Guard: `marketing/scripts/tour-shots.test.mjs`.
 
 ## FIXED 12-19-2026 (`fix/autosave-edit-revision`, 507312af) — the autosave can miss the last edit when the undo count comes back to a saved one (filed 12-18-2026)
 
