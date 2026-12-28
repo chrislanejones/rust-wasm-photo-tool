@@ -4,6 +4,12 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — #729, the storage quota that reads the byte counter, waits for the 207 backfill (filed 12-27-2026)
+
+Built and tested, then taken out of the v10.13 train: until the backfill has run, it treats an account with
+more than 2,000 rows in a table and no counter as full. After the backfill, re-land it by reverting the
+commit "Take #729 out of the train". GitHub may show #729 as merged; its change is not in master.
+
 ## FIXED 12-24-2026 (#732, v10.12) — P0: an import before start-up has read the saved gallery replaces it (filed 12-23-2026)
 
 Every import saved its own list over the saved gallery. One saved before start-up had read that list
@@ -1175,10 +1181,6 @@ Also: #368's "Deploy sentinel" job went green on a re-run only because productio
 was serving #368's own build. That green proves nothing about master.
 
 ## WIDENED 11-03-2026 (feat/stored-bytes-counter) — `storedBytes` undercounts past 2,000 rows per user (10-14-2026)
-
-**12-23-2026: the quota reads the counter (`storageQuota.quotaUsage`, `fix/quota-reads-counter`).** An
-account with no counter falls back to the row sum, and past 2,000 rows it is
-refused. Still owed: Chris's backfill, dev then prod. Below is the entry as filed.
 
 **Night 11-03: widen + migrate written, narrow owed.** `storage_usage` counter kept by
 every edit/share add and remove path (`convex/storageUsage.ts`); the quota still

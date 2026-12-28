@@ -51,7 +51,6 @@ export const RELEASES: Release[] = [
       { tag: "fix", text: "A shape or text box still open when you change photo is kept on its own photo, instead of following you to the next one." },
       { tag: "fix", text: "Esc closes the voice bubble without throwing away the shape you're drawing." },
       { tag: "fix", text: "Time Machine (Beta): undo after a reload no longer lands one step off, and a restored branch keeps its older steps." },
-      { tag: "fix", text: "The storage limit now counts every file on an account with more than 2,000 of them." },
       { tag: "ui", text: "Settings › Explore a sample project opens Gifts at the Manger, with 18 layers. It's a 12 MB download, fetched only when you ask for it." },
     ],
   },

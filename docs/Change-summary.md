@@ -13018,11 +13018,10 @@ No engine or photo format change. The saved gallery's format is unchanged.
 | Voice › Esc | With the bubble open, the first Esc closes the bubble only and keeps a shape being drawn (#742) |
 | Install | The editor has a web app manifest and icons, one quiet offer to install, shown once, and an Install row in Settings › General where the browser allows it. No service worker: it still needs a connection to start (#721, ADR-123) |
 | Photo switch | An open shape or text box is committed to its own photo, as one undo step, when the photo changes (#738) |
-| Storage quota | The quota reads the stored-bytes counter and no longer lets an account past 2,000 files through unchecked. An account over that size with no counter yet is treated as full until the 207 backfill runs or a file is deleted (#729, ADR-101) |
 | Time Machine (Beta) | A restored photo knows which saved steps are the op log's own, so an undo no longer lands one step off and a restored branch keeps its older steps (#720) |
 | Sample project | Settings › Explore a sample project opens Gifts at the Manger, a 12 MB download fetched only on the button. The old landscape sample is gone from the site (#722) |
 | Beta text | History forks and Connections say what is true today (#730) |
-| Tests | Every spec that drops a file waits until the window takes one (#718). New: `voice-canvas.spec.ts`, `install.spec.ts`, `file-drops.spec.ts`, `storageQuota.test.ts` cases |
+| Tests | Every spec that drops a file waits until the window takes one (#718). New: `voice-canvas.spec.ts`, `install.spec.ts`, `file-drops.spec.ts` |
 | Docs | 17 Draft ADRs accepted and ADR-093 superseded by ADR-112 (#723, #728), QC 12-23 (#731) and QC 12-24 (#739) |
 
 No engine operation, op-log, `PREFS_FORMAT` or photo format change.

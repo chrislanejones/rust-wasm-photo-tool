@@ -298,8 +298,7 @@ export default defineSchema({
   // `transfers`, in the same mutation — convex/storageUsage.ts. Its own
   // table, not a field on `users`: it changes on every save, and profile rows
   // stay quiet.
-  // The quota reads it (storageQuota.quotaUsage, ADR-101); an account without a
-  // row yet is summed from its rows.
+  // Not read by the quota yet (widen → migrate → narrow, ADR-101).
   storage_usage: defineTable({
     userId: v.id("users"),
     bytes: v.number(),
