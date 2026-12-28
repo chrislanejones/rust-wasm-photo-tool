@@ -262,14 +262,21 @@ test("I1 every tool tile has its own painted icon and a name, light and dark", a
   const COUNTS = { Enhance: 5, Select: 6, Create: 13, Edit: 10, Batch: 8 };
   const tiles = (bar: Locator) => bar.getByRole("button").evaluateAll((bs) => bs.map((b) => {
     const svg = b.querySelector("svg");
-    let opacity = 1;
-    for (let e: Element | null = svg; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
+    // Seen, not just there: opacity multiplies down from the page to the path,
+    // and `none`, `rgba(…, 0)` and `… / 0)` draw nothing.
+    const clear = (paint: string, alpha: string) =>
+      Number(alpha) === 0 || /^(none|transparent)$|^rgba\(.*, 0\)$|\/ 0%?\)$/.test(paint);
+    const seen = (p: Element) => {
+      let opacity = 1;
+      for (let e: Element | null = p; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
+      const c = getComputedStyle(p);
+      return opacity > 0 && c.visibility === "visible" && !(clear(c.fill, c.fillOpacity) && clear(c.stroke, c.strokeOpacity));
+    };
     return {
       name: b.getAttribute("aria-label") ?? "",
       art: svg?.innerHTML ?? "",
       px: Math.round(svg?.getBoundingClientRect().width ?? 0),
-      painted: !!svg && opacity > 0 && getComputedStyle(svg).visibility === "visible" &&
-        [...svg.querySelectorAll("path")].some((p) => { const c = getComputedStyle(p); return c.fill !== "none" || c.stroke !== "none"; }),
+      painted: [...(svg?.querySelectorAll("path") ?? [])].some(seen),
       hidden: !!svg?.closest('[aria-hidden="true"]'),
     };
   }));
