@@ -1,8 +1,7 @@
 // The file size the Resize & Compress panel is showing right now, so the
 // status bar can show the same one.
 //
-// The panel reads what the photo would weigh as the previewed format, size and
-// quality. The status bar read the stored file. Two sizes for one photo, on
+// The panel reads what Apply would save at the pending size and quality. The status bar read the stored file. Two sizes for one photo, on
 // screen together: 96 KB in the panel, 15 KB in the bar (12-18-2026). While
 // the panel is open the bar now prints the panel's own text; with it closed
 // there is only the stored file, and the bar goes back to that.

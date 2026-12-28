@@ -26,6 +26,7 @@ import { ActionTile } from "@/components/ui/action-tile";
 import { WeightMeter } from "@/components/ui/weight-meter";
 import { KB, MB } from "@/lib/format";
 import { formatNumber, t, useT, type MessageKey } from "@/lib/i18n";
+import { useMeasuredWeight } from "./useMeasuredWeight";
 
 /** Resampling method → Rust filter code (see `resize_with_filter`). */
 const FILTER_CODE = {
@@ -277,9 +278,13 @@ export function ResizeSettings({
   const autoH = Math.max(1, Math.round(imageHeight * autoFit));
 
   // ── Google PageSpeed preview ────────────────────────────────────────────
-  // What the photo would weigh delivered as the previewed format at the
-  // pending size and quality: MEASURED by encoding it (`measureApply`), with
-  // the formula estimate shown as "≈" until the measurement lands.
+  // What Apply would save: the photo's OWN format at the pending size and
+  // quality, MEASURED by encoding it (`measureApply`), with the formula
+  // estimate shown as "≈" until the measurement lands. It weighed the lit
+  // format until 12-27, so a JPEG with WebP lit read 22 KB and saved 69 KB.
+  // The lit format has its own line below the row: what Export would write.
+  const sourceFormat = formatFromMime(currentMime ?? "");
+  const own: ExportFormat = sourceFormat ?? effectiveFormat;
   const relativeQuality = Math.round((quality * 100) / (currentEncodeQuality ?? 100));
   // Kept with its photo: until the new photo's weight lands after a switch, the
   // old one must not be shown (or published to the status bar) as its size.
@@ -294,58 +299,43 @@ export function ResizeSettings({
       origBytes: originalByteSize,
       newW,
       newH,
-      relativeQuality: effectiveFormat === "png" ? 100 : relativeQuality,
+      relativeQuality: own === "png" ? 100 : relativeQuality,
       curMime: currentMime,
-      newFormat: effectiveFormat,
+      newFormat: own,
     }).then((r) => {
       if (alive) setWeighed({ photoId: activePhotoId, weight: r });
     });
     return () => {
       alive = false;
     };
-  }, [activePhotoId, imageWidth, imageHeight, currentByteSize, currentMime, originalByteSize, newW, newH, relativeQuality, effectiveFormat]);
+  }, [activePhotoId, imageWidth, imageHeight, currentByteSize, currentMime, originalByteSize, newW, newH, relativeQuality, own]);
 
+  const known = currentByteSize > 0 && weight !== null;
   // With no quality change pending, the button is Apply Resize, which keeps
   // the photo's own format AT ITS OWN QUALITY. Measuring that case at the
   // slider's quality showed one size and wrote another (10-27).
-  const keepSourceEncoding = !compressionChanged && formatFromMime(currentMime ?? "") === effectiveFormat;
-  const [measured, setMeasured] = useState<{ key: string; bytes: number } | null>(null);
-  /** The key of a measurement that failed or came back empty: the readout
-   *  falls back to the estimate for it rather than waiting forever. */
-  const [measureFailed, setMeasureFailed] = useState<string | null>(null);
-  const measureKey = `${activePhotoId}:${currentByteSize}:${newW}x${newH}:${method}:${effectiveFormat}:${quality}:${keepSourceEncoding}`;
-  useEffect(() => {
-    if (disabled || !measureApply || currentByteSize <= 0) return;
-    let alive = true;
-    const t = window.setTimeout(() => {
-      void measureApply({
-        w: newW,
-        h: newH,
-        filter: FILTER_CODE[method],
-        exportFormat: effectiveFormat,
-        quality,
-        keepSourceEncoding,
-        format: effectiveFormat,
-      })
-        .then((m) => {
-          if (alive && m) setMeasured({ key: measureKey, bytes: m.bytes });
-          else if (alive) setMeasureFailed(measureKey);
-        })
-        .catch(() => {
-          if (alive) setMeasureFailed(measureKey);
-        });
-    }, 350);
-    return () => {
-      alive = false;
-      window.clearTimeout(t);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- measureKey carries every input
-  }, [disabled, measureKey, measureApply]);
+  const keepSourceEncoding = !compressionChanged && sourceFormat !== null;
+  const canMeasure = !disabled && currentByteSize > 0;
+  const sizeKey = `${activePhotoId}:${currentByteSize}:${newW}x${newH}:${method}`;
+  const size = { w: newW, h: newH, filter: FILTER_CODE[method], quality };
+  const main = useMeasuredWeight(
+    measureApply,
+    `${sizeKey}:${own}:${quality}:${keepSourceEncoding}`,
+    { ...size, exportFormat: own, format: own, keepSourceEncoding },
+    canMeasure,
+  );
+  // After the main number, so the panel's own size is never kept waiting.
+  const showsExport = known && effectiveFormat !== own;
+  const exported = useMeasuredWeight(
+    measureApply,
+    `${sizeKey}:export:${effectiveFormat}:${quality}`,
+    { ...size, exportFormat: effectiveFormat, format: effectiveFormat, keepSourceEncoding: false },
+    canMeasure && showsExport && (main.bytes !== null || main.failed),
+  );
 
-  const isMeasured = measured?.key === measureKey;
-  const bytes = isMeasured && measured ? measured.bytes : (weight?.projectedBytes ?? 0);
+  const isMeasured = main.bytes !== null;
+  const bytes = main.bytes ?? weight?.projectedBytes ?? 0;
   const limitBytes = weight?.limitBytes ?? 0;
-  const known = currentByteSize > 0 && weight !== null;
   // A PNG re-encoded below Quality 100 is COLOR-REDUCED, and what that saves
   // depends on the picture: a flat logo shrinks a lot, a photo hardly. The
   // formula cannot see the picture, so its "≈" is the LOSSLESS size, and it
@@ -353,9 +343,9 @@ export function ResizeSettings({
   // There the readout is a skeleton until the measured number is in (the
   // async grammar's Loading), and falls back to the "≈" estimate only if the
   // measurement fails, so it never waits forever (11-23-2026).
-  const pngReduces = effectiveFormat === "png" && !keepSourceEncoding && quality < 100;
+  const pngReduces = own === "png" && !keepSourceEncoding && quality < 100;
   const awaitingMeasure =
-    known && pngReduces && !isMeasured && !!measureApply && !disabled && measureFailed !== measureKey;
+    known && pngReduces && !isMeasured && !!measureApply && !disabled && !main.failed;
   const shown = known && !awaitingMeasure;
   const pass = shown && bytes <= limitBytes;
   const usedPct = shown && limitBytes > 0 ? (bytes / limitBytes) * 100 : 0;
@@ -400,8 +390,11 @@ export function ResizeSettings({
     if (autoBusy || disabled || imageWidth <= 0) return;
     setWidth(String(autoW));
     setHeight(String(autoH));
-    // PNG is lossless: quality changes nothing there, so it is size only.
-    if (effectiveFormat === "png" || currentByteSize <= 0) {
+    // Judged by the file it writes, the photo's own format. A PNG photo is
+    // the exception: with PNG lit it is size only, and with another format
+    // lit the quality is picked by that one, as before.
+    const judged = own === "png" ? effectiveFormat : own;
+    if (judged === "png" || currentByteSize <= 0) {
       if (!autoResizes) return;
       setAutoBusy(true);
       try {
@@ -422,10 +415,10 @@ export function ResizeSettings({
             w: autoW,
             h: autoH,
             filter: FILTER_CODE[method],
-            exportFormat: effectiveFormat,
+            exportFormat: judged,
             quality: q,
             keepSourceEncoding: false,
-            format: effectiveFormat,
+            format: judged,
           }).catch(() => null);
           if (m && m.bytes <= limit) {
             pick = q;
@@ -597,11 +590,19 @@ export function ResizeSettings({
               />
             )}
           </ControlRow>
+          {showsExport && (
+            <p className="text-xs tabular-nums text-theme-muted-foreground" data-testid="export-weight">
+              {t("resize.format.exportAs", {
+                format: FORMAT_LABELS[effectiveFormat],
+                size: exported.bytes !== null ? kb(exported.bytes) : exported.failed ? "—" : "…",
+              })}
+            </p>
+          )}
           {/* TWO meters, always drawn, at every density (UI Refinement Day 6,
               12-09-2026, restoring the pre-12-09 pair; Day 1 had folded the
               second into words). They measure different things, so each has
               its own fraction, color rule and name:
-                1. Image weight — the previewed bytes over Google's limit for
+                1. Image weight — the bytes Apply would save over Google's limit for
                    this size. Pass / Over in words and color.
                 2. Than upload — the SAVING against the immutable upload size
                    (originalByteSize), the meaning the old second bar had.

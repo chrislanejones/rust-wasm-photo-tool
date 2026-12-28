@@ -262,13 +262,14 @@ export const text = {
   "resize.method.nearest.info": "Bords de pixels francs. Pour le pixel art et les aplats.",
   "resize.format": "Aperçu du format",
   "resize.format.info":
-    "Un aperçu, pas une conversion : il montre ce que pèserait la photo dans chaque format. Appliquer garde le format de cette photo. WebP et AVIF sont les plus légers pour les photos, JPEG marche partout, PNG est sans perte et le plus lourd. La fenêtre d'export s'ouvre sur le format choisi ici.",
+    "Un aperçu, pas une conversion : la ligne du dessous montre ce que pèserait la photo exportée dans ce format. Appliquer garde le format d'origine de la photo. WebP et AVIF sont les plus légers pour les photos, JPEG marche partout, PNG est sans perte et le plus lourd. La fenêtre d'export s'ouvre sur le format choisi ici.",
+  "resize.format.exportAs": "Exporter en {format} : environ {size}",
   "resize.format.noAvif": "Ce navigateur ne peut pas encoder en AVIF : le fichier serait enregistré en PNG.",
   // The two meters. Weight is the file's size against Google's limit.
   "resize.weight": "Poids de l'image",
   // `limit` is a size, or `limitRule` while the photo's own limit is not known.
   "resize.weight.info":
-    "Ce que pèserait cette photo dans le format de l'aperçu, avec la taille et la qualité ci-dessus. Le poids est mesuré en l'encodant (« ≈ » pendant la mesure ; un PNG sous Qualité 100 attend la mesure, car le gain dû à la réduction des couleurs dépend de l'image). Le contrôle d'images de Google autorise {limit} pour {dimensions} ; au-delà, PageSpeed la signale dans « Improve image delivery ». La barre compare ce poids à la limite.",
+    "Ce qu'Appliquer enregistrerait : cette photo dans son propre format, avec la taille et la qualité ci-dessus. Le poids est mesuré en l'encodant (« ≈ » pendant la mesure ; un PNG sous Qualité 100 attend la mesure, car le gain dû à la réduction des couleurs dépend de l'image). Le contrôle d'images de Google autorise {limit} pour {dimensions} ; au-delà, PageSpeed la signale dans « Improve image delivery ». La barre compare ce poids à la limite.",
   "resize.weight.limitRule": "un octet pour six pixels plus 4 Ko",
   "resize.weight.pass": "{size} / {limit} · Conforme",
   "resize.weight.over": "{size} / {limit} · Trop lourd",
