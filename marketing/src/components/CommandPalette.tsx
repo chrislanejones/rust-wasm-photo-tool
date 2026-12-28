@@ -131,15 +131,18 @@ function buildItems(): Item[] {
       return g.items.map((f) => {
         const slug = featureSlug(f.name);
         const title = line("featureCards", `${slug}.title`, f.name);
+        // The Features page's sentence is translated; the developers' is not.
+        const plain = line("featureCards", `${slug}.plain`, "").text;
+        const translated = foreign && plain !== "";
         return {
           group,
           label: title.text,
           labelLang: title.lang,
-          hint: trim(f.body),
-          hintLang: english,
+          hint: trim(translated ? plain : f.body),
+          hintLang: translated ? undefined : english,
           href: `/features#${slug}`,
           kind: "route",
-          search: `${f.name} ${f.body} ${line("featureCards", `${slug}.plain`, "").text}`,
+          search: `${f.name} ${f.body} ${plain}`,
         };
       });
     }),

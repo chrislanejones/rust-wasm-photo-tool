@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, use, useCallback, useEffect, useState } from "react";
 import { Routes, Route, useLocation } from "react-router";
 import SiteHeader from "./components/site/SiteHeader";
 import SiteFooter from "./components/site/SiteFooter";
@@ -10,7 +10,7 @@ import { locale, readPath } from "./i18n/locale";
 import { loadWords, words } from "./i18n/words";
 import useHead from "./useHead";
 import { trackPageView } from "./lib/analytics";
-import { PAGE_ROUTES } from "./routes";
+import { PAGE_ROUTES, pageWords, type LazyPage } from "./routes";
 
 /* The ⌘K search is its own chunk, mounted once the page is idle (closed, so its
  * first open still fades in). Rendering it into every prerendered page would put
@@ -24,6 +24,14 @@ const loadPalette = async () => {
   return palette;
 };
 const CommandPalette = lazy(loadPalette);
+
+/** A page, once its words are here. The old page stays up meanwhile, as it does
+ *  for the page's chunk. */
+function PageInItsLanguage({ path, page: { Component } }: { path: string; page: LazyPage }) {
+  const wait = pageWords(path);
+  if (wait) use(wait);
+  return <Component />;
+}
 
 /** Client-side routing keeps the scroll position across pages, which is the
  *  wrong default for a set of documents: follow a link and you land halfway
@@ -132,8 +140,8 @@ export default function App() {
               until the new one is ready. It is here because lazy() requires it. */}
           <Suspense fallback={null}>
             <Routes location={{ ...location, pathname: path }}>
-              {PAGE_ROUTES.map(({ path, page: { Component } }) => (
-                <Route key={path} path={path} element={<Component />} />
+              {PAGE_ROUTES.map(({ path: route, page }) => (
+                <Route key={route} path={route} element={<PageInItsLanguage path={path} page={page} />} />
               ))}
             </Routes>
           </Suspense>
