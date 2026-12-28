@@ -208,12 +208,24 @@ for (const [home, query, path] of [
 }
 
 test("Back after a reload is still in the page's language", async ({ page }) => {
+  // Both moves must stay in the document. A full load brings its own words, and
+  // this test would pass without looking at anything.
+  const mark = async () => {
+    await expect(page.locator(".cmdk"), "the page has started").toBeAttached();
+    await page.evaluate(() => document.documentElement.setAttribute("data-same-document", ""));
+  };
+  const same = page.locator("html[data-same-document]");
+
   const heading = await headingAt(page, "/fr/about");
+  await mark();
   await page.locator(".ih-footer").getByRole("link", { name: "Tarifs" }).click();
   await expect(page).toHaveURL(/\/fr\/pricing$/);
+  await expect(same).toBeAttached();
   await page.reload();
+  await mark();
   await page.goBack();
   await expect(page).toHaveURL(/\/fr\/about$/);
+  await expect(same).toBeAttached();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
 });
 
