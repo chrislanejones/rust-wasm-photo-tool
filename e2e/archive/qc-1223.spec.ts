@@ -287,6 +287,8 @@ test("I1 every tool tile has its own painted icon and a name, light and dark", a
       await groups.getByRole("button", { name: group, exact: true }).click();
       const bar = page.getByRole("toolbar", { name: `${group} sub-tools` });
       await expect(bar).toBeVisible();
+      // The bar fades in from opacity 0, so wait for its icons to show.
+      await expect.poll(async () => (await tiles(bar)).filter((t) => !t.painted).map((t) => t.name), `${theme} ${group}: hidden icons`).toEqual([]);
       const own = await tiles(bar);
       expect(own.length, `${theme} ${group}`).toBe(count);
       all.push(...own);
