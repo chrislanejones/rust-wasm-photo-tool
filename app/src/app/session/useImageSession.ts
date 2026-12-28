@@ -214,7 +214,13 @@ export function useImageSession({
         prefs.canvasArtboard
           ? { pad: prefs.canvasPadding, ...canvasBgToRgba(prefs.canvasBgColor) }
           : undefined,
-      ).catch(dropSuperseded);
+      ).then((landed) => {
+        // Schedule the save here: the autosave's effect may not. A fresh
+        // document reads the same undo count and revision as the last one, and
+        // the flag below is already up for a second result in a row, or went
+        // up (and was saved) before a slow one landed.
+        if (landed) armDebounceRef.current();
+      }).catch(dropSuperseded);
       setHasBeenModified(true);
     },
     [loadImageFromPixels, prefs.canvasArtboard, prefs.canvasPadding, prefs.canvasBgColor],

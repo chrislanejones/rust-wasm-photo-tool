@@ -46,6 +46,16 @@ function setup(opts: { revision?: boolean } = {}) {
     },
     serialize: makeLoadQueue(),
     restoreFromOplog: vi.fn(async () => false),
+    /** An AI result: the pixels land in a fresh document, so the undo count and
+     *  the revision read the same after every one. */
+    loadImageFromPixels: vi.fn(async () => {
+      if (stamp.landed) await stamp.landed;
+      if (stamp.superseded) return false;
+      useGalleryStore.getState().bumpDocumentRevision();
+      return true;
+    }),
+    landed: null as Promise<void> | null,
+    superseded: false,
     loadFromSaved: vi.fn(async (_saved: unknown, o: { isCurrent: () => boolean; photoId: string }) => {
       if (!o.isCurrent()) return false;
       setEngineDocument(o.photoId);
@@ -261,5 +271,63 @@ describe("a save says whether it holds a person's edit (the install note, ADR-12
       useGalleryStore.getState().markOpenedUnsaved();
       useGalleryStore.getState().setHasBeenModified(true);
     })).toEqual({ saves: 1, edited: 1 });
+  });
+});
+
+describe("an AI result is saved, whatever came before it", () => {
+  const result = { pixels: new Uint8ClampedArray(4), width: 1, height: 1, photoKey: "B" };
+  type H = Awaited<ReturnType<typeof openB>>;
+  const land = (h: H) => act(async () => { h.result.current.handleAIResult(result); await vi.advanceTimersByTimeAsync(0); });
+
+  it("a second one in a row is saved without another edit or a switch", async () => {
+    const h = await openB();
+    await land(h);
+    await advance(10_000);
+    expect(h.save, "the first").toHaveBeenCalledTimes(1);
+    await land(h);
+    await advance(10_000);
+    expect(h.save, "the second").toHaveBeenCalledTimes(2);
+    await advance(30_000);
+    expect(h.save, "and then nothing more").toHaveBeenCalledTimes(2);
+    h.unmount();
+  });
+
+  it("the save waits for the pixels to land", async () => {
+    const h = await openB();
+    await land(h);
+    await advance(10_000);
+    let arrive!: () => void;
+    h.stamp.landed = new Promise<void>((r) => { arrive = r; });
+    await land(h);
+    await advance(10_000);
+    expect(h.save, "still loading").toHaveBeenCalledTimes(1);
+    arrive();
+    await advance(10_000);
+    expect(h.save, "landed").toHaveBeenCalledTimes(2);
+    h.unmount();
+  });
+
+  it("a first one that lands late is saved when it lands", async () => {
+    const h = await openB();
+    let arrive!: () => void;
+    h.stamp.landed = new Promise<void>((r) => { arrive = r; });
+    await land(h);
+    await advance(10_000);
+    const early = h.save.mock.calls.length;
+    arrive();
+    await advance(10_000);
+    expect(h.save.mock.calls.length, "landed").toBeGreaterThan(early);
+    h.unmount();
+  });
+
+  it("one that never lands schedules nothing", async () => {
+    const h = await openB();
+    await land(h);
+    await advance(10_000);
+    h.stamp.superseded = true;
+    await land(h);
+    await advance(10_000);
+    expect(h.save).toHaveBeenCalledTimes(1);
+    h.unmount();
   });
 });
