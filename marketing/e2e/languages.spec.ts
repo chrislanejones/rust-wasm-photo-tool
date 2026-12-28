@@ -225,14 +225,14 @@ test("in French, Ctrl K describes the features in French", async ({ page }) => {
   await expect(hint).not.toContainText("a border around");
 });
 
-// "Herramientas" is the longest word in the row, and it was cut to "HERRAMIENT…".
-for (const width of [360, 1024]) {
-  test(`es: every tab on the sitemap's tree is a whole word at ${width}`, async ({ page }) => {
+// "Herramientas" was cut to "HERRAMIENT…", then "Fine print" to "FINE PRIN…".
+for (const { lang, prefix } of LANGS) for (const width of [360, 1024]) {
+  test(`${lang}: every tab on the sitemap's tree is a whole word at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/es/sitemap");
+    await page.goto(`${prefix}/sitemap`);
     await page.evaluate(() => document.fonts.ready);
     const tabs = page.locator(".sm-stage .ih-tab");
-    await expect(tabs.filter({ hasText: "Herramientas" })).toBeVisible();
+    await expect(tabs.first()).toBeVisible();
     const cut = () => tabs.evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent));
     await expect.poll(cut).toEqual([]);
   });
