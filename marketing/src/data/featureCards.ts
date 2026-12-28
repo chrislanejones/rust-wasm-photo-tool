@@ -595,6 +595,13 @@ const CARD_COPY: Record<string, CardCopy> = {
     detail:
       "Typed dictionaries in shared/i18n, read through t() / useT(), which also set <html lang>. A synced preference (format 5, ADR-125). Spanish and French are Beta: machine translations no native speaker has checked yet. Voice commands are heard in English only.",
   },
+  "Install as an app": {
+    group: "privacy",
+    title: "Install as an app",
+    plain: "Put Image Horse on your computer as an app, with its own window and icon. It still needs a connection to start.",
+    detail:
+      "Settings › General › Install, where the browser offers it (Chrome and Edge). A web app manifest and icons, no service worker (ADR-123).",
+  },
   "Beta features": {
     group: "privacy",
     title: "Beta features",

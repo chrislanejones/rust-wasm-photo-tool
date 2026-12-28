@@ -71,5 +71,5 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v10.13 — 2026-12-27**, Spanish and French (Beta), 33 site pages in four languages, edit the
+Latest: **v10.13 — 2026-12-28**, Spanish and French (Beta), 33 site pages in four languages, edit the
 photo by voice, and Image Horse can be installed.

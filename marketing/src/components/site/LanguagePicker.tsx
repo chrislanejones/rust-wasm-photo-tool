@@ -13,8 +13,9 @@ import { words } from "../../i18n/words";
  *
  * Flags are drawings, never emoji (Windows shows those as two letters), and
  * only decoration: a flag names a country, so every choice is also written in
- * its own language. Spanish is spoken in twenty countries, so it gets "ES".
- * The editor draws the same four (app/src/components/icons/flags.tsx). */
+ * its own language. Spanish gets Spain's civil flag, the one without the coat
+ * of arms, which would be a smudge at this size (Chris, 12-28-2026). The editor
+ * draws the same four (app/src/components/icons/flags.tsx). */
 const ART: Record<Locale, ReactNode> = {
   "en-US": (
     <>
@@ -35,8 +36,8 @@ const ART: Record<Locale, ReactNode> = {
   ),
   es: (
     <>
-      <rect width="60" height="40" rx="6" fill="currentColor" opacity="0.2" />
-      <path fill="none" stroke="currentColor" strokeWidth={5} d="M27 10H13v20h14M13 20h12M48 13c-2-3-14-4-14 2 0 7 14 3 14 10 0 6-13 6-15 2" />
+      <path fill="#aa151b" d="M0 0h60v40H0z" />
+      <path fill="#f1bf00" d="M0 10h60v20H0z" />
     </>
   ),
   fr: (

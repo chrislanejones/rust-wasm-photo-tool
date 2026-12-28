@@ -13005,23 +13005,32 @@ No engine or photo format change.
 
 No engine or photo format change. The saved gallery's format is unchanged.
 
-## v10.13 Change Summary — 2026-12-27
+## v10.13 Change Summary — 2026-12-28
 
 **Spanish and French (Beta), 33 site pages in four languages, edit the photo by voice, and Image Horse can be installed.**
 
 | Area | Change |
 | --- | --- |
-| Editor › Languages | The whole editor in Spanish, French and British English, about 3,200 messages, each language fetched only by someone who reads it. Match browser resolves to Spanish and French too. Numbers, dates and file sizes follow the language (#735). Both are marked Beta in the pickers, with a way to send a correction, because no native speaker has read them (#737) |
-| Website › Languages | Pages at `/`, `/en-gb`, `/es` and `/fr` with their own titles and sitemap entries, and a language picker (#736). The tool pages, Architecture and the Trail Log make it 33 of 34 pages; the Design System stays English, and so do release notes and blog posts |
-| Languages › Fixes | The photo arrows are named in the app's language, French canvas-menu rows are no longer cut off, and the Spanish sitemap tab shows its whole word (#740) |
+| Editor › Languages | The whole editor in Spanish, French and British English, about 3,200 messages, each language fetched only by someone who reads it. Match browser resolves to Spanish and French too. Numbers, dates and file sizes follow the language (#735). Both are marked Beta in the pickers, with a way to send a correction, because no native speaker has read them (#737). Español has the Spanish flag in the editor and on the website, where it had the letters "ES" (#749) |
+| Website › Languages | Pages at `/`, `/en-gb`, `/es` and `/fr` with their own titles and sitemap entries, and a language picker (#736). The tool pages, Architecture and the Trail Log make it 33 of 34 pages (#744); the Design System stays English, and so do release notes and blog posts. |
+| Languages › Fixes | The photo arrows are named in the app's language, French canvas-menu rows are no longer cut off, and the Spanish sitemap tab shows its whole word (#740). On the website, a page opened from Ctrl K, or with Back after a reload, stays in the reader's language, and the search describes features in it (#745) |
+| Website › Pictures | Eight tool pages show the home tour's new screenshots in all four languages, and "FINE PRINT" fits its sitemap tab on a phone (#747) |
 | Voice commands (Beta) | Voice edits the photo: draw a shape or arrow, write text, then recolor, resize, move, place, copy or delete it; adjust the photo or apply a preset; work the layers. "And" joins canvas edits only. Each edit is one undo step. "Delete everything", "delete all the …" and "delete this layer" ask first; deleting one shape or text does not (#741, ADR-115 §4 amended) |
 | Voice › Esc | With the bubble open, the first Esc closes the bubble only and keeps a shape being drawn (#742) |
 | Install | The editor has a web app manifest and icons, one quiet offer to install, shown once, and an Install row in Settings › General where the browser allows it. No service worker: it still needs a connection to start (#721, ADR-123) |
 | Photo switch | An open shape or text box is committed to its own photo, as one undo step, when the photo changes (#738) |
+| Gallery › Compress | Compress on an edited photo saves the picture on the canvas, not the original upload, and the thumbnail matches. Photos that aren't open use their saved edit (#746) |
+| Resize & Compress › Image weight | The panel weighs the photo's own format, which is what Apply saves. The format lit for export gets its own line, "Export as WebP: about N KB" (#746) |
+| Export › Empty canvas | An empty clear canvas exports at its own size, without the border around it. One drawn on, emptied, saved and reopened still exports with its border (#746) |
+| AI › Autosave | Every AI result is autosaved once it lands. A second one in a row, or a first one that landed late, used to wait for the next edit or photo switch (#751) |
 | Time Machine (Beta) | A restored photo knows which saved steps are the op log's own, so an undo no longer lands one step off and a restored branch keeps its older steps (#720) |
 | Sample project | Settings › Explore a sample project opens Gifts at the Manger, a 12 MB download fetched only on the button. The old landscape sample is gone from the site (#722) |
 | Beta text | History forks and Connections say what is true today (#730) |
-| Tests | Every spec that drops a file waits until the window takes one (#718). New: `voice-canvas.spec.ts`, `install.spec.ts`, `file-drops.spec.ts` |
+| Tests | Every spec that drops a file waits until the window takes one (#718). New: `voice-canvas.spec.ts`, `install.spec.ts`, `file-drops.spec.ts`, `compress-edited-photo.spec.ts`, `panel-weighs-own-format.spec.ts`, `empty-canvas-size.spec.ts`. The website's Back test proves it never left the page (#750). Tests record what a full undo budget does to a history branch, with one known gap left ignored; `docs/PARKING_LOT.md` has it (#748) |
 | Docs | 17 Draft ADRs accepted and ADR-093 superseded by ADR-112 (#723, #728), QC 12-23 (#731) and QC 12-24 (#739) |
 
-No engine operation, op-log, `PREFS_FORMAT` or photo format change.
+No engine operation, op-log, `PREFS_FORMAT` or photo format change. In the engine, #746 corrects the export size of an
+empty canvas.
+
+Not in this release: the storage quota that reads the byte counter (#729) was merged and taken out
+again. It waits for the 207 backfill; `docs/PARKING_LOT.md` says how to land it.
