@@ -31,6 +31,30 @@ The site's copy is gone (`marketing/public/samples/sample-project.ihorse`,
 The editor opens Gifts at the Manger now too. The landscape stays as the small
 project the end-to-end tests drop (`e2e/fixtures/`).
 
+## OPEN — Time Machine: taking a branch with the undo budget full loses the oldest undo steps (filed 12-27-2026)
+
+Beta "history forks", on a photo reopened from its log. This entry used to say a
+live session does the same. Measured, it does not:
+
+| Twelve steps, room for six | Before | After |
+| --- | --- | --- |
+| Live: undo 1, 3 or 5, then edit | 12 undo steps | The left timeline is not kept as a branch; no undo step is lost |
+| Reopened: take the saved branch | 12 undo steps (5 snapshots, 7 from the log), 1 branch | 5 undo steps; going back does not bring the 7 back |
+
+Why: a jump between timelines marks the log stale, so states only the log holds
+must become snapshots first (`hold_log_only_states`), and there is no room. It
+does not fit `src/log_history.rs`. The ways out, for Chris:
+
+- **Say so before the jump** (recommended): "This drops your 7 oldest undo
+  steps." Nothing in the engine changes but a count to ask for.
+- Refuse the jump while the budget is full. That is the live session's rule
+  (steps before branches), but the branch is on screen and would not open.
+- Keep the log's part before the fork alive through a jump. The real fix; it
+  changes what the log means after a jump, so an ADR comes first.
+
+Red test, ignored until then: `taking_a_branch_at_a_full_budget_keeps_the_logs_older_states`
+(`src/capture/branch_tests.rs`). The live rule is a normal test beside it.
+
 ## FIXED 12-23-2026 (`fix/tm-restore-review`) — Time Machine restore: CodeRabbit's findings on #670 (filed 12-21-2026)
 
 All seven, red tests first. The first four had one cause: the saved steps did
@@ -41,7 +65,7 @@ the log's states give no branches, and the photo opens on the log alone.
 
 Left as it is: when the undo budget itself is full, the log's older states are
 not held as a branch is taken. Holding them would push out a branch or a step
-the user can see. That is what a live session past its budget does too.
+the user can see. See the OPEN entry on it, filed 12-27-2026.
 
 Seen on the way and NOT changed, because with the Beta off everything stays
 byte for byte master's. Read in the code, not reproduced:

@@ -749,3 +749,48 @@ fn older_states_never_push_a_branch_or_a_step_out_of_the_budget() {
     assert_eq!(r.history_branch_count(), 1, "the timeline we left is held");
     assert_eq!(r.undo_snapshot_count(), 7, "the five, and the two that fit");
 }
+
+/// What a LIVE session at its undo budget does: the new edit takes the last
+/// of the room, so the timeline it leaves is not held as a branch, and every
+/// undo step is still there (the oldest ones from the log).
+#[cfg(feature = "tiles")]
+#[test]
+fn a_live_session_at_its_budget_gives_up_the_branch_and_keeps_every_step() {
+    for back in [1, 3, 5] {
+        let mut t = ImageHorseTool::new(W, H);
+        t.set_history_forks(true);
+        t.set_oplog_undo(true);
+        t.load_image(&solid([100, 110, 120, 255]));
+        t.hist.max_bytes = (W * H * 4) as usize * 6;
+        for i in 0..12 {
+            let color = format!("#{:02x}4020", 20 * i + 10);
+            paint(&mut t, f64::from(i) + 2.0, &color);
+        }
+        for _ in 0..back {
+            assert!(t.undo());
+        }
+        paint(&mut t, 13.0, "#0000ff");
+        assert_eq!(t.history_branch_count(), 0, "back {back}");
+        assert_eq!(walk_down(&mut t).len() - 1, 12 - back + 1, "back {back}");
+    }
+}
+
+/// KNOWN GAP, PARKING_LOT 12-27-2026. The same budget, on a photo reopened
+/// from its log: the record's branch is there to take, and taking it leaves
+/// the seven oldest steps behind for good. Un-ignore with the fix.
+#[cfg(feature = "tiles")]
+#[test]
+#[ignore = "known gap: a branch taken at a full undo budget loses the log's older steps"]
+fn taking_a_branch_at_a_full_budget_keeps_the_logs_older_states() {
+    let t = twelve_steps_and_a_branch();
+    let f = capped(read_frame(&t.capture_state()), 5);
+    let want = walk_down(&mut log_only(&t, true));
+    let (mut r, _) = resume_from_log(&t, &f);
+    // Five steps and the branch's one: the budget is exactly full.
+    r.hist.max_bytes = (W * H * 4) as usize * 6;
+    assert!(r.restore_history_branch(branch_ids(&r)[0]));
+    assert!(r.restore_history_branch(branch_ids(&r)[0]), "and back");
+    let got = walk_down(&mut r);
+    assert_eq!(got.len(), want.len(), "every step is still reachable");
+    assert!(got == want);
+}
