@@ -229,9 +229,16 @@ const ACTIONS: Record<string, Action> = {
   // Through the UI: Select objects, the text, Align ▾ › Align bottom.
   "an Align": async (page, t) => {
     await createTool(page, "Select objects");
+    // The app reads the objects async once the tool opens, and a click that beats
+    // that read hits nothing (red on CI, 12-24-2026). Ctrl+A picks what it has read,
+    // so the bar says it is ready; Escape lets go. As in annotation-multiselect.
+    const bar = page.getByTestId("multi-select-bar");
+    await key(page, "Control+a");
+    await expect(bar).toContainText("1 selected");
+    await key(page, "Escape");
+    await expect(bar).toHaveCount(0);
     const at = await screenPoint(page, t.x + 20, t.y + 20);
     await page.mouse.click(at.x, at.y);
-    const bar = page.getByTestId("multi-select-bar");
     await bar.getByRole("button", { name: "Align", exact: true }).click();
     await page.getByRole("menuitem", { name: "Align bottom", exact: true }).click();
     await expect.poll(async () => (await layer(page)).texts[0].y).toBeGreaterThan(t.y + 100);
