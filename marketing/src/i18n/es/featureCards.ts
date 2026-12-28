@@ -166,6 +166,8 @@ export default {
   "settings-sync-every-tab-every-signed-in-device.plain": "Cambia un ajuste en una pestaña y las demás lo siguen. Inicia sesión y tu teléfono también. Las fotos nunca viajan.",
   "language.title": "Idioma",
   "language.plain": "Elige el idioma de la app en Configuración: igual que el navegador, inglés (EE. UU. o Reino Unido), español o francés. Te sigue a tus otros dispositivos cuando inicias sesión.",
+  "install-as-an-app.title": "Instalar como aplicación",
+  "install-as-an-app.plain": "Instala Image Horse en tu computadora como una aplicación, con su propia ventana y su ícono. Sigue necesitando conexión para iniciarse.",
   "beta-features.title": "Funciones beta",
   "beta-features.plain": "Prueba antes que nadie cosas sin terminar (hoy, nueve interruptores), o pásale a alguien un enlace que le active una.",
   "photo-info-handled-by-the-engine-beta-settings-beta.title": "Datos de la foto en el motor (Beta)",

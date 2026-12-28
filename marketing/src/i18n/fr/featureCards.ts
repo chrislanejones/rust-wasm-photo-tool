@@ -164,6 +164,8 @@ export default {
   "settings-sync-every-tab-every-signed-in-device.plain": "Changez un paramètre dans un onglet et les autres suivent. Connectez-vous et votre téléphone suit aussi. Les photos ne voyagent jamais.",
   "language.title": "Langue",
   "language.plain": "Choisissez la langue de l’application dans Paramètres : celle du navigateur, anglais (États-Unis ou Royaume-Uni), espagnol ou français. Elle vous suit sur vos autres appareils quand vous êtes connecté.",
+  "install-as-an-app.title": "Installer comme application",
+  "install-as-an-app.plain": "Installez Image Horse sur votre ordinateur comme une application, avec sa propre fenêtre et son icône. Une connexion reste nécessaire pour l’ouvrir.",
   "beta-features.title": "Fonctions en Beta",
   "beta-features.plain": "Essayez en avance des choses inachevées (neuf options aujourd’hui), ou donnez à quelqu’un un lien qui en active une.",
   "photo-info-handled-by-the-engine-beta-settings-beta.title": "Infos de la photo dans le moteur (Beta)",

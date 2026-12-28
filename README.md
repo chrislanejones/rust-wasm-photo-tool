@@ -133,7 +133,7 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.13 — 2026-12-27
+### v10.13 — 2026-12-28
 
 **Spanish and French (Beta), 33 site pages in four languages, edit the photo by voice, and Image Horse can be installed.**
 

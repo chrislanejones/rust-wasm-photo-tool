@@ -13005,15 +13005,15 @@ No engine or photo format change.
 
 No engine or photo format change. The saved gallery's format is unchanged.
 
-## v10.13 Change Summary — 2026-12-27
+## v10.13 Change Summary — 2026-12-28
 
 **Spanish and French (Beta), 33 site pages in four languages, edit the photo by voice, and Image Horse can be installed.**
 
 | Area | Change |
 | --- | --- |
 | Editor › Languages | The whole editor in Spanish, French and British English, about 3,200 messages, each language fetched only by someone who reads it. Match browser resolves to Spanish and French too. Numbers, dates and file sizes follow the language (#735). Both are marked Beta in the pickers, with a way to send a correction, because no native speaker has read them (#737) |
-| Website › Languages | Pages at `/`, `/en-gb`, `/es` and `/fr` with their own titles and sitemap entries, and a language picker (#736). The tool pages, Architecture and the Trail Log make it 33 of 34 pages; the Design System stays English, and so do release notes and blog posts |
-| Languages › Fixes | The photo arrows are named in the app's language, French canvas-menu rows are no longer cut off, and the Spanish sitemap tab shows its whole word (#740) |
+| Website › Languages | Pages at `/`, `/en-gb`, `/es` and `/fr` with their own titles and sitemap entries, and a language picker (#736). The tool pages, Architecture and the Trail Log make it 33 of 34 pages (#744); the Design System stays English, and so do release notes and blog posts |
+| Languages › Fixes | The photo arrows are named in the app's language, French canvas-menu rows are no longer cut off, and the Spanish sitemap tab shows its whole word (#740). On the website, a page opened from Ctrl K, or with Back after a reload, stays in the reader's language, and the search describes features in it (#745) |
 | Voice commands (Beta) | Voice edits the photo: draw a shape or arrow, write text, then recolor, resize, move, place, copy or delete it; adjust the photo or apply a preset; work the layers. "And" joins canvas edits only. Each edit is one undo step. "Delete everything", "delete all the …" and "delete this layer" ask first; deleting one shape or text does not (#741, ADR-115 §4 amended) |
 | Voice › Esc | With the bubble open, the first Esc closes the bubble only and keeps a shape being drawn (#742) |
 | Install | The editor has a web app manifest and icons, one quiet offer to install, shown once, and an Install row in Settings › General where the browser allows it. No service worker: it still needs a connection to start (#721, ADR-123) |
@@ -13025,3 +13025,6 @@ No engine or photo format change. The saved gallery's format is unchanged.
 | Docs | 17 Draft ADRs accepted and ADR-093 superseded by ADR-112 (#723, #728), QC 12-23 (#731) and QC 12-24 (#739) |
 
 No engine operation, op-log, `PREFS_FORMAT` or photo format change.
+
+Not in this release: the storage quota that reads the byte counter (#729) was merged and taken out
+again. It waits for the 207 backfill; `docs/PARKING_LOT.md` says how to land it.
