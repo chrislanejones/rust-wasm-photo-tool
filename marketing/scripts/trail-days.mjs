@@ -3,7 +3,11 @@
 // the logic lives here so node --test can drive it against a fixture repo.
 //
 // ── the problem ────────────────────────────────────────────────────────────
-// The squares count `git log master` by author date. A squash merge is ONE
+// The squares count `git log master` by author date, on the Eastern-time
+// calendar (the day logs' rule). The commit's own offset is not used: a cloud
+// session writes +0000, which put a 22:30 ET evening on the next day's square.
+//
+// A squash merge is ONE
 // commit, dated the moment it merges, so a night's work that merged the next
 // afternoon drew on the merge day and left the night itself empty. Night 10-23
 // read 0 on Friday and 9 extra on Saturday until it was patched by hand with a
@@ -31,11 +35,16 @@ export function squashPrNumbers(subject) {
   return m ? m[1].split(",").map((s) => Number(s.trim().replace(/^#/, ""))) : [];
 }
 
-/** The calendar day of a UTC timestamp in a git-style offset ("-0400"). */
-export function dayInOffset(iso, offset) {
-  const m = /^([+-])(\d\d)(\d\d)$/.exec(offset || "+0000");
-  const mins = m ? (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 0;
-  return new Date(Date.parse(iso) + mins * 60_000).toISOString().slice(0, 10);
+const EASTERN = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/New_York",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** The Eastern-time calendar day (2026-12-26) of any ISO timestamp. */
+export function easternDay(iso) {
+  return EASTERN.format(new Date(iso));
 }
 
 const git = (root, args) =>
@@ -48,16 +57,14 @@ const git = (root, args) =>
 
 /**
  * Every commit reachable from `ref`, oldest first:
- * { oid, parents, day, offset, subject }. `day` is the author date in the
- * author's own offset, which is how the squares have always been dated.
+ * { oid, parents, day, subject }. `day` is the author date's Eastern-time day.
  */
 export function readLog(root, ref) {
   const out = git(root, [
     "log",
     ref,
     "--reverse",
-    "--date=format:%Y-%m-%d %z",
-    "--pretty=format:%H%x1f%P%x1f%ad%x1f%s%x1e",
+    "--pretty=format:%H%x1f%P%x1f%aI%x1f%s%x1e",
   ]);
   return out
     .split("\x1e")
@@ -65,8 +72,7 @@ export function readLog(root, ref) {
     .filter(Boolean)
     .map((r) => {
       const [oid, parents, date, subject] = r.split("\x1f");
-      const [day, offset] = date.split(" ");
-      return { oid, parents: parents ? parents.split(" ") : [], day, offset, subject };
+      return { oid, parents: parents ? parents.split(" ") : [], day: easternDay(date), subject };
     });
 }
 
@@ -128,12 +134,17 @@ export function countDays(commits, prs) {
 const ABOUT =
   "Commits of each squash-merged PR on master, for the Trail Log squares. " +
   "Written by marketing/scripts/gen-trail-data.mjs (see trail-days.mjs); read offline. " +
-  "`day` is the author date in the author's own offset.";
+  "`day` is the author date's Eastern-time day.";
 
+/** Days are worked out again from `authored`, so a cache written under an
+ *  older rule comes back on the Eastern calendar. */
 export function readCache(path) {
   if (!existsSync(path)) return { prs: {} };
-  const data = JSON.parse(readFileSync(path, "utf8"));
-  return { prs: data.prs || {} };
+  const prs = JSON.parse(readFileSync(path, "utf8")).prs || {};
+  for (const e of Object.values(prs)) {
+    for (const c of e.commits || []) if (c.authored) c.day = easternDay(c.authored);
+  }
+  return { prs };
 }
 
 /** One PR per line block, one commit per line: reviewable as a diff. */
@@ -173,16 +184,15 @@ export const GH_PR_VIEW_COMMIT_CAP = 100;
 export const GH_REST_COMMIT_CAP = 250;
 
 /**
- * Ask `gh` for one PR. Resolves each commit's day from the local object when
- * git has it (exact, same as every other square), otherwise from GitHub's UTC
- * authoredDate shifted into the squash commit's own offset. Throws on a
+ * Ask `gh` for one PR. Each commit's day is GitHub's authoredDate on the
+ * Eastern calendar, the same rule as every other square. Throws on a
  * network/auth failure; returns { note, commits: [] } for "not a PR".
  *
  * `gh pr view` silently truncates the commit list at 100 (cli/cli#13338), so a
  * PR that comes back with 100 is listed again through the REST endpoint, page
  * by page, which goes to GitHub's own limit of 250.
  */
-export function ghFetchPr(root, number, offset) {
+export function ghFetchPr(root, number) {
   let pr;
   let list;
   let note;
@@ -211,21 +221,13 @@ export function ghFetchPr(root, number, offset) {
     }
     throw new Error(msg.trim().split("\n")[0] || "gh failed", { cause: err });
   }
-  const commits = list.map((c) => {
-    let day;
-    try {
-      day = git(root, ["show", "-s", "--date=format:%Y-%m-%d", "--format=%ad", `${c.oid}^{commit}`]).trim();
-    } catch {
-      day = dayInOffset(c.authoredDate, offset);
-    }
-    return { oid: c.oid, authored: c.authoredDate, day };
-  });
+  const commits = list.map((c) => ({ oid: c.oid, authored: c.authoredDate, day: easternDay(c.authoredDate) }));
   return note ? { mergedAt: pr.mergedAt || null, note, commits } : { mergedAt: pr.mergedAt || null, commits };
 }
 
 /**
  * Fill the cache for every squash in `commits` that has no entry (or every
- * squash, with `all`). `fetchPr(number, offset)` is injectable for tests.
+ * squash, with `all`). `fetchPr(number)` is injectable for tests.
  * Stops at the first failure that is not "not a PR" — offline, no gh, no auth
  * — and reports it; whatever was fetched before that is kept.
  */
@@ -233,13 +235,13 @@ export function fillCache(cache, commits, fetchPr, { all = false } = {}) {
   const want = [];
   for (const c of commits) {
     for (const n of squashOf(c)) {
-      if (all || !cache.prs[n]) want.push({ n, offset: c.offset });
+      if (all || !cache.prs[n]) want.push(n);
     }
   }
   let fetched = 0;
-  for (const { n, offset } of want) {
+  for (const n of want) {
     try {
-      cache.prs[n] = fetchPr(n, offset);
+      cache.prs[n] = fetchPr(n);
       fetched++;
     } catch (err) {
       return { fetched, wanted: want.length, error: `#${n}: ${err.message}` };
