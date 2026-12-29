@@ -194,6 +194,8 @@ for (const [language, words] of [["en-US", editorEnUS], ["es", editorES], ["fr",
     // The load is done laying out the panels once it has opened the Gallery.
     await expect(toggle("gallery")).toHaveAttribute("aria-pressed", "true");
     await expect(toggle("tools")).toHaveAttribute("aria-pressed", "true");
+    // The account slot has to be there, or a missing one would pass as fitting.
+    const slot = top.getByTestId("auth-slot-skeleton").or(top.getByRole("button", { name: words["userMenu.signIn"], exact: true }));
     for (const review of [false, true]) {
       const b = toggle("review");
       if ((await b.getAttribute("aria-pressed")) !== String(review)) await b.click();
@@ -211,6 +213,9 @@ for (const [language, words] of [["en-US", editorEnUS], ["es", editorES], ["fr",
           return { width: Math.round(b.width), fits: worst <= 0.5 };
         });
       await expect.poll(spill, { message: `Tools docked, Review ${review ? "docked" : "closed"}` }).toEqual({ width: review ? 708 : 980, fits: true });
+      const [account, edge] = [(await slot.boundingBox())!, (await top.boundingBox())!];
+      expect(account.width, "the account slot is in the bar").toBeGreaterThan(20);
+      expect(account.x + account.width, "the account slot inside the bar").toBeLessThanOrEqual(edge.x + edge.width + 0.5);
       if (SHOTS) {
         mkdirSync(SHOTS, { recursive: true });
         await page.screenshot({ path: join(SHOTS, `1276-${language}-${review ? "both" : "tools"}.png`), clip: { x: 0, y: 0, width: 1276, height: 90 } });
