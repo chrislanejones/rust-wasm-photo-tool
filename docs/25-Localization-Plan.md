@@ -221,14 +221,18 @@ to en-US or en-GB, and the Language row should offer only those two.
 
 ## Open questions for Chris
 
-1. Spanish flag: Mexico, Spain, or no flag for Spanish? (Recommended: Mexico
-   for the US/Florida audience, or a neutral "ES" globe.)
-2. Settings › Language: apply instantly, or wait for Apply like the rest of
-   General? (Recommended: Apply, so the pane keeps one rule.)
-3. OK for blog posts and legal text to stay English in v1?
-4. Who does the native review for es / fr before launch?
+All four are answered (1, 3 and 4 on the ADR checklist, 2026-12-28; recorded in
+[ADR-125](adr/125-interface-language-is-a-synced-preference-and-marketing-language-is-the-url.md#from-the-localization-plan-chris-adr-checklist-2026-12-28)).
 
-Questions 1 and 3 can wait for Nights 2 and 3. Question 2 is answered: Apply.
+1. ~~Spanish flag: Mexico, Spain, or no flag for Spanish?~~ **Answered:** the pick
+   was the ES badge, no flag. v10.13 shipped **Spain's civil flag**, and it stays
+   as shipped while card `d28-flag` asks Chris to confirm it.
+2. ~~Settings › Language: apply instantly, or wait for Apply?~~ **Answered:** Apply.
+3. ~~OK for blog posts and legal text to stay English in v1?~~ **Answered:** yes,
+   and release notes, as built.
+4. ~~Who does the native review for es / fr before launch?~~ **Answered:** both wear a
+   Beta badge until a native speaker has read them, with a link to send corrections
+   ([#737](https://github.com/chrislanejones/rust-wasm-photo-tool/pull/737)). A reader is still to be found.
 
 ---
 
