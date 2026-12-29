@@ -330,14 +330,19 @@ const scenes = readdirSync(postsDir)
   .filter((f) => f.endsWith(".scenes.ts"))
   .map((f) => readFileSync(join(postsDir, f), "utf8"))
   .join("\n");
+// A line one language has and the other doesn't is a caption somebody dropped.
+const captioned = {};
 for (const locale of ["es", "fr"]) {
   for (const file of readdirSync(join(postsDir, locale))) {
     const captions = readFileSync(join(postsDir, locale, file), "utf8").match(/const SCENE = \{\n([\s\S]*?)\n\};/)?.[1] ?? "";
-    for (const [, quoted, bare] of captions.matchAll(/^ {2}(?:("(?:[^"\\]|\\.)*")|(\w+)):/gm)) {
-      const line = bare ?? JSON.parse(quoted);
-      if (!scenes.includes(line)) lost.push(`src/posts/${locale}/${file}: no scene says "${line}" any more`);
-    }
+    const lines = [...captions.matchAll(/^ {2}(?:("(?:[^"\\]|\\.)*")|(\w+)):/gm)].map(([, quoted, bare]) => bare ?? JSON.parse(quoted));
+    ((captioned[file] ??= {})[locale] = lines);
+    for (const line of lines) if (!scenes.includes(line)) lost.push(`src/posts/${locale}/${file}: no scene says "${line}" any more`);
   }
+}
+for (const [file, { es = [], fr = [] }] of Object.entries(captioned)) {
+  for (const line of fr) if (!es.includes(line)) lost.push(`src/posts/es/${file}: the caption "${line}" is still in English`);
+  for (const line of es) if (!fr.includes(line)) lost.push(`src/posts/fr/${file}: the caption "${line}" is still in English`);
 }
 if (lost.length) throw new Error(`prerender: a translated post fell out of step:\n  ${lost.join("\n  ")}`);
 
