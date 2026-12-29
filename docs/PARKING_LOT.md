@@ -190,6 +190,7 @@ An 800×600 PNG with a 240×360 picture in it exports 240×360, and a photo
 flattened onto a clear canvas (820×620 document, 800×600 file) reads its trimmed
 size. The recommended pick (card d27-margin) is to keep the file's full size.
 **Not built: it needs a saved field, so an ADR comes first.**
+That is [ADR-127](adr/127-an-opened-file-keeps-its-own-size-a-pasted-picture-is-still-trimmed.md) (Proposed 12-29-2026).
 
 - The margin goes at IMPORT, not at export. `set_artboard_border` rebuilds the
   document around the drawn pixels: measured, the 800×600 file opens as a
