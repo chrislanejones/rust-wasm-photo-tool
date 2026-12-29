@@ -19,7 +19,7 @@ The [plan's open questions](../25-Localization-Plan.md#open-questions-for-chris)
 | Question | Pick | State |
 | --- | --- | --- |
 | 1. The flag for Spanish | "Keep the ES badge" | **v10.13 shipped Spain's civil flag instead**, from another session. Kept as shipped; card `d28-flag` asks Chris to confirm it |
-| 3. Blog posts, release notes and legal text | Stay English, as built | Built |
+| 3. Blog posts, release notes and legal text | Stay English, as built. Spanish and French legal pages are summaries that link to the English, which is the version that applies | Built |
 | 4. The native read | Español and Français wear a Beta badge until a native speaker has read them, with a link to send corrections | Built (#737) |
 
 ## Context
