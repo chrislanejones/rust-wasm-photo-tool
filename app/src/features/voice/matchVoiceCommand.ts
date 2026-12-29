@@ -30,6 +30,7 @@
 //   • the recognizer's guesses must agree: two alternatives that name two
 //     different commands (or two numbers) are offered, never picked
 //     (`resolveVoicePhrase`).
+import { t } from "@/lib/i18n";
 import { normalizeTranscript } from "./normalizeTranscript";
 import { matchVoiceNumber, type VoiceNumberMatch } from "./voiceNumbers";
 import { matchVoiceColor, type VoiceColorMatch } from "./voiceColors";
@@ -166,15 +167,15 @@ export const VOICE_PHRASES: Record<VoiceAction, string[]> = {
 /** The sheet's sections (Day 2): what each groups, in this order. Every
  *  action but "again" and "help" is in exactly one (voiceDay2.test.ts), so a
  *  new action can't be missing from the help sheet (VoiceHelpSheet.tsx). */
-export const VOICE_HELP_GROUPS: { id: "navigate" | "canvas" | "brush" | "eraser"; title: string; actions: VoiceAction[] }[] = [
-  { id: "navigate", title: "Find your way", actions: ["panel-tools", "panel-gallery", "panel-review", "settings", "new", "export"] },
+export const VOICE_HELP_GROUPS: { id: "navigate" | "canvas" | "brush" | "eraser"; readonly title: string; actions: VoiceAction[] }[] = [
+  { id: "navigate", get title() { return t("voice.help.navigate"); }, actions: ["panel-tools", "panel-gallery", "panel-review", "settings", "new", "export"] },
   {
     id: "canvas",
-    title: "The canvas",
+    get title() { return t("voice.help.canvas"); },
     actions: ["undo", "redo", "zoom-in", "zoom-out", "flip-h", "flip-v", "grid-show", "grid-hide", "rulers-show", "rulers-hide", "theme-dark", "theme-light"],
   },
-  { id: "brush", title: "Brush", actions: ["brush-bigger", "brush-smaller"] },
-  { id: "eraser", title: "Eraser", actions: ["eraser-bigger", "eraser-smaller"] },
+  { id: "brush", get title() { return t("voice.help.brush"); }, actions: ["brush-bigger", "brush-smaller"] },
+  { id: "eraser", get title() { return t("voice.help.eraser"); }, actions: ["eraser-bigger", "eraser-smaller"] },
 ];
 
 /** Exact phrases for palette entries their own label can't reach: a tool
@@ -211,6 +212,26 @@ export type VoiceMatch =
   | VoiceNumberMatch
   | VoiceColorMatch
   | VoiceCanvasMatch;
+
+/** One more language beside the English (ADR-126, voiceSpoken.ts). Every
+ *  function below takes one; without it, voice is English only. */
+export interface SpokenLanguage {
+  /** The command a phrase in it names, made by the English matcher. */
+  match: (raw: string, english: (phrase: string) => VoiceMatch | null) => VoiceMatch | null;
+  /** The same command, labelled in it. */
+  relabel: (m: VoiceMatch) => VoiceMatch;
+  /** The phrase without its words to write ("escribe …"): a "no" in those is
+   *  text, not a refusal. */
+  commandsIn: (raw: string) => string;
+  /** "No borres eso", "n'efface pas ça". */
+  refuses: (raw: string) => boolean;
+  isYes: (raw: string) => boolean;
+  suggest: (alternatives: readonly string[], english: (phrase: string) => VoiceMatch | null, limit: number) => string[];
+  vocabulary: (max: number) => string[];
+  /** For the help sheet: ways to say an English label, and its examples. */
+  ways: (english: string) => string[];
+  examples: (id: string) => string[];
+}
 
 const PHRASE_INDEX: Map<string, VoiceAction> = (() => {
   const m = new Map<string, VoiceAction>();
@@ -311,6 +332,20 @@ function matchOne(text: string, palette: readonly VoicePaletteEntry[]): VoiceMat
   return null;
 }
 
+/** One guess, in the spoken language first, then in English. */
+function matchAny(text: string, palette: readonly VoicePaletteEntry[], spoken?: SpokenLanguage | null): VoiceMatch | null {
+  if (!spoken) return matchOne(text, palette);
+  if (refusedAny(text, spoken)) return null;
+  const m = spoken.match(text, (phrase) => matchOne(phrase, palette)) ?? matchOne(text, palette);
+  return m && spoken.relabel(m);
+}
+
+const refusedAny = (text: string, spoken?: SpokenLanguage | null) => {
+  if (!spoken) return refused(text);
+  const commands = spoken.commandsIn(text);
+  return isNegated(commands) || spoken.refuses(commands);
+};
+
 /** One key per distinct command (and value), to tell agreeing guesses from
  *  disagreeing ones. */
 const matchKey = (m: VoiceMatch) =>
@@ -329,10 +364,10 @@ const matchKey = (m: VoiceMatch) =>
           : `n:${m.command}:${m.tool ?? ""}:${m.value}`;
 
 /** Every distinct command the alternatives name, best-ranked first. */
-function distinctMatches(list: readonly string[], palette: readonly VoicePaletteEntry[]): VoiceMatch[] {
+function distinctMatches(list: readonly string[], palette: readonly VoicePaletteEntry[], spoken?: SpokenLanguage | null): VoiceMatch[] {
   const out = new Map<string, VoiceMatch>();
   for (const alt of list) {
-    const m = matchOne(alt, palette);
+    const m = matchAny(alt, palette, spoken);
     if (m && !out.has(matchKey(m))) out.set(matchKey(m), m);
   }
   return [...out.values()];
@@ -347,9 +382,10 @@ function distinctMatches(list: readonly string[], palette: readonly VoicePalette
 export function matchVoiceCommand(
   alternatives: string | readonly string[],
   palette: readonly VoicePaletteEntry[] = [],
+  spoken?: SpokenLanguage | null,
 ): VoiceMatch | null {
   const list = typeof alternatives === "string" ? [alternatives] : alternatives;
-  const all = distinctMatches(list, palette);
+  const all = distinctMatches(list, palette, spoken);
   return all.length === 1 ? all[0]! : null;
 }
 
@@ -366,12 +402,13 @@ export type VoiceResolution =
 export function resolveVoicePhrase(
   alternatives: readonly string[],
   palette: readonly VoicePaletteEntry[] = [],
+  spoken?: SpokenLanguage | null,
 ): VoiceResolution {
-  if (alternatives.some(refused)) return { kind: "negated" };
-  const all = distinctMatches(alternatives, palette);
+  if (alternatives.some((a) => refusedAny(a, spoken))) return { kind: "negated" };
+  const all = distinctMatches(alternatives, palette, spoken);
   if (all.length === 1) return { kind: "match", match: all[0]! };
   if (all.length > 1) return { kind: "choose", options: all.slice(0, 3).map((m) => m.label) };
-  return { kind: "none", suggestions: suggestVoiceCommands(alternatives, palette) };
+  return { kind: "none", suggestions: spoken ? spoken.suggest(alternatives, (phrase) => matchOne(phrase, palette), 3) : suggestVoiceCommands(alternatives, palette) };
 }
 
 // ── Help on a miss, and the words to boost (docs/19 1c, 1e) ─────────────────

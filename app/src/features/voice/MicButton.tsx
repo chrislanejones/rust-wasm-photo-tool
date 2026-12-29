@@ -13,9 +13,6 @@ import { t, useT } from "@/lib/i18n";
 import { betaName } from "@/components/ui/beta-badge";
 import { pressVoice, releaseVoice, toggleVoice, useVoiceStore } from "./voiceStore";
 
-// The button speaks the person's language. The bubble and the help sheet stay
-// English, like the commands they are about.
-
 /** The button's accessible name, in both bars. The tooltip says what it does
  *  right now; the name stays put. */
 const voiceLabel = () => t("commands.voice.button");

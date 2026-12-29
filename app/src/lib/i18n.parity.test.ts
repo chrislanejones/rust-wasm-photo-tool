@@ -5,6 +5,9 @@ import { editorEnGB } from "../../../shared/i18n/editor/en-GB";
 import { editorEnUS, editorParts } from "../../../shared/i18n/editor/en-US";
 import { editorES, reviewed as reviewedES } from "../../../shared/i18n/editor/es";
 import { editorFR, reviewed as reviewedFR } from "../../../shared/i18n/editor/fr";
+import { voiceWords } from "../../../shared/i18n/editor/en-US/voiceWords";
+import { voiceWords as voiceWordsES } from "../../../shared/i18n/editor/es/voiceWords";
+import { voiceWords as voiceWordsFR } from "../../../shared/i18n/editor/fr/voiceWords";
 import { BETA_LOCALES, FINISHED_LOCALES } from "../../../shared/i18n/locales";
 import type { Dictionary } from "../../../shared/i18n/t";
 
@@ -217,6 +220,19 @@ describe("the editor's dictionaries", () => {
         mayMatchSource: MAY_MATCH_ENGLISH[locale],
       }),
     ).toEqual([]);
+  });
+
+  // English hears both spellings, so en-GB has no words of its own.
+  it.each([
+    ["es", voiceWordsES],
+    ["fr", voiceWordsFR],
+  ] as const)("%s has every word Voice hears, and each way to say it keeps the variables", (_locale, words) => {
+    expect(translationProblems(voiceWords, words, { complete: true })).toEqual([]);
+    const slots = (line: string) => [...new Set(line.match(/\{\w+\}/g) ?? [])].sort().join(" ");
+    const lost = (Object.keys(voiceWords) as (keyof typeof voiceWords)[])
+      .filter((key) => key.startsWith("voice.say."))
+      .filter((key) => words[key].split(";").some((way) => slots(way) !== slots(voiceWords[key])));
+    expect(lost).toEqual([]);
   });
 
   it("en-GB is an overlay: every entry changes something", () => {

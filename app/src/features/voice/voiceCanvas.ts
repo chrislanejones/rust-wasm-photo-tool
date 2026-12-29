@@ -19,6 +19,7 @@
 // chip sends its label through the matcher again.
 import type { PlacementCell } from "@/components/PlacementGrid";
 import type { CanvasCommand, CanvasTarget, Direction, DrawName, DrawSize } from "@/lib/canvasCommands";
+import type { HelpId } from "@/lib/i18n";
 import type { ZMove } from "@/lib/shapeZOrder";
 import { normalizeTranscript } from "./normalizeTranscript";
 import { VOICE_COLOR_NAMES } from "./voiceColors";
@@ -29,6 +30,8 @@ export interface VoiceCanvasMatch {
   kind: "canvas";
   command: CanvasCommand;
   label: string;
+  /** With a `then`: this step's own label, where `label` is all of them. */
+  stepLabel?: string;
   /** What was said after an "and": run once this one is done. */
   then?: VoiceCanvasMatch;
 }
@@ -60,7 +63,9 @@ const SHAPE_WORDS: [DrawName, string[]][] = [
 const NAME_OF = new Map(SHAPE_WORDS.flatMap(([name, words]) => words.map((w) => [w, name] as const)));
 /** Longest first, so "double arrow" isn't read as "double" + "arrow". */
 const SHAPE_NAMES = [...NAME_OF.keys()].sort((a, b) => b.length - a.length);
-const shapeWord = (n: DrawName | null) => SHAPE_WORDS.find(([name]) => name === n)?.[1][0] ?? "shape";
+/** The shape an English word names. */
+export const shapeOf = (word: string): DrawName | undefined => NAME_OF.get(word);
+export const shapeWord = (n: DrawName | null) => SHAPE_WORDS.find(([name]) => name === n)?.[1][0] ?? "shape";
 const isSegment = (n: DrawName | null) => n === "line" || n === "arrow" || n === "doubleArrow";
 
 const SIZE_WORDS: Record<string, DrawSize> = {
@@ -136,7 +141,7 @@ function parseDrawn(said: string): Extract<CanvasCommand, { do: "draw" }> | null
   };
 }
 
-const colorWord = (hex: string) => Object.keys(VOICE_COLOR_NAMES).find((n) => VOICE_COLOR_NAMES[n] === hex) ?? hex;
+export const colorWord = (hex: string) => Object.keys(VOICE_COLOR_NAMES).find((n) => VOICE_COLOR_NAMES[n] === hex) ?? hex;
 
 function drawLabel(c: Extract<CanvasCommand, { do: "draw" }>): string {
   const words = [
@@ -153,7 +158,7 @@ function drawLabel(c: Extract<CanvasCommand, { do: "draw" }>): string {
 
 // ── Editing what is there ───────────────────────────────────────────────────
 
-const plural = (n: string) => (/(?:x|ss)$/.test(n) ? `${n}es` : `${n}s`);
+export const plural = (n: string) => (/(?:x|ss)$/.test(n) ? `${n}es` : `${n}s`);
 const ONE_OF = new Map(SHAPE_NAMES.map((n) => [plural(n), n]));
 const ALL = `everything|(?:all|both|every|all of)(?: of)? (?:shapes?|texts?|${[...ONE_OF].flat().join("|")})`;
 const TARGET = `(it|that|them|selection|text|caption|shape|${SHAPE_NAMES.join("|")}|${ALL})`;
@@ -200,6 +205,8 @@ const ORDER = new RegExp(`^(?:bring|send|move|put) ${TARGET} (?:to )?(front|back
 const EDGE = "(?:outline|border|stroke|edge)";
 const OUTLINE_GIVE = new RegExp(`^give ${TARGET}(?: (${COLORS}))? ${EDGE}$`);
 const OUTLINE_ADD = new RegExp(`^(?:add|put)(?: (${COLORS}))? ${EDGE} (?:to|on|around) ${TARGET}$`);
+/** What "It has no outline yet" says to say. */
+const OUTLINE_ADD_IT = new RegExp(`^add(?: (${COLORS}))? outline$`);
 const OUTLINE_COLOR = new RegExp(`^(?:outline ${TARGET}(?: in| with)?|make ${EDGE} of ${TARGET}|make ${TARGET} ${EDGE}) (${COLORS})$`);
 const OUTLINE_OFF = new RegExp(`^(?:remove|delete|take off) ${EDGE}(?: (?:from|of|on) ${TARGET})?$`);
 const THICK = new RegExp(`^make ${TARGET}(?: ${EDGE})? (much )?(thicker|thinner)$`);
@@ -242,7 +249,7 @@ function parseStyle(s: string): VoiceCanvasMatch | null {
     return made({ do: "outline", target, by }, `Make ${targetWord(target)} ${m[2] ?? ""}${m[3]!}`);
   }
   const give = OUTLINE_GIVE.exec(s);
-  const add = give ? null : OUTLINE_ADD.exec(s);
+  const add = give ? null : OUTLINE_ADD.exec(s) ?? OUTLINE_ADD_IT.exec(s);
   const paint = give || add ? null : OUTLINE_COLOR.exec(s);
   if (give || add || paint) {
     const target = targetOf(give?.[1] ?? add?.[2] ?? paint?.[1] ?? paint?.[2] ?? paint?.[3] ?? "it");
@@ -329,12 +336,15 @@ const WRITE =
 
 export function matchVoiceWrite(raw: string): VoiceCanvasMatch | null {
   const m = WRITE.exec(raw.replace(/[‘’]/g, "'"));
-  if (!m) return null;
+  return m && writeMatch(m[1]!, "Write");
+}
+
+export function writeMatch(said: string, verb: string): VoiceCanvasMatch | null {
   // Quotes around the whole of it (a label read back), and the full stop a
   // recognizer ends a sentence with, are not part of the text.
-  const text = m[1]!.trim().replace(/^["“”]+|["“”]+$/g, "").replace(/([^.])\.$/, "$1").trim();
+  const text = said.trim().replace(/^["“”]+|["“”]+$/g, "").replace(/([^.])\.$/, "$1").trim();
   if (!text) return null;
-  return { kind: "canvas", command: { do: "write", text }, label: `Write “${text}”` };
+  return { kind: "canvas", command: { do: "write", text }, label: `${verb} “${text}”` };
 }
 
 const DRAW = /^(?:draw|add|make|create|insert|sketch|put|place|drop)(?: me)? (.+)$/;
@@ -357,34 +367,48 @@ function matchOne(raw: string): VoiceCanvasMatch | null {
   return drawn ? { kind: "canvas", command: drawn, label: drawLabel(drawn) } : null;
 }
 
-const AND = /(?:\s*,)?\s+(?:and then|then|and)\s+|\s*,\s+/gi;
+/** The words that join two edits, longest first; so does a comma. */
+export const joinWith = (words: readonly string[]) => new RegExp(`(?:\\s*,)?\\s+(?:${words.join("|")})\\s+|\\s*,\\s+`, "gi");
 /** Longer than this is a sentence, not a command. */
-const MAX_STEPS = 5;
+export const MAX_STEPS = 5;
 /** Words an "and" lets you leave out: "draw a circle and a square", "make it
  *  red and bigger", "move it left and up". */
-const CARRY: Partial<Record<CanvasCommand["do"], string>> = { draw: "draw", recolor: "make it", scale: "make it", move: "move it" };
+type Carry = Partial<Record<CanvasCommand["do"], string>>;
+
+/** One language's way to join edits. English's is here; ADR-126 for the rest. */
+interface Joining {
+  /** One edit, the whole phrase, or null. */
+  one: (raw: string) => VoiceCanvasMatch | null;
+  and: RegExp;
+  carry: Carry;
+}
+const ENGLISH: Joining = {
+  one: matchOne,
+  and: joinWith(["and then", "then", "and"]),
+  carry: { draw: "draw", recolor: "make it", scale: "make it", move: "move it" },
+};
 
 /** The part after an "and", with the words it may lean on. */
-function matchRest(raw: string, before: VoiceCanvasMatch, steps: number): VoiceCanvasMatch | null {
-  const carry = CARRY[before.command.do];
-  return matchSteps(raw, steps) ?? (carry ? matchSteps(`${carry} ${raw}`, steps) : null);
+function matchRest(raw: string, before: VoiceCanvasMatch, steps: number, how: Joining): VoiceCanvasMatch | null {
+  const carry = how.carry[before.command.do];
+  return matchSteps(raw, steps, how) ?? (carry ? matchSteps(`${carry} ${raw}`, steps, how) : null);
 }
 
-function matchSteps(raw: string, steps: number): VoiceCanvasMatch | null {
-  const whole = matchOne(raw);
+export function matchSteps(raw: string, steps: number, how: Joining): VoiceCanvasMatch | null {
+  const whole = how.one(raw);
   if (whole || steps <= 1) return whole;
   // The first "and" that has a command on both sides: "black and white" is
   // not one, and neither is an "and" inside words to write.
-  for (const m of raw.matchAll(AND)) {
-    const first = matchOne(raw.slice(0, m.index));
-    const then = first && matchRest(raw.slice(m.index + m[0].length), first, steps - 1);
-    if (first && then) return { ...first, label: `${first.label}, then ${then.label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`, then };
+  for (const m of raw.matchAll(how.and)) {
+    const first = how.one(raw.slice(0, m.index));
+    const then = first && matchRest(raw.slice(m.index + m[0].length), first, steps - 1, how);
+    if (first && then) return { ...first, stepLabel: first.label, label: `${first.label}, then ${then.label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`, then };
   }
   return null;
 }
 
 /** A canvas edit, or several joined by "and", or null. */
-export const matchVoiceCanvas = (raw: string): VoiceCanvasMatch | null => matchSteps(raw, MAX_STEPS);
+export const matchVoiceCanvas = (raw: string): VoiceCanvasMatch | null => matchSteps(raw, MAX_STEPS, ENGLISH);
 
 /** The edits a match runs, in order. */
 export function canvasSteps(m: VoiceCanvasMatch): VoiceCanvasMatch[] {
@@ -392,25 +416,25 @@ export function canvasSteps(m: VoiceCanvasMatch): VoiceCanvasMatch[] {
 }
 
 /** For the help sheet. voiceCanvas.test.ts says every one to the matcher. */
-export const CANVAS_PATTERNS: { say: string[]; does: string }[] = [
-  { say: ["draw a circle", "draw a shape"], does: "Any shape or arrow, in the middle, selected" },
-  { say: ["draw a big red star in the top left"], does: "Say its size, color and place too" },
-  { say: ["draw an arrow pointing right"], does: "Left, right, up or down" },
-  { say: ["draw a circle outline"], does: "No fill, only the edge" },
-  { say: ["write hello world"], does: "Text on the photo, word for word" },
-  { say: ["make it blue", "make the circle blue"], does: "Recolor it" },
-  { say: ["give it a blue outline", "make it thicker"], does: "The line around it" },
-  { say: ["fill it with green", "make it hollow"], does: "The inside" },
-  { say: ["make it bigger", "make it much smaller"], does: "Resize it" },
-  { say: ["tilt it 15 degrees", "rotate the arrow 45 degrees"], does: "Turn it" },
-  { say: ["move it left", "move it up 50 pixels"], does: "Nudge it" },
-  { say: ["put it in the bottom right", "center it"], does: "Place it on the photo" },
-  { say: ["bring it to the front", "send it to the back"], does: "Above or below other shapes" },
-  { say: ["duplicate it"], does: "A copy beside it" },
-  { say: ["select the circle", "deselect"], does: "Choose what “it” is" },
-  { say: ["make all the circles red", "delete everything"], does: "Every one on the layer (a delete asks first)" },
-  { say: ["draw a circle and make it red", "make it red and bigger"], does: "Join them with “and”" },
-  { say: ["delete it", "delete the arrow"], does: "Remove it (say undo to bring it back)" },
+export const CANVAS_PATTERNS: { id: HelpId; say: string[] }[] = [
+  { id: "draw", say: ["draw a circle", "draw a shape"] },
+  { id: "drawMore", say: ["draw a big red star in the top left"] },
+  { id: "arrow", say: ["draw an arrow pointing right"] },
+  { id: "drawOutline", say: ["draw a circle outline"] },
+  { id: "write", say: ["write hello world"] },
+  { id: "recolor", say: ["make it blue", "make the circle blue"] },
+  { id: "outline", say: ["give it a blue outline", "make it thicker"] },
+  { id: "fill", say: ["fill it with green", "make it hollow"] },
+  { id: "scale", say: ["make it bigger", "make it much smaller"] },
+  { id: "turn", say: ["tilt it 15 degrees", "rotate the arrow 45 degrees"] },
+  { id: "move", say: ["move it left", "move it up 50 pixels"] },
+  { id: "place", say: ["put it in the bottom right", "center it"] },
+  { id: "order", say: ["bring it to the front", "send it to the back"] },
+  { id: "duplicate", say: ["duplicate it"] },
+  { id: "select", say: ["select the circle", "deselect"] },
+  { id: "all", say: ["make all the circles red", "delete everything"] },
+  { id: "join", say: ["draw a circle and make it red", "make it red and bigger"] },
+  { id: "delete", say: ["delete it", "delete the arrow"] },
 ];
 
 /** Words for the recognizer to expect. */

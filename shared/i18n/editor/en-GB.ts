@@ -214,4 +214,9 @@ export const editorEnGB = {
     "On your phone, Settings gets a Send to computer button. Photos you send wait in an Inbox in the editor's gallery for 7 days, and count towards your storage until you add or delete them. Turn this on on both devices.",
   "tools.overlay.info":
     "Tints the selected layer with a solid colour — clipped to what the layer actually contains, so transparent areas stay transparent. Pick a colour to switch it on, drag <b>Strength</b> to blend it back towards the true colours. <b>Apply</b> bakes it into the pixels permanently; <b>Remove</b> discards it. Undo reverses the whole overlay in one step.",
+  "voice.edit.nothingLeft": "There'd be nothing left to see — fill it with a colour first",
+  "voice.does.drawMore": "Say its size, colour and place too",
+  "voice.does.recolor": "Recolour it",
+  "voice.does.gray": "Takes the colour out",
+  "voice.does.brushColor": "The Brush's colour: a swatch's name, like red or black",
 } as const satisfies Overlay<EditorDictionary>;
