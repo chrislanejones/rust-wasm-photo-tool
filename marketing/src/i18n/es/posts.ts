@@ -1,0 +1,77 @@
+import type { Complete } from "../words";
+import type { posts } from "../../data/posts";
+
+// Written for the ear, not word for word: a headline keeps its point and takes
+// the Spanish turn of phrase. "<post>#<id>" is a section's heading, the same
+// text as its <h2> in src/posts/es.
+export default {
+  "tag.engineering": "ingeniería",
+  "tag.design": "diseño",
+
+  "save-the-work-not-the-picture.headline": "Guarda el trabajo, no solo la foto.",
+  "save-the-work-not-the-picture.title": "Un archivo de proyecto con texto editable",
+  "save-the-work-not-the-picture.deck": "Image Horse ya tiene su propio archivo de proyecto. Un .ihorse conserva cada capa, máscara y superposición, y el texto, las flechas y los marcadores siguen siendo objetos. Además, te avisa de lo que lleva dentro y la foto no muestra.",
+  "save-the-work-not-the-picture.description": "El archivo .ihorse guarda capas, máscaras y texto editable en un solo ZIP. Qué lleva dentro, por qué no incluye el historial y cómo probamos la ida y vuelta.",
+  "save-the-work-not-the-picture#inside": "Qué hay en el archivo",
+  "save-the-work-not-the-picture#masks": "Dos llamadas nuevas al motor, y nada de historial",
+  "save-the-work-not-the-picture#privacy": "El archivo pone las cartas sobre la mesa",
+  "save-the-work-not-the-picture#untrusted": "Leer un archivo que no escribiste tú",
+  "save-the-work-not-the-picture#tested": "Probado a la antigua",
+  "save-the-work-not-the-picture#viewer": "Abrirlo sin el editor",
+
+  "narrow-windows.headline": "Contamos cada píxel de alto. Lo que faltaba era ancho.",
+  "narrow-windows.title": "El editor en una ventana alta y angosta",
+  "narrow-windows.deck": "Pasamos semanas preguntando qué tan baja podía ser una ventana, y nunca qué tan angosta. En un monitor vertical, o con el editor en media pantalla, la que paga los platos rotos es la foto.",
+  "narrow-windows.description": "Medimos Image Horse en ventanas angostas y verticales. En media pantalla de 1080p, la foto ocupa una cuarta parte, y el panel lateral no cede ni un píxel.",
+  "narrow-windows#numbers": "Doce ventanas, una foto",
+  "narrow-windows#panel": "El panel no cede",
+  "narrow-windows#portrait": "Un monitor de pie",
+  "narrow-windows#half": "Media pantalla",
+  "narrow-windows#why": "Por qué se nos pasó",
+  "narrow-windows#next": "Lo que sigue",
+
+  "warp-the-layer-keep-the-words.headline": "Dobla la capa entera. El texto sigue siendo texto.",
+  "warp-the-layer-keep-the-words.title": "Deformar una capa sin perder el texto",
+  "warp-the-layer-keep-the-words.deck": "Perspectiva, Distorsión y Sesgo ahora mueven la capa completa (la foto, el texto y las formas) en un solo paso, sin acoplar ni una palabra. Y de paso, un vistazo a la prueba de HTML-in-Canvas en Chrome, que va por el mismo camino.",
+  "warp-the-layer-keep-the-words.description": "Perspectiva, Distorsión y Sesgo deforman toda la capa en un solo paso, y el texto y las formas siguen editables. Cómo funciona, y qué prueba Chrome.",
+  "warp-the-layer-keep-the-words#target": "Elige qué deformar: la capa o una sola cosa",
+  "warp-the-layer-keep-the-words#how": "Cómo se salvan las palabras",
+  "warp-the-layer-keep-the-words#tested": "Probado a la antigua",
+  "warp-the-layer-keep-the-words#chrome": "Mientras tanto, en Chrome",
+
+  "entropy-is-the-default.headline": "Pasamos un mes desarmando el archivo. Terminó con 556 líneas más.",
+  "entropy-is-the-default.title": "Ordenar el código hizo crecer el archivo",
+  "entropy-is-the-default.deck": "La entropía del código, medida, y el trinquete que la frena. La limpieza iba bien y el archivo creció igual, porque las funciones nuevas no dejaban de llegar. Eso no tiene remedio: es el cuento de nunca acabar. Lo que sirvió fue un número que solo puede moverse en una dirección.",
+  "entropy-is-the-default.description": "AppShell pasó de 3250 a 3806 líneas en el mes en que lo estábamos vaciando. Cómo se ve la entropía del código y qué arregló, y qué no, un trinquete.",
+  "entropy-is-the-default#gravity": "Dinero llama dinero, y código llama código",
+  "entropy-is-the-default#ratchet": "La solución fue un número, no una regla",
+  "entropy-is-the-default#up": "El que subió",
+  "entropy-is-the-default#retired": "Y el que quité",
+  "entropy-is-the-default#stays": "Por qué esta vez el orden duró",
+  "entropy-is-the-default#net": "El marcador",
+  "entropy-is-the-default#see": "Compruébalo tú",
+
+  "offline-by-construction.headline": "Se cayó el wifi del hotel. El editor ni se enteró.",
+  "offline-by-construction.title": "Image Horse funciona sin conexión",
+  "offline-by-construction.deck": "Por qué un editor que hace su trabajo dentro de la pestaña sigue adelante cuando el wifi se rinde. El motor está en la trastienda, el trabajo se guarda en tu dispositivo, e internet solo traía los extras.",
+  "offline-by-construction.description": "El motor corre en un Web Worker y tu trabajo vive en IndexedDB, así que Image Horse sigue editando sin red. Qué se queda, qué se apaga y por qué.",
+  "offline-by-construction#wire": "Para qué servía internet, en realidad",
+  "offline-by-construction#in-the-tab": "El motor vive en la pestaña",
+  "offline-by-construction#truth": "El original y los recibos",
+  "offline-by-construction#hospital": "El edificio más difícil para tener señal",
+  "offline-by-construction#last-mile": "El último tramo: la propia app",
+  "offline-by-construction#see-it": "Compruébalo tú",
+
+  "engine-in-a-worker.headline": "Sacamos el motor del hilo principal. Los píxeles no se movieron de su sitio.",
+  "engine-in-a-worker.title": "Un motor en Rust dentro de un Web Worker",
+  "engine-in-a-worker.deck": "Cómo Image Horse mudó su motor de Rust a la trastienda sin pasar ni un fotograma por la pared, y por qué la forma obvia de hacerlo es imposible.",
+  "engine-in-a-worker.description": "El motor de Rust de Image Horse ahora corre en un Web Worker. Las operaciones pesadas congelaban la página 129–137 ms; ahora, cero. Esto fue lo que costó.",
+  "engine-in-a-worker#doors": "Tres puertas y una pared",
+  "engine-in-a-worker#budgets": "Por qué los píxeles no pueden hacer el viaje",
+  "engine-in-a-worker#canvas": "Si la montaña no viene a ti",
+  "engine-in-a-worker#one-port": "Una sola fila, y en orden",
+  "engine-in-a-worker#truthy": "Más vale pájaro en mano",
+  "engine-in-a-worker#numbers": "Los números",
+  "engine-in-a-worker#stages": "Seis etapas, y cada una sirve sola",
+  "engine-in-a-worker#see-it": "Compruébalo tú",
+} satisfies Complete<typeof posts>;

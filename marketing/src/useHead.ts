@@ -19,7 +19,7 @@ import {
 import { site } from "./i18n/en-US/site";
 import { OG_LOCALE, locale, readPath } from "./i18n/locale";
 import { words } from "./i18n/words";
-import { postFor, type Post } from "./data/posts";
+import { localPost, postFor, postPath, tagName, type Post } from "./data/posts";
 
 /* Keeps <head> honest across client-side navigation.
  *
@@ -147,7 +147,8 @@ const dropArticleTags = () => {
  *  document that already has another page's tags on it. The prerendered HTML is
  *  what crawlers read; this is what keeps the tab title, the share sheet and the
  *  canonical honest after a client-side navigation. */
-function applyPostHead(post: Post) {
+function applyPostHead(source: Post) {
+  const post = localPost(source);
   const url = postUrl(post);
   const image = abs(post.ogImage ?? DEFAULT_OG_IMAGE);
   const title = postTitle(post);
@@ -155,7 +156,8 @@ function applyPostHead(post: Post) {
   document.title = title;
   meta("name", "description", post.description);
   link("canonical", url);
-  applyAlternates();
+  applyAlternates(postPath(post));
+  meta("property", "og:locale", OG_LOCALE[locale()]);
 
   meta("property", "og:type", "article");
   meta("property", "og:site_name", SITE_NAME);
@@ -171,7 +173,7 @@ function applyPostHead(post: Post) {
   if (post.updated) meta("property", "article:modified_time", post.updated);
   else drop('meta[property="article:modified_time"]');
   meta("property", "article:author", AUTHOR.name);
-  meta("property", "article:section", post.tag);
+  meta("property", "article:section", tagName(post.tag));
 
   drop('meta[name="robots"]');
 
@@ -185,7 +187,7 @@ function applyPostHead(post: Post) {
     s.type = "application/ld+json";
     return s;
   });
-  ld.textContent = jsonLdForPost(post);
+  ld.textContent = jsonLdForPost(source);
 }
 
 /** The head for a URL that matches no route.
