@@ -440,6 +440,9 @@ declare module "stamp_tool" {
      *  "nested":false}]`. Also on `capture_ui_state()` as `branches_json`,
      *  which is what the panel reads. */
     history_branches_json(): string;
+    /** How many of the oldest undo steps `restore_history_branch(id)` would
+     *  drop for good (no room in the undo budget). 0 = none. Read-only. */
+    history_branch_drops(id: number): number;
     /** Travel to a branch's tip; the timeline left becomes a branch. `false`
      *  = the branch is gone and nothing moved. */
     restore_history_branch(id: number): boolean;

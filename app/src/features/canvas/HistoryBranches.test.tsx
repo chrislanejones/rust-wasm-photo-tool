@@ -20,13 +20,15 @@ const branch = (id: number, label: string, steps: number, nested = false): Histo
 
 const THREE = [branch(7, "Vivid", 1), branch(9, "Noir", 3), branch(12, "Crop", 2, true)];
 
+let drops: ReturnType<typeof vi.fn>;
 let restore: ReturnType<typeof vi.fn>;
 let forget: ReturnType<typeof vi.fn>;
 
-function setup(branches: HistoryBranch[] = THREE) {
+function setup(branches: HistoryBranch[] = THREE, dropped: number | null = 0) {
+  drops = vi.fn(async () => dropped);
   restore = vi.fn(async () => true);
   forget = vi.fn(async () => true);
-  useHistoryBranchStore.setState({ branches, actions: { restore, forget } });
+  useHistoryBranchStore.setState({ branches, actions: { drops, restore, forget } });
   return render(
     <>
       <main id="main-canvas" tabIndex={-1} aria-label="Image canvas" />
@@ -88,11 +90,11 @@ describe("the Time Machine list from the keyboard", () => {
     expect(document.activeElement, "no wrap at the start").toBe(rows()[0]);
   });
 
-  it("Enter opens the focused branch", () => {
+  it("Enter opens the focused branch", async () => {
     setup();
     act(() => rows()[0].focus());
     fireEvent.keyDown(rows()[0], { key: "ArrowDown" });
-    fireEvent.keyDown(rows()[1], { key: "Enter" });
+    await act(async () => void fireEvent.keyDown(rows()[1], { key: "Enter" }));
     expect(restore).toHaveBeenCalledWith(9);
   });
 
@@ -142,11 +144,11 @@ describe("opening a branch is announced", () => {
     );
   });
 
-  it("focus stays in the list when the opened branch's row goes away", () => {
+  it("focus stays in the list when the opened branch's row goes away", async () => {
     const { rerender } = setup();
     act(() => rows()[0].focus());
     fireEvent.keyDown(rows()[0], { key: "ArrowDown" });
-    fireEvent.keyDown(rows()[1], { key: "Enter" });
+    await act(async () => void fireEvent.keyDown(rows()[1], { key: "Enter" }));
     // The engine swaps them: branch 9 becomes live, the timeline left is a new branch 13.
     act(() => useHistoryBranchStore.setState({ branches: [THREE[0], THREE[2], branch(13, "Warm", 2)] }));
     rerender(
@@ -186,5 +188,56 @@ describe("opening a branch is announced", () => {
     act(() => canvas.focus());
     act(() => useHistoryBranchStore.setState({ branches: [...THREE, branch(13, "Warm", 2)] }));
     expect(document.activeElement, "a later change of the list leaves focus alone").toBe(canvas);
+  });
+});
+
+describe("taking a branch with the undo budget full", () => {
+  const press = async (name: string | RegExp) => {
+    await act(async () => fireEvent.click(screen.getByRole("button", { name })));
+  };
+
+  it("asks first, with the number of steps it drops", async () => {
+    setup(THREE, 7);
+    await press("Branch 2, Noir, 3 steps");
+    expect(drops).toHaveBeenCalledWith(9);
+    expect(screen.getByRole("dialog").textContent).toContain("This drops your 7 oldest undo steps.");
+    expect(restore, "nothing moves before the answer").not.toHaveBeenCalled();
+  });
+
+  it("Cancel changes nothing", async () => {
+    setup(THREE, 7);
+    await press("Branch 2, Noir, 3 steps");
+    await press("Cancel");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(restore).not.toHaveBeenCalled();
+    expect(rows()).toHaveLength(3);
+  });
+
+  it("Take it opens the branch, as without the question", async () => {
+    setup(THREE, 1);
+    act(() => rows()[1].focus());
+    await press("Branch 2, Noir, 3 steps");
+    expect(screen.getByRole("dialog").textContent).toContain("This drops your 1 oldest undo step.");
+    await press("Take it");
+    expect(restore).toHaveBeenCalledExactlyOnceWith(9);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByTestId("history-branches-status").textContent).toContain("Opened Branch 2");
+    // The engine's new list lands: focus is on the same place in it.
+    act(() => useHistoryBranchStore.setState({ branches: [branch(7, "Vivid", 1), branch(20, "Warm", 1)] }));
+    expect(document.activeElement).toBe(rows()[1]);
+  });
+
+  it("with room, goes at once", async () => {
+    setup(THREE, 0);
+    await press("Branch 1, Vivid, 1 step");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(restore).toHaveBeenCalledExactlyOnceWith(7);
+  });
+
+  it("a press spent closing an open text goes no further", async () => {
+    setup(THREE, null);
+    await press("Branch 1, Vivid, 1 step");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(restore).not.toHaveBeenCalled();
   });
 });

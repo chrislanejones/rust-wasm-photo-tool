@@ -47,6 +47,9 @@ does not fit `src/log_history.rs`. The ways out, for Chris:
 
 - **Say so before the jump** (recommended): "This drops your 7 oldest undo
   steps." Nothing in the engine changes but a count to ask for.
+  **Built 12-28-2026** (`fix/tm-budget-warn`, card `d28-tmbudget`, not saved yet):
+  `history_branch_drops`, and Take it / Cancel before the jump. The steps are still
+  dropped, so this entry stays open and the red test stays ignored.
 - Refuse the jump while the budget is full. That is the live session's rule
   (steps before branches), but the branch is on screen and would not open.
 - Keep the log's part before the fork alive through a jump. The real fix; it
