@@ -97,7 +97,7 @@ const COLORS = Object.keys(VOICE_COLOR_NAMES).join("|");
 /** "in the top left". The preposition is needed: "arrow left" is a direction. */
 const DRAW_AT = new RegExp(`^(.+) (?:in|at|on|near) ${CELL_TAIL}$`);
 const DRAW_IN_COLOR = new RegExp(`^(.+) in (${COLORS})$`);
-const DRAW_TOWARD = /^(.+?)(?: (?:pointing|facing|going)(?: to)?)? (up|down|left|right)$/;
+const DRAW_TOWARD = /^(.+?)(?: (?:pointing|facing|going))?(?: to)? (up|down|left|right)$/;
 
 /** The part after "draw a …": nothing but known words, or null. */
 function parseDrawn(said: string): Extract<CanvasCommand, { do: "draw" }> | null {
@@ -192,15 +192,17 @@ const MOVE = new RegExp(
 );
 const PLACE = new RegExp(`^(?:move|put|place|position|drag|align) ${TARGET} (?:in|at|on|to|into|near) ${CELL_TAIL}$`);
 const CENTER = new RegExp(`^(?:center|centre) ${TARGET}$`);
-const SCALE_WORD = new RegExp(`^make ${TARGET} (much bigger|much larger|bigger|larger|much smaller|smaller)$`);
+const SCALE_WORD = new RegExp(`^make ${TARGET}(?: (?:little|bit|little bit|slightly))? (much bigger|much larger|bigger|larger|much smaller|smaller)$`);
 const SCALE_TIMES = new RegExp(`^make ${TARGET} (twice|half) (?:as big|size)$`);
 const SCALE_VERB = new RegExp(`^(enlarge|grow|shrink) ${TARGET}$`);
 const RECOLOR = new RegExp(`^(?:make|color|colour|paint|turn|fill|change) ${TARGET}(?: colou?r)?(?: (?:to|with|in))? (${COLORS})$`);
 const RECOLOR_OF = new RegExp(`^(?:change|make|set) colou?r of ${TARGET}(?: to)? (${COLORS})$`);
-const DELETE = new RegExp(`^(?:delete|remove|erase|get rid of) ${TARGET}$`);
-const DUPLICATE = new RegExp(`^(?:duplicate|clone|make copy of|make another) ${TARGET}$`);
+/** "change the color to red": of what is selected. */
+const RECOLOR_IT = new RegExp(`^change colou?r()(?: to)? (${COLORS})$`);
+const DELETE = new RegExp(`^(?:(?:delete|remove|erase|get rid of|bin|rub out) ${TARGET}|rub ${TARGET} out)$`);
+const DUPLICATE = new RegExp(`^(?:duplicate|copy|clone|make copy of|make another) ${TARGET}$`);
 const FILL = new RegExp(`^fill ${TARGET}(?: in)?(?: with)? (${COLORS})$`);
-const TURN = new RegExp(`^(?:rotate|turn|tilt|spin) ${TARGET}(?: by)? (?:([a-z0-9 ]+?) degrees?(?: (?:to )?(left|right|clockwise|counterclockwise))?|(left|right|upside down))$`);
+const TURN = new RegExp(`^(?:rotate|turn|tilt|spin) ${TARGET}(?: by)? (?:([a-z0-9 ]+?) degrees?(?: (?:to )?(left|right|clockwise|counterclockwise|anticlockwise))?|(left|right|clockwise|counterclockwise|anticlockwise|upside down))$`);
 const ORDER = new RegExp(`^(?:bring|send|move|put) ${TARGET} (?:to )?(front|back|forward|forwards|backward|backwards)$`);
 const EDGE = "(?:outline|border|stroke|edge)";
 const OUTLINE_GIVE = new RegExp(`^give ${TARGET}(?: (${COLORS}))? ${EDGE}$`);
@@ -235,7 +237,7 @@ function parseStyle(s: string): VoiceCanvasMatch | null {
     const target = targetOf(m[1]!);
     const said = m[4] ? (m[4] === "upside down" ? 180 : 90) : parseNumber(m[2]!);
     if (!said || said > 360) return null;
-    const left = m[3] === "left" || m[3] === "counterclockwise" || m[4] === "left";
+    const left = /^(?:left|counterclockwise|anticlockwise)$/.test(m[3] ?? m[4] ?? "");
     return made({ do: "turn", target, degrees: left ? -said : said }, `Tilt ${targetWord(target)} ${said} degrees${left ? " left" : ""}`);
   }
   if ((m = ORDER.exec(s))) {
@@ -310,12 +312,12 @@ function parseEdit(s: string): VoiceCanvasMatch | null {
     const by = SCALE_BY[m[1]!]!;
     return made({ do: "scale", target, by }, `Make ${targetWord(target)} ${SCALE_LABEL(by)}`);
   }
-  if ((m = RECOLOR.exec(s)) || (m = RECOLOR_OF.exec(s))) {
-    const target = targetOf(m[1]!);
+  if ((m = RECOLOR.exec(s)) || (m = RECOLOR_OF.exec(s)) || (m = RECOLOR_IT.exec(s))) {
+    const target = targetOf(m[1] || "it");
     return made({ do: "recolor", target, color: VOICE_COLOR_NAMES[m[2]!]! }, `Make ${targetWord(target)} ${m[2]!}`);
   }
   if ((m = DELETE.exec(s))) {
-    const target = targetOf(m[1]!);
+    const target = targetOf((m[1] ?? m[2])!);
     return made({ do: "delete", target }, `Delete ${targetWord(target)}`);
   }
   if ((m = DUPLICATE.exec(s)) || s === "make copy") {

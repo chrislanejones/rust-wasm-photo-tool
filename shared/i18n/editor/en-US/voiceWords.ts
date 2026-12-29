@@ -153,6 +153,7 @@ export const voiceWords = {
   "voice.say.help": "What you can say",
   // Tools several groups share: said alone, the one-photo tool
   "voice.say.crop": "crop",
+  "voice.say.eraser": "Eraser",
   "voice.say.text": "text",
   "voice.say.compress": "resize and compress",
   // Numbers. {n} is digits or words
@@ -216,6 +217,8 @@ export const voiceWords = {
   "voice.say.duplicate": "Duplicate {target}",
   "voice.say.makeCopy": "make a copy",
   "voice.say.moveBy": "Move {target} {direction} {n} pixels",
+  "voice.say.moveUpBy": "Move {target} up {n} pixels",
+  "voice.say.moveDownBy": "Move {target} down {n} pixels",
   "voice.say.move": "Move {target} {direction}",
   "voice.say.place": "Put {target} in the {cell}",
   "voice.say.center": "center {target}",
@@ -225,6 +228,7 @@ export const voiceWords = {
   "voice.say.smaller": "Make {target} smaller",
   "voice.say.fill": "Fill {target} with {color}",
   "voice.say.recolor": "Make {target} {color}",
+  "voice.say.recolorIt": "Make it {color}",
   "voice.say.muchThicker": "Make {target} much thicker",
   "voice.say.thicker": "Make {target} thicker",
   "voice.say.muchThinner": "Make {target} much thinner",

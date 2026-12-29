@@ -432,6 +432,44 @@ same command), `voicePhoto.test.ts`, `voiceCanvasRun.test.tsx`, `useCanvasComman
 so a real microphone is still a hand check: draw, write, "make it bigger",
 "make the photo brighter", "draw a circle and make it red", undo.
 
+### Hearing better (`feat/voice-better`, 12-29-2026): a phrase corpus per language
+
+| Piece | Where |
+|---|---|
+| What people say, 902 phrases, each with its command or `nothing` | `features/voice/corpus/{en-US,en-GB,es,fr}.ts` |
+| The test that says them all, and its two ratchets | `features/voice/corpus/corpus.test.ts` |
+| The bubble, a language change, the diagnostics' phrases | `voiceBetter.test.tsx` |
+
+| | Phrases | Missed before | Missed now |
+|---|---|---|---|
+| English (US) | 212 | 18 | 0 |
+| English (UK) | 211 | 25 | 0 |
+| Spanish | 239 | 34 | 4 |
+| French | 240 | 26 | 3 |
+
+- **The corpus is written by us, not recorded.** It holds the matcher to what
+  we think people say. The Spanish and French are machine-made.
+- **Two ratchets.** The number of phrases only goes up, and the `NOT_YET` list
+  (ordinary phrases nothing hears) only gets shorter. Each phrase on that list
+  must still run nothing.
+- **English gained phrases, and lost none**: "zoom in a bit", "make it a bit
+  bigger", "copy it", "change the color to red", "make the brush blue",
+  "rotate the photo to the left", "turn on dark mode", "crop the photo", "take
+  that back", and British "bin it", "rub it out", "rubber", "anticlockwise".
+- **The recognizer's three guesses** were already all read. When only one names
+  a command, it runs. When two name *different* commands both are offered and
+  neither runs (Day 1's rule); that has not changed.
+- **The bubble** shows the words, then → what they will do, while you speak and
+  after.
+- **Changing the app's language with the mic on** drops the half-heard phrase
+  and listens again in the new one.
+- **Diagnostics** (`?voice-diagnostics`) also list the last 20 phrases with
+  every guess. In this tab's memory only, like the rest; the copy still counts
+  words instead of showing them.
+- **The Voice Lab** has a language and a phrase from the corpus to pick, and
+  takes several guesses with `|` between them.
+- No phrase may take over 50 ms.
+
 ## Check it by hand in real Chrome (10 minutes)
 
 No test here has heard a real voice. Please run these in Chrome (then Edge,

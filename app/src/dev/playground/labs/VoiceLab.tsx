@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/number-field";
 import { SelectField } from "@/components/ui/select-field";
 import { setPaletteActions } from "@/features/commandPalette";
+import { showLanguage } from "@/lib/i18n";
 import { MicButton, setVoiceLocalOnly, useVoiceStore } from "@/features/voice";
 import { VoiceController } from "@/features/voice/VoiceHost";
 import type { RecognitionCtor, RecognitionLike, RecognitionResultEvent } from "@/features/voice/speech";
@@ -29,6 +30,8 @@ import {
   setVoiceDiagnostics,
   useVoiceDiagnostics,
 } from "@/features/voice/voiceDiagnostics";
+import { VoicePhraseList } from "@/features/voice/VoiceHelpSheet";
+import { CORPORA, phrasesOf, type CorpusLanguage } from "@/features/voice/corpus";
 import { defaultToolSettings } from "@/lib/defaultToolSettings";
 import { useToolStore } from "@/stores/useToolStore";
 import { useUIStore } from "@/stores/useUIStore";
@@ -80,7 +83,9 @@ function makeRecognition(fx: VoiceFixture, log: Log, live: { current: LabRecogni
       this.onend?.(new Event("end"));
     }
     emit(text: string, final: boolean) {
-      const r: Result = Object.assign([{ transcript: text }], { isFinal: final });
+      // "|" between the guesses, best first, as a recognizer ranks them.
+      const guesses = text.split("|").map((g) => ({ transcript: g.trim() }));
+      const r: Result = Object.assign(guesses, { isFinal: final });
       this.lastEvent = { resultIndex: 0, results: [r] };
       log(`recognizer #${this.id} ${final ? "final" : "interim"} “${text}”`);
       this.onresult?.(this.lastEvent);
@@ -157,6 +162,10 @@ export function VoiceLab({ fixture, log }: { fixture: string; log: Log }) {
   const live = useRef<LabRecognizer | null>(null);
   const Recognition = useMemo(() => makeRecognition(fx, log, live), [fx, log]);
   const [text, setText] = useState(PHRASES[0]!);
+  const [language, setLanguage] = useState<CorpusLanguage>("en-US");
+  const phrases = useMemo(() => phrasesOf(CORPORA[language]), [language]);
+
+  useEffect(() => () => void showLanguage("en-US"), []);
   const [error, setError] = useState(ERRORS[0]!);
   const [compact, setCompact] = useState(false);
   const localOnly = useVoiceStore((s) => s.localOnly);
@@ -239,6 +248,42 @@ export function VoiceLab({ fixture, log }: { fixture: string; log: Log }) {
             End
           </Button>
         </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="flex flex-col gap-0.5">
+            <span id="voice-lab-language" className="text-xs text-text-secondary">
+              App language
+            </span>
+            <SelectField
+              aria-labelledby="voice-lab-language"
+              value={language}
+              onChange={(e) => {
+                const next = e.target.value as CorpusLanguage;
+                setLanguage(next);
+                void showLanguage(next);
+              }}
+            >
+              {Object.keys(CORPORA).map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+            </SelectField>
+          </div>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span id="voice-lab-phrase" className="text-xs text-text-secondary">
+              A phrase from the corpus ({phrases.length})
+            </span>
+            <SelectField aria-labelledby="voice-lab-phrase" value={text} onChange={(e) => setText(e.target.value)}>
+              {!phrases.some((p) => p.say === text) && <option value={text}>{text}</option>}
+              {phrases.map((p) => (
+                <option key={p.say} value={p.say}>
+                  {p.say} ({p.want})
+                </option>
+              ))}
+            </SelectField>
+          </div>
+        </div>
+        <p className="text-xs text-text-secondary">Several guesses: put | between them, best first.</p>
         <div className="flex flex-wrap gap-1">
           {PHRASES.map((p) => (
             <Button key={p} variant="ghost" onClick={() => setText(p)}>
@@ -284,6 +329,7 @@ export function VoiceLab({ fixture, log }: { fixture: string; log: Log }) {
  *  every recognizer event, the match and what ran, per press. */
 function SessionLog() {
   const events = useVoiceDiagnostics((s) => s.events);
+  const phrases = useVoiceDiagnostics((s) => s.phrases);
   const [copied, setCopied] = useState<string | null>(null);
   // Say whether it worked, as the help sheet's Copy does: a rejected write or
   // no clipboard API at all must not look like a copy.
@@ -312,6 +358,7 @@ function SessionLog() {
           Clear
         </Button>
       </div>
+      <VoicePhraseList phrases={phrases} />
       <ol className="max-h-48 overflow-y-auto font-mono text-2xs text-text-secondary">
         {events.slice(-40).map((e, i) => (
           <li key={i}>

@@ -95,11 +95,12 @@ function compile(source: VoiceWords, words: VoiceWords) {
   const known = new Set(
     // The examples are spelled as people write them ("hazlo").
     Object.entries(words).filter(([k]) => !k.startsWith("voice.help.")).map(([, line]) => line).join(";").split(/[;|(){}>]/).flatMap((s) => plainWords(s).split(" ")));
-  /** "hazlo" is "haz lo", "dibújame" is "dibuja me". Spanish writes them as one
-   *  word; only after a word that is in the dictionary. */
+  /** "hazlo" is "haz lo", "dibújame" is "dibuja me", "acércate" is "acerca te".
+   *  Spanish writes them as one word; only after a word that is in the
+   *  dictionary, and "lote" is not "lo te". */
   const clitic = (w: string) => {
     if (known.has(w)) return w;
-    const m = /^([a-z]+?)(me|nos)?(lo|la|los|las|le|les)?$/.exec(w);
+    const m = /^([a-z]+?)(me|nos|(?<=[a-z]{3})te)?(lo|la|los|las|le|les)?$/.exec(w);
     return m && (m[2] || m[3]) && known.has(m[1]!) ? [m[1], m[2], m[3]].filter(Boolean).join(" ") : w;
   };
   const FILLER = new RegExp(`(?:^| )(?:${longestFirst(split(word("filler")).map(plainWords)).join("|")})(?= |$)`, "g");

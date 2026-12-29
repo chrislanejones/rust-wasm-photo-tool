@@ -30,16 +30,32 @@ export interface VoiceDiagEvent {
 
 const MAX = 200;
 
+/** One phrase as the recognizer gave it: every guess, best first, and what it
+ *  came to. Kept like the events: in memory, and only while they are on. */
+export interface VoiceDiagPhrase {
+  /** The interface's language when it was said. */
+  language: string;
+  guesses: string[];
+  /** The command it named, or why it named none ("none", "choose", "negated"). */
+  result: string;
+}
+
+/** The last phrases kept. */
+const MAX_PHRASES = 20;
+
 interface DiagState {
   enabled: boolean;
   source: "real" | "simulated";
   events: VoiceDiagEvent[];
+  /** Oldest first. */
+  phrases: VoiceDiagPhrase[];
 }
 
 export const useVoiceDiagnostics = create<DiagState>(() => ({
   enabled: readUrlFlag(),
   source: "real",
   events: [],
+  phrases: [],
 }));
 
 function readUrlFlag(): boolean {
@@ -52,11 +68,17 @@ function readUrlFlag(): boolean {
 
 /** Turn recording on or off. The Voice Lab turns it on as "simulated". */
 export function setVoiceDiagnostics(enabled: boolean, source: "real" | "simulated" = "real"): void {
-  useVoiceDiagnostics.setState({ enabled, source, ...(enabled ? {} : { events: [] }) });
+  useVoiceDiagnostics.setState({ enabled, source, ...(enabled ? {} : { events: [], phrases: [] }) });
 }
 
 export function clearVoiceDiagnostics(): void {
-  useVoiceDiagnostics.setState({ events: [] });
+  useVoiceDiagnostics.setState({ events: [], phrases: [] });
+}
+
+/** Keep one phrase. A no-op while diagnostics are off. */
+export function recordVoicePhrase(phrase: VoiceDiagPhrase): void {
+  const s = useVoiceDiagnostics.getState();
+  if (s.enabled) useVoiceDiagnostics.setState({ phrases: [...s.phrases, phrase].slice(-MAX_PHRASES) });
 }
 
 const firstAt = new Map<number, number>();

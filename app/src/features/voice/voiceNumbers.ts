@@ -175,8 +175,10 @@ export function matchVoiceNumber(raw: string): VoiceNumberMatch | null {
 
   // "rotate left", "rotate clockwise", "rotate the picture left"
   const turn = new RegExp(`^(?:rotate|turn)(?: (?:${ROTATE_OBJECTS.join("|")}))? (.+)$`).exec(s);
-  if (turn && turn[1]! in TURNS) {
-    const value = TURNS[turn[1]!]!;
+  // "to the left" is "left".
+  const way = turn?.[1]!.replace(/^to /, "");
+  if (way !== undefined && way in TURNS) {
+    const value = TURNS[way]!;
     return { kind: "number", command: "rotate", value, label: `Rotate ${value > 0 ? "right" : "left"}` };
   }
 

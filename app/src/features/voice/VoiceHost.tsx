@@ -27,7 +27,7 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
-import { activeLocale, inEnglish, spokenWords, t } from "@/lib/i18n";
+import { activeLocale, inEnglish, spokenWords, t, useT } from "@/lib/i18n";
 import { buildPaletteCommands, usePaletteActionsStore } from "@/features/commandPalette";
 import { useUIStore } from "@/stores/useUIStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
@@ -44,7 +44,7 @@ import {
   type VoiceAction,
   type VoiceMatch,
 } from "./matchVoiceCommand";
-import { recordVoiceEvent } from "./voiceDiagnostics";
+import { recordVoiceEvent, recordVoicePhrase } from "./voiceDiagnostics";
 import { asksFirst, deletes } from "@/lib/canvasCommands";
 import { canvasSteps } from "./voiceCanvas";
 import { spokenLanguage } from "./voiceSpoken";
@@ -231,6 +231,10 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   /** The session a press is holding open: the release ends it, and ending
    *  with nothing heard says so. */
   const heldSession = useRef(0);
+  /** The interface's language changed under a running session: it is being
+   *  dropped, and its end starts the next one. `held`: a press holds it open. */
+  const relisten = useRef<{ held: boolean } | null>(null);
+  const restart = useRef<() => number | null>(() => null);
   const hideTimer = useRef<number | null>(null);
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
   /** A destructive command heard and waiting for its answer. `listen` is set
@@ -487,6 +491,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       const r = resolveVoicePhrase(alts, palette, spoken);
       recordVoiceEvent(liveSession, typed ? "typed" : "heard", heard, true);
       recordVoiceEvent(liveSession, `resolve-${r.kind}`, r.kind === "match" ? r.match.label : undefined);
+      recordVoicePhrase({ language: activeLocale(), guesses: alts, result: r.kind === "match" ? r.match.label : r.kind });
       // A number on words the recognizer never confirmed ("opacity fifty"
       // with "…five" still coming) is offered, not run: Enter or the chip.
       const unsure = r.kind === "match" && unconfirmed && !typed && (r.match.kind === "number" || r.match.kind === "color" || (r.match.kind === "canvas" && /\d/.test(r.match.label)));
@@ -561,6 +566,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     if (pressing.current?.timer) clearTimeout(pressing.current.timer);
     pressing.current = null;
     heldSession.current = 0;
+    relisten.current = null;
     // A new session id first: the aborted session's late callbacks (its end,
     // an error, a final that was already on its way) are no longer "mine".
     liveSession++;
@@ -655,7 +661,9 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         return m !== null && m.kind !== "canvas";
       },
       onInterim: (text) => {
-        if (mine()) patchListening({ interim: text, note: undefined });
+        if (!mine() || relisten.current) return;
+        const { palette, spoken } = heardIn(live.current);
+        patchListening({ interim: text, will: matchVoiceCommand(text, palette, spoken)?.label, note: undefined });
       },
       onSilence: () => {
         if (mine()) patchListening({ countdown: (listeningBubble()?.countdown ?? 0) + 1 });
@@ -665,14 +673,14 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       },
       onFinal: (alts, info) => {
         finished = true;
-        if (!mine()) return;
+        if (!mine() || relisten.current) return;
         // Pressed the pencil (or typed) mid-phrase: the field has the words.
         if (useVoiceStore.getState().bubble.kind === "edit") return;
         handlePhrase(alts, false, info?.unconfirmed);
       },
       onError: (kind) => {
         finished = true;
-        if (!mine()) return;
+        if (!mine() || relisten.current) return;
         if (kind === "aborted") {
           setBubble({ kind: "hidden" });
           return;
@@ -703,6 +711,16 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         if (!mine()) return;
         session.current = null;
         stopMeter();
+        const again = relisten.current;
+        if (again) {
+          relisten.current = null;
+          const next = restart.current();
+          if (again.held && next !== null) {
+            heldSession.current = next;
+            (session.current as CommandListenHandle | null)?.hold();
+          }
+          return;
+        }
         const s = useVoiceStore.getState();
         if (s.status === "listening") useVoiceStore.setState({ status: "idle" });
         // Ended with nothing at all (stopped before a word): just close. A
@@ -727,6 +745,20 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     });
     return id;
   }, [Ctor, editText, handlePhrase, hideLater, listenForAnswer, showLevel, stopMeter]);
+
+  restart.current = start;
+
+  // A recognizer keeps the language it was started with. Changing the app's
+  // with the mic on ends that session, unheard, and its end starts another.
+  const tr = useT();
+  const listeningIn = useRef(tr);
+  useEffect(() => {
+    if (listeningIn.current === tr) return;
+    listeningIn.current = tr;
+    if (!session.current || !listeningBubble()) return;
+    relisten.current = { held: heldSession.current === liveSession };
+    session.current.abort();
+  }, [tr]);
 
   const toggle = useCallback(() => {
     // The mic (or Alt+M) during a confirm is not a yes.

@@ -27,7 +27,8 @@ export interface VoiceColorMatch {
 /** The names voice knows: PALETTE's, and "grey". */
 export const VOICE_COLOR_NAMES: Record<string, string> = { ...PALETTE, grey: PALETTE.gray };
 
-const LEAD = /^(?:(?:set|change|make|turn) )?brush (?:color|colour)(?: to)? (.+)$/;
+/** "brush color blue", and "make the brush blue". */
+const LEAD = /^(?:(?:(?:set|change|make|turn) )?brush (?:color|colour)(?: to)?|make brush) (.+)$/;
 
 export function matchVoiceColor(raw: string): VoiceColorMatch | null {
   const m = LEAD.exec(normalizeTranscript(raw));

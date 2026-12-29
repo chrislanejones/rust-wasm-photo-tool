@@ -161,7 +161,10 @@ export function VoiceBubbleView({
         <span role="status" aria-live="polite" className="min-w-0 flex-1 truncate text-sm">
           {bubble.kind === "listening" &&
             (bubble.interim ? (
-              <span className="text-text-primary">{bubble.interim}</span>
+              <>
+                <span className="text-text-primary">{bubble.interim}</span>
+                {bubble.will && <span className="font-semibold text-text-primary"> → {bubble.will}</span>}
+              </>
             ) : (
               <span className="text-text-secondary">
                 {bubble.note ?? (bubble.starting ? t("voice.starting") : t("voice.listening"))}
@@ -169,8 +172,8 @@ export function VoiceBubbleView({
             ))}
           {bubble.kind === "done" && (
             <>
+              <span className="text-text-secondary">“{bubble.heard}” → </span>
               <span className="font-semibold text-text-primary">{bubble.label}</span>
-              <span className="text-text-secondary"> · “{bubble.heard}”</span>
             </>
           )}
           {hasField && (

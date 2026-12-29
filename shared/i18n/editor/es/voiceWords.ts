@@ -8,8 +8,8 @@ export const voiceWords = {
   "voice.word.a": "un;una;otro;otra;un nuevo;una nueva",
   "voice.word.and": "y luego;y después;y;e;luego;después",
   "voice.word.filler": "por favor;oye;eh;este eh;gracias;ahora mismo;me;nos;ya",
-  "voice.word.opener": "puedes;podrías;quiero;quisiera;me gustaría;vamos a;necesito",
-  "voice.word.lead": "abre;muestra;ve a;ir a;enseña;cambia a;usa;selecciona;elige;lleva a",
+  "voice.word.opener": "puedes;podrías;quiero;quisiera;me gustaría;vamos a;necesito;puede;podría;me gustaría que",
+  "voice.word.lead": "abre;muestra;ve a;ir a;enseña;cambia a;usa;selecciona;elige;lleva a;da;ver",
   "voice.word.trailer": "herramienta;panel;por mí",
   "voice.word.leadNoun": "herramienta de;herramienta;panel de;panel;página de;página",
   "voice.word.not": "no;nunca;jamás;tampoco",
@@ -65,7 +65,7 @@ export const voiceWords = {
   "voice.word.color.pink": "rosa;rosas;rosado;rosada",
   "voice.word.color.brown": "marrón;marrones;café",
   "voice.word.color.gray": "gris;grises",
-  "voice.word.size.small": "en pequeño;pequeño;pequeña;chico;chica;diminuto",
+  "voice.word.size.small": "en pequeño;pequeño;pequeña;chico;chica;diminuto;pequeñito;pequeñita;chiquito;chiquita",
   "voice.word.size.medium": "en mediano;mediano;mediana",
   "voice.word.size.large": "en grande;grande;gran;enorme;gigante",
   "voice.word.hollow": "sin relleno;hueco;hueca;vacío;vacía;solo el contorno;solo contorno",
@@ -122,25 +122,25 @@ export const voiceWords = {
   "voice.word.carry.edit": "haz lo",
   "voice.word.carry.move": "mueve lo",
   // The fixed actions. The English is VOICE_ACTION_LABEL's.
-  "voice.say.undo": "deshaz;deshaz (esto|eso|lo|lo último|el último cambio);atrás;vuelve atrás;volver atrás;regresa",
-  "voice.say.redo": "rehaz;rehaz (lo|esto|eso)",
+  "voice.say.undo": "deshaz;deshaz (esto|eso|lo|lo último|el último cambio);atrás;vuelve atrás;volver atrás;regresa;deshaz lo que hice;deshaz (el cambio|la última acción)",
+  "voice.say.redo": "rehaz;rehaz (lo|esto|eso);rehaz (el último cambio|el cambio|la última acción)",
   "voice.say.zoomIn":
-    "acerca;acerca (la vista|el zoom|la foto|la imagen);acerca te;más zoom;aumenta el zoom;más cerca;amplía la vista",
-  "voice.say.zoomOut": "aleja;aleja (la vista|el zoom|la foto|la imagen);aleja te;menos zoom;reduce el zoom;más lejos",
+    "acerca;acerca (la vista|el zoom|la foto|la imagen);acerca te;más zoom;aumenta el zoom;más cerca;amplía la vista;haz zoom;acerca (|te |lo |la )un poco",
+  "voice.say.zoomOut": "aleja;aleja (la vista|el zoom|la foto|la imagen);aleja te;menos zoom;reduce el zoom;más lejos;aleja (|te |lo |la )un poco",
   "voice.say.tools": "Herramientas;las herramientas;panel de herramientas",
   "voice.say.gallery": "Galería;la galería;las fotos;fotos;las imágenes;imágenes",
   "voice.say.review": "Revisar;revisión;historial;el historial;panel de revisión",
   "voice.say.new":
     "Nuevo;nueva foto;foto nueva;importa;importa (|una |las )(foto|fotos|imagen|imágenes);subir (|una |las )(foto|fotos|imagen);sube (|una )foto;agrega (|una )(foto|fotos);abre una foto",
   "voice.say.export":
-    "exporta;exporta (|la |mi )(foto|imagen);descarga;descarga (|la |mi )(foto|imagen);guarda;guarda (|la |mi )(foto|imagen)",
-  "voice.say.settings": "Configuración;la configuración;preferencias;las preferencias;opciones",
+    "exporta;exporta (|la |mi )(foto|imagen);descarga;descarga (|la |mi )(foto|imagen);guarda;guarda (|la |mi )(foto|imagen);(exporta|descarga|guarda) (lo|la)",
+  "voice.say.settings": "Configuración;la configuración;preferencias;las preferencias;opciones;ajustes de la (app|aplicación)",
   "voice.say.themeDark": "Modo oscuro;el modo oscuro;tema oscuro;(pon|activa|cambia a) (el |)(modo|tema) oscuro",
   "voice.say.themeLight": "Modo claro;el modo claro;tema claro;(pon|activa|cambia a) (el |)(modo|tema) claro",
   "voice.say.gridShow": "Muestra la cuadrícula;muestra cuadrícula;activa (la |)cuadrícula;pon la cuadrícula",
-  "voice.say.gridHide": "Oculta la cuadrícula;oculta cuadrícula;(desactiva|quita) (la |)cuadrícula",
+  "voice.say.gridHide": "Oculta la cuadrícula;oculta cuadrícula;(desactiva|quita) (la |)cuadrícula;esconde (la |)cuadrícula",
   "voice.say.rulersShow": "Muestra las reglas;muestra reglas;activa (las |)reglas;pon las reglas",
-  "voice.say.rulersHide": "Oculta las reglas;oculta reglas;(desactiva|quita) (las |)reglas",
+  "voice.say.rulersHide": "Oculta las reglas;oculta reglas;(desactiva|quita) (las |)reglas;esconde (las |)reglas",
   "voice.say.flipH":
     "Voltea en horizontal;voltea horizontal;voltea (la foto |la imagen |lo |la |)(en horizontal|horizontalmente)",
   "voice.say.flipV": "Voltea en vertical;voltea vertical;voltea (la foto |la imagen |lo |la |)(en vertical|verticalmente)",
@@ -152,9 +152,10 @@ export const voiceWords = {
   "voice.say.eraserSmaller":
     "Borrador más pequeño;haz (el |)borrador más pequeño;(achica|reduce) el borrador;reduce el tamaño del borrador",
   "voice.say.again": "Otra vez;de nuevo;una vez más;repite;repite (lo|eso|esto);haz lo otra vez;haz lo de nuevo",
-  "voice.say.help": "Qué puedes decir;qué puedo decir;ayuda;ayuda de voz;comandos de voz;lista de comandos;qué sabes hacer",
+  "voice.say.help": "Qué puedes decir;qué puedo decir;ayuda;ayuda de voz;comandos de voz;lista de comandos;qué sabes hacer;qué te puedo decir",
   // Tools several groups share: said alone, the one-photo tool
   "voice.say.crop": "recorta;recorta (la foto|la imagen);herramienta de recorte",
+  "voice.say.eraser": "borrador;goma;goma de borrar",
   "voice.say.text": "texto;herramienta de texto",
   "voice.say.compress": "tamaño y compresión;cambia el tamaño;comprime;comprimir",
   // Numbers. {n} is digits or words
@@ -177,7 +178,7 @@ export const voiceWords = {
   "voice.say.eraserHardness": "Dureza del borrador {n};(|pon |cambia )(la |)dureza (de el |de )borrador (a |en |){n}",
   "voice.say.hardness": "Dureza {n};(|pon |cambia )(la |)dureza (a |en |){n}",
   "voice.say.brushColor":
-    "Color del pincel {color};color (de el |de )pincel (a |en |){color};(pon|cambia) (el |)color del pincel (a|en) {color};pincel {color}",
+    "Color del pincel {color};color (de el |de )pincel (a |en |){color};(pon|cambia) (el |)color del pincel (a|en) {color};pincel {color};(pon|haz) el pincel (|de |en ){color}",
   // Layers. Before the canvas edits: "delete the layer" is not a shape
   "voice.say.layerAdd":
     "Agrega una capa;(agrega|añade|crea|inserta|pon) (una |otra |)(nueva |)capa (|nueva|vacía);nueva capa;capa nueva",
@@ -198,16 +199,16 @@ export const voiceWords = {
   "voice.say.layerPickBottom": "Selecciona la última capa;(selecciona|elige|ve a|cambia a) (la |)(última capa|capa de más abajo)",
   // The whole photo
   "voice.say.gray":
-    "Pon la foto en blanco y negro;(|en )blanco y negro;(pon|haz|deja|pasa|convierte|cambia) (la foto|la imagen|lo|la|le) (en|a) blanco y negro;(|en |a )escala de grises",
+    "Pon la foto en blanco y negro;(|en )blanco y negro;(pon|haz|deja|pasa|convierte|cambia) (la foto|la imagen|lo|la|le) (en|a) blanco y negro;(|en |a )escala de grises;(la foto|la imagen) en blanco y negro",
   "voice.say.auto":
     "Ajuste automático;ajusta automáticamente;(arregla|mejora|corrige) (la foto|la imagen);mejora automática;automático",
   "voice.say.preset":
     "Estilo {preset};(estilo|preajuste|filtro|efecto|aspecto) {preset};(aplica|pon|usa) (el |un |)(estilo|preajuste|filtro|efecto|aspecto) {preset}",
-  "voice.say.adjustUp": "Aumenta {what} en {n};(aumenta|sube|incrementa) {what} (en |un |){n}",
-  "voice.say.adjustDown": "Reduce {what} en {n};(reduce|baja|disminuye) {what} (en |un |){n}",
+  "voice.say.adjustUp": "Aumenta {what} en {n};(aumenta|sube|incrementa) {what} (en |un |){n};(aumenta|sube) {n} {what}",
+  "voice.say.adjustDown": "Reduce {what} en {n};(reduce|baja|disminuye) {what} (en |un |){n};(reduce|baja) {n} {what}",
   "voice.say.muchMore": "mucho más {what};aumenta mucho {what};sube mucho {what}",
   "voice.say.littleMore": "un poco más de {what};un poco más {what};(aumenta|sube) un poco {what};(aumenta|sube) {what} un poco",
-  "voice.say.more": "más {what};(aumenta|sube|incrementa) {what}",
+  "voice.say.more": "más {what};(aumenta|sube|incrementa) {what};(da le|dale) más {what}",
   "voice.say.muchLess": "mucho menos {what};reduce mucho {what};baja mucho {what}",
   "voice.say.littleLess":
     "un poco menos de {what};un poco menos {what};(reduce|baja) un poco {what};(reduce|baja) {what} un poco",
@@ -232,30 +233,33 @@ export const voiceWords = {
   "voice.say.deselect": "Deselecciona;deselecciona (lo|la|todo);quita la selección;(selecciona|elige) nada",
   "voice.say.delete": "Borra {target};(borra|elimina|quita|suprime) {target};deshaz te de {target}",
   "voice.say.duplicate": "Duplica {target};(duplica|copia|clona) {target};haz (una |)copia de {target}",
-  "voice.say.makeCopy": "haz una copia",
+  "voice.say.makeCopy": "haz una copia;haz otra copia",
   "voice.say.moveBy":
     "Mueve {target} {direction} {n} píxeles;(mueve|desplaza|empuja) {target} {n} píxeles {direction};(mueve|desplaza|empuja) {target} {direction} {n} píxeles",
+  "voice.say.moveUpBy": "sube {target} {n} píxeles",
+  "voice.say.moveDownBy": "baja {target} {n} píxeles",
   "voice.say.move": "Mueve {target} {direction};(mueve|desplaza|empuja) {target} (un poco |){direction}",
   "voice.say.place": "Pon {target} {cell};(pon|coloca|mueve|lleva) {target} (|a |en ){cell}",
   "voice.say.center": "centra {target}",
   "voice.say.muchBigger":
     "Agranda mucho {target};(haz|pon) {target} mucho más (grande|grandes);haz {target} el doble de (grande|grandes);agranda {target} mucho",
-  "voice.say.bigger": "Agranda {target};(haz|pon) {target} (un poco |)más (grande|grandes);(agranda|amplía|aumenta) {target}",
+  "voice.say.bigger": "Agranda {target};(haz|pon) {target} (un poco |)más (grande|grandes);(agranda|amplía|aumenta) {target};agranda {target} un poco",
   "voice.say.muchSmaller":
     "Achica mucho {target};(haz|pon) {target} mucho más (pequeño|pequeña|pequeños|pequeñas|chico|chica);reduce {target} a la mitad",
   "voice.say.smaller":
-    "Achica {target};(haz|pon) {target} (un poco |)más (pequeño|pequeña|pequeños|pequeñas|chico|chica);(achica|reduce|encoge) {target}",
+    "Achica {target};(haz|pon) {target} (un poco |)más (pequeño|pequeña|pequeños|pequeñas|chico|chica);(achica|reduce|encoge) {target};(achica|reduce|encoge) {target} un poco",
   "voice.say.fill": "Rellena {target} de {color};rellena {target} (de|con|en) (|color ){color}",
   "voice.say.recolor":
-    "Pinta {target} de {color};(haz|pon|pinta|colorea|cambia|deja) {target} (|de |en |a )(|color ){color};cambia el color de {target} a {color}",
+    "Pinta {target} de {color};(haz|pon|pinta|colorea|cambia|deja) {target} (|de |en |a )(|color ){color};cambia el color de {target} a {color};(haz|pon) {color} {target};{target} en {color}",
+  "voice.say.recolorIt": "cambia el color a {color};(cambia|pon) el color (a|en) {color};que sea {color}",
   "voice.say.muchThicker": "Engrosa mucho {target};haz {target} mucho más (grueso|gruesa|gruesos|gruesas)",
   "voice.say.thicker": "Engrosa {target};haz {target} más (grueso|gruesa|gruesos|gruesas)",
   "voice.say.muchThinner": "Afina mucho {target};haz {target} mucho más (fino|fina|delgado|delgada)",
   "voice.say.thinner": "Afina {target};haz {target} más (fino|fina|finos|finas|delgado|delgada)",
   "voice.say.outlineColor":
-    "Contornea {target} en {color};(contornea|bordea) {target} (de|en) {color};(pon|haz) {target} un (contorno|borde) (de color |){color};(pon|agrega|añade) un (contorno|borde) (de color |){color} a {target}",
+    "Contornea {target} en {color};(contornea|bordea) {target} (de|en) {color};(pon|haz) {target} un (contorno|borde) (de color |){color};(pon|agrega|añade) un (contorno|borde) (de color |){color} a {target};(agrega|añade) {target} un (contorno|borde) (de color |){color}",
   "voice.say.outline":
-    "Contornea {target};(contornea|bordea) {target};(pon|haz) {target} un (contorno|borde);(pon|agrega|añade) un (contorno|borde) a {target}",
+    "Contornea {target};(contornea|bordea) {target};(pon|haz) {target} un (contorno|borde);(pon|agrega|añade) un (contorno|borde) a {target};(agrega|añade) {target} un (contorno|borde)",
   "voice.say.outlineOff":
     "Deja {target} sin contorno;deja {target} sin (contorno|borde);(quita|elimina) el (contorno|borde) (de|a) {target};quita {target} el (contorno|borde)",
   "voice.say.outlineIt": "(pon|agrega|añade) un (contorno|borde)",
