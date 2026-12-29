@@ -26,6 +26,7 @@
 | Photo, layers, "and" (Day 4) | adjust the photo, apply a preset, work the layers, join edits with "and" | — |
 | Flip (Day 2) | "flip horizontally", "flip vertically": Alt+F / Alt+V's road, once | — |
 | Destructive commands | ask first, "delete this layer" and "delete everything" among them; Esc / ✕ is a no; "again" never repeats one | no palette command is marked destructive today; that half is proven with a test's mocked "Revert Photo" |
+| Spanish and French (12-29) | with the interface in Español or Français, commands in that language and in English, numbers, colors, "y" / "et", a "sí" / "oui" to a question; the bubble and the help sheet are translated ([ADR-126](adr/126-voice-listens-in-the-interface-language-and-english-always-works.md)) | **machine-translated: no native speaker has read them, and no real recognizer has heard them** |
 | On this device | opt-in: Settings › Security › "This device only" | `available()` crashed headless Chromium 159's tab: it is asked **only** on that click. Real Chrome / Edge untested |
 | History | the help sheet lists the last 10 things heard and what came of each, with Copy; memory only | — |
 
@@ -43,9 +44,10 @@ never a guess, destructive commands ask first.
 | Step | Where | What it does |
 |---|---|---|
 | Press | `MicButton.tsx` (both bars), Alt+M (`useKeyboardShortcuts.ts`) | calls `press` / `release`, which `VoiceHost` registers in `voiceStore`. A tap listens patiently; held past 300 ms it listens until you let go |
-| Listen | `speech.ts` `listenForCommand` | one `SpeechRecognition`, `continuous = true`, `interimResults = true`, `maxAlternatives = 3`, English |
+| Listen | `speech.ts` `listenForCommand` | one `SpeechRecognition`, `continuous = true`, `interimResults = true`, `maxAlternatives = 3`, in the interface's language (`recognitionLang`) |
 | Level | `VoiceHost.tsx` `showLevel` | moves the five bars from the recognizer's own sound, speech and result events. No second microphone: nothing calls `getUserMedia` |
 | End | the app | 1.2 s after the last word, at 8 s, when a final result names one command, or when the user presses again |
+| Spanish and French | `voiceSpoken.ts`, words in `shared/i18n/editor/{es,fr}/voiceWords.ts` | finds the line of the dictionary the phrase fits whole, and says that line's English to the matcher below. Nothing fits: the phrase is tried as English |
 | Match | `matchVoiceCommand.ts` | normalize, a number pattern (`voiceNumbers.ts`), the fixed starter table, a few exact palette phrases, then the palette's labels and keywords; exactly one hit or nothing |
 | Run | `VoiceHost.tsx` `run` | the palette command's `run()`, a fixed action, or a number through the owning panel's road; destructive ones ask first, and `speech.ts` `listenOnce` (`continuous = false`) hears the yes or no |
 | Again | `VoiceHost.tsx` `repeatLast` | the last command that ran, once more. Never a destructive one |

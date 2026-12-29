@@ -22,6 +22,7 @@ import { usePaletteActionsStore } from "@/features/commandPalette";
 import { navigateTo } from "@/features/routing";
 import { PAINT_LIMITS } from "@/features/tools/settings/paintLimits";
 import { isPhotoSwitching } from "@/hooks/usePhotoSwitching";
+import { t } from "@/lib/i18n";
 import { withAlpha } from "@/lib/colors";
 import type { CanvasCommand } from "@/lib/canvasCommands";
 import type { ToolSettings } from "@/lib/types";
@@ -55,9 +56,9 @@ export async function runCanvas(m: VoiceCanvasMatch, ctx: RunContext): Promise<R
   let done = 0;
   for (const step of steps) {
     // Another photo was opened between two steps: the rest was about the old one.
-    if (useGalleryStore.getState().activePhotoId !== photo) return { error: `Stopped after ${done} of ${steps.length} — the photo changed` };
+    if (useGalleryStore.getState().activePhotoId !== photo) return { error: t("voice.steps.photoChanged", { done, total: steps.length }) };
     const why = await runStep(step, ctx);
-    if (why !== null) return { error: done ? `Did ${done} of ${steps.length}. Then: ${why}` : why };
+    if (why !== null) return { error: done ? t("voice.steps.partly", { done, total: steps.length, why }) : why };
     done++;
   }
   return { label: m.label };
@@ -68,16 +69,16 @@ async function runStep({ command, label }: VoiceCanvasMatch, ctx: RunContext): P
   const run = usePaletteActionsStore.getState().canvas;
   const { activeTool, maskEditing } = useToolStore.getState();
   // Batch ("emoji") edits every photo at once and shows no single canvas.
-  if (activeTool === "emoji") return "Voice edits one photo — leave Batch first";
-  if (maskEditing) return "Finish painting the layer mask first";
-  if (!run || !photoReady(ctx)) return `${label} isn't available right now`;
+  if (activeTool === "emoji") return t("voice.batch");
+  if (maskEditing) return t("voice.mask");
+  if (!run || !photoReady(ctx)) return t("voice.unavailable", { label });
   const tool = toolFor(command);
   if (tool && activeTool !== tool.on) navigateTo({ kind: "tool", group: "create", subTool: tool.sub });
   try {
     return await run(command);
   } catch (e) {
     console.warn("[voice] canvas command failed", e);
-    return `${label} didn't work — try again`;
+    return t("voice.failed", { label });
   }
 }
 
@@ -93,8 +94,8 @@ export interface RunContext {
  *  bubble says so. */
 function clampSaid(name: string, said: number, lo: number, hi: number, unit = ""): { value: number; label: string } {
   const value = Math.max(lo, Math.min(hi, Math.round(said)));
-  const note = said > hi ? " (the most)" : said < lo ? " (the least)" : "";
-  return { value, label: `${name} ${value}${unit}${note}` };
+  const shown = `${name} ${value}${unit}`;
+  return { value, label: said > hi ? t("voice.value.most", { value: shown }) : said < lo ? t("voice.value.least", { value: shown }) : shown };
 }
 
 /** The brush-like tool that is on, as voice sees it, or null. */
@@ -113,10 +114,7 @@ function activeBrush(): ActiveBrush {
 const isEraser = (b: ActiveBrush) => b === "eraser" || b === "magic-eraser";
 
 /** The hint when the words named a tool that isn't on. */
-const pickFirst = (tool: VoiceToolTarget) =>
-  tool === "eraser"
-    ? { error: "That's the Eraser's — say “select eraser” first" }
-    : { error: "That's the Brush's — say “select brush” first" };
+const pickFirst = (tool: VoiceToolTarget) => ({ error: tool === "eraser" ? t("voice.pick.eraser") : t("voice.pick.brush") });
 
 type Field = { key: keyof ToolSettings; min: number; max: number; name: string; unit: string };
 
@@ -129,21 +127,21 @@ function fieldFor(command: "brush-size" | "opacity" | "hardness", tool: VoiceToo
   const L = PAINT_LIMITS;
   switch (command) {
     case "brush-size":
-      if (b === "paint") return { key: "brushSize", ...L.brushSize, name: "Brush size", unit: "" };
-      if (b === "blur") return { key: "blurSize", ...L.blurSize, name: "Brush size", unit: "" };
+      if (b === "paint") return { key: "brushSize", ...L.brushSize, name: t("voice.value.brushSize"), unit: "" };
+      if (b === "blur") return { key: "blurSize", ...L.blurSize, name: t("voice.value.brushSize"), unit: "" };
       // Magic Eraser's brush is the Eraser's own size (AISettings).
-      if (isEraser(b)) return { key: "eraserSize", ...L.eraserSize, name: "Eraser size", unit: "" };
-      return { error: "Pick a brush first" };
+      if (isEraser(b)) return { key: "eraserSize", ...L.eraserSize, name: t("voice.value.eraserSize"), unit: "" };
+      return { error: t("voice.pick.any") };
     case "opacity":
-      if (b === "paint") return { key: "brushOpacity", ...L.brushOpacity, name: tool ? "Brush opacity" : "Opacity", unit: " %" };
+      if (b === "paint") return { key: "brushOpacity", ...L.brushOpacity, name: tool ? t("voice.value.brushOpacity") : t("voice.value.opacity"), unit: " %" };
       // Magic Eraser paints a mask: it has no opacity (AISettings).
-      if (b === "eraser") return { key: "eraserOpacity", ...L.eraserOpacity, name: "Eraser opacity", unit: " %" };
-      if (b === "magic-eraser") return { error: "Magic Eraser has no opacity" };
-      return { error: "Opacity works with Brush, Pen, Text or Eraser — pick one first" };
+      if (b === "eraser") return { key: "eraserOpacity", ...L.eraserOpacity, name: t("voice.value.eraserOpacity"), unit: " %" };
+      if (b === "magic-eraser") return { error: t("voice.noOpacity") };
+      return { error: t("voice.pick.opacity") };
     case "hardness":
-      if (b === "paint") return { key: "brushHardness", ...L.brushHardness, name: tool ? "Brush hardness" : "Hardness", unit: " %" };
-      if (isEraser(b)) return { key: "eraserHardness", ...L.eraserHardness, name: "Eraser hardness", unit: " %" };
-      return { error: "Hardness works with the Brush or the Eraser — pick one first" };
+      if (b === "paint") return { key: "brushHardness", ...L.brushHardness, name: tool ? t("voice.value.brushHardness") : t("voice.value.hardness"), unit: " %" };
+      if (isEraser(b)) return { key: "eraserHardness", ...L.eraserHardness, name: t("voice.value.eraserHardness"), unit: " %" };
+      return { error: t("voice.pick.hardness") };
   }
 }
 
@@ -161,7 +159,7 @@ function photoReady(ctx: RunContext): boolean {
 }
 
 export function runNumber(m: VoiceNumberMatch, ctx: RunContext): RunResult {
-  const unavailable = { error: `${m.label} isn't available right now` };
+  const unavailable = { error: t("voice.unavailable", { label: m.label }) };
   const tools = useToolStore.getState();
   switch (m.command) {
     case "zoom": {
@@ -169,12 +167,12 @@ export function runNumber(m: VoiceNumberMatch, ctx: RunContext): RunResult {
       if (m.value === 100) {
         if (!ctx.actions?.zoomReset) return unavailable;
         ctx.actions.zoomReset();
-        return { label: "Zoom 100 %" };
+        return { label: `${t("topbar.zoom")} 100 %` };
       }
       // Any other N: the view store's set-zoom road (useCanvasActions), to
       // the engine's own limits.
       const zoomTo = useViewStore.getState().zoomTo;
-      const c = clampSaid("Zoom", m.value, ZOOM_MIN_PERCENT, ZOOM_MAX_PERCENT, " %");
+      const c = clampSaid(t("topbar.zoom"), m.value, ZOOM_MIN_PERCENT, ZOOM_MAX_PERCENT, " %");
       if (!zoomTo || !zoomTo(c.value)) return unavailable;
       return { label: c.label };
     }
@@ -184,13 +182,13 @@ export function runNumber(m: VoiceNumberMatch, ctx: RunContext): RunResult {
       // named: "eraser opacity" never touches them.
       const b = activeBrush();
       if (m.tool !== "eraser" && b === "pen") {
-        const c = clampSaid(m.tool ? "Brush opacity" : "Opacity", m.value, 0, 100, " %");
+        const c = clampSaid(m.tool ? t("voice.value.brushOpacity") : t("voice.value.opacity"), m.value, 0, 100, " %");
         tools.setToolSettings((p) => ({ ...p, strokeColor: withAlpha(p.strokeColor, c.value) }));
         return { label: c.label };
       }
       if (!m.tool && b === "text") {
         // A box being typed takes it as well, as the panel's change does.
-        const c = clampSaid("Opacity", m.value, 0, 100, " %");
+        const c = clampSaid(t("voice.value.opacity"), m.value, 0, 100, " %");
         const color = withAlpha(tools.toolSettings.textColor, c.value);
         tools.setToolSettings((p) => ({ ...p, textColor: color }));
         useTextBoxStore.getState().setLiveTextColor?.(color);
@@ -207,13 +205,13 @@ export function runNumber(m: VoiceNumberMatch, ctx: RunContext): RunResult {
     case "rotate": {
       const turns = (((m.value / 90) % 4) + 4) % 4;
       if (!Number.isInteger(turns) || turns === 0) {
-        return { error: "Rotate turns a quarter at a time — say rotate left or rotate right" };
+        return { error: t("voice.quarterTurns") };
       }
       if (!ctx.actions?.rotateCw || !photoReady(ctx)) return unavailable;
       // Left is three quarter turns, exactly as the Transform panel's −90°
       // (so undo steps back one quarter turn at a time, as it does there).
       for (let i = 0; i < turns; i++) ctx.actions.rotateCw();
-      return { label: turns === 1 ? "Rotate right" : turns === 3 ? "Rotate left" : "Rotate 180°" };
+      return { label: turns === 1 ? t("voice.rotate.right") : turns === 3 ? t("voice.rotate.left") : t("voice.rotate.half") };
     }
   }
 }
@@ -242,24 +240,24 @@ export function isVoiceEditAction(a: VoiceAction): a is VoiceEditAction {
 export function runEditAction(a: VoiceEditAction, ctx: RunContext): RunResult {
   if (a === "flip-h" || a === "flip-v") {
     const flip = a === "flip-h" ? ctx.actions?.flipH : ctx.actions?.flipV;
-    if (!flip || !photoReady(ctx)) return { error: "Flip isn't available right now" };
+    if (!flip || !photoReady(ctx)) return { error: t("voice.unavailable", { label: t("voice.flip") }) };
     flip();
-    return { label: a === "flip-h" ? "Flip horizontal" : "Flip vertical" };
+    return { label: a === "flip-h" ? t("voice.flip.h") : t("voice.flip.v") };
   }
   const tool: VoiceToolTarget = a.startsWith("eraser") ? "eraser" : "brush";
   const b = activeBrush();
   const ok = tool === "eraser" ? isEraser(b) : b === "paint" || b === "blur";
-  if (!ok) return b === "pen" && tool === "brush" ? { error: "The Pen has no brush size" } : pickFirst(tool);
+  if (!ok) return b === "pen" && tool === "brush" ? { error: t("voice.penNoSize") } : pickFirst(tool);
   // Ctrl+] sizes the layer-mask brush while a mask is being painted; that
   // is not the brush these words named.
-  if (useToolStore.getState().maskEditing) return { error: "Finish painting the layer mask first" };
+  if (useToolStore.getState().maskEditing) return { error: t("voice.mask") };
   const adjust = ctx.actions?.adjustBrushSize;
-  if (!adjust) return { error: "Brush size isn't available right now" };
+  if (!adjust) return { error: t("voice.unavailable", { label: t("voice.value.brushSize") }) };
   const f = fieldFor("brush-size", tool);
   if ("error" in f) return f;
   const before = useToolStore.getState().toolSettings[f.key] as number;
   adjust(a.endsWith("bigger") ? 1 : -1);
   const after = useToolStore.getState().toolSettings[f.key] as number;
-  const note = after === before ? (a.endsWith("bigger") ? " (the most)" : " (the least)") : "";
-  return { label: `${f.name} ${after}${note}` };
+  const value = `${f.name} ${after}`;
+  return { label: after !== before ? value : a.endsWith("bigger") ? t("voice.value.most", { value }) : t("voice.value.least", { value }) };
 }

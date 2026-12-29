@@ -12,8 +12,12 @@ import { settings } from "./settings";
 import { text } from "./text";
 import { toasts } from "./toasts";
 import { tools } from "./tools";
+import { voice } from "./voice";
+
+/** What Voice hears (ADR-126). Beside the dictionary: nothing shows it. */
+export { voiceWords } from "./voiceWords";
 
 /** Has a native speaker read it? */
 export const reviewed = false;
 
-export const editorES = { ...settings, ...account, ...chrome, ...toasts, ...tools, ...text, ...canvas, ...gallery, ...commands, ...files } satisfies Overlay<EditorDictionary>;
+export const editorES = { ...settings, ...account, ...chrome, ...toasts, ...tools, ...text, ...canvas, ...gallery, ...commands, ...files, ...voice } satisfies Overlay<EditorDictionary>;

@@ -15,25 +15,41 @@ import { resolveLocale, type LanguageChoice, type Locale } from "../../../shared
 import { createTranslate, type Overlay, type Translate } from "../../../shared/i18n/t";
 import { editorEnGB } from "../../../shared/i18n/editor/en-GB";
 import { editorEnUS, type EditorDictionary } from "../../../shared/i18n/editor/en-US";
+import type { voiceWords as voiceWordsSource } from "../../../shared/i18n/editor/en-US/voiceWords";
 import { languageHints } from "./languageHint";
 import { formatDate as dateIn, formatNumber as numberIn } from "../../../shared/i18n/format";
 
 type EditorTranslate = Translate<EditorDictionary>;
 export type MessageKey = keyof EditorDictionary;
 
+/** What Voice hears in Spanish or French, and the English it stands for
+ *  (ADR-126). Not in `EditorDictionary`: nothing shows these, and English
+ *  has no use for them. */
+export type VoiceWordKey = keyof typeof voiceWordsSource;
+export type VoiceWords = Readonly<Record<VoiceWordKey, string>>;
+/** One row of the help sheet: `voice.does.*` says what it does. */
+export type HelpId = MessageKey extends infer K ? (K extends `voice.does.${infer Id}` ? Id : never) : never;
+interface Spoken {
+  source: VoiceWords;
+  words: VoiceWords;
+}
+
 interface Active {
   locale: Locale;
   t: EditorTranslate;
+  spoken: Spoken | null;
 }
 
 /** Spanish and French are fetched only for a person who reads them. */
-const FETCHED: Partial<Record<Locale, () => Promise<Overlay<EditorDictionary>>>> = {
-  es: () => import("../../../shared/i18n/editor/es").then((m) => m.editorES),
-  fr: () => import("../../../shared/i18n/editor/fr").then((m) => m.editorFR),
+const FETCHED: Partial<Record<Locale, () => Promise<{ overlay: Overlay<EditorDictionary>; words: VoiceWords }>>> = {
+  es: () => import("../../../shared/i18n/editor/es").then((m) => ({ overlay: m.editorES, words: m.voiceWords })),
+  fr: () => import("../../../shared/i18n/editor/fr").then((m) => ({ overlay: m.editorFR, words: m.voiceWords })),
 };
+const spokenSource = () => import("../../../shared/i18n/editor/en-US/voiceWords").then((m) => m.voiceWords);
 
-const activeFor = (locale: Locale, overlay: Overlay<EditorDictionary>): Active => ({
+const activeFor = (locale: Locale, overlay: Overlay<EditorDictionary>, spoken: Spoken | null = null): Active => ({
   locale,
+  spoken,
   t: createTranslate(locale, editorEnUS, overlay),
 });
 const english = activeFor("en-US", {});
@@ -67,12 +83,12 @@ export async function showLanguage(chosen: LanguageChoice): Promise<void> {
   choice = chosen;
   const locale = wantedLocale();
   if (locale === active.locale) return;
-  const fetchOverlay = FETCHED[locale];
-  if (!fetchOverlay) return show(activeFor(locale, locale === "en-GB" ? editorEnGB : {}));
+  const fetched = FETCHED[locale];
+  if (!fetched) return show(activeFor(locale, locale === "en-GB" ? editorEnGB : {}));
   try {
-    const overlay = await fetchOverlay();
+    const [{ overlay, words }, source] = await Promise.all([fetched(), spokenSource()]);
     // The choice may have changed while the file was on its way.
-    if (wantedLocale() === locale && active.locale !== locale) show(activeFor(locale, overlay));
+    if (wantedLocale() === locale && active.locale !== locale) show(activeFor(locale, overlay, { source, words }));
   } catch (error) {
     console.error(`Couldn't load the ${locale} dictionary:`, error);
   }
@@ -93,8 +109,11 @@ export const t: EditorTranslate = (key, ...args) => active.t(key, ...args);
 /** The language on screen now. Changes with it: don't keep it. */
 export const activeLocale = (): Locale => active.locale;
 
-/** Run `read` with every `t` answering in English. For voice, whose grammar is
- *  English whatever the interface says. Synchronous code only. */
+/** The words Voice hears beside English, or null in English. */
+export const spokenWords = (): Spoken | null => active.spoken;
+
+/** Run `read` with every `t` answering in English. For voice, whose
+ *  matcher is English whatever the interface says. Synchronous code only. */
 export function inEnglish<T>(read: () => T): T {
   const shown = active;
   active = english;

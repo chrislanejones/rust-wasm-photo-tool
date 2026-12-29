@@ -252,9 +252,9 @@ export const commands = {
   "commands.shortcuts.key.scroll": "Rueda",
   "commands.shortcuts.toggle": "Presiona <keys>{keys}</keys> para abrir o cerrar esta ventana",
 
-  // The Voice button. What you say stays English, and so does its bubble.
+  // The Voice button. What a person says to it is in voiceWords.ts.
   "commands.voice.button": "Voz",
-  "commands.voice.idle": "Comandos de voz (Beta): di un comando en inglés o escríbelo",
+  "commands.voice.idle": "Comandos de voz (Beta): di un comando o escríbelo",
   "commands.voice.listening": "Escuchando… haz clic para detener",
   "commands.voice.blocked": "Micrófono bloqueado: permítelo desde el ícono de candado en la barra de direcciones",
   "commands.voice.unsupported": "Este navegador no admite comandos de voz: haz clic para escribir uno",

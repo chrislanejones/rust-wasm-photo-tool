@@ -27,7 +27,7 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
-import { activeLocale, inEnglish, t } from "@/lib/i18n";
+import { activeLocale, inEnglish, spokenWords, t } from "@/lib/i18n";
 import { buildPaletteCommands, usePaletteActionsStore } from "@/features/commandPalette";
 import { useUIStore } from "@/stores/useUIStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
@@ -39,6 +39,7 @@ import {
   matchVoiceCommand,
   normalizeTranscript,
   resolveVoicePhrase,
+  type SpokenLanguage,
   voiceVocabulary,
   type VoiceAction,
   type VoiceMatch,
@@ -46,6 +47,7 @@ import {
 import { recordVoiceEvent } from "./voiceDiagnostics";
 import { asksFirst, deletes } from "@/lib/canvasCommands";
 import { canvasSteps } from "./voiceCanvas";
+import { spokenLanguage } from "./voiceSpoken";
 import { isVoiceEditAction, runCanvas, runColor, runEditAction, runNumber, type RunResult, type VoiceEditAction } from "./voiceRun";
 import { VoiceHelpSheet } from "./VoiceHelpSheet";
 import { focusVoiceButton } from "./MicButton";
@@ -80,7 +82,8 @@ export const HOLD_MS = 300;
 /** The answers that run a destructive command. Anything else — "no", another
  *  command, silence — cancels: a wrong delete is worse than saying it twice. */
 const YES = new Set(["yes", "yeah", "yep", "yup", "yes do it", "do it", "confirm", "go ahead", "sure"]);
-const isYes = (alts: readonly string[]) => alts.some((a) => YES.has(normalizeTranscript(a)));
+const isYes = (alts: readonly string[], spoken: SpokenLanguage | null) =>
+  alts.some((a) => YES.has(normalizeTranscript(a)) || spoken?.isYes(a));
 
 /** The newest recognizer session on this page. The bubble, the status and the
  *  meter are shared by every controller instance (a remount, a breakpoint
@@ -88,9 +91,18 @@ const isYes = (alts: readonly string[]) => alts.some((a) => YES.has(normalizeTra
  *  this one: an aborted session's end must not close the next one's bubble. */
 let liveSession = 0;
 
-/** The palette with its English names, whatever the interface says: phrases are
- *  matched against them, and the bubble shows them. */
+/** The palette with its English names, whatever the interface says: the
+ *  matcher works in English. */
 const englishCommands: typeof buildPaletteCommands = (ctx) => inEnglish(() => buildPaletteCommands(ctx));
+
+type PaletteContext = Pick<Parameters<typeof buildPaletteCommands>[0], "photoCount" | "onlineFeatures" | "actions">;
+/** What a phrase is matched against: the palette, and the interface's
+ *  language beside English (ADR-126), or null in English. */
+function heardIn({ photoCount, onlineFeatures, actions }: PaletteContext) {
+  const ctx = { photoCount, onlineFeatures, actions };
+  const s = spokenWords();
+  return { palette: englishCommands(ctx), spoken: s && spokenLanguage(s.source, s.words, buildPaletteCommands(ctx)) };
+}
 
 /** What to listen for, read at the press: the language can change any time. */
 const speechLang = () => recognitionLang(activeLocale(), [navigator.language, ...(navigator.languages ?? [])]);
@@ -99,11 +111,16 @@ function setBubble(bubble: VoiceBubble) {
   useVoiceStore.setState({ bubble });
 }
 
+/** At most this many: every tool's name fits, in every language. */
+const MAX_BOOSTED = 200;
+const boosted = ({ palette, spoken }: ReturnType<typeof heardIn>) =>
+  spoken ? spoken.vocabulary(MAX_BOOSTED) : voiceVocabulary(palette, MAX_BOOSTED);
+
 /** "This device only" is on, and the recognizer couldn't work on the device
  *  (the pack is missing, or the language isn't offered there). Say so, and
  *  offer to set it up again: the toast's button is the click it needs. */
 function explainLocalOnly() {
-  setBubble({ kind: "error", message: "Voice is set to this device only, and on-device speech isn't ready" });
+  setBubble({ kind: "error", message: t("voice.error.deviceOnly") });
   const enable = useVoiceStore.getState().enableOnDevice;
   toast.info(t("toast.voice.notReady"), {
     description:
@@ -281,7 +298,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     const setPref = (patch: Partial<{ grid: boolean; rulers: boolean }>) =>
       l.applyPrefs({ ...l.prefs, ...patch });
 
-    const unavailable = { error: `${m.label} isn't available right now` };
+    const unavailable = { error: t("voice.unavailable", { label: m.label }) };
     if (m.kind === "palette") return runPalette(m.id) ? { label: m.label } : unavailable;
     const action = m.action;
     if (isVoiceEditAction(action)) return runEditAction(action, l);
@@ -360,14 +377,16 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     (heard: string) => {
       const last = lastRun.current;
       if (!last) {
-        recordHeard(heard, "Nothing to repeat");
-        setBubble({ kind: "error", message: "Nothing to repeat" });
+        const message = t("voice.repeat.nothing");
+        recordHeard(heard, message);
+        setBubble({ kind: "error", message });
         hideLater(2600);
         return;
       }
       if (last.destructive) {
-        recordHeard(heard, `Won't repeat ${last.match.label}`);
-        setBubble({ kind: "error", message: `Won't repeat ${last.match.label}` });
+        const message = t("voice.repeat.never", { label: last.match.label });
+        recordHeard(heard, message);
+        setBubble({ kind: "error", message });
         hideLater(2600);
         return;
       }
@@ -391,7 +410,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         hideLater(1600);
         return;
       }
-      showResult(c.match, "yes", run(c.match), true);
+      showResult(c.match, t("voice.yes"), run(c.match), true);
     },
     [hideLater, run, showResult],
   );
@@ -421,7 +440,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         timer: setTimeout(() => finishConfirm(false), CONFIRM_MS),
         onKey,
       };
-      recordHeard(heard, `${match.label}? (asked first)`);
+      recordHeard(heard, t("voice.log.asked", { label: match.label }));
       setBubble({ kind: "confirm", label: match.label, heard, typed });
     },
     [finishConfirm],
@@ -447,7 +466,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     const id = ++liveSession;
     useVoiceStore.setState({ status: "listening" });
     c.session = listenOnce(Ctor, speechLang(), {
-      onFinal: (alts) => finishConfirm(isYes(alts)),
+      onFinal: (alts) => finishConfirm(isYes(alts, heardIn(live.current).spoken)),
       // No speech or an error: Enter / Escape still answer until the timer.
       onError: () => {},
       onEnd: () => {
@@ -464,12 +483,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   const handlePhrase = useCallback(
     (alts: string[], typed: boolean, unconfirmed = false) => {
       const heard = (alts[0] ?? "").trim();
-      const palette = englishCommands({
-        photoCount: live.current.photoCount,
-        onlineFeatures: live.current.onlineFeatures,
-        actions: live.current.actions,
-      });
-      const r = resolveVoicePhrase(alts, palette);
+      const { palette, spoken } = heardIn(live.current);
+      const r = resolveVoicePhrase(alts, palette, spoken);
       recordVoiceEvent(liveSession, typed ? "typed" : "heard", heard, true);
       recordVoiceEvent(liveSession, `resolve-${r.kind}`, r.kind === "match" ? r.match.label : undefined);
       // A number on words the recognizer never confirmed ("opacity fifty"
@@ -479,12 +494,12 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         // Shown, never run (docs/19 1e) — in the field, to fix and send.
         const [result, note, suggestions] =
           r.kind === "negated"
-            ? ["negated", "Heard “don't” or “not” — nothing ran", []]
+            ? [t("voice.log.negated"), t("voice.miss.negated"), []]
             : r.kind === "choose"
-              ? ["two commands heard", "Heard two different commands — pick one", r.options]
+              ? [t("voice.log.two"), t("voice.miss.two"), r.options]
               : r.kind === "none"
-                ? ["no match", undefined, r.suggestions]
-                : ["unconfirmed number", "Check the number, then press Enter", [r.match.label]];
+                ? [t("voice.log.none"), undefined, r.suggestions]
+                : [t("voice.log.number"), t("voice.miss.number"), [r.match.label]];
         recordHeard(heard, result);
         setBubble({ kind: "nomatch", heard, note, suggestions });
         // Typed: the field stays for another go until Escape or a click away.
@@ -602,7 +617,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       toast.info(t("toast.voice.unsupported"), {
         description: t("toast.voice.unsupported.orType"),
       });
-      editText("", "No speech recognition here — type a command");
+      editText("", t("voice.error.noRecognizer"));
       return null;
     }
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
@@ -635,14 +650,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       // Not after a canvas edit: "draw a circle" may go on "in the top left",
       // and "write hello" has no end but the silence.
       isComplete: (alts) => {
-        const m = matchVoiceCommand(
-          alts,
-          englishCommands({
-            photoCount: live.current.photoCount,
-            onlineFeatures: live.current.onlineFeatures,
-            actions: live.current.actions,
-          }),
-        );
+        const { palette, spoken } = heardIn(live.current);
+        const m = matchVoiceCommand(alts, palette, spoken);
         return m !== null && m.kind !== "canvas";
       },
       onInterim: (text) => {
@@ -652,7 +661,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         if (mine()) patchListening({ countdown: (listeningBubble()?.countdown ?? 0) + 1 });
       },
       onRestart: () => {
-        if (mine()) patchListening({ note: "Didn't catch that, still listening", countdown: undefined });
+        if (mine()) patchListening({ note: t("voice.again"), countdown: undefined });
       },
       onFinal: (alts, info) => {
         finished = true;
@@ -700,7 +709,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         // hold released with nothing heard says so: the user meant to speak.
         if (!finished && s.bubble.kind === "listening") {
           if (heldSession.current === id) {
-            setBubble({ kind: "error", message: "Didn't hear anything — try again" });
+            setBubble({ kind: "error", message: t("voice.error.nothingHeld") });
             hideLater(2600);
           } else setBubble({ kind: "hidden" });
         }
@@ -714,13 +723,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       // a dead mic (Day 1).
       startTimeout: micGranted.current,
       // The app's own words, boosted where the browser supports it (docs/19 1c).
-      phrases: voiceVocabulary(
-        englishCommands({
-          photoCount: live.current.photoCount,
-          onlineFeatures: live.current.onlineFeatures,
-          actions: live.current.actions,
-        }),
-      ),
+      phrases: boosted(heardIn(live.current)),
     });
     return id;
   }, [Ctor, editText, handlePhrase, hideLater, listenForAnswer, showLevel, stopMeter]);
