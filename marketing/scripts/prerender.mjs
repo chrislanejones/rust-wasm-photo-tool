@@ -339,6 +339,23 @@ for (const locale of ["es", "fr"]) {
     }
   }
 }
+// The British pages respell the American posts from a list of words. This finds
+// the ones the list, or the headline's own overlay, does not have yet.
+const AMERICAN =
+  /\b(\w*color(s|ed|ing|ful)?|gray(s|ed|ing|scale)?|(re)?center(s|ed|ing)?|\w+(iz(e[sd]?|er|ers|ing|ation)|yz(e[sd]?|ing))|licenses?|favou?rites?|(flavor|behavior|neighbor|honor|labor)s?|cancel(ed|ing)|label(ed|ing)|catalogs?|math|airplane)\b/gi;
+const SAME_IN_BRITISH = /^((re)?siz(e[sd]?|er|ers|ing)|favourites?)$/i;
+for (const post of POSTS) {
+  const to = pathIn("en-GB", postPath(post));
+  const html = written.get(to);
+  if (!html) continue;
+  const prose = html
+    .slice(html.indexOf('<header class="ih-opening'), html.lastIndexOf("</article>"))
+    .replace(/<(pre|code)\b[^>]*>[\s\S]*?<\/\1>/g, " ");
+  const said = [prose.replace(/<[^>]+>/g, " "), ...[...prose.matchAll(/ (?:alt|aria-label)="([^"]*)"/g)].map((m) => m[1])].join("\n");
+  for (const [word] of said.matchAll(AMERICAN)) {
+    if (!SAME_IN_BRITISH.test(word)) lost.push(`${to}: "${word}" is American (src/posts/British.tsx, or i18n/en-GB/posts.ts for a headline)`);
+  }
+}
 if (lost.length) throw new Error(`prerender: a translated post fell out of step:\n  ${lost.join("\n  ")}`);
 
 // The 404 renders through the same router, on a path guaranteed not to match a

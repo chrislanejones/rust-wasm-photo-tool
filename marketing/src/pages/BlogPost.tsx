@@ -11,6 +11,7 @@ import { Link, editorUrl } from "../i18n/Link";
 import { locale } from "../i18n/locale";
 import Rich from "../i18n/Rich";
 import { words } from "../i18n/words";
+import British from "../posts/British";
 import { postBody } from "../posts/translations";
 
 /* /blog/:slug — the article shell.
@@ -21,7 +22,8 @@ import { postBody } from "../posts/translations";
  * narration box. That split keeps a post file to prose and figures.
  *
  * In Spanish and French the body is that language's own file (posts/es, posts/fr)
- * and the headline and index come from i18n/<language>/posts.ts.
+ * and the headline and index come from i18n/<language>/posts.ts. British pages
+ * show the American body respelled (posts/British.tsx).
  *
  * The prose classes the bodies use (.post__sourcenote, .post__callout, .spec,
  * the scenes…) were drawn for the old dark site. BlogPost.css restyles them
@@ -135,7 +137,7 @@ export default function BlogPost() {
           </nav>
         )}
         <article className="po-body" ref={article}>
-          <Body />
+          {locale() === "en-GB" ? <British key={post.slug} body={Body} /> : <Body />}
         </article>
       </div>
 
