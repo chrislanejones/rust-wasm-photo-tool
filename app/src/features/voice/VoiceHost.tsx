@@ -27,7 +27,7 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
-import { inEnglish, t } from "@/lib/i18n";
+import { activeLocale, inEnglish, t } from "@/lib/i18n";
 import { buildPaletteCommands, usePaletteActionsStore } from "@/features/commandPalette";
 import { useUIStore } from "@/stores/useUIStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
@@ -91,6 +91,9 @@ let liveSession = 0;
 /** The palette with its English names, whatever the interface says: phrases are
  *  matched against them, and the bubble shows them. */
 const englishCommands: typeof buildPaletteCommands = (ctx) => inEnglish(() => buildPaletteCommands(ctx));
+
+/** What to listen for, read at the press: the language can change any time. */
+const speechLang = () => recognitionLang(activeLocale(), [navigator.language, ...(navigator.languages ?? [])]);
 
 function setBubble(bubble: VoiceBubble) {
   useVoiceStore.setState({ bubble });
@@ -443,7 +446,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     c.listen = false;
     const id = ++liveSession;
     useVoiceStore.setState({ status: "listening" });
-    c.session = listenOnce(Ctor, recognitionLang(navigator.language), {
+    c.session = listenOnce(Ctor, speechLang(), {
       onFinal: (alts) => finishConfirm(isYes(alts)),
       // No speech or an error: Enter / Escape still answer until the timer.
       onError: () => {},
@@ -620,7 +623,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     const id = ++liveSession;
     const mine = () => id === liveSession;
     recordVoiceEvent(id, "press", local ? "on this device" : "browser's speech service");
-    session.current = listenForCommand(Ctor, recognitionLang(navigator.language), {
+    session.current = listenForCommand(Ctor, speechLang(), {
       onEvent: (type, detail) => recordVoiceEvent(id, type, detail, type.startsWith("result")),
       onStarted: () => {
         if (mine()) patchListening({ starting: false });
@@ -772,8 +775,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   // 12-07, headless), so it runs only from that opt-in click.
   useEffect(() => {
     if (!Ctor) return;
-    const lang = recognitionLang(navigator.language);
     const enable = async () => {
+      const lang = speechLang();
       useVoiceStore.setState({ install: { state: "checking" } });
       const a = await onDeviceAvailability(Ctor, lang);
       useVoiceStore.setState({ onDevice: a });

@@ -90,6 +90,9 @@ const snapshot = () => active;
 
 export const t: EditorTranslate = (key, ...args) => active.t(key, ...args);
 
+/** The language on screen now. Changes with it: don't keep it. */
+export const activeLocale = (): Locale => active.locale;
+
 /** Run `read` with every `t` answering in English. For voice, whose grammar is
  *  English whatever the interface says. Synchronous code only. */
 export function inEnglish<T>(read: () => T): T {
