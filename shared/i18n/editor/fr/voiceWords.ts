@@ -6,7 +6,7 @@ export const voiceWords = {
   // Little words
   "voice.word.the": "le;la;les;l;un;une;ce;cet;cette;ces;mon;ma;mes",
   "voice.word.a": "un;une;un autre;une autre;un nouveau;une nouvelle",
-  "voice.word.and": "et puis;et ensuite;et;puis;ensuite",
+  "voice.word.and": "et puis;et ensuite;et après;et;puis;ensuite;après",
   "voice.word.filler": "s'il te plaît;s'il vous plaît;hé;euh;merci;maintenant;moi;nous",
   "voice.word.opener": "peux tu;pourrais tu;pouvez vous;pourriez vous;tu peux;vous pouvez;je veux;je voudrais;j'aimerais;on va",
   "voice.word.lead": "ouvre;affiche;montre;va à;va dans;va sur;aller à;passe à;utilise;choisis;sélectionne;prends",
@@ -257,6 +257,7 @@ export const voiceWords = {
     "Entoure {target};(mets|fais|ajoute) {target} un (contour|bord);(mets|ajoute) un (contour|bord) (à|sur|autour de) {target}",
   "voice.say.outlineOff":
     "Laisse {target} sans contour;laisse {target} sans (contour|bord);(enlève|supprime|retire) le (contour|bord) de {target};enlève {target} le (contour|bord)",
+  "voice.say.outlineIt": "(mets|ajoute) un (contour|bord)",
   "voice.say.outlineOffIt": "(enlève|supprime|retire) le (contour|bord);sans contour",
   "voice.say.hollow":
     "Vide {target};(rends|laisse|fais) {target} (creux|creuse|vide|sans remplissage);(enlève|supprime|retire) le remplissage de {target}",

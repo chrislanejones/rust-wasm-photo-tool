@@ -16,7 +16,7 @@ import type { CanvasCommand, CanvasTarget, Direction, DrawName } from "@/lib/can
 import type { PlacementCell } from "@/components/PlacementGrid";
 import { normalizeTranscript, plainWords } from "./normalizeTranscript";
 import type { SpokenLanguage, VoiceMatch, VoicePaletteEntry } from "./matchVoiceCommand";
-import { colorWord, joinWith, MAX_STEPS, matchSteps, plural, shapeOf, shapeWord, writeMatch, type VoiceCanvasMatch } from "./voiceCanvas";
+import { colorWord, joinWith, MAX_STEPS, matchSteps, matchVoiceWrite, plural, shapeOf, shapeWord, writeMatch, type VoiceCanvasMatch } from "./voiceCanvas";
 
 type Bare<P extends string> = VoiceWordKey extends infer K ? (K extends `${P}${infer Rest}` ? Rest : never) : never;
 type Word = Bare<"voice.word.">;
@@ -41,6 +41,15 @@ const longestFirst = (list: Iterable<string>) => [...new Set(list)].sort((a, b) 
  *  pattern's optional words leave no gaps. */
 const spaced = (s: string) => (s ? `${s} ` : "");
 const oneOf = (phrases: Iterable<string>) => `(?:${longestFirst(phrases).map(spaced).join("|")})`;
+
+/** "después" as a pattern that also hears "despues", for words read raw. */
+const anyAccent = (s: string) =>
+  s.normalize("NFD").replace(/([a-z])[\u0300-\u036f]*/gi, (_, c: string) => {
+    const all = ACCENTED[c.toLowerCase()];
+    return all ? `(?:${c}[\\u0300-\\u036f]?|[${all}])` : c;
+  });
+const ACCENTED: Record<string, string> = { a: "áàâ", c: "ç", e: "éèêë", i: "íîï", o: "óô", u: "úùûü" };
+const ENGLISH_AND = joinWith(["and then", "then", "and"]);
 
 /** What a `{slot}` hears, its English, and how that English is shown here. */
 interface Slot {
@@ -230,7 +239,9 @@ function compile(source: VoiceWords, words: VoiceWords) {
     what: listed("adjust", true),
     preset: listed("preset"),
     // Only number words, so "la estrella 45" can't be "la" and "estrella 45".
-    n: { source: `(?:\\d+ |${oneOf(numberWords)})+(?:${oneOf(said("percent"))})?`, read: readNumber, show: digits },
+    // One word at a time: "dix sept" as a word of its own beside "dix" and
+    // "sept" gave a long run of them endless ways to be read.
+    n: { source: `(?:\\d+ |${oneOf(numberWords.flatMap((w) => w.split(" ")))})+(?:${oneOf(said("percent"))})?`, read: readNumber, show: digits },
   };
 
   // ── Lines ─────────────────────────────────────────────────────────────────
@@ -344,6 +355,14 @@ function compile(source: VoiceWords, words: VoiceWords) {
   const yes = new Set(split(word("yes")).map(plain));
 
   const ands = split(word("and"));
+  const and = joinWith(ands.map(anyAccent));
+  /** A chain without its words to write: "dibuja un círculo y escribe no". */
+  const commandsIn = (raw: string): string => {
+    const writing = (s: string) => writes(s) !== null || matchVoiceWrite(s) !== null;
+    if (writing(raw)) return "";
+    const at = [...raw.matchAll(and), ...raw.matchAll(ENGLISH_AND)].filter((m) => writing(raw.slice(m.index + m[0].length))).map((m) => m.index);
+    return at.length ? raw.slice(0, Math.min(...at)) : raw;
+  };
   const carry = { draw: word("carry.draw"), recolor: word("carry.edit"), scale: word("carry.edit"), move: word("carry.move") };
 
   // ── A tool or a page by its name ──────────────────────────────────────────
@@ -365,7 +384,8 @@ function compile(source: VoiceWords, words: VoiceWords) {
   };
 
   return {
-    plain, own, bare, lines, fill, drawn, drawLabel, writes, written, variants, target, things, ands, carry,
+    plain, own, bare, lines, fill, drawn, drawLabel, writes, written, variants, target, things, ands, and, carry,
+    commandsIn,
     refuses: (raw: string) => NOT.test(plain(raw)),
     isYes: (raw: string) => yes.has(plain(raw)),
     vague: new Set(split(word("vague")).map(plainWords)),
@@ -468,7 +488,7 @@ export function spokenLanguage(source: VoiceWords, words: VoiceWords, palette: r
           const m = single(part, english);
           return m?.kind === "canvas" ? m : null;
         },
-        and: joinWith(c.ands),
+        and: c.and,
         carry: c.carry,
       });
     },
@@ -477,7 +497,7 @@ export function spokenLanguage(source: VoiceWords, words: VoiceWords, palette: r
       if (m.kind === "palette") return { ...m, label: palette.find((p) => p.id === m.id)?.label ?? m.label };
       return { ...m, label: labelOf(m.label) };
     },
-    writes: (raw) => c.writes(raw) !== null,
+    commandsIn: c.commandsIn,
     refuses: c.refuses,
     isYes: c.isYes,
     suggest(alternatives, english, limit) {

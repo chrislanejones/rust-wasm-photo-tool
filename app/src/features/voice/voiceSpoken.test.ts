@@ -288,4 +288,39 @@ describe.each([
     expect(suggestions.length).toBeGreaterThan(0);
     for (const s of suggestions) expect(hear(s), s).not.toBeNull();
   });
+
+  it("does what the no-outline message says to say", () => {
+    const say = locale === "es" ? "agrega un contorno" : "ajoute un contour";
+    expect(does(hear(say))).toEqual(does(matchVoiceCommand("add an outline", english)));
+    expect(hear(say)).not.toBeNull();
+  });
+
+  it("a no inside the words to write is not a refusal, in a chain either", () => {
+    const [draw, write, no, dont] = locale === "es" ? ["dibuja un círculo", "escribe", "no", "no dibujes un círculo"] : ["dessine un cercle", "écris", "non", "ne dessine pas de cercle"];
+    const and = locale === "es" ? "y" : "et";
+    for (const say of [`${draw} ${and} ${write} ${no}`, `draw a circle and write ${no}`]) {
+      const m = hear(say);
+      expect(m?.kind === "canvas" && canvasSteps(m).map((s) => s.command.do), say).toEqual(["draw", "write"]);
+    }
+    // A refusal before the words to write still stops it all.
+    for (const say of [`${dont} ${and} ${write} hola`, "don't draw a circle and write hello"]) {
+      expect(hear(say), say).toBeNull();
+      expect(resolveVoicePhrase([say], english, spoken).kind, say).toBe("negated");
+    }
+  });
+
+  it("joins without the accents, as single commands do", () => {
+    const [a, b] = locale === "es" ? ["dibuja un círculo y después hazlo rojo", "dibuja un circulo y despues hazlo rojo"] : ["dessine un cercle et après mets-le en rouge", "dessine un cercle et apres mets-le en rouge"];
+    expect(hear(a)).not.toBeNull();
+    expect(does(hear(b))).toEqual(does(hear(a)));
+    expect(does(hear(a.normalize("NFD")))).toEqual(does(hear(a)));
+  });
+
+  it("a long run of number words that ends wrong is refused at once", () => {
+    const say = locale === "es" ? `zoom a ${"treinta y uno ".repeat(40)}banana` : `zoom à ${"dix sept ".repeat(40)}banane`;
+    const start = performance.now();
+    expect(hear(say)).toBeNull();
+    // Doubling with every word, it took half a second at 22 and never ended at 40.
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
 });

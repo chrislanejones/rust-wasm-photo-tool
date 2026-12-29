@@ -232,6 +232,7 @@ export const voiceWords = {
   "voice.say.outlineColor": "Give {target} a {color} outline",
   "voice.say.outline": "Give {target} an outline",
   "voice.say.outlineOff": "Remove the outline from {target}",
+  "voice.say.outlineIt": "add an outline",
   "voice.say.outlineOffIt": "remove the outline",
   "voice.say.hollow": "Make {target} hollow",
   "voice.say.tiltLeft": "Tilt {target} {n} degrees left",

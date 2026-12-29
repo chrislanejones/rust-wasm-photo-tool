@@ -220,8 +220,9 @@ export interface SpokenLanguage {
   match: (raw: string, english: (phrase: string) => VoiceMatch | null) => VoiceMatch | null;
   /** The same command, labelled in it. */
   relabel: (m: VoiceMatch) => VoiceMatch;
-  /** "Escribe …": the rest is text, so a "no" in it is not a refusal. */
-  writes: (raw: string) => boolean;
+  /** The phrase without its words to write ("escribe …"): a "no" in those is
+   *  text, not a refusal. */
+  commandsIn: (raw: string) => string;
   /** "No borres eso", "n'efface pas ça". */
   refuses: (raw: string) => boolean;
   isYes: (raw: string) => boolean;
@@ -339,8 +340,11 @@ function matchAny(text: string, palette: readonly VoicePaletteEntry[], spoken?: 
   return m && spoken.relabel(m);
 }
 
-const refusedAny = (text: string, spoken?: SpokenLanguage | null) =>
-  spoken ? !spoken.writes(text) && !matchVoiceWrite(text) && (isNegated(text) || spoken.refuses(text)) : refused(text);
+const refusedAny = (text: string, spoken?: SpokenLanguage | null) => {
+  if (!spoken) return refused(text);
+  const commands = spoken.commandsIn(text);
+  return isNegated(commands) || spoken.refuses(commands);
+};
 
 /** One key per distinct command (and value), to tell agreeing guesses from
  *  disagreeing ones. */

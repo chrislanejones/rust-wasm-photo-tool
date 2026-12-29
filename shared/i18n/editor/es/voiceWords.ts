@@ -258,6 +258,7 @@ export const voiceWords = {
     "Contornea {target};(contornea|bordea) {target};(pon|haz) {target} un (contorno|borde);(pon|agrega|añade) un (contorno|borde) a {target}",
   "voice.say.outlineOff":
     "Deja {target} sin contorno;deja {target} sin (contorno|borde);(quita|elimina) el (contorno|borde) (de|a) {target};quita {target} el (contorno|borde)",
+  "voice.say.outlineIt": "(pon|agrega|añade) un (contorno|borde)",
   "voice.say.outlineOffIt": "quita el (contorno|borde);sin contorno",
   "voice.say.hollow":
     "Vacía {target};(haz|deja|pon) {target} (hueco|hueca|huecos|huecas|vacío|vacía|sin relleno);(quita|elimina) el relleno (de|a) {target};vacía {target}",

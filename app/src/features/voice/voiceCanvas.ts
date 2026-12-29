@@ -205,6 +205,8 @@ const ORDER = new RegExp(`^(?:bring|send|move|put) ${TARGET} (?:to )?(front|back
 const EDGE = "(?:outline|border|stroke|edge)";
 const OUTLINE_GIVE = new RegExp(`^give ${TARGET}(?: (${COLORS}))? ${EDGE}$`);
 const OUTLINE_ADD = new RegExp(`^(?:add|put)(?: (${COLORS}))? ${EDGE} (?:to|on|around) ${TARGET}$`);
+/** What "It has no outline yet" says to say. */
+const OUTLINE_ADD_IT = new RegExp(`^add(?: (${COLORS}))? outline$`);
 const OUTLINE_COLOR = new RegExp(`^(?:outline ${TARGET}(?: in| with)?|make ${EDGE} of ${TARGET}|make ${TARGET} ${EDGE}) (${COLORS})$`);
 const OUTLINE_OFF = new RegExp(`^(?:remove|delete|take off) ${EDGE}(?: (?:from|of|on) ${TARGET})?$`);
 const THICK = new RegExp(`^make ${TARGET}(?: ${EDGE})? (much )?(thicker|thinner)$`);
@@ -247,7 +249,7 @@ function parseStyle(s: string): VoiceCanvasMatch | null {
     return made({ do: "outline", target, by }, `Make ${targetWord(target)} ${m[2] ?? ""}${m[3]!}`);
   }
   const give = OUTLINE_GIVE.exec(s);
-  const add = give ? null : OUTLINE_ADD.exec(s);
+  const add = give ? null : OUTLINE_ADD.exec(s) ?? OUTLINE_ADD_IT.exec(s);
   const paint = give || add ? null : OUTLINE_COLOR.exec(s);
   if (give || add || paint) {
     const target = targetOf(give?.[1] ?? add?.[2] ?? paint?.[1] ?? paint?.[2] ?? paint?.[3] ?? "it");

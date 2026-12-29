@@ -32,7 +32,7 @@ dictionaries beside the English, and English commands work in every language.**
 
    Only a two-letter country counts. `es-419` is a real browser language that
    speech services don't take, so it falls to `es-US`.
-2. **Where the words are.** `shared/i18n/editor/{en-US,es,fr}/voice.ts`. Each
+2. **Where the words are.** `shared/i18n/editor/{en-US,es,fr}/voiceWords.ts`. Each
    command is one key. Its English is the phrase the existing matcher knows;
    its Spanish or French is a list of ways to say it, with the same
    `{variables}`.
