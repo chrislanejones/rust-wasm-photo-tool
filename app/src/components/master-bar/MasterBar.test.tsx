@@ -6,7 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ZOOM_LIMITS } from "@/features/canvas/zoom.feature";
 import { MasterBar } from "./MasterBar";
 
-// The dock's app-wide row. The top bar is not rendered at ≤1000 px, and it was
+// The dock's app-wide row. The top bar is not rendered at ≤1275 px (BP_COMPACT), and it was
 // the only home Undo, Redo and the zooms had, so before this row the dock had
 // none of them. Same gating as the top bar: Undo/Redo follow canUndo/canRedo,
 // the zooms stop at ZOOM_LIMITS.

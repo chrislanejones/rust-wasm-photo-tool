@@ -113,7 +113,7 @@ for (const { locale, words, link, url } of [
 
 // French runs longer than English. Both of these ran off the edge once.
 test.describe("long French labels stay inside", () => {
-  test.use({ locale: "fr-FR", viewport: { width: 1040, height: 800 } });
+  test.use({ locale: "fr-FR", viewport: { width: 1276, height: 800 } });
   const inside = async (outer: Locator, inner: Locator) => {
     const [o, i] = [await outer.boundingBox(), await inner.boundingBox()];
     expect(i!.x + i!.width).toBeLessThanOrEqual(o!.x + o!.width + 1);
@@ -136,13 +136,15 @@ test.describe("long French labels stay inside", () => {
     await inside(groups, apply);
   });
 
-  for (const width of [1024, 1440]) {
+  for (const width of [1024, 1276, 1440]) {
     test(`the canvas menu's rows, at ${width}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/");
       await page.locator('input[type="file"]').first().setInputFiles(join(__dirname, "fixtures", "sky-building.png"));
       const canvas = page.locator("canvas.main-canvas");
       await expect(canvas).toBeVisible();
+      // At 1275 px and under, the dock greets once with a notice.
+      if (width <= 1275) await page.getByRole("button", { name: editorFR["notice.compact.confirm"], exact: true }).click();
       const menu = page.locator("[data-canvas-menu]");
       // An address set before the editor listens goes nowhere.
       await expect(async () => {

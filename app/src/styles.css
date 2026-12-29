@@ -2791,7 +2791,7 @@ input[type="range"].slider-overlay::-moz-range-thumb {
               tile does not grow, because the reservation would not grow with
               it and a bigger card would cover more of the photo.
 
-   DOCKED COLUMN (≤ 1000px window). The column is a SIZE container
+   DOCKED COLUMN (≤ 1275px window). The column is a SIZE container
    (`.gallery-dock`: the master bar's content box, top and bottom fixed, so its
    height never depends on what is in it) and its own height picks the band:
      tall     ≥ 800px: icon-over-label tiles, 20px gaps (the v10.3 layout)

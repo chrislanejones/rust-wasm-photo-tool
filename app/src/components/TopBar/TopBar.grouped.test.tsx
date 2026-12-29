@@ -1,19 +1,17 @@
 // @vitest-environment jsdom
 //
-// Chris, 12-17-2026, on a screenshot of the bar at ~1200 px with Review docked
-// (a ~904 px bar): "this should never be a version of Image Horse — either go
-// compact or the bigger page style". Every bar under TOPBAR_MIN_WIDE (980) was
-// the one ungrouped row, and `justify-between` spread its 15 icons ~40 px apart
-// across a bar built for ~433 px. Now a compact bar that fits the grouped icons
-// (TOPBAR_MIN_ICONS) keeps the labeled bar's groups, dividers and centered tabs,
-// with the labels and the zoom % left out; only a narrower one is the row.
+// The top bar is ALWAYS its button groups. Chris, 12-17-2026, on the ungrouped
+// row of loose buttons: "this should never be a version of Image Horse". #665
+// only narrowed when it showed; 12-29-2026: "It goes from the group buttons,
+// and then it goes to compact mode. There's not an in-between."
+// So at every window width there is either a grouped bar or the dock.
 import { describe, it, expect, afterEach, vi } from "vitest";
 import * as React from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { TopBar } from "./TopBar";
-import * as layout from "@/lib/layout";
+import { BP_COMPACT, PANEL_OPEN_GUTTER, topBarCompact } from "@/lib/layout";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -75,67 +73,34 @@ function render(winWidth: number, tools: boolean, review: boolean): HTMLElement 
   return host.querySelector<HTMLElement>('[role="toolbar"]')!;
 }
 
-/** The row spreads its buttons with justify-between; the grouped bars are a grid. */
-const isRow = (bar: HTMLElement) => bar.className.includes("justify-between");
-const dividers = (bar: HTMLElement) => bar.querySelectorAll("div.w-px").length;
-/** The Tools tab's box: a pill when grouped, a `display: contents` wrapper in the row. */
-const tabsBox = (bar: HTMLElement) =>
-  [...bar.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent ?? "").includes("Tools"))!
-    .parentElement!;
+const NAMES = ["Undo", "Zoom in", "Tools", "Gallery", "Review", "New", "Export"];
+const byName = (bar: HTMLElement, name: string) =>
+  [...bar.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent ?? "").includes(name))!;
 
-// [window, Tools docked, Review docked, the bar's own width]
-const GROUPED: [number, boolean, boolean, number][] = [
-  [1200, false, true, 904], // the screenshot
-  [1100, false, true, 804],
-  [1100, true, false, 804],
-  [1100, false, false, 1076 /* labeled */],
-  [1400, true, true, 832],
-];
-const ROW: [number, boolean, boolean, number][] = [
-  [1001, true, true, 433],
-  [1200, true, true, 632],
-  [1050, false, true, 754],
-];
+const PANELS = [[false, false], [true, false], [false, true], [true, true]] as const;
 
-describe("a compact bar that fits the grouped icons keeps its groups", () => {
-  for (const [w, t, r, barW] of GROUPED) {
-    it(`${w} px, Tools ${t ? "docked" : "closed"}, Review ${r ? "docked" : "closed"} (bar ${barW} px)`, () => {
-      const bar = render(w, t, r);
-      expect(isRow(bar), "not the spread row").toBe(false);
-      expect(dividers(bar), "the three dividers").toBe(3);
-      expect(tabsBox(bar).className, "the panel tabs sit in their pill").not.toMatch(/\bcontents\b/);
+describe("the top bar is always grouped", () => {
+  for (const [tools, review] of PANELS) {
+    it(`Tools ${tools ? "docked" : "closed"}, Review ${review ? "docked" : "closed"}: every button is in a pill, at every width`, () => {
+      for (const w of [BP_COMPACT + 1, 1280, 1343, 1366, 1440, 1547, 1548, 1920]) {
+        const bar = render(w, tools, review);
+        expect(bar.className, `${w}: not a spread row`).not.toContain("justify-between");
+        expect(bar.querySelectorAll(".contents").length, `${w}: no dissolved group`).toBe(0);
+        expect(bar.querySelectorAll("div.w-px").length, `${w}: the three dividers`).toBe(3);
+        for (const n of NAMES) expect(byName(bar, n).parentElement!.className, `${w}: ${n} in a pill`).toContain("bg-bg-tertiary");
+        act(() => root!.unmount());
+        root = null;
+        host!.remove();
+        host = null;
+      }
     });
   }
-  it("below 980 px of bar the groups lose their labels and the zoom %", () => {
-    const bar = render(1200, false, true);
-    expect(bar.textContent).not.toMatch(/Tools|Gallery|Review/);
-    expect(bar.textContent).not.toMatch(/\d+%/);
-  });
-});
 
-describe("only a bar too narrow for the grouped icons is the row", () => {
-  for (const [w, t, r, barW] of ROW) {
-    it(`${w} px, Tools ${t ? "docked" : "closed"}, Review ${r ? "docked" : "closed"} (bar ${barW} px)`, () => {
-      const bar = render(w, t, r);
-      expect(isRow(bar), "the spread row").toBe(true);
-      expect(dividers(bar)).toBe(0);
-      expect(tabsBox(bar).className, "the panel tabs are loose in the row").toMatch(/\bcontents\b/);
-    });
-  }
-});
-
-describe("topBarRow / topBarRowAt", () => {
-  it("is the row under TOPBAR_MIN_ICONS of bar, grouped from it", () => {
-    const min = (layout as { TOPBAR_MIN_ICONS?: number }).TOPBAR_MIN_ICONS;
-    expect(min, "TOPBAR_MIN_ICONS exists").toBeTypeOf("number");
-    const at = (layout as { topBarRowAt?: (w: number, l: number, r: number) => boolean }).topBarRowAt!;
-    expect(at(1200, 12, 12 + 1200 - 24 - min! + 1)).toBe(true); // bar min − 1
-    expect(at(1200, 12, 12 + 1200 - 24 - min!)).toBe(false); // bar min
-    expect(at(1200, 12, 12)).toBe(false); // labeled
-  });
-  it("follows the docked panels", () => {
-    const row = (layout as { topBarRow?: (w: number, t: boolean, r: boolean, d: boolean) => boolean }).topBarRow!;
-    expect(row(1200, false, true, false)).toBe(false);
-    expect(row(1200, true, true, false)).toBe(true);
+  it("hands over to the dock before the bar runs out of room for its groups", () => {
+    // The narrowest bar: BP_COMPACT + 1 less both panels. The grouped icons
+    // need about 670 px (measured in Chromium; e2e/topbar-sides.spec.ts).
+    expect(BP_COMPACT + 1 - 2 * PANEL_OPEN_GUTTER).toBeGreaterThanOrEqual(700);
+    // And with one panel docked it still has its labels.
+    expect(topBarCompact(BP_COMPACT + 1, true, false, false)).toBe(false);
   });
 });

@@ -8,7 +8,7 @@
 //
 //   • Undo · Redo is the toolbar's FIRST group, at every width
 //   • Zoom out · % · Zoom in is the left cluster's SECOND group, at every width
-//   • below BP_COMPACT Undo and Redo no longer drop out
+//   • Undo and Redo never drop out
 //   • keyboard order follows the screen: Undo, Redo, Zoom, the toggles, New…
 //   • (2b) both groups keep their pill at compact widths, side by side
 import { describe, it, expect, afterEach, vi } from "vitest";
@@ -78,13 +78,12 @@ function render(winWidth: number, panelsOpen = true): HTMLElement {
 const button = (bar: HTMLElement, name: string) =>
   bar.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
 
-// 1440 wide; 1100 with both panels open is BP_TIGHT's compact. 800 renders the
-// component's own below-BP_COMPACT branch; in the app the dock's MasterBar
-// replaces the top bar at ≤ 1000 px, so that one guards the component only.
+// 1440 with both panels open drops the labels; 1276 is the narrowest window
+// that has a top bar at all (the dock's MasterBar takes over at 1275).
 const WIDTHS = [
-  [1440, "wide"],
-  [1100, "tight (compact)"],
-  [800, "narrow (compact)"],
+  [1600, "labeled"],
+  [1440, "icons"],
+  [1276, "narrowest"],
 ] as const;
 
 describe("TopBar: Undo/Redo, then Zoom, on the left", () => {
@@ -96,8 +95,6 @@ describe("TopBar: Undo/Redo, then Zoom, on the left", () => {
       expect(button(bar, "Undo"), "Undo is rendered").not.toBeNull();
       expect(button(bar, "Redo"), "Redo is rendered").not.toBeNull();
       expect(first.contains(button(bar, "Undo")), "Undo in the left cluster").toBe(true);
-      // Labeled it is a flex box; compact it is `display: contents`, still the
-      // bar's first child, so the same DOM check holds for both.
       expect(first.contains(button(bar, "Zoom in")), "Zoom in the left cluster").toBe(true);
       expect(first.contains(button(bar, "Zoom out")), "Zoom out in the left cluster").toBe(true);
       expect(last.contains(button(bar, "Zoom in")), "Zoom NOT in the right cluster").toBe(false);
@@ -116,8 +113,6 @@ describe("TopBar: Undo/Redo, then Zoom, on the left", () => {
     });
   }
 
-  // 2b: the 09-08 "no groups when compact" call is reversed for these two
-  // groups only (Chris: "make two button groups"). Revert 2b to keep compact flat.
   for (const [w, name] of WIDTHS) {
     it(`${name} ${w}px: Undo/Redo and Zoom each sit in a group pill`, () => {
       const bar = render(w);
@@ -150,8 +145,8 @@ describe("TopBar: Undo/Redo, then Zoom, on the left", () => {
     });
   }
 
-  it("narrow 800px with the panels closed still shows Undo and Redo", () => {
-    const bar = render(800, false);
+  it("1276px with the panels closed still shows Undo and Redo", () => {
+    const bar = render(1276, false);
     expect(button(bar, "Undo")).not.toBeNull();
     expect(button(bar, "Redo")).not.toBeNull();
   });
@@ -162,7 +157,7 @@ describe("topBarCompact: compact by the bar's own width", () => {
     [1440, false, false, false], // bar 1416
     [1440, true, false, false], // one panel: 1144
     [1280, true, false, false], // one panel on a 1280 laptop: 984, labeled (985 broke this)
-    [1100, false, false, false], // 1076
+    [1276, true, false, false], // the narrowest bar, one panel: exactly 980
     [1440, true, true, true], // panels are overlay drawers: they don't narrow the bar
   ])("%ipx tools=%s review=%s drawer=%s: labeled", (w, t, r, d) => {
     expect(topBarCompact(w, t, r, d)).toBe(false);
@@ -172,8 +167,8 @@ describe("topBarCompact: compact by the bar's own width", () => {
     [1480, true, true, false], // 912: room for the row without voice, not with it
     [1540, true, true, false], // 972: room for the old mic pill, not for the Voice tab
     [1300, true, true, false], // 732: the old BP_TIGHT rule left this labeled and overlapping
-    [1100, true, false, false], // 804
-    [999, false, false, false], // below BP_COMPACT
+    [1276, true, true, false], // 708, the narrowest bar there is
+    [1275, false, false, false], // the dock's width
   ])("%ipx tools=%s review=%s drawer=%s: compact", (w, t, r, d) => {
     expect(topBarCompact(w, t, r, d)).toBe(true);
   });
@@ -181,16 +176,12 @@ describe("topBarCompact: compact by the bar's own width", () => {
 
 describe("topBarCompactAt: compact by the padding being drawn", () => {
   it.each([
-    [1100, 284, 12, true], // Tools just started closing: 804, still compact
-    [1100, 250, 12, true], // mid-spring: 838, not yet room for the labeled 980
-    [1100, 150, 50, true], // 900: past the old 880, still short
-    [1100, 150, 12, true], // 938: enough for the old mic pill (930), not for the Voice tab
-    [1100, 109, 12, true], // 979: one short
-    [1100, 108, 12, false], // 980: exactly enough
-    [1100, 104, 12, false], // 984: a 1280 window with one panel open stays labeled
-    [1100, 90, 12, false], // 998: the labeled layout fits now
-    [1100, 12, 12, false], // settled, both closed
-    [999, 12, 12, true], // below BP_COMPACT
+    [1300, 284, 284, true], // Tools just started closing, Review open: 732
+    [1300, 200, 284, true], // mid-spring: 816, not yet room for the labeled 980
+    [1300, 37, 284, true], // 979: one short
+    [1300, 36, 284, false], // 980: exactly enough
+    [1300, 12, 284, false], // settled
+    [1275, 12, 12, true], // the dock's width
   ])("%ipx pad %i/%i: compact=%s", (w, l, r, want) => {
     expect(topBarCompactAt(w, l, r)).toBe(want);
   });
