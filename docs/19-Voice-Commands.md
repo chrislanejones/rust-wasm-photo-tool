@@ -436,7 +436,7 @@ so a real microphone is still a hand check: draw, write, "make it bigger",
 
 | Piece | Where |
 |---|---|
-| What people say, 902 phrases, each with its command or `nothing` | `features/voice/corpus/{en-US,en-GB,es,fr}.ts` |
+| What people say, 901 phrases, each with its command or `nothing` | `features/voice/corpus/{en-US,en-GB,es,fr}.ts` |
 | The test that says them all, and its two ratchets | `features/voice/corpus/corpus.test.ts` |
 | The bubble, a language change, the diagnostics' phrases | `voiceBetter.test.tsx` |
 
@@ -445,7 +445,7 @@ so a real microphone is still a hand check: draw, write, "make it bigger",
 | English (US) | 212 | 18 | 0 |
 | English (UK) | 211 | 25 | 0 |
 | Spanish | 239 | 34 | 4 |
-| French | 240 | 26 | 3 |
+| French | 239 | 26 | 3 |
 
 - **The corpus is written by us, not recorded.** It holds the matcher to what
   we think people say. The Spanish and French are machine-made.
