@@ -17,8 +17,8 @@ const FULL = [
 ];
 const SHORT = FULL.map((m) => m.slice(0, 3));
 const monthName = (iso: string) => `${FULL[+iso.slice(5, 7) - 1]} ${iso.slice(0, 4)}`;
-const shortDate = (iso: string) => `${+iso.slice(8, 10)} ${SHORT[+iso.slice(5, 7) - 1]}`;
-const longDate = (iso: string) => `${+iso.slice(8, 10)} ${FULL[+iso.slice(5, 7) - 1]}`;
+// US English: "Dec-26-2026".
+const dayDate = (iso: string) => `${SHORT[+iso.slice(5, 7) - 1]}-${iso.slice(8, 10)}-${iso.slice(0, 4)}`;
 const inMonth = (m: string) => RELEASES.filter((r) => r.date.startsWith(m));
 
 const first = RELEASES[0];
@@ -77,9 +77,9 @@ for (const timezoneId of ["America/New_York", "UTC"]) {
     test("release dates read the same in every zone", async ({ page }) => {
       await page.goto("/trail-log");
       const rel = page.locator(`article[id="${first.version}"]`);
-      await expect(rel.locator("time")).toHaveText(shortDate(first.date));
+      await expect(rel.locator("time")).toHaveText(dayDate(first.date));
       await expect(rel.locator("time")).toHaveAttribute("datetime", first.date);
-      await expect(page.locator(".tl-note time")).toHaveText(longDate(first.date));
+      await expect(page.locator(".tl-note time")).toHaveText(dayDate(first.date));
       await expect(page.locator(".tl-note time")).toHaveAttribute("datetime", first.date);
     });
 

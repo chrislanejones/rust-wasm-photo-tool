@@ -40,8 +40,8 @@ const out = (p) => resolve(here, "..", "src", "data", p);
 const q = (s) => JSON.stringify(s);
 
 // ── commits.ts ──────────────────────────────────────────────────────────
-// One line per commit, authored-date in the repo's own local calendar. %ad
-// (author date) rather than %cd, so a rebase doesn't relocate a day's work.
+// One line per commit, by author date (not committer date, so a rebase doesn't
+// relocate a day's work) on the Eastern-time calendar; see trail-days.mjs.
 //
 // Counted from RELEASE_REF, never from bare HEAD. The squares record what
 // shipped, and shipped means merged. Reading HEAD made the output depend on
@@ -73,10 +73,9 @@ const log = readLog(root, RELEASE_REF);
 const cachePath = out("squash-prs.json");
 const cache = readCache(cachePath);
 if (!args.has("--offline")) {
-  const fill = fillCache(cache, log, (n, offset) => ghFetchPr(root, n, offset), {
+  const fill = fillCache(cache, log, (n) => ghFetchPr(root, n), {
     all: args.has("--refresh-prs"),
   });
-  if (fill.fetched) writeCache(cachePath, cache);
   if (fill.error) {
     console.warn(
       `gen-trail-data: WARNING — gh could not fetch ${fill.wanted - fill.fetched} squash-merged PR(s) (${fill.error}).\n` +
@@ -87,6 +86,10 @@ if (!args.has("--offline")) {
     console.log(`squash-prs.json  fetched ${fill.fetched} PR(s) from gh`);
   }
 }
+
+// Always written: readCache puts every cached day on the Eastern calendar, and
+// an unchanged cache writes the same bytes.
+writeCache(cachePath, cache);
 
 // Running before the merge is legitimate — the release routine regenerates
 // while the release commit is still on a branch. But the output lags until the
