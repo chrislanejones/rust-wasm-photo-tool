@@ -16,6 +16,7 @@ import { join } from "node:path";
 //   G2  An earlier session's X: read, then A imported, then the read answers.
 //   G3  An earlier session's X: A imported and saved BEFORE the read runs.
 //   D1  Desktop: no picker, no drop and no paste gets in while it starts.
+//   D1b A drop is taken once the editor is open, so D1 can fail.
 //   D2  Desktop, nothing held: A and B at the first chance, then a reload.
 //
 // And two things v10.10 and v10.11 changed that the suite asks differently:
@@ -64,10 +65,11 @@ const asked = (page: Page) => page.waitForFunction(() => window.__qcGate.asked);
 const readNow = (page: Page) => page.evaluate(() => window.__qcGate.read());
 const answer = (page: Page) => page.evaluate(() => window.__qcGate.answer());
 
+// `fallback`, not `continue`: the backend guard still has the last word.
 async function offline(page: Page) {
   await page.route("**/*", (route) => {
     const u = new URL(route.request().url());
-    return ["localhost", "127.0.0.1"].includes(u.hostname) || ["blob:", "data:"].includes(u.protocol) ? route.continue() : route.abort();
+    return ["localhost", "127.0.0.1"].includes(u.hostname) || ["blob:", "data:"].includes(u.protocol) ? route.fallback() : route.abort();
   });
 }
 const pick = async (page: Page, files: Parameters<ReturnType<Page["locator"]>["setInputFiles"]>[0]) => {
@@ -176,12 +178,24 @@ test("D1 desktop: nothing can be imported while the app starts", async ({ page }
   await expect(page.locator('input[type="file"]')).toHaveCount(0);
   const taken = await page.evaluate(() => {
     const dt = new DataTransfer();
-    dt.items.add(new File(["x"], "a.png", { type: "image/png" }));
+    // Two files: a drop of one asks first, two go straight into the gallery.
+    for (const n of ["a.png", "b.png"]) dt.items.add(new File(["x"], n, { type: "image/png" }));
     const drag = new DragEvent("dragover", { dataTransfer: dt, bubbles: true, cancelable: true });
     const paste = new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true });
-    return [!window.dispatchEvent(drag), !document.body.dispatchEvent(paste)];
+    const drop = new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true });
+    // Whoever takes one of these calls preventDefault on it.
+    return { drag: !window.dispatchEvent(drag), drop: !document.body.dispatchEvent(drop), paste: !document.body.dispatchEvent(paste) };
   });
-  expect(taken).toEqual([false, false]);
+  expect(taken).toEqual({ drag: false, drop: false, paste: false });
+});
+
+test("D1b desktop: a drop is taken once the editor is open", async ({ page }) => {
+  await editor(page, 900);
+  await expect.poll(() => page.evaluate(() => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(["x"], "a.txt", { type: "text/plain" })); // not an image: taken, then refused
+    return !document.body.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
+  })).toBe(true);
 });
 
 test("D2 desktop: two photos at the first chance, then a reload: both", async ({ page }) => {
@@ -227,8 +241,11 @@ for (const height of [720, 800, 1080]) {
     expect(m.overflow).toBeLessThanOrEqual(1);
     expect(Math.max(...m.heights) - Math.min(...m.heights)).toBeLessThanOrEqual(2);
 
-    await review(page).locator("section[data-section]").first().getByRole("button").first().focus();
-    const seen: string[] = ["history"];
+    // The first button that can take focus: Undo is disabled on a fresh photo.
+    await review(page).locator("section[data-section]").first().locator("button:enabled").first().focus();
+    const first = await page.evaluate(() => (document.activeElement?.closest("section[data-section]") as HTMLElement | null)?.dataset.section);
+    expect(first, "focus starts in History").toBe("history");
+    const seen: string[] = [first!];
     for (let i = 0; i < 60; i++) {
       const at = await page.evaluate(() => (document.activeElement?.closest("section[data-section]") as HTMLElement | null)?.dataset.section ?? null);
       if (at && seen.at(-1) !== at) seen.push(at);
@@ -245,10 +262,21 @@ test("I1 every tool tile has its own painted icon and a name, light and dark", a
   const COUNTS = { Enhance: 5, Select: 6, Create: 13, Edit: 10, Batch: 8 };
   const tiles = (bar: Locator) => bar.getByRole("button").evaluateAll((bs) => bs.map((b) => {
     const svg = b.querySelector("svg");
+    // Seen, not just there: opacity multiplies down from the page to the path,
+    // and `none`, `rgba(…, 0)` and `… / 0)` draw nothing.
+    const clear = (paint: string, alpha: string) =>
+      Number(alpha) === 0 || /^(none|transparent)$|^rgba\(.*, 0\)$|\/ 0%?\)$/.test(paint);
+    const seen = (p: Element) => {
+      let opacity = 1;
+      for (let e: Element | null = p; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
+      const c = getComputedStyle(p);
+      return opacity > 0 && c.visibility === "visible" && !(clear(c.fill, c.fillOpacity) && clear(c.stroke, c.strokeOpacity));
+    };
     return {
       name: b.getAttribute("aria-label") ?? "",
       art: svg?.innerHTML ?? "",
       px: Math.round(svg?.getBoundingClientRect().width ?? 0),
+      painted: [...(svg?.querySelectorAll("path") ?? [])].some(seen),
       hidden: !!svg?.closest('[aria-hidden="true"]'),
     };
   }));
@@ -259,12 +287,14 @@ test("I1 every tool tile has its own painted icon and a name, light and dark", a
       await groups.getByRole("button", { name: group, exact: true }).click();
       const bar = page.getByRole("toolbar", { name: `${group} sub-tools` });
       await expect(bar).toBeVisible();
+      // The bar fades in from opacity 0, so wait for its icons to show.
+      await expect.poll(async () => (await tiles(bar)).filter((t) => !t.painted).map((t) => t.name), `${theme} ${group}: hidden icons`).toEqual([]);
       const own = await tiles(bar);
       expect(own.length, `${theme} ${group}`).toBe(count);
       all.push(...own);
       await page.screenshot({ path: info.outputPath(`tools-${group}-${theme}.png`), animations: "disabled", clip: { x: 0, y: 0, width: 285, height: 290 } });
     }
-    for (const t of all) expect(t, `${theme} ${t.name}`).toEqual({ name: expect.stringMatching(/\S/), art: expect.stringMatching(/<path/), px: expect.any(Number), hidden: true });
+    for (const t of all) expect(t, `${theme} ${t.name}`).toEqual({ name: expect.stringMatching(/\S/), art: expect.stringMatching(/<path/), px: expect.any(Number), painted: true, hidden: true });
     expect(Math.min(...all.map((t) => t.px)), `${theme}: no tile is empty`).toBeGreaterThan(12);
     expect(new Set(all.map((t) => t.art)).size, `${theme}: no two tiles share a drawing`).toBe(all.length);
     console.log(theme, all.length, "tiles");
