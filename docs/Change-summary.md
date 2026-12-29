@@ -13034,3 +13034,20 @@ empty canvas.
 
 Not in this release: the storage quota that reads the byte counter (#729) was merged and taken out
 again. It waits for the 207 backfill; `docs/PARKING_LOT.md` says how to land it.
+
+## v10.14 Change Summary — DRAFT, not released
+
+**Voice understands Spanish and French (Beta), the Trail Log reads its dates the way you do, and Time Machine warns before a branch drops undo steps.**
+
+| Area | Change |
+| --- | --- |
+| Voice commands (Beta) | With the app in Español or Français, voice understands commands in that language: shapes, colors, numbers in words, "y" and "et", the photo, layers and every tool by name, with or without accents. English commands work in every language. Deletes ask first in all of them. The site's Spanish and French pages say so (#759, ADR-126) |
+| Time Machine (Beta) | With the undo memory full, taking a branch can drop the oldest undo steps. A dialog now says how many first, and Cancel changes nothing (#758) |
+| Website › Trail Log | Dates read `Dec-26-2026` in US English and `26-12-2026` in British English, Spanish and French, and the squares count Eastern-time days (#755) |
+| Tests | The QC and Align tests wait for what they need instead of a fixed time (#752), and the last text edit in the text-box test is made by hand, so the app saves it (#761) |
+| Docs | The 12-28 picks in their ADRs (#756); Spain's flag is settled, as shipped (ADR-125); ADR-127, Proposed: an opened file keeps its own size (#757); QC 12-29 (#760) and QC 12-30 |
+
+No saved photo format, op-log or `PREFS_FORMAT` change. In the engine, #758 adds one read-only question: how many steps a
+branch would drop.
+
+No native speaker has read the Spanish or French yet, so both stay Beta.
