@@ -260,7 +260,7 @@ export default {
   // Fig. 4, the database.
   "schema.heading": "Ce que garde le serveur, table par table.",
   "schema.deck":
-    "Toutes les tables que l’app lit ou écrit, avec leurs champs et leurs index. Chaque ligne appartient à une ligne de <code>users</code>, sauf une association, qui n’appartient à personne et dure 35 minutes au plus. Les tables ne contiennent aucun pixel, seulement des renvois vers des fichiers stockés. Sans être connecté, aucune de vos photos n’y est conservée. Une fois connecté, avec les fonctions en ligne activées, on y trouve : une copie de chaque retouche, une image que vous partagez, une photo que vous envoyez depuis votre téléphone et les images d’une tâche d’IA.",
+    "Toutes les tables que l’app lit ou écrit, avec leurs champs et leurs index. Chaque ligne appartient à une ligne de <code>users</code>, sauf une association, qui n’appartient à personne et dure 35 minutes au plus. Les tables ne contiennent aucun pixel, seulement des renvois vers des fichiers stockés. Sans être connecté, rien de ce que vous retouchez n’est envoyé. Une fois connecté, avec les fonctions en ligne activées, on peut y trouver la dernière copie de chaque photo que vous retouchez, une image que vous partagez, une photo que vous envoyez depuis votre téléphone et les images d’une tâche d’IA. Se déconnecter ne les supprime pas.",
   "schema.relations": "Relations entre les entités",
   "badge.users": "synchronisée avec Clerk",
   "badge.shares": "lecture publique",

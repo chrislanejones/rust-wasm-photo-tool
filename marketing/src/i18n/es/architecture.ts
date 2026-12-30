@@ -260,7 +260,7 @@ export default {
   // Fig. 4, the database.
   "schema.heading": "Lo que guarda el servidor, tabla por tabla.",
   "schema.deck":
-    "Todas las tablas que la app lee o escribe, con sus campos e índices. Cada fila pertenece a una fila de <code>users</code>, salvo una vinculación, que no es de nadie y dura 35 minutos como máximo. Las tablas no contienen píxeles, solo referencias a archivos guardados. Sin sesión, ahí no se guarda ninguna foto tuya. Con la sesión iniciada y las funciones en línea activadas, se guardan estas: una copia de cada edición, una imagen que compartes, una foto que envías desde tu teléfono y las imágenes de un trabajo de IA.",
+    "Todas las tablas que la app lee o escribe, con sus campos e índices. Cada fila pertenece a una fila de <code>users</code>, salvo una vinculación, que no es de nadie y dura 35 minutos como máximo. Las tablas no contienen píxeles, solo referencias a archivos guardados. Sin sesión, no se sube nada de lo que editas. Con la sesión iniciada y las funciones en línea activadas, ahí puede guardarse la copia más reciente de cada foto que editas, una imagen que compartes, una foto que envías desde tu teléfono y las imágenes de un trabajo de IA. Cerrar la sesión no las elimina.",
   "schema.relations": "Relaciones entre entidades",
   "badge.users": "sincronizada con Clerk",
   "badge.shares": "lectura pública",

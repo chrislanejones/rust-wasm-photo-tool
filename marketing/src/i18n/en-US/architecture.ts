@@ -259,7 +259,7 @@ export const architecture = defineCopy("architecture", {
   // Fig. 4, the database.
   "schema.heading": "What the server keeps, table by table.",
   "schema.deck":
-    "Every table the app reads or writes, with its fields and indexes. Every row belongs to a <code>users</code> row, except a pairing, which belongs to nobody and lasts 35 minutes at most. The tables hold no pixels, only pointers to files in storage. Signed out, no photo of yours is stored there. Signed in, with online features on, these are: a copy of each edit, a picture you share, a photo you send from your phone, and the images of an AI job.",
+    "Every table the app reads or writes, with its fields and indexes. Every row belongs to a <code>users</code> row, except a pairing, which belongs to nobody and lasts 35 minutes at most. The tables hold no pixels, only pointers to files in storage. Signed out, nothing you edit is uploaded. Signed in, with online features on, storage can hold the latest copy of each photo you edit, a picture you share, a photo you send from your phone, and the images of an AI job. Signing out doesn’t delete them.",
   "schema.relations": "Entity relationships",
   "badge.users": "Clerk-synced",
   "badge.shares": "public read",
