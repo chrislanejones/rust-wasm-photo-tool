@@ -178,6 +178,10 @@ function showOnlineNoteOnce() {
   });
 }
 
+/** The language the store's on-device answer is about. Out here, like the store:
+ *  the controller unmounts while voice is off, and the language can change then. */
+let askedIn: string | null = null;
+
 interface Props {
   /** Test seam: the recognizer constructor. Defaults to the browser's. */
   recognition?: RecognitionCtor | null;
@@ -781,10 +785,9 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
   // The browser's answer about on-device speech is about one language: another
   // is a new question, asked on the next click in Settings.
   const tr = useT();
-  const askedIn = useRef(speechLang());
   useEffect(() => {
-    if (askedIn.current === speechLang()) return;
-    askedIn.current = speechLang();
+    if (!askedIn || askedIn === speechLang()) return;
+    askedIn = null;
     useVoiceStore.setState({ onDevice: "unknown", install: { state: "idle" } });
   }, [tr]);
 
@@ -795,6 +798,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     if (!Ctor) return;
     const enable = async () => {
       const lang = speechLang();
+      askedIn = lang;
       useVoiceStore.setState({ install: { state: "checking" } });
       const a = await onDeviceAvailability(Ctor, lang);
       if (lang !== speechLang()) return false;

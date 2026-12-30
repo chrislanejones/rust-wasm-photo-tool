@@ -260,6 +260,18 @@ describe("another language", () => {
     expect(useVoiceStore.getState()).toMatchObject({ onDevice: "available", localOnly: true });
   });
 
+  it("is another question too when voice was off while the language changed", async () => {
+    const { Local, available } = withOnDevice("unavailable");
+    await showLanguage("es");
+    const { unmount } = await mount(Local);
+    await act(async () => void (await useVoiceStore.getState().enableOnDevice!()));
+    unmount(); // what the host does while voice is off
+    await act(() => showLanguage("fr"));
+    await mount(Local);
+    expect(useVoiceStore.getState().onDevice).toBe("unknown");
+    expect(available).toHaveBeenCalledOnce();
+  });
+
   it("a download that ends in another language turns nothing on", async () => {
     let finish!: (ok: boolean) => void;
     const { Local } = withOnDevice("downloadable", vi.fn(() => new Promise<boolean>((r) => (finish = r))));
