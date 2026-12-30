@@ -36,7 +36,7 @@ import { normalizeTranscript } from "./normalizeTranscript";
 import { matchVoiceNumber, type VoiceNumberMatch } from "./voiceNumbers";
 import { matchVoiceColor, type VoiceColorMatch } from "./voiceColors";
 import { matchVoiceExport, sizeChoices, type VoiceExportMatch } from "./voiceSize";
-import { CANVAS_VOCABULARY, matchVoiceCanvas, matchVoiceWrite, type VoiceCanvasMatch } from "./voiceCanvas";
+import { AND, CANVAS_VOCABULARY, canvasSteps, matchVoiceCanvas, matchVoiceWrite, thenLabel, type VoiceCanvasMatch } from "./voiceCanvas";
 
 export { normalizeTranscript };
 
@@ -305,6 +305,23 @@ function paletteNames(c: VoicePaletteEntry): string[] {
   return [...paletteLabels(c), ...normalizeNames(c.keywords)];
 }
 
+/** "Crop to a square and export as WebP": edits to the picture, then Export,
+ *  which only opens the window. Export comes last or not at all. */
+function matchEditThenExport(text: string): VoiceExportMatch | null {
+  for (const at of text.matchAll(AND)) {
+    const last = matchVoiceExport(text.slice(at.index + at[0].length), true);
+    const first = last && matchVoiceCanvas(text.slice(0, at.index));
+    if (last && first) return { ...last, first, stepLabel: last.label, label: thenLabel(first.label, last.label) };
+  }
+  return null;
+}
+
+/** The canvas edits a match runs, in order. */
+export function editsIn(m: VoiceMatch): VoiceCanvasMatch[] {
+  if (m.kind === "canvas") return canvasSteps(m);
+  return m.kind === "export" && m.first ? canvasSteps(m.first) : [];
+}
+
 function matchOne(text: string, palette: readonly VoicePaletteEntry[]): VoiceMatch | null {
   const s = normalizeTranscript(text);
   if (!s || refused(text)) return null;
@@ -315,7 +332,7 @@ function matchOne(text: string, palette: readonly VoicePaletteEntry[]): VoiceMat
   if (color) return color;
   const canvas = matchVoiceCanvas(text);
   if (canvas) return canvas;
-  const exported = matchVoiceExport(text);
+  const exported = matchVoiceExport(text) ?? matchEditThenExport(text);
   if (exported) return exported;
 
   for (const cand of variants(s)) {

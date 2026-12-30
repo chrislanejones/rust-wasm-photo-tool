@@ -136,6 +136,8 @@ export const voiceWords = {
   "voice.word.put": "add;put;make",
   "voice.word.write": "write;type;add text saying",
   // A size with no side: wide and tall are offered, and nothing runs
+  // "… and export it": enough after an edit, never alone.
+  "voice.word.exportIt": "(export|save|download) it",
   "voice.word.sizeNoSide": "resize to {w}",
   "voice.word.sizeNoSideIt": "resize it to {w}",
   // What an "and" lets you leave out
@@ -323,6 +325,7 @@ export const voiceWords = {
   "voice.help.resizeSide": "resize to 1920 wide;resize to 1080 tall",
   "voice.help.resizeBy": "resize to 50 percent;make the photo half the size",
   "voice.help.sizeJoin": "crop to a square and resize to 1080 wide",
+  "voice.help.exportAfter": "crop to a square and export as WebP",
   "voice.help.quality": "quality 80",
   "voice.help.exportAs": "export as WebP;export as JPEG at 80 percent quality",
   "voice.help.layerAdd": "add a layer;duplicate this layer",

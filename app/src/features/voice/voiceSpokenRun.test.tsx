@@ -93,14 +93,14 @@ const mount = () =>
 
 const SAID = {
   es: {
-    lang: "es", listening: "Escuchando… di un comando", two: "dibuja un círculo y hazlo rojo", shown: "Dibuja un círculo", second: /rojo/i,
+    lang: "es", cropExport: "recorta en cuadrado y exporta como jpeg", notOpened: "X. Exportar no se abrió", listening: "Escuchando… di un comando", two: "dibuja un círculo y hazlo rojo", shown: "Dibuja un círculo", second: /rojo/i,
     brighter: "aumenta el brillo en veinte", all: "borrar todo", ask: "¿Borra todo? · Di sí o presiona Enter", no: "no", cancelled: "Cancelado", yes: "sí",
     again: "otra vez", never: "no se repite", miss: "dibuja un caballo", missed: "No coincide con ningún comando",
     help: "qué puedo decir", title: "Qué puedes decir", example: "aumenta el brillo en 20", action: "acerca",
     contact: "https://imagehorse.app/es/contact", noSpeech: "No se oyó nada",
   },
   fr: {
-    lang: "fr", listening: "J'écoute… dites une commande", two: "dessine un cercle et mets-le en rouge", shown: "Dessine un cercle", second: /rouge/i,
+    lang: "fr", cropExport: "recadre en carré et exporte en jpeg", notOpened: "X. L'exportation ne s'est pas ouverte", listening: "J'écoute… dites une commande", two: "dessine un cercle et mets-le en rouge", shown: "Dessine un cercle", second: /rouge/i,
     brighter: "augmente la luminosité de vingt", all: "tout supprimer", ask: "Supprime tout\u00a0? · Dites oui ou appuyez sur Entrée", no: "non", cancelled: "Annulé", yes: "oui",
     again: "encore", never: "n'est pas répété", miss: "dessine un cheval", missed: "Aucune commande ne correspond",
     help: "que puis-je dire", title: "Ce que vous pouvez dire", example: "augmente la luminosité de 20", action: "zoom avant",
@@ -126,6 +126,17 @@ describe.each(["es", "fr"] as const)("%s", (locale) => {
     expect(canvas.mock.calls.map(([c]) => c.do)).toEqual(["draw", "recolor"]);
     expect(bubble()).toContain(w.shown);
     expect(bubble()).toMatch(w.second);
+  });
+
+  it("an edit that can't be done leaves Export shut, and says so in the language", async () => {
+    const openExport = vi.fn(async () => {});
+    setPaletteActions({ undo: vi.fn(), redo: vi.fn(), openExport });
+    mount();
+    canvas.mockResolvedValueOnce("X");
+    await say(w.cropExport);
+    expect(canvas).toHaveBeenCalledOnce();
+    expect(openExport).not.toHaveBeenCalled();
+    expect(bubble()).toContain(w.notOpened);
   });
 
   it("a number said in words is one edit of that much", async () => {

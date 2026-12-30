@@ -455,10 +455,14 @@ so a real microphone is still a hand check: draw, write, "make it bigger",
   downloads until its button, and a recipe picked earlier is let go, because it
   would write its own format. The quality is the photo's own setting, one undo
   step. PNG has none, and says so.
-- Crop, resize and quality join with "and". Export doesn't: ADR-115 joins canvas
-  edits only.
+- Crop, resize and quality join with "and". So does Export since 12-30-2026,
+  as the last part only: "crop to a square and export as WebP", "make it
+  brighter and export it". An export that can't be done is refused before any
+  edit; an edit that can't be done leaves Export shut. "Undo and export it" and
+  anything after an export still match nothing.
 - **Spanish and French have all of it** ([ADR-126](adr/126-voice-listens-in-the-interface-language-and-english-always-works.md)),
-  machine-made like the rest: "recorta a 16 por 9", "redimensionne à 1920 de large".
+  machine-made like the rest: "recorta a 16 por 9", "redimensionne à 1920 de large",
+  "recorta en cuadrado y exporta como WebP".
 
 Tests: `voiceSize.test.ts`, `sizingCommands.test.ts`, the Day 5 cases in
 `voiceCanvasRun.test.tsx` and `e2e/voice-canvas.spec.ts`. By hand: "crop to a

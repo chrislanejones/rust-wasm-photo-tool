@@ -30,7 +30,7 @@ const does = (m: VoiceMatch | null): unknown => {
   if (!m) return null;
   if (m.kind !== "canvas") {
     const { label: _, ...rest } = m;
-    return rest;
+    return m.kind === "export" ? { format: m.format, quality: m.quality, first: does(m.first ?? null) } : rest;
   }
   return canvasSteps(m).map(({ command }) => ("target" in command && "word" in command.target ? { ...command, target: { ...command.target, word: "" } } : command));
 };
@@ -187,6 +187,29 @@ describe.each([
     expect(resolveVoicePhrase([text!], english, spoken).kind).toBe("match");
   });
 
+  it.each(
+    locale === "es"
+      ? [
+          ["recorta en cuadrado y exporta como webp", "crop to a square and export as webp"],
+          ["recorta en cuadrado, redimensiona a 1080 de ancho y guárdala como jpeg al 80 por ciento de calidad", "crop to a square, resize to 1080 wide and save it as a jpeg at 80 percent quality"],
+          ["aumenta el brillo en 20 y expórtala", "increase brightness by 20 and export it"],
+          ["aumenta el brillo en 20 y luego descarga la foto", "increase brightness by 20 and then download it"],
+        ]
+      : [
+          ["recadre en carré et exporte en webp", "crop to a square and export as webp"],
+          ["recadre en carré, redimensionne à 1080 de large et enregistre-la en jpeg à 80 pour cent de qualité", "crop to a square, resize to 1080 wide and save it as a jpeg at 80 percent quality"],
+          ["augmente la luminosité de 20 et exporte-la", "increase brightness by 20 and export it"],
+          ["augmente la luminosité de 20 et puis télécharge la photo", "increase brightness by 20 and then download it"],
+        ],
+  )("edits, then export: %j is %j, and its label reads back", (text, want) => {
+    const m = hear(text!)!;
+    expect(m).toMatchObject({ kind: "export" });
+    expect(does(m)).toEqual(does(inEn(want!)));
+    expect(does(hear(m.label)), m.label).toEqual(does(m));
+    // Said in English, it is still answered in the language.
+    expect(hear(want!)!.label).toBe(m.label);
+  });
+
   it("English still works, and its answer is in the interface's language", () => {
     const m = hear("draw a red circle in the top left");
     expect(does(m)).toEqual(does(inEn("draw a red circle in the top left")));
@@ -207,8 +230,8 @@ describe.each([
 
   it.each(
     locale === "es"
-      ? ["dibuja un círculo brillante", "dibuja un caballo", "dibuja un círculo y un caballo", "deshacer y acercar", "muévelo plátano píxeles a la izquierda", "gira -90", "aumenta el brillo en 50,5", "borra todo el círculo", "borra", "dibuja", "escribe", "sube el brillo a 20", "recorta en un círculo", "recorta a 50 por 50", "recorta un 100 por ciento de arriba", "redimensiona a plátano de ancho", "exporta como plátano"]
-      : ["dessine un cercle brillant", "dessine un cheval", "dessine un cercle et un cheval", "annuler et zoom avant", "déplace-le de banane pixels à gauche", "pivote -90", "augmente la luminosité de 50,5", "supprime", "dessine", "écris", "augmente la luminosité à 20", "recadre en cercle", "recadre en 50 sur 50", "rogne 100 pour cent en haut", "redimensionne à banane de large", "exporte en banane"],
+      ? ["dibuja un círculo brillante", "dibuja un caballo", "dibuja un círculo y un caballo", "deshacer y acercar", "muévelo plátano píxeles a la izquierda", "gira -90", "aumenta el brillo en 50,5", "borra todo el círculo", "borra", "dibuja", "escribe", "sube el brillo a 20", "recorta en un círculo", "recorta a 50 por 50", "recorta un 100 por ciento de arriba", "redimensiona a plátano de ancho", "exporta como plátano", "deshacer y exportar", "expórtala", "recorta en cuadrado y exporta como webp y deshacer", "exporta como webp y recorta en cuadrado"]
+      : ["dessine un cercle brillant", "dessine un cheval", "dessine un cercle et un cheval", "annuler et zoom avant", "déplace-le de banane pixels à gauche", "pivote -90", "augmente la luminosité de 50,5", "supprime", "dessine", "écris", "augmente la luminosité à 20", "recadre en cercle", "recadre en 50 sur 50", "rogne 100 pour cent en haut", "redimensionne à banane de large", "exporte en banane", "annuler et exporter", "exporte-la", "recadre en carré et exporte en webp et annuler", "exporte en webp et recadre en carré"],
   )("%j is no match, never a guess", (text) => {
     expect(hear(text)).toBeNull();
   });

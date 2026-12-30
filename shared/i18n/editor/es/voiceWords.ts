@@ -130,6 +130,7 @@ export const voiceWords = {
   "voice.word.write":
     "escribe;escribe (|el|un) (texto|título|letrero) (|que diga|que dice);escribe (la palabra|las palabras);teclea;(pon|agrega|añade|crea|inserta|dibuja|haz) (|un|el) (texto|título|letrero) (que diga|que dice|diciendo|con)",
   // A size with no side: wide and tall are offered, and nothing runs
+  "voice.word.exportIt": "(exporta|guarda|descarga) (lo|la)",
   "voice.word.sizeNoSide":
     "(redimensiona|escala|reduce|amplía) (|la foto |la imagen )a {w} (|píxeles);cambia el tamaño (|de la foto |de la imagen )a {w} (|píxeles)",
   "voice.word.sizeNoSideIt": "(redimensiona|escala|reduce|amplía) (lo|la|esto|eso) a {w} (|píxeles)",
@@ -376,6 +377,7 @@ export const voiceWords = {
   "voice.help.resizeSide": "redimensiona a 1920 de ancho;redimensiona a 1080 de alto",
   "voice.help.resizeBy": "redimensiona al 50 por ciento;reduce la foto a la mitad",
   "voice.help.sizeJoin": "recorta en cuadrado y redimensiona a 1080 de ancho",
+  "voice.help.exportAfter": "recorta en cuadrado y exporta como WebP",
   "voice.help.quality": "calidad 80",
   "voice.help.exportAs": "exporta como WebP;exporta como JPEG al 80 por ciento de calidad",
   "voice.help.layerAdd": "agrega una capa;duplica esta capa",

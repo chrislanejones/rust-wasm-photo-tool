@@ -139,6 +139,8 @@ export const voice = {
   "voice.export.open": "Export is already open — pick it there",
   "voice.export.noAvif": "This browser can't write AVIF — say WebP or JPEG",
   "voice.export.pngQuality": "PNG keeps every pixel, so it has no quality — say JPEG or WebP",
+  "voice.export.notOpened": "{why} — Export wasn't opened",
+  "voice.export.photoChanged": "The photo changed, so Export wasn't opened",
   "voice.export.didntOpen": "Export didn't open — try again",
   // The help sheet
   "voice.help.title": "What you can say",
@@ -197,6 +199,7 @@ export const voice = {
   "voice.does.resizeSide": "The other side follows",
   "voice.does.resizeBy": "By how much",
   "voice.does.sizeJoin": "Both, in order",
+  "voice.does.exportAfter": "Edit, then open Export",
   "voice.does.quality": "How much a JPEG, WebP or AVIF keeps",
   "voice.does.exportAs": "Opens Export with that picked",
   "voice.does.layerAdd": "A new layer above this one",

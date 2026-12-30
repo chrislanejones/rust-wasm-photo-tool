@@ -36,6 +36,7 @@ import { useBreakpoint } from "@/lib/useBreakpoint";
 import { ownsEnter, ownsEscape } from "@/lib/ownsKeys";
 import { holdsTabClaim, subscribeTabClaim } from "@/lib/sync/leader";
 import {
+  editsIn,
   matchVoiceCommand,
   normalizeTranscript,
   resolveVoicePhrase,
@@ -46,7 +47,6 @@ import {
 } from "./matchVoiceCommand";
 import { recordVoiceEvent } from "./voiceDiagnostics";
 import { asksFirst, deletes } from "@/lib/canvasCommands";
-import { canvasSteps } from "./voiceCanvas";
 import { spokenLanguage } from "./voiceSpoken";
 import { isVoiceEditAction, runCanvas, runColor, runExport, runEditAction, runNumber, type RunResult, type VoiceEditAction } from "./voiceRun";
 import { VoiceHelpSheet } from "./VoiceHelpSheet";
@@ -509,8 +509,9 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         return;
       }
       const m = r.match;
-      const asks = m.kind === "canvas"
-        ? canvasSteps(m).some((s) => asksFirst(s.command))
+      const edits = editsIn(m);
+      const asks = edits.length
+        ? edits.some((s) => asksFirst(s.command))
         : m.kind === "palette" && !m.disabled && palette.find((c) => c.id === m.id)?.destructive;
       if (asks) {
         askFirst(m, heard, typed);
@@ -520,7 +521,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         repeatLast(heard);
         return;
       }
-      showResult(m, heard, run(m), m.kind === "canvas" && canvasSteps(m).some((s) => deletes(s.command)));
+      showResult(m, heard, run(m), edits.some((s) => deletes(s.command)));
     },
     [askFirst, hideLater, repeatLast, run, showResult],
   );

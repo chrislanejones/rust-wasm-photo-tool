@@ -16,8 +16,8 @@ import type { CanvasCommand, CanvasTarget, Direction, DrawName } from "@/lib/can
 import type { PlacementCell } from "@/components/PlacementGrid";
 import { normalizeTranscript, plainWords } from "./normalizeTranscript";
 import type { SpokenLanguage, VoiceMatch, VoicePaletteEntry } from "./matchVoiceCommand";
-import { sizeChoices } from "./voiceSize";
-import { colorWord, joinWith, MAX_STEPS, matchSteps, matchVoiceWrite, plural, shapeOf, shapeWord, writeMatch, type VoiceCanvasMatch } from "./voiceCanvas";
+import { sizeChoices, type VoiceExportMatch } from "./voiceSize";
+import { AND, colorWord, joinWith, MAX_STEPS, matchSteps, matchVoiceWrite, plural, shapeOf, shapeWord, writeMatch, type VoiceCanvasMatch } from "./voiceCanvas";
 
 type Bare<P extends string> = VoiceWordKey extends infer K ? (K extends `${P}${infer Rest}` ? Rest : never) : never;
 type Word = Bare<"voice.word.">;
@@ -50,7 +50,6 @@ const anyAccent = (s: string) =>
     return all ? `(?:${c}[\\u0300-\\u036f]?|[${all}])` : c;
   });
 const ACCENTED: Record<string, string> = { a: "áàâ", c: "ç", e: "éèêë", i: "íîï", o: "óô", u: "úùûü" };
-const ENGLISH_AND = joinWith(["and then", "then", "and"]);
 
 /** What a `{slot}` hears, its English, and how that English is shown here. */
 interface Slot {
@@ -393,6 +392,7 @@ function compile(source: VoiceWords, words: VoiceWords) {
 
   const NOT = new RegExp(`(?:^| )(?:${longestFirst(said("not")).join("|")})(?: |$)`);
   const yes = new Set(split(word("yes")).map(plain));
+  const exportIt = new Set(said("exportIt"));
 
   const ands = split(word("and"));
   const and = joinWith(ands.map(anyAccent));
@@ -400,7 +400,7 @@ function compile(source: VoiceWords, words: VoiceWords) {
   const commandsIn = (raw: string): string => {
     const writing = (s: string) => writes(s) !== null || matchVoiceWrite(s) !== null;
     if (writing(raw)) return "";
-    const at = [...raw.matchAll(and), ...raw.matchAll(ENGLISH_AND)].filter((m) => writing(raw.slice(m.index + m[0].length))).map((m) => m.index);
+    const at = [...raw.matchAll(and), ...raw.matchAll(AND)].filter((m) => writing(raw.slice(m.index + m[0].length))).map((m) => m.index);
     return at.length ? raw.slice(0, Math.min(...at)) : raw;
   };
   const carry = { draw: word("carry.draw"), recolor: word("carry.edit"), scale: word("carry.edit"), move: word("carry.move") };
@@ -428,6 +428,7 @@ function compile(source: VoiceWords, words: VoiceWords) {
     commandsIn, noSide,
     refuses: (raw: string) => NOT.test(plain(raw)),
     isYes: (raw: string) => yes.has(plain(raw)),
+    isExportIt: (raw: string) => exportIt.has(plain(raw)),
     vague: new Set(split(word("vague")).map(plainWords)),
     draw: shown(word("draw")),
     write: verb,
@@ -491,6 +492,13 @@ export function spokenLanguage(source: VoiceWords, words: VoiceWords, palette: r
     return null;
   };
 
+  /** The end of "… y expórtala", "… et exporte en WebP". */
+  const exportIn = (raw: string, english: English): VoiceExportMatch | null => {
+    const m = single(raw, english);
+    if (m?.kind === "export") return m;
+    return c.isExportIt(raw) || (m?.kind === "action" && m.action === "export") ? { kind: "export", label: "Export" } : null;
+  };
+
   /** An English label, as the first way to say the same thing here. */
   const labelOf = (english: string): string => {
     const s = /-\d/.test(english) ? "" : normalizeTranscript(english);
@@ -516,25 +524,40 @@ export function spokenLanguage(source: VoiceWords, words: VoiceWords, palette: r
   const relabelAll = (m: VoiceCanvasMatch): VoiceCanvasMatch => {
     const first = relabelStep(m);
     const then = m.then && relabelAll(m.then);
-    return then ? { ...first, then, label: `${first.label}, ${c.ands[0]} ${lowerFirst(then.label)}` } : first;
+    return then ? { ...first, then, label: joined(first.label, then.label) } : first;
   };
+  const joined = (a: string, b: string) => `${a}, ${c.ands[0]} ${lowerFirst(b)}`;
 
   return {
     match(raw, english) {
       const whole = single(raw, english);
       if (whole) return whole;
-      return matchSteps(raw, MAX_STEPS, {
-        one: (part) => {
-          const m = single(part, english);
-          return m?.kind === "canvas" ? m : null;
-        },
-        and: c.and,
-        carry: c.carry,
-      });
+      const edits = (said: string) =>
+        matchSteps(said, MAX_STEPS, {
+          one: (part) => {
+            const m = single(part, english);
+            return m?.kind === "canvas" ? m : null;
+          },
+          and: c.and,
+          carry: c.carry,
+        });
+      const all = edits(raw);
+      if (all) return all;
+      // Export may come last (matchVoiceCommand.ts).
+      for (const at of raw.matchAll(c.and)) {
+        const last = exportIn(raw.slice(at.index + at[0].length), english);
+        const first = last && edits(raw.slice(0, at.index));
+        if (last && first) return { ...last, first, stepLabel: last.label };
+      }
+      return null;
     },
     relabel(m) {
       if (m.kind === "canvas") return relabelAll(m);
       if (m.kind === "palette") return { ...m, label: palette.find((p) => p.id === m.id)?.label ?? m.label };
+      if (m.kind === "export" && m.first) {
+        const [first, stepLabel] = [relabelAll(m.first), labelOf(m.stepLabel ?? m.label)];
+        return { ...m, first, stepLabel, label: joined(first.label, stepLabel) };
+      }
       return { ...m, label: labelOf(m.label) };
     },
     commandsIn: c.commandsIn,
