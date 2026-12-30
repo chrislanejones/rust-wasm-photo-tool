@@ -185,7 +185,7 @@ export default {
   "keyboard-shortcut-modal.title": "Hoja de atajos de teclado",
   "keyboard-shortcut-modal.plain": "Alt+/ muestra todos los atajos, agrupados. En una Mac se leen ⌘, ⌥ y ⇧.",
   "voice-commands.title": "Comandos de voz (Beta)",
-  "voice-commands.plain": "Haz clic en Voz o presiona Alt+M y di un comando en inglés, como “zoom in”, “undo” o “brush size 40”. ¿Entendió mal? Corrige las palabras, o escribe el comando. Esc lo cierra.",
+  "voice-commands.plain": "Haz clic en Voz o presiona Alt+M y di un comando, como “acercar”, “deshacer” o “tamaño del pincel 40”. En inglés también funciona: “zoom in”. ¿Entendió mal? Corrige las palabras, o escribe el comando. Esc lo cierra.",
   "responsive-snapped-windows.title": "Se adapta a la ventana",
   "responsive-snapped-windows.plain": "Los paneles flotan en pantallas angostas; los teléfonos tienen una vista para ver fotos y la galería.",
   "diagnostics-log.title": "Registro de diagnóstico",

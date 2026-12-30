@@ -11,11 +11,9 @@ import { Kbd } from "@/components/ui/kbd";
 import { Button } from "@/components/ui/button";
 import { FIELD_BASE_GROUP } from "@/lib/styles";
 import { cn } from "@/lib/utils";
+import { t as now, useT } from "@/lib/i18n";
 import { SILENCE_MS } from "./speech";
 import { useVoiceStore, voiceIsOnDevice } from "./voiceStore";
-
-/** The first-use tip (once per browser, VoiceHost decides when). */
-const VOICE_TIP = "Try “zoom in”, “brush”, “undo”. Say “what can I say” for more.";
 
 /** The meter's five bars, tallest in the middle. */
 export const BAR_SHAPE = [0.55, 0.8, 1, 0.8, 0.55];
@@ -25,19 +23,17 @@ export const BAR_SHAPE = [0.55, 0.8, 1, 0.8, 0.55];
 export function voiceErrorMessage(kind: string, offline: boolean): string {
   switch (kind) {
     case "no-speech":
-      return "Didn't hear anything — try again, or type it";
+      return now("voice.error.noSpeech");
     case "no-mic":
-      return "No microphone found — check it's connected and not in use";
+      return now("voice.error.noMic");
     case "blocked":
-      return "Microphone blocked — allow it from the lock icon in the address bar, or type it";
+      return now("voice.error.blocked");
     case "no-start":
-      return "The microphone didn't start — check the mic permission in the address bar, or type it";
+      return now("voice.error.noStart");
     case "network":
-      return offline
-        ? "You're offline — the browser's speech service needs a connection. Type it instead"
-        : "Couldn't reach the speech service — try again, or type it";
+      return offline ? now("voice.error.offline") : now("voice.error.network");
     default:
-      return "Voice stopped — try again, or type it";
+      return now("voice.error.stopped");
   }
 }
 
@@ -64,6 +60,7 @@ export function VoiceBubbleView({
   reduceMotion: boolean;
   field: FieldActions;
 }) {
+  const t = useT();
   const bubble = useVoiceStore((s) => s.bubble);
   const onDevice = useVoiceStore((s) => voiceIsOnDevice(s));
   const input = useRef<HTMLInputElement>(null);
@@ -83,7 +80,7 @@ export function VoiceBubbleView({
     bubble.kind === "edit"
       ? bubble.note
       : bubble.kind === "nomatch"
-        ? (bubble.note ?? "Didn't match a command")
+        ? (bubble.note ?? t("voice.miss"))
         : bubble.kind === "error"
           ? bubble.message
           : undefined;
@@ -116,14 +113,14 @@ export function VoiceBubbleView({
     >
       {/* Whose bubble this is, and that it is Beta (12-07-2026). */}
       <div data-testid="voice-bubble-header" className="flex items-center gap-1.5 text-2xs text-text-secondary">
-        <span className="font-mono font-semibold text-text-primary">Voice</span>
+        <span className="font-mono font-semibold text-text-primary">{t("voice.title")}</span>
         <span aria-hidden>·</span>
         <BetaBadge />
         {/* Day 1: what listens, apart from the AI switch. Voice never uses
             AI, but "no AI" is not "on this device": the browser's own
             service may still hear the audio. */}
         <span data-testid="voice-where" className="min-w-0 truncate">
-          Commands, no AI · {onDevice ? "On this device" : "Browser's speech service"}
+          {onDevice ? t("voice.where.device") : t("voice.where.service")}
         </span>
         {/* Esc and ✕ in every state (Chris, 12-07-2026). The keycap is the
             hint; the button's name already says what it does, so the keycap
@@ -136,8 +133,8 @@ export function VoiceBubbleView({
           size="tiny"
           variant="ghost"
           onClick={act.close}
-          aria-label="Close voice"
-          title="Close (Esc)"
+          aria-label={t("voice.close")}
+          title={t("voice.close.title")}
           className="-my-1 -mr-2 shrink-0"
         >
           <X aria-hidden className="h-3.5 w-3.5" />
@@ -167,7 +164,7 @@ export function VoiceBubbleView({
               <span className="text-text-primary">{bubble.interim}</span>
             ) : (
               <span className="text-text-secondary">
-                {bubble.note ?? (bubble.starting ? "Starting the microphone…" : "Listening… say a command")}
+                {bubble.note ?? (bubble.starting ? t("voice.starting") : t("voice.listening"))}
               </span>
             ))}
           {bubble.kind === "done" && (
@@ -178,20 +175,21 @@ export function VoiceBubbleView({
           )}
           {hasField && (
             <span className={note ? "text-text-primary" : "text-text-secondary"}>
-              {note ?? "Type a command, then press Enter"}
+              {note ?? t("voice.typeIt")}
             </span>
           )}
           {bubble.kind === "confirm" && (
             <>
-              <span className="font-semibold text-text-primary">{bubble.label}?</span>
+              <span className="font-semibold text-text-primary">{t("voice.confirm.ask", { label: bubble.label })}</span>
               <span className="text-text-secondary">
-                {bubble.typed ? " · Press Enter to run it, Escape to cancel" : " · Say yes or press Enter"}
+                {" · "}
+                {bubble.typed ? t("voice.confirm.typed") : t("voice.confirm.spoken")}
               </span>
             </>
           )}
           {bubble.kind === "cancelled" && (
             <>
-              <span className="text-text-primary">Cancelled</span>
+              <span className="text-text-primary">{t("voice.cancelled")}</span>
               <span className="text-text-secondary"> · {bubble.label}</span>
             </>
           )}
@@ -203,8 +201,8 @@ export function VoiceBubbleView({
             size="tiny"
             variant="ghost"
             onClick={() => act.edit(bubble.interim)}
-            aria-label="Edit the words"
-            title="Stop listening and edit the words"
+            aria-label={t("voice.editWords")}
+            title={t("voice.editWords.title")}
             className="shrink-0"
           >
             <Pencil aria-hidden className="h-3.5 w-3.5" />
@@ -217,11 +215,11 @@ export function VoiceBubbleView({
             type="button"
             variant="secondary"
             onClick={act.stop}
-            title="Stop listening and run what was heard"
+            title={t("voice.stop.title")}
             className="shrink-0 py-1.5"
           >
             <Square aria-hidden />
-            Stop
+            {t("voice.stop")}
           </Button>
         )}
       </div>
@@ -238,7 +236,7 @@ export function VoiceBubbleView({
           transition={{ duration: SILENCE_MS / 1000, ease: "linear" }}
         />
       ) : null}
-      {listening && bubble.tip && <p className="text-xs text-text-secondary">{VOICE_TIP}</p>}
+      {listening && bubble.tip && <p className="text-xs text-text-secondary">{t("voice.tip")}</p>}
       {hasField && (
         <form
           className="flex items-center gap-2"
@@ -252,8 +250,8 @@ export function VoiceBubbleView({
               ref={input}
               type="text"
               value={value}
-              placeholder="Type a command, e.g. zoom in"
-              aria-label="Voice command words"
+              placeholder={t("voice.field.placeholder")}
+              aria-label={t("voice.field.label")}
               data-testid="voice-field"
               onChange={(e) => act.edit(e.target.value, note, suggestions)}
               onKeyDown={(e) => {
@@ -269,14 +267,14 @@ export function VoiceBubbleView({
             />
           </div>
           <Button type="submit" disabled={!value.trim()} className="shrink-0 py-1.5">
-            Run
+            {t("voice.run")}
             <CornerDownLeft aria-hidden />
           </Button>
         </form>
       )}
       {suggestions.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-secondary">
-          <span>Try:</span>
+          <span>{t("voice.try")}</span>
           {suggestions.map((s) => (
             <Button key={s} type="button" variant="secondary" onClick={() => act.submit(s)} className="px-2 py-1">
               {s}

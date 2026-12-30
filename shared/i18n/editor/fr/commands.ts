@@ -260,9 +260,9 @@ export const commands = {
   "commands.shortcuts.key.backspace": "Retour arrière",
   "commands.shortcuts.toggle": "Appuyez sur <keys>{keys}</keys> pour afficher ou masquer cette fenêtre",
 
-  // The Voice button. What you say stays English, and so does its bubble.
+  // The Voice button. What a person says to it is in voiceWords.ts.
   "commands.voice.button": "Voix",
-  "commands.voice.idle": "Commandes vocales (Beta) : dites une commande en anglais, ou tapez-la",
+  "commands.voice.idle": "Commandes vocales (Beta) : dites une commande, ou tapez-la",
   "commands.voice.listening": "Écoute… cliquez pour arrêter",
   "commands.voice.blocked": "Micro bloqué — autorisez-le avec l'icône de cadenas de la barre d'adresse",
   "commands.voice.unsupported":

@@ -16,7 +16,8 @@ interface EngineShape {
 }
 interface EngineText { id: number; text: string; x: number; y: number; tile_w: number; font_size: number; r: number; g: number; b: number }
 
-async function open(page: Page) {
+async function open(page: Page, language?: "es" | "fr") {
+  if (language) await page.addInitScript((l) => localStorage.setItem("image-horse-prefs", JSON.stringify({ language: l })), language);
   await page.addInitScript(() => {
     localStorage.setItem("image-horse-voice-online-note", "1");
     localStorage.setItem("image-horse-voice-tip-seen", "1");
@@ -235,6 +236,67 @@ test("Day 4: layers by voice", async ({ page }) => {
   await expect.poll(async () => (await layers(page)).length).toBe(before.length);
 });
 
+// Spanish and French (ADR-126): the same edits, said in the language of the interface.
+for (const [language, words] of Object.entries({
+  es: {
+    two: "dibuja un círculo y hazlo azul", twoShown: /dibuja un círculo/i,
+    brighter: "aumenta el brillo en veinte", brighterShown: /brillo/i,
+    all: "borrar todo", ask: /di sí/i, again: "otra vez", never: /no se repite/i,
+    help: "ayuda", heading: "Qué puedes decir",
+  },
+  fr: {
+    two: "dessine un cercle et mets-le en bleu", twoShown: /dessine un cercle/i,
+    brighter: "augmente la luminosité de vingt", brighterShown: /luminosité/i,
+    all: "tout supprimer", ask: /dites oui/i, again: "encore", never: /n'est pas répété/i,
+    help: "aide", heading: "Ce que vous pouvez dire",
+  },
+} as const)) {
+  test(`${language}: draws, adjusts, asks before a delete, and still hears English`, async ({ page }, info) => {
+    await open(page, language as "es" | "fr");
+    const start = await undoCount(page);
+
+    await speak(page, words.two, words.twoShown);
+    // Blue, because a new shape is red until told otherwise.
+    const blue = async () => { const [s] = await shapes(page); return s ? s.fill_b > s.fill_r : null; };
+    await expect.poll(blue).toBe(true);
+    await expect.poll(() => undoCount(page)).toBe(start + 2);
+    // Two steps, undone in order: the color first, then the circle.
+    const undo = async (left: number) => {
+      await expect(bubble(page)).toBeHidden({ timeout: 5000 });
+      await page.locator("body").press("Control+z");
+      await expect.poll(() => undoCount(page)).toBe(start + left);
+    };
+    await undo(1);
+    await expect.poll(blue).toBe(false);
+    await undo(0);
+    await expect.poll(async () => (await shapes(page)).length).toBe(0);
+
+    const plain = await mean(page);
+    await speak(page, words.brighter, words.brighterShown);
+    await expect.poll(async () => (await mean(page))[0]).toBeGreaterThan(plain[0] + 2);
+    await expect.poll(() => undoCount(page)).toBe(start + 1);
+
+    await speak(page, "draw a circle", words.twoShown);
+    await expect.poll(async () => (await shapes(page)).length).toBe(1);
+
+    await speak(page, words.all, words.ask);
+    await page.keyboard.press("Escape");
+    await expect(bubble(page)).toBeHidden();
+    expect(await shapes(page)).toHaveLength(1);
+    await speak(page, words.all, words.ask);
+    await page.screenshot({ path: info.outputPath(`${language}-ask.png`) });
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await shapes(page)).length).toBe(0);
+    await speak(page, words.again, words.never);
+
+    await page.evaluate((w) => ((window as unknown as { __say: string }).__say = w), words.help);
+    await page.locator("body").press("Alt+m");
+    await expect(page.getByRole("dialog", { name: words.heading })).toBeVisible();
+    await expect(page.getByTestId("voice-language-beta")).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`${language}-help.png`) });
+  });
+}
+
 /** Drag across the photo with the lit tool, and leave what it made open. */
 async function drag(page: Page) {
   const [a, b] = await stillScreenPoints(page, [{ x: 200, y: 200 }, { x: 400, y: 350 }]);
@@ -356,3 +418,9 @@ test("Day 5: export as JPEG at 60 percent quality opens Export with both picked"
   await page.screenshot({ path: info.outputPath("voice-export.png") });
 });
 
+test("Day 6: crop, then Export of the cropped photo, in one breath", async ({ page }) => {
+  await open(page);
+  await speak(page, "crop to a square and export as png", "Crop to a square, then export as PNG");
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Download PNG" })).toBeVisible();
+  expect(await fileSize(page)).toEqual([800, 800]);
+});

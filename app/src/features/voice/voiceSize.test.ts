@@ -2,7 +2,7 @@
 // palette, so no phrase here takes one a tool or panel already answers to.
 import { describe, expect, it } from "vitest";
 import { buildPaletteCommands } from "@/features/commandPalette";
-import { matchVoiceCommand, resolveVoicePhrase } from "./matchVoiceCommand";
+import { editsIn, matchVoiceCommand, resolveVoicePhrase } from "./matchVoiceCommand";
 import { canvasSteps } from "./voiceCanvas";
 import { parseSize, SIZE_PATTERNS } from "./voiceSize";
 
@@ -114,10 +114,27 @@ describe("quality and export", () => {
     expect(match("save the photo")).toMatchObject({ kind: "action", action: "export" });
     expect(match("export as psd")).toMatchObject({ kind: "palette", id: "action.export-psd" });
   });
-  it.each(["export as banana", "export at 80", "export to instagram", "crop to a square and export as webp", "export as webp and undo"])(
+  it.each(["export as banana", "export at 80", "export to instagram", "undo and export as webp", "crop to a circle and export as webp", "export as webp and crop to a square", "crop to a square and export as webp and undo", "export as webp and undo"])(
     "%j runs nothing",
     (text) => expect(match(text)).toBeNull(),
   );
+});
+
+describe("edits, then export", () => {
+  it.each([
+    ["crop to a square and export as webp", 1, { format: "webp" }],
+    ["crop to a square, resize to 1080 wide and save it as a jpeg at 80 percent quality", 2, { format: "jpeg", quality: 80 }],
+    ["make it brighter and export it", 1, {}],
+    ["make it black and white and then download it", 1, {}],
+  ])("%j", (text, n, want) => {
+    const m = match(text)!;
+    expect(m).toMatchObject({ kind: "export", ...want });
+    expect(editsIn(m)).toHaveLength(n);
+    expect(match(m.label)).toEqual(m);
+  });
+  it("words to write are never cut at an export", () => {
+    expect(said("write save and export as webp")).toEqual([{ do: "write", text: "save and export as webp" }]);
+  });
 });
 
 it("crop and resize join with “and”, and with the other edits", () => {

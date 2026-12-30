@@ -44,6 +44,7 @@ import {
   SHAPE_NAME_KIND,
   type ShapeMeta,
 } from "@/lib/drawEditState";
+import { t } from "@/lib/i18n";
 import { rotateSegment } from "@/lib/shapeRotation";
 import { zTargetIndex, type ZMove } from "@/lib/shapeZOrder";
 import { measureTextAwaited } from "@/lib/engine/textMetricsCache";
@@ -98,6 +99,12 @@ async function photoRect(tool: ImageHorseTool): Promise<Rect> {
   return { x: 0, y: 0, width: await tool.width(), height: await tool.height() };
 }
 
+/** What a message calls it: the word said for a shape, else a general one. */
+function thingOf(target: CanvasTarget): string {
+  const word = "word" in target ? target.word : target.of;
+  return word === "everything" ? t("voice.noun.any") : word === "text" ? t("voice.noun.text") : word === "shape" ? t("voice.noun.shape") : word;
+}
+
 /** The picked ones that still exist. */
 const stillThere = (g: Geometry, current: Picked): Picked => ({
   shapes: current.shapes.filter((id) => g.shapes.some((s) => s.id === id)),
@@ -108,7 +115,7 @@ const livePick = async (tool: ImageHorseTool, current: Picked) => stillThere(awa
 /** Which annotations the words mean, or why that can't be told. */
 export function resolveTarget(target: CanvasTarget, g: Geometry, current: Picked): Picked | string {
   const live = stillThere(g, current);
-  if (target.of === "any") return pickedCount(live) ? live : "Nothing is selected — draw something, or click a shape first";
+  if (target.of === "any") return pickedCount(live) ? live : t("voice.edit.nothingPicked");
   if (target.of === "text" && live.texts.length) return { shapes: [], texts: live.texts };
   const names = target.of === "named" || target.of === "all" ? target.names : undefined;
   const kinds = names ? new Set(names.map(kindOf)) : null;
@@ -118,7 +125,7 @@ export function resolveTarget(target: CanvasTarget, g: Geometry, current: Picked
       shapes: target.only === "text" ? [] : g.shapes.filter(fits).map((s) => s.id),
       texts: kinds || target.only === "shape" ? [] : g.texts.map((t) => t.id),
     };
-    return pickedCount(all) ? all : `There's no ${target.word === "everything" ? "shape or text" : target.word} on this layer`;
+    return pickedCount(all) ? all : t("voice.edit.none", { thing: thingOf(target) });
   }
   const pool: Picked =
     target.of === "text"
@@ -126,9 +133,9 @@ export function resolveTarget(target: CanvasTarget, g: Geometry, current: Picked
       : { shapes: g.shapes.filter(fits).map((s) => s.id), texts: [] };
   const chosen = pool.shapes.filter((id) => live.shapes.includes(id));
   if (chosen.length) return { shapes: chosen, texts: [] };
-  const word = target.of === "named" ? target.word : target.of;
   if (pickedCount(pool) === 1) return pool;
-  return pickedCount(pool) === 0 ? `There's no ${word} on this layer` : `There's more than one ${word} — click the one you mean first`;
+  const thing = thingOf(target);
+  return pickedCount(pool) === 0 ? t("voice.edit.none", { thing }) : t("voice.edit.several", { thing });
 }
 
 interface Change {
@@ -204,11 +211,11 @@ const isSegment = (s: ShapeMeta) => s.kind === LINE_KIND || s.kind === ARROW_KIN
 /** Why this change can't be made to these shapes, or null. */
 function refusal(shapes: ShapeMeta[], texts: readonly unknown[], change: Change): string | null {
   const edge = change.outline || change.unfill;
-  if (edge && !shapes.length && texts.length) return "Text has no outline — only shapes do";
-  if (change.turn && shapes.some((s) => !rotates(s.kind) && !isSegment(s))) return "That one can't be turned";
-  if ((change.unfill || change.outline?.off) && shapes.some(isSegment)) return "A line is all edge — delete it instead";
-  if (change.outline?.off && shapes.some((s) => s.fill_kind === 0)) return "There'd be nothing left to see — fill it with a color first";
-  if (change.outline?.by && shapes.some((s) => s.stroke_width <= 0)) return "It has no outline yet — say “add an outline”";
+  if (edge && !shapes.length && texts.length) return t("voice.edit.textOutline");
+  if (change.turn && shapes.some((s) => !rotates(s.kind) && !isSegment(s))) return t("voice.edit.noTurn");
+  if ((change.unfill || change.outline?.off) && shapes.some(isSegment)) return t("voice.edit.lineEdge");
+  if (change.outline?.off && shapes.some((s) => s.fill_kind === 0)) return t("voice.edit.nothingLeft");
+  if (change.outline?.by && shapes.some((s) => s.stroke_width <= 0)) return t("voice.edit.noOutline");
   return null;
 }
 
@@ -216,10 +223,10 @@ function refusal(shapes: ShapeMeta[], texts: readonly unknown[], change: Change)
 async function updateAll(tool: ImageHorseTool, p: Picked, g: Geometry, asked: Omit<Change, "thin">): Promise<CanvasCommandOutcome> {
   const change: Change = { ...asked, thin: thinLine(await photoRect(tool)) };
   const shapes = g.shapes.filter((s) => p.shapes.includes(s.id));
-  if (shapes.some((s) => PATH_KINDS.has(s.kind))) return "A drawn line can't be changed by voice yet — only moved, copied or deleted";
+  if (shapes.some((s) => PATH_KINDS.has(s.kind))) return t("voice.edit.drawnLine");
   if (change.by && change.by < 1) {
     const tooSmall = shapes.some((s) => Math.max(Math.abs(s.x1 - s.x0), Math.abs(s.y1 - s.y0)) * change.by! < MIN_SIDE);
-    if (tooSmall) return "That's as small as it goes";
+    if (tooSmall) return t("voice.edit.smallest");
   }
   const texts = g.texts.filter((t) => p.texts.includes(t.id));
   const why = refusal(shapes, texts, change);
@@ -235,13 +242,13 @@ async function updateAll(tool: ImageHorseTool, p: Picked, g: Geometry, asked: Om
     if (any) tool.continue_step();
     if (await call()) any = true;
   }
-  return any ? null : "Nothing changed";
+  return any ? null : t("voice.edit.unchanged");
 }
 
 /** Stack the shapes higher or lower, keeping their order among themselves, as
  *  one undo step. */
 async function reorder(tool: ImageHorseTool, p: Picked, g: Geometry, to: ZMove): Promise<CanvasCommandOutcome> {
-  if (!p.shapes.length) return "Text is always on top of the shapes";
+  if (!p.shapes.length) return t("voice.edit.textOnTop");
   const ids = g.shapes.map((s) => s.id);
   // The one that moves first must not be in the next one's way.
   const mine = ids.filter((id) => p.shapes.includes(id));
@@ -257,7 +264,7 @@ async function reorder(tool: ImageHorseTool, p: Picked, g: Geometry, to: ZMove):
     ids.splice(ids.indexOf(id), 1);
     ids.splice(at, 0, id);
   }
-  return any ? null : to === "front" || to === "forward" ? "It's already at the front" : "It's already at the back";
+  return any ? null : to === "front" || to === "forward" ? t("voice.edit.atFront") : t("voice.edit.atBack");
 }
 
 /** A line wide enough to see on this photo, IMAGE px. */
@@ -326,17 +333,15 @@ async function write(tool: ImageHorseTool, text: string): Promise<Picked | null>
 
 /** Run one command. Resolves with what to pick next, or why nothing changed. */
 async function runCanvasCommand(tool: ImageHorseTool, cmd: CanvasCommand, current: Picked): Promise<Picked | string> {
-  if (cmd.do === "draw") return (await draw(tool, cmd)) ?? "Couldn't draw on this layer";
-  if (cmd.do === "write") return (await write(tool, cmd.text)) ?? "Couldn't write on this layer";
-  if (cmd.do === "resize" && cmd.it && pickedCount(await livePick(tool, current))) {
-    return "“It” could be the selected shape — say “resize the photo”";
-  }
+  if (cmd.do === "draw") return (await draw(tool, cmd)) ?? t("voice.edit.noDraw");
+  if (cmd.do === "write") return (await write(tool, cmd.text)) ?? t("voice.edit.noWrite");
+  if (cmd.do === "resize" && cmd.it && pickedCount(await livePick(tool, current))) return t("voice.size.whichIt");
   if (isPhotoCommand(cmd)) {
     const why = await runPhotoCommand(tool, cmd);
     // A pick is a pick on ONE layer; the photo's colors leave it alone.
     return why ?? (cmd.do === "layer" ? NONE : current);
   }
-  if (cmd.do === "deselect") return pickedCount(current) ? NONE : "Nothing is selected";
+  if (cmd.do === "deselect") return pickedCount(current) ? NONE : t("voice.edit.nonePicked");
 
   const g = await readGeometry(tool);
   const found = resolveTarget(cmd.target, g, current);
@@ -362,24 +367,24 @@ async function runCanvasCommand(tool: ImageHorseTool, cmd: CanvasCommand, curren
     case "move": {
       const photo = await photoRect(tool);
       const [dx, dy] = directionDelta(cmd.direction, cmd.px ?? Math.round(Math.min(photo.width, photo.height) / 10));
-      return (await tool.move_annotations(sIds, tIds, dx, dy)) ? p : "It didn't move";
+      return (await tool.move_annotations(sIds, tIds, dx, dy)) ? p : t("voice.edit.noMove");
     }
     case "place": {
       const box = pickedBounds(p, g.shapes, g.texts);
-      if (!box) return "It didn't move";
+      if (!box) return t("voice.edit.noMove");
       const photo = await photoRect(tool);
       const c = keepInside(cellCenter(cmd.cell, photo), box.x1 - box.x0, box.y1 - box.y0, photo);
       const [dx, dy] = [Math.round(c.x - (box.x0 + box.x1) / 2), Math.round(c.y - (box.y0 + box.y1) / 2)];
-      if (!dx && !dy) return "It's already there";
-      return (await tool.move_annotations(sIds, tIds, dx, dy)) ? p : "It didn't move";
+      if (!dx && !dy) return t("voice.edit.already");
+      return (await tool.move_annotations(sIds, tIds, dx, dy)) ? p : t("voice.edit.noMove");
     }
     case "delete":
-      return (await tool.remove_annotations(sIds, tIds)) > 0 ? NONE : "Nothing was deleted";
+      return (await tool.remove_annotations(sIds, tIds)) > 0 ? NONE : t("voice.edit.noDelete");
     case "duplicate": {
       const photo = await photoRect(tool);
       const off = Math.max(20, Math.round(Math.min(photo.width, photo.height) / 20));
       const ids = Array.from(await tool.duplicate_annotations(sIds, tIds, off, off));
-      if (!ids.length) return "Nothing was copied";
+      if (!ids.length) return t("voice.edit.noCopy");
       const nShapes = ids.length - Math.min(p.texts.length, ids.length);
       return { shapes: ids.slice(0, nShapes), texts: ids.slice(nShapes) };
     }
@@ -405,7 +410,7 @@ export function useCanvasCommands({ toolRef, flushToCanvas, syncState }: Options
     (cmd: CanvasCommand): Promise<CanvasCommandOutcome> => {
       const job = queue.current.then(async () => {
         const tool = toolRef.current;
-        if (!tool || isPhotoSwitching()) return "That isn't available right now";
+        if (!tool || isPhotoSwitching()) return t("voice.edit.unavailable");
         // An open text box or shape is not in the engine yet, and "it" is
         // usually that one.
         await commitAnnotationEdits();
