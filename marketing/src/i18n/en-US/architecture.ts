@@ -259,7 +259,7 @@ export const architecture = defineCopy("architecture", {
   // Fig. 4, the database.
   "schema.heading": "What the server keeps, table by table.",
   "schema.deck":
-    "Every table the app reads or writes, with its fields and indexes. Each row hangs straight off <code>users</code>, keyed by the editor’s own <code>photoKey</code>, except a pairing, which belongs to nobody and lasts 35 minutes at most. Never a pixel: edited images stay in the browser that made them.",
+    "Every table the app reads or writes, with its fields and indexes. Every row belongs to a <code>users</code> row, except a pairing, which belongs to nobody and lasts 35 minutes at most. The tables hold no pixels, only pointers to files in storage. Signed out, no photo of yours is stored there. Signed in, with online features on, these are: a copy of each edit, a picture you share, a photo you send from your phone, and the images of an AI job.",
   "schema.relations": "Entity relationships",
   "badge.users": "Clerk-synced",
   "badge.shares": "public read",
@@ -272,7 +272,7 @@ export const architecture = defineCopy("architecture", {
 
   "coda.title": "Why draw it this way",
   "coda.lede":
-    "Because the boundary is the product. An editor that needs a server is an editor that can be switched off, rate-limited, or quietly trained on. The dashed box buys you sync, sharing and the AI passes — and it is the only place a photo of yours can travel. Signed out, you never cross it.",
+    "Because the boundary is the product. An editor that needs a server is an editor that can be switched off, rate-limited, or quietly trained on. The dashed box buys you sync, sharing and the AI passes — and it is the only place a photo of yours can travel. Signed out, no photo of yours ever reaches a server.",
   "coda.source":
     "The map above is drawn by hand from <code>system-architecture.mermaid</code>, the flowchart the repo ships. Take the original from the box at the top of the page and render it wherever you like.",
 });

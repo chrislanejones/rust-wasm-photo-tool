@@ -260,7 +260,7 @@ export default {
   // Fig. 4, the database.
   "schema.heading": "Ce que garde le serveur, table par table.",
   "schema.deck":
-    "Toutes les tables que l’app lit ou écrit, avec leurs champs et leurs index. Chaque ligne se rattache directement à <code>users</code>, avec pour clé le <code>photoKey</code> de l’éditeur lui-même, sauf une association, qui n’appartient à personne et dure 35 minutes au plus. Jamais un pixel : les images retouchées restent dans le navigateur qui les a faites.",
+    "Toutes les tables que l’app lit ou écrit, avec leurs champs et leurs index. Chaque ligne appartient à une ligne de <code>users</code>, sauf une association, qui n’appartient à personne et dure 35 minutes au plus. Les tables ne contiennent aucun pixel, seulement des renvois vers des fichiers stockés. Sans être connecté, aucune de vos photos n’y est conservée. Une fois connecté, avec les fonctions en ligne activées, on y trouve : une copie de chaque retouche, une image que vous partagez, une photo que vous envoyez depuis votre téléphone et les images d’une tâche d’IA.",
   "schema.relations": "Relations entre les entités",
   "badge.users": "synchronisée avec Clerk",
   "badge.shares": "lecture publique",
@@ -273,7 +273,7 @@ export default {
 
   "coda.title": "Pourquoi le dessiner ainsi",
   "coda.lede":
-    "Parce que la frontière est le produit. Un éditeur qui a besoin d’un serveur est un éditeur qu’on peut éteindre, brider ou utiliser en silence pour entraîner une IA. Le cadre en pointillés vous apporte la synchronisation, le partage et les passes d’IA, et c’est le seul endroit où une de vos photos peut voyager. Sans être connecté, vous ne franchissez jamais cette frontière.",
+    "Parce que la frontière est le produit. Un éditeur qui a besoin d’un serveur est un éditeur qu’on peut éteindre, brider ou utiliser en silence pour entraîner une IA. Le cadre en pointillés vous apporte la synchronisation, le partage et les passes d’IA, et c’est le seul endroit où une de vos photos peut voyager. Sans être connecté, aucune de vos photos n’atteint jamais un serveur.",
   "coda.source":
     "La carte ci-dessus est dessinée à la main d’après <code>system-architecture.mermaid</code>, l’organigramme fourni dans le dépôt. Prenez l’original dans l’encadré en haut de la page et affichez-le où vous voulez.",
 } satisfies Complete<typeof architecture>;

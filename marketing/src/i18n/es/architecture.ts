@@ -260,7 +260,7 @@ export default {
   // Fig. 4, the database.
   "schema.heading": "Lo que guarda el servidor, tabla por tabla.",
   "schema.deck":
-    "Todas las tablas que la app lee o escribe, con sus campos e índices. Cada fila cuelga directamente de <code>users</code>, con el <code>photoKey</code> del propio editor como clave, salvo una vinculación, que no es de nadie y dura 35 minutos como máximo. Nunca un píxel: las imágenes editadas se quedan en el navegador que las hizo.",
+    "Todas las tablas que la app lee o escribe, con sus campos e índices. Cada fila pertenece a una fila de <code>users</code>, salvo una vinculación, que no es de nadie y dura 35 minutos como máximo. Las tablas no contienen píxeles, solo referencias a archivos guardados. Sin sesión, ahí no se guarda ninguna foto tuya. Con la sesión iniciada y las funciones en línea activadas, se guardan estas: una copia de cada edición, una imagen que compartes, una foto que envías desde tu teléfono y las imágenes de un trabajo de IA.",
   "schema.relations": "Relaciones entre entidades",
   "badge.users": "sincronizada con Clerk",
   "badge.shares": "lectura pública",
@@ -273,7 +273,7 @@ export default {
 
   "coda.title": "Por qué dibujarlo así",
   "coda.lede":
-    "Porque la frontera es el producto. Un editor que necesita un servidor es un editor que se puede apagar, limitar o usar en silencio para entrenar una IA. El recuadro de línea discontinua te da la sincronización, los enlaces y las pasadas de IA, y es el único lugar al que puede viajar una foto tuya. Sin sesión, nunca la cruzas.",
+    "Porque la frontera es el producto. Un editor que necesita un servidor es un editor que se puede apagar, limitar o usar en silencio para entrenar una IA. El recuadro de línea discontinua te da la sincronización, los enlaces y las pasadas de IA, y es el único lugar al que puede viajar una foto tuya. Sin sesión, ninguna foto tuya llega nunca a un servidor.",
   "coda.source":
     "El mapa de arriba está dibujado a mano a partir de <code>system-architecture.mermaid</code>, el diagrama de flujo incluido en el repositorio. Descarga el original en el recuadro al principio de la página y renderízalo donde quieras.",
 } satisfies Complete<typeof architecture>;
