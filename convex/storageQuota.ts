@@ -2,7 +2,7 @@ import { ConvexError } from "convex/values";
 import type { MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { entitlementOf, formatBytes, STORAGE_QUOTA_BYTES, storageQuotaVerdict } from "./entitlement";
-import { counterBytes } from "./storageUsage";
+import { counterBytes, referencesBy } from "./storageUsage";
 import { roleOf } from "./users";
 
 // ── Enforcing the advertised cloud storage quota ─────────────────────────────
@@ -104,7 +104,8 @@ async function entitlementFor(ctx: MutationCtx, user: Doc<"users">) {
 /**
  * The exact check, at the moment a pointer is committed. Throws a readable
  * `ConvexError` when writing `incoming` would take the account over its cap.
- * `replacing` is the file this write frees in the same transaction, if any.
+ * `replacing` is the file the written row points at now, if any. Its bytes are
+ * credited only when no other row of the account uses it: otherwise it stays.
  *
  * `incoming === replacing` is a re-save of the file the row already holds: it
  * adds no bytes, so it passes even for an account currently over its cap —
@@ -120,7 +121,8 @@ export async function assertStorageQuota(
   const incomingMeta = await ctx.db.system.get(incoming);
   if (!incomingMeta) throw new ConvexError("That upload was not found in storage. Please try again.");
   if (incoming === replacing) return;
-  const replacingMeta = replacing ? await ctx.db.system.get(replacing) : null;
+  const freed = replacing && (await referencesBy(ctx, user._id, replacing)) === 1;
+  const replacingMeta = freed ? await ctx.db.system.get(replacing) : null;
 
   const entitlement = await entitlementFor(ctx, user);
   const { usedBytes } = await quotaUsage(ctx, user._id, STORAGE_QUOTA_BYTES[entitlement]);

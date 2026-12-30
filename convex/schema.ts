@@ -100,6 +100,8 @@ export default defineSchema({
     // "Does anything point at this file?" — photoEdits.discardFailedUpload.
     // One per storage-id field in this file (shares and ai_jobs below too), so
     // that answer is an index lookup whatever the table's size.
+    // "How many of this user's rows use this file?" (storageUsage.referencesBy)
+    .index("by_userId_storageId", ["userId", "storageId"])
     .index("by_storageId", ["storageId"]),
 
   // ── Share links (public, read-only canvas snapshots) ───────────────────────
@@ -145,6 +147,8 @@ export default defineSchema({
   })
     .index("by_token", ["token"])
     .index("by_userId", ["userId"])
+    // "How many of this user's rows use this file?" (storageUsage.referencesBy)
+    .index("by_userId_storageId", ["userId", "storageId"])
     .index("by_storageId", ["storageId"])
     // trash.purge: rows trashed before the cutoff, as one range.
     .index("by_deletedAt", ["deletedAt"]),
@@ -175,6 +179,8 @@ export default defineSchema({
   })
     .index("by_userId_createdAt", ["userId", "createdAt"])
     // ADR-089: every storage-id field has its reference index.
+    // "How many of this user's rows use this file?" (storageUsage.referencesBy)
+    .index("by_userId_storageId", ["userId", "storageId"])
     .index("by_storageId", ["storageId"])
     // transfers.expire: everything past its date, as one range.
     .index("by_expiresAt", ["expiresAt"]),

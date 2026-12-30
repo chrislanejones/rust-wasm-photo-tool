@@ -66,6 +66,16 @@ describe("the counter answers", () => {
     expect(await counter()).toBe(CAP);
   });
 
+  test("replacing a file a share still uses frees nothing", async () => {
+    const { file, counter, setCounter, save, share } = await setup();
+    const a = await file(100);
+    await save("p", a);
+    await share(a);
+    await setCounter(CAP);
+    await expect(save("p", await file(1))).rejects.toThrow(FULL);
+    expect(await counter()).toBe(CAP);
+  });
+
   test("2,001 files: under the cap is allowed, over it is refused", async () => {
     const { file, setCounter, oldEdits, save } = await setup();
     await oldEdits(2_001);
