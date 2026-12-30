@@ -56,7 +56,7 @@ export default {
   "ihorse.1.q": "¿Se sube mi proyecto cuando lo abro en esta página?",
   "ihorse.1.a": "No. Esta misma pestaña del navegador descomprime el archivo y lo dibuja. No se envía nada a ningún servidor, y el visor sigue funcionando con la red desconectada una vez que la página ha cargado.",
   "ihorse.2.q": "¿Qué diferencia hay entre .ihorse y .ora?",
-  "ihorse.2.a": "Los dos son ZIP con capas PNG. Un <a>.ora</a> es el formato abierto que leen otros editores, así que Image Horse escribe en él sus textos, flechas y marcadores como pintura. El .ihorse es el formato propio de Image Horse: las mismas capas, más cada texto y cada forma como un objeto que todavía puedes editar, las máscaras y las superposiciones de color.",
+  "ihorse.2.a": "Los dos son ZIP con capas PNG. Un <a>.ora</a> es el formato abierto que leen otros editores, así que Image Horse escribe en él sus textos, flechas y marcadores como pintura. Las máscaras y las superposiciones de color van aplicadas y, además, en una copia que Image Horse puede volver a abrir. El .ihorse es el formato propio de Image Horse: las mismas capas, máscaras y superposiciones de color, más cada texto y cada forma como un objeto que todavía puedes editar.",
   "ihorse.3.q": "¿Krita, GIMP o Photoshop pueden abrir un .ihorse?",
   "ihorse.3.a": "No. Usa .ora para llevar capas a Krita o GIMP, o un PNG para compartir la imagen terminada. Eso sí, cualquier herramienta ZIP puede abrir un .ihorse y mostrarte sus PNG.",
   "ihorse.4.q": "¿Un proyecto incluye mi historial de deshacer?",

@@ -40,6 +40,9 @@ export const toasts = {
   "toast.layered.drewAnnotations": "El texto y las formas son píxeles en el archivo. Aquí siguen siendo editables.",
   "toast.project.saved": "Se guardó {name}",
   "toast.project.saveFailed": "No se pudo guardar el proyecto.",
+  "toast.project.notAllowed": "Image Horse no tiene permiso para cambiar {name}. Guarda el proyecto en otro sitio.",
+  "toast.project.fileGone": "No se encuentra {name}. Puede que se haya movido o eliminado.",
+  "toast.project.saveAs": "Guardar como…",
   // {list} is made of the three below it.
   "toast.project.privacy": "Este proyecto también incluye {list}. Cualquiera a quien se lo envíes puede ver esto en Image Horse.",
   "toast.project.privacy.hidden": { one: "{count} capa oculta", other: "{count} capas ocultas" },

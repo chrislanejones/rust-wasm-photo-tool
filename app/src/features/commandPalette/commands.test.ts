@@ -197,6 +197,8 @@ const AUDITED_NOT_DESTRUCTIVE = [
   // .ihorse (ADR-117): Save writes a new file and changes nothing; Open adds
   // a new photo and never replaces the open one.
   "action.save-project",
+  // Night 4: writes into a file the person picks; changes nothing open.
+  "action.save-project-as",
   "action.open-project",
   "action.open-psd",
   "action.export-psd",
@@ -237,7 +239,7 @@ describe("every command is audited as destructive or not (voice confirms the des
 
 // ── Save / Open Project (.ihorse, ADR-117 Night 2) ──────────────────────────
 describe("project commands", () => {
-  const project = { save: vi.fn(), open: vi.fn(), savePsd: vi.fn(), openPsd: vi.fn() };
+  const project = { save: vi.fn(), saveAs: vi.fn(), open: vi.fn(), savePsd: vi.fn(), openPsd: vi.fn() };
   it("are off until useImageSession registers them, and Save needs a photo", () => {
     const none = buildPaletteCommands({ photoCount: 1 });
     expect(byId(none, "action.save-project")!.disabled).toBe(true);
@@ -249,8 +251,10 @@ describe("project commands", () => {
   it("run the registered handlers", () => {
     const cmds = buildPaletteCommands({ photoCount: 1, project });
     byId(cmds, "action.save-project")!.run();
+    byId(cmds, "action.save-project-as")!.run();
     byId(cmds, "action.open-project")!.run();
     expect(project.save).toHaveBeenCalledTimes(1);
+    expect(project.saveAs).toHaveBeenCalledTimes(1);
     expect(project.open).toHaveBeenCalledTimes(1);
   })
   it("Open PSD… and Export as PSD run their handlers, and Export needs a photo (docs/22)", () => {

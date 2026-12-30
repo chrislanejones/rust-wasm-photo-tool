@@ -3,7 +3,7 @@
 // in, docs/22-Native-PSD-Plan.md). One entry point so the
 // dialog's download branch, file extension and button label stay one line
 // each in AppShell, which sits at its line cap.
-import { downloadIhorseWithToast } from "@/lib/ihorse/download";
+import { saveIhorseWithToast } from "@/lib/ihorse/save";
 import { downloadOraWithToast, type DownloadOraOptions } from "@/lib/openraster/download";
 import { downloadPsdWithToast } from "@/lib/psd/download";
 
@@ -22,7 +22,7 @@ export function layeredDownload(format: string): { ext: string; label: string } 
 }
 
 export function downloadLayeredWithToast(format: string, opts: DownloadOraOptions): void {
-  if (format === "ihorse") void downloadIhorseWithToast(opts);
+  if (format === "ihorse") void saveIhorseWithToast(opts);
   else if (format === "psd") void downloadPsdWithToast(opts);
   else void downloadOraWithToast(opts);
 }

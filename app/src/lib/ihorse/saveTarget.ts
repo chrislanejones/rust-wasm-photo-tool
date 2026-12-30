@@ -1,0 +1,130 @@
+// Where a project's next save goes (Night 4, ADR-117 §6). In a browser with the
+// File System Access API (Chrome and Edge on a computer) a save writes into a
+// real file, and the next Ctrl+S writes into the same one. Anywhere else this
+// module says "no", and a save is a download, as it was before.
+//
+// Nothing here builds a project or shows a toast: save.ts does both. This is
+// the file half only, so a test can hand it a fake handle.
+import { t } from "@/lib/i18n";
+import { IHORSE_EXTENSION, IHORSE_MIMETYPE } from "./format";
+
+/** The part of a writable stream used here. */
+interface ProjectWritable {
+  write(data: Blob): Promise<void>;
+  close(): Promise<void>;
+  abort?(reason?: unknown): Promise<void>;
+}
+
+/** The part of `FileSystemFileHandle` used here. The DOM types this project
+ *  builds against don't have the pickers yet, and a test passes a fake. */
+export interface ProjectFileHandle {
+  readonly kind: "file";
+  readonly name: string;
+  getFile(): Promise<File>;
+  createWritable(): Promise<ProjectWritable>;
+  queryPermission?(descriptor: { mode: "readwrite" }): Promise<PermissionState>;
+  requestPermission?(descriptor: { mode: "readwrite" }): Promise<PermissionState>;
+}
+
+interface SavePickerOptions {
+  suggestedName?: string;
+  id?: string;
+  startIn?: ProjectFileHandle;
+  types?: { description: string; accept: Record<string, string[]> }[];
+}
+
+type PickerWindow = Window & {
+  showSaveFilePicker?: (options?: SavePickerOptions) => Promise<ProjectFileHandle>;
+};
+
+/** True where a save can write into a file the person picks. The pickers
+ *  throw in a cross-origin frame and need a secure page. */
+export function canSaveInPlace(win: Window = window): boolean {
+  const w = win as PickerWindow;
+  let topLevel: boolean;
+  try {
+    topLevel = w.self === w.top;
+  } catch {
+    topLevel = false;
+  }
+  return typeof w.showSaveFilePicker === "function" && w.isSecureContext && topLevel;
+}
+
+// ── Which file each photo saves to ─────────────────────────────────────────
+// In memory: a reload forgets it, and the next save asks where again. Keeping
+// handles across a reload is possible (IndexedDB) but would bring a permission
+// prompt on the first save of every session; asking once is clearer.
+const handles = new Map<string, ProjectFileHandle>();
+
+export function rememberProjectHandle(photoId: string, handle: ProjectFileHandle): void {
+  handles.set(photoId, handle);
+}
+
+export function projectHandleFor(photoId: string | null | undefined): ProjectFileHandle | undefined {
+  return photoId ? handles.get(photoId) : undefined;
+}
+
+export function forgetProjectHandle(photoId: string): void {
+  handles.delete(photoId);
+}
+
+/** Tests only. */
+export function forgetAllProjectHandles(): void {
+  handles.clear();
+}
+
+/** The person closed the picker or the permission prompt. Not an error. */
+export function isUserCancel(err: unknown): boolean {
+  return err instanceof DOMException && err.name === "AbortError";
+}
+
+/** The file the handle points at is gone (moved, renamed or deleted). */
+export function isMissingFile(err: unknown): boolean {
+  return err instanceof DOMException && err.name === "NotFoundError";
+}
+
+/** Ask where to save. Null when the person cancels. Call it straight from the
+ *  key press or click: the picker needs a user gesture, and building the
+ *  project first can take long enough for the gesture to run out. */
+export async function pickSaveTarget(
+  suggestedName: string,
+  startIn?: ProjectFileHandle,
+  win: Window = window,
+): Promise<ProjectFileHandle | null> {
+  const w = win as PickerWindow;
+  if (!w.showSaveFilePicker) return null;
+  try {
+    return await w.showSaveFilePicker({
+      suggestedName,
+      // The picker reopens in the folder a project was last saved to.
+      id: "ihorse-project",
+      startIn,
+      types: [{ description: t("files.project.pickerType"), accept: { [IHORSE_MIMETYPE]: [IHORSE_EXTENSION] } }],
+    });
+  } catch (err) {
+    if (isUserCancel(err)) return null;
+    throw err;
+  }
+}
+
+/** Make sure the page may write to `handle`, asking if it must. A handle the
+ *  save picker gave is already writable; one that came from opening a file
+ *  (the desktop, ADR-117 §6) is read-only until the person allows editing. */
+export async function ensureWritable(handle: ProjectFileHandle): Promise<boolean> {
+  if (!handle.queryPermission || !handle.requestPermission) return true;
+  if ((await handle.queryPermission({ mode: "readwrite" })) === "granted") return true;
+  return (await handle.requestPermission({ mode: "readwrite" })) === "granted";
+}
+
+/** Write `blob` over the file. The browser writes to a temporary file and
+ *  swaps it in on close, so a failure part-way leaves the old file as it was. */
+export async function writeToHandle(handle: ProjectFileHandle, blob: Blob): Promise<void> {
+  const writable = await handle.createWritable();
+  try {
+    await writable.write(blob);
+    await writable.close();
+  } catch (err) {
+    await writable.abort?.(err).catch(() => undefined);
+    throw err;
+  }
+}

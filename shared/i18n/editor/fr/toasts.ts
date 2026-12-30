@@ -47,6 +47,9 @@ export const toasts = {
     "Le texte et les formes sont en pixels dans le fichier. Ici, ils restent modifiables.",
   "toast.project.saved": "{name} : projet enregistré",
   "toast.project.saveFailed": "Impossible d'enregistrer le projet.",
+  "toast.project.notAllowed": "Image Horse n'a pas l'autorisation de modifier {name}. Enregistrez le projet ailleurs.",
+  "toast.project.fileGone": "Impossible de trouver {name}. Il a peut-être été déplacé ou supprimé.",
+  "toast.project.saveAs": "Enregistrer sous…",
   // {list} is made of the three below it.
   "toast.project.privacy":
     "Ce projet contient aussi : {list}. Toute personne qui reçoit le fichier peut les voir dans Image Horse.",

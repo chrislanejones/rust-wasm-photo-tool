@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { IHORSE_EXTENSION, IHORSE_MIMETYPE } from "@/lib/ihorse/format";
 
 // The install manifest (ADR-123, question 1 (a): manifest only). It is a
 // static file nothing imports, so only a test says when it stops matching the
@@ -52,6 +53,16 @@ describe("the install manifest", () => {
     expect(m.background_color).toBe(DARK);
     expect(m.theme_color).toBe(DARK);
     expect(html, "the theme guard sets both").toContain(`dark ? "${DARK}" : "${LIGHT}"`);
+  });
+
+  it("opens a .ihorse from the desktop in the window that is already open (ADR-117 §6)", () => {
+    const m = manifest();
+    expect(m.file_handlers).toEqual([
+      { action: "/", accept: { [IHORSE_MIMETYPE]: [IHORSE_EXTENSION] } },
+    ]);
+    // focus-existing hands the file to the open window's launchQueue instead
+    // of starting a second editor beside it; "auto" where that isn't known.
+    expect(m.launch_handler).toEqual({ client_mode: ["focus-existing", "auto"] });
   });
 
   it("asks for no service worker: nothing in it needs one", () => {

@@ -18,12 +18,12 @@ non-destructive. Save it on one device, open it on another.
 | Capability | .ihorse | .ora | PNG |
 | --- | --- | --- | --- |
 | Layers | ✅ | ✅ | ❌ |
-| Editable Image Horse text | ✅ | ❌ flattened on export | ❌ |
-| Editable arrows, shapes and pins | ✅ | ❌ flattened on export | ❌ |
-| Layer masks | ✅ | ❌ | ❌ |
-| Color overlays | ✅ | ❌ | ❌ |
+| Editable Image Horse text | ✅ | ❌ painted into its layer | ❌ |
+| Editable arrows, shapes and pins | ✅ | ❌ painted into its layer | ❌ |
+| Layer masks | ✅ | ✅ drawn in for other editors, kept for Image Horse | ❌ |
+| Color overlays | ✅ | ✅ drawn in for other editors, kept for Image Horse | ❌ |
 | Opens in Krita, GIMP and others | ❌ | ✅ | ✅ |
-| Saving leaves the open photo unchanged | ✅ | ❌ (flattening is an undo step) | ✅ |
+| Saving leaves the open photo unchanged | ✅ | ✅ | ✅ |
 | Undo history | ❌ (v1, on purpose) | ❌ | ❌ |
 
 Use `.ihorse` to keep working in Image Horse, `.ora` to move a layered image
@@ -97,10 +97,42 @@ version of Image Horse made this project."
 | A drop on the window | a `.ihorse` opens as a new photo; images in the same drop are added as before |
 | Browse Files and the New dialog | accept `.ihorse` next to images |
 | Export dialog | an **IHORSE** tile leads the layered group (IHORSE, ORA, PSD); its button is **Save Project**. Left out under All images, as ORA is |
-| Command palette (Alt+,) | **Save Project (.ihorse)** and **Open Project (.ihorse)…** |
+| Command palette (Alt+,) | **Save Project (.ihorse)**, **Save Project As… (.ihorse)** and **Open Project (.ihorse)…** |
+| Ctrl+S and Ctrl+Shift+S | Save Project and Save Project As…, anywhere in the editor, a text field included |
+| The installed app | double-clicking a `.ihorse` opens it as a new photo (Chrome and Edge) |
 
-There is no File menu in Image Horse; the Export dialog and the palette are
-where a File menu's Save and Open would be.
+There is no File menu in Image Horse; the Export dialog, the palette and
+Ctrl+S are where a File menu's Save and Open would be.
+
+## Saving in place
+
+In Chrome and Edge, a save writes a file instead of downloading one
+([ADR-117 §6](adr/117-ihorse-is-the-native-project-file-a-zip-of-pngs-and-the-engines-own-json-without-history.md)):
+
+- **The first save asks where**, with the photo's name filled in. Every later
+  Ctrl+S on that photo writes into the same file, and the toast names it:
+  "Saved Holiday card.ihorse".
+- **Save Project As…** (Ctrl+Shift+S) always asks, starting from the file it
+  last saved to. From then on, Ctrl+S goes to the new file.
+- **A project opened from the desktop** saves back into itself. The browser
+  asks once for permission to change the file. A project opened by a drop,
+  Browse Files or Settings has no file to go back to: the browser gives the
+  page a copy, so the first save asks where.
+- **The privacy note** ("1 hidden layer, 1 mask…") shows on the first save
+  into a file, and again whenever that list changes, not on every Ctrl+S.
+- Image Horse remembers which file goes with which photo **until the page
+  reloads**. After a reload, the first save asks again.
+- **If the file was moved or deleted**, or the browser won't allow the write,
+  the toast says so and has a **Save As…** button.
+
+Every other browser downloads the file, as before, and Ctrl+S starts that
+download. Safari and Firefox have no way for a page to write a file in place.
+
+The installed app is registered as a handler for `.ihorse`
+(`file_handlers` in `app/public/manifest.webmanifest`), and
+`launch_handler` sends a double-clicked file to the window already open
+instead of a new one. The page reads it from `window.launchQueue`
+(`lib/ihorse/launch.ts`) through the same add funnel as a drop.
 
 Every way in goes through the gallery's one add funnel,
 `useImageSession.handleAddPhotos`: projects open one by one, in order, after
