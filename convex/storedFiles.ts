@@ -2,7 +2,7 @@
 //
 // Every delete path that removes a file-owning row (photoEdits.remove,
 // photoEdits.clearAll, shares.remove, and the test-account wipe) goes through
-// the per-table helpers built on this, so "the file goes with its row, in the
+// the per-table helpers built on this, so "the file goes with its last row, in the
 // same transaction" is written once instead of once per caller.
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";

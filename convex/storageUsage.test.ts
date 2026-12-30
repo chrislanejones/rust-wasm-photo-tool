@@ -14,6 +14,7 @@ const modules = import.meta.glob("./**/*.*s");
 function setup() {
   const t = convexTest(schema, modules);
   const alice = t.withIdentity({ subject: "user_alice" });
+  const bob = t.withIdentity({ subject: "user_bob" });
   const file = (bytes: number) => t.run((ctx) => ctx.storage.store(new Blob([new Uint8Array(bytes)])));
   const aliceId = () =>
     t.run(async (ctx) => (await ctx.db.query("users").withIndex("by_clerkId", (q) => q.eq("clerkId", "user_alice")).unique())!._id);
@@ -36,7 +37,8 @@ function setup() {
   const save = (photoKey: string, storageId: Id<"_storage">) =>
     alice.mutation(api.photoEdits.save, { photoKey, storageId, canvasW: 10, canvasH: 10 });
   const share = (storageId: Id<"_storage">) => alice.mutation(api.shares.create, { storageId, canvasW: 10, canvasH: 10 });
-  return { t, alice, file, aliceId, counter, recount, save, share };
+  const stored = async (id: Id<"_storage">) => (await t.run((ctx) => ctx.db.system.get("_storage", id))) !== null;
+  return { t, alice, bob, stored, file, aliceId, counter, recount, save, share };
 }
 
 describe("stored-bytes counter: every path moves it by the file's size", () => {
@@ -125,6 +127,78 @@ describe("stored-bytes counter: every path moves it by the file's size", () => {
       else if (tokens.length) await alice.mutation(api.shares.remove, { token: tokens.splice(rnd(tokens.length), 1)[0]! });
       expect(await counter() ?? 0, `step ${step}`).toBe(await recount());
     }
+  });
+});
+
+describe("one file, several rows: it goes with the last row, and the counter follows", () => {
+  const dims = { canvasW: 10, canvasH: 10 };
+
+  test("removing an edit keeps a file a share still uses; removing the share frees it", async () => {
+    const { alice, file, stored, counter, save, share } = setup();
+    const a = await file(100);
+    await save("p", a);
+    const { token } = await share(a);
+    await alice.mutation(api.photoEdits.remove, { photoKey: "p" });
+    expect(await stored(a)).toBe(true);
+    expect(await counter()).toBe(100);
+    await alice.mutation(api.shares.remove, { token });
+    expect(await stored(a)).toBe(false);
+    expect(await counter()).toBe(0);
+  });
+
+  test("replacing an edit's file keeps the old one while a share uses it", async () => {
+    const { alice, file, stored, counter, recount, save, share } = setup();
+    const a = await file(100), b = await file(30);
+    await save("p", a);
+    const { token } = await share(a);
+    await save("p", b);
+    expect(await stored(a)).toBe(true);
+    expect(await counter()).toBe(130);
+    expect(await recount()).toBe(130);
+    await alice.mutation(api.shares.remove, { token });
+    expect(await stored(a)).toBe(false);
+    expect(await counter()).toBe(30);
+  });
+
+  test("clearAll: two edits on one file free it once", async () => {
+    const { alice, file, stored, counter, save } = setup();
+    const a = await file(100);
+    await save("p1", a);
+    await save("p2", a);
+    await alice.mutation(api.photoEdits.clearAll, {});
+    expect(await stored(a)).toBe(false);
+    expect(await counter()).toBe(0);
+  });
+
+  test("another account's row keeps the file, on remove, replace and clearAll", async () => {
+    const { bob, file, stored, save } = setup();
+    const a = await file(100);
+    await save("p", a);
+    const bobSave = (storageId: Id<"_storage">) => bob.mutation(api.photoEdits.save, { photoKey: "q", storageId, ...dims });
+    await bobSave(a);
+    await bob.mutation(api.photoEdits.remove, { photoKey: "q" });
+    expect(await stored(a), "remove").toBe(true);
+    await bobSave(a);
+    await bobSave(await file(1));
+    expect(await stored(a), "replace").toBe(true);
+    await bobSave(a);
+    await bob.mutation(api.photoEdits.clearAll, {});
+    expect(await stored(a), "clearAll").toBe(true);
+  });
+
+  test("20 rows of another account on the file: this account's row still counts, in and out", async () => {
+    const { alice, bob, file, counter, save, share } = setup();
+    await save("own", await file(5)); // the counter row exists, so nothing is recounted
+    const a = await file(100);
+    for (let i = 0; i < 20; i++) await bob.mutation(api.shares.create, { storageId: a, ...dims });
+    const first = await share(a);
+    expect(await counter()).toBe(105);
+    const second = await share(a);
+    expect(await counter()).toBe(105);
+    await alice.mutation(api.shares.remove, { token: first.token });
+    expect(await counter()).toBe(105);
+    await alice.mutation(api.shares.remove, { token: second.token });
+    expect(await counter()).toBe(5);
   });
 });
 

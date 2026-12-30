@@ -45,10 +45,15 @@ reads `storedBytes()`. Migrate (this night, code only): internal
 it attended on dev, then prod. Narrow (later PR): the quota reads the counter,
 and a check compares the two.
 
-**The narrow step is built and held** (Chris, ADR checklist 2026-12-28): #729 makes the quota read the
-counter. It is not on master and waits for Chris to run the 207 backfill
-(`backfillStoredBytes`, dev then prod). Merged before that, an account with more
-than 2,000 rows in a table and no counter would read as full.
+> **2026-12-30:** the quota reads the counter (`fix/quota-reads-counter-again`; first merged as #729,
+> then held out of v10.13 until the backfill, which Chris reported done on 2026-12-30).
+> An account with no counter is summed as before, and one too big to sum (more
+> than 2,000 rows in a table) is refused: it fails closed where no counter
+> exists. The recount check is the backfill's dry run. This ADR stays
+> Draft (audit group 4).
+>
+> A file is deleted with the last row that uses it, on the edit paths too, and
+> the counter looks rows up per user (`by_userId_storageId`).
 
 **3. The trash holds share links only (PR 3).** `shares` gains an optional
 `deletedAt`. A NEW `shares.moveToTrash` sets it, and `shares.remove` stays

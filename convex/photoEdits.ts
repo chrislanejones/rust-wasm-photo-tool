@@ -1,20 +1,27 @@
 import { v } from "convex/values";
 import { mutation, query, type MutationCtx } from "./_generated/server";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { getUser, requireUser } from "./users";
 import { assertNotOverQuota, assertStorageQuota } from "./storageQuota";
 import { deleteStoredFiles, isStoredFileReferenced } from "./storedFiles";
 import type { DeletedFiles } from "./testAccount";
 import { fileSize, referenceDelta, settleStoredBytes } from "./storageUsage";
 
-/** Delete one edit: its archive file and its row, in the caller's transaction.
+/** Delete a file an edit no longer points at, unless some row still does. Call
+ *  AFTER the edit's row is deleted or patched, so that row does not count. */
+async function dropUnreferencedFile(ctx: MutationCtx, id: Id<"_storage">): Promise<DeletedFiles> {
+  return (await isStoredFileReferenced(ctx, id)) ? { files: 0, bytes: 0 } : await deleteStoredFiles(ctx, [id]);
+}
+
+/** Delete one edit: its row, then its archive file unless another row uses it
+ *  (as `deleteShareRecord` does), in the caller's transaction.
  *  THE delete path for `photo_edits` — `remove`, `clearAll` and the
- *  test-account wipe (testAccountWipe.ts) all call this, so the file can never
- *  be dropped without the row or the row without the file. */
+ *  test-account wipe (testAccountWipe.ts) all call this, so a file goes with
+ *  the last row that uses it, never before. */
 export async function deletePhotoEditRecord(ctx: MutationCtx, edit: Doc<"photo_edits">): Promise<DeletedFiles> {
   const size = await fileSize(ctx, edit.storageId);
-  const freed = await deleteStoredFiles(ctx, [edit.storageId]);
   await ctx.db.delete(edit._id);
+  const freed = await dropUnreferencedFile(ctx, edit.storageId);
   await settleStoredBytes(ctx, edit.userId, await referenceDelta(ctx, edit.userId, { removed: edit.storageId, size }));
   return freed;
 }
@@ -91,7 +98,7 @@ export const discardFailedUpload = mutation({
 
 /** Upsert the canvas state for a photo (replaces any previous storage blob).
  *  Enforces the account's storage quota before anything is written: the
- *  previous archive is counted as freed, since this deletes it.
+ *  previous archive is counted as freed when no other row of the account uses it.
  *
  *  A save naming the file the record ALREADY holds — a retry, or a save that
  *  timed out on the client and was sent again — must not delete "the previous
@@ -127,13 +134,13 @@ export const save = mutation({
       }
     } else if (existing) {
       const replacedSize = await fileSize(ctx, existing.storageId);
-      await ctx.storage.delete(existing.storageId);
       await ctx.db.patch(existing._id, {
         storageId: args.storageId,
         canvasW: args.canvasW,
         canvasH: args.canvasH,
         updatedAt: Date.now(),
       });
+      await dropUnreferencedFile(ctx, existing.storageId);
       // One settle for the step: the new file in, the replaced one out.
       await settleStoredBytes(
         ctx,
