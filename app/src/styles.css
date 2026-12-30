@@ -1382,8 +1382,8 @@ textarea:focus-visible {
   min-block-size: 40px;
   /* Size and place only: the surface, the 2px border, the halo and the press
      are the Tools tile's classes (ReviewPicker), which color here would beat.
-     Nothing at the sides: at 232px "Histogram" had 0.4px to spare, and a label
-     that wraps there makes the list scroll. */
+     Nothing at the sides: at 232px "Histogram" (58px where fonts round to whole
+     pixels) needs the room, and a label that wraps makes the list scroll. */
   padding: 4px 0;
   border-radius: 1rem; /* the rail tile's rounded-2xl */
   font-weight: 500;
