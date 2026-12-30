@@ -228,8 +228,7 @@ export function VoiceHelpSheet() {
             <Rows rows={exampleRows(PHOTO_PATTERNS, spoken)} />
           </Section>
           <Section title={t("voice.help.size")}>
-            {/* English phrases in every language, until the dictionaries have them. */}
-            <Rows rows={exampleRows(SIZE_PATTERNS, null)} />
+            <Rows rows={exampleRows(SIZE_PATTERNS, spoken)} />
           </Section>
           <Section title={t("voice.help.layers")}>
             <Rows rows={exampleRows(LAYER_PATTERNS, spoken)} />

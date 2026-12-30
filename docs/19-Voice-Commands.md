@@ -460,10 +460,9 @@ so a real microphone is still a hand check: draw, write, "make it bigger",
   brighter and export it". An export that can't be done is refused before any
   edit; an edit that can't be done leaves Export shut. "Undo and export it" and
   anything after an export still match nothing.
-- **English phrases only, in every language.** With the interface in Spanish or
-  French they work as they do in English, and what the bubble answers is
-  translated. The Spanish and French phrases are still to write (ADR-126's
-  dictionaries).
+- **Spanish and French have all of it** ([ADR-126](adr/126-voice-listens-in-the-interface-language-and-english-always-works.md)),
+  machine-made like the rest: "recorta a 16 por 9", "redimensionne à 1920 de large",
+  "recorta en cuadrado y exporta como WebP".
 
 Tests: `voiceSize.test.ts`, `sizingCommands.test.ts`, the Day 5 cases in
 `voiceCanvasRun.test.tsx` and `e2e/voice-canvas.spec.ts`. By hand: "crop to a

@@ -30,7 +30,7 @@ export function cropRect(cmd: Extract<SizingCommand, { do: "crop" | "crop-side" 
   }
   const [cw, ch] = cmd.px;
   if (cw > w || ch > h) return t("voice.size.only", { w, h });
-  if (cw === w && ch === h) return t("voice.size.sameSize");
+  if (cw === w && ch === h) return t("voice.size.same");
   const col = cmd.keep.endsWith("left") ? 0 : cmd.keep.endsWith("right") ? 1 : 0.5;
   const row = cmd.keep.startsWith("top") ? 0 : cmd.keep.startsWith("bottom") ? 1 : 0.5;
   return { x: Math.round((w - cw) * col), y: Math.round((h - ch) * row), width: cw, height: ch };
@@ -52,10 +52,10 @@ export function resizeTo(to: PhotoSize, w: number, h: number): { w: number; h: n
   if ("percent" in to) size = at(to.percent / 100);
   else if ("w" in to && "h" in to) {
     // A pixel or two of rounding is the same shape. More would stretch it.
-    if (Math.abs(to.w / to.h / (w / h) - 1) > 0.01) return t("voice.size.stretch", { w: String(to.w) });
+    if (Math.abs(to.w / to.h / (w / h) - 1) > 0.01) return t("voice.size.stretch", { w: to.w });
     size = { w: to.w, h: to.h };
   } else size = "w" in to ? { w: to.w, h: at(to.w / w).h } : { w: at(to.h / h).w, h: to.h };
-  if (size.w === w && size.h === h) return t("voice.size.sameSize");
+  if (size.w === w && size.h === h) return t("voice.size.same");
   if (Math.max(size.w, size.h) > MAX_RESIZE_SIDE) return t("voice.size.tooBig", { max: MAX_RESIZE_SIDE });
   return size;
 }
@@ -87,8 +87,8 @@ export async function runSizing(tool: ImageHorseTool, cmd: SizingCommand): Promi
       return resize(size.w, size.h);
     }
     case "quality": {
-      if (cmd.value < 10 || cmd.value > 100) return t("voice.quality.range");
-      if ((await tool.export_quality()) === cmd.value) return t("voice.quality.same", { value: cmd.value });
+      if (cmd.value < 10 || cmd.value > 100) return t("voice.size.qualityRange");
+      if ((await tool.export_quality()) === cmd.value) return t("voice.size.qualityAlready", { value: cmd.value });
       tool.commit_export_quality(cmd.value);
       return null;
     }

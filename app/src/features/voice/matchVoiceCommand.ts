@@ -231,6 +231,8 @@ export interface SpokenLanguage {
   /** "No borres eso", "n'efface pas ça". */
   refuses: (raw: string) => boolean;
   isYes: (raw: string) => boolean;
+  /** "Redimensiona a 1920", and the English: `sizeChoices`, labelled in it. */
+  sizeChoices: (raw: string) => string[];
   suggest: (alternatives: readonly string[], english: (phrase: string) => VoiceMatch | null, limit: number) => string[];
   vocabulary: (max: number) => string[];
   /** For the help sheet: ways to say an English label, and its examples. */
@@ -309,7 +311,7 @@ function matchEditThenExport(text: string): VoiceExportMatch | null {
   for (const at of text.matchAll(AND)) {
     const last = matchVoiceExport(text.slice(at.index + at[0].length), true);
     const first = last && matchVoiceCanvas(text.slice(0, at.index));
-    if (last && first) return { ...last, first, label: thenLabel(first.label, last.label) };
+    if (last && first) return { ...last, first, stepLabel: last.label, label: thenLabel(first.label, last.label) };
   }
   return null;
 }
@@ -435,7 +437,7 @@ export function resolveVoicePhrase(
   if (all.length === 1) return { kind: "match", match: all[0]! };
   if (all.length > 1) return { kind: "choose", options: all.slice(0, 3).map((m) => m.label) };
   // "resize to 1920" is clear but for which side.
-  const sizes = alternatives.map(sizeChoices).find((c) => c.length);
+  const sizes = alternatives.map(spoken ? spoken.sizeChoices : sizeChoices).find((c) => c.length);
   if (sizes) return { kind: "choose", options: sizes, note: t("voice.miss.side") };
   return { kind: "none", suggestions: spoken ? spoken.suggest(alternatives, (phrase) => matchOne(phrase, palette), 3) : suggestVoiceCommands(alternatives, palette) };
 }

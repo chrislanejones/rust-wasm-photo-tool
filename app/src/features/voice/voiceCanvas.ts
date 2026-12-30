@@ -355,7 +355,7 @@ function matchOne(raw: string): VoiceCanvasMatch | null {
 
 /** The words that join two edits, longest first; so does a comma. */
 export const joinWith = (words: readonly string[]) => new RegExp(`(?:\\s*,)?\\s+(?:${words.join("|")})\\s+|\\s*,\\s+`, "gi");
-/** What joins two commands said in one breath, in English. */
+/** What joins two commands said in one breath. */
 export const AND = joinWith(["and then", "then", "and"]);
 /** Longer than this is a sentence, not a command. */
 export const MAX_STEPS = 5;

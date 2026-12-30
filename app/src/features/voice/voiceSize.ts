@@ -177,6 +177,8 @@ export interface VoiceExportMatch {
   format?: ExportFormat;
   quality?: number;
   label: string;
+  /** What this part is called by itself, when edits come first. */
+  stepLabel?: string;
   /** The edits said before it, run first. */
   first?: VoiceCanvasMatch;
 }
@@ -215,14 +217,14 @@ export function matchVoiceExport(raw: string, joined = false): VoiceExportMatch 
 
 /** For the help sheet; voiceSize.test.ts says every one to the matcher. */
 export const SIZE_PATTERNS: { id: HelpId; say: string[] }[] = [
-  { id: "cropTo", say: ["crop to a square", "crop to 16 by 9"] },
+  { id: "cropShape", say: ["crop to a square", "crop to 16 by 9"] },
   { id: "cropFrom", say: ["crop to a square from the top"] },
-  { id: "cropSide", say: ["crop 100 pixels off the left", "trim every side by 5 percent"] },
+  { id: "cropOff", say: ["crop 100 pixels off the left", "trim every side by 5 percent"] },
   { id: "cropBox", say: ["apply the crop"] },
-  { id: "resizeTo", say: ["resize to 1920 wide", "resize to 1080 tall"] },
+  { id: "resizeSide", say: ["resize to 1920 wide", "resize to 1080 tall"] },
   { id: "resizeBy", say: ["resize to 50 percent", "make the photo half the size"] },
-  { id: "cropResize", say: ["crop to a square and resize to 1080 wide"] },
-  { id: "editExport", say: ["crop to a square and export as WebP"] },
+  { id: "sizeJoin", say: ["crop to a square and resize to 1080 wide"] },
+  { id: "exportAfter", say: ["crop to a square and export as WebP"] },
   { id: "quality", say: ["quality 80"] },
   { id: "exportAs", say: ["export as WebP", "export as JPEG at 80 percent quality"] },
 ];

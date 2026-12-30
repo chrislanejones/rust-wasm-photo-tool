@@ -335,9 +335,7 @@ async function write(tool: ImageHorseTool, text: string): Promise<Picked | null>
 async function runCanvasCommand(tool: ImageHorseTool, cmd: CanvasCommand, current: Picked): Promise<Picked | string> {
   if (cmd.do === "draw") return (await draw(tool, cmd)) ?? t("voice.edit.noDraw");
   if (cmd.do === "write") return (await write(tool, cmd.text)) ?? t("voice.edit.noWrite");
-  if (cmd.do === "resize" && cmd.it && pickedCount(await livePick(tool, current))) {
-    return t("voice.size.whichIt");
-  }
+  if (cmd.do === "resize" && cmd.it && pickedCount(await livePick(tool, current))) return t("voice.size.whichIt");
   if (isPhotoCommand(cmd)) {
     const why = await runPhotoCommand(tool, cmd);
     // A pick is a pick on ONE layer; the photo's colors leave it alone.

@@ -95,8 +95,8 @@ export async function runExport(m: VoiceExportMatch, ctx: RunContext): Promise<R
   if (!open || !photoReady(ctx)) return { error: t("voice.export.unavailable") };
   if (useUIStore.getState().exportDialogOpen) return { error: t("voice.export.open") };
   if (m.format === "avif" && !(await canEncode("image/avif"))) return { error: t("voice.export.noAvif") };
-  if (m.quality !== undefined && m.format === "png") return { error: t("voice.export.png") };
-  if (m.quality !== undefined && (m.quality < 10 || m.quality > 100)) return { error: t("voice.quality.range") };
+  if (m.quality !== undefined && m.format === "png") return { error: t("voice.export.pngQuality") };
+  if (m.quality !== undefined && (m.quality < 10 || m.quality > 100)) return { error: t("voice.size.qualityRange") };
   if (m.first) {
     const photo = useGalleryStore.getState().activePhotoId;
     const r = await runCanvas(m.first, ctx);
@@ -106,11 +106,11 @@ export async function runExport(m: VoiceExportMatch, ctx: RunContext): Promise<R
   if (m.quality !== undefined) {
     const why = await runStep({ kind: "canvas", command: { do: "quality", value: m.quality }, label: m.label }, ctx);
     // Already at that quality is what was asked for.
-    if (why !== null && why !== t("voice.quality.same", { value: m.quality })) return { error: why };
+    if (why !== null && why !== t("voice.size.qualityAlready", { value: m.quality })) return { error: why };
   }
   if (m.format) useToolStore.getState().setExportFormat(m.format);
   await open();
-  if (!useUIStore.getState().exportDialogOpen) return { error: t("voice.export.failed") };
+  if (!useUIStore.getState().exportDialogOpen) return { error: t("voice.export.didntOpen") };
   // A recipe picked earlier would write its own format and quality instead.
   useZipRecipeStore.getState().setRecipeId(null);
   return { label: m.label };

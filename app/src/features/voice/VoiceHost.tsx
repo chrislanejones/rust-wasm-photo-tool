@@ -178,10 +178,6 @@ function showOnlineNoteOnce() {
   });
 }
 
-/** The language the store's on-device answer is about. Out here, like the store:
- *  the controller unmounts while voice is off, and the language can change then. */
-let askedIn: string | null = null;
-
 interface Props {
   /** Test seam: the recognizer constructor. Defaults to the browser's. */
   recognition?: RecognitionCtor | null;
@@ -662,7 +658,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         const { palette, spoken } = heardIn(live.current);
         const m = matchVoiceCommand(alts, palette, spoken);
         // "export as JPEG" may go on "at 80 percent quality".
-          return m !== null && m.kind !== "canvas" && m.kind !== "export";
+        return m !== null && m.kind !== "canvas" && m.kind !== "export";
       },
       onInterim: (text) => {
         if (mine()) patchListening({ interim: text, note: undefined });
@@ -783,14 +779,10 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     return () => useVoiceStore.setState({ toggle: null, press: null, release: null });
   }, [toggle, press, release, Ctor]);
 
-  // The browser's answer about on-device speech is about one language: another
-  // is a new question, asked on the next click in Settings.
-  const tr = useT();
-  useEffect(() => {
-    if (!askedIn || askedIn === speechLang()) return;
-    askedIn = null;
-    useVoiceStore.setState({ onDevice: "unknown", install: { state: "idle" } });
-  }, [tr]);
+  // What the browser said about one language says nothing of the next.
+  useT();
+  const locale = activeLocale();
+  useEffect(() => () => useVoiceStore.setState({ onDevice: "unknown", install: { state: "idle" } }), [locale]);
 
   // Phase 3: register "This device only" for Settings. Nothing is asked on
   // load: in Chromium 159, calling `available()` crashed the tab (measured
@@ -799,10 +791,9 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     if (!Ctor) return;
     const enable = async () => {
       const lang = speechLang();
-      askedIn = lang;
       useVoiceStore.setState({ install: { state: "checking" } });
       const a = await onDeviceAvailability(Ctor, lang);
-      if (lang !== speechLang()) return false;
+      if (speechLang() !== lang) return false;
       useVoiceStore.setState({ onDevice: a });
       if (a === "available") {
         useVoiceStore.setState({ install: { state: "idle" } });
@@ -815,7 +806,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       }
       useVoiceStore.setState({ install: { state: "downloading" } });
       const ok = await installOnDevice(Ctor, lang);
-      if (lang !== speechLang()) return false;
+      if (speechLang() !== lang) return false;
       useVoiceStore.setState(ok ? { onDevice: "available", install: { state: "done" } } : { install: { state: "failed" } });
       if (ok) setVoiceLocalOnly(true);
       return ok;
