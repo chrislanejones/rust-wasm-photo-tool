@@ -37,9 +37,6 @@ function baseProps(overrides: Partial<Props> = {}): Props {
     onDeleteAll: vi.fn(),
     onAdjustBrushSize: vi.fn(),
     setShowUpload: vi.fn(),
-    setShowTools: vi.fn(),
-    setShowGallery: vi.fn(),
-    setShowHistory: vi.fn(),
     setShowShortcutModal: vi.fn(),
     onZoomIn: vi.fn(),
     onZoomOut: vi.fn(),
@@ -736,5 +733,37 @@ describe("document shortcuts during switching", () => {
     expect(p.onCopyToNewLayer).not.toHaveBeenCalled();
     expect(p.onUndo).not.toHaveBeenCalled();
     expect(p.onNextPhoto).toHaveBeenCalledOnce();
+  });
+});
+
+// CodeRabbit on #763: the dock shows one panel as its tab and never reads the
+// show* flags, so there these keys changed nothing you could see.
+describe("Alt+T, Alt+G and Alt+R open the panel in either layout", () => {
+  const press = (code: string) =>
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { code, altKey: true, bubbles: true, cancelable: true }));
+    });
+  const width = window.innerWidth;
+  afterEach(() => {
+    window.innerWidth = width;
+  });
+
+  it.each([
+    ["KeyT", "tools", "showTools"],
+    ["KeyG", "gallery", "showGallery"],
+    ["KeyR", "review", "showHistory"],
+  ] as const)("%s: the %s tab in the dock, a toggle on the wide layout", (code, tab, flag) => {
+    useUIStore.setState({ masterTab: tab === "tools" ? "review" : "tools", [flag]: false });
+    mount(baseProps());
+    window.innerWidth = 1275;
+    press(code);
+    expect(useUIStore.getState().masterTab).toBe(tab);
+    expect(useUIStore.getState()[flag], "the wide layout's flag is left alone").toBe(false);
+
+    window.innerWidth = 1276;
+    press(code);
+    expect(useUIStore.getState()[flag]).toBe(true);
+    press(code);
+    expect(useUIStore.getState()[flag]).toBe(false);
   });
 });

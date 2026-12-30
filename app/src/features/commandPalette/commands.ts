@@ -50,6 +50,7 @@ import {
   TOOL_GROUPS,
   LIVE_SUB_TOOLS,
 } from "@/features/tools/toolGroups";
+import { togglePanel } from "@/lib/togglePanel";
 import { useUIStore } from "@/stores/useUIStore";
 import { navigateTo, currentRouteUrl, currentRouteLabel } from "@/features/routing";
 import { isBlockedOffline } from "@/features/tools/activateSubTool";
@@ -393,7 +394,7 @@ function commandsFor(ctx: PaletteContext): PaletteCommand[] {
       keywords: ["tools panel", "sidebar"],
       icon: PanelLeft,
       shortcut: "Alt+T",
-      run: () => ui().setShowTools((v) => !v),
+      run: () => togglePanel("tools"),
     },
     {
       id: "action.toggle-gallery",
@@ -402,7 +403,7 @@ function commandsFor(ctx: PaletteContext): PaletteCommand[] {
       keywords: ["photos", "gallery bar"],
       icon: Images,
       shortcut: "Alt+G",
-      run: () => ui().setShowGallery((v) => !v),
+      run: () => togglePanel("gallery"),
     },
     {
       id: "action.toggle-history",
@@ -414,7 +415,7 @@ function commandsFor(ctx: PaletteContext): PaletteCommand[] {
       keywords: ["history panel", "review", "edits", "combine", "selection", "layers"],
       icon: History,
       shortcut: "Alt+R",
-      run: () => ui().setShowHistory((v) => !v),
+      run: () => togglePanel("review"),
     },
     {
       id: "action.copy-link",

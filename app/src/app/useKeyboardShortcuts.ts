@@ -8,6 +8,7 @@ import { activateSelectObjects } from "@/features/tools/activateSubTool";
 import { setPaletteActions } from "@/features/commandPalette";
 import { isVoiceEnabled, pressVoice, releaseVoice } from "@/features/voice";
 import { navigateTo } from "@/features/routing";
+import { togglePanel } from "@/lib/togglePanel";
 
 // Digits 1-5 select the five tool GROUPS, in rail order. The table is no
 // longer written here at all: it is `GROUP_BY_KEY`, derived from TOOL_GROUPS
@@ -54,9 +55,6 @@ export interface KeyboardShortcutOptions {
   /** Shrink (-1) or grow (+1) the active brush — routed by tool in AppShell. */
   onAdjustBrushSize: (direction: -1 | 1) => void;
   setShowUpload: React.Dispatch<React.SetStateAction<boolean>>;
-  setShowTools: React.Dispatch<React.SetStateAction<boolean>>;
-  setShowGallery: React.Dispatch<React.SetStateAction<boolean>>;
-  setShowHistory: React.Dispatch<React.SetStateAction<boolean>>;
   setShowShortcutModal: React.Dispatch<React.SetStateAction<boolean>>;
   onZoomIn: () => void;
   onZoomOut: () => void;
@@ -143,9 +141,6 @@ export function useKeyboardShortcuts({
   onShowCelebration,
   onAdjustBrushSize,
   setShowUpload,
-  setShowTools,
-  setShowGallery,
-  setShowHistory,
   setShowShortcutModal,
   onZoomIn,
   onZoomOut,
@@ -459,10 +454,10 @@ export function useKeyboardShortcuts({
 
         switch (e.code) {
           case "KeyN": e.preventDefault(); setShowUpload((v) => !v); break;
-          case "KeyT": e.preventDefault(); setShowTools((v) => !v); break;
-          case "KeyG": e.preventDefault(); setShowGallery((v) => !v); break;
+          case "KeyT": e.preventDefault(); togglePanel("tools"); break;
+          case "KeyG": e.preventDefault(); togglePanel("gallery"); break;
           case "KeyC": e.preventDefault(); onToggleCompare?.(); break;
-          case "KeyR": e.preventDefault(); setShowHistory((v) => !v); break;
+          case "KeyR": e.preventDefault(); togglePanel("review"); break;
           case "Equal": e.preventDefault(); onZoomIn(); break;
           case "Minus": e.preventDefault(); onZoomOut(); break;
           case "Digit0": e.preventDefault(); onZoomReset?.(); break;
@@ -566,8 +561,7 @@ export function useKeyboardShortcuts({
     };
   }, [
     onUndo, onRedo, onExport, onExportAll, onDeleteAll, onSelectAll, onDeselect, hasSelection, onApplyCrop, hasCropSelection, onAdjustBrushSize,
-    setShowUpload, setShowTools, setShowGallery,
-    setShowHistory, setShowShortcutModal, onZoomIn,
+    setShowUpload, setShowShortcutModal, onZoomIn,
     onZoomOut, onZoomReset, onGroupChange, onToggleCompare, onFlipH, onFlipV, onRotateCw,
     onCopyToClipboard, onCopyRegion, onNewLayerCopy, onNewLayerCut, onNextPhoto, onPrevPhoto, onSpaceDown, onSpaceUp,
     onLayerToFront, onLayerToBack,

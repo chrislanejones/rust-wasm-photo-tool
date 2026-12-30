@@ -197,7 +197,7 @@ async function orderByX(scope: Locator, names: string[]) {
   return Promise.all(names.map(async (name) => ({ name, box: (await control(name).first().boundingBox())! })));
 }
 
-for (const width of [1440, 1100]) {
+for (const width of [1440, 1280]) {
   test(`wide ${width}: the top bar reads Undo · Redo · Zoom … Voice · Tools · Gallery · Review … New · Export · Settings · user`, async ({ page }) => {
     await open(page, width);
     const bar = page.getByRole("toolbar", { name: "Editor controls" });
