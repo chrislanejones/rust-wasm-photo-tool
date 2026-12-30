@@ -187,8 +187,8 @@ describe.each([
 
   it.each(
     locale === "es"
-      ? [["escribe Feliz Año, mamá", "Feliz Año, mamá"], ["escribe un texto que diga ¡No pasar!", "¡No pasar!"], ["pon un texto que diga hola", "hola"], ["escribe gracias mamá", "gracias mamá"]]
-      : [["écris Bonne année, maman", "Bonne année, maman"], ["ajoute un texte qui dit Ne pas entrer", "Ne pas entrer"], ["écris « salut »", "salut"], ["écris merci beaucoup", "merci beaucoup"]],
+      ? [["escribe Feliz Año, mamá", "Feliz Año, mamá"], ["escribe un texto que diga ¡No pasar!", "¡No pasar!"], ["pon un texto que diga hola", "hola"], ["escribe gracias mamá", "gracias mamá"], ["agrega el texto Gracias", "Gracias"]]
+      : [["écris Bonne année, maman", "Bonne année, maman"], ["ajoute un texte qui dit Ne pas entrer", "Ne pas entrer"], ["écris « salut »", "salut"], ["écris merci beaucoup", "merci beaucoup"], ["ajoute le texte Merci", "Merci"]],
   )("%j writes the words as heard", (text, want) => {
     expect(does(hear(text!))).toEqual([{ do: "write", text: want }]);
     expect(resolveVoicePhrase([text!], english, spoken).kind).toBe("match");

@@ -407,10 +407,13 @@ function compile(source: VoiceWords, words: VoiceWords) {
   };
 
   /** "Agrega el texto hola". It could also mean the text that is there, so
-   *  "agrega el texto rojo" is neither. */
+   *  "agrega el texto rojo" is neither. "Gracias" is all filler, and is
+   *  written. */
   const writesThe = (raw: string) => {
     const m = writes(raw, writeTheLeads);
-    return m?.command.do === "write" && !describes(spaced(plain(m.command.text)), {}) ? m : null;
+    if (m?.command.do !== "write") return null;
+    const said = plain(m.command.text);
+    return said && describes(spaced(said), {}) ? null : m;
   };
 
   const NOT = new RegExp(`(?:^| )(?:${longestFirst(said("not")).join("|")})(?: |$)`);

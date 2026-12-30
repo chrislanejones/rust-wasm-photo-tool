@@ -541,6 +541,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     // The bubble first: the session's end then sees a bubble that isn't
     // "listening" and leaves it up.
     setBubble({ kind: "edit", text, note, suggestions });
+    relisten.current = null;
     session.current?.abort();
   }, []);
 
@@ -766,12 +767,19 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     session.current.abort();
   }, [tr]);
 
+  /** Finish the phrase (it runs). A person who stops while the language is
+   *  changing has stopped: no second session. */
+  const stopListening = useCallback(() => {
+    relisten.current = null;
+    session.current?.stop();
+  }, []);
+
   const toggle = useCallback(() => {
     // The mic (or Alt+M) during a confirm is not a yes.
     if (confirm.current) finishConfirm(false);
-    else if (session.current) session.current.stop();
+    else if (session.current) stopListening();
     else start();
-  }, [finishConfirm, start]);
+  }, [finishConfirm, start, stopListening]);
 
   /** Down (2b). Starts listening, or ends what is running, like a click. If
    *  it started a session and is still down at HOLD_MS, it is a hold: no
@@ -802,8 +810,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     if (!p) return;
     pressing.current = null;
     if (p.timer) clearTimeout(p.timer);
-    if (p.held && heldSession.current === liveSession) session.current?.stop();
-  }, []);
+    if (p.held && heldSession.current === liveSession) stopListening();
+  }, [stopListening]);
 
   // Register, and settle the starting status.
   useEffect(() => {
@@ -881,6 +889,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
         window.removeEventListener("keydown", c.onKey, true);
         c.session?.abort();
       }
+      relisten.current = null;
       session.current?.abort();
       if (pressing.current?.timer) clearTimeout(pressing.current.timer);
       pressing.current = null;
@@ -901,7 +910,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
           edit: editText,
           submit: submitText,
           // Stop finishes the phrase (it runs); with no session, it closes.
-          stop: () => (session.current ? session.current.stop() : closeVoice()),
+          stop: () => (session.current ? stopListening() : closeVoice()),
           close: closeVoice,
           hold: holdBubble,
           release: releaseBubble,
