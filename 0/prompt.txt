@@ -1,0 +1,108 @@
+ughhh
+
+
+Note: this repo's remotes make the checkpoint destination ambiguous.
+  Remote "origin" pushes to 2 URLs:
+    → https://github.com/chrislanejones/rust-wasm-photo-tool.git
+      git@codeberg.org:chrislanejones/rust-wasm-photo-tool.git
+    Checkpoints go to the first URL only; the others receive your code but
+    no session history. Clone that first repository to resume elsewhere.
+  This repo has 2 remotes (codeburg, origin).
+    Checkpoints sync to a single elected remote — not to whichever one you
+    push to. A push to any other remote carries your code but no session
+    history. Run `entire status` to see the elected destination and how much
+    checkpoint data has not reached it.
+  To pin one repository for checkpoints, set checkpoint_remote in
+  .entire/settings.json (or .entire/settings.local.json to keep it to this clone).
+clj@DESKTOP-ICK01KK  ~/repo/rust-wasm-photo-tool :: git(master)                                                                                                                 󰋁 24.21.0 23:28:25
+➜ entire repo clone /et/imagehorse/rust-wasm-photo-tool
+connect to Entire control plane: resolve control-plane target: not logged in; run `entire login`
+clj@DESKTOP-ICK01KK  ~/repo/rust-wasm-photo-tool :: git(master)                                                                                                                 󰋁 24.21.0 23:28:44
+➜ entire login
+Logging in to https://auth.entire.io
+
+Login URL:
+  https://auth.entire.io/authorize?client_id=entire-cli&REDACTED&code_challenge_method=S256&redirect_uri=http%3A%2F%2F127.0.0.1%3A45229%2Fcallback&response_type=code&scope=cli+offline_access&REDACTED
+
+[Enter] Open browser  [c] Copy URL
+Waiting for sign-in…
+✓ Copied to clipboard.
+save login: store refresh token in credential store: The name org.freedesktop.secrets was not provided by any .service files
+
+If this machine has no usable OS keyring (headless server, container, CI), store tokens in a file instead:
+
+  ENTIRE_TOKEN_STORE=file entire login
+
+or, to make it stick, put {"token_store": "file"} in /home/clj/.config/entire/config.json.
+
+Tokens are then written with 0600 permissions to /home/clj/.config/entire/tokens.json (override the location with ENTIRE_TOKEN_STORE_PATH)
+clj@DESKTOP-ICK01KK  ~/repo/rust-wasm-photo-tool :: git(master)                                                                                                                 󰋁 24.21.0 23:29:12
+➜ entire repo clone /et/imagehorse/rust-wasm-photo-tool
+connect to Entire control plane: resolve control-plane target: not logged in; run `entire login`
+clj@DESKTOP-ICK01KK  ~/repo/rust-wasm-photo-tool :: git(master)                                                                                                                 󰋁 24.21.0 23:29:26
+➜ entire login
+Logging in to https://auth.entire.io
+
+Login URL:
+  https://auth.entire.io/authorize?client_id=entire-cli&REDACTED&code_challenge_method=S256&redirect_uri=http%3A%2F%2F127.0.0.1%3A37031%2Fcallback&response_type=code&scope=cli+offline_access&REDACTED
+
+[Enter] Open browser  [c] Copy URL
+Waiting for sign-in…
+✓ Opened browser.
+save login: store refresh token in credential store: The name org.freedesktop.secrets was not provided by any .service files
+
+If this machine has no usable OS keyring (headless server, container, CI), store tokens in a file instead:
+
+  ENTIRE_TOKEN_STORE=file entire login
+
+or, to make it stick, put {"token_store": "file"} in /home/clj/.config/entire/config.json.
+
+Tokens are then written with 0600 permissions to /home/clj/.config/entire/tokens.json (override the location with ENTIRE_TOKEN_STORE_PATH)
+
+---
+
+i just wanted entire repo clone /et/imagehorse/rust-wasm-photo-tool
+
+---
+
+Maybe I need to be patient but I don't see it
+
+---
+
+yes the repo/rust-wasm...
+
+---
+
+nvm
+
+---
+
+add beach-mag and bckgrd-msc too
+
+---
+
+for entire.com but I think you know I meant that
+
+---
+
+This guy build an image horse in a day - look like - wow https://github.com/R44VC0RP/bleed
+
+---
+
+I mean, he does work for Open Code, and didn't they make blood, anyways
+
+---
+
+I wonder how he was able to put so much in a web app
+
+---
+
+I'm going to keep going on what I'm building, but yeah, there really seems wow, this blood is really good. It's gonna kill TypeScript for things of this nature. Can't compete - TypeScript for that, you know that weather vane in OAA, but if you actually want to do something cool, come to blood
+
+---
+
+What icon library was what is he using? How was he able to make all these menus and stuff? He just steal Figma's library or something
+
+---
+
+It's the whole interface, the icons, the buttons, everything looks Figma universe. I'm just warning about the menus and the buttons. I mean, it looks very Figma. Where did people get these UIs from? Does Figma just have one for them to grab, grab
