@@ -81,6 +81,39 @@ by key, so it is not an allowlist (ADR-060): a field the engine adds tomorrow
 rides through. Paths cannot leave the archive. A layer whose PNG is not the
 canvas's size fails the open with a sentence instead of coming in blank.
 
+### 6. Save in place (12-30-2026, Night 4)
+
+Where the browser has `showSaveFilePicker` (Chrome and Edge, in a secure,
+top-level page), a save writes a file instead of downloading one. The first
+save of a photo asks where; Ctrl+S then writes into that file; Save As
+(Ctrl+Shift+S) always asks. Everywhere else, a save is still a download.
+
+- **Handles live in memory, keyed by photo** (`lib/ihorse/saveTarget.ts`).
+  A reload forgets them and the next save asks again. Keeping them in
+  IndexedDB would survive a reload but would also mean the browser asking for
+  permission again on the first save, and a stored handle is one more thing a
+  photo carries that the person can't see. Revisit if people ask.
+- **Ask, then build, then write.** The picker and the permission prompt need a
+  user gesture, and building a large project takes long enough that a key
+  press stops counting as one. So the file is chosen first. A failed or
+  cancelled pick builds nothing.
+- **One save at a time.** A held Ctrl+S joins the save already running.
+- **The privacy note (§4) is not repeated** for the same file while its list
+  is unchanged. It is the same warning, and ten seconds of it on every Ctrl+S
+  teaches people to ignore it. A new file, or a changed list, shows it again.
+- **A file that has gone**, or a write the browser refuses, says so in the
+  toast, with a Save As… button: a fresh click is a fresh gesture.
+- **Ctrl+S is taken before the text-field check**, so it saves the project
+  from a text field instead of opening the browser's Save page, which would
+  save the editor's HTML.
+- **Opening from the desktop.** The manifest registers the installed app as
+  the handler for `.ihorse` (`file_handlers`), and `launch_handler`
+  (`focus-existing`) sends a double-clicked file to the open window.
+  `lib/ihorse/launch.ts` reads `launchQueue` and opens each file through the
+  add funnel. A project that opens keeps its handle, so its first Ctrl+S
+  writes back into it, after the browser's permission prompt. Files opened any
+  other way are copies, so they have no handle.
+
 ## Consequences
 
 - `.ihorse` keeps what `.ora` loses, and `.ora` stays for other editors.

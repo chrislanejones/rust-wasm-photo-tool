@@ -158,6 +158,7 @@ export const files = {
   },
 
   // Image Horse project (.ihorse)
+  "files.project.pickerType": "Proyecto de Image Horse",
   "files.project.notProject": "Este archivo no es un proyecto de Image Horse.",
   "files.project.notProjectOrDamaged": "Este archivo no es un proyecto de Image Horse, o está dañado.",
   // "Manifest" is the list of contents inside the file.

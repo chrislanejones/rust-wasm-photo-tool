@@ -50,7 +50,8 @@ import { isUnsaved, movedSince, type DocMark } from "./autosaveMark";
 import { rememberFileDate } from "@/lib/photoNameFacts";
 import { fingerprintAtImport } from "@/features/gallery/photoFingerprints";
 import { addFilesWithProjects, pickProjectFile } from "@/lib/ihorse/addFiles";
-import { downloadIhorseWithToast } from "@/lib/ihorse/download";
+import { saveIhorseWithToast } from "@/lib/ihorse/save";
+import { listenForLaunchedFiles } from "@/lib/ihorse/launch";
 import { downloadPsdWithToast } from "@/lib/psd/download";
 import { setLayeredCaptureQueue } from "@/lib/layered/bridge";
 import { setLayeredOpenSave } from "@/lib/layered/importAsNewPhoto";
@@ -891,7 +892,8 @@ export function useImageSession({
       return g.photos.find((p) => p.id === (g.documentPhotoId ?? g.activePhotoId))?.name ?? null;
     };
     setProjectActions({
-      save: () => void downloadIhorseWithToast({ stampToolRef: stamp.toolRef, imageName: engineName() }),
+      save: () => void saveIhorseWithToast({ stampToolRef: stamp.toolRef, imageName: engineName() }),
+      saveAs: () => void saveIhorseWithToast({ stampToolRef: stamp.toolRef, imageName: engineName(), mode: "saveAs" }),
       open: () => pickProjectFile((f) => void handleAddPhotos([f])),
       savePsd: () =>
         void downloadPsdWithToast({
@@ -902,6 +904,18 @@ export function useImageSession({
     });
     return () => setProjectActions(null);
   }, [stamp.toolRef, handleAddPhotos]);
+
+  // A project double-clicked on the desktop, in the installed app (ADR-117 §6).
+  // Registered once: each setConsumer replaces the last, and a launch is handed
+  // to whichever consumer is set, so the latest funnel is read through a ref.
+  const addPhotosRef = useRef(handleAddPhotos);
+  addPhotosRef.current = handleAddPhotos;
+  useEffect(() => {
+    listenForLaunchedFiles(async (file) => {
+      const [outcome] = (await addPhotosRef.current([file])).outcomes;
+      return outcome?.status === "added" ? outcome.photoId : undefined;
+    });
+  }, []);
 
   // ── Put a photo INTO the engine ────────────────────────────────────────────
   // The tail of a selection, shared with the phone→editor catch-up below: op-log

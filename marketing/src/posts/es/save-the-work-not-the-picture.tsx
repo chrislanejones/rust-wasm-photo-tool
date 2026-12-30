@@ -55,6 +55,14 @@ Thumbnails/thumbnail.png  una vista previa pequeña`}
         objetos editables, pesa 126&nbsp;KB.
       </p>
 
+      <p>
+        <em>Actualización, 16 de diciembre.</em> Esa frase sobre el .ora era cierta el día que se publicó esto, y ya no lo es. Una prueba con
+        usuarios encontró el mismo hueco, y ahora un .ora lleva la máscara y el tinte de cada capa dos veces: aplicados en la capa, para que Krita y
+        GIMP muestren lo mismo que Image Horse, y como los píxeles limpios más la máscara y el color, que Image Horse vuelve a abrir como una
+        máscara y una superposición. Guardarlo también dejó de cambiar la foto abierta. Lo que sigue separando los dos archivos son los textos,
+        las flechas y los marcadores: un .ora los guarda como pintura.
+      </p>
+
       <h2 id="masks">Dos llamadas nuevas al motor, y nada de historial</h2>
 
       <p>
@@ -134,6 +142,10 @@ Thumbnails/thumbnail.png  una vista previa pequeña`}
           hueco que este archivo deja más a la vista: las máscaras siguen sin sobrevivir a una recarga normal del editor, porque el autoguardado
           nunca aprendió a conservarlas. Por ahora, un archivo de proyecto es la forma de que una máscara pase la noche. Eso hay que arreglarlo en
           el autoguardado, no pidiéndole más a este archivo.
+        </p>
+        <p>
+          <em>Actualización, 16 de diciembre.</em> Se arregló en el autoguardado, al día siguiente: una recarga ahora devuelve la máscara de una
+          capa y su superposición de color tal como estaban.
         </p>
       </aside>
 

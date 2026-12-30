@@ -52,7 +52,7 @@ export default {
   "cell.painted": "En pixels dans l’image",
   "cell.asMasks": "restent des masques",
   "cell.asOverlays": "restent des superpositions",
-  "cell.leftOut": "Exclus, visibles seulement dans l’aperçu",
+  "cell.oraKept": "conservés, et appliqués pour les autres éditeurs",
   "cell.applied": "Fondus dans l’image",
   "cell.onlyUs": "Image Horse seulement",
   "cell.oraEditors": "Krita, GIMP, MyPaint",

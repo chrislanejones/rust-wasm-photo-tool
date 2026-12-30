@@ -73,6 +73,8 @@ export const shortcutGroups = (): { title: string; shortcuts: ShortcutEntry[] }[
       { keys: ["Ctrl", "Y"], action: t("commands.shortcuts.edit.redo") },
       { keys: ["Ctrl", "C"], action: t("commands.shortcuts.edit.copySelection") },
       { keys: ["Ctrl", "Shift", "C"], action: t("commands.shortcuts.edit.copyToClipboard") },
+      { keys: ["Ctrl", "S"], action: t("commands.shortcuts.edit.saveProject") },
+      { keys: ["Ctrl", "Shift", "S"], action: t("commands.shortcuts.edit.saveProjectAs") },
       { keys: ["Alt", "D"], action: t("commands.shortcuts.edit.deleteAllImages") },
       { keys: ["Ctrl", "Alt", "C"], action: t("commands.shortcuts.edit.copyLook") },
       { keys: ["Ctrl", "Alt", "V"], action: t("commands.shortcuts.edit.pasteLookToSelected") },
