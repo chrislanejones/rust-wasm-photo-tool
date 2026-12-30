@@ -22,7 +22,7 @@ import { GITHUB_URL, WEB3FORMS_KEY, external } from "../config";
  * i18n/<language>/legal.ts: change them with the policy. */
 
 const STAYS =
-  "Your photos, your edits, your layers and your gallery are stored in your browser’s own database (IndexedDB) on the machine you are using. We do not receive them and we cannot read them.";
+  "Your photos, your edits, your layers and your gallery are stored in your browser’s own database (IndexedDB) on the machine you are using. We receive a photo only while online features are on and something sends it: the backup of your edits when you are signed in, a share link, a photo sent from your phone, or an AI tool. While “Everything in your browser” is on, we receive none.";
 const LEAVES =
   "Anonymous usage analytics, your account details if you make an account, the cloud features that run when you are signed in or pair a phone, the AI tools, which are off until you switch them on, and the audio of voice commands, which your browser can send to its maker to turn into text, only while you are speaking one.";
 
@@ -50,8 +50,12 @@ const SECTIONS: (LegalSection | false)[] = [
     body: (
       <>
         <p>
-          {STAYS} They are not backed up anywhere. If you clear your browser’s site data for Image Horse, that copy is
-          gone and we have no way to restore it, so export anything you want to keep.
+          {STAYS}
+        </p>
+        <p>
+          Your gallery itself is not backed up. If you clear your browser’s site data for Image Horse, it is gone and we
+          have no way to restore it, even where the backup of your edits holds a copy, so export anything you want to
+          keep.
         </p>
         <p>
           Because this storage belongs to the browser and the address, a gallery saved on one browser or one device does
@@ -165,7 +169,7 @@ const SECTIONS: (LegalSection | false)[] = [
           command palette's recent list, and which mode each tool was left in. That is the whole list. The
           online-features switch is not on it, because agreeing to send data to a server is something you do on each
           device, and nothing that identifies your device or browser is sent along. Your photos, your edits and your
-          gallery are not in it — they stay in this browser, on this device, exactly as they do signed out.
+          gallery are not in it: settings sync never sends them. The backup of your edits, described above, is separate.
         </p>
         <p>
           Settings › Sync shows what sync is doing, on a phone too. It has a switch that turns sync off for that device
