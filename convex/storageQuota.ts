@@ -107,10 +107,11 @@ async function entitlementFor(ctx: MutationCtx, user: Doc<"users">) {
  * `replacing` is the file the written row points at now, if any. Its bytes are
  * credited only when no other row of the account uses it: otherwise it stays.
  *
- * `incoming === replacing` is a re-save of the file the row already holds: it
- * adds no bytes, so it passes even for an account currently over its cap —
- * refusing it would turn a harmless retry into an error. The file must still
- * exist; that check comes first on every path.
+ * An `incoming` file the account already holds, in this row (a re-save) or
+ * another, is counted already: it adds no bytes, so it passes even for an
+ * account currently over its cap — refusing it would turn a harmless retry
+ * into an error. The file must still exist; that check comes first on every
+ * path.
  */
 export async function assertStorageQuota(
   ctx: MutationCtx,
@@ -120,7 +121,7 @@ export async function assertStorageQuota(
 ): Promise<void> {
   const incomingMeta = await ctx.db.system.get(incoming);
   if (!incomingMeta) throw new ConvexError("That upload was not found in storage. Please try again.");
-  if (incoming === replacing) return;
+  if ((await referencesBy(ctx, user._id, incoming)) > 0) return;
   const freed = replacing && (await referencesBy(ctx, user._id, replacing)) === 1;
   const replacingMeta = freed ? await ctx.db.system.get(replacing) : null;
 
