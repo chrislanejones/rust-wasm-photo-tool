@@ -108,7 +108,7 @@ function thingOf(target: CanvasTarget): string {
 /** The picked ones that still exist. */
 const stillThere = (g: Geometry, current: Picked): Picked => ({
   shapes: current.shapes.filter((id) => g.shapes.some((s) => s.id === id)),
-  texts: current.texts.filter((id) => g.texts.some((t) => t.id === id)),
+  texts: current.texts.filter((id) => g.texts.some((x) => x.id === id)),
 });
 const livePick = async (tool: ImageHorseTool, current: Picked) => stillThere(await readGeometry(tool), current);
 

@@ -12,8 +12,8 @@ import { PlayIcon, SeekBar, VolumeControl, clock, useNarration } from "./Narrati
  * Narration.tsx, so the narration keeps playing when you follow a link, and the
  * bar at the foot of the next page picks it up (10-15-2026).
  *
- * The recordings are in US English in every language, and the tab says so
- * (Chris, 12-29-2026).
+ * The recordings are in English in every language. In Spanish and French the
+ * tab says so (Chris, 12-29-2026; card d30-blog-en).
  *
  * Nothing loads until Play is pressed. The duration shown before that comes
  * from `minutes`, so the label is honest from the first paint (and from the

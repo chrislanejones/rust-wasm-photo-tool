@@ -45,6 +45,11 @@ reads `storedBytes()`. Migrate (this night, code only): internal
 it attended on dev, then prod. Narrow (later PR): the quota reads the counter,
 and a check compares the two.
 
+**The narrow step is built and held** (Chris, ADR checklist 2026-12-28): #729 makes the quota read the
+counter. It is not on master and waits for Chris to run the 207 backfill
+(`backfillStoredBytes`, dev then prod). Merged before that, an account with more
+than 2,000 rows in a table and no counter would read as full.
+
 **3. The trash holds share links only (PR 3).** `shares` gains an optional
 `deletedAt`. A NEW `shares.moveToTrash` sets it, and `shares.remove` stays
 immediate. Trashed links stop serving (public `get` returns `null`, exactly like a deleted link) and

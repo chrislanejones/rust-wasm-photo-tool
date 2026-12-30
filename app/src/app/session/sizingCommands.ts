@@ -5,9 +5,9 @@
 // kept), the Resize panel's Apply (session/useResizeCompress), and the Quality
 // slider's release. Every size is the PHOTO's, never the canvas border's.
 import type { ImageHorseTool } from "stamp_tool";
+import { t } from "@/lib/i18n";
 import { anchoredCropRect } from "@/lib/batchCrop";
 import type { CanvasCommandOutcome, CropSide, PhotoSize, Rect, SizingCommand } from "@/lib/canvasCommands";
-import { t } from "@/lib/i18n";
 import { theCropBox, theResizePhoto } from "@/lib/photoGeometry";
 import { cropTracked } from "@/stores/useSvgSourceStore";
 import { useToolStore } from "@/stores/useToolStore";

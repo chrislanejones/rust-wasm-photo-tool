@@ -47,6 +47,9 @@ does not fit `src/log_history.rs`. The ways out, for Chris:
 
 - **Say so before the jump** (recommended): "This drops your 7 oldest undo
   steps." Nothing in the engine changes but a count to ask for.
+  **Built 12-28-2026** (`fix/tm-budget-warn`, card `d28-tmbudget`, not saved yet):
+  `history_branch_drops`, and Take it / Cancel before the jump. The steps are still
+  dropped, so this entry stays open and the red test stays ignored.
 - Refuse the jump while the budget is full. That is the live session's rule
   (steps before branches), but the branch is on screen and would not open.
 - Keep the log's part before the fork alive through a jump. The real fix; it
@@ -190,6 +193,7 @@ An 800×600 PNG with a 240×360 picture in it exports 240×360, and a photo
 flattened onto a clear canvas (820×620 document, 800×600 file) reads its trimmed
 size. The recommended pick (card d27-margin) is to keep the file's full size.
 **Not built: it needs a saved field, so an ADR comes first.**
+That is [ADR-127](adr/127-an-opened-file-keeps-its-own-size-a-pasted-picture-is-still-trimmed.md) (Proposed 12-29-2026).
 
 - The margin goes at IMPORT, not at export. `set_artboard_border` rebuilds the
   document around the drawn pixels: measured, the 800×600 file opens as a

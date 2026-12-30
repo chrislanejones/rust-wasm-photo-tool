@@ -135,6 +135,7 @@ export const voice = {
   "voice.size.tooBig": "C'est trop grand. Le maximum est de {max} pixels par côté",
   "voice.size.noBox": "Tracez d'abord un cadre de recadrage, ou dites « recadre en carré »",
   "voice.size.unavailable": "Le redimensionnement n'est pas disponible pour l'instant",
+  "voice.size.notSaved": "Taille changée, mais l'enregistrement a échoué. Annulez et réessayez",
   "voice.size.qualityRange": "La qualité va de 10 à 100",
   "voice.size.qualityAlready": "La qualité est déjà à {value}",
   "voice.export.unavailable": "L'exportation n'est pas disponible pour l'instant",
