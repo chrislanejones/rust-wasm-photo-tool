@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { downloadOraWithToast, openOraAsNewPhoto } from "@/lib/openraster";
-import { downloadIhorseWithToast, openIhorseAsNewPhoto } from "@/lib/ihorse";
+import { openIhorseAsNewPhoto, saveIhorseWithToast } from "@/lib/ihorse";
 import { downloadPsdWithToast, openPsdWithToast, PSD_ACCEPT } from "@/lib/psd";
 import { PaneHeading } from "@/components/ui/pane-heading";
 import { baseFileName } from "@/lib/openraster/download";
@@ -115,7 +115,7 @@ export function ExportPane({
   const handleSaveProject = async () => {
     setBusy("save-project");
     try {
-      await downloadIhorseWithToast({ stampToolRef, imageName });
+      await saveIhorseWithToast({ stampToolRef, imageName });
     } finally {
       setBusy(null);
     }

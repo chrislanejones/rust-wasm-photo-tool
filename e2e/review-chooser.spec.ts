@@ -156,6 +156,21 @@ test("the arrangement follows the slot at 183/184 and 231/232, keeping focus and
     }
     await expect(choice(page, "reselect"), `${at}: focus kept`).toBeFocused();
   }
+  // The narrowest two rows, at rest (the tiles' padding animates, so the loop
+  // above may measure on the way). Where fonts round to whole pixels, as in CI,
+  // "Histogram" is 58px and not 56.6: a label with no room wraps, and the list
+  // scrolls.
+  await fit(232, 184);
+  const room = () => chooser(page).evaluate((el) => {
+    if (el.getAnimations({ subtree: true }).length) return null;
+    return Math.min(...[...el.querySelectorAll<HTMLElement>(".review-choice")].map((t) => {
+      const s = getComputedStyle(t);
+      const text = document.createRange();
+      text.selectNodeContents(t.querySelector(".review-choice-label")!);
+      return t.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - text.getBoundingClientRect().width;
+    }));
+  });
+  await expect.poll(room, "every label has room to spare").toBeGreaterThanOrEqual(2);
   expect(await engine(page), "a reflow did nothing").toEqual(before);
 });
 
