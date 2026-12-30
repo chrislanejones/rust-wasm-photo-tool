@@ -25,15 +25,19 @@ import { isPhotoSwitching } from "@/hooks/usePhotoSwitching";
 import { t } from "@/lib/i18n";
 import { withAlpha } from "@/lib/colors";
 import type { CanvasCommand } from "@/lib/canvasCommands";
+import { canEncode } from "@/lib/encodeSupport";
 import type { ToolSettings } from "@/lib/types";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useTextBoxStore } from "@/stores/useTextBoxStore";
 import { useToolStore } from "@/stores/useToolStore";
+import { useUIStore } from "@/stores/useUIStore";
 import { useViewStore, ZOOM_MAX_PERCENT, ZOOM_MIN_PERCENT } from "@/stores/useViewStore";
+import { useZipRecipeStore } from "@/stores/useZipRecipeStore";
 import type { VoiceAction } from "./matchVoiceCommand";
 import { canvasSteps, type VoiceCanvasMatch } from "./voiceCanvas";
 import type { VoiceColorMatch } from "./voiceColors";
 import type { VoiceNumberMatch, VoiceToolTarget } from "./voiceNumbers";
+import type { VoiceExportMatch } from "./voiceSize";
 
 /** What running a match came to: the label the bubble shows, or why not. */
 export type RunResult = { label: string } | { error: string };
@@ -80,6 +84,36 @@ async function runStep({ command, label }: VoiceCanvasMatch, ctx: RunContext): P
     console.warn("[voice] canvas command failed", e);
     return t("voice.failed", { label });
   }
+}
+
+/** "Export as WebP at 80 percent quality": Alt+E's road, with the format and
+ *  quality picked first. Nothing downloads here: the window's button does.
+ *  Edits said before it run first; what can't be exported is refused before
+ *  any of them. */
+export async function runExport(m: VoiceExportMatch, ctx: RunContext): Promise<RunResult> {
+  const open = ctx.actions?.openExport;
+  if (!open || !photoReady(ctx)) return { error: t("voice.export.unavailable") };
+  if (useUIStore.getState().exportDialogOpen) return { error: t("voice.export.open") };
+  if (m.format === "avif" && !(await canEncode("image/avif"))) return { error: t("voice.export.noAvif") };
+  if (m.quality !== undefined && m.format === "png") return { error: t("voice.export.pngQuality") };
+  if (m.quality !== undefined && (m.quality < 10 || m.quality > 100)) return { error: t("voice.size.qualityRange") };
+  if (m.first) {
+    const photo = useGalleryStore.getState().activePhotoId;
+    const r = await runCanvas(m.first, ctx);
+    if ("error" in r) return { error: t("voice.export.notOpened", { why: r.error }) };
+    if (useGalleryStore.getState().activePhotoId !== photo) return { error: t("voice.export.photoChanged") };
+  }
+  if (m.quality !== undefined) {
+    const why = await runStep({ kind: "canvas", command: { do: "quality", value: m.quality }, label: m.label }, ctx);
+    // Already at that quality is what was asked for.
+    if (why !== null && why !== t("voice.size.qualityAlready", { value: m.quality })) return { error: why };
+  }
+  if (m.format) useToolStore.getState().setExportFormat(m.format);
+  await open();
+  if (!useUIStore.getState().exportDialogOpen) return { error: t("voice.export.didntOpen") };
+  // A recipe picked earlier would write its own format and quality instead.
+  useZipRecipeStore.getState().setRecipeId(null);
+  return { label: m.label };
 }
 
 type PaletteActions = ReturnType<typeof usePaletteActionsStore.getState>["actions"];

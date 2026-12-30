@@ -13,7 +13,8 @@
 //
 // TWO COMMANDS IN ONE BREATH (Day 4): "draw a circle and make it red" runs
 // both, in order, when EVERY part is a canvas edit by itself. One part that
-// isn't, and none of it runs. Nothing else chains ("undo and zoom in").
+// isn't, and none of it runs. Export may come last (matchVoiceCommand.ts);
+// nothing else chains ("undo and zoom in").
 //
 // Each match's label reads back as the same command, because a "pick one"
 // chip sends its label through the matcher again.
@@ -25,6 +26,8 @@ import { normalizeTranscript } from "./normalizeTranscript";
 import { VOICE_COLOR_NAMES } from "./voiceColors";
 import { parseNumber } from "./voiceNumbers";
 import { parsePhoto, PHOTO_VOCABULARY } from "./voicePhoto";
+import { CELL_OF, CELL_TAIL, cellWord } from "./voicePlaces";
+import { parseSizing, SIZE_VOCABULARY } from "./voiceSize";
 
 export interface VoiceCanvasMatch {
   kind: "canvas";
@@ -74,23 +77,6 @@ const SIZE_WORDS: Record<string, DrawSize> = {
   big: "large", large: "large", huge: "large", giant: "large",
 };
 const OUTLINE_WORDS = new Set(["empty", "hollow", "outlined", "unfilled"]);
-
-/** Every way to say a cell. Two-word corners come before the bare sides. */
-const CELL_WORDS: [PlacementCell, string[]][] = [
-  ["top-left", ["top left", "upper left", "left top"]],
-  ["top-right", ["top right", "upper right", "right top"]],
-  ["bottom-left", ["bottom left", "lower left", "left bottom"]],
-  ["bottom-right", ["bottom right", "lower right", "right bottom"]],
-  ["top-center", ["top center", "top middle", "top"]],
-  ["bottom-center", ["bottom center", "bottom middle", "bottom"]],
-  ["middle-left", ["left"]],
-  ["middle-right", ["right"]],
-  ["center", ["center", "centre", "middle"]],
-];
-const CELL_OF = new Map(CELL_WORDS.flatMap(([cell, words]) => words.map((w) => [w, cell] as const)));
-const CELLS = [...CELL_OF.keys()].sort((a, b) => b.length - a.length).join("|");
-const cellWord = (c: PlacementCell) => CELL_WORDS.find(([id]) => id === c)![1][0]!;
-const CELL_TAIL = `(${CELLS})(?: hand)?(?: (?:corner|side|edge))?(?: of (?:photo|image|picture|canvas|page|screen))?`;
 
 const COLORS = Object.keys(VOICE_COLOR_NAMES).join("|");
 
@@ -357,7 +343,7 @@ function matchOne(raw: string): VoiceCanvasMatch | null {
   if (written) return written;
   // "this" is filler to the normalizer, and here it is the thing meant.
   const s = normalizeTranscript(raw.replace(/\bthis(?: one)?\b/gi, "it")).replace(/ for me$/, "");
-  const photo = parsePhoto(s);
+  const photo = parseSizing(raw) ?? parsePhoto(s);
   if (photo) return { kind: "canvas", ...photo };
   const edit = parseStyle(s) ?? parseEdit(s);
   // "put THE circle in the center" moves one; "put A circle in the center"
@@ -371,6 +357,8 @@ function matchOne(raw: string): VoiceCanvasMatch | null {
 
 /** The words that join two edits, longest first; so does a comma. */
 export const joinWith = (words: readonly string[]) => new RegExp(`(?:\\s*,)?\\s+(?:${words.join("|")})\\s+|\\s*,\\s+`, "gi");
+/** What joins two commands said in one breath. */
+export const AND = joinWith(["and then", "then", "and"]);
 /** Longer than this is a sentence, not a command. */
 export const MAX_STEPS = 5;
 /** Words an "and" lets you leave out: "draw a circle and a square", "make it
@@ -386,7 +374,7 @@ interface Joining {
 }
 const ENGLISH: Joining = {
   one: matchOne,
-  and: joinWith(["and then", "then", "and"]),
+  and: AND,
   carry: { draw: "draw", recolor: "make it", scale: "make it", move: "move it" },
 };
 
@@ -404,13 +392,16 @@ export function matchSteps(raw: string, steps: number, how: Joining): VoiceCanva
   for (const m of raw.matchAll(how.and)) {
     const first = how.one(raw.slice(0, m.index));
     const then = first && matchRest(raw.slice(m.index + m[0].length), first, steps - 1, how);
-    if (first && then) return { ...first, stepLabel: first.label, label: `${first.label}, then ${then.label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`, then };
+    if (first && then) return { ...first, stepLabel: first.label, label: thenLabel(first.label, then.label), then };
   }
   return null;
 }
 
 /** A canvas edit, or several joined by "and", or null. */
 export const matchVoiceCanvas = (raw: string): VoiceCanvasMatch | null => matchSteps(raw, MAX_STEPS, ENGLISH);
+
+/** "x" + "y" → "x, then y", which reads back as both. */
+export const thenLabel = (a: string, b: string) => `${a}, then ${b.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`;
 
 /** The edits a match runs, in order. */
 export function canvasSteps(m: VoiceCanvasMatch): VoiceCanvasMatch[] {
@@ -447,4 +438,5 @@ export const CANVAS_VOCABULARY: readonly string[] = [
   ...["make it bigger", "make it smaller", "move it left", "move it right", "move it up", "move it down", "center it", "duplicate it", "delete it"],
   ...["bring it to the front", "send it to the back", "give it an outline", "select everything"],
   ...PHOTO_VOCABULARY,
+  ...SIZE_VOCABULARY,
 ];

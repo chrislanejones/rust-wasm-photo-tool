@@ -1,8 +1,9 @@
 import { lazy, type ComponentType } from "react";
 import { matchRoutes } from "react-router";
-import { isTranslated, locale, readPath, type TranslatedPath } from "./i18n/locale";
+import { isTranslated, isTranslatedPage, locale, readPath, slugIn, type TranslatedPath } from "./i18n/locale";
 import type { CopyName } from "./i18n/overlays";
 import { hasWords, loadWords } from "./i18n/words";
+import { hasPostBody, loadPostBody } from "./posts/translations";
 
 /* Every page, as its own chunk.
  *
@@ -135,7 +136,7 @@ export const PAGE_ROUTES: { path: string; page: LazyPage; source: string }[] = [
  *  and footer; the titles). A page that reads one not listed here stops the
  *  build (i18n/words.ts). */
 const PAGE_WORDS: Record<TranslatedPath, readonly CopyName[]> = {
-  "/": ["home", "comingItems"],
+  "/": ["home", "comingItems", "posts"],
   "/features": ["features", "featureCards"],
   "/pricing": ["pricing"],
   "/about": ["about"],
@@ -149,8 +150,8 @@ const PAGE_WORDS: Record<TranslatedPath, readonly CopyName[]> = {
   "/ihorse": ["ihorse", "faq"],
   "/photopea-alternative": ["photopea"],
   "/in-the-works": ["coming", "comingItems"],
-  "/sitemap": ["sitemap"],
-  "/blog": ["blog"],
+  "/sitemap": ["sitemap", "posts"],
+  "/blog": ["blog", "posts"],
   "/privacy-policy": ["legal"],
   "/terms-of-service": ["legal"],
   "/architecture": ["architecture"],
@@ -172,7 +173,7 @@ const PAGE_WORDS: Record<TranslatedPath, readonly CopyName[]> = {
 export const wordsFor = (path: string): readonly CopyName[] => [
   "site",
   "seo",
-  ...(isTranslated(path) ? PAGE_WORDS[path] : []),
+  ...(isTranslatedPage(path) ? PAGE_WORDS[path] : isTranslated(path) ? (["post", "posts"] as const) : []),
 ];
 
 /** The route entry a page's path (i18n/locale.ts, no language in it) renders,
@@ -185,11 +186,15 @@ export function pageRouteFor(pathname: string) {
   return PAGE_ROUTES.find((r) => r.path === match?.route.path) ?? PAGE_ROUTES.at(-1)!;
 }
 
-/** Load the page a URL renders, and its words. Resolves once it can render
+/** Load the page a URL renders, its words, and a post's translated body. Resolves once it can render
  *  synchronously. */
 export async function preloadRoute(pathname: string): Promise<void> {
   const { locale, path } = readPath(pathname);
-  await Promise.all([pageRouteFor(path).page.preload(), loadWords(locale, wordsFor(path))]);
+  await Promise.all([
+    pageRouteFor(path).page.preload(),
+    loadWords(locale, wordsFor(path)),
+    loadPostBody(locale, slugIn(path)),
+  ]);
 }
 
 const waiting = new Map<string, Promise<void>>();
@@ -203,10 +208,13 @@ const waiting = new Map<string, Promise<void>>();
 export function pageWords(path: string): Promise<void> | undefined {
   const at = locale();
   const names = wordsFor(path);
-  if (hasWords(at, names)) return undefined;
+  if (hasWords(at, names) && hasPostBody(at, slugIn(path))) return undefined;
   let wait = waiting.get(path);
   if (!wait) {
-    wait = loadWords(at, names).catch(() => {});
+    wait = Promise.all([loadWords(at, names), loadPostBody(at, slugIn(path))]).then(
+      () => {},
+      () => {},
+    );
     waiting.set(path, wait);
   }
   return wait;

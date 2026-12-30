@@ -26,71 +26,13 @@
  * three.js lazily and only on this page — see figures.tsx for the how.
  */
 
-import type { CSSProperties } from "react";
-import { Link } from "react-router";
+import { Link } from "../i18n/Link";
 
 import { external, repoFile } from "../config";
 import { Queue, Scene } from "./engine-in-a-worker.figures";
 import "./engine-in-a-worker.figures.css";
+import { BlitCode, CloneCode, PayloadChart } from "./engine-in-a-worker.shared";
 import PostAudio from "../components/PostAudio";
-
-/* ── FIG 3's data ─────────────────────────────────────────────────────────
- * Bytes per postMessage, on a log scale, because a linear axis would render
- * the first three rows as nothing at all — a 4096² layer is a million times a
- * pointer event, and the whole point of the figure is that the small ones are
- * budgets and the big ones are pixels.
- *
- * The bar widths are DERIVED from `bytes`, never typed in. Hand-written
- * percentages are a second copy of the data that silently stops agreeing with
- * the first, and this figure's entire claim is the ratio between the rows.
- */
-const SCALE_LO = 10; // log2(1 KiB)  — left edge of the axis
-const SCALE_HI = 26; // log2(64 MiB) — right edge
-
-interface Payload {
-  label: string;
-  /** Second line under the label — the shape of the thing, or its time budget. */
-  note?: string;
-  /** The ONE number. Bar width and the over-budget ratio both derive from it. */
-  bytes: number;
-  /** How the size is written for a reader. "7.9 MiB" beats 8,294,400. */
-  size: string;
-  /**
-   * A budget row is a reference line, not a thing anyone sends.
-   *
-   * ⚠️ This field exists because deriving "over budget" from bytes alone got
-   * it wrong, and the browser caught it: the 100 KiB interaction budget is ten
-   * times the 10 KiB frame budget, so the arithmetic dutifully labelled a
-   * REFERENCE LINE "10× over" and painted it as a violation. The ratio was
-   * right and the sentence it made was false. Only a payload can exceed a
-   * budget; a budget just sits there.
-   */
-  budget?: true;
-}
-
-const FRAME_BUDGET = 10 * 1024;
-
-const PAYLOADS: Payload[] = [
-  { label: "Pointer event", note: "{ tool, x, y, pressure }", bytes: 60, size: "~60 B" },
-  { label: "Frame budget", note: "16 ms", bytes: FRAME_BUDGET, size: "10 KiB", budget: true },
-  { label: "Interaction budget", note: "100 ms", bytes: 100 * 1024, size: "100 KiB", budget: true },
-  { label: "1920×1080 RGBA frame", bytes: 1920 * 1080 * 4, size: "7.9 MiB" },
-  { label: "4096×4096 RGBA layer", bytes: 4096 * 4096 * 4, size: "64 MiB" },
-];
-
-/** Position on the log axis, 0–100. Clamped at the low end: a pointer event is
- *  60 bytes, which sits BELOW the 1 KiB left edge and computes to −25%. It is
- *  drawn as a visible sliver instead of a negative bar, because "smaller than
- *  the axis can show" is the true reading and an invisible bar is not. */
-const widthOf = (bytes: number) =>
-  Math.max(1.5, ((Math.log2(bytes) - SCALE_LO) / (SCALE_HI - SCALE_LO)) * 100);
-
-/** How many times over the per-frame clone budget, or null if it is not a
- *  payload or it fits. Derived, so the "810×" in the caption and the "810×" in
- *  the row cannot drift apart — and so neither can drift from the byte count
- *  that produced them. Rounded, because 810.0× is false precision here. */
-const overBudget = (p: Payload) =>
-  !p.budget && p.bytes > FRAME_BUDGET ? Math.round(p.bytes / FRAME_BUDGET) : null;
 
 export default function EngineInAWorker() {
   return (
@@ -283,69 +225,7 @@ export default function EngineInAWorker() {
       <p>Now put one frame of an Image Horse photo against that.</p>
 
       <figure className="post__figure">
-        {/* The dashed budget rule is positioned from the SAME formula the bars
-            use, handed to CSS as a custom property. It was a literal 20.76% in
-            the stylesheet first, which is the formula's answer copied by hand
-            into a second place that could not be recomputed. */}
-        <div
-          className="scale"
-          style={{ "--budget-at": `${widthOf(FRAME_BUDGET).toFixed(2)}%` } as CSSProperties}
-        >
-          <p className="scale__head">
-            <span>Bytes per postMessage, log scale</span>
-            <span className="scale__range">1 KiB → 64 MiB</span>
-          </p>
-
-          {/* A table, not a stack of divs. Each row is a label, a magnitude and
-              a value — that is tabular data, and a screen reader should get the
-              numbers rather than a wall of unlabeled bars. The bar itself is
-              decorative and the figure it depicts is in the next cell as text. */}
-          {/* Roles stated explicitly: the phone layout (styles.css) changes
-              these elements' `display`, which drops implicit table semantics
-              in some screen readers. */}
-          <table className="scale__grid" role="table">
-            <tbody role="rowgroup">
-              {PAYLOADS.map((p) => {
-                const over = overBudget(p);
-                return (
-                  <tr
-                    key={p.label}
-                    role="row"
-                    className={[
-                      "scale__row",
-                      p.budget && "scale__row--budget",
-                      over && "scale__row--over",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                  >
-                    <th scope="row" role="rowheader" className="scale__label">
-                      {p.label}
-                      {p.note && <span className="scale__note">{p.note}</span>}
-                    </th>
-                    <td role="cell" className="scale__track">
-                      <span
-                        className="scale__bar"
-                        style={{ width: `${widthOf(p.bytes).toFixed(2)}%` }}
-                        aria-hidden="true"
-                      />
-                    </td>
-                    <td role="cell" className="scale__value">
-                      <span className="fig">{p.size}</span>
-                      {over !== null && (
-                        <span className="scale__over">{over.toLocaleString("en-US")}× over</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-
-          <p className="scale__foot">
-            The line sits at the 10&nbsp;KiB per-frame budget. Every bar past it is a frame you drop.
-          </p>
-        </div>
+        <PayloadChart />
         <figcaption className="post__caption post__caption--numbered">
           <span className="post__fignum">FIG 3</span>
           <span>
@@ -438,26 +318,7 @@ export default function EngineInAWorker() {
         taught me about.
       </p>
 
-      <pre className="post__code">
-        <code>
-          <span className="tok-c">{"// engine.worker.ts: fire-and-forget, not routed through the queue"}</span>
-          {"\n"}
-          <span className="tok-k">function</span>
-          {" blit() {\n  "}
-          <span className="tok-k">if</span>
-          {" (!tool || !surface) "}
-          <span className="tok-k">return</span>
-          {";\n  tool.recomposite();\n  "}
-          <span className="tok-k">const</span>
-          {" view = "}
-          <span className="tok-k">new</span>
-          {" Uint8ClampedArray(wasmMemory.buffer, tool.data_ptr(), tool.data_len());\n  backbuffer.data.set(view);          "}
-          <span className="tok-c">{"// copy once, worker-side"}</span>
-          {"\n  surface.getContext("}
-          <span className="tok-s">"2d"</span>
-          {").putImageData(backbuffer, 0, 0);\n}"}
-        </code>
-      </pre>
+      <BlitCode />
 
       <p>
         Notice what's <em>not</em> in there: no ticket number, no reply, no line to wait in. Drawing the
@@ -717,24 +578,7 @@ export default function EngineInAWorker() {
         of any page, in each browser you care about, and see which door it takes.
       </p>
 
-      <pre className="post__code">
-        <code>
-          <span className="tok-k">const</span>
-          {" m = "}
-          <span className="tok-k">new</span>
-          {" WebAssembly.Memory({ initial: 1 });\n"}
-          <span className="tok-k">try</span>
-          {" {\n  "}
-          <span className="tok-c">{"// structuredClone uses the same transfer machinery as postMessage"}</span>
-          {"\n  structuredClone(m.buffer, { transfer: [m.buffer] });\n  console.log("}
-          <span className="tok-s">"copied silently, byteLength still"</span>
-          {", m.buffer.byteLength);\n} "}
-          <span className="tok-k">catch</span>
-          {" (e) {\n  console.log("}
-          <span className="tok-s">"threw:"</span>
-          {", e.constructor.name, e.message);\n}"}
-        </code>
-      </pre>
+      <CloneCode />
 
       <p>
         And in the editor itself, the back room is the default for every photo. Add{" "}

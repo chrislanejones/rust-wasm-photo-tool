@@ -26,7 +26,9 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import type { GlPalette, SceneHandle, SceneOptions, ThreeSubset } from "./kit";
+import type { GlPalette, SceneHandle, SceneOptions, SceneWords, ThreeSubset } from "./kit";
+import { post } from "../../i18n/en-US/post";
+import { formatNumber, words as wordsOf } from "../../i18n/words";
 import "./scene.css";
 
 /* ── three.js, once ─────────────────────────────────────────────────────── */
@@ -153,6 +155,10 @@ export interface SceneProps<K extends string = string> {
    * main bundle. A backdrop waits for the load event and an idle moment.
    */
   backdrop?: boolean;
+  /** The scene's labels and steps in another language, by their English. A
+   *  file name or a call needs no entry. Must not be made during render: a new
+   *  object starts the scene again. */
+  words?: SceneWords;
 }
 
 /** What a post's `*.scenes.ts` exports: its builders, bound to the runtime. */
@@ -178,6 +184,7 @@ function SceneFrame<K extends string>({
   animate = true,
   labels = true,
   backdrop = false,
+  words,
   loadScenes,
 }: SceneProps<K> & { loadScenes: () => Promise<SceneModule<K>> }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -221,6 +228,7 @@ function SceneFrame<K extends string>({
               showLabels: labels && !backdrop,
               controls,
               backdrop,
+              words,
             });
             onScreen.observe(root);
             setHandle(scene);
@@ -246,7 +254,7 @@ function SceneFrame<K extends string>({
       scene?.dispose();
       scene = null;
     };
-  }, [kind, controls, animate, labels, backdrop, loadScenes]);
+  }, [kind, controls, animate, labels, backdrop, words, loadScenes]);
 
   return (
     <div
@@ -261,8 +269,7 @@ function SceneFrame<K extends string>({
         <div ref={slotRef} className="scene__slot" aria-hidden="true" />
         {status === "failed" && !backdrop && (
           <div className="scene__fallback">
-            3D diagram unavailable — WebGL or the network did not come through. The caption says
-            what it shows.
+            {wordsOf(post)("scene.failed")}
           </div>
         )}
       </div>
@@ -278,8 +285,11 @@ function SceneFrame<K extends string>({
   );
 }
 
+const tenths = (s: number) => formatNumber(s, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 /* ── the transport, for a `controls` scene ──────────────────────────────────────────────────── */
 function Controls({ handle }: { handle: SceneHandle }) {
+  const t = wordsOf(post);
   const [playing, setPlaying] = useState(handle.playing);
   const [active, setActive] = useState(-1);
   const sliderRef = useRef<HTMLInputElement>(null);
@@ -293,10 +303,10 @@ function Controls({ handle }: { handle: SceneHandle }) {
         const slider = sliderRef.current;
         if (slider && document.activeElement !== slider) {
           slider.value = String(Math.round(s.frac * 1000));
-          slider.setAttribute("aria-valuetext", `${s.seconds.toFixed(1)} seconds of ${s.period}`);
+          slider.setAttribute("aria-valuetext", wordsOf(post)("scene.at", { at: tenths(s.seconds), length: s.period }));
         }
         if (readoutRef.current) {
-          readoutRef.current.textContent = `${s.seconds.toFixed(1)}s / ${s.period}s`;
+          readoutRef.current.textContent = `${tenths(s.seconds)}s / ${s.period}s`;
         }
         setPlaying(s.playing);
         setActive(s.active);
@@ -310,7 +320,7 @@ function Controls({ handle }: { handle: SceneHandle }) {
         type="button"
         className="scene__play"
         onClick={handle.toggle}
-        aria-label={playing ? "Pause animation" : "Play animation"}
+        aria-label={t(playing ? "scene.pause" : "scene.play")}
       >
         <span aria-hidden="true">{playing ? "❚❚" : "▶"}</span>
       </button>
@@ -322,17 +332,17 @@ function Controls({ handle }: { handle: SceneHandle }) {
         max={1000}
         step={1}
         defaultValue={0}
-        aria-label="Scrub the animation"
+        aria-label={t("scene.scrub")}
         onChange={(e) => handle.seek(e.currentTarget.valueAsNumber / 1000)}
       />
-      <div className="scene__steps" role="group" aria-label="Jump to a step">
+      <div className="scene__steps" role="group" aria-label={t("scene.steps")}>
         {handle.chapters.map((ch, i) => (
           <button
             key={ch.label}
             type="button"
             className="scene__chip"
             title={ch.label}
-            aria-label={`Jump to step ${i + 1}: ${ch.label}`}
+            aria-label={t("scene.step", { step: i + 1, name: ch.label })}
             aria-current={i === active ? "step" : undefined}
             onClick={() => handle.jump(i)}
           >

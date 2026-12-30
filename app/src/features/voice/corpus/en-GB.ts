@@ -24,7 +24,9 @@ export default {
   // Tools
   "sub.create.brush": "brush | use the brush | pick the brush | I'd like to use the brush",
   "sub.create.eraser": "eraser | rubber | use the rubber | switch to the eraser",
-  "sub.edit.crop": "crop | crop tool | go to crop | crop the picture",
+  "sub.edit.crop": "crop | crop tool | go to crop",
+  // Day 5: applies the box drawn with the Crop tool.
+  "crop-box": "crop the picture",
   "brush-size 35 brush": "brush size thirty-five | set the brush size to 35 | change the brush size to thirty five",
   "opacity 80": "opacity eighty per cent | set the opacity to 80",
   "brush-color gray": "brush colour grey | change the brush colour to grey | set the brush colour to grey | make the brush grey",

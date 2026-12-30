@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { GROUPS, nameOf } from "../data/comingSoon";
-import { POSTS, postPath } from "../data/posts";
+import { POSTS, localPost, postLang, postPath } from "../data/posts";
 import { SHOTS, type Shot } from "../data/shots";
 import type { OraDoc } from "../lib/ora";
 import { CHRISTMAS } from "../site/season";
@@ -1590,6 +1590,7 @@ function Card({ tab, title, lang, children, link }: { tab: string; title: string
  * never run together. */
 function MoreToRead() {
   const t = words(home);
+  const latest = LATEST && localPost(LATEST);
   return (
     <section className="pf-cards" aria-label={t("more.label")}>
       <Card
@@ -1604,19 +1605,19 @@ function MoreToRead() {
         <p className="pf-card__body">{t("more.beta.body")}</p>
         <Tags items={BETA.slice(0, 3).map(nameOf)} />
       </Card>
-      {LATEST && (
+      {latest && (
         <Card
-          tab={t("more.post.tab", { date: dated(LATEST.published, DAY) })}
-          title={LATEST.headline}
-          lang={inEnglish()}
+          tab={t("more.post.tab", { date: dated(latest.published, DAY) })}
+          title={latest.headline}
+          lang={postLang(latest)}
           link={
-            <Link to={postPath(LATEST)}>
+            <Link to={postPath(latest)}>
               {t("more.post.link")} <Arrow />
             </Link>
           }
         >
-          <p className="pf-card__body" lang={inEnglish()}>
-            {LATEST.deck}
+          <p className="pf-card__body" lang={postLang(latest)}>
+            {latest.deck}
           </p>
         </Card>
       )}

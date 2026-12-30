@@ -18,9 +18,17 @@ export const PANEL_OPEN_GUTTER = SIDE_PANEL_WIDTH + 24; // 260 + 12 + 12 = 284
 export const GALLERY_OPEN_GUTTER = 112; // 168 - 56
 
 // ── Responsive breakpoints (window width, px) ────────────────────────────────
-// One source of truth for the top bar's collapse logic: `topBarCompact` below.
-// At ≤ BP_COMPACT there is no top bar at all (the dock's MasterBar takes over).
-export const BP_COMPACT = 1000;
+// Two layouts, nothing between them (Chris, 12-29-2026: "It goes from the group
+// buttons, and then it goes to compact mode. There's not an in-between"):
+//   • wider than BP_COMPACT: the top bar, always in its button groups
+//   • at or under it: no top bar; the dock's MasterBar takes over
+// The bar used to run down to 1001 px, where docked panels squeezed it into one
+// ungrouped row of small loose buttons. 1276 is the first window whose bar
+// keeps its labels with one panel docked (TOPBAR_MIN_WIDE + 284 + 12), and with
+// both docked it is still a 708 px bar, which holds the grouped icons (about
+// 670 px; topbar-sides.spec.ts checks). It stays under 1280, a common laptop
+// width. If a control is added to the bar, raise this; never ungroup the bar.
+export const BP_COMPACT = 1275;
 
 /** The narrowest top bar, in px, that fits its labeled layout: Undo/Redo
  *  (72) + the three labeled panel tabs (339) + Zoom, New/Compare/Export and
@@ -33,8 +41,8 @@ export const BP_COMPACT = 1000;
  *  common laptop width went icon-only and its panels lost their close
  *  buttons (12-07-2026). Counted whether or not voice is on: a
  *  bar that goes compact a little early with voice off never spills with it
- *  on. Narrower, the bar goes compact (icon-only, no zoom %). Re-measure if a
- *  control is added to the bar. Re-measured 12-09-2026 after Zoom moved beside
+ *  on. Narrower, the bar goes compact (the same groups, no
+ *  labels, no zoom %). Re-measure if a control is added to the bar. Re-measured 12-09-2026 after Zoom moved beside
  *  Undo/Redo: same buttons, no overlap or spill at a 984 px bar. */
 const TOPBAR_MIN_WIDE = 980;
 
@@ -58,60 +66,8 @@ export function topBarCompact(
  *  is narrower than its settled width; the bar stays compact until the labeled
  *  layout fits the width it actually has. */
 export function topBarCompactAt(winWidth: number, padLeft: number, padRight: number): boolean {
-  if (winWidth < BP_COMPACT) return true;
+  if (winWidth <= BP_COMPACT) return true;
   return winWidth - padLeft - padRight < TOPBAR_MIN_WIDE;
-}
-/** The narrowest bar, in px, that fits the grouped icon-only layout: the
- *  labeled bar's pills, dividers and centered tabs, with the tabs' labels and
- *  the zoom % left out. Between this and TOPBAR_MIN_WIDE the bar is grouped
- *  icons; narrower, it is the one ungrouped row (`topBarRow`). Before
- *  12-17-2026 every compact bar was that row, and in a ~920 px bar (a 1200 px
- *  window with one panel docked) `justify-between` spread its 15 icons ~40 px
- *  apart (Chris: "this should never be a version of Image Horse").
- *  Measured 12-17-2026 in Chromium, the grouped icons at max-content with the
- *  tabs centered (each side column as wide as the wider side, 243 px): 758 px
- *  with Voice in the tabs, 712 without. The account slot is counted (the
- *  signed-in avatar and the keyless skeleton are both 36 px there). Plus slack,
- *  as TOPBAR_MIN_WIDE has. Both panels docked, the bar is grouped from a
- *  1344 px window; one docked, from 1072. Re-measure if a control is added. */
-export const TOPBAR_MIN_ICONS = 776;
-
-/** Whether the compact bar is the one ungrouped row: compact, and too narrow
- *  for the grouped icon-only layout. Same inputs as `topBarCompact`. */
-export function topBarRow(winWidth: number, showTools: boolean, showHistory: boolean, drawerMode: boolean): boolean {
-  const gutter = (open: boolean) => (!drawerMode && open ? PANEL_OPEN_GUTTER : 12);
-  return topBarRowAt(winWidth, gutter(showTools), gutter(showHistory));
-}
-
-/** The same rule for side padding as it is drawn right now (see `topBarCompactAt`). */
-export function topBarRowAt(winWidth: number, padLeft: number, padRight: number): boolean {
-  return topBarCompactAt(winWidth, padLeft, padRight) && winWidth - padLeft - padRight < TOPBAR_MIN_ICONS;
-}
-
-/** The narrowest compact bar that still fits the user button (the signed-in
- *  avatar). Signed in, the compact row spilled past the bar's right edge by up
- *  to ~31 px at 1001–1031 px with both panels docked (bar 433–463 px; keyless
- *  it fits, with 2–9 px to spare). 472 is the bar at a 1040 px window with both
- *  panels docked. Narrower, the button folds into Settings, whose footer
- *  already holds the account (Chris, 12-17-2026). */
-const TOPBAR_MIN_WITH_USER = 472;
-
-/** Whether the top bar leaves its user button to Settings: compact, and
- *  narrower than TOPBAR_MIN_WITH_USER. Same inputs as `topBarCompact`. */
-export function topBarFoldsUser(
-  winWidth: number,
-  showTools: boolean,
-  showHistory: boolean,
-  drawerMode: boolean,
-): boolean {
-  const gutter = (open: boolean) => (!drawerMode && open ? PANEL_OPEN_GUTTER : 12);
-  return topBarFoldsUserAt(winWidth, gutter(showTools), gutter(showHistory));
-}
-
-/** The same rule for side padding as it is drawn right now (see
- *  `topBarCompactAt`). */
-export function topBarFoldsUserAt(winWidth: number, padLeft: number, padRight: number): boolean {
-  return topBarCompactAt(winWidth, padLeft, padRight) && winWidth - padLeft - padRight < TOPBAR_MIN_WITH_USER;
 }
 
 // Below BP_NARROW the side panels stop pushing the canvas and float as overlay

@@ -48,7 +48,7 @@ const TABS = [
 ] as const;
 
 /**
- * Compact-mode (≤1000px) "master bar" chrome: a left strip of three rows — Mic
+ * Compact-mode (≤1275px, BP_COMPACT) "master bar" chrome: a left strip of three rows — Mic
  * (voice commands) + Tools/Gallery/Review tabs on top, New/Export + settings/user
  * in the middle, Undo/Redo + Zoom out/Zoom in at the bottom. The active tab's content
  * (the embedded ToolsSidebar / vertical GalleryBar / embedded ReviewPanel) docks

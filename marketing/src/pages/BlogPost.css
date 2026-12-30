@@ -717,6 +717,14 @@
   .au-dock__wide {
     display: none;
   }
+  /* Spanish and French also name the recording's language, which takes the
+     whole row, without the tab's wide tracking. */
+  .au-box p.ih-tab:is(:lang(es), :lang(fr)) {
+    left: 6px;
+    max-width: calc(100% - 12px);
+    padding-inline: 6px;
+    letter-spacing: 0;
+  }
   .au-dock__narrow {
     display: inline;
   }

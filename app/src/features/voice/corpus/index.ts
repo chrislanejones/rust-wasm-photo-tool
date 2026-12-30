@@ -63,6 +63,8 @@ export function commandKey(m: VoiceMatch | null): string {
       return [m.command, m.value, m.tool].filter((v) => v !== undefined).join(" ");
     case "color":
       return `brush-color ${colorWord(m.hex)}`;
+    case "export":
+      return ["export-as", m.format, m.quality].filter((v) => v !== undefined).join(" ");
     case "canvas":
       return canvasSteps(m).map((s) => stepKey(s.command)).join(" + ");
   }

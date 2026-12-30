@@ -177,7 +177,7 @@ export const PANEL_DENSITY: readonly { aspect: string; regular: string; compact:
 /** Sizes measured in the editor (development branch), CSS px. */
 export const PANEL_SIZES: readonly { what: string; value: string }[] = [
   { what: "Floating Tools card", value: "260px wide; 228px of settings inside the body's padding" },
-  { what: "Docked box (1000px wide or less)", value: "252px wide; 218px of settings" },
+  { what: "Docked box (1275px wide or less)", value: "252px wide; 218px of settings" },
   { what: "Rhythm between parts", value: "12px compact, 16px regular, 24px comfortable" },
   { what: "Adaptive bands (settings body height)", value: "compact under 480px, regular 480–719px, comfortable 720px and up; 32px of hysteresis on the way down" },
   { what: "Between rows in a cluster", value: "8px compact, 12px regular, 16px comfortable" },
@@ -723,14 +723,12 @@ export const TOP_BAR_ORDER: readonly { group: string; what: string }[] = [
   { group: "You", what: "Settings and the account." },
 ];
 
-/** Measured top bar layout (Dark and Light identical; no overlap or spill at any row). */
+/** Measured top bar layout (Dark and Light identical; no overlap or spill at any row). At 1275px and under the dock replaces the bar. */
 export const TOP_BAR_FITS: readonly { window: string; panels: string; bar: string; layout: string }[] = [
   { window: "1440×900", panels: "Tools", bar: "1144px", layout: "Labeled, percent shown" },
   { window: "1366×768", panels: "Tools", bar: "1070px", layout: "Labeled, percent shown" },
   { window: "1280×650 and 1280×600", panels: "Tools", bar: "984px", layout: "Labeled, percent shown" },
-  { window: "1280×800", panels: "Tools and Gallery", bar: "712px", layout: "Compact, percent hidden" },
-  { window: "1100×800", panels: "Tools", bar: "804px", layout: "Compact, percent hidden" },
-  { window: "1001×800", panels: "Tools and Gallery", bar: "433px", layout: "Compact, percent hidden" },
+  { window: "1280×800", panels: "Tools and Gallery", bar: "712px", layout: "Grouped icons, percent hidden" },
 ];
 
 export const ASYNC_STATES: readonly { state: string; means: string; shows: string }[] = [

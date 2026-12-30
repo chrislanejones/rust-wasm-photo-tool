@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import {
   countDays,
-  dayInOffset,
+  easternDay,
   fillCache,
   ghFetchPr,
   readCache,
@@ -23,6 +23,8 @@ const THU = "2026-10-22T12:00:00-04:00";
 const FRI_NIGHT = "2026-10-23T22:15:00-04:00"; // 02:15Z on Saturday
 const FRI_LATE = "2026-10-23T23:40:00-04:00";
 const SAT = "2026-10-24T16:44:00-04:00";
+// A cloud session commits in UTC: 22:30 ET on Saturday, written as Sunday.
+const SAT_NIGHT_UTC = "2026-10-25T02:30:00+00:00";
 
 function repo(t) {
   const dir = mkdtempSync(join(tmpdir(), "trail-days-"));
@@ -129,12 +131,12 @@ test("a commit listed by two PRs (stacked) counts once", (t) => {
   assert.deepEqual(countDays(both, prs).perDay, { "2026-10-22": 1, "2026-10-23": 2 });
 });
 
-test("gh is asked only for missing PRs; days come from the local object, else the squash's offset", (t) => {
+test("gh is asked only for missing PRs; each day is its Eastern-time day", (t) => {
   const { dir, a } = squashedNight(t);
   const bin = join(dir, ".bin");
   mkdirSync(bin);
   // A stand-in `gh`: commit `a` exists locally, the second oid does not (a
-  // force-pushed-away commit), so its day must come from the UTC timestamp.
+  // force-pushed-away commit). Both are dated from GitHub's UTC timestamp.
   writeFileSync(
     join(bin, "gh"),
     `#!/bin/sh
@@ -154,7 +156,7 @@ JSON
 
   const log = readLog(dir, "master");
   const cache = { prs: {} };
-  const fill = fillCache(cache, log, (n, offset) => ghFetchPr(dir, n, offset));
+  const fill = fillCache(cache, log, (n) => ghFetchPr(dir, n));
   assert.deepEqual(fill, { fetched: 1, wanted: 1, error: null });
   assert.deepEqual(
     cache.prs[7].commits.map((c) => c.day),
@@ -202,7 +204,7 @@ esac
     process.env.PATH = PATH;
   });
 
-  const entry = ghFetchPr(dir, 7, "-0400");
+  const entry = ghFetchPr(dir, 7);
   assert.equal(entry.commits.length, 130);
   assert.equal(entry.note, undefined);
   const calls = readFileSync(join(bin, "calls"), "utf8");
@@ -218,8 +220,25 @@ test("squash subjects: the last parenthesis only, one or several PRs", () => {
   assert.deepEqual(squashPrNumbers("release: v9.37 — compare two screenshots"), []);
 });
 
-test("a UTC timestamp lands on the author's own calendar day", () => {
-  assert.equal(dayInOffset("2026-10-24T00:01:08Z", "-0400"), "2026-10-23");
-  assert.equal(dayInOffset("2026-10-24T04:00:00Z", "-0400"), "2026-10-24");
-  assert.equal(dayInOffset("2026-10-23T22:30:00Z", "+0200"), "2026-10-24");
+test("a timestamp lands on its Eastern-time day, in summer and winter time", () => {
+  assert.equal(easternDay("2026-10-24T00:01:08Z"), "2026-10-23"); // EDT, -4
+  assert.equal(easternDay("2026-10-24T04:00:00Z"), "2026-10-24");
+  assert.equal(easternDay("2026-12-27T03:30:00Z"), "2026-12-26"); // EST, -5
+  assert.equal(easternDay("2026-12-27T05:00:00Z"), "2026-12-27");
+  assert.equal(easternDay("2026-10-23T22:30:00+02:00"), "2026-10-23");
+});
+
+test("a commit written in UTC counts on its Eastern-time evening", (t) => {
+  const r = repo(t);
+  r.commit("feat: base", THU);
+  r.commit("docs: the evening's log", SAT_NIGHT_UTC);
+  assert.deepEqual(countDays(readLog(r.dir, "master"), {}).perDay, { "2026-10-22": 1, "2026-10-24": 1 });
+});
+
+test("a cached day written under the old rule is read back on the Eastern calendar", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "trail-days-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const path = join(dir, "squash-prs.json");
+  writeCache(path, { prs: { 7: { commits: [{ oid: "a".repeat(40), authored: "2026-12-27T03:30:00Z", day: "2026-12-27" }] } } });
+  assert.equal(readCache(path).prs[7].commits[0].day, "2026-12-26");
 });

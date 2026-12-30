@@ -4,7 +4,7 @@ import type { blog } from "../en-US/blog";
 export default {
   "eyebrow": {"one": "Blog · {count} artículo", "other": "Blog · {count} artículos"},
   "heading": "El registro de cambios dice qué. Esto dice por qué.",
-  "lede": "Notas sobre cómo se construye esto. Cada artículo toma una decisión, dice lo que costó y muestra las mediciones que hay detrás. La versión línea por línea está en el <a>Trail Log</a>; esta es la parte que necesitaba más de una línea. Los artículos están en inglés.",
+  "lede": "Notas sobre cómo se construye esto. Cada artículo toma una decisión, dice lo que costó y muestra las mediciones que hay detrás. La versión línea por línea está en el <a>Trail Log</a>; esta es la parte que necesitaba más de una línea.",
   "latest": "Lo último",
   "read": "Leer el artículo →",
   "earlier": "Artículos anteriores",

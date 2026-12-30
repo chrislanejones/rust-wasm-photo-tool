@@ -23,7 +23,9 @@ export default {
   // Herramientas
   "sub.create.brush": "pincel | usa el pincel | quiero el pincel | selecciona el pincel | dame el pincel | cambia al pincel",
   "sub.create.eraser": "borrador | usa el borrador | la goma | usa la goma de borrar",
-  "sub.edit.crop": "recortar | recorta la foto | quiero recortar la foto | recorta la imagen",
+  "sub.edit.crop": "recortar",
+  // Day 5: applies the box drawn with the Crop tool.
+  "crop-box": "recorta la foto | quiero recortar la foto | recorta la imagen",
   "brush-size 20 brush": "tamaño del pincel veinte | pon el tamaño del pincel en 20 | pincel de 20 píxeles | tamaño de pincel 20",
   "opacity 50": "opacidad cincuenta por ciento | baja la opacidad a 50 | pon la opacidad al 50 por ciento",
   "brush-color blue": "color del pincel azul | cambia el color del pincel a azul | pincel azul | pon el pincel azul",

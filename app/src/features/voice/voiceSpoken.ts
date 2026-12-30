@@ -16,7 +16,8 @@ import type { CanvasCommand, CanvasTarget, Direction, DrawName } from "@/lib/can
 import type { PlacementCell } from "@/components/PlacementGrid";
 import { normalizeTranscript, plainWords } from "./normalizeTranscript";
 import type { SpokenLanguage, VoiceMatch, VoicePaletteEntry } from "./matchVoiceCommand";
-import { colorWord, joinWith, MAX_STEPS, matchSteps, matchVoiceWrite, plural, shapeOf, shapeWord, writeMatch, type VoiceCanvasMatch } from "./voiceCanvas";
+import { sizeChoices, type VoiceExportMatch } from "./voiceSize";
+import { AND, colorWord, joinWith, MAX_STEPS, matchSteps, matchVoiceWrite, plural, shapeOf, shapeWord, writeMatch, type VoiceCanvasMatch } from "./voiceCanvas";
 
 type Bare<P extends string> = VoiceWordKey extends infer K ? (K extends `${P}${infer Rest}` ? Rest : never) : never;
 type Word = Bare<"voice.word.">;
@@ -49,7 +50,6 @@ const anyAccent = (s: string) =>
     return all ? `(?:${c}[\\u0300-\\u036f]?|[${all}])` : c;
   });
 const ACCENTED: Record<string, string> = { a: "áàâ", c: "ç", e: "éèêë", i: "íîï", o: "óô", u: "úùûü" };
-const ENGLISH_AND = joinWith(["and then", "then", "and"]);
 
 /** What a `{slot}` hears, its English, and how that English is shown here. */
 interface Slot {
@@ -105,9 +105,12 @@ function compile(source: VoiceWords, words: VoiceWords) {
   };
   const FILLER = new RegExp(`(?:^| )(?:${longestFirst(split(word("filler")).map(plainWords)).join("|")})(?= |$)`, "g");
   const OPENER = new RegExp(`^(?:${longestFirst(split(word("opener")).map(plainWords)).join("|")})(?: |$)`);
+  /** "16:9", "1920x1080" and "5 %" in words: the marks go with the rest. */
+  const [by, percent] = [split(word("by"))[0]!, split(word("percent"))[0]!];
+  const marks = (raw: string) => raw.replace(/(\d)\s*(?:[:×/]|x)\s*(?=\d)/gi, `$1 ${by} `).replace(/(\d)\s*%/g, `$1 ${percent} `);
   const unfilled = (raw: string) => {
     // "-45" is not "45": a word no line knows, so it matches nothing.
-    const s = plainWords(raw.replace(/[-−–]\s*(?=\d)/g, " minus "));
+    const s = plainWords(marks(raw).replace(/[-−–]\s*(?=\d)/g, " minus "));
     return s.split(" ").map(clitic).join(" ").replace(FILLER, "").trim();
   };
   const plain = (raw: string): string => {
@@ -152,7 +155,7 @@ function compile(source: VoiceWords, words: VoiceWords) {
   const PERCENT = new RegExp(` (?:${longestFirst(said("percent")).join("|")})$`);
   const readNumber = (raw: string): string | null => {
     const s = raw.replace(PERCENT, "");
-    if (/^\d{1,4}$/.test(s)) return String(Number(s));
+    if (/^\d+$/.test(s)) return String(Number(s));
     let [rest, total, room, joined] = [s, 0, 1000, false];
     let first = true;
     while (rest) {
@@ -180,6 +183,19 @@ function compile(source: VoiceWords, words: VoiceWords) {
     return first ? null : String(total);
   };
 
+  /** A size in pixels, past the 1000 above: "1920", "1.920", "mil novecientos
+   *  veinte". */
+  const thousand = [...numbers].find(([, v]) => v === "1000")![0];
+  const readSize = (s: string): string | null => {
+    const written = s.replace(/^(\d{1,2}) (\d{3})$/, "$1$2");
+    if (/^\d{1,5}$/.test(written)) return String(Number(written));
+    const at = s.split(" ").indexOf(thousand);
+    if (at < 0) return readNumber(s);
+    const [front, back] = [s.split(" ").slice(0, at).join(" "), s.split(" ").slice(at + 1).join(" ")];
+    const [n, rest] = [front ? Number(readNumber(front) ?? 0) : 1, back ? readNumber(back) : "0"];
+    return n >= 1 && n < 100 && rest !== null && Number(rest) < 1000 ? String(n * 1000 + Number(rest)) : null;
+  };
+
   // What an edit means: "it", "the circle", "all the circles", "everything".
   const things = new Map<string, { english: string; one: string; all: string; it: string }>();
   const one = new Map<string, string>();
@@ -192,13 +208,16 @@ function compile(source: VoiceWords, words: VoiceWords) {
     many.set(bare(own(all).slice(own(all).indexOf(" ") + 1)), english);
   }
   const its = new Set(said("it"));
+  const selection = new Set(said("selection"));
   const everything = said("everything");
   const all = said("all");
   const ALL_OF = new RegExp(`^${oneOf(all)}`);
   const NOUN = oneOf([...one.keys(), ...many.keys()]);
   const target: Slot = {
-    source: `(?:${oneOf([...its, ...everything])}|${ART}${NOUN}|${oneOf(all)}${ART}${NOUN})`,
+    source: `(?:${oneOf([...its, ...selection, ...everything])}|${ART}${NOUN}|${oneOf(all)}${ART}${NOUN})`,
     read: (s) => {
+      // Before "it", which turns the photo.
+      if (selection.has(s)) return "selection";
       if (its.has(s)) return "it";
       if (everything.includes(s)) return "everything";
       const named = one.get(bare(s));
@@ -210,7 +229,7 @@ function compile(source: VoiceWords, words: VoiceWords) {
       return each ? `all ${each === "text" ? each : plural(each)}` : null;
     },
     show: (english) => {
-      if (english === "it") return shown(word("it"));
+      if (english === "it" || english === "selection") return shown(word("it"));
       if (english === "everything") return shown(word("everything"));
       const word_ = english.replace(/^all /, "");
       for (const t of things.values()) {
@@ -231,6 +250,10 @@ function compile(source: VoiceWords, words: VoiceWords) {
   const headings = listed("heading");
   const sizes = listed("size");
   const digits = (english: string) => (/^\d+$/.test(english) ? english : null);
+  // One word at a time: "dix sept" as a word of its own beside "dix" and
+  // "sept" gave a long run of them endless ways to be read.
+  const NUMBER = `(?:\\d+ |${oneOf(numberWords.flatMap((w) => w.split(" ")))})+`;
+  const pixels: Slot = { source: NUMBER, read: readSize, show: digits };
   const slots: Record<string, Slot> = {
     target,
     color: {
@@ -243,9 +266,11 @@ function compile(source: VoiceWords, words: VoiceWords) {
     what: listed("adjust", true),
     preset: listed("preset"),
     // Only number words, so "la estrella 45" can't be "la" and "estrella 45".
-    // One word at a time: "dix sept" as a word of its own beside "dix" and
-    // "sept" gave a long run of them endless ways to be read.
-    n: { source: `(?:\\d+ |${oneOf(numberWords.flatMap((w) => w.split(" ")))})+(?:${oneOf(said("percent"))})?`, read: readNumber, show: digits },
+    n: { source: `${NUMBER}(?:${oneOf(said("percent"))})?`, read: readNumber, show: digits },
+    w: pixels,
+    h: pixels,
+    side: listed("side"),
+    format: listed("format"),
   };
 
   // ── Lines ─────────────────────────────────────────────────────────────────
@@ -269,6 +294,18 @@ function compile(source: VoiceWords, words: VoiceWords) {
   const lines: Line[] = (Object.keys(source) as VoiceWordKey[])
     .filter((k) => k.startsWith("voice.say."))
     .map((k) => ({ english: source[k], local: words[k], patterns: split(words[k]).map(pattern), labelled: labelPattern(source[k]) }));
+
+  /** "Redimensiona a 1920", in the English `sizeChoices` reads, or null. */
+  const noSide = (s: string): string | null => {
+    for (const key of ["sizeNoSide", "sizeNoSideIt"] as const) {
+      for (const p of split(word(key)).map(pattern)) {
+        const m = p.re.exec(spaced(s));
+        const phrase = m && fill(source[`voice.word.${key}`], m, p.slots, (slot, said) => slot.read(said));
+        if (phrase) return phrase;
+      }
+    }
+    return null;
+  };
 
   /** Fill a line's slots, or null when one of them isn't what it says. */
   const fill = (line: string, m: RegExpExecArray, names: string[], read: (slot: Slot, said: string) => string | null): string | null => {
@@ -361,8 +398,9 @@ function compile(source: VoiceWords, words: VoiceWords) {
     const tokens = raw.trim().split(/\s+/);
     for (let k = Math.min(tokens.length - 1, 8); k > 0; k--) {
       const lead = plain(tokens.slice(0, k).join(" "));
-      // The last word has to belong to the command: "escribe gracias mamá".
-      if (!leads.has(lead) || plain(tokens.slice(0, k - 1).join(" ")) === lead) continue;
+      // Every word has to belong to the command: "escribe gracias mamá",
+      // "escribe por favor Hola".
+      if (!leads.has(lead) || tokens.slice(0, k - 1).some((_, j) => plain(tokens.slice(0, j + 1).join(" ")) === lead)) continue;
       return writeMatch(tokens.slice(k).join(" ").replace(/^[:,«\s]+|[»\s]+$/g, ""), upperFirst(verb));
     }
     return null;
@@ -377,6 +415,7 @@ function compile(source: VoiceWords, words: VoiceWords) {
 
   const NOT = new RegExp(`(?:^| )(?:${longestFirst(said("not")).join("|")})(?: |$)`);
   const yes = new Set(split(word("yes")).map(plain));
+  const exportIt = new Set(said("exportIt"));
 
   const ands = split(word("and"));
   const and = joinWith(ands.map(anyAccent));
@@ -384,7 +423,7 @@ function compile(source: VoiceWords, words: VoiceWords) {
   const commandsIn = (raw: string): string => {
     const writing = (s: string) => writes(s) !== null || writesThe(s) !== null || matchVoiceWrite(s) !== null;
     if (writing(raw)) return "";
-    const at = [...raw.matchAll(and), ...raw.matchAll(ENGLISH_AND)].filter((m) => writing(raw.slice(m.index + m[0].length))).map((m) => m.index);
+    const at = [...raw.matchAll(and), ...raw.matchAll(AND)].filter((m) => writing(raw.slice(m.index + m[0].length))).map((m) => m.index);
     return at.length ? raw.slice(0, Math.min(...at)) : raw;
   };
   const carry = { draw: word("carry.draw"), recolor: word("carry.edit"), scale: word("carry.edit"), move: word("carry.move") };
@@ -409,9 +448,10 @@ function compile(source: VoiceWords, words: VoiceWords) {
 
   return {
     plain, own, bare, lines, fill, drawn, drawLabel, writes, writesThe, written, variants, target, things, ands, and, carry,
-    commandsIn,
+    commandsIn, noSide,
     refuses: (raw: string) => NOT.test(plain(raw)),
     isYes: (raw: string) => yes.has(plain(raw)),
+    isExportIt: (raw: string) => exportIt.has(plain(raw)),
     vague: new Set(split(word("vague")).map(plainWords)),
     draw: shown(word("draw")),
     write: verb,
@@ -475,6 +515,13 @@ export function spokenLanguage(source: VoiceWords, words: VoiceWords, palette: r
     return c.writesThe(raw);
   };
 
+  /** The end of "… y expórtala", "… et exporte en WebP". */
+  const exportIn = (raw: string, english: English): VoiceExportMatch | null => {
+    const m = single(raw, english);
+    if (m?.kind === "export") return m;
+    return c.isExportIt(raw) || (m?.kind === "action" && m.action === "export") ? { kind: "export", label: "Export" } : null;
+  };
+
   /** An English label, as the first way to say the same thing here. */
   const labelOf = (english: string): string => {
     const s = /-\d/.test(english) ? "" : normalizeTranscript(english);
@@ -492,38 +539,58 @@ export function spokenLanguage(source: VoiceWords, words: VoiceWords, palette: r
     const thing = shape && c.things.get(shapeWord(shape));
     return thing ? { ...t, word: thing.one.replace(/^\S+ /, "") } : t;
   };
+  /** "Select the box" keeps its English name. Its shape's own name here is the
+   *  Select tool's, so a choice between two guesses would open the tool. */
+  const isToolName = ({ command: x }: VoiceCanvasMatch) =>
+    x.do === "select" && x.target.of === "named" && ["rectangle", "ellipse"].includes(shapeOf(x.target.word) ?? "");
   const relabelStep = (m: VoiceCanvasMatch): VoiceCanvasMatch => {
     const { command } = m;
-    const label = command.do === "draw" ? c.drawLabel(command) : command.do === "write" ? c.writeLabel(command.text) : labelOf(m.stepLabel ?? m.label);
+    const label = isToolName(m) ? (m.stepLabel ?? m.label) : command.do === "draw" ? c.drawLabel(command) : command.do === "write" ? c.writeLabel(command.text) : labelOf(m.stepLabel ?? m.label);
     return { ...m, label, stepLabel: label, command: "target" in command ? { ...command, target: named(command.target) } : command };
   };
   const relabelAll = (m: VoiceCanvasMatch): VoiceCanvasMatch => {
     const first = relabelStep(m);
     const then = m.then && relabelAll(m.then);
-    return then ? { ...first, then, label: `${first.label}, ${c.ands[0]} ${lowerFirst(then.label)}` } : first;
+    return then ? { ...first, then, label: joined(first.label, then.label) } : first;
   };
+  const joined = (a: string, b: string) => `${a}, ${c.ands[0]} ${lowerFirst(b)}`;
 
   return {
     match(raw, english) {
       const whole = single(raw, english);
       if (whole) return whole;
-      return matchSteps(raw, MAX_STEPS, {
-        one: (part) => {
-          const m = single(part, english);
-          return m?.kind === "canvas" ? m : null;
-        },
-        and: c.and,
-        carry: c.carry,
-      });
+      const edits = (said: string) =>
+        matchSteps(said, MAX_STEPS, {
+          one: (part) => {
+            const m = single(part, english);
+            return m?.kind === "canvas" ? m : null;
+          },
+          and: c.and,
+          carry: c.carry,
+        });
+      const all = edits(raw);
+      if (all) return all;
+      // Export may come last (matchVoiceCommand.ts).
+      for (const at of raw.matchAll(c.and)) {
+        const last = exportIn(raw.slice(at.index + at[0].length), english);
+        const first = last && edits(raw.slice(0, at.index));
+        if (last && first) return { ...last, first, stepLabel: last.label };
+      }
+      return null;
     },
     relabel(m) {
       if (m.kind === "canvas") return relabelAll(m);
       if (m.kind === "palette") return { ...m, label: palette.find((p) => p.id === m.id)?.label ?? m.label };
+      if (m.kind === "export" && m.first) {
+        const [first, stepLabel] = [relabelAll(m.first), labelOf(m.stepLabel ?? m.label)];
+        return { ...m, first, stepLabel, label: joined(first.label, stepLabel) };
+      }
       return { ...m, label: labelOf(m.label) };
     },
     commandsIn: c.commandsIn,
     refuses: c.refuses,
     isYes: c.isYes,
+    sizeChoices: (raw) => sizeChoices(c.noSide(c.plain(raw)) ?? raw).map(labelOf),
     suggest(alternatives, english, limit) {
       const words_ = (s: string) => c.plain(s).split(" ").filter((w) => w.length >= 3 && !c.vague.has(w));
       const heard = new Set(alternatives.flatMap(words_));

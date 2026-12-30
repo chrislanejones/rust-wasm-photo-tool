@@ -1,5 +1,7 @@
 import { useLocation, useParams } from "react-router";
-import { postFor } from "../data/posts";
+import { localPost, postFor } from "../data/posts";
+import { site } from "../i18n/en-US/site";
+import { words } from "../i18n/words";
 import { PlayIcon, SeekBar, VolumeControl, clock, useNarration } from "./Narration";
 
 /**
@@ -10,6 +12,9 @@ import { PlayIcon, SeekBar, VolumeControl, clock, useNarration } from "./Narrati
  * Narration.tsx, so the narration keeps playing when you follow a link, and the
  * bar at the foot of the next page picks it up (10-15-2026).
  *
+ * The recordings are in English in every language. In Spanish and French the
+ * tab says so (Chris, 12-29-2026; card d30-blog-en).
+ *
  * Nothing loads until Play is pressed. The duration shown before that comes
  * from `minutes`, so the label is honest from the first paint (and from the
  * prerendered HTML).
@@ -18,20 +23,22 @@ export default function PostAudio({ src, minutes }: { src: string; minutes: numb
   const { track, playing, t, dur, toggle, seek } = useNarration();
   const { pathname } = useLocation();
   const { slug = "" } = useParams();
+  const say = words(site);
+  const post = postFor(slug);
   const current = track?.src === src;
   const shownT = current ? t : 0;
   const shownDur = current && dur > 0 ? dur : minutes * 60;
   const isPlaying = current && playing;
-  const self = { src, minutes, href: pathname, title: postFor(slug)?.title ?? "Narration" };
+  const self = { src, minutes, href: pathname, title: post ? localPost(post).title : say("narration.untitled") };
 
   return (
-    <div className="au-box" role="group" aria-label="Listen to this post">
-      <p className="ih-tab">Listen &middot; narrated &middot; {minutes} min</p>
+    <div className="au-box" role="group" aria-label={say("narration.box")}>
+      <p className="ih-tab">{say("narration.tab", { minutes })}</p>
       <button
         type="button"
         className="au-play"
         onClick={() => toggle(self)}
-        aria-label={isPlaying ? "Pause the narration" : "Play the narration"}
+        aria-label={say(isPlaying ? "narration.pause" : "narration.play")}
       >
         <PlayIcon playing={isPlaying} />
       </button>
@@ -41,7 +48,7 @@ export default function PostAudio({ src, minutes }: { src: string; minutes: numb
       <SeekBar t={shownT} dur={shownDur} onSeek={(v) => (current ? seek(v) : toggle(self))} />
       <span className="au-time">{clock(shownDur)}</span>
       <VolumeControl />
-      {current && <p className="au-note">Keeps playing if you go to another page.</p>}
+      {current && <p className="au-note">{say("narration.stays")}</p>}
     </div>
   );
 }

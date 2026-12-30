@@ -220,4 +220,23 @@ export const site = defineCopy("site", {
   "nav.sitemap.footer": "Site map",
   "nav.privacy-policy.footer": "Privacy policy",
   "nav.terms-of-service.footer": "Terms of service",
+
+  // The recordings are in English in every language. The Spanish and French
+  // lines say so; the English pages have no need to (card d30-blog-en).
+  "narration.box": "Listen to this post",
+  "narration.tab": "Listen · narrated · {minutes} min",
+  "narration.play": "Play the narration",
+  "narration.pause": "Pause the narration",
+  "narration.stays": "Keeps playing if you go to another page.",
+  "narration.now": "Now playing",
+  "narration.voice": " · narrated",
+  "narration.artist": "Image Horse blog",
+  "narration.seek": "Seek",
+  "narration.at": "{at} of {length}",
+  "narration.volume": "Volume",
+  "narration.level": "Level",
+  "narration.mute": "Mute",
+  "narration.unmute": "Unmute",
+  "narration.close": "Stop and close the player",
+  "narration.untitled": "Narration",
 });

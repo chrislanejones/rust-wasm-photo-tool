@@ -1,11 +1,18 @@
 import { useEffect, useRef, type RefObject } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import NotFound from "./NotFound";
 import ClosingAsk from "../components/ClosingAsk";
-import { POSTS, fmtPostDate, postFor, postPath, type Post } from "../data/posts";
+import { POSTS, localPost, postDay, postFor, postLang, postPath, tagName, type Post } from "../data/posts";
 import { POST_BODIES, POST_TOPPERS } from "../posts/registry";
 import { AUTHOR } from "../seo";
-import { EDITOR_URL } from "../config";
+import { post as postCopy } from "../i18n/en-US/post";
+import { site } from "../i18n/en-US/site";
+import { Link, editorUrl } from "../i18n/Link";
+import { locale } from "../i18n/locale";
+import Rich from "../i18n/Rich";
+import { words } from "../i18n/words";
+import British from "../posts/British";
+import { postBody } from "../posts/translations";
 
 /* /blog/:slug — the article shell.
  *
@@ -13,6 +20,10 @@ import { EDITOR_URL } from "../config";
  * headline, deck), the "In this post" index, what to read next and the closing
  * ask. The post (src/posts/<slug>.tsx) owns the words, its figures and the
  * narration box. That split keeps a post file to prose and figures.
+ *
+ * In Spanish and French the body is that language's own file (posts/es, posts/fr)
+ * and the headline and index come from i18n/<language>/posts.ts. British pages
+ * show the American body respelled (posts/British.tsx).
  *
  * The prose classes the bodies use (.post__sourcenote, .post__callout, .spec,
  * the scenes…) were drawn for the old dark site. BlogPost.css restyles them
@@ -24,13 +35,13 @@ const READ_NEXT = 3;
 /** The newer and the older neighbour, topped up with the newest other posts,
  *  shown newest first. */
 function readNext(post: Post): Post[] {
-  const at = POSTS.indexOf(post);
+  const at = POSTS.findIndex((p) => p.slug === post.slug);
   const picks = new Set([POSTS[at - 1], POSTS[at + 1]].filter(Boolean));
   for (const p of POSTS) {
     if (picks.size >= READ_NEXT) break;
-    if (p !== post) picks.add(p);
+    if (p.slug !== post.slug) picks.add(p);
   }
-  return POSTS.filter((p) => picks.has(p));
+  return POSTS.filter((p) => picks.has(p)).map(localPost);
 }
 
 /** Dev only: the index in data/posts.ts has to name the body's headings. */
@@ -52,7 +63,8 @@ const Dot = () => <span aria-hidden="true">&middot;</span>;
 
 export default function BlogPost() {
   const { slug = "" } = useParams();
-  const post = postFor(slug);
+  const source = postFor(slug);
+  const post = source && localPost(source);
   const article = useRef<HTMLElement>(null);
   useSectionsCheck(post, article);
 
@@ -61,7 +73,8 @@ export default function BlogPost() {
   // drops the canonical for the same path.
   if (!post) return <NotFound />;
 
-  const Body = POST_BODIES[post.slug];
+  const t = words(postCopy);
+  const Body = postBody(locale(), post.slug) ?? POST_BODIES[post.slug];
   const Topper = POST_TOPPERS[post.slug];
 
   return (
@@ -71,11 +84,11 @@ export default function BlogPost() {
           <p className="po-byline">
             {/* A real link up to the index, not a history "back": this page is
                 reachable from a search result, with nothing behind it. */}
-            <Link to="/blog">Blog</Link>
+            <Link to="/blog">{words(site)("nav.blog.title")}</Link>
             <Dot />
-            <span>{post.tag}</span>
+            <span>{tagName(post.tag)}</span>
             <Dot />
-            <time dateTime={post.published}>{fmtPostDate(post.published)}</time>
+            <time dateTime={post.published}>{postDay(post.published)}</time>
             <Dot />
             <span>{AUTHOR.name}</span>
             {post.version && (
@@ -88,7 +101,10 @@ export default function BlogPost() {
               <>
                 <Dot />
                 <span>
-                  updated <time dateTime={post.updated}>{fmtPostDate(post.updated)}</time>
+                  <Rich
+                    text={t("updated", { date: postDay(post.updated) })}
+                    tags={{ time: (s) => <time dateTime={post.updated}>{s}</time> }}
+                  />
                 </span>
               </>
             )}
@@ -110,8 +126,8 @@ export default function BlogPost() {
 
       <div className="ih-pad-2xl po-main">
         {post.sections.length > 0 && (
-          <nav className="po-idx" aria-label="In this post">
-            <p className="ih-tab">In this post</p>
+          <nav className="po-idx" aria-label={t("index")}>
+            <p className="ih-tab">{t("index")}</p>
             {post.sections.map((s, i) => (
               <a key={s.id} href={`#${s.id}`}>
                 <em>{String(i + 1).padStart(2, "0")}</em>
@@ -121,19 +137,19 @@ export default function BlogPost() {
           </nav>
         )}
         <article className="po-body" ref={article}>
-          <Body />
+          {locale() === "en-GB" ? <British key={post.slug} body={Body} /> : <Body />}
         </article>
       </div>
 
       <section className="ih-pad-2xl po-next-band" aria-labelledby="po-next">
         <h2 id="po-next" className="po-next-title">
-          Read next
+          {t("next")}
         </h2>
         <div className="po-next-row">
           {readNext(post).map((p) => (
-            <Link key={p.slug} to={postPath(p)} className="po-next">
+            <Link key={p.slug} to={postPath(p)} className="po-next" lang={postLang(p)}>
               <span className="ih-tab">
-                {p.tag} &middot; {fmtPostDate(p.published)}
+                {tagName(p.tag)} &middot; {postDay(p.published)}
               </span>
               <strong>{p.headline}</strong>
               <span>{p.deck}</span>
@@ -142,9 +158,9 @@ export default function BlogPost() {
         </div>
       </section>
 
-      <ClosingAsk line="It opens in the tab you already have." sub="No account, no upload, nothing to install.">
-        <a className="cta cta--ink cta--lg" href={EDITOR_URL}>
-          Open the editor
+      <ClosingAsk line={t("closing.line")} sub={t("closing.sub")}>
+        <a className="cta cta--ink cta--lg" href={editorUrl()}>
+          {words(site)("editor.open")}
         </a>
       </ClosingAsk>
     </>

@@ -15,6 +15,10 @@ import { create } from "zustand";
 import { parseBranches, type HistoryBranch } from "@/lib/historyForks";
 
 interface HistoryBranchActions {
+  /** How many of the oldest undo steps `restore` would drop for good; ask
+   *  the person first when it is above 0. Null: don't go on (a photo is
+   *  loading, or the press was spent closing an open text's editor). */
+  drops: (id: number) => Promise<number | null>;
   /** Travel to a branch's tip; the timeline being left becomes a branch.
    *  False: nothing moved (the branch is gone, a photo is loading, or the
    *  press was spent closing an open text's editor). */
