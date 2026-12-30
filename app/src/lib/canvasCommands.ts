@@ -41,7 +41,25 @@ export type PhotoCommand =
   | { do: "auto" }
   | { do: "preset"; name: string }
   /** `value`: opacity, 0–100. */
-  | { do: "layer"; act: LayerAct; value?: number };
+  | { do: "layer"; act: LayerAct; value?: number }
+  | SizingCommand;
+
+/** A side of the photo to cut from, or all four. */
+export type CropSide = "left" | "right" | "top" | "bottom" | "every";
+/** "800 by 600", "1920 wide", "50 percent". */
+export type PhotoSize = { w: number; h: number } | { w: number } | { h: number } | { percent: number };
+
+export type SizingCommand =
+  /** The largest `ratio` box that fits, kept toward `keep`. */
+  | { do: "crop"; ratio: [number, number]; keep: PlacementCell }
+  /** A box of exactly this many pixels. */
+  | { do: "crop"; px: [number, number]; keep: PlacementCell }
+  | { do: "crop-side"; side: CropSide; by: number; unit: "pixels" | "percent" }
+  /** The box drawn with the Crop tool. */
+  | { do: "crop-box" }
+  /** `it`: the words said "it", which may be a selected shape. */
+  | { do: "resize"; to: PhotoSize; it?: boolean }
+  | { do: "quality"; value: number };
 
 export type CanvasCommand =
   | {
@@ -75,6 +93,11 @@ export type CanvasCommand =
   | { do: "select"; target: CanvasTarget }
   | { do: "deselect" }
   | PhotoCommand;
+
+const PHOTO_EDITS: ReadonlySet<string> = new Set<PhotoCommand["do"]>([
+  "adjust", "auto", "preset", "layer", "crop", "crop-side", "crop-box", "resize", "quality",
+]);
+export const isPhotoCommand = (c: CanvasCommand): c is PhotoCommand => PHOTO_EDITS.has(c.do);
 
 /** Asked about before it runs: it takes away more than the one thing the eye
  *  is on. Undo brings it back either way. */

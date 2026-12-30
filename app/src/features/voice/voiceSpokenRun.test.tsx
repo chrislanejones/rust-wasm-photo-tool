@@ -174,6 +174,24 @@ describe.each(["es", "fr"] as const)("%s", (locale) => {
     expect(canvas.mock.calls.map(([c]) => c.do)).toEqual(["draw", "delete"]);
   });
 
+  it("crop, resize and export are heard in English, and answer in the language", async () => {
+    const openExport = vi.fn(async () => useUIStore.getState().setExportDialogOpen(true));
+    setPaletteActions({ undo: vi.fn(), redo: vi.fn(), openExport });
+    mount();
+    await say("crop to a square and resize to 1080 wide");
+    expect(canvas.mock.calls.map(([c]) => c.do)).toEqual(["crop", "resize"]);
+    await say("resize to 1920");
+    expect(bubble()).toContain(locale === "es" ? "¿De ancho o de alto?" : "En largeur ou en hauteur");
+    expect(canvas).toHaveBeenCalledTimes(2);
+    await say("export as png at 80 percent quality");
+    expect(bubble()).toContain(locale === "es" ? "PNG conserva cada píxel" : "Le PNG garde chaque pixel");
+    // "Already at that quality" is what was asked for, said in any language.
+    canvas.mockResolvedValueOnce(locale === "es" ? "La calidad ya es 80" : "La qualité est déjà à 80");
+    await say("export as jpeg at 80 percent quality");
+    expect(openExport).toHaveBeenCalledOnce();
+    useUIStore.setState({ exportDialogOpen: false });
+  });
+
   it("a miss, and the recognizer's errors, are in the language", async () => {
     mount();
     await say(w.miss);

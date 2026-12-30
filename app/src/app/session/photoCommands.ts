@@ -12,6 +12,7 @@ import { t } from "@/lib/i18n";
 import type { LookStep } from "@/lib/look";
 import { commitPendingEdits } from "@/lib/pendingEdits";
 import { TIERS } from "@/lib/tiers";
+import { runSizing } from "./sizingCommands";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useUIStore } from "@/stores/useUIStore";
 
@@ -136,5 +137,7 @@ export async function runPhotoCommand(tool: ImageHorseTool, cmd: PhotoCommand): 
     }
     case "layer":
       return layer(tool, cmd.act, cmd.value);
+    default:
+      return runSizing(tool, cmd);
   }
 }

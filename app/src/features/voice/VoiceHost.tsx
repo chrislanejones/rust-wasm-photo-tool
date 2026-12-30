@@ -48,7 +48,7 @@ import { recordVoiceEvent } from "./voiceDiagnostics";
 import { asksFirst, deletes } from "@/lib/canvasCommands";
 import { canvasSteps } from "./voiceCanvas";
 import { spokenLanguage } from "./voiceSpoken";
-import { isVoiceEditAction, runCanvas, runColor, runEditAction, runNumber, type RunResult, type VoiceEditAction } from "./voiceRun";
+import { isVoiceEditAction, runCanvas, runColor, runExport, runEditAction, runNumber, type RunResult, type VoiceEditAction } from "./voiceRun";
 import { VoiceHelpSheet } from "./VoiceHelpSheet";
 import { focusVoiceButton } from "./MicButton";
 import { BAR_SHAPE, VoiceBubbleView, voiceErrorMessage } from "./VoiceBubble";
@@ -280,6 +280,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     if (m.kind === "number") return runNumber(m, l);
     if (m.kind === "color") return runColor(m);
     if (m.kind === "canvas") return runCanvas(m, l);
+    if (m.kind === "export") return runExport(m, l);
     const ui = useUIStore.getState();
     const palette = englishCommands({
       photoCount: l.photoCount,
@@ -492,14 +493,14 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       recordVoiceEvent(liveSession, `resolve-${r.kind}`, r.kind === "match" ? r.match.label : undefined);
       // A number on words the recognizer never confirmed ("opacity fifty"
       // with "…five" still coming) is offered, not run: Enter or the chip.
-      const unsure = r.kind === "match" && unconfirmed && !typed && (r.match.kind === "number" || r.match.kind === "color" || (r.match.kind === "canvas" && /\d/.test(r.match.label)));
+      const unsure = r.kind === "match" && unconfirmed && !typed && (r.match.kind === "number" || r.match.kind === "color" || ((r.match.kind === "canvas" || r.match.kind === "export") && /\d/.test(r.match.label)));
       if (r.kind !== "match" || unsure) {
         // Shown, never run (docs/19 1e) — in the field, to fix and send.
         const [result, note, suggestions] =
           r.kind === "negated"
             ? [t("voice.log.negated"), t("voice.miss.negated"), []]
             : r.kind === "choose"
-              ? [t("voice.log.two"), t("voice.miss.two"), r.options]
+              ? [t("voice.log.two"), r.note ?? t("voice.miss.two"), r.options]
               : r.kind === "none"
                 ? [t("voice.log.none"), undefined, r.suggestions]
                 : [t("voice.log.number"), t("voice.miss.number"), [r.match.label]];
@@ -655,7 +656,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       isComplete: (alts) => {
         const { palette, spoken } = heardIn(live.current);
         const m = matchVoiceCommand(alts, palette, spoken);
-        return m !== null && m.kind !== "canvas";
+        // "export as JPEG" may go on "at 80 percent quality".
+          return m !== null && m.kind !== "canvas" && m.kind !== "export";
       },
       onInterim: (text) => {
         if (mine()) patchListening({ interim: text, note: undefined });

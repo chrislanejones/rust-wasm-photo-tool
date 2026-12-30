@@ -65,9 +65,6 @@ interface ToggleButtonGroupProps {
   items: ToggleGroupItem[];
   /** Icon-only buttons (labels hidden) for tight layouts. */
   compact?: boolean;
-  /** No container pill: `display: contents`, so the buttons become direct
-   *  children of the parent row. See the compact top bar. */
-  bare?: boolean;
   /** Label-only buttons (icons hidden) so longer labels have room. */
   noIcons?: boolean;
   /** Stretch buttons to share the row width evenly. */
@@ -135,7 +132,6 @@ export function ToggleButtonGroup({
   noIcons = false,
   fill = false,
   equalWidth = false,
-  bare = false,
   className,
   mode,
   ...aria
@@ -147,10 +143,7 @@ export function ToggleButtonGroup({
     isDisabled: (i) => !!items[i].disabled,
     onSelect: (key) => items.find((it) => it.key === key)?.onToggle(),
   });
-  // `bare` is `display: contents`, which is no box to hang a role on reliably,
-  // so a bare group names nothing. Only the compact top bar is bare, and it is
-  // a TOGGLE group whose buttons carry their own names.
-  const named = !bare && (aria["aria-label"] || aria["aria-labelledby"]);
+  const named = aria["aria-label"] || aria["aria-labelledby"];
   const groupSemantics = isSelect
     ? { ...radio.groupProps, ...aria }
     : named
@@ -164,16 +157,8 @@ export function ToggleButtonGroup({
     // re-tune when a label changes.
     <div
       className={cn(
-        // `bare` drops the pill entirely: `contents` makes each button a
-        // direct child of whatever flex row the group sits in, so a
-        // `justify-between` parent spaces the buttons themselves. The compact
-        // top bar wants exactly that — no groups, just spread buttons.
-        bare
-          ? "contents"
-          : [
-              BUTTON_PILL,
-              equalWidth ? "grid grid-flow-col auto-cols-fr" : "flex",
-            ],
+        BUTTON_PILL,
+        equalWidth ? "grid grid-flow-col auto-cols-fr" : "flex",
         className,
       )}
       {...groupSemantics}
@@ -226,14 +211,6 @@ export function ToggleButtonGroup({
               active
                 ? "bg-bg-elevated text-text-primary shadow-md"
                 : "text-text-muted hover:text-text-primary hover:bg-bg-elevated",
-              // No pill behind a bare button, so it carries the idle fill
-              // itself — same rule as IconButton's `standalone`.
-              bare && !active && "bg-bg-tertiary",
-              // Bare (the compact top bar) is icon-only, so it is the same
-              // 30px square as every other control in that row, not 42 x 30.
-              // The 12 px a side it gives back is what lets the voice mic fit
-              // at 1001 px with both panels open (topbar-sides.spec.ts).
-              bare && "px-1.5",
               // Disabled wins over the hover styles above — without this the
               // ring and color shift still fire on a button that does nothing.
               disabled && "pointer-events-none opacity-40",

@@ -1,5 +1,8 @@
 import { test, expect } from "./guard/test";
 import type { Page } from "@playwright/test";
+import { editorEnUS } from "../shared/i18n/editor/en-US";
+import { editorES } from "../shared/i18n/editor/es";
+import { editorFR } from "../shared/i18n/editor/fr";
 import { join } from "node:path";
 import { mkdirSync } from "node:fs";
 
@@ -7,9 +10,10 @@ import { mkdirSync } from "node:fs";
 // groups." Since UI Refinement Day 2 (12-09-2026) both sit on the left, Zoom
 // right after Undo/Redo.
 //
-// At 1440 and 1100 px, with the side panels open and closed (1100 with both
-// open is the compact bar). At ≤ 1000 px there is no top bar: the dock layout's
-// MasterBar takes over (bp.dock), so 800 px is not a TopBar case.
+// Chris, 12-29-2026: "It goes from the group buttons, and then it goes to
+// compact mode. There's not an in-between." So the bar is always its groups,
+// and at 1275 px and under the dock's MasterBar replaces it (BP_COMPACT).
+//
 //   • Undo sits at the bar's left edge; Zoom follows Redo, before the panel toggles
 //   • no two controls in the bar overlap, and none spills out of it
 //   • Ctrl+Z, Alt+= and Alt+− still work
@@ -18,8 +22,8 @@ import { mkdirSync } from "node:fs";
 const PHOTO = join(__dirname, "fixtures", "sky-building.png");
 const SHOTS = process.env.TOPBAR_SHOTS;
 
-async function open(page: Page, width: number, theme: "light" | "dark") {
-  await page.addInitScript((t) => localStorage.setItem("image-horse-prefs", JSON.stringify({ theme: t })), theme);
+async function open(page: Page, width: number, theme: "light" | "dark", language = "en-US") {
+  await page.addInitScript((p) => localStorage.setItem("image-horse-prefs", JSON.stringify(p)), { theme, language });
   await page.setViewportSize({ width, height: 820 });
   await page.goto("/");
   const input = page.locator('input[type="file"]').first();
@@ -84,7 +88,7 @@ async function nothingOverlaps(page: Page) {
 
 const THEMES = SHOTS ? (["light", "dark"] as const) : (["dark"] as const);
 
-for (const width of [1440, 1100]) {
+for (const width of [1440, 1276]) {
   for (const panelsOpen of [true, false]) {
     for (const theme of THEMES) {
     test(`${width}px, panels ${panelsOpen ? "open" : "closed"}, ${theme}: Undo/Redo then Zoom on the left, nothing overlaps`, async ({
@@ -144,59 +148,81 @@ test("1280px, Tools open: the bar stays labeled and Tools can be closed", async 
   await nothingOverlaps(page);
 });
 
-// CodeRabbit on #565: just above BP_COMPACT with both panels docked, the bar
-// is the window less 568 px (433 px at 1001), narrower than the icon-only row.
-for (const width of [1001, 1025, 1050]) {
-  test(`${width}px, both panels open (compact): every control fits inside the bar`, async ({ page }) => {
-    await open(page, width, "dark");
-    await panels(page, true);
-    await settled(page);
-    await nothingOverlaps(page);
-    // The account slot too: keyless it is a skeleton, not a button, so
-    // nothingOverlaps does not see it. With the voice mic in the row (12-05)
-    // it ended 42 px past the bar's right edge at 1001.
-    // Below 1040 px with both panels docked it is not in the bar at all
-    // (Chris, 12-17: fold the user button into Settings): signed in, its
-    // ~30 px spilled past the bar's edge. The Settings footer holds it.
-    const slot = bar(page).getByTestId("auth-slot-skeleton").or(bar(page).getByRole("button", { name: "Sign in" }));
-    if (width < 1040) {
-      await expect(slot, "no account slot in the bar below 1040 px").toHaveCount(0);
-      await expect(bar(page).getByRole("button", { name: "Settings" })).toHaveAttribute("title", /account/i);
-      await bar(page).getByRole("button", { name: "Settings" }).click();
-      const dialog = page.getByRole("dialog");
-      await expect(dialog.getByTestId("auth-slot-skeleton").or(dialog.getByRole("button", { name: "Sign in" }))).toHaveCount(1);
-      return;
+/** What the window shows as its main controls, read in one frame. */
+const shape = (page: Page) =>
+  page.evaluate(() => {
+    const seen = (el: Element | null) => !!el && el.getBoundingClientRect().width > 0;
+    const top = document.querySelector<HTMLElement>('[role="toolbar"][aria-label="Editor controls"]');
+    const master = document.querySelector('[role="region"][aria-label="Master bar"]');
+    // A loose button: one whose box is the bar itself, not a group's pill.
+    const loose = top ? [...top.querySelectorAll("button")].filter((b) => seen(b) && !b.closest(".bg-bg-tertiary.p-1")).length : 0;
+    return { top: seen(top), master: seen(master), loose };
+  });
+
+// The screenshot that asked for this was a bar squeezed by docked panels until
+// its buttons came loose. Every width from there up, panels open as they were:
+// the grouped bar or the dock, one of the two, and no loose button.
+test("from 1001 to 1440 px, both panels open: the grouped bar or the dock, never loose buttons", async ({ page }) => {
+  await open(page, 1440, "dark");
+  await panels(page, true);
+  await settled(page);
+  const bars: Record<number, string> = {};
+  for (const width of [1440, 1343, 1300, 1280, 1276, 1275, 1200, 1071, 1040, 1001, 1276]) {
+    await page.setViewportSize({ width, height: 820 });
+    const want = width > 1275 ? { top: true, master: false, loose: 0 } : { top: false, master: true, loose: 0 };
+    await expect.poll(() => shape(page), { message: `${width} px` }).toEqual(want);
+    bars[width] = want.top ? "groups" : "dock";
+    if (want.top) {
+      await settled(page);
+      await nothingOverlaps(page);
+    } else {
+      const notice = page.getByRole("dialog", { name: "Compact version" });
+      if (await notice.isVisible()) await notice.getByRole("button", { name: "Continue" }).click();
     }
-    const b = (await bar(page).boundingBox())!;
-    const user = (await slot.boundingBox())!;
-    expect(user.x + user.width, "the account slot inside the bar").toBeLessThanOrEqual(b.x + b.width + 0.5);
+  }
+  expect(bars[1276]).toBe("groups");
+  expect(bars[1275]).toBe("dock");
+});
+
+// The narrowest bars there are, in the longest language too: one panel docked
+// keeps the labels (a 980 px bar), both leaves a 708 px bar of grouped icons.
+for (const [language, words] of [["en-US", editorEnUS], ["es", editorES], ["fr", editorFR]] as const) {
+  test(`1276px, ${language}: every control and the account slot fit inside the bar, labeled and not`, async ({ page }) => {
+    await open(page, 1276, "dark", language);
+    const top = page.getByRole("toolbar", { name: words["topbar.controls"], exact: true });
+    const toggle = (key: "tools" | "gallery" | "review") => top.getByRole("button", { name: words[`topbar.${key}`], exact: true });
+    // The load is done laying out the panels once it has opened the Gallery.
+    await expect(toggle("gallery")).toHaveAttribute("aria-pressed", "true");
+    await expect(toggle("tools")).toHaveAttribute("aria-pressed", "true");
+    // The account slot has to be there, or a missing one would pass as fitting.
+    const slot = top.getByTestId("auth-slot-skeleton").or(top.getByRole("button", { name: words["userMenu.signIn"], exact: true }));
+    for (const review of [false, true]) {
+      const b = toggle("review");
+      if ((await b.getAttribute("aria-pressed")) !== String(review)) await b.click();
+      await expect(b).toHaveAttribute("aria-pressed", String(review));
+      const spill = () =>
+        top.evaluate((el) => {
+          const b = el.getBoundingClientRect();
+          // Every group's own box, the account slot's skeleton included.
+          const kids = [...el.querySelectorAll("button, [data-testid=auth-slot-skeleton]")].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0);
+          let worst = -Infinity;
+          for (const r of kids) worst = Math.max(worst, r.right - b.right, b.left - r.left);
+          for (let i = 0; i < kids.length; i++)
+            for (let j = i + 1; j < kids.length; j++)
+              worst = Math.max(worst, Math.min(kids[i]!.right, kids[j]!.right) - Math.max(kids[i]!.left, kids[j]!.left));
+          return { width: Math.round(b.width), fits: worst <= 0.5 };
+        });
+      await expect.poll(spill, { message: `Tools docked, Review ${review ? "docked" : "closed"}` }).toEqual({ width: review ? 708 : 980, fits: true });
+      const [account, edge] = [(await slot.boundingBox())!, (await top.boundingBox())!];
+      expect(account.width, "the account slot is in the bar").toBeGreaterThan(20);
+      expect(account.x + account.width, "the account slot inside the bar").toBeLessThanOrEqual(edge.x + edge.width + 0.5);
+      if (SHOTS) {
+        mkdirSync(SHOTS, { recursive: true });
+        await page.screenshot({ path: join(SHOTS, `1276-${language}-${review ? "both" : "tools"}.png`), clip: { x: 0, y: 0, width: 1276, height: 90 } });
+      }
+    }
   });
 }
-
-// Chris, 12-17-2026, on this exact case: "this should never be a version of
-// Image Horse". 1200 px with Review docked gives a ~904 px bar: compact (under
-// 980), but wide enough for the grouped icons (TOPBAR_MIN_ICONS). The panel
-// tabs sit together in their pill, not spread ~40 px apart across the bar.
-test("1200px, Review open: the compact bar keeps its groups", async ({ page }) => {
-  await open(page, 1200, "dark");
-  await expect(bar(page).getByRole("button", { name: "Gallery", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await settled(page);
-  for (const [name, want] of [["Tools", "false"], ["Review", "true"]] as const) {
-    const b = bar(page).getByRole("button", { name, exact: true });
-    if ((await b.getAttribute("aria-pressed")) !== want) await b.click();
-    await expect(b).toHaveAttribute("aria-pressed", want);
-  }
-  await settled(page);
-  await expect(bar(page), "compact: no zoom %").not.toContainText(/\d+%/);
-  const [t, g, r] = [await box(page, "Tools"), await box(page, "Gallery"), await box(page, "Review")];
-  expect(g.x - (t.x + t.width), "Tools to Gallery, px").toBeLessThanOrEqual(6);
-  expect(r.x - (g.x + g.width), "Gallery to Review, px").toBeLessThanOrEqual(6);
-  if (SHOTS) {
-    mkdirSync(SHOTS, { recursive: true });
-    await page.screenshot({ path: join(SHOTS, "1200-review-grouped.png"), clip: { x: 0, y: 0, width: 1200, height: 70 } });
-  }
-  await nothingOverlaps(page);
-});
 
 // CodeRabbit on #565: closing a panel switched to the labeled layout at once,
 // while the bar's side padding was still springing from 284 px down to 12 px.
@@ -204,16 +230,11 @@ test("1200px, Review open: the compact bar keeps its groups", async ({ page }) =
 // bar under 980 px, and nothing may spill out of the bar or over another
 // control. (Keyless, as here, the labeled row needs ~800 px, so the overlap
 // itself only shows signed in; the 980 rule is what protects that case.)
-test("1100px: while Tools closes, no frame draws a control outside the bar or over another", async ({ page }) => {
-  await open(page, 1100, "dark");
-  await expect(bar(page).getByRole("button", { name: "Gallery", exact: true })).toHaveAttribute("aria-pressed", "true");
+test("1300px, Review open: while Tools closes, no frame draws a control outside the bar or over another", async ({ page }) => {
+  await open(page, 1300, "dark");
+  await panels(page, true);
   await settled(page);
   const tools = bar(page).getByRole("button", { name: "Tools", exact: true });
-  if ((await tools.getAttribute("aria-pressed")) !== "true") await tools.click();
-  await expect(tools).toHaveAttribute("aria-pressed", "true");
-  if ((await bar(page).getByRole("button", { name: "Review", exact: true }).getAttribute("aria-pressed")) === "true")
-    await bar(page).getByRole("button", { name: "Review", exact: true }).click();
-  await settled(page);
 
   const sample = page.evaluate(
     () =>
@@ -240,7 +261,7 @@ test("1100px: while Tools closes, no frame draws a control outside the bar or ov
           frames++;
           // Until the bar has finished widening (or 3 s), so a late click
           // cannot leave the sample with only the still, closed-panel frames.
-          if (b.width < 1070 && performance.now() - t0 < 3000) requestAnimationFrame(tick);
+          if (b.width < 1000 && performance.now() - t0 < 3000) requestAnimationFrame(tick);
           else resolve({ frames, worst, minW, maxW });
         };
         requestAnimationFrame(tick);
@@ -251,13 +272,13 @@ test("1100px: while Tools closes, no frame draws a control outside the bar or ov
   // The sample saw the whole spring: from the Tools-open bar to the settled one.
   // (Not a frame count: a loaded CI runner drew the whole spring in 9 frames.)
   expect(frames, "sampled more than one frame").toBeGreaterThan(1);
-  expect(minW, "first frames had Tools open").toBeLessThan(820);
-  expect(maxW, "last frames had Tools closed").toBeGreaterThan(1060);
+  expect(minW, "first frames had Tools open").toBeLessThan(745);
+  expect(maxW, "last frames had Tools closed").toBeGreaterThan(995);
   expect(worst, "px of overflow, or of a labeled layout in a bar under 980 px, worst frame").toBeLessThanOrEqual(0.5);
 });
 
 test("the shortcuts still work with the buttons moved", async ({ page }) => {
-  await open(page, 1100, "dark");
+  await open(page, 1300, "dark");
   const zoomText = () => bar(page).getByText(/^\d+%$/).textContent().catch(() => null);
   // Make an undoable edit: a Brush stroke.
   await page.getByRole("button", { name: "Create", exact: true }).first().click();
@@ -273,7 +294,7 @@ test("the shortcuts still work with the buttons moved", async ({ page }) => {
   await page.keyboard.press("Control+z");
   await expect(undo, "Ctrl+Z undid the stroke").toBeDisabled();
 
-  // Panels closed at 1100 so the % is shown (the bar isn't compact).
+  // Panels closed at 1300 so the % is shown (the bar isn't compact).
   await panels(page, false);
   const before = await zoomText();
   await page.keyboard.press("Alt+=");

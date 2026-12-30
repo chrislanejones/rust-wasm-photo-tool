@@ -13037,13 +13037,18 @@ again. It waits for the 207 backfill; `docs/PARKING_LOT.md` says how to land it.
 
 ## v10.14 Change Summary — DRAFT, not released
 
-**Voice understands Spanish and French (Beta), the Trail Log reads its dates the way you do, and Time Machine warns before a branch drops undo steps.**
+**Voice understands Spanish and French (Beta) and crops, resizes and exports, the top bar keeps its groups at every width, and Time Machine warns before a branch drops undo steps.**
 
 | Area | Change |
 | --- | --- |
 | Voice commands (Beta) | With the app in Español or Français, voice understands commands in that language: shapes, colors, numbers in words, "y" and "et", the photo, layers and every tool by name, with or without accents. English commands work in every language. "Delete everything" and the other sweeping deletes still ask first, and a "no" among what the browser heard now always cancels, in English too. The site's Spanish and French pages say so (#759, ADR-126) |
+| Voice › Crop, resize, export | "Crop to a square", "crop 100 pixels off the left", "resize to 1920 wide", "quality 80", "export as WebP". Export opens with the format picked and downloads nothing until its button. English phrases for now, in every language; the answers are translated (#769) |
+| Crop | The Crop panel's ratios crop the photo, not its canvas border: 1:1 on a 1200 × 800 photo is 800 × 800, where it was 800 × 790 (#769) |
+| Top bar | Always its button groups; the row of loose buttons is gone. Windows up to 1275 px wide get compact mode, which was up to 1000, and there Alt+T, Alt+G and Alt+R pick its tab. Compact mode has no compare buttons; Alt+C still works (#763) |
+| Canvas menu | It shrinks to fit when the page is pinch-zoomed (#753) |
 | Time Machine (Beta) | With the undo memory full, taking a branch can drop the oldest undo steps. A dialog now says how many first, and Cancel changes nothing (#758) |
 | Website › Trail Log | Dates read `Dec-26-2026` in US English and `26-12-2026` in British English, Spanish and French, and the squares count Eastern-time days (#755) |
+| CI | The nightly dependency audit no longer goes red with nothing wrong (#768) |
 | Tests | The QC and Align tests wait for what they need instead of a fixed time (#752), and the last text edit in the text-box test is made by hand, so the app saves it (#761) |
 | Docs | The 12-28 picks in their ADRs (#756); Spain's flag is settled, as shipped (ADR-125); ADR-127, Proposed: an opened file keeps its own size (#757); QC 12-29 (#760) and QC 12-30 |
 
