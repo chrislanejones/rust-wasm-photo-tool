@@ -593,7 +593,7 @@ const CARD_COPY: Record<string, CardCopy> = {
     title: "Language",
     plain: "Pick the app's language in Settings: match your browser, English (US), English (UK), Spanish or French. It follows you to your other devices when you're signed in.",
     detail:
-      "Typed dictionaries in shared/i18n, read through t() / useT(), which also set <html lang>. A synced preference (format 5, ADR-125). Spanish and French are Beta: machine translations no native speaker has checked yet. Voice commands are heard in English only.",
+      "Typed dictionaries in shared/i18n, read through t() / useT(), which also set <html lang>. A synced preference (format 5, ADR-125). Spanish and French are Beta: machine translations no native speaker has checked yet. Voice commands follow it too, and English ones work in every language (ADR-126).",
   },
   "Install as an app": {
     group: "privacy",

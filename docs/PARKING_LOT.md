@@ -159,9 +159,10 @@ is open.
 The tab was 1 px short. The `max-width` that only Spanish had is now every
 language's. Guard: `marketing/e2e/languages.spec.ts`.
 
-## OPEN — #249: voice in Spanish and French (filed 12-24-2026)
+## BUILT 12-30-2026 (#759, v10.14), native read still OPEN — #249: voice in Spanish and French (filed 12-24-2026)
 
-Voice hears English only, whatever the app's language. Build it after a native read of the command words (card `d24b-voicelang`).
+Voice understands Spanish and French beside English (ADR-126), marked Beta. It shipped before a native read of the
+command words, and no real recognizer has heard them. Both are still to do.
 
 ## FIXED 12-24-2026 (`fix/qc-1224-faults`, #740) — three places where Spanish or French is wrong or cut off (filed 12-24-2026)
 

@@ -36,6 +36,31 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.14",
+    date: "2026-12-30",
+    headline: "Voice understands Spanish and French (Beta), and can crop, resize and open Export; Ctrl+S saves a project into its own file; the blog comes in four languages; and the top bar keeps its button groups at every width.",
+    tryIt: {
+      path: "Click Voice or press Alt+M and say “crop to a square and export as WebP”. For Spanish or French, pick it in Settings › General › Language first, then Apply.",
+      limit: "Export opens with the format picked; you press Download. The Spanish and French commands are machine-made and no native speaker has checked them yet.",
+    },
+    entries: [
+      { tag: "feature", text: "Voice commands (Beta) understand Spanish and French when the app is in that language. English commands work in every language." },
+      { tag: "feature", text: "Voice can crop, resize and set the quality: “crop to 16 by 9”, “resize to 1920 wide”, “quality 80”. It asks when a size could mean wide or tall." },
+      { tag: "feature", text: "Voice opens Export with a format picked, alone or after an edit: “make it brighter and export it”. Nothing downloads until you press the button." },
+      { tag: "feature", text: "In Chrome and Edge, Ctrl+S saves an .ihorse project into the file you picked, and Save Project As… (Ctrl+Shift+S) asks for a new one. Other browsers download, as before." },
+      { tag: "feature", text: "The installed app can open .ihorse files from the desktop, and Ctrl+S saves back into the file you opened." },
+      { tag: "feature", text: "The six blog posts can be read in Spanish, French and British spelling. The recordings are still in English, and the Spanish and French pages say so." },
+      { tag: "fix", text: "The Crop panel's ratios crop the photo, not the border around it. 1:1 on a 1200 × 800 photo is 800 × 800 now." },
+      { tag: "fix", text: "Voice: when a delete asks first, a “no” in anything the browser heard cancels it, even if it also heard “yes”." },
+      { tag: "fix", text: "Time Machine (Beta): when taking a branch would drop your oldest undo steps, it says how many and asks first." },
+      { tag: "fix", text: "The canvas menu shrinks to fit when the page is pinch-zoomed." },
+      { tag: "fix", text: "The website's Architecture page says what the server can store when you are signed in. It used to say no pixels ever." },
+      { tag: "ui", text: "The top bar always keeps its button groups. Windows up to 1275 px wide use compact mode, where Alt+T, Alt+G and Alt+R pick its tab." },
+      { tag: "ui", text: "Trail Log dates read Dec-26-2026 in US English and 26-12-2026 in the other languages." },
+      { tag: "infra", text: "The nightly dependency audit goes red only for a real vulnerability." },
+    ],
+  },
+  {
     version: "v10.13",
     date: "2026-12-28",
     headline: "Spanish and French (Beta), 33 site pages in four languages, edit the photo by voice, and Image Horse can be installed.",
