@@ -54,7 +54,7 @@ export const ihorse = defineCopy("ihorse", {
   "cell.painted": "Painted in",
   "cell.asMasks": "kept as masks",
   "cell.asOverlays": "kept as overlays",
-  "cell.leftOut": "Left out, only in the preview",
+  "cell.oraKept": "kept, and drawn in for other editors",
   "cell.applied": "Applied",
   "cell.onlyUs": "Image Horse only",
   "cell.oraEditors": "Krita, GIMP, MyPaint",

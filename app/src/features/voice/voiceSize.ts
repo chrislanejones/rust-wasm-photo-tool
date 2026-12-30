@@ -6,8 +6,8 @@
 // "Resize to 1920" names no side, so it runs nothing: `sizeChoices` offers
 // wide and tall.
 import type { CropSide, PhotoSize, SizingCommand } from "@/lib/canvasCommands";
-import type { ExportFormat } from "@/lib/exportImage";
 import type { HelpId } from "@/lib/i18n";
+import type { ExportFormat } from "@/lib/exportImage";
 import { normalizeTranscript } from "./normalizeTranscript";
 import type { VoiceCanvasMatch } from "./voiceCanvas";
 import { parseNumber } from "./voiceNumbers";

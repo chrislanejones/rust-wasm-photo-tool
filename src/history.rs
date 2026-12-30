@@ -1096,6 +1096,19 @@ impl ImageHorseTool {
         format!("[{}]", parts.join(","))
     }
 
+    /// How many of the oldest undo steps `restore_history_branch(id)` would
+    /// drop for good: the ones only the op log holds that the undo budget has
+    /// no room for. 0 when there is room, and for a branch that is gone.
+    /// Changes nothing: the panel asks before the jump, and the jump is as it was.
+    pub fn history_branch_drops(&mut self, id: u32) -> u32 {
+        #[cfg(feature = "tiles")]
+        if self.hist.branches.iter().any(|b| b.id == id) {
+            return self.log_undo_steps_without_room() as u32;
+        }
+        let _ = id;
+        0
+    }
+
     /// Travel to an abandoned timeline, landing on its tip. `false` when the
     /// branch is gone, and then nothing moved.
     ///

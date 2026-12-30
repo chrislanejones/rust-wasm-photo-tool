@@ -57,6 +57,14 @@ export const canvas = {
   "canvas.branches.forget": "Oublier la branche {number}",
   // Read aloud after opening one. `{branch}` is canvas.branches.name.
   "canvas.branches.opened": "Ouverture : {branch}. L'état précédent est gardé comme branche.",
+  // Asked before taking one, when the undo budget is full.
+  "canvas.branches.drops.title": "Aller à cette branche ?",
+  "canvas.branches.drops.body": {
+    one: "Votre plus ancienne étape d'annulation ({count}) sera perdue.",
+    other: "Vos {count} plus anciennes étapes d'annulation seront perdues.",
+  },
+  "canvas.branches.drops.take": "Y aller",
+  "canvas.branches.drops.cancel": "Annuler",
 
   // Review › Layers. `{layer}` is the name the person gave it.
   "canvas.layers.count": { one: "{count} calque", other: "{count} calques" },

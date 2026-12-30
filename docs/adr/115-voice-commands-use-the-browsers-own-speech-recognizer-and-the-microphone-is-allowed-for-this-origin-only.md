@@ -74,6 +74,10 @@ and geolocation stay `()`.**
    *As built on 12-24, one gap, open for Chris:* "delete everything", "delete
    all the …" and "delete this layer" ask; one shape or text ("delete it",
    "delete the circle") goes at once, and Undo brings it back.
+   **Amended 2026-12-28** (Chris, ADR checklist 2026-12-28, `d24b-voicelang`:
+   "Build it next, as Beta"): voice will hear Spanish and French as well as
+   English, as a Beta (#249), following the interface language. English
+   commands keep working in every language, and everything else here stays.
 5. **A destructive command asks first.** `PaletteCommand.destructive` marks a
    command that deletes or replaces work without a normal undo. Said by
    voice, such a command does not run; the bubble asks "Say yes or press

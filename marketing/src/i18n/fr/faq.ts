@@ -56,7 +56,7 @@ export default {
   "ihorse.1.q": "Mon projet est-il envoyé quelque part quand je l’ouvre sur cette page ?",
   "ihorse.1.a": "Non. C’est cet onglet du navigateur qui décompresse le fichier et le dessine. Rien n’est envoyé à un serveur, et la visionneuse continue de fonctionner réseau coupé une fois la page chargée.",
   "ihorse.2.q": "Quelle différence entre .ihorse et .ora ?",
-  "ihorse.2.a": "Tous deux sont des ZIP de calques PNG. Un <a>.ora</a> est le format ouvert que lisent les autres éditeurs : Image Horse y écrit donc ses textes, flèches et repères sous forme de peinture. Le .ihorse est le format propre à Image Horse : les mêmes calques, plus chaque texte et chaque forme en objet encore modifiable, les masques et les superpositions de couleur.",
+  "ihorse.2.a": "Tous deux sont des ZIP de calques PNG. Un <a>.ora</a> est le format ouvert que lisent les autres éditeurs : Image Horse y écrit donc ses textes, flèches et repères sous forme de peinture. Les masques et les superpositions de couleur y sont appliqués, avec une copie qu’Image Horse sait rouvrir. Le .ihorse est le format propre à Image Horse : les mêmes calques, masques et superpositions de couleur, plus chaque texte et chaque forme en objet encore modifiable.",
   "ihorse.3.q": "Krita, GIMP ou Photoshop peuvent-ils ouvrir un .ihorse ?",
   "ihorse.3.a": "Non. Utilisez .ora pour passer des calques à Krita ou GIMP, ou un PNG pour partager l’image finie. N’importe quel outil ZIP peut toutefois ouvrir un .ihorse et vous montrer ses PNG.",
   "ihorse.4.q": "Un projet contient-il mon historique d’annulation ?",

@@ -58,7 +58,7 @@ export const faq = defineCopy("faq", {
   "ihorse.1.q": "Is my project uploaded when I open it on this page?",
   "ihorse.1.a": "No. The file is unzipped and drawn by this browser tab. Nothing is sent to a server, and the viewer keeps working with the network switched off once the page has loaded.",
   "ihorse.2.q": "What's the difference between .ihorse and .ora?",
-  "ihorse.2.a": "Both are ZIPs of PNG layers. A <a>.ora</a> is the open format other editors read, so Image Horse writes its text, arrows and pins into it as paint. A .ihorse is Image Horse's own: the same layers, plus every text and shape as an object you can still edit, masks, and color overlays.",
+  "ihorse.2.a": "Both are ZIPs of PNG layers. A <a>.ora</a> is the open format other editors read, so Image Horse writes its text, arrows and pins into it as paint. Masks and color overlays go in both drawn in and as a copy Image Horse can open again. A .ihorse is Image Horse's own: the same layers, masks and color overlays, plus every text and shape as an object you can still edit.",
   "ihorse.3.q": "Can Krita, GIMP or Photoshop open a .ihorse?",
   "ihorse.3.a": "No. Use .ora to move layers to Krita or GIMP, or a PNG to share the finished picture. Any ZIP tool can open a .ihorse and show you its PNGs, though.",
   "ihorse.4.q": "Does a project include my undo history?",

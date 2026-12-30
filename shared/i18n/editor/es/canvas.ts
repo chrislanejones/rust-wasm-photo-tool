@@ -56,6 +56,14 @@ export const canvas = {
   "canvas.branches.forget": "Olvidar la rama {number}",
   // Read aloud after opening one. `{branch}` is canvas.branches.name.
   "canvas.branches.opened": "Se abrió: {branch}. Donde estabas se guarda como línea de tiempo.",
+  // Asked before taking one, when the undo budget is full.
+  "canvas.branches.drops.title": "¿Ir a esta rama?",
+  "canvas.branches.drops.body": {
+    one: "Se pierde tu paso de deshacer más antiguo ({count}).",
+    other: "Se pierden tus {count} pasos de deshacer más antiguos.",
+  },
+  "canvas.branches.drops.take": "Ir a la rama",
+  "canvas.branches.drops.cancel": "Cancelar",
 
   // Review › Layers. `{layer}` is the name the person gave it.
   "canvas.layers.count": { one: "{count} capa", other: "{count} capas" },

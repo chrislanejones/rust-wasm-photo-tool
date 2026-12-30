@@ -43,19 +43,20 @@ const FULL = [
 // land a day early.
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const monthIdx = (key: string) => parseInt(key.slice(5, 7), 10) - 1;
-const dayOf = (iso: string) => parseInt(iso.slice(8, 10), 10);
-// `key` is a month, "2026-12"; `iso` a day in it. The English pages keep their
-// own forms ("12 Dec"); the other languages take theirs from Intl.
+// `key` is a month, "2026-12"; `iso` a day in it. Month names: the English
+// pages keep their own; the other languages take theirs from Intl.
 const inWords = (iso: string, english: string, options: Intl.DateTimeFormatOptions) =>
   notEnglish() ? formatDate(iso, options) : english;
 const monthShort = (key: string) => inWords(`${key}-01`, SHORT[monthIdx(key)], { month: "short" });
 const monthLong = (key: string) => inWords(`${key}-01`, FULL[monthIdx(key)], { month: "long" });
 const monthName = (key: string) =>
   inWords(`${key}-01`, `${FULL[monthIdx(key)]} ${key.slice(0, 4)}`, { month: "long", year: "numeric" });
-const shortDate = (iso: string) =>
-  inWords(iso, `${dayOf(iso)} ${SHORT[monthIdx(iso)]}`, { day: "numeric", month: "short" });
-const longDate = (iso: string) =>
-  inWords(iso, `${dayOf(iso)} ${FULL[monthIdx(iso)]}`, { day: "numeric", month: "long" });
+/** A day: "Dec-26-2026" in US English, "26-12-2026" in British English,
+ *  Spanish and French. */
+const dayDate = (iso: string) => {
+  const [y, m, d] = iso.split("-");
+  return locale() === "en-US" ? `${SHORT[monthIdx(iso)]}-${d}-${y}` : `${d}-${m}-${y}`;
+};
 /** A month standing on its own, as a heading or a button: Spanish and French
  *  write months in lower case, so it needs its capital. */
 const cap = (text: string) => text.charAt(0).toLocaleUpperCase(locale()) + text.slice(1);
@@ -215,14 +216,14 @@ function MonthSquares({
               const iso = `${monthKey}-${pad2(d)}`;
               if (iso > LAST_DAY) {
                 return (
-                  <span className="tl-day tl-fut" key={iso} title={t("square.future", { day: longDate(iso) })}>
+                  <span className="tl-day tl-fut" key={iso} title={t("square.future", { day: dayDate(iso) })}>
                     {d}
                   </span>
                 );
               }
               const c = COMMITS[iso] ?? 0;
               const r = relsOnDay.get(iso) ?? 0;
-              const commits = t("square.commits", { day: longDate(iso), count: c });
+              const commits = t("square.commits", { day: dayDate(iso), count: c });
               const title = r ? `${commits}, ${t("releases", { count: r })}` : commits;
               const cls = `tl-day${level(c) ? ` tl-l${level(c)}` : ""}`;
               if (!r) {
@@ -269,7 +270,7 @@ function ReleaseRow({ r, open, onToggle }: { r: Release; open: boolean; onToggle
           {r.headline}
         </span>
         <span className="tl-date">
-          <time dateTime={r.date}>{shortDate(r.date)}</time>
+          <time dateTime={r.date}>{dayDate(r.date)}</time>
           <span aria-hidden="true">{open ? "−" : "+"}</span>
         </span>
         <span className="tl-k" lang={english()}>{kinds(r)}</span>
@@ -454,7 +455,7 @@ export default function Trail() {
 
   let status: string;
   if (day) {
-    status = t("status.day", { day: longDate(day), count: rowsFor(day.slice(0, 7)).length });
+    status = t("status.day", { day: dayDate(day), count: rowsFor(day.slice(0, 7)).length });
   } else if (month) {
     status = monthRows.length
       ? t("status.month", {
@@ -491,7 +492,7 @@ export default function Trail() {
           <div className="tl-note">
             <strong>
               <Rich
-                text={t("latest", { version: newest.version, day: longDate(newest.date) })}
+                text={t("latest", { version: newest.version, day: dayDate(newest.date) })}
                 tags={{
                   a: (s) => <a href={`#${newest.version}`}>{s}</a>,
                   time: (s) => <time dateTime={newest.date}>{s}</time>,

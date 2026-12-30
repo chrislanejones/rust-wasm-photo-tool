@@ -134,6 +134,7 @@ export const voice = {
   "voice.size.tooBig": "Es demasiado grande. El máximo es {max} píxeles por lado",
   "voice.size.noBox": "Dibuja primero un recuadro de recorte, o di “recorta en cuadrado”",
   "voice.size.unavailable": "Cambiar el tamaño no está disponible ahora",
+  "voice.size.notSaved": "Se cambió el tamaño, pero no se pudo guardar. Deshaz e intenta de nuevo",
   "voice.size.qualityRange": "La calidad va de 10 a 100",
   "voice.size.qualityAlready": "La calidad ya es {value}",
   "voice.export.unavailable": "Exportar no está disponible ahora",

@@ -15,6 +15,16 @@ const SAMPLE = join(__dirname, "fixtures", "sample-project.ihorse");
 // (hidden, 1 text).
 const SAMPLE_LAYERS = ["Canvas", "Photo", "Warm tone", "Notes", "Private notes"];
 
+// Save is a download here: these tests pin the path every browser without the
+// File System Access API takes. Headless Chromium has the API, and its save
+// picker cancels at once, so it is taken away. Save in place has its own spec
+// (ihorse-night4.spec.ts, ADR-117 §6).
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "showSaveFilePicker", { configurable: true, value: undefined });
+  });
+});
+
 async function blockExternalNetwork(page: Page): Promise<void> {
   await page.route("**/*", (route) => {
     const url = route.request().url();
@@ -125,7 +135,9 @@ test("the command palette saves a project", async ({ page }) => {
   await search.fill("Save Project");
   const [dl] = await Promise.all([
     page.waitForEvent("download", { timeout: 30_000 }),
-    page.getByText("Save Project (.ihorse)", { exact: true }).click(),
+    // By role: the option also shows its shortcut (Ctrl+S, Night 4), so its
+    // text is no longer the label alone.
+    page.getByRole("option", { name: /^Save Project \(\.ihorse\)/ }).click(),
   ]);
   expect(dl.suggestedFilename()).toBe("checker.ihorse");
 });
