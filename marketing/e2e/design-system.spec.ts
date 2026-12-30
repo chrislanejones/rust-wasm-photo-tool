@@ -2,6 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { EDITOR_TOKENS } from "../src/data/editorTokens";
 import { SITE_BOARD_TOKENS, SITE_TOKENS } from "../src/data/siteTokens";
 import { FIGMA_FILE } from "../src/data/designSystem";
+import { designSystem } from "../src/i18n/en-US/designSystem";
+import { MAY_MATCH_ENGLISH } from "../src/i18n/same";
 
 // /design-system: two design theories, one per tab. "The editor" is the
 // default; "This site" opens from /design-system#site (and the old
@@ -239,3 +241,61 @@ for (const path of ["/design-system", "/design-system#site"]) {
     expect(scroll, "page is no wider than the viewport").toBeLessThanOrEqual(client);
   });
 }
+
+/** What the open tab says, piece by piece, code aside; and the ids a link can name. */
+const said = (page: Page) =>
+  page.locator("main").evaluate((main) => {
+    const pieces: string[] = [];
+    const walk = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const text = walk.currentNode.nodeValue?.trim();
+      if (text && !walk.currentNode.parentElement?.closest("code")) pieces.push(text);
+    }
+    for (const el of main.querySelectorAll("[aria-label], [title], [alt]")) {
+      for (const name of ["aria-label", "title", "alt"]) pieces.push(el.getAttribute(name) ?? "");
+    }
+    return { pieces, ids: [...main.querySelectorAll("[id]")].map((el) => el.id) };
+  });
+
+// Files, classes, sizes and typefaces: the same in every language, and in no dictionary.
+const A_NAME = /^[\w./-]+\.(md|css|ts)$|^\.[a-z]+$|^(xs|sm|md|lg|px|pill|logo)$|^(JetBrains Mono|Marketing README|Interface · DM Sans)$/;
+const A_VALUE = /^#[0-9a-f]{6}$|^[\d–.]+ ?(px|rem)$/;
+
+for (const { lang, prefix } of [{ lang: "es", prefix: "/es" }, { lang: "fr", prefix: "/fr" }] as const) {
+  for (const hash of ["", "#site"]) {
+    test(`${lang}: no English is left on /design-system${hash}, and a section keeps its address`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      const selected = page.getByRole("tab", { selected: true });
+      await page.goto(`/design-system${hash}`);
+      await expect(selected).toHaveId(hash ? "dt-tab-site" : "dt-tab-editor");
+      const english = await said(page);
+
+      const response = await page.goto(`${prefix}/design-system${hash}`);
+      expect(response?.status()).toBe(200);
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await expect(selected).toHaveId(hash ? "dt-tab-site" : "dt-tab-editor");
+      const translated = await said(page);
+
+      const messages: Record<string, string> = designSystem.messages;
+      const same = new Set((MAY_MATCH_ENGLISH[lang].designSystem ?? []).map((key) => messages[key]));
+      const before = new Set(english.pieces);
+      const left = translated.pieces.filter(
+        (t) => before.has(t) && /[a-z]{2}/i.test(t) && !same.has(t) && !A_NAME.test(t) && !A_VALUE.test(t),
+      );
+      expect(left).toEqual([]);
+      expect(translated.ids).toEqual(english.ids);
+      expect(errors).toEqual([]);
+    });
+  }
+}
+
+test("en-GB: the page is spelled the British way on both tabs", async ({ page }) => {
+  for (const hash of ["", "#site"]) {
+    await page.goto(`/en-gb/design-system${hash}`);
+    await expect(page.getByRole("tab", { selected: true })).toHaveId(hash ? "dt-tab-site" : "dt-tab-editor");
+    const { pieces } = await said(page);
+    expect(pieces.join("\n")).toMatch(/\bcolours?\b/i);
+    expect(pieces.filter((t) => /\b(colors?|gray|centered|labeled)\b/i.test(t))).toEqual([]);
+  }
+});

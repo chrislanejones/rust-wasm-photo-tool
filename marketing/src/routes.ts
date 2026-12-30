@@ -154,6 +154,7 @@ const PAGE_WORDS: Record<TranslatedPath, readonly CopyName[]> = {
   "/privacy-policy": ["legal"],
   "/terms-of-service": ["legal"],
   "/architecture": ["architecture"],
+  "/design-system": ["designSystem"],
   "/trail-log": ["trail"],
   "/photo-editor": ["toolPages"],
   "/image-compressor": ["toolPages"],

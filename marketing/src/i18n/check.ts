@@ -8,6 +8,7 @@ import { architecture } from "./en-US/architecture";
 import { blog } from "./en-US/blog";
 import { coming } from "./en-US/coming";
 import { contact } from "./en-US/contact";
+import { designSystem } from "./en-US/designSystem";
 import { faq } from "./en-US/faq";
 import { features } from "./en-US/features";
 import { formats } from "./en-US/formats";
@@ -28,7 +29,7 @@ import { loadWords, loadedWords, type Copy } from "./words";
 
 /** Not here: `featureCards` and `comingItems`, whose sources are data that
  *  changes with a release and which may lag it. */
-const COPIES = [about, architecture, blog, coming, contact, faq, features, formats, home, ihorse, legal, palette, photopea, pricing, seo, site, sitemap, toolPages, tools, trail] as unknown as Copy[];
+const COPIES = [about, architecture, blog, coming, contact, designSystem, faq, features, formats, home, ihorse, legal, palette, photopea, pricing, seo, site, sitemap, toolPages, tools, trail] as unknown as Copy[];
 
 export async function checkWords(): Promise<string[]> {
   const problems: string[] = [];

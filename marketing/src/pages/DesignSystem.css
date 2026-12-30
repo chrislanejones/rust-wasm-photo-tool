@@ -30,6 +30,13 @@
   letter-spacing: -0.03em;
   line-height: 1.05;
 }
+/* "interruptores" and "commencent" are wider than the column at the English size. */
+:is(:lang(es), :lang(fr)) .dt-sec__side h2 {
+  font-size: clamp(1.7rem, 1.2vw + 1rem, 2rem);
+}
+:is(:lang(es), :lang(fr)) .dt-panel .ih-tab {
+  letter-spacing: -0.02em;
+}
 .dt-sec__side > p:last-child {
   font-size: var(--text-sm);
   line-height: 1.5;

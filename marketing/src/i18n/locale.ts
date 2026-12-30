@@ -21,8 +21,7 @@ export const HTML_LANG: Record<Locale, string> = { "en-US": "en", "en-GB": "en-G
 export const OG_LOCALE: Record<Locale, string> = { "en-US": "en_US", "en-GB": "en_GB", es: "es_ES", fr: "fr_FR" };
 
 /** The pages that exist in every language. The rest are English only and live
- *  at their plain address: the posts and the Design System
- *  (docs/25-Localization-Plan.md, finding G). */
+ *  at their plain address: the posts (docs/25-Localization-Plan.md, finding G). */
 const TRANSLATED = [
   "/",
   "/features",
@@ -43,6 +42,7 @@ const TRANSLATED = [
   "/privacy-policy",
   "/terms-of-service",
   "/architecture",
+  "/design-system",
   "/trail-log",
   "/photo-editor",
   "/image-compressor",

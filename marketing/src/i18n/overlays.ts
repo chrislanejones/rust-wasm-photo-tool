@@ -25,7 +25,8 @@ export type CopyName =
   | "blog"
   | "toolPages"
   | "architecture"
-  | "trail";
+  | "trail"
+  | "designSystem";
 
 type Load = () => Promise<{ default: unknown }>;
 
@@ -53,6 +54,7 @@ export const OVERLAYS: Record<TranslatedLocale, Record<CopyName, Load>> = {
     toolPages: () => import("./en-GB/toolPages"),
     architecture: () => import("./en-GB/architecture"),
     trail: () => import("./en-GB/trail"),
+    designSystem: () => import("./en-GB/designSystem"),
   },
   es: {
     site: () => import("./es/site"),
@@ -77,6 +79,7 @@ export const OVERLAYS: Record<TranslatedLocale, Record<CopyName, Load>> = {
     toolPages: () => import("./es/toolPages"),
     architecture: () => import("./es/architecture"),
     trail: () => import("./es/trail"),
+    designSystem: () => import("./es/designSystem"),
   },
   fr: {
     site: () => import("./fr/site"),
@@ -101,5 +104,6 @@ export const OVERLAYS: Record<TranslatedLocale, Record<CopyName, Load>> = {
     toolPages: () => import("./fr/toolPages"),
     architecture: () => import("./fr/architecture"),
     trail: () => import("./fr/trail"),
+    designSystem: () => import("./fr/designSystem"),
   },
 };
