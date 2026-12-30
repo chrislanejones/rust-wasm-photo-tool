@@ -8,7 +8,7 @@
 //   dist/features/index.html
 //   dist/pricing/index.html
 //   dist/trail-log/index.html
-//   dist/es/…, dist/fr/…, dist/en-gb/…   the translated pages (src/i18n)
+//   dist/es/…, dist/fr/…, dist/en-gb/…   the translated pages and posts (src/i18n)
 //   dist/404.html              ← the catch-all route, for a real 404 status
 //   dist/sitemap.xml
 //   dist/robots.txt
@@ -41,7 +41,7 @@
 // adds a <Route> without adding the route — and a hard 404 makes that mistake
 // visible on the first click instead of silently serving the wrong page.
 
-import { readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve, join } from "node:path";
@@ -160,10 +160,14 @@ async function documentFor(to, head) {
  *  no rewrite. */
 const fileFor = (to) => (to === "/" ? join(dist, "index.html") : join(dist, to, "index.html"));
 
+/** Every page's HTML by its address, for the check of the translated posts. */
+const written = new Map();
+
 /** Write one document and log its size and date. */
 async function emit(to, head, lastmodDate) {
   const out = fileFor(to);
   const html = await documentFor(to, head);
+  written.set(to, html);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, html);
   const size = (Buffer.byteLength(html) / 1024).toFixed(1);
@@ -272,10 +276,70 @@ setLocale("en-US");
 // not. These paths are NOT in ROUTES (see the note in seo.ts), which is why
 // they are written here from POSTS rather than falling out of the loop above.
 for (const post of POSTS) {
-  const to = postPath(post);
-  lastmod[to] = lastCommitDate(post.sources);
-  await emit(to, postHeadTagsFor(post), lastmod[to]);
+  const path = postPath(post);
+  lastmod[path] = lastCommitDate(post.sources);
+  for (const locale of isTranslated(path) ? LOCALES : ["en-US"]) {
+    const to = pathIn(locale, path);
+    await preloadRoute(to);
+    setLocale(locale);
+    await emit(to, postHeadTagsFor(post), lastmod[path]);
+  }
 }
+setLocale("en-US");
+
+// A post's body is a component per language, not a dictionary, so checkWords
+// can't see a paragraph that lost its link or a section that was added to the
+// English and forgotten in the Spanish. This compares what the words hang on.
+const articleOf = (html) => html.slice(html.indexOf("<article"), html.lastIndexOf("</article>"));
+const shapeOf = (html) => {
+  const body = articleOf(html);
+  const all = (re) => [...body.matchAll(re)].map((m) => m[1] ?? m[0]);
+  return {
+    sections: all(/<h2 id="([^"]+)"/g),
+    "outside links": all(/href="(https?:[^"]+)"/g).filter((h) => !h.includes("edit.imagehorse.app")).sort(),
+    "site links": all(/href="(\/[^"]*)"/g).map((h) => readPath(h).path).sort(),
+    recordings: all(/src="(\/audio\/[^"]+)"/g),
+    counts: ["p", "li", "figure", "table", "tr", "pre", "aside", "blockquote", "svg"].map((t) => `${t} ${all(new RegExp(`<${t}[ >]`, "g")).length}`),
+  };
+};
+const lost = [];
+for (const post of POSTS) {
+  const path = postPath(post);
+  if (!isTranslated(path)) continue;
+  const english = shapeOf(written.get(path));
+  for (const locale of LOCALES) {
+    const to = pathIn(locale, path);
+    const shape = shapeOf(written.get(to));
+    // The contents list takes its titles from posts.ts, the heading from the body.
+    for (const [, id, heading] of articleOf(written.get(to)).matchAll(/<h2 id="([^"]+)"[^>]*>(.*?)<\/h2>/g)) {
+      if (!written.get(to).includes(`<span>${heading}</span></a>`)) lost.push(`${to}: #${id} is "${heading}" in the post and something else in its contents list`);
+    }
+    for (const [what, want] of Object.entries(english)) {
+      const got = shape[what];
+      if (String(got) === String(want)) continue;
+      const [missing, extra] = [want.filter((x) => !got.includes(x)), got.filter((x) => !want.includes(x))];
+      lost.push(`${to}: ${what} differ from the English (missing: ${missing.join(", ") || "none"}; extra: ${extra.join(", ") || "none"})`);
+    }
+  }
+}
+
+// A scene's captions are looked up by their English line, so rewording that
+// line would quietly turn the caption back into English.
+const postsDir = join(marketing, "src", "posts");
+const scenes = readdirSync(postsDir)
+  .filter((f) => f.endsWith(".scenes.ts"))
+  .map((f) => readFileSync(join(postsDir, f), "utf8"))
+  .join("\n");
+for (const locale of ["es", "fr"]) {
+  for (const file of readdirSync(join(postsDir, locale))) {
+    const captions = readFileSync(join(postsDir, locale, file), "utf8").match(/const SCENE = \{\n([\s\S]*?)\n\};/)?.[1] ?? "";
+    for (const [, quoted, bare] of captions.matchAll(/^ {2}(?:("(?:[^"\\]|\\.)*")|(\w+)):/gm)) {
+      const line = bare ?? JSON.parse(quoted);
+      if (!scenes.includes(line)) lost.push(`src/posts/${locale}/${file}: no scene says "${line}" any more`);
+    }
+  }
+}
+if (lost.length) throw new Error(`prerender: a translated post fell out of step:\n  ${lost.join("\n  ")}`);
 
 // The 404 renders through the same router, on a path guaranteed not to match a
 // real route, so it picks up the catch-all. It gets `noindex`: the page is meant
@@ -294,6 +358,7 @@ writeFileSync(join(dist, "sitemap.xml"), sitemapXml(lastmod));
 writeFileSync(join(dist, "robots.txt"), robotsTxt());
 console.log(
   `  sitemap.xml                  → ${ROUTES.length} pages (${ROUTES.filter((r) => isTranslated(r.to)).length} in ` +
-    `${LOCALES.length} languages), ${POSTS.length} ${POSTS.length === 1 ? "post" : "posts"}`,
+    `${LOCALES.length} languages), ${POSTS.length} ${POSTS.length === 1 ? "post" : "posts"} ` +
+    `(${POSTS.filter((p) => isTranslated(postPath(p))).length} translated)`,
 );
 console.log("  robots.txt                   → written");
