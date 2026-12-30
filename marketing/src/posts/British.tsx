@@ -1,4 +1,5 @@
-/* A post on the British pages: the American body, respelled as it is drawn.
+/* A post on the British pages: the American body, respelled as it is drawn,
+ * with the few things that have another name in Britain swapped.
  *
  * The body stays one file, so nothing can drift, and the American page is not
  * touched. Code is left alone, and so is anything a component writes by itself
@@ -22,11 +23,24 @@ const SPELLINGS: Record<string, string> = {
   optimize: "optimise",
   optimized: "optimised",
 };
-const WORDS = new RegExp(`\\b(${Object.keys(SPELLINGS).join("|")})\\b`, "gi");
+/* Things a British reader knows by another name. */
+const NAMES: Record<string, string> = {
+  couch: "sofa",
+  homegoods: "Homesense",
+  offseason: "off-season",
+  "paving crew": "road crew",
+  "throw pillows": "scatter cushions",
+  pillow: "cushion",
+  pillows: "cushions",
+  repaved: "resurfaced",
+  "truck tie-down": "lorry tie-down",
+};
+const BRITISH = { ...SPELLINGS, ...NAMES };
+const WORDS = new RegExp(`\\b(${Object.keys(BRITISH).join("|")})\\b`, "gi");
 
 const respell = (text: string) =>
   text.replace(WORDS, (us) => {
-    const gb = SPELLINGS[us.toLowerCase()]!;
+    const gb = BRITISH[us.toLowerCase()]!;
     return us[0] === us[0]!.toLowerCase() ? gb : gb[0]!.toUpperCase() + gb.slice(1);
   });
 
