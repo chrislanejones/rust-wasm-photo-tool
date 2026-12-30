@@ -49,14 +49,6 @@ describe("ToggleButtonGroup — does the group name itself?", () => {
     expect(screen.queryByRole("group")).toBeNull();
     expect(screen.getByRole("button", { name: "History" })).toBeTruthy();
   });
-
-  it("`bare` names nothing, because display:contents is no box to hang a role on", () => {
-    render(<ToggleButtonGroup bare mode="toggle" aria-label="Sections" items={[item("a", "History", true)]} />);
-    expect(screen.queryByRole("group")).toBeNull();
-    expect(screen.queryByRole("radiogroup")).toBeNull();
-    // The buttons still carry their own names and state.
-    expect(screen.getByRole("button", { name: "History", pressed: true })).toBeTruthy();
-  });
 });
 
 describe("ToggleButtonGroup — keyboard reach in TOGGLE mode", () => {

@@ -248,7 +248,7 @@ export const account = {
   "account.beta.invite.toast": "Lien d'invitation copié — il active {feature}",
   "account.beta.voice.title": "Commandes vocales",
   "account.beta.voice.body":
-    "Dites une commande en anglais, ou tapez-la. Activé par défaut ; le réglage, et l'endroit où votre parole est transformée en texte, sont dans Sécurité.",
+    "Dites une commande, ou tapez-la. Activé par défaut ; le réglage, et l'endroit où votre parole est transformée en texte, sont dans Sécurité.",
   "account.beta.voice.open": "Ouvrir les réglages vocaux",
   "account.beta.note":
     "Un lien d'invitation active une fonction pour toute personne qui l'ouvre, sur l'appareil utilisé. Pour la désactiver, il suffit de choisir Non ci-dessus, ou d'ouvrir l'application avec <code>?beta=none</code>, qui les désactive toutes.",

@@ -68,6 +68,9 @@ and geolocation stay `()`.**
    anything else that's joined matches nothing. A delete always asks first,
    and "again" never repeats one. What it answers to is in
    [19 Voice commands](../19-Voice-Commands.md).
+   **Amended 2026-12-30 (Chris):** Export may be the last part of a joined
+   command ("crop to a square and export as WebP"). It only opens the Export
+   window; nothing downloads by voice.
    *As built on 12-24, one gap, open for Chris:* "delete everything", "delete
    all the …" and "delete this layer" ask; one shape or text ("delete it",
    "delete the circle") goes at once, and Undo brings it back.

@@ -18,7 +18,7 @@
  * (`p-1.5`) + 30 + 6 (`gap-y-1.5`) + 30 = 79, so 80 leaves a pixel of air.
  *
  * 80 -> 116 on 2026-12-09: a third row, Undo · Redo · Zoom out · Zoom in. The
- * top bar is not rendered at ≤1000 px and was their only home, so the dock had
+ * top bar is not rendered at ≤1275 px (BP_COMPACT) and was their only home, so the dock had
  * none. 1 + 12 + 3×30 + 2×6 = 115, and 116 keeps the pixel of air.
  */
 export const MASTER_BAR_CHROME_H = 116;

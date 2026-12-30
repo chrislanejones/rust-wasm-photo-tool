@@ -9,6 +9,7 @@
 //     already dropped the "#").
 // Anything else ("brush color sky", "brush color light blue") is no match,
 // never the nearest color.
+import type { HelpId } from "@/lib/i18n";
 import { PALETTE } from "@/lib/colors";
 import { normalizeTranscript } from "./normalizeTranscript";
 
@@ -40,4 +41,4 @@ export function matchVoiceColor(raw: string): VoiceColorMatch | null {
 
 /** The help sheet's example (VoiceHelpSheet). voiceDay2.test.ts says it to
  *  the matcher, so the sheet can't promise a phrase that fails. */
-export const COLOR_EXAMPLE = { say: "brush color blue", does: "The Brush's color: a swatch's name, like red or black" };
+export const COLOR_EXAMPLE: { id: HelpId; say: string } = { id: "brushColor", say: "brush color blue" };

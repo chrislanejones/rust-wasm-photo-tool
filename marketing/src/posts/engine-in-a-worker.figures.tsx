@@ -14,6 +14,8 @@
 
 import { useEffect, useRef } from "react";
 
+import { post } from "../i18n/en-US/post";
+import { words } from "../i18n/words";
 import { reducedMotion, sceneFigure } from "./scene/figure";
 
 export const Scene = sceneFigure(() => import("./engine-in-a-worker.scenes"));
@@ -37,6 +39,7 @@ const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const seg = (t: number, a: number, b: number) => ease((t - a) / (b - a));
 
 export function Queue({ animate = true }: { animate?: boolean }) {
+  const say = words(post);
   const rootRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   const chipRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -110,11 +113,11 @@ export function Queue({ animate = true }: { animate?: boolean }) {
       const done = t > 3.0 + N * 0.5 + 0.4;
       const foot =
         t < 1.4
-          ? `in flight: ${Math.min(N, Math.floor((t - 0.05) / 0.05) + 1)} · replies pending`
+          ? say("queue.flight", { n: Math.min(N, Math.floor((t - 0.05) / 0.05) + 1) })
           : t < 3.0
-            ? `queued in post order · cancel(${CANCELED}) received before it ran`
-            : `appended: ${logged}${rejected ? " · rejected: 1 (canceled)" : ""}`;
-      const sha = done ? "oplog sha256 ea77112d… byte-identical to the local engine" : "";
+            ? say("queue.queued", { id: CANCELED })
+            : `${say("queue.appended", { n: logged })}${rejected ? say("queue.rejected") : ""}`;
+      const sha = done ? say("queue.same") : "";
       if (footRef.current && footRef.current.textContent !== foot) footRef.current.textContent = foot;
       if (shaRef.current && shaRef.current.textContent !== sha) shaRef.current.textContent = sha;
     };
@@ -164,22 +167,22 @@ export function Queue({ animate = true }: { animate?: boolean }) {
       io.disconnect();
       ro.disconnect();
     };
-  }, [animate]);
+  }, [animate, say]);
 
   return (
     <div ref={rootRef} className="queue">
       <div ref={headRef} className="queue__head">
         <div className="queue__col queue__col--main">
-          Main thread
-          <span className="queue__sub">16 calls, no await between them</span>
+          {say("queue.main")}
+          <span className="queue__sub">{say("queue.main.sub")}</span>
         </div>
         <div className="queue__col queue__col--worker">
-          Worker queue
-          <span className="queue__sub">drain() · FIFO · one at a time</span>
+          {say("queue.worker")}
+          <span className="queue__sub">{say("queue.worker.sub")}</span>
         </div>
         <div className="queue__col queue__col--log">
           OpLog::append
-          <span className="queue__sub">arrival order · no sequence numbers</span>
+          <span className="queue__sub">{say("queue.log.sub")}</span>
         </div>
       </div>
       <div className="queue__seam queue__seam--a" aria-hidden="true" />
@@ -206,7 +209,7 @@ export function Queue({ animate = true }: { animate?: boolean }) {
               {cancel && (
                 <>
                   <span className="queue__x">✕</span>
-                  <span className="queue__done">canceled</span>
+                  <span className="queue__done">{say("queue.canceled")}</span>
                 </>
               )}
             </div>

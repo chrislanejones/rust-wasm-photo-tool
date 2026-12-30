@@ -21,6 +21,7 @@ import { join } from "node:path";
 const FIXTURE_PNG = join(__dirname, "fixtures", "sky-building.png");
 const SIZES = [
   { width: 960, height: 1080 },
+  { width: 1275, height: 800 },
   { width: 1000, height: 900 },
   { width: 800, height: 1000 },
   { width: 1000, height: 640 },

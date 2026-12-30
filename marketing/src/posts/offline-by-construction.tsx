@@ -17,10 +17,11 @@
  * the same export's offline-diagrams.js.
  */
 
-import { Link } from "react-router";
+import { Link } from "../i18n/Link";
 
 import { external, repoFile } from "../config";
 import { Scene } from "./offline-by-construction.figures";
+import { LookCode, SaveCode } from "./offline-by-construction.shared";
 import PostAudio from "../components/PostAudio";
 
 export default function OfflineByConstruction() {
@@ -223,36 +224,7 @@ export default function OfflineByConstruction() {
         the snapshot and the cursor note in one motion, so the disk never holds half a save.
       </p>
 
-      <pre className="post__code">
-        <code>
-          <span className="tok-c">{"// oplogPersistence.ts: pack first, then one write"}</span>
-          {"\n"}
-          <span className="tok-k">const</span>
-          {" DEBOUNCE_MS = 2000;\n"}
-          <span className="tok-k">const</span>
-          {" OPS_PER_FORCED_SAVE = 25;\n\n"}
-          <span className="tok-k">const</span>
-          {" frames = "}
-          <span className="tok-k">await</span>
-          {" tool.oplog_encoded_ops(fromOp, len);\n"}
-          <span className="tok-k">const</span>
-          {" png    = "}
-          <span className="tok-k">await</span>
-          {" tool.oplog_keyframe_png(0);\n\n"}
-          <span className="tok-k">await</span>
-          {" db.transaction("}
-          <span className="tok-s">"rw"</span>
-          {", db.opLogs, db.keyframes, db.oplogManifests, "}
-          <span className="tok-k">async</span>
-          {" () => {\n  "}
-          <span className="tok-k">await</span>
-          {" db.opLogs.put(chunk);\n  "}
-          <span className="tok-k">await</span>
-          {" db.keyframes.bulkPut(dueKeyframes);\n  "}
-          <span className="tok-k">await</span>
-          {" db.oplogManifests.put({ photoId, opCount: len, cursor, stale: false, … });\n});"}
-        </code>
-      </pre>
+      <SaveCode />
 
       <p>
         Opening the photo again is the same thing in reverse: the note, the edits and the snapshot come
@@ -484,19 +456,7 @@ export default function OfflineByConstruction() {
         or airplane mode. Keep working: paint, blur, add text, undo. Then watch the save land:
       </p>
 
-      <pre className="post__code">
-        <code>
-          <span className="tok-c">{"// DevTools → Application → IndexedDB, or from the console:"}</span>
-          {"\n"}
-          <span className="tok-k">const</span>
-          {" req = indexedDB.open("}
-          <span className="tok-s">"image-horse"</span>
-          {");\nreq.onsuccess = () => console.log([...req.result.objectStoreNames]);\n"}
-          <span className="tok-c">
-            {"// → opLogs, keyframes, oplogManifests, originals, … all written with the network off"}
-          </span>
-        </code>
-      </pre>
+      <LookCode />
 
       <p>
         Reconnect, refresh, and the photo comes back with its undo history. (Refreshing <em>while</em>{" "}

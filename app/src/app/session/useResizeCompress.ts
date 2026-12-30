@@ -14,7 +14,7 @@
 //    return whether the stored file changed so the panel only clears what was
 //    actually applied.
 import { isPhotoSwitching } from "@/hooks/usePhotoSwitching";
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { useCloneStamp } from "@/hooks/useCloneStamp";
 import type { PhotoBounds } from "@/hooks/usePhotoBounds";
 import type { PersistOutcome } from "./usePersistActiveCanvas";
@@ -22,6 +22,7 @@ import { documentSizeForPhoto, keptOriginalMessage } from "@/lib/resizeTarget";
 import { encodeForApply } from "@/lib/applyEncode";
 import { formatFromMime, hasTransparency, type ExportFormat } from "@/lib/exportImage";
 import { useGalleryStore } from "@/stores/useGalleryStore";
+import { registerResizePhoto } from "@/lib/photoGeometry";
 import { toast } from "@/components/ui/sonner";
 
 interface Deps {
@@ -126,6 +127,27 @@ export function useResizeCompress({
     },
     [photoW, photoH, resizePhotoTo, persistActiveCanvas, markModified],
   );
+
+  // "Resize to 1920 wide", by voice (docs/19 Day 5): Apply Resize, with the
+  // sizes read from the engine now. In "crop to a square and resize to 1080
+  // wide" this render's bounds are still the uncropped photo's.
+  const resizeSaid = useRef<(w: number, h: number) => Promise<string | null>>(null);
+  useEffect(() => {
+    resizeSaid.current = async (w, h) => {
+      const tool = stamp.toolRef.current;
+      if (!tool) return "That isn't available right now";
+      const b = await tool.export_bounds();
+      const doc = { w: await tool.width(), h: await tool.height() };
+      if (isPhotoSwitching()) return "That isn't available right now";
+      const box = { x: b[0]!, y: b[1]!, width: b[2]!, height: b[3]! };
+      const to = documentSizeForPhoto(doc, box, { w, h });
+      stamp.resizeWithFilter(to.w, to.h, 3);
+      markModified();
+      const out = await persistActiveCanvas({ keepSourceEncoding: true, allowGrow: true });
+      return out.status === "saved" ? null : "Resized, but it couldn't be saved — undo and try again";
+    };
+  });
+  useEffect(() => registerResizePhoto(async (w, h) => (await resizeSaid.current?.(w, h)) ?? null), []);
 
   // ── Measuring what Apply would write ─────────────────────────────────────
   // The panel's Image weight is the byte count of the real pending encode:
