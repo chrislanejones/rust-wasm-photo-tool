@@ -13042,7 +13042,7 @@ again. It waits for the 207 backfill; `docs/PARKING_LOT.md` says how to land it.
 | Area | Change |
 | --- | --- |
 | Voice commands (Beta) | With the app in Español or Français, voice understands commands in that language: shapes, colors, numbers in words, "y" and "et", the photo, layers and every tool by name, with or without accents. English commands work in every language. "Delete everything" and the other sweeping deletes still ask first, and a "no" among what the browser heard now always cancels, in English too. The site's Spanish and French pages say so (#759, ADR-126) |
-| Voice › Crop, resize, export | "Crop to a square", "crop 100 pixels off the left", "resize to 1920 wide", "quality 80", "export as WebP". Export opens with the format picked and downloads nothing until its button. English phrases for now, in every language; the answers are translated (#769) |
+| Voice › Crop, resize, export | "Crop to a square", "crop 100 pixels off the left", "resize to 1920 wide", "quality 80", "export as WebP". Export opens with the format picked and downloads nothing until its button. It can end a joined command: "crop to a square and export as WebP" (#773). English phrases for now, in every language; the answers are translated (#769) |
 | Crop | The Crop panel's ratios crop the photo, not its canvas border: 1:1 on a 1200 × 800 photo is 800 × 800, where it was 800 × 790 (#769) |
 | Top bar | Always its button groups; the row of loose buttons is gone. Windows up to 1275 px wide get compact mode, which was up to 1000, and there Alt+T, Alt+G and Alt+R pick its tab. Compact mode has no compare buttons; Alt+C still works (#763) |
 | Canvas menu | It shrinks to fit when the page is pinch-zoomed (#753) |

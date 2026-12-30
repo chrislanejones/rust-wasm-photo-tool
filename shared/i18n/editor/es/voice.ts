@@ -141,6 +141,8 @@ export const voice = {
   "voice.export.noAvif": "Este navegador no puede crear AVIF. Di WebP o JPEG",
   "voice.export.png": "PNG conserva cada píxel, así que no tiene calidad. Di JPEG o WebP",
   "voice.export.failed": "Exportar no se abrió. Inténtalo otra vez",
+  "voice.export.notOpened": "{why}. No se abrió Exportar",
+  "voice.export.photoChanged": "La foto cambió, así que no se abrió Exportar",
   // The help sheet
   "voice.help.title": "Qué puedes decir",
   "voice.help.body":
@@ -199,6 +201,7 @@ export const voice = {
   "voice.does.resizeTo": "El otro lado se ajusta solo",
   "voice.does.resizeBy": "Cuánto cambia",
   "voice.does.cropResize": "Los dos, en orden",
+  "voice.does.editExport": "Edita y luego abre Exportar",
   "voice.does.quality": "Cuánto conserva un JPEG, WebP o AVIF",
   "voice.does.exportAs": "Abre Exportar con eso elegido",
   "voice.does.layerAdd": "Una capa nueva encima de esta",

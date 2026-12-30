@@ -418,3 +418,9 @@ test("Day 5: export as JPEG at 60 percent quality opens Export with both picked"
   await page.screenshot({ path: info.outputPath("voice-export.png") });
 });
 
+test("Day 6: crop, then Export of the cropped photo, in one breath", async ({ page }) => {
+  await open(page);
+  await speak(page, "crop to a square and export as png", "Crop to a square, then export as PNG");
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Download PNG" })).toBeVisible();
+  expect(await fileSize(page)).toEqual([800, 800]);
+});

@@ -13,7 +13,8 @@
 //
 // TWO COMMANDS IN ONE BREATH (Day 4): "draw a circle and make it red" runs
 // both, in order, when EVERY part is a canvas edit by itself. One part that
-// isn't, and none of it runs. Nothing else chains ("undo and zoom in").
+// isn't, and none of it runs. Export may come last (matchVoiceCommand.ts);
+// nothing else chains ("undo and zoom in").
 //
 // Each match's label reads back as the same command, because a "pick one"
 // chip sends its label through the matcher again.
@@ -354,6 +355,8 @@ function matchOne(raw: string): VoiceCanvasMatch | null {
 
 /** The words that join two edits, longest first; so does a comma. */
 export const joinWith = (words: readonly string[]) => new RegExp(`(?:\\s*,)?\\s+(?:${words.join("|")})\\s+|\\s*,\\s+`, "gi");
+/** What joins two commands said in one breath, in English. */
+export const AND = joinWith(["and then", "then", "and"]);
 /** Longer than this is a sentence, not a command. */
 export const MAX_STEPS = 5;
 /** Words an "and" lets you leave out: "draw a circle and a square", "make it
@@ -369,7 +372,7 @@ interface Joining {
 }
 const ENGLISH: Joining = {
   one: matchOne,
-  and: joinWith(["and then", "then", "and"]),
+  and: AND,
   carry: { draw: "draw", recolor: "make it", scale: "make it", move: "move it" },
 };
 
@@ -387,13 +390,16 @@ export function matchSteps(raw: string, steps: number, how: Joining): VoiceCanva
   for (const m of raw.matchAll(how.and)) {
     const first = how.one(raw.slice(0, m.index));
     const then = first && matchRest(raw.slice(m.index + m[0].length), first, steps - 1, how);
-    if (first && then) return { ...first, stepLabel: first.label, label: `${first.label}, then ${then.label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`, then };
+    if (first && then) return { ...first, stepLabel: first.label, label: thenLabel(first.label, then.label), then };
   }
   return null;
 }
 
 /** A canvas edit, or several joined by "and", or null. */
 export const matchVoiceCanvas = (raw: string): VoiceCanvasMatch | null => matchSteps(raw, MAX_STEPS, ENGLISH);
+
+/** "x" + "y" → "x, then y", which reads back as both. */
+export const thenLabel = (a: string, b: string) => `${a}, then ${b.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`;
 
 /** The edits a match runs, in order. */
 export function canvasSteps(m: VoiceCanvasMatch): VoiceCanvasMatch[] {

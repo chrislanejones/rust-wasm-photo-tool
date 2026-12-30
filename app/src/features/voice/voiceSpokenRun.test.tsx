@@ -192,6 +192,23 @@ describe.each(["es", "fr"] as const)("%s", (locale) => {
     useUIStore.setState({ exportDialogOpen: false });
   });
 
+  it("edits, then export: the edits run first, a delete still asks, and the reason is in the language", async () => {
+    const openExport = vi.fn(async () => useUIStore.getState().setExportDialogOpen(true));
+    setPaletteActions({ undo: vi.fn(), redo: vi.fn(), openExport });
+    mount();
+    await say("delete everything and export it");
+    expect(canvas).not.toHaveBeenCalled();
+    expect(openExport).not.toHaveBeenCalled();
+    await answer("no");
+    canvas.mockResolvedValueOnce("X");
+    await say("crop to a square and export as jpeg");
+    expect(bubble()).toContain(locale === "es" ? "X. No se abrió Exportar" : "X. L'export n'a pas été ouvert");
+    expect(openExport).not.toHaveBeenCalled();
+    await say("crop to a square and export as jpeg");
+    expect(openExport).toHaveBeenCalledOnce();
+    useUIStore.setState({ exportDialogOpen: false });
+  });
+
   it("a miss, and the recognizer's errors, are in the language", async () => {
     mount();
     await say(w.miss);

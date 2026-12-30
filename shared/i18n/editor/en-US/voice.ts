@@ -140,6 +140,8 @@ export const voice = {
   "voice.export.noAvif": "This browser can't write AVIF — say WebP or JPEG",
   "voice.export.png": "PNG keeps every pixel, so it has no quality — say JPEG or WebP",
   "voice.export.failed": "Export didn't open — try again",
+  "voice.export.notOpened": "{why} — Export wasn't opened",
+  "voice.export.photoChanged": "The photo changed, so Export wasn't opened",
   // The help sheet
   "voice.help.title": "What you can say",
   "voice.help.body": "Press Voice or <alt>Alt</alt> <key>M</key> and say one. Hold either to talk, and let go to run it.",
@@ -197,6 +199,7 @@ export const voice = {
   "voice.does.resizeTo": "The other side follows",
   "voice.does.resizeBy": "By how much",
   "voice.does.cropResize": "Both, in order",
+  "voice.does.editExport": "Edit, then open Export",
   "voice.does.quality": "How much a JPEG, WebP or AVIF keeps",
   "voice.does.exportAs": "Opens Export with that picked",
   "voice.does.layerAdd": "A new layer above this one",

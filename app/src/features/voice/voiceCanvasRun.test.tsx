@@ -191,6 +191,35 @@ describe("export settings by voice (Day 5)", () => {
     expect(bubble()).toContain("Export as JPEG at 80 percent quality");
   });
 
+  it("runs the edits first, then opens Export", async () => {
+    await say("crop to a square and export as jpeg");
+    expect(canvas).toHaveBeenCalledWith({ do: "crop", ratio: [1, 1], keep: "center" });
+    expect(canvas.mock.invocationCallOrder[0]!).toBeLessThan(openExport.mock.invocationCallOrder[0]!);
+    expect(useToolStore.getState().exportFormat).toBe("jpeg");
+    expect(bubble()).toContain("Crop to a square, then export as JPEG");
+  });
+
+  it("an edit that can't be done: Export stays shut, and the format is left alone", async () => {
+    canvas.mockResolvedValueOnce("The photo is already that shape");
+    await say("crop to a square and export as jpeg");
+    expect(bubble()).toContain("already that shape — Export wasn't opened");
+    expect(openExport).not.toHaveBeenCalled();
+    expect(useToolStore.getState().exportFormat).toBe("webp");
+  });
+
+  it("an export that can't be done is refused before any edit", async () => {
+    await say("crop to a square and export as png at 80 percent quality");
+    expect(bubble()).toContain("PNG keeps every pixel");
+    expect(canvas).not.toHaveBeenCalled();
+  });
+
+  it("a delete before it still asks first", async () => {
+    await say("delete everything and export it");
+    expect(bubble()).toMatch(/say yes/i);
+    expect(canvas).not.toHaveBeenCalled();
+    expect(openExport).not.toHaveBeenCalled();
+  });
+
   it("PNG has no quality: says so, and changes nothing", async () => {
     await say("export as png at 80 percent quality");
     expect(bubble()).toContain("PNG keeps every pixel");
