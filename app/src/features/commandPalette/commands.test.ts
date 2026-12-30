@@ -267,3 +267,17 @@ describe("project commands", () => {
     expect(byId(cmds, "settings.plugins")!.keywords).not.toContain("photoshop");
   });
 });
+
+describe("the panel entries", () => {
+  it("pick the dock's tab where the dock is showing", () => {
+    vi.stubGlobal("window", { innerWidth: 1200 });
+    try {
+      useUIStore.setState({ masterTab: "tools", showHistory: false });
+      byId(build(), "action.toggle-history")!.run();
+      expect(useUIStore.getState().masterTab).toBe("review");
+      expect(useUIStore.getState().showHistory).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

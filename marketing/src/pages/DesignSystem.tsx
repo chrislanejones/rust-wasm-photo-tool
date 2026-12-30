@@ -385,7 +385,7 @@ function EditorTab() {
         <Rules
           rows={[
             ["Narrow bar", "Under 980 px of bar it drops the labels and the zoom percent, and keeps every button."],
-            ["Small window", "At 1000 px of window or less, the dock’s master bar takes over: three rows of four."],
+            ["Small window", "At 1275 px of window or less, the dock’s master bar takes over: three rows of four."],
             ["No rule", "Undo, Redo and Zoom sit together with no divider, because all of them act on the whole document."],
           ]}
         />

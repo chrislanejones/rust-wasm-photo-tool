@@ -57,6 +57,19 @@ async function resize(page: Page, width: number, height: number): Promise<void> 
   await page.waitForTimeout(400); // enter animations; the boxes are layout, not paint
 }
 
+/** Both side panels open, so the strip is at its narrowest (the window less
+ *  568 px). At 1275 px and under the dock takes over, so this is the only way
+ *  the strip gets under 936 px. */
+async function dockBothPanels(page: Page): Promise<void> {
+  const bar = page.getByRole("toolbar", { name: "Editor controls" });
+  for (const name of ["Tools", "Review"]) {
+    const b = bar.getByRole("button", { name, exact: true });
+    if ((await b.getAttribute("aria-pressed")) !== "true") await b.click();
+    await expect(b).toHaveAttribute("aria-pressed", "true");
+  }
+  await page.waitForTimeout(500); // the strip's own width springs
+}
+
 async function importTwelve(page: Page, width: number, height: number): Promise<void> {
   await page.setViewportSize({ width, height });
   await blockExternalNetwork(page);
@@ -271,10 +284,11 @@ test("bottom strip: a short window gets 80px tiles, a narrow card keeps one head
     [1280, 650, 80, 1, true],
     [1366, 768, 96, 1, true],
     [1440, 1200, 96, 1, true],
-    [1001, 768, 96, 1, false],
-    [1080, 1920, 96, 1, false],
+    [1276, 768, 96, 1, false],
+    [1300, 1920, 96, 1, false],
   ] as const) {
     await resize(page, w, h);
+    if (!labels) await dockBothPanels(page);
     const m = await measure(page);
     rows[`${w}x${h}`] = { card: Math.round(m.card.h), chrome: Math.round(m.chrome.h), tile: Math.round(m.tile.w), whole: m.whole };
     const at = `${w}×${h}`;
@@ -300,10 +314,11 @@ test("bottom strip: a short window gets 80px tiles, a narrow card keeps one head
 });
 
 test("a resize is layout only: same tiles, focus, ticks, open photo and first photo in view", async ({ page }) => {
-  // 1080 and 1001 wide: the strip has room to scroll at both tile sizes, so
+  // 1300 and 1276 wide with both panels docked: the strip has room to scroll at both tile sizes, so
   // the first photo in view is a real anchor (at 1440 the strip rests at its
   // end and any anchor is clamped there).
-  await importTwelve(page, 1080, 900);
+  await importTwelve(page, 1300, 900);
+  await dockBothPanels(page);
   const undo = page.getByRole("button", { name: "Undo", exact: true }).first();
   const undoBefore = await undo.isDisabled().catch(() => null);
   const tiles = card(page).locator("[data-gallery-strip] [data-id]");
@@ -340,7 +355,7 @@ test("a resize is layout only: same tiles, focus, ticks, open photo and first ph
   expect(anchor).toBe(await tiles.nth(3).getAttribute("data-id"));
 
   // 96 → 80px in the same strip width, a narrower strip, both, then back.
-  for (const [w, h] of [[1080, 650], [1001, 768], [1001, 650], [1080, 900], [1440, 600], [1440, 1200]] as const) {
+  for (const [w, h] of [[1300, 650], [1276, 768], [1276, 650], [1300, 900], [1440, 600], [1440, 1200]] as const) {
     await page.setViewportSize({ width: w, height: h });
     await page.waitForTimeout(500);
     const at = `${w}×${h}`;
@@ -492,14 +507,15 @@ test("docked, short dock (1000×540): the Select menu scrolls inside itself, the
   await expectSelectMenuReachable(page, "720×450, Larger than… open", { larger: true });
 });
 
-test("the first photo in view crosses 1000px, strip to dock and back", async ({ page }) => {
+test("the first photo in view crosses the dock's width, strip to dock and back", async ({ page }) => {
   // The same strip turns from a row into a two-column grid. Baseline c138021:
   // the anchor was read on the new axis (at 0) and lost, so both ways the
   // strip restarted at the first photo.
-  // The dock's Gallery tab is open, so crossing 1000px keeps the SAME bar
+  // The dock's Gallery tab is open, so crossing 1275px keeps the SAME bar
   // mounted (AppShell renders one GalleryBar, `vertical={bp.dock}`).
-  await importTwelve(page, 1000, 900);
-  await resize(page, 1080, 900);
+  await importTwelve(page, 1275, 900);
+  await resize(page, 1276, 900);
+  await dockBothPanels(page);
   await tagTiles(page);
   const ids = await card(page).locator("[data-gallery-strip] [data-id]").evaluateAll((ts) => ts.map((t) => (t as HTMLElement).dataset.id!));
   const strip = () => card(page).locator("[data-gallery-strip]");
@@ -526,7 +542,7 @@ test("the first photo in view crosses 1000px, strip to dock and back", async ({ 
   await scrollTo(ids[5]!);
   await page.waitForTimeout(200);
   expect((await offset(ids[5]!)).off).toBe(0);
-  await resize(page, 1000, 900);
+  await resize(page, 1275, 900);
   const docked = await offset(ids[5]!);
   expect(docked.v, "docked: the grid scrolls").toBe(true);
   expect(Math.abs(docked.off) <= 1 || docked.atEnd, `photo 6 first in view, docked: ${JSON.stringify(docked)}`).toBe(true);
@@ -536,7 +552,7 @@ test("the first photo in view crosses 1000px, strip to dock and back", async ({ 
   await scrollTo(ids[2]!);
   await page.waitForTimeout(200);
   expect((await offset(ids[2]!)).off, "photo 3 first in view, docked").toBe(0);
-  await resize(page, 1080, 900);
+  await resize(page, 1276, 900);
   const back = await offset(ids[2]!);
   expect(back.v, "the bottom strip scrolls sideways").toBe(false);
   expect(await untagged(page), "the same tiles: the bar was not remounted").toBe(0);

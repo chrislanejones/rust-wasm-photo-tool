@@ -158,10 +158,6 @@ interface Props {
    *  transparent at rest and let the pill's fill through rather than carrying
    *  its own. See `IconButton`'s `standalone`. */
   grouped?: boolean;
-  /** The top bar has folded its user button in here (below 1040 px with both
-   *  panels docked); the dialog's footer holds the account, and the cog's
-   *  tooltip says so. */
-  holdsAccount?: boolean;
 }
 
 export function SubscriptionButton({
@@ -170,7 +166,6 @@ export function SubscriptionButton({
   openRaster,
   imageMeta,
   grouped = false,
-  holdsAccount = false,
 }: Props) {
   const t = useT();
   // Open state + active pane live in useUIStore, not here. The URL mirrors the
@@ -350,7 +345,7 @@ export function SubscriptionButton({
       <IconButton
         icon={Settings}
         label={t("settings.title")}
-        title={holdsAccount ? t("settings.titleWithAccount") : t("settings.title")}
+        title={t("settings.title")}
         standalone={!grouped}
         onClick={() => openSettings(tab)}
       />

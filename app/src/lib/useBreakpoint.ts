@@ -4,9 +4,9 @@ import { BP_COMPACT, BP_NARROW, BP_MOBILE } from "./layout";
 export interface Breakpoint {
   /** Current window inner width, px. */
   width: number;
-  /** < BP_COMPACT — top bar collapses to icon-only (Undo/Redo stay, 12-03-2026). */
+  /** < BP_COMPACT — the status bar shows fewer hints. */
   compact: boolean;
-  /** ≤ BP_COMPACT (~1000px, snapped half-screen) — the dock layout takes over
+  /** ≤ BP_COMPACT (1275px, snapped or small window) — the dock layout takes over
    *  (left icon rail + sliding panel); we nudge toward the compact version. */
   dock: boolean;
   /** < BP_NARROW — side panels float as overlay drawers (don't push the canvas). */
