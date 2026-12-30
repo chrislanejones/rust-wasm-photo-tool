@@ -86,7 +86,7 @@ export const NETWORK_PATHS: readonly NetworkPath[] = [
   {
     id: "photo_backup",
     label: "Edit backup",
-    sends: "a flat copy of each edited photo is kept on our server, so your other devices can open it",
+    sends: "the latest copy of each photo you edit is kept on our server, with its layers and undo history, so earlier versions are in it too",
     gate: "online-switch",
     disclosedAs: "edit history off-device",
     homeRow: "Sync and share links",
