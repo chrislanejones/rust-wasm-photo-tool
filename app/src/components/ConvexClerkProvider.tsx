@@ -4,6 +4,7 @@ import { dark } from "@clerk/themes";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { ConvexReactClient } from "convex/react";
 import type { ReactNode } from "react";
+import { useClerkWords } from "@/lib/clerkLanguage";
 import { useResolvedTheme } from "@/lib/useTheme";
 
 const convexUrl = import.meta.env.VITE_CONVEX_URL as string | undefined;
@@ -20,6 +21,7 @@ export function ConvexClerkProvider({ children }: { children: ReactNode }) {
   // Tailwind `dark:` variants (Clerk's portal lives under <html>.dark).
   const theme = useResolvedTheme();
   const isDark = theme === "dark";
+  const words = useClerkWords();
 
   if (!convex || !clerkKey) {
     return <>{children}</>;
@@ -28,6 +30,7 @@ export function ConvexClerkProvider({ children }: { children: ReactNode }) {
   return (
     <ClerkProvider
       publishableKey={clerkKey}
+      localization={words}
       appearance={{
         baseTheme: isDark ? dark : undefined,
         variables: {

@@ -107,6 +107,11 @@ export function useT(): EditorTranslate {
   return useSyncExternalStore(subscribe, snapshot, snapshot).t;
 }
 
+/** The language itself, for what is not in our dictionaries. */
+export function useLocale(): Locale {
+  return useSyncExternalStore(subscribe, snapshot, snapshot).locale;
+}
+
 export const formatNumber = (value: number, options?: Intl.NumberFormatOptions) =>
   numberIn(active.locale, value, options);
 export const formatDate = (value: Date | number, options: Intl.DateTimeFormatOptions) =>
