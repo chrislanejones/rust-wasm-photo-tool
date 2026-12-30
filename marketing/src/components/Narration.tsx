@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Link, useLocation } from "react-router";
+import { site } from "../i18n/en-US/site";
+import { words } from "../i18n/words";
 
 /**
  * One narration player for the whole site (Chris, 10-15-2026: "make it so that
@@ -166,7 +168,7 @@ export function NarrationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!track || !("mediaSession" in navigator)) return;
     const ms = navigator.mediaSession;
-    ms.metadata = new MediaMetadata({ title: track.title, artist: "Image Horse blog" });
+    ms.metadata = new MediaMetadata({ title: track.title, artist: words(site)("narration.artist") });
     const a = audio.current;
     const set = (action: MediaSessionAction, fn: MediaSessionActionHandler | null) => {
       try {
@@ -267,6 +269,7 @@ export function clock(s: number): string {
  *  fill is a custom property the stylesheet paints. */
 export function SeekBar({ t, dur, onSeek }: { t: number; dur: number; onSeek: (v: number) => void }) {
   const pct = dur > 0 ? (t / dur) * 100 : 0;
+  const say = words(site);
   return (
     <input
       type="range"
@@ -276,8 +279,8 @@ export function SeekBar({ t, dur, onSeek }: { t: number; dur: number; onSeek: (v
       step={1}
       value={t}
       onChange={(e) => onSeek(Number(e.target.value))}
-      aria-label="Seek"
-      aria-valuetext={`${clock(t)} of ${clock(dur)}`}
+      aria-label={say("narration.seek")}
+      aria-valuetext={say("narration.at", { at: clock(t), length: clock(dur) })}
       style={{ "--au-fill": `${pct}%` } as CSSProperties}
     />
   );
@@ -293,6 +296,7 @@ export function VolumeControl() {
   const button = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const level = muted ? 0 : volume;
+  const say = words(site);
 
   return (
     <div
@@ -311,7 +315,7 @@ export function VolumeControl() {
         ref={button}
         type="button"
         className="au-ic"
-        aria-label="Volume"
+        aria-label={say("narration.volume")}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
@@ -323,7 +327,7 @@ export function VolumeControl() {
           type="button"
           className="au-ic"
           onClick={toggleMute}
-          aria-label={muted ? "Unmute" : "Mute"}
+          aria-label={say(muted ? "narration.unmute" : "narration.mute")}
           aria-pressed={muted}
         >
           <SpeakerIcon level={muted ? 0 : 1} />
@@ -336,7 +340,7 @@ export function VolumeControl() {
           step={0.05}
           value={level}
           onChange={(e) => setVolume(Number(e.target.value))}
-          aria-label="Level"
+          aria-label={say("narration.level")}
           aria-valuetext={`${Math.round(level * 100)}%`}
           style={{ "--au-fill": `${level * 100}%` } as CSSProperties}
         />
@@ -351,10 +355,11 @@ export function MiniPlayer() {
   const { track, playing, t, dur, toggle, seek, close } = useNarration();
   const { pathname } = useLocation();
   if (!track || pathname === track.href) return null;
+  const say = words(site);
   const pct = dur > 0 ? (t / dur) * 100 : 0;
 
   return (
-    <section className="au-dock" aria-label="Now playing">
+    <section className="au-dock" aria-label={say("narration.now")}>
       <div className="au-dock__line" aria-hidden="true">
         <i style={{ width: `${pct}%` }} />
       </div>
@@ -363,13 +368,14 @@ export function MiniPlayer() {
           type="button"
           className="au-play"
           onClick={() => toggle(track)}
-          aria-label={playing ? "Pause the narration" : "Play the narration"}
+          aria-label={say(playing ? "narration.pause" : "narration.play")}
         >
           <PlayIcon playing={playing} />
         </button>
         <div className="au-dock__t">
           <span>
-            Now playing<span className="au-dock__wide"> &middot; narrated</span>
+            {say("narration.now")}
+            <span className="au-dock__wide">{say("narration.voice")}</span>
           </span>
           <Link to={track.href}>{track.title}</Link>
         </div>
@@ -381,7 +387,7 @@ export function MiniPlayer() {
           {clock(t)} / {clock(dur)}
         </span>
         <VolumeControl />
-        <button type="button" className="au-ic" onClick={close} aria-label="Stop and close the player">
+        <button type="button" className="au-ic" onClick={close} aria-label={say("narration.close")}>
           <CloseIcon />
         </button>
       </div>

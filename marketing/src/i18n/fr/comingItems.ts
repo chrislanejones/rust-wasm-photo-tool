@@ -152,7 +152,7 @@ export default {
   "blend-modes.name": "Les modes de fusion de Photoshop",
   "blend-modes.body": "Produit, superposition, incrustation et les autres, sur de vraies piles de calques.",
   "voice.name": "Parlez-lui, avec vos propres mots",
-  "voice.body": "Les commandes vocales sont déjà dans l’éditeur, en Beta : dites « zoom in » ou « brush size 40 » (en anglais) et il exécute la commande. Voici la moitié suivante : décrire le changement voulu, avec vos propres mots, au lieu de nommer la commande.",
+  "voice.body": "Les commandes vocales sont déjà dans l’éditeur, en Beta : dites « zoom avant » ou « taille du pinceau 40 » (l’anglais marche aussi) et il exécute la commande. Voici la moitié suivante : décrire le changement voulu, avec vos propres mots, au lieu de nommer la commande.",
   "tool-plugins.name": "Vos propres outils, branchés",
   "tool-plugins.body": "La porte est ouverte aux formats de fichier : ajoutez un plugin dans Paramètres et son format rejoint la fenêtre Exporter. Un plugin qui ajoute un outil à la barre d’outils, c’est la moitié qui reste à venir.",
 

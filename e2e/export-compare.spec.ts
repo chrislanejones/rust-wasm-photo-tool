@@ -294,6 +294,8 @@ test.describe("touch", () => {
   test("Show is a tap toggle between Edited and Export", async ({ page }) => {
     await open(page, { width: 1024, height: 768 });
     await upload(page, "noise.png");
+    // A tablet's window is the dock's: it greets once with a notice.
+    await page.getByRole("dialog", { name: "Compact version" }).getByRole("button", { name: "Continue", exact: true }).click();
     const cmp = await openCompare(page, await measure(page, "WebP", "300"));
     await show(cmp, "Export").tap();
     await expect(show(cmp, "Export")).toHaveAttribute("aria-checked", "true");

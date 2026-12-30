@@ -9,7 +9,7 @@ const SLOTS = 12;
 
 /**
  * Shown while the lazy MasterBar chunk loads (the first time a window goes
- * ≤1000 px). It was `fallback={null}`: the canvas had already cleared 252 px
+ * ≤1275 px (BP_COMPACT)). It was `fallback={null}`: the canvas had already cleared 252 px
  * on the left for the bar, so that strip sat empty and the bar popped in.
  *
  * The shell is the bar's own box and paints at once, since the space is

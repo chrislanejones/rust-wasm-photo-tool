@@ -249,7 +249,7 @@ export const commands = {
   "commands.shortcuts.key.scroll": "Scroll",
   "commands.shortcuts.toggle": "Press <keys>{keys}</keys> to toggle this modal",
 
-  // The Voice button. What you say stays English, and so does its bubble.
+  // The Voice button. What a person says to it is in voiceWords.ts.
   "commands.voice.button": "Voice",
   "commands.voice.idle": "Voice commands (Beta): say a command, or type it",
   "commands.voice.listening": "Listening… click to stop",

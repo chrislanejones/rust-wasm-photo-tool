@@ -81,6 +81,10 @@ export interface SceneHandle {
   dispose(): void;
 }
 
+/** English → this page's language, for the text a scene draws. `{n}` is a number
+ *  the scene fills in. */
+export type SceneWords = Readonly<Record<string, string>>;
+
 export interface SceneOptions<K extends string = string> {
   T: ThreeSubset;
   /** Which of the post's builders to run — a key of the map passed to
@@ -98,6 +102,7 @@ export interface SceneOptions<K extends string = string> {
   /** A header banner rather than a figure: the box fills the header, so it is
    *  framed to cover rather than to show the whole diagram. See `size()`. */
   backdrop?: boolean;
+  words?: SceneWords;
 }
 
 /* ── easing ─────────────────────────────────────────────────────────────── */
@@ -163,7 +168,10 @@ export class SceneKit {
   chapters: Chapter[] = [];
   setStep: (text: string) => void = () => {};
 
-  constructor(T: ThreeSubset, C: GlPalette, layer: HTMLElement, showLabels: boolean) {
+  private readonly words: SceneWords;
+
+  constructor(T: ThreeSubset, C: GlPalette, layer: HTMLElement, showLabels: boolean, words: SceneWords = {}) {
+    this.words = words;
     this.T = T;
     this.C = C;
     this.layer = layer;
@@ -179,6 +187,12 @@ export class SceneKit {
     const fill = new T.DirectionalLight(C.accent, 0.35);
     fill.position.set(6, 3, -4);
     this.scene.add(fill);
+  }
+
+  /** A line in the page's language, or as written when it has no other. */
+  say(text: string, n?: string | number): string {
+    const said = this.words[text] ?? text;
+    return n === undefined ? said : said.replaceAll("{n}", String(n));
   }
 
   slab(w: number, h: number, d: number, color: number, edge = this.C.rule, opacity = 1): Slab {
@@ -241,7 +255,7 @@ export class SceneKit {
     el.style.fontSize = `${opts.size ?? 12}px`;
     el.style.fontWeight = String(opts.weight ?? 500);
     el.style.display = this.showLabels ? "block" : "none";
-    el.textContent = text;
+    el.textContent = this.say(text);
     this.layer.appendChild(el);
     const rec = { el, anchor: new this.T.Vector3(...anchor) };
     this.labels.push(rec);
@@ -269,10 +283,10 @@ export class SceneKit {
       d.className = "scene__header-col";
       const t = document.createElement("span");
       t.className = `scene__header-title scene__label--${tone}`;
-      t.textContent = title;
+      t.textContent = this.say(title);
       const u = document.createElement("span");
       u.className = "scene__header-sub scene__label--ink3";
-      u.textContent = sub;
+      u.textContent = this.say(sub);
       d.append(t, u);
       return d;
     };
@@ -409,16 +423,16 @@ export function createScene<K extends string>(
   layer.className = "scene__labels";
   slot.append(renderer.domElement, layer);
 
-  const sc = new SceneKit(T, o.colors, layer, o.showLabels);
+  const sc = new SceneKit(T, o.colors, layer, o.showLabels, o.words);
   if (o.stepEl) {
     const stepEl = o.stepEl;
     sc.setStep = (text) => {
-      stepEl.textContent = text;
+      stepEl.textContent = sc.say(text);
     };
   }
   const tick = builders[o.kind](sc);
   const period = sc.period;
-  const chapters = sc.chapters;
+  const chapters = sc.chapters.map((ch) => ({ ...ch, label: sc.say(ch.label) }));
 
   let w = 0;
   let h = 0;

@@ -4,7 +4,7 @@ import { GITHUB_URL, CODEBERG_URL } from "../config";
 import { ROUTES, localRoute } from "../seo";
 import { ALL_TOOLS, LEARN } from "../site/nav";
 import { FEATURES } from "../data/features";
-import { POSTS, postPath } from "../data/posts";
+import { POSTS, localPost, postLang, postPath } from "../data/posts";
 import { featureSlug } from "../data/featureIcons";
 import { palette } from "../i18n/en-US/palette";
 import { fold, notEnglish } from "../i18n/fold";
@@ -115,16 +115,20 @@ function buildItems(): Item[] {
     source("github", GITHUB_URL),
     source("codeberg", CODEBERG_URL),
 
-    ...POSTS.map((post) => ({
-      group: inEnglish(t("group.blog")),
-      label: post.headline,
-      labelLang: english,
-      hint: trim(post.deck),
-      hintLang: english,
-      href: postPath(post),
-      kind: "route" as const,
-      search: `${post.deck} ${post.tag} ${post.version ?? ""}`,
-    })),
+    ...POSTS.map((source) => {
+      const post = localPost(source);
+      const lang = postLang(post);
+      return {
+        group: t("group.blog"),
+        label: lang ? inEnglish(post.headline) : post.headline,
+        labelLang: lang,
+        hint: trim(post.deck),
+        hintLang: lang,
+        href: postPath(post),
+        kind: "route" as const,
+        search: `${post.deck} ${post.tag} ${post.version ?? ""} ${source.headline} ${source.deck}`,
+      };
+    }),
 
     ...FEATURES.flatMap((g): Item[] => {
       const group = line("featureCards", `group.${featureSlug(g.name)}`, g.name).text;
