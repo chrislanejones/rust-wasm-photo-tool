@@ -4,11 +4,10 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
-## OPEN — #729, the storage quota that reads the byte counter, waits for the 207 backfill (filed 12-27-2026)
+## FIXED 12-30-2026 (`fix/quota-reads-counter-again`) — #729, the storage quota that reads the byte counter, waited for the 207 backfill (filed 12-27-2026)
 
-Built and tested, then taken out of the v10.13 train: until the backfill has run, it treats an account with
-more than 2,000 rows in a table and no counter as full. After the backfill, re-land it by reverting the
-commit "Take #729 out of the train". GitHub may show #729 as merged; its change is not in master.
+Taken out of the v10.13 train until the backfill had run. Chris reported it done on 12-30-2026, and the
+code went back in as it was tested for #729.
 
 ## FIXED 12-24-2026 (#732, v10.12) — P0: an import before start-up has read the saved gallery replaces it (filed 12-23-2026)
 
@@ -1219,6 +1218,8 @@ reads `storedBytes()`. Owed, in order: Chris runs `storageUsage:backfillStoredBy
 (dry run, then `apply`) on dev, then prod; then a narrow PR switches the quota to the
 counter and keeps a recount check. ADR-101.
 
+**12-30-2026: narrow done.** Chris reported the backfill done, and the quota reads the counter
+(`storageQuota.quotaUsage`). The recount check is the backfill's dry run. Below is the entry as filed.
 
 `convex/storageQuota.ts` reads at most `SUM_ROW_CAP = 2_000` `photo_edits` rows and
 2,000 `shares` rows per user. Past that, extra rows count as 0 bytes and the quota
