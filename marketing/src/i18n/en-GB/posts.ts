@@ -1,5 +1,6 @@
 import type { Partly } from "../words";
 import type { posts } from "../../data/posts";
 
-// The posts are in American English on the British pages too.
+// Headlines, decks and section titles have no American spelling yet. The bodies
+// are respelled in posts/British.tsx.
 export default {} satisfies Partly<typeof posts>;

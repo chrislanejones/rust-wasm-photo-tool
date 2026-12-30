@@ -53,6 +53,7 @@ const SCENE = {
   "origin · 9 hashed assets · ~3.6 MB": "origen · 9 archivos con hash · ~3,6 MB",
   "version.json · never precached · no-store": "version.json · nunca en caché · no-store",
   "the tab · index.html": "la pestaña · index.html",
+  "stamp_tool.wasm · 817 KB": "stamp_tool.wasm · 817 KB",
   "no network": "sin red",
   "build hash → skew guard": "hash de la versión → guardia de desfase",
   "1 · First visit. The shell, styles, fonts and the 817 KB engine come down from the origin — and the service worker's install step writes the same nine build-hashed files into Cache Storage.":
