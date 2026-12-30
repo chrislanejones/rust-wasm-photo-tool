@@ -25,6 +25,7 @@ export const voiceWords = {
   "voice.word.by": "sur;par",
   // What a canvas edit can mean. The first three are: one, the one, all of them.
   "voice.word.it": "la sélection;le;la;les;l;lui;leur;ça;cela;ceci",
+  "voice.word.selection": "la sélection",
   "voice.word.everything": "tout;tous;toutes",
   "voice.word.all": "tous;toutes;tout;chaque",
   "voice.word.text": "un texte;le texte;tous les textes;légende",

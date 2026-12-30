@@ -96,12 +96,14 @@ function compile(source: VoiceWords, words: VoiceWords) {
   const known = new Set(
     // The examples are spelled as people write them ("hazlo").
     Object.entries(words).filter(([k]) => !k.startsWith("voice.help.")).map(([, line]) => line).join(";").split(/[;|(){}>]/).flatMap((s) => plainWords(s).split(" ")));
-  /** "hazlo" is "haz lo", "dibújame" is "dibuja me". Spanish writes them as one
-   *  word; only after a word that is in the dictionary. */
+  /** "hazlo" is "haz lo", "dibújame" is "dibuja me", "acércate" is
+   *  "acerca te". Spanish writes them as one word; only after a word that is
+   *  in the dictionary. */
   const clitic = (w: string) => {
     if (known.has(w)) return w;
-    const m = /^([a-z]+?)(me|nos)?(lo|la|los|las|le|les)?$/.exec(w);
-    return m && (m[2] || m[3]) && known.has(m[1]!) ? [m[1], m[2], m[3]].filter(Boolean).join(" ") : w;
+    const m = /^([a-z]+?)(me|te|nos)?(lo|la|los|las|le|les)?$/.exec(w);
+    // "lote" is not "lo te".
+    return m && (m[2] || m[3]) && !(m[2] === "te" && m[1]!.length < 3) && known.has(m[1]!) ? [m[1], m[2], m[3]].filter(Boolean).join(" ") : w;
   };
   const FILLER = new RegExp(`(?:^| )(?:${longestFirst(split(word("filler")).map(plainWords)).join("|")})(?= |$)`, "g");
   const OPENER = new RegExp(`^(?:${longestFirst(split(word("opener")).map(plainWords)).join("|")})(?: |$)`);
@@ -152,7 +154,7 @@ function compile(source: VoiceWords, words: VoiceWords) {
   const PERCENT = new RegExp(` (?:${longestFirst(said("percent")).join("|")})$`);
   const readNumber = (raw: string): string | null => {
     const s = raw.replace(PERCENT, "");
-    if (/^\d{1,4}$/.test(s)) return String(Number(s));
+    if (/^\d+$/.test(s)) return String(Number(s));
     let [rest, total, room, joined] = [s, 0, 1000, false];
     let first = true;
     while (rest) {
@@ -205,13 +207,16 @@ function compile(source: VoiceWords, words: VoiceWords) {
     many.set(bare(own(all).slice(own(all).indexOf(" ") + 1)), english);
   }
   const its = new Set(said("it"));
+  const selection = new Set(said("selection"));
   const everything = said("everything");
   const all = said("all");
   const ALL_OF = new RegExp(`^${oneOf(all)}`);
   const NOUN = oneOf([...one.keys(), ...many.keys()]);
   const target: Slot = {
-    source: `(?:${oneOf([...its, ...everything])}|${ART}${NOUN}|${oneOf(all)}${ART}${NOUN})`,
+    source: `(?:${oneOf([...its, ...selection, ...everything])}|${ART}${NOUN}|${oneOf(all)}${ART}${NOUN})`,
     read: (s) => {
+      // Before "it", which turns the photo.
+      if (selection.has(s)) return "selection";
       if (its.has(s)) return "it";
       if (everything.includes(s)) return "everything";
       const named = one.get(bare(s));
@@ -223,7 +228,7 @@ function compile(source: VoiceWords, words: VoiceWords) {
       return each ? `all ${each === "text" ? each : plural(each)}` : null;
     },
     show: (english) => {
-      if (english === "it") return shown(word("it"));
+      if (english === "it" || english === "selection") return shown(word("it"));
       if (english === "everything") return shown(word("everything"));
       const word_ = english.replace(/^all /, "");
       for (const t of things.values()) {

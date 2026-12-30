@@ -27,7 +27,7 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
-import { activeLocale, inEnglish, spokenWords, t } from "@/lib/i18n";
+import { activeLocale, inEnglish, spokenWords, t, useT } from "@/lib/i18n";
 import { buildPaletteCommands, usePaletteActionsStore } from "@/features/commandPalette";
 import { useUIStore } from "@/stores/useUIStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
@@ -775,6 +775,11 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     return () => useVoiceStore.setState({ toggle: null, press: null, release: null });
   }, [toggle, press, release, Ctor]);
 
+  // What the browser said about one language says nothing of the next.
+  useT();
+  const locale = activeLocale();
+  useEffect(() => () => useVoiceStore.setState({ onDevice: "unknown", install: { state: "idle" } }), [locale]);
+
   // Phase 3: register "This device only" for Settings. Nothing is asked on
   // load: in Chromium 159, calling `available()` crashed the tab (measured
   // 12-07, headless), so it runs only from that opt-in click.
@@ -784,6 +789,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       const lang = speechLang();
       useVoiceStore.setState({ install: { state: "checking" } });
       const a = await onDeviceAvailability(Ctor, lang);
+      if (speechLang() !== lang) return false;
       useVoiceStore.setState({ onDevice: a });
       if (a === "available") {
         useVoiceStore.setState({ install: { state: "idle" } });
@@ -796,6 +802,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       }
       useVoiceStore.setState({ install: { state: "downloading" } });
       const ok = await installOnDevice(Ctor, lang);
+      if (speechLang() !== lang) return false;
       useVoiceStore.setState(ok ? { onDevice: "available", install: { state: "done" } } : { install: { state: "failed" } });
       if (ok) setVoiceLocalOnly(true);
       return ok;

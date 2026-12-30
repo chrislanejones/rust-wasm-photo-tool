@@ -17,6 +17,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { setPaletteActions } from "@/features/commandPalette";
+import { t } from "@/lib/i18n";
+import "@/lib/language";
+import { commitPreferences, DEFAULT_PREFERENCES } from "@/lib/preferences";
 import { SecurityPane } from "@/components/SecurityPane";
 import { VoiceController } from "./VoiceHost";
 import { setVoiceLocalOnly, toggleVoice, useVoiceStore, VOICE_LOCAL_ONLY_KEY } from "./voiceStore";
@@ -184,6 +187,39 @@ describe("3b. This device only", () => {
     expect(install).not.toHaveBeenCalled();
     expect(useVoiceStore.getState().localOnly).toBe(false);
     expect(settings()).toContain("can't");
+  });
+
+  describe("the language changes", () => {
+    const speak = async (language: "es" | "en-US", button: string) => {
+      act(() => commitPreferences({ ...DEFAULT_PREFERENCES, language }));
+      await vi.waitFor(() => expect(t("commands.voice.button")).toBe(button));
+      await settle();
+    };
+    afterEach(() => speak("en-US", "Voice"));
+
+    it("what the browser said about the last one is forgotten, and nothing is asked until the next click", async () => {
+      const { Local, available } = withOnDevice("unavailable");
+      await mount(Local, true);
+      pick();
+      await settle();
+      expect(useVoiceStore.getState().onDevice).toBe("unavailable");
+      await speak("es", "Voz");
+      expect(useVoiceStore.getState().onDevice).toBe("unknown");
+      expect(available).toHaveBeenCalledOnce();
+    });
+
+    it("a download for the last one doesn't turn it on for this one", async () => {
+      let finish!: (ok: boolean) => void;
+      const { Local } = withOnDevice("downloadable", vi.fn(() => new Promise<boolean>((r) => (finish = r))));
+      await mount(Local, true);
+      pick();
+      await settle();
+      expect(useVoiceStore.getState().install.state).toBe("downloading");
+      await speak("es", "Voz");
+      expect(useVoiceStore.getState().install.state).toBe("idle");
+      await act(async () => finish(true));
+      expect(useVoiceStore.getState()).toMatchObject({ onDevice: "unknown", localOnly: false, install: { state: "idle" } });
+    });
   });
 
   it("no on-device API at all: the choice says it can't, before any click", async () => {

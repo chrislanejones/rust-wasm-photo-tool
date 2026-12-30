@@ -36,6 +36,8 @@ export const voiceWords = {
   "voice.word.by": "by",
   // What a canvas edit can mean. The first three are: one, the one, all of them.
   "voice.word.it": "it;that;the selection",
+  // Said by name, it is never the photo: "rotate it" turns that.
+  "voice.word.selection": "the selection",
   "voice.word.everything": "everything;all of it",
   "voice.word.all": "all;every",
   "voice.word.text": "text;the text;all the text;caption",
