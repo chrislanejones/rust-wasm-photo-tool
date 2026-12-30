@@ -38,7 +38,7 @@ Locales: `en-US` (source, default) · `en-GB` · `es` · `fr`.
 5. **What stays English (v1):** blog posts' recordings (the posts themselves
    are translated since 2026-12-29), Privacy Policy and Terms (translated summary +
    "the English version governs" line, not a legal translation), voice
-   commands (`features/voice`: the grammar is English), file-format names,
+   commands (until 12-29-2026: [ADR-126](adr/126-voice-listens-in-the-interface-language-and-english-always-works.md) adds Spanish and French beside the English), file-format names,
    and the Trail Log release text.
 6. **Flags:** SVG flags, never emoji (Windows renders emoji flags as letters).
    The flag is decoration; every option also says its language name in its
@@ -130,7 +130,8 @@ Still English after Night 1, for Night 2 besides its own list below:
   Settings tab and dialog at 1040 px, the top bar up to 1920 px, and the phone at
   390 and 320 px.
 
-Stays English, besides decision 5: Voice's own bubble and help sheet, layer
+Stays English, besides decision 5: Voice's own bubble and help sheet (translated
+12-29-2026, ADR-126), layer
 names, stamp words (APPROVED), describe-tokens that end up in file names, the
 emoji picker, the developer notes under Settings › Diagnostics, the Super User
 card, share-page dates, and errors from the server.
@@ -221,7 +222,7 @@ What the plan above meets when it lands, read from the source, nothing built.
 | **B** | Every `toLocale*` / `Intl` call in `app/src` is pinned to `"en-US"` (26 matching lines, one a comment). Share-page dates are pinned **on purpose** (`ShareViewer.tsx`): the visitor is usually not the person who made the link. | Night 2 can't swap them all blindly. Default: leave the share page's date alone and list it as an exception. |
 | **C** | `networkPaths.ts` says "no imports" so marketing never pulls the editor in. | `shared/i18n/` may import only from inside itself. |
 | **D** | Default layer names ("Background", "Photo", "Layer 3") come from the Rust engine and are saved in the document. | Add them to "stays English": they are the user's data, and an engine change is L3. |
-| **E** | Voice already picks its recognizer from `navigator.language`, English variants only. | Leave it alone: it must not follow the interface language while the grammar is English. |
+| **E** | Voice already picks its recognizer from `navigator.language`, English variants only. | Leave it alone: it must not follow the interface language while the grammar is English. (12-29-2026: the grammar has Spanish and French now, so it does: ADR-126.) |
 | **F** | Vercel documents one `404.html`, at the root of the output. | `dist/es/404.html` can't be assumed to work. Keep one 404 page and choose its language from the path in the browser, unless a preview deployment proves otherwise. |
 | **G** | The site has 34 static pages. Night 3's list leaves out the 13 tool landing pages, Architecture, Trail Log and Design System. | Default: those stay English and unprefixed in v1, with no `hreflang` pointing at pages that don't exist. The 13 landing pages are the search pages, so they are the first follow-up. |
 | **H** | `seo.ts` has `inLanguage: "en"` in five places and `og:locale` `en_US` in two; both `index.html` files say `lang="en"`. | All become per-locale on Night 3. |

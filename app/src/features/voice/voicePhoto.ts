@@ -9,6 +9,7 @@
 // Always from what is on screen now: saying "brighter" twice is brighter
 // twice.
 import type { AdjustName, LayerAct, PhotoCommand } from "@/lib/canvasCommands";
+import type { HelpId } from "@/lib/i18n";
 import { COLOR_PRESETS } from "@/lib/colorPresets";
 import { parseNumber } from "./voiceNumbers";
 
@@ -166,23 +167,23 @@ function parseLayer(s: string): Made | null {
 export const parsePhoto = (s: string): Made | null => parseLayer(s) ?? parseAdjust(s);
 
 /** For the help sheet; voicePhoto.test.ts says every one to the matcher. */
-export const PHOTO_PATTERNS: { say: string[]; does: string }[] = [
-  { say: ["make it brighter", "a little darker"], does: "Brightness, a step at a time" },
-  { say: ["more contrast", "less color"], does: "Contrast or saturation" },
-  { say: ["increase brightness by 20", "contrast up 10"], does: "Exactly that far" },
-  { say: ["brighten the shadows", "recover the highlights"], does: "Dark or light tones only" },
-  { say: ["sharpen the photo", "blur the photo"], does: "The whole photo" },
-  { say: ["make it black and white"], does: "Takes the color out" },
-  { say: ["fix the photo", "auto adjust"], does: "Auto, from Adjustments" },
-  { say: ["vivid look", "apply the noir preset"], does: "Any preset, by name" },
+export const PHOTO_PATTERNS: { id: HelpId; say: string[] }[] = [
+  { id: "brighter", say: ["make it brighter", "a little darker"] },
+  { id: "more", say: ["more contrast", "less color"] },
+  { id: "by", say: ["increase brightness by 20", "contrast up 10"] },
+  { id: "tones", say: ["brighten the shadows", "recover the highlights"] },
+  { id: "sharpen", say: ["sharpen the photo", "blur the photo"] },
+  { id: "gray", say: ["make it black and white"] },
+  { id: "auto", say: ["fix the photo", "auto adjust"] },
+  { id: "preset", say: ["vivid look", "apply the noir preset"] },
 ];
-export const LAYER_PATTERNS: { say: string[]; does: string }[] = [
-  { say: ["add a layer", "duplicate this layer"], does: "A new layer above this one" },
-  { say: ["hide this layer", "show all layers"], does: "Hide or show" },
-  { say: ["layer opacity 50 percent"], does: "How see-through the layer is" },
-  { say: ["select the layer below", "select the top layer"], does: "Change which layer is on" },
-  { say: ["move this layer up", "merge down"], does: "Restack or combine" },
-  { say: ["delete this layer"], does: "Asks first" },
+export const LAYER_PATTERNS: { id: HelpId; say: string[] }[] = [
+  { id: "layerAdd", say: ["add a layer", "duplicate this layer"] },
+  { id: "layerHide", say: ["hide this layer", "show all layers"] },
+  { id: "layerOpacity", say: ["layer opacity 50 percent"] },
+  { id: "layerPick", say: ["select the layer below", "select the top layer"] },
+  { id: "layerMove", say: ["move this layer up", "merge down"] },
+  { id: "layerDelete", say: ["delete this layer"] },
 ];
 
 export const PHOTO_VOCABULARY: readonly string[] = [

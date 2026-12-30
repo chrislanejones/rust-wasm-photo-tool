@@ -184,20 +184,20 @@ export const settings = {
   // Security: voice commands.
   "settings.security.voice.title": "Comandos de voz",
   "settings.security.voice.body":
-    "Presiona el micrófono o Alt+M y di un comando en inglés. Los comandos se reconocen en esta pestaña con reglas fijas, sin IA, sin importar el interruptor de arriba. Para convertir la voz en texto, Chrome envía a Google el audio de lo que dices y Edge lo envía a Microsoft; Safari puede hacerlo en tu dispositivo o enviarlo a Apple. Elige “Solo este dispositivo” abajo y, si el navegador puede hacerlo, el audio no se envía a ningún lado. Tus fotos nunca salen de la pestaña y nada llega a nuestro servidor. Si eliges No, se ocultan el micrófono y el atajo Alt+M en este dispositivo.",
+    "Presiona el micrófono o Alt+M y di un comando en español o en inglés. Los comandos se reconocen en esta pestaña con reglas fijas, sin IA, sin importar el interruptor de arriba. Para convertir la voz en texto, Chrome envía a Google el audio de lo que dices y Edge lo envía a Microsoft; Safari puede hacerlo en tu dispositivo o enviarlo a Apple. Elige “Solo este dispositivo” abajo y, si el navegador puede hacerlo, el audio no se envía a ningún lado. Tus fotos nunca salen de la pestaña y nada llega a nuestro servidor. Si eliges No, se ocultan el micrófono y el atajo Alt+M en este dispositivo.",
   "settings.security.voice.on": "Sí",
   "settings.security.voice.off": "No",
   "settings.security.voice.where.title": "Usar solo en este dispositivo",
   "settings.security.voice.where.browser": "Lo que elija el navegador",
   "settings.security.voice.where.device": "Solo este dispositivo",
   "settings.security.voice.status.checking": "Consultando a tu navegador…",
-  "settings.security.voice.status.downloading": "Descargando el paquete de voz en inglés…",
+  "settings.security.voice.status.downloading": "Descargando el paquete de voz…",
   "settings.security.voice.status.failed":
     "No se pudo descargar el paquete de voz. Intenta de nuevo o sigue con el servicio de tu navegador.",
   "settings.security.voice.status.local": "En uso: este dispositivo. El audio no se envía a ningún lado.",
   "settings.security.voice.status.cannot": "Este navegador no puede convertir la voz en texto en el dispositivo.",
   "settings.security.voice.status.cloud":
-    "En uso: el servicio de voz de tu navegador. “Solo este dispositivo” primero consulta a tu navegador y, si hace falta, descarga un paquete de voz en inglés.",
+    "En uso: el servicio de voz de tu navegador. “Solo este dispositivo” primero consulta a tu navegador y, si hace falta, descarga un paquete de voz.",
 
   // Security: export metadata.
   "settings.security.exif.title": "Metadatos al exportar (EXIF)",

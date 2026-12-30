@@ -7,6 +7,7 @@
 // wide and tall.
 import type { CropSide, PhotoSize, SizingCommand } from "@/lib/canvasCommands";
 import type { ExportFormat } from "@/lib/exportImage";
+import type { HelpId } from "@/lib/i18n";
 import { normalizeTranscript } from "./normalizeTranscript";
 import type { VoiceCanvasMatch } from "./voiceCanvas";
 import { parseNumber } from "./voiceNumbers";
@@ -176,6 +177,8 @@ export interface VoiceExportMatch {
   format?: ExportFormat;
   quality?: number;
   label: string;
+  /** What this part is called by itself, when edits come first. */
+  stepLabel?: string;
   /** The edits said before it, run first. */
   first?: VoiceCanvasMatch;
 }
@@ -213,17 +216,17 @@ export function matchVoiceExport(raw: string, joined = false): VoiceExportMatch 
 }
 
 /** For the help sheet; voiceSize.test.ts says every one to the matcher. */
-export const SIZE_PATTERNS: { say: string[]; does: string }[] = [
-  { say: ["crop to a square", "crop to 16 by 9"], does: "Any shape, from the middle" },
-  { say: ["crop to a square from the top"], does: "Choose which part to keep" },
-  { say: ["crop 100 pixels off the left", "trim every side by 5 percent"], does: "Cut from one side, or all of them" },
-  { say: ["apply the crop"], does: "Crop to the box you drew" },
-  { say: ["resize to 1920 wide", "resize to 1080 tall"], does: "The other side follows" },
-  { say: ["resize to 50 percent", "make the photo half the size"], does: "By how much" },
-  { say: ["crop to a square and resize to 1080 wide"], does: "Both, in order" },
-  { say: ["crop to a square and export as WebP"], does: "Edit, then open Export" },
-  { say: ["quality 80"], does: "How much a JPEG, WebP or AVIF keeps" },
-  { say: ["export as WebP", "export as JPEG at 80 percent quality"], does: "Opens Export with that picked" },
+export const SIZE_PATTERNS: { id: HelpId; say: string[] }[] = [
+  { id: "cropShape", say: ["crop to a square", "crop to 16 by 9"] },
+  { id: "cropFrom", say: ["crop to a square from the top"] },
+  { id: "cropOff", say: ["crop 100 pixels off the left", "trim every side by 5 percent"] },
+  { id: "cropBox", say: ["apply the crop"] },
+  { id: "resizeSide", say: ["resize to 1920 wide", "resize to 1080 tall"] },
+  { id: "resizeBy", say: ["resize to 50 percent", "make the photo half the size"] },
+  { id: "sizeJoin", say: ["crop to a square and resize to 1080 wide"] },
+  { id: "exportAfter", say: ["crop to a square and export as WebP"] },
+  { id: "quality", say: ["quality 80"] },
+  { id: "exportAs", say: ["export as WebP", "export as JPEG at 80 percent quality"] },
 ];
 
 export const SIZE_VOCABULARY: readonly string[] = [

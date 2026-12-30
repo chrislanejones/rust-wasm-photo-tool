@@ -90,6 +90,7 @@ describe("Day 4: turn, stack, outline, fill, select, and every one of them", () 
     ["bring it to the front", { do: "order", target: it_, to: "front" }],
     ["send the circle backward", { do: "order", target: circle, to: "backward" }],
     ["give it a blue outline", { do: "outline", target: it_, color: PALETTE.blue }],
+    ["add an outline", { do: "outline", target: it_ }],
     ["add an outline to the circle", { do: "outline", target: circle }],
     ["remove the outline", { do: "outline", target: it_, off: true }],
     ["make the circle thicker", { do: "outline", target: circle, by: 1.5 }],
