@@ -63,6 +63,7 @@ export { checkWords } from "./i18n/check";
 export {
   ROUTES,
   headTagsFor,
+  localRoute,
   postHeadTagsFor,
   robotsTxt,
   sitemapXml,

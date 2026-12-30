@@ -249,3 +249,27 @@ for (const { lang, prefix } of LANGS) for (const width of [360, 1024]) {
     await expect.poll(cut).toEqual([]);
   });
 }
+
+test("a shared page shows a picture in its own language", async ({ request }) => {
+  const xml = await (await request.get("/sitemap.xml")).text();
+  const pages = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]!.replace(SITE, "") || "/");
+  const spanish = pages.filter((p) => p === "/es" || p.startsWith("/es/"));
+  expect(spanish.length).toBe(34);
+  for (const es of spanish) {
+    const path = es.replace(/^\/es/, "");
+    const pictures = await Promise.all(
+      LANGS.map(async ({ prefix }) => {
+        const html = await (await request.get(prefix + path || "/")).text();
+        const of = (tag: string) => html.match(new RegExp(`<meta (?:property|name)="${tag}" content="(.*?)"`))![1]!;
+        expect(of("twitter:image")).toBe(of("og:image"));
+        expect(of("og:image:alt")).toBe(of("og:title"));
+        const file = await request.get(of("og:image").replace(SITE, ""));
+        expect(file.headers()["content-type"], prefix + path).toBe("image/png");
+        const png = await file.body();
+        expect([png.readUInt32BE(16), png.readUInt32BE(20)], prefix + path).toEqual([1200, 630]);
+        return of("og:image");
+      }),
+    );
+    expect(new Set(pictures).size, path || "/").toBe(4);
+  }
+});

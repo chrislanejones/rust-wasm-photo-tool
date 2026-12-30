@@ -9,6 +9,7 @@
 //   dist/pricing/index.html
 //   dist/trail-log/index.html
 //   dist/es/…, dist/fr/…, dist/en-gb/…   the translated pages (src/i18n)
+//   dist/og/es/<page>.png, …   and the picture each shows when it is shared
 //   dist/404.html              ← the catch-all route, for a real 404 status
 //   dist/sitemap.xml
 //   dist/robots.txt
@@ -45,6 +46,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve, join } from "node:path";
+import { shareCard } from "./og-cards.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const marketing = resolve(here, "..");
@@ -57,6 +59,7 @@ const {
   POSTS,
   postPath,
   headTagsFor,
+  localRoute,
   postHeadTagsFor,
   robotsTxt,
   sitemapXml,
@@ -262,6 +265,12 @@ for (const route of ROUTES) {
     await preloadRoute(to);
     setLocale(locale);
     await emit(to, headTagsFor(route), lastmod[route.to]);
+    if (locale !== "en-US") {
+      const { title, label, ogImage } = localRoute(route);
+      const card = join(dist, ogImage);
+      mkdirSync(dirname(card), { recursive: true });
+      writeFileSync(card, shareCard({ title, kicker: label }));
+    }
   }
 }
 setLocale("en-US");

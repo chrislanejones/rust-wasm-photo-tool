@@ -17,7 +17,7 @@ import { OPENRASTER_FAQ, ORA_TO_PNG_FAQ, ORA_TO_PSD_FAQ, PSD_VIEWER_FAQ, WHAT_IS
 import { IHORSE_FAQ } from "./data/ihorse";
 import { FEATURES } from "./data/features";
 import { LOCALES } from "../../shared/i18n/locales";
-import { HTML_LANG, OG_LOCALE, isTranslated, locale, pathIn, type TranslatedPath } from "./i18n/locale";
+import { HTML_LANG, OG_LOCALE, PREFIX, isTranslated, locale, pathIn, type TranslatedPath } from "./i18n/locale";
 import { defineCopy, words } from "./i18n/words";
 
 /** Counted, not typed: the feature list is generated from docs/04-Features.md, so a
@@ -489,7 +489,10 @@ export const seo = defineCopy("seo", {
   ),
 } as SeoWords);
 
-/** A route in the page's language: its words and its address. The features
+/** Where a translated page's share card goes. The prerender draws it there. */
+const localCard = (path: string) => `/og${PREFIX[locale()]}/${path === "/" ? "default" : path.slice(1)}.png`;
+
+/** A route in the page's language: its words, its address and its share card. The features
  *  count is filled in here, for the translations that carry it. */
 export function localRoute(route: Route): Route {
   if (locale() === "en-US" || !isTranslated(route.to)) return route;
@@ -501,6 +504,7 @@ export function localRoute(route: Route): Route {
     label: t(`${at}.label`),
     title: t(`${at}.title`),
     description: t(`${at}.description`).replace("[count]", String(FEATURE_COUNT)),
+    ogImage: localCard(at),
   };
 }
 

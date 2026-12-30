@@ -157,6 +157,10 @@ pnpm build:marketing                              # needs dist-ssr/entry-server.
 node marketing/scripts/gen-og-images.mjs
 ```
 
+That is the English pages and the posts. The Spanish, French and British cards
+are drawn by the build itself, from each page's translated title
+(`scripts/og-cards.mjs`, no browser), so nobody has to redraw them.
+
 Re-run it after changing a title in `seo.ts` or a headline in the script. If
 Playwright's browsers are not where it expects:
 `CHROMIUM_PATH=/path/to/chrome node marketing/scripts/gen-og-images.mjs`.
