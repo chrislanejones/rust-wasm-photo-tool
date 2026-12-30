@@ -125,10 +125,12 @@ const SECTIONS: (LegalSection | false)[] = [
           Signed out, none of it runs, apart from pairing a phone, described below.
         </p>
         <p>
-          Keeping edit history off-device means a flattened copy of an edited photo, stored under your account so another
-          device can pick it up. It is governed by the “Everything in your browser” switch, like the AI tools: with the
-          switch off, no copy of a photo is uploaded, signed in or not. Deleting a copy you already uploaded works either
-          way — that sends nothing, and it is how you take something back.
+          Keeping edit history off-device means the latest copy of each photo you edit, stored under your account. It is
+          the editable copy, not a flat picture: its layers, text and shapes are in it, and so is its undo history,
+          which holds earlier versions of the photo, including anything you have since covered up or erased. No other
+          device can open it today. It is governed by the “Everything in your browser” switch, like the AI tools: while
+          that switch is on, no copy of a photo is uploaded, signed in or not. Deleting a copy you already uploaded
+          works either way — that sends nothing, and it is how you take something back.
         </p>
         <p>
           A share link keeps the flattened image you shared, a count of how many times it was opened, and the time of
@@ -279,7 +281,7 @@ const SECTIONS: (LegalSection | false)[] = [
   },
 ];
 
-const UPDATED = "2026-12-24";
+const UPDATED = "2026-12-30";
 
 const SUMMARY: Summary = {
   page: "/privacy-policy",
