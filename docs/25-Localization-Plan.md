@@ -199,12 +199,13 @@ No native speaker has read the Spanish or the French.
 show the US text respelled as it is drawn (`src/posts/British.tsx`: a list of
 words, never code), and the build fails on an American spelling the list does
 not have. British pages also swap a few American names (HomeGoods is
-Homesense), from the second list in that file. Spanish and French say the point
-plainly and may be shorter than the English: no sayings, neither the English
-ones word for word nor local ones in their place; one everyday comparison per
-idea, if it works anywhere; every fact, number, figure, link and section stays, and the same count of paragraphs, which the build checks
-(Chris, 2026-12-30; done for `entropy-is-the-default`, the other five still
-use local idioms). The recordings are the English ones, and the player says
+Homesense, Lowe's is B&Q), from the second list in that file. Spanish and
+French say the point plainly and may be shorter than the English: no
+sayings, neither the English ones word for word nor local ones in their
+place; one everyday comparison per idea, if it works anywhere; every fact,
+number, figure, link and section stays, and the same count of paragraphs,
+which the build checks (Chris, 2026-12-30).
+The recordings are the English ones, and the player says
 so in Spanish and French only. A post's title, summary and section headings are in
 `src/i18n/{es,fr}/posts.ts`, its body in `src/posts/{es,fr}/<slug>.tsx`. A new
 post is English at its plain address until it is in `src/posts/translated.ts`.

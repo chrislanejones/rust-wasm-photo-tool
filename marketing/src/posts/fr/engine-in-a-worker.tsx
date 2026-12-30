@@ -73,51 +73,47 @@ export default function EngineInAWorker() {
   return (
     <>
       <p className="post__sourcenote">
-        Activé pour tout le monde dans la v8.32, le 18 septembre 2026. Toutes les mesures ci-dessous viennent des archives du dépôt&nbsp;: l’<Repo path={ADR_024}>ADR-024</Repo>, la{" "}
-        <Repo path={FEASIBILITY}>note de faisabilité</Repo> qui a ouvert la question, et la{" "}
+        Activé pour tout le monde dans la v8.32, le 18 septembre 2026. Toutes les mesures viennent des archives du dépôt&nbsp;:
+        l’<Repo path={ADR_024}>ADR-024</Repo>, la <Repo path={FEASIBILITY}>note de faisabilité</Repo> qui a posé la question, et la{" "}
         <Repo path="docs/15.2-Engine-Worker-A11-Finding.md">découverte sur le canevas transféré</Repo> qui a levé la dernière objection.
       </p>
       <PostAudio src="/audio/engine-in-a-worker.mp3" minutes={15} />
 
       <p>
-        Imaginez un immense magasin de bricolage avec un seul employé. Il tient la caisse, répond au téléphone, remplit les rayons et vous accompagne allée 14 pour le maillet en
-        caoutchouc, et il fait tout dans l’ordre, une chose à la fois&nbsp;; alors quand quelqu’un lui demande de scier quarante planches, toute la file à la caisse reste plantée là, à
-        attendre. Voilà un onglet de navigateur. L’unique employé s’appelle le fil principal, et jusqu’en août c’est aussi lui qui se coltinait le gros travail sur les photos dans
-        Image Horse.
+        Imaginez un magasin de bricolage avec un seul employé, qui tient la caisse, répond au téléphone et scie le bois. Pendant qu’il scie quarante
+        planches, tous les autres attendent. Un onglet de navigateur fonctionne ainsi. Cet unique employé s’appelle le fil principal, et jusqu’en août
+        il faisait aussi le gros travail sur les photos dans Image Horse.
       </p>
 
       <p>
-        Le gros travail, c’est un programme appelé <code>stamp_tool</code> qui s’en charge, écrit en Rust et compilé pour tourner dans le navigateur. Chaque flou, chaque export,
-        chaque lot tournait sur le même fil que celui qui dessine vos coups de pinceau. Une grosse opération figeait la page pendant{" "}
-        <span className="fig">129 à 137&nbsp;ms</span>, et votre trait avançait par à-coups.
+        Ce travail est fait par un programme appelé <code>stamp_tool</code>, écrit en Rust et compilé pour le navigateur. Chaque flou, chaque export
+        et chaque lot tournait sur le même fil que celui qui dessine vos coups de pinceau. Une grosse opération figeait la page pendant{" "}
+        <span className="fig">129 à 137&nbsp;ms</span>, et le trait s’arrêtait.
       </p>
 
       <p>
-        La solution évidente, c’est un deuxième employé. Les navigateurs en ont un, il s’appelle Web Worker, et Image Horse s’en servait déjà pour compresser des photos en WebP et
-        en JPEG. Celui-là marche parce que ce qu’on lui confie est petit, ou déjà en forme de simple bloc d’octets. Le moteur, c’est une autre paire de manches. S’il est rapide, c’est
-        parce que l’écran lit directement dans la mémoire du moteur, sans copie entre les deux. Cet article raconte ce que devient cette astuce quand on dresse un mur entre le moteur
-        et l’écran, et ce que j’ai fait à la place.
+        La solution est un deuxième employé. Les navigateurs en ont un, il s’appelle Web Worker, et Image Horse s’en servait déjà pour compresser des
+        photos en WebP et en JPEG. C’était facile, car ces données sont petites ou forment déjà un simple bloc d’octets. Le moteur est
+        différent&nbsp;: il est rapide parce que l’écran lit directement dans sa mémoire, sans copie. Cet article explique pourquoi cela ne fonctionne
+        plus quand le moteur est sur un autre fil, et ce que j’ai fait à la place.
       </p>
 
       <Figure n={1} art={<Scene kind="threads" words={SCENE} />}>
-        Où vit chaque chose à présent. Le moteur, sa mémoire et la surface de dessin sont dans l’arrière-boutique. Les demandes entrent avec un numéro et reçoivent une réponse&nbsp;; le{" "}
-        <em>blit</em> de chaque image, l’appel qui met le dessin à l’écran, ne fait pas la queue.
+        Où se trouve chaque chose à présent. Le moteur, sa mémoire et la surface de dessin sont dans le worker. Chaque demande porte un numéro et
+        reçoit une réponse. Le <em>blit</em> de chaque image, l’appel qui affiche le dessin à l’écran, n’attend pas dans la file.
       </Figure>
 
-      <h2 id="doors">Trois portes, un mur</h2>
+      <h2 id="doors">Trois façons de transmettre des données, et une limite</h2>
 
       <p>
-        Il y a exactement trois façons de faire passer quelque chose d’un fil à l’autre, et le navigateur choisit selon ce qu’on lui tend. Dites-vous que vous déménagez un classeur
-        dans l’arrière-boutique.
+        Il y a exactement trois façons de faire passer quelque chose d’un fil à l’autre, et le navigateur choisit selon ce qu’on lui donne.
       </p>
 
       <table className="spec">
-        <caption className="spec__caption">
-          Comment se comporte chaque porte. C’est <em>l’expéditeur</em> qui paie.
-        </caption>
+        <caption className="spec__caption">Comment fonctionne chacune. Le coût est payé par <em>l’expéditeur</em>.</caption>
         <thead>
           <tr>
-            <th scope="col">Porte</th>
+            <th scope="col">Façon</th>
             <th scope="col">Mécanisme</th>
             <th scope="col">Coût</th>
             <th scope="col">L’expéditeur le garde&nbsp;?</th>
@@ -126,74 +122,66 @@ export default function EngineInAWorker() {
         <tbody>
           <tr>
             <th scope="row">Copier</th>
-            <td>Structured clone&nbsp;: photocopier chaque page</td>
+            <td>Structured clone&nbsp;: duplique toutes les données</td>
             <td>Augmente avec la taille</td>
-            <td className="muted">Oui, deux classeurs distincts</td>
+            <td className="muted">Oui, ce sont deux copies indépendantes</td>
           </tr>
           <tr>
             <th scope="row">Déplacer</th>
-            <td>Transfer list&nbsp;: remettre les clés</td>
-            <td>
-              <span className="fig">O(1)</span>, le même prix à toute taille
-            </td>
-            <td className="muted">Non, l’ancienne clé n’ouvre plus rien, et s’en servir est une erreur</td>
+            <td>Transfer list&nbsp;: cède la mémoire</td>
+            <td><span className="fig">O(1)</span>, le même coût pour toute taille</td>
+            <td className="muted">Non, et la lire ensuite est une erreur</td>
           </tr>
           <tr>
             <th scope="row">Partager</th>
-            <td>
-              <code>SharedArrayBuffer</code>&nbsp;: un compte joint
-            </td>
+            <td><code>SharedArrayBuffer</code>&nbsp;: mémoire commune</td>
             <td>Gratuit après la première fois</td>
-            <td className="muted">
-              Oui, <em>les mêmes octets</em>, vus des deux pièces
-            </td>
+            <td className="muted">Oui, <em>les mêmes octets</em>, vus des deux fils</td>
           </tr>
         </tbody>
       </table>
 
       <p>
-        Déplacer est la porte qu’il vous faut pour tout ce qui est gros&nbsp;: la propriété change de mains et rien n’est copié. Le procédé consiste à <em>détacher</em> la mémoire&nbsp;: on la
-        décroche de l’expéditeur, on la raccroche chez le destinataire. Et c’est précisément là que le moteur se heurte à un mur.
+        Déplacer est le meilleur choix pour ce qui est gros&nbsp;: la mémoire change de propriétaire et rien n’est copié. Le navigateur la{" "}
+        <em>détache</em> de l’expéditeur pour la donner au destinataire. Mais avec le moteur, ce n’est pas possible.
       </p>
 
       <p>
-        La mémoire du moteur ne se détache pas. La spécification lui appose une marque interne que <code>postMessage</code> ne peut pas transporter, donc la remise échoue (
-        <Out href="https://github.com/whatwg/html/issues/4601">whatwg/html&nbsp;#4601</Out>). Ce n’est pas un classeur qu’on fait rouler dans le couloir. C’est le plancher sur lequel
-        le moteur se tient.
+        La mémoire du moteur ne peut pas être détachée. La spécification lui donne une marque interne que <code>postMessage</code> ne peut pas
+        transférer, donc l’envoi échoue (<Out href="https://github.com/whatwg/html/issues/4601">whatwg/html&nbsp;#4601</Out>). Le moteur a besoin de
+        cette mémoire pour fonctionner.
       </p>
 
       <Figure n={2} art={<Scene kind="doors" words={SCENE} />}>
-        Les trois portes, et le mur. Copier double tout et se paie à l’octet. Déplacer est instantané et laisse l’expéditeur les mains vides. Partager, c’est un seul bloc visible des
-        deux pièces. La mémoire du moteur est enchaînée à la sienne&nbsp;: elle tire, et la chaîne la ramène.
+        Les trois façons, et la limite. Copier duplique les données et coûte selon la taille. Déplacer est instantané, mais l’expéditeur perd les
+        données. Partager utilise un seul bloc visible des deux fils. La mémoire du moteur ne peut pas être déplacée.
       </Figure>
 
       <aside className="post__callout">
-        <p className="post__callout-title">Ce qui mord à la relecture, pas au développement</p>
+        <p className="post__callout-title">
+          Une erreur difficile à voir pendant le développement
+        </p>
         <p>
-          Les navigateurs ne sont même pas d’accord sur la façon d’échouer. Firefox et Safari lèvent une erreur. Chrome, depuis 2014, <strong>fait une copie sans rien dire</strong>,
-          une habitude plus vieille que WebAssembly, qui a survécu parce que des sites en dépendent. La version paresseuse <em>a donc l’air de marcher</em> dans Chrome, au prix fort
-          de la copie, jusqu’au jour où quelqu’un ouvre Safari et où tout s’écroule. C’est l’artisan qui dit «&nbsp;t’inquiète, ça va tenir&nbsp;» et qui file avant que vous ne vous appuyiez
-          dessus.
+          Les navigateurs n’échouent pas de la même façon. Firefox et Safari lèvent une erreur. Chrome, depuis 2014, <strong>fait une copie sans
+          prévenir</strong>, un comportement plus ancien que WebAssembly, conservé parce que des sites en dépendent. La version la plus simple{" "}
+          <em>semble donc fonctionner</em> dans Chrome, au prix d’une copie complète, et échoue quand quelqu’un l’ouvre dans Safari.
         </p>
       </aside>
 
-      <h2 id="budgets">Pourquoi les pixels ne peuvent pas faire le voyage</h2>
+      <h2 id="budgets">Pourquoi on ne peut pas envoyer les pixels</h2>
 
       <p>
-        Soit, copions-les. Copier est la porte par défaut, et elle n’est pas gratuite. Surma l’a mesuré sur cinq couples d’appareils et de navigateurs, et a trouvé que le temps suit
-        presque exactement la taille de ce qu’on envoie (
-        <Out href="https://surma.dev/things/is-postmessage-slow/">
-          Surma, <em>Is postMessage slow?</em>
-        </Out>
-        ). Il en sort deux budgets.
+        L’autre possibilité est de les copier, mais copier prend du temps. Surma l’a mesuré sur cinq combinaisons d’appareil et de navigateur, et a
+        trouvé que la durée dépend presque uniquement de la taille (<Out href="https://surma.dev/things/is-postmessage-slow/">Surma, <em>Is
+        postMessage slow?</em></Out>). On en tire deux limites.
       </p>
 
       <table className="spec">
-        <caption className="spec__caption">Ce qu’on peut copier par message sans que ça se sente, même sur un téléphone lent.</caption>
+        <caption className="spec__caption">Ce qu’on peut copier par message sans que cela se remarque, même sur un téléphone lent.</caption>
         <thead>
           <tr>
             <th scope="col">Si vous…</th>
-            <th scope="col">Budget de temps</th>
+            <th scope="col">Durée maximale</th>
             <th scope="col">Taille maximale</th>
           </tr>
         </thead>
@@ -219,31 +207,37 @@ export default function EngineInAWorker() {
         </tbody>
       </table>
 
-      <p>Mettez maintenant une image d’une photo Image Horse en face.</p>
+      <p>
+        Comparez avec une image d’une photo dans Image Horse.
+      </p>
 
       <Figure n={3} art={<PayloadChart say={CHART} />}>
-        Copier les pixels à chaque trait est exclu d’emblée. Une image HD, c’est 810 fois le budget, et les confier est interdit par le mur ci-dessus. Les pixels ne peuvent tout
-        simplement pas faire ce voyage.
+        Copier les pixels à chaque trait n’est pas possible&nbsp;: une image HD représente 810 fois la limite. Les déplacer ne l’est pas non plus,
+        pour la raison expliquée plus haut.
       </Figure>
 
-      <h2 id="canvas">Si la montagne ne vient pas à vous</h2>
+      <h2 id="canvas">La solution&nbsp;: déplacer le canevas</h2>
 
       <p>
-        Si les pixels ne peuvent pas aller à l’écran, l’écran va aux pixels. Le navigateur permet de sortir la surface de dessin d’un élément canvas (
-        <code>transferControlToOffscreen()</code>) et de confier <em>cela</em> à l’arrière-boutique. Un message, une fois par canevas, et dès lors le worker dessine directement dessus.
-        L’élément reste dans la page, où la mise en page le dimensionne toujours et où ce qui se superpose reste aligné avec lui. Le comptoir ne peut simplement plus dessiner dessus.
+        Si les pixels ne peuvent pas aller à l’écran, la surface de dessin peut aller là où sont les pixels. Le navigateur permet de séparer cette
+        surface d’un élément canvas (<code>transferControlToOffscreen()</code>) et de confier <em>cela</em> au worker. Un seul message par canevas
+        suffit, et le worker dessine ensuite directement dessus. L’élément reste dans la page, avec sa taille et aligné avec ce qui se superpose à
+        lui, mais le fil principal ne peut plus y dessiner.
       </p>
 
       <p>
-        On dirait plus de travail, et c’est moins. Le pire morceau de code de l’ancien trajet, celui qui lisait dans le moteur et écrivait à l’écran à chaque image, n’a pas besoin
-        d’être réécrit avec des pincettes. Il disparaît. Et chaque argument contre le déménagement du canevas a été mesuré avant qu’on y croie&nbsp;: le zoom et le déplacement ont survécu 11
-        fois sur 11 dans quatre navigateurs, les éléments superposés sont restés en place 9 fois sur 9, et le mode de dessin à faible latence a continué de marcher 4 fois sur 4.
+        Cela semble demander plus de travail, et c’est l’inverse. Le code le plus délicat, celui qui lisait dans le moteur et écrivait à l’écran à
+        chaque image, n’est plus nécessaire. De plus, chaque doute sur le déplacement du canevas a été vérifié par des mesures&nbsp;: le zoom et le
+        déplacement ont fonctionné 11 fois sur 11 dans quatre navigateurs, les éléments superposés sont restés en place 9 fois sur 9, et le mode de
+        dessin à faible latence a continué de fonctionner 4 fois sur 4.
       </p>
 
-      <p>Pour que ça tienne, trois choses devaient déménager ensemble.</p>
+      <p>
+        Pour y arriver, il fallait déplacer trois choses en même temps.
+      </p>
 
       <table className="spec">
-        <caption className="spec__caption">Qui vit où, après le déménagement.</caption>
+        <caption className="spec__caption">Où se trouve chaque chose, avant et après.</caption>
         <thead>
           <tr>
             <th scope="col">Étape</th>
@@ -253,85 +247,85 @@ export default function EngineInAWorker() {
         </thead>
         <tbody>
           <tr>
-            <th scope="row">Construire le moteur</th>
-            <td className="muted">Construit au comptoir, puis remis</td>
-            <td>Construit dans l’arrière-boutique, là où il tourne. Un moteur, un historique.</td>
+            <th scope="row">Créer le moteur</th>
+            <td className="muted">Créé sur le fil principal, puis transmis</td>
+            <td>Créé dans le worker, là où il tourne. Un moteur, un historique.</td>
           </tr>
           <tr>
             <th scope="row">Combiner les calques</th>
-            <td className="muted">comptoir</td>
-            <td>arrière-boutique</td>
+            <td className="muted">fil principal</td>
+            <td>worker</td>
           </tr>
           <tr>
             <th scope="row">Redimensionner le canevas</th>
             <td className="muted">
               <code>canvas.width = w</code>
             </td>
-            <td>le worker redimensionne la surface, qui lui appartient</td>
+            <td>le worker redimensionne sa propre surface</td>
           </tr>
           <tr>
             <th scope="row">Mettre l’image à l’écran</th>
             <td className="muted">lire la mémoire du moteur → copier → dessiner</td>
-            <td>le même code, dans l’arrière-boutique, sur sa propre mémoire</td>
+            <td>le même code, dans le worker, avec sa propre mémoire</td>
           </tr>
           <tr>
-            <th scope="row">Passe le mur</th>
+            <th scope="row">Passe entre les fils</th>
             <td className="muted">rien</td>
-            <td>un «&nbsp;vas-y&nbsp;» par image, et personne n’attend de réponse</td>
+            <td>un signal par image, sans attendre de réponse</td>
           </tr>
         </tbody>
       </table>
 
       <Figure n={4} art={<Scene kind="canvas" controls words={SCENE} />}>
-        <strong>À vous de jouer</strong>&nbsp;: lancez, parcourez ou sautez à l’une des quatre étapes. La surface quitte l’élément de la page et se pose à côté du moteur&nbsp;; dès lors, les
-        pixels vont de la mémoire à l’écran sans sortir de l’arrière-boutique, et le seul trafic par image est un «&nbsp;vas-y&nbsp;» que personne n’attend.
+        <strong>Vous pouvez la contrôler</strong>&nbsp;: lancez, parcourez ou sautez à l’une des quatre étapes. La surface passe de l’élément de la
+        page au worker. Les pixels vont ensuite de la mémoire à l’écran à l’intérieur du worker, et seul un signal par image passe entre les fils.
       </Figure>
 
       <p>
-        Le dessin dans l’arrière-boutique, c’est la même douzaine de lignes qu’avant au comptoir, avec les deux mêmes mises en garde. Il faut retrouver où sont les pixels à chaque
-        appel, parce que lorsque le moteur réclame de la mémoire il reçoit un nouveau bloc, et tous les anciens pointeurs sont morts. Et il copie les pixels dans un tampon privé avant de
-        dessiner, parce que dessiner à même la mémoire vive pendant que le moteur y écrit encore, c’est le bug «&nbsp;de la bouillie au bout de cinq traits&nbsp;» que Firefox m’a fait connaître.
+        Le code qui dessine dans le worker est la même douzaine de lignes qu’avant sur le fil principal, avec les deux mêmes précautions. Il doit
+        chercher où sont les pixels à chaque appel, car lorsque le moteur demande plus de mémoire, les anciennes adresses ne sont plus valables. Et il
+        copie les pixels dans son propre tampon avant de dessiner, car lire la mémoire pendant que le moteur y écrit donne une image abîmée après
+        environ cinq traits, un bug que j’ai découvert dans Firefox.
       </p>
 
       <BlitCode file="engine.worker.ts : sans attendre de réponse, hors de la file" copy="une seule copie, côté worker" />
 
       <p>
-        Remarquez ce qui n’y est <em>pas</em>&nbsp;: ni numéro, ni réponse, ni file d’attente. Dessiner l’image ne change rien à la photo&nbsp;; la faire patienter derrière les modifications en
-        cours retarderait ce que vous voyez sans rien protéger, et l’aller-retour ainsi ajouté est exactement la lenteur que tout ce projet est là pour supprimer.
+        Dessiner <em>n’utilise pas</em> de numéro, de réponse ni de file d’attente. Comme cela ne change rien à la photo, attendre derrière les
+        modifications retarderait l’image sans rien protéger, et éviter ce retard est le but de tout le projet.
       </p>
 
-      <h2 id="one-port">Une seule file, et dans l’ordre</h2>
+      <h2 id="one-port">Une seule file, dans l’ordre</h2>
 
       <p>
-        Tout ce qui change <em>vraiment</em> la photo passe par une seule porte et attend son tour dans une file stricte. Ce n’est pas de la prudence pour la prudence. L’historique
-        d’Image Horse est un grand livre de modifications, et il les inscrit <em>dans l’ordre où elles arrivent</em>&nbsp;; aucune ne porte son propre numéro. L’ordre d’arrivée des messages
-        doit donc <em>être</em> l’ordre du grand livre, et ce n’est vrai que si toutes passent par une seule porte, une par une. Imaginez un rayon boucherie qui distribue des tickets mais
-        a trois guichets qui appellent en même temps&nbsp;: tout le monde est servi, personne dans l’ordre, et voilà que le grand livre raconte que vous avez flouté la plaque avant de recadrer
-        la photo, alors que c’était l’inverse, et annuler défait la mauvaise chose sans un mot.
+        Tout ce qui change <em>vraiment</em> la photo passe par un seul point et attend son tour. L’historique d’Image Horse est un journal qui note
+        les modifications <em>dans l’ordre où elles arrivent</em>, et aucune ne porte son propre numéro. L’ordre des messages doit donc <em>être</em>{" "}
+        l’ordre du journal, et ce n’est vrai que si les modifications passent une par une. Avec plusieurs points d’entrée, le journal pourrait dire
+        que vous avez flouté la plaque avant de recadrer la photo, alors que c’était l’inverse, et annuler retirerait la mauvaise modification sans
+        prévenir.
       </p>
 
       <p>
-        Chaque demande porte un numéro qui ne fait que monter, donc deux demandes en route ne peuvent pas se chiper leurs réponses&nbsp;; une demande dépassée peut être annulée avant de
-        s’exécuter&nbsp;; et si le moteur plante, la demande échoue haut et fort au lieu de rester suspendue pour toujours. Le premier brouillon n’avait rien de tout cela.
+        Chaque demande porte un numéro qui ne fait qu’augmenter, donc deux demandes simultanées ne peuvent pas confondre leurs réponses. Une demande
+        devenue inutile peut être annulée avant de s’exécuter. Et si le moteur plante, la demande renvoie une erreur au lieu d’attendre pour toujours.
+        La première version n’avait rien de tout cela.
       </p>
 
       <Figure n={5} art={<Queue />}>
-        La porte qui sait dire non. Les modifications envoyées sans attendre arrivent dans la file du worker dans leur ordre d’envoi et s’écoulent une à une vers le grand livre&nbsp;; un ticket
-        annulé est refusé, pas sauté. Essayé pour de vrai avec 16 modifications en route à la fois, le grand livre de l’arrière-boutique est sorti identique, à l’octet près, à celui de
-        l’ancien comptoir.
+        Le point d’entrée unique. Les modifications envoyées sans attendre arrivent au worker dans l’ordre et sont notées une par une. Une demande
+        annulée est refusée, pas ignorée. Avec 16 modifications réelles en même temps, le journal du worker était identique, à l’octet près, à celui
+        du fil principal.
       </Figure>
 
       <table className="spec">
-        <caption className="spec__caption">
-          Épreuve 3, la bousculade&nbsp;: 16 modifications lancées d’un coup sans attendre, puis 6 autres visant leurs numéros. Attendre poliment chacune n’aurait rien prouvé.
-        </caption>
+        <caption className="spec__caption">Test 3&nbsp;: 16 modifications envoyées d’un coup sans attendre, puis 6 autres visant leurs numéros. Attendre chacune n’aurait rien prouvé.</caption>
         <thead>
           <tr>
             <th scope="col">
               <span className="visually-hidden">Mesure</span>
             </th>
-            <th scope="col">Comptoir</th>
-            <th scope="col">Arrière-boutique</th>
+            <th scope="col">Fil principal</th>
+            <th scope="col">Worker</th>
           </tr>
         </thead>
         <tbody>
@@ -350,7 +344,7 @@ export default function EngineInAWorker() {
             </td>
           </tr>
           <tr>
-            <th scope="row">empreinte du grand livre</th>
+            <th scope="row">empreinte du journal</th>
             <td>
               <span className="fig">ea77112d…</span>
             </td>
@@ -362,54 +356,53 @@ export default function EngineInAWorker() {
       </table>
 
       <p>
-        Une règle comme «&nbsp;toutes les modifications passent par la porte&nbsp;», il ne faut pas compter sur sa mémoire pour la respecter, mais sur un test. Il y en a donc un qui échoue si
-        quelqu’un ouvre une deuxième porte, construit un moteur ailleurs ou se faufile par l’interstice. Les trois cas ont été vérifiés en cassant le code exprès et en regardant le test
-        virer au rouge.
+        Une règle comme «&nbsp;toutes les modifications passent par le même point&nbsp;» ne doit pas dépendre de la mémoire de quelqu’un. Un test
+        échoue donc si l’on ajoute un autre point d’entrée, si l’on crée un moteur ailleurs ou si l’on contourne la règle. J’ai vérifié les trois cas
+        en cassant le code exprès et en regardant le test échouer.
       </p>
 
       <p>
-        Au bout de cinq jours, la règle a eu besoin d’une correction, et c’est la moitié intéressante. Deux parties de l’application construisent à bon droit leur propre moteur, l’export
-        par lot et le panneau de réglages derrière lui, pour une photo que vous n’êtes <em>pas</em> en train de modifier. Les faire passer par la porte principale mettrait leurs
-        modifications dans le grand livre de la photo ouverte&nbsp;: annuler rejouerait des changements sur une photo que vous n’avez jamais ouverte, et un lot de quarante photos ferait la queue
-        derrière votre unique image. La première version de la règle disait «&nbsp;toutes les modifications&nbsp;», un test l’exigeait mot pour mot, et le plus simple pour le satisfaire était
-        d’introduire le bug. C’était à la règle d’être plus précise, pas au code d’être plus docile.
+        Au bout de cinq jours, il a fallu corriger la règle. Deux parties de l’application créent leur propre moteur pour une bonne raison, l’export
+        par lot et son panneau de réglages, pour une photo que vous n’êtes <em>pas</em> en train de modifier. Si elles passaient par le même point,
+        leurs modifications iraient dans le journal de la photo ouverte&nbsp;: annuler appliquerait les changements d’une autre photo, et un lot de
+        quarante photos attendrait derrière la vôtre. La première version de la règle disait «&nbsp;toutes les modifications&nbsp;», un test
+        l’exigeait, et le moyen le plus facile de la respecter était d’introduire ce bug. Il fallait préciser la règle, pas changer le code.
       </p>
 
       <p>
-        Encore une chose que la porte devait réussir. Le comptoir parle au moteur par l’intermédiaire d’une doublure qui transmet chaque appel à l’arrière-boutique. Une doublure qui
-        répondrait «&nbsp;bien sûr, j’ai ça&nbsp;» à tout ferait dire oui à chaque «&nbsp;cette version gère-t-elle X&nbsp;?&nbsp;» de l’application, pour n’importe quel X, à jamais. Au démarrage, le worker lit
-        donc la liste des fonctions du vrai moteur et l’envoie, et la doublure ne transmet que ces noms-là. Une liste que le moteur a écrite sur lui-même ne peut pas s’écarter du moteur,
-        et le test qui demande une fonction inexistante et reçoit un «&nbsp;non&nbsp;» est celui qui prouve que la porte est bien gardée.
+        Il restait un détail. Le fil principal parle au moteur par un objet intermédiaire qui transmet chaque appel au worker. Si cet intermédiaire
+        acceptait n’importe quel nom, l’application obtiendrait toujours oui à la question «&nbsp;cette version gère-t-elle X&nbsp;?&nbsp;», même
+        quand c’est faux. Au démarrage, le worker lit donc la liste des fonctions du vrai moteur et l’envoie, et l’intermédiaire n’accepte que ces
+        noms. Un test demande une fonction qui n’existe pas et vérifie que la réponse est non.
       </p>
 
-      <h2 id="truthy">Un tiens vaut mieux que deux tu l’auras</h2>
+      <h2 id="truthy">Une promesse n’est pas une réponse</h2>
 
       <p>
-        Voici la partie du projet qui m’a coûté le plus de sommeil, et elle n’a jamais produit le moindre message d’erreur. Quand un appel déménage dans l’arrière-boutique, la réponse ne
-        vient plus tout de suite. Vous recevez une promesse, c’est-à-dire, en JavaScript, une reconnaissance de dette&nbsp;: «&nbsp;la réponse arrive&nbsp;». Si vous avez déjà regardé des produits
-        dérivés, vous connaissez le piège. Un contrat à terme sur mille barils de pétrole, ce ne sont pas mille barils de pétrole, et si vous vérifiez votre entrepôt en demandant «&nbsp;est-ce
-        que j’ai un papier qui parle de pétrole&nbsp;?&nbsp;», la réponse est toujours oui. Les Hollandais l’ont appris avec les contrats de tulipes en 1637, et depuis c’est une valeur sûre pour
-        perdre de l’argent. Il ne faut pas vendre la peau de l’ours.
-      </p>
-
-      <p>
-        Dans le code, une garde comme <code>if (!tool.has_source())</code> se lit très bien après le déménagement. Mais si le <code>await</code> manque, ce qu’on vérifie est désormais une
-        reconnaissance de dette, et une reconnaissance de dette n’est jamais «&nbsp;rien&nbsp;», donc la garde laisse toujours passer. Aucune erreur, aucune trace, et l’outil fait en silence
-        exactement ce que la garde était là pour empêcher.
+        C’était la partie la plus difficile du projet, car elle n’a jamais produit de message d’erreur. Quand un appel passe par le worker, la réponse
+        n’arrive plus tout de suite. On reçoit une promesse&nbsp;: un objet JavaScript qui dit que la réponse viendra plus tard. Le problème apparaît
+        quand le code traite la promesse comme si c’était la réponse. À la question «&nbsp;y a-t-il quelque chose ici&nbsp;?&nbsp;», il répondra
+        toujours oui, car la promesse est déjà quelque chose, même si la réponse finale est «&nbsp;rien&nbsp;».
       </p>
 
       <p>
-        Plus je creusais, pires étaient les variantes. Transformez une reconnaissance de dette en liste et vous obtenez une liste vide, qui compte elle aussi comme «&nbsp;quelque chose&nbsp;»&nbsp;: une
-        vérification écrite exprès pour repérer une valeur absente ne pouvait donc jamais se déclencher, et le calcul en aval changeait un lot entier en <code>NaN</code>. Un appel au moteur
-        dit si un calque avait du texte à aplatir&nbsp;; sans <code>await</code>, on lit «&nbsp;oui&nbsp;» dès le premier calque passé, et chaque export vous aurait annoncé que votre historique de
-        rétablissement était perdu.
+        Par exemple, une vérification comme <code>if (!tool.has_source())</code> se lit comme avant. Mais si le <code>await</code> manque, elle
+        examine la promesse et non la réponse, donc elle laisse toujours passer. Il n’y a aucune erreur, et l’outil fait exactement ce que la
+        vérification devait empêcher.
       </p>
 
       <p>
-        TypeScript ne vous sauve pas ici, et la raison mérite d’être écrite. Une fonction qui rend la promesse d’un nombre a le droit d’occuper une place marquée «&nbsp;ne rend rien&nbsp;», parce
-        qu’une promesse qu’on va ignorer, techniquement, c’est rien. L’un des gestionnaires de la plume occupait exactement ce genre de place&nbsp;: le déménagement aurait passé le contrôle des
-        types sans une égratignure pendant qu’une vérification <code>typeof id === "number"</code> devenait fausse en silence et que les tracés de la plume cessaient de rester
-        sélectionnés.
+        J’ai trouvé pire. Une promesse transformée en liste donne une liste vide, qui compte elle aussi comme «&nbsp;quelque chose&nbsp;». Une
+        vérification écrite pour repérer une valeur absente ne se déclenchait donc jamais, et les calculs suivants donnaient <code>NaN</code> pour un
+        lot entier. Un autre appel dit si un calque avait du texte à aplatir. Sans <code>await</code>, la réponse semble toujours être oui, et chaque
+        export vous aurait averti, sans raison, que votre historique de rétablissement était perdu.
+      </p>
+
+      <p>
+        TypeScript ne détecte pas cette erreur. Une fonction qui renvoie la promesse d’un nombre peut être utilisée là où l’on attend une fonction qui
+        ne renvoie rien, car le résultat est censé être ignoré. L’un des gestionnaires de la plume était dans ce cas. Le changement aurait passé le
+        contrôle des types, alors qu’une vérification <code>typeof id === "number"</code> devenait toujours fausse et que les tracés de la plume ne
+        restaient plus sélectionnés.
       </p>
 
       <blockquote className="post__quote post__quote--pull">
@@ -419,24 +412,22 @@ export default function EngineInAWorker() {
       </blockquote>
 
       <p>
-        J’y ai donc mis un cliquet, comme pour la taille des fichiers dans <Link to="/blog/entropy-is-the-default">l’article sur l’entropie</Link>. Un test fixe le nombre d’appels qui lisent
-        encore la réponse à l’ancienne, et ce nombre ne peut que baisser&nbsp;; c’est un script, pas une liste tenue à la main, qui fait autorité sur ce qui reste&nbsp;; et chaque série a été vérifiée
-        en remettant le bug et en s’assurant qu’un test virait au rouge. Deux fois, les tests ont attrapé ce que le script, par construction, ne pouvait pas voir, car il lit la ligne où se
-        fait l’appel, et une garde une ligne plus bas est invisible de là.
+        J’ai donc fixé une limite qui ne peut que baisser, comme pour la taille des fichiers dans <Link to="/blog/entropy-is-the-default">l’article
+        sur l’entropie</Link>. Un test fixe le nombre d’appels qui lisent encore la réponse comme avant. Un script, et non une liste tenue à la main,
+        dit lesquels restent. Et pour chaque série de changements, j’ai remis l’erreur pour vérifier qu’un test échouait. Deux fois, les tests ont
+        trouvé ce que le script ne pouvait pas voir, car il ne lit que la ligne de l’appel, pas la suivante.
       </p>
 
       <h2 id="numbers">Les chiffres</h2>
 
       <p>
-        La vitesse n’a jamais été l’obstacle. J’ai mesuré le mur entre les deux pièces avant d’écrire une ligne du déménagement, et le véritable obstacle s’est révélé être un problème de
-        comptage.
+        La vitesse n’a jamais été le problème. J’ai mesuré la communication entre les deux fils avant de commencer, et la difficulté était en fait le
+        nombre d’appels à modifier.
       </p>
 
       <blockquote className="post__quote" cite={repoFile(FEASIBILITY)}>
-        <p>L’obstacle n’est pas la latence. L’obstacle, ce sont 117 lectures synchrones.</p>
-        <cite className="post__quote-cite">
-          <Repo path={FEASIBILITY}>docs/15.1-Engine-Worker-Feasibility.md</Repo>
-        </cite>
+        <p>L’obstacle n’est pas la latence. Ce sont 117 lectures synchrones.</p> <cite className="post__quote-cite">{" "}
+        <Repo path={FEASIBILITY}>docs/15.1-Engine-Worker-Feasibility.md</Repo> </cite>
       </blockquote>
 
       <table className="spec">
@@ -449,23 +440,23 @@ export default function EngineInAWorker() {
         </thead>
         <tbody>
           <tr>
-            <th scope="row">Aller-retour vers l’arrière-boutique, message vide, 50 essais</th>
+            <th scope="row">Aller-retour vers le worker, message vide, 50 essais</th>
             <td>
               <span className="fig">0,100&nbsp;ms</span> en médiane · 0,300&nbsp;ms au pire sur 20 · <span className="muted">0,6&nbsp;% d’une image</span>
             </td>
           </tr>
           <tr>
-            <th scope="row">Netteté à froid sur une photo de 48&nbsp;Mo, comptoir contre arrière-boutique</th>
+            <th scope="row">Première netteté sur une photo de 48&nbsp;Mo, fil principal contre worker</th>
             <td>
               468,6&nbsp;ms → 483,6&nbsp;ms (<span className="fig">1,03×</span>)
             </td>
           </tr>
           <tr>
-            <th scope="row">Dessiner une image, arrière-boutique contre comptoir</th>
+            <th scope="row">Dessiner une image, worker contre fil principal</th>
             <td>22,1&nbsp;ms contre 23,9&nbsp;ms</td>
           </tr>
           <tr>
-            <th scope="row">Mise en route de l’arrière-boutique, à froid contre préchauffée</th>
+            <th scope="row">Démarrage du worker, sans préparation contre préparé</th>
             <td>
               715,4&nbsp;ms contre <span className="fig">392,1&nbsp;ms</span>
             </td>
@@ -478,7 +469,7 @@ export default function EngineInAWorker() {
           </tr>
           <tr>
             <th scope="row">Mémoire partagée, en-têtes spéciaux, WebAssembly à plusieurs fils</th>
-            <td className="muted">rien de tout cela</td>
+            <td className="muted">pas nécessaire</td>
           </tr>
           <tr>
             <th scope="row">Gel de la page par opération lourde</th>
@@ -490,30 +481,30 @@ export default function EngineInAWorker() {
       </table>
 
       <p>
-        La troisième porte, la mémoire partagée, n’a jamais été ouverte. Elle a été testée et aurait marché, mais une arrière-boutique qui possède son propre moteur et échange la propriété
-        de quelques gros objets s’en passe très bien, et ce projet avait déjà essayé une fois WebAssembly à plusieurs fils, avant de l’abandonner parce qu’il était de 8 à 31 fois plus lent
-        que la version simple. Ce qui est sorti, c’est la solution la plus simple qui pouvait marcher.
+        La mémoire partagée n’a jamais été utilisée. Je l’ai testée et elle aurait marché, mais un worker qui a son propre moteur n’en a pas besoin.
+        Ce projet avait déjà essayé WebAssembly à plusieurs fils, puis l’avait abandonné, car il était de 8 à 31 fois plus lent que la version simple.
+        Nous avons publié la solution la plus simple qui fonctionnait.
       </p>
 
-      <h2 id="stages">Six étapes, chacune bonne à livrer</h2>
+      <h2 id="stages">Six étapes, chacune utile seule</h2>
 
       <p>
-        Le plan était découpé en étapes, à dessein. La une et la deux n’ajoutaient aucun worker et ne changeaient rien de visible&nbsp;: elles plaçaient chaque appel au moteur derrière une seule
-        porte et supprimaient les endroits qui lisaient et écrivaient la mémoire du moteur d’un même souffle. Elles valaient la peine d’être livrées même si la suite avait été abandonnée,
-        et c’est pour cela qu’elles passent en premier. L’étape trois construisait l’arrière-boutique et la laissait éteinte&nbsp;; la compilation ne l’incluait même pas, puisque rien ne
-        l’utilisait encore. C’est écrit tel quel, sans enjoliver.
+        Le plan était divisé en étapes exprès. La une et la deux n’ajoutaient ni worker ni changement visible&nbsp;: elles faisaient passer chaque
+        appel au moteur par un seul point et supprimaient le code qui lisait et écrivait sa mémoire en même temps. Elles valaient la peine d’être
+        publiées même si la suite avait été annulée, et c’est pourquoi elles sont venues en premier. L’étape trois créait le worker, mais désactivé.
+        La compilation ne l’incluait même pas, puisque rien ne l’utilisait encore, et c’est documenté ainsi.
       </p>
 
       <p>
-        Chaque étape pouvait être défaite séparément, et le tout est resté derrière un interrupteur éteint pendant cinq semaines. Il a été allumé pour tout le monde le 18 septembre 2026,
-        dans la v8.32.
+        Chaque étape pouvait être annulée séparément, et le tout est resté derrière un interrupteur éteint pendant cinq semaines. Il a été activé pour
+        tout le monde le 18 septembre 2026, dans la v8.32.
       </p>
 
       <h2 id="see-it">Voyez par vous-même</h2>
 
       <p>
-        Le mur est une affirmation tirée d’une discussion de 2019 sur la spécification, et les navigateurs évoluent. Collez ceci dans la console de n’importe quelle page, dans chaque
-        navigateur qui vous importe, et voyez quelle porte il prend.
+        La limite que je décris vient d’une discussion de 2019 sur la spécification, et les navigateurs évoluent. Collez ceci dans la console de
+        n’importe quelle page, dans chaque navigateur qui vous intéresse, et voyez laquelle des trois façons il utilise.
       </p>
 
       <CloneCode
@@ -523,9 +514,9 @@ export default function EngineInAWorker() {
       />
 
       <p>
-        Et dans l’éditeur lui-même, l’arrière-boutique est la norme pour chaque photo. Ajoutez <code>?ih_engine_worker=0</code> à l’adresse pour remettre un onglet au comptoir, lancez un flou
-        sur une grande photo dans chacun, et regardez le pointeur. Cela prend effet au chargement suivant, comme tous les coupe-circuits de cette application. Il est là parce qu’un changement
-        de cette taille doit pouvoir se défaire depuis votre propre navigateur, sans attendre que je sorte une version.
+        Dans l’éditeur, le worker est utilisé pour toutes les photos. Ajoutez <code>?ih_engine_worker=0</code> à l’adresse d’un onglet pour revenir au
+        fil principal, lancez un flou sur une grande photo dans chacun, et regardez le pointeur. Le changement s’applique au chargement suivant. Il
+        existe parce qu’un changement aussi important doit pouvoir être annulé depuis votre propre navigateur, sans attendre une nouvelle version.
       </p>
 
       <p className="post__actions">
@@ -546,7 +537,9 @@ export default function EngineInAWorker() {
         <Out href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects">MDN, Transferable objects</Out>
       </Sources>
 
-      <p className="post__kicker">Le moteur travaille désormais dans l’arrière-boutique. L’onglet, lui, n’a plus qu’à peindre.</p>
+      <p className="post__kicker">
+        Le moteur travaille maintenant sur un autre fil, et la page ne se fige plus.
+      </p>
     </>
   );
 }

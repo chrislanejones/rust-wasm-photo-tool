@@ -25,11 +25,21 @@ const SPELLINGS: Record<string, string> = {
 };
 /* Things a British reader knows by another name. */
 const NAMES: Record<string, string> = {
+  contractor: "builder",
   couch: "sofa",
+  hallway: "corridor",
   homegoods: "Homesense",
+  "in line at the register": "in the queue at the till",
+  "lowe's": "B&Q",
+  lumber: "timber",
   offseason: "off-season",
   "paving crew": "road crew",
   "throw pillows": "scatter cushions",
+  "power company": "electricity company",
+  "at the pro desk": "at the trade counter",
+  register: "till",
+  "skips the line": "skips the queue",
+  "stand in line": "queue",
   pillow: "cushion",
   pillows: "cushions",
   repaved: "resurfaced",
