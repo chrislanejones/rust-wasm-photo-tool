@@ -43,7 +43,7 @@ field.
 
 | Value | Set by | Export's size |
 | --- | --- | --- |
-| `file` + x, y, w, h | opening a file as a photo: import, a drop into the gallery, a gallery switch, an AI result | the box, grown to hold anything drawn outside it |
+| `file` + x, y, w, h | opening a file as a photo: import, a drop into the gallery, a gallery switch to a photo with no saved edits, an AI result | the box, grown to hold anything drawn outside it |
 | `page` + x, y, w, h | New Canvas | the drawn pixels, as today; the box only when nothing is drawn |
 | none | every photo saved before the field, and a document after a crop or a new canvas size | the drawn pixels, as today |
 

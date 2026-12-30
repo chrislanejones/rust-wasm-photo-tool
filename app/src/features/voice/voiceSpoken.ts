@@ -344,8 +344,9 @@ function compile(source: VoiceWords, words: VoiceWords) {
     const tokens = raw.trim().split(/\s+/);
     for (let k = Math.min(tokens.length - 1, 8); k > 0; k--) {
       const lead = plain(tokens.slice(0, k).join(" "));
-      // The last word has to belong to the command: "escribe gracias mamá".
-      if (!writeLeads.has(lead) || plain(tokens.slice(0, k - 1).join(" ")) === lead) continue;
+      // Every word has to belong to the command: "escribe gracias mamá",
+      // "escribe por favor Hola".
+      if (!writeLeads.has(lead) || tokens.slice(0, k - 1).some((_, j) => plain(tokens.slice(0, j + 1).join(" ")) === lead)) continue;
       return writeMatch(tokens.slice(k).join(" ").replace(/^[:,«\s]+|[»\s]+$/g, ""), upperFirst(verb));
     }
     return null;
@@ -468,9 +469,13 @@ export function spokenLanguage(source: VoiceWords, words: VoiceWords, palette: r
     const thing = shape && c.things.get(shapeWord(shape));
     return thing ? { ...t, word: thing.one.replace(/^\S+ /, "") } : t;
   };
+  /** "Select the box" keeps its English name. Its shape's own name here is the
+   *  Select tool's, so a choice between two guesses would open the tool. */
+  const isToolName = ({ command: x }: VoiceCanvasMatch) =>
+    x.do === "select" && x.target.of === "named" && ["rectangle", "ellipse"].includes(shapeOf(x.target.word) ?? "");
   const relabelStep = (m: VoiceCanvasMatch): VoiceCanvasMatch => {
     const { command } = m;
-    const label = command.do === "draw" ? c.drawLabel(command) : command.do === "write" ? c.writeLabel(command.text) : labelOf(m.stepLabel ?? m.label);
+    const label = isToolName(m) ? (m.stepLabel ?? m.label) : command.do === "draw" ? c.drawLabel(command) : command.do === "write" ? c.writeLabel(command.text) : labelOf(m.stepLabel ?? m.label);
     return { ...m, label, stepLabel: label, command: "target" in command ? { ...command, target: named(command.target) } : command };
   };
   const relabelAll = (m: VoiceCanvasMatch): VoiceCanvasMatch => {

@@ -13041,7 +13041,7 @@ again. It waits for the 207 backfill; `docs/PARKING_LOT.md` says how to land it.
 
 | Area | Change |
 | --- | --- |
-| Voice commands (Beta) | With the app in Español or Français, voice understands commands in that language: shapes, colors, numbers in words, "y" and "et", the photo, layers and every tool by name, with or without accents. English commands work in every language. Deletes ask first in all of them. The site's Spanish and French pages say so (#759, ADR-126) |
+| Voice commands (Beta) | With the app in Español or Français, voice understands commands in that language: shapes, colors, numbers in words, "y" and "et", the photo, layers and every tool by name, with or without accents. English commands work in every language. "Delete everything" and the other sweeping deletes still ask first, and a "no" among what the browser heard now always cancels, in English too. The site's Spanish and French pages say so (#759, ADR-126) |
 | Time Machine (Beta) | With the undo memory full, taking a branch can drop the oldest undo steps. A dialog now says how many first, and Cancel changes nothing (#758) |
 | Website › Trail Log | Dates read `Dec-26-2026` in US English and `26-12-2026` in British English, Spanish and French, and the squares count Eastern-time days (#755) |
 | Tests | The QC and Align tests wait for what they need instead of a fixed time (#752), and the last text edit in the text-box test is made by hand, so the app saves it (#761) |

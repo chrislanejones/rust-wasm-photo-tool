@@ -27,7 +27,7 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
-import { activeLocale, inEnglish, spokenWords, t } from "@/lib/i18n";
+import { activeLocale, inEnglish, spokenWords, t, useT } from "@/lib/i18n";
 import { buildPaletteCommands, usePaletteActionsStore } from "@/features/commandPalette";
 import { useUIStore } from "@/stores/useUIStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
@@ -82,7 +82,10 @@ export const HOLD_MS = 300;
 /** The answers that run a destructive command. Anything else — "no", another
  *  command, silence — cancels: a wrong delete is worse than saying it twice. */
 const YES = new Set(["yes", "yeah", "yep", "yup", "yes do it", "do it", "confirm", "go ahead", "sure"]);
+/** A "no" in any of the guesses cancels, whatever the others say. */
+const NO = /^(?:no|nope|nah|never|cancel|stop|wait|do not|don ?'?t)\b/;
 const isYes = (alts: readonly string[], spoken: SpokenLanguage | null) =>
+  !alts.some((a) => NO.test(normalizeTranscript(a)) || spoken?.refuses(a)) &&
   alts.some((a) => YES.has(normalizeTranscript(a)) || spoken?.isYes(a));
 
 /** The newest recognizer session on this page. The bubble, the status and the
@@ -773,6 +776,16 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     return () => useVoiceStore.setState({ toggle: null, press: null, release: null });
   }, [toggle, press, release, Ctor]);
 
+  // The browser's answer about on-device speech is about one language: another
+  // is a new question, asked on the next click in Settings.
+  const tr = useT();
+  const askedIn = useRef(speechLang());
+  useEffect(() => {
+    if (askedIn.current === speechLang()) return;
+    askedIn.current = speechLang();
+    useVoiceStore.setState({ onDevice: "unknown", install: { state: "idle" } });
+  }, [tr]);
+
   // Phase 3: register "This device only" for Settings. Nothing is asked on
   // load: in Chromium 159, calling `available()` crashed the tab (measured
   // 12-07, headless), so it runs only from that opt-in click.
@@ -782,6 +795,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       const lang = speechLang();
       useVoiceStore.setState({ install: { state: "checking" } });
       const a = await onDeviceAvailability(Ctor, lang);
+      if (lang !== speechLang()) return false;
       useVoiceStore.setState({ onDevice: a });
       if (a === "available") {
         useVoiceStore.setState({ install: { state: "idle" } });
@@ -794,6 +808,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       }
       useVoiceStore.setState({ install: { state: "downloading" } });
       const ok = await installOnDevice(Ctor, lang);
+      if (lang !== speechLang()) return false;
       useVoiceStore.setState(ok ? { onDevice: "available", install: { state: "done" } } : { install: { state: "failed" } });
       if (ok) setVoiceLocalOnly(true);
       return ok;

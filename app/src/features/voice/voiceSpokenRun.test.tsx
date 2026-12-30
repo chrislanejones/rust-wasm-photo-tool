@@ -42,9 +42,9 @@ class FakeRecognition implements RecognitionLike {
   abort() {
     this.onend?.(new Event("end"));
   }
-  settle(text: string) {
+  settle(...guesses: string[]) {
     const i = this.results.length;
-    this.results[i] = Object.assign([{ transcript: text }], { isFinal: true });
+    this.results[i] = Object.assign(guesses.map((transcript) => ({ transcript })), { isFinal: true });
     act(() => this.onresult?.({ resultIndex: i, results: this.results }));
   }
 }
@@ -60,8 +60,8 @@ async function say(...parts: string[]) {
 }
 
 /** An answer to a question: the listener for it ends by itself. */
-const answer = async (text: string) => {
-  created[created.length - 1]!.settle(text);
+const answer = async (...guesses: string[]) => {
+  created[created.length - 1]!.settle(...guesses);
   await act(async () => created[created.length - 1]!.stop());
   await silence();
 };
@@ -150,6 +150,19 @@ describe.each(["es", "fr"] as const)("%s", (locale) => {
     await say(w.again);
     expect(canvas).toHaveBeenCalledTimes(1);
     expect(bubble()).toContain(w.never);
+  });
+
+  it("a no among the guesses cancels, whichever guess it is", async () => {
+    mount();
+    for (const guesses of [[w.no, w.yes], [w.yes, w.no], ["no", "yes"], ["yeah", "nah"], ["don't", "do it"]]) {
+      await say(w.all);
+      await answer(...guesses);
+      expect(canvas, guesses.join()).not.toHaveBeenCalled();
+      expect(bubble()).toContain(w.cancelled);
+    }
+    await say(w.all);
+    await answer("así", w.yes);
+    expect(canvas).toHaveBeenCalledOnce();
   });
 
   it("English still works, and an English yes too", async () => {

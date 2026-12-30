@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { setPaletteActions } from "@/features/commandPalette";
+import { showLanguage } from "@/lib/i18n";
 import { SecurityPane } from "@/components/SecurityPane";
 import { VoiceController } from "./VoiceHost";
 import { setVoiceLocalOnly, toggleVoice, useVoiceStore, VOICE_LOCAL_ONLY_KEY } from "./voiceStore";
@@ -238,5 +239,36 @@ describe("offline", () => {
     last().fail("network");
     expect(bubble()).toContain("You're offline — the browser's speech service needs a connection. Type it instead");
     expect(screen.getByTestId("voice-field")).toBeTruthy();
+  });
+});
+
+describe("another language", () => {
+  afterEach(() => showLanguage("en-US"));
+
+  it("is another question: a language the device can't do doesn't block the next one", async () => {
+    const { Local, available } = withOnDevice("unavailable");
+    await showLanguage("es");
+    await mount(Local);
+    await act(async () => void (await useVoiceStore.getState().enableOnDevice!()));
+    expect(useVoiceStore.getState().onDevice).toBe("unavailable");
+    await act(() => showLanguage("fr"));
+    expect(useVoiceStore.getState().onDevice).toBe("unknown");
+    expect(available).toHaveBeenCalledOnce(); // nothing asks on its own
+    available.mockResolvedValue("available");
+    await act(async () => void (await useVoiceStore.getState().enableOnDevice!()));
+    expect(available).toHaveBeenLastCalledWith({ langs: ["fr-FR"], processLocally: true });
+    expect(useVoiceStore.getState()).toMatchObject({ onDevice: "available", localOnly: true });
+  });
+
+  it("a download that ends in another language turns nothing on", async () => {
+    let finish!: (ok: boolean) => void;
+    const { Local } = withOnDevice("downloadable", vi.fn(() => new Promise<boolean>((r) => (finish = r))));
+    await showLanguage("es");
+    await mount(Local);
+    let on: Promise<unknown>;
+    await act(async () => void (on = useVoiceStore.getState().enableOnDevice!()));
+    await act(() => showLanguage("fr"));
+    await act(async () => { finish(true); await on; });
+    expect(useVoiceStore.getState()).toMatchObject({ onDevice: "unknown", localOnly: false, install: { state: "idle" } });
   });
 });

@@ -10,6 +10,7 @@ import { voiceWords as es } from "../../../../shared/i18n/editor/es/voiceWords";
 import { voiceWords as fr } from "../../../../shared/i18n/editor/fr/voiceWords";
 import { matchVoiceCommand, resolveVoicePhrase, VOICE_ACTION_LABEL, type SpokenLanguage, type VoiceMatch } from "./matchVoiceCommand";
 import { CANVAS_PATTERNS, canvasSteps } from "./voiceCanvas";
+import { ACTION_RUNS } from "./voiceActionRuns.fixture";
 import { COLOR_EXAMPLE } from "./voiceColors";
 import { NUMBER_PATTERNS } from "./voiceNumbers";
 import { LAYER_PATTERNS, PHOTO_PATTERNS } from "./voicePhoto";
@@ -243,6 +244,20 @@ describe.each([
     }
   });
 
+  it("the label of a selected box or oval reads back as the same selection", () => {
+    for (const said of ["select the box", "select the oval"]) {
+      const m = hear(said);
+      expect(does(m), said).toMatchObject([{ do: "select" }]);
+      expect(does(hear(m!.label)), m!.label).toEqual(does(m));
+    }
+  });
+
+  it("only the words that ask to write are taken from what is written", () => {
+    const [polite, thanks] = locale === "es" ? ["escribe por favor Hola", "por favor escribe Hola"] : ["écris s'il vous plaît Salut", "s'il vous plaît écris Salut"];
+    expect(does(hear(polite))).toMatchObject([{ do: "write", text: locale === "es" ? "por favor Hola" : "s'il vous plaît Salut" }]);
+    expect(does(hear(thanks))).toMatchObject([{ do: "write", text: locale === "es" ? "Hola" : "Salut" }]);
+  });
+
   it("a joined label reads back too", () => {
     const m = hear(locale === "es" ? "dibuja un círculo y hazlo rojo y escribe hola" : "dessine un cercle et mets-le en rouge et écris salut")!;
     expect(does(m)).toHaveLength(3);
@@ -261,9 +276,8 @@ describe.each([
 
   it("every tool and page is reached by its translated name", () => {
     const missed = local
-      .filter((c) => !["action.undo", "action.redo", "action.new", "action.export", "settings.open"].includes(c.id))
       .map((c) => [c.label, c.id, hear(c.label)] as const)
-      .filter(([, id, m]) => !(m?.kind === "palette" && m.id === id) && !(m?.kind === "action"))
+      .filter(([, id, m]) => id !== (m?.kind === "palette" ? m.id : m?.kind === "action" ? ACTION_RUNS[m.action] : null))
       .map(([label, id, m]) => `${label} (${id}) → ${m ? JSON.stringify(does(m)) : "nothing"}`);
     expect(missed).toEqual([]);
   });
