@@ -552,7 +552,7 @@ export const files = {
   "files.network.aiTools":
     "<b>{group} › {tool}</b> — the image goes to an AI server.",
   "files.network.backup":
-    "<b>Edit backup</b> — the latest copy of each photo you edit is kept on our server, with its layers and undo history, so earlier versions are in it too.",
+    "<b>Edit backup</b> — the latest uploaded copy of each photo you edit is kept on our server, with its layers and undo history, so earlier versions are in it too.",
   "files.network.settings":
     "<b>Your settings</b> — your preferences are kept on your account, so your devices match. Own switch: Settings › Sync.",
   "files.network.colors":

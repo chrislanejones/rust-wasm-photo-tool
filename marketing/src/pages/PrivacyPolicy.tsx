@@ -129,8 +129,8 @@ const SECTIONS: (LegalSection | false)[] = [
           Signed out, none of it runs, apart from pairing a phone, described below.
         </p>
         <p>
-          Keeping edit history off-device means the latest copy of each photo you edit, stored under your account. It is
-          the editable copy, not a flat picture: its layers, text and shapes are in it, and so is its undo history,
+          Keeping edit history off-device means the latest uploaded copy of each photo you edit, stored under your
+          account. It is the editable copy, not a flat picture: its layers, text and shapes are in it, and so is its undo history,
           which holds earlier versions of the photo, including anything you have since covered up or erased. No other
           device can open it today. It is governed by the “Everything in your browser” switch, like the AI tools: while
           that switch is on, no copy of a photo is uploaded, signed in or not. Deleting a copy you already uploaded
