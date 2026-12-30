@@ -13037,12 +13037,14 @@ again. It waits for the 207 backfill; `docs/PARKING_LOT.md` says how to land it.
 
 ## v10.14 Change Summary — DRAFT, not released
 
-**Voice understands Spanish and French (Beta), the Trail Log reads its dates the way you do, and Time Machine warns before a branch drops undo steps.**
+**Voice understands Spanish and French (Beta), the blog is in Spanish, French and British spelling, the top bar keeps its button groups, the Trail Log reads its dates the way you do, and Time Machine warns before a branch drops undo steps.**
 
 | Area | Change |
 | --- | --- |
 | Voice commands (Beta) | With the app in Español or Français, voice understands commands in that language: shapes, colors, numbers in words, "y" and "et", the photo, layers and every tool by name, with or without accents. English commands work in every language. Deletes ask first in all of them. The site's Spanish and French pages say so (#759, ADR-126) |
 | Time Machine (Beta) | With the undo memory full, taking a branch can drop the oldest undo steps. A dialog now says how many first, and Cancel changes nothing (#758) |
+| Top bar | The new top bar (already on master). It always shows its button groups: with labels, or icons only when both side panels are open. The loose row of small buttons is gone. Windows of 1,275 px and under get the compact version, where Tools and Review take turns. Alt+T, Alt+G and Alt+R pick the tab there (#763) |
+| Website › Blog | The blog in Spanish and French, and in British spelling: all six posts, their figures and the 3D scenes' captions. Code stays as it is, with its comments translated. The narration is the English one, and the Spanish and French pages say so. The US English posts read as before; the language links in their footer now open the same post in each language (#762, #765) |
 | Website › Trail Log | Dates read `Dec-26-2026` in US English and `26-12-2026` in British English, Spanish and French, and the squares count Eastern-time days (#755) |
 | Tests | The QC and Align tests wait for what they need instead of a fixed time (#752), and the last text edit in the text-box test is made by hand, so the app saves it (#761) |
 | Docs | The 12-28 picks in their ADRs (#756); Spain's flag is settled, as shipped (ADR-125); ADR-127, Proposed: an opened file keeps its own size (#757); QC 12-29 (#760) and QC 12-30 |
@@ -13050,4 +13052,4 @@ again. It waits for the 207 backfill; `docs/PARKING_LOT.md` says how to land it.
 No saved photo format, op-log or `PREFS_FORMAT` change. In the engine, #758 adds one read-only question: how many steps a
 branch would drop.
 
-No native speaker has read the Spanish or French yet, so both stay Beta.
+No native speaker has read the Spanish or French yet, voice and blog included, so both stay Beta.
