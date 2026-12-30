@@ -60,7 +60,8 @@ export function SelectByMenu({
   const t = useT();
   const [open, setOpen] = useState(false);
   const [larger, setLarger] = useState(false);
-  const [sizeText, setSizeText] = useState("500 KB");
+  const [typed, setTyped] = useState<string | null>(null);
+  const sizeText = typed ?? t("size.kb", { size: 500 });
   // Outside the menu's `open` block: the dialog outlives the menu.
   const [dupesOpen, setDupesOpen] = useState(false);
   const menuId = useId();
@@ -188,7 +189,7 @@ export function SelectByMenu({
               <input
                 aria-label={t("gallery.selectBy.larger.size")}
                 value={sizeText}
-                onChange={(e) => setSizeText(e.target.value)}
+                onChange={(e) => setTyped(e.target.value)}
                 className="h-8 w-24 rounded-sm border border-border bg-bg-primary px-2 text-xs text-theme-foreground"
               />
               <Button size="default" type="submit" disabled={bytes === null}>

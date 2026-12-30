@@ -29,7 +29,7 @@
 // field works in the shown units (step 0.01, two decimals) and hands back
 // `Math.round(n × valueScale)`, so a typed 1.15 is exactly 115 and a 115 is
 // exactly "1.15" — no drift either way.
-import { useT } from "@/lib/i18n";
+import { formatNumber, useT } from "@/lib/i18n";
 import { strokeDown } from "@/lib/strokeGate";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { ControlRow, type ControlRowProps } from "@/components/ui/control-row";
@@ -179,7 +179,7 @@ export function SizeSlider(props: SizeSliderProps) {
   const decimals = scale > 1 ? Math.round(Math.log10(scale)) : undefined;
   const toField = (v: number) => v / scale;
   const fromField = (n: number) => Math.round(n * scale);
-  const display = valueDisplay ?? `${decimals != null ? toField(value).toFixed(decimals) : value}${unit}`;
+  const display = valueDisplay ?? `${decimals != null ? formatNumber(toField(value), { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: false }) : value}${unit}`;
   const fieldMin = props.min ?? (props.presets ? props.presets[0] : 0);
   const fieldMax = props.max ?? (props.presets ? props.presets[props.presets.length - 1] : 100);
   const shownValue = editableValue && valueDisplay === undefined ? (

@@ -13,7 +13,7 @@ import {
   CalendarClock,
 } from "lucide-react";
 import { settingsPanelMotion } from "@/lib/animations";
-import { formatBytes } from "@/lib/format";
+import { formatBytes, localDecimals } from "@/lib/format";
 import { sha256Hex } from "@/lib/originalsStore";
 import { getOriginal } from "@/lib/dexie/originalsAdapter";
 import { parseExifFromImage, type ExifSummary } from "@/lib/exif";
@@ -379,8 +379,8 @@ export function ImageMetaPanel({
                 {(exif.exposure || exif.fNumber || exif.iso || exif.focalLength) && (
                   <Row label={t("account.image.exif.exposure")}>
                     {[
-                      exif.exposure,
-                      exif.fNumber,
+                      exif.exposure && localDecimals(exif.exposure),
+                      exif.fNumber && localDecimals(exif.fNumber),
                       exif.iso ? `ISO ${exif.iso}` : null,
                       exif.focalLength,
                     ]

@@ -5,6 +5,7 @@
 // by Batch gives the portraits their own settings.
 import type { PhotoEntry } from "@/features/gallery/GalleryBar";
 import { KB, MB } from "@/lib/format";
+import { formatNumber } from "@/lib/i18n";
 
 export type SelectRule =
   | { kind: "portrait" }
@@ -64,12 +65,14 @@ export function applyRule(
 }
 
 /** "1.5 MB" / "300 KB" → bytes; a bare number is KB. Decimal units (#204):
- *  "300 KB" is 300,000 bytes, "2 MB" 2,000,000. Null when unreadable. */
+ *  "300 KB" is 300,000 bytes, "2 MB" 2,000,000. Null when unreadable. French units (Ko, Mo, o) are read
+ *  too, and a decimal comma where the app's language writes one. */
 export function parseSize(text: string): number | null {
-  const m = /^\s*(\d+(?:\.\d+)?)\s*(kb|k|mb|m|b)?\s*$/i.exec(text);
+  const typed = formatNumber(1.5).includes(",") ? text.replace(",", ".") : text;
+  const m = /^\s*(\d+(?:\.\d+)?)\s*(kb|ko|k|mb|mo|m|b|o)?\s*$/i.exec(typed);
   if (!m) return null;
   const n = Number(m[1]);
   const unit = (m[2] ?? "kb").toLowerCase();
-  const bytes = unit.startsWith("m") ? n * MB : unit === "b" ? n : n * KB;
+  const bytes = unit.startsWith("m") ? n * MB : unit === "b" || unit === "o" ? n : n * KB;
   return Number.isFinite(bytes) && bytes >= 0 ? Math.round(bytes) : null;
 }
