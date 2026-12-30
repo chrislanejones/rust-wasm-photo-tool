@@ -5,7 +5,7 @@ import { copyLook, useLookStore } from "@/stores/useLookStore";
 import { useToolStore } from "@/stores/useToolStore";
 import { GROUP_BY_KEY, type ToolGroupId } from "@/features/tools/toolGroups";
 import { activateSelectObjects } from "@/features/tools/activateSubTool";
-import { setPaletteActions } from "@/features/commandPalette";
+import { setPaletteActions, usePaletteActionsStore } from "@/features/commandPalette";
 import { isVoiceEnabled, pressVoice, releaseVoice } from "@/features/voice";
 import { navigateTo } from "@/features/routing";
 import { togglePanel } from "@/lib/togglePanel";
@@ -200,6 +200,21 @@ export function useKeyboardShortcuts({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target;
+      // Ctrl/Cmd+S saves the project, +Shift is Save As (.ihorse Night 4,
+      // ADR-117 §6). Ahead of the text-field guard below: a text field has no
+      // Ctrl+S of its own, and letting it through would open the browser's
+      // "Save page as" over a half-typed caption. Read from the palette's store,
+      // like Alt+, below: no AppShell prop. Before the editor registers the
+      // actions the browser keeps the key.
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.code === "KeyS") {
+        const project = usePaletteActionsStore.getState().project;
+        if (project) {
+          e.preventDefault();
+          // A held key repeats; one save per press.
+          if (!e.repeat) (e.shiftKey ? project.saveAs : project.save)();
+          return;
+        }
+      }
       // A NON-text input — a range slider, checkbox, radio, button — takes
       // focus when clicked and keeps it. It is not a place the user types, so
       // Ctrl+Z there means the app's undo, not the field's. Drag the Strength

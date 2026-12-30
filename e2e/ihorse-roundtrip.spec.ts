@@ -87,6 +87,16 @@ async function readDocument(page: Page) {
   });
 }
 
+// Save is a download here: these tests pin the path every browser without the
+// File System Access API takes. Headless Chromium has the API, and its save
+// picker cancels at once, so it is taken away. Save in place has its own spec
+// (ihorse-night4.spec.ts, ADR-117 §6).
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "showSaveFilePicker", { configurable: true, value: undefined });
+  });
+});
+
 test("Save project then Open project gives back the same document, objects still live", async ({ page }) => {
   await blockExternalNetwork(page);
   await page.goto("/");

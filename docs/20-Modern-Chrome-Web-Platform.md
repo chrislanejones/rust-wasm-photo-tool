@@ -2,7 +2,7 @@
 
 [← Voice Commands](19-Voice-Commands.md) · [Contents](README.md)
 
-Last reviewed: 2026-12-15 (Image Horse v10.0).
+Last reviewed: 2026-12-30 (Image Horse v10.13): File System Access and File Handling adopted for the project file.
 
 This chapter tracks the newer browser capabilities Image Horse uses, the
 experiments in the repository, and the ones worth evaluating next. These
@@ -22,6 +22,8 @@ another, change it here in the same pull request.
 | Adopted | Experimental | Considering next |
 | --- | --- | --- |
 | Web Speech API voice commands (Beta) | On-device speech recognition (opt-in) | HTML-in-Canvas (Chrome origin trial) |
+| File System Access: save a project in place | | |
+| File Handling and Launch Handler: open `.ihorse` from the desktop | | |
 | Speech contextual biasing, with fallback | WebGPU compute blur (`ih_webgpu`) | WebMCP |
 | WebGPU graphics on the marketing site | | Built-in AI APIs (Prompt, Translator, Proofreader, Summarizer) |
 | | | CSS anchor positioning, further WebGPU compute |
@@ -40,6 +42,8 @@ feature flag. **Considering next** means not in the code yet.
 | Speech recognition contextual biasing | Chrome 142 | Implemented where supported, with fallback | [speech.ts](../app/src/features/voice/speech.ts) |
 | WebGPU compute blur | Existing WebGPU API | Experimental, opt-in; CPU parity measured on one GPU | [ADR-030](adr/030-webgpu-runs-in-js-not-in-the-crate.md) |
 | WebGPU graphics | Existing WebGPU API | Implemented on the marketing site, separate from pixel processing | [ADR-067](adr/067-threejs-reaches-the-home-page-through-lazy-chunks-and-three-webgpu-never-meets-three.md) |
+| File System Access (`showSaveFilePicker`, `createWritable`) | Chrome 86 | Implemented: Ctrl+S writes into the same `.ihorse` file; a download elsewhere | [saveTarget.ts](../app/src/lib/ihorse/saveTarget.ts), [The Project File](21-Ihorse-Project-Format.md#saving-in-place) |
+| File Handling (`file_handlers`, `launchQueue`) and Launch Handler | Chrome 102 and 110, installed app only | Implemented; tested with a stand-in launch queue, not yet by double-clicking a file in an installed app | [launch.ts](../app/src/lib/ihorse/launch.ts), [manifest](../app/public/manifest.webmanifest) |
 
 "Implemented" means the integration exists in the repository. It does not
 mean every browser, device or production deployment has been verified.

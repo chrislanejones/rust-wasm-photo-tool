@@ -54,6 +54,14 @@ Thumbnails/thumbnail.png  un petit aperçu`}
         rouvert le fichier et la photo, dessous, est intacte. Le projet complet, cinq calques et six objets modifiables, pèse 126&nbsp;Ko.
       </p>
 
+      <p>
+        <em>Mise à jour du 16 décembre.</em> Cette phrase sur le .ora était vraie le jour où ce billet est paru, et ne l’est plus. Un test avec des
+        utilisateurs a trouvé le même manque, et un .ora porte désormais le masque et la teinte de chaque calque deux fois&nbsp;: appliqués dans le calque,
+        pour que Krita et GIMP montrent ce que montre Image Horse, et sous forme des pixels bruts plus le masque et la couleur, qu’Image Horse rouvre comme
+        un masque et une superposition. L’enregistrer a aussi cessé de modifier la photo ouverte. Ce qui sépare encore les deux fichiers, ce sont les
+        textes, les flèches et les repères&nbsp;: un .ora les garde sous forme de peinture.
+      </p>
+
       <h2 id="masks">Deux nouveaux appels au moteur, et pas d’historique</h2>
 
       <p>
@@ -131,6 +139,10 @@ Thumbnails/thumbnail.png  un petit aperçu`}
           fichier rend plus visible&nbsp;: les masques ne survivent toujours pas à un simple rechargement de l’éditeur, parce que l’enregistrement automatique n’a jamais
           appris à les garder. Pour l’instant, un fichier projet est le moyen de faire passer la nuit à un masque. C’est l’enregistrement automatique qu’il faut
           corriger, pas ce fichier qu’il faut charger davantage.
+        </p>
+        <p>
+          <em>Mise à jour du 16 décembre.</em> C’est l’enregistrement automatique qui a été corrigé, dès le lendemain&nbsp;: un rechargement rend
+          maintenant le masque d’un calque et sa superposition de couleur tels qu’ils étaient.
         </p>
       </aside>
 
