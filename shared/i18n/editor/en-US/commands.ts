@@ -243,10 +243,15 @@ export const commands = {
   "commands.shortcuts.dev": "Dev Tools",
   "commands.shortcuts.dev.toggleDiagnosticsWindow": "Toggle Diagnostics Window",
   "commands.shortcuts.dev.celebration": "Shipping celebration",
-  // Keycaps that are words. Ctrl, Alt, Shift, PgUp and Delete stay as printed on the key.
+  // Keycaps, as a keyboard in this language prints them. Ctrl, Alt and PgUp stay as they are.
   "commands.shortcuts.key.space": "Space",
   "commands.shortcuts.key.click": "Click",
   "commands.shortcuts.key.scroll": "Scroll",
+  "commands.shortcuts.key.shift": "Shift",
+  "commands.shortcuts.key.enter": "Enter",
+  "commands.shortcuts.key.esc": "Esc",
+  "commands.shortcuts.key.delete": "Delete",
+  "commands.shortcuts.key.backspace": "Backspace",
   "commands.shortcuts.toggle": "Press <keys>{keys}</keys> to toggle this modal",
 
   // The Voice button. What you say stays English, and so does its bubble.

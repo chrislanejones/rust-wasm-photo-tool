@@ -93,7 +93,7 @@ export default {
   "annotate-image.does.5": "Des bulles et du vrai texte, dans de vraies polices",
   "annotate-image.does.6": "Des emojis, et des tampons à déplacer, retaper et recolorer",
   "annotate-image.does.7": "Aimanter à une grille de neuf cases pour tout aligner",
-  "annotate-image.does.8": "Appuyer sur V, faire Shift-clic sur plusieurs objets ou les entourer d’un cadre, puis les aligner, les répartir ou les décaler ensemble",
+  "annotate-image.does.8": "Appuyer sur V, faire Maj + clic sur plusieurs objets ou les entourer d’un cadre, puis les aligner, les répartir ou les décaler ensemble",
   "annotate-image.does.9": "Déplacer, recolorer ou supprimer n’importe quoi jusqu’à l’export",
   "annotate-image.part.1.title": "Des objets, pas de la peinture",
   "annotate-image.part.1.body": "Une flèche tracée il y a une heure est toujours une flèche. On peut la déplacer, la recolorer, la redimensionner ou la supprimer, car les annotations sont gardées comme une liste de formes au lieu d’être gravées dans les pixels. Elles ne sont aplaties qu’à l’export, et l’original reste intact dessous.",

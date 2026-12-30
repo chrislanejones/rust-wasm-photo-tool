@@ -302,7 +302,7 @@ export const chrome = {
   "shell.toast.unreadable": "Impossible de lire l'image : {error}",
   "shell.toast.unknownError": "Erreur inconnue",
   "shell.toast.notAnImage": "Cela ne ressemble pas à une image",
-  "shell.toast.pasted": "Collé sur un nouveau calque — Enter pour placer, Esc pour annuler",
+  "shell.toast.pasted": "Collé sur un nouveau calque — Entrée pour placer, Échap pour annuler",
   "shell.toast.compressing": "Compression…",
   "shell.toast.compressingResizing": "Compression et redimensionnement…",
   "shell.toast.compressed": { one: "{count} image compressée", other: "{count} images compressées" },

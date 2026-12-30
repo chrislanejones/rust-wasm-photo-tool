@@ -35,7 +35,7 @@ export const text = {
 
   // Select: how the gesture works, for the modes with no setting.
   "selectHint.lasso":
-    "Cliquez pour poser des ancres ; le fil suit le bord entre elles. Un double-clic ferme, Esc annule.",
+    "Cliquez pour poser des ancres ; le fil suit le bord entre elles. Un double-clic ferme, Échap annule.",
   "selectHint.ellipse":
     "Appuyez, faites glisser et relâchez : l'ellipse remplit le cadre tracé. Un simple clic ne sélectionne rien.",
   "selectHint.rectangle":
@@ -45,7 +45,7 @@ export const text = {
   "selectObjects.title": "Sélectionner des objets",
   "selectObjects.count": { one: "{count} sélectionné", other: "{count} sélectionnés" },
   "selectObjects.info":
-    "Cliquez sur une forme, une flèche, un repère numéroté ou un texte pour le choisir. Shift+clic en ajoute ou en retire un, et un cadre tracé sur une zone vide du canevas prend tout ce qu'il contient entièrement. Ctrl+A les prend tous. Faites ensuite glisser pour les déplacer ensemble, ou utilisez la barre du canevas pour les aligner, les répartir ou les supprimer.",
+    "Cliquez sur une forme, une flèche, un repère numéroté ou un texte pour le choisir. Maj + clic en ajoute ou en retire un, et un cadre tracé sur une zone vide du canevas prend tout ce qu'il contient entièrement. Ctrl+A les prend tous. Faites ensuite glisser pour les déplacer ensemble, ou utilisez la barre du canevas pour les aligner, les répartir ou les supprimer.",
 
   // Why a panel's action is off, in the canvas right-click menu.
   "panelAction.working": "En cours…",
@@ -161,7 +161,7 @@ export const text = {
   "aiTool.retry": "Réessayer",
   "aiTool.mask": "Masque de Supprimer un objet",
   "aiTool.mask.help":
-    "<lead>Supprimer un objet · </lead>Peignez sur l'objet dans le canevas, puis choisissez Supprimer un objet. Appuyez sur <key>Esc</key> pour annuler.",
+    "<lead>Supprimer un objet · </lead>Peignez sur l'objet dans le canevas, puis choisissez Supprimer un objet. Appuyez sur <key>Échap</key> pour annuler.",
   "aiTool.mask.locked": "Verrouillé pendant la suppression de l'objet.",
   "aiTool.mask.undo": "Annuler le trait",
   "aiTool.mask.undo.title": "Annuler le dernier trait de pinceau",
@@ -173,7 +173,7 @@ export const text = {
   // Enhance › Adjustments.
   "adjustments.title": "Réglages",
   "adjustments.info":
-    "La photo change pendant que vous faites glisser, et chaque relâchement est une étape d'annulation. Faites glisser une valeur sur le côté ou cliquez dessus pour la taper ; Enter ou quitter le champ la valide, Esc la rétablit. Le ↺ d'un curseur remet exactement celui-là ; Réinitialiser les remet tous. Auto règle Luminosité, Contraste, Ombres et Hautes lumières d'après l'histogramme de la photo, en une étape d'annulation.",
+    "La photo change pendant que vous faites glisser, et chaque relâchement est une étape d'annulation. Faites glisser une valeur sur le côté ou cliquez dessus pour la taper ; Entrée ou quitter le champ la valide, Échap la rétablit. Le ↺ d'un curseur remet exactement celui-là ; Réinitialiser les remet tous. Auto règle Luminosité, Contraste, Ombres et Hautes lumières d'après l'histogramme de la photo, en une étape d'annulation.",
   "adjustments.brightness": "Luminosité",
   "adjustments.brightness.info": "Plus clair ou plus sombre, de façon égale sur tous les tons.",
   "adjustments.contrast": "Contraste",
@@ -388,9 +388,9 @@ export const text = {
   // Batch › Crop. `ratio` is a shape such as 4:5; `size` is 1080×1350.
   "batch.crop.title": "Recadrer",
   "batch.crop.info":
-    "Toutes les photos sont recadrées aux mêmes proportions : les vues d'un carrousel s'alignent. Il en faut quelques-unes de différentes ? Cochez-les dans la galerie (ou « Exception » sur le canevas) et donnez aux Exceptions leur propre recadrage. Faites glisser sur l'aperçu pour cadrer ; au relâchement, le reste du groupe suit. Maintenez Shift pour changer les proportions. Enter les recadre toutes, Principal et Exceptions en une fois.",
+    "Toutes les photos sont recadrées aux mêmes proportions : les vues d'un carrousel s'alignent. Il en faut quelques-unes de différentes ? Cochez-les dans la galerie (ou « Exception » sur le canevas) et donnez aux Exceptions leur propre recadrage. Faites glisser sur l'aperçu pour cadrer ; au relâchement, le reste du groupe suit. Maintenez Maj pour changer les proportions. Entrée les recadre toutes, Principal et Exceptions en une fois.",
   "batch.crop.ratio": "Proportions",
-  "batch.crop.ratio.custom": "Personnalisées {ratio}, obtenues avec Shift. Choisissez des proportions pour revenir.",
+  "batch.crop.ratio.custom": "Personnalisées {ratio}, obtenues avec Maj. Choisissez des proportions pour revenir.",
   "batch.crop.output": "Largeur finale",
   "batch.crop.output.info":
     "1080 est la norme des carrousels (1080×1080, 1080×1350). Garder laisse chaque recadrage à sa propre résolution : mêmes proportions, tailles parfois différentes.",

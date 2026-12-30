@@ -183,7 +183,7 @@ export default {
   "keyboard-shortcut-modal.title": "Liste des raccourcis clavier",
   "keyboard-shortcut-modal.plain": "Alt+/ affiche tous les raccourcis, par groupe. Sur un Mac, ils se lisent ⌘, ⌥ et ⇧.",
   "voice-commands.title": "Commandes vocales (Beta)",
-  "voice-commands.plain": "Cliquez sur Voix ou appuyez sur Alt+M et dites une commande en anglais, comme « zoom in », « undo » ou « brush size 40 ». Mal compris ? Corrigez les mots, ou tapez la commande. Esc ferme la fenêtre.",
+  "voice-commands.plain": "Cliquez sur Voix ou appuyez sur Alt+M et dites une commande en anglais, comme « zoom in », « undo » ou « brush size 40 ». Mal compris ? Corrigez les mots, ou tapez la commande. Échap ferme la fenêtre.",
   "responsive-snapped-windows.title": "S’adapte à la fenêtre",
   "responsive-snapped-windows.plain": "Les panneaux flottent sur les écrans étroits ; les téléphones ont une interface pour voir les photos et la galerie.",
   "diagnostics-log.title": "Journal de diagnostic",

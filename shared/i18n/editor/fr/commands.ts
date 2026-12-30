@@ -62,7 +62,7 @@ export const commands = {
   "commands.tool.create.pins.body": "Poser des repères à chiffres ou à lettres pour les légendes",
   "commands.tool.create.selectObjects": "Sélectionner des objets",
   "commands.tool.create.selectObjects.body":
-    "Choisir plusieurs annotations — clic, Shift+clic ou cadre — puis les déplacer, les aligner ou les supprimer ensemble",
+    "Choisir plusieurs annotations — clic, Maj + clic ou cadre — puis les déplacer, les aligner ou les supprimer ensemble",
   "commands.tool.create.arrow": "Flèches et diagrammes",
   "commands.tool.create.arrow.body":
     "Des flèches, plus 30 formes de diagramme : organigramme, formes de base et flèches pleines",
@@ -249,10 +249,15 @@ export const commands = {
   "commands.shortcuts.dev": "Outils de développement",
   "commands.shortcuts.dev.toggleDiagnosticsWindow": "Afficher/masquer Diagnostics",
   "commands.shortcuts.dev.celebration": "Fête des nouveautés",
-  // Keycaps that are words. Ctrl, Alt, Shift, PgUp and Delete stay as printed on the key.
+  // Keycaps, as a keyboard in this language prints them. Ctrl, Alt and PgUp stay as they are.
   "commands.shortcuts.key.space": "Espace",
   "commands.shortcuts.key.click": "Clic",
   "commands.shortcuts.key.scroll": "Molette",
+  "commands.shortcuts.key.shift": "Maj",
+  "commands.shortcuts.key.enter": "Entrée",
+  "commands.shortcuts.key.esc": "Échap",
+  "commands.shortcuts.key.delete": "Suppr",
+  "commands.shortcuts.key.backspace": "Retour arrière",
   "commands.shortcuts.toggle": "Appuyez sur <keys>{keys}</keys> pour afficher ou masquer cette fenêtre",
 
   // The Voice button. What you say stays English, and so does its bubble.
@@ -336,8 +341,8 @@ export const commands = {
   "commands.ui.row.selected": ", sélection actuelle",
   "commands.ui.row.forward": "Avancer",
   "commands.ui.row.backward": "Reculer",
-  "commands.ui.row.toFront": "{move} (Shift : au premier plan)",
-  "commands.ui.row.toBack": "{move} (Shift : à l'arrière-plan)",
+  "commands.ui.row.toFront": "{move} (Maj : au premier plan)",
+  "commands.ui.row.toBack": "{move} (Maj : à l'arrière-plan)",
   "commands.ui.row.duplicate": "Dupliquer",
   "commands.ui.row.delete": "Supprimer",
   // Storage on the server

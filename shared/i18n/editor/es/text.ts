@@ -41,7 +41,7 @@ export const text = {
   "selectObjects.title": "Seleccionar objetos",
   "selectObjects.count": { one: "{count} seleccionado", other: "{count} seleccionados" },
   "selectObjects.info":
-    "Haz clic en una forma, flecha, marcador o texto para elegirlo. Shift+clic agrega o quita uno, y un recuadro arrastrado en un área vacía del lienzo elige todo lo que quede completo dentro. Ctrl+A los elige todos. Después arrastra para moverlos juntos, o usa la barra del lienzo para alinear, distribuir o eliminar.",
+    "Haz clic en una forma, flecha, marcador o texto para elegirlo. Mayús + clic agrega o quita uno, y un recuadro arrastrado en un área vacía del lienzo elige todo lo que quede completo dentro. Ctrl+A los elige todos. Después arrastra para moverlos juntos, o usa la barra del lienzo para alinear, distribuir o eliminar.",
 
   // Why a panel's action is off, in the canvas right-click menu.
   "panelAction.working": "Procesando…",
@@ -169,7 +169,7 @@ export const text = {
   // Enhance › Adjustments.
   "adjustments.title": "Ajustes",
   "adjustments.info":
-    "La foto cambia mientras arrastras, y cada vez que sueltas es un paso para deshacer. Arrastra un valor hacia los lados o haz clic para escribirlo; Enter o salir del campo lo aplica, Esc lo devuelve. El ↺ de cada deslizador restablece solo ese; Restablecer los devuelve todos. Automático define Brillo, Contraste, Sombras y Luces según el histograma de la foto, en un solo paso.",
+    "La foto cambia mientras arrastras, y cada vez que sueltas es un paso para deshacer. Arrastra un valor hacia los lados o haz clic para escribirlo; Intro o salir del campo lo aplica, Esc lo devuelve. El ↺ de cada deslizador restablece solo ese; Restablecer los devuelve todos. Automático define Brillo, Contraste, Sombras y Luces según el histograma de la foto, en un solo paso.",
   "adjustments.brightness": "Brillo",
   "adjustments.brightness.info": "Más claro o más oscuro, igual en todos los tonos.",
   "adjustments.contrast": "Contraste",
@@ -377,9 +377,9 @@ export const text = {
   // Batch › Crop. `ratio` is a shape such as 4:5; `size` is 1080×1350.
   "batch.crop.title": "Recortar",
   "batch.crop.info":
-    "Todas las fotos se recortan con la misma proporción, para que las de un carrusel queden parejas. ¿Necesitas que algunas sean distintas? Márcalas en la galería (o con “Excepción” en el lienzo) y dale a Excepciones su propio recorte. Arrastra en la vista previa para encuadrar; al soltar, el resto del grupo te sigue. Mantén presionada Shift para soltar la proporción. Enter las recorta todas, Principal y Excepciones, de una sola vez.",
+    "Todas las fotos se recortan con la misma proporción, para que las de un carrusel queden parejas. ¿Necesitas que algunas sean distintas? Márcalas en la galería (o con “Excepción” en el lienzo) y dale a Excepciones su propio recorte. Arrastra en la vista previa para encuadrar; al soltar, el resto del grupo te sigue. Mantén presionada Mayús para soltar la proporción. Intro las recorta todas, Principal y Excepciones, de una sola vez.",
   "batch.crop.ratio": "Proporción",
-  "batch.crop.ratio.custom": "Personalizada {ratio}, hecha al arrastrar con Shift. Elige una proporción para volver.",
+  "batch.crop.ratio.custom": "Personalizada {ratio}, hecha al arrastrar con Mayús. Elige una proporción para volver.",
   "batch.crop.output": "Ancho final",
   "batch.crop.output.info":
     "1080 es el estándar para carruseles (1080×1080, 1080×1350). Original deja cada recorte con su propia resolución: misma proporción, aunque los tamaños pueden variar.",

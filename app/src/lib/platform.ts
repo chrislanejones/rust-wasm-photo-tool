@@ -13,7 +13,13 @@
 // `e.key === "Control"` and nothing else) is written "Control", which prints
 // ⌃ on a Mac.
 //
+// In French and Spanish some keys have their own names (Maj, Suppr; Mayús,
+// Supr), and the label says those: `shortcutLabel("Alt+Delete")` is
+// "Alt+Suppr". Labels in the code stay written the English way.
+//
 // Labels only. Nothing here decides which key a handler accepts.
+
+import { t, type MessageKey } from "@/lib/i18n";
 
 interface NavigatorWithUAData extends Navigator {
   userAgentData?: { platform?: string };
@@ -43,6 +49,8 @@ const MAC_SYMBOL: Readonly<Record<string, string>> = {
   Alt: "⌥",
   Option: "⌥",
   Shift: "⇧",
+  Maj: "⇧",
+  Mayús: "⇧",
   Ctrl: "⌘",
   Cmd: "⌘",
   Meta: "⌘",
@@ -51,11 +59,23 @@ const MAC_SYMBOL: Readonly<Record<string, string>> = {
 /** Apple's modifier order, as its menus print it. */
 const APPLE_ORDER = ["⌃", "⌥", "⇧", "⌘"];
 
-const MOD = "Ctrl|Cmd|Meta|Control|Alt|Option|Shift";
+const MOD = "Ctrl|Cmd|Meta|Control|Alt|Option|Shift|Maj|Mayús";
 /** A run of `Mod+` (spaces allowed round the "+") with a key after it. */
 const CHAIN = new RegExp(`\\b(?:(?:${MOD})\\s*\\+\\s*)+(?=\\S)`, "g");
 /** A label that is one modifier and nothing else ("Shift" on a keycap). */
 const LONE = new RegExp(`^\\s*(${MOD})\\s*$`);
+
+/** The names that differ by language. Ctrl and Alt are the same in all four. */
+const KEY_NAME = {
+  Shift: "commands.shortcuts.key.shift",
+  Enter: "commands.shortcuts.key.enter",
+  Esc: "commands.shortcuts.key.esc",
+  Delete: "commands.shortcuts.key.delete",
+  Backspace: "commands.shortcuts.key.backspace",
+  Scroll: "commands.shortcuts.key.scroll",
+} as const satisfies Record<string, MessageKey>;
+const NAMED = new RegExp(`\\b(?:${Object.keys(KEY_NAME).join("|")})\\b`, "g");
+const named = (label: string) => label.replace(NAMED, (key) => t(KEY_NAME[key as keyof typeof KEY_NAME]));
 
 function macModifiers(names: readonly string[]): string {
   const symbols = new Set(names.map((n) => MAC_SYMBOL[n]).filter(Boolean));
@@ -70,27 +90,27 @@ function macModifiers(names: readonly string[]): string {
  *
  * Works inside a sentence too ("Press Ctrl+V instead." → "Press ⌘V
  * instead."): every modifier run is rewritten and the rest is left alone.
- * Off a Mac it returns `label` unchanged.
+ * Off a Mac only the key names change, and in English nothing does.
  */
 export function shortcutLabel(label: string, mac: boolean = isMac): string {
-  if (!mac) return label;
+  if (!mac) return named(label);
   const lone = LONE.exec(label);
   if (lone) return MAC_SYMBOL[lone[1]];
-  return label.replace(CHAIN, (chain) =>
-    macModifiers(chain.split("+").map((s) => s.trim())),
+  return named(
+    label.replace(CHAIN, (chain) => macModifiers(chain.split("+").map((s) => s.trim()))),
   );
 }
 
 /**
  * One shortcut as separate keycaps (the Keyboard Shortcuts dialog). On a Mac
  * the modifiers become symbols in Apple's order, ahead of the other keys;
- * off a Mac the array comes back unchanged.
+ * off a Mac the order stays as written.
  */
 export function shortcutKeys(keys: readonly string[], mac: boolean = isMac): string[] {
-  if (!mac) return [...keys];
+  if (!mac) return keys.map(named);
   const isMod = (k: string) => Object.prototype.hasOwnProperty.call(MAC_SYMBOL, k);
   const mods = keys.filter(isMod);
-  const rest = keys.filter((k) => !isMod(k));
+  const rest = keys.filter((k) => !isMod(k)).map(named);
   const symbols = new Set(mods.map((k) => MAC_SYMBOL[k]));
   return [...APPLE_ORDER.filter((s) => symbols.has(s)), ...rest];
 }

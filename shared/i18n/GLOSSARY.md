@@ -17,8 +17,21 @@ Numbers and sizes arrive already formatted in `{variables}`.
 GIMP, Convex, Clerk, GitHub, MCP, WebGPU, WASM; PSD, PNG, JPEG, WebP, AVIF,
 SVG, PDF, HEIC, ZIP, `.ihorse`, `.ora`; EXIF, GPS, OCR, QR, URL, HEX, and RGB
 (French uses RVB and CMJN where it quotes Photoshop);
-key names on the keyboard (Ctrl, Alt, Shift, Esc; the space bar is Espacio / Espace); `{variables}`;
+the keys Ctrl, Alt and PgUp; `{variables}`;
 `<tags>`; what a person says to Voice, which listens for English.
+
+**Keys** have the name a keyboard in that language prints. A shortcut in the code is
+still written the English way: `shortcutLabel` (`app/src/lib/platform.ts`) translates it.
+
+| Key | Español | Français |
+| --- | --- | --- |
+| Shift | Mayús | Maj |
+| Enter | Intro | Entrée |
+| Esc | Esc | Échap |
+| Delete | Supr | Suppr |
+| Backspace | Retroceso | Retour arrière |
+| Space | Espacio | Espace |
+| Shift+click | Mayús + clic | Maj + clic |
 
 | English | Español | Français |
 | --- | --- | --- |
