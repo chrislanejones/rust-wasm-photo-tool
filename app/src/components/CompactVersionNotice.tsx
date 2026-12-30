@@ -8,7 +8,7 @@ interface Props {
 }
 
 /**
- * Heads-up shown when the window is snapped/narrow (≤ ~1000px) but above the
+ * Heads-up shown when the window is snapped or small (≤ BP_COMPACT, 1275px) but above the
  * mobile floor — the range where the compact "dock" layout takes over. This is
  * the COMPACT version: full editing, laid out for a window snapped to half the
  * screen (Win+←/→ / split-screen) — the left icon rail + sliding panel. It was

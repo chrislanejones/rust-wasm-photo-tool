@@ -8,10 +8,6 @@ import {
   PANEL_OPEN_GUTTER,
   topBarCompact,
   topBarCompactAt,
-  topBarFoldsUser,
-  topBarFoldsUserAt,
-  topBarRow,
-  topBarRowAt,
 } from "@/lib/layout";
 import {
   Tooltip,
@@ -53,11 +49,6 @@ import { useT } from "@/lib/i18n";
 
 /** One button group in the bar: the shared pill, kept on one row. */
 const GROUP_PILL = `flex items-center shrink-0 ${BUTTON_PILL}`;
-// The compact bar's two pills (Undo/Redo, Zoom) are a tint behind their
-// buttons with no padding, so they take no more room than the flat compact row
-// did: just above BP_COMPACT with both panels docked the bar is ~433 px and
-// the full pill padding pushed the row past its right edge.
-const COMPACT_PILL = "flex items-center shrink-0 rounded-lg bg-bg-tertiary";
 
 interface TopBarProps {
   zoom: number;
@@ -143,8 +134,8 @@ export function TopBar({
   const voiceItem = useVoiceToggleItem();
   // On while compare mode is picking in the gallery or two photos are compared.
   const comparingOther = useScreenshotCompareStore((s) => s.picking || s.otherId !== null);
-  // Collapse the top bar to icon-only buttons (and drop the zoom %) whenever
-  // its labeled layout doesn't fit its own width (layout.ts `topBarCompact`).
+  // The groups drop their labels (and the zoom %) whenever the labeled layout
+  // doesn't fit the bar's own width (layout.ts `topBarCompact`).
   // Undo/Redo stay at every width (Chris, 12-03-2026: "App-wide: undo, redo,
   // zoom in, zoom out"); they used to drop out below BP_COMPACT.
   const settledCompact = topBarCompact(winWidth, showTools, showHistory, drawerMode);
@@ -157,29 +148,14 @@ export function TopBar({
   const padLeft = !drawerMode && showTools ? PANEL_OPEN_GUTTER : 12;
   const padRight = !drawerMode && showHistory ? PANEL_OPEN_GUTTER : 12;
   const [springCompact, setSpringCompact] = useState(false);
-  // The user button folds into Settings below 1040 px with both panels docked
-  // (layout.ts `topBarFoldsUser`; Chris, 12-17-2026). Same spring rule as
-  // compact: it stays folded until the padding being drawn leaves room.
-  const settledFold = topBarFoldsUser(winWidth, showTools, showHistory, drawerMode);
-  const [springFold, setSpringFold] = useState(false);
-  // Compact has two shapes. Where the grouped icons fit (layout.ts
-  // TOPBAR_MIN_ICONS) it is the labeled bar's groups with the labels and the
-  // zoom % left out; only narrower is it the one ungrouped row. Same spring rule.
-  const settledRow = topBarRow(winWidth, showTools, showHistory, drawerMode);
-  const [springRow, setSpringRow] = useState(false);
   const [prevPad, setPrevPad] = useState([padLeft, padRight]);
   if (prevPad[0] !== padLeft || prevPad[1] !== padRight) {
     setPrevPad([padLeft, padRight]);
     const wideLeft = Math.max(prevPad[0]!, padLeft);
     const wideRight = Math.max(prevPad[1]!, padRight);
     setSpringCompact(topBarCompactAt(winWidth, wideLeft, wideRight));
-    setSpringFold(topBarFoldsUserAt(winWidth, wideLeft, wideRight));
-    setSpringRow(topBarRowAt(winWidth, wideLeft, wideRight));
   }
   const compact = settledCompact || springCompact;
-  const foldUser = settledFold || springFold;
-  const row = compact && (settledRow || springRow);
-  const pill = row ? COMPACT_PILL : GROUP_PILL;
 
   // New and Export are NOT in here any more (Chris, 2026-09-11). They were the
   // two odd ones out in a group of panel toggles — New opens a dialog, Export
@@ -238,13 +214,9 @@ export function TopBar({
           const l = parseFloat(String(v.paddingLeft));
           const r = parseFloat(String(v.paddingRight));
           setSpringCompact(topBarCompactAt(winWidth, l, r));
-          setSpringFold(topBarFoldsUserAt(winWidth, l, r));
-          setSpringRow(topBarRowAt(winWidth, l, r));
         }}
         onAnimationComplete={() => {
           setSpringCompact(false);
-          setSpringFold(false);
-          setSpringRow(false);
         }}
       >
         <div className="pointer-events-auto relative">
@@ -254,23 +226,14 @@ export function TopBar({
           <div
             role="toolbar"
             aria-label={t("topbar.controls")}
-            className={
-              row
-                ? // THE ROW (the narrowest compact bar): no groups. Every button is a direct child of one
-                  // row and `justify-between` spreads them across the bar —
-                  // the pills, the dividers and the three-column grid all go.
-                  // (Chris, 2026-09-08: "remove the button groups and just make
-                  // top buttons with space-between".)
-                  // px-2, not the wide bar's px-4: at 1001 px with both
-                  // panels docked the bar is 433 px and the row (with the
-                  // voice mic) needs 422 of it (topbar-sides.spec.ts).
-                  "flex items-center justify-between px-2 py-2.5 bg-bg-secondary/90 backdrop-blur-sm rounded-xl border border-border"
-                : // The side columns are equal (so the tabs sit dead center)
-                  // whenever both fit; when the right cluster needs more than
-                  // half, it takes its own width and the tabs slide left
-                  // rather than being drawn over (12-03-2026).
-                  "grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 px-4 py-2.5 bg-bg-secondary/90 backdrop-blur-sm rounded-xl border border-border"
-            }
+            // Always groups, at every width the bar is drawn (Chris,
+            // 12-29-2026). A window too narrow for them gets the dock instead
+            // (layout.ts BP_COMPACT); there is no ungrouped version.
+            // The side columns are equal (so the tabs sit dead center)
+            // whenever both fit; when the right cluster needs more than half,
+            // it takes its own width and the tabs slide left rather than being
+            // drawn over (12-03-2026).
+            className="grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] items-center gap-3 px-4 py-2.5 bg-bg-secondary/90 backdrop-blur-sm rounded-xl border border-border"
           >
             {/* Left cluster: Undo / Redo, then Zoom, at every width. The two
                 app-wide groups (Chris, 12-03-2026: "App-wide: undo, redo, zoom
@@ -285,11 +248,8 @@ export function TopBar({
                 min/max gating, the same tooltip. The canvas right-click menu's
                 App-wide row keeps History left and Zoom right — a different
                 surface with its own pattern. See the shape note on Zoom. */}
-            <div className={row ? "contents" : "flex items-center gap-3 min-w-0"}>
-              {/* A pill at EVERY width, compact included (2b): this and
-                  Zoom are the two groups Chris asked for, so they reverse the
-                  09-08 "no groups when compact" call; the rest stay flat. */}
-              <div className={pill}>
+            <div className="flex items-center gap-3 min-w-0">
+              <div className={GROUP_PILL}>
                 <IconButton
                   icon={undoFeature.icon}
                   label={undoFeature.label}
@@ -320,7 +280,7 @@ export function TopBar({
                       widgets. Note the buttons and their container do NOT share
                       a radius, and should not: 6px inside 10px is the nesting,
                       and it is the panel's, not an invention here. */}
-                  <div className={pill}>
+                  <div className={GROUP_PILL}>
                     <IconButton
                       icon={zoomOutFeature.icon}
                       label={zoomOutFeature.label}
@@ -328,8 +288,7 @@ export function TopBar({
                       disabled={zoom <= ZOOM_LIMITS.min}
                     />
                     {/* The % shows whenever the bar isn't compact. Compact hides
-                        it; the buttons stay (Undo/Redo no longer drop out below
-                        BP_COMPACT to make room for it). */}
+                        it; the buttons stay. */}
                     {!compact && (
                       <span className="text-xs font-semibold font-mono w-12 text-center tabular-nums text-text-primary">
                         {Math.round(zoom * 100)}%
@@ -355,16 +314,15 @@ export function TopBar({
 
             {/* Center cluster: Voice + the three panel toggles, one group, flanked by dividers and
                 kept dead-centered on the bar by the grid's 1fr/auto/1fr cols. */}
-            <div className={row ? "contents" : "flex items-center gap-3"}>
-              {!row && <div className="w-px h-6 bg-border shrink-0" />}
+            <div className="flex items-center gap-3">
+              <div className="w-px h-6 bg-border shrink-0" />
               <ToggleButtonGroup
                 mode="toggle"
                 items={toggleButtons}
                 compact={compact}
-                bare={row}
                 equalWidth={!compact}
               />
-              {!row && <div className="w-px h-6 bg-border shrink-0" />}
+              <div className="w-px h-6 bg-border shrink-0" />
             </div>
 
             {/* Right cluster: New/Compare/Export, then Settings + the Clerk
@@ -377,19 +335,18 @@ export function TopBar({
                 same `p-1 rounded-lg bg-bg-tertiary` container as Undo/Redo and
                 Zoom, and `grouped` turns off their standalone fill so the
                 container's own shows through. */}
-            <div className={row ? "contents" : "flex items-center justify-end gap-3 min-w-0"}>
+            <div className="flex items-center justify-end gap-3 min-w-0">
               {/* New / Compare / Export, no labels, in the Undo/Redo box.
                   New mirrors a panel so it can report `active`; Compare is a
                   real toggle (the A/B overlay); Export fires a download and
                   never does, and disables instead when there is nothing
                   loaded. */}
-              <div className={row ? "contents" : GROUP_PILL}>
+              <div className={GROUP_PILL}>
                 <IconButton
                   icon={ArrowUpFromLine}
                   label={t("topbar.new")}
                   onClick={onToggleUpload}
                   active={showUpload}
-                  standalone={row}
                   tooltip={{ shortcut: "Alt + N" }}
                 />
                 <IconButton
@@ -399,7 +356,6 @@ export function TopBar({
                   active={compareActive}
                   aria-pressed={compareActive}
                   disabled={!canCompare}
-                  standalone={row}
                   tooltip={{
                     label: compareActive ? t("topbar.compare.hide") : t("topbar.compare.show"),
                     shortcut: "Alt + C",
@@ -419,7 +375,6 @@ export function TopBar({
                   active={comparingOther}
                   aria-pressed={comparingOther}
                   disabled={photoCount < 2}
-                  standalone={row}
                   tooltip={{ label: comparingOther ? t("topbar.comparePhotos.stop") : t("topbar.comparePhotos") }}
                   // Its own click toggles compare off; the "click elsewhere"
                   // exit must not end it first and have this turn it back on.
@@ -430,26 +385,21 @@ export function TopBar({
                   label={t("topbar.export")}
                   onClick={onExport}
                   disabled={!canExport}
-                  standalone={row}
                   tooltip={{ shortcut: "Alt + E" }}
                 />
               </div>
 
-              {!row && <div className="w-px h-6 bg-border shrink-0" />}
+              <div className="w-px h-6 bg-border shrink-0" />
 
-              <div className={row ? "contents" : GROUP_PILL}>
+              <div className={GROUP_PILL}>
                 <SubscriptionButton
                   general={general}
                   superUser={superUser}
                   openRaster={openRaster}
                   imageMeta={imageMeta}
-                  grouped={!row}
-                  holdsAccount={foldUser}
+                  grouped
                 />
-                {/* Folded into Settings below 1040 px with both panels
-                    docked: signed in, the avatar spilled past the bar's edge
-                    there. The Settings footer holds the account. */}
-                {!foldUser && <UserMenu grouped={!row} />}
+                <UserMenu grouped />
               </div>
             </div>
           </div>
