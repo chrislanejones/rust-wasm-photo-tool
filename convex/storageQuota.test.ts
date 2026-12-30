@@ -41,7 +41,7 @@ async function setup() {
     alice.mutation(api.photoEdits.save, { photoKey, storageId, canvasW: 10, canvasH: 10 });
   const share = (storageId: Id<"_storage">) => alice.mutation(api.shares.create, { storageId, canvasW: 10, canvasH: 10 });
   const send = (storageId: Id<"_storage">) => alice.mutation(api.transfers.create, { storageId, name: "a.png" });
-  return { alice, file, counter, setCounter, oldEdits, save, share, send };
+  return { t, alice, file, counter, setCounter, oldEdits, save, share, send };
 }
 
 const FULL = /cloud storage is full/i;
@@ -74,6 +74,30 @@ describe("the counter answers", () => {
     await setCounter(CAP);
     await expect(save("p", await file(1))).rejects.toThrow(FULL);
     expect(await counter()).toBe(CAP);
+  });
+
+  test("a file the account already holds adds nothing: allowed at the cap and over it", async () => {
+    const { file, counter, setCounter, save, share } = await setup();
+    const a = await file(100), b = await file(30);
+    await save("p", a);
+    await share(a);
+    await share(b);
+    for (const used of [CAP, CAP + 1]) {
+      await setCounter(used);
+      await save("p", b); // a stays for its share, b was held already
+      await share(b);
+      await save("p", a);
+      expect(await counter()).toBe(used);
+    }
+    await expect(share(await file(1)), "a new file is still refused").rejects.toThrow(FULL);
+  });
+
+  test("another account holding the file doesn't make it free", async () => {
+    const { t, file, setCounter, share } = await setup();
+    const a = await file(100);
+    await t.withIdentity({ subject: "user_bob" }).mutation(api.shares.create, { storageId: a, canvasW: 10, canvasH: 10 });
+    await setCounter(CAP);
+    await expect(share(a)).rejects.toThrow(FULL);
   });
 
   test("2,001 files: under the cap is allowed, over it is refused", async () => {
