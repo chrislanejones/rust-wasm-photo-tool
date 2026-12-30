@@ -15,6 +15,7 @@ import { VOICE_ACTION_LABEL, VOICE_HELP_GROUPS, VOICE_PHRASES, type VoiceAction 
 import { NUMBER_PATTERNS } from "./voiceNumbers";
 import { COLOR_EXAMPLE } from "./voiceColors";
 import { CANVAS_PATTERNS } from "./voiceCanvas";
+import { SIZE_PATTERNS } from "./voiceSize";
 import { LAYER_PATTERNS, PHOTO_PATTERNS } from "./voicePhoto";
 import { useToolStore } from "@/stores/useToolStore";
 import { setVoiceHelpOpen, useVoiceStore, type VoiceHeard } from "./voiceStore";
@@ -173,6 +174,9 @@ export function VoiceHelpSheet() {
           </Section>
           <Section title="The whole photo">
             <Rows rows={PHOTO_PATTERNS} />
+          </Section>
+          <Section title="Crop, resize and export">
+            <Rows rows={SIZE_PATTERNS} />
           </Section>
           <Section title="Layers">
             <Rows rows={LAYER_PATTERNS} />

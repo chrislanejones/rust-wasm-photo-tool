@@ -27,6 +27,7 @@ import {
   keepInside,
   type CanvasCommand,
   type CanvasCommandOutcome,
+  isPhotoCommand,
   type CanvasTarget,
   type DrawName,
   type Rect,
@@ -97,12 +98,16 @@ async function photoRect(tool: ImageHorseTool): Promise<Rect> {
   return { x: 0, y: 0, width: await tool.width(), height: await tool.height() };
 }
 
+/** The picked ones that still exist. */
+const stillThere = (g: Geometry, current: Picked): Picked => ({
+  shapes: current.shapes.filter((id) => g.shapes.some((s) => s.id === id)),
+  texts: current.texts.filter((id) => g.texts.some((t) => t.id === id)),
+});
+const livePick = async (tool: ImageHorseTool, current: Picked) => stillThere(await readGeometry(tool), current);
+
 /** Which annotations the words mean, or why that can't be told. */
 export function resolveTarget(target: CanvasTarget, g: Geometry, current: Picked): Picked | string {
-  const live: Picked = {
-    shapes: current.shapes.filter((id) => g.shapes.some((s) => s.id === id)),
-    texts: current.texts.filter((id) => g.texts.some((t) => t.id === id)),
-  };
+  const live = stillThere(g, current);
   if (target.of === "any") return pickedCount(live) ? live : "Nothing is selected — draw something, or click a shape first";
   if (target.of === "text" && live.texts.length) return { shapes: [], texts: live.texts };
   const names = target.of === "named" || target.of === "all" ? target.names : undefined;
@@ -323,7 +328,10 @@ async function write(tool: ImageHorseTool, text: string): Promise<Picked | null>
 async function runCanvasCommand(tool: ImageHorseTool, cmd: CanvasCommand, current: Picked): Promise<Picked | string> {
   if (cmd.do === "draw") return (await draw(tool, cmd)) ?? "Couldn't draw on this layer";
   if (cmd.do === "write") return (await write(tool, cmd.text)) ?? "Couldn't write on this layer";
-  if (cmd.do === "adjust" || cmd.do === "auto" || cmd.do === "preset" || cmd.do === "layer") {
+  if (cmd.do === "resize" && cmd.it && pickedCount(await livePick(tool, current))) {
+    return "“It” could be the selected shape — say “resize the photo”";
+  }
+  if (isPhotoCommand(cmd)) {
     const why = await runPhotoCommand(tool, cmd);
     // A pick is a pick on ONE layer; the photo's colors leave it alone.
     return why ?? (cmd.do === "layer" ? NONE : current);

@@ -6,7 +6,8 @@
 // IN ORDER:
 //   0. A number command ("brush size 20", voiceNumbers.ts), by pattern only.
 //      Then a brush color, then a canvas edit ("draw a red circle", "make it
-//      bigger", voiceCanvas.ts): a small grammar, every word known or no match.
+//      bigger", voiceCanvas.ts), then "export as WebP" (voiceSize.ts): small
+//      grammars, every word known or no match.
 //   1. VOICE_PHRASES — the fixed starter set (undo, zoom in, gallery, …), with
 //      a few spoken alternatives each. Some of these have no palette entry
 //      (zoom) or mean "show" where the palette means "toggle" (the panels).
@@ -33,6 +34,7 @@
 import { normalizeTranscript } from "./normalizeTranscript";
 import { matchVoiceNumber, type VoiceNumberMatch } from "./voiceNumbers";
 import { matchVoiceColor, type VoiceColorMatch } from "./voiceColors";
+import { matchVoiceExport, sizeChoices, type VoiceExportMatch } from "./voiceSize";
 import { CANVAS_VOCABULARY, matchVoiceCanvas, matchVoiceWrite, type VoiceCanvasMatch } from "./voiceCanvas";
 
 export { normalizeTranscript };
@@ -194,6 +196,8 @@ const VOICE_PALETTE_PHRASES: Record<string, string[]> = {
   // own label, "Batch › Crop", still reaches it).
   "sub.edit.crop": ["crop", "crop tool"],
   "sub.create.text": ["text", "text tool"],
+  // Day 5: beside "export as WebP", which opens Export with it picked.
+  "action.export-psd": ["export as psd", "save as psd", "export as photoshop"],
   "sub.enhance.compress": ["resize and compress", "resize compress"],
 };
 
@@ -210,7 +214,8 @@ export type VoiceMatch =
   | { kind: "palette"; id: string; label: string; disabled: boolean }
   | VoiceNumberMatch
   | VoiceColorMatch
-  | VoiceCanvasMatch;
+  | VoiceCanvasMatch
+  | VoiceExportMatch;
 
 const PHRASE_INDEX: Map<string, VoiceAction> = (() => {
   const m = new Map<string, VoiceAction>();
@@ -287,6 +292,8 @@ function matchOne(text: string, palette: readonly VoicePaletteEntry[]): VoiceMat
   if (color) return color;
   const canvas = matchVoiceCanvas(text);
   if (canvas) return canvas;
+  const exported = matchVoiceExport(text);
+  if (exported) return exported;
 
   for (const cand of variants(s)) {
     const action = PHRASE_INDEX.get(cand);
@@ -326,6 +333,8 @@ const matchKey = (m: VoiceMatch) =>
             m.command.do === "write" && !m.then
             ? "w"
             : `v:${m.label}`
+          : m.kind === "export"
+            ? `e:${m.label}`
           : `n:${m.command}:${m.tool ?? ""}:${m.value}`;
 
 /** Every distinct command the alternatives name, best-ranked first. */
@@ -358,7 +367,7 @@ export type VoiceResolution =
   | { kind: "match"; match: VoiceMatch }
   /** The guesses disagree: offer each, run none. Each option is a label the
    *  matcher reads back as exactly that command. */
-  | { kind: "choose"; options: string[] }
+  | { kind: "choose"; options: string[]; note?: string }
   /** "don't …", "not …": nothing runs and nothing is offered. */
   | { kind: "negated" }
   | { kind: "none"; suggestions: string[] };
@@ -371,6 +380,9 @@ export function resolveVoicePhrase(
   const all = distinctMatches(alternatives, palette);
   if (all.length === 1) return { kind: "match", match: all[0]! };
   if (all.length > 1) return { kind: "choose", options: all.slice(0, 3).map((m) => m.label) };
+  // "resize to 1920" is clear but for which side.
+  const sizes = alternatives.map(sizeChoices).find((c) => c.length);
+  if (sizes) return { kind: "choose", options: sizes, note: "Wide or tall? Pick one" };
   return { kind: "none", suggestions: suggestVoiceCommands(alternatives, palette) };
 }
 
