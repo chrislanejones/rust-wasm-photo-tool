@@ -275,9 +275,13 @@ test("a shared page shows a picture in its own language", async ({ request }) =>
         const html = await (await request.get(prefix + path || "/")).text();
         const of = (tag: string) => html.match(new RegExp(`<meta (?:property|name)="${tag}" content="(.*?)"`))![1]!;
         expect(of("twitter:image")).toBe(of("og:image"));
-        expect(of("og:image:alt")).toBe(of("og:title"));
+        // What the picture says: a page's title, a post's headline.
+        const says = path.startsWith("/blog/") ? JSON.parse(`"${html.match(/"headline":"((?:[^"\\]|\\.)*)"/)![1]}"`) : of("og:title");
+        expect(of("og:image:alt")).toBe(says);
         const file = await request.get(of("og:image").replace(SITE, ""));
-        expect(file.headers()["content-type"], prefix + path).toBe("image/png");
+        expect(file.headers()["content-type"], prefix + path).toMatch(/^image\/(png|webp)$/);
+        // Two of the committed English pictures are WebP; the drawn ones are PNG.
+        if (!prefix) return of("og:image");
         const png = await file.body();
         expect([png.readUInt32BE(16), png.readUInt32BE(20)], prefix + path).toEqual([1200, 630]);
         return of("og:image");
