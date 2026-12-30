@@ -13037,18 +13037,21 @@ again. It waits for the 207 backfill; `docs/PARKING_LOT.md` says how to land it.
 
 ## v10.14 Change Summary — 2026-12-30
 
-**Voice understands Spanish and French (Beta), and can crop, resize and open Export; the blog comes in four languages; and the top bar keeps its button groups at every width.**
+**Voice understands Spanish and French (Beta), and can crop, resize and open Export; Ctrl+S saves a project into its own file; the blog comes in four languages; and the top bar keeps its button groups at every width.**
 
 | Area | Change |
 | --- | --- |
 | Voice commands (Beta) › Spanish and French | With the app in Español or Français, voice listens in that language and understands its commands: shapes, colors, numbers in words, "y" and "et", the photo, layers and every tool by name, with or without accents. English commands work in every language. "Delete everything" and the other sweeping deletes still ask first, and a "no" among what the browser heard now always cancels, in English too. The bubble and the help sheet are translated, and the site's Spanish and French pages quote commands in the reader's language (#759, ADR-126) |
 | Voice › Crop, resize, export | "Crop to a square", "crop 100 pixels off the left", "resize to 1920 wide", "quality 80", "export as WebP", in Spanish and French too. A size with no side asks wide or tall, and one that would stretch the photo is refused (#769, #759). Export can end a joined command, "crop to a square and export as WebP" (#773, ADR-115 §4 amended). It opens the Export window with the format picked and downloads nothing until its button |
+| Projects › Save in place | In Chrome and Edge, the first Ctrl+S on a `.ihorse` project asks where, and each later one writes into that same file. Save Project As… (Ctrl+Shift+S, and in Ctrl K) always asks. A moved or deleted file says so, with a Save As… button. The file is remembered until a reload; other browsers download, as before. The installed app registers to open `.ihorse` files from the desktop, and a project opened that way saves back into itself (#777, ADR-117 §6). Tested with a stand-in picker and launch, not with Chrome's own |
 | Crop | The Crop panel's ratios crop the photo, not its canvas border: 1:1 on a 1200 × 800 photo is 800 × 800, where it was 800 × 790 with a clear strip (#769) |
 | Top bar | Always its button groups; the row of loose buttons is gone. Windows up to 1275 px wide get compact mode, which was up to 1000, and there Alt+T, Alt+G and Alt+R pick its tab. Compact mode has no button for comparing with the original; Alt+C still works (#763) |
+| Review › Add section | "Histogram" no longer wraps and makes the list scroll at its narrowest two-row size (#779) |
 | Canvas menu | It shrinks to fit when the page is pinch-zoomed. Tested with a reported width, not a real pinch (#753) |
 | Time Machine (Beta) | On a photo reopened with its history and the undo memory full, taking a branch can drop the oldest undo steps. A dialog now says how many first, and Cancel changes nothing. The steps are still dropped if you go on (#758) |
 | Website › Blog | All six posts in Spanish and French, and in British spelling on the British pages, with their figures, the 3D scenes' captions and the audio player. The recordings are unchanged, in English; the Spanish and French players say so. The language links open the same post in each language (#762, #765, #770, #771) |
 | Website › Trail Log | Dates read `Dec-26-2026` in US English and `26-12-2026` in British English, Spanish and French, and the squares count Eastern-time days (#755) |
+| Website › Corrections | The Architecture page says what the server can store when you are signed in with online features on, where it said "never a pixel" (#778). The `.ihorse` and OpenRaster pages, the FAQ and one post say that `.ora` files and the autosave keep masks (#777) |
 | CI | The nightly `cargo audit` runs the tool itself and is red only for a vulnerability. Its first scheduled run is still to come (#768) |
 | Tests | The Align test waits for the canvas objects, and QC 12-23 drops real files (#752). The last edit in the text-box test is drawn by hand, so the app saves it (#761) |
 | Docs | The 12-28 picks in their ADRs (#756); Spain's flag is settled, as shipped (ADR-125); ADR-127, Proposed: an opened file keeps its own size (#757); QC 12-29 (#760) and QC 12-30 (#764); the 12-24 and 12-28 day logs brought up to date (#754, #772) |

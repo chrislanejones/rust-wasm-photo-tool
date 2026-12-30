@@ -135,12 +135,13 @@ Latest release below. Full dated history → **[docs/Change-summary.md](docs/Cha
 
 ### v10.14 — 2026-12-30
 
-**Voice understands Spanish and French (Beta), and can crop, resize and open Export; the blog comes in four languages; and the top bar keeps its button groups at every width.**
+**Voice understands Spanish and French (Beta), and can crop, resize and open Export; Ctrl+S saves a project into its own file; the blog comes in four languages; and the top bar keeps its button groups at every width.**
 
 With the app in Español or Français, voice understands commands in that
 language, and English commands still work. It can also crop, resize, set the
 quality and open Export with a format picked: "crop to a square and export as
-WebP". Nothing downloads by voice. The six blog posts can be read in Spanish,
+WebP". Nothing downloads by voice. In Chrome and Edge, Ctrl+S saves a project
+into its own file instead of downloading a new one. The six blog posts can be read in Spanish,
 French and British spelling. No native speaker has checked the Spanish or
 French yet, so they stay Beta.
 
