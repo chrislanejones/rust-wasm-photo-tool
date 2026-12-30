@@ -516,14 +516,30 @@ jobs:
   cargo-audit:
     name: cargo audit (Rust deps)
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      checks: write # rustsec/audit-check posts its results as a check-run
+    env:
+      CARGO_AUDIT_VERSION: "0.23.0"
     steps:
       - uses: actions/checkout@v4
-      - uses: rustsec/audit-check@v2
+      - id: cache
+        uses: actions/cache@v4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          path: ~/.cargo/bin/cargo-audit
+          key: cargo-audit-${{ runner.os }}-${{ env.CARGO_AUDIT_VERSION }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: cargo install cargo-audit --version "$CARGO_AUDIT_VERSION" --locked
+      # Run directly, not through rustsec/audit-check: on a schedule that action
+      # files GitHub issues, which this repo doesn't use, and the job went red
+      # for lack of that permission with nothing wrong. A vulnerability fails
+      # the job; a warning (unmaintained, unsound, yanked) is only reported, in
+      # the log and on the run's summary page.
+      - name: cargo audit
+        shell: bash # with pipefail, so tee doesn't hide a failure
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          status=0
+          cargo audit --color never 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
 
   pnpm-audit:
     name: pnpm audit (npm deps)

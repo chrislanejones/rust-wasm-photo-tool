@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { zTargetIndex, type ZMove } from "@/lib/shapeZOrder";
 import type { ShapeName, ToolType, ToolSettings } from "@/lib/types";
 import type { ImageHorseTool } from "stamp_tool";
+import { useCropBox } from "./useCropBox";
 import { cropTracked } from "@/stores/useSvgSourceStore"; // SVG export's crop record
 import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { useToolStore } from "@/stores/useToolStore";
@@ -668,14 +669,6 @@ export function useDrawingTools({
     return () => window.removeEventListener("keydown", onKey);
   }, [activeTool, cropSelection]);
 
-  // Publish only WHETHER a crop rectangle exists, for the panel's Apply Crop.
-  // The Enter shortcut is already gated on the same condition (`hasCropSelection`
-  // in useKeyboardShortcuts); the button was not, so it clicked through to
-  // `applyCrop`'s early return and did nothing, silently (QC §3, 09-22).
-  useEffect(() => {
-    useToolStore.setState({ cropSelectionActive: cropSelection !== null });
-  }, [cropSelection]);
-
   // Menu Copy / Export commit a shape under edit first (lib/annotationEdits.ts).
   useEffect(() => registerAnnotationCommit(commitEdit), [commitEdit]);
   // Pointerdown anywhere outside the overlay commits, except:
@@ -928,6 +921,7 @@ export function useDrawingTools({
     syncState();
     setCropSelection(null);
   }, [toolRef, cropSelection, flushToCanvas, syncState]);
+  useCropBox(cropSelection !== null, () => setCropSelection(null), applyCrop);
 
   return {
     onMouseDown,

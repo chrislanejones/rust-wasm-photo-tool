@@ -2478,7 +2478,7 @@ export function AppShell() {
             onQualityCommit={handleQualityCommit}
             compressProgress={compressProgress}
             onApplyCrop={drawingTools.applyCrop}
-            onSetCropSelection={drawingTools.setCropSelection}
+            onSetCropSelection={(s) => drawingTools.setCropSelection(s && { ...s, x: s.x + (fileBounds?.x ?? 0), y: s.y + (fileBounds?.y ?? 0) })}
             cropRatio={cropRatio}
             onCropRatioChange={setCropRatio}
             onPlace={handlePlace}
