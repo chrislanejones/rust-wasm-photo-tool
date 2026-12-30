@@ -717,6 +717,12 @@
   .au-dock__wide {
     display: none;
   }
+  /* The label names the recording's language, which takes the whole row. */
+  .au-box p.ih-tab {
+    left: var(--space-sm);
+    max-width: calc(100% - 2 * var(--space-sm));
+    padding-inline: 6px;
+  }
   .au-dock__narrow {
     display: inline;
   }

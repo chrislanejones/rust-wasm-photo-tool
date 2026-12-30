@@ -301,3 +301,16 @@ test("the flag on a post opens the same post in that language", async ({ page })
   await expect(page).toHaveURL(new RegExp(`/es${POST}$`));
   await expect(page.locator(".au-box")).toContainText("en inglés (EE. UU.)");
 });
+
+test("en-GB: a post is respelled, before and after the scripts, and the American one is not", async ({ page, request }) => {
+  const errors = pageErrors(page);
+  const path = "/blog/offline-by-construction";
+  expect(await (await request.get(`/en-gb${path}`)).text()).toContain("little Wi-Fi icon went grey.");
+  expect(await (await request.get(path)).text()).toContain("little Wi-Fi icon went gray.");
+
+  await page.goto(`/en-gb${path}`);
+  await expect(page.locator(".cmdk"), "the page has started").toBeAttached();
+  await expect(page.locator(".po-body")).toContainText("aeroplane mode");
+  await expect(page.locator(".po-body")).not.toContainText("went gray");
+  expect(errors).toEqual([]);
+});

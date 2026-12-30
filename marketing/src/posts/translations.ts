@@ -29,7 +29,7 @@ const BODIES: Record<"es" | "fr", Record<TranslatedPost, Load>> = {
 const loaded = new Map<string, ComponentType>();
 
 /** Whether this post has its own body in this language. British readers get the
- *  American text. */
+ *  American one, respelled (British.tsx). */
 const own = (at: Locale, slug: string): at is "es" | "fr" => (at === "es" || at === "fr") && isTranslatedPost(slug);
 
 export async function loadPostBody(at: Locale, slug: string): Promise<void> {

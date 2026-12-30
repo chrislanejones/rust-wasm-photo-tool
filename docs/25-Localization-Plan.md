@@ -196,7 +196,9 @@ and the pictures shown when a page is shared.
 No native speaker has read the Spanish or the French.
 
 **Blog posts** (Chris, 2026-12-29) are in Spanish and French; British pages
-show the US text. The writing uses each language's own idioms, not the English
+show the US text respelled as it is drawn (`src/posts/British.tsx`: a list of
+words, never code), and the build fails on an American spelling the list does
+not have. The writing uses each language's own idioms, not the English
 ones word for word. The recordings are the US English ones, and the player says
 so in every language. A post's title, summary and section headings are in
 `src/i18n/{es,fr}/posts.ts`, its body in `src/posts/{es,fr}/<slug>.tsx`. A new
