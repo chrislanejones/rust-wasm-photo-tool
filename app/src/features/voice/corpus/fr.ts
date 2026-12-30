@@ -29,13 +29,13 @@ export default {
   "brush-color blue": "couleur du pinceau bleu | mets la couleur du pinceau en bleu | pinceau bleu | mets le pinceau en bleu",
   "brush-bigger": "agrandis le pinceau | rends le pinceau plus gros | un pinceau plus gros",
   // Dessiner
-  "draw circle": "dessine un cercle | Dessine un cercle. | dessinez un cercle s'il vous plaît | tu peux me dessiner un cercle ? | pouvez-vous dessiner un cercle ? | je voudrais un cercle | fais un cercle | dessine-moi un cercle",
-  "draw circle red": "dessine un cercle rouge | dessine un cercle de couleur rouge | ajoute un cercle rouge",
+  "draw circle": "dessine un cercle | Dessine un cercle. | dessinez un cercle s'il vous plaît | tu peux me dessiner un cercle ? | pouvez-vous dessiner un cercle ? | je voudrais un cercle | je veux un cercle | j'aimerais un cercle | fais un cercle | dessine-moi un cercle",
+  "draw circle red": "dessine un cercle rouge | dessine un cercle de couleur rouge | ajoute un cercle rouge | je voudrais un cercle rouge",
   "draw star large red top-left": "dessine une grande étoile rouge en haut à gauche | mets une grosse étoile rouge dans le coin supérieur gauche | en haut à gauche dessine une grande étoile rouge",
   "draw arrow to-right": "dessine une flèche vers la droite | dessine une fleche vers la droite | dessine une flèche qui pointe à droite",
   "draw rect small": "dessine un petit carré | dessine un carré petit | dessine un tout petit carré",
   "draw circle outline": "dessine un cercle vide | dessine un cercle sans remplissage",
-  "write bonjour": "écris bonjour | écrivez bonjour | ajoute un texte qui dit bonjour | ajoute le texte bonjour",
+  "write bonjour": "écris bonjour | écrivez bonjour | ajoute un texte qui dit bonjour | ajoute le texte bonjour | insère le texte bonjour",
   // Changer ce qui est là
   "recolor it red": "mets-le en rouge | rends-le rouge | colorie-le en rouge | peins-le en rouge | change-le en rouge | change la couleur en rouge",
   "recolor circle blue": "mets le cercle en bleu | rends le cercle bleu | change la couleur du cercle en bleu | le cercle en bleu",
@@ -70,5 +70,5 @@ export default {
   "layer add": "ajoute un calque | nouveau calque | crée un nouveau calque",
   // Jamais
   nothing:
-    "n'efface pas ça | ne le supprime pas | ne fais rien | ne supprime jamais tout | dessine un cheval | dessine un cercle brillant | rends-le joli | quelle belle photo | il fait beau aujourd'hui | dessine | supprime | annuler et zoom avant | taille du pinceau banane | déplace-le de banane pixels à gauche | pas celui-là | merci | zoom à cent mille",
+    "je veux le cercle | je voudrais un cheval | un cercle | en haut à gauche | en haut à gauche supprime | ajoute le texte | ajoute le texte rouge | ajoute le texte en haut à gauche | n'efface pas ça | ne le supprime pas | ne fais rien | ne supprime jamais tout | dessine un cheval | dessine un cercle brillant | rends-le joli | quelle belle photo | il fait beau aujourd'hui | dessine | supprime | annuler et zoom avant | taille du pinceau banane | déplace-le de banane pixels à gauche | pas celui-là | merci | zoom à cent mille",
 } as const;

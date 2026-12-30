@@ -436,7 +436,7 @@ so a real microphone is still a hand check: draw, write, "make it bigger",
 
 | Piece | Where |
 |---|---|
-| What people say, 901 phrases, each with its command or `nothing` | `features/voice/corpus/{en-US,en-GB,es,fr}.ts` |
+| What people say, 928 phrases, each with its command or `nothing` | `features/voice/corpus/{en-US,en-GB,es,fr}.ts` |
 | The test that says them all, and its two ratchets | `features/voice/corpus/corpus.test.ts` |
 | The bubble, a language change, the diagnostics' phrases | `voiceBetter.test.tsx` |
 
@@ -444,14 +444,21 @@ so a real microphone is still a hand check: draw, write, "make it bigger",
 |---|---|---|---|
 | English (US) | 212 | 18 | 0 |
 | English (UK) | 211 | 25 | 0 |
-| Spanish | 239 | 34 | 4 |
-| French | 239 | 26 | 3 |
+| Spanish | 254 | 34 | 0 |
+| French | 251 | 26 | 0 |
 
 - **The corpus is written by us, not recorded.** It holds the matcher to what
   we think people say. The Spanish and French are machine-made.
 - **Two ratchets.** The number of phrases only goes up, and the `NOT_YET` list
   (ordinary phrases nothing hears) only gets shorter. Each phrase on that list
-  must still run nothing.
+  must still run nothing. It is empty since `fix/voice-seven`.
+- **The last seven, Spanish and French** (`fix/voice-seven`): "quiero un
+  círculo" / "je voudrais un cercle" draw one, with "un", never "el"; the
+  corner may come before the verb ("arriba a la izquierda dibuja una
+  estrella"); "cuadradito" and three more like it are a small one, word by word
+  in the dictionary, not by their ending; and "agrega el texto hola" writes
+  "hola". That last one is tried after everything else, and "agrega el texto
+  rojo" still runs nothing: it could mean the text that is there.
 - **English gained phrases, and lost none**: "zoom in a bit", "make it a bit
   bigger", "copy it", "change the color to red", "make the brush blue",
   "rotate the photo to the left", "turn on dark mode", "crop the photo", "take

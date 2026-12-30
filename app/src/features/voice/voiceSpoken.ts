@@ -105,10 +105,13 @@ function compile(source: VoiceWords, words: VoiceWords) {
   };
   const FILLER = new RegExp(`(?:^| )(?:${longestFirst(split(word("filler")).map(plainWords)).join("|")})(?= |$)`, "g");
   const OPENER = new RegExp(`^(?:${longestFirst(split(word("opener")).map(plainWords)).join("|")})(?: |$)`);
-  const plain = (raw: string): string => {
+  const unfilled = (raw: string) => {
     // "-45" is not "45": a word no line knows, so it matches nothing.
-    let s = plainWords(raw.replace(/[-−–]\s*(?=\d)/g, " minus "));
-    s = s.split(" ").map(clitic).join(" ").replace(FILLER, "").trim();
+    const s = plainWords(raw.replace(/[-−–]\s*(?=\d)/g, " minus "));
+    return s.split(" ").map(clitic).join(" ").replace(FILLER, "").trim();
+  };
+  const plain = (raw: string): string => {
+    let s = unfilled(raw);
     for (let was = ""; was !== s; ) [was, s] = [s, s.replace(OPENER, "")];
     return swapped(s);
   };
@@ -289,7 +292,11 @@ function compile(source: VoiceWords, words: VoiceWords) {
   // ── Drawing: a verb, "a", then a shape and its words in any order ─────────
   const shapes = new Map([...one].filter(([, english]) => english !== "text"));
   const hollow = said("hollow");
-  const DRAW = new RegExp(`^(?:${oneOf(said("draw"))}(?:${oneOf([...said("a"), ...the])})?|${oneOf(said("put"))}${oneOf(said("a"))})`);
+  // The place may come first: "arriba a la izquierda dibuja una estrella".
+  const DRAW = new RegExp(`^(${slots.cell!.source})?(?:${oneOf(said("draw"))}(?:${oneOf([...said("a"), ...the])})?|${oneOf(said("put"))}${oneOf(said("a"))})`);
+  // "Quiero un círculo". The words are openers too, so `plain` has dropped them:
+  // this reads the phrase as it was said. "Quiero el círculo" asks for nothing.
+  const WANT = new RegExp(`^${oneOf(split(word("want")).map((w) => swapped(unfilled(w))))}${oneOf(said("a"))}`);
   const pieces: [string, RegExp, (s: string) => string | null][] = [
     ["shape", new RegExp(`^${oneOf(shapes.keys())}`), (s) => shapes.get(s) ?? null],
     ["cell", new RegExp(`^${slots.cell!.source}`), slots.cell!.read],
@@ -301,12 +308,8 @@ function compile(source: VoiceWords, words: VoiceWords) {
       return null;
     }],
   ];
-  /** The English "draw a …" of a phrase that draws, or null. */
-  const drawn = (s: string): string | null => {
-    const start = DRAW.exec(spaced(s));
-    if (!start) return null;
-    let rest = spaced(s).slice(start[0].length);
-    const found: Record<string, string> = {};
+  /** Read a phrase's pieces into `found`; false when a word is none of them. */
+  const describes = (rest: string, found: Record<string, string>): boolean => {
     while (rest) {
       // The longest piece that fits here, so "arriba a la izquierda" is a corner.
       let best: [string, string, number] | null = null;
@@ -315,11 +318,23 @@ function compile(source: VoiceWords, words: VoiceWords) {
         const value = m && !(name in found) ? read(m[0].trim()) : null;
         if (m && value !== null && (!best || m[0].length > best[2])) best = [name, value, m[0].length];
       }
-      if (!best) return null;
+      if (!best) return false;
       found[best[0]] = best[1];
       rest = rest.slice(best[2]);
     }
-    if (!found.shape) return null;
+    return true;
+  };
+  /** The English "draw a …" of a phrase that draws, or null. */
+  const drawn = (raw: string): string | null => {
+    const s = spaced(plain(raw));
+    const start = DRAW.exec(s);
+    const wanted = start ? "" : spaced(swapped(unfilled(raw)));
+    const want = WANT.exec(wanted);
+    if (!start && !want) return null;
+    const found: Record<string, string> = {};
+    const first = start?.[1] && slots.cell!.read(start[1].trim());
+    if (first) found.cell = first;
+    if (!describes(start ? s.slice(start[0].length) : wanted.slice(want![0].length), found) || !found.shape) return null;
     return ["draw", found.size, found.color, found.shape, found.hollow, found.heading, found.cell && `in ${found.cell}`].filter(Boolean).join(" ");
   };
   const drawLabel = (c: Extract<CanvasCommand, { do: "draw" }>) => {
@@ -340,16 +355,24 @@ function compile(source: VoiceWords, words: VoiceWords) {
 
   // ── Writing: the words after the verb, exactly as heard ───────────────────
   const writeLeads = new Set(said("write"));
+  const writeTheLeads = new Set(said("writeThe"));
   const verb = shown(word("write"));
-  const writes = (raw: string): VoiceCanvasMatch | null => {
+  const writes = (raw: string, leads = writeLeads): VoiceCanvasMatch | null => {
     const tokens = raw.trim().split(/\s+/);
     for (let k = Math.min(tokens.length - 1, 8); k > 0; k--) {
       const lead = plain(tokens.slice(0, k).join(" "));
       // The last word has to belong to the command: "escribe gracias mamá".
-      if (!writeLeads.has(lead) || plain(tokens.slice(0, k - 1).join(" ")) === lead) continue;
+      if (!leads.has(lead) || plain(tokens.slice(0, k - 1).join(" ")) === lead) continue;
       return writeMatch(tokens.slice(k).join(" ").replace(/^[:,«\s]+|[»\s]+$/g, ""), upperFirst(verb));
     }
     return null;
+  };
+
+  /** "Agrega el texto hola". It could also mean the text that is there, so
+   *  "agrega el texto rojo" is neither. */
+  const writesThe = (raw: string) => {
+    const m = writes(raw, writeTheLeads);
+    return m?.command.do === "write" && !describes(spaced(plain(m.command.text)), {}) ? m : null;
   };
 
   const NOT = new RegExp(`(?:^| )(?:${longestFirst(said("not")).join("|")})(?: |$)`);
@@ -359,7 +382,7 @@ function compile(source: VoiceWords, words: VoiceWords) {
   const and = joinWith(ands.map(anyAccent));
   /** A chain without its words to write: "dibuja un círculo y escribe no". */
   const commandsIn = (raw: string): string => {
-    const writing = (s: string) => writes(s) !== null || matchVoiceWrite(s) !== null;
+    const writing = (s: string) => writes(s) !== null || writesThe(s) !== null || matchVoiceWrite(s) !== null;
     if (writing(raw)) return "";
     const at = [...raw.matchAll(and), ...raw.matchAll(ENGLISH_AND)].filter((m) => writing(raw.slice(m.index + m[0].length))).map((m) => m.index);
     return at.length ? raw.slice(0, Math.min(...at)) : raw;
@@ -385,7 +408,7 @@ function compile(source: VoiceWords, words: VoiceWords) {
   };
 
   return {
-    plain, own, bare, lines, fill, drawn, drawLabel, writes, written, variants, target, things, ands, and, carry,
+    plain, own, bare, lines, fill, drawn, drawLabel, writes, writesThe, written, variants, target, things, ands, and, carry,
     commandsIn,
     refuses: (raw: string) => NOT.test(plain(raw)),
     isYes: (raw: string) => yes.has(plain(raw)),
@@ -436,7 +459,7 @@ export function spokenLanguage(source: VoiceWords, words: VoiceWords, palette: r
     if (text) return text;
     const s = c.plain(raw);
     if (!s) return null;
-    const drawn = c.drawn(s);
+    const drawn = c.drawn(raw);
     const shape = drawn && english(drawn);
     if (shape) return shape;
     // "Seleccionar elipse" is that tool, before it is "select the oval".
@@ -449,7 +472,7 @@ export function spokenLanguage(source: VoiceWords, words: VoiceWords, palette: r
         if (m) return m;
       }
     }
-    return null;
+    return c.writesThe(raw);
   };
 
   /** An English label, as the first way to say the same thing here. */
