@@ -33,7 +33,7 @@ import { MobileShell } from "@/features/mobile/MobileShellLazy";
 import { MASTER_BAR_WIDTH } from "@/components/master-bar/constants";
 import { MasterBarFallback } from "@/components/master-bar/MasterBarFallback";
 // Code-split: the compact-mode master bar only loads the first time the window
-// goes ≤1000px, so desktop sessions never download its chunk.
+// goes ≤1275px, so desktop sessions never download its chunk.
 const MasterBar = lazy(() =>
   import("@/components/master-bar/MasterBar").then((m) => ({
     default: m.MasterBar,
@@ -655,7 +655,7 @@ export function AppShell() {
   const setShowUpload = useUIStore((s) => s.setShowUpload);
   const showTopBar = useUIStore((s) => s.showTopBar);
   const setShowTopBar = useUIStore((s) => s.setShowTopBar);
-  // Compact master-bar active tab (≤1000px). Tools is the default view.
+  // Compact master-bar active tab (≤1275px). Tools is the default view.
   const masterTab = useUIStore((s) => s.masterTab);
   const setMasterTab = useUIStore((s) => s.setMasterTab);
   const showTools = useUIStore((s) => s.showTools);
@@ -2043,9 +2043,6 @@ export function AppShell() {
     onShowCelebration: () => setShowCelebration(true),
     onAdjustBrushSize: adjustBrushSize,
     setShowUpload,
-    setShowTools,
-    setShowGallery,
-    setShowHistory,
     setShowShortcutModal,
     onZoomIn: handleZoomIn,
     onZoomOut: handleZoomOut,
@@ -2182,7 +2179,7 @@ export function AppShell() {
         }}
       />
 
-      {/* Snapped/narrow (≤ ~1000px, but not phone width): heads-up that the
+      {/* Snapped/narrow (≤1275px, but not phone width): heads-up that the
           compact version (the split-screen dock layout) has taken over. */}
       <CompactVersionNotice
         open={bp.dock && !bp.mobile && !compactNoticeDismissed}
@@ -2376,7 +2373,7 @@ export function AppShell() {
         }}
       />
 
-      {/* Compact master bar (≤1000px): the entire top-bar chrome lives here as
+      {/* Compact master bar (≤1275px): the entire top-bar chrome lives here as
           a left column with Tools/Gallery/Review tabs; the horizontal TopBar is
           hidden in this mode. Lazily loaded — Suspense sits outside
           AnimatePresence so the slide-out still works once the chunk is in. */}
@@ -2481,7 +2478,7 @@ export function AppShell() {
             onQualityCommit={handleQualityCommit}
             compressProgress={compressProgress}
             onApplyCrop={drawingTools.applyCrop}
-            onSetCropSelection={drawingTools.setCropSelection}
+            onSetCropSelection={(s) => drawingTools.setCropSelection(s && { ...s, x: s.x + (fileBounds?.x ?? 0), y: s.y + (fileBounds?.y ?? 0) })}
             cropRatio={cropRatio}
             onCropRatioChange={setCropRatio}
             onPlace={handlePlace}

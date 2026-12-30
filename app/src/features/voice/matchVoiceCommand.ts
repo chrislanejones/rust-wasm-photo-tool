@@ -6,7 +6,8 @@
 // IN ORDER:
 //   0. A number command ("brush size 20", voiceNumbers.ts), by pattern only.
 //      Then a brush color, then a canvas edit ("draw a red circle", "make it
-//      bigger", voiceCanvas.ts): a small grammar, every word known or no match.
+//      bigger", voiceCanvas.ts), then "export as WebP" (voiceSize.ts): small
+//      grammars, every word known or no match.
 //   1. VOICE_PHRASES — the fixed starter set (undo, zoom in, gallery, …), with
 //      a few spoken alternatives each. Some of these have no palette entry
 //      (zoom) or mean "show" where the palette means "toggle" (the panels).
@@ -34,6 +35,7 @@ import { t } from "@/lib/i18n";
 import { normalizeTranscript } from "./normalizeTranscript";
 import { matchVoiceNumber, type VoiceNumberMatch } from "./voiceNumbers";
 import { matchVoiceColor, type VoiceColorMatch } from "./voiceColors";
+import { matchVoiceExport, sizeChoices, type VoiceExportMatch } from "./voiceSize";
 import { CANVAS_VOCABULARY, matchVoiceCanvas, matchVoiceWrite, type VoiceCanvasMatch } from "./voiceCanvas";
 
 export { normalizeTranscript };
@@ -195,6 +197,8 @@ const VOICE_PALETTE_PHRASES: Record<string, string[]> = {
   // own label, "Batch › Crop", still reaches it).
   "sub.edit.crop": ["crop", "crop tool"],
   "sub.create.text": ["text", "text tool"],
+  // Day 5: beside "export as WebP", which opens Export with it picked.
+  "action.export-psd": ["export as psd", "save as psd", "export as photoshop"],
   "sub.enhance.compress": ["resize and compress", "resize compress"],
 };
 
@@ -211,7 +215,8 @@ export type VoiceMatch =
   | { kind: "palette"; id: string; label: string; disabled: boolean }
   | VoiceNumberMatch
   | VoiceColorMatch
-  | VoiceCanvasMatch;
+  | VoiceCanvasMatch
+  | VoiceExportMatch;
 
 /** One more language beside the English (ADR-126, voiceSpoken.ts). Every
  *  function below takes one; without it, voice is English only. */
@@ -226,6 +231,8 @@ export interface SpokenLanguage {
   /** "No borres eso", "n'efface pas ça". */
   refuses: (raw: string) => boolean;
   isYes: (raw: string) => boolean;
+  /** "Redimensiona a 1920", and the English: `sizeChoices`, labelled in it. */
+  sizeChoices: (raw: string) => string[];
   suggest: (alternatives: readonly string[], english: (phrase: string) => VoiceMatch | null, limit: number) => string[];
   vocabulary: (max: number) => string[];
   /** For the help sheet: ways to say an English label, and its examples. */
@@ -308,6 +315,8 @@ function matchOne(text: string, palette: readonly VoicePaletteEntry[]): VoiceMat
   if (color) return color;
   const canvas = matchVoiceCanvas(text);
   if (canvas) return canvas;
+  const exported = matchVoiceExport(text);
+  if (exported) return exported;
 
   for (const cand of variants(s)) {
     const action = PHRASE_INDEX.get(cand);
@@ -361,6 +370,8 @@ const matchKey = (m: VoiceMatch) =>
             m.command.do === "write" && !m.then
             ? "w"
             : `v:${m.label}`
+          : m.kind === "export"
+            ? `e:${m.label}`
           : `n:${m.command}:${m.tool ?? ""}:${m.value}`;
 
 /** Every distinct command the alternatives name, best-ranked first. */
@@ -394,7 +405,7 @@ export type VoiceResolution =
   | { kind: "match"; match: VoiceMatch }
   /** The guesses disagree: offer each, run none. Each option is a label the
    *  matcher reads back as exactly that command. */
-  | { kind: "choose"; options: string[] }
+  | { kind: "choose"; options: string[]; note?: string }
   /** "don't …", "not …": nothing runs and nothing is offered. */
   | { kind: "negated" }
   | { kind: "none"; suggestions: string[] };
@@ -408,6 +419,9 @@ export function resolveVoicePhrase(
   const all = distinctMatches(alternatives, palette, spoken);
   if (all.length === 1) return { kind: "match", match: all[0]! };
   if (all.length > 1) return { kind: "choose", options: all.slice(0, 3).map((m) => m.label) };
+  // "resize to 1920" is clear but for which side.
+  const sizes = alternatives.map(spoken ? spoken.sizeChoices : sizeChoices).find((c) => c.length);
+  if (sizes) return { kind: "choose", options: sizes, note: t("voice.miss.side") };
   return { kind: "none", suggestions: spoken ? spoken.suggest(alternatives, (phrase) => matchOne(phrase, palette), 3) : suggestVoiceCommands(alternatives, palette) };
 }
 

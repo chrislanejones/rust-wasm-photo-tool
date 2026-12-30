@@ -173,3 +173,41 @@ describe("canvas edits by voice", () => {
     expect(bubble()).toContain("Won't repeat");
   });
 });
+
+describe("export settings by voice (Day 5)", () => {
+  const openExport = vi.fn(async () => useUIStore.getState().setExportDialogOpen(true));
+  beforeEach(() => {
+    openExport.mockClear();
+    useUIStore.setState({ exportDialogOpen: false });
+    useToolStore.setState({ exportFormat: "webp" });
+    setPaletteActions({ undo: vi.fn(), redo: vi.fn(), openExport });
+  });
+
+  it("picks the format and the quality, then opens Export", async () => {
+    await say("export as jpeg", "at 80 percent quality");
+    expect(canvas).toHaveBeenCalledWith({ do: "quality", value: 80 });
+    expect(useToolStore.getState().exportFormat).toBe("jpeg");
+    expect(openExport).toHaveBeenCalledOnce();
+    expect(bubble()).toContain("Export as JPEG at 80 percent quality");
+  });
+
+  it("PNG has no quality: says so, and changes nothing", async () => {
+    await say("export as png at 80 percent quality");
+    expect(bubble()).toContain("PNG keeps every pixel");
+    expect(canvas).not.toHaveBeenCalled();
+    expect(openExport).not.toHaveBeenCalled();
+    expect(useToolStore.getState().exportFormat).toBe("webp");
+  });
+
+  it("Export that didn't open is not called done", async () => {
+    openExport.mockImplementationOnce(async () => {});
+    await say("export as jpeg");
+    expect(bubble()).toContain("didn't open");
+  });
+
+  it("a size with no side asks which, and runs nothing", async () => {
+    await say("resize to 1920");
+    expect(bubble()).toContain("Wide or tall?");
+    expect(canvas).not.toHaveBeenCalled();
+  });
+});

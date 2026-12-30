@@ -213,7 +213,7 @@ test("the pair fits every window and never covers the photo, the panels or the h
   expect(both.chrome!.b - both.chrome!.t, "one-row header keeps its 34px").toBe(34);
   await headerClear("both sidebars");
   for (const i of [0, 1, 2]) await tick(page, i);
-  for (const width of [1440, 1280, 1001]) {
+  for (const width of [1440, 1280, 1276]) {
     await page.setViewportSize({ width, height: 768 });
     await check(`${width}, both sidebars, three ticked`, "bar");
     await headerClear(`${width}, three ticked`);

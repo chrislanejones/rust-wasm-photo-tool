@@ -16,6 +16,7 @@ import type { CanvasCommand, CanvasTarget, Direction, DrawName } from "@/lib/can
 import type { PlacementCell } from "@/components/PlacementGrid";
 import { normalizeTranscript, plainWords } from "./normalizeTranscript";
 import type { SpokenLanguage, VoiceMatch, VoicePaletteEntry } from "./matchVoiceCommand";
+import { sizeChoices } from "./voiceSize";
 import { colorWord, joinWith, MAX_STEPS, matchSteps, matchVoiceWrite, plural, shapeOf, shapeWord, writeMatch, type VoiceCanvasMatch } from "./voiceCanvas";
 
 type Bare<P extends string> = VoiceWordKey extends infer K ? (K extends `${P}${infer Rest}` ? Rest : never) : never;
@@ -104,9 +105,12 @@ function compile(source: VoiceWords, words: VoiceWords) {
   };
   const FILLER = new RegExp(`(?:^| )(?:${longestFirst(split(word("filler")).map(plainWords)).join("|")})(?= |$)`, "g");
   const OPENER = new RegExp(`^(?:${longestFirst(split(word("opener")).map(plainWords)).join("|")})(?: |$)`);
+  /** "16:9", "1920x1080" and "5 %" in words: the marks go with the rest. */
+  const [by, percent] = [split(word("by"))[0]!, split(word("percent"))[0]!];
+  const marks = (raw: string) => raw.replace(/(\d)\s*(?:[:×/]|x)\s*(?=\d)/gi, `$1 ${by} `).replace(/(\d)\s*%/g, `$1 ${percent} `);
   const plain = (raw: string): string => {
     // "-45" is not "45": a word no line knows, so it matches nothing.
-    let s = plainWords(raw.replace(/[-−–]\s*(?=\d)/g, " minus "));
+    let s = plainWords(marks(raw).replace(/[-−–]\s*(?=\d)/g, " minus "));
     s = s.split(" ").map(clitic).join(" ").replace(FILLER, "").trim();
     for (let was = ""; was !== s; ) [was, s] = [s, s.replace(OPENER, "")];
     return swapped(s);
@@ -176,6 +180,19 @@ function compile(source: VoiceWords, words: VoiceWords) {
     return first ? null : String(total);
   };
 
+  /** A size in pixels, past the 1000 above: "1920", "1.920", "mil novecientos
+   *  veinte". */
+  const thousand = [...numbers].find(([, v]) => v === "1000")![0];
+  const readSize = (s: string): string | null => {
+    const written = s.replace(/^(\d{1,2}) (\d{3})$/, "$1$2");
+    if (/^\d{1,5}$/.test(written)) return String(Number(written));
+    const at = s.split(" ").indexOf(thousand);
+    if (at < 0) return readNumber(s);
+    const [front, back] = [s.split(" ").slice(0, at).join(" "), s.split(" ").slice(at + 1).join(" ")];
+    const [n, rest] = [front ? Number(readNumber(front) ?? 0) : 1, back ? readNumber(back) : "0"];
+    return n >= 1 && n < 100 && rest !== null && Number(rest) < 1000 ? String(n * 1000 + Number(rest)) : null;
+  };
+
   // What an edit means: "it", "the circle", "all the circles", "everything".
   const things = new Map<string, { english: string; one: string; all: string; it: string }>();
   const one = new Map<string, string>();
@@ -227,6 +244,10 @@ function compile(source: VoiceWords, words: VoiceWords) {
   const headings = listed("heading");
   const sizes = listed("size");
   const digits = (english: string) => (/^\d+$/.test(english) ? english : null);
+  // One word at a time: "dix sept" as a word of its own beside "dix" and
+  // "sept" gave a long run of them endless ways to be read.
+  const NUMBER = `(?:\\d+ |${oneOf(numberWords.flatMap((w) => w.split(" ")))})+`;
+  const pixels: Slot = { source: NUMBER, read: readSize, show: digits };
   const slots: Record<string, Slot> = {
     target,
     color: {
@@ -239,9 +260,11 @@ function compile(source: VoiceWords, words: VoiceWords) {
     what: listed("adjust", true),
     preset: listed("preset"),
     // Only number words, so "la estrella 45" can't be "la" and "estrella 45".
-    // One word at a time: "dix sept" as a word of its own beside "dix" and
-    // "sept" gave a long run of them endless ways to be read.
-    n: { source: `(?:\\d+ |${oneOf(numberWords.flatMap((w) => w.split(" ")))})+(?:${oneOf(said("percent"))})?`, read: readNumber, show: digits },
+    n: { source: `${NUMBER}(?:${oneOf(said("percent"))})?`, read: readNumber, show: digits },
+    w: pixels,
+    h: pixels,
+    side: listed("side"),
+    format: listed("format"),
   };
 
   // ── Lines ─────────────────────────────────────────────────────────────────
@@ -265,6 +288,18 @@ function compile(source: VoiceWords, words: VoiceWords) {
   const lines: Line[] = (Object.keys(source) as VoiceWordKey[])
     .filter((k) => k.startsWith("voice.say."))
     .map((k) => ({ english: source[k], local: words[k], patterns: split(words[k]).map(pattern), labelled: labelPattern(source[k]) }));
+
+  /** "Redimensiona a 1920", in the English `sizeChoices` reads, or null. */
+  const noSide = (s: string): string | null => {
+    for (const key of ["sizeNoSide", "sizeNoSideIt"] as const) {
+      for (const p of split(word(key)).map(pattern)) {
+        const m = p.re.exec(spaced(s));
+        const phrase = m && fill(source[`voice.word.${key}`], m, p.slots, (slot, said) => slot.read(said));
+        if (phrase) return phrase;
+      }
+    }
+    return null;
+  };
 
   /** Fill a line's slots, or null when one of them isn't what it says. */
   const fill = (line: string, m: RegExpExecArray, names: string[], read: (slot: Slot, said: string) => string | null): string | null => {
@@ -385,7 +420,7 @@ function compile(source: VoiceWords, words: VoiceWords) {
 
   return {
     plain, own, bare, lines, fill, drawn, drawLabel, writes, written, variants, target, things, ands, and, carry,
-    commandsIn,
+    commandsIn, noSide,
     refuses: (raw: string) => NOT.test(plain(raw)),
     isYes: (raw: string) => yes.has(plain(raw)),
     vague: new Set(split(word("vague")).map(plainWords)),
@@ -500,6 +535,7 @@ export function spokenLanguage(source: VoiceWords, words: VoiceWords, palette: r
     commandsIn: c.commandsIn,
     refuses: c.refuses,
     isYes: c.isYes,
+    sizeChoices: (raw) => sizeChoices(c.noSide(c.plain(raw)) ?? raw).map(labelOf),
     suggest(alternatives, english, limit) {
       const words_ = (s: string) => c.plain(s).split(" ").filter((w) => w.length >= 3 && !c.vague.has(w));
       const heard = new Set(alternatives.flatMap(words_));

@@ -1,4 +1,4 @@
-// Compare two photos, in the compact layout (11-15-2026). At ≤ 1000 px the
+// Compare two photos, in the compact layout (11-15-2026). At ≤ 1275 px the
 // master bar replaces the top bar, and the top bar's Compare two photos went
 // with it, so compare mode could only start at desktop width. The master
 // bar's own strip has no room for it: eight 30px buttons need 240 px, and the

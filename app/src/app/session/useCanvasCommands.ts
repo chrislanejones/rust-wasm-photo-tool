@@ -27,6 +27,7 @@ import {
   keepInside,
   type CanvasCommand,
   type CanvasCommandOutcome,
+  isPhotoCommand,
   type CanvasTarget,
   type DrawName,
   type Rect,
@@ -104,12 +105,16 @@ function thingOf(target: CanvasTarget): string {
   return word === "everything" ? t("voice.noun.any") : word === "text" ? t("voice.noun.text") : word === "shape" ? t("voice.noun.shape") : word;
 }
 
+/** The picked ones that still exist. */
+const stillThere = (g: Geometry, current: Picked): Picked => ({
+  shapes: current.shapes.filter((id) => g.shapes.some((s) => s.id === id)),
+  texts: current.texts.filter((id) => g.texts.some((t) => t.id === id)),
+});
+const livePick = async (tool: ImageHorseTool, current: Picked) => stillThere(await readGeometry(tool), current);
+
 /** Which annotations the words mean, or why that can't be told. */
 export function resolveTarget(target: CanvasTarget, g: Geometry, current: Picked): Picked | string {
-  const live: Picked = {
-    shapes: current.shapes.filter((id) => g.shapes.some((s) => s.id === id)),
-    texts: current.texts.filter((id) => g.texts.some((t) => t.id === id)),
-  };
+  const live = stillThere(g, current);
   if (target.of === "any") return pickedCount(live) ? live : t("voice.edit.nothingPicked");
   if (target.of === "text" && live.texts.length) return { shapes: [], texts: live.texts };
   const names = target.of === "named" || target.of === "all" ? target.names : undefined;
@@ -330,7 +335,8 @@ async function write(tool: ImageHorseTool, text: string): Promise<Picked | null>
 async function runCanvasCommand(tool: ImageHorseTool, cmd: CanvasCommand, current: Picked): Promise<Picked | string> {
   if (cmd.do === "draw") return (await draw(tool, cmd)) ?? t("voice.edit.noDraw");
   if (cmd.do === "write") return (await write(tool, cmd.text)) ?? t("voice.edit.noWrite");
-  if (cmd.do === "adjust" || cmd.do === "auto" || cmd.do === "preset" || cmd.do === "layer") {
+  if (cmd.do === "resize" && cmd.it && pickedCount(await livePick(tool, current))) return t("voice.size.whichIt");
+  if (isPhotoCommand(cmd)) {
     const why = await runPhotoCommand(tool, cmd);
     // A pick is a pick on ONE layer; the photo's colors leave it alone.
     return why ?? (cmd.do === "layer" ? NONE : current);

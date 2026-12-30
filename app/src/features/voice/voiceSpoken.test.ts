@@ -13,6 +13,7 @@ import { CANVAS_PATTERNS, canvasSteps } from "./voiceCanvas";
 import { COLOR_EXAMPLE } from "./voiceColors";
 import { NUMBER_PATTERNS } from "./voiceNumbers";
 import { LAYER_PATTERNS, PHOTO_PATTERNS } from "./voicePhoto";
+import { SIZE_PATTERNS } from "./voiceSize";
 import { expandLine, spokenLanguage } from "./voiceSpoken";
 
 const build = () =>
@@ -92,6 +93,19 @@ describe.each([
       ["dibuja un círculo y un cuadrado", "draw a circle and a square"],
       ["hazlo rojo y más grande", "make it red and bigger"],
       ["dibuja una estrella, luego escribe hola y adiós", "draw a star, then write hola y adiós"],
+      ["recorta a 16:9", "crop to 16 by 9"],
+      ["recorta a dieciséis por nueve", "crop to 16 by 9"],
+      ["recórtala", "crop it"],
+      ["recorta en cuadrado desde arriba", "crop to a square from the top"],
+      ["corta el 5 % de cada lado", "trim every side by 5 percent"],
+      ["redimensiona a mil novecientos veinte de ancho", "resize to 1920 wide"],
+      ["redimensiona a dos mil cuarenta y ocho píxeles de alto", "resize to 2048 tall"],
+      ["redimensiona a 1.920 de ancho", "resize to 1920 wide"],
+      ["redimensiónalo a 800x600", "resize it to 800 by 600"],
+      ["redimensiona al cien por cien", "resize to 100 percent"],
+      ["reduce la foto un 20%", "shrink the photo by 20 percent"],
+      ["guarda la foto en jpg", "export as jpeg"],
+      ["exporta como JPEG al 80 % de calidad", "export as jpeg at 80 percent quality"],
     ],
     fr: [
       ["Dessine un cercle.", "draw a circle"],
@@ -128,6 +142,18 @@ describe.each([
       ["dessine un cercle et un carré", "draw a circle and a square"],
       ["rends-le rouge et plus grand", "make it red and bigger"],
       ["dessine une étoile, puis écris salut et merci", "draw a star, then write salut et merci"],
+      ["recadre en 16:9", "crop to 16 by 9"],
+      ["recadre en seize sur neuf", "crop to 16 by 9"],
+      ["recadre-la", "crop it"],
+      ["recadre en carré en haut", "crop to a square from the top"],
+      ["rogne 5 % de chaque côté", "trim every side by 5 percent"],
+      ["redimensionne à mille neuf cent vingt de large", "resize to 1920 wide"],
+      ["redimensionne à deux mille quarante-huit pixels de haut", "resize to 2048 tall"],
+      ["redimensionne à 1 920 de large", "resize to 1920 wide"],
+      ["redimensionne-le en 800x600", "resize it to 800 by 600"],
+      ["réduis la photo de 20 %", "shrink the photo by 20 percent"],
+      ["enregistre la photo en jpg", "export as jpeg"],
+      ["exporte en JPEG à 80 % de qualité", "export as jpeg at 80 percent quality"],
     ],
   };
   it.each(SAME[locale])("%j is %j", (text, want) => {
@@ -164,8 +190,8 @@ describe.each([
 
   it.each(
     locale === "es"
-      ? ["dibuja un círculo brillante", "dibuja un caballo", "dibuja un círculo y un caballo", "deshacer y acercar", "muévelo plátano píxeles a la izquierda", "gira -90", "aumenta el brillo en 50,5", "borra todo el círculo", "borra", "dibuja", "escribe", "sube el brillo a 20"]
-      : ["dessine un cercle brillant", "dessine un cheval", "dessine un cercle et un cheval", "annuler et zoom avant", "déplace-le de banane pixels à gauche", "pivote -90", "augmente la luminosité de 50,5", "supprime", "dessine", "écris", "augmente la luminosité à 20"],
+      ? ["dibuja un círculo brillante", "dibuja un caballo", "dibuja un círculo y un caballo", "deshacer y acercar", "muévelo plátano píxeles a la izquierda", "gira -90", "aumenta el brillo en 50,5", "borra todo el círculo", "borra", "dibuja", "escribe", "sube el brillo a 20", "recorta en un círculo", "recorta a 50 por 50", "recorta un 100 por ciento de arriba", "redimensiona a plátano de ancho", "exporta como plátano"]
+      : ["dessine un cercle brillant", "dessine un cheval", "dessine un cercle et un cheval", "annuler et zoom avant", "déplace-le de banane pixels à gauche", "pivote -90", "augmente la luminosité de 50,5", "supprime", "dessine", "écris", "augmente la luminosité à 20", "recadre en cercle", "recadre en 50 sur 50", "rogne 100 pour cent en haut", "redimensionne à banane de large", "exporte en banane"],
   )("%j is no match, never a guess", (text) => {
     expect(hear(text)).toBeNull();
   });
@@ -175,6 +201,18 @@ describe.each([
     const r = resolveVoicePhrase(two, english, spoken);
     expect(r.kind).toBe("choose");
     expect((r as { options: string[] }).options.map((o) => does(hear(o)))).toEqual(two.map((x) => does(hear(x))));
+  });
+
+  it("a size with no side is offered both ways, in the language, and runs nothing", () => {
+    for (const say of locale === "es" ? ["redimensiona la foto a 1920", "redimensiónalo a 1920", "resize to 1920"] : ["redimensionne la photo à 1920", "redimensionne-le à 1920", "resize to 1920"]) {
+      const it_ = /nalo|-le/.test(say) ? "it " : "";
+      const r = resolveVoicePhrase([say], english, spoken);
+      expect(r.kind, say).toBe("choose");
+      const { options, note } = r as { options: string[]; note?: string };
+      expect(note).toBe(locale === "es" ? "¿De ancho o de alto? Elige uno" : "En largeur ou en hauteur ? Choisissez");
+      expect(options.map((o) => does(hear(o))), say).toEqual(["wide", "tall"].map((side) => does(inEn(`resize ${it_}to 1920 ${side}`))));
+      expect(options.join()).not.toContain("Resize");
+    }
   });
 
   it("yes in the language is a yes; no and anything else is not", () => {
@@ -201,6 +239,10 @@ describe.each([
       target: [expandLine(words["voice.word.shape.star"].split(";")[1]!)[0]!, "the star"],
       color: [first("voice.word.color.green"), "green"],
       n: ["45", "45"],
+      w: ["1200", "1200"],
+      h: ["800", "800"],
+      side: [first("voice.word.side.top"), "top"],
+      format: [first("voice.word.format.webp"), "webp"],
       cell: [first("voice.word.cell.top-left"), "top left"],
       direction: [first("voice.word.direction.up"), "up"],
       what: [first("voice.word.adjust.contrast"), "contrast"],
@@ -229,7 +271,7 @@ describe.each([
   });
 
   it("every example in the help sheet is a command, and the one its English example is", () => {
-    const rows = [...CANVAS_PATTERNS, ...PHOTO_PATTERNS, ...LAYER_PATTERNS, ...NUMBER_PATTERNS, COLOR_EXAMPLE].map((r) => ({ id: r.id, say: [r.say].flat() }));
+    const rows = [...CANVAS_PATTERNS, ...PHOTO_PATTERNS, ...SIZE_PATTERNS, ...LAYER_PATTERNS, ...NUMBER_PATTERNS, COLOR_EXAMPLE].map((r) => ({ id: r.id, say: [r.say].flat() }));
     for (const { id, say } of rows) {
       expect(source[`voice.help.${id}` as VoiceWordKey].split(";"), id).toEqual(say);
       const here = spoken.examples(id);

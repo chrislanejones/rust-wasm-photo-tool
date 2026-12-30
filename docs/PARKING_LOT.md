@@ -2505,7 +2505,9 @@ resolve `history_max_bytes`, then make the gate able to see it.
 one-line job change no longer turns CI red on it. Re-run the audit to check
 nothing else surfaced before flipping it.
 
-## OPEN — scheduled `cargo audit` has been red every week since at least 2026-07-27 (2026-09-14)
+## CLOSED — scheduled `cargo audit` was red with no vulnerability (2026-09-14, closed 2026-12-29)
+
+> **12-29-2026:** fixed: the job runs `cargo audit` itself and files no issues. Still open: the warnings, now 16. Nine are "unsound" advisories for `heapless` 0.7.17, which comes in through `postcard`.
 
 > **11-25-2026:** still red on the 11-02, 11-09, 11-16 and 11-23 scheduled runs, and the cause is not the audit: it finds no vulnerabilities (11 warnings). The step fails when it tries to open a GitHub issue, because the job has no `issues: write` permission (`.github/workflows/ci.yml`). Fix: grant that permission or stop the action filing issues. Either way it's a workflow edit, and the agent's token can't push those.
 
