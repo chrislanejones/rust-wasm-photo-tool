@@ -94,7 +94,7 @@ const mount = () =>
 const SAID = {
   es: {
     lang: "es", cropExport: "recorta en cuadrado y exporta como jpeg", notOpened: "X. Exportar no se abrió", listening: "Escuchando… di un comando", two: "dibuja un círculo y hazlo rojo", shown: "Dibuja un círculo", second: /rojo/i,
-    brighter: "aumenta el brillo en veinte", all: "borrar todo", ask: "¿Borra todo? · Di sí o presiona Enter", no: "no", cancelled: "Cancelado", yes: "sí",
+    brighter: "aumenta el brillo en veinte", all: "borrar todo", ask: "¿Borra todo? · Di sí o presiona Intro", no: "no", cancelled: "Cancelado", yes: "sí",
     again: "otra vez", never: "no se repite", miss: "dibuja un caballo", missed: "No coincide con ningún comando",
     help: "qué puedo decir", title: "Qué puedes decir", example: "aumenta el brillo en 20", action: "acerca",
     contact: "https://imagehorse.app/es/contact", noSpeech: "No se oyó nada",
