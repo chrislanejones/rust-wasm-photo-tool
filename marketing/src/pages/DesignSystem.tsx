@@ -25,7 +25,7 @@ import { POSTS } from "../data/posts";
 import { external } from "../config";
 import { Link } from "../i18n/Link";
 import { formatDay } from "../i18n/words";
-import { locale } from "../i18n/locale";
+import { locale, pathIn } from "../i18n/locale";
 
 /* /design-system — two design theories, one per tab.
  *
@@ -975,7 +975,8 @@ export default function DesignSystem() {
   const select = (next: Tab) => {
     // A tab switch keeps the scroll where it is: `keepScroll` tells App's
     // ScrollBehaviour not to jump to the top (editor) or to an anchor (site).
-    if (next !== tab) navigate({ hash: next === "site" ? "#site" : "" }, { replace: true, preventScrollReset: true, state: { keepScroll: true } });
+    // The path is said, because App routes without the language in it.
+    if (next !== tab) navigate({ pathname: pathIn(locale(), "/design-system"), hash: next === "site" ? "#site" : "" }, { replace: true, preventScrollReset: true, state: { keepScroll: true } });
   };
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     const at = TABS.findIndex((t) => t.id === tab);

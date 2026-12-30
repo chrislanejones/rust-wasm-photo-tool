@@ -1,10 +1,12 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
+import { shareCard } from "../scripts/og-cards.mjs";
 import esCards from "../src/i18n/es/featureCards";
 import { linkTo } from "../src/i18n/Link";
 import { setLocale } from "../src/i18n/locale";
 import esNotes from "../src/i18n/es/featureNotes";
 import frCards from "../src/i18n/fr/featureCards";
 import frNotes from "../src/i18n/fr/featureNotes";
+import frPosts from "../src/i18n/fr/posts";
 
 // The site in four languages: the address says which (src/i18n/locale.ts).
 //   pnpm -C marketing run build && pnpm -C marketing exec playwright test e2e/languages.spec.ts
@@ -289,6 +291,14 @@ test("a shared page shows a picture in its own language", async ({ request }) =>
     );
     expect(new Set(pictures).size, path || "/").toBe(4);
   }
+});
+
+test("a post's picture is drawn with its translated headline, not its title", async ({ request }) => {
+  const post = "engine-in-a-worker";
+  const { [`${post}.headline` as const]: headline, [`${post}.title` as const]: title } = frPosts;
+  expect(headline).not.toBe(title);
+  const png = await (await request.get(`/og/fr/blog/${post}.png`)).body();
+  expect(png.equals(shareCard({ title: headline, kicker: "Blog" }))).toBe(true);
 });
 
 // A release adds features and notes before anyone has translated them, so a line

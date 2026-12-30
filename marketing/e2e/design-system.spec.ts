@@ -299,3 +299,17 @@ test("en-GB: the page is spelled the British way on both tabs", async ({ page })
     expect(pieces.filter((t) => /\b(colors?|gray|centered|labeled)\b/i.test(t))).toEqual([]);
   }
 });
+
+test("switching tabs stays in the page's language, also after a reload", async ({ page }) => {
+  await page.goto("/es/design-system");
+  await expect(page.locator(".cmdk"), "the page has started").toBeAttached();
+  await page.locator("#dt-tab-site").click();
+  await expect(page).toHaveURL(/\/es\/design-system#site$/);
+  await page.locator("#dt-tab-site").press("ArrowLeft");
+  await expect(page).toHaveURL(/\/es\/design-system$/);
+  await page.locator("#dt-tab-editor").press("End");
+  await page.reload();
+  await expect(page).toHaveURL(/\/es\/design-system#site$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(page.getByRole("tab", { selected: true })).toHaveId("dt-tab-site");
+});
