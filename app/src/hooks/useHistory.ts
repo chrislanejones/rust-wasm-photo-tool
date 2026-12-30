@@ -127,6 +127,15 @@ export function useHistory(engine: EngineCore) {
     [toolRef, flushToCanvas, syncState, broadcastAnnotationsChanged, refreshSelectionMask],
   );
 
+  /** What taking a branch would cost (HistoryBranches asks first). */
+  const branchDrops = useCallback(
+    async (id: number) => {
+      if (isPhotoSwitching() || textEditSpent()) return null;
+      return (await toolRef.current?.history_branch_drops(id)) ?? null;
+    },
+    [toolRef],
+  );
+
   /** Forget one branch. Only the list changes, so this syncs and stops. */
   const deleteBranch = useCallback(
     async (id: number) => {
@@ -141,9 +150,9 @@ export function useHistory(engine: EngineCore) {
   // The panel reaches these through the store, not through AppShell props.
   useEffect(() => {
     const { setActions } = useHistoryBranchStore.getState();
-    setActions({ restore: restoreBranch, forget: deleteBranch });
+    setActions({ drops: branchDrops, restore: restoreBranch, forget: deleteBranch });
     return () => setActions(null);
-  }, [restoreBranch, deleteBranch]);
+  }, [branchDrops, restoreBranch, deleteBranch]);
 
   // Toggled in Settings › Beta (or another tab): push the switch into the
   // live engine now, so it takes effect without a reload. Turning it off

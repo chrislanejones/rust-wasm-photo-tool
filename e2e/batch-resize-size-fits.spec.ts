@@ -41,14 +41,14 @@ async function openResize(page: Page, width: number): Promise<void> {
   await expect
     .poll(() => page.locator("canvas.main-canvas").evaluate((c: HTMLCanvasElement) => `${c.width}×${c.height}`), { timeout: 30_000 })
     .not.toBe("300×150");
-  // The compact (dock) layout, under about 1000 px, greets once with a notice.
-  if (width < 1000) {
+  // The compact (dock) layout, at 1275 px and under, greets once with a notice.
+  if (width <= 1275) {
     const notice = page.getByRole("dialog", { name: "Compact version" });
     await expect(notice).toBeVisible();
     await notice.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(notice).toHaveCount(0);
   }
-  // Enabled once both photos are in (the gallery starts closed below 1000 px).
+  // Enabled once both photos are in (the gallery starts closed in the dock).
   const batch = page.getByRole("button", { name: "Batch", exact: true }).first();
   await expect(batch).toBeEnabled();
   await batch.click();

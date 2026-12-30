@@ -1,25 +1,30 @@
 # ADR-123: Image Horse installs as an app, with a small shell cached for everyone and the engine only where it is used
-Date: 2026-12-22   Status: **Proposed**, Chris decides (docs only; nothing here is built)   Relates to: ADR-019 (service worker ships dark), ADR-049 (what activation would take), ADR-102 (Transfer), ADR-048 / ADR-122 (security headers), ADR-118 (a release its predecessor can still open)
+Date: 2026-12-22   Status: **Accepted** 2026-12-28 (Chris, ADR checklist 2026-12-28: Q1 (a), Q2 (a), Q3 (b), Q4 (a)). Q1 and Q2 shipped in v10.13; Q3 and Q4 wait for the service worker   Relates to: ADR-019 (service worker ships dark), ADR-049 (what activation would take), ADR-102 (Transfer), ADR-048 / ADR-122 (security headers), ADR-118 (a release its predecessor can still open)
 
 ## Questions for Chris
 
-The rest of this ADR is written as if the recommended answer is chosen.
+All four answered with the recommended option, so the rest of this ADR stands as written.
 
-> Q1 (a) and Q2 (a) built on `feat/pwa-manifest` (recommended; revert if Chris picks otherwise).
+| Question | Pick | State |
+| --- | --- | --- |
+| 1. What ships first | (a) Manifest only (Chris, ADR checklist 2026-12-28) | Shipped in v10.13 (#721) |
+| 2. When the app may suggest installing | (a) After the second visit, once an edit has been saved; once, dismissed for good (Chris, ADR checklist 2026-12-28) | Shipped in v10.13 (#721) |
+| 3. Someone keeps saying No to an update | (b) Ask, and also switch over when the app opens with no photo open and no other tab (Chris, ADR checklist 2026-12-28) | Not built: needs the service worker |
+| 4. Android Share | (a) Yes, but last, as its own release (Chris, ADR checklist 2026-12-28) | Not built: needs the service worker |
 
-- [ ] **1. What ships first?**
+- [x] **1. What ships first?**
   - (a) **Manifest only** (recommended): the app can be installed, gets its own window and icon, and still needs a connection to start. No service worker, so nothing to evict if it goes wrong.
   - (b) Manifest and service worker together: installs and works offline on day one, with the whole of ADR-049's risk in one release.
   - (c) Not now.
-- [ ] **2. When may the app suggest installing?**
+- [x] **2. When may the app suggest installing?**
   - (a) **After the second visit, once an edit has been saved** (recommended), one time, dismissed for good.
   - (b) Never by itself: only the button in Settings.
   - (c) After the first export.
-- [ ] **3. What happens when someone keeps saying No to an update?** (ADR-049's gate 3)
+- [x] **3. What happens when someone keeps saying No to an update?** (ADR-049's gate 3)
   - (a) Ask on every new build, never force (today's code).
   - (b) **Also switch over by itself when the app opens with no photo open and no other tab** (recommended): nobody is interrupted, nobody stays behind for months.
   - (c) Force after N refusals.
-- [ ] **4. Android Share → Image Horse: does it belong to this ADR's work?**
+- [x] **4. Android Share → Image Horse: does it belong to this ADR's work?**
   - (a) **Yes, but last** (recommended), as its own release: it needs a service worker on phones, which 1(a) avoids at first.
   - (b) Drop it: Send from phone already does the job.
 

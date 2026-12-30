@@ -23,7 +23,9 @@ export default {
   // Outils
   "sub.create.brush": "pinceau | utilise le pinceau | je veux le pinceau | sélectionne le pinceau | prends le pinceau | donne-moi le pinceau",
   "sub.create.eraser": "gomme | utilise la gomme | passe à la gomme | la gomme",
-  "sub.edit.crop": "recadrer | recadre la photo | je veux recadrer la photo | recadre l'image",
+  "sub.edit.crop": "recadrer",
+  // Day 5: applies the box drawn with the Crop tool.
+  "crop-box": "recadre la photo | je veux recadrer la photo | recadre l'image",
   "brush-size 20 brush": "taille du pinceau vingt | mets la taille du pinceau à 20 | pinceau de 20 pixels | taille de pinceau 20",
   "opacity 50": "opacité cinquante pour cent | baisse l'opacité à 50 | mets l'opacité à 50 pour cent",
   "brush-color blue": "couleur du pinceau bleu | mets la couleur du pinceau en bleu | pinceau bleu | mets le pinceau en bleu",

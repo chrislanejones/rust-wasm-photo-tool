@@ -35,8 +35,8 @@ Locales: `en-US` (source, default) · `en-GB` · `es` · `fr`.
 4. **A parity test that can fail:** every key in en-US exists in es and fr,
    every `{var}` in a string exists in its translations, no translation is
    identical to the English unless it's on an allow-list (brand names, "PSD").
-5. **What stays English (v1):** blog posts (marked "English only" on the
-   /es/ and /fr/ blog index), Privacy Policy and Terms (translated summary +
+5. **What stays English (v1):** blog posts' recordings (the posts themselves
+   are translated since 2026-12-29), Privacy Policy and Terms (translated summary +
    "the English version governs" line, not a legal translation), voice
    commands (until 12-29-2026: [ADR-126](adr/126-voice-listens-in-the-interface-language-and-english-always-works.md) adds Spanish and French beside the English), file-format names,
    and the Trail Log release text.
@@ -191,9 +191,22 @@ card, share-page dates, and errors from the server.
   is the version that applies.
 
 Stays English: release notes (the Trail Log's entries, "Just shipped", the
-feature list's engineering lines), blog posts, the Design System, screenshots,
+feature list's engineering lines), the Design System, screenshots,
 and the pictures shown when a page is shared.
 No native speaker has read the Spanish or the French.
+
+**Blog posts** (Chris, 2026-12-29) are in Spanish and French; British pages
+show the US text respelled as it is drawn (`src/posts/British.tsx`: a list of
+words, never code), and the build fails on an American spelling the list does
+not have. The writing uses each language's own idioms, not the English
+ones word for word. The recordings are the English ones, and the player says
+so in Spanish and French only. A post's title, summary and section headings are in
+`src/i18n/{es,fr}/posts.ts`, its body in `src/posts/{es,fr}/<slug>.tsx`. A new
+post is English at its plain address until it is in `src/posts/translated.ts`.
+The build fails when a translated body has other sections, links, figures or
+table rows than the English, or a caption for a scene line that is gone. It
+can't see a sentence that changed, so an edited post needs its two translations
+edited too.
 
 To add a page: write its text with `defineCopy`, add its path to `TRANSLATED`
 (`locale.ts`), its words to `PAGE_WORDS` (`routes.ts`) and `overlays.ts`, and
@@ -222,14 +235,18 @@ to en-US or en-GB, and the Language row should offer only those two.
 
 ## Open questions for Chris
 
-1. Spanish flag: Mexico, Spain, or no flag for Spanish? (Recommended: Mexico
-   for the US/Florida audience, or a neutral "ES" globe.)
-2. Settings › Language: apply instantly, or wait for Apply like the rest of
-   General? (Recommended: Apply, so the pane keeps one rule.)
-3. OK for blog posts and legal text to stay English in v1?
-4. Who does the native review for es / fr before launch?
+All four are answered (1, 3 and 4 on the ADR checklist, 2026-12-28; recorded in
+[ADR-125](adr/125-interface-language-is-a-synced-preference-and-marketing-language-is-the-url.md#from-the-localization-plan-chris-adr-checklist-2026-12-28)).
 
-Questions 1 and 3 can wait for Nights 2 and 3. Question 2 is answered: Apply.
+1. ~~Spanish flag: Mexico, Spain, or no flag for Spanish?~~ **Answered:** the pick
+   was the ES badge, no flag. v10.13 shipped **Spain's civil flag**, and
+   Chris kept it (2026-12-29, card `d28-flag`). This replaces the ES badge.
+2. ~~Settings › Language: apply instantly, or wait for Apply?~~ **Answered:** Apply.
+3. ~~OK for blog posts and legal text to stay English in v1?~~ **Answered:** yes,
+   and release notes, as built.
+4. ~~Who does the native review for es / fr before launch?~~ **Answered:** both wear a
+   Beta badge until a native speaker has read them, with a link to send corrections
+   ([#737](https://github.com/chrislanejones/rust-wasm-photo-tool/pull/737)). A reader is still to be found.
 
 ---
 

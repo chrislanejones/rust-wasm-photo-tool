@@ -223,6 +223,28 @@ impl ImageHorseTool {
         parts.join("|")
     }
 
+    /// How many more whole states the undo budget has room for.
+    fn room_for_log_states(&self) -> usize {
+        let layers = 1 + usize::from(self.canvas_idx().is_some());
+        let per = (self.width as usize) * (self.height as usize) * 4 * layers;
+        self.hist.max_bytes.saturating_sub(self.hist.held_bytes()) / per.max(1)
+    }
+
+    /// How many undo steps `hold_log_only_states` would leave behind, oldest
+    /// first, if a branch were taken now. Changes nothing (`&mut` only for the
+    /// composite cache the sync check reads).
+    pub(crate) fn log_undo_steps_without_room(&mut self) -> usize {
+        if !self.hist.forks || !self.oplog_engine_in_sync() {
+            return 0;
+        }
+        let [older, ..] = self.log_only_rows();
+        // What the budget and the step cap let be built…
+        let steps = self.log_step_positions();
+        let undo = steps.iter().filter(|(_, _, redo)| !redo).count();
+        // …and what then fits beside the branches as well.
+        older.len() - older.len().min(undo.min(self.room_for_log_states()))
+    }
+
     /// Hold the states only the log has as snapshots, before a branch is
     /// taken: the log can't follow a jump between timelines, so whatever it
     /// alone holds is gone once the jump is made. Newest first, and only as
@@ -233,9 +255,7 @@ impl ImageHorseTool {
             return;
         }
         let mut wanted = self.log_step_positions();
-        let layers = 1 + usize::from(self.canvas_idx().is_some());
-        let per = (self.width as usize) * (self.height as usize) * 4 * layers;
-        let room = self.hist.max_bytes.saturating_sub(self.hist.held_bytes()) / per.max(1);
+        let room = self.room_for_log_states();
         // Undo steps come first, oldest first; then redo, farthest first.
         // Either way the farthest from the live state goes first.
         let undo = wanted.iter().filter(|(_, _, redo)| !redo).count();

@@ -16,14 +16,16 @@ export const voiceWords = {
   "voice.word.yes": "sí;claro;claro que sí;confirmar;adelante;haz lo;sí haz lo;dale;de acuerdo;sí borra lo;sí borra todo",
   "voice.word.vague": "haz;pon;cambia;una;uno;los;las;del;para;con;por;que;esta;este;más;hacia;muy",
   "voice.word.forms":
-    "dibujar;dibuje;dibujas>dibuja;trazar>traza;borrar;borre>borra;eliminar;elimine>elimina;quitar;quite>quita;suprimir>suprime;pintar;pinte>pinta;colorear>colorea;rellenar>rellena;mover;mueva>mueve;desplazar>desplaza;empujar>empuja;poner;ponga>pon;colocar;coloque>coloca;centrar>centra;agrandar>agranda;ampliar>amplía;achicar>achica;encoger>encoge;reducir>reduce;duplicar>duplica;copiar>copia;inclinar>inclina;girar;gire>gira;rotar>rota;voltear>voltea;contornear>contornea;seleccionar>selecciona;elegir>elige;deseleccionar>deselecciona;aumentar;aumente>aumenta;incrementar>incrementa;subir;suba>sube;bajar;baje>baja;disminuir>disminuye;aclarar>aclara;oscurecer>oscurece;recuperar>recupera;enfocar>enfoca;desenfocar>desenfoca;arreglar>arregla;aplicar>aplica;agregar;agregue>agrega;añadir>añade;crear>crea;insertar>inserta;ocultar>oculta;mostrar;muestre>muestra;combinar>combina;fusionar>fusiona;abrir;abra>abre;usar>usa;cambiar>cambia;hacer;haga>haz;dejar>deja;activar>activa;desactivar>desactiva;acercar>acerca;alejar>aleja;deshacer;deshaga>deshaz;rehacer;rehaga>rehaz;repetir>repite;exportar;exporte>exporta;descargar>descarga;guardar;guarde>guarda;importar;importe>importa;recortar;recorte>recorta;enviar>envía;llevar>lleva;traer>trae;vaciar>vacía;engrosar>engrosa;afinar>afina;escribir;escriba>escribe",
+    "dibujar;dibuje;dibujas>dibuja;trazar>traza;borrar;borre>borra;eliminar;elimine>elimina;quitar;quite>quita;suprimir>suprime;pintar;pinte>pinta;colorear>colorea;rellenar>rellena;mover;mueva>mueve;desplazar>desplaza;empujar>empuja;poner;ponga>pon;colocar;coloque>coloca;centrar>centra;agrandar>agranda;ampliar>amplía;achicar>achica;encoger>encoge;reducir>reduce;duplicar>duplica;copiar>copia;inclinar>inclina;girar;gire>gira;rotar>rota;voltear>voltea;contornear>contornea;seleccionar>selecciona;elegir>elige;deseleccionar>deselecciona;aumentar;aumente>aumenta;incrementar>incrementa;subir;suba>sube;bajar;baje>baja;disminuir>disminuye;aclarar>aclara;oscurecer>oscurece;recuperar>recupera;enfocar>enfoca;desenfocar>desenfoca;arreglar>arregla;aplicar>aplica;agregar;agregue>agrega;añadir>añade;crear>crea;insertar>inserta;ocultar>oculta;mostrar;muestre>muestra;combinar>combina;fusionar>fusiona;abrir;abra>abre;usar>usa;cambiar>cambia;hacer;haga>haz;dejar>deja;activar>activa;desactivar>desactiva;acercar>acerca;alejar>aleja;deshacer;deshaga>deshaz;rehacer;rehaga>rehaz;repetir>repite;exportar;exporte>exporta;descargar>descarga;guardar;guarde>guarda;importar;importe>importa;recortar;recorte>recorta;enviar>envía;llevar>lleva;traer>trae;vaciar>vacía;engrosar>engrosa;afinar>afina;escribir;escriba>escribe;cortar;corte>corta;redimensionar;redimensione>redimensiona;escalar;escale>escala;convertir;convierta>convierte;terminar>termina;ajustar;ajuste>ajusta",
   "voice.word.short": "al>a el;del>de el",
   "voice.word.numbers":
     "y +;cero 0;uno 1;un 1;una 1;dos 2;tres 3;cuatro 4;cinco 5;seis 6;siete 7;ocho 8;nueve 9;diez 10;once 11;doce 12;trece 13;catorce 14;quince 15;dieciséis 16;diecisiete 17;dieciocho 18;diecinueve 19;veinte 20;veintiuno 21;veintiún 21;veintidós 22;veintitrés 23;veinticuatro 24;veinticinco 25;veintiséis 26;veintisiete 27;veintiocho 28;veintinueve 29;treinta 30;cuarenta 40;cincuenta 50;sesenta 60;setenta 70;ochenta 80;noventa 90;cien 100;ciento 100;doscientos 200;trescientos 300;cuatrocientos 400;quinientos 500;seiscientos 600;setecientos 700;ochocientos 800;novecientos 900;mil 1000",
   "voice.word.onPhoto": "de la foto;de la imagen;del lienzo;de la pantalla",
   "voice.word.percent": "por ciento;puntos",
+  "voice.word.by": "por",
   // What a canvas edit can mean. The first three are: one, the one, all of them.
   "voice.word.it": "la selección;lo seleccionado;lo;la;los;las;le;les;esto;eso;esta;este;ese;esa",
+  "voice.word.selection": "la selección;lo seleccionado",
   "voice.word.everything": "todo;todos;todas;todo lo que hay",
   "voice.word.all": "todos;todas;todo;ambos;ambas;cada",
   "voice.word.text": "un texto;el texto;todos los textos;letrero;letra;letras",
@@ -92,6 +94,16 @@ export const voiceWords = {
   "voice.word.heading.right": "hacia la derecha;(apuntando|que apunta|que apunte) (a|hacia) la derecha",
   "voice.word.heading.up": "hacia arriba;(apuntando|que apunta|que apunte) (arriba|hacia arriba)",
   "voice.word.heading.down": "hacia abajo;(apuntando|que apunta|que apunte) (abajo|hacia abajo)",
+  // Which side a crop cuts from, and the files Export writes
+  "voice.word.side.left": "de la izquierda;a la izquierda;por la izquierda;(del|en el) (lado|borde) izquierdo",
+  "voice.word.side.right": "de la derecha;a la derecha;por la derecha;(del|en el) (lado|borde) derecho",
+  "voice.word.side.top": "de arriba;arriba;por arriba;de la parte (de arriba|superior);del borde superior",
+  "voice.word.side.bottom": "de abajo;abajo;por abajo;de la parte (de abajo|inferior);del borde inferior",
+  "voice.word.side.every": "de cada lado;por cada lado;(de|por) todos los lados;de los bordes;de cada borde",
+  "voice.word.format.jpeg": "JPEG;JPG;jota pe ge",
+  "voice.word.format.png": "PNG;pe ene ge",
+  "voice.word.format.webp": "WebP;web p",
+  "voice.word.format.avif": "AVIF",
   // The sliders and the presets
   "voice.word.adjust.brightness": "el brillo;la luminosidad;la exposición",
   "voice.word.adjust.contrast": "el contraste",
@@ -117,6 +129,11 @@ export const voiceWords = {
   "voice.word.put": "pon;agrega;añade;crea;inserta;coloca;haz",
   "voice.word.write":
     "escribe;escribe (|el|un) (texto|título|letrero) (|que diga|que dice);escribe (la palabra|las palabras);teclea;(pon|agrega|añade|crea|inserta|dibuja|haz) (|un|el) (texto|título|letrero) (que diga|que dice|diciendo|con)",
+  // A size with no side: wide and tall are offered, and nothing runs
+  "voice.word.exportIt": "(exporta|guarda|descarga) (lo|la)",
+  "voice.word.sizeNoSide":
+    "(redimensiona|escala|reduce|amplía) (|la foto |la imagen )a {w} (|píxeles);cambia el tamaño (|de la foto |de la imagen )a {w} (|píxeles)",
+  "voice.word.sizeNoSideIt": "(redimensiona|escala|reduce|amplía) (lo|la|esto|eso) a {w} (|píxeles)",
   // What an "and" lets you leave out
   "voice.word.carry.draw": "dibuja",
   "voice.word.carry.edit": "haz lo",
@@ -133,7 +150,7 @@ export const voiceWords = {
   "voice.say.new":
     "Nuevo;nueva foto;foto nueva;importa;importa (|una |las )(foto|fotos|imagen|imágenes);subir (|una |las )(foto|fotos|imagen);sube (|una )foto;agrega (|una )(foto|fotos);abre una foto",
   "voice.say.export":
-    "exporta;exporta (|la |mi )(foto|imagen);descarga;descarga (|la |mi )(foto|imagen);guarda;guarda (|la |mi )(foto|imagen);(exporta|descarga|guarda) (lo|la)",
+    "exporta;exporta (|la |mi )(foto|imagen);descarga;descarga (|la |mi )(foto|imagen);guarda;guarda (|la |mi )(foto|imagen);(descarga|guarda) (lo|la)",
   "voice.say.settings": "Configuración;la configuración;preferencias;las preferencias;opciones;ajustes de la (app|aplicación)",
   "voice.say.themeDark": "Modo oscuro;el modo oscuro;tema oscuro;(pon|activa|cambia a) (el |)(modo|tema) oscuro",
   "voice.say.themeLight": "Modo claro;el modo claro;tema claro;(pon|activa|cambia a) (el |)(modo|tema) claro",
@@ -154,7 +171,7 @@ export const voiceWords = {
   "voice.say.again": "Otra vez;de nuevo;una vez más;repite;repite (lo|eso|esto);haz lo otra vez;haz lo de nuevo",
   "voice.say.help": "Qué puedes decir;qué puedo decir;ayuda;ayuda de voz;comandos de voz;lista de comandos;qué sabes hacer;qué te puedo decir",
   // Tools several groups share: said alone, the one-photo tool
-  "voice.say.crop": "recorta;recorta (la foto|la imagen);herramienta de recorte",
+  "voice.say.crop": "recorta;herramienta de recorte",
   "voice.say.eraser": "borrador;goma;goma de borrar",
   "voice.say.text": "texto;herramienta de texto",
   "voice.say.compress": "tamaño y compresión;cambia el tamaño;comprime;comprimir",
@@ -197,6 +214,57 @@ export const voiceWords = {
     "Selecciona la capa de abajo;(selecciona|elige|ve a|cambia a) (la |)capa (de abajo|inferior|de debajo)",
   "voice.say.layerPickTop": "Selecciona la primera capa;(selecciona|elige|ve a|cambia a) (la |)(primera capa|capa de más arriba)",
   "voice.say.layerPickBottom": "Selecciona la última capa;(selecciona|elige|ve a|cambia a) (la |)(última capa|capa de más abajo)",
+  // Crop, resize and export. Percent before two sides: "50 por cien" is not 50 by 100
+  "voice.say.cropSquare":
+    "Recorta en cuadrado;(recorta|corta) (|la foto |la imagen |lo |la |esto )(en|a|en forma de) (|un )cuadrado;haz (la foto|la imagen) (cuadrada|cuadrado);recorte cuadrado",
+  "voice.say.cropSquareFrom":
+    "Recorta en cuadrado {cell};(recorta|corta) (|la foto |la imagen |lo |la |esto )(en|a) (|un )cuadrado (|desde |conservando |dejando ){cell}",
+  "voice.say.cropWide":
+    "Recorta en panorámico;(recorta|corta) (|la foto |la imagen |lo |la |esto )(en|a) (|formato )(panorámico|panorámica|pantalla ancha);haz (la foto|la imagen) panorámica",
+  "voice.say.cropWideFrom":
+    "Recorta en panorámico {cell};(recorta|corta) (|la foto |la imagen |lo |la |esto )(en|a) (|formato )panorámico (|desde |conservando |dejando ){cell}",
+  "voice.say.cropPixels":
+    "Recorta a {w} por {h} píxeles;(recorta|corta) (|la foto |la imagen |lo |la |esto )(a|en) {w} por {h} píxeles",
+  "voice.say.cropPixelsFrom":
+    "Recorta a {w} por {h} píxeles {cell};(recorta|corta) (|la foto |la imagen |lo |la |esto )(a|en) {w} por {h} píxeles (|desde |conservando |dejando ){cell}",
+  "voice.say.cropTo":
+    "Recorta a {w} por {h};(recorta|corta) (|la foto |la imagen |lo |la |esto )(a|en|en formato|en proporción) {w} por {h}",
+  "voice.say.cropToFrom":
+    "Recorta a {w} por {h} {cell};(recorta|corta) (|la foto |la imagen |lo |la |esto )(a|en|en formato) {w} por {h} (|desde |conservando |dejando ){cell}",
+  "voice.say.cropOff": "Recorta {w} píxeles {side};(recorta|corta|quita) {w} píxeles {side};(recorta|corta) {side} {w} píxeles",
+  "voice.say.cropOffPercent":
+    "Recorta un {n} por ciento {side};(recorta|corta|quita) (un |el |){n} (por ciento|por cien) {side};(recorta|corta) {side} (un |){n} (por ciento|por cien)",
+  "voice.say.cropBox":
+    "Aplica el recorte;(aplica|termina|confirma) el recorte;recorta (la foto|la imagen|lo|la|esto|aquí);recorta a la selección",
+  "voice.say.resizePercent":
+    "Redimensiona al {n} por ciento;(redimensiona|escala|reduce|amplía) (|la foto |la imagen )(a un|al|a) {n} (por ciento|por cien)(| de su tamaño| del tamaño original);cambia el tamaño (|de la foto |de la imagen )(a un|al|a) {n} (por ciento|por cien)",
+  "voice.say.resizeWide":
+    "Redimensiona a {w} de ancho;(redimensiona|escala|reduce|amplía) (|la foto |la imagen )a {w} (|píxeles )de ancho;cambia el tamaño (|de la foto |de la imagen )a {w} (|píxeles )de ancho;(redimensiona|escala|reduce|amplía) (|la foto |la imagen )a un ancho de {w} (|píxeles)",
+  "voice.say.resizeTall":
+    "Redimensiona a {h} de alto;(redimensiona|escala|reduce|amplía) (|la foto |la imagen )a {h} (|píxeles )de (alto|altura);cambia el tamaño (|de la foto |de la imagen )a {h} (|píxeles )de (alto|altura);(redimensiona|escala|reduce|amplía) (|la foto |la imagen )a (un alto|una altura) de {h} (|píxeles)",
+  "voice.say.resizeBoth":
+    "Redimensiona a {w} por {h};(redimensiona|escala|reduce|amplía) (|la foto |la imagen )a {w} por {h} (|píxeles);cambia el tamaño (|de la foto |de la imagen )a {w} por {h} (|píxeles)",
+  "voice.say.resizeItPercent":
+    "Redimensiona esto al {n} por ciento;(redimensiona|escala|reduce|amplía) (lo|la|esto|eso) (a un|al|a) {n} (por ciento|por cien)",
+  "voice.say.resizeItWide":
+    "Redimensiona esto a {w} de ancho;(redimensiona|escala|reduce|amplía) (lo|la|esto|eso) a {w} (|píxeles )de ancho",
+  "voice.say.resizeItTall":
+    "Redimensiona esto a {h} de alto;(redimensiona|escala|reduce|amplía) (lo|la|esto|eso) a {h} (|píxeles )de (alto|altura)",
+  "voice.say.resizeItBoth":
+    "Redimensiona esto a {w} por {h};(redimensiona|escala|reduce|amplía) (lo|la|esto|eso) a {w} por {h} (|píxeles)",
+  "voice.say.resizeHalf":
+    "(reduce|achica|redimensiona) (la foto|la imagen) a la mitad;haz (la foto|la imagen) la mitad de grande",
+  "voice.say.resizeDouble":
+    "(agranda|amplía|redimensiona) (la foto|la imagen) al doble;haz (la foto|la imagen) el doble de grande",
+  "voice.say.shrinkBy": "(reduce|achica) (la foto|la imagen) (en un|en|un) {n} (por ciento|por cien)",
+  "voice.say.enlargeBy": "(agranda|amplía|aumenta) (la foto|la imagen) (en un|en|un) {n} (por ciento|por cien)",
+  "voice.say.quality": "Calidad {n};(pon |cambia |ajusta |)(la |)calidad (de exportación |de la foto |)(al |a |en |de |){n}",
+  "voice.say.exportAs":
+    "Exporta como {format};(exporta|guarda|descarga|convierte) (|la foto |la imagen |lo |la )(como|en|a) (|formato ){format}",
+  "voice.say.exportAsAt":
+    "Exporta como {format} con calidad {n};(exporta|guarda|descarga|convierte) (|la foto |la imagen |lo |la )(como|en|a) (|formato ){format} (con|a|en) (una |la |)calidad (de |al |){n};(exporta|guarda|descarga|convierte) (|la foto |la imagen |lo |la )(como|en|a) {format} (con un|al|a) {n} por ciento(| de calidad)",
+  "voice.say.exportAt":
+    "Exporta con calidad {n};(exporta|guarda|descarga) (|la foto |la imagen )(con|a) (una |la |)calidad (de |al |){n};(exporta|guarda|descarga) (|la foto |la imagen )(con un|al) {n} por ciento(| de calidad)",
   // The whole photo
   "voice.say.gray":
     "Pon la foto en blanco y negro;(|en )blanco y negro;(pon|haz|deja|pasa|convierte|cambia) (la foto|la imagen|lo|la|le) (en|a) blanco y negro;(|en |a )escala de grises;(la foto|la imagen) en blanco y negro",
@@ -306,6 +374,16 @@ export const voiceWords = {
   "voice.help.gray": "ponla en blanco y negro",
   "voice.help.auto": "arregla la foto;ajuste automático",
   "voice.help.preset": "estilo intenso;aplica el preajuste noir",
+  "voice.help.cropShape": "recorta en cuadrado;recorta a 16 por 9",
+  "voice.help.cropFrom": "recorta en cuadrado desde arriba",
+  "voice.help.cropOff": "recorta 100 píxeles de la izquierda;recorta un 5 por ciento de cada lado",
+  "voice.help.cropBox": "aplica el recorte",
+  "voice.help.resizeSide": "redimensiona a 1920 de ancho;redimensiona a 1080 de alto",
+  "voice.help.resizeBy": "redimensiona al 50 por ciento;reduce la foto a la mitad",
+  "voice.help.sizeJoin": "recorta en cuadrado y redimensiona a 1080 de ancho",
+  "voice.help.exportAfter": "recorta en cuadrado y exporta como WebP",
+  "voice.help.quality": "calidad 80",
+  "voice.help.exportAs": "exporta como WebP;exporta como JPEG al 80 por ciento de calidad",
   "voice.help.layerAdd": "agrega una capa;duplica esta capa",
   "voice.help.layerHide": "oculta esta capa;muestra todas las capas",
   "voice.help.layerOpacity": "opacidad de la capa 50 por ciento",

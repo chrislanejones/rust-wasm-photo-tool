@@ -47,7 +47,6 @@ export const settings = {
 
   // The Settings window. `tab.*` name the panes, in the rail and the page title.
   "settings.title": "Paramètres",
-  "settings.titleWithAccount": "Paramètres et compte",
   "settings.sections": "Sections des paramètres",
   "settings.tab.general": "Général",
   "settings.tab.appearance": "Apparence",

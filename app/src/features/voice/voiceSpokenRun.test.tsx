@@ -42,9 +42,9 @@ class FakeRecognition implements RecognitionLike {
   abort() {
     this.onend?.(new Event("end"));
   }
-  settle(text: string) {
+  settle(...guesses: string[]) {
     const i = this.results.length;
-    this.results[i] = Object.assign([{ transcript: text }], { isFinal: true });
+    this.results[i] = Object.assign(guesses.map((transcript) => ({ transcript })), { isFinal: true });
     act(() => this.onresult?.({ resultIndex: i, results: this.results }));
   }
 }
@@ -60,8 +60,8 @@ async function say(...parts: string[]) {
 }
 
 /** An answer to a question: the listener for it ends by itself. */
-const answer = async (text: string) => {
-  created[created.length - 1]!.settle(text);
+const answer = async (...guesses: string[]) => {
+  created[created.length - 1]!.settle(...guesses);
   await act(async () => created[created.length - 1]!.stop());
   await silence();
 };
@@ -93,14 +93,14 @@ const mount = () =>
 
 const SAID = {
   es: {
-    lang: "es", listening: "Escuchando… di un comando", two: "dibuja un círculo y hazlo rojo", shown: "Dibuja un círculo", second: /rojo/i,
+    lang: "es", cropExport: "recorta en cuadrado y exporta como jpeg", notOpened: "X. Exportar no se abrió", listening: "Escuchando… di un comando", two: "dibuja un círculo y hazlo rojo", shown: "Dibuja un círculo", second: /rojo/i,
     brighter: "aumenta el brillo en veinte", all: "borrar todo", ask: "¿Borra todo? · Di sí o presiona Enter", no: "no", cancelled: "Cancelado", yes: "sí",
     again: "otra vez", never: "no se repite", miss: "dibuja un caballo", missed: "No coincide con ningún comando",
     help: "qué puedo decir", title: "Qué puedes decir", example: "aumenta el brillo en 20", action: "acerca",
     contact: "https://imagehorse.app/es/contact", noSpeech: "No se oyó nada",
   },
   fr: {
-    lang: "fr", listening: "J'écoute… dites une commande", two: "dessine un cercle et mets-le en rouge", shown: "Dessine un cercle", second: /rouge/i,
+    lang: "fr", cropExport: "recadre en carré et exporte en jpeg", notOpened: "X. L'exportation ne s'est pas ouverte", listening: "J'écoute… dites une commande", two: "dessine un cercle et mets-le en rouge", shown: "Dessine un cercle", second: /rouge/i,
     brighter: "augmente la luminosité de vingt", all: "tout supprimer", ask: "Supprime tout\u00a0? · Dites oui ou appuyez sur Entrée", no: "non", cancelled: "Annulé", yes: "oui",
     again: "encore", never: "n'est pas répété", miss: "dessine un cheval", missed: "Aucune commande ne correspond",
     help: "que puis-je dire", title: "Ce que vous pouvez dire", example: "augmente la luminosité de 20", action: "zoom avant",
@@ -128,6 +128,17 @@ describe.each(["es", "fr"] as const)("%s", (locale) => {
     expect(bubble()).toMatch(w.second);
   });
 
+  it("an edit that can't be done leaves Export shut, and says so in the language", async () => {
+    const openExport = vi.fn(async () => {});
+    setPaletteActions({ undo: vi.fn(), redo: vi.fn(), openExport });
+    mount();
+    canvas.mockResolvedValueOnce("X");
+    await say(w.cropExport);
+    expect(canvas).toHaveBeenCalledOnce();
+    expect(openExport).not.toHaveBeenCalled();
+    expect(bubble()).toContain(w.notOpened);
+  });
+
   it("a number said in words is one edit of that much", async () => {
     mount();
     await say("increase brightness by 20");
@@ -152,6 +163,19 @@ describe.each(["es", "fr"] as const)("%s", (locale) => {
     expect(bubble()).toContain(w.never);
   });
 
+  it("a no among the guesses cancels, whichever guess it is", async () => {
+    mount();
+    for (const guesses of [[w.no, w.yes], [w.yes, w.no], ["no", "yes"], ["yeah", "nah"], ["don't", "do it"]]) {
+      await say(w.all);
+      await answer(...guesses);
+      expect(canvas, guesses.join()).not.toHaveBeenCalled();
+      expect(bubble()).toContain(w.cancelled);
+    }
+    await say(w.all);
+    await answer("así", w.yes);
+    expect(canvas).toHaveBeenCalledOnce();
+  });
+
   it("English still works, and an English yes too", async () => {
     mount();
     await say("draw a circle");
@@ -159,6 +183,41 @@ describe.each(["es", "fr"] as const)("%s", (locale) => {
     await say("delete everything");
     await answer("yes");
     expect(canvas.mock.calls.map(([c]) => c.do)).toEqual(["draw", "delete"]);
+  });
+
+  it("crop, resize and export are heard in English, and answer in the language", async () => {
+    const openExport = vi.fn(async () => useUIStore.getState().setExportDialogOpen(true));
+    setPaletteActions({ undo: vi.fn(), redo: vi.fn(), openExport });
+    mount();
+    await say("crop to a square and resize to 1080 wide");
+    expect(canvas.mock.calls.map(([c]) => c.do)).toEqual(["crop", "resize"]);
+    await say("resize to 1920");
+    expect(bubble()).toContain(locale === "es" ? "¿De ancho o de alto?" : "En largeur ou en hauteur");
+    expect(canvas).toHaveBeenCalledTimes(2);
+    await say("export as png at 80 percent quality");
+    expect(bubble()).toContain(locale === "es" ? "PNG conserva cada píxel" : "Le PNG garde chaque pixel");
+    // "Already at that quality" is what was asked for, said in any language.
+    canvas.mockResolvedValueOnce(locale === "es" ? "La calidad ya es 80" : "La qualité est déjà à 80");
+    await say("export as jpeg at 80 percent quality");
+    expect(openExport).toHaveBeenCalledOnce();
+    useUIStore.setState({ exportDialogOpen: false });
+  });
+
+  it("edits, then export: the edits run first, a delete still asks, and the reason is in the language", async () => {
+    const openExport = vi.fn(async () => useUIStore.getState().setExportDialogOpen(true));
+    setPaletteActions({ undo: vi.fn(), redo: vi.fn(), openExport });
+    mount();
+    await say("delete everything and export it");
+    expect(canvas).not.toHaveBeenCalled();
+    expect(openExport).not.toHaveBeenCalled();
+    await answer("no");
+    canvas.mockResolvedValueOnce("X");
+    await say("crop to a square and export as jpeg");
+    expect(bubble()).toContain(locale === "es" ? "X. Exportar no se abrió" : "X. L'exportation ne s'est pas ouverte");
+    expect(openExport).not.toHaveBeenCalled();
+    await say("crop to a square and export as jpeg");
+    expect(openExport).toHaveBeenCalledOnce();
+    useUIStore.setState({ exportDialogOpen: false });
   });
 
   it("a miss, and the recognizer's errors, are in the language", async () => {

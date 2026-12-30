@@ -15,7 +15,6 @@ on:
 
 permissions:
   contents: read
-  checks: write # cargo audit posts a check-run
   security-events: write # CodeQL
 
 jobs:

@@ -19,7 +19,7 @@ import { PAGE_ROUTES, pageWords, type LazyPage } from "./routes";
 const loadPalette = async () => {
   const [palette] = await Promise.all([
     import("./components/CommandPalette"),
-    loadWords(locale(), ["palette", "featureCards"]),
+    loadWords(locale(), ["palette", "featureCards", "posts"]),
   ]);
   return palette;
 };

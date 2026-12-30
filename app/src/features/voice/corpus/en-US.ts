@@ -23,7 +23,9 @@ export default {
   // Tools
   "sub.create.brush": "brush | use the brush | pick the brush tool | I want to use the brush",
   "sub.create.eraser": "eraser | give me the eraser | switch to the eraser",
-  "sub.edit.crop": "crop | go to the crop tool | open crop | crop the photo",
+  "sub.edit.crop": "crop | go to the crop tool | open crop",
+  // Day 5: applies the box drawn with the Crop tool.
+  "crop-box": "crop the photo",
   "sub.create.text": "text tool | the text tool please",
   "brush-size 20 brush": "brush size 20 | set the brush size to twenty | make the brush size 20 pixels",
   "brush-size 30 eraser": "eraser size thirty | set the eraser size to 30",
