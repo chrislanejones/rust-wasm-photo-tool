@@ -1,4 +1,8 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
+import esCards from "../src/i18n/es/featureCards";
+import esNotes from "../src/i18n/es/featureNotes";
+import frCards from "../src/i18n/fr/featureCards";
+import frNotes from "../src/i18n/fr/featureNotes";
 
 // The site in four languages: the address says which (src/i18n/locale.ts).
 //   pnpm -C marketing run build && pnpm -C marketing exec playwright test e2e/languages.spec.ts
@@ -10,6 +14,11 @@ const LANGS = [
   { lang: "es", prefix: "/es", heading: "Lleva el nombre de un caballo. El caballo es real." },
   { lang: "fr", prefix: "/fr", heading: "Il porte le nom d’un cheval. Le cheval existe." },
 ];
+/** "v10.13.2" or "v10.13 · 28 dic", as a number that sorts by release. */
+const order = (version: string) => {
+  const [, major, minor] = version.match(/^v(\d+)\.(\d+)/)!;
+  return Number(major) * 1000 + Number(minor);
+};
 const flag = (page: Page) => page.locator(".ih-lang > button");
 
 /** React says so in the console when the page it draws is not the one it was
@@ -273,3 +282,33 @@ test("a shared page shows a picture in its own language", async ({ request }) =>
     expect(new Set(pictures).size, path || "/").toBe(4);
   }
 });
+
+// A release adds features and notes before anyone has translated them, so a line
+// may be in English, and marked so, while it is newer than the dictionary.
+for (const { lang, cards, notes } of [
+  { lang: "es", cards: esCards, notes: esNotes },
+  { lang: "fr", cards: frCards, notes: frNotes },
+] as const) {
+  test(`${lang}: the engineering lines and "Just shipped" are translated, but for what is newer`, async ({ page }) => {
+    await page.goto(`/${lang}/features`);
+    // Every row open, so every engineering line is on the page.
+    await page.locator(".fx-main").evaluate((main) => {
+      for (const row of main.querySelectorAll<HTMLElement>('.fx-row[aria-expanded="false"]')) row.click();
+    });
+    await expect(page.locator('.fx-row[aria-expanded="false"]')).toHaveCount(0);
+    const rows = await page.locator(".fx-item:has(.fx-det)").evaluateAll((items) =>
+      items.map((el) => ({ slug: el.id, lang: el.querySelector<HTMLElement>(".fx-det")!.lang })),
+    );
+    expect(rows.length).toBeGreaterThan(50);
+    // A row whose name is translated was here when the notes were.
+    const known = new Set(Object.keys(cards).flatMap((k) => (k.endsWith(".title") ? [k.slice(0, -".title".length)] : [])));
+    expect(rows.filter((r) => r.lang && known.has(r.slug)).map((r) => r.slug)).toEqual([]);
+
+    const newest = Math.max(...Object.keys(notes).flatMap((k) => (/^v\d/.test(k) ? [order(k)] : [])));
+    const shipped = await page.locator(".fx-new__list li").evaluateAll((items) =>
+      items.map((el) => ({ tab: el.querySelector(".ih-tab")!.textContent!.trim(), lang: el.querySelector<HTMLElement>(".fx-new__text")!.lang })),
+    );
+    expect(shipped.length).toBe(6);
+    expect(shipped.filter((s) => s.lang && order(s.tab) <= newest)).toEqual([]);
+  });
+}

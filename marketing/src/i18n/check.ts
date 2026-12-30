@@ -27,7 +27,7 @@ import type { TranslatedLocale } from "./overlays";
 import { MAY_MATCH_ENGLISH } from "./same";
 import { loadWords, loadedWords, type Copy } from "./words";
 
-/** Not here: `featureCards` and `comingItems`, whose sources are data that
+/** Not here: `featureCards`, `featureNotes` and `comingItems`, whose sources are data that
  *  changes with a release and which may lag it. */
 const COPIES = [about, architecture, blog, coming, contact, designSystem, faq, features, formats, home, ihorse, legal, palette, photopea, pricing, seo, site, sitemap, toolPages, tools, trail] as unknown as Copy[];
 

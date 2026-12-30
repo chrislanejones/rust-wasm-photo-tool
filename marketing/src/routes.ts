@@ -136,7 +136,7 @@ export const PAGE_ROUTES: { path: string; page: LazyPage; source: string }[] = [
  *  build (i18n/words.ts). */
 const PAGE_WORDS: Record<TranslatedPath, readonly CopyName[]> = {
   "/": ["home", "comingItems"],
-  "/features": ["features", "featureCards"],
+  "/features": ["features", "featureCards", "featureNotes"],
   "/pricing": ["pricing"],
   "/about": ["about"],
   "/contact": ["contact"],

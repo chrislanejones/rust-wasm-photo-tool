@@ -7,7 +7,7 @@ import { FEATURES } from "../data/features";
 import { RELEASES } from "../data/releases";
 import { features } from "../i18n/en-US/features";
 import { site } from "../i18n/en-US/site";
-import { fold, notEnglish } from "../i18n/fold";
+import { fold } from "../i18n/fold";
 import { Link, editorUrl } from "../i18n/Link";
 import Rich from "../i18n/Rich";
 import { formatNumber, line, words } from "../i18n/words";
@@ -32,10 +32,6 @@ const QUICK = ["crop", "blur", "text", "compress", "svg", "undo", "batch", "shar
 const shortDate = (iso: string) =>
   `${parseInt(iso.slice(8, 10), 10)} ${words(features)("months").split(" ")[parseInt(iso.slice(5, 7), 10) - 1]}`;
 
-/** For the engineering lines and release notes, which are never translated:
- *  `lang="en"` on a Spanish or French page, nothing on an English one. */
-const english = () => (notEnglish() ? "en" : undefined);
-
 /** Numbered once, in page order, so a row keeps its number while searching. */
 const GROUPS = (() => {
   let n = 0;
@@ -48,9 +44,12 @@ const GROUPS = (() => {
   }));
 })();
 
-/** The newest feature notes from the Trail Log. */
+/** The newest feature notes from the Trail Log. `key` is a note's line in
+ *  featureNotes: the release, and which of its features. */
 const SHIPPED = RELEASES.flatMap((r) =>
-  r.entries.filter((e) => e.tag === "feature").map((e) => ({ version: r.version, date: r.date, text: e.text })),
+  r.entries
+    .filter((e) => e.tag === "feature")
+    .map((e, i) => ({ key: `${r.version}.${i + 1}`, version: r.version, date: r.date, text: e.text })),
 ).slice(0, JUST_SHIPPED);
 
 export default function Features() {
@@ -98,13 +97,15 @@ export default function Features() {
       title: line("featureCards", `${f.slug}.title`, f.title),
       // With no card copy yet this is the docs' own line, in English.
       plain: line("featureCards", `${f.slug}.plain`, f.plain),
+      // The engineering line, in English until someone translates it too.
+      detail: line("featureNotes", `${f.slug}.detail`, f.detail),
       // The English words find a translated row too.
       english: `${f.name} ${f.title} ${f.plain} ${f.detail}`,
     }));
     return {
       ...g,
       hits: needle
-        ? items.filter((f) => fold(`${f.english} ${f.title.text} ${f.plain.text}`).includes(needle))
+        ? items.filter((f) => fold(`${f.english} ${f.title.text} ${f.plain.text} ${f.detail.text}`).includes(needle))
         : items,
     };
   }).filter((g) => g.hits.length);
@@ -196,21 +197,21 @@ export default function Features() {
                   style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 22rem), 1fr))", gap: "0 var(--space-xl)", alignItems: "start" }}
                 >
                   {g.hits.map((f, i) => {
-                    const isOpen = !!open[f.slug] && !!f.detail;
+                    const isOpen = !!open[f.slug] && !!f.detail.text;
                     const extra = !all && i >= PHONE_ROWS;
                     const inner = (
                       <>
                         <em>{f.no}</em>
                         <strong lang={f.title.lang}>{f.title.text}</strong>
                         <span aria-hidden="true" className="fx-chev">
-                          {f.detail ? (isOpen ? "−" : "+") : ""}
+                          {f.detail.text ? (isOpen ? "−" : "+") : ""}
                         </span>
                         <p lang={f.plain.lang}>{f.plain.text}</p>
                       </>
                     );
                     return (
                       <div className={`fx-item${extra ? " fx-extra" : ""}`} id={f.slug} key={f.slug}>
-                        {f.detail ? (
+                        {f.detail.text ? (
                           <button
                             type="button"
                             className="fx-row"
@@ -222,7 +223,7 @@ export default function Features() {
                         ) : (
                           <div className="fx-row">{inner}</div>
                         )}
-                        {isOpen && <p className="fx-det" lang={english()}>{f.detail}</p>}
+                        {isOpen && <p className="fx-det" lang={f.detail.lang}>{f.detail.text}</p>}
                       </div>
                     );
                   })}
@@ -257,14 +258,17 @@ export default function Features() {
           </p>
         </div>
         <ul className="fx-new__list">
-          {SHIPPED.map((s, i) => (
-            <li key={i}>
-              <span className="ih-tab">
-                {s.version} · {shortDate(s.date)}
-              </span>
-              <span className="fx-new__text" lang={english()}>{s.text}</span>
-            </li>
-          ))}
+          {SHIPPED.map((s) => {
+            const note = line("featureNotes", s.key, s.text);
+            return (
+              <li key={s.key}>
+                <span className="ih-tab">
+                  {s.version} · {shortDate(s.date)}
+                </span>
+                <span className="fx-new__text" lang={note.lang}>{note.text}</span>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
