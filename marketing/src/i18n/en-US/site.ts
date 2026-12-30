@@ -220,4 +220,22 @@ export const site = defineCopy("site", {
   "nav.sitemap.footer": "Site map",
   "nav.privacy-policy.footer": "Privacy policy",
   "nav.terms-of-service.footer": "Terms of service",
+
+  // The recordings are in US English in every language, and say so.
+  "narration.box": "Listen to this post",
+  "narration.tab": "Listen · in English (US) · {minutes} min",
+  "narration.play": "Play the narration",
+  "narration.pause": "Pause the narration",
+  "narration.stays": "Keeps playing if you go to another page.",
+  "narration.now": "Now playing",
+  "narration.voice": " · in English (US)",
+  "narration.artist": "Image Horse blog",
+  "narration.seek": "Seek",
+  "narration.at": "{at} of {length}",
+  "narration.volume": "Volume",
+  "narration.level": "Level",
+  "narration.mute": "Mute",
+  "narration.unmute": "Unmute",
+  "narration.close": "Stop and close the player",
+  "narration.untitled": "Narration",
 });

@@ -25,6 +25,7 @@
  */
 
 import { createScene as mount, fade, orbit, seg, stream, type Builder, type SceneHandle, type SceneKit, type SceneOptions, type Ticker } from "./scene/kit";
+import { formatNumber } from "../i18n/words";
 
 /* ── FIG 1 · the giants against the 900-line ceiling ─────────────────────── *
  * Five towers, one per file pinned in eslint.config.mjs, plus the 31 files of
@@ -47,7 +48,7 @@ const FILES: { name: string; lines: number; x: number; live?: boolean; low?: boo
 ];
 /** Scene units per 1,000 lines. */
 const K = 0.72;
-const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
+const fmt = (n: number) => formatNumber(Math.round(n));
 
 function buildGiants(sc: SceneKit): Ticker {
   const T = sc.T;
@@ -386,7 +387,7 @@ function buildRatchet(sc: SceneKit): Ticker {
       const hot = up && phase >= 1 && move > 0.6 ? 0.5 + 0.5 * Math.sin(tt * 4) : 0;
       cap.material.color.set(up ? sc.C.accent2 : sc.C.accent).lerp(red, hot * 0.5);
     }
-    total.el.textContent = `${fmt(sum)} lines across the five`;
+    total.el.textContent = sc.say("{n} lines across the five", fmt(sum));
     sc.show(total, t > 0.24);
     sc.show(retired, phase === 2);
   };
