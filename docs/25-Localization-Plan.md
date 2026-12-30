@@ -248,7 +248,8 @@ All four are answered (1, 3 and 4 on the ADR checklist, 2026-12-28; recorded in
    Chris kept it (2026-12-29, card `d28-flag`). This replaces the ES badge.
 2. ~~Settings › Language: apply instantly, or wait for Apply?~~ **Answered:** Apply.
 3. ~~OK for blog posts and legal text to stay English in v1?~~ **Answered:** yes,
-   and release notes, as built.
+   and release notes, as built. Blog posts were translated after all on 2026-12-29
+   (Chris, [#762](https://github.com/chrislanejones/rust-wasm-photo-tool/pull/762)).
 4. ~~Who does the native review for es / fr before launch?~~ **Answered:** both wear a
    Beta badge until a native speaker has read them, with a link to send corrections
    ([#737](https://github.com/chrislanejones/rust-wasm-photo-tool/pull/737)). A reader is still to be found.

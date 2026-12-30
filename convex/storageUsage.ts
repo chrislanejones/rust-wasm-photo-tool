@@ -5,8 +5,8 @@ import type { Id } from "./_generated/dataModel";
 // ── The per-user stored-bytes counter (widen → migrate → narrow) ──────────────
 //
 // WHY. `storageQuota.storedBytes` sums the account's files by reading at most
-// 2,000 rows per table, so past that every extra row counts as zero and the
-// quota fails OPEN. The biggest real account holds about 32 rows, so this is
+// 2,000 rows per table, so past that every extra row counts as zero and a
+// quota that trusts it fails OPEN. The biggest real account holds about 32 rows, so this is
 // the quota's correctness, not an emergency. A counter kept exact by the
 // writes themselves answers in one read, whatever the account's size.
 //
@@ -23,8 +23,8 @@ import type { Id } from "./_generated/dataModel";
 //   • a file the user did not reference before        → +size
 //   • a file the user no longer references from any row → −size
 //   • anything else (a same-file save, a second row on a file) → 0
-// "References" is asked of the `by_storageId` indexes (ADR-089), not assumed,
-// so two of the user's rows on one file count it once, as the recount does.
+// "References" is asked of the `by_userId_storageId` indexes, not assumed, so
+// two of the user's rows on one file count it once, as the recount does.
 //
 // A MISSING COUNTER ROW is created by the first write that moves it, with an
 // exact recount of that user taken after the write — so it already includes
@@ -32,25 +32,31 @@ import type { Id } from "./_generated/dataModel";
 // to ship before the backfill: an account that predates it is counted the
 // first time it changes, and `backfillStoredBytes` counts the rest.
 //
-// THE STEPS. Widen (this file): the counter exists and is kept up to date; the
-// quota still reads `storedBytes()`. Migrate: `backfillStoredBytes`, below,
-// run by a person. Narrow (a later change, after the backfill): the quota
-// reads the counter, and a check compares the two.
+// THE STEPS. Widen (this file): the counter exists and is kept up to date.
+// Migrate: `backfillStoredBytes`, below, run by a person. Narrow: the quota
+// reads the counter (storageQuota.quotaUsage). An account with no counter row
+// still falls back to the row sum, and is refused when that sum can't finish.
 
-/** Rows read per file when asking who references it. One file has one or two
- *  rows in practice; the answer only needs to tell 0, 1 and "more than 1". */
-const REFS_PER_FILE = 16;
+/** Rows read per table: the answer only needs to tell 0, 1 and "more than 1". */
+const REFS_PER_TABLE = 2;
 
-/** How many of `userId`'s edit, share and transfer rows point at `id`. */
-async function referencesBy(ctx: MutationCtx, userId: Id<"users">, id: Id<"_storage">): Promise<number> {
-  const edits = await ctx.db.query("photo_edits").withIndex("by_storageId", (q) => q.eq("storageId", id)).take(REFS_PER_FILE);
-  const shares = await ctx.db.query("shares").withIndex("by_storageId", (q) => q.eq("storageId", id)).take(REFS_PER_FILE);
-  const transfers = await ctx.db.query("transfers").withIndex("by_storageId", (q) => q.eq("storageId", id)).take(REFS_PER_FILE);
-  return (
-    edits.filter((e) => e.userId === userId).length +
-    shares.filter((s) => s.userId === userId).length +
-    transfers.filter((t) => t.userId === userId).length
-  );
+/** How many of `userId`'s edit, share and transfer rows point at `id`, exact
+ *  for 0 and 1. The index starts with the user, so another account's rows on
+ *  the same file can't fill the window and hide this one's. */
+export async function referencesBy(ctx: MutationCtx, userId: Id<"users">, id: Id<"_storage">): Promise<number> {
+  const edits = await ctx.db
+    .query("photo_edits")
+    .withIndex("by_userId_storageId", (q) => q.eq("userId", userId).eq("storageId", id))
+    .take(REFS_PER_TABLE);
+  const shares = await ctx.db
+    .query("shares")
+    .withIndex("by_userId_storageId", (q) => q.eq("userId", userId).eq("storageId", id))
+    .take(REFS_PER_TABLE);
+  const transfers = await ctx.db
+    .query("transfers")
+    .withIndex("by_userId_storageId", (q) => q.eq("userId", userId).eq("storageId", id))
+    .take(REFS_PER_TABLE);
+  return edits.length + shares.length + transfers.length;
 }
 
 /** The size of a file, or 0 if it is not in storage. Read it BEFORE deleting. */
