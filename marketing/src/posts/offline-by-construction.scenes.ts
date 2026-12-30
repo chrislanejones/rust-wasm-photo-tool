@@ -229,7 +229,7 @@ function buildIdb(sc: SceneKit): Ticker {
       p.rotation.y = tt * 0.6;
     });
     opsLbl.el.textContent =
-      phase === 3 ? `op log · ${n} ops · cursor ${n} — restored` : `op log · ${n} ops · cursor ${n}`;
+      sc.say(phase === 3 ? "op log · {n} ops · cursor {n} — restored" : "op log · {n} ops · cursor {n}", n);
     if (phase === 0) strokes.tick(tt);
     else strokes.hide();
     const wStart = Math.floor(tt / PERIOD) * PERIOD + 0.25 * PERIOD;

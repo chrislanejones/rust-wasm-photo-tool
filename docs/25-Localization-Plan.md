@@ -35,8 +35,8 @@ Locales: `en-US` (source, default) · `en-GB` · `es` · `fr`.
 4. **A parity test that can fail:** every key in en-US exists in es and fr,
    every `{var}` in a string exists in its translations, no translation is
    identical to the English unless it's on an allow-list (brand names, "PSD").
-5. **What stays English (v1):** blog posts (marked "English only" on the
-   /es/ and /fr/ blog index), Privacy Policy and Terms (translated summary +
+5. **What stays English (v1):** blog posts' recordings (the posts themselves
+   are translated since 2026-12-29), Privacy Policy and Terms (translated summary +
    "the English version governs" line, not a legal translation), voice
    commands (`features/voice`: the grammar is English), file-format names,
    and the Trail Log release text.
@@ -190,9 +190,22 @@ card, share-page dates, and errors from the server.
   is the version that applies.
 
 Stays English: release notes (the Trail Log's entries, "Just shipped", the
-feature list's engineering lines), blog posts, the Design System, screenshots,
+feature list's engineering lines), the Design System, screenshots,
 and the pictures shown when a page is shared.
 No native speaker has read the Spanish or the French.
+
+**Blog posts** (Chris, 2026-12-29) are in Spanish and French; British pages
+show the US text respelled as it is drawn (`src/posts/British.tsx`: a list of
+words, never code), and the build fails on an American spelling the list does
+not have. The writing uses each language's own idioms, not the English
+ones word for word. The recordings are the US English ones, and the player says
+so in every language. A post's title, summary and section headings are in
+`src/i18n/{es,fr}/posts.ts`, its body in `src/posts/{es,fr}/<slug>.tsx`. A new
+post is English at its plain address until it is in `src/posts/translated.ts`.
+The build fails when a translated body has other sections, links, figures or
+table rows than the English, or a caption for a scene line that is gone. It
+can't see a sentence that changed, so an edited post needs its two translations
+edited too.
 
 To add a page: write its text with `defineCopy`, add its path to `TRANSLATED`
 (`locale.ts`), its words to `PAGE_WORDS` (`routes.ts`) and `overlays.ts`, and

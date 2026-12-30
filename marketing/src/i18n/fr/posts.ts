@@ -1,0 +1,77 @@
+import type { Complete } from "../words";
+import type { posts } from "../../data/posts";
+
+// Written for the ear, not word for word: a headline keeps its point and takes
+// the French turn of phrase. "<post>#<id>" is a section's heading, the same
+// text as its <h2> in src/posts/fr.
+export default {
+  "tag.engineering": "ingénierie",
+  "tag.design": "design",
+
+  "save-the-work-not-the-picture.headline": "Enregistrez le travail, pas seulement l’image.",
+  "save-the-work-not-the-picture.title": "Un fichier projet au texte modifiable",
+  "save-the-work-not-the-picture.deck": "Image Horse a désormais son propre fichier projet. Un .ihorse garde chaque calque, chaque masque et chaque superposition ; le texte, les flèches et les repères y restent des objets. Et il vous dit ce qu’il contient et que l’image ne montre pas.",
+  "save-the-work-not-the-picture.description": "Le fichier .ihorse réunit calques, masques et texte modifiable dans un seul ZIP. Ce qu’il contient, pourquoi il n’a pas d’historique, comment on le teste.",
+  "save-the-work-not-the-picture#inside": "Ce qu’il y a dans le fichier",
+  "save-the-work-not-the-picture#masks": "Deux nouveaux appels au moteur, et pas d’historique",
+  "save-the-work-not-the-picture#privacy": "Le fichier joue cartes sur table",
+  "save-the-work-not-the-picture#untrusted": "Lire un fichier qu’on n’a pas écrit",
+  "save-the-work-not-the-picture#tested": "Testé à l’ancienne",
+  "save-the-work-not-the-picture#viewer": "L’ouvrir sans l’éditeur",
+
+  "narrow-windows.headline": "On comptait chaque pixel en hauteur. C’est la largeur qui manquait.",
+  "narrow-windows.title": "L’éditeur dans une fenêtre haute et étroite",
+  "narrow-windows.deck": "Des semaines à se demander jusqu’où une fenêtre pouvait être basse, jamais jusqu’où elle pouvait être étroite. Sur un écran en portrait, ou avec l’éditeur sur une moitié d’écran, c’est la photo qui paie les pots cassés.",
+  "narrow-windows.description": "Image Horse mesuré dans des fenêtres étroites et en portrait. Sur la moitié d’un écran 1080p, la photo n’en occupe qu’un quart, et le panneau ne cède rien.",
+  "narrow-windows#numbers": "Douze fenêtres, une photo",
+  "narrow-windows#panel": "Le panneau ne cède pas un pixel",
+  "narrow-windows#portrait": "Un écran debout",
+  "narrow-windows#half": "Une moitié d’écran",
+  "narrow-windows#why": "Pourquoi on est passé à côté",
+  "narrow-windows#next": "La suite",
+
+  "warp-the-layer-keep-the-words.headline": "Déformez tout le calque. Les mots restent des mots.",
+  "warp-the-layer-keep-the-words.title": "Déformer un calque sans figer le texte",
+  "warp-the-layer-keep-the-words.deck": "Perspective, Distorsion et Inclinaison prennent maintenant le calque entier (la photo, le texte et les formes) d’un seul geste, sans aplatir un seul mot. Et un coup d’œil à l’essai HTML-in-Canvas de Chrome, qui va dans le même sens.",
+  "warp-the-layer-keep-the-words.description": "Perspective, Distorsion et Inclinaison déforment tout un calque en une étape, et le texte et les formes restent modifiables. Comment, et ce qu’essaie Chrome.",
+  "warp-the-layer-keep-the-words#target": "Choisir sa cible : le calque, ou un seul objet",
+  "warp-the-layer-keep-the-words#how": "Comment les mots s’en sortent",
+  "warp-the-layer-keep-the-words#tested": "Testé à l’ancienne",
+  "warp-the-layer-keep-the-words#chrome": "Pendant ce temps, dans Chrome",
+
+  "entropy-is-the-default.headline": "Un mois à dégraisser le fichier. Il a pris 556 lignes.",
+  "entropy-is-the-default.title": "Pourquoi le ménage a fait grossir le code",
+  "entropy-is-the-default.deck": "L’entropie du code, mesurée, et le cliquet qui l’arrête. Le ménage avançait et le fichier grossissait quand même, parce que les nouvelles fonctions ne cessaient d’arriver. C’est inévitable : c’est le tonneau des Danaïdes. Ce qui a aidé, c’est un nombre qui n’a le droit d’aller que dans un sens.",
+  "entropy-is-the-default.description": "AppShell est passé de 3 250 à 3 806 lignes pendant le mois où on le vidait. À quoi ressemble l’entropie du code, et ce qu’un cliquet a réglé, ou pas.",
+  "entropy-is-the-default#gravity": "On ne prête qu’aux riches",
+  "entropy-is-the-default#ratchet": "La solution était un nombre, pas une règle",
+  "entropy-is-the-default#up": "Celui qui a monté",
+  "entropy-is-the-default#retired": "Et celui que j’ai retiré",
+  "entropy-is-the-default#stays": "Pourquoi, cette fois, le ménage a tenu",
+  "entropy-is-the-default#net": "Le score",
+  "entropy-is-the-default#see": "Voyez par vous-même",
+
+  "offline-by-construction.headline": "Le Wi-Fi de l’hôtel a rendu l’âme. L’éditeur n’a pas bronché.",
+  "offline-by-construction.title": "Image Horse fonctionne hors ligne",
+  "offline-by-construction.deck": "Pourquoi un éditeur qui fait son travail dans l’onglet continue quand le Wi-Fi jette l’éponge. Le moteur est dans l’arrière-boutique, le travail est enregistré sur l’appareil, et internet n’apportait que les extras.",
+  "offline-by-construction.description": "Le moteur tourne dans un Web Worker et votre travail vit dans IndexedDB : sans réseau, Image Horse continue. Ce qui reste, ce qui s’éteint, et pourquoi.",
+  "offline-by-construction#wire": "À quoi servait internet, au juste",
+  "offline-by-construction#in-the-tab": "Le moteur vit dans l’onglet",
+  "offline-by-construction#truth": "L’original et les reçus",
+  "offline-by-construction#hospital": "Le bâtiment où il est le plus dur d’avoir du réseau",
+  "offline-by-construction#last-mile": "Le dernier kilomètre : l’application elle-même",
+  "offline-by-construction#see-it": "Voyez par vous-même",
+
+  "engine-in-a-worker.headline": "Le moteur a quitté le fil principal. Les pixels, eux, n’ont pas bougé.",
+  "engine-in-a-worker.title": "Un moteur Rust dans un Web Worker",
+  "engine-in-a-worker.deck": "Comment Image Horse a déménagé son moteur Rust dans l’arrière-boutique sans jamais faire passer une image à travers le mur, et pourquoi la façon évidente de s’y prendre est impossible.",
+  "engine-in-a-worker.description": "Le moteur Rust d’Image Horse tourne désormais dans un Web Worker. Les opérations lourdes figeaient la page 129 à 137 ms ; maintenant, zéro. À quel prix.",
+  "engine-in-a-worker#doors": "Trois portes, un mur",
+  "engine-in-a-worker#budgets": "Pourquoi les pixels ne peuvent pas faire le voyage",
+  "engine-in-a-worker#canvas": "Si la montagne ne vient pas à vous",
+  "engine-in-a-worker#one-port": "Une seule file, et dans l’ordre",
+  "engine-in-a-worker#truthy": "Un tiens vaut mieux que deux tu l’auras",
+  "engine-in-a-worker#numbers": "Les chiffres",
+  "engine-in-a-worker#stages": "Six étapes, chacune bonne à livrer",
+  "engine-in-a-worker#see-it": "Voyez par vous-même",
+} satisfies Complete<typeof posts>;

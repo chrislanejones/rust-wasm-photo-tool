@@ -1,11 +1,11 @@
-import { POSTS, fmtPostDate, postPath, type Post } from "../data/posts";
+import { POSTS, localPost, postDay, postLang, postPath, tagName, type Post } from "../data/posts";
 import ClosingAsk from "../components/ClosingAsk";
 import { blog } from "../i18n/en-US/blog";
 import { site } from "../i18n/en-US/site";
 import { Link, editorUrl } from "../i18n/Link";
 import { HTML_LANG, locale } from "../i18n/locale";
 import Rich from "../i18n/Rich";
-import { formatDate, words } from "../i18n/words";
+import { words } from "../i18n/words";
 
 /* /blog — every post, newest first.
  *
@@ -14,31 +14,24 @@ import { formatDate, words } from "../i18n/words";
  * same question in two registers and should scan the same way. Each whole row
  * is the link: no separate "Read more" giving one destination two targets.
  *
- * The posts are written in English and stay in it, marked as English.
+ * A post nobody has translated yet shows in English, marked as English
+ * (posts/translated.ts).
  */
 
 function PostTags({ post }: { post: Post }) {
   return (
     <>
       {post.version && <span className="bl-ver">{post.version}</span>}
-      <span className="bl-pill">{post.tag}</span>
+      <span className="bl-pill">{tagName(post.tag)}</span>
     </>
   );
 }
 
-/** The day in the reader's words; the posts' own form in US English. */
-const day = (iso: string) =>
-  locale() === "en-US"
-    ? fmtPostDate(iso)
-    : formatDate(iso, { day: "numeric", month: "long", year: "numeric" });
-
 export default function Blog() {
   const t = words(blog);
-  // On a Spanish or French page each post is English text inside it.
-  const here = HTML_LANG[locale()];
-  const inEnglish = here === "es" || here === "fr" ? "en" : undefined;
-  const own = inEnglish && here;
-  const [latest, ...rest] = POSTS;
+  // What is in the page's language inside a post that is still in English.
+  const own = (post: Post) => postLang(post) && HTML_LANG[locale()];
+  const [latest, ...rest] = POSTS.map(localPost);
 
   return (
     <>
@@ -65,15 +58,15 @@ export default function Blog() {
       </header>
 
       <section className="ih-pad-b2xl" style={{ padding: "0 var(--page-gutter) var(--space-2xl)" }}>
-        <Link to={postPath(latest)} className="bl-lead" lang={inEnglish}>
-          <span className="ih-tab" lang={own}>
+        <Link to={postPath(latest)} className="bl-lead" lang={postLang(latest)}>
+          <span className="ih-tab" lang={own(latest)}>
             {t("latest")}
           </span>
           <span className="bl-lead__head">
             <span className="bl-meta">
               {/* ISO in the attribute, prose in the text: one date, two forms. */}
-              <time dateTime={latest.published} lang={own}>
-                {day(latest.published)}
+              <time dateTime={latest.published} lang={own(latest)}>
+                {postDay(latest.published)}
               </time>
               <PostTags post={latest} />
             </span>
@@ -81,7 +74,7 @@ export default function Blog() {
           </span>
           <span className="bl-lead__side">
             <span className="bl-lead__deck">{latest.deck}</span>
-            <span className="bl-lead__go" lang={own}>
+            <span className="bl-lead__go" lang={own(latest)}>
               {t("read")}
             </span>
           </span>
@@ -97,9 +90,9 @@ export default function Blog() {
           <ol className="bl-list">
             {rest.map((post) => (
               <li key={post.slug}>
-                <Link to={postPath(post)} className="bl-row" lang={inEnglish}>
-                  <time dateTime={post.published} lang={own}>
-                    {day(post.published)}
+                <Link to={postPath(post)} className="bl-row" lang={postLang(post)}>
+                  <time dateTime={post.published} lang={own(post)}>
+                    {postDay(post.published)}
                   </time>
                   <h2>{post.headline}</h2>
                   <span className="bl-meta">

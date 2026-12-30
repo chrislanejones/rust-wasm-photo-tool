@@ -27,7 +27,7 @@
  *   - Masks not surviving a reload — ADR-041, ADR-117 Consequences.
  */
 
-import { Link } from "react-router";
+import { Link } from "../i18n/Link";
 import { external, repoFile } from "../config";
 
 export default function SaveTheWorkNotThePicture() {
