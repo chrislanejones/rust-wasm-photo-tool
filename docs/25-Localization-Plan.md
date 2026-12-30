@@ -198,8 +198,8 @@ No native speaker has read the Spanish or the French.
 show the US text respelled as it is drawn (`src/posts/British.tsx`: a list of
 words, never code), and the build fails on an American spelling the list does
 not have. The writing uses each language's own idioms, not the English
-ones word for word. The recordings are the US English ones, and the player says
-so in every language. A post's title, summary and section headings are in
+ones word for word. The recordings are the English ones, and the player says
+so in Spanish and French only. A post's title, summary and section headings are in
 `src/i18n/{es,fr}/posts.ts`, its body in `src/posts/{es,fr}/<slug>.tsx`. A new
 post is English at its plain address until it is in `src/posts/translated.ts`.
 The build fails when a translated body has other sections, links, figures or
