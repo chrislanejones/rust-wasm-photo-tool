@@ -91,10 +91,12 @@ describe("phrases that must run nothing", () => {
     // white" are canvas edits since Days 3 and 4 (voiceCanvas.test.ts,
     // voicePhoto.test.ts).
     // Two commands in one breath: only canvas edits chain (Day 4), and only
-    // when every part is one.
+    // when every part is one. Export may end them, never start or follow a
+    // command that isn't one (voiceSize.test.ts).
     "undo and zoom in",
     "draw a circle and undo",
-    "make it brighter and export it",
+    "undo and export it",
+    "export it and make it brighter",
     // A command name buried in a sentence is not that command.
     "i want to zoom in later maybe",
   ])("%j runs nothing", (text) => {

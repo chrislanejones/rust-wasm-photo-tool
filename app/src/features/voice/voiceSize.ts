@@ -8,6 +8,7 @@
 import type { CropSide, PhotoSize, SizingCommand } from "@/lib/canvasCommands";
 import type { ExportFormat } from "@/lib/exportImage";
 import { normalizeTranscript } from "./normalizeTranscript";
+import type { VoiceCanvasMatch } from "./voiceCanvas";
 import { parseNumber } from "./voiceNumbers";
 import { CELL_OF, CELL_TAIL, cellWord } from "./voicePlaces";
 
@@ -167,13 +168,16 @@ export function parseSizing(raw: string): Made | null {
   return parseCrop(s) ?? parseResize(s);
 }
 
-/** Opens Export with these picked. Not a canvas edit: it never joins one with
- *  "and", and nothing downloads until the window's own button. */
+/** Opens Export with these picked. Nothing downloads until the window's own
+ *  button. It can end a run of canvas edits ("crop to a square and export as
+ *  WebP", matchVoiceCommand.ts), and nothing can follow it. */
 export interface VoiceExportMatch {
   kind: "export";
   format?: ExportFormat;
   quality?: number;
   label: string;
+  /** The edits said before it, run first. */
+  first?: VoiceCanvasMatch;
 }
 
 const FORMATS: Record<string, ExportFormat> = {
@@ -188,9 +192,13 @@ const EXPORT = new RegExp(
   `^(?:export|save|download|convert)(?: ${OBJ})?(?:(?: (?:as|to|in|into))? ${FORMAT})?(?: (?:at|with|in)(?: quality)?(?: of)? ${N}(?: percent)?( quality)?)?$`,
 );
 
-export function matchVoiceExport(raw: string): VoiceExportMatch | null {
+const EXPORT_BARE = new RegExp(`^(?:export|save|download)(?: ${OBJ})?$`);
+
+/** `joined`: it ends a run of edits, where "and export it" is enough. */
+export function matchVoiceExport(raw: string, joined = false): VoiceExportMatch | null {
   const s = words(raw);
   const m = EXPORT.exec(s);
+  if (joined && EXPORT_BARE.test(s)) return { kind: "export", label: "Export" };
   if (!m || (!m[2] && !m[3])) return null;
   const format = m[2] ? FORMATS[m[2]] : undefined;
   let quality: number | undefined;
@@ -213,6 +221,7 @@ export const SIZE_PATTERNS: { say: string[]; does: string }[] = [
   { say: ["resize to 1920 wide", "resize to 1080 tall"], does: "The other side follows" },
   { say: ["resize to 50 percent", "make the photo half the size"], does: "By how much" },
   { say: ["crop to a square and resize to 1080 wide"], does: "Both, in order" },
+  { say: ["crop to a square and export as WebP"], does: "Edit, then open Export" },
   { say: ["quality 80"], does: "How much a JPEG, WebP or AVIF keeps" },
   { say: ["export as WebP", "export as JPEG at 80 percent quality"], does: "Opens Export with that picked" },
 ];

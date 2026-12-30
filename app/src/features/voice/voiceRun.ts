@@ -86,15 +86,23 @@ async function runStep({ command, label }: VoiceCanvasMatch, ctx: RunContext): P
 }
 
 /** "Export as WebP at 80 percent quality": Alt+E's road, with the format and
- *  quality picked first. Nothing downloads here: the window's button does. */
+ *  quality picked first. Nothing downloads here: the window's button does.
+ *  Edits said before it run first; what can't be exported is refused before
+ *  any of them. */
 export async function runExport(m: VoiceExportMatch, ctx: RunContext): Promise<RunResult> {
   const open = ctx.actions?.openExport;
   if (!open || !photoReady(ctx)) return { error: "Export isn't available right now" };
   if (useUIStore.getState().exportDialogOpen) return { error: "Export is already open — pick it there" };
   if (m.format === "avif" && !(await canEncode("image/avif"))) return { error: "This browser can't write AVIF — say WebP or JPEG" };
+  if (m.quality !== undefined && m.format === "png") return { error: "PNG keeps every pixel, so it has no quality — say JPEG or WebP" };
+  if (m.quality !== undefined && (m.quality < 10 || m.quality > 100)) return { error: "Quality goes from 10 to 100" };
+  if (m.first) {
+    const photo = useGalleryStore.getState().activePhotoId;
+    const r = await runCanvas(m.first, ctx);
+    if ("error" in r) return { error: `${r.error} — Export wasn't opened` };
+    if (useGalleryStore.getState().activePhotoId !== photo) return { error: "The photo changed, so Export wasn't opened" };
+  }
   if (m.quality !== undefined) {
-    if (m.format === "png") return { error: "PNG keeps every pixel, so it has no quality — say JPEG or WebP" };
-    if (m.quality < 10 || m.quality > 100) return { error: "Quality goes from 10 to 100" };
     const why = await runStep({ kind: "canvas", command: { do: "quality", value: m.quality }, label: m.label }, ctx);
     // Already at that quality is what was asked for.
     if (why !== null && !why.startsWith("Quality is already")) return { error: why };
