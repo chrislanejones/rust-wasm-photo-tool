@@ -71,5 +71,5 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v10.13 — 2026-12-28**, Spanish and French (Beta), 33 site pages in four languages, edit the
-photo by voice, and Image Horse can be installed.
+Latest: **v10.14 — 2026-12-30**, voice understands Spanish and French (Beta), and can crop, resize and
+open Export; the blog comes in four languages; and the top bar keeps its button groups at every width.

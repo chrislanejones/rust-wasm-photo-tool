@@ -133,16 +133,16 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.13 — 2026-12-28
+### v10.14 — 2026-12-30
 
-**Spanish and French (Beta), 33 site pages in four languages, edit the photo by voice, and Image Horse can be installed.**
+**Voice understands Spanish and French (Beta), and can crop, resize and open Export; the blog comes in four languages; and the top bar keeps its button groups at every width.**
 
-The editor and the website now come in Spanish and French, next to US and
-British English. Both are machine translations no native speaker has checked
-yet, so they are marked Beta. Voice commands can draw a shape, write text, and
-then recolor, move, resize or delete it; adjust the photo; and work the layers.
-In Chrome and Edge, Image Horse can be installed as an app with its own window.
-It still needs a connection to start.
+With the app in Español or Français, voice understands commands in that
+language, and English commands still work. It can also crop, resize, set the
+quality and open Export with a format picked: "crop to a square and export as
+WebP". Nothing downloads by voice. The six blog posts can be read in Spanish,
+French and British spelling. No native speaker has checked the Spanish or
+French yet, so they stay Beta.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).
