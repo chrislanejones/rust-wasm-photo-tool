@@ -22,8 +22,9 @@
 | Zoom | "zoom to N" for 10–1000 % (the engine's limits), "zoom to 100" is Alt+0 | Batch (its view keeps its own zoom: "isn't available right now") |
 | Opacity | Brush, Pen, Text (the text color's alpha, the box being typed too), and the Eraser (Day 2) | Shapes, layers |
 | Brush and Eraser (Day 2) | size, opacity, hardness for each, "make the brush bigger" (Ctrl+]'s step), "brush color blue"; a command naming one tool never sets the other's field | "fit image", adjustments, layers, Resize & Compress drafts, export format (see Day 2 › Deferred) |
-| Drawing and editing (Day 3) | draw a shape or arrow, write text, then recolor, resize, move, place, copy or delete it: see [Day 3](#day-3-claudeamazing-noether-laehem-12-24-2026-voice-edits-the-picture) | crop, resize, export settings (the plan there) |
+| Drawing and editing (Day 3) | draw a shape or arrow, write text, then recolor, resize, move, place, copy or delete it: see [Day 3](#day-3-claudeamazing-noether-laehem-12-24-2026-voice-edits-the-picture) | "fit to screen", joining two shapes (the plan there) |
 | Photo, layers, "and" (Day 4) | adjust the photo, apply a preset, work the layers, join edits with "and" | — |
+| Crop, resize, export (Day 5) | crop to a shape, a size or off a side; resize to a size or percent; quality; open Export with a format picked | download without a press |
 | Flip (Day 2) | "flip horizontally", "flip vertically": Alt+F / Alt+V's road, once | — |
 | Destructive commands | ask first, "delete this layer" and "delete everything" among them; Esc / ✕ is a no; "again" never repeats one | no palette command is marked destructive today; that half is proven with a test's mocked "Revert Photo" |
 | On this device | opt-in: Settings › Security › "This device only" | `available()` crashed headless Chromium 159's tab: it is asked **only** on that click. Real Chrome / Edge untested |
@@ -296,7 +297,7 @@ is missing from it or an example doesn't match.
 | "rotate left" as **one** undo step | the Transform panel's own −90° is three quarter turns, three undo steps ("undo steps back one quarter-turn at a time"); voice uses the same road. Joining them (`continue_step`) is an undo change (L3) | owner's call: one engine step for −90° in the panel and voice together |
 | **Built on [Day 4](#the-plan).** brightness / contrast / saturation, "black and white" | the Adjustments sliders are panel-local drafts with no shared action; "black and white" still opens Presets (navigation) | a published draft action from the Adjustments panel |
 | **Partly built on [Day 4](#the-plan)** (the layer that is on, above, below, top, bottom). layers by name (select / hide / add) | no action resolves a layer by name; duplicates and locks need a picker | a layer-by-name lookup in the layers store with a "which one?" chip |
-| Resize & Compress drafts, "quality 80", "export as WebP" | no safe shared draft action; dimensions past 1000 also need a wider number grammar | publish the panel's draft setters; then extend `wordsToNumber` for that command only |
+| **Built on [Day 5](#the-plan).** Resize & Compress drafts, "quality 80", "export as WebP" | no safe shared draft action; dimensions past 1000 also need a wider number grammar | publish the panel's draft setters; then extend `wordsToNumber` for that command only |
 | Favorites, custom aliases, recent command ids (IndexedDB) | not needed for reliability; alias validation is its own risk | see "Local preferences" below |
 
 #### What leaves the tab, by setting
@@ -361,7 +362,7 @@ fixed rules in the tab, no AI, every word known or nothing runs.
 | **3e. Layers** | "add a layer", "hide this layer", "layer opacity 50 percent", "select the layer below", "merge down", "delete this layer" | built (Day 4) |
 | **3f. More for shapes** | "tilt it 15 degrees", "bring it to the front", "give it a blue outline", "make it thicker", "fill it with green", "make it hollow", "select the circle", "make all the circles red" | built (Day 4) |
 | **3g. Several in one breath** | "draw a circle and make it red", "draw a circle and a square", "make it red and bigger" | built (Day 4) |
-| 3h. Crop, resize, export settings | "crop to a square", "resize to 1920 wide", "export as WebP" | next: each panel has to publish its draft, and numbers have to go past 1000 |
+| **3h. Crop, resize, export settings** | "crop to a square", "crop 100 pixels off the left", "resize to 1920 wide", "quality 80", "export as WebP" | built (Day 5) |
 | 3i. Smaller | "connect the circle to the square", "write hello in red at the top", "fit to screen" | after this has been used for real |
 
 #### How it runs
@@ -429,6 +430,36 @@ same command), `voicePhoto.test.ts`, `voiceCanvasRun.test.tsx`, `useCanvasComman
 `e2e/voice-canvas.spec.ts` on the real engine. The recognizer is a stub there,
 so a real microphone is still a hand check: draw, write, "make it bigger",
 "make the photo brighter", "draw a circle and make it red", undo.
+
+### Day 5 (`claude/amazing-noether-laehem`, 12-29-2026): crop, resize and export
+
+| Piece | Where |
+|---|---|
+| The phrases, and sizes past 1000 ("nineteen twenty") | `features/voice/voiceSize.ts` |
+| Which part a crop keeps, what a resize comes to | `app/session/sizingCommands.ts` |
+| The drawn crop box, and Apply Resize, lent to voice | `lib/photoGeometry.ts` |
+
+- **Crop runs at once**, one undo step. A shape ("square", "16 by 9") keeps the
+  middle unless a side is said ("from the top"). Both numbers up to 32 are a
+  shape, both 100 or more are pixels; in between it needs "pixels".
+- **"Crop it"** and "apply the crop" use the box drawn with the Crop tool. Any
+  other spoken crop or resize takes that box away.
+- **Resize is the panel's Apply Resize**: it re-saves the photo's file too, in
+  its own format. One side brings the other. Two sides that would stretch the
+  photo are refused, with what to say instead. 12,000 px a side is the most.
+- **"Resize to 1920"** names no side: the bubble offers wide and tall.
+- **"Resize it"** with a shape selected asks for "resize the photo".
+- **Export opens the window with the format and quality picked.** Nothing
+  downloads until its button, and a recipe picked earlier is let go, because it
+  would write its own format. The quality is the photo's own setting, one undo
+  step. PNG has none, and says so.
+- Crop, resize and quality join with "and". Export doesn't: ADR-115 joins canvas
+  edits only.
+
+Tests: `voiceSize.test.ts`, `sizingCommands.test.ts`, the Day 5 cases in
+`voiceCanvasRun.test.tsx` and `e2e/voice-canvas.spec.ts`. By hand: "crop to a
+square and resize to 1080 wide", "resize to 1920", "export as JPEG at 80
+percent quality".
 
 ## Check it by hand in real Chrome (10 minutes)
 
