@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { GitBranch } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ReselectBar } from "@/components/ui/reselect-bar";
 import { OWNS_ESCAPE_ATTR, OWNS_LIST_KEYS_ATTR } from "@/lib/ownsKeys";
 import { TinyNumberBox } from "@/components/ui/tiny-number-box";
@@ -33,6 +34,9 @@ function branchName(b: HistoryBranch, i: number): string {
  * polite live region. Opening swaps the rows (the branch becomes the live
  * timeline, the one left becomes a branch), so focus goes back to the same
  * place in the list rather than to the page.
+ *
+ * With the undo budget full on a photo reopened from its log, opening one
+ * drops the oldest undo steps, so it asks first, with how many.
  */
 export function HistoryBranches() {
   const t = useT();
@@ -40,6 +44,8 @@ export function HistoryBranches() {
   const actions = useHistoryBranchStore((s) => s.actions);
   const [active, setActive] = useState(0);
   const [said, setSaid] = useState("");
+  /** The branch waiting for an answer, and the undo steps taking it drops. */
+  const [asking, setAsking] = useState<{ branch: HistoryBranch; at: number; drops: number; fromRow: boolean } | null>(null);
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const refocus = useRef(false);
   // An action changed the list and the engine's new list hasn't arrived yet.
@@ -66,13 +72,15 @@ export function HistoryBranches() {
     rowRefs.current[to]?.focus();
   };
 
+  const onRow = () => rowRefs.current.includes(document.activeElement as HTMLDivElement);
+
   /** Run a row's action. True when it changed the list; when it did not (an
    *  open text's typing was what the press closed), no focus move is owed,
    *  unless an earlier press changed the list and its new rows are still to
    *  come (a second Enter before they land finds the branch already gone). */
-  const act = async (action: Promise<boolean>) => {
+  const act = async (action: Promise<boolean>, fromRow = onRow()) => {
     let changed = false;
-    refocus.current = rowRefs.current.includes(document.activeElement as HTMLDivElement);
+    refocus.current = fromRow;
     try {
       changed = await action;
     } finally {
@@ -82,10 +90,18 @@ export function HistoryBranches() {
     return changed;
   };
 
-  const open = async (b: HistoryBranch, i: number) => {
-    if (await act(actions.restore(b.id))) {
+  const take = async (b: HistoryBranch, i: number, fromRow: boolean) => {
+    if (await act(actions.restore(b.id), fromRow)) {
       setSaid(t("canvas.branches.opened", { branch: branchName(b, i) }));
     }
+  };
+
+  const open = async (b: HistoryBranch, i: number) => {
+    const fromRow = onRow();
+    const drops = await actions.drops(b.id);
+    if (drops === null) return;
+    if (drops > 0) setAsking({ branch: b, at: i, drops, fromRow });
+    else await take(b, i, fromRow);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -166,6 +182,22 @@ export function HistoryBranches() {
       <span className="sr-only" role="status" aria-live="polite" data-testid="history-branches-status">
         {said}
       </span>
+      <ConfirmDialog
+        open={asking !== null}
+        onOpenChange={(on) => {
+          if (!on) setAsking(null);
+        }}
+        title={t("canvas.branches.drops.title")}
+        cancelLabel={t("canvas.branches.drops.cancel")}
+        confirmLabel={t("canvas.branches.drops.take")}
+        tone="destructive"
+        onConfirm={() => {
+          setAsking(null);
+          if (asking) void take(asking.branch, asking.at, asking.fromRow);
+        }}
+      >
+        {asking && t("canvas.branches.drops.body", { count: asking.drops })}
+      </ConfirmDialog>
     </div>
   );
 }

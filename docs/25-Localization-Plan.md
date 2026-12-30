@@ -199,8 +199,8 @@ No native speaker has read the Spanish or the French.
 show the US text respelled as it is drawn (`src/posts/British.tsx`: a list of
 words, never code), and the build fails on an American spelling the list does
 not have. The writing uses each language's own idioms, not the English
-ones word for word. The recordings are the US English ones, and the player says
-so in every language. A post's title, summary and section headings are in
+ones word for word. The recordings are the English ones, and the player says
+so in Spanish and French only. A post's title, summary and section headings are in
 `src/i18n/{es,fr}/posts.ts`, its body in `src/posts/{es,fr}/<slug>.tsx`. A new
 post is English at its plain address until it is in `src/posts/translated.ts`.
 The build fails when a translated body has other sections, links, figures or
@@ -239,8 +239,8 @@ All four are answered (1, 3 and 4 on the ADR checklist, 2026-12-28; recorded in
 [ADR-125](adr/125-interface-language-is-a-synced-preference-and-marketing-language-is-the-url.md#from-the-localization-plan-chris-adr-checklist-2026-12-28)).
 
 1. ~~Spanish flag: Mexico, Spain, or no flag for Spanish?~~ **Answered:** the pick
-   was the ES badge, no flag. v10.13 shipped **Spain's civil flag**, and it stays
-   as shipped while card `d28-flag` asks Chris to confirm it.
+   was the ES badge, no flag. v10.13 shipped **Spain's civil flag**, and
+   Chris kept it (2026-12-29, card `d28-flag`). This replaces the ES badge.
 2. ~~Settings › Language: apply instantly, or wait for Apply?~~ **Answered:** Apply.
 3. ~~OK for blog posts and legal text to stay English in v1?~~ **Answered:** yes,
    and release notes, as built. Blog posts were translated after all on 2026-12-29

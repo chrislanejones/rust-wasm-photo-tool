@@ -133,6 +133,7 @@ export const voice = {
   "voice.size.tooBig": "That's too big — {max} pixels a side is the most",
   "voice.size.noBox": "Draw a crop box first, or say “crop to a square”",
   "voice.size.unavailable": "Resize isn't available right now",
+  "voice.size.notSaved": "Resized, but it couldn't be saved — undo and try again",
   "voice.size.qualityRange": "Quality goes from 10 to 100",
   "voice.size.qualityAlready": "Quality is already {value}",
   "voice.export.unavailable": "Export isn't available right now",

@@ -13,6 +13,7 @@
 //    the panel called the Apply done. It is a toast now, and the handlers
 //    return whether the stored file changed so the panel only clears what was
 //    actually applied.
+import { t } from "@/lib/i18n";
 import { isPhotoSwitching } from "@/hooks/usePhotoSwitching";
 import { useCallback, useEffect, useRef } from "react";
 import type { useCloneStamp } from "@/hooks/useCloneStamp";
@@ -135,16 +136,16 @@ export function useResizeCompress({
   useEffect(() => {
     resizeSaid.current = async (w, h) => {
       const tool = stamp.toolRef.current;
-      if (!tool) return "That isn't available right now";
+      if (!tool) return t("voice.edit.unavailable");
       const b = await tool.export_bounds();
       const doc = { w: await tool.width(), h: await tool.height() };
-      if (isPhotoSwitching()) return "That isn't available right now";
+      if (isPhotoSwitching()) return t("voice.edit.unavailable");
       const box = { x: b[0]!, y: b[1]!, width: b[2]!, height: b[3]! };
       const to = documentSizeForPhoto(doc, box, { w, h });
       stamp.resizeWithFilter(to.w, to.h, 3);
       markModified();
       const out = await persistActiveCanvas({ keepSourceEncoding: true, allowGrow: true });
-      return out.status === "saved" ? null : "Resized, but it couldn't be saved — undo and try again";
+      return out.status === "saved" ? null : t("voice.size.notSaved");
     };
   });
   useEffect(() => registerResizePhoto(async (w, h) => (await resizeSaid.current?.(w, h)) ?? null), []);

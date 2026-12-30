@@ -775,6 +775,34 @@ fn a_live_session_at_its_budget_gives_up_the_branch_and_keeps_every_step() {
     }
 }
 
+/// The question before the jump: at a full budget it counts the steps the
+/// jump then drops, asking changes nothing, and with room it is 0.
+#[cfg(feature = "tiles")]
+#[test]
+fn the_drop_count_before_a_jump_is_what_the_jump_drops() {
+    let mut t = twelve_steps_and_a_branch();
+    let f = capped(read_frame(&t.capture_state()), 5);
+    // Room for this many whole states; five steps and the branch's one are held.
+    for (room, drops) in [(6, 7), (8, 5), (12, 1), (13, 0), (100, 0)] {
+        let (mut r, _) = resume_from_log(&t, &f);
+        r.hist.max_bytes = (W * H * 4) as usize * room;
+        let id = branch_ids(&r)[0];
+        let before = (r.edit_revision(), r.undo_count(), r.history_labels());
+        assert_eq!(r.history_branch_drops(id), drops, "room for {room}");
+        assert_eq!(r.history_branch_drops(9999), 0, "a branch that is gone");
+        assert_eq!(
+            before,
+            (r.edit_revision(), r.undo_count(), r.history_labels()),
+            "asking changes nothing"
+        );
+        // The branch's tip is as deep as the live state: twelve steps.
+        assert!(r.restore_history_branch(id));
+        assert_eq!(walk_down(&mut r).len() - 1, 12 - drops as usize);
+    }
+    let live = branch_ids(&t)[0];
+    assert_eq!(t.history_branch_drops(live), 0, "a live session");
+}
+
 /// KNOWN GAP, PARKING_LOT 12-27-2026. The same budget, on a photo reopened
 /// from its log: the record's branch is there to take, and taking it leaves
 /// the seven oldest steps behind for good. Un-ignore with the fix.

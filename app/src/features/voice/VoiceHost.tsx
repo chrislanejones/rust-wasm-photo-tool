@@ -82,7 +82,10 @@ export const HOLD_MS = 300;
 /** The answers that run a destructive command. Anything else — "no", another
  *  command, silence — cancels: a wrong delete is worse than saying it twice. */
 const YES = new Set(["yes", "yeah", "yep", "yup", "yes do it", "do it", "confirm", "go ahead", "sure"]);
+/** A "no" in any of the guesses cancels, whatever the others say. */
+const NO = /^(?:no|nope|nah|never|cancel|stop|wait|do not|don ?'?t)\b/;
 const isYes = (alts: readonly string[], spoken: SpokenLanguage | null) =>
+  !alts.some((a) => NO.test(normalizeTranscript(a)) || spoken?.refuses(a)) &&
   alts.some((a) => YES.has(normalizeTranscript(a)) || spoken?.isYes(a));
 
 /** The newest recognizer session on this page. The bubble, the status and the

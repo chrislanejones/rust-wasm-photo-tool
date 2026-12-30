@@ -252,12 +252,12 @@ for (const { lang, prefix } of LANGS) for (const width of [360, 1024]) {
 
 const POST = "/blog/engine-in-a-worker";
 const POSTS = [
-  { lang: "es", prefix: "/es", heading: "Sacamos el motor del hilo principal.", section: "Más vale pájaro en mano", audio: "en inglés (EE. UU.)", play: "Reproducir la narración" },
-  { lang: "fr", prefix: "/fr", heading: "Le moteur a quitté le fil principal.", section: "Un tiens vaut mieux que deux tu l’auras", audio: "en anglais (É.-U.)", play: "Lancer la narration" },
+  { lang: "es", prefix: "/es", heading: "Sacamos el motor del hilo principal.", section: "Más vale pájaro en mano", audio: "Escuchar · narración en inglés · 15 min", play: "Reproducir la narración" },
+  { lang: "fr", prefix: "/fr", heading: "Le moteur a quitté le fil principal.", section: "Un tiens vaut mieux que deux tu l’auras", audio: "Écouter · narration en anglais · 15 min", play: "Lancer la narration" },
 ];
 
 for (const { lang, prefix, heading, section, audio, play } of POSTS) {
-  test(`${lang}: a blog post is in that language, and its recording says it is in US English`, async ({ page, request }) => {
+  test(`${lang}: a blog post is in that language, and its recording says it is in English`, async ({ page, request }) => {
     const errors = pageErrors(page);
     const html = await (await request.get(`${prefix}${POST}`)).text();
     expect(html).toContain(`<html lang="${lang}">`);
@@ -273,7 +273,7 @@ for (const { lang, prefix, heading, section, audio, play } of POSTS) {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${SITE}${prefix}${POST}`);
     await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(5);
 
-    // The recording is the English one, so the box says which English.
+    // The recording is the English one, and the box says so.
     const box = page.locator(".au-box");
     await expect(box).toContainText(audio);
     await expect(box.getByRole("button", { name: play })).toBeVisible();
@@ -299,7 +299,7 @@ test("the flag on a post opens the same post in that language", async ({ page })
   await flag(page).click();
   await page.locator(".ih-lang__list").getByRole("link", { name: "Español" }).click();
   await expect(page).toHaveURL(new RegExp(`/es${POST}$`));
-  await expect(page.locator(".au-box")).toContainText("en inglés (EE. UU.)");
+  await expect(page.locator(".au-box")).toContainText("Escuchar · narración en inglés · 15 min");
 });
 
 test("en-GB: a post is respelled, before and after the scripts, and the American one is not", async ({ page, request }) => {
@@ -314,3 +314,26 @@ test("en-GB: a post is respelled, before and after the scripts, and the American
   await expect(page.locator(".po-body")).not.toContainText("went gray");
   expect(errors).toEqual([]);
 });
+
+// Card d30-blog-en: only Spanish and French say the narration is in English.
+const NARRATED = { "entropy-is-the-default": 8, "offline-by-construction": 12, "engine-in-a-worker": 15, "warp-the-layer-keep-the-words": 5 };
+const LABELS = [
+  { lang: "en", prefix: "", label: "Listen · narrated · {n} min" },
+  { lang: "en-GB", prefix: "/en-gb", label: "Listen · narrated · {n} min" },
+  { lang: "es", prefix: "/es", label: "Escuchar · narración en inglés · {n} min" },
+  { lang: "fr", prefix: "/fr", label: "Écouter · narration en anglais · {n} min" },
+];
+for (const { lang, prefix, label } of LABELS) {
+  test(`${lang}: the four narrated posts have that language's label, and it fits a 360 px phone`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    for (const [slug, minutes] of Object.entries(NARRATED)) {
+      await page.goto(`${prefix}/blog/${slug}`);
+      const tab = page.locator(".au-box p.ih-tab");
+      await expect(tab).toHaveText(label.replace("{n}", String(minutes)));
+      // The label is in the page's language, so nothing between it and <html> may say otherwise.
+      expect(await tab.evaluate((el) => el.closest("[lang]")?.getAttribute("lang"))).toBe(lang);
+      await page.evaluate(() => document.fonts.ready);
+      expect(await tab.evaluate((el) => el.scrollWidth - el.clientWidth), slug).toBeLessThanOrEqual(0);
+    }
+  });
+}
