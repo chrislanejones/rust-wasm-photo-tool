@@ -25,6 +25,8 @@ import { normalizeTranscript } from "./normalizeTranscript";
 import { VOICE_COLOR_NAMES } from "./voiceColors";
 import { parseNumber } from "./voiceNumbers";
 import { parsePhoto, PHOTO_VOCABULARY } from "./voicePhoto";
+import { CELL_OF, CELL_TAIL, cellWord } from "./voicePlaces";
+import { parseSizing, SIZE_VOCABULARY } from "./voiceSize";
 
 export interface VoiceCanvasMatch {
   kind: "canvas";
@@ -74,23 +76,6 @@ const SIZE_WORDS: Record<string, DrawSize> = {
   big: "large", large: "large", huge: "large", giant: "large",
 };
 const OUTLINE_WORDS = new Set(["empty", "hollow", "outlined", "unfilled"]);
-
-/** Every way to say a cell. Two-word corners come before the bare sides. */
-const CELL_WORDS: [PlacementCell, string[]][] = [
-  ["top-left", ["top left", "upper left", "left top"]],
-  ["top-right", ["top right", "upper right", "right top"]],
-  ["bottom-left", ["bottom left", "lower left", "left bottom"]],
-  ["bottom-right", ["bottom right", "lower right", "right bottom"]],
-  ["top-center", ["top center", "top middle", "top"]],
-  ["bottom-center", ["bottom center", "bottom middle", "bottom"]],
-  ["middle-left", ["left"]],
-  ["middle-right", ["right"]],
-  ["center", ["center", "centre", "middle"]],
-];
-const CELL_OF = new Map(CELL_WORDS.flatMap(([cell, words]) => words.map((w) => [w, cell] as const)));
-const CELLS = [...CELL_OF.keys()].sort((a, b) => b.length - a.length).join("|");
-const cellWord = (c: PlacementCell) => CELL_WORDS.find(([id]) => id === c)![1][0]!;
-const CELL_TAIL = `(${CELLS})(?: hand)?(?: (?:corner|side|edge))?(?: of (?:photo|image|picture|canvas|page|screen))?`;
 
 const COLORS = Object.keys(VOICE_COLOR_NAMES).join("|");
 
@@ -355,7 +340,7 @@ function matchOne(raw: string): VoiceCanvasMatch | null {
   if (written) return written;
   // "this" is filler to the normalizer, and here it is the thing meant.
   const s = normalizeTranscript(raw.replace(/\bthis(?: one)?\b/gi, "it")).replace(/ for me$/, "");
-  const photo = parsePhoto(s);
+  const photo = parseSizing(raw) ?? parsePhoto(s);
   if (photo) return { kind: "canvas", ...photo };
   const edit = parseStyle(s) ?? parseEdit(s);
   // "put THE circle in the center" moves one; "put A circle in the center"
@@ -445,4 +430,5 @@ export const CANVAS_VOCABULARY: readonly string[] = [
   ...["make it bigger", "make it smaller", "move it left", "move it right", "move it up", "move it down", "center it", "duplicate it", "delete it"],
   ...["bring it to the front", "send it to the back", "give it an outline", "select everything"],
   ...PHOTO_VOCABULARY,
+  ...SIZE_VOCABULARY,
 ];

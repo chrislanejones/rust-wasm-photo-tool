@@ -25,15 +25,19 @@ import { isPhotoSwitching } from "@/hooks/usePhotoSwitching";
 import { t } from "@/lib/i18n";
 import { withAlpha } from "@/lib/colors";
 import type { CanvasCommand } from "@/lib/canvasCommands";
+import { canEncode } from "@/lib/encodeSupport";
 import type { ToolSettings } from "@/lib/types";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { useTextBoxStore } from "@/stores/useTextBoxStore";
 import { useToolStore } from "@/stores/useToolStore";
+import { useUIStore } from "@/stores/useUIStore";
 import { useViewStore, ZOOM_MAX_PERCENT, ZOOM_MIN_PERCENT } from "@/stores/useViewStore";
+import { useZipRecipeStore } from "@/stores/useZipRecipeStore";
 import type { VoiceAction } from "./matchVoiceCommand";
 import { canvasSteps, type VoiceCanvasMatch } from "./voiceCanvas";
 import type { VoiceColorMatch } from "./voiceColors";
 import type { VoiceNumberMatch, VoiceToolTarget } from "./voiceNumbers";
+import type { VoiceExportMatch } from "./voiceSize";
 
 /** What running a match came to: the label the bubble shows, or why not. */
 export type RunResult = { label: string } | { error: string };
@@ -80,6 +84,28 @@ async function runStep({ command, label }: VoiceCanvasMatch, ctx: RunContext): P
     console.warn("[voice] canvas command failed", e);
     return t("voice.failed", { label });
   }
+}
+
+/** "Export as WebP at 80 percent quality": Alt+E's road, with the format and
+ *  quality picked first. Nothing downloads here: the window's button does. */
+export async function runExport(m: VoiceExportMatch, ctx: RunContext): Promise<RunResult> {
+  const open = ctx.actions?.openExport;
+  if (!open || !photoReady(ctx)) return { error: t("voice.export.unavailable") };
+  if (useUIStore.getState().exportDialogOpen) return { error: t("voice.export.open") };
+  if (m.format === "avif" && !(await canEncode("image/avif"))) return { error: t("voice.export.noAvif") };
+  if (m.quality !== undefined) {
+    if (m.format === "png") return { error: t("voice.export.png") };
+    if (m.quality < 10 || m.quality > 100) return { error: t("voice.quality.range") };
+    const why = await runStep({ kind: "canvas", command: { do: "quality", value: m.quality }, label: m.label }, ctx);
+    // Already at that quality is what was asked for.
+    if (why !== null && why !== t("voice.quality.same", { value: m.quality })) return { error: why };
+  }
+  if (m.format) useToolStore.getState().setExportFormat(m.format);
+  await open();
+  if (!useUIStore.getState().exportDialogOpen) return { error: t("voice.export.failed") };
+  // A recipe picked earlier would write its own format and quality instead.
+  useZipRecipeStore.getState().setRecipeId(null);
+  return { label: m.label };
 }
 
 type PaletteActions = ReturnType<typeof usePaletteActionsStore.getState>["actions"];

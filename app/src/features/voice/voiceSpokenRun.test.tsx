@@ -42,9 +42,9 @@ class FakeRecognition implements RecognitionLike {
   abort() {
     this.onend?.(new Event("end"));
   }
-  settle(text: string) {
+  settle(...guesses: string[]) {
     const i = this.results.length;
-    this.results[i] = Object.assign([{ transcript: text }], { isFinal: true });
+    this.results[i] = Object.assign(guesses.map((transcript) => ({ transcript })), { isFinal: true });
     act(() => this.onresult?.({ resultIndex: i, results: this.results }));
   }
 }
@@ -60,8 +60,8 @@ async function say(...parts: string[]) {
 }
 
 /** An answer to a question: the listener for it ends by itself. */
-const answer = async (text: string) => {
-  created[created.length - 1]!.settle(text);
+const answer = async (...guesses: string[]) => {
+  created[created.length - 1]!.settle(...guesses);
   await act(async () => created[created.length - 1]!.stop());
   await silence();
 };
@@ -152,6 +152,19 @@ describe.each(["es", "fr"] as const)("%s", (locale) => {
     expect(bubble()).toContain(w.never);
   });
 
+  it("a no among the guesses cancels, whichever guess it is", async () => {
+    mount();
+    for (const guesses of [[w.no, w.yes], [w.yes, w.no], ["no", "yes"], ["yeah", "nah"], ["don't", "do it"]]) {
+      await say(w.all);
+      await answer(...guesses);
+      expect(canvas, guesses.join()).not.toHaveBeenCalled();
+      expect(bubble()).toContain(w.cancelled);
+    }
+    await say(w.all);
+    await answer("así", w.yes);
+    expect(canvas).toHaveBeenCalledOnce();
+  });
+
   it("English still works, and an English yes too", async () => {
     mount();
     await say("draw a circle");
@@ -159,6 +172,24 @@ describe.each(["es", "fr"] as const)("%s", (locale) => {
     await say("delete everything");
     await answer("yes");
     expect(canvas.mock.calls.map(([c]) => c.do)).toEqual(["draw", "delete"]);
+  });
+
+  it("crop, resize and export are heard in English, and answer in the language", async () => {
+    const openExport = vi.fn(async () => useUIStore.getState().setExportDialogOpen(true));
+    setPaletteActions({ undo: vi.fn(), redo: vi.fn(), openExport });
+    mount();
+    await say("crop to a square and resize to 1080 wide");
+    expect(canvas.mock.calls.map(([c]) => c.do)).toEqual(["crop", "resize"]);
+    await say("resize to 1920");
+    expect(bubble()).toContain(locale === "es" ? "¿De ancho o de alto?" : "En largeur ou en hauteur");
+    expect(canvas).toHaveBeenCalledTimes(2);
+    await say("export as png at 80 percent quality");
+    expect(bubble()).toContain(locale === "es" ? "PNG conserva cada píxel" : "Le PNG garde chaque pixel");
+    // "Already at that quality" is what was asked for, said in any language.
+    canvas.mockResolvedValueOnce(locale === "es" ? "La calidad ya es 80" : "La qualité est déjà à 80");
+    await say("export as jpeg at 80 percent quality");
+    expect(openExport).toHaveBeenCalledOnce();
+    useUIStore.setState({ exportDialogOpen: false });
   });
 
   it("a miss, and the recognizer's errors, are in the language", async () => {

@@ -319,6 +319,16 @@ test("other tiles keep the long-standing menu, and its commands still work", asy
   await expect(page.getByRole("dialog")).toBeVisible(); // the palette
 });
 
+test("pinch-zoomed until only 256 px show, the menu shrinks to fit them", async ({ page }) => {
+  await open(page);
+  await createTool(page, "Brush");
+  // Desktop Chromium has no pinch to drive, so only the size it reports is set.
+  await page.evaluate(() => Object.defineProperty(window.visualViewport!, "width", { value: 256 }));
+  await rightClick(page);
+  await expect(menu(page)).toBeVisible();
+  expect((await menu(page).boundingBox())!.width).toBeLessThanOrEqual(256 - 24 + 0.5);
+});
+
 test("edges, keyboard invocation, and the secondary actions", async ({ page }) => {
   await open(page);
   await createTool(page, "Brush");

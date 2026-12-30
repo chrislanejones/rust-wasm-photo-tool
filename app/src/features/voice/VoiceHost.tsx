@@ -27,7 +27,7 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
-import { activeLocale, inEnglish, spokenWords, t } from "@/lib/i18n";
+import { activeLocale, inEnglish, spokenWords, t, useT } from "@/lib/i18n";
 import { buildPaletteCommands, usePaletteActionsStore } from "@/features/commandPalette";
 import { useUIStore } from "@/stores/useUIStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
@@ -48,7 +48,7 @@ import { recordVoiceEvent } from "./voiceDiagnostics";
 import { asksFirst, deletes } from "@/lib/canvasCommands";
 import { canvasSteps } from "./voiceCanvas";
 import { spokenLanguage } from "./voiceSpoken";
-import { isVoiceEditAction, runCanvas, runColor, runEditAction, runNumber, type RunResult, type VoiceEditAction } from "./voiceRun";
+import { isVoiceEditAction, runCanvas, runColor, runExport, runEditAction, runNumber, type RunResult, type VoiceEditAction } from "./voiceRun";
 import { VoiceHelpSheet } from "./VoiceHelpSheet";
 import { focusVoiceButton } from "./MicButton";
 import { BAR_SHAPE, VoiceBubbleView, voiceErrorMessage } from "./VoiceBubble";
@@ -82,7 +82,10 @@ export const HOLD_MS = 300;
 /** The answers that run a destructive command. Anything else — "no", another
  *  command, silence — cancels: a wrong delete is worse than saying it twice. */
 const YES = new Set(["yes", "yeah", "yep", "yup", "yes do it", "do it", "confirm", "go ahead", "sure"]);
+/** A "no" in any of the guesses cancels, whatever the others say. */
+const NO = /^(?:no|nope|nah|never|cancel|stop|wait|do not|don ?'?t)\b/;
 const isYes = (alts: readonly string[], spoken: SpokenLanguage | null) =>
+  !alts.some((a) => NO.test(normalizeTranscript(a)) || spoken?.refuses(a)) &&
   alts.some((a) => YES.has(normalizeTranscript(a)) || spoken?.isYes(a));
 
 /** The newest recognizer session on this page. The bubble, the status and the
@@ -174,6 +177,10 @@ function showOnlineNoteOnce() {
     duration: 9000,
   });
 }
+
+/** The language the store's on-device answer is about. Out here, like the store:
+ *  the controller unmounts while voice is off, and the language can change then. */
+let askedIn: string | null = null;
 
 interface Props {
   /** Test seam: the recognizer constructor. Defaults to the browser's. */
@@ -277,6 +284,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     if (m.kind === "number") return runNumber(m, l);
     if (m.kind === "color") return runColor(m);
     if (m.kind === "canvas") return runCanvas(m, l);
+    if (m.kind === "export") return runExport(m, l);
     const ui = useUIStore.getState();
     const palette = englishCommands({
       photoCount: l.photoCount,
@@ -489,14 +497,14 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       recordVoiceEvent(liveSession, `resolve-${r.kind}`, r.kind === "match" ? r.match.label : undefined);
       // A number on words the recognizer never confirmed ("opacity fifty"
       // with "…five" still coming) is offered, not run: Enter or the chip.
-      const unsure = r.kind === "match" && unconfirmed && !typed && (r.match.kind === "number" || r.match.kind === "color" || (r.match.kind === "canvas" && /\d/.test(r.match.label)));
+      const unsure = r.kind === "match" && unconfirmed && !typed && (r.match.kind === "number" || r.match.kind === "color" || ((r.match.kind === "canvas" || r.match.kind === "export") && /\d/.test(r.match.label)));
       if (r.kind !== "match" || unsure) {
         // Shown, never run (docs/19 1e) — in the field, to fix and send.
         const [result, note, suggestions] =
           r.kind === "negated"
             ? [t("voice.log.negated"), t("voice.miss.negated"), []]
             : r.kind === "choose"
-              ? [t("voice.log.two"), t("voice.miss.two"), r.options]
+              ? [t("voice.log.two"), r.note ?? t("voice.miss.two"), r.options]
               : r.kind === "none"
                 ? [t("voice.log.none"), undefined, r.suggestions]
                 : [t("voice.log.number"), t("voice.miss.number"), [r.match.label]];
@@ -652,7 +660,8 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       isComplete: (alts) => {
         const { palette, spoken } = heardIn(live.current);
         const m = matchVoiceCommand(alts, palette, spoken);
-        return m !== null && m.kind !== "canvas";
+        // "export as JPEG" may go on "at 80 percent quality".
+          return m !== null && m.kind !== "canvas" && m.kind !== "export";
       },
       onInterim: (text) => {
         if (mine()) patchListening({ interim: text, note: undefined });
@@ -773,6 +782,15 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     return () => useVoiceStore.setState({ toggle: null, press: null, release: null });
   }, [toggle, press, release, Ctor]);
 
+  // The browser's answer about on-device speech is about one language: another
+  // is a new question, asked on the next click in Settings.
+  const tr = useT();
+  useEffect(() => {
+    if (!askedIn || askedIn === speechLang()) return;
+    askedIn = null;
+    useVoiceStore.setState({ onDevice: "unknown", install: { state: "idle" } });
+  }, [tr]);
+
   // Phase 3: register "This device only" for Settings. Nothing is asked on
   // load: in Chromium 159, calling `available()` crashed the tab (measured
   // 12-07, headless), so it runs only from that opt-in click.
@@ -780,8 +798,10 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
     if (!Ctor) return;
     const enable = async () => {
       const lang = speechLang();
+      askedIn = lang;
       useVoiceStore.setState({ install: { state: "checking" } });
       const a = await onDeviceAvailability(Ctor, lang);
+      if (lang !== speechLang()) return false;
       useVoiceStore.setState({ onDevice: a });
       if (a === "available") {
         useVoiceStore.setState({ install: { state: "idle" } });
@@ -794,6 +814,7 @@ export function VoiceController({ compact, recognition }: ControllerProps) {
       }
       useVoiceStore.setState({ install: { state: "downloading" } });
       const ok = await installOnDevice(Ctor, lang);
+      if (lang !== speechLang()) return false;
       useVoiceStore.setState(ok ? { onDevice: "available", install: { state: "done" } } : { install: { state: "failed" } });
       if (ok) setVoiceLocalOnly(true);
       return ok;

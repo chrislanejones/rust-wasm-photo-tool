@@ -17,6 +17,7 @@ import { VOICE_ACTION_LABEL, VOICE_HELP_GROUPS, VOICE_PHRASES, type SpokenLangua
 import { NUMBER_PATTERNS } from "./voiceNumbers";
 import { COLOR_EXAMPLE } from "./voiceColors";
 import { CANVAS_PATTERNS } from "./voiceCanvas";
+import { SIZE_PATTERNS } from "./voiceSize";
 import { LAYER_PATTERNS, PHOTO_PATTERNS } from "./voicePhoto";
 import { spokenLanguage } from "./voiceSpoken";
 import { useToolStore } from "@/stores/useToolStore";
@@ -225,6 +226,10 @@ export function VoiceHelpSheet() {
           </Section>
           <Section title={t("voice.help.photo")}>
             <Rows rows={exampleRows(PHOTO_PATTERNS, spoken)} />
+          </Section>
+          <Section title={t("voice.help.size")}>
+            {/* English phrases in every language, until the dictionaries have them. */}
+            <Rows rows={exampleRows(SIZE_PATTERNS, null)} />
           </Section>
           <Section title={t("voice.help.layers")}>
             <Rows rows={exampleRows(LAYER_PATTERNS, spoken)} />
