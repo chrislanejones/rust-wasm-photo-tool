@@ -65,6 +65,8 @@ Reset Zoom — that is a different chord.)
 | `Ctrl + Y`         | Redo (the Windows chord; `Cmd + Y` on a Mac). Inside a text field it stays the browser's |
 | `Ctrl + C`         | Copy selection / canvas |
 | `Ctrl + Shift + C` | Copy to clipboard |
+| `Ctrl + S`         | Save the project (.ihorse): into the file it was saved to or opened from, asking where the first time. Works in a text field too |
+| `Ctrl + Shift + S` | Save the project as a new file |
 | `Ctrl + V`         | Paste image into the active layer |
 | `Ctrl + Alt + C`   | Copy look: the open photo's Adjustments, Preset and Levels (`Cmd + Alt + C` on a Mac) |
 | `Ctrl + Alt + V`   | Paste look to the selected photos (`Cmd + Alt + V` on a Mac) |

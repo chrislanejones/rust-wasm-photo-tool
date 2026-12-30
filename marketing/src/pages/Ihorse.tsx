@@ -65,7 +65,7 @@ const COMPARE: { row: Row; cells: [Cell, Cell, Cell] }[] = [
     row: "row.masks",
     cells: [
       { ok: true, note: "cell.asMasks" },
-      { note: "cell.leftOut" },
+      { ok: true, note: "cell.oraKept" },
       { note: "cell.applied" },
     ],
   },
@@ -73,7 +73,7 @@ const COMPARE: { row: Row; cells: [Cell, Cell, Cell] }[] = [
     row: "row.overlays",
     cells: [
       { ok: true, note: "cell.asOverlays" },
-      { note: "cell.leftOut" },
+      { ok: true, note: "cell.oraKept" },
       { note: "cell.applied" },
     ],
   },

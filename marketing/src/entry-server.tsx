@@ -6,7 +6,8 @@
 import { StaticRouter } from "react-router";
 import { renderToString } from "react-dom/server";
 import App from "./App";
-import { readPath, setLocale } from "./i18n/locale";
+import { readPath, setLocale, slugIn } from "./i18n/locale";
+import { postBodySource } from "./posts/translations";
 import { preloadRoute, pageRouteFor, wordsFor } from "./routes";
 
 /* The build-time half of the site.
@@ -44,10 +45,13 @@ export async function render(url: string): Promise<string> {
  *  the client build's manifest to find the chunk it should modulepreload. */
 export const pageSourceFor = (url: string) => pageRouteFor(readPath(url).path).source;
 
-/** The dictionaries it reads, the same way. English is inside the page. */
+/** The dictionaries it reads, and a translated post's body, the same way.
+ *  English is inside the page. */
 export const wordSourcesFor = (url: string) => {
   const { locale, path } = readPath(url);
-  return locale === "en-US" ? [] : wordsFor(path).map((name) => `src/i18n/${locale}/${name}.ts`);
+  if (locale === "en-US") return [];
+  const body = postBodySource(locale, slugIn(path));
+  return [...wordsFor(path).map((name) => `src/i18n/${locale}/${name}.ts`), ...(body ? [body] : [])];
 };
 
 export { LOCALES } from "../../shared/i18n/locales";

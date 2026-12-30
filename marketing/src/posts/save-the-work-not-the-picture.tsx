@@ -6,10 +6,13 @@
  * WHERE EACH CLAIM IS CHECKED:
  *   - ".ora paints text into the layer" — the /openraster page's own FAQ, and
  *     app/src/lib/openraster/export.ts (flattenAllLayersInPlace).
- *   - ".ora leaves the tint and the mask behind" — app/src/lib/openraster/
- *     export.ts writes each layer with get_layer_png (src/layer.rs: "raw
- *     pixels, NOT composited, NOT including overlays"); flatten_text_annotations
- *     bakes only text and shapes; mergedimage.png is export_png (composited).
+ *   - ".ora leaves the tint and the mask behind" — true on 2026-12-15:
+ *     app/src/lib/openraster/export.ts wrote each layer with get_layer_png
+ *     (src/layer.rs: "raw pixels, NOT composited, NOT including overlays").
+ *     #648 (2026-12-16) replaced it with lib/openraster/codec.ts, which draws
+ *     the overlay and mask into each layer's src and keeps them as
+ *     imagehorse: attributes; e2e/ora-layers.spec.ts. The post keeps the
+ *     original sentence and says so in a dated update under it.
  *   - The ZIP layout, the 126 KB sample, Warm tone's pixels being byte-for-byte
  *     the photo's — e2e/fixtures/sample-project.ihorse (then in app/public/samples), read with a ZIP
  *     tool on 2026-12-15 (layers/1.png and layers/2.png: 572,224 B, equal).
@@ -24,10 +27,12 @@
  *     off made it fail (checked during Night 1).
  *   - The full-gallery bug — lib/ihorse/open.ts (Night 2), ADR-117.
  *   - The /ihorse viewer within 2 levels — marketing/e2e/ihorse.spec.ts.
- *   - Masks not surviving a reload — ADR-041, ADR-117 Consequences.
+ *   - Masks not surviving a reload — true on 2026-12-15 (ADR-041, ADR-117
+ *     Consequences). #647 (2026-12-16) made the autosave keep masks and
+ *     Color Overlays; the callout carries a dated update.
  */
 
-import { Link } from "react-router";
+import { Link } from "../i18n/Link";
 import { external, repoFile } from "../config";
 
 export default function SaveTheWorkNotThePicture() {
@@ -90,6 +95,15 @@ Thumbnails/thumbnail.png  a small preview`}
         The tint is a color and an opacity in the JSON, and the half-screen is a separate mask. Turn either
         one off after you reopen the file and the photo underneath is untouched. The whole project, five
         layers and six editable objects, is 126 KB.
+      </p>
+
+      <p>
+        <em>Update, December 16.</em> That .ora sentence was true the day this went up and isn&rsquo;t
+        now. A user test found the same gap, and a .ora now carries each layer&rsquo;s mask and tint
+        twice: drawn into the layer, so Krita and GIMP show what Image Horse shows, and as the plain
+        pixels plus the mask and the color, which Image Horse opens as a mask and an overlay again.
+        Saving one also stopped changing the open photo. What still separates the two files is the text,
+        arrows and pins: a .ora holds them as paint.
       </p>
 
       <h2 id="masks">Two new engine calls, and no history</h2>
@@ -187,6 +201,10 @@ Thumbnails/thumbnail.png  a small preview`}
           an ordinary reload of the editor, because the autosave never learned to keep them. For now, a
           project file is the way to keep a mask overnight. That should be fixed in the autosave, not by
           making this file do more.
+        </p>
+        <p>
+          <em>Update, December 16.</em> It was fixed in the autosave, the next day: a reload now brings
+          back a layer&rsquo;s mask and its Color Overlay as they were.
         </p>
       </aside>
 

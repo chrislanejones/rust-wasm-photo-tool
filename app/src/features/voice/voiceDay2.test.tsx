@@ -157,13 +157,12 @@ describe("phrases that must run nothing", () => {
     "brush size up 5",
     // Two commands in one breath.
     "flip horizontally and undo",
-    // Not supported (deferred, docs/19 Day 2): no voice road today.
+    // Not supported (deferred, docs/19 Day 2): no voice road today. "Export
+    // as webp" and "quality 80" are, since Day 5 (voiceSize.test.ts).
     "fit image",
     "brightness 10",
     "saturation minus 20",
-    "export as webp",
     "set width to 1920 pixels",
-    "quality 80",
   ])("%j runs nothing", (text) => {
     expect(said(text)).toBeNull();
   });

@@ -1,5 +1,5 @@
 # ADR-125: Interface language is a synced preference; marketing language is the URL
-Date: 2026-12-23   Status: **Accepted** 2026-12-23 (Chris: recommended answers, start Night 1)   Relates to: ADR-118 (a format change its predecessor can still open), ADR-115 (voice), ADR-124 (format 4), [25 Localization Plan](../25-Localization-Plan.md)
+Date: 2026-12-23   Status: **Accepted** 2026-12-23 (Chris: recommended answers, start Night 1); the plan's questions 1, 3 and 4 answered 2026-12-28 (ADR checklist)   Relates to: ADR-118 (a format change its predecessor can still open), ADR-115 (voice), ADR-124 (format 4), [25 Localization Plan](../25-Localization-Plan.md)
 
 ## Questions for Chris
 
@@ -11,6 +11,16 @@ The rest of this ADR is written as if the recommended answer is chosen.
 - [x] **2. When someone picks a language on the website, does an editor they already use follow it?**
   - (a) **Only while the editor is on `auto`** (recommended): an explicit choice in Settings always wins.
   - (b) The latest choice on either side wins.
+
+### From the localization plan (Chris, ADR checklist 2026-12-28)
+
+The [plan's open questions](../25-Localization-Plan.md#open-questions-for-chris) 1, 3 and 4:
+
+| Question | Pick | State |
+| --- | --- | --- |
+| 1. The flag for Spanish | "Keep the ES badge" | **v10.13 shipped Spain's civil flag instead**, from another session. **Kept, Spain's flag as shipped** (Chris, 2026-12-29, card `d28-flag`); this replaces the ES badge |
+| 3. Blog posts, release notes and legal text | Stay English, as built. Changed for blog posts on 2026-12-29 (Chris): Spanish and French posts, their recordings in US English (#762). Spanish and French legal pages are summaries that link to the English, which is the version that applies | Built |
+| 4. The native read | Español and Français wear a Beta badge until a native speaker has read them, with a link to send corrections | Built (#737) |
 
 ## Context
 

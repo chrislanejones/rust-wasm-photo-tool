@@ -8,6 +8,7 @@ wait their turn.
 
 Taken out of the v10.13 train until the backfill had run. Chris reported it done on 12-30-2026, and the
 code went back in as it was tested for #729.
+The review also found that removing or replacing an edit deleted a file another row still used; both now check first.
 
 ## FIXED 12-24-2026 (#732, v10.12) — P0: an import before start-up has read the saved gallery replaces it (filed 12-23-2026)
 
@@ -46,6 +47,9 @@ does not fit `src/log_history.rs`. The ways out, for Chris:
 
 - **Say so before the jump** (recommended): "This drops your 7 oldest undo
   steps." Nothing in the engine changes but a count to ask for.
+  **Built 12-28-2026** (`fix/tm-budget-warn`, card `d28-tmbudget`, not saved yet):
+  `history_branch_drops`, and Take it / Cancel before the jump. The steps are still
+  dropped, so this entry stays open and the red test stays ignored.
 - Refuse the jump while the budget is full. That is the live session's rule
   (steps before branches), but the branch is on screen and would not open.
 - Keep the log's part before the fork alive through a jump. The real fix; it
@@ -155,9 +159,10 @@ is open.
 The tab was 1 px short. The `max-width` that only Spanish had is now every
 language's. Guard: `marketing/e2e/languages.spec.ts`.
 
-## OPEN — #249: voice in Spanish and French (filed 12-24-2026)
+## BUILT 12-30-2026 (#759, v10.14), native read still OPEN — #249: voice in Spanish and French (filed 12-24-2026)
 
-Voice hears English only, whatever the app's language. Build it after a native read of the command words (card `d24b-voicelang`).
+Voice understands Spanish and French beside English (ADR-126), marked Beta. It shipped before a native read of the
+command words, and no real recognizer has heard them. Both are still to do.
 
 ## FIXED 12-24-2026 (`fix/qc-1224-faults`, #740) — three places where Spanish or French is wrong or cut off (filed 12-24-2026)
 
@@ -189,6 +194,7 @@ An 800×600 PNG with a 240×360 picture in it exports 240×360, and a photo
 flattened onto a clear canvas (820×620 document, 800×600 file) reads its trimmed
 size. The recommended pick (card d27-margin) is to keep the file's full size.
 **Not built: it needs a saved field, so an ADR comes first.**
+That is [ADR-127](adr/127-an-opened-file-keeps-its-own-size-a-pasted-picture-is-still-trimmed.md) (Proposed 12-29-2026).
 
 - The margin goes at IMPORT, not at export. `set_artboard_border` rebuilds the
   document around the drawn pixels: measured, the 800×600 file opens as a
@@ -2506,7 +2512,9 @@ resolve `history_max_bytes`, then make the gate able to see it.
 one-line job change no longer turns CI red on it. Re-run the audit to check
 nothing else surfaced before flipping it.
 
-## OPEN — scheduled `cargo audit` has been red every week since at least 2026-07-27 (2026-09-14)
+## CLOSED — scheduled `cargo audit` was red with no vulnerability (2026-09-14, closed 2026-12-29)
+
+> **12-29-2026:** fixed: the job runs `cargo audit` itself and files no issues. Still open: the warnings, now 16. Nine are "unsound" advisories for `heapless` 0.7.17, which comes in through `postcard`.
 
 > **11-25-2026:** still red on the 11-02, 11-09, 11-16 and 11-23 scheduled runs, and the cause is not the audit: it finds no vulnerabilities (11 warnings). The step fails when it tries to open a GitHub issue, because the job has no `issues: write` permission (`.github/workflows/ci.yml`). Fix: grant that permission or stop the action filing issues. Either way it's a workflow edit, and the agent's token can't push those.
 

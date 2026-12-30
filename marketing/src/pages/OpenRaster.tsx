@@ -34,7 +34,7 @@ const COMPAT: { row: Compat; cells: [Cell, Cell, Cell, Cell] }[] = [
   { row: "names", cells: [{ ok: true }, { ok: true }, { ok: true }, { ok: true }] },
   { row: "groups", cells: [{ ok: true }, { ok: true }, { ok: true }, { note: "flattened" }] },
   { row: "blend", cells: [{ ok: true }, { ok: true, note: "gimp" }, { ok: true }, { note: "normal" }] },
-  { row: "offset", cells: [{ ok: true }, { ok: true }, { ok: true, note: "default" }, { note: "blank" }] },
+  { row: "offset", cells: [{ ok: true }, { ok: true }, { ok: true, note: "default" }, { ok: true }] },
 ];
 
 /** What `unzip -l` shows, with a word on each entry: a key under

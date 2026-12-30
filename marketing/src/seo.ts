@@ -12,12 +12,12 @@
  * `window`, `document` or `matchMedia`.
  */
 
-import { POSTS, postPath, type Post } from "./data/posts";
+import { POSTS, localPost, postPath, tagName, type Post } from "./data/posts";
 import { OPENRASTER_FAQ, ORA_TO_PNG_FAQ, ORA_TO_PSD_FAQ, PSD_VIEWER_FAQ, WHAT_IS_ORA_FAQ } from "./data/openraster";
 import { IHORSE_FAQ } from "./data/ihorse";
 import { FEATURES } from "./data/features";
 import { LOCALES } from "../../shared/i18n/locales";
-import { HTML_LANG, OG_LOCALE, isTranslated, locale, pathIn, type TranslatedPath } from "./i18n/locale";
+import { HTML_LANG, OG_LOCALE, isTranslated, isTranslatedPage, locale, pathIn, type TranslatedPath } from "./i18n/locale";
 import { defineCopy, words } from "./i18n/words";
 
 /** Counted, not typed: the feature list is generated from docs/04-Features.md, so a
@@ -481,7 +481,7 @@ export const seo = defineCopy("seo", {
   "offer.pro":
     "5 GB of cloud storage, 16 layers, background and object removal, text extraction, 50 AI passes a day and 300 a month.",
   ...Object.fromEntries(
-    ROUTES.filter((r) => isTranslated(r.to)).flatMap((r) => [
+    ROUTES.filter((r) => isTranslatedPage(r.to)).flatMap((r) => [
       [`${r.to}.label`, r.label],
       [`${r.to}.title`, r.title],
       [`${r.to}.description`, r.description],
@@ -492,7 +492,7 @@ export const seo = defineCopy("seo", {
 /** A route in the page's language: its words and its address. The features
  *  count is filled in here, for the translations that carry it. */
 export function localRoute(route: Route): Route {
-  if (locale() === "en-US" || !isTranslated(route.to)) return route;
+  if (locale() === "en-US" || !isTranslatedPage(route.to)) return route;
   const t = words(seo);
   const at = route.to;
   return {
@@ -704,7 +704,7 @@ export const AUTHOR = {
 } as const;
 
 const AUTHOR_ID = `${SITE_URL}/#author`;
-const BLOG_ID = `${SITE_URL}${BLOG_BASE}#blog`;
+const blogId = () => `${urlHere(BLOG_BASE)}#blog`;
 
 const person = () => ({
   "@type": "Person",
@@ -718,7 +718,10 @@ const person = () => ({
  *  enough that the pair still clears ~60 characters. */
 export const postTitle = (post: Post) => `${post.title} — ${SITE_NAME}`;
 
-export const postUrl = (post: Post) => abs(postPath(post));
+/** A page's address in this language, or its plain one if it has no other. */
+const urlHere = (path: string) => abs(isTranslated(path) ? pathIn(locale(), path) : path);
+
+export const postUrl = (post: Post) => urlHere(postPath(post));
 
 /** The blog itself, listing its posts. Goes on /blog only. `blogPost` is a bare
  *  list of `@id` references rather than inlined articles: each post describes
@@ -726,12 +729,12 @@ export const postUrl = (post: Post) => abs(postPath(post));
  *  two sources for one fact. */
 const blogNode = () => ({
   "@type": "Blog",
-  "@id": BLOG_ID,
+  "@id": blogId(),
   name: `${SITE_NAME} — Blog`,
-  url: abs(BLOG_BASE),
+  url: urlHere(BLOG_BASE),
   publisher: { "@id": ORGANIZATION_ID },
   author: { "@id": AUTHOR_ID },
-  inLanguage: "en",
+  inLanguage: HTML_LANG[locale()],
   blogPost: POSTS.map((post) => ({ "@id": `${postUrl(post)}#post` })),
 });
 
@@ -753,12 +756,12 @@ const blogPosting = (post: Post) => ({
   ...(post.updated ? { dateModified: post.updated } : {}),
   author: { "@id": AUTHOR_ID },
   publisher: { "@id": ORGANIZATION_ID },
-  isPartOf: { "@id": BLOG_ID },
+  isPartOf: { "@id": blogId() },
   mainEntityOfPage: { "@type": "WebPage", "@id": `${postUrl(post)}#webpage` },
   image: { "@type": "ImageObject", url: abs(post.ogImage ?? DEFAULT_OG_IMAGE) },
   about: { "@id": `${SITE_URL}/#app` },
-  inLanguage: "en",
-  keywords: post.tag,
+  inLanguage: HTML_LANG[locale()],
+  keywords: tagName(post.tag),
 });
 
 /** Home → Blog → the post. Three deep, so unlike the subpages it is worth
@@ -766,14 +769,15 @@ const blogPosting = (post: Post) => ({
 const postBreadcrumbs = (post: Post) => ({
   "@type": "BreadcrumbList",
   itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-    { "@type": "ListItem", position: 2, name: "Blog", item: abs(BLOG_BASE) },
+    { "@type": "ListItem", position: 1, name: localRoute(routeFor("/")!).label, item: locale() === "en-US" ? SITE_URL : urlHere("/") },
+    { "@type": "ListItem", position: 2, name: localRoute(routeFor(BLOG_BASE)!).label, item: urlHere(BLOG_BASE) },
     { "@type": "ListItem", position: 3, name: post.title, item: postUrl(post) },
   ],
 });
 
-export const jsonLdForPost = (post: Post) =>
-  JSON.stringify({
+export const jsonLdForPost = (source: Post) => {
+  const post = localPost(source);
+  return JSON.stringify({
     "@context": "https://schema.org",
     "@graph": [
       organization(),
@@ -791,11 +795,12 @@ export const jsonLdForPost = (post: Post) =>
           "@type": "ImageObject",
           url: abs(post.ogImage ?? DEFAULT_OG_IMAGE),
         },
-        inLanguage: "en",
+        inLanguage: HTML_LANG[locale()],
       },
       postBreadcrumbs(post),
     ],
   });
+};
 
 /** One `@graph` per page rather than a stack of separate <script> blocks: the
  *  nodes cross-reference each other by `@id`, and a single graph is the only
@@ -865,7 +870,8 @@ export function headTagsFor(source: Route): string {
  *  the `article:*` properties only exist here, and the JSON-LD is a different
  *  graph entirely. A shared function with five conditionals would be harder to
  *  read than two that each say one thing. */
-export function postHeadTagsFor(post: Post): string {
+export function postHeadTagsFor(source: Post): string {
+  const post = localPost(source);
   const url = postUrl(post);
   const image = abs(post.ogImage ?? DEFAULT_OG_IMAGE);
   const title = postTitle(post);
@@ -873,6 +879,7 @@ export function postHeadTagsFor(post: Post): string {
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(post.description)}" />`,
     `<link rel="canonical" href="${url}" />`,
+    ...alternatesOf(postPath(post)).map((a) => `<link rel="alternate" hreflang="${a.lang}" href="${a.href}" />`),
     `<meta property="og:type" content="article" />`,
     `<meta property="og:site_name" content="${esc(SITE_NAME)}" />`,
     `<meta property="og:title" content="${esc(title)}" />`,
@@ -882,7 +889,7 @@ export function postHeadTagsFor(post: Post): string {
     `<meta property="og:image:width" content="${OG_IMAGE_WIDTH}" />`,
     `<meta property="og:image:height" content="${OG_IMAGE_HEIGHT}" />`,
     `<meta property="og:image:alt" content="${esc(post.headline)}" />`,
-    `<meta property="og:locale" content="en_US" />`,
+    `<meta property="og:locale" content="${OG_LOCALE[locale()]}" />`,
     // Facebook and LinkedIn read these; Google reads the JSON-LD below and
     // ignores them. Both are cheap, and the pair disagreeing is the failure
     // mode worth avoiding — so both are built from the same two fields.
@@ -891,12 +898,12 @@ export function postHeadTagsFor(post: Post): string {
       ? [`<meta property="article:modified_time" content="${post.updated}" />`]
       : []),
     `<meta property="article:author" content="${esc(AUTHOR.name)}" />`,
-    `<meta property="article:section" content="${esc(post.tag)}" />`,
+    `<meta property="article:section" content="${esc(tagName(post.tag))}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${esc(title)}" />`,
     `<meta name="twitter:description" content="${esc(post.description)}" />`,
     `<meta name="twitter:image" content="${image}" />`,
-    `<script type="application/ld+json">${jsonLdForPost(post)}</script>`,
+    `<script type="application/ld+json">${jsonLdForPost(source)}</script>`,
   ];
   return tags.join("\n    ");
 }

@@ -173,6 +173,7 @@ export const commands = {
   "commands.command.new": "New / Import Photos",
   "commands.command.export": "Export Photo…",
   "commands.command.saveProject": "Save Project (.ihorse)",
+  "commands.command.saveProjectAs": "Save Project As… (.ihorse)",
   "commands.command.openProject": "Open Project (.ihorse)…",
   "commands.command.openPsd": "Open PSD…",
   "commands.command.exportPsd": "Export as PSD",
@@ -211,6 +212,8 @@ export const commands = {
   "commands.shortcuts.edit.deleteAllImages": "Delete All Images",
   "commands.shortcuts.edit.copyLook": "Copy Look",
   "commands.shortcuts.edit.pasteLookToSelected": "Paste Look to Selected",
+  "commands.shortcuts.edit.saveProject": "Save Project (.ihorse)",
+  "commands.shortcuts.edit.saveProjectAs": "Save Project As…",
   "commands.shortcuts.layers": "Layers",
   "commands.shortcuts.layers.toggleMoveLayer": "Toggle Move Layer",
   "commands.shortcuts.layers.newLayerViaCopy": "New Layer via Copy",
@@ -249,7 +252,7 @@ export const commands = {
   "commands.shortcuts.key.scroll": "Scroll",
   "commands.shortcuts.toggle": "Press <keys>{keys}</keys> to toggle this modal",
 
-  // The Voice button. What you say stays English, and so does its bubble.
+  // The Voice button. What a person says to it is in voiceWords.ts.
   "commands.voice.button": "Voice",
   "commands.voice.idle": "Voice commands (Beta): say a command, or type it",
   "commands.voice.listening": "Listening… click to stop",

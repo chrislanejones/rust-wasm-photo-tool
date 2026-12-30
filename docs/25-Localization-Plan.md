@@ -35,10 +35,10 @@ Locales: `en-US` (source, default) · `en-GB` · `es` · `fr`.
 4. **A parity test that can fail:** every key in en-US exists in es and fr,
    every `{var}` in a string exists in its translations, no translation is
    identical to the English unless it's on an allow-list (brand names, "PSD").
-5. **What stays English (v1):** blog posts (marked "English only" on the
-   /es/ and /fr/ blog index), Privacy Policy and Terms (translated summary +
+5. **What stays English (v1):** blog posts' recordings (the posts themselves
+   are translated since 2026-12-29), Privacy Policy and Terms (translated summary +
    "the English version governs" line, not a legal translation), voice
-   commands (`features/voice`: the grammar is English), file-format names,
+   commands (until 12-29-2026: [ADR-126](adr/126-voice-listens-in-the-interface-language-and-english-always-works.md) adds Spanish and French beside the English), file-format names,
    and the Trail Log release text.
 6. **Flags:** SVG flags, never emoji (Windows renders emoji flags as letters).
    The flag is decoration; every option also says its language name in its
@@ -130,7 +130,8 @@ Still English after Night 1, for Night 2 besides its own list below:
   Settings tab and dialog at 1040 px, the top bar up to 1920 px, and the phone at
   390 and 320 px.
 
-Stays English, besides decision 5: Voice's own bubble and help sheet, layer
+Stays English, besides decision 5: Voice's own bubble and help sheet (translated
+12-29-2026, ADR-126), layer
 names, stamp words (APPROVED), describe-tokens that end up in file names, the
 emoji picker, the developer notes under Settings › Diagnostics, the Super User
 card, share-page dates, and errors from the server.
@@ -190,9 +191,22 @@ card, share-page dates, and errors from the server.
   is the version that applies.
 
 Stays English: release notes (the Trail Log's entries, "Just shipped", the
-feature list's engineering lines), blog posts, the Design System, screenshots,
+feature list's engineering lines), the Design System, screenshots,
 and the pictures shown when a page is shared.
 No native speaker has read the Spanish or the French.
+
+**Blog posts** (Chris, 2026-12-29) are in Spanish and French; British pages
+show the US text respelled as it is drawn (`src/posts/British.tsx`: a list of
+words, never code), and the build fails on an American spelling the list does
+not have. The writing uses each language's own idioms, not the English
+ones word for word. The recordings are the English ones, and the player says
+so in Spanish and French only. A post's title, summary and section headings are in
+`src/i18n/{es,fr}/posts.ts`, its body in `src/posts/{es,fr}/<slug>.tsx`. A new
+post is English at its plain address until it is in `src/posts/translated.ts`.
+The build fails when a translated body has other sections, links, figures or
+table rows than the English, or a caption for a scene line that is gone. It
+can't see a sentence that changed, so an edited post needs its two translations
+edited too.
 
 To add a page: write its text with `defineCopy`, add its path to `TRANSLATED`
 (`locale.ts`), its words to `PAGE_WORDS` (`routes.ts`) and `overlays.ts`, and
@@ -208,7 +222,7 @@ What the plan above meets when it lands, read from the source, nothing built.
 | **B** | Every `toLocale*` / `Intl` call in `app/src` is pinned to `"en-US"` (26 matching lines, one a comment). Share-page dates are pinned **on purpose** (`ShareViewer.tsx`): the visitor is usually not the person who made the link. | Night 2 can't swap them all blindly. Default: leave the share page's date alone and list it as an exception. |
 | **C** | `networkPaths.ts` says "no imports" so marketing never pulls the editor in. | `shared/i18n/` may import only from inside itself. |
 | **D** | Default layer names ("Background", "Photo", "Layer 3") come from the Rust engine and are saved in the document. | Add them to "stays English": they are the user's data, and an engine change is L3. |
-| **E** | Voice already picks its recognizer from `navigator.language`, English variants only. | Leave it alone: it must not follow the interface language while the grammar is English. |
+| **E** | Voice already picks its recognizer from `navigator.language`, English variants only. | Leave it alone: it must not follow the interface language while the grammar is English. (12-29-2026: the grammar has Spanish and French now, so it does: ADR-126.) |
 | **F** | Vercel documents one `404.html`, at the root of the output. | `dist/es/404.html` can't be assumed to work. Keep one 404 page and choose its language from the path in the browser, unless a preview deployment proves otherwise. |
 | **G** | The site has 34 static pages. Night 3's list leaves out the 13 tool landing pages, Architecture, Trail Log and Design System. | Default: those stay English and unprefixed in v1, with no `hreflang` pointing at pages that don't exist. The 13 landing pages are the search pages, so they are the first follow-up. |
 | **H** | `seo.ts` has `inLanguage: "en"` in five places and `og:locale` `en_US` in two; both `index.html` files say `lang="en"`. | All become per-locale on Night 3. |
@@ -221,14 +235,19 @@ to en-US or en-GB, and the Language row should offer only those two.
 
 ## Open questions for Chris
 
-1. Spanish flag: Mexico, Spain, or no flag for Spanish? (Recommended: Mexico
-   for the US/Florida audience, or a neutral "ES" globe.)
-2. Settings › Language: apply instantly, or wait for Apply like the rest of
-   General? (Recommended: Apply, so the pane keeps one rule.)
-3. OK for blog posts and legal text to stay English in v1?
-4. Who does the native review for es / fr before launch?
+All four are answered (1, 3 and 4 on the ADR checklist, 2026-12-28; recorded in
+[ADR-125](adr/125-interface-language-is-a-synced-preference-and-marketing-language-is-the-url.md#from-the-localization-plan-chris-adr-checklist-2026-12-28)).
 
-Questions 1 and 3 can wait for Nights 2 and 3. Question 2 is answered: Apply.
+1. ~~Spanish flag: Mexico, Spain, or no flag for Spanish?~~ **Answered:** the pick
+   was the ES badge, no flag. v10.13 shipped **Spain's civil flag**, and
+   Chris kept it (2026-12-29, card `d28-flag`). This replaces the ES badge.
+2. ~~Settings › Language: apply instantly, or wait for Apply?~~ **Answered:** Apply.
+3. ~~OK for blog posts and legal text to stay English in v1?~~ **Answered:** yes,
+   and release notes, as built. Blog posts were translated after all on 2026-12-29
+   (Chris, [#762](https://github.com/chrislanejones/rust-wasm-photo-tool/pull/762)).
+4. ~~Who does the native review for es / fr before launch?~~ **Answered:** both wear a
+   Beta badge until a native speaker has read them, with a link to send corrections
+   ([#737](https://github.com/chrislanejones/rust-wasm-photo-tool/pull/737)). A reader is still to be found.
 
 ---
 

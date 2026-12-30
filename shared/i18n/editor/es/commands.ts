@@ -176,6 +176,7 @@ export const commands = {
   "commands.command.new": "Nuevo / Importar fotos",
   "commands.command.export": "Exportar foto…",
   "commands.command.saveProject": "Guardar proyecto (.ihorse)",
+  "commands.command.saveProjectAs": "Guardar proyecto como… (.ihorse)",
   "commands.command.openProject": "Abrir proyecto (.ihorse)…",
   "commands.command.openPsd": "Abrir PSD…",
   "commands.command.exportPsd": "Exportar como PSD",
@@ -214,6 +215,8 @@ export const commands = {
   "commands.shortcuts.edit.deleteAllImages": "Eliminar todas las imágenes",
   "commands.shortcuts.edit.copyLook": "Copiar estilo",
   "commands.shortcuts.edit.pasteLookToSelected": "Pegar estilo en la selección",
+  "commands.shortcuts.edit.saveProject": "Guardar proyecto (.ihorse)",
+  "commands.shortcuts.edit.saveProjectAs": "Guardar proyecto como…",
   "commands.shortcuts.layers": "Capas",
   "commands.shortcuts.layers.toggleMoveLayer": "Activar o desactivar Mover capa",
   "commands.shortcuts.layers.newLayerViaCopy": "Copiar a capa nueva",
@@ -252,9 +255,9 @@ export const commands = {
   "commands.shortcuts.key.scroll": "Rueda",
   "commands.shortcuts.toggle": "Presiona <keys>{keys}</keys> para abrir o cerrar esta ventana",
 
-  // The Voice button. What you say stays English, and so does its bubble.
+  // The Voice button. What a person says to it is in voiceWords.ts.
   "commands.voice.button": "Voz",
-  "commands.voice.idle": "Comandos de voz (Beta): di un comando en inglés o escríbelo",
+  "commands.voice.idle": "Comandos de voz (Beta): di un comando o escríbelo",
   "commands.voice.listening": "Escuchando… haz clic para detener",
   "commands.voice.blocked": "Micrófono bloqueado: permítelo desde el ícono de candado en la barra de direcciones",
   "commands.voice.unsupported": "Este navegador no admite comandos de voz: haz clic para escribir uno",

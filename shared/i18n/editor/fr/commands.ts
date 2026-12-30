@@ -179,6 +179,7 @@ export const commands = {
   "commands.command.new": "Nouveau / Importer des photos",
   "commands.command.export": "Exporter la photo…",
   "commands.command.saveProject": "Enregistrer le projet (.ihorse)",
+  "commands.command.saveProjectAs": "Enregistrer le projet sous… (.ihorse)",
   "commands.command.openProject": "Ouvrir un projet (.ihorse)…",
   "commands.command.openPsd": "Ouvrir un PSD…",
   "commands.command.exportPsd": "Exporter en PSD",
@@ -217,6 +218,8 @@ export const commands = {
   "commands.shortcuts.edit.deleteAllImages": "Supprimer toutes les images",
   "commands.shortcuts.edit.copyLook": "Copier le style",
   "commands.shortcuts.edit.pasteLookToSelected": "Coller le style sur la sélection",
+  "commands.shortcuts.edit.saveProject": "Enregistrer le projet (.ihorse)",
+  "commands.shortcuts.edit.saveProjectAs": "Enregistrer le projet sous…",
   "commands.shortcuts.layers": "Calques",
   "commands.shortcuts.layers.toggleMoveLayer": "Activer/arrêter Déplacer le calque",
   "commands.shortcuts.layers.newLayerViaCopy": "Copier vers un nouveau calque",
@@ -255,9 +258,9 @@ export const commands = {
   "commands.shortcuts.key.scroll": "Molette",
   "commands.shortcuts.toggle": "Appuyez sur <keys>{keys}</keys> pour afficher ou masquer cette fenêtre",
 
-  // The Voice button. What you say stays English, and so does its bubble.
+  // The Voice button. What a person says to it is in voiceWords.ts.
   "commands.voice.button": "Voix",
-  "commands.voice.idle": "Commandes vocales (Beta) : dites une commande en anglais, ou tapez-la",
+  "commands.voice.idle": "Commandes vocales (Beta) : dites une commande, ou tapez-la",
   "commands.voice.listening": "Écoute… cliquez pour arrêter",
   "commands.voice.blocked": "Micro bloqué — autorisez-le avec l'icône de cadenas de la barre d'adresse",
   "commands.voice.unsupported":

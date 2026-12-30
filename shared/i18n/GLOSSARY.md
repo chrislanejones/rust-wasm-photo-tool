@@ -18,7 +18,13 @@ GIMP, Convex, Clerk, GitHub, MCP, WebGPU, WASM; PSD, PNG, JPEG, WebP, AVIF,
 SVG, PDF, HEIC, ZIP, `.ihorse`, `.ora`; EXIF, GPS, OCR, QR, URL, HEX, and RGB
 (French uses RVB and CMJN where it quotes Photoshop);
 key names on the keyboard (Ctrl, Alt, Shift, Esc; the space bar is Espacio / Espace); `{variables}`;
-`<tags>`; what a person says to Voice, which listens for English.
+`<tags>`.
+
+**What a person says to Voice** (`voiceWords.ts`, ADR-126) is spoken, not read:
+informal commands ("dibuja un círculo", "dessine un cercle"), several ways to say
+each one, `;` between them and `(a|b)` for a choice. The formal forms ("dibuje",
+"dessinez") and the infinitive are understood from those, so they aren't listed.
+`voiceSpoken.test.ts` says every line of it to the matcher.
 
 | English | Español | Français |
 | --- | --- | --- |

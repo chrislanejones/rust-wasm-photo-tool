@@ -88,6 +88,7 @@ interface TransformCropSettingsProps {
   onApplyCrop?: () => void;
   imageWidth: number;
   imageHeight: number;
+  /** Takes a box on the PHOTO; the caller adds the canvas border. */
   onSetCropSelection?: (sel: CropSelection | null) => void;
   /** Currently-locked aspect ratio as `[w, h]`. `null` = Free. */
   cropRatio: [number, number] | null;

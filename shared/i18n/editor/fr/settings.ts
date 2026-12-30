@@ -185,20 +185,20 @@ export const settings = {
   // Security: voice commands.
   "settings.security.voice.title": "Commandes vocales",
   "settings.security.voice.body":
-    "Appuyez sur le micro, ou sur Alt+M, et dites une commande en anglais. Les commandes sont reconnues dans cet onglet par des règles fixes, sans IA, quel que soit le choix ci-dessus. Pour transformer la parole en texte, Chrome envoie l'audio à Google et Edge l'envoie à Microsoft ; Safari peut le traiter sur votre appareil ou l'envoyer à Apple. Choisissez « Cet appareil seulement » ci-dessous et, si le navigateur le permet, l'audio n'est envoyé nulle part. Vos photos ne quittent jamais l'onglet, et rien n'est envoyé à notre serveur. « Non » masque le micro et désactive Alt+M sur cet appareil.",
+    "Appuyez sur le micro, ou sur Alt+M, et dites une commande en français ou en anglais. Les commandes sont reconnues dans cet onglet par des règles fixes, sans IA, quel que soit le choix ci-dessus. Pour transformer la parole en texte, Chrome envoie l'audio à Google et Edge l'envoie à Microsoft ; Safari peut le traiter sur votre appareil ou l'envoyer à Apple. Choisissez « Cet appareil seulement » ci-dessous et, si le navigateur le permet, l'audio n'est envoyé nulle part. Vos photos ne quittent jamais l'onglet, et rien n'est envoyé à notre serveur. « Non » masque le micro et désactive Alt+M sur cet appareil.",
   "settings.security.voice.on": "Oui",
   "settings.security.voice.off": "Non",
   "settings.security.voice.where.title": "Utiliser sur cet appareil seulement",
   "settings.security.voice.where.browser": "Au choix du navigateur",
   "settings.security.voice.where.device": "Cet appareil seulement",
   "settings.security.voice.status.checking": "Vérification auprès du navigateur…",
-  "settings.security.voice.status.downloading": "Téléchargement du module vocal anglais…",
+  "settings.security.voice.status.downloading": "Téléchargement du module vocal…",
   "settings.security.voice.status.failed":
     "Impossible de télécharger le module vocal. Réessayez, ou gardez le service de votre navigateur.",
   "settings.security.voice.status.local": "Actuellement : sur cet appareil. L'audio n'est envoyé nulle part.",
   "settings.security.voice.status.cannot": "Ce navigateur ne peut pas transformer la parole en texte sur l'appareil.",
   "settings.security.voice.status.cloud":
-    "Actuellement : le service vocal de votre navigateur. « Cet appareil seulement » interroge d'abord votre navigateur, puis télécharge un module vocal anglais si nécessaire.",
+    "Actuellement : le service vocal de votre navigateur. « Cet appareil seulement » interroge d'abord votre navigateur, puis télécharge un module vocal si nécessaire.",
 
   // Security: export metadata.
   "settings.security.exif.title": "Métadonnées à l'export (EXIF)",

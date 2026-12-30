@@ -51,6 +51,9 @@ and a check compares the two.
 > than 2,000 rows in a table) is refused: it fails closed where no counter
 > exists. The recount check is the backfill's dry run. This ADR stays
 > Draft (audit group 4).
+>
+> A file is deleted with the last row that uses it, on the edit paths too, and
+> the counter looks rows up per user (`by_userId_storageId`).
 
 **3. The trash holds share links only (PR 3).** `shares` gains an optional
 `deletedAt`. A NEW `shares.moveToTrash` sets it, and `shares.remove` stays

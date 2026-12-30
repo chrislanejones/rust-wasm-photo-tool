@@ -152,7 +152,7 @@ export default {
   "blend-modes.name": "Los modos de fusión de Photoshop",
   "blend-modes.body": "Multiplicar, trama, superponer y los demás, en capas de verdad.",
   "voice.name": "Háblale con tus propias palabras",
-  "voice.body": "Los comandos de voz ya están en el editor, como Beta: di “zoom in” o “brush size 40” (en inglés) y ejecuta ese comando. Esta es la mitad que sigue: describir el cambio que quieres, con tus propias palabras, en vez de nombrar el comando.",
+  "voice.body": "Los comandos de voz ya están en el editor, como Beta: di “acercar” o “tamaño del pincel 40” (también vale en inglés) y ejecuta ese comando. Esta es la mitad que sigue: describir el cambio que quieres, con tus propias palabras, en vez de nombrar el comando.",
   "tool-plugins.name": "Tus propias herramientas, conectadas",
   "tool-plugins.body": "La puerta está abierta para los formatos de archivo: agrega un complemento en Configuración y su formato aparece en la ventana Exportar. Un complemento que sume una herramienta a la barra es la mitad que falta.",
 

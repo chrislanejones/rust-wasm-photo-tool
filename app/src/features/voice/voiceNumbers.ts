@@ -10,6 +10,7 @@
 // What each one sets, and its limits, live with the panel that owns it
 // (PAINT_LIMITS beside the Paint panel's sliders); VoiceHost runs them through
 // that panel's own road.
+import type { HelpId } from "@/lib/i18n";
 import { normalizeTranscript } from "./normalizeTranscript";
 
 /** The commands that take a number. "brush-size", "opacity" and "hardness"
@@ -205,15 +206,15 @@ export function matchVoiceNumber(raw: string): VoiceNumberMatch | null {
 /** For the help sheet (2e): one example of each pattern. voiceNumbers.test.ts
  *  says every example to the matcher, so the sheet can't promise a phrase the
  *  matcher refuses. */
-export const NUMBER_PATTERNS: { say: string; does: string; tool?: VoiceToolTarget }[] = [
-  { say: "zoom to 150", does: "Any zoom, 10 to 1000 %" },
-  { say: "zoom to 100", does: "Back to 100 %, like Alt + 0" },
-  { say: "rotate left", does: "Turn the photo a quarter turn" },
-  { say: "rotate 90", does: "Turn it right, in quarter turns" },
-  { say: "brush size 20", does: "The brush's size, with Brush on", tool: "brush" },
-  { say: "opacity 50 percent", does: "Brush, Pen, Text or Eraser opacity", tool: "brush" },
-  { say: "hardness 80", does: "How crisp the brush's edge is", tool: "brush" },
-  { say: "eraser size 30", does: "The Eraser's size, with Eraser on", tool: "eraser" },
-  { say: "eraser opacity 50", does: "How strongly it erases", tool: "eraser" },
-  { say: "eraser hardness 70", does: "How crisp the Eraser's edge is", tool: "eraser" },
+export const NUMBER_PATTERNS: { id: HelpId; say: string; tool?: VoiceToolTarget }[] = [
+  { id: "zoom", say: "zoom to 150" },
+  { id: "zoomHome", say: "zoom to 100" },
+  { id: "rotateLeft", say: "rotate left" },
+  { id: "rotate", say: "rotate 90" },
+  { id: "brushSize", say: "brush size 20", tool: "brush" },
+  { id: "opacity", say: "opacity 50 percent", tool: "brush" },
+  { id: "hardness", say: "hardness 80", tool: "brush" },
+  { id: "eraserSize", say: "eraser size 30", tool: "eraser" },
+  { id: "eraserOpacity", say: "eraser opacity 50", tool: "eraser" },
+  { id: "eraserHardness", say: "eraser hardness 70", tool: "eraser" },
 ];

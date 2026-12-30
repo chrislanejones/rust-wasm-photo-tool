@@ -240,7 +240,7 @@ export const account = {
   "account.beta.invite.toast": "Enlace de invitación copiado: activa {feature}",
   "account.beta.voice.title": "Comandos de voz",
   "account.beta.voice.body":
-    "Di un comando en inglés o escríbelo. Están activados de forma predeterminada; su interruptor, y dónde se convierte tu voz en texto, están en Seguridad.",
+    "Di un comando o escríbelo. Están activados de forma predeterminada; su interruptor, y dónde se convierte tu voz en texto, están en Seguridad.",
   "account.beta.voice.open": "Abrir configuración de voz",
   "account.beta.note":
     "Un enlace de invitación activa una función para quien lo abra, en el dispositivo donde lo abra. Para salir, se puede elegir No arriba o abrir la app con <code>?beta=none</code>, que las desactiva todas.",

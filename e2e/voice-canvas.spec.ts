@@ -16,7 +16,8 @@ interface EngineShape {
 }
 interface EngineText { id: number; text: string; x: number; y: number; tile_w: number; font_size: number; r: number; g: number; b: number }
 
-async function open(page: Page) {
+async function open(page: Page, language?: "es" | "fr") {
+  if (language) await page.addInitScript((l) => localStorage.setItem("image-horse-prefs", JSON.stringify({ language: l })), language);
   await page.addInitScript(() => {
     localStorage.setItem("image-horse-voice-online-note", "1");
     localStorage.setItem("image-horse-voice-tip-seen", "1");
@@ -235,6 +236,67 @@ test("Day 4: layers by voice", async ({ page }) => {
   await expect.poll(async () => (await layers(page)).length).toBe(before.length);
 });
 
+// Spanish and French (ADR-126): the same edits, said in the language of the interface.
+for (const [language, words] of Object.entries({
+  es: {
+    two: "dibuja un círculo y hazlo azul", twoShown: /dibuja un círculo/i,
+    brighter: "aumenta el brillo en veinte", brighterShown: /brillo/i,
+    all: "borrar todo", ask: /di sí/i, again: "otra vez", never: /no se repite/i,
+    help: "ayuda", heading: "Qué puedes decir",
+  },
+  fr: {
+    two: "dessine un cercle et mets-le en bleu", twoShown: /dessine un cercle/i,
+    brighter: "augmente la luminosité de vingt", brighterShown: /luminosité/i,
+    all: "tout supprimer", ask: /dites oui/i, again: "encore", never: /n'est pas répété/i,
+    help: "aide", heading: "Ce que vous pouvez dire",
+  },
+} as const)) {
+  test(`${language}: draws, adjusts, asks before a delete, and still hears English`, async ({ page }, info) => {
+    await open(page, language as "es" | "fr");
+    const start = await undoCount(page);
+
+    await speak(page, words.two, words.twoShown);
+    // Blue, because a new shape is red until told otherwise.
+    const blue = async () => { const [s] = await shapes(page); return s ? s.fill_b > s.fill_r : null; };
+    await expect.poll(blue).toBe(true);
+    await expect.poll(() => undoCount(page)).toBe(start + 2);
+    // Two steps, undone in order: the color first, then the circle.
+    const undo = async (left: number) => {
+      await expect(bubble(page)).toBeHidden({ timeout: 5000 });
+      await page.locator("body").press("Control+z");
+      await expect.poll(() => undoCount(page)).toBe(start + left);
+    };
+    await undo(1);
+    await expect.poll(blue).toBe(false);
+    await undo(0);
+    await expect.poll(async () => (await shapes(page)).length).toBe(0);
+
+    const plain = await mean(page);
+    await speak(page, words.brighter, words.brighterShown);
+    await expect.poll(async () => (await mean(page))[0]).toBeGreaterThan(plain[0] + 2);
+    await expect.poll(() => undoCount(page)).toBe(start + 1);
+
+    await speak(page, "draw a circle", words.twoShown);
+    await expect.poll(async () => (await shapes(page)).length).toBe(1);
+
+    await speak(page, words.all, words.ask);
+    await page.keyboard.press("Escape");
+    await expect(bubble(page)).toBeHidden();
+    expect(await shapes(page)).toHaveLength(1);
+    await speak(page, words.all, words.ask);
+    await page.screenshot({ path: info.outputPath(`${language}-ask.png`) });
+    await page.keyboard.press("Enter");
+    await expect.poll(async () => (await shapes(page)).length).toBe(0);
+    await speak(page, words.again, words.never);
+
+    await page.evaluate((w) => ((window as unknown as { __say: string }).__say = w), words.help);
+    await page.locator("body").press("Alt+m");
+    await expect(page.getByRole("dialog", { name: words.heading })).toBeVisible();
+    await expect(page.getByTestId("voice-language-beta")).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`${language}-help.png`) });
+  });
+}
+
 /** Drag across the photo with the lit tool, and leave what it made open. */
 async function drag(page: Page) {
   const [a, b] = await stillScreenPoints(page, [{ x: 200, y: 200 }, { x: 400, y: 350 }]);
@@ -289,4 +351,76 @@ test("Esc closes the bubble and keeps a pixel selection", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(bubble(page)).toHaveCount(0);
   expect(await selected()).toBe(true);
+});
+
+const fileSize = (page: Page) =>
+  page.evaluate(async () => Array.from((await window.__annotationTool.export_bounds()) as Uint32Array).slice(2)) as Promise<number[]>;
+
+test("Day 5: crop and resize the photo, each one undo step, whatever border the canvas has", async ({ page }, info) => {
+  await open(page);
+  const start = await undoCount(page);
+  expect(await fileSize(page)).toEqual([1200, 800]);
+
+  await speak(page, "resize to 600 wide", "Resize to 600 wide");
+  await expect.poll(() => fileSize(page)).toEqual([600, 400]);
+  await expect.poll(() => undoCount(page)).toBe(start + 1);
+  await speak(page, "undo", "Undo");
+  await expect.poll(() => fileSize(page)).toEqual([1200, 800]);
+
+  // Both in one breath: the resize measures the photo the crop left.
+  await speak(page, "crop to a square and resize to 400 wide", "Crop to a square, then resize to 400 wide");
+  await expect.poll(() => fileSize(page)).toEqual([400, 400]);
+  await expect.poll(() => undoCount(page)).toBe(start + 2);
+
+  await speak(page, "trim the left side by 100 pixels", "Crop 100 pixels off the left");
+  await expect.poll(() => fileSize(page)).toEqual([300, 400]);
+
+  await speak(page, "resize to 300 by 300", "That would stretch the photo");
+  await speak(page, "crop it", "Draw a crop box first");
+  expect(await fileSize(page)).toEqual([300, 400]);
+  await page.screenshot({ path: info.outputPath("voice-crop-resize.png") });
+});
+
+test("Day 5: “crop it” is the box that was drawn; “resize it” with a shape selected asks", async ({ page }) => {
+  await open(page);
+  await speak(page, "go to the crop tool", "Crop");
+  // The photo is framed between the panels a moment after it loads: a drag
+  // begun before that ends on a canvas that has moved.
+  const rect = () => page.locator("canvas.main-canvas").boundingBox();
+  await expect
+    .poll(async () => {
+      const was = await rect();
+      await page.waitForTimeout(400);
+      return JSON.stringify(was) === JSON.stringify(await rect());
+    })
+    .toBe(true);
+  const [from, to] = await stillScreenPoints(page, [{ x: 400, y: 200 }, { x: 800, y: 500 }]);
+  await page.mouse.move(from!.x, from!.y);
+  await page.mouse.down();
+  await page.mouse.move(to!.x, to!.y, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.getByRole("button", { name: "Apply Crop" })).toBeEnabled();
+  await speak(page, "crop it", "Apply the crop");
+  await expect.poll(async () => Math.abs((await fileSize(page))[0]! - 400)).toBeLessThan(3);
+
+  await speak(page, "draw a circle", "Draw circle");
+  const before = await fileSize(page);
+  await speak(page, "resize it to 200 wide", "say “resize the photo”");
+  expect(await fileSize(page)).toEqual(before);
+});
+
+test("Day 5: export as JPEG at 60 percent quality opens Export with both picked", async ({ page }, info) => {
+  await open(page);
+  await speak(page, "export as jpeg at 60 percent quality", "Export as JPEG at 60 percent quality");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: "Download JPEG" })).toBeVisible();
+  expect(await page.evaluate(async () => await window.__annotationTool.export_quality())).toBe(60);
+  await page.screenshot({ path: info.outputPath("voice-export.png") });
+});
+
+test("Day 6: crop, then Export of the cropped photo, in one breath", async ({ page }) => {
+  await open(page);
+  await speak(page, "crop to a square and export as png", "Crop to a square, then export as PNG");
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Download PNG" })).toBeVisible();
+  expect(await fileSize(page)).toEqual([800, 800]);
 });

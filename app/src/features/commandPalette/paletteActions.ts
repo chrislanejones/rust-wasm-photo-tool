@@ -30,17 +30,22 @@ interface PaletteActions {
    *  to its slider. Voice's "make the brush bigger" (docs/19 Day 2). */
   adjustBrushSize?: (direction: -1 | 1) => void;
   /** Alt+E's road: Export, for the photos ticked in the gallery. */
-  openExport?: () => void;
+  openExport?: () => void | Promise<void>;
 }
 
 /** Save / Open Project (.ihorse, ADR-117), and the same pair for Photoshop
  *  (.psd, built in, docs/22). Published by useImageSession,
  *  which holds the engine and the add funnel, rather than through
- *  useKeyboardShortcuts: neither has a key, and routing them there would mean
- *  two more AppShell props on a file at its line cap. A separate field so the
- *  two registrations never overwrite each other. */
+ *  useKeyboardShortcuts: routing them there would mean more AppShell props on a
+ *  file at its line cap. Ctrl+S and Ctrl+Shift+S (Night 4) read `save` and
+ *  `saveAs` from this store instead. A separate field so the two registrations
+ *  never overwrite each other. */
 export interface ProjectActions {
+  /** Into the file this photo was saved to or opened from; asks where the
+   *  first time, or downloads where the browser can't write files (ADR-117 §6). */
   save: () => void;
+  /** Always asks where (or downloads). */
+  saveAs: () => void;
   /** Opens the browser's file picker: call it from a click or a key press. */
   open: () => void;
   /** Export the open photo, every layer, as a .psd. */
