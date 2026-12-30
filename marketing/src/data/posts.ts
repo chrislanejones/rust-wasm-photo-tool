@@ -15,6 +15,10 @@
  * one the home page shows.
  */
 
+import { defineCopy, formatDate, words } from "../i18n/words";
+import { isTranslated, localCard, locale } from "../i18n/locale";
+import { isTranslatedPost, type TranslatedPost } from "../posts/translated";
+
 type PostTag = "engineering" | "rust" | "performance" | "privacy" | "design";
 
 export interface Post {
@@ -316,3 +320,54 @@ export const fmtPostDate = (iso: string) => {
   const [y, m, d] = iso.split("-");
   return `${MONTHS_FULL[parseInt(m, 10) - 1]} ${ordinal(parseInt(d, 10))}, ${y}`;
 };
+
+/* ── the same list in the other languages ───────────────────────────────────
+ * The English above is the source. i18n/<language>/posts.ts has each translated
+ * post's headline, title, deck, description and section headings. */
+
+type PostsKey =
+  | `${TranslatedPost}.${"headline" | "title" | "deck" | "description"}`
+  | `${TranslatedPost}#${string}`
+  | `tag.${"engineering" | "design"}`;
+
+export const posts = defineCopy("posts", {
+  "tag.engineering": "engineering",
+  "tag.design": "design",
+  ...Object.fromEntries(
+    POSTS.filter((p) => isTranslatedPost(p.slug)).flatMap((p) => [
+      [`${p.slug}.headline`, p.headline],
+      [`${p.slug}.title`, p.title],
+      [`${p.slug}.deck`, p.deck],
+      [`${p.slug}.description`, p.description],
+      ...p.sections.map((s) => [`${p.slug}#${s.id}`, s.title]),
+    ]),
+  ),
+} as Record<PostsKey, string>);
+
+/** A post in the page's language, or as it is where nobody has translated it. */
+export function localPost(post: Post): Post {
+  const { slug } = post;
+  if (locale() === "en-US" || !isTranslatedPost(slug)) return post;
+  const t = words(posts);
+  return {
+    ...post,
+    headline: t(`${slug}.headline`),
+    title: t(`${slug}.title`),
+    deck: t(`${slug}.deck`),
+    description: t(`${slug}.description`),
+    ogImage: localCard(postPath(post)),
+    sections: post.sections.map((s) => ({ id: s.id, title: t(`${slug}#${s.id}`) })),
+  };
+}
+
+/** "en" on a Spanish or French page, for a post that is still in English. */
+export const postLang = (post: Post): "en" | undefined =>
+  (locale() === "es" || locale() === "fr") && !isTranslated(postPath(post)) ? "en" : undefined;
+
+/** The post's tag in the page's language; one with no translation as it is. */
+export const tagName = (tag: PostTag): string =>
+  tag === "engineering" || tag === "design" ? words(posts)(`tag.${tag}`) : tag;
+
+/** The day in the reader's words; the posts' own form in US English. */
+export const postDay = (iso: string) =>
+  locale() === "en-US" ? fmtPostDate(iso) : formatDate(iso, { day: "numeric", month: "long", year: "numeric" });

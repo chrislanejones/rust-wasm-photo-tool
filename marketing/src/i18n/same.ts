@@ -36,7 +36,9 @@ export const MAY_MATCH_ENGLISH: Record<"es" | "fr", Partial<Record<CopyName, rea
   },
   fr: {
     site: [...NAMES, ...TRAIL_LOG, ...BLOG, "language.beta", "header.contact", "header.menu", "header.menu.pages",
-      "nav.architecture.title", "nav.architecture.short", "nav.architecture.menu", "nav.architecture.footer", "nav.design-system.short", "nav.design-system.menu", "nav.contact.footer"],
+      "nav.architecture.title", "nav.architecture.short", "nav.architecture.menu", "nav.architecture.footer", "nav.design-system.short", "nav.design-system.menu", "nav.contact.footer",
+      "narration.volume", "narration.untitled"],
+    posts: ["tag.design"],
     seo: ["/blog.label", "/openraster.label", "/contact.label", "/architecture.label", "/trail-log.label"],
     about: ["chris.contact"],
     home: ["pause"],

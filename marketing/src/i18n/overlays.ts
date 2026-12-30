@@ -24,6 +24,8 @@ export type CopyName =
   | "sitemap"
   | "legal"
   | "blog"
+  | "posts"
+  | "post"
   | "toolPages"
   | "architecture"
   | "trail"
@@ -53,6 +55,8 @@ export const OVERLAYS: Record<TranslatedLocale, Record<CopyName, Load>> = {
     sitemap: () => import("./en-GB/sitemap"),
     legal: () => import("./en-GB/legal"),
     blog: () => import("./en-GB/blog"),
+    posts: () => import("./en-GB/posts"),
+    post: () => import("./en-GB/post"),
     toolPages: () => import("./en-GB/toolPages"),
     architecture: () => import("./en-GB/architecture"),
     trail: () => import("./en-GB/trail"),
@@ -79,6 +83,8 @@ export const OVERLAYS: Record<TranslatedLocale, Record<CopyName, Load>> = {
     sitemap: () => import("./es/sitemap"),
     legal: () => import("./es/legal"),
     blog: () => import("./es/blog"),
+    posts: () => import("./es/posts"),
+    post: () => import("./es/post"),
     toolPages: () => import("./es/toolPages"),
     architecture: () => import("./es/architecture"),
     trail: () => import("./es/trail"),
@@ -105,6 +111,8 @@ export const OVERLAYS: Record<TranslatedLocale, Record<CopyName, Load>> = {
     sitemap: () => import("./fr/sitemap"),
     legal: () => import("./fr/legal"),
     blog: () => import("./fr/blog"),
+    posts: () => import("./fr/posts"),
+    post: () => import("./fr/post"),
     toolPages: () => import("./fr/toolPages"),
     architecture: () => import("./fr/architecture"),
     trail: () => import("./fr/trail"),

@@ -13,7 +13,7 @@ export default {
   "/.description": "Recorta, comprime, anota y edita fotos por lote sin subirlas. Un editor de imágenes en Rust y WebAssembly que funciona en tu computadora, sin cuenta.",
   "/blog.label": "Blog",
   "/blog.title": "Blog de Image Horse: así se hace un editor de fotos",
-  "/blog.description": "Notas largas, en inglés, sobre cómo se construye Image Horse: qué salió, qué costó y las mediciones detrás de cada decisión. Sin anuncios.",
+  "/blog.description": "Notas largas sobre cómo se construye Image Horse: qué salió, qué costó y las mediciones detrás de cada decisión. Sin anuncios.",
   "/features.label": "Funciones",
   "/features.title": "Funciones: todo lo que hace el editor Image Horse",
   "/features.description": "Las [count] funciones de un editor de fotos que vive en tu navegador: anotar, seleccionar, mejorar, exportar. Una línea sencilla para cada una.",

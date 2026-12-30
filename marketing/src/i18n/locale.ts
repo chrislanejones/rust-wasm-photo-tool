@@ -10,6 +10,7 @@
 //
 // No browser globals here: the prerender imports this under Node.
 import { LOCALES, SOURCE_LOCALE, type Locale } from "../../../shared/i18n/locales";
+import { isTranslatedPost } from "../posts/translated";
 
 export const PREFIX: Record<Locale, string> = { "en-US": "", "en-GB": "/en-gb", es: "/es", fr: "/fr" };
 
@@ -20,8 +21,9 @@ export const HTML_LANG: Record<Locale, string> = { "en-US": "en", "en-GB": "en-G
 /** Open Graph's form. It has no plain Spanish or French. */
 export const OG_LOCALE: Record<Locale, string> = { "en-US": "en_US", "en-GB": "en_GB", es: "es_ES", fr: "fr_FR" };
 
-/** The pages that exist in every language. The rest are English only and live
- *  at their plain address: the posts (docs/25-Localization-Plan.md, finding G). */
+/** The pages that exist in every language, besides the posts. What is left is
+ *  English only and lives at its plain address: a post nobody has translated
+ *  yet (posts/translated.ts). */
 const TRANSLATED = [
   "/",
   "/features",
@@ -60,8 +62,18 @@ const TRANSLATED = [
 ] as const;
 export type TranslatedPath = (typeof TRANSLATED)[number];
 
-export const isTranslated = (path: string): path is TranslatedPath =>
+export const isTranslatedPage = (path: string): path is TranslatedPath =>
   (TRANSLATED as readonly string[]).includes(path);
+
+/** The post an address names, whether or not there is one: "" for any other. */
+export const slugIn = (path: string) => /^\/blog\/([^/]+)$/.exec(path)?.[1] ?? "";
+
+/** Whether a page, or a post, exists in every language. */
+export const isTranslated = (path: string): boolean => isTranslatedPage(path) || isTranslatedPost(slugIn(path));
+
+/** Where a translated page's or post's share card goes, in the page's language.
+ *  The prerender draws it there. */
+export const localCard = (path: string) => `/og${PREFIX[locale()]}/${path === "/" ? "default" : path.slice(1)}.png`;
 
 /** A path that matches no route, for the 404 page. */
 export const NO_PAGE = "/__not_found__";
@@ -74,7 +86,7 @@ export function readPath(pathname: string): { locale: Locale; path: string } {
     const prefix = PREFIX[locale];
     if (!prefix || (clean !== prefix && !clean.startsWith(`${prefix}/`))) continue;
     const path = clean.slice(prefix.length) || "/";
-    // No file is written for /es/architecture, so it is a 404 there too.
+    // No file is written for /es/design-system, so it is a 404 there too.
     return { locale, path: isTranslated(path) ? path : NO_PAGE };
   }
   return { locale: SOURCE_LOCALE, path: clean };

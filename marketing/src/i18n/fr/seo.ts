@@ -13,7 +13,7 @@ export default {
   "/.description": "Recadrez, compressez, annotez et traitez vos photos par lot sans les envoyer. Un éditeur en Rust et WebAssembly qui tourne sur votre machine, sans compte.",
   "/blog.label": "Blog",
   "/blog.title": "Blog Image Horse : la construction d’un éditeur de photos",
-  "/blog.description": "Des articles de fond, en anglais, sur la construction d’Image Horse : ce qui est sorti, ce que cela a coûté et les mesures derrière chaque décision.",
+  "/blog.description": "Des articles de fond sur la construction d’Image Horse : ce qui est sorti, ce que cela a coûté et les mesures derrière chaque décision.",
   "/features.label": "Fonctions",
   "/features.title": "Fonctions : tout ce que fait l’éditeur Image Horse",
   "/features.description": "Les [count] fonctions d’un éditeur de photos qui tourne dans votre navigateur : annoter, sélectionner, améliorer, exporter. Une ligne simple pour chacune.",

@@ -35,8 +35,8 @@ Locales: `en-US` (source, default) · `en-GB` · `es` · `fr`.
 4. **A parity test that can fail:** every key in en-US exists in es and fr,
    every `{var}` in a string exists in its translations, no translation is
    identical to the English unless it's on an allow-list (brand names, "PSD").
-5. **What stays English (v1):** blog posts (marked "English only" on the
-   /es/ and /fr/ blog index), Privacy Policy and Terms (translated summary +
+5. **What stays English (v1):** blog posts' recordings (the posts themselves
+   are translated since 2026-12-29), Privacy Policy and Terms (translated summary +
    "the English version governs" line, not a legal translation), voice
    commands (`features/voice`: the grammar is English), file-format names,
    and the Trail Log release text.
@@ -164,7 +164,7 @@ card, share-page dates, and errors from the server.
   own language only.
 - 18 pages in four languages first; the 13 tool pages, Architecture and the
   Trail Log followed, and the Design System was the 34th and last. What is
-  English only (the posts) keeps its plain address, and a link to it from a
+  English only (a post not translated yet) keeps its plain address, and a link to it from a
   Spanish or French page carries a small "EN".
 - A tool page's label, summary and opening paragraph are the menu's (`site.ts`);
   the rest is `toolPages.ts`. `data/toolPages.ts` holds only its shape.
@@ -185,8 +185,8 @@ card, share-page dates, and errors from the server.
   Without scripts it stays English; what that needs is under "The 404 without
   scripts" below.
 - The picture shown when a page is shared is in the page's language. The English
-  ones are committed (`gen-og-images.mjs`); the build draws the rest from the
-  translated titles (`scripts/og-cards.mjs`).
+  ones are committed (`gen-og-images.mjs`); the build draws the rest, the posts'
+  too, from the translated titles (`scripts/og-cards.mjs`).
 - The editor opened from a translated page gets `?lang=`. "Match browser" reads
   it for that tab, then `ih_lang`, then the browser (`app/src/lib/languageHint.ts`).
   A language picked in Settings always wins, and tells the website.
@@ -195,9 +195,22 @@ card, share-page dates, and errors from the server.
 - Spanish and French legal pages are summaries that link to the English, which
   is the version that applies.
 
-Stays English: the Trail Log's entries, blog posts, screenshots, and the Design
-System's PDF.
+Stays English: the Trail Log's entries, screenshots, and the Design System's PDF.
+The posts' recordings are the US English ones.
 No native speaker has read the Spanish or the French.
+
+**Blog posts** (Chris, 2026-12-29) are in Spanish and French; British pages
+show the US text respelled as it is drawn (`src/posts/British.tsx`: a list of
+words, never code), and the build fails on an American spelling the list does
+not have. The writing uses each language's own idioms, not the English
+ones word for word. The recordings are the US English ones, and the player says
+so in every language. A post's title, summary and section headings are in
+`src/i18n/{es,fr}/posts.ts`, its body in `src/posts/{es,fr}/<slug>.tsx`. A new
+post is English at its plain address until it is in `src/posts/translated.ts`.
+The build fails when a translated body has other sections, links, figures or
+table rows than the English, or a caption for a scene line that is gone. It
+can't see a sentence that changed, so an edited post needs its two translations
+edited too.
 
 To add a page: write its text with `defineCopy`, add its path to `TRANSLATED`
 (`locale.ts`), its words to `PAGE_WORDS` (`routes.ts`) and `overlays.ts`, and

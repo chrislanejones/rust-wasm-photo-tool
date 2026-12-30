@@ -2,6 +2,7 @@
 // in a browser bundle: it loads all of them.
 import { translationProblems } from "../../../shared/i18n/check";
 import type { Dictionary } from "../../../shared/i18n/t";
+import { posts } from "../data/posts";
 import { seo } from "../seo";
 import { about } from "./en-US/about";
 import { architecture } from "./en-US/architecture";
@@ -17,6 +18,7 @@ import { ihorse } from "./en-US/ihorse";
 import { legal } from "./en-US/legal";
 import { palette } from "./en-US/palette";
 import { photopea } from "./en-US/photopea";
+import { post } from "./en-US/post";
 import { pricing } from "./en-US/pricing";
 import { site } from "./en-US/site";
 import { sitemap } from "./en-US/sitemap";
@@ -29,7 +31,7 @@ import { loadWords, loadedWords, type Copy } from "./words";
 
 /** Not here: `featureCards`, `featureNotes` and `comingItems`, whose sources are data that
  *  changes with a release and which may lag it. */
-const COPIES = [about, architecture, blog, coming, contact, designSystem, faq, features, formats, home, ihorse, legal, palette, photopea, pricing, seo, site, sitemap, toolPages, tools, trail] as unknown as Copy[];
+const COPIES = [about, architecture, blog, coming, contact, designSystem, faq, features, formats, home, ihorse, legal, palette, photopea, post, posts, pricing, seo, site, sitemap, toolPages, tools, trail] as unknown as Copy[];
 
 export async function checkWords(): Promise<string[]> {
   const problems: string[] = [];

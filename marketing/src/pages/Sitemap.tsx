@@ -6,7 +6,7 @@ import { locale } from "../i18n/locale";
 import { formatDay, words } from "../i18n/words";
 import { ROUTES, SITE_URL, localRoute, type Route } from "../seo";
 import { FOOTER_FORMATS } from "../site/nav";
-import { POSTS, fmtPostDate, postPath } from "../data/posts";
+import { POSTS, fmtPostDate, localPost, postPath } from "../data/posts";
 
 /* /sitemap — every page, on one sheet.
  *
@@ -61,7 +61,9 @@ const blog: Group = {
   id: "blog",
   rows: POSTS.map((p) => ({
     to: postPath(p),
-    label: p.title,
+    get label() {
+      return localPost(p).title;
+    },
     get line() {
       return locale() === "en-US" ? fmtPostDate(p.published) : formatDay(p.published);
     },

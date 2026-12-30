@@ -35,40 +35,7 @@
  */
 
 import { external, repoFile } from "../config";
-
-function Shot({
-  src,
-  width,
-  height,
-  alt,
-  maxWidth,
-}: {
-  src: string;
-  width: number;
-  height: number;
-  alt: string;
-  maxWidth?: number;
-}) {
-  return (
-    <img
-      src={src}
-      width={width}
-      height={height}
-      alt={alt}
-      loading="lazy"
-      decoding="async"
-      style={{
-        display: "block",
-        width: "100%",
-        maxWidth,
-        height: "auto",
-        marginInline: "auto",
-        border: "1px solid var(--color-rule)",
-        borderRadius: "var(--radius-sm)",
-      }}
-    />
-  );
-}
+import { Shot } from "./parts";
 
 export default function NarrowWindows() {
   return (

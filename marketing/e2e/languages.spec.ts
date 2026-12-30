@@ -1,5 +1,7 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import esCards from "../src/i18n/es/featureCards";
+import { linkTo } from "../src/i18n/Link";
+import { setLocale } from "../src/i18n/locale";
 import esNotes from "../src/i18n/es/featureNotes";
 import frCards from "../src/i18n/fr/featureCards";
 import frNotes from "../src/i18n/fr/featureNotes";
@@ -121,19 +123,21 @@ test.describe("Español and Français are marked Beta, the two Englishes are not
   });
 });
 
-test("a page only in English is linked at its plain address, and says so", async ({ page }) => {
-  await page.goto("/es/sitemap");
-  const link = page.locator('main a[href="/blog/narrow-windows"]');
-  await expect(link).toHaveAttribute("hreflang", "en");
-  await link.click();
-  await expect(page).toHaveURL(/\/blog\/narrow-windows$/);
-  await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+// Every page and post is translated today, so there is no such link to click. The
+// next post is one until its translation lands (posts/translated.ts).
+test("a post only in English is linked at its plain address, and says so", () => {
+  setLocale("es");
+  try {
+    expect(linkTo("/blog/not-translated-yet")).toEqual({ href: "/blog/not-translated-yet", english: true });
+    expect(linkTo("/blog/narrow-windows")).toEqual({ href: "/es/blog/narrow-windows", english: false });
+  } finally {
+    setLocale("en-US");
+  }
 });
 
 test("a wrong address is a 404 in its own language, also for a page that has no translation", async ({ page }) => {
   const errors = pageErrors(page);
-  for (const path of ["/es/nada", "/es/blog/narrow-windows"]) {
+  for (const path of ["/es/nada", "/es/blog/not-translated-yet"]) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ese sendero no lleva a ninguna parte.");
@@ -175,7 +179,7 @@ test("the sitemap lists every translated page in every language", async ({ reque
     ]),
   );
   const translated = [...entries].filter(([, alternates]) => alternates.size);
-  expect(translated.length).toBe(34 * 4);
+  expect(translated.length).toBe((34 + 6) * 4);
   for (const [loc, alternates] of translated) {
     expect([...alternates.keys()].sort()).toEqual(["en", "en-GB", "es", "fr", "x-default"]);
     expect([...alternates.values()]).toContain(loc);
@@ -263,7 +267,7 @@ test("a shared page shows a picture in its own language", async ({ request }) =>
   const xml = await (await request.get("/sitemap.xml")).text();
   const pages = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]!.replace(SITE, "") || "/");
   const spanish = pages.filter((p) => p === "/es" || p.startsWith("/es/"));
-  expect(spanish.length).toBe(34);
+  expect(spanish.length).toBe(34 + 6);
   for (const es of spanish) {
     const path = es.replace(/^\/es/, "");
     const pictures = await Promise.all(
@@ -312,3 +316,68 @@ for (const { lang, cards, notes } of [
     expect(shipped.filter((s) => s.lang && order(s.tab) <= newest)).toEqual([]);
   });
 }
+
+const POST = "/blog/engine-in-a-worker";
+const POSTS = [
+  { lang: "es", prefix: "/es", heading: "Sacamos el motor del hilo principal.", section: "Más vale pájaro en mano", audio: "en inglés (EE. UU.)", play: "Reproducir la narración" },
+  { lang: "fr", prefix: "/fr", heading: "Le moteur a quitté le fil principal.", section: "Un tiens vaut mieux que deux tu l’auras", audio: "en anglais (É.-U.)", play: "Lancer la narration" },
+];
+
+for (const { lang, prefix, heading, section, audio, play } of POSTS) {
+  test(`${lang}: a blog post is in that language, and its recording says it is in US English`, async ({ page, request }) => {
+    const errors = pageErrors(page);
+    const html = await (await request.get(`${prefix}${POST}`)).text();
+    expect(html).toContain(`<html lang="${lang}">`);
+    expect(html).toContain(section);
+
+    // From the blog's own list, without a page load.
+    await page.goto(`${prefix}/blog`);
+    await page.locator(`main a[href="${prefix}${POST}"]`).first().click();
+    await expect(page).toHaveURL(new RegExp(`${prefix}${POST}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(heading);
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await expect(page.getByRole("heading", { level: 2, name: section })).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${SITE}${prefix}${POST}`);
+    await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(5);
+
+    // The recording is the English one, so the box says which English.
+    const box = page.locator(".au-box");
+    await expect(box).toContainText(audio);
+    await expect(box.getByRole("button", { name: play })).toBeVisible();
+
+    // The next posts are in the language too.
+    for (const link of await page.locator(".po-next-row a").all()) {
+      await expect(link).toHaveAttribute("href", new RegExp(`^${prefix}/blog/`));
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test(`${lang}: a drawn scene's captions are in that language`, async ({ page }) => {
+    await page.goto(`${prefix}${POST}`);
+    const scene = page.locator(".po-body figure").first();
+    await scene.scrollIntoViewIfNeeded();
+    await expect(scene).toContainText(lang === "es" ? "Hilo principal" : "Fil principal");
+    await expect(scene).not.toContainText("Main thread");
+  });
+}
+
+test("the flag on a post opens the same post in that language", async ({ page }) => {
+  await page.goto(POST);
+  await flag(page).click();
+  await page.locator(".ih-lang__list").getByRole("link", { name: "Español" }).click();
+  await expect(page).toHaveURL(new RegExp(`/es${POST}$`));
+  await expect(page.locator(".au-box")).toContainText("en inglés (EE. UU.)");
+});
+
+test("en-GB: a post is respelled, before and after the scripts, and the American one is not", async ({ page, request }) => {
+  const errors = pageErrors(page);
+  const path = "/blog/offline-by-construction";
+  expect(await (await request.get(`/en-gb${path}`)).text()).toContain("little Wi-Fi icon went grey.");
+  expect(await (await request.get(path)).text()).toContain("little Wi-Fi icon went gray.");
+
+  await page.goto(`/en-gb${path}`);
+  await expect(page.locator(".cmdk"), "the page has started").toBeAttached();
+  await expect(page.locator(".po-body")).toContainText("aeroplane mode");
+  await expect(page.locator(".po-body")).not.toContainText("went gray");
+  expect(errors).toEqual([]);
+});
