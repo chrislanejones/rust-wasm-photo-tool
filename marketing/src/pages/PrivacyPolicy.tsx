@@ -22,7 +22,7 @@ import { GITHUB_URL, WEB3FORMS_KEY, external } from "../config";
  * i18n/<language>/legal.ts: change them with the policy. */
 
 const STAYS =
-  "Your photos, your edits, your layers and your gallery are stored in your browser’s own database (IndexedDB) on the machine you are using. We do not receive them and we cannot read them.";
+  "Your photos, your edits, your layers and your gallery are stored in your browser’s own database (IndexedDB) on the machine you are using. We receive a photo only while online features are on and something sends it: the backup of your edits when you are signed in, a share link, a photo sent from your phone, or an AI tool. While “Everything in your browser” is on, we receive none.";
 const LEAVES =
   "Anonymous usage analytics, your account details if you make an account, the cloud features that run when you are signed in or pair a phone, the AI tools, which are off until you switch them on, and the audio of voice commands, which your browser can send to its maker to turn into text, only while you are speaking one.";
 
@@ -50,8 +50,12 @@ const SECTIONS: (LegalSection | false)[] = [
     body: (
       <>
         <p>
-          {STAYS} They are not backed up anywhere. If you clear your browser’s site data for Image Horse, that copy is
-          gone and we have no way to restore it, so export anything you want to keep.
+          {STAYS}
+        </p>
+        <p>
+          Your gallery itself is not backed up. If you clear your browser’s site data for Image Horse, it is gone and we
+          have no way to restore it, even where the backup of your edits holds a copy, so export anything you want to
+          keep.
         </p>
         <p>
           Because this storage belongs to the browser and the address, a gallery saved on one browser or one device does
@@ -125,10 +129,12 @@ const SECTIONS: (LegalSection | false)[] = [
           Signed out, none of it runs, apart from pairing a phone, described below.
         </p>
         <p>
-          Keeping edit history off-device means a flattened copy of an edited photo, stored under your account so another
-          device can pick it up. It is governed by the “Everything in your browser” switch, like the AI tools: with the
-          switch off, no copy of a photo is uploaded, signed in or not. Deleting a copy you already uploaded works either
-          way — that sends nothing, and it is how you take something back.
+          Keeping edit history off-device means the latest uploaded copy of each photo you edit, stored under your
+          account. It is the editable copy, not a flat picture: its layers, text and shapes are in it, and so is its undo history,
+          which holds earlier versions of the photo, including anything you have since covered up or erased. No other
+          device can open it today. It is governed by the “Everything in your browser” switch, like the AI tools: while
+          that switch is on, no copy of a photo is uploaded, signed in or not. Deleting a copy you already uploaded
+          works either way — that sends nothing, and it is how you take something back.
         </p>
         <p>
           A share link keeps the flattened image you shared, a count of how many times it was opened, and the time of
@@ -163,7 +169,7 @@ const SECTIONS: (LegalSection | false)[] = [
           command palette's recent list, and which mode each tool was left in. That is the whole list. The
           online-features switch is not on it, because agreeing to send data to a server is something you do on each
           device, and nothing that identifies your device or browser is sent along. Your photos, your edits and your
-          gallery are not in it — they stay in this browser, on this device, exactly as they do signed out.
+          gallery are not in it: settings sync never sends them. The backup of your edits, described above, is separate.
         </p>
         <p>
           Settings › Sync shows what sync is doing, on a phone too. It has a switch that turns sync off for that device
@@ -279,7 +285,7 @@ const SECTIONS: (LegalSection | false)[] = [
   },
 ];
 
-const UPDATED = "2026-12-24";
+const UPDATED = "2026-12-30";
 
 const SUMMARY: Summary = {
   page: "/privacy-policy",

@@ -22,6 +22,10 @@ const h = vi.hoisted(() => ({
   signals: [] as AbortSignal[],
   /** How long the stub upload takes before it answers. */
   uploadMs: 0,
+  /** What the rate limiter answers, first call first; allowed once empty. */
+  verdicts: [] as { ok: false; reason: "interval"; retryInMs: number }[],
+  /** Runs while the upload URL is being asked for. */
+  onUploadUrl: () => {},
 }));
 
 vi.mock("@/lib/cloud", () => ({
@@ -30,7 +34,11 @@ vi.mock("@/lib/cloud", () => ({
   useCloudClient: () => ({}),
   useCloudMutation: (ref: Parameters<typeof getFunctionName>[0]) => {
     const name = getFunctionName(ref);
-    if (name.endsWith(":generateUploadUrl")) return async () => "https://upload.example/u";
+    if (name.endsWith(":generateUploadUrl")) 
+      return async () => {
+        h.onUploadUrl();
+        return "https://upload.example/u";
+      };
     if (name.endsWith(":save")) return async () => void h.saves++;
     if (name.endsWith(":discardFailedUpload"))
       return async () => {
@@ -61,9 +69,9 @@ vi.mock("@/lib/editPersistence", async (importOriginal) => ({
 }));
 
 vi.mock("@/lib/uploadBudget", () => ({
-  mayUpload: () => ({ ok: true }),
+  mayUpload: () => h.verdicts.shift() ?? { ok: true },
   recordUpload: () => {},
-  isUploadRetryEnabled: () => false,
+  isUploadRetryEnabled: () => true,
 }));
 
 const { useEditPersistence } = await import("./useEditPersistence");
@@ -111,6 +119,9 @@ beforeEach(() => {
   h.saves = 0;
   h.discards = 0;
   h.signals = [];
+  h.uploadMs = 0;
+  h.verdicts = [];
+  h.onUploadUrl = () => {};
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   useUIStore.setState({ onlineFeaturesEnabled: true });
   stubFetch();
@@ -206,6 +217,63 @@ describe("useEditPersistence — an open number draft is never uploaded", () => 
     expect(ok, "the local write still happened").toBe(true);
     expect(capture, "no second capture of the draft").not.toHaveBeenCalled();
     expect(h.signals, "no upload").toHaveLength(0);
+    expect(h.saves).toBe(0);
+  });
+});
+
+// CodeRabbit #781: `cloudAllowed` is read when the save starts, and a save the
+// interval holds back uploads up to 10 s later. The privacy policy says no copy
+// is uploaded while "Everything in your browser" is on, so the switch is read
+// again before anything is sent.
+describe("useEditPersistence — the online switch is read again before an upload", () => {
+  /** A save the interval holds back, then `during`, then the wait running out. */
+  async function heldBack(during: () => void): Promise<void> {
+    h.verdicts = [{ ok: false, reason: "interval", retryInMs: 9_000 }];
+    const { result } = renderHook(() => useEditPersistence());
+    await act(async () => {
+      await result.current.savePhotoEdit("photo-1", toolRef);
+    });
+    expect(h.signals, "held back").toHaveLength(0);
+    await act(async () => during());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(9_251);
+    });
+  }
+
+  it("a held-back upload goes out when the switch stays as it was", async () => {
+    await heldBack(() => {});
+    await act(async () => {
+      await untilUploadStarts();
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(h.saves).toBe(1);
+  });
+
+  it("a held-back upload is dropped when online features go off during the wait", async () => {
+    const asked = vi.fn();
+    h.onUploadUrl = asked;
+    await heldBack(() => useUIStore.setState({ onlineFeaturesEnabled: false }));
+    // The hash is real async work: give an upload that should not happen time to.
+    await act(async () => {
+      await new Promise((r) => setImmediate(() => setImmediate(r)));
+      await crypto.subtle.digest("SHA-256", new Uint8Array(1024));
+      await new Promise((r) => setImmediate(() => setImmediate(r)));
+    });
+    expect(asked, "no upload URL is asked for").not.toHaveBeenCalled();
+    expect(h.signals, "nothing is sent").toHaveLength(0);
+    expect(h.saves).toBe(0);
+  });
+
+  it("nothing is sent when online features go off while the upload URL is on its way", async () => {
+    h.onUploadUrl = vi.fn(() => useUIStore.setState({ onlineFeaturesEnabled: false }));
+    const { result } = renderHook(() => useEditPersistence());
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.savePhotoEdit("photo-1", toolRef);
+    });
+    expect(h.onUploadUrl, "it got as far as the URL").toHaveBeenCalledOnce();
+    expect(ok, "the local save stands").toBe(true);
+    expect(h.signals, "nothing is sent").toHaveLength(0);
     expect(h.saves).toBe(0);
   });
 });

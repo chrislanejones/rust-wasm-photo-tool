@@ -104,6 +104,11 @@ export function cloudPhotosAllowed(
   return isAuthenticated && isNetworkPathAllowed("photo_backup", onlineFeaturesEnabled);
 }
 
+/** The online switch as it is NOW, not as it was when the save began. */
+function uploadStillAllowed(): boolean {
+  return isNetworkPathAllowed("photo_backup", useUIStore.getState().onlineFeaturesEnabled);
+}
+
 export function useEditPersistence() {
   // isAuthenticated stays false until the JWT handshake with Convex succeeds,
   // so mismatched keys keep the app on the local IDB path rather than crashing.
@@ -256,6 +261,18 @@ export function useEditPersistence() {
                 return;
               }
 
+              // The save read the switch when it started; a held-back attempt
+              // runs up to 10 s later. While "Everything in your browser" is
+              // on, no copy may be sent, so it is read again here, and once
+              // more below, right before the bytes go.
+              if (!uploadStillAllowed()) {
+                logDiagnostic(
+                  "CONVEX_DB",
+                  `Cloud upload for ${photoId} dropped: online features were turned off`,
+                );
+                return;
+              }
+
               const verdict = mayUpload(photoId);
               if (!verdict.ok) {
                 logDiagnostic(
@@ -312,6 +329,13 @@ export function useEditPersistence() {
               }
 
               const uploadUrl = await withTimeout(generateUploadUrl(), "generateUploadUrl");
+              if (!uploadStillAllowed()) {
+                logDiagnostic(
+                  "CONVEX_DB",
+                  `Cloud upload for ${photoId} dropped: online features were turned off`,
+                );
+                return;
+              }
               // ── THE LEAK (ADR-083, Night 10-07) ─────────────────────────
               // The timeout used to reject WITHOUT aborting: the bytes kept
               // flowing, the file landed in storage, and this client never
