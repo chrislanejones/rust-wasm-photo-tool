@@ -79,6 +79,11 @@ export function canOpenWithHandle(win: Window = window): boolean {
 // Night 5). After a reload the first Ctrl+S brings the browser's permission
 // prompt, and every later one writes without asking.
 const handles = new Map<string, ProjectFileHandle>();
+/** Bumped each time a photo is given a file, so a comparison that started
+ *  before a newer claim can't act on it when it finishes. */
+const claims = new Map<string, number>();
+/** "Is this the same file?" checks still running. A save waits for them. */
+const checking = new Set<Promise<void>>();
 let loaded: Promise<void> | null = null;
 
 /** Read the stored pairs into memory, once per page. A pair set since the
@@ -90,22 +95,42 @@ export function loadRememberedProjectHandles(): Promise<void> {
   return loaded;
 }
 
+/** The pairs as a save may trust them: the stored ones read, and every
+ *  "one file, one photo" check finished, so no save writes into a file that
+ *  another photo has just claimed. Never rejects. */
+export async function projectHandlesSettled(): Promise<void> {
+  await loadRememberedProjectHandles();
+  while (checking.size) await Promise.allSettled([...checking]);
+}
+
 export function rememberProjectHandle(photoId: string, handle: ProjectFileHandle): void {
-  const others = [...handles].filter(([id]) => id !== photoId);
   handles.set(photoId, handle);
+  const claim = (claims.get(photoId) ?? 0) + 1;
+  claims.set(photoId, claim);
   void storeProjectHandle(photoId, handle);
   // One file, one photo: when this photo now saves to a file another photo
   // saved to, the other one forgets it, so two photos never take turns
-  // overwriting each other's project. Its next save asks where.
+  // overwriting each other's project. Its next save asks where. The check
+  // waits for the stored pairs, so a pair read late is checked too.
   if (!handle.isSameEntry) return;
-  for (const [id, other] of others) {
-    void handle.isSameEntry(other).then(
-      (same) => {
-        if (same && handles.get(id) === other) forgetProjectHandle(id);
-      },
-      () => undefined,
-    );
-  }
+  const check = loadRememberedProjectHandles().then(() => releaseOthers(photoId, handle, claim));
+  checking.add(check);
+  void check.finally(() => checking.delete(check));
+}
+
+async function releaseOthers(photoId: string, handle: ProjectFileHandle, claim: number): Promise<void> {
+  const others = [...handles].filter(([id]) => id !== photoId);
+  await Promise.all(
+    others.map(async ([id, other]) => {
+      const otherClaim = claims.get(id);
+      const same = await handle.isSameEntry!(other).catch(() => false);
+      // Act only if nothing changed meanwhile: this photo still holds this
+      // claim, and the other still holds the file it held when compared.
+      const unchanged =
+        claims.get(photoId) === claim && handles.get(id) === other && claims.get(id) === otherClaim;
+      if (same && unchanged) forgetProjectHandle(id);
+    }),
+  );
 }
 
 export function projectHandleFor(photoId: string | null | undefined): ProjectFileHandle | undefined {
@@ -114,12 +139,15 @@ export function projectHandleFor(photoId: string | null | undefined): ProjectFil
 
 export function forgetProjectHandle(photoId: string): void {
   handles.delete(photoId);
+  claims.delete(photoId);
   void deleteStoredProjectHandle(photoId);
 }
 
 /** Tests only: memory, not the store. */
 export function forgetAllProjectHandles(): void {
   handles.clear();
+  claims.clear();
+  checking.clear();
   loaded = null;
 }
 

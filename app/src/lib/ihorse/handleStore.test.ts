@@ -43,4 +43,11 @@ describe("handleStore", () => {
     await expect(storeProjectHandle("p1", withFunctions as unknown as ProjectFileHandle)).resolves.toBeUndefined();
     expect((await loadStoredProjectHandles()).has("p1")).toBe(false);
   });
+
+  it("a failed replacement removes the old file, so a reload doesn't save into the one left behind", async () => {
+    await storeProjectHandle("p1", cloneable("Old.ihorse"));
+    const cantStore = { kind: "file", name: "New.ihorse", getFile: async () => new File([], "x") };
+    await storeProjectHandle("p1", cantStore as unknown as ProjectFileHandle);
+    expect((await loadStoredProjectHandles()).has("p1")).toBe(false);
+  });
 });

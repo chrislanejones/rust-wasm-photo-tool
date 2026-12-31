@@ -64,13 +64,22 @@ function run(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBReque
 const available = () => typeof indexedDB !== "undefined";
 
 /** Keep `handle` as the file `photoId` saves to. A handle that can't be stored
- *  (a test's stand-in) is skipped: it still works until the page reloads. */
+ *  (a test's stand-in, or storage refused) still works until the page
+ *  reloads; then the next save asks where. */
 export async function storeProjectHandle(photoId: string, handle: ProjectFileHandle): Promise<void> {
   if (!available()) return;
   try {
     await run("readwrite", (s) => s.put({ handle, savedAt: Date.now() } satisfies Row, photoId));
-  } catch {
-    // DataCloneError for a stand-in, or storage refused: the next reload asks.
+  } catch (err) {
+    // The photo may already have a stored file, from before a Save As. Left
+    // there, the first Ctrl+S after a reload would write into the file the
+    // person moved away from. Remove it, in a transaction of its own: one
+    // with the failed write would roll back with it.
+    try {
+      await run("readwrite", (s) => s.delete(photoId));
+    } catch (again) {
+      console.warn("Couldn't update which file this photo saves to:", err, again);
+    }
   }
 }
 
@@ -101,6 +110,8 @@ export async function loadStoredProjectHandles(): Promise<Map<string, ProjectFil
       };
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
+      // A connection the browser closes mid-read aborts with no error event.
+      tx.onabort = () => reject(tx.error);
     });
   } catch {
     out.clear();

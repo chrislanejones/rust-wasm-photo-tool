@@ -16,6 +16,7 @@ import {
   pickOpenTarget,
   pickSaveTarget,
   projectHandleFor,
+  projectHandlesSettled,
   rememberProjectHandle,
   writeToHandle,
   type ProjectFileHandle,
@@ -203,3 +204,57 @@ describe("which file each photo saves to, across a reload (Night 5)", () => {
     expect(projectHandleFor("C")).toBe(other);
   });
 });
+
+describe("one file, one photo, when things finish out of order (review of #786)", () => {
+  const stored = (name: string) => ({ kind: "file", name }) as unknown as ProjectFileHandle;
+  const settle = () => new Promise((r) => setTimeout(r, 20));
+
+  it("a stored pair read late is checked too: the newer claim keeps the file", async () => {
+    forgetAllProjectHandles();
+    resetHandleStoreForTests();
+    for (const id of (await loadStoredProjectHandles()).keys()) forgetProjectHandle(id);
+    await settle();
+    await storeProjectHandle("A", stored("Same.ihorse"));
+    forgetAllProjectHandles(); // a new page: the stored pairs are not read yet
+    resetHandleStoreForTests();
+    const b = fakeHandle({ name: "Same.ihorse", isSameEntry: async (o) => o.name === "Same.ihorse" }).handle;
+    rememberProjectHandle("B", b); // before anything read the stored pairs
+    await projectHandlesSettled(); // what a save waits for
+    expect(projectHandleFor("A"), "A's next save asks where").toBeUndefined();
+    expect(projectHandleFor("B")).toBe(b);
+  });
+
+  it("a save waits for a running check, so it can't write into a file just claimed", async () => {
+    forgetAllProjectHandles();
+    let answer!: (same: boolean) => void;
+    const a = fakeHandle({ name: "Same.ihorse" }).handle;
+    const b = fakeHandle({ name: "Same.ihorse", isSameEntry: () => new Promise<boolean>((r) => (answer = r)) }).handle;
+    rememberProjectHandle("A", a);
+    rememberProjectHandle("B", b);
+    let settled = false;
+    const waiting = projectHandlesSettled().then(() => (settled = true));
+    await settle();
+    expect(settled, "still checking").toBe(false);
+    answer(true);
+    await waiting;
+    expect(projectHandleFor("A")).toBeUndefined();
+  });
+
+  it("an old comparison that finishes late doesn't drop a photo that has saved again since", async () => {
+    forgetAllProjectHandles();
+    let bAnswer!: (same: boolean) => void;
+    const a = fakeHandle({ name: "F.ihorse", isSameEntry: async () => true }).handle;
+    const b = fakeHandle({ name: "F.ihorse", isSameEntry: () => new Promise<boolean>((r) => (bAnswer = r)) }).handle;
+    rememberProjectHandle("A", a);
+    await projectHandlesSettled();
+    rememberProjectHandle("B", b); // B claims F; its check is slow
+    await settle();
+    rememberProjectHandle("A", a); // A saves into F again: the newer claim
+    await settle();
+    expect(projectHandleFor("B"), "A's newer claim took F off B").toBeUndefined();
+    bAnswer(true); // B's old comparison finishes last
+    await projectHandlesSettled();
+    expect(projectHandleFor("A"), "A keeps F").toBe(a);
+  });
+});
+

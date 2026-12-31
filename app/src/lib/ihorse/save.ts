@@ -23,9 +23,9 @@ import {
   forgetProjectHandle,
   isMissingFile,
   isUserCancel,
-  loadRememberedProjectHandles,
   pickSaveTarget,
   projectHandleFor,
+  projectHandlesSettled,
   rememberProjectHandle,
   writeToHandle,
   type ProjectFileHandle,
@@ -72,10 +72,11 @@ export function saveIhorseWithToast(opts: SaveIhorseOptions): Promise<boolean> {
 }
 
 async function saveInPlace({ stampToolRef, imageName, mode = "save" }: SaveIhorseOptions): Promise<boolean> {
-  // The pairs kept across a reload. Started when the page opened, so this is
-  // normally done already; it is one small IndexedDB read either way, well
-  // inside the key press's gesture.
-  await loadRememberedProjectHandles();
+  // The pairs kept across a reload, and any "one file, one photo" check still
+  // running. Started when the page opened, so this is normally done already:
+  // one small IndexedDB read and a few file comparisons, well inside the key
+  // press's gesture.
+  await projectHandlesSettled();
   const photoId = enginePhotoId();
   const known = projectHandleFor(photoId);
   const suggestedName = known?.name ?? `${baseFileName(imageName)}${IHORSE_EXTENSION}`;
