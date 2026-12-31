@@ -7,6 +7,7 @@ import type { AddPhotosResult } from "@/lib/addPhotosResult";
 import { restoreOpenedPhoto, settleOpenedSave, stillOnOpenedPhoto } from "@/lib/layered/importAsNewPhoto";
 import { fileMessage } from "@/lib/fileMessage";
 import { useGalleryStore } from "@/stores/useGalleryStore";
+import { projectFileSaved, projectMarkOf } from "./projectFile";
 import { takeFileHandle } from "./fileHandles";
 import { IhorseError } from "./format";
 import { readIhorse, type IhorseProject } from "./read";
@@ -167,6 +168,10 @@ export async function openIhorseAsNewPhoto(
   const handle = await takeFileHandle(file);
   if (handle && photoId && useGalleryStore.getState().photos.some((p) => p.id === photoId)) {
     rememberProjectHandle(photoId, handle);
+    // The file holds the photo as it opened. Taken from the engine when the
+    // photo is the one loaded; otherwise its next look sets it.
+    const onIt = useGalleryStore.getState().documentPhotoId === photoId && toolRef.current;
+    projectFileSaved(photoId, handle.name, true, onIt ? await projectMarkOf(toolRef.current!) : undefined);
   }
   // Again on a new engine instance only while the new photo is still the one
   // asked for and loaded: after a switch, it would land on the photo picked.

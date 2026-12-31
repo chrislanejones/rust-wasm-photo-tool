@@ -23,6 +23,7 @@ import { usePageActivity } from "@/lib/activity";
 import { useDelayedFlag } from "@/hooks/usePhotoSwitching";
 import { PhotoSwitchAnnouncer } from "./PhotoSwitchAnnouncer";
 import { StatusMark } from "@/components/ui/status-mark";
+import { ProjectFileStatus } from "./ProjectFileStatus";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { PaneSwap } from "@/components/ui/dialog-pane";
@@ -335,6 +336,9 @@ export function StatusBar({
             <span className="status-divider" />
           </>
         )}
+        {/* The project file this photo is saved in: a readout, so after the
+            errors and with the other readouts. */}
+        {doc && <ProjectFileStatus />}
         {doc && maskEditing && (
           <>
             <span className="status-zoom" data-testid="status-mask-editing">

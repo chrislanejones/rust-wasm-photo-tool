@@ -30,6 +30,7 @@ import {
   writeToHandle,
   type ProjectFileHandle,
 } from "./saveTarget";
+import { projectFileSaved, projectMarkOf } from "./projectFile";
 import { writeIhorse } from "./write";
 
 export interface SaveIhorseOptions {
@@ -101,11 +102,17 @@ async function saveInPlace({ stampToolRef, imageName, mode = "save" }: SaveIhors
   try {
     const tool = stampToolRef.current;
     if (!tool) throw new IhorseError(fileMessage("files.save.noImage"));
+    // What the file will hold, read BEFORE the build: an edit made while it
+    // runs then shows as edited, never as saved (projectFile.ts).
+    const mark = await projectMarkOf(tool);
     // The project's own name is the photo's, as in version 1, whatever the
     // file is called.
     const { blob, manifest } = await writeIhorse(tool, { name: baseFileName(imageName) });
     await writeToHandle(target, blob);
-    if (photoId) rememberProjectHandle(photoId, target);
+    if (photoId) {
+      rememberProjectHandle(photoId, target);
+      projectFileSaved(photoId, target.name, true, mark);
+    }
 
     const privacy = projectPrivacyNotes(manifest);
     const note = privacy.join(", ");

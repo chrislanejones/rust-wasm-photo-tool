@@ -54,6 +54,7 @@ import { addFilesWithProjects, pickProjectFile } from "@/lib/ihorse/addFiles";
 import { saveIhorseWithToast } from "@/lib/ihorse/save";
 import { listenForLaunchedFiles } from "@/lib/ihorse/launch";
 import { keepProjectFiles } from "@/lib/ihorse/keepProjectFiles";
+import { observeProjectDocument, projectMarkOf } from "@/lib/ihorse/projectFile";
 import { downloadPsdWithToast } from "@/lib/psd/download";
 import { setLayeredCaptureQueue } from "@/lib/layered/bridge";
 import { setLayeredOpenSave } from "@/lib/layered/importAsNewPhoto";
@@ -917,6 +918,18 @@ export function useImageSession({
     listenForLaunchedFiles((file) => addPhotosRef.current([file]));
     return keepProjectFiles();
   }, []);
+
+  // Has the photo moved on from the .ihorse file it was saved to (Night 6)?
+  // Asked on every change the mirror sees, of the engine itself: the mirror
+  // can be a frame behind. Only while no switch is in flight; projectFile.ts
+  // checks again once the read lands.
+  const documentRevision = useGalleryStore((s) => s.documentRevision);
+  useEffect(() => {
+    const tool = stamp.toolRef.current;
+    if (!tool || !documentPhotoId || documentPhotoId !== activePhotoId) return;
+    const id = documentPhotoId;
+    void projectMarkOf(tool).then((mark) => mark && observeProjectDocument(id, mark));
+  }, [stamp.toolRef, stamp.state.editRevision, layerRevision, documentRevision, documentPhotoId, activePhotoId]);
 
   // ── Put a photo INTO the engine ────────────────────────────────────────────
   // The tail of a selection, shared with the phone→editor catch-up below: op-log

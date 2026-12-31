@@ -8,7 +8,9 @@ import { errorText } from "@/lib/fileText";
 import { t } from "@/lib/i18n";
 import { baseFileName } from "@/lib/openraster/download";
 import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
+import { useGalleryStore } from "@/stores/useGalleryStore";
 import { IHORSE_EXTENSION, IhorseError, projectPrivacyNotes } from "./format";
+import { projectFileSaved, projectMarkOf } from "./projectFile";
 import { writeIhorse } from "./write";
 
 export interface DownloadIhorseOptions {
@@ -26,6 +28,9 @@ async function downloadIhorse({ stampToolRef, imageName }: DownloadIhorseOptions
   const tool = stampToolRef.current;
   if (!tool) throw new IhorseError(fileMessage("files.save.noImage"));
   const name = baseFileName(imageName);
+  const g = useGalleryStore.getState();
+  const photoId = g.documentPhotoId ?? g.activePhotoId ?? null;
+  const mark = await projectMarkOf(tool); // before the build: see save.ts
   const { blob, manifest } = await writeIhorse(tool, { name });
   const fileName = `${name}${IHORSE_EXTENSION}`;
   const url = URL.createObjectURL(blob);
@@ -34,6 +39,8 @@ async function downloadIhorse({ stampToolRef, imageName }: DownloadIhorseOptions
   a.download = fileName;
   a.click();
   revokeObjectUrlLater(url);
+  // The status bar names the copy, and says when the photo moves on from it.
+  if (photoId) projectFileSaved(photoId, fileName, false, mark);
   return { fileName, privacy: projectPrivacyNotes(manifest) };
 }
 

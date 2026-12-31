@@ -135,6 +135,42 @@ save of a photo asks where; Ctrl+S then writes into that file; Save As
   writes back into it, after the browser's permission prompt. (Night 5 gives
   the open picker and a drop the same.)
 
+### 7. The status bar says which file, and whether it is behind (12-31-2026, Night 6)
+
+Once Ctrl+S writes into a file, the person needs to know which file, and
+whether it holds the photo as it is now. The status bar names the file
+(`Holiday card.ihorse`, with a check) and adds **· edited** once the photo has
+changed since its last save into it. Where a save is a download, it names the
+copy, and its tooltip says Ctrl+S downloads a new one. Nothing is shown until
+the photo is saved into a file, or opened from one it saves back into.
+
+- **What counts as an edit.** The engine's edit revision (every history
+  change: an edit, an undo, a redo, a branch; texts and shapes are history
+  steps too) and the gallery's `layerRevision` (visibility, opacity, a
+  rename, the active layer: no undo step). Both only go up. Not
+  `annotationsRevision`: a load bumps it just before it says the document
+  changed. Not the undo count, which comes back to a saved value on a
+  different document (autosaveMark.ts).
+- **Read from the engine itself** (`oplog_edit_revision()`), not from its
+  React mirror, which can be a frame behind.
+- **Never a false "saved".** A false "edited" costs a needless Ctrl+S; a
+  false "saved" lets someone close the tab on work that isn't in the file.
+  So a photo stays edited until a save, even when Undo comes back to the
+  saved state. A save takes its baseline before the project is built, so an
+  edit made during the build shows as edited. A file stored before Night 6,
+  whose state is not known, reads edited.
+- **One load at a time.** The engine's revision is only comparable within
+  one load of one engine. A photo that comes back from a switch or a reload
+  starts a new baseline and keeps its state from before. Nothing is compared
+  while a switch is in flight (`activePhotoId !== documentPhotoId`).
+- **Kept across a reload** on the photo's row in `image-horse-project-files`
+  (an `edited` field beside the handle, written in turn with the photo's
+  other writes). A download is noted in memory only: there is no file to
+  come back to.
+- **Not built:** a warning when closing the tab with unsaved changes. The
+  autosave keeps the work in the browser either way, so the warning would be
+  about the file, not the work; ask before adding a prompt to every close.
+
 ## Consequences
 
 - `.ihorse` keeps what `.ora` loses, and `.ora` stays for other editors.
