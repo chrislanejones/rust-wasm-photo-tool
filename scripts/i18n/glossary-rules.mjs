@@ -1,9 +1,10 @@
 // The glossary check itself, with no files in it, so the tests can hand it a
 // contradiction. scripts/i18n/glossary.mjs runs it on the real dictionaries.
+import { withoutTags } from "../../shared/i18n/without-tags.ts";
 import { flat, idOf } from "./lines.mjs";
 
 /** Soft hyphens and curly apostrophes are typography; {variables} and <tags> are not words. */
-const clean = (text) => text.replace(/\u00ad/g, "").replace(/’/g, "'").replace(/<\/?\w+>/g, "");
+const clean = (text) => withoutTags(text.replace(/\u00ad/g, "").replace(/’/g, "'"));
 
 /** File names, functions and addresses in an engineering line: `src/presets.rs`, `grid_lines`. */
 const CODE = /#?\/?[\w-]+(?:[_/][\w.-]+)+|\b\w+_\w*|\b(?:Offscreen|HTML-in-)Canvas\b/g;

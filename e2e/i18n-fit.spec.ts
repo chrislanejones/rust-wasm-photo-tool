@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { editorES } from "../shared/i18n/editor/es";
 import { editorFR } from "../shared/i18n/editor/fr";
+import { withoutTags } from "../shared/i18n/without-tags";
 
 // Spanish and French fit their boxes: every tool panel with its sections open,
 // every Settings tab, the top bar's menus and panes, the canvas menu, the help
@@ -113,7 +114,7 @@ async function sweep(page: Page, words: Words, found: string[], place: string) {
     const now = new Set(await look(page));
     cut = cut.filter((c) => now.has(c));
   }
-  const known = KNOWN.map((key) => words[key]!.replace(/<\/?\w+>/g, "").split("{")[0]!);
+  const known = KNOWN.map((key) => withoutTags(words[key]!).split("{")[0]!);
   for (const c of cut) {
     const label = c.slice(c.indexOf("|") + 1);
     if (!/^(sky-building|checker)(\.png)?$/.test(label) && !known.some((k) => label.startsWith(k))) found.push(`${place}|${c}`);

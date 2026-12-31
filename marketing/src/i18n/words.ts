@@ -11,6 +11,7 @@
 // editor (shared/i18n/t.ts); markup inside a sentence is <Rich> (Rich.tsx).
 import { formatDate as dateIn, formatNumber as numberIn } from "../../../shared/i18n/format";
 import type { Locale } from "../../../shared/i18n/locales";
+import { withoutTags } from "../../../shared/i18n/without-tags";
 import { createTranslate, type Dictionary, type Overlay, type PluralMessage, type Translate } from "../../../shared/i18n/t";
 import { OVERLAYS, type CopyName, type TranslatedLocale } from "./overlays";
 import { locale } from "./locale";
@@ -75,7 +76,7 @@ export function words<D extends Dictionary>(copy: Copy<D>): Translate<D> {
 /** The line of this page that has `text` in it, as the reviewer's files name
  *  it (docs/i18n): "site/faq/ihorse.4.q". Only the dictionaries the page loaded. */
 export function lineWith(text: string): string | undefined {
-  const plain = (s: string) => s.replace(/<\/?\w+>|\u00ad/g, "").replace(/\s+/g, " ").trim();
+  const plain = (s: string) => withoutTags(s.replace(/\u00ad/g, "")).replace(/\s+/g, " ").trim();
   const wanted = plain(text);
   if (!wanted) return undefined;
   const prefix = `${locale()}/`;

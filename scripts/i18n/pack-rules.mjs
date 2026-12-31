@@ -1,9 +1,10 @@
 // How the reviewer's pack is ordered and written, with no browser in it.
 // scripts/i18n/pack.mjs takes the pictures and calls this.
+import { withoutTags } from "../../shared/i18n/without-tags.ts";
 import { flat, idOf } from "./lines.mjs";
 
 /** The words as they look on screen. */
-const plain = (text) => flat(text).replace(/\u00ad/g, "").replace(/<\/?\w+>/g, "").replace(/\s+/g, " ").trim();
+const plain = (text) => withoutTags(flat(text).replace(/\u00ad/g, "")).replace(/\s+/g, " ").trim();
 
 const SURFACE = { editor: "Editor", site: "Website" };
 /** Dictionaries whose name doesn't say where their lines are. */
