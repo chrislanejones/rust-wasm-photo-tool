@@ -165,8 +165,9 @@ export function CreateIcon(props: Props) {
   return createElement(
     "svg",
     { ...defaults, ...props },
-    createElement("path", {d: "M10.1 11.1C11.82 7.53 16.2 3.7 19.43 2.21c1.65-.76 2.85.32 2.03 2.04-1.58 3.37-4.94 7.15-8.59 9.4M12 8.2l3.66 3.34M10.1 11.1c-4.74-.5-3.5 4.62-6.33 5.45 3.96 2.23 9.03 1.48 9.1-2.9Z", fill: "none", stroke: "currentColor", strokeWidth: "1.8"}),
-    createElement("path", {d: "M2 21q2.25-2.2 5-.5t5 0", fill: "none", stroke: "currentColor", strokeWidth: "1.85"}),
+    createElement("path", {d: "M12.11 2.9C18.08 2.05 22.76 6.18 21.99 11.91 21.37 16.54 17.87 20.97 13.66 21.13 11.13 21.24 12.91 17.55 10.73 16.91 8.08 16.1 6.46 20.72 3.84 17.96 1.52 15.53 1.43 11.15 3.85 7.77 5.74 5.1 8.84 3.37 12.11 2.9Z", fill: "none", stroke: "currentColor", strokeWidth: "1.82"}),
+    createElement("path", {d: "M5.09 11.2a1.48 1.48 0 1 0 2.96 0a1.48 1.48 0 1 0 -2.96 0ZM9.55 7.14a1.48 1.48 0 1 0 2.96 0a1.48 1.48 0 1 0 -2.96 0ZM15.11 8.93a1.48 1.48 0 1 0 2.96 0a1.48 1.48 0 1 0 -2.96 0Z", fill: "currentColor", fillRule: "evenodd"}),
+    createElement("path", {d: "M14.24 14.74a1.94 1.94 0 1 0 3.88 0a1.94 1.94 0 1 0 -3.88 0Z", fill: "none", stroke: "currentColor", strokeWidth: "1.62"}),
   );
 }
 

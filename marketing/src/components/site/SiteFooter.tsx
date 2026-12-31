@@ -4,7 +4,7 @@ import { site } from "../../i18n/en-US/site";
 import { Link, editorUrl } from "../../i18n/Link";
 import { words } from "../../i18n/words";
 import { FOOTER_FORMATS, FOOTER_LEARN, FOOTER_SITE, FOOTER_TOOLS } from "../../site/nav";
-import { CHRISTMAS } from "../../site/season";
+import { SEASON } from "../../site/season";
 import { LanguageLinks } from "./LanguagePicker";
 
 /** Stamped at build time (vite.config.ts), so the prerendered HTML and the
@@ -39,6 +39,8 @@ function Column({ label, links, flex, more }: { label: string; links: { to: stri
     </nav>
   );
 }
+
+const CHRISTMAS = SEASON === "christmas";
 
 /** The footer horse. At Christmas it gallops (a 6 s loop, a transparent
  *  animated WebP cut from horsexmas.mp4) once the footer is near the screen,

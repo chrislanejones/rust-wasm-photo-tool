@@ -19,7 +19,7 @@ export const home = defineCopy("home", {
   "hero.trust.upload": "No upload to edit",
   "hero.local": "How local editing works",
   "hero.loose": "The prints and the note are loose. Drag them.",
-  "hero.loose.christmas": "The prints, the note, the horse and the barn are loose. Drag them.",
+  "hero.loose.stickers": "The prints, the note, the horse and the barn are loose. Drag them.",
   "hero.reset": "Put them back",
   "hero.movable": "{name} Movable: drag it, or use the arrow keys.",
   "hero.note": "Point out a problem with an arrow, number the steps in a screenshot or resize a whole set of photos. Edit right in your browser without uploading your images or creating an account.",
@@ -38,6 +38,10 @@ export const home = defineCopy("home", {
   "print.horse.alt": "A cartoon horse head holding a red and white candy cane in its mouth.",
   "print.barn.name": "Sticker, a red barn with Christmas lights and a horse in the doorway.",
   "print.barn.alt": "A red barn with snow on the roof and Christmas lights along the eaves, doors open on a chestnut horse inside.",
+  "print.winterhorse.name": "Sticker, the Image Horse horse in a blue scarf.",
+  "print.winterhorse.alt": "A cartoon horse head in a blue and cream striped scarf, snowflakes in its mane and a carrot in its mouth.",
+  "print.winterbarn.name": "Sticker, a snowed-in red stable with a horse at the door.",
+  "print.winterbarn.alt": "A red stable deep in snow with icicles on the eaves and lamps lit, a horse in a blue scarf looking out over the half door and a small snowman beside it.",
   "send.line": "Export it, or copy a share link.",
 
   // Short labels in a pill.

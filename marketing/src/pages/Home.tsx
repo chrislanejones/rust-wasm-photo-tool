@@ -3,7 +3,7 @@ import { GROUPS, nameOf } from "../data/comingSoon";
 import { POSTS, localPost, postLang, postPath } from "../data/posts";
 import { SHOTS, type Shot } from "../data/shots";
 import type { OraDoc } from "../lib/ora";
-import { CHRISTMAS } from "../site/season";
+import { SEASON } from "../site/season";
 import { PSD_IN_EDITOR } from "../site/flags";
 import { FOOTER_FORMATS } from "../site/nav";
 import { home } from "../i18n/en-US/home";
@@ -20,6 +20,15 @@ import { useSampleIntro } from "../lib/useSampleIntro";
 /* The home page: a board of loose prints, the developing tray of five jobs,
  * the dark tool rail, the where-it-runs table, a layered-file panel that
  * really opens a .ora, Naji, the history rail and the closing cards. */
+
+/** The two stickers on the board. Both seasons sit in the same two places. */
+const WINTER = SEASON === "winter";
+const HORSE = WINTER
+  ? ({ src: "/images/winterhorse.svg", w: 490, h: 470, name: "print.winterhorse.name", alt: "print.winterhorse.alt" } as const)
+  : ({ src: "/images/candyhorse.webp", w: 480, h: 467, name: "print.horse.name", alt: "print.horse.alt" } as const);
+const BARN = WINTER
+  ? ({ src: "/images/winterbarn.svg", w: 344, h: 358, name: "print.winterbarn.name", alt: "print.winterbarn.alt" } as const)
+  : ({ src: "/images/barn.webp", w: 344, h: 360, name: "print.barn.name", alt: "print.barn.alt" } as const);
 
 type Say = ReturnType<typeof words<typeof home.messages>>;
 
@@ -336,7 +345,7 @@ function Hero() {
             <a href="#runs">{t("hero.local")}</a>
           </p>
           <p className="pf-hint" style={{ visibility: board.canMove ? "visible" : "hidden" }}>
-            {t(CHRISTMAS ? "hero.loose.christmas" : "hero.loose")}
+            {t(SEASON !== "none" ? "hero.loose.stickers" : "hero.loose")}
             {board.moved && (
               <button type="button" className="pf-reset" onClick={board.reset}>
                 {t("hero.reset")}
@@ -394,10 +403,10 @@ function Hero() {
             <p>{t("hero.note")}</p>
           </div>
         </Piece>
-        {CHRISTMAS && (
+        {SEASON !== "none" && (
           <Piece
             id="h"
-            name={t("print.horse.name")}
+            name={t(HORSE.name)}
             left="24%"
             top="6%"
             width="clamp(64px, 6.2cqw, 90px)"
@@ -406,17 +415,17 @@ function Hero() {
           >
             <img
               className="pf-sticker"
-              src="/images/candyhorse.webp"
-              width="480"
-              height="467"
-              alt={t("print.horse.alt")}
+              src={HORSE.src}
+              width={HORSE.w}
+              height={HORSE.h}
+              alt={t(HORSE.alt)}
             />
           </Piece>
         )}
-        {CHRISTMAS && (
+        {SEASON !== "none" && (
           <Piece
             id="s"
-            name={t("print.barn.name")}
+            name={t(BARN.name)}
             left="31%"
             top="79%"
             width="clamp(76px, 7.6cqw, 110px)"
@@ -425,10 +434,10 @@ function Hero() {
           >
             <img
               className="pf-sticker"
-              src="/images/barn.webp"
-              width="344"
-              height="360"
-              alt={t("print.barn.alt")}
+              src={BARN.src}
+              width={BARN.w}
+              height={BARN.h}
+              alt={t(BARN.alt)}
             />
           </Piece>
         )}
