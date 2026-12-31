@@ -25,7 +25,8 @@ the 207 backfill cannot have run on the real accounts: `storageUsage` was not on
 
 **Caught up 12-30-2026, 11:27 pm ET:** `brave-ant-608` was backed up, then deployed by hand from `f8386c67`
 (all 21 modules, no schema errors), and the backfill wrote 4 counters (602,392,576 bytes). The dry run after
-it found 0 mismatches. A cloud save, a share link and Send to phone are still to be tried signed in.
+it found 0 mismatches. **Tried signed in by Chris on 12-31-2026**, on the live editor with v10.16: a cloud save,
+a share link and Send to phone all work.
 
 | In order (Chris) | |
 | --- | --- |
