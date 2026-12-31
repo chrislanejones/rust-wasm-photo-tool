@@ -576,6 +576,8 @@ export const AREAS = [
     paths: ["app/src/features/tools/ocrSession*", "app/src/features/tools/onlineGate*"],
     specs: ["ocr-opens-offline.spec.ts"],
   },
+  // Any changed word can stop fitting. The sweep takes ~80 s on one worker.
+  { area: "Translations", paths: ["shared/i18n/editor/es/**", "shared/i18n/editor/fr/**"], specs: ["i18n-fit.spec.ts", "language.spec.ts"] },
   { area: "Emoji", paths: ["app/src/hooks/useEmojiTool*"], specs: ["emoji-picker-lazy.spec.ts"] },
   { area: "Number fields", paths: ["app/src/lib/numberField*"], specs: ["number-field-scrub.spec.ts"] },
   {

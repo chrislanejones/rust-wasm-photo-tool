@@ -57,6 +57,17 @@ export default {
   "topic.account.note": "La Politique de confidentialité énumère exactement ce qui est stocké avec un compte.",
   "topic.account.privacy": "Politique de confidentialité",
 
+  "topic.words.label": "Traduction",
+  "topic.words.count": "un meilleur mot",
+  "topic.words.title": "Que faudrait-il lire ?",
+  "topic.words.blurb": "La page et la ligne sont déjà remplies si vous venez d’un lien « Envoyer une correction ». Écrivez les mots qui conviennent mieux et envoyez : rien ne part avant.",
+  "topic.words.message": "Il faudrait lire",
+  "topic.words.cta": "Envoyer la correction",
+  "topic.words.note": "Un seul mot suffit.",
+  "words.page": "Page ou panneau",
+  "words.line": "Ligne",
+  "words.text": "Texte actuel",
+
   "form.name": "Nom",
   "form.name.hint": "Facultatif, mais plus sympathique",
   "form.email": "E-mail pour vous répondre",

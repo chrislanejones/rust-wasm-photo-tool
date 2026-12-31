@@ -614,6 +614,12 @@ p.ih-num.ih-num {
 .ih-langs {
   flex: 1 0 100%;
 }
+/* "Send a correction", under a Beta language's choices. */
+a.ih-correct {
+  width: fit-content;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .ih-langs ul,
 .mn-langs ul {
   flex-wrap: wrap;

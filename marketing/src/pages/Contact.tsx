@@ -1,9 +1,12 @@
-import { Fragment, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useState, type FormEvent } from "react";
+import { useLocation } from "react-router";
+import { readCorrection, type Correction } from "../../../shared/i18n/correction";
 import { CODEBERG_URL, GITHUB_URL, WEB3FORMS_KEY, external } from "../config";
 import { contact } from "../i18n/en-US/contact";
 import { site } from "../i18n/en-US/site";
 import { Link, editorUrl } from "../i18n/Link";
 import Rich from "../i18n/Rich";
+import { locale } from "../i18n/locale";
 import { words } from "../i18n/words";
 
 /* /contact — one inbox, sorted by what the message is about.
@@ -32,7 +35,7 @@ import { words } from "../i18n/words";
 const EMAIL = "chrislanejones@gmail.com";
 
 type Key = keyof typeof contact.messages;
-type TopicId = "question" | "bug" | "feature" | "security" | "account";
+type TopicId = "question" | "bug" | "feature" | "security" | "account" | "words";
 
 interface Topic {
   key: TopicId;
@@ -57,6 +60,14 @@ const TOPICS: Topic[] = [
   { key: "security", askBrowser: true, links: [] },
   { key: "account", links: [{ label: "topic.account.privacy", href: "/privacy-policy" }] },
 ];
+
+/** A correction to a translation. Only a "Send a correction" link brings it, so
+ *  the page as sent, and as anyone else sees it, has the five above. */
+const WORDS: Topic = { key: "words", links: [] };
+
+/** What the inbox reads: which line, what it says, what it should say. */
+const correctionMessage = (f: Record<string, string>) =>
+  [`Language: ${locale()}`, `Where: ${f.page}`, `Line: ${f.line || "not known"}`, `Now: ${f.text}`, `Should say: ${f.message}`].join("\n");
 
 /** The topic's name as the inbox gets it. */
 const englishLabel = (topic: Topic) => contact.messages[`topic.${topic.key}.label`];
@@ -95,11 +106,13 @@ function TopicLinkPill({ link }: { link: Topic["links"][number] }) {
 
 function MessageForm({
   topic,
+  correction,
   status,
   fallback,
   onSubmit,
 }: {
   topic: Topic;
+  correction: Correction | null;
   status: Status;
   fallback: string;
   onSubmit: (e: FormEvent<HTMLFormElement>) => void;
@@ -124,9 +137,32 @@ function MessageForm({
           <input type="text" name="browser" placeholder={t("form.browser.hint")} />
         </label>
       )}
+      {topic === WORDS && (
+        <>
+          <div className="ct-row">
+            <label className="ct-f">
+              {t("words.page")}
+              <input type="text" name="page" defaultValue={correction?.page} />
+            </label>
+            <label className="ct-f">
+              {t("words.line")}
+              <input type="text" name="line" defaultValue={correction?.line} />
+            </label>
+          </div>
+          <label className="ct-f">
+            {t("words.text")}
+            <textarea name="text" rows={3} defaultValue={correction?.text} />
+          </label>
+        </>
+      )}
       <label className="ct-f">
         {t(`topic.${topic.key}.message`)}
-        <textarea name="message" required rows={6} placeholder={t(`topic.${topic.key}.hint`)} />
+        <textarea
+          name="message"
+          required
+          rows={topic.key === "words" ? 3 : 6}
+          placeholder={topic.key === "words" ? undefined : t(`topic.${topic.key}.hint`)}
+        />
       </label>
       {/* Honeypot: hidden from people and screen readers, filled in by bots.
           Web3Forms drops any submission where it is ticked. */}
@@ -189,11 +225,26 @@ export default function Contact() {
   const [key, setKey] = useState<TopicId>("question");
   const [status, setStatus] = useState<Status>("idle");
   const [fallback, setFallback] = useState(`mailto:${EMAIL}`);
-  const topic = TOPICS.find((x) => x.key === key) ?? TOPICS[0];
+  // Read after the page is up: what the server sent can't know what is after the #.
+  const { hash, state } = useLocation();
+  const [correction, setCorrection] = useState<Correction | null>(null);
+  useEffect(() => {
+    const asked = readCorrection(hash) ?? (state as { correction?: Correction } | null)?.correction ?? null;
+    setCorrection(asked);
+    if (!asked) return setKey((k) => (k === "words" ? "question" : k));
+    setKey("words");
+    setStatus("idle");
+    // In the form now, so out of the address, where analytics could read it.
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    document.querySelector(".ct-write")?.scrollIntoView();
+  }, [hash, state]);
+  const topics = correction ? [WORDS, ...TOPICS] : TOPICS;
+  const topic = topics.find((x) => x.key === key) ?? TOPICS[0];
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    if (topic === WORDS) data.message = correctionMessage(data);
     const mailto = mailtoFor(topic, data);
     setFallback(mailto);
 
@@ -253,7 +304,7 @@ export default function Contact() {
           <p className="ih-tab" id="ct-topics-tab">
             {t("topics")}
           </p>
-          {TOPICS.map((x, i) => (
+          {topics.map((x, i) => (
             <button
               key={x.key}
               type="button"
@@ -287,7 +338,7 @@ export default function Contact() {
           {status === "sent" || status === "mailto" ? (
             <Sent status={status} onAgain={() => setStatus("idle")} />
           ) : (
-            <MessageForm topic={topic} status={status} fallback={fallback} onSubmit={submit} />
+            <MessageForm key={JSON.stringify(correction)} topic={topic} correction={correction} status={status} fallback={fallback} onSubmit={submit} />
           )}
         </div>
       </section>

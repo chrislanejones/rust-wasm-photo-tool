@@ -57,6 +57,17 @@ export default {
   "topic.account.note": "La Política de privacidad enumera exactamente qué se guarda con una cuenta.",
   "topic.account.privacy": "Política de privacidad",
 
+  "topic.words.label": "Traducción",
+  "topic.words.count": "una palabra mejor",
+  "topic.words.title": "¿Qué debería decir?",
+  "topic.words.blurb": "La página y la línea ya están rellenas si llegas desde un enlace «Enviar una corrección». Escribe las palabras mejores y pulsa Enviar: nada sale antes.",
+  "topic.words.message": "Debería decir",
+  "topic.words.cta": "Enviar corrección",
+  "topic.words.note": "Con una palabra basta.",
+  "words.page": "Página o panel",
+  "words.line": "Línea",
+  "words.text": "Ahora dice",
+
   "form.name": "Nombre",
   "form.name.hint": "Opcional, pero más amable",
   "form.email": "Correo para responderte",

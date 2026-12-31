@@ -4,6 +4,14 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — the Perspective panel's status line is cut off in Spanish and French (filed 12-31-2026)
+
+`tools.perspective.status.layer` ("Warping layer **Photo** — text & shapes stay editable") ends in an
+ellipsis in Edit › Perspective, Distort and Skew, at 1024 and 1440 px, in both languages. The row is
+`truncate`, and its tooltip has only the first half, so "stays editable" is nowhere to be read. The only
+clip `e2e/i18n-fit.spec.ts` found; its two `test.fixme` cases stand for it. The way out that changes no
+words: let the row wrap (`PerspectiveSettings.tsx`).
+
 ## OPEN — the live editor's Convex deployment is not the one CI deploys to (filed 12-30-2026)
 
 The live editor uses `brave-ant-608` (4 users, 34 edits, 5 shares on 12-30-2026). CI deploys every merge

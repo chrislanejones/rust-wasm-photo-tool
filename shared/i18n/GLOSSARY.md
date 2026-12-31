@@ -2,6 +2,11 @@
 
 One word for one thing, everywhere. Drafted, not yet read by a native speaker.
 
+The terms the product leans on most are also in [`glossary.ts`](glossary.ts), which
+`pnpm i18n:glossary` holds every line to. The lines that say one of them another
+way are in [`glossaryAllowed.ts`](glossaryAllowed.ts), and
+`node scripts/i18n/glossary.mjs --list` prints the ones a native reader has to settle.
+
 **Voice.** Spanish: neutral Latin American, *tú*, never *usted* or *vosotros*.
 French: *vous*. Buttons are infinitives (*Exportar*, *Exporter*); messages are
 plain sentences. Sentence case: *Tamaño del lienzo*, *Taille du canevas*. No

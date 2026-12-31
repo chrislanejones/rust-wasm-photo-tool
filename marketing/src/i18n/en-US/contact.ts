@@ -59,6 +59,18 @@ export const contact = defineCopy("contact", {
   "topic.account.note": "The Privacy Policy lists exactly what is stored with an account.",
   "topic.account.privacy": "Privacy Policy",
 
+  // A correction to a translation: shown only to someone who follows its link.
+  "topic.words.label": "Translation",
+  "topic.words.count": "a better word",
+  "topic.words.title": "What should it say?",
+  "topic.words.blurb": "The page and the line are filled in when you come from a “Send a correction” link. Write the better words and press Send: nothing goes out before that.",
+  "topic.words.message": "It should say",
+  "topic.words.cta": "Send correction",
+  "topic.words.note": "One word is enough.",
+  "words.page": "Page or panel",
+  "words.line": "Line",
+  "words.text": "It says now",
+
   "form.name": "Name",
   "form.name.hint": "Optional, but nicer",
   "form.email": "Email to reply to",

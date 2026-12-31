@@ -38,6 +38,7 @@ export const settings = {
     "Spanish and French are machine translations that no native speaker has checked yet. <contact>Send a correction</contact>",
   // The website's Contact page in this language.
   "settings.general.language.contactUrl": "https://imagehorse.app/contact",
+  "settings.general.language.suggest": "Suggest a better word",
   "settings.general.install.title": "Install",
   "settings.general.install.body":
     "Put Image Horse on this computer as an app, with its own window and icon. It still needs a connection to start.",

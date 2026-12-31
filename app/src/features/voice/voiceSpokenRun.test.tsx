@@ -3,6 +3,7 @@
 // The voice tool with the interface in Spanish or French (ADR-126): from the
 // recognizer to the canvas runner, and what the bubble and help sheet say.
 // Which phrase is which command is voiceSpoken.test.ts.
+import { correctionHash } from "../../../../shared/i18n/correction";
 import { act, render, screen, within } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -237,7 +238,7 @@ describe.each(["es", "fr"] as const)("%s", (locale) => {
     expect(sheet.textContent).not.toContain("draw an arrow pointing right");
     const note = within(sheet).getByTestId("voice-language-beta");
     expect(note.textContent).toMatch(/^Beta/);
-    expect(within(note).getByRole("link").getAttribute("href")).toBe(w.contact);
+    expect(within(note).getByRole("link").getAttribute("href")).toBe(`${w.contact}${correctionHash({ page: "Voice" })}`);
   });
 });
 

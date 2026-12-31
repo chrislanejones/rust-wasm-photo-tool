@@ -37,6 +37,8 @@ export default {
   "language.label": "Langue : {language}",
   "language.title": "Langue",
   "language.beta": "Beta",
+  "language.correct": "Envoyer une correction",
+  "language.correct.tip": "Sélectionnez d’abord les mots en cause : ils seront joints.",
 
   "banner.label": "Annonce",
   "banner.naji": "Nous préparons le retour à la maison de <b>Naji</b>, le cheval qui a donné son nom à l’éditeur, sur la First Coast.",

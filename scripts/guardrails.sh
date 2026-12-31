@@ -511,6 +511,22 @@ if pair_can_compare blur-shader-pair; then
   fi
 fi
 
+# -- TRANSLATIONS: one word per concept (shared/i18n/glossary.ts) --
+# A Spanish or French line that doesn't use the glossary's word fails, unless
+# shared/i18n/glossaryAllowed.ts lists it with a reason. The rules' own tests
+# run first: a matcher that stopped matching would pass every line.
+if ! i18n_tests=$(node --test scripts/i18n/*.test.mjs 2>&1); then
+  echo "FAIL i18n-tests: the translation checks' own tests are red."
+  echo "$i18n_tests" | tail -40
+  fail=1
+fi
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/i18n/glossary.mjs || fail=1
+
+# -- TRANSLATIONS: lines whose English moved on (shared/i18n/hashes.json) --
+# A warning on purpose: English may change before anyone can check the Spanish.
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/i18n/stale.mjs \
+  || { echo "FAIL i18n-stale: the check itself broke."; fail=1; }
+
 if [ "$fail" -ne 0 ]; then
   echo
   echo "Guardrails FAILED: a count went up. Fix the new violations — raising a"
