@@ -2,8 +2,8 @@
 // click one to see it on its own.
 //
 // One surface: the gallery's action row, at its far right. Signed in
-// only (free or paid); signed out, the same button opens sign-in. The viewer
-// is GalleryViewer.tsx; the button and its sign-in gate are
+// only (free or paid); signed out, the button is disabled. The viewer
+// is GalleryViewer.tsx; the button and its signed-in gate are
 // FullscreenGalleryButton.tsx.
 import { Maximize } from "lucide-react";
 import { defineFeature } from "@/features/registry/defineFeature";
