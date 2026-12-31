@@ -71,6 +71,6 @@ Refresh [src/data/featureCards.ts](src/data/featureCards.ts) and
 `/in-the-works` and the home page. Completed work belongs in the Trail Log;
 work still under review stays in the register.
 
-Latest: **v10.14 — 2026-12-30**, voice understands Spanish and French (Beta), and can crop, resize and
-open Export; Ctrl+S saves a project into its own file; the blog comes in four languages; and the top bar
-keeps its button groups at every width.
+Latest: **v10.15 — 2026-12-30**, voice hears more ways to say each command, in every language; sign-in and
+the last English corners are translated; the storage quota counts every byte again; and Settings says what
+the edit backup really holds.

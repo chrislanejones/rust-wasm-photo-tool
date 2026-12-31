@@ -36,6 +36,26 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.15",
+    date: "2026-12-30",
+    headline: "Voice hears more ways to say each command, in every language; sign-in and the last English corners are translated; the storage quota counts every byte again; and Settings says what the edit backup really holds.",
+    tryIt: {
+      path: "Click Voice or press Alt+M and say “draw a big red star in the top left”. The bubble shows what it heard, then what it will do.",
+      limit: "The Spanish and French commands are machine-made and no native speaker has checked them yet. Tested with a stand-in recognizer, not a real one.",
+    },
+    entries: [
+      { tag: "feature", text: "Voice checks itself against 901 phrases people say, in US and British English, Spanish and French, and misses none of them. When it hears two different commands, it offers both and runs neither." },
+      { tag: "feature", text: "The voice bubble shows the words, then what they will do. Changing the app's language with the mic on listens again in the new language." },
+      { tag: "feature", text: "Sign-in follows the app's language, and so do sizes, decimals and key names: Mayús, Maj, Intro, Entrée." },
+      { tag: "feature", text: "The Design System page is in four languages, so every page on the site is, and each page's share picture has its title in its own language." },
+      { tag: "fix", text: "The storage quota counts the bytes you really store again, and a file you already hold is never charged twice." },
+      { tag: "fix", text: "A file is deleted only with the last edit, share or transfer that uses it." },
+      { tag: "fix", text: "Settings and the privacy policy say what the edit backup holds. A save that waited for the upload limit reads “Everything in your browser” again before it uploads." },
+      { tag: "ui", text: "The Spanish and French blog posts say the point plainly, and the British pages say Homesense, B&Q and sofa." },
+      { tag: "ui", text: "The Create tile shows a palette, and the homepage has winter stickers." },
+    ],
+  },
+  {
     version: "v10.14",
     date: "2026-12-30",
     headline: "Voice understands Spanish and French (Beta), and can crop, resize and open Export; Ctrl+S saves a project into its own file; the blog comes in four languages; and the top bar keeps its button groups at every width.",
