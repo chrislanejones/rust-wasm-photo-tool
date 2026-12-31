@@ -9,6 +9,7 @@ import type { RefObject } from "react";
 import type { ImageHorseTool } from "stamp_tool";
 
 import { logDiagnostic } from "./diagnosticsLog";
+import { giveFrames, readFrames, type DocFrame } from "./docFrame";
 import { engineHolds, getEngineDocument } from "./engineDocument";
 import { readLayerStyles, readStyle } from "./layerStyles";
 import { draftState } from "./strokeGate";
@@ -104,6 +105,8 @@ export interface SnapEntry {
   layers?: PersistedLayer[];
   /** Id of the active layer within `layers`. */
   activeLayerId?: number;
+  /** Where the opened file sat at this step (ADR-127). Optional, not indexed. */
+  frame?: DocFrame;
 }
 
 /** One live (non-destructive) text annotation. Mirrors the JSON shape
@@ -316,6 +319,8 @@ interface LayerMeta {
 /** Everything one `capture_state()` call hands back, already decoded into the
  *  shapes the two save paths were building by hand. */
 export interface CapturedState {
+  /** Where the opened file sits (ADR-127); absent for none. */
+  frame?: DocFrame;
   /** 7 when the steps carry their layers (capture v3, ADR-112). */
   archiveVersion?: number;
   canvasW: number;
@@ -338,8 +343,9 @@ export interface CapturedState {
 const CAPTURE_MAGIC = 0x49484353; // "IHCS"
 /** v3 (ADR-112) appends the STEP trailer: each step's layer stack. v4 appends
  *  the MASK trailer: each layer's mask and Color Overlay, live and in every
- *  step (`layerStyles.ts`). */
-const CAPTURE_VERSION = 4;
+ *  step (`layerStyles.ts`). v5 appended the FRAM tail: where the opened file
+ *  sits, live and in every step (ADR-127, `docFrame.ts`). */
+const CAPTURE_VERSION = 5;
 /** STEP `png_ref`: "this step's own composite PNG" (see src/capture.rs). */
 const SAME_AS_COMPOSITE = 0xffffffff;
 /** STEP pool entry kinds (see src/capture.rs). */
@@ -347,6 +353,8 @@ const POOL_BYTES = 0;
 const POOL_LIVE_LAYER = 1;
 /** "BRCH": the branch tail after the MASK trailer (src/capture/branches.rs). */
 const CAPTURE_BRANCH_TAG = 0x48435242;
+/** "FRAM": the frame tail, always last (src/capture.rs). */
+const CAPTURE_FRAME_TAG = 0x4d415246;
 /** A branch step's composite the frame didn't carry yet: its PNG follows. */
 const NEW_COMPOSITE = 0xffffffff;
 
@@ -557,6 +565,14 @@ export function decodeCapture(blob: Uint8Array): CapturedState {
     }
   }
 
+  // v5: the FRAM tail (ADR-127), always last: the document's frame, then each
+  // step's, then each branch step's.
+  const live: { frame?: DocFrame } = {};
+  if (version >= 5) {
+    if (u32() !== CAPTURE_FRAME_TAG) throw new Error("capture_state frame has no FRAM tail");
+    giveFrames([live, ...undoStack, ...redoStack, ...(branches ?? []).flatMap((b) => b.steps)], readFrames(u32));
+  }
+
   if (p !== blob.byteLength) {
     throw new Error(
       `capture_state frame not fully consumed (${p} of ${blob.byteLength} bytes) — ` +
@@ -577,6 +593,7 @@ export function decodeCapture(blob: Uint8Array): CapturedState {
     layers,
     activeLayerId,
     ...(branches ? { branches } : {}),
+    ...live,
   };
 }
 
@@ -621,6 +638,10 @@ export interface SavedEdit {
    *  photo without its branches. A PNG a branch shares with a step or the
    *  canvas is the SAME object, so the structured clone stores it once. */
   branches?: SavedBranch[];
+  /** Where the opened file sits in the document (ADR-127). ⚠️ OPTIONAL, AND
+   *  NOT INDEXED, as `branches`: a record without it exports as it always did,
+   *  and a build without it ignores the field and trims, as it does today. */
+  frame?: DocFrame;
   /** This is an online backup without undo steps (ADR-128), just read from the
    *  server. Never stored: `keepBackupLocally` leaves it out. */
   stepsElsewhere?: true;
@@ -767,12 +788,14 @@ export async function savePhotoEdit(
     layers,
     activeLayerId,
     branches,
+    frame,
   } = decodeCapture(await t.capture_state());
 
   await idbSet<SavedEdit>(`edit-${photoId}`, {
     ...(archiveVersion ? { archiveVersion } : {}),
     // Only when held: with the Beta off the record is exactly what it was.
     ...(branches ? { branches } : {}),
+    ...(frame ? { frame } : {}),
     canvasW,
     canvasH,
     exportQuality,

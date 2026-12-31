@@ -1205,6 +1205,11 @@ declare module "stamp_tool" {
      *  `capture_composite_excluding_background()` makes. The size to show,
      *  resize from and weigh; `photo_bounds` is the bottom layer's. */
     export_bounds(): Uint32Array;
+    /** Where the opened file sits (ADR-127): `kind` 1 = an opened file, 2 = a
+     *  New Canvas's page, 0 = none. No history step. A stack rebuild clears it. */
+    set_frame(kind: number, x: number, y: number, w: number, h: number): void;
+    /** `[kind, x, y, w, h]`, empty for none (or a box outside the document). */
+    get_frame(): Uint32Array;
     /** The ACTIVE layer's pixel box `[x, y, w, h]` (tightest non-transparent
      *  rect), or EMPTY for a layer with no pixels — a text-only or shapes-only
      *  layer. The Perspective tool's layer scope unions it with the layer's

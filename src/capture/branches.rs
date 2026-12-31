@@ -64,20 +64,21 @@ impl ImageHorseTool {
     /// Append the BRCH tail for the branches held, if any (see the module
     /// doc). `pool` and `masks` are this save's, already written: a branch
     /// layer they hold is named by its slot, and one they don't is added
-    /// past the slots the body wrote, in the tail's own lists.
+    /// past the slots the body wrote, in the tail's own lists. Returns each
+    /// written step's frame, in order, for the FRAM tail.
     pub(super) fn write_branch_tail<'a>(
         &'a self,
         f: &mut Frame,
         pool: &mut StepPool<'_>,
         masks: &mut MaskPool<'a>,
         tail: &Tail<'_>,
-    ) {
+    ) -> Vec<Option<crate::frame::DocFrame>> {
         if !self.hist.forks {
-            return;
+            return Vec::new();
         }
         let written: Vec<&Branch> = self.hist.saveable_branches();
         if written.is_empty() {
-            return;
+            return Vec::new();
         }
         let pool_from = pool.entries.len();
         let masks_from = masks.kept.0.len();
@@ -158,6 +159,10 @@ impl ImageHorseTool {
                 f.u32(s.active_id);
             }
         }
+        records
+            .iter()
+            .flat_map(|(b, ..)| b.steps.iter().map(|s| s.frame))
+            .collect()
     }
 }
 

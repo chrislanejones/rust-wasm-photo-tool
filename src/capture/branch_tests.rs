@@ -55,11 +55,15 @@ const MASTER_FORKS_OFF: u64 = 15_307_820_075_902_644_738;
 #[test]
 fn forks_off_capture_state_is_byte_for_byte_masters() {
     let frame = forked_history(false).capture_state();
+    // v5 (ADR-127) added the FRAM tail and nothing else: without it, and with
+    // master's version word back, these are master's bytes.
+    let mut body = frame[..read_frame(&frame).tail_end].to_vec();
+    body[4..8].copy_from_slice(&4u32.to_le_bytes());
     assert_eq!(
-        fnv(&frame),
+        fnv(&body),
         MASTER_FORKS_OFF,
         "forks off must write master's frame ({} bytes)",
-        frame.len()
+        body.len()
     );
 }
 
@@ -292,12 +296,12 @@ fn forks_on_writes_the_forks_off_frame_then_only_the_branch_tail() {
     let off = forked_history(false).capture_state();
     let on = forked_history(true).capture_state();
     let f = read_frame(&on);
+    let body = read_frame(&off).tail_at;
     assert_eq!(
-        f.tail_at,
-        off.len(),
-        "the tail starts where the forks-off frame ends"
+        f.tail_at, body,
+        "the tail starts where the forks-off body ends"
     );
-    assert_eq!(&on[..off.len()], &off[..], "and nothing before it moved");
+    assert_eq!(&on[..body], &off[..body], "and nothing before it moved");
     assert_eq!(f.branches.len(), 1);
     // Forks on with nothing held: no tail at all.
     let mut t = ImageHorseTool::new(W, H);
@@ -305,7 +309,8 @@ fn forks_on_writes_the_forks_off_frame_then_only_the_branch_tail() {
     t.load_image(&solid([1, 2, 3, 255]));
     t.adjust_brightness(0.1);
     let frame = t.capture_state();
-    assert_eq!(read_frame(&frame).tail_at, frame.len());
+    let f = read_frame(&frame);
+    assert_eq!(f.tail_at, f.tail_end);
 }
 
 /// A branch step whose pixels the frame already carries (the live canvas,
