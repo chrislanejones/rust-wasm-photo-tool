@@ -31,13 +31,13 @@ export default {
   "brush-color blue": "color del pincel azul | cambia el color del pincel a azul | pincel azul | pon el pincel azul",
   "brush-bigger": "haz el pincel más grande | agranda el pincel | un pincel más grande",
   // Dibujar
-  "draw circle": "dibuja un círculo | dibuja un circulo | Dibuja un círculo. | dibuje un círculo por favor | ¿me puedes dibujar un círculo? | ¿puede dibujar un círculo? | quiero un círculo | haz un círculo",
-  "draw circle red": "dibuja un círculo rojo | dibuja un círculo de color rojo | pon un círculo rojo",
-  "draw star large red top-left": "dibuja una estrella roja grande arriba a la izquierda | pon una gran estrella roja en la esquina superior izquierda | arriba a la izquierda dibuja una estrella grande roja",
+  "draw circle": "dibuja un círculo | dibuja un circulo | Dibuja un círculo. | dibuje un círculo por favor | ¿me puedes dibujar un círculo? | ¿puede dibujar un círculo? | quiero un círculo | haz un círculo | quisiera un círculo | me gustaría un círculo",
+  "draw circle red": "dibuja un círculo rojo | dibuja un círculo de color rojo | pon un círculo rojo | quiero un círculo rojo",
+  "draw star large red top-left": "dibuja una estrella roja grande arriba a la izquierda | pon una gran estrella roja en la esquina superior izquierda | arriba a la izquierda dibuja una estrella grande roja | en la esquina superior izquierda, pon una estrella roja grande",
   "draw arrow to-right": "dibuja una flecha hacia la derecha | dibuja una flecha que apunte a la derecha",
-  "draw rect small": "dibuja un cuadrado pequeño | dibuja un cuadradito | dibuja un pequeño cuadrado",
+  "draw rect small": "dibuja un cuadrado pequeño | dibuja un cuadradito | dibuja un pequeño cuadrado | quiero un cuadradito",
   "draw circle outline": "dibuja un círculo vacío | dibuja un círculo sin relleno",
-  "write hola mundo": "escribe hola mundo | escriba hola mundo | pon un texto que diga hola mundo | agrega el texto hola mundo",
+  "write hola mundo": "escribe hola mundo | escriba hola mundo | pon un texto que diga hola mundo | agrega el texto hola mundo | añade el texto hola mundo",
   // Cambiar lo que hay
   "recolor it red": "hazlo rojo | ponlo rojo | ponlo en rojo | píntalo de rojo | cámbialo a rojo | que sea rojo | cambia el color a rojo",
   "recolor circle blue": "pinta el círculo de azul | haz azul el círculo | cambia el color del círculo a azul | el círculo en azul",
@@ -71,5 +71,5 @@ export default {
   "layer add": "agrega una capa | nueva capa | añade una capa nueva",
   // Nunca
   nothing:
-    "no borres eso | no lo borres | no hagas nada | nunca borres todo | dibuja un caballo | dibuja un círculo brillante | hazlo bonito | qué bonita foto | hace buen tiempo | dibuja | borra | deshacer y acercar | tamaño del pincel plátano | muévelo plátano píxeles a la izquierda | eso no | gracias | zoom a cien mil",
+    "no borres eso | no lo borres | no hagas nada | nunca borres todo | dibuja un caballo | dibuja un círculo brillante | hazlo bonito | qué bonita foto | hace buen tiempo | dibuja | borra | deshacer y acercar | tamaño del pincel plátano | muévelo plátano píxeles a la izquierda | eso no | quiero el círculo | quiero un caballo | un círculo | dibuja un cuadradito grande | arriba a la izquierda | arriba a la izquierda borra | agrega el texto | agrega el texto rojo | agrega el texto arriba a la izquierda | gracias | zoom a cien mil",
 } as const;

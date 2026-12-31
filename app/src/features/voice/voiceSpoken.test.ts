@@ -94,6 +94,9 @@ describe.each([
       ["dibuja un círculo y un cuadrado", "draw a circle and a square"],
       ["hazlo rojo y más grande", "make it red and bigger"],
       ["dibuja una estrella, luego escribe hola y adiós", "draw a star, then write hola y adiós"],
+      ["quiero un círculo y un cuadrado", "draw a circle and a square"],
+      ["dibuja un círculo y arriba a la izquierda dibuja una estrella", "draw a circle and draw a star in the top left"],
+      ["dibuja un círculo y agrega el texto hola y adiós", "draw a circle and write hola y adiós"],
       ["recorta a 16:9", "crop to 16 by 9"],
       ["recorta a dieciséis por nueve", "crop to 16 by 9"],
       ["recórtala", "crop it"],
@@ -159,6 +162,9 @@ describe.each([
       ["dessine un cercle et mets-le en rouge", "draw a circle and make it red"],
       ["dessine un cercle et un carré", "draw a circle and a square"],
       ["rends-le rouge et plus grand", "make it red and bigger"],
+      ["je voudrais un cercle et un carré", "draw a circle and a square"],
+      ["dessine un cercle et en haut à gauche dessine une étoile", "draw a circle and draw a star in the top left"],
+      ["dessine un cercle et ajoute le texte salut et merci", "draw a circle and write salut et merci"],
       ["dessine une étoile, puis écris salut et merci", "draw a star, then write salut et merci"],
       ["recadre en 16:9", "crop to 16 by 9"],
       ["recadre en seize sur neuf", "crop to 16 by 9"],
@@ -181,8 +187,8 @@ describe.each([
 
   it.each(
     locale === "es"
-      ? [["escribe Feliz Año, mamá", "Feliz Año, mamá"], ["escribe un texto que diga ¡No pasar!", "¡No pasar!"], ["pon un texto que diga hola", "hola"], ["escribe gracias mamá", "gracias mamá"]]
-      : [["écris Bonne année, maman", "Bonne année, maman"], ["ajoute un texte qui dit Ne pas entrer", "Ne pas entrer"], ["écris « salut »", "salut"], ["écris merci beaucoup", "merci beaucoup"]],
+      ? [["escribe Feliz Año, mamá", "Feliz Año, mamá"], ["escribe un texto que diga ¡No pasar!", "¡No pasar!"], ["pon un texto que diga hola", "hola"], ["escribe gracias mamá", "gracias mamá"], ["agrega el texto Gracias", "Gracias"]]
+      : [["écris Bonne année, maman", "Bonne année, maman"], ["ajoute un texte qui dit Ne pas entrer", "Ne pas entrer"], ["écris « salut »", "salut"], ["écris merci beaucoup", "merci beaucoup"], ["ajoute le texte Merci", "Merci"]],
   )("%j writes the words as heard", (text, want) => {
     expect(does(hear(text!))).toEqual([{ do: "write", text: want }]);
     expect(resolveVoicePhrase([text!], english, spoken).kind).toBe("match");
@@ -223,8 +229,8 @@ describe.each([
 
   it.each(
     locale === "es"
-      ? ["no borres eso", "no lo borres", "nunca borrar todo", "no escribas hola", "don't undo"]
-      : ["n'efface pas ça", "ne le supprime pas", "jamais tout supprimer", "n'écris pas salut", "don't undo"],
+      ? ["no borres eso", "no lo borres", "nunca borrar todo", "no escribas hola", "no quiero un círculo", "no agregues el texto hola", "don't undo"]
+      : ["n'efface pas ça", "ne le supprime pas", "jamais tout supprimer", "n'écris pas salut", "je ne veux pas un cercle", "n'ajoute pas le texte salut", "don't undo"],
   )("%j is refused", (text) => {
     expect(resolveVoicePhrase([text], english, spoken).kind).toBe("negated");
   });

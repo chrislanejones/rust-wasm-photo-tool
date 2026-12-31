@@ -9,6 +9,7 @@ export const voiceWords = {
   "voice.word.and": "et puis;et ensuite;et après;et;puis;ensuite;après",
   "voice.word.filler": "s'il te plaît;s'il vous plaît;hé;euh;merci;maintenant;moi;nous;me",
   "voice.word.opener": "peux tu;pourrais tu;pouvez vous;pourriez vous;tu peux;vous pouvez;je veux;je voudrais;j'aimerais;on va",
+  "voice.word.want": "je veux;je voudrais;j'aimerais",
   "voice.word.lead": "ouvre;affiche;montre;va à;va dans;va sur;aller à;passe à;utilise;choisis;sélectionne;prends;donne;voir",
   "voice.word.trailer": "outil;panneau;pour moi",
   "voice.word.leadNoun": "outil de;outil;panneau de;panneau;page de;page",
@@ -125,6 +126,7 @@ export const voiceWords = {
   "voice.word.put": "ajoute;mets;crée;insère;place;fais;pose",
   "voice.word.write":
     "écris;écris (|le|un) (texte|titre) (|qui dit|disant);écris (le mot|les mots);tape;(mets|ajoute|crée|insère|place|dessine|fais) (|un|le) (texte|titre) (qui dit|qui dise|disant|avec)",
+  "voice.word.writeThe": "(ajoute|insère) le texte",
   // A size with no side: wide and tall are offered, and nothing runs
   "voice.word.exportIt": "(exporte|enregistre|télécharge|sauvegarde) (le|la)",
   "voice.word.sizeNoSide":

@@ -22,6 +22,8 @@ export const voiceWords = {
   "voice.word.and": "and then;then;and",
   "voice.word.filler": "please;hey;okay;um;uh;thanks",
   "voice.word.opener": "can you;could you;i want to;let's",
+  // "I want a circle" draws one: the words that ask for a new shape.
+  "voice.word.want": "i want;i would like",
   "voice.word.lead": "open;show;go to;use;select;pick",
   "voice.word.trailer": "tool;panel",
   "voice.word.leadNoun": "tool;panel",
@@ -135,6 +137,8 @@ export const voiceWords = {
   "voice.word.draw": "draw",
   "voice.word.put": "add;put;make",
   "voice.word.write": "write;type;add text saying",
+  // Heard last, and not when only a color, a size or a place follows.
+  "voice.word.writeThe": "add the text",
   // A size with no side: wide and tall are offered, and nothing runs
   // "… and export it": enough after an edit, never alone.
   "voice.word.exportIt": "(export|save|download) it",

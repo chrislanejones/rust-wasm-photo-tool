@@ -114,6 +114,56 @@ describe("the language changes while the mic is on", () => {
     expect(useVoiceStore.getState()).toMatchObject({ status: "idle", bubble: { kind: "hidden" } });
   });
 
+  /** The language changes, and `then` happens before the old recognizer ends. */
+  const changeAnd = (then: () => void) =>
+    act(async () => {
+      const old = live();
+      const abort = old.abort.bind(old);
+      let aborted = false;
+      old.abort = () => void (aborted = true);
+      await showLanguage("fr");
+      await vi.waitFor(() => expect(aborted).toBe(true));
+      then();
+      abort();
+    });
+
+  it("stopped in the same moment, it stays stopped", async () => {
+    await listen("en-US");
+    await changeAnd(() => toggleVoice());
+    expect(made).toHaveLength(1);
+    expect(useVoiceStore.getState()).toMatchObject({ status: "idle", bubble: { kind: "hidden" } });
+  });
+
+  it("a hold let go in the same moment stays let go", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await showLanguage("en-US");
+      render(<VoiceController compact={false} recognition={Stub as unknown as RecognitionCtor} />);
+      act(() => useVoiceStore.getState().press!());
+      act(() => void vi.advanceTimersByTime(1000));
+    } finally {
+      vi.useRealTimers();
+    }
+    await changeAnd(() => useVoiceStore.getState().release!());
+    expect(made).toHaveLength(1);
+    expect(useVoiceStore.getState().status).toBe("idle");
+  });
+
+  it("the words opened to edit in the same moment stay open", async () => {
+    await listen("en-US");
+    act(() => live().hear(["undo"], false));
+    await changeAnd(() => screen.getByRole("button", { name: /Edit the words|Modifier les mots/ }).click());
+    expect(made).toHaveLength(1);
+    expect(useVoiceStore.getState()).toMatchObject({ status: "idle", bubble: { kind: "edit", text: "undo" } });
+  });
+
+  it("the editor left in the same moment, nothing starts", async () => {
+    await listen("en-US");
+    await changeAnd(() => cleanup());
+    expect(made).toHaveLength(1);
+    expect(useVoiceStore.getState().status).toBe("idle");
+  });
+
   it("with the mic off, nothing starts", async () => {
     await showLanguage("en-US");
     render(<VoiceController compact={false} recognition={Stub as unknown as RecognitionCtor} />);

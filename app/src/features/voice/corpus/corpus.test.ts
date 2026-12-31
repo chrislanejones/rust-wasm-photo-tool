@@ -9,7 +9,7 @@ import { commandKey, CORPORA, NOTHING, phrasesOf, type CorpusLanguage } from "."
 
 /** THE RATCHET. How many phrases each language has. Only ever raised: a phrase
  *  that fails is a matcher to fix, not a line to take out. */
-const AT_LEAST: Record<CorpusLanguage, number> = { "en-US": 212, "en-GB": 211, es: 239, fr: 239 };
+const AT_LEAST: Record<CorpusLanguage, number> = { "en-US": 212, "en-GB": 211, es: 254, fr: 251 };
 
 /** THE OTHER RATCHET. Ordinary phrases that nothing hears yet. Each must run
  *  nothing, never something else; one that starts to work leaves this list,
@@ -17,8 +17,8 @@ const AT_LEAST: Record<CorpusLanguage, number> = { "en-US": 212, "en-GB": 211, e
 const NOT_YET: Record<CorpusLanguage, string[]> = {
   "en-US": [],
   "en-GB": [],
-  es: ["arriba a la izquierda dibuja una estrella grande roja", "quiero un círculo", "dibuja un cuadradito", "agrega el texto hola mundo"],
-  fr: ["en haut à gauche dessine une grande étoile rouge", "je voudrais un cercle", "ajoute le texte bonjour"],
+  es: [],
+  fr: [],
 };
 
 /** The longest one phrase may take, so the bubble never waits on the matcher. */
