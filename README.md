@@ -133,17 +133,16 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.15 — 2026-12-30
+### v10.16 — 2026-12-31
 
-**Voice hears more ways to say each command, in every language; sign-in and the last English corners are translated; the storage quota counts every byte again; and Settings says what the edit backup really holds.**
+**An opened project saves back into its own file, even after a reload; the online edit backup leaves your undo steps out; and the editor, the site and voice were checked in all four languages.**
 
-Voice now checks itself against 901 phrases people actually say, in US and
-British English, Spanish and French, and runs the right command for every one
-of them, or nothing. The bubble shows what it heard and what it will do. Sign-in,
-sizes, key names and the last site pages follow the app's language. The storage
-quota counts the bytes you really store, and the privacy policy now says what
-the edit backup holds. Spanish and French are still Beta: no native speaker has
-checked them yet.
+Open an `.ihorse` project with Ctrl+O, edit it, press Ctrl+S, and it is saved
+in the same file (Chrome and Edge). The online edit backup now holds the photo
+you see and its layers, but not your undo steps, so the picture from before a
+blur stays in your browser. Every Spanish and French page has a link to send a
+correction. Both languages are still Beta: no native speaker has checked them
+yet.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

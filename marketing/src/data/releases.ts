@@ -36,6 +36,22 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "v10.16",
+    date: "2026-12-31",
+    headline: "An opened project saves back into its own file, even after a reload; the online edit backup leaves your undo steps out; and the editor, the site and voice were checked in all four languages.",
+    tryIt: {
+      path: "Press Ctrl+O and open an .ihorse project, change something, then press Ctrl+S. It is saved in the file you opened.",
+      limit: "Chrome and Edge only; other browsers download a copy. The browser asks for permission the first time, and again after a reload.",
+    },
+    entries: [
+      { tag: "feature", text: "In Chrome and Edge, a project opened with Ctrl+O, or dropped on the window, saves back into its own file. A reload remembers which file it was." },
+      { tag: "feature", text: "The online edit backup leaves your undo steps out, so the picture from before a blur or an erase stays in your browser. A backup made before this keeps its steps until you back that photo up again or delete it." },
+      { tag: "feature", text: "Send a correction: in the editor and on every Spanish and French page, a link opens Contact with the page and its words filled in. Nothing is sent until you press Send." },
+      { tag: "fix", text: "In Spanish and French, the Perspective panel's status line wraps instead of being cut off." },
+      { tag: "infra", text: "The editor, all 160 pages and 901 voice phrases were checked in US and British English, Spanish and French. No native speaker has read the translations yet." },
+    ],
+  },
+  {
     version: "v10.15",
     date: "2026-12-30",
     headline: "Voice hears more ways to say each command, in every language; sign-in and the last English corners are translated; the storage quota counts every byte again; and Settings says what the edit backup really holds.",
