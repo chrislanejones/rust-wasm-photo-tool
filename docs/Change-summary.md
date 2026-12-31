@@ -13099,9 +13099,9 @@ test: every one uses a stand-in.
 | Languages › For a native reader | Every line with its English, and pictures of the pages and panels, in `docs/i18n/`. Checks for one word per thing, for a label that doesn't fit, and for a translation whose English moved (#789) |
 | Edit › Perspective, Distort, Skew | In Spanish and French the status line wraps, so "stays editable" can be read. In English it is still cut off (#793) |
 | Quality | QC in all four languages: 75 editor views, 160 pages, 901 voice phrases. One thing to fix, fixed above (#790, `docs/qc/qc-1231.md`) |
-| Website › Tests | The `/ihorse` layers test takes 2 s, not 53 (#787) |
+| Tests | The site's `/ihorse` layers test takes 2 s, not 53 (#787). Two editor tests that failed at random wait for what they need: the save-back check waits through the file swap (#796), and the paste tests wait for the photo to be on the canvas (#805) |
 | CI | A warning on every run while the live editor uses a backend that CI does not deploy to (#788) |
-| Docs | The languages week, as built, in ADR-125, ADR-126 and the localization plan (#791), and a runbook for moving the live editor to the production backend. Nothing in it has been run (#792) |
+| Docs | The languages week, as built, in ADR-125, ADR-126 and the localization plan (#791), and a runbook for moving the live editor to the production backend. Nothing in it has been run (#792). The live backend got the storage quota's code and its backfill on 12-30, by hand (#798) |
 
 No op-log, `PREFS_FORMAT`, photo format or engine change. An online backup without steps was already a valid file, and
 v10.15 opens one.

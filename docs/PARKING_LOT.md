@@ -36,12 +36,15 @@ it found 0 mismatches. A cloud save, a share link and Send to phone are still to
 
 Until 3, CI warns on every run (`scripts/live-backend-check.mjs`), and every backend change needs step 1 again.
 
-## OPEN — a paste test sometimes runs before its zoom is reached (filed 12-31-2026)
+## FIXED 12-31-2026 (`fix/paste-zoom-wait`) — a paste test measured the canvas before the photo was on it (filed 12-31-2026)
 
-`e2e/paste-new-layer.spec.ts:245`, "a paste with no room for its bar opens Layers", clicks Zoom in three times and
-pastes without waiting for the zoom. It failed once in #794's gate and 1 of 4 alone on master `d4a4e6fc`. In the
-failure's picture the photo is at 133%, where the bar has room, so Layers rightly stayed closed. The way out: wait for
-the zoom to be reached before pasting (ADR-121).
+`e2e/paste-new-layer.spec.ts`, "a paste with no room for its bar opens Layers", failed once in #794's gate and 1 of 4
+alone on master `d4a4e6fc`. This entry first blamed the zoom, wrongly: passing runs are at 133% too. An empty canvas is
+300 × 150, so the test's "wider than 0" was true before the photo was drawn, and it pasted 600 × 300, a box with room
+under it. With the engine's download held back 4 s it failed 3 of 3. It now waits for the photo's canvas, 276 px.
+
+**OPEN:** other specs wait the same way ("`main-canvas` wider than 0"). They are safe only where a later step waits for
+the photo. Search `e2e/` for `width ?? 0`; #598 is one such fix, not merged.
 
 ## OPEN — Spanish and French: what the languages week left (filed 12-31-2026)
 
