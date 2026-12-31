@@ -32,6 +32,13 @@ the 207 backfill cannot have run on the real accounts: `storageUsage` was not on
 
 Until 3, CI warns on every run (`scripts/live-backend-check.mjs`), and every backend change needs step 1 again.
 
+## OPEN — a paste test sometimes runs before its zoom is reached (filed 12-31-2026)
+
+`e2e/paste-new-layer.spec.ts:245`, "a paste with no room for its bar opens Layers", clicks Zoom in three times and
+pastes without waiting for the zoom. It failed once in #794's gate and 1 of 4 alone on master `d4a4e6fc`. In the
+failure's picture the photo is at 133%, where the bar has room, so Layers rightly stayed closed. The way out: wait for
+the zoom to be reached before pasting (ADR-121).
+
 ## OPEN — Spanish and French: what the languages week left (filed 12-31-2026)
 
 | Open | |
