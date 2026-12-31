@@ -10,7 +10,7 @@ import { baseFileName } from "@/lib/openraster/download";
 import { revokeObjectUrlLater } from "@/lib/revokeObjectUrlLater";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import { IHORSE_EXTENSION, IhorseError, projectPrivacyNotes } from "./format";
-import { projectFileSaved, projectMarkOf } from "./projectFile";
+import { beginProjectFileSave, endProjectFileSave, projectFileSaved, projectMarkOf } from "./projectFile";
 import { writeIhorse } from "./write";
 
 export interface DownloadIhorseOptions {
@@ -30,18 +30,23 @@ async function downloadIhorse({ stampToolRef, imageName }: DownloadIhorseOptions
   const name = baseFileName(imageName);
   const g = useGalleryStore.getState();
   const photoId = g.documentPhotoId ?? g.activePhotoId ?? null;
-  const mark = await projectMarkOf(tool); // before the build: see save.ts
-  const { blob, manifest } = await writeIhorse(tool, { name });
-  const fileName = `${name}${IHORSE_EXTENSION}`;
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  revokeObjectUrlLater(url);
-  // The status bar names the copy, and says when the photo moves on from it.
-  if (photoId) projectFileSaved(photoId, fileName, false, mark);
-  return { fileName, privacy: projectPrivacyNotes(manifest) };
+  // Read before the build and watched while it runs: see save.ts.
+  const tracked = photoId ? beginProjectFileSave(photoId, await projectMarkOf(tool)) : null;
+  try {
+    const { blob, manifest } = await writeIhorse(tool, { name });
+    const fileName = `${name}${IHORSE_EXTENSION}`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    revokeObjectUrlLater(url);
+    // The status bar names the copy, and says when the photo moves on from it.
+    if (tracked) projectFileSaved(tracked, fileName, false);
+    return { fileName, privacy: projectPrivacyNotes(manifest) };
+  } finally {
+    if (tracked) endProjectFileSave(tracked);
+  }
 }
 
 /** `downloadIhorse` with its toast. The privacy note (ADR-117 §4) rides on

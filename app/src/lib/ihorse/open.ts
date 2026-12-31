@@ -7,7 +7,7 @@ import type { AddPhotosResult } from "@/lib/addPhotosResult";
 import { restoreOpenedPhoto, settleOpenedSave, stillOnOpenedPhoto } from "@/lib/layered/importAsNewPhoto";
 import { fileMessage } from "@/lib/fileMessage";
 import { useGalleryStore } from "@/stores/useGalleryStore";
-import { projectFileSaved, projectMarkOf } from "./projectFile";
+import { beginProjectFileSave, endProjectFileSave, projectFileSaved, projectMarkOf, type ProjectSave } from "./projectFile";
 import { takeFileHandle } from "./fileHandles";
 import { IhorseError } from "./format";
 import { readIhorse, type IhorseProject } from "./read";
@@ -157,7 +157,30 @@ export async function openIhorseAsNewPhoto(
   // Restored and SAVED in one document-queue turn, right behind the new
   // photo's load, so picking another photo mid-open cannot leave this one flat
   // (`restoreOpenedPhoto`). Nothing may be awaited between the add and this.
-  const opened = await restoreOpenedPhoto(photoId, toolRef, (t) => restoreIhorse(t, project));
+  // What the file holds is the project as restored: read right after the
+  // restore, before the turn's save, which can wait, and watched from there,
+  // so an edit made meanwhile reads edited (projectFile.ts).
+  const track: { save?: ProjectSave } = {};
+  const opened = await restoreOpenedPhoto(photoId, toolRef, async (t) => {
+    const restored = await restoreIhorse(t, project);
+    if (photoId) track.save = beginProjectFileSave(photoId, await projectMarkOf(t).catch(() => null));
+    return restored;
+  });
+  try {
+    return await afterRestore(file, photoId, opened, toolRef, project, track.save);
+  } finally {
+    if (track.save) endProjectFileSave(track.save);
+  }
+}
+
+async function afterRestore(
+  file: File,
+  photoId: string | undefined,
+  opened: { tool: ImageHorseTool; value: OpenIhorseResult; saved: boolean } | null,
+  toolRef: { current: ImageHorseTool | null },
+  project: IhorseProject,
+  tracked: ProjectSave | undefined,
+): Promise<OpenIhorseResult> {
   if (!opened) throw new IhorseError(fileMessage("files.project.photoNotLoaded"));
   const { tool, value: result } = opened;
   settleOpenedSave(photoId, opened.saved, () => new IhorseError(fileMessage("files.project.notKept")));
@@ -168,10 +191,7 @@ export async function openIhorseAsNewPhoto(
   const handle = await takeFileHandle(file);
   if (handle && photoId && useGalleryStore.getState().photos.some((p) => p.id === photoId)) {
     rememberProjectHandle(photoId, handle);
-    // The file holds the photo as it opened. Taken from the engine when the
-    // photo is the one loaded; otherwise its next look sets it.
-    const onIt = useGalleryStore.getState().documentPhotoId === photoId && toolRef.current;
-    projectFileSaved(photoId, handle.name, true, onIt ? await projectMarkOf(toolRef.current!) : undefined);
+    if (tracked) projectFileSaved(tracked, handle.name, true);
   }
   // Again on a new engine instance only while the new photo is still the one
   // asked for and loaded: after a switch, it would land on the photo picked.

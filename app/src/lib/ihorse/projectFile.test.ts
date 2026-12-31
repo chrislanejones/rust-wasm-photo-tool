@@ -1,6 +1,6 @@
 // Which .ihorse file each photo is in, and whether it has changed since
 // (Night 6, ADR-117 §7). The rule to hold: never a false "saved".
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImageHorseTool } from "stamp_tool";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 import {
@@ -11,10 +11,13 @@ import {
   storeProjectHandle,
 } from "./handleStore";
 import {
+  beginProjectFileSave,
   forgetProjectFile,
+  observeLeavingProjectDocument,
   observeProjectDocument,
+  projectFileChanged,
   projectFileRemembered,
-  projectFileSaved,
+  projectFileSaved as landed,
   projectMarkOf,
   resetProjectFilesForTests,
   useProjectFileStore,
@@ -23,6 +26,9 @@ import {
 import type { ProjectFileHandle } from "./saveTarget";
 
 const engine = {};
+/** A save that ran with nothing happening meanwhile. */
+const projectFileSaved = (id: string, name: string, inPlace: boolean, m: ProjectMark | null) =>
+  landed(beginProjectFileSave(id, m), name, inPlace);
 const file = (id: string) => useProjectFileStore.getState().files[id];
 const settle = () => new Promise((r) => setTimeout(r, 20));
 
@@ -98,15 +104,66 @@ describe("projectFile", () => {
     projectFileSaved("A", "Card.ihorse", false, null);
     expect(file("A").edited).toBe(true);
     expect(await projectMarkOf({} as ImageHorseTool)).toBeNull();
+    // Nor does an open whose engine read failed.
+    landed(beginProjectFileSave("B", null), "Other.ihorse", true);
+    expect(file("B").edited).toBe(true);
   });
 
-  it("an open whose photo isn't loaded yet takes its baseline from the next look", () => {
-    projectFileSaved("A", "Card.ihorse", true, undefined);
-    expect(file("A").edited).toBe(false);
-    observeProjectDocument("A", mark({ editRevision: 7 }));
-    expect(file("A").edited).toBe(false);
-    observeProjectDocument("A", mark({ editRevision: 8 }));
+  it("an edit seen while the save ran reads edited when it lands (review of #804)", () => {
+    const save = beginProjectFileSave("A", mark({ editRevision: 10 }));
+    observeProjectDocument("A", mark({ editRevision: 11 })); // during the build
+    landed(save, "Card.ihorse", true);
     expect(file("A").edited).toBe(true);
+  });
+
+  it("an edit while a save into a file that already read edited still counts", () => {
+    projectFileSaved("A", "Card.ihorse", true, mark({ editRevision: 10 }));
+    observeProjectDocument("A", mark({ editRevision: 11 }));
+    const save = beginProjectFileSave("A", mark({ editRevision: 11 }));
+    observeProjectDocument("A", mark({ editRevision: 12 }));
+    landed(save, "Card.ihorse", true);
+    expect(file("A").edited).toBe(true);
+  });
+
+  it("a look during the save at another load of the photo doesn't count", () => {
+    const save = beginProjectFileSave("A", mark({ editRevision: 10 }));
+    onPhoto("A", 2); // switched away and back: a new load counts from its own start
+    observeProjectDocument("A", mark({ documentRevision: 2, editRevision: 3 }));
+    landed(save, "Card.ihorse", true);
+    expect(file("A").edited).toBe(false);
+  });
+
+  it("a look during the save at the state it saved doesn't count", () => {
+    const save = beginProjectFileSave("A", mark({ editRevision: 10 }));
+    observeProjectDocument("A", mark({ editRevision: 10 }));
+    landed(save, "Card.ihorse", true);
+    expect(file("A").edited).toBe(false);
+  });
+
+  it("content replaced outside its history (an AI result) reads edited, during a save too", () => {
+    projectFileSaved("A", "Card.ihorse", true, mark());
+    projectFileChanged("A");
+    expect(file("A").edited).toBe(true);
+    const save = beginProjectFileSave("B", mark());
+    projectFileChanged("B");
+    landed(save, "Other.ihorse", true);
+    expect(file("B").edited).toBe(true);
+  });
+
+  it("the last look at a photo a switch is leaving counts, though the selection has moved", () => {
+    projectFileSaved("A", "Card.ihorse", true, mark());
+    useGalleryStore.setState({ activePhotoId: "B" }); // the switch has begun; the engine still holds A
+    observeLeavingProjectDocument("A", mark({ editRevision: 11 })); // an adjustment baked on the way out
+    expect(file("A").edited).toBe(true);
+  });
+
+  it("but not once the engine holds another photo, or from before a load", () => {
+    projectFileSaved("A", "Card.ihorse", true, mark());
+    useGalleryStore.setState({ activePhotoId: "B", documentPhotoId: "B" });
+    observeLeavingProjectDocument("A", mark({ editRevision: 11 }));
+    onPhoto("A", 1);
+    observeLeavingProjectDocument("A", mark({ documentRevision: 0, editRevision: 11 }));
+    expect(file("A").edited).toBe(false);
   });
 
   it("reads the engine itself, with the gallery's counters", async () => {
@@ -143,6 +200,19 @@ describe("projectFile", () => {
     projectFileSaved("A", "Card.ihorse", true, mark({ editRevision: 11 }));
     await settle();
     expect((await loadStoredProjects()).get("A")?.edited).toBe(false);
+  });
+
+  it("a failed write of edited removes the stored row, so a reload can't read saved", async () => {
+    await storeProjectHandle("A", { kind: "file", name: "Card.ihorse" } as unknown as ProjectFileHandle);
+    projectFileSaved("A", "Card.ihorse", true, mark());
+    await settle();
+    const put = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementationOnce(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    observeProjectDocument("A", mark({ editRevision: 11 }));
+    await settle();
+    put.mockRestore();
+    expect((await loadStoredProjects()).has("A")).toBe(false);
   });
 
   it("a download is noted in memory only", async () => {

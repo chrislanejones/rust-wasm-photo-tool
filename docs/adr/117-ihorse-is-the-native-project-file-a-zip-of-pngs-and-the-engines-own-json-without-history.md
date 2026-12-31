@@ -156,17 +156,28 @@ the photo is saved into a file, or opened from one it saves back into.
 - **Never a false "saved".** A false "edited" costs a needless Ctrl+S; a
   false "saved" lets someone close the tab on work that isn't in the file.
   So a photo stays edited until a save, even when Undo comes back to the
-  saved state. A save takes its baseline before the project is built, so an
-  edit made during the build shows as edited. A file stored before Night 6,
-  whose state is not known, reads edited.
+  saved state. A save (or an open) takes its baseline before the project is
+  built (just after it is restored), and every look at the photo while it
+  runs is kept with it: an edit made meanwhile reads edited when it lands.
+  A result that replaces the photo's pixels (an AI result) reads edited at
+  once, since its new load would otherwise look like the photo coming back.
+  A file stored before Night 6, whose state is not known, reads edited. If
+  writing "edited" to the stored row fails, the row is removed instead (in
+  its own transaction): after a reload the photo has no file, rather than a
+  file that reads saved.
 - **One load at a time.** The engine's revision is only comparable within
   one load of one engine. A photo that comes back from a switch or a reload
   starts a new baseline and keeps its state from before. Nothing is compared
-  while a switch is in flight (`activePhotoId !== documentPhotoId`).
+  while a switch is in flight (`activePhotoId !== documentPhotoId`), except
+  one last look at the photo being left, after the switch has committed what
+  was still open on it (an unapplied adjustment, a text being typed) and
+  while the engine still holds it.
 - **Kept across a reload** on the photo's row in `image-horse-project-files`
   (an `edited` field beside the handle, written in turn with the photo's
   other writes). A download is noted in memory only: there is no file to
   come back to.
+- **The shortcut as this computer writes it** in the tooltips (⌘S on a Mac),
+  passed in as `{key}` rather than written into the strings.
 - **Not built:** a warning when closing the tab with unsaved changes. The
   autosave keeps the work in the browser either way, so the warning would be
   about the file, not the work; ask before adding a prompt to every close.

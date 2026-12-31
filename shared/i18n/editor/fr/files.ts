@@ -274,13 +274,14 @@ export const files = {
     "Échec de la synchronisation. Vos changements restent enregistrés sur cet appareil.",
   "files.status.syncRetry": "Réessayer",
   "files.status.maskEditing": "Modification du masque · le noir masque, le blanc révèle",
-  // The .ihorse file the photo is saved in, at the right of the status bar. {name} is the file's name.
+  // The .ihorse file the photo is saved in, at the right of the status bar. {name} is the file's name;
+  // {key} is the save shortcut as this computer writes it (Ctrl+S, or ⌘S on a Mac).
   "files.status.project.saved": "Enregistré",
   "files.status.project.edited": "{name} · modifié",
-  "files.status.project.title": "Cette photo est enregistrée dans {name}. Ctrl+S l'y enregistre à nouveau.",
-  "files.status.project.title.download": "Cette photo est dans la copie que vous avez téléchargée, {name}. Ctrl+S télécharge une nouvelle copie.",
-  "files.status.project.edited.title": "Modifiée depuis son enregistrement dans {name}. Ctrl+S l'enregistre.",
-  "files.status.project.edited.title.download": "Modifiée depuis que vous avez téléchargé {name}. Ctrl+S télécharge une nouvelle copie.",
+  "files.status.project.title": "Cette photo est enregistrée dans {name}. {key} l'y enregistre à nouveau.",
+  "files.status.project.title.download": "Cette photo est dans la copie que vous avez téléchargée, {name}. {key} télécharge une nouvelle copie.",
+  "files.status.project.edited.title": "Modifiée depuis son enregistrement dans {name}. {key} l'enregistre.",
+  "files.status.project.edited.title.download": "Modifiée depuis que vous avez téléchargé {name}. {key} télécharge une nouvelle copie.",
   "files.status.loading": "Chargement",
   "files.status.loading.title": "Chargement…",
   // How much room the undo history has left.

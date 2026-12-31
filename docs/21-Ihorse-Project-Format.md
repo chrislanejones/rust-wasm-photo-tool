@@ -208,7 +208,8 @@ save, an edit, a switch, a reload, an open and a download) stand in for the
 pickers; the Night 5 and 6 ones hand out real file handles from the browser's
 private file system, so what IndexedDB keeps and what is written back are
 real. [projectFile.test.ts](../app/src/lib/ihorse/projectFile.test.ts) holds
-the rules: what counts as an edit, a new load, and never a false "saved".
+the rules: what counts as an edit, a new load, an edit during a save, the
+last look at a photo being left, an AI result, and never a false "saved".
 [sample.test.ts](../app/src/lib/ihorse/sample.test.ts) holds the committed sample
 to the current format, and the site's copy to the editor's.
 

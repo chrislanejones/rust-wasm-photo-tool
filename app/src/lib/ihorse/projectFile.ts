@@ -77,21 +77,57 @@ export async function projectMarkOf(tool: ImageHorseTool): Promise<ProjectMark |
   return { tool, documentRevision, editRevision, layerRevision };
 }
 
-/** The photo was just saved into `name`, or opened from it: the file holds
- *  `mark`. undefined: the file holds the document, and the next observation
- *  sets the baseline (an open whose photo isn't loaded yet). null: an older
- *  wasm that can't say, which reads edited at once. */
-export function projectFileSaved(
-  photoId: string,
-  name: string,
-  inPlace: boolean,
-  mark: ProjectMark | null | undefined,
-): void {
+/** A save, or an open, under way: what the file will hold (`mark`, read
+ *  before the build), and whether the photo has changed since. A save can
+ *  take seconds; an edit in that time is seen by the observer, but the
+ *  photo's own entry can't hold it (there may be none yet, or it already
+ *  reads edited and is about to be cleared), so it is held here. */
+export interface ProjectSave {
+  readonly photoId: string;
+  /** null: an older wasm that can't say, which reads edited. */
+  readonly mark: ProjectMark | null;
+  changed: boolean;
+}
+
+const saving = new Map<string, Set<ProjectSave>>();
+
+/** Start watching for changes made while `photoId` is saved (or opened). End
+ *  it with `projectFileSaved`, or `endProjectFileSave` if nothing was saved. */
+export function beginProjectFileSave(photoId: string, mark: ProjectMark | null): ProjectSave {
+  const save: ProjectSave = { photoId, mark, changed: false };
+  let all = saving.get(photoId);
+  if (!all) saving.set(photoId, (all = new Set()));
+  all.add(save);
+  return save;
+}
+
+export function endProjectFileSave(save: ProjectSave): void {
+  const all = saving.get(save.photoId);
+  all?.delete(save);
+  if (all && !all.size) saving.delete(save.photoId);
+}
+
+/** The save landed: the file `name` holds the photo as `save.mark` read it.
+ *  It reads edited if the photo changed while the save ran. */
+export function projectFileSaved(save: ProjectSave, name: string, inPlace: boolean): void {
+  endProjectFileSave(save);
+  const { photoId, mark } = save;
   if (mark) baselines.set(photoId, mark);
   else baselines.delete(photoId);
-  const edited = mark === null;
+  const edited = !mark || save.changed;
   setFile(photoId, { name, inPlace, edited });
   if (inPlace) void setStoredProjectEdited(photoId, edited);
+}
+
+/** The photo's content was replaced outside its history (an AI result
+ *  reloads the engine with new pixels). A new load reads as the same
+ *  document coming back, so this has to be said out loud. */
+export function projectFileChanged(photoId: string): void {
+  for (const s of saving.get(photoId) ?? []) s.changed = true;
+  const file = useProjectFileStore.getState().files[photoId];
+  if (!file || file.edited) return;
+  setFile(photoId, { ...file, edited: true });
+  if (file.inPlace) void setStoredProjectEdited(photoId, true);
 }
 
 /** A file kept from before the reload. Its state was stored with it; a file
@@ -112,6 +148,7 @@ export function forgetProjectFile(photoId: string): void {
 
 export function forgetAllProjectFiles(): void {
   baselines.clear();
+  saving.clear();
   useProjectFileStore.setState({ files: {} });
 }
 
@@ -125,9 +162,26 @@ const moved = (now: ProjectMark, then: ProjectMark) =>
  *  session sees, while that photo is the one in the engine and no switch is
  *  in flight. */
 export function observeProjectDocument(photoId: string, mark: ProjectMark): void {
+  if (useGalleryStore.getState().activePhotoId !== photoId) return;
+  observe(photoId, mark);
+}
+
+/** The last look at the photo a switch is leaving, after the switch has
+ *  committed what was still open on it (an unapplied adjustment, a text being
+ *  typed) and before the next photo is loaded. The selection has already
+ *  moved, so `observeProjectDocument` would not look; the engine still holds
+ *  this photo's document, which the checks below make sure of. */
+export function observeLeavingProjectDocument(photoId: string, mark: ProjectMark): void {
+  observe(photoId, mark);
+}
+
+function observe(photoId: string, mark: ProjectMark): void {
   const g = useGalleryStore.getState();
-  if (g.documentPhotoId !== photoId || g.activePhotoId !== photoId) return;
+  if (g.documentPhotoId !== photoId) return;
   if (g.documentRevision !== mark.documentRevision) return; // read before a load landed
+  for (const s of saving.get(photoId) ?? []) {
+    if (s.mark && sameLoad(mark, s.mark) && moved(mark, s.mark)) s.changed = true;
+  }
   const file = useProjectFileStore.getState().files[photoId];
   if (!file || file.edited) return;
   const then = baselines.get(photoId);

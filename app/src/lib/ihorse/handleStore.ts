@@ -135,7 +135,17 @@ export function setStoredProjectEdited(photoId: string, edited: boolean): Promis
         };
       });
     } catch {
-      // Losing the note only means a reload reads the photo as edited.
+      // A stored "saved" must not outlive a failed "edited": a reload would
+      // read work that isn't in the file as saved. Remove the row instead, in
+      // a transaction of its own (one with the failed write rolls back with
+      // it): after a reload the photo has no file, and its next save asks.
+      // A failed "saved" can stay as it is: it reads edited.
+      if (!edited) return;
+      try {
+        await run("readwrite", (s) => s.delete(photoId));
+      } catch (err) {
+        console.warn("Couldn't note that this photo has changed since its save:", err);
+      }
     }
   });
 }
