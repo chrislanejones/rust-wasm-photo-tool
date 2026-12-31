@@ -3,6 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { editorES } from "../shared/i18n/editor/es";
 import { editorFR } from "../shared/i18n/editor/fr";
 import { join } from "node:path";
+import { readCorrection } from "../shared/i18n/correction";
 import { openGeneralSettings as openSettings } from "./settings-harness";
 
 // The interface language (ADR-125): Settings › General › Language. A real
@@ -94,6 +95,7 @@ test("Spanish and French are marked Beta, with a way to send a correction", asyn
   }
   await expect(page.getByRole("radiogroup", { name: "Language" })).toHaveAccessibleDescription(/no native speaker has checked/);
   await expect(page.getByRole("link", { name: "Send a correction" })).toHaveAttribute("href", "https://imagehorse.app/contact");
+  await expect(page.getByRole("link", { name: "Suggest a better word" }), "English has nothing to correct").toHaveCount(0);
 });
 
 for (const { locale, words, link, url } of [
@@ -102,11 +104,21 @@ for (const { locale, words, link, url } of [
 ]) {
   test.describe(`a ${locale} browser`, () => {
     test.use({ locale });
-    test("names both Betas, and its correction link is the Contact page in that language", async ({ page }) => {
+    test("names both Betas, and its correction links are the Contact page in that language, filled in", async ({ page }) => {
       await openSettings(page, words);
       await expect(choice(page, "Español (Beta)")).toBeVisible();
       await expect(choice(page, "Français (Beta)")).toBeVisible();
-      await expect(page.getByRole("link", { name: link })).toHaveAttribute("href", url);
+      const goes = async (name: string) => {
+        const [address, hash] = (await page.getByRole("link", { name }).getAttribute("href"))!.split("#");
+        expect(address).toBe(url);
+        return readCorrection(`#${hash}`);
+      };
+      expect(await goes(link)).toEqual({ page: "Editor", line: "", text: "" });
+      expect(await goes(words["settings.general.language.suggest"])).toEqual({
+        page: "Settings › General",
+        line: "editor/settings/settings.general.language.body",
+        text: words["settings.general.language.body"],
+      });
     });
   });
 }

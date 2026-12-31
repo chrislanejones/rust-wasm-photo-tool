@@ -82,7 +82,9 @@ export function initAnalytics(): void {
 export function trackPageView(path: string): void {
   window.gtag?.("event", "page_view", {
     page_path: path,
-    page_location: window.location.href,
+    // Never what is after the #: a correction's words travel there
+    // (shared/i18n/correction.ts), and they are nobody's before Send.
+    page_location: window.location.href.split("#")[0],
     page_title: document.title,
   });
 }

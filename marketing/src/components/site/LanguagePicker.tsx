@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useLocation } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { BETA_LOCALES, LOCALES, LOCALE_NAMES, type Locale } from "../../../../shared/i18n/locales";
+import { correctionHash, type Correction } from "../../../../shared/i18n/correction";
 import { languageCookie } from "../../../../shared/i18n/cookie";
 import { site } from "../../i18n/en-US/site";
 import { HTML_LANG, isTranslated, locale, pathIn, readPath } from "../../i18n/locale";
-import { words } from "../../i18n/words";
+import { lineWith, words } from "../../i18n/words";
 
 /* The language of the site: a flag button in the bar, a row in the phone menu
  * and a row in the footer. Every choice is a plain link to this page in that
@@ -94,11 +95,44 @@ function Choices({ autoFocusOn }: { autoFocusOn?: Locale }) {
   );
 }
 
+/** On a Beta language's pages: the Contact form with this page filled in, and
+ *  the words that were selected when it was pressed. */
+function SendCorrection() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const at = locale();
+  const t = words(site);
+  // Pressing a link can drop the selection before the click arrives.
+  const selected = useRef("");
+  const keep = () => (selected.current = window.getSelection()?.toString().trim() ?? "");
+  if (!BETA_LOCALES.includes(at)) return null;
+  const page = pathname.replace(/(.)\/+$/, "$1");
+  return (
+    <a
+      className="ih-correct"
+      href={pathIn(at, "/contact") + correctionHash({ page })}
+      title={t("language.correct.tip")}
+      onPointerDown={keep}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return; // a new tab: the address carries the page
+        e.preventDefault();
+        const text = selected.current;
+        // Handed over inside the page, so it is never in an address analytics sees.
+        const correction: Correction = { page, line: lineWith(text), text };
+        void navigate(pathIn(at, "/contact"), { state: { correction } });
+      }}
+    >
+      {t("language.correct")}
+    </a>
+  );
+}
+
 /** The four languages in a row: the footer and the phone menu. */
 export function LanguageLinks({ className }: { className: string }) {
   return (
     <nav className={className} aria-label={words(site)("language.title")}>
       <Choices />
+      <SendCorrection />
     </nav>
   );
 }
@@ -149,6 +183,7 @@ export function LanguagePicker() {
       {open && (
         <nav className="ih-lang__list" id="ih-lang-list" aria-label={t("language.title")}>
           <Choices autoFocusOn={current} />
+          <SendCorrection />
         </nav>
       )}
     </div>

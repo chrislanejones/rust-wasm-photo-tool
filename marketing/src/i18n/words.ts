@@ -72,6 +72,27 @@ export function words<D extends Dictionary>(copy: Copy<D>): Translate<D> {
   return t;
 }
 
+/** The line of this page that has `text` in it, as the reviewer's files name
+ *  it (docs/i18n): "site/faq/ihorse.4.q". Only the dictionaries the page loaded. */
+export function lineWith(text: string): string | undefined {
+  const plain = (s: string) => s.replace(/<\/?\w+>|\u00ad/g, "").replace(/\s+/g, " ").trim();
+  const wanted = plain(text);
+  if (!wanted) return undefined;
+  const prefix = `${locale()}/`;
+  let part: string | undefined;
+  for (const [key, dictionary] of loaded) {
+    if (!key.startsWith(prefix)) continue;
+    for (const [name, message] of Object.entries(dictionary)) {
+      for (const form of typeof message === "string" ? [message] : Object.values(message)) {
+        const id = `site/${key.slice(prefix.length)}/${name}`;
+        if (plain(form) === wanted) return id;
+        if (plain(form).includes(wanted)) part ??= id;
+      }
+    }
+  }
+  return part;
+}
+
 /** One line of a list that may lag its source (Lagging). `lang` goes on the
  *  element that shows it: "en" on a Spanish or French page when nobody has
  *  translated the line yet, else nothing. */

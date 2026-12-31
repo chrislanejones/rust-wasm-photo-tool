@@ -40,6 +40,7 @@ export const settings = {
   "settings.general.language.beta":
     "L'espagnol et le français sont des traductions automatiques qu'aucun locuteur natif n'a encore relues. <contact>Envoyer une correction</contact>",
   "settings.general.language.contactUrl": "https://imagehorse.app/fr/contact",
+  "settings.general.language.suggest": "Proposer un meilleur mot",
   "settings.general.install.title": "Installer",
   "settings.general.install.body":
     "Installez Image Horse sur cet ordinateur comme une application, avec sa propre fenêtre et son icône. Une connexion reste nécessaire pour l'ouvrir.",

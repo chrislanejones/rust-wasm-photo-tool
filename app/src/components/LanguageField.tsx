@@ -1,11 +1,12 @@
 // The Language row: Settings › General and the phone's Settings sheet.
 import { useId } from "react";
 import { Languages } from "lucide-react";
+import { CorrectionLink } from "@/components/CorrectionLink";
 import { PaneHeading } from "@/components/ui/pane-heading";
 import { ToggleButtonGroup } from "@/components/ui/toggle-button-group";
 import { FlagES, FlagFR, FlagUK, FlagUS } from "@/components/icons/flags";
 import { RichText } from "@/components/ui/rich-text";
-import { useT } from "@/lib/i18n";
+import { useLocale, useT } from "@/lib/i18n";
 import { BETA_LOCALES, FINISHED_LOCALES, LOCALE_NAMES, type LanguageChoice } from "../../../shared/i18n/locales";
 
 /** Decoration beside the language's own name. */
@@ -20,10 +21,25 @@ export function LanguageField({ value, onChange }: LanguageFieldProps) {
   const t = useT();
   const id = useId();
   const betaId = useId();
+  const beta = BETA_LOCALES.includes(useLocale());
   return (
     <>
       <PaneHeading id={id} title={t("settings.general.language.title")}>
         {t("settings.general.language.body")}
+        {beta && (
+          <>
+            {" "}
+            <CorrectionLink
+              about={{
+                page: "Settings › General",
+                line: "editor/settings/settings.general.language.body",
+                text: t("settings.general.language.body"),
+              }}
+            >
+              {t("settings.general.language.suggest")}
+            </CorrectionLink>
+          </>
+        )}
       </PaneHeading>
       <ToggleButtonGroup
         fill
@@ -45,16 +61,8 @@ export function LanguageField({ value, onChange }: LanguageFieldProps) {
         <RichText
           text={t("settings.general.language.beta")}
           tags={{
-            contact: (words) => (
-              <a
-                href={t("settings.general.language.contactUrl")}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="underline hover:text-text-primary"
-              >
-                {words}
-              </a>
-            ),
+            // Which line it is about is the person's to say.
+            contact: (words) => <CorrectionLink about={{ page: "Editor" }}>{words}</CorrectionLink>,
           }}
         />
       </p>

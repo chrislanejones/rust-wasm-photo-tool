@@ -41,6 +41,8 @@ export const site = defineCopy("site", {
   "language.title": "Language",
   // After a language no native speaker has read yet.
   "language.beta": "Beta",
+  "language.correct": "Send a correction",
+  "language.correct.tip": "Select the wrong words first and they come along.",
 
   "banner.label": "Announcement",
   "banner.naji": "We’re working on bringing <b>Naji</b> — the horse behind the name — home to the First Coast.",

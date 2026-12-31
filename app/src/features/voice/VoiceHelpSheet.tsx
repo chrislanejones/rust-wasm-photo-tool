@@ -5,6 +5,7 @@
 // up here without a second edit.
 import { Copy, Mic } from "lucide-react";
 import { toast } from "sonner";
+import { CorrectionLink } from "@/components/CorrectionLink";
 import { RichText } from "@/components/ui/rich-text";
 import { BETA_LOCALES } from "../../../../shared/i18n/locales";
 import { activeLocale, spokenWords, t, useT, type HelpId } from "@/lib/i18n";
@@ -188,11 +189,7 @@ function LanguageNote() {
       <RichText
         text={t("settings.general.language.beta")}
         tags={{
-          contact: (words) => (
-            <a href={t("settings.general.language.contactUrl")} target="_blank" rel="noreferrer noopener" className="underline hover:text-text-primary">
-              {words}
-            </a>
-          ),
+          contact: (words) => <CorrectionLink about={{ page: "Voice" }}>{words}</CorrectionLink>,
         }}
       />
       {" · "}
