@@ -40,6 +40,7 @@ export const LANE_RULES = [
       "scripts/ui-ratchet-counts.mjs",
       "scripts/write-build-info.sh",
       "scripts/deploy-sentinel.sh",
+      "scripts/live-backend-check*",
       "scripts/vercel-ignore-build*.sh",
       "scripts/css-build-warnings.sh",
       "playwright*.config.ts",
