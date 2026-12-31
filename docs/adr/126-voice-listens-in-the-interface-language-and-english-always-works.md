@@ -91,3 +91,17 @@ To undo it: revert the branch. Nothing was stored, so nothing needs migrating.
   interface language can mean downloading one. Until then Voice says so, and
   never falls back to the browser's service.
 - The phone surface is untouched: no mic there, as before.
+
+## As built, week of 12-28-2026
+
+| | As built |
+| --- | --- |
+| **Which Spanish, which French** | The table in point 1, as written: the browser's own `es-XX` or `fr-XX`, else `es-US` or `fr-FR` (#759) |
+| **Command words** | Shapes, the photo, layers, every tool by name, crop, resize and export, in `voiceWords.ts` (#759, #769, #773) |
+| **The list of 901 phrases** | What people say, each with the command it must run or nothing, in the four languages. One test says them all. It is a ratchet: 103 missed at first, none now, and a miss turns the test red (#766, #775) |
+| **More than one guess** | The browser's other guesses are read too. Two that name different commands are both offered and neither runs. A "no" among them always cancels a delete (#766) |
+| **The bubble** | What it heard, then what it will do (#766) |
+| **Changing the language with the mic on** | The half-heard phrase is dropped and it listens again in the new language (#766, #775) |
+
+**No real recognizer has heard the Spanish or French.** Every test hands the words over in writing. How often a browser
+hears them right is not known.
