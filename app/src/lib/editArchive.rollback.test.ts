@@ -154,6 +154,18 @@ describe("the v6 trailer", () => {
     expect(decodeArchive(withBranches).branches?.[0].steps).toHaveLength(2);
   });
 
+  it("an online backup without its steps (ADR-128) opens in v9.84 with the photo as it is now", () => {
+    const d = tmDoc();
+    // Without the mask, which v9.84 doesn't know in any archive.
+    const live = d.live.map(({ mask: _mask, ...l }) => l);
+    const bytes = encodeArchive(64, 48, d.canvas, [], [], "[]", "[]", live, 2, 75);
+    const old = decodeV984(bytes);
+    expect(v6Fields(old as ReturnType<typeof decodeArchive>)).toEqual(v6Fields(decodeArchive(bytes)));
+    expect(old.layers).toHaveLength(live.length);
+    expect(old.canvasPng).toEqual(d.canvas);
+    expect([...old.undoStack, ...old.redoStack]).toEqual([]);
+  });
+
   it("an unknown section in the trailer (BRCH, Time Machine) is skipped; STEP still reads", () => {
     const base = rich();
     const at = trailerAt(base) + 8;

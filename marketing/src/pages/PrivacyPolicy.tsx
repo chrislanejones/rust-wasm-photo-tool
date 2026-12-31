@@ -124,15 +124,16 @@ const SECTIONS: (LegalSection | false)[] = [
       <>
         <p>
           Signing in enables features that need a server: share links, syncing your settings across devices, your saved
-          colors, and keeping edit history off-device. These run on Convex. What is stored there is the material those
+          colors, and keeping a backup of your edits off-device. These run on Convex. What is stored there is the material those
           features need — the document you chose to share or sync, the colors you saved, and the account it belongs to.
           Signed out, none of it runs, apart from pairing a phone, described below.
         </p>
         <p>
-          Keeping edit history off-device means the latest uploaded copy of each photo you edit, stored under your
-          account. It is the editable copy, not a flat picture: its layers, text and shapes are in it, and so is its undo history,
-          which holds earlier versions of the photo, including anything you have since covered up or erased. No other
-          device can open it today. It is governed by the “Everything in your browser” switch, like the AI tools: while
+          Keeping a backup of your edits off-device means the latest uploaded copy of each photo you edit, stored under your
+          account. It is the editable copy, not a flat picture: its layers, text and shapes are in it, hidden ones included, and
+          so is whatever a layer, a shape or a mask covers. Its undo steps are not: earlier versions of the photo stay in
+          your browser. A copy uploaded before January 2027 has its undo steps too, until that photo is backed up again or
+          you delete it. No other device can open a backup today. It is governed by the “Everything in your browser” switch, like the AI tools: while
           that switch is on, no copy of a photo is uploaded, signed in or not. Deleting a copy you already uploaded
           works either way — that sends nothing, and it is how you take something back.
         </p>
@@ -285,7 +286,7 @@ const SECTIONS: (LegalSection | false)[] = [
   },
 ];
 
-const UPDATED = "2026-12-30";
+const UPDATED = "2026-12-31";
 
 const SUMMARY: Summary = {
   page: "/privacy-policy",

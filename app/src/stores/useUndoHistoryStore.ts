@@ -18,6 +18,10 @@ interface UndoHistoryState {
   finished: number;
   setPending: (photoId: string, pending: number) => void;
   markFinished: (photoId: string) => void;
+  /** Photos opened this session from an online backup, which has no undo steps
+   *  (ADR-128): History says where they are. */
+  stepsElsewhere: ReadonlySet<string>;
+  markStepsElsewhere: (photoId: string) => void;
 }
 
 export const useUndoHistoryStore = create<UndoHistoryState>((set, get) => ({
@@ -29,4 +33,6 @@ export const useUndoHistoryStore = create<UndoHistoryState>((set, get) => ({
     if (s.pending !== pending || s.photoId !== photoId) set({ pending, photoId });
   },
   markFinished: (photoId) => set({ pending: 0, photoId, finished: get().finished + 1 }),
+  stepsElsewhere: new Set(),
+  markStepsElsewhere: (photoId) => set({ stepsElsewhere: new Set(get().stepsElsewhere).add(photoId) }),
 }));

@@ -14,7 +14,8 @@ import { SECTION_ICONS } from "./reviewSectionIcons";
 import { groupById, subToolByKey } from "@/features/tools/toolGroups";
 import { useToolStore } from "@/stores/useToolStore";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { LayerInfo } from "@/hooks/useCloneStamp";
+import type { HistoryEntry, LayerInfo } from "@/hooks/useCloneStamp";
+import { useUndoHistoryStore } from "@/stores/useUndoHistoryStore";
 import { HOVER_RING, TILE_IDLE, TILE_SELECTED } from "@/lib/styles";
 import { ownsEnter } from "@/lib/ownsKeys";
 
@@ -52,16 +53,18 @@ function makeSpies() {
 }
 let spies = makeSpies();
 
-function element() {
+const HISTORY: HistoryEntry[] = [
+  { type: "undo", label: "Crop", index: 0 },
+  { type: "current", label: "Draw arrow", index: 1 },
+];
+
+function element(history: HistoryEntry[] = HISTORY) {
   return React.createElement(
     TooltipProvider,
     null,
     React.createElement(ReviewPanel, {
       ...spies,
-      history: [
-        { type: "undo", label: "Crop", index: 0 },
-        { type: "current", label: "Draw arrow", index: 1 },
-      ],
+      history,
       canUndo: true,
       canRedo: false,
       objects: [{ key: "s1", type: "shape", id: 1, label: "Square #1", kind: 0 }],
@@ -356,5 +359,29 @@ describe("the buttons are Tools tiles", () => {
     render();
     add("layers");
     expect(q('button[aria-label="Flatten all layers"]')).not.toBeNull();
+  });
+});
+
+// ADR-128: a backup has no undo steps, and a list with one row looks like lost work.
+describe("History of a photo opened from its online backup", () => {
+  const SAYS = "Undo steps stay on the computer they were made on";
+  const opened: HistoryEntry[] = [{ type: "current", label: "Open", index: 0 }];
+  const show = (history: HistoryEntry[]) => act(() => root.render(element(history)));
+  afterEach(() => useUndoHistoryStore.setState({ stepsElsewhere: new Set() }));
+
+  it("says where the steps are, until there is a step to undo", () => {
+    useUndoHistoryStore.getState().markStepsElsewhere("photo");
+    show(opened);
+    add("history");
+    expect(q('[data-section="history"]')!.textContent).toContain(SAYS);
+    show(HISTORY);
+    expect(q('[data-section="history"]')!.textContent).not.toContain(SAYS);
+  });
+
+  it("says nothing about any other photo", () => {
+    useUndoHistoryStore.getState().markStepsElsewhere("another");
+    show(opened);
+    add("history");
+    expect(q('[data-section="history"]')!.textContent).not.toContain(SAYS);
   });
 });

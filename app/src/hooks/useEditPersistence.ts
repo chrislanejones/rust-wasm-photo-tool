@@ -190,7 +190,7 @@ export function useEditPersistence() {
           // could quietly break. The note below still applies to everything
           // after this line.
           const cap = decodeCapture(await tool.capture_state());
-          const { canvasW, canvasH, canvasPng, undoStack, redoStack, layers, activeLayerId } = cap;
+          const { canvasW, canvasH, canvasPng, layers, activeLayerId } = cap;
 
           // Serialized here rather than in the decoder: the archive wants JSON
           // strings, the local IDB path wants parsed objects, and `decodeCapture`
@@ -201,8 +201,10 @@ export function useEditPersistence() {
           const annotationsJson = JSON.stringify(cap.annotations);
           const shapesJson = JSON.stringify(cap.shapes);
 
-          // `cap.branches`: the Time Machine (ADR-113), absent with the Beta off.
-          const archive = encodeArchive(canvasW, canvasH, canvasPng, undoStack, redoStack, annotationsJson, shapesJson, layers, activeLayerId, cap.exportQuality, cap.branches);
+          // No undo steps, redo steps or Time Machine branches (ADR-128): a
+          // step holds the picture from before a blur or an erase. They stay
+          // in the local copy written above.
+          const archive = encodeArchive(canvasW, canvasH, canvasPng, [], [], annotationsJson, shapesJson, layers, activeLayerId, cap.exportQuality);
 
           // ── END OF THE SYNCHRONOUS CAPTURE ──────────────────────────────
           // Everything above reads the engine, and there is not a single
@@ -501,7 +503,10 @@ export function useEditPersistence() {
                 );
                 return null;
               }
-              return read.edit;
+              // A backup carries no undo steps (ADR-128). One from before that
+              // still has them, and opens with them.
+              const { undoStack, redoStack } = read.edit;
+              return undoStack.length + redoStack.length === 0 ? { ...read.edit, stepsElsewhere: true } : read.edit;
             } catch (err) {
               // A decode failure used to fall through to "it must be a legacy
               // single-PNG blob", which is true for exactly one kind of failure

@@ -31,6 +31,7 @@ export const canvas = {
 
   // Review › History. `{step}` is a name from canvas.step.*.
   "canvas.history.empty": "Aucun historique",
+  "canvas.history.elsewhere": "Les étapes d'annulation restent sur l'ordinateur où elles ont été faites",
   "canvas.history.delete": "Supprimer l'entrée",
   "canvas.history.current": "État actuel",
   "canvas.history.jump": "Aller à : {step}",

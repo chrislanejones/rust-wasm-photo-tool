@@ -47,6 +47,7 @@ import { engineWanted, loadEngineIfWanted } from "@/lib/engineGate";
 import { useEngineWanted } from "./useEngineGate";
 import { writeEditArchive } from "./archiveSave";
 import { isUnsaved, movedSince, type DocMark } from "./autosaveMark";
+import { openedBackup } from "./openedBackup";
 import { rememberFileDate } from "@/lib/photoNameFacts";
 import { fingerprintAtImport } from "@/features/gallery/photoFingerprints";
 import { addFilesWithProjects, pickProjectFile } from "@/lib/ihorse/addFiles";
@@ -948,6 +949,8 @@ export function useImageSession({
       const saved = await loadPhotoEdit(entry.id);
       if (!isCurrent()) return;
       if (saved) {
+        if (saved.stepsElsewhere) await openedBackup(entry.id, saved);
+        if (!isCurrent()) return;
         const loaded = await stamp.loadFromSaved(saved, { isCurrent, photoId: entry.id });
         if (!loaded && isCurrent()) throw new Error("The saved photo could not be restored.");
         if (!isCurrent()) return;
