@@ -214,6 +214,7 @@ export const commands = {
   "commands.shortcuts.edit.pasteLookToSelected": "Paste Look to Selected",
   "commands.shortcuts.edit.saveProject": "Save Project (.ihorse)",
   "commands.shortcuts.edit.saveProjectAs": "Save Project As…",
+  "commands.shortcuts.edit.openProject": "Open Project…",
   "commands.shortcuts.layers": "Layers",
   "commands.shortcuts.layers.toggleMoveLayer": "Toggle Move Layer",
   "commands.shortcuts.layers.newLayerViaCopy": "New Layer via Copy",

@@ -52,6 +52,7 @@ import { fingerprintAtImport } from "@/features/gallery/photoFingerprints";
 import { addFilesWithProjects, pickProjectFile } from "@/lib/ihorse/addFiles";
 import { saveIhorseWithToast } from "@/lib/ihorse/save";
 import { listenForLaunchedFiles } from "@/lib/ihorse/launch";
+import { keepProjectFiles } from "@/lib/ihorse/keepProjectFiles";
 import { downloadPsdWithToast } from "@/lib/psd/download";
 import { setLayeredCaptureQueue } from "@/lib/layered/bridge";
 import { setLayeredOpenSave } from "@/lib/layered/importAsNewPhoto";
@@ -905,16 +906,15 @@ export function useImageSession({
     return () => setProjectActions(null);
   }, [stamp.toolRef, handleAddPhotos]);
 
-  // A project double-clicked on the desktop, in the installed app (ADR-117 §6).
-  // Registered once: each setConsumer replaces the last, and a launch is handed
-  // to whichever consumer is set, so the latest funnel is read through a ref.
+  // A project double-clicked on the desktop, in the installed app, and the
+  // photo → file pairs kept across a reload (ADR-117 §6). Registered once:
+  // each setConsumer replaces the last, and a launch is handed to whichever
+  // consumer is set, so the latest funnel is read through a ref.
   const addPhotosRef = useRef(handleAddPhotos);
   addPhotosRef.current = handleAddPhotos;
   useEffect(() => {
-    listenForLaunchedFiles(async (file) => {
-      const [outcome] = (await addPhotosRef.current([file])).outcomes;
-      return outcome?.status === "added" ? outcome.photoId : undefined;
-    });
+    listenForLaunchedFiles((file) => addPhotosRef.current([file]));
+    return keepProjectFiles();
   }, []);
 
   // ── Put a photo INTO the engine ────────────────────────────────────────────

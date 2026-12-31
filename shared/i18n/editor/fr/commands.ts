@@ -220,6 +220,7 @@ export const commands = {
   "commands.shortcuts.edit.pasteLookToSelected": "Coller le style sur la sélection",
   "commands.shortcuts.edit.saveProject": "Enregistrer le projet (.ihorse)",
   "commands.shortcuts.edit.saveProjectAs": "Enregistrer le projet sous…",
+  "commands.shortcuts.edit.openProject": "Ouvrir un projet…",
   "commands.shortcuts.layers": "Calques",
   "commands.shortcuts.layers.toggleMoveLayer": "Activer/arrêter Déplacer le calque",
   "commands.shortcuts.layers.newLayerViaCopy": "Copier vers un nouveau calque",

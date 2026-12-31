@@ -98,41 +98,11 @@ version of Image Horse made this project."
 | Browse Files and the New dialog | accept `.ihorse` next to images |
 | Export dialog | an **IHORSE** tile leads the layered group (IHORSE, ORA, PSD); its button is **Save Project**. Left out under All images, as ORA is |
 | Command palette (Alt+,) | **Save Project (.ihorse)**, **Save Project As… (.ihorse)** and **Open Project (.ihorse)…** |
-| Ctrl+S and Ctrl+Shift+S | Save Project and Save Project As…, anywhere in the editor, a text field included |
+| Ctrl+S, Ctrl+Shift+S and Ctrl+O | Save Project, Save Project As… and Open Project, anywhere in the editor, a text field included |
 | The installed app | double-clicking a `.ihorse` opens it as a new photo (Chrome and Edge) |
 
 There is no File menu in Image Horse; the Export dialog, the palette and
 Ctrl+S are where a File menu's Save and Open would be.
-
-## Saving in place
-
-In Chrome and Edge, a save writes a file instead of downloading one
-([ADR-117 §6](adr/117-ihorse-is-the-native-project-file-a-zip-of-pngs-and-the-engines-own-json-without-history.md)):
-
-- **The first save asks where**, with the photo's name filled in. Every later
-  Ctrl+S on that photo writes into the same file, and the toast names it:
-  "Saved Holiday card.ihorse".
-- **Save Project As…** (Ctrl+Shift+S) always asks, starting from the file it
-  last saved to. From then on, Ctrl+S goes to the new file.
-- **A project opened from the desktop** saves back into itself. The browser
-  asks once for permission to change the file. A project opened by a drop,
-  Browse Files or Settings has no file to go back to: the browser gives the
-  page a copy, so the first save asks where.
-- **The privacy note** ("1 hidden layer, 1 mask…") shows on the first save
-  into a file, and again whenever that list changes, not on every Ctrl+S.
-- Image Horse remembers which file goes with which photo **until the page
-  reloads**. After a reload, the first save asks again.
-- **If the file was moved or deleted**, or the browser won't allow the write,
-  the toast says so and has a **Save As…** button.
-
-Every other browser downloads the file, as before, and Ctrl+S starts that
-download. Safari and Firefox have no way for a page to write a file in place.
-
-The installed app is registered as a handler for `.ihorse`
-(`file_handlers` in `app/public/manifest.webmanifest`), and
-`launch_handler` sends a double-clicked file to the window already open
-instead of a new one. The page reads it from `window.launchQueue`
-(`lib/ihorse/launch.ts`) through the same add funnel as a drop.
 
 Every way in goes through the gallery's one add funnel,
 `useImageSession.handleAddPhotos`: projects open one by one, in order, after
@@ -147,6 +117,51 @@ same file. It is fetched on demand, not precached for offline use. A small
 drawn landscape, `e2e/fixtures/sample-project.ihorse` (`pnpm sample:ihorse`),
 is what the end-to-end tests drop. Rebuild both whenever the format changes.
 
+## Saving in place
+
+In Chrome and Edge, a save writes a file instead of downloading one, and a
+project you open saves back into the file it came from
+([ADR-117 §6](adr/117-ihorse-is-the-native-project-file-a-zip-of-pngs-and-the-engines-own-json-without-history.md)):
+
+- **The first save asks where**, with the photo's name filled in. Every later
+  Ctrl+S on that photo writes into the same file, and the toast names it:
+  "Saved Holiday card.ihorse".
+- **Save Project As…** (Ctrl+Shift+S) always asks, starting from the file it
+  last saved to. From then on, Ctrl+S goes to the new file.
+- **A project you open saves back into itself**: from **Open Project**
+  (Ctrl+O, the palette, or Settings), dropped on the window or on the New
+  dialog, or double-clicked on the desktop. The browser asks once for
+  permission to change the file. **Browse Files** and the New dialog's file
+  picker give the page a copy, as they do for images, so a project opened
+  there asks where on its first save.
+- **It is remembered across a reload.** After a reload, the first Ctrl+S on a
+  photo brings the browser's permission prompt for its file, and the save
+  goes into the same file. (Chrome can offer "Allow on every visit".)
+- **One file, one photo.** Saving a photo into a file that another photo saves
+  to takes that file off the other photo; its next save asks where.
+- Deleting a photo, or **Delete All**, forgets its file.
+- **The privacy note** ("1 hidden layer, 1 mask…") shows on the first save
+  into a file, and again whenever that list changes, not on every Ctrl+S.
+- **If the file was moved or deleted**, or the browser won't allow the write,
+  the toast says so and has a **Save As…** button.
+
+Every other browser downloads the file, as before, and Ctrl+S starts that
+download; Ctrl+O opens the browser's file picker. Safari and Firefox have no
+way for a page to write a file in place.
+
+Where it is kept: `lib/ihorse/saveTarget.ts` holds which file each photo
+saves to, and `lib/ihorse/handleStore.ts` keeps that list in its own
+IndexedDB database, `image-horse-project-files` (photo id → file handle). A
+handle is a reference to the file, not its bytes. Each way in attaches the
+file's handle to the `File` it hands the add funnel (`lib/ihorse/fileHandles.ts`),
+and `openIhorseAsNewPhoto` remembers it once the project has become a photo.
+
+The installed app is registered as a handler for `.ihorse`
+(`file_handlers` in `app/public/manifest.webmanifest`), and
+`launch_handler` sends a double-clicked file to the window already open
+instead of a new one. The page reads it from `window.launchQueue`
+(`lib/ihorse/launch.ts`) through the same add funnel as a drop.
+
 ## Where it lives
 
 | File | What |
@@ -156,10 +171,16 @@ is what the end-to-end tests drop. Rebuild both whenever the format changes.
 | [lib/ihorse/read.ts](../app/src/lib/ihorse/read.ts) | the ZIP and the manifest, with no engine |
 | [lib/ihorse/open.ts](../app/src/lib/ihorse/open.ts) | Open as a new photo: `restoreLayerStack`, then masks and overlays |
 | [lib/ihorse/addFiles.ts](../app/src/lib/ihorse/addFiles.ts) | projects in the add funnel, the open toast, the file picker |
-| [lib/ihorse/download.ts](../app/src/lib/ihorse/download.ts) | Save with its privacy toast |
+| [lib/ihorse/download.ts](../app/src/lib/ihorse/download.ts) | Save as a download, with its privacy toast |
+| [lib/ihorse/save.ts](../app/src/lib/ihorse/save.ts) | Save and Save As in place: ask, build, write; the download elsewhere |
+| [lib/ihorse/saveTarget.ts](../app/src/lib/ihorse/saveTarget.ts) | the pickers, permission, and which file each photo saves to |
+| [lib/ihorse/handleStore.ts](../app/src/lib/ihorse/handleStore.ts) | that list in IndexedDB, across a reload |
+| [lib/ihorse/fileHandles.ts](../app/src/lib/ihorse/fileHandles.ts) | the file a `File` came from: the open picker, a drop |
+| [lib/ihorse/keepProjectFiles.ts](../app/src/lib/ihorse/keepProjectFiles.ts) | loads the list on start; a deleted photo forgets its file |
+| [lib/ihorse/launch.ts](../app/src/lib/ihorse/launch.ts) | projects double-clicked on the desktop |
 | [ExportPane.tsx](../app/src/components/ExportPane.tsx) | the Settings section and the sample |
 | [session/layeredDownload.ts](../app/src/app/session/layeredDownload.ts) | the Export dialog's IHORSE and ORA buttons |
-| [commandPalette/commands.ts](../app/src/features/commandPalette/commands.ts) | the two palette commands |
+| [commandPalette/commands.ts](../app/src/features/commandPalette/commands.ts) | the palette commands: Save, Save As, Open |
 | `src/layer.rs` | `get_layer_mask`, `restore_layer_mask` |
 
 Tests: [format.test.ts](../app/src/lib/ihorse/format.test.ts) (the manifest
@@ -169,6 +190,12 @@ undo step), and [ihorse-roundtrip.spec.ts](../e2e/ihorse-roundtrip.spec.ts)
 after in a real browser), [addFiles.test.ts](../app/src/lib/ihorse/addFiles.test.ts)
 (the funnel's order and routing) and [ihorse-night2.spec.ts](../e2e/ihorse-night2.spec.ts)
 (the sample, a window drop, the Export tile, the palette).
+[ihorse-night4.spec.ts](../e2e/ihorse-night4.spec.ts) (save in place, Save As,
+Ctrl+S in a text field, a desktop launch) and
+[ihorse-night5.spec.ts](../e2e/ihorse-night5.spec.ts) (Ctrl+O and a drop save
+back into their file; a reload keeps it) stand in for the pickers; the Night 5
+one hands out real file handles from the browser's private file system, so
+what IndexedDB keeps and what is written back are real.
 [sample.test.ts](../app/src/lib/ihorse/sample.test.ts) holds the committed sample
 to the current format, and the site's copy to the editor's.
 

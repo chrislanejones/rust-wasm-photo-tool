@@ -215,6 +215,16 @@ export function useKeyboardShortcuts({
           return;
         }
       }
+      // Ctrl+O opens a project, in place of the browser's "Open file", which
+      // would leave the editor (Night 5). Same reach as Ctrl+S.
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.code === "KeyO") {
+        const project = usePaletteActionsStore.getState().project;
+        if (project) {
+          e.preventDefault();
+          if (!e.repeat) project.open();
+          return;
+        }
+      }
       // A NON-text input — a range slider, checkbox, radio, button — takes
       // focus when clicked and keeps it. It is not a place the user types, so
       // Ctrl+Z there means the app's undo, not the field's. Drag the Strength

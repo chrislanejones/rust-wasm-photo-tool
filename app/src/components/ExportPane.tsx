@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { downloadOraWithToast, openOraAsNewPhoto } from "@/lib/openraster";
 import { openIhorseAsNewPhoto, saveIhorseWithToast } from "@/lib/ihorse";
+import { pickProjectFile } from "@/lib/ihorse/addFiles";
+import { canOpenWithHandle } from "@/lib/ihorse/saveTarget";
 import { downloadPsdWithToast, openPsdWithToast, PSD_ACCEPT } from "@/lib/psd";
 import { PaneHeading } from "@/components/ui/pane-heading";
 import { baseFileName } from "@/lib/openraster/download";
@@ -230,7 +232,17 @@ export function ExportPane({
             {busy === "save-project" ? <Spinner size={16} /> : <Save />}
             {t(busy === "save-project" ? "account.export.project.saving" : "account.export.project.save")}
           </Button>
-          <Button size="large" disabled={anyBusy} onClick={() => projectInputRef.current?.click()}>
+          <Button
+            size="large"
+            disabled={anyBusy}
+            onClick={() =>
+              // The open picker gives the file itself, so this photo's first
+              // Ctrl+S saves back into it (ADR-117 §6); elsewhere, the input.
+              canOpenWithHandle()
+                ? pickProjectFile((f) => void handleOpenProject(f))
+                : projectInputRef.current?.click()
+            }
+          >
             {busy === "open-project" ? <Spinner size={16} /> : <FolderOpen />}
             {t(busy === "open-project" ? "account.export.project.opening" : "account.export.project.open")}
           </Button>

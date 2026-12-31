@@ -2,13 +2,14 @@
 // manifest's `file_handlers` names .ihorse, so double-clicking a project, or
 // Open with → Image Horse, starts the app (or focuses it: `launch_handler`) and
 // puts the file in `window.launchQueue`. It opens through the gallery's one add
-// funnel like any other way in, and its handle is kept so that the first
-// Ctrl+S writes back into that same file.
+// funnel like any other way in, with its handle attached (fileHandles.ts), so
+// that the first Ctrl+S writes back into that same file.
 //
 // Chrome and Edge on a computer, installed app only. Everywhere else there is
 // no launchQueue and this does nothing.
+import { attachFileHandle } from "./fileHandles";
 import { isIhorseFile } from "./format";
-import { rememberProjectHandle, type ProjectFileHandle } from "./saveTarget";
+import type { ProjectFileHandle } from "./saveTarget";
 
 interface LaunchParams {
   readonly files?: readonly ProjectFileHandle[];
@@ -18,8 +19,8 @@ type LaunchWindow = Window & {
   launchQueue?: { setConsumer(consumer: (params: LaunchParams) => void): void };
 };
 
-/** Opens one file and says which photo it became, if it became one. */
-export type OpenLaunchedFile = (file: File) => Promise<string | undefined>;
+/** Opens one file through the add funnel. */
+export type OpenLaunchedFile = (file: File) => Promise<unknown>;
 
 /**
  * Start taking launched files. Call it ONCE per page: each call replaces the
@@ -47,7 +48,9 @@ async function openInOrder(handles: readonly ProjectFileHandle[], open: OpenLaun
       console.error("A launched file could not be read:", err);
       continue;
     }
-    const photoId = await open(file);
-    if (photoId && isIhorseFile(file)) rememberProjectHandle(photoId, handle);
+    // open.ts keeps the handle once the project is a photo. Not for a .psd
+    // or .ora: a project saved over one would no longer be that file.
+    if (isIhorseFile(file)) attachFileHandle(file, handle);
+    await open(file);
   }
 }

@@ -9,7 +9,8 @@ vi.mock("./open", () => ({ openIhorseAsNewPhoto: (...a: unknown[]) => openMock(.
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { toast } from "sonner";
-import { addFilesWithProjects } from "./addFiles";
+import { addFilesWithProjects, pickProjectFile } from "./addFiles";
+import { takeFileHandle } from "./fileHandles";
 import { IhorseError, isIhorseFile } from "./format";
 
 const file = (name: string) => new File(["x"], name);
@@ -84,5 +85,55 @@ describe("addFilesWithProjects", () => {
     expect(toast.error).toHaveBeenCalledWith(
       "Couldn't open that project. The gallery is full, so the project was not opened.",
     );
+  });
+});
+
+describe("pickProjectFile with the open picker (Night 5)", () => {
+  /** A secure, top-level window with both pickers, as in Chrome and Edge. */
+  function withPickers(open: () => Promise<unknown>) {
+    const w: Record<string, unknown> = { isSecureContext: true, showSaveFilePicker: vi.fn(), showOpenFilePicker: vi.fn(open) };
+    w.self = w;
+    w.top = w;
+    vi.stubGlobal("window", w);
+    return w;
+  }
+  const onePicked = (name: string) => ({
+    kind: "file" as const,
+    name,
+    getFile: async () => new File(["x"], name),
+    createWritable: async () => ({ write: async () => {}, close: async () => {} }),
+  });
+
+  it("hands over the picked project with its file attached, so the photo saves back into it", async () => {
+    const picked = onePicked("Card.ihorse");
+    withPickers(async () => [picked]);
+    const got: File[] = [];
+    pickProjectFile((f) => got.push(f));
+    await vi.waitFor(() => expect(got).toHaveLength(1));
+    expect(got[0].name).toBe("Card.ihorse");
+    expect(await takeFileHandle(got[0])).toBe(picked);
+    vi.unstubAllGlobals();
+  });
+
+  it("does nothing when the person closes the picker", async () => {
+    const w = withPickers(async () => { throw new DOMException("closed", "AbortError"); });
+    const onFile = vi.fn();
+    pickProjectFile(onFile);
+    await vi.waitFor(() => expect(w.showOpenFilePicker).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(onFile).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("says so when the file can't be read", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    withPickers(async () => [{ ...onePicked("Gone.ihorse"), getFile: async () => { throw new DOMException("", "NotFoundError"); } }]);
+    const onFile = vi.fn();
+    pickProjectFile(onFile);
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't open that project. The file couldn't be read."));
+    expect(onFile).not.toHaveBeenCalled();
+    error.mockRestore();
+    vi.unstubAllGlobals();
   });
 });
