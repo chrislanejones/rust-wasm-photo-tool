@@ -528,12 +528,12 @@ export function alternatesOf(path: string): { lang: string; href: string }[] {
 export const routeFor = (pathname: string): Route | undefined =>
   ROUTES.find((r) => r.to === pathname);
 
-/** What <head> should say for a URL that matches no route. No canonical at all:
+/** What <head> should say for a URL that matches no route, beside its title
+ *  (`404.title`, in the page's language). No canonical at all:
  *  this document stands in for whatever wrong address was asked for, so it has
  *  no one URL of its own to name — and naming the wrong one is worse than
  *  naming none. `follow` keeps any links on it live. */
 export const NOT_FOUND_HEAD = {
-  title: "Page not found — Image Horse",
   robots: "noindex, follow",
 } as const;
 
