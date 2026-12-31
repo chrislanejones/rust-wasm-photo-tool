@@ -71,41 +71,37 @@ export default function OfflineByConstruction() {
   return (
     <>
       <p className="post__sourcenote">
-        Describe lo que hay en la v8.85. Todo lo de abajo está leído del repositorio: <Repo path="docs/02-Architecture.md">Architecture.md</Repo>,
-        el código que guarda tu trabajo y los registros de decisiones que cita.
+        Describe lo que hay en la v8.85. Todo sale del repositorio: <Repo path="docs/02-Architecture.md">Architecture.md</Repo>, el código
+        que guarda tu trabajo y los registros de decisiones que cita.
       </p>
       <PostAudio src="/audio/offline-by-construction.mp3" minutes={12} />
 
       <p>
-        Estaba editando una foto en un cuarto de hotel, de esos donde la clave del wifi viene en una tarjeta plastificada y la tarjeta miente. A
-        medio desenfocar una matrícula, el iconito del wifi se puso gris. En casi cualquier herramienta web, ese es el momento en que aparece la
-        ruedita y los últimos dos minutos de tu trabajo quedan en veremos.
+        Estaba editando una foto en un hotel con mal wifi. Mientras desenfocaba una matrícula, se cortó la conexión. En muchas herramientas
+        web, en ese momento la página deja de responder y no sabes si perdiste lo último que hiciste.
       </p>
 
       <p>
-        En Image Horse no pasó nada. No es que “aguantara el golpe”. No pasó nada, porque nada en el camino de la edición usaba internet. El motor
-        que trabaja con los píxeles es un programa que corre dentro de la pestaña del navegador, en su propia trastienda. Tus fotos, y cada cambio que
-        les haces, están guardados en el archivador del propio navegador. Internet solo traía el inicio de sesión, la sincronización en la nube y los
-        trabajos opcionales de IA, y esos se apagan solos sin llevarse la foto con ellos.
+        En Image Horse no pasó nada, porque editar nunca necesita internet. El motor que procesa los píxeles corre dentro de la pestaña del
+        navegador. Tus fotos, y cada cambio que les haces, se guardan en el propio navegador. Internet solo sirve para iniciar sesión,
+        sincronizar en la nube y usar las funciones opcionales de IA. Sin conexión, esas funciones se detienen y la foto sigue ahí.
       </p>
 
       <p>
-        Aquí va mi dato de Azerbaiyán de este artículo, lo hayas pedido o no: el mar Caspio, a cuya orilla está Azerbaiyán, legalmente es un lago.
-        Siempre fue un lago. Lo llamamos mar tanto tiempo que se le quedó el nombre. “Modo sin conexión” es un nombre de esos. No hay ningún modo. El
-        editor nunca estuvo conectado.
+        Por eso “modo sin conexión” no es un buen nombre: no hay ningún modo que activar. El editor funciona siempre igual, con internet o
+        sin él.
       </p>
 
       <blockquote className="post__quote post__quote--pull">
-        <p>Motel 5 GHz: aquí lo único que se cae es el wifi.</p>
+        <p>Para editar una foto no hace falta internet.</p>
       </blockquote>
 
-      <h2 id="wire">Para qué servía internet, en realidad</h2>
+      <h2 id="wire">Para qué se usa internet</h2>
 
       <p>
-        La forma honesta de hablar de trabajar sin conexión es hacer la lista de lo que la necesita y lo que no, así que en vez de discutirlo lo medí.
-        Serví la versión real de producción con todos los servidores externos bloqueados, y arrancó en la misma pantalla:{" "}
-        <span className="fig">los mismos 166 caracteres de texto</span>, el lienzo en su sitio, y de nueve botones, ocho. El que faltaba era el de
-        iniciar sesión (<Repo path={ADR_049}>ADR-049</Repo>).
+        Para saber qué necesita conexión y qué no, lo medí. Abrí la versión real de producción con todos los servidores externos bloqueados,
+        y mostró la misma pantalla: <span className="fig">los mismos 166 caracteres de texto</span>, el lienzo en su lugar y ocho de los
+        nueve botones. El que faltaba era el de iniciar sesión (<Repo path={ADR_049}>ADR-049</Repo>).
       </p>
 
       <table className="spec">
@@ -113,7 +109,7 @@ export default function OfflineByConstruction() {
         <thead>
           <tr>
             <th scope="col">Sigue funcionando</th>
-            <th scope="col">Se apaga</th>
+            <th scope="col">Deja de funcionar</th>
           </tr>
         </thead>
         <tbody>
@@ -126,191 +122,183 @@ export default function OfflineByConstruction() {
             <td className="muted">Sincronizar con tus otros dispositivos</td>
           </tr>
           <tr>
-            <td>Tus originales, tus cambios y tu historial, guardados en el navegador y a prueba de recargas</td>
+            <td>Tus originales, tus cambios y tu historial, guardados en el navegador incluso después de recargar</td>
             <td className="muted">Los trabajos de IA que corren en un servidor (quitar fondo, restaurar)</td>
           </tr>
           <tr>
             <td>Exportar: PNG, WebP, JPEG, y quitarle la ubicación a una foto</td>
-            <td className="muted">
-              Las fotos de muestra (viven en <code>ufs.sh</code>)
-            </td>
+            <td className="muted">Las fotos de muestra (están en <code>ufs.sh</code>)</td>
           </tr>
           <tr>
             <td>Cambiar nombres con la IA del dispositivo, una vez que sus 21,8&nbsp;MB se hayan cargado</td>
-            <td className="muted">Google Fonts (entra la fuente del sistema)</td>
+            <td className="muted">Google Fonts (se usa la fuente del sistema)</td>
           </tr>
         </tbody>
       </table>
 
       <p>
-        La columna de la derecha es corta porque usar la app sin cuenta nunca fue la versión pobre. La cuenta y la sincronización son opcionales desde
-        la compilación misma; sin claves configuradas, todo corre en tu dispositivo, y la documentación dice con todas sus letras que eso es{" "}
-        <em>un camino soportado y no uno degradado</em>. Image Horse sin conexión es ese camino, sin el botón de iniciar sesión.
+        La columna de la derecha es corta porque usar la app sin cuenta nunca fue una versión inferior. La cuenta y la sincronización son
+        opcionales incluso al compilar. Sin claves configuradas, todo corre en tu dispositivo, y la documentación dice que es <em>una forma
+        de uso compatible, no una versión reducida</em>. Sin conexión, Image Horse es eso mismo, sin el botón de iniciar sesión.
       </p>
 
       <Figure n={1} art={<Scene kind="cut" words={SCENE} />}>
-        El cable se corta a mitad de un trazo. Los trazos siguen llegando al motor, la imagen sigue llegando a la pantalla, lo guardado sigue llegando
-        al archivador; nada de eso salió nunca de la pestaña. La sincronización para, la sesión para y el otro lado se atenúa. Cuando vuelve el cable,
-        sale lo que estaba en espera.
+        La conexión se corta a mitad de un trazo. Los trazos siguen llegando al motor, la imagen a la pantalla y los cambios al
+        almacenamiento del navegador, porque nada de eso sale de la pestaña. La sincronización y el inicio de sesión se detienen. Cuando
+        vuelve la conexión, se envía lo que estaba pendiente.
       </Figure>
 
-      <h2 id="in-the-tab">El motor vive en la pestaña</h2>
+      <h2 id="in-the-tab">El motor está en la pestaña</h2>
 
       <p>
-        Desde la <span className="fig">v8.32</span>, el motor, <code>stamp_tool</code>, 814&nbsp;432 bytes de Rust compilados a WebAssembly, corre en un
-        Web Worker. Si eso te suena a chino: una pestaña del navegador normalmente tiene un solo empleado, que atiende cada clic, dibuja cada píxel y
-        hace cada cuenta. Un Web Worker es un segundo empleado en la trastienda, que carga con lo pesado mientras el primero sigue atendiendo el
-        mostrador. <Link to="/blog/engine-in-a-worker">El artículo anterior</Link> contaba cómo llegó el motor a la trastienda. Lo que importa aquí es
-        más sencillo: la trastienda tiene su propia memoria y dibuja directo en la pantalla, por una ventana que le entregaron una sola vez. En toda
-        la cadena no hay ningún servidor.
+        Desde la <span className="fig">v8.32</span>, el motor, <code>stamp_tool</code>, 814&nbsp;432 bytes de Rust compilados a WebAssembly,
+        corre en un Web Worker. Una pestaña del navegador normalmente hace todo en un solo hilo: responde a cada clic, dibuja cada píxel y
+        hace cada cálculo. Un Web Worker es un segundo hilo que hace el trabajo pesado mientras el primero sigue respondiendo.{" "}
+        <Link to="/blog/engine-in-a-worker">El artículo anterior</Link> cuenta cómo se mudó el motor ahí. Lo que importa aquí es que el
+        worker tiene su propia memoria y dibuja directamente en la pantalla. No interviene ningún servidor.
       </p>
 
       <p>
-        Eso importa para la red por la misma razón por la que importaba para la trastienda. Un solo fotograma HD de una foto pesa{" "}
-        <span className="fig">7,9&nbsp;MiB</span>. Un editor que trabaja en un servidor tiene que mandar algo así, comprimido, cada vez que cambias
-        algo, y con dos rayitas de señal de hotel eso <em>es</em> el producto entero. Aquí los píxeles no viajan. Entra un trazo, sale una imagen, y el
-        viaje más largo que hace cualquier cosa es de un lado de la pestaña al otro, en <span className="fig">0,100&nbsp;ms</span>.
+        Eso también reduce el uso de la red. Un solo fotograma HD de una foto pesa <span className="fig">7,9&nbsp;MiB</span>. Un editor que
+        trabaja en un servidor tiene que enviar algo así, comprimido, con cada cambio, y con mala señal eso <em>decide</em> si se puede usar
+        o no. Aquí los píxeles no viajan por la red. El único trayecto es entre dos hilos de la misma pestaña, y tarda{" "}
+        <span className="fig">0,100&nbsp;ms</span>.
       </p>
 
       <aside className="post__callout">
-        <p className="post__callout-title">La otra cara de la moneda: la privacidad</p>
+        <p className="post__callout-title">
+          También es una ventaja para la privacidad
+        </p>
         <p>
-          Como el motor está en la pestaña, la foto está en la pestaña. No va a un servidor de renderizado, ni a un servicio de miniaturas, ni a un
-          modelo de IA, a menos que inicies sesión y pidas algo que lo necesite. Y al exportar, el editor puede quitar los metadatos ocultos (cámara,
-          fecha, GPS) antes de que el archivo salga de tu dispositivo, incluso solo las coordenadas. “Funciona sin conexión” y “la foto nunca salió de
-          la habitación” resultan ser la misma frase.
+          Como el motor está en la pestaña, la foto también. No va a un servidor de renderizado, ni a un servicio de miniaturas, ni a un
+          modelo de IA, a menos que inicies sesión y pidas algo que lo necesite. Al exportar, el editor puede quitar los metadatos ocultos
+          (cámara, fecha, GPS) antes de que el archivo salga de tu dispositivo, o quitar solo las coordenadas.
         </p>
       </aside>
 
-      <h2 id="truth">El original y los recibos</h2>
+      <h2 id="truth">Cómo se guarda tu trabajo</h2>
 
       <p>
-        Un motor que sigue andando es la mitad del asunto. Las laptops se cierran, las tabletas se bloquean y se dejan por ahí, las baterías se mueren.
-        Trabajar sin conexión solo cuenta si después el trabajo sigue ahí, y eso es cuestión de guardar, no de correr.
+        Que el motor siga funcionando no basta. Las laptops se cierran, las tabletas se bloquean y las baterías se agotan. Trabajar sin
+        conexión solo sirve si después encuentras tu trabajo, y eso depende de cómo se guarda.
       </p>
 
       <p>
-        Image Horse es <strong>local-first</strong> en el sentido literal: lo local va primero. Tres cosas van al archivador del navegador, IndexedDB, y
-        las tres llegan sin red:
+        Image Horse es <strong>local-first</strong>: lo primero es la copia local. Tres cosas se guardan en IndexedDB, el almacenamiento del
+        navegador, y ninguna necesita red:
       </p>
 
       <blockquote className="post__quote post__quote--pull">
-        <p>La copia local es la que vale. La de la nube, si la hay, es una réplica.</p>
+        <p>La copia principal es la local. La de la nube, si existe, es una réplica.</p>
       </blockquote>
 
       <table className="spec">
         <caption className="spec__caption">Qué hay en el dispositivo y cómo llegó ahí.</caption>
         <thead>
           <tr>
-            <th scope="col">Cajón</th>
-            <th scope="col">Guarda</th>
-            <th scope="col">Se escribe</th>
+            <th scope="col">Almacén</th>
+            <th scope="col">Contenido</th>
+            <th scope="col">Cuándo se escribe</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <th scope="row">Originales</th>
-            <td className="muted">Los bytes exactos que importaste, archivados con su propia huella digital</td>
-            <td>Al importar. Después no cambian nunca.</td>
+            <td className="muted">Los bytes exactos que importaste, identificados por su huella digital</td>
+            <td>Al importar. Después no cambian.</td>
           </tr>
           <tr>
             <th scope="row">Copia de trabajo</th>
-            <td className="muted">La versión que el motor edita de verdad (2048&nbsp;px en el lado largo)</td>
-            <td>Al importar; se renueva al guardar. Es el plan B si no se puede confiar en el historial.</td>
+            <td className="muted">La versión que el motor edita (2048&nbsp;px en el lado largo)</td>
+            <td>Al importar; se actualiza al guardar. Se usa si el historial no es confiable.</td>
           </tr>
           <tr>
             <th scope="row">Registro (op log)</th>
-            <td className="muted">
-              Cada cambio, en orden, más una instantánea sobre la cual repetirlos, más una nota de por dónde ibas al deshacer
-            </td>
-            <td>
-              <span className="fig">~2&nbsp;s</span> después de tu último cambio, o de inmediato cuando se juntan 25
-            </td>
+            <td className="muted">Cada cambio, en orden, una instantánea para aplicarlos de nuevo y tu posición en el historial de deshacer</td>
+            <td><span className="fig">~2&nbsp;s</span> después de tu último cambio, o de inmediato cuando se juntan 25</td>
           </tr>
         </tbody>
       </table>
 
       <p>
-        El registro es el interesante, y lo más fácil es pensarlo como un estado de cuenta del banco. El estado de cuenta no guarda tu saldo. Guarda el
-        saldo inicial y cada movimiento desde entonces, y el saldo sale solo. Los holandeses lo descubrieron en el siglo XVII, cuando en la bolsa de
-        Ámsterdam se vendían acciones de barcos que seguían en alta mar: lo que vale no es la carga, son los libros. Image Horse lleva los libros. El
-        motor anota cada cambio según llega; el código que guarda espera dos segundos de calma, lo empaca todo <em>antes</em> de abrir el cajón (el
-        navegador te lo cierra en las narices si te quedas pensando con el cajón abierto) y luego escribe los cambios, la instantánea y la nota de un
-        solo golpe, así que en el disco nunca queda medio guardado.
+        El registro funciona como un estado de cuenta del banco: tiene un saldo inicial y cada movimiento, y con eso se calcula el saldo
+        actual. El motor anota cada cambio cuando llega. El código que guarda espera dos segundos sin actividad y prepara todos los datos{" "}
+        <em>antes</em> de abrir la transacción, porque el navegador la cierra si hay una pausa. Después escribe los cambios, la instantánea
+        y la posición en una sola operación, así que en el disco nunca queda un guardado a medias.
       </p>
 
       <SaveCode what="primero empacar, luego una sola escritura" />
 
       <p>
-        Volver a abrir la foto es lo mismo al revés: salen la nota, los cambios y la instantánea, se comparan entre sí, y el motor repite los cambios y
-        te deja parado donde estabas. Recuperas tu historial, no solo tus píxeles. Si alguna comprobación falla, la respuesta es “sin historial” y no una
-        caída, y la copia de trabajo, que nunca dejó de guardarse, te saca del apuro. Dos caminos a la misma foto, y ninguno pasa por un servidor.
+        Al volver a abrir la foto, se leen esos tres datos y se comparan entre sí. El motor aplica los cambios de nuevo y vuelve a la
+        posición donde estabas, así que recuperas también tu historial de deshacer. Si alguna comprobación falla, la foto se abre sin
+        historial, desde la copia de trabajo. En ninguno de los dos casos interviene un servidor.
       </p>
 
       <Figure n={2} art={<Scene kind="idb" controls words={SCENE} />}>
-        <strong>Aquí manejas tú</strong>: reproduce, recorre o salta a un paso. Los cambios se amontonan en la trastienda, una sola escritura los pone en
-        tres cajones, la pestaña muere, y al volver a abrir se repite el registro en un motor nuevo, con el cursor donde lo dejaste.
+        <strong>Puedes controlarlo</strong>: reproduce, recorre o salta a un paso. Los cambios se acumulan en el worker, una sola escritura
+        los guarda en tres almacenes, la pestaña se cierra, y al volver a abrirla un motor nuevo aplica el registro y vuelve a la posición
+        donde estabas.
       </Figure>
 
       <aside className="post__callout">
-        <p className="post__callout-title">El error que hizo esto confiable</p>
+        <p className="post__callout-title">
+          El error que hizo confiable este sistema
+        </p>
         <p>
-          Unos libros solo sirven si están completos. Hasta la <span className="fig">v8.36</span>, un tipo de cambio (el tampón de clonar en una foto de
-          una sola capa) no se anotaba, así que el registro parecía sano y al recargar la foto volvía <em>sin</em> el clonado. El arreglo cuenta en vez
-          de confiar: cada cambio hace crecer la pila de deshacer, pero solo los cambios anotados mueven el cursor del registro, así que si la pila es más
-          larga que el cursor, falta algo, y punto. El registro se marca como vencido y entra la copia de trabajo. En cualquier otro caso en que los dos
-          números no cuadren, se prefiere tirar un registro bueno, y eso te cuesta un atajo, nunca tu trabajo.
+          Un registro solo sirve si está completo. Hasta la <span className="fig">v8.36</span>, un tipo de cambio (el tampón de clonar en
+          una foto de una sola capa) no se anotaba. El registro parecía correcto, pero al recargar, la foto volvía <em>sin</em> el clonado.
+          Ahora se comparan dos números: cada cambio aumenta la pila de deshacer, pero solo los cambios anotados mueven el cursor del
+          registro. Si la pila es más larga que el cursor, falta algo, y se usa la copia de trabajo. Si los números no coinciden por otro
+          motivo, también se descarta el registro. Eso puede costarte el historial, pero nunca tu trabajo.
         </p>
       </aside>
 
-      <h2 id="hospital">El edificio más difícil para tener señal</h2>
+      <h2 id="hospital">Un caso difícil: la red de un hospital</h2>
 
       <p>
-        No pienso venderle Image Horse a los hospitales. Pero siempre vuelvo a ellos como caso de prueba, porque la red de un hospital es la más difícil
-        con la que se va a topar casi cualquier programa, y no porque sea mala. Está dividida en zonas a propósito, filtrada con mano dura, llena de
-        salas blindadas por diseño, y la bajan por mantenimiento a las 3 de la mañana porque a esa hora hay menos gente usándola. Una herramienta que
-        necesita conexión para editar falla en todos esos lugares a la vez. Esto es lo que te dan ahí la trastienda y los libros, y en el fondo vale para
-        cualquier trabajo donde la señal va y viene, que son muchos:
+        No pienso vender Image Horse a hospitales, pero son un buen caso de prueba, porque su red es de las más difíciles para cualquier
+        programa. Está dividida en zonas, muy filtrada, tiene salas blindadas y se detiene a las 3 de la mañana por mantenimiento. Una
+        herramienta que necesita conexión para editar falla en todas esas situaciones. La tabla muestra qué pasa con Image Horse, y vale
+        para cualquier trabajo con mala señal:
       </p>
 
       <table className="spec">
-        <caption className="spec__caption">Lo que falla, y lo que aguanta.</caption>
+        <caption className="spec__caption">Lo que falla y lo que sigue funcionando.</caption>
         <thead>
           <tr>
             <th scope="col">Dónde</th>
             <th scope="col">Qué falla</th>
-            <th scope="col">Qué aguanta</th>
+            <th scope="col">Qué sigue funcionando</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <th scope="row">Sala blindada</th>
-            <td className="muted">El wifi se queda en la puerta; la tableta entró de todos modos.</td>
-            <td>El motor en la pestaña. Recortar, desenfocar, anotar, exportar: todo local. La sincronización sigue en el pasillo.</td>
+            <td className="muted">El wifi no llega a la sala, pero la tableta sí entra.</td>
+            <td>El motor está en la pestaña. Recortar, desenfocar, anotar y exportar: todo local. La sincronización continúa al salir.</td>
           </tr>
           <tr>
-            <th scope="row">De ronda por el piso</th>
-            <td className="muted">Saltando de un punto de acceso a otro; el dispositivo se bloquea y se desbloquea cuarenta veces por turno.</td>
+            <th scope="row">De ronda por el hospital</th>
+            <td className="muted">El dispositivo cambia de punto de acceso y se bloquea y desbloquea cuarenta veces por turno.</td>
             <td>
-              El registro se guarda a los <span className="fig">~2&nbsp;s</span> de cada cambio. Una batería muerta te cuesta dos segundos, a lo mucho.
+              El registro se guarda <span className="fig">~2&nbsp;s</span> después de cada cambio. Si se agota la batería, pierdes dos
+              segundos como máximo.
             </td>
           </tr>
           <tr>
-            <th scope="row">Red cerrada a cal y canto</th>
-            <td className="muted">Los servidores externos, bloqueados en el firewall, sin excepciones.</td>
-            <td>
-              El caso medido de arriba: la misma pantalla, sin iniciar sesión, y todo lo demás en su sitio. Nada de la edición necesita un dominio en una
-              lista de permitidos.
-            </td>
+            <th scope="row">Red muy restringida</th>
+            <td className="muted">El firewall bloquea todos los servidores externos.</td>
+            <td>Es el caso medido arriba: la misma pantalla, sin iniciar sesión, con todo lo demás. Para editar no hace falta autorizar ningún dominio.</td>
           </tr>
           <tr>
-            <th scope="row">Dos pantallas, una sala</th>
-            <td className="muted">La misma foto abierta en la pantalla de la pared y en la de mano.</td>
-            <td>Las dos pestañas se hablan dentro del dispositivo, al instante, sin cuenta y sin señal.</td>
+            <th scope="row">Dos pantallas en una sala</th>
+            <td className="muted">La misma foto está abierta en la pantalla de la pared y en la de mano.</td>
+            <td>Las dos pestañas se comunican dentro del dispositivo, al instante, sin cuenta y sin señal.</td>
           </tr>
           <tr>
             <th scope="row">Privacidad</th>
-            <td className="muted">Una foto con una cara y las coordenadas GPS escondidas en el archivo.</td>
+            <td className="muted">Una foto con una cara, y coordenadas GPS ocultas en el archivo.</td>
             <td>
               Los píxeles no salen de la pestaña a menos que inicies sesión y lo pidas. Los metadatos se quitan en cada exportación, antes de que los bytes
               salgan del dispositivo.
@@ -320,38 +308,35 @@ export default function OfflineByConstruction() {
       </table>
 
       <p>
-        La misma columna de respuestas le sirve a alguien que investiga en un barco, a quien trabaja en un sótano, a quien inspecciona una planta que
-        bloquea su propia radio, y a mí en aquel hotel. El hospital es solo la versión más cruda, porque ahí “vuelve a conectarte para continuar” le
-        cuesta tiempo a otra persona.
+        Lo mismo le sirve a quien investiga en un barco, trabaja en un sótano o inspecciona una planta sin cobertura, y a mí en aquel hotel.
+        En un hospital importa más, porque si la app pide volver a conectarse, otra persona pierde tiempo.
       </p>
 
       <p>
-        Y aquí es donde suelen hacer trampa las herramientas sin conexión. Cuando vuelve la señal, un dispositivo con sesión no sobrescribe la nube con lo
-        que tenga y listo. Cada cambio sincronizado dice sobre qué versión se hizo, así que uno que hiciste sin conexión{" "}
-        <em>no puede caer encima de un trabajo más nuevo</em> de tu otra laptop. Las ediciones de fotos, por ahora, se quedan fuera de esa capa (
-        <Repo path={ADR_061}>ADR-061</Repo>); sincronizar un registro entre dos dispositivos es otro problema, y está escrito como tal en vez de resuelto a
-        medias.
+        También importa qué pasa cuando vuelve la conexión. Un dispositivo con sesión no reemplaza lo que hay en la nube con lo que tenga
+        guardado. Cada cambio sincronizado indica sobre qué versión se hizo, así que uno hecho sin conexión <em>no puede reemplazar un
+        trabajo más reciente</em> de tu otra laptop. Las ediciones de fotos, por ahora, no se sincronizan
+        (<Repo path={ADR_061}>ADR-061</Repo>). Sincronizar un registro entre dos dispositivos es otro problema, y así está documentado.
       </p>
 
-      <h2 id="last-mile">El último tramo: la propia app</h2>
+      <h2 id="last-mile">Lo que falta: abrir la app sin conexión</h2>
 
       <p>
-        Todo lo anterior vale una vez que la pestaña está abierta. Lo que falta es abrirla: hoy, una visita nueva todavía descarga la app,{" "}
-        <span className="fig">~3,6&nbsp;MB en 9 archivos</span>, motor incluido, desde el servidor. Cierra la pestaña en la sala blindada y no podrás
-        volver a abrirla hasta que tengas señal, aunque hasta el último byte de tu trabajo esté ahí mismo, en el dispositivo. Es como tener la caja de
-        herramientas completa y depender de la compañía de luz para abrir el garaje.
+        Todo lo anterior funciona con la pestaña ya abierta. Falta poder abrirla sin conexión: hoy, una visita nueva todavía descarga la app
+        del servidor, <span className="fig">~3,6&nbsp;MB en 9 archivos</span>, motor incluido. Si cierras la pestaña en una sala sin señal,
+        no puedes volver a abrirla hasta que tengas conexión, aunque todo tu trabajo esté en el dispositivo.
       </p>
 
       <p>
-        La respuesta es un service worker que guarda una copia de la app en el dispositivo, y ya está hecho: el{" "}
-        <Repo path={ADR_019}>ADR-019</Repo> decidió su forma en julio, el código está en el repositorio y lo cubren cinco pruebas de punta a punta. Por
-        ahora sale apagado, hasta que esas pruebas corran en CI y se haya ensayado la marcha atrás (<Repo path={ADR_049}>ADR-049</Repo>), porque un service
-        worker equivocado es el peor error que puede publicar una app web: deja a la gente atascada en una versión vieja sin que nadie se dé cuenta. La
-        mayor parte del diseño trata de lo que se <em>niega</em> a guardar en caché.
+        La solución es un service worker que guarda una copia de la app en el dispositivo, y ya está hecho. El{" "}
+        <Repo path={ADR_019}>ADR-019</Repo> decidió su diseño en julio, el código está en el repositorio y lo cubren cinco pruebas
+        completas. Por ahora está desactivado, hasta que esas pruebas corran en CI y se haya ensayado cómo revertirlo
+        (<Repo path={ADR_049}>ADR-049</Repo>). Un service worker con errores es muy difícil de corregir: puede dejar a la gente en una
+        versión vieja sin que nadie lo note. Por eso, la mayor parte del diseño trata de lo que <em>no</em> guarda en caché.
       </p>
 
       <table className="spec">
-        <caption className="spec__caption">Lo que hace la copia en caché, y lo que se niega a hacer.</caption>
+        <caption className="spec__caption">Qué hace la copia en caché, y qué no hace.</caption>
         <thead>
           <tr>
             <th scope="col">Propiedad</th>
@@ -366,8 +351,8 @@ export default function OfflineByConstruction() {
               <code>precache only · zero runtimeCaching</code>
             </td>
             <td className="muted">
-              Solo los archivos de la propia app, que llevan su huella en el nombre y no cambian nunca. La sesión, la sincronización y los enlaces
-              compartidos van directo a la red; una sesión o un documento viejos son peores que no tener caché.
+              Solo los archivos de la app, que llevan su huella en el nombre y no cambian. La sesión, la sincronización y los enlaces
+              compartidos van directo a la red, porque una sesión o un documento viejos son peores que no tener caché.
             </td>
           </tr>
           <tr>
@@ -375,18 +360,16 @@ export default function OfflineByConstruction() {
             <td>
               <code>registerType: "prompt" · no skipWaiting</code>
             </td>
-            <td className="muted">
-              Una versión nueva espera a que hagas clic en Recargar. Cambiarte la app en plena edición es justo el fallo que esta app no se puede permitir.
-            </td>
+            <td className="muted">Una versión nueva espera a que hagas clic en Recargar, para no cambiar la app mientras editas.</td>
           </tr>
           <tr>
-            <th scope="row">Guardia de desfase</th>
+            <th scope="row">Comprobación de versión</th>
             <td>
               <code>version.json · never cached · no-store</code>
             </td>
             <td className="muted">
-              Un archivo diminuto se pide siempre en vivo y se compara con la versión de la propia app, al arrancar y otra vez cuando arranca el motor. Así,
-              una copia en caché nunca puede darle la razón por accidente a un código en caché.
+              Un archivo pequeño se pide siempre a la red y se compara con la versión de la app, al abrirla y al iniciar el motor. Así se
+              detecta si el código en caché es viejo.
             </td>
           </tr>
           <tr>
@@ -394,7 +377,7 @@ export default function OfflineByConstruction() {
             <td>
               <code>registration.update() hourly</code>
             </td>
-            <td className="muted">Los navegadores solo buscan una versión nueva cuando navegas, y en una sesión de edición no se navega nunca.</td>
+            <td className="muted">Los navegadores solo buscan una versión nueva cuando cambias de página, y al editar no cambias de página.</td>
           </tr>
           <tr>
             <th scope="row">Salida de emergencia</th>
@@ -402,42 +385,42 @@ export default function OfflineByConstruction() {
               <code>VITE_ENABLE_SW=kill</code>
             </td>
             <td className="muted">
-              Una versión que se autodestruye: borra la caché, se da de baja y recarga. Es la única marcha atrás segura una vez que salió encendido. Apagar el
-              interruptor, sin más, no lo es.
+              Una versión que se elimina a sí misma: borra la caché, se desinstala y recarga. Es la única forma segura de revertirlo una vez
+              activado. No basta con apagar el interruptor.
             </td>
           </tr>
         </tbody>
       </table>
 
       <p>
-        Con esto encendido, una visita repetida carga la app y el motor desde el dispositivo y le pide a la red exactamente un archivo pequeño. Sin red, no
-        pide nada y se abre igual.
+        Con el service worker activado, una visita repetida carga la app y el motor desde el dispositivo y solo pide a la red un archivo
+        pequeño. Sin red, la app se abre igual.
       </p>
 
       <blockquote className="post__quote post__quote--pull">
-        <p>El trabajo está en el dispositivo, el motor está en el dispositivo, y el programa que mueve al motor también.</p>
+        <p>El trabajo, el motor y la propia app están en el dispositivo.</p>
       </blockquote>
 
       <Figure n={3} art={<Scene kind="cache" controls words={SCENE} />}>
-        <strong>Aquí manejas tú.</strong> La primera visita llena la caché desde el servidor. Las siguientes salen de la caché, con{" "}
-        <code>version.json</code> como lo único que se pide en vivo. Sin conexión, el servidor se apaga y la pestaña se abre solo con la caché. Hecho y
-        probado; apagado hasta cumplir las condiciones del ADR-049.
+        <strong>Puedes controlarlo.</strong> La primera visita llena la caché desde el servidor. Las siguientes usan la caché, y solo{" "}
+        <code>version.json</code> se pide a la red. Sin conexión, la pestaña se abre solo con la caché. Hecho y probado; desactivado hasta
+        cumplir las condiciones del ADR-049.
       </Figure>
 
       <h2 id="see-it">Compruébalo tú</h2>
 
       <p>
-        Abre el editor, suelta una foto y corta el cable: DevTools → Network → <strong>Offline</strong>, o el modo avión. Sigue trabajando: pinta,
-        desenfoca, agrega texto, deshaz. Después mira cómo llega lo guardado:
+        Abre el editor, suelta una foto y desactiva la conexión: DevTools → Network → <strong>Offline</strong>, o el modo avión. Sigue
+        trabajando: pinta, desenfoca, agrega texto, deshaz. Después mira cómo se guarda:
       </p>
 
       <LookCode or="o desde la consola:" found="todo escrito con la red apagada" />
 
       <p>
-        Vuelve a conectarte, recarga, y la foto regresa con su historial. (Recargar <em>mientras</em> estás sin conexión es lo único que hoy todavía
-        necesita señal; esa es la descarga que la copia en caché viene a quitar.) Si quieres ver la trastienda en particular, pon{" "}
-        <code>ih_engine_worker=0</code> en localStorage y el motor vuelve al mostrador en la siguiente carga. El trabajo se queda en tu dispositivo de las
-        dos formas: más lento cuando hay mucha carga, nunca mal.
+        Vuelve a conectarte, recarga, y la foto aparece con su historial. (Recargar <em>mientras</em> estás sin conexión es lo único que
+        todavía necesita señal; la copia en caché eliminará esa descarga.) Si quieres comparar, pon <code>ih_engine_worker=0</code> en
+        localStorage y el motor vuelve al hilo principal en la siguiente carga. El trabajo se queda en tu dispositivo en los dos casos:
+        puede ir más lento, pero el resultado es el mismo.
       </p>
 
       <p className="post__actions">
@@ -462,7 +445,9 @@ export default function OfflineByConstruction() {
         </Out>
       </Sources>
 
-      <p className="post__kicker">Internet trae los extras. Para trabajar, nunca hizo falta.</p>
+      <p className="post__kicker">
+        Internet agrega funciones. Para editar no hace falta.
+      </p>
     </>
   );
 }

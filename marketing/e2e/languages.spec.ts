@@ -333,8 +333,8 @@ for (const { lang, cards, notes } of [
 
 const POST = "/blog/engine-in-a-worker";
 const POSTS = [
-  { lang: "es", prefix: "/es", heading: "Sacamos el motor del hilo principal.", section: "Más vale pájaro en mano", audio: "Escuchar · narración en inglés · 15 min", play: "Reproducir la narración" },
-  { lang: "fr", prefix: "/fr", heading: "Le moteur a quitté le fil principal.", section: "Un tiens vaut mieux que deux tu l’auras", audio: "Écouter · narration en anglais · 15 min", play: "Lancer la narration" },
+  { lang: "es", prefix: "/es", heading: "Sacamos el motor del hilo principal.", section: "Una promesa no es una respuesta", audio: "Escuchar · narración en inglés · 15 min", play: "Reproducir la narración" },
+  { lang: "fr", prefix: "/fr", heading: "Le moteur a quitté le fil principal.", section: "Une promesse n’est pas une réponse", audio: "Écouter · narration en anglais · 15 min", play: "Lancer la narration" },
 ];
 
 for (const { lang, prefix, heading, section, audio, play } of POSTS) {
@@ -381,6 +381,14 @@ test("the flag on a post opens the same post in that language", async ({ page })
   await page.locator(".ih-lang__list").getByRole("link", { name: "Español" }).click();
   await expect(page).toHaveURL(new RegExp(`/es${POST}$`));
   await expect(page.locator(".au-box")).toContainText("Escuchar · narración en inglés · 15 min");
+});
+
+test("en-GB: a post swaps the American names, and the American one keeps them", async ({ request }) => {
+  const text = async (prefix: string) => (await request.get(`${prefix}/blog/entropy-is-the-default`)).text();
+  const [us, gb] = [await text(""), await text("/en-gb")];
+  expect(us).toContain("HomeGoods");
+  expect(gb).toContain("Homesense");
+  expect(gb).not.toContain("HomeGoods");
 });
 
 test("en-GB: a post is respelled, before and after the scripts, and the American one is not", async ({ page, request }) => {
