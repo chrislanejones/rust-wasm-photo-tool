@@ -59,13 +59,14 @@ type Vars = Readonly<Record<string, string | number>>;
 /** `id` and `vars` are for a page that says it in the reader's language;
  *  `message` is the English. */
 export class IhorseError extends Error {
-  constructor(
-    readonly id: IhErrorId,
-    readonly vars: Vars = {},
-  ) {
+  readonly id: IhErrorId;
+  readonly vars: Vars;
+  constructor(id: IhErrorId, vars: Vars = {}) {
     super(
       IHORSE_ERRORS[id].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k])),
     );
+    this.id = id;
+    this.vars = vars;
   }
 }
 
