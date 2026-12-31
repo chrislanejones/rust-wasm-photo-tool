@@ -40,7 +40,7 @@ Until 3, CI warns on every run (`scripts/live-backend-check.mjs`), and every bac
 | Settings › Feature Flags is English | The flags' names and descriptions (`featureFlags`) |
 | The Perspective status line is cut off in **English** | Found by QC 12-31, `docs/qc/qc-1231.md`. The sweep measures only Spanish and French |
 | "¿Borra todo?", "Supprime tout ?" | Voice asks before a delete by putting a question mark on the order. For the reader |
-| The site's report-only security policy doesn't list `clerk.imagehorse.app` | It blocks nothing now. It would block sign-in once enforced (ADR-122): `script-src`, `connect-src` and `frame-src` in `vercel.json` |
+| The editor's report-only security policy doesn't list `clerk.imagehorse.app` | It blocks nothing now. It would block sign-in once enforced (ADR-122): `script-src`, `connect-src` and `frame-src` in the root `vercel.json`. The website has its own policy and no sign-in |
 
 ## FIXED 12-30-2026 (`fix/quota-reads-counter-again`) — #729, the storage quota that reads the byte counter, waited for the 207 backfill (filed 12-27-2026)
 
