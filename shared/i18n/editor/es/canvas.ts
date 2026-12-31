@@ -30,6 +30,7 @@ export const canvas = {
 
   // Review › History. `{step}` is a name from canvas.step.*.
   "canvas.history.empty": "Aún no hay historial",
+  "canvas.history.elsewhere": "Los pasos para deshacer se quedan en el equipo donde se hicieron",
   "canvas.history.delete": "Eliminar entrada",
   "canvas.history.current": "Estado actual",
   "canvas.history.jump": "Ir a: {step}",

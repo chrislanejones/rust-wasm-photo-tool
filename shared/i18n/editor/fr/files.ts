@@ -594,7 +594,7 @@ export const files = {
   "files.network.aiTools":
     "<b>{group} › {tool}</b> — l'image est envoyée à un serveur d'IA.",
   "files.network.backup":
-    "<b>Sauvegarde des modifications</b> — la dernière copie envoyée de chaque photo que vous modifiez est gardée sur notre serveur, avec ses calques et son historique d'annulation : les versions précédentes y sont donc aussi.",
+    "<b>Sauvegarde des modifications</b> — la dernière copie envoyée de chaque photo que vous modifiez est gardée sur notre serveur, avec ses calques, ses textes et ses formes. Les étapes d'annulation n'y sont pas : elles restent dans ce navigateur.",
   "files.network.settings":
     "<b>Vos paramètres</b> — vos préférences sont gardées dans votre compte, pour que vos appareils soient identiques. Réglage à part : Paramètres › Synchronisation.",
   "files.network.colors":

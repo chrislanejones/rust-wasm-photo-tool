@@ -583,7 +583,7 @@ export const files = {
   "files.network.aiTools":
     "<b>{group} › {tool}</b>: la imagen va a un servidor de IA.",
   "files.network.backup":
-    "<b>Copia de seguridad de ediciones</b>: en nuestro servidor se guarda la última copia subida de cada foto que editas, con sus capas y su historial de deshacer, así que también incluye las versiones anteriores.",
+    "<b>Copia de seguridad de ediciones</b>: en nuestro servidor se guarda la última copia subida de cada foto que editas, con sus capas, textos y formas. Los pasos para deshacer no se incluyen: se quedan en este navegador.",
   "files.network.settings":
     "<b>Tu configuración</b>: tus preferencias se guardan en tu cuenta para que tus dispositivos coincidan. Tiene su propio interruptor: Configuración › Sincronización.",
   "files.network.colors":

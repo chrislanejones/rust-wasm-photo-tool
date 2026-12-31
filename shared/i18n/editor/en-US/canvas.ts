@@ -28,6 +28,7 @@ export const canvas = {
 
   // Review › History. `{step}` is a name from canvas.step.*.
   "canvas.history.empty": "No history yet",
+  "canvas.history.elsewhere": "Undo steps stay on the computer they were made on",
   "canvas.history.delete": "Delete entry",
   "canvas.history.current": "Current state",
   "canvas.history.jump": "Jump to: {step}",

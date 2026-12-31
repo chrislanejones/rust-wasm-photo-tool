@@ -1,6 +1,6 @@
 # ADR-128: The online edit backup leaves the undo history out
 
-- **Status:** **Proposed** 2026-12-31 (card d31-backupundo, not answered yet). Nothing is built.
+- **Status:** **Accepted** 2026-12-31 (ADR checklist, d31-backupundo, recommended). Built; one commit, revertible.
 - **Date:** 2026-12-31
 - **Deciders:** Chris
 - **Relates to:** ADR-108 (redaction), ADR-112 (the archive's undo steps), [#781](https://github.com/chrislanejones/rust-wasm-photo-tool/pull/781) (the policy says what the backup holds)
@@ -31,21 +31,31 @@ read from the backup.
 
 ## Decision
 
-Open. (a) is recommended: few people need to undo yesterday's step on a different
+**(a).** Few people need to undo yesterday's step on a different
 computer, and "the server has only what you see" is easier to trust than a
 sentence in a policy.
 
-## If (a) is picked
+## As built
 
-- `useEditPersistence.ts` uploads an archive without its undo and redo steps. The
-  copy saved in the browser keeps them.
-- Opening a backup that has no steps must work in the release before it too
-  (ADR-118). That gets checked before anything ships.
-- Backups already on the server keep their old steps until the photo is saved
-  again. Clearing those is a separate job, and deletes user data, so it is asked
-  about separately.
-- Settings, the privacy policy and `shared/networkPaths.ts` say the new thing, in
-  every language, in the same pull request.
+- `useEditPersistence.ts` uploads an archive with no undo steps, redo steps or
+  Time Machine branches. No format changes: an archive without them was always
+  valid. The copy saved in the browser keeps everything.
+- **The release before opens it.** v10.15's production build opened a backup
+  without steps as the same picture, pixel for pixel, that it opens from one with
+  them, and an edit and an undo after that work. Checked by hand on 12-31. The
+  much older v9.84 reader is held to it in `editArchive.rollback.test.ts`.
+- Four brush strokes on a small photo: 96,843 bytes with the steps, 25,148 without.
+- An opened backup is saved in this browser straight away (`openedBackup.ts`).
+  With nothing to undo, the autosave sees nothing to save, and the edit would have
+  been gone again once signed out.
+- History says "Undo steps stay on the computer they were made on" until there is
+  a step to undo. It says so for that session; after a reload the photo opens from
+  this browser like any other.
+- Backups already on the server keep their old steps until the photo is backed up
+  again or deleted. The policy says so. Clearing them deletes user data, so it is a
+  separate question.
+- What a layer, a shape or a mask covers is still in the backup, because the photo
+  stays editable. The policy says that too.
 
 ## Pre-mortem
 
