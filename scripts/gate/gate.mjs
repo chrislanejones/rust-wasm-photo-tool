@@ -130,7 +130,7 @@ if (p.convex)
     label: "Convex tests + typecheck",
     group: "unit",
     cmd: ["bash", "-c", "pnpm test:convex && pnpm exec tsc --project convex/tsconfig.json"],
-    inputs: () => hash(treeHash(["convex", "scripts/convex-deploy-check*", "vitest.config.ts", "pnpm-lock.yaml"]), fp.unit()),
+    inputs: () => hash(treeHash(["convex", "scripts/convex-deploy-check*", "scripts/live-backend-check*", ".github/workflows/ci.yml", "vitest.config.ts", "pnpm-lock.yaml"]), fp.unit()),
   });
 if (p.marketing)
   add({

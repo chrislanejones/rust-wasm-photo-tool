@@ -4,10 +4,27 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
+## OPEN — the live editor's Convex deployment is not the one CI deploys to (filed 12-30-2026)
+
+The live editor uses `brave-ant-608` (4 users, 34 edits, 5 shares on 12-30-2026). CI deploys every merge
+to `pastel-alligator-180`, which has no users. So #776 and #782 passed every check and reached nobody, and
+the 207 backfill cannot have run on the real accounts: `storageUsage` was not on `brave-ant-608`. Nor were
+`transfers`, `trash`, `mcp`, `pairSessions` and `aiJobFiles`.
+
+| Owed, in order (Chris) | |
+| --- | --- |
+| 1. Bring `brave-ant-608` up to `master` | By hand: docs/12-Deploying.md, "The Convex deployment" |
+| 2. Run the backfill there | Dry run, `apply`, dry run again: 0 mismatches |
+| 3. Move the site to `pastel-alligator-180` | Data, file storage, server variables, then Vercel's `VITE_CONVEX_URL`. Its own project |
+| 4. Drop `--warn` from `live-backend-check` in `ci.yml` | A mismatch then fails the job |
+
+Until 3, CI warns on every run (`scripts/live-backend-check.mjs`), and every backend change needs step 1 again.
+
 ## FIXED 12-30-2026 (`fix/quota-reads-counter-again`) — #729, the storage quota that reads the byte counter, waited for the 207 backfill (filed 12-27-2026)
 
 Taken out of the v10.13 train until the backfill had run. Chris reported it done on 12-30-2026, and the
-code went back in as it was tested for #729.
+code went back in as it was tested for #729. **Corrected the same night:** the backfill had not reached the
+real accounts, and neither had this fix (the entry above).
 The review also found that removing or replacing an edit deleted a file another row still used; both now check first.
 
 ## FIXED 12-24-2026 (#732, v10.12) — P0: an import before start-up has read the saved gallery replaces it (filed 12-23-2026)
@@ -1225,7 +1242,8 @@ reads `storedBytes()`. Owed, in order: Chris runs `storageUsage:backfillStoredBy
 counter and keeps a recount check. ADR-101.
 
 **12-30-2026: narrow done.** Chris reported the backfill done, and the quota reads the counter
-(`storageQuota.quotaUsage`). The recount check is the backfill's dry run. Below is the entry as filed.
+(`storageQuota.quotaUsage`). The recount check is the backfill's dry run. **Corrected the same night:** the
+live editor's deployment, `brave-ant-608`, had neither the code nor the backfill (first entry in this file). Below is the entry as filed.
 
 `convex/storageQuota.ts` reads at most `SUM_ROW_CAP = 2_000` `photo_edits` rows and
 2,000 `shares` rows per user. Past that, extra rows count as 0 bytes and the quota
