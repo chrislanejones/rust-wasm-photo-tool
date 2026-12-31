@@ -249,6 +249,33 @@ only stopped the red checks that were standing in for it.
 
 ---
 
+## The Convex deployment
+
+There are two, and CI's is not the one people use:
+
+| Deployment | Who uses it | How it is deployed |
+| --- | --- | --- |
+| `brave-ant-608` | **the live editor**, with every real account | by hand, below |
+| `pastel-alligator-180` | nobody yet; the site is meant to move here | by CI, on every push to `master` |
+
+A green `convex-deploy` job therefore does not mean users have the change. After a merge that touches
+`convex/`, from an up-to-date `master` (back up first; the second command changes the live backend):
+
+```bash
+CONVEX_DEPLOYMENT=dev:brave-ant-608 pnpm exec convex export --include-file-storage --path ~/brave-ant-608-backup.zip
+```
+
+```bash
+CONVEX_DEPLOYMENT=dev:brave-ant-608 pnpm exec convex dev --once
+```
+
+`scripts/live-backend-check.mjs` reads the address out of the live site. CI runs it as a warning; run it by
+hand to see which deployment is live:
+
+```bash
+node scripts/live-backend-check.mjs --expect-deployment https://pastel-alligator-180.convex.cloud
+```
+
 ## Checking a deployment from the API
 
 To ask "is this commit live?" without reaching the site (a cloud box can't:

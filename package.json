@@ -17,7 +17,7 @@
     "wasm:ensure": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gate/artifacts.mjs wasm",
     "lint": "eslint app/src eslint.config.mjs marketing/scripts marketing/src",
     "lint:fix": "eslint app/src eslint.config.mjs marketing/scripts marketing/src --fix",
-    "test:convex": "node --test scripts/convex-deploy-check.test.mjs && vitest run",
+    "test:convex": "node --test scripts/convex-deploy-check.test.mjs scripts/live-backend-check.test.mjs && vitest run",
     "test:e2e": "playwright test --project=chromium; s=$?; playwright test --project=serial || s=1; exit $s",
     "test:e2e:dev": "PW_SERVER=dev playwright test --project=chromium",
     "test:e2e:smoke": "playwright test e2e/smoke.spec.ts",

@@ -511,6 +511,13 @@ jobs:
         env:
           EXPECTED_COMMIT: ${{ github.sha }}
           EXPECTED_WASM_SHA256: ${{ needs.wasm.outputs.wasm_sha256 }}
+      # `convex-deploy` proves the functions landed; this asks whether the live
+      # editor uses that deployment. A warning until the site moves to it: then
+      # drop --warn. Never raise it by changing the URL, which must match
+      # convex-deploy's (scripts/live-backend-check.test.mjs).
+      - name: The live editor uses the Convex deployment CI deploys to
+        if: always()
+        run: node scripts/live-backend-check.mjs --expect-deployment https://pastel-alligator-180.convex.cloud --warn
 
   # ---------- Security (also nightly, via nightly.yml) ----------
   cargo-audit:

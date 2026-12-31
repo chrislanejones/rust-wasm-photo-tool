@@ -47,6 +47,8 @@ and a check compares the two.
 
 > **2026-12-30:** the quota reads the counter (`fix/quota-reads-counter-again`; first merged as #729,
 > then held out of v10.13 until the backfill, which Chris reported done on 2026-12-30).
+> Corrected the same night: the live editor's deployment (`brave-ant-608`) had
+> neither this code nor the backfill; both are owed there (docs/PARKING_LOT.md).
 > An account with no counter is summed as before, and one too big to sum (more
 > than 2,000 rows in a table) is refused: it fails closed where no counter
 > exists. The recount check is the backfill's dry run. This ADR stays
