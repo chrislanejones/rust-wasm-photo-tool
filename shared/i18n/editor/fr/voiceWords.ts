@@ -7,9 +7,9 @@ export const voiceWords = {
   "voice.word.the": "le;la;les;l;un;une;ce;cet;cette;ces;mon;ma;mes",
   "voice.word.a": "un;une;un autre;une autre;un nouveau;une nouvelle",
   "voice.word.and": "et puis;et ensuite;et après;et;puis;ensuite;après",
-  "voice.word.filler": "s'il te plaît;s'il vous plaît;hé;euh;merci;maintenant;moi;nous",
+  "voice.word.filler": "s'il te plaît;s'il vous plaît;hé;euh;merci;maintenant;moi;nous;me",
   "voice.word.opener": "peux tu;pourrais tu;pouvez vous;pourriez vous;tu peux;vous pouvez;je veux;je voudrais;j'aimerais;on va",
-  "voice.word.lead": "ouvre;affiche;montre;va à;va dans;va sur;aller à;passe à;utilise;choisis;sélectionne;prends",
+  "voice.word.lead": "ouvre;affiche;montre;va à;va dans;va sur;aller à;passe à;utilise;choisis;sélectionne;prends;donne;voir",
   "voice.word.trailer": "outil;panneau;pour moi",
   "voice.word.leadNoun": "outil de;outil;panneau de;panneau;page de;page",
   "voice.word.not": "ne;n;pas;jamais;non;surtout pas",
@@ -67,7 +67,7 @@ export const voiceWords = {
   "voice.word.color.pink": "rose;roses",
   "voice.word.color.brown": "marron;marrons;brun;brune",
   "voice.word.color.gray": "gris;grise;grises",
-  "voice.word.size.small": "en petit;petit;petite;minuscule",
+  "voice.word.size.small": "en petit;petit;petite;minuscule;tout petit;toute petite",
   "voice.word.size.medium": "en moyen;moyen;moyenne",
   "voice.word.size.large": "en grand;grand;grande;gros;grosse;énorme;géant;géante",
   "voice.word.hollow": "sans remplissage;vide;creux;creuse;juste le contour;seulement le contour",
@@ -136,24 +136,24 @@ export const voiceWords = {
   "voice.word.carry.move": "déplace le",
   // The fixed actions. The English is VOICE_ACTION_LABEL's.
   "voice.say.undo":
-    "annule;annule (|ce|la|le) (ça|cela|dernière action|dernier changement);annule le;défais (|le) ça;défais;reviens en arrière;retour en arrière",
-  "voice.say.redo": "rétablis;rétablis (le|ça);refais;refais (le|ça)",
-  "voice.say.zoomIn": "zoom avant;zoome;agrandis la vue;plus près;rapproche;rapproche (toi|la vue);plus de zoom",
+    "annule;annule (|ce|la|le) (ça|cela|dernière action|dernier changement);annule le;défais (|le) ça;défais;reviens en arrière;retour en arrière;annule ce que j'ai fait;annule (la dernière modification|la modification)",
+  "voice.say.redo": "rétablis;rétablis (le|ça);refais;refais (le|ça);refais (la dernière action|la dernière modification)",
+  "voice.say.zoomIn": "zoom avant;zoome;agrandis la vue;plus près;rapproche;rapproche (toi|la vue);plus de zoom;fais un zoom;zoome (un peu|encore);rapproche (toi |)un peu",
   "voice.say.zoomOut":
-    "zoom arrière;dézoome;dézoomer;dézoomez;réduis la vue;plus loin;éloigne;éloigne (toi|la vue);moins de zoom",
+    "zoom arrière;dézoome;dézoomer;dézoomez;réduis la vue;plus loin;éloigne;éloigne (toi|la vue);moins de zoom;dézoome (un peu|encore);éloigne (toi |)un peu",
   "voice.say.tools": "Outils;les outils;panneau (d'|des |)outils",
   "voice.say.gallery": "Galerie;la galerie;les photos;photos;les images;images",
   "voice.say.review": "Vérifier;vérification;historique;l'historique",
   "voice.say.new":
     "Nouveau;nouvelle photo;nouvelle image;importe;importe (|une |des |les )(photo|photos|image|images);ajoute (|une |des )(photo|photos);ouvre une photo",
   "voice.say.export":
-    "exporte;exporte (|la |ma |l')(photo|image);télécharge;télécharge (|la |ma |l')(photo|image);enregistre;enregistre (|la |ma |l')(photo|image);sauvegarde;sauvegarder",
-  "voice.say.settings": "Paramètres;les paramètres;préférences;les préférences",
+    "exporte;exporte (|la |ma |l')(photo|image);télécharge;télécharge (|la |ma |l')(photo|image);enregistre;enregistre (|la |ma |l')(photo|image);sauvegarde;sauvegarder;(télécharge|enregistre) (le|la)",
+  "voice.say.settings": "Paramètres;les paramètres;préférences;les préférences;réglages de l'application",
   "voice.say.themeDark": "Mode sombre;le mode sombre;thème sombre;(mets|active|passe en|passe au) (le |)(mode|thème) sombre",
   "voice.say.themeLight": "Mode clair;le mode clair;thème clair;(mets|active|passe en|passe au) (le |)(mode|thème) clair",
-  "voice.say.gridShow": "Affiche la grille;affiche grille;active (la |)grille;mets la grille",
+  "voice.say.gridShow": "Affiche la grille;affiche grille;active (la |)grille;mets la grille;montre (la |)grille",
   "voice.say.gridHide": "Masque la grille;masque grille;(désactive|cache|enlève) (la |)grille",
-  "voice.say.rulersShow": "Affiche les règles;affiche règles;active (les |)règles;mets les règles",
+  "voice.say.rulersShow": "Affiche les règles;affiche règles;active (les |)règles;mets les règles;montre (les |)règles",
   "voice.say.rulersHide": "Masque les règles;masque règles;(désactive|cache|enlève) (les |)règles",
   "voice.say.flipH": "Retourne horizontalement;retourne (la photo |l'image |le |la |)horizontalement;miroir horizontal",
   "voice.say.flipV": "Retourne verticalement;retourne (la photo |l'image |le |la |)verticalement;miroir vertical",
@@ -163,11 +163,12 @@ export const voiceWords = {
   "voice.say.eraserBigger":
     "Gomme plus grosse;gomme plus grande;(fais|rends) (la |)gomme plus (grosse|grande);agrandis la gomme;augmente la taille de la gomme",
   "voice.say.eraserSmaller": "Gomme plus petite;(fais|rends) (la |)gomme plus petite;réduis (la taille de |)la gomme",
-  "voice.say.again": "Encore;encore une fois;à nouveau;de nouveau;une fois de plus;répète;répète (le|ça);fais le encore",
+  "voice.say.again": "Encore;encore une fois;à nouveau;de nouveau;une fois de plus;répète;répète (le|ça);fais le encore;recommence",
   "voice.say.help":
     "Ce que vous pouvez dire;que puis je dire;qu'est ce que je peux dire;aide;aide vocale;commandes vocales;liste des commandes",
   // Tools several groups share: said alone, the one-photo tool
   "voice.say.crop": "recadre;recadrage;outil de recadrage",
+  "voice.say.eraser": "gomme",
   "voice.say.text": "texte;outil texte;outil de texte",
   "voice.say.compress": "redimensionner et compresser;redimensionne;compresse",
   // Numbers. {n} is digits or words
@@ -191,7 +192,7 @@ export const voiceWords = {
   "voice.say.eraserHardness": "Dureté de la gomme {n};(|mets |règle )(la |)dureté de la gomme (à |){n}",
   "voice.say.hardness": "Dureté {n};(|mets |règle )(la |)dureté (à |){n}",
   "voice.say.brushColor":
-    "Couleur du pinceau {color};couleur (du |de )pinceau (en |){color};(mets|change) la couleur du pinceau en {color};pinceau {color}",
+    "Couleur du pinceau {color};couleur (du |de )pinceau (en |){color};(mets|change) la couleur du pinceau en {color};pinceau {color};(mets|rends) le pinceau (|en ){color}",
   // Layers. Before the canvas edits: "delete the layer" is not a shape
   "voice.say.layerAdd": "Ajoute un calque;(ajoute|crée|insère|mets) (un |un autre |)(nouveau |)calque (|vide);nouveau calque",
   "voice.say.layerDuplicate": "Duplique le calque;(duplique|copie) (le |ce |)calque",
@@ -266,15 +267,15 @@ export const voiceWords = {
     "Exporte en qualité {n};(exporte|enregistre|télécharge) (|la photo |l'image )(en|avec|à) (une |la |)qualité (de |à |){n};(exporte|enregistre|télécharge) (|la photo |l'image )(à|avec) {n} pour cent(| de qualité)",
   // The whole photo
   "voice.say.gray":
-    "Mets la photo en noir et blanc;(|en )noir et blanc;(mets|passe|rends|convertis|change) (la photo|l'image|le|la) en noir et blanc;(|en )niveaux de gris",
+    "Mets la photo en noir et blanc;(|en )noir et blanc;(mets|passe|rends|convertis|change) (la photo|l'image|le|la) en noir et blanc;(|en )niveaux de gris;(la photo|l'image) en noir et blanc",
   "voice.say.auto": "Réglage automatique;(améliore|corrige) (la photo|l'image);amélioration automatique;réglages automatiques",
   "voice.say.preset":
     "Style {preset};(style|préréglage|filtre|effet|look) {preset};(applique|mets|utilise) (le |un |l'|)(style|préréglage|filtre|effet|look) {preset}",
-  "voice.say.adjustUp": "Augmente {what} de {n};(augmente|monte) {what} (de |){n}",
-  "voice.say.adjustDown": "Réduis {what} de {n};(réduis|baisse|diminue) {what} (de |){n}",
+  "voice.say.adjustUp": "Augmente {what} de {n};(augmente|monte) {what} (de |){n};(augmente|monte) de {n} {what}",
+  "voice.say.adjustDown": "Réduis {what} de {n};(réduis|baisse|diminue) {what} (de |){n};(réduis|baisse|diminue) de {n} {what}",
   "voice.say.muchMore": "beaucoup plus de {what};augmente beaucoup {what};monte beaucoup {what}",
   "voice.say.littleMore": "un peu plus de {what};(augmente|monte) un peu {what};(augmente|monte) {what} un peu",
-  "voice.say.more": "plus de {what};(augmente|monte) {what}",
+  "voice.say.more": "plus de {what};(augmente|monte) {what};ajoute (de |plus de ){what}",
   "voice.say.muchLess": "beaucoup moins de {what};réduis beaucoup {what};baisse beaucoup {what}",
   "voice.say.littleLess": "un peu moins de {what};(réduis|baisse|diminue) un peu {what};(réduis|baisse) {what} un peu",
   "voice.say.less": "moins de {what};(réduis|baisse|diminue) {what}",
@@ -300,22 +301,25 @@ export const voiceWords = {
   "voice.say.deselect": "Désélectionne;désélectionne (le|la|tout);(enlève|annule) la sélection",
   "voice.say.delete": "Supprime {target};(supprime|efface|enlève|retire) {target}",
   "voice.say.duplicate": "Duplique {target};(duplique|copie|clone) {target};fais (une |)copie de {target}",
-  "voice.say.makeCopy": "fais une copie",
+  "voice.say.makeCopy": "fais une copie;fais en une copie",
   "voice.say.moveBy":
     "Déplace {target} {direction} de {n} pixels;(déplace|bouge|pousse) {target} (de |){n} pixels {direction};(déplace|bouge|pousse) {target} {direction} (de |){n} pixels",
+  "voice.say.moveUpBy": "monte {target} de {n} pixels",
+  "voice.say.moveDownBy": "(descends|baisse) {target} de {n} pixels",
   "voice.say.move": "Déplace {target} {direction};(déplace|bouge|pousse) {target} (un peu |){direction}",
   "voice.say.place": "Mets {target} {cell};(mets|place|pose|déplace|bouge) {target} (|dans ){cell}",
   "voice.say.center": "centre {target}",
   "voice.say.muchBigger":
     "Agrandis beaucoup {target};(rends|fais) {target} (beaucoup plus|deux fois plus) (grand|grande|grands|grandes|gros|grosse)",
-  "voice.say.bigger": "Agrandis {target};(rends|fais) {target} (un peu |)plus (grand|grande|grands|grandes|gros|grosse)",
+  "voice.say.bigger": "Agrandis {target};(rends|fais) {target} (un peu |)plus (grand|grande|grands|grandes|gros|grosse);agrandis {target} un peu",
   "voice.say.muchSmaller":
     "Rétrécis beaucoup {target};(rends|fais) {target} (beaucoup plus|deux fois plus) (petit|petite|petits|petites)",
   "voice.say.smaller":
-    "Rétrécis {target};(rends|fais) {target} (un peu |)plus (petit|petite|petits|petites);(rétrécis|réduis) {target}",
+    "Rétrécis {target};(rends|fais) {target} (un peu |)plus (petit|petite|petits|petites);(rétrécis|réduis) {target};(rétrécis|réduis) {target} un peu",
   "voice.say.fill": "Remplis {target} de {color};remplis {target} (de |en |avec |avec du |){color}",
   "voice.say.recolor":
-    "Mets {target} en {color};(mets|rends|peins|colorie|colore|passe|fais|change) {target} (|en |de ){color};change la couleur de {target} en {color}",
+    "Mets {target} en {color};(mets|rends|peins|colorie|colore|passe|fais|change) {target} (|en |de ){color};change la couleur de {target} en {color};{target} en {color}",
+  "voice.say.recolorIt": "change la couleur en {color};(change|mets) la couleur en {color}",
   "voice.say.muchThicker": "Épaissis beaucoup {target};rends {target} beaucoup plus (épais|épaisse)",
   "voice.say.thicker": "Épaissis {target};rends {target} plus (épais|épaisse|épaisses)",
   "voice.say.muchThinner": "Affine beaucoup {target};rends {target} beaucoup plus (fin|fine)",

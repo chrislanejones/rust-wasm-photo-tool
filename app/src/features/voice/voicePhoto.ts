@@ -48,7 +48,7 @@ const VERBS: Record<string, [AdjustName, 1 | -1]> = {
 };
 
 const LOOKED = new RegExp(`^(?:make ${IT} )?(?:${AMT} )?${LOOK}(?: ${AMT})?$`);
-const VERBED = new RegExp(`^(${Object.keys(VERBS).join("|")}) (?:up )?${PHOTO}(?: up)?(?: ${AMT})?$`);
+const VERBED = new RegExp(`^(${Object.keys(VERBS).join("|")}) (?:up )?${IT}(?: up)?(?: ${AMT})?$`);
 const MORE = new RegExp(`^(?:(?:add|give (?:it|${PHOTO})|give me) )?(?:${AMT} )?(more|less) ${PROP}$`);
 const RAISE = "increase|raise|boost|turn up";
 const LOWER = "decrease|reduce|lower|turn down";

@@ -23,7 +23,7 @@ import { spokenLanguage } from "./voiceSpoken";
 import { useToolStore } from "@/stores/useToolStore";
 import { setVoiceHelpOpen, useVoiceStore, type VoiceHeard } from "./voiceStore";
 import { focusVoiceButton } from "./MicButton";
-import { formatVoiceDiagnostics, useVoiceDiagnostics } from "./voiceDiagnostics";
+import { formatVoiceDiagnostics, useVoiceDiagnostics, type VoiceDiagPhrase } from "./voiceDiagnostics";
 
 interface Row {
   say: string[];
@@ -135,12 +135,26 @@ function Recent() {
   );
 }
 
+/** The last phrases with every guess the recognizer made, newest first. Shown,
+ *  never copied: the copy counts words. */
+export function VoicePhraseList({ phrases }: { phrases: readonly VoiceDiagPhrase[] }) {
+  return (
+    <ol className="font-mono text-2xs text-text-secondary">
+      {[...phrases].reverse().map((p, i) => (
+        <li key={phrases.length - i}>
+          {p.language} · {p.guesses.map((g) => `“${g}”`).join(" / ")} → {p.result}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** Day 1: with `?voice-diagnostics` in the address, a copy of what the
  *  recognizer did, for a real-microphone report. Words are counted, not
  *  copied. Nothing here unless that was asked for. */
 function Diagnostics() {
   const t = useT();
-  const { enabled, events } = useVoiceDiagnostics();
+  const { enabled, events, phrases } = useVoiceDiagnostics();
   if (!enabled) return null;
   const copy = async () => {
     try {
@@ -151,12 +165,15 @@ function Diagnostics() {
     }
   };
   return (
-    <section className="flex items-center gap-2">
-      <p className="text-2xs text-text-muted">{t("voice.help.diagnostics", { count: events.length })}</p>
-      <Button type="button" variant="secondary" onClick={() => void copy()} className="ml-auto py-1.5">
-        <Copy aria-hidden />
-        {t("voice.help.diagnostics.copy")}
-      </Button>
+    <section className="space-y-2">
+      <div className="flex items-center gap-2">
+        <p className="text-2xs text-text-muted">{t("voice.help.diagnostics", { count: events.length })}</p>
+        <Button type="button" variant="secondary" onClick={() => void copy()} className="ml-auto py-1.5">
+          <Copy aria-hidden />
+          {t("voice.help.diagnostics.copy")}
+        </Button>
+      </div>
+      <VoicePhraseList phrases={phrases} />
     </section>
   );
 }

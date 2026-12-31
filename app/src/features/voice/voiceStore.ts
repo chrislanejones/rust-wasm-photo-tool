@@ -30,6 +30,8 @@ export type VoiceBubble =
   | {
       kind: "listening";
       interim: string;
+      /** The command the words name so far: what will run. */
+      will?: string;
       tip?: boolean;
       note?: string;
       countdown?: number;

@@ -106,7 +106,7 @@ const LEAD_VERBS = [
   "open", "show", "go to", "switch to", "use", "select", "pick",
   // Day 1: everyday wrappers. After the plain ones, so the help sheet's
   // first examples stay "open tools", not "take me to tools".
-  "open up", "show me", "bring up", "take me to", "change to",
+  "open up", "show me", "bring up", "take me to", "change to", "give me",
 ];
 /** Longest first, so "open up gallery" loses "open up", not just "open". */
 const LEADS_LONGEST_FIRST = [...LEAD_VERBS].sort((a, b) => b.length - a.length);
@@ -135,19 +135,19 @@ const withLeads = (names: string[]) =>
 export const VOICE_PHRASES: Record<VoiceAction, string[]> = {
   // Known mis-hearings last on each line (docs/19 1d): what a general
   // recognizer writes for these words.
-  undo: ["undo", "undo that", "go back", "undo last", "undo last thing", "undo what i did", "undue", "undo it"],
+  undo: ["undo", "undo that", "go back", "undo last", "undo last thing", "undo what i did", "undue", "undo it", "undo last change", "undo last bit", "take that back"],
   redo: ["redo", "redo that", "do again", "read oh", "redo it", "re do"],
-  "zoom-in": ["zoom in", "zoom closer", "closer", "bigger", "enlarge", "zoom inn", "room in"],
-  "zoom-out": ["zoom out", "zoom away", "further", "smaller", "room out"],
+  "zoom-in": ["zoom in", "zoom closer", "closer", "bigger", "enlarge", "zoom inn", "room in", "zoom in more", "zoom in little", "zoom in bit", "zoom in little bit"],
+  "zoom-out": ["zoom out", "zoom away", "further", "smaller", "room out", "zoom out more", "zoom out little", "zoom out bit", "zoom out little bit"],
   "panel-tools": withLeads(["tools", "tool", "tools panel"]),
   "panel-gallery": withLeads(["gallery", "photos", "pictures", "images"]),
   "panel-review": withLeads(["review", "history", "edit history"]),
   new: ["new", "new photo", "import", "import photos", "upload", "add photos", "add photo", "open photo"],
   // Each opens the Export dialog; nothing downloads until its own button.
-  export: ["export", "download", "save", "export photo", "save photo", "download photo", "export image", "export picture"],
+  export: ["export", "download", "save", "export photo", "save photo", "download photo", "export image", "export picture", "save picture", "save image", "download picture", "download image"],
   settings: withLeads(["settings", "preferences"]),
-  "theme-dark": ["dark mode", "dark theme", "go dark", "theme dark", "change to dark mode", "switch to dark mode"],
-  "theme-light": ["light mode", "light theme", "go light", "theme light", "change to light mode", "switch to light mode"],
+  "theme-dark": ["dark mode", "dark theme", "go dark", "theme dark", "change to dark mode", "switch to dark mode", "turn on dark mode", "turn dark mode on"],
+  "theme-light": ["light mode", "light theme", "go light", "theme light", "change to light mode", "switch to light mode", "turn on light mode", "turn light mode on"],
   "grid-show": ["show grid", "grid on", "turn on grid", "turn grid on"],
   "grid-hide": ["hide grid", "grid off", "turn off grid", "turn grid off"],
   "rulers-show": ["show rulers", "rulers on", "turn on rulers", "turn rulers on", "show ruler"],
@@ -155,14 +155,14 @@ export const VOICE_PHRASES: Record<VoiceAction, string[]> = {
   // Day 2. "flip" alone names no direction and matches nothing; "mirror"
   // stays the palette's keyword for Edit › Transform (it opens the panel).
   "flip-h": ["flip horizontally", "flip horizontal", "flip it horizontally", "flip picture horizontally", "flip photo horizontally", "flip image horizontally"],
-  "flip-v": ["flip vertically", "flip vertical", "flip it vertically", "flip picture vertically", "flip photo vertically", "flip image vertically", "flip upside down"],
+  "flip-v": ["flip vertically", "flip vertical", "flip it vertically", "flip picture vertically", "flip photo vertically", "flip image vertically", "flip upside down", "flip it upside down", "flip picture upside down", "flip photo upside down", "flip image upside down"],
   // Day 2: "the" is filler, so "make the brush bigger" arrives as "make
   // brush bigger". A tool is named, so the Brush's never moves the Eraser's.
   "brush-bigger": ["brush bigger", "make brush bigger", "bigger brush", "make brush larger", "larger brush", "increase brush size", "brush size up"],
   "brush-smaller": ["brush smaller", "make brush smaller", "smaller brush", "decrease brush size", "brush size down"],
   "eraser-bigger": ["eraser bigger", "make eraser bigger", "bigger eraser", "make eraser larger", "larger eraser", "increase eraser size", "eraser size up"],
   "eraser-smaller": ["eraser smaller", "make eraser smaller", "smaller eraser", "decrease eraser size", "eraser size down"],
-  again: ["again", "one more", "one more time", "do that again", "repeat", "repeat that", "same again"],
+  again: ["again", "one more", "one more time", "do that again", "repeat", "repeat that", "same again", "once more"],
   help: ["what can i say", "help", "voice help", "what can you do", "voice commands", "list commands", "what you can say"],
 };
 
@@ -196,6 +196,8 @@ const VOICE_PALETTE_PHRASES: Record<string, string[]> = {
   // one-photo tool, as its rail tile does; the batch one says "batch" (its
   // own label, "Batch › Crop", still reaches it).
   "sub.edit.crop": ["crop", "crop tool"],
+  // British English for the eraser.
+  "sub.create.eraser": ["rubber"],
   "sub.create.text": ["text", "text tool"],
   // Day 5: beside "export as WebP", which opens Export with it picked.
   "action.export-psd": ["export as psd", "save as psd", "export as photoshop"],
