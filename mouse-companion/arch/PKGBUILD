@@ -1,0 +1,26 @@
+# Builds the code one folder up. Run "makepkg -si" in this folder, which has to stay
+# separate: makepkg uses "src" next to the PKGBUILD as scratch space and may empty it.
+pkgname=mouse-companion
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Clipboard history, emoji, screen zones, text from images, and keep awake, at your mouse pointer (KDE Plasma)"
+arch=('x86_64' 'aarch64')
+license=('MIT')
+depends=('kwin' 'kglobalaccel' 'kguiaddons' 'qt6-base' 'wayland' 'spectacle'
+         'tesseract' 'tesseract-data-eng' 'poppler' 'noto-fonts-emoji')
+makedepends=('cmake' 'extra-cmake-modules' 'plasma-wayland-protocols')
+source=()
+
+build() {
+    cmake -S "$startdir/.." -B "$srcdir/build" \
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build "$srcdir/build"
+}
+
+check() {
+    ctest --test-dir "$srcdir/build" --output-on-failure
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+}

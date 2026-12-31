@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+MimeType=application/pdf;image/png;image/jpeg;image/tiff;image/webp;image/bmp;
+Actions=extractText;
+X-KDE-Priority=TopLevel
+
+[Desktop Action extractText]
+Name=Extract text
+Icon=mouse-companion
+Exec=@BIN@ --ocr %F
