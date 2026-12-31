@@ -63,11 +63,28 @@ function run(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBReque
 
 const available = () => typeof indexedDB !== "undefined";
 
+/** One photo's writes run one after another, in the order they were asked
+ *  for, so a failed write's cleanup can't land after, and undo, a newer
+ *  write that worked. Each step settles; none rejects. */
+const turns = new Map<string, Promise<void>>();
+function inTurn(photoId: string, step: () => Promise<void>): Promise<void> {
+  const next = (turns.get(photoId) ?? Promise.resolve()).then(step);
+  turns.set(photoId, next);
+  void next.finally(() => {
+    if (turns.get(photoId) === next) turns.delete(photoId);
+  });
+  return next;
+}
+
 /** Keep `handle` as the file `photoId` saves to. A handle that can't be stored
  *  (a test's stand-in, or storage refused) still works until the page
  *  reloads; then the next save asks where. */
-export async function storeProjectHandle(photoId: string, handle: ProjectFileHandle): Promise<void> {
-  if (!available()) return;
+export function storeProjectHandle(photoId: string, handle: ProjectFileHandle): Promise<void> {
+  if (!available()) return Promise.resolve();
+  return inTurn(photoId, () => putOrClear(photoId, handle));
+}
+
+async function putOrClear(photoId: string, handle: ProjectFileHandle): Promise<void> {
   try {
     await run("readwrite", (s) => s.put({ handle, savedAt: Date.now() } satisfies Row, photoId));
   } catch (err) {
@@ -83,13 +100,15 @@ export async function storeProjectHandle(photoId: string, handle: ProjectFileHan
   }
 }
 
-export async function deleteStoredProjectHandle(photoId: string): Promise<void> {
-  if (!available()) return;
-  try {
-    await run("readwrite", (s) => s.delete(photoId));
-  } catch {
-    // Nothing to undo: a leftover row names a photo that no longer exists.
-  }
+export function deleteStoredProjectHandle(photoId: string): Promise<void> {
+  if (!available()) return Promise.resolve();
+  return inTurn(photoId, async () => {
+    try {
+      await run("readwrite", (s) => s.delete(photoId));
+    } catch {
+      // Nothing to undo: a leftover row names a photo that no longer exists.
+    }
+  });
 }
 
 /** Every stored photo → file pair. Empty when the store can't be read. */
@@ -122,4 +141,5 @@ export async function loadStoredProjectHandles(): Promise<Map<string, ProjectFil
 /** Tests only: drop the cached connection so a fresh fake database is used. */
 export function resetHandleStoreForTests(): void {
   dbPromise = null;
+  turns.clear();
 }

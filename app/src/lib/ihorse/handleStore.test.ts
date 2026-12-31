@@ -50,4 +50,13 @@ describe("handleStore", () => {
     await storeProjectHandle("p1", cantStore as unknown as ProjectFileHandle);
     expect((await loadStoredProjectHandles()).has("p1")).toBe(false);
   });
+
+  it("a failed write's cleanup can't undo a newer write that worked", async () => {
+    const cantStore = { kind: "file", name: "Failed.ihorse", getFile: async () => new File([], "x") };
+    // Two saves of one photo, the second asked for before the first is done.
+    const first = storeProjectHandle("p1", cantStore as unknown as ProjectFileHandle);
+    const second = storeProjectHandle("p1", cloneable("Newer.ihorse"));
+    await Promise.all([first, second]);
+    expect((await loadStoredProjectHandles()).get("p1")?.name).toBe("Newer.ihorse");
+  });
 });

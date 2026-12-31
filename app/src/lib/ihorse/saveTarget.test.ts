@@ -224,6 +224,19 @@ describe("one file, one photo, when things finish out of order (review of #786)"
     expect(projectHandleFor("B")).toBe(b);
   });
 
+  it("two claims made before the stored pairs are read: the later one keeps the file", async () => {
+    forgetAllProjectHandles(); // the stored pairs are not read yet
+    resetHandleStoreForTests();
+    const same = async (o: { name: string }) => o.name === "F.ihorse";
+    const a = fakeHandle({ name: "F.ihorse", isSameEntry: same }).handle;
+    const b = fakeHandle({ name: "F.ihorse", isSameEntry: same }).handle;
+    rememberProjectHandle("A", a);
+    rememberProjectHandle("B", b);
+    await projectHandlesSettled();
+    expect(projectHandleFor("B"), "B claimed it last").toBe(b);
+    expect(projectHandleFor("A"), "A's next save asks where").toBeUndefined();
+  });
+
   it("a save waits for a running check, so it can't write into a file just claimed", async () => {
     forgetAllProjectHandles();
     let answer!: (same: boolean) => void;
