@@ -86,9 +86,9 @@ export const NETWORK_PATHS: readonly NetworkPath[] = [
   {
     id: "photo_backup",
     label: "Edit backup",
-    sends: "the latest uploaded copy of each photo you edit is kept on our server, with its layers and undo history, so earlier versions are in it too",
+    sends: "the latest uploaded copy of each photo you edit is kept on our server, with its layers, text and shapes. Undo steps are left out: they stay in this browser",
     gate: "online-switch",
-    disclosedAs: "edit history off-device",
+    disclosedAs: "a backup of your edits off-device",
     homeRow: "Sync and share links",
   },
   {

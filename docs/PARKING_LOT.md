@@ -31,10 +31,31 @@ it found 0 mismatches. A cloud save, a share link and Send to phone are still to
 | --- | --- |
 | ~~1. Bring `brave-ant-608` up to `master`~~ | **Done 12-30-2026.** By hand: docs/12-Deploying.md, "The Convex deployment" |
 | ~~2. Run the backfill there~~ | **Done 12-30-2026.** 0 mismatches |
-| 3. Move the site to `pastel-alligator-180` | Data, file storage, server variables, then Vercel's `VITE_CONVEX_URL`. Its own project |
+| 3. Move the site to `pastel-alligator-180` | Data, file storage, server variables, then Vercel's `VITE_CONVEX_URL`. Its own project: [runbook](runbooks/backend-cutover.md) |
 | 4. Drop `--warn` from `live-backend-check` in `ci.yml` | A mismatch then fails the job |
 
 Until 3, CI warns on every run (`scripts/live-backend-check.mjs`), and every backend change needs step 1 again.
+
+## OPEN — a paste test sometimes runs before its zoom is reached (filed 12-31-2026)
+
+`e2e/paste-new-layer.spec.ts:245`, "a paste with no room for its bar opens Layers", clicks Zoom in three times and
+pastes without waiting for the zoom. It failed once in #794's gate and 1 of 4 alone on master `d4a4e6fc`. In the
+failure's picture the photo is at 133%, where the bar has room, so Layers rightly stayed closed. The way out: wait for
+the zoom to be reached before pasting (ADR-121).
+
+## OPEN — Spanish and French: what the languages week left (filed 12-31-2026)
+
+| Open | |
+| --- | --- |
+| **No native speaker has read them** | Editor, site, blog and voice. Send `docs/i18n/review-es.md` and `review-fr.md`. Both stay Beta until then |
+| 132 lines say a glossary word another way | The same reader settles them: `node scripts/i18n/glossary.mjs --list` |
+| No real recognizer has heard a Spanish or French command | Every test uses a stand-in. Try the help sheet's phrases with a microphone |
+| The emoji picker is English | "Search", "Frequently used", the group names. They are the library's own |
+| A new stamp says "APPROVED" | It needs a word in each language, and it is what gets stamped |
+| Settings › Feature Flags is English | The flags' names and descriptions (`featureFlags`) |
+| The Perspective status line is cut off in **English** | Found by QC 12-31, `docs/qc/qc-1231.md`. The sweep measures only Spanish and French |
+| "¿Borra todo?", "Supprime tout ?" | Voice asks before a delete by putting a question mark on the order. For the reader |
+| The editor's report-only security policy doesn't list `clerk.imagehorse.app` | It blocks nothing now. It would block sign-in once enforced (ADR-122): `script-src`, `connect-src` and `frame-src` in the root `vercel.json`. The website has its own policy and no sign-in |
 
 ## FIXED 12-30-2026 (`fix/quota-reads-counter-again`) — #729, the storage quota that reads the byte counter, waited for the 207 backfill (filed 12-27-2026)
 

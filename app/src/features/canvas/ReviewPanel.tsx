@@ -42,6 +42,7 @@ import { useAnnotationStore } from "@/stores/useAnnotationStore";
 import { reselectMultiProps } from "./reselectMulti";
 import { TIERS } from "@/lib/tiers";
 import { useUIStore } from "@/stores/useUIStore";
+import { useUndoHistoryStore } from "@/stores/useUndoHistoryStore";
 import type { UserMode } from "@/components/StatusBar";
 import type { HistoryEntry, LayerInfo } from "@/hooks/useCloneStamp";
 import { zMoveFor, zTargetIndex, type ZMove } from "@/lib/shapeZOrder";
@@ -201,6 +202,7 @@ export function ReviewPanel({
   closable = false,
 }: Props) {
   const t = useT();
+  const stepsElsewhere = useUndoHistoryStore((s) => s.stepsElsewhere.has(histogramPhotoKey));
   // ── Section layout ───────────────────────────────────────────────────────
   // One ordered list of open sections plus an optional pending picker
   // (reviewLayout.ts). The slots share the body evenly (`reviewTracks`),
@@ -377,6 +379,12 @@ export function ReviewPanel({
                 }
               />
             ))}
+            {/* Opened from the online backup, which has no steps (ADR-128). */}
+            {stepsElsewhere && history.length > 0 && history.every((e) => e.type === "current") && (
+              <div className="history-empty">
+                <span className="large-badge">{t("canvas.history.elsewhere")}</span>
+              </div>
+            )}
           </div>
           {/* Beta history forks (ADR-086) — renders nothing when off. */}
           <HistoryBranches />

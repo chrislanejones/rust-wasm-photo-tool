@@ -621,6 +621,9 @@ export interface SavedEdit {
    *  photo without its branches. A PNG a branch shares with a step or the
    *  canvas is the SAME object, so the structured clone stores it once. */
   branches?: SavedBranch[];
+  /** This is an online backup without undo steps (ADR-128), just read from the
+   *  server. Never stored: `keepBackupLocally` leaves it out. */
+  stepsElsewhere?: true;
 }
 
 /** The tile cache the engine re-renders on restore. The ONLY thing either
@@ -782,6 +785,14 @@ export async function savePhotoEdit(
     activeLayerId,
   });
   return true;
+}
+
+/** Store an opened online backup in this browser, so the edit is here the next
+ *  time, signed in or not. The autosave won't: with no undo steps the photo
+ *  reads as having nothing to save. */
+export async function keepBackupLocally(photoId: string, backup: SavedEdit): Promise<void> {
+  const { stepsElsewhere: _flag, ...edit } = backup;
+  await idbSet<SavedEdit>(`edit-${photoId}`, edit);
 }
 
 /** Return the persisted edit for a photo, or null if none exists. */

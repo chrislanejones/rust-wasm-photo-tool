@@ -29,7 +29,7 @@ export const legal = defineCopy("legal", {
   "privacy.accounts.title": "Accounts",
   "privacy.accounts.body": "Accounts are optional. Clerk handles them and stores your email address, your name and picture if you provide them, and the identity from the provider you signed in with. We never see your Google or GitHub password.",
   "privacy.cloud.title": "Cloud features",
-  "privacy.cloud.1": "Signed in, share links, synced settings, saved colors and off-device edit history run on Convex, which stores the material they need. Copies of photos for that history are not uploaded while “Everything in your browser” is on. Signed out, none of it runs, apart from pairing a phone.",
+  "privacy.cloud.1": "Signed in, share links, synced settings, saved colors and the off-device backup of your edits run on Convex, which stores the material they need. The backup has no undo steps, and no photo is copied to it while “Everything in your browser” is on. Signed out, none of it runs, apart from pairing a phone.",
   "privacy.cloud.2": "A share link keeps the image you shared, how many times it was opened and when, and nothing about who opened it. A link in the Trash (a Beta) and a photo sent from your phone (a Beta) each show the days they have left, but the job that removes them when the time runs out is not switched on yet: until it is, they stay until you delete them.",
   "privacy.cloud.3": "Pairing a phone (a Beta) connects the two devices straight to each other. Our server holds their network addresses for 35 minutes at most, to introduce them, and a Cloudflare STUN server sees each device’s address. The photos go through neither.",
   "privacy.ai.title": "The AI tools",

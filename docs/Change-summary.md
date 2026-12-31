@@ -13087,30 +13087,24 @@ changes (#776). New dependencies: `@clerk/localizations` in the app, and `@resvg
 No native speaker has read the Spanish or French, and no voice command has been tried against a real recognizer in a
 test: every one uses a stand-in.
 
-## v10.16 Change Summary — DRAFT, not released
+## v10.16 Change Summary — 2026-12-31
 
-**Image Horse in four languages, checked: every panel, page and voice command in US and British English, Spanish and French.**
+**An opened project saves back into its own file, even after a reload; the online edit backup leaves your undo steps out; and the editor, the site and voice were checked in all four languages.**
 
 | Area | Change |
 | --- | --- |
-| Projects › Save in place | A `.ihorse` opened from the picker, or dropped on the window, saves back into its own file, and a reload remembers the file. Chrome and Edge; tested with a stand-in picker (#786) |
+| Projects › Save in place | A `.ihorse` opened with Ctrl+O, or dropped on the window, saves back into its own file, and a reload remembers the file: the first Ctrl+S after one brings the browser's permission prompt. Two photos can't save into one file, and deleting a photo forgets its file. Chrome and Edge; Browse Files still opens a copy. Tested with a stand-in picker over real files, not Chrome's own (#786, ADR-117 §6) |
+| Privacy › Edit backup | The online backup of an edited photo no longer has your undo steps, so the picture from before a blur or an erase stays in your browser. Layers, text, shapes and masks are still in it, and so is what they cover. A photo opened from a backup says in History that its undo steps stayed behind. Backups made before this keep their steps until the photo is backed up again or deleted (#794, ADR-128) |
 | Languages › Send a correction | In the editor, in Voice's help and on every Spanish and French page: it opens the Contact page with the page, the line and its words filled in. Nothing is sent before Send (#789) |
-| Languages › For a native reader | Every line with its English and a picture, in `docs/i18n/`. Checks for one word per thing, for a label that doesn't fit, and for a translation whose English moved (#789) |
-| Edit › Perspective, Distort, Skew | In Spanish and French the status line wraps, so "stays editable" can be read (`fix/qc-1231`) |
-| Quality | QC in all four languages: 75 editor views, 160 pages, 901 voice phrases. One thing to fix, fixed above (`docs/qc/qc-1231.md`) |
+| Languages › For a native reader | Every line with its English, and pictures of the pages and panels, in `docs/i18n/`. Checks for one word per thing, for a label that doesn't fit, and for a translation whose English moved (#789) |
+| Edit › Perspective, Distort, Skew | In Spanish and French the status line wraps, so "stays editable" can be read. In English it is still cut off (#793) |
+| Quality | QC in all four languages: 75 editor views, 160 pages, 901 voice phrases. One thing to fix, fixed above (#790, `docs/qc/qc-1231.md`) |
 | Website › Tests | The `/ihorse` layers test takes 2 s, not 53 (#787) |
 | CI | A warning on every run while the live editor uses a backend that CI does not deploy to (#788) |
-| Docs | The languages week, as built, in ADR-125, ADR-126 and the localization plan |
+| Docs | The languages week, as built, in ADR-125, ADR-126 and the localization plan (#791), and a runbook for moving the live editor to the production backend. Nothing in it has been run (#792) |
 
-Only if `feat/backup-no-undo` is in the release, add:
-
-| Area | Change |
-| --- | --- |
-| Privacy › Edit backup | The online backup of an edited photo no longer has your undo steps, so the picture from before a blur or an erase stays in your browser. Backups from before keep their steps until the photo is backed up again (ADR-128) |
-
-and note that v10.15 opens such a backup, and that no saved format changed.
-
-No op-log, `PREFS_FORMAT`, photo format or engine change.
+No op-log, `PREFS_FORMAT`, photo format or engine change. An online backup without steps was already a valid file, and
+v10.15 opens one.
 
 No native speaker has read the Spanish or French, and no voice command has been tried against a real recognizer in a
 test: every one uses a stand-in.
