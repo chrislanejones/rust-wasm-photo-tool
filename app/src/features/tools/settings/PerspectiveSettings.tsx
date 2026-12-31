@@ -115,9 +115,9 @@ export const PERSPECTIVE_MODES: readonly (ToolMode<PerspectiveMode> & {
   },
 ];
 
-/** The status line. English is one line, cut with an ellipsis; the longer
- *  translations wrap, so "stays editable" can be read. */
-const STATUS_TEXT = "min-w-0 truncate [&:not(:lang(en))]:whitespace-normal [&:not(:lang(en))]:break-words";
+/** The status line wraps in every language, so its end ("stays editable") can
+ *  be read, and a long layer name breaks instead of running out of the panel. */
+const STATUS_TEXT = "min-w-0 break-words";
 
 /** One line of gesture help per mode, under the status line. The mode's
  *  `info` above says the same at length, in the lightbulb. */
@@ -223,12 +223,11 @@ export function PerspectiveSettings({ disabled }: { disabled: boolean }) {
         )}
       </ControlRow>
 
-      {/* WHAT IS ABOUT TO BE TRANSFORMED, and the mode's gesture. One line
-          each, not a paragraph — but the first earns its place: the same drag
+      {/* WHAT IS ABOUT TO BE TRANSFORMED, and the mode's gesture. A short
+          line each, not a paragraph — but the first earns its place: the same drag
           is non-destructive on an annotation and resamples pixels on a layer,
-          and nothing else on screen distinguishes the two. A long name is
-          cut with an ellipsis on screen; the whole sentence stays in the text
-          (read by a screen reader) and in the hover title. */}
+          and nothing else on screen distinguishes the two. It wraps rather
+          than ending in an ellipsis; the hover title says the same. */}
       <div className="space-y-1">
         <div
           data-testid="perspective-status"

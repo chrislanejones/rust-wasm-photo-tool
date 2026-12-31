@@ -49,7 +49,6 @@ the zoom to be reached before pasting (ADR-121).
 | The emoji picker is English | "Search", "Frequently used", the group names. They are the library's own |
 | A new stamp says "APPROVED" | It needs a word in each language, and it is what gets stamped |
 | Settings › Feature Flags is English | The flags' names and descriptions (`featureFlags`) |
-| The Perspective status line is cut off in **English** | Found by QC 12-31, `docs/qc/qc-1231.md`. The sweep measures only Spanish and French |
 | "¿Borra todo?", "Supprime tout ?" | Voice asks before a delete by putting a question mark on the order. For the reader |
 | The editor's report-only security policy doesn't list `clerk.imagehorse.app` | It blocks nothing now. It would block sign-in once enforced (ADR-122): `script-src`, `connect-src` and `frame-src` in the root `vercel.json`. The website has its own policy and no sign-in |
 
