@@ -305,6 +305,9 @@ test("bottom strip: a short window gets 80px tiles, a narrow card keeps one head
     const exportBtn = m.buttons.find((b) => /^Export/.test(b.name))!;
     expect(exportBtn.labelShown, `Export label at ${at}`).toBe(labels);
     if (!labels) expect(exportBtn.title).not.toBe("");
+    // The icon-only Full screen button in the corner is as tall as its neighbours.
+    const fullscreen = m.buttons.find((b) => /^Full-screen gallery/.test(b.name))!;
+    expect(Math.abs(fullscreen.h - exportBtn.h), `Full screen height at ${at}`).toBeLessThan(0.5);
     // Nothing in the header squeezed to a dot.
     expect(await page.evaluate(() => [...document.querySelectorAll("[data-gallery-card] [data-gallery-chrome] button svg")].filter((s) => (s as SVGElement).getBoundingClientRect().width > 0 && (s as SVGElement).getBoundingClientRect().width < 10).length)).toBe(0);
     await expectArrowsTruthful(page, false);

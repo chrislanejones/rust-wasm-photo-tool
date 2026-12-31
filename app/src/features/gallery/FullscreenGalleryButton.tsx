@@ -1,24 +1,15 @@
 // The way into the full-screen gallery: the far right of the wide Gallery, and
 // beside Export in the dock.
 //
-// SIGNED IN ONLY, free or paid. Signed out, the button is still there (so it
-// can be found) and opens sign-in instead, with the title saying why. A
-// keyless build has nothing to sign in to, so it draws nothing, like UserMenu.
-//
-// The Clerk hook is chosen once, at module load, as in app/session/useUserMode:
-// Clerk's hooks throw without a provider and a keyless build renders none.
-import { useClerk } from "@clerk/clerk-react";
+// SIGNED IN ONLY, free or paid. Signed out, the button is there but disabled,
+// with the title saying why: a signed-out gallery is 12 photos at most, and a
+// gallery button should not turn into a sign-in window. A keyless build has
+// nothing to sign in to, so it draws nothing, like UserMenu.
 import { Button } from "@/components/ui/button";
 import { CLOUD_CONFIGURED } from "@/lib/cloud";
 import { useT } from "@/lib/i18n";
 import { useUIStore } from "@/stores/useUIStore";
 import { fullscreenGalleryFeature } from "./fullscreen.feature";
-
-function useClerkOpenSignIn(): () => void {
-  const clerk = useClerk();
-  return () => clerk.openSignIn();
-}
-const useOpenSignIn: () => (() => void) | null = CLOUD_CONFIGURED ? useClerkOpenSignIn : () => null;
 
 export function FullscreenGalleryButton({
   onOpen,
@@ -35,8 +26,7 @@ export function FullscreenGalleryButton({
 }) {
   const t = useT();
   const signedIn = useUIStore((s) => s.userMode !== "demo");
-  const openSignIn = useOpenSignIn();
-  if (!signedIn && !openSignIn) return null;
+  if (!signedIn && !CLOUD_CONFIGURED) return null;
 
   const Icon = fullscreenGalleryFeature.icon;
   const title = signedIn
@@ -45,7 +35,8 @@ export function FullscreenGalleryButton({
   return (
     <Button
       size="default"
-      onClick={signedIn ? onOpen : openSignIn!}
+      onClick={onOpen}
+      disabled={!signedIn}
       title={title}
       aria-label={signedIn ? fullscreenGalleryFeature.label : t("gallery.fullscreen.signIn")}
       data-signed-in={signedIn || undefined}

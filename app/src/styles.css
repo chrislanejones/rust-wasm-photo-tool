@@ -2892,6 +2892,12 @@ input[type="range"].slider-overlay::-moz-range-thumb {
 .gallery-action-group:empty {
   display: none;
 }
+/* Full screen has no text to give it height, so it takes the row's: the same
+   height as Export and Delete All, with their labels on or off. */
+.gallery-action-group[data-group="maximize"],
+.gallery-action-group[data-group="maximize"] > button {
+  align-self: stretch;
+}
 .gallery-action-group:not(:empty) ~ .gallery-action-group:not(:empty)::before {
   content: "";
   flex-shrink: 0;
