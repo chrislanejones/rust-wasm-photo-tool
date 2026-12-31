@@ -115,6 +115,10 @@ export const PERSPECTIVE_MODES: readonly (ToolMode<PerspectiveMode> & {
   },
 ];
 
+/** The status line. English is one line, cut with an ellipsis; the longer
+ *  translations wrap, so "stays editable" can be read. */
+const STATUS_TEXT = "min-w-0 truncate [&:not(:lang(en))]:whitespace-normal [&:not(:lang(en))]:break-words";
+
 /** One line of gesture help per mode, under the status line. The mode's
  *  `info` above says the same at length, in the lightbulb. */
 const GESTURE: Record<PerspectiveMode, string> = {
@@ -245,14 +249,14 @@ export function PerspectiveSettings({ disabled }: { disabled: boolean }) {
           ) : crossed ? (
             <span>{t("tools.perspective.status.crossed")}</span>
           ) : scope === "layer" ? (
-            <span className="min-w-0 truncate" title={t("tools.perspective.status.layerTitle", { name })}>
+            <span className={STATUS_TEXT} title={t("tools.perspective.status.layerTitle", { name })}>
               <RichText
                 text={t(vector ? "tools.perspective.status.layerVector" : "tools.perspective.status.layer", { name })}
                 tags={{ b: (text) => <strong>{text}</strong> }}
               />
             </span>
           ) : (
-            <span className="min-w-0 truncate" title={t("tools.perspective.status.objectTitle", { name })}>
+            <span className={STATUS_TEXT} title={t("tools.perspective.status.objectTitle", { name })}>
               <RichText
                 text={t("tools.perspective.status.object", { name })}
                 tags={{ b: (text) => <strong>{text}</strong> }}

@@ -4,13 +4,17 @@ Adjacent problems noticed mid-session that stay OUT of that session's
 diff (global CLAUDE.md hard rule 4). One session = one target; these
 wait their turn.
 
-## OPEN — the Perspective panel's status line is cut off in Spanish and French (filed 12-31-2026)
+## FIXED in Spanish and French 12-31-2026 (`fix/qc-1231`), OPEN in English — the Perspective panel's status line is cut off (filed 12-31-2026)
 
-`tools.perspective.status.layer` ("Warping layer **Photo** — text & shapes stay editable") ends in an
-ellipsis in Edit › Perspective, Distort and Skew, at 1024 and 1440 px, in both languages. The row is
-`truncate`, and its tooltip has only the first half, so "stays editable" is nowhere to be read. The only
-clip `e2e/i18n-fit.spec.ts` found; its two `test.fixme` cases stand for it. The way out that changes no
-words: let the row wrap (`PerspectiveSettings.tsx`).
+`tools.perspective.status.layer` ("Warping layer **Photo** — text & shapes stay editable") ended in an
+ellipsis in Edit › Perspective, Distort and Skew, at 1024 and 1440 px. In Spanish and French the row now
+wraps (`PerspectiveSettings.tsx`, `STATUS_TEXT`), no word changed, and `e2e/i18n-fit.spec.ts` passes over
+nothing.
+
+**English is cut too**, which the first note missed because the sweep reads only Spanish and French: the
+sentence is 282 px in a 202 to 212 px row, so "stays editable" can't be read there either. It was left alone
+that night, whose rule was that English doesn't change. The way out: drop the `:lang(en)` part of
+`STATUS_TEXT`, so it wraps in every language.
 
 ## OPEN — the live editor's Convex deployment is not the one CI deploys to (filed 12-30-2026)
 
