@@ -105,7 +105,7 @@ async function shrink() {
 if (!existsSync(join(raw, "es"))) {
   // One browser job at a time: both want the whole machine.
   await photographSite();
-  must("Walking the editor…", "pnpm", ["exec", "playwright", "test", "e2e/i18n-fit.spec.ts", "--project=chromium", "--trace", "off", "-g", "at 1440|on a phone"], { I18N_SHOTS: raw });
+  must("Walking the editor…", "pnpm", ["exec", "playwright", "test", "e2e/i18n-fit.spec.ts", "--project=chromium", "--trace", "off", "-g", "(es|fr) (at 1440|on a phone)"], { I18N_SHOTS: raw });
 }
 await shrink();
 
