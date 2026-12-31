@@ -19,7 +19,7 @@ The [plan's open questions](../25-Localization-Plan.md#open-questions-for-chris)
 | Question | Pick | State |
 | --- | --- | --- |
 | 1. The flag for Spanish | "Keep the ES badge" | **v10.13 shipped Spain's civil flag instead**, from another session. **Kept, Spain's flag as shipped** (Chris, 2026-12-29, card `d28-flag`); this replaces the ES badge |
-| 3. Blog posts, release notes and legal text | Stay English, as built. Changed for blog posts on 2026-12-29 (Chris): Spanish and French posts, their recordings in US English (#762). Spanish and French legal pages are summaries that link to the English, which is the version that applies | Built |
+| 3. Blog posts, release notes and legal text | Stay English, as built. Changed for blog posts on 2026-12-29 (Chris): Spanish and French posts, their recordings in US English (#762); on 2026-12-31 (Chris) each post got a recording in its own language: British, Spanish and French, the US one stays for US English. Spanish and French legal pages are summaries that link to the English, which is the version that applies | Built |
 | 4. The native read | Español and Français wear a Beta badge until a native speaker has read them, with a link to send corrections | Built (#737) |
 
 ## Context
@@ -98,7 +98,7 @@ The decision above held. What the week added to it:
 
 | | As built |
 | --- | --- |
-| **Four languages** | en-US, en-GB, es and fr in the editor, on all 34 static pages and in the six blog posts. The recordings are in US English and their player says so in Spanish and French |
+| **Four languages** | en-US, en-GB, es and fr in the editor, on all 34 static pages and in the six blog posts. Each post's recording is in the page's language (en-US, en-GB, es, fr). A post with no recording in a language plays the US English one, and its player says so in Spanish and French |
 | **Sign-in** | Clerk's window follows the app's language, with Clerk's own translations (#774) |
 | **Numbers and keys** | `1,2 Mo`, `4,5 s`; Mayús, Maj, Intro, Entrée, as the keyboard prints them (#774) |
 | **Beta** | Español and Français keep their badge until a native speaker has read them. Nobody has |

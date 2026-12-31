@@ -227,11 +227,13 @@ export const site = defineCopy("site", {
   // lines say so; the English pages have no need to (card d30-blog-en).
   "narration.box": "Listen to this post",
   "narration.tab": "Listen · narrated · {minutes} min",
+  "narration.tabEnglish": "Listen · narrated · {minutes} min",
   "narration.play": "Play the narration",
   "narration.pause": "Pause the narration",
   "narration.stays": "Keeps playing if you go to another page.",
   "narration.now": "Now playing",
   "narration.voice": " · narrated",
+  "narration.voiceEnglish": " · narrated",
   "narration.artist": "Image Horse blog",
   "narration.seek": "Seek",
   "narration.at": "{at} of {length}",

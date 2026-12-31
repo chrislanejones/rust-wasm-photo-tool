@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { shareCard } from "../scripts/og-cards.mjs";
 import esCards from "../src/i18n/es/featureCards";
+import { narrationFor } from "../src/data/narrations";
 import { linkTo } from "../src/i18n/Link";
 import { setLocale } from "../src/i18n/locale";
 import esNotes from "../src/i18n/es/featureNotes";
@@ -333,12 +334,12 @@ for (const { lang, cards, notes } of [
 
 const POST = "/blog/engine-in-a-worker";
 const POSTS = [
-  { lang: "es", prefix: "/es", heading: "Sacamos el motor del hilo principal.", section: "Una promesa no es una respuesta", audio: "Escuchar · narración en inglés · 15 min", play: "Reproducir la narración" },
-  { lang: "fr", prefix: "/fr", heading: "Le moteur a quitté le fil principal.", section: "Une promesse n’est pas une réponse", audio: "Écouter · narration en anglais · 15 min", play: "Lancer la narration" },
+  { lang: "es", prefix: "/es", heading: "Sacamos el motor del hilo principal.", section: "Una promesa no es una respuesta", audio: "Escuchar · narración · {n} min", play: "Reproducir la narración" },
+  { lang: "fr", prefix: "/fr", heading: "Le moteur a quitté le fil principal.", section: "Une promesse n’est pas une réponse", audio: "Écouter · narration · {n} min", play: "Lancer la narration" },
 ];
 
 for (const { lang, prefix, heading, section, audio, play } of POSTS) {
-  test(`${lang}: a blog post is in that language, and its recording says it is in English`, async ({ page, request }) => {
+  test(`${lang}: a blog post is in that language, and so is its recording`, async ({ page, request }) => {
     const errors = pageErrors(page);
     const html = await (await request.get(`${prefix}${POST}`)).text();
     expect(html).toContain(`<html lang="${lang}">`);
@@ -354,10 +355,14 @@ for (const { lang, prefix, heading, section, audio, play } of POSTS) {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${SITE}${prefix}${POST}`);
     await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(5);
 
-    // The recording is the English one, and the box says so.
+    // The recording is this language's own, so the box doesn't call it English.
+    const own = narrationFor(`/audio${POST.slice("/blog".length)}.mp3`, 15, lang as "es" | "fr");
+    expect(own.local).toBe(true);
     const box = page.locator(".au-box");
-    await expect(box).toContainText(audio);
-    await expect(box.getByRole("button", { name: play })).toBeVisible();
+    await expect(box).toContainText(audio.replace("{n}", String(own.minutes)));
+    await box.getByRole("button", { name: play }).click();
+    await expect(page.locator("audio")).toHaveAttribute("src", own.src);
+    expect((await request.head(own.src)).status()).toBe(200);
 
     // The next posts are in the language too.
     for (const link of await page.locator(".po-next-row a").all()) {
@@ -380,7 +385,8 @@ test("the flag on a post opens the same post in that language", async ({ page })
   await flag(page).click();
   await page.locator(".ih-lang__list").getByRole("link", { name: "Español" }).click();
   await expect(page).toHaveURL(new RegExp(`/es${POST}$`));
-  await expect(page.locator(".au-box")).toContainText("Escuchar · narración en inglés · 15 min");
+  const { minutes } = narrationFor(`/audio${POST.slice("/blog".length)}.mp3`, 15, "es");
+  await expect(page.locator(".au-box")).toContainText(`Escuchar · narración · ${minutes} min`);
 });
 
 test("en-GB: a post swaps the American names, and the American one keeps them", async ({ request }) => {
@@ -404,21 +410,26 @@ test("en-GB: a post is respelled, before and after the scripts, and the American
   expect(errors).toEqual([]);
 });
 
-// Card d30-blog-en: only Spanish and French say the narration is in English.
+// Card d30-blog-en said Spanish and French label the English recording as English.
+// Since 12-31 each narrated post has a recording in every language
+// (data/narrations.ts), so every label is the plain one, with that recording's length.
 const NARRATED = { "entropy-is-the-default": 8, "offline-by-construction": 12, "engine-in-a-worker": 15, "warp-the-layer-keep-the-words": 5 };
 const LABELS = [
-  { lang: "en", prefix: "", label: "Listen · narrated · {n} min" },
-  { lang: "en-GB", prefix: "/en-gb", label: "Listen · narrated · {n} min" },
-  { lang: "es", prefix: "/es", label: "Escuchar · narración en inglés · {n} min" },
-  { lang: "fr", prefix: "/fr", label: "Écouter · narration en anglais · {n} min" },
-];
-for (const { lang, prefix, label } of LABELS) {
-  test(`${lang}: the four narrated posts have that language's label, and it fits a 360 px phone`, async ({ page }) => {
+  { lang: "en", locale: "en-US", prefix: "", label: "Listen · narrated · {n} min" },
+  { lang: "en-GB", locale: "en-GB", prefix: "/en-gb", label: "Listen · narrated · {n} min" },
+  { lang: "es", locale: "es", prefix: "/es", label: "Escuchar · narración · {n} min" },
+  { lang: "fr", locale: "fr", prefix: "/fr", label: "Écouter · narration · {n} min" },
+] as const;
+for (const { lang, locale, prefix, label } of LABELS) {
+  test(`${lang}: the four narrated posts have their own recording and that language's label, and it fits a 360 px phone`, async ({ page, request }) => {
     await page.setViewportSize({ width: 360, height: 780 });
-    for (const [slug, minutes] of Object.entries(NARRATED)) {
+    for (const [slug, english] of Object.entries(NARRATED)) {
+      const own = narrationFor(`/audio/${slug}.mp3`, english, locale);
+      expect(own.local, slug).toBe(true);
+      expect((await request.head(own.src)).status(), own.src).toBe(200);
       await page.goto(`${prefix}/blog/${slug}`);
       const tab = page.locator(".au-box p.ih-tab");
-      await expect(tab).toHaveText(label.replace("{n}", String(minutes)));
+      await expect(tab).toHaveText(label.replace("{n}", String(own.minutes)));
       // The label is in the page's language, so nothing between it and <html> may say otherwise.
       expect(await tab.evaluate((el) => el.closest("[lang]")?.getAttribute("lang"))).toBe(lang);
       await page.evaluate(() => document.fonts.ready);
