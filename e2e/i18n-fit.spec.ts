@@ -4,7 +4,6 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { editorES } from "../shared/i18n/editor/es";
 import { editorFR } from "../shared/i18n/editor/fr";
-import { withoutTags } from "../shared/i18n/without-tags";
 
 // Spanish and French fit their boxes: every tool panel with its sections open,
 // every Settings tab, the top bar's menus and panes, the canvas menu, the help
@@ -37,11 +36,6 @@ const TOOLS = (() => {
   return ids;
 })();
 const TABS = [...source("features/routing/routes.ts").matchAll(/^ {2}\w+: "settings\.tab\.(\w+)",$/gm)].map((m) => m[1]!);
-
-/** Cut off when the sweep was written (docs/PARKING_LOT.md, 12-31-2026). The
- *  sweep passes over them and a `fixme` below stands for each; take a line out
- *  of both when its row is fixed. */
-const KNOWN = ["tools.perspective.status.layer"];
 
 /** Every label on screen that doesn't fit, as `what|label`. */
 const look = (page: Page) =>
@@ -105,7 +99,7 @@ async function photograph(page: Page, place: string) {
 }
 
 /** Looks at a place, and again until what it saw is no longer an animation's. */
-async function sweep(page: Page, words: Words, found: string[], place: string) {
+async function sweep(page: Page, found: string[], place: string) {
   await settled(page);
   if (SHOTS) await photograph(page, place);
   let cut = await look(page);
@@ -114,10 +108,9 @@ async function sweep(page: Page, words: Words, found: string[], place: string) {
     const now = new Set(await look(page));
     cut = cut.filter((c) => now.has(c));
   }
-  const known = KNOWN.map((key) => withoutTags(words[key]!).split("{")[0]!);
   for (const c of cut) {
     const label = c.slice(c.indexOf("|") + 1);
-    if (!/^(sky-building|checker)(\.png)?$/.test(label) && !known.some((k) => label.startsWith(k))) found.push(`${place}|${c}`);
+    if (!/^(sky-building|checker)(\.png)?$/.test(label)) found.push(`${place}|${c}`);
   }
 }
 
@@ -174,7 +167,7 @@ for (const { lang, locale, words } of LANGS) {
         const found: string[] = [];
         // At 1275 px and under, the dock greets once with a notice.
         if (width <= 1275) {
-          await sweep(page, words, found, "notice");
+          await sweep(page, found, "notice");
           await page.getByRole("button", { name: words["notice.compact.confirm"], exact: true }).click();
         }
         const go = (hash: string) => page.evaluate((h) => { location.hash = h; }, hash);
@@ -191,7 +184,7 @@ for (const { lang, locale, words } of LANGS) {
           await settled(page);
           const folded = options.locator('button[aria-expanded="false"]:not([aria-haspopup]):visible');
           for (let left = await folded.count(); left > 0; left--) await folded.first().click();
-          await sweep(page, words, found, tool);
+          await sweep(page, found, tool);
         }
 
         // The color picker, from the + after a tool's swatches.
@@ -199,7 +192,7 @@ for (const { lang, locale, words } of LANGS) {
         const dialog = page.getByRole("dialog");
         await options.locator('button[aria-haspopup="dialog"]:visible').first().click();
         await expect(dialog).toBeVisible();
-        await sweep(page, words, found, "color picker");
+        await sweep(page, found, "color picker");
         await page.keyboard.press("Escape");
         await expect(dialog).toHaveCount(0);
 
@@ -210,12 +203,12 @@ for (const { lang, locale, words } of LANGS) {
           await expect(menu).toBeVisible({ timeout: 1000 });
         }).toPass();
         await menu.getByRole("button", { name: words["canvas.menu.more"] }).click();
-        await sweep(page, words, found, "canvas menu");
+        await sweep(page, found, "canvas menu");
         await page.keyboard.press("Escape");
 
         for (const key of ["topbar.gallery", "topbar.review", "topbar.new", "topbar.export"]) {
           await page.getByRole("button", { name: words[key], exact: true }).first().click();
-          await sweep(page, words, found, key);
+          await sweep(page, found, key);
           await page.keyboard.press("Escape");
         }
         // One picture dropped on an open photo: a layer, or the Gallery?
@@ -225,27 +218,25 @@ for (const { lang, locale, words } of LANGS) {
           for (const type of ["dragenter", "dragover", "drop"]) window.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
         }, readFileSync(FIXTURES[1]!, "base64"));
         await expect(dialog).toBeVisible();
-        await sweep(page, words, found, "add an image");
+        await sweep(page, found, "add an image");
         await page.keyboard.press("Escape");
         await expect(dialog).toHaveCount(0);
         // Voice last: its bubble stays a moment, and takes the first Escape.
         for (const [name, key] of [["shortcuts", "Alt+Slash"], ["command palette", "Alt+Comma"], ["voice help", "Alt+m"]] as const) {
           await page.keyboard.press(key);
           await expect(page.getByRole("dialog").first()).toBeVisible();
-          await sweep(page, words, found, name);
+          await sweep(page, found, name);
           await page.keyboard.press("Escape");
           await expect(page.getByRole("dialog")).toHaveCount(0);
         }
 
         for (const tab of TABS) {
           await go(`#/settings/${tab}`);
-          await sweep(page, words, found, `settings/${tab}`);
+          await sweep(page, found, `settings/${tab}`);
         }
         expect(found).toEqual([]);
       });
     }
-
-    for (const key of KNOWN) test.fixme(`${lang}: ${key} is cut off`, () => {});
 
     test(`${lang} on a phone at 360: nothing in the gallery or Settings is cut off, and no engine`, async ({ page }) => {
       await offline(page);
@@ -256,21 +247,21 @@ for (const { lang, locale, words } of LANGS) {
       const found: string[] = [];
       const notice = page.getByRole("button", { name: words["notice.mobile.confirm"], exact: true });
       await expect(notice).toBeVisible();
-      await sweep(page, words, found, "notice");
+      await sweep(page, found, "notice");
       await notice.click();
       await expect(notice).toHaveCount(0);
-      await sweep(page, words, found, "empty gallery");
+      await sweep(page, found, "empty gallery");
       await page.locator('input[type="file"]').first().setInputFiles(FIXTURES);
       const photo = page.getByRole("button", { name: words["mobile.photo.view"]!.replace("{name}", "checker") });
       await expect(photo).toBeVisible();
-      await sweep(page, words, found, "gallery");
+      await sweep(page, found, "gallery");
       await photo.click();
       await expect(page.getByRole("button", { name: words["mobile.photo.download"], exact: true })).toBeVisible();
-      await sweep(page, words, found, "one photo");
+      await sweep(page, found, "one photo");
       await page.keyboard.press("Escape");
       await page.getByTitle(words["mobile.header.settings.tooltip"]!, { exact: true }).click();
       await expect(page.getByRole("dialog")).toBeVisible();
-      await sweep(page, words, found, "settings");
+      await sweep(page, found, "settings");
       expect(found).toEqual([]);
       expect(engine).toEqual([]);
     });
