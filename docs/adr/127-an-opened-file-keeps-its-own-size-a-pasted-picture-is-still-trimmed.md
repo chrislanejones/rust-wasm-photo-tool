@@ -1,6 +1,6 @@
 # ADR-127: An opened file keeps its own size; a pasted picture is still trimmed
 
-- **Status:** **Proposed** 2026-12-29 (card d28-margin, not saved when this was written). Nothing is built.
+- **Status:** **Accepted** 2026-12-31 (ADR checklist, d31b-adr127, recommended). Built in this branch, on its own.
 - **Date:** 2026-12-29
 - **Deciders:** Chris
 - **Relates to:** ADR-016 (the Canvas layer), ADR-070 (one op-log version per release), ADR-112 (the archive trailer), ADR-117 (`.ihorse`), ADR-118 (a format change opens in the release before it)
