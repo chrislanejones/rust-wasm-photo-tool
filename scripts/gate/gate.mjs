@@ -376,6 +376,12 @@ for (const o of bad) {
     console.log(`   full log: ${o.log.replace(ROOT + "/", "")}`);
   }
 }
+// A passing check's output stays in its log, except what it marked as a warning.
+for (const o of outcomes.filter((o) => o.status !== "fail" && o.ch.cmd)) {
+  const log = join(LOGS, `${o.ch.id}.log`);
+  const warnings = existsSync(log) ? readFileSync(log, "utf8").match(/^WARN .*$/gm) : null;
+  if (warnings) console.log(`${color(33, warnings.map((w) => `    ${w}`).join("\n"))}\n`);
+}
 const reused = outcomes.filter((o) => o.status === "reused").length;
 if (c.lane === "none" && !opt.full) console.log(`${bold("PASS")} — nothing changed against ${c.base ?? "the target"}`);
 else if (bad.length) console.log(`${color(31, bold("FAIL"))} — ${fmt(total)} (${bad.length} failed)`);
