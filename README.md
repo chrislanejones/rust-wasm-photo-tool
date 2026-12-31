@@ -133,17 +133,17 @@ changelog itself, so that one is hand-written: add the new release at the top.
 
 Latest release below. Full dated history → **[docs/Change-summary.md](docs/Change-summary.md)**.
 
-### v10.14 — 2026-12-30
+### v10.15 — 2026-12-30
 
-**Voice understands Spanish and French (Beta), and can crop, resize and open Export; Ctrl+S saves a project into its own file; the blog comes in four languages; and the top bar keeps its button groups at every width.**
+**Voice hears more ways to say each command, in every language; sign-in and the last English corners are translated; the storage quota counts every byte again; and Settings says what the edit backup really holds.**
 
-With the app in Español or Français, voice understands commands in that
-language, and English commands still work. It can also crop, resize, set the
-quality and open Export with a format picked: "crop to a square and export as
-WebP". Nothing downloads by voice. In Chrome and Edge, Ctrl+S saves a project
-into its own file instead of downloading a new one. The six blog posts can be read in Spanish,
-French and British spelling. No native speaker has checked the Spanish or
-French yet, so they stay Beta.
+Voice now checks itself against 901 phrases people actually say, in US and
+British English, Spanish and French, and runs the right command for every one
+of them, or nothing. The bubble shows what it heard and what it will do. Sign-in,
+sizes, key names and the last site pages follow the app's language. The storage
+quota counts the bytes you really store, and the privacy policy now says what
+the edit backup holds. Spanish and French are still Beta: no native speaker has
+checked them yet.
 
 Full release notes: [Change Summary](docs/Change-summary.md) ·
 [Trail Log](https://imagehorse.app/trail-log).

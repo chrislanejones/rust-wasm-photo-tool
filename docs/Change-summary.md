@@ -13061,3 +13061,28 @@ branch would drop.
 
 No native speaker has read the Spanish or French, voice and blog included, and no voice command has been tried against a
 real recognizer in a test: every one uses a stand-in.
+
+## v10.15 Change Summary — 2026-12-30
+
+**Voice hears more ways to say each command, in every language; sign-in and the last English corners are translated; the storage quota counts every byte again; and Settings says what the edit backup really holds.**
+
+| Area | Change |
+| --- | --- |
+| Voice commands (Beta) › Ways to say it | Voice has a list of 901 phrases people say, each with the command it must run or nothing, and one test says them all. English (US and UK), Spanish and French now miss none of them. "Quiero un círculo", "je voudrais un cercle", "dibuja un cuadradito", a corner before the verb, and "agrega el texto hola mundo" all run. When the guesses name two different commands, both are offered and neither runs (#766, #775) |
+| Voice › The bubble | It shows the words, then → what they will do, while you speak and after. Changing the app's language with the mic on drops the half-heard phrase and listens again in the new language; Stop and letting go of a hold stay stopped when they land during that change (#766, #775) |
+| Voice › Diagnostics | `?voice-diagnostics` lists the last 20 phrases with every guess, kept in this tab's memory only. The Voice Lab picks a language and a phrase and takes several guesses (#766) |
+| Languages › Sign-in | Clerk's sign-in window follows the app's language, from Clerk's own translations (#774) |
+| Languages › The last English corners | Sizes and numbers read `1,2 Mo` and `4,5 s`; keys are named as a Spanish or French keyboard prints them (Mayús, Maj, Intro, Entrée, Supr, Suppr); the feature list's engineering lines and "Just shipped" are translated, and a new entry shows in English, marked as such, until it is (#774) |
+| Website › Languages | The Design System page is in Spanish, French and British spelling, so all 34 static pages are. Each page's and post's share picture has its title in its own language, drawn at build (#774) |
+| Website › Blog | The Spanish and French posts say the point plainly, with no sayings, English or local; about 18% shorter, with every section, figure, link and measurement kept. The British pages swap a few names: HomeGoods → Homesense, Lowe's → B&Q, couch → sofa (#783) |
+| Storage quota | The quota reads the stored-bytes counter again, which puts back #729 now that the backfill has run. The old sum stopped at 2,000 rows per table. A file is deleted only with the last row that uses it, and a save or share of a file the account already holds is never charged twice, at the limit or over it (#776, #782) |
+| Privacy › Edit backup | Settings › Security and the privacy policy say what the backup really is: the latest uploaded editable copy, layers and undo steps included, which your other devices can't open. The policy had the switch backwards: nothing is uploaded while "Everything in your browser" is on. A save that waited for the 10-second limit now reads the switch again before it uploads (#781) |
+| Editor › Create | The Create tile (shortcut 3) shows a palette (#784) |
+| Website › Home | Winter stickers replace the Christmas ones: the horse in a blue scarf with a carrot, and a snowed-in stable with a snowman. The Christmas art is kept for next year (#784) |
+| Docs | ADR-125, its index row and the localization plan say blog posts are in Spanish and French since 12-29 (#756) |
+
+No op-log, `PREFS_FORMAT`, photo format or engine change. Convex gets three `by_userId_storageId` indexes and no field
+changes (#776). New dependencies: `@clerk/localizations` in the app, and `@resvg/resvg-js` at build time for the site.
+
+No native speaker has read the Spanish or French, and no voice command has been tried against a real recognizer in a
+test: every one uses a stand-in.
