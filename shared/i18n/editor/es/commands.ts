@@ -217,6 +217,7 @@ export const commands = {
   "commands.shortcuts.edit.pasteLookToSelected": "Pegar estilo en la selección",
   "commands.shortcuts.edit.saveProject": "Guardar proyecto (.ihorse)",
   "commands.shortcuts.edit.saveProjectAs": "Guardar proyecto como…",
+  "commands.shortcuts.edit.openProject": "Abrir proyecto…",
   "commands.shortcuts.layers": "Capas",
   "commands.shortcuts.layers.toggleMoveLayer": "Activar o desactivar Mover capa",
   "commands.shortcuts.layers.newLayerViaCopy": "Copiar a capa nueva",

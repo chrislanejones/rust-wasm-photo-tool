@@ -86,6 +86,8 @@ import {
 import { loadEngineIfWanted } from "@/lib/engineGate";
 import { usePhotoLimit } from "./session/useEngineGate";
 import { isProjectFile } from "@/lib/projectFiles";
+import { filesFromDrop } from "@/lib/ihorse/fileHandles";
+import { isIhorseFile } from "@/lib/ihorse/format";
 import { isImportableFile, needsConversion, toDecodableFile } from "@/lib/importBoundary";
 import { isSvgFile } from "@/lib/rasterizeSvg";
 import { hasReplicateAI, TIERS } from "@/lib/tiers";
@@ -1692,7 +1694,10 @@ export function AppShell() {
       if (e.defaultPrevented) return; // a drop zone took it
       e.preventDefault(); // stop the browser from navigating to the image
       // .svg, .ihorse (ADR-117), .psd, .ora and (Beta) .heic drops can come with no mime.
-      const files = Array.from(e.dataTransfer?.files ?? []).filter(
+      // A dropped .ihorse brings its file on disk where the browser can say,
+      // read here before any await, so its first Ctrl+S saves back into it
+      // (ADR-117 §6).
+      const files = filesFromDrop(e.dataTransfer, isIhorseFile).filter(
         (f) => isImportableFile(f) || isProjectFile(f),
       );
       if (files.length === 0) {

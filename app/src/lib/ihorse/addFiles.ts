@@ -15,8 +15,10 @@ import { openOraWithToast } from "@/lib/openraster/open";
 import { isPsdFile } from "@/lib/psd/format";
 import { openPsdWithToast } from "@/lib/psd/open";
 import { isProjectFile } from "@/lib/projectFiles";
+import { attachFileHandle } from "./fileHandles";
 import { IHORSE_EXTENSION, IhorseError, isIhorseFile } from "./format";
 import { openIhorseAsNewPhoto } from "./open";
+import { canOpenWithHandle, pickOpenTarget } from "./saveTarget";
 
 type AddImages = (files: File[], opts?: { skipArtboard?: boolean }) => Promise<AddPhotosResult>;
 
@@ -88,8 +90,17 @@ export async function addFilesWithProjects(
 
 /** Ask for a project file with the browser's picker. Call it from a click or
  *  a key press: a file picker only opens inside a user gesture. `accept`
- *  defaults to .ihorse; the palette's Open PSD… passes the PSD one. */
+ *  defaults to .ihorse; the palette's Open PSD… passes the PSD one.
+ *
+ *  For a .ihorse in Chrome and Edge, the open picker gives the file itself
+ *  too, attached to the `File` (fileHandles.ts), so the photo it becomes saves
+ *  back into it (Night 5, ADR-117 §6). Elsewhere, and for a PSD, a file input:
+ *  a copy, whose first save asks where. */
 export function pickProjectFile(onFile: (f: File) => void, accept: string = IHORSE_EXTENSION): void {
+  if (accept === IHORSE_EXTENSION && canOpenWithHandle()) {
+    void pickWithHandle(onFile);
+    return;
+  }
   const input = document.createElement("input");
   input.type = "file";
   input.accept = accept;
@@ -98,4 +109,17 @@ export function pickProjectFile(onFile: (f: File) => void, accept: string = IHOR
     if (f) onFile(f);
   });
   input.click();
+}
+
+async function pickWithHandle(onFile: (f: File) => void): Promise<void> {
+  try {
+    const handle = await pickOpenTarget();
+    if (!handle) return; // the person closed the picker
+    const file = await handle.getFile();
+    attachFileHandle(file, handle);
+    onFile(file);
+  } catch (err) {
+    console.error("Open project picker failed:", err);
+    toast.error(t("toast.project.openFailed", { message: t("files.project.pickFailed") }));
+  }
 }

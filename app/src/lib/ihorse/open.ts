@@ -6,8 +6,11 @@ import { restoreLayerStack, type PngDecoder } from "@/lib/restoreLayerStack";
 import type { AddPhotosResult } from "@/lib/addPhotosResult";
 import { restoreOpenedPhoto, settleOpenedSave, stillOnOpenedPhoto } from "@/lib/layered/importAsNewPhoto";
 import { fileMessage } from "@/lib/fileMessage";
+import { useGalleryStore } from "@/stores/useGalleryStore";
+import { takeFileHandle } from "./fileHandles";
 import { IhorseError } from "./format";
 import { readIhorse, type IhorseProject } from "./read";
+import { rememberProjectHandle } from "./saveTarget";
 
 /** useImageSession's add-images step, narrowed. Its result says whether the
  *  photo really went in: the gallery cap can refuse it. */
@@ -157,6 +160,14 @@ export async function openIhorseAsNewPhoto(
   if (!opened) throw new IhorseError(fileMessage("files.project.photoNotLoaded"));
   const { tool, value: result } = opened;
   settleOpenedSave(photoId, opened.saved, () => new IhorseError(fileMessage("files.project.notKept")));
+  // The file it came from, where the way in knew it (the open picker, a drop,
+  // the desktop): the photo's first Ctrl+S writes back into it (ADR-117 §6).
+  // Only once the project really is that photo.
+  // Not for a photo deleted while it opened: that cleanup has already run.
+  const handle = await takeFileHandle(file);
+  if (handle && photoId && useGalleryStore.getState().photos.some((p) => p.id === photoId)) {
+    rememberProjectHandle(photoId, handle);
+  }
   // Again on a new engine instance only while the new photo is still the one
   // asked for and loaded: after a switch, it would land on the photo picked.
   if (toolRef.current && toolRef.current !== tool && stillOnOpenedPhoto(photoId)) {

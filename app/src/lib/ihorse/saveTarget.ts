@@ -7,6 +7,7 @@
 // the file half only, so a test can hand it a fake handle.
 import { t } from "@/lib/i18n";
 import { IHORSE_EXTENSION, IHORSE_MIMETYPE } from "./format";
+import { deleteStoredProjectHandle, loadStoredProjectHandles, storeProjectHandle } from "./handleStore";
 
 /** The part of a writable stream used here. */
 interface ProjectWritable {
@@ -24,18 +25,34 @@ export interface ProjectFileHandle {
   createWritable(): Promise<ProjectWritable>;
   queryPermission?(descriptor: { mode: "readwrite" }): Promise<PermissionState>;
   requestPermission?(descriptor: { mode: "readwrite" }): Promise<PermissionState>;
+  isSameEntry?(other: ProjectFileHandle): Promise<boolean>;
 }
+
+type PickerTypes = { description: string; accept: Record<string, string[]> }[];
 
 interface SavePickerOptions {
   suggestedName?: string;
   id?: string;
   startIn?: ProjectFileHandle;
-  types?: { description: string; accept: Record<string, string[]> }[];
+  types?: PickerTypes;
+}
+
+interface OpenPickerOptions {
+  id?: string;
+  multiple?: false;
+  types?: PickerTypes;
 }
 
 type PickerWindow = Window & {
   showSaveFilePicker?: (options?: SavePickerOptions) => Promise<ProjectFileHandle>;
+  showOpenFilePicker?: (options?: OpenPickerOptions) => Promise<ProjectFileHandle[]>;
 };
+
+/** The one folder both pickers reopen in, and the one file type they offer. */
+const PICKER_ID = "ihorse-project";
+const pickerTypes = (): PickerTypes => [
+  { description: t("files.project.pickerType"), accept: { [IHORSE_MIMETYPE]: [IHORSE_EXTENSION] } },
+];
 
 /** True where a save can write into a file the person picks. The pickers
  *  throw in a cross-origin frame and need a secure page. */
@@ -50,14 +67,75 @@ export function canSaveInPlace(win: Window = window): boolean {
   return typeof w.showSaveFilePicker === "function" && w.isSecureContext && topLevel;
 }
 
+/** True where Open Project can use the browser's open picker, which gives the
+ *  file itself, so the first save goes back into it (Night 5). */
+export function canOpenWithHandle(win: Window = window): boolean {
+  return canSaveInPlace(win) && typeof (win as PickerWindow).showOpenFilePicker === "function";
+}
+
 // ── Which file each photo saves to ─────────────────────────────────────────
-// In memory: a reload forgets it, and the next save asks where again. Keeping
-// handles across a reload is possible (IndexedDB) but would bring a permission
-// prompt on the first save of every session; asking once is clearer.
+// In memory for the lookup, which must not wait (the picker needs the key
+// press's gesture), and in IndexedDB so it survives a reload (handleStore.ts,
+// Night 5). After a reload the first Ctrl+S brings the browser's permission
+// prompt, and every later one writes without asking.
 const handles = new Map<string, ProjectFileHandle>();
+/** When each photo was last given a file, counted across the page: a later
+ *  claim has a bigger number. A pair read from storage has none, so it is
+ *  older than any claim made since the page opened. */
+const claims = new Map<string, number>();
+let lastClaim = 0;
+/** "Is this the same file?" checks still running. A save waits for them. */
+const checking = new Set<Promise<void>>();
+let loaded: Promise<void> | null = null;
+
+/** Read the stored pairs into memory, once per page. A pair set since the
+ *  page opened wins over a stored one. Never rejects. */
+export function loadRememberedProjectHandles(): Promise<void> {
+  loaded ??= loadStoredProjectHandles().then((stored) => {
+    for (const [photoId, handle] of stored) if (!handles.has(photoId)) handles.set(photoId, handle);
+  });
+  return loaded;
+}
+
+/** The pairs as a save may trust them: the stored ones read, and every
+ *  "one file, one photo" check finished, so no save writes into a file that
+ *  another photo has just claimed. Never rejects. */
+export async function projectHandlesSettled(): Promise<void> {
+  await loadRememberedProjectHandles();
+  while (checking.size) await Promise.allSettled([...checking]);
+}
 
 export function rememberProjectHandle(photoId: string, handle: ProjectFileHandle): void {
   handles.set(photoId, handle);
+  const claim = ++lastClaim;
+  claims.set(photoId, claim);
+  void storeProjectHandle(photoId, handle);
+  // One file, one photo: when this photo now saves to a file another photo
+  // saved to, the other one forgets it, so two photos never take turns
+  // overwriting each other's project. Its next save asks where. The check
+  // waits for the stored pairs, so a pair read late is checked too.
+  if (!handle.isSameEntry) return;
+  const check = loadRememberedProjectHandles().then(() => releaseOthers(photoId, handle, claim));
+  checking.add(check);
+  void check.finally(() => checking.delete(check));
+}
+
+async function releaseOthers(photoId: string, handle: ProjectFileHandle, claim: number): Promise<void> {
+  const others = [...handles].filter(([id]) => id !== photoId);
+  await Promise.all(
+    others.map(async ([id, other]) => {
+      const otherClaim = claims.get(id);
+      const same = await handle.isSameEntry!(other).catch(() => false);
+      // Only an older claim gives way: when two photos claim one file before
+      // either check has run, the later one keeps it. And act only if nothing
+      // changed meanwhile: this photo still holds this claim, and the other
+      // still holds the file it held when compared.
+      const older = otherClaim === undefined || otherClaim < claim;
+      const unchanged =
+        claims.get(photoId) === claim && handles.get(id) === other && claims.get(id) === otherClaim;
+      if (same && older && unchanged) forgetProjectHandle(id);
+    }),
+  );
 }
 
 export function projectHandleFor(photoId: string | null | undefined): ProjectFileHandle | undefined {
@@ -66,11 +144,16 @@ export function projectHandleFor(photoId: string | null | undefined): ProjectFil
 
 export function forgetProjectHandle(photoId: string): void {
   handles.delete(photoId);
+  claims.delete(photoId);
+  void deleteStoredProjectHandle(photoId);
 }
 
-/** Tests only. */
+/** Tests only: memory, not the store. */
 export function forgetAllProjectHandles(): void {
   handles.clear();
+  claims.clear();
+  checking.clear();
+  loaded = null;
 }
 
 /** The person closed the picker or the permission prompt. Not an error. */
@@ -97,10 +180,26 @@ export async function pickSaveTarget(
     return await w.showSaveFilePicker({
       suggestedName,
       // The picker reopens in the folder a project was last saved to.
-      id: "ihorse-project",
+      id: PICKER_ID,
       startIn,
-      types: [{ description: t("files.project.pickerType"), accept: { [IHORSE_MIMETYPE]: [IHORSE_EXTENSION] } }],
+      types: pickerTypes(),
     });
+  } catch (err) {
+    if (isUserCancel(err)) return null;
+    throw err;
+  }
+}
+
+/** Ask for a project to open, with the browser's open picker. Null when the
+ *  person cancels. The handle comes back too, so the photo it becomes saves
+ *  into it (Night 5). Call it from the click or key press, as the save
+ *  picker. */
+export async function pickOpenTarget(win: Window = window): Promise<ProjectFileHandle | null> {
+  const w = win as PickerWindow;
+  if (!w.showOpenFilePicker) return null;
+  try {
+    const [handle] = await w.showOpenFilePicker({ id: PICKER_ID, multiple: false, types: pickerTypes() });
+    return handle ?? null;
   } catch (err) {
     if (isUserCancel(err)) return null;
     throw err;

@@ -367,6 +367,7 @@ function commandsFor(ctx: PaletteContext): PaletteCommand[] {
       group: "actions",
       keywords: ["ihorse", "project", "open", "load", "continue editing"],
       icon: FolderOpen,
+      shortcut: "Ctrl+O",
       disabled: !ctx.project,
       run: () => ctx.project?.open(),
     },

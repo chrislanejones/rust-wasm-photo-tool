@@ -93,6 +93,27 @@ save of a photo asks where; Ctrl+S then writes into that file; Save As
   IndexedDB would survive a reload but would also mean the browser asking for
   permission again on the first save, and a stored handle is one more thing a
   photo carries that the person can't see. Revisit if people ask.
+  **Revisited 12-30-2026 (Night 5):** they are kept in IndexedDB now
+  (`lib/ihorse/handleStore.ts`, its own database `image-horse-project-files`,
+  photo id → handle). Asking where on every first save after a reload was the
+  bigger cost: a permission prompt on a file the person chose is one click,
+  and picking the folder and name again is several, with a chance of saving a
+  second copy by mistake. A handle names a file; it holds none of its bytes.
+  It is forgotten when its photo is deleted. The in-memory map stays for the
+  lookup, which must not wait on a read before the picker opens.
+- **Open keeps the file (Night 5).** The open picker (`showOpenFilePicker`,
+  for Open Project, Ctrl+O and Settings) and a drop
+  (`DataTransferItem.getAsFileSystemHandle`, asked for during the drop event,
+  since the item list empties after it) give the file itself.
+  `lib/ihorse/fileHandles.ts` attaches it to the `File` the way in hands the
+  add funnel, and `openIhorseAsNewPhoto` remembers it only once the project
+  really is a photo: a refused open (full gallery) keeps nothing. Only a
+  `.ihorse` gets one; a `.psd` or `.ora` saved over as a project would stop
+  being that file. Browse Files and the New dialog's picker stay file inputs,
+  which give copies, as they do for images.
+- **One file, one photo.** Remembering a file for a photo forgets it on any
+  other photo whose handle `isSameEntry`, so two photos can't take turns
+  overwriting one project.
 - **Ask, then build, then write.** The picker and the permission prompt need a
   user gesture, and building a large project takes long enough that a key
   press stops counting as one. So the file is chosen first. A failed or
@@ -111,8 +132,8 @@ save of a photo asks where; Ctrl+S then writes into that file; Save As
   (`focus-existing`) sends a double-clicked file to the open window.
   `lib/ihorse/launch.ts` reads `launchQueue` and opens each file through the
   add funnel. A project that opens keeps its handle, so its first Ctrl+S
-  writes back into it, after the browser's permission prompt. Files opened any
-  other way are copies, so they have no handle.
+  writes back into it, after the browser's permission prompt. (Night 5 gives
+  the open picker and a drop the same.)
 
 ## Consequences
 

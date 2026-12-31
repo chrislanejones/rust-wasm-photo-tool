@@ -36,6 +36,8 @@ import { DEFAULT_IMAGE_MODEL_ID } from "./aiImageDraft";
 import { CreateAIImagePanel } from "./CreateAIImagePanel";
 import { PasteSvgPanel } from "./PasteSvgPanel";
 import { isProjectFile } from "@/lib/projectFiles";
+import { filesFromDrop } from "@/lib/ihorse/fileHandles";
+import { isIhorseFile } from "@/lib/ihorse/format";
 import { isImportableFile } from "@/lib/importBoundary";
 import { HEIC_ACCEPT } from "@/lib/heicImport";
 import { useBetaOn } from "@/hooks/useBetaOn";
@@ -289,7 +291,8 @@ export function NewActions({
     // 11 images dropped -> 22 in the gallery. The Batch logo well relies on it too.
     e.preventDefault();
     setDragging(false);
-    processFiles(Array.from(e.dataTransfer.files));
+    // A .ihorse keeps its file on disk where the browser can say (ADR-117 §6).
+    processFiles(filesFromDrop(e.dataTransfer, isIhorseFile));
   };
 
   // Pull a fixed set of large, royalty-free Unsplash photos from UploadThing

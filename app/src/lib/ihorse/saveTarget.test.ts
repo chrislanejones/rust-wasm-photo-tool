@@ -3,12 +3,21 @@
 // leaves the old file alone.
 import { describe, expect, it, vi } from "vitest";
 import { IHORSE_EXTENSION, IHORSE_MIMETYPE } from "./format";
+import { loadStoredProjectHandles, resetHandleStoreForTests, storeProjectHandle } from "./handleStore";
 import {
+  canOpenWithHandle,
   canSaveInPlace,
   ensureWritable,
+  forgetAllProjectHandles,
+  forgetProjectHandle,
   isMissingFile,
   isUserCancel,
+  loadRememberedProjectHandles,
+  pickOpenTarget,
   pickSaveTarget,
+  projectHandleFor,
+  projectHandlesSettled,
+  rememberProjectHandle,
   writeToHandle,
   type ProjectFileHandle,
 } from "./saveTarget";
@@ -121,3 +130,144 @@ describe("which failures mean what", () => {
     expect(isMissingFile(new DOMException("", "AbortError"))).toBe(false);
   });
 });
+
+describe("canOpenWithHandle and pickOpenTarget (Night 5)", () => {
+  it("needs both pickers: the open one gives the file, the save one writes it back", () => {
+    expect(canOpenWithHandle(fakeWindow({ showOpenFilePicker: vi.fn() }))).toBe(true);
+    expect(canOpenWithHandle(fakeWindow())).toBe(false);
+    expect(canOpenWithHandle(fakeWindow({ showOpenFilePicker: vi.fn(), showSaveFilePicker: undefined }))).toBe(false);
+  });
+  it("asks for one .ihorse, in the same folder as the save picker", async () => {
+    const { handle } = fakeHandle();
+    const picker = vi.fn(async () => [handle]);
+    await expect(pickOpenTarget(fakeWindow({ showOpenFilePicker: picker }))).resolves.toBe(handle);
+    expect(picker).toHaveBeenCalledWith({
+      id: "ihorse-project",
+      multiple: false,
+      types: [{ description: "Image Horse project", accept: { [IHORSE_MIMETYPE]: [IHORSE_EXTENSION] } }],
+    });
+  });
+  it("says null when the person closes it, and lets any other failure through", async () => {
+    const cancel = vi.fn(async () => { throw new DOMException("closed", "AbortError"); });
+    await expect(pickOpenTarget(fakeWindow({ showOpenFilePicker: cancel }))).resolves.toBeNull();
+    const fail = vi.fn(async () => { throw new DOMException("no", "SecurityError"); });
+    await expect(pickOpenTarget(fakeWindow({ showOpenFilePicker: fail }))).rejects.toThrow("no");
+  });
+});
+
+describe("which file each photo saves to, across a reload (Night 5)", () => {
+  /** Structured-clones like a real handle, so the fake IndexedDB keeps it. */
+  const stored = (name: string) => ({ kind: "file", name }) as unknown as ProjectFileHandle;
+  const settle = () => new Promise((r) => setTimeout(r, 20));
+
+  async function freshPage() {
+    forgetAllProjectHandles();
+    resetHandleStoreForTests();
+  }
+
+  it("loads the stored pairs once, and a pair set since the page opened wins", async () => {
+    await freshPage();
+    for (const id of (await loadStoredProjectHandles()).keys()) forgetProjectHandle(id);
+    await settle();
+    await storeProjectHandle("p1", stored("Kept.ihorse"));
+    await storeProjectHandle("p2", stored("Stale.ihorse"));
+    await freshPage();
+    const fresh = fakeHandle({ name: "Fresh.ihorse" }).handle;
+    rememberProjectHandle("p2", fresh); // saved before the store was read
+    await loadRememberedProjectHandles();
+    expect(projectHandleFor("p1")?.name).toBe("Kept.ihorse");
+    expect(projectHandleFor("p2")).toBe(fresh);
+  });
+
+  it("writes a remembered file to the store, and deletes a forgotten one", async () => {
+    await freshPage();
+    rememberProjectHandle("p3", stored("Trip.ihorse"));
+    await settle();
+    expect((await loadStoredProjectHandles()).get("p3")?.name).toBe("Trip.ihorse");
+    forgetProjectHandle("p3");
+    await settle();
+    expect((await loadStoredProjectHandles()).has("p3")).toBe(false);
+    expect(projectHandleFor("p3")).toBeUndefined();
+  });
+
+  it("one file, one photo: saving photo B into photo A's file takes it off A", async () => {
+    await freshPage();
+    const a = fakeHandle({ name: "Same.ihorse" }).handle;
+    const b = fakeHandle({ name: "Same.ihorse", isSameEntry: async (o) => o === a }).handle;
+    const other = fakeHandle({ name: "Other.ihorse" }).handle;
+    rememberProjectHandle("A", a);
+    rememberProjectHandle("C", other);
+    rememberProjectHandle("B", b);
+    await settle();
+    expect(projectHandleFor("A")).toBeUndefined();
+    expect(projectHandleFor("B")).toBe(b);
+    expect(projectHandleFor("C")).toBe(other);
+  });
+});
+
+describe("one file, one photo, when things finish out of order (review of #786)", () => {
+  const stored = (name: string) => ({ kind: "file", name }) as unknown as ProjectFileHandle;
+  const settle = () => new Promise((r) => setTimeout(r, 20));
+
+  it("a stored pair read late is checked too: the newer claim keeps the file", async () => {
+    forgetAllProjectHandles();
+    resetHandleStoreForTests();
+    for (const id of (await loadStoredProjectHandles()).keys()) forgetProjectHandle(id);
+    await settle();
+    await storeProjectHandle("A", stored("Same.ihorse"));
+    forgetAllProjectHandles(); // a new page: the stored pairs are not read yet
+    resetHandleStoreForTests();
+    const b = fakeHandle({ name: "Same.ihorse", isSameEntry: async (o) => o.name === "Same.ihorse" }).handle;
+    rememberProjectHandle("B", b); // before anything read the stored pairs
+    await projectHandlesSettled(); // what a save waits for
+    expect(projectHandleFor("A"), "A's next save asks where").toBeUndefined();
+    expect(projectHandleFor("B")).toBe(b);
+  });
+
+  it("two claims made before the stored pairs are read: the later one keeps the file", async () => {
+    forgetAllProjectHandles(); // the stored pairs are not read yet
+    resetHandleStoreForTests();
+    const same = async (o: { name: string }) => o.name === "F.ihorse";
+    const a = fakeHandle({ name: "F.ihorse", isSameEntry: same }).handle;
+    const b = fakeHandle({ name: "F.ihorse", isSameEntry: same }).handle;
+    rememberProjectHandle("A", a);
+    rememberProjectHandle("B", b);
+    await projectHandlesSettled();
+    expect(projectHandleFor("B"), "B claimed it last").toBe(b);
+    expect(projectHandleFor("A"), "A's next save asks where").toBeUndefined();
+  });
+
+  it("a save waits for a running check, so it can't write into a file just claimed", async () => {
+    forgetAllProjectHandles();
+    let answer!: (same: boolean) => void;
+    const a = fakeHandle({ name: "Same.ihorse" }).handle;
+    const b = fakeHandle({ name: "Same.ihorse", isSameEntry: () => new Promise<boolean>((r) => (answer = r)) }).handle;
+    rememberProjectHandle("A", a);
+    rememberProjectHandle("B", b);
+    let settled = false;
+    const waiting = projectHandlesSettled().then(() => (settled = true));
+    await settle();
+    expect(settled, "still checking").toBe(false);
+    answer(true);
+    await waiting;
+    expect(projectHandleFor("A")).toBeUndefined();
+  });
+
+  it("an old comparison that finishes late doesn't drop a photo that has saved again since", async () => {
+    forgetAllProjectHandles();
+    let bAnswer!: (same: boolean) => void;
+    const a = fakeHandle({ name: "F.ihorse", isSameEntry: async () => true }).handle;
+    const b = fakeHandle({ name: "F.ihorse", isSameEntry: () => new Promise<boolean>((r) => (bAnswer = r)) }).handle;
+    rememberProjectHandle("A", a);
+    await projectHandlesSettled();
+    rememberProjectHandle("B", b); // B claims F; its check is slow
+    await settle();
+    rememberProjectHandle("A", a); // A saves into F again: the newer claim
+    await settle();
+    expect(projectHandleFor("B"), "A's newer claim took F off B").toBeUndefined();
+    bAnswer(true); // B's old comparison finishes last
+    await projectHandlesSettled();
+    expect(projectHandleFor("A"), "A keeps F").toBe(a);
+  });
+});
+

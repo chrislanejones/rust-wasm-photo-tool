@@ -1,11 +1,10 @@
 // Files the operating system hands the installed app (Night 4, ADR-117 §6):
-// they open in order through the funnel, and a project that became a photo
-// keeps its handle so the first Ctrl+S writes back into it.
-import { afterEach, describe, expect, it, vi } from "vitest";
+// they open in order through the funnel, and each project goes in with its
+// file attached, so the photo it becomes saves back into it (open.ts keeps it).
+import { describe, expect, it, vi } from "vitest";
+import { takeFileHandle } from "./fileHandles";
 import { listenForLaunchedFiles } from "./launch";
-import { forgetAllProjectHandles, projectHandleFor, type ProjectFileHandle } from "./saveTarget";
-
-afterEach(() => forgetAllProjectHandles());
+import type { ProjectFileHandle } from "./saveTarget";
 
 const handle = (name: string, over: Partial<ProjectFileHandle> = {}): ProjectFileHandle => ({
   kind: "file",
@@ -29,38 +28,38 @@ describe("listenForLaunchedFiles", () => {
     expect(listenForLaunchedFiles(vi.fn(), {} as Window)).toBe(false);
   });
 
-  it("opens each file in order, and remembers the handle of a project that became a photo", async () => {
+  it("opens each file in order, each project with its file attached", async () => {
     const a = handle("a.ihorse");
     const b = handle("b.ihorse");
-    const opened: string[] = [];
+    const opened: File[] = [];
     const { win } = launchWith([a, b]);
     expect(
       listenForLaunchedFiles(async (f) => {
-        opened.push(f.name);
+        opened.push(f);
         await settle();
-        return `photo:${f.name}`;
       }, win),
     ).toBe(true);
-    await vi.waitFor(() => expect(projectHandleFor("photo:b.ihorse")).toBe(b));
-    expect(opened).toEqual(["a.ihorse", "b.ihorse"]);
-    expect(projectHandleFor("photo:a.ihorse")).toBe(a);
+    await vi.waitFor(() => expect(opened).toHaveLength(2));
+    expect(opened.map((f) => f.name)).toEqual(["a.ihorse", "b.ihorse"]);
+    expect(await takeFileHandle(opened[0])).toBe(a);
+    expect(await takeFileHandle(opened[1])).toBe(b);
   });
 
-  it("keeps no handle for a project the gallery refused, or for a file that isn't a project", async () => {
-    const { win } = launchWith([handle("full.ihorse"), handle("photo.png")]);
-    listenForLaunchedFiles(async (f) => (f.name === "photo.png" ? "photo:png" : undefined), win);
-    await settle();
-    expect(projectHandleFor("photo:png")).toBeUndefined();
+  it("attaches nothing to a file that isn't a project: saving a project over it would change what it is", async () => {
+    const opened: File[] = [];
+    listenForLaunchedFiles(async (f) => void opened.push(f), launchWith([handle("photo.png")]).win);
+    await vi.waitFor(() => expect(opened).toHaveLength(1));
+    expect(await takeFileHandle(opened[0])).toBeNull();
   });
 
   it("skips a file that can't be read any more, and opens the rest", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const gone = handle("gone.ihorse", { getFile: async () => { throw new DOMException("", "NotFoundError"); } });
-    const open = vi.fn(async () => "photo:ok");
+    const open = vi.fn(async () => undefined);
     listenForLaunchedFiles(open, launchWith([gone, handle("ok.ihorse")]).win);
     await settle();
     expect(open).toHaveBeenCalledTimes(1);
-    expect(open.mock.calls[0][0].name).toBe("ok.ihorse");
+    expect((open.mock.calls[0] as unknown as [File])[0].name).toBe("ok.ihorse");
     expect(error).toHaveBeenCalled();
     error.mockRestore();
   });
